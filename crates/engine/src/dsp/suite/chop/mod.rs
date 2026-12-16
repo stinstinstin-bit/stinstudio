@@ -1,0 +1,786 @@
+//! Chop, StinStudio's one sampler (design: the project's `stinstudio-suite/chop.md`). Every
+//! recording played from keys or pads, behind a mode switch, with one parameter table.
+//!
+//! # Modes
+//!
+//! - **Slice** ([`voice`]): one recording cut into slices (transient, beat grid snapped to
+//!   hits, even, manual, syllable, embedded markers: [`analysis`]); each key plays a slice with
+//!   its own level, pan, pitch, formant, speed, reverse, start, delay, envelope, cutoff, choke
+//!   group and one-way cut. Play modes Choke, Poly, Thru (plays on to the end of the recording)
+//!   and Legato (the held voice moves to the new slice where it is), glide, roll (1/4 to 1/32 with
+//!   a ramp, re-reading the voice while the key is held), Tape or Hold pitch, formant by buffer
+//!   PSOLA, filter with envelope, pitch envelope, LFO, modulation oscillator (FM, AM, ring),
+//!   Snap ↔ Swell, Era and Vary (fake round robin: seeded start, pitch, tone and level per hit).
+//!   Re-chop ([`analysis::rechop`]) slices a print of the output again.
+//! - **Multi**: the slot is kept (later wave: multisample mapping and auto-sampling). Until
+//!   then it plays as Classic.
+//! - **Classic** ([`classic`]): the engine's existing sampler hosted unchanged, so a sampler
+//!   channel opened in Chop sounds bit-identical (tested); Start, Pitch/Tune, Snap ↔ Swell,
+//!   Trigger (Gate / One-shot), Tone, Era and Level act on it only away from their neutral
+//!   values. Old slice channels open with their slices played through the same engine
+//!   (bit-identical) until a slice is edited.
+//! - **Loop** ([`looper`]): tempo-following loop (bar-locked or from the note), six stretch
+//!   algorithms, key follow and the perform keys.
+//! - **Vocal**: Slice voices with the vocal face: Key fit (each hit snapped to the song key from
+//!   its detected note), Character (formant and pitch together), per-hit Spread and Formant
+//!   range (seeded by the hit), Throw (a per-hit send at word ends, every hit or 1 in 2 / 4, on
+//!   [`Chop::throw_bus`]) and Scatter ([`analysis::scatter`], the pattern writer: allowed grid,
+//!   density, avoid windows, locks, sections, seeded).
+//!
+//! # How it runs
+//!
+//! Values arrive as a whole set through [`Chop::swap_data`] (a boxed `[f32; COUNT]`) or one by
+//! one through `set_plugin_param`; the recording and its analysis as a boxed [`ChopData`] (built
+//! and checked with [`ChopData::check`] off the audio thread). Chop's own engines run per
+//! sample in voice-local or song-beat time, so the output does not depend on the block size
+//! (exact; Classic matches the existing sampler, which renders in the same event pieces).
+//! Continuous rows are smoothed per sample (20 ms); a mode switch releases the old engine and
+//! fades it out over 30 ms; Era and play changes crossfade; every output passes [`Guard`]. No
+//! allocation, lock or I/O in `process`. A data swap stops Chop's own voices at once (the
+//! host swaps between notes or fades the channel).
+//!
+//! # Plugging in
+//!
+//! Chop is not visible in the studio yet. Plugging it in needs shared studio code:
+//! - **Catalog / registry and channel kind**: an instrument entry (id `chop`) built from
+//!   [`Chop::new`] with [`params::params`] as its plugin parameters; `ChannelSrc::Sample` gaining
+//!   a `ChopState` (mode, slice table) saved by row id.
+//! - **Data swap**: [`crate::processor::Instrument`] has no `swap_data`; the host needs one (or a
+//!   typed hook) to hand [`Chop::swap_data`] a values box or a [`ChopData`], and the garbage
+//!   ring to drop what comes back.
+//! - **Workers**: running [`analysis`] (slicing, marks, key, variants via
+//!   [`analysis::render_variant`] whenever tempo or key changes, Re-chop of a print) off the
+//!   audio thread, and the migration that opens every sampler channel as Classic
+//!   ([`ChopData::from_sampler`], old slice points included).
+//! - **Song data**: the song key and scale rows (`song_key`, `scale`) and the tempo map's beat
+//!   (`ProcessCtx::beat`) are inputs; Compass section tags and Lyric/Pulse busy windows go into
+//!   [`analysis::Scatter`]; Throw's bus ([`Chop::throw_bus`]) needs routing to an Expanse send.
+//! - **UI**: the tape strip, pads, Shelf, slice table, Dump to the Piano Roll, drag out MIDI,
+//!   "Send slices to Pulse", multi-out per slice, Kind filter (the `kind` row is stored only),
+//!   Tidy on load, Find hits, Record and Resample buttons.
+//!
+//! # Left to others or later
+//!
+//! Multi mode, Stream, Purge, import/export (SFZ, SF2, Decent Sampler), Velocity Morph,
+//! auto-sampling and parts: a later wave. Pre-verb and the throw's echo are Expanse's; pitch
+//! correction and vocal chains Lyric's; drum kits Pulse's; the shared grain engine Grove's; the
+//! roll clock Pulse's (Chop's roll is a private note-level clock); the shared mod matrix and
+//! filter bank Vertex's (Chop has its own single filter, envelopes and LFO).
+
+pub mod analysis;
+pub mod classic;
+pub mod data;
+pub mod looper;
+pub mod params;
+pub mod presets;
+pub mod read;
+pub mod voice;
+
+#[cfg(test)]
+mod tests;
+
+use crate::dsp::db_to_gain;
+use crate::dsp::shared::svf::{Svf, SvfCoefs};
+use crate::processor::{FxData, InstEvent, InstMsg, Instrument, NoDenormals, ProcessCtx};
+
+use super::kit::{self, Guard, GuardResult, Smooth};
+pub use data::ChopData;
+use params::{self as pr, COUNT};
+
+/// Parameter smoothing time.
+const SMOOTH_MS: f32 = 20.0;
+/// A mode switch fades the old engine out over this.
+const MODE_FADE_S: f32 = 0.03;
+/// Era and Tone changes crossfade over this.
+const POST_FADE_S: f32 = 0.02;
+
+/// Rows smoothed per sample (log-domain for the log ones).
+const SMOOTHED: [usize; 18] = [
+    pr::PITCH,
+    pr::FORMANT,
+    pr::TUNE,
+    pr::CHARACTER,
+    pr::GAIN,
+    pr::PAN,
+    pr::CUTOFF,
+    pr::RESO,
+    pr::FENV_AMT,
+    pr::PENV_AMT,
+    pr::LFO_PITCH,
+    pr::LFO_CUT,
+    pr::LFO_AMP,
+    pr::LFO_PAN,
+    pr::MOD_AMT,
+    pr::MOD_RATIO,
+    pr::TONE,
+    pr::THROW,
+];
+
+/// Engines: Chop's voices (Slice, Vocal), the hosted sampler (Classic, Multi for now, old
+/// slice channels), the loop player.
+const E_VOICES: usize = 0;
+const E_CLASSIC: usize = 1;
+const E_LOOP: usize = 2;
+
+/// The Era stage (vintage converter character): sample-and-hold to the era's rate, its bit
+/// depth, a gentle low-pass at its band edge; crossfades between eras.
+#[derive(Clone, Copy, Debug, Default)]
+struct Era {
+    cur: usize,
+    mix: f32,
+    phase: f64,
+    held: [f32; 2],
+    lp: [Svf; 2],
+    c: SvfCoefs,
+}
+
+impl Era {
+    fn spec(e: usize) -> (f64, f32) {
+        match e {
+            1 => (26_040.0, 12.0),
+            2 => (40_000.0, 12.0),
+            _ => (22_050.0, 8.0),
+        }
+    }
+
+    #[inline]
+    fn tick(&mut self, x: [f32; 2], target: usize, sr: f32) -> [f32; 2] {
+        let step = 1.0 / (POST_FADE_S * sr);
+        if target != self.cur {
+            self.mix -= step;
+            if self.mix <= 0.0 {
+                self.mix = 0.0;
+                self.cur = target;
+                self.lp = [Svf::default(); 2];
+                self.held = [0.0; 2];
+                self.phase = 0.0;
+                let (rate, _) = Self::spec(target.max(1));
+                self.c = SvfCoefs::new((0.45 * rate as f32).min(0.45 * sr), 0.707, sr);
+            }
+        } else if self.cur != 0 && self.mix < 1.0 {
+            self.mix = (self.mix + step).min(1.0);
+        }
+        if self.cur == 0 && self.mix <= 0.0 {
+            return x;
+        }
+        let (rate, bits) = Self::spec(self.cur);
+        self.phase += rate / sr as f64;
+        if self.phase >= 1.0 {
+            self.phase -= self.phase.floor();
+            let q = (bits - 1.0).exp2();
+            self.held = [(x[0] * q).round() / q, (x[1] * q).round() / q];
+        }
+        let m = self.mix;
+        let mut y = [0f32; 2];
+        for c in 0..2 {
+            let (lp, _, _) = self.lp[c].tick(&self.c, self.held[c]);
+            y[c] = x[c] * (1.0 - m) + lp * m;
+        }
+        y
+    }
+}
+
+pub struct Chop {
+    vals: Box<[f32; COUNT]>,
+    data: Box<ChopData>,
+    sr: f32,
+    max_block: usize,
+    prepared: bool,
+    sm: [Smooth; COUNT],
+    pool: Option<Box<voice::Pool>>,
+    looper: Option<Box<looper::Looper>>,
+    classic: classic::Classic,
+    sinc: Option<Box<read::Sinc>>,
+    /// The engine notes go to, and each engine's fade gain and step.
+    engine: usize,
+    eg: [f32; 3],
+    eg_step: [f32; 3],
+    cl_l: Vec<f32>,
+    cl_r: Vec<f32>,
+    throw_l: Vec<f32>,
+    throw_r: Vec<f32>,
+    era: Era,
+    tone: [Svf; 2],
+    guard: Guard,
+    throw_guard: Guard,
+    pedal: bool,
+    bend: f32,
+    hits: u32,
+    free_beat: f64,
+}
+
+impl Default for Chop {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Chop {
+    pub fn new() -> Self {
+        Chop {
+            vals: kit::values_box::<COUNT>(pr::params()),
+            data: Box::default(),
+            sr: 48_000.0,
+            max_block: 0,
+            prepared: false,
+            sm: [Smooth::default(); COUNT],
+            pool: None,
+            looper: None,
+            classic: classic::Classic::new(),
+            sinc: None,
+            engine: E_VOICES,
+            eg: [1.0, 0.0, 0.0],
+            eg_step: [0.0; 3],
+            cl_l: Vec::new(),
+            cl_r: Vec::new(),
+            throw_l: Vec::new(),
+            throw_r: Vec::new(),
+            era: Era::default(),
+            tone: [Svf::default(); 2],
+            guard: Guard::default(),
+            throw_guard: Guard::default(),
+            pedal: false,
+            bend: 0.0,
+            hits: 0,
+            free_beat: 0.0,
+        }
+    }
+
+    pub fn values(&self) -> &[f32; COUNT] {
+        &self.vals
+    }
+
+    pub fn data(&self) -> &ChopData {
+        &self.data
+    }
+
+    /// A whole value set (between blocks, or off the audio thread before `prepare`).
+    pub fn set_values(&mut self, v: &[f32]) {
+        for (i, d) in pr::params().iter().enumerate() {
+            if let Some(&x) = v.get(i) {
+                self.vals[i] = kit::sanitize_one(d, x);
+            }
+        }
+        if !self.prepared {
+            self.snap_smoothers();
+        }
+    }
+
+    /// New data (between blocks or before `prepare`): returns the old one.
+    pub fn set_data(&mut self, d: ChopData) -> ChopData {
+        let old = std::mem::replace(&mut *self.data, d);
+        self.stop_own();
+        old
+    }
+
+    /// Takes a values box (`[f32; COUNT]`) or a `ChopData` box; returns the previous one (or
+    /// `data` itself when it is neither). Audio thread: move only.
+    pub fn swap_data(&mut self, data: FxData) -> Option<FxData> {
+        let (changed, back) = kit::swap_values(&mut self.vals, data);
+        if changed {
+            for (d, x) in pr::params().iter().zip(self.vals.iter_mut()) {
+                *x = kit::sanitize_one(d, *x);
+            }
+            return back;
+        }
+        let data = back?;
+        match data.downcast::<ChopData>() {
+            Ok(mut d) => {
+                std::mem::swap(&mut d, &mut self.data);
+                self.stop_own();
+                Some(d)
+            }
+            Err(d) => Some(d),
+        }
+    }
+
+    /// The Throw send of the last block (Vocal mode), `n` frames.
+    pub fn throw_bus(&self, n: usize) -> (&[f32], &[f32]) {
+        let n = n.min(self.throw_l.len());
+        (&self.throw_l[..n], &self.throw_r[..n])
+    }
+
+    fn stop_own(&mut self) {
+        if let Some(p) = self.pool.as_mut() {
+            p.kill_all();
+        }
+        if let Some(l) = self.looper.as_mut() {
+            l.kill_all();
+        }
+    }
+
+    fn snap_smoothers(&mut self) {
+        for &i in &SMOOTHED {
+            let v = self.smooth_target(i);
+            self.sm[i].snap(v);
+        }
+    }
+
+    fn smooth_target(&self, i: usize) -> f32 {
+        let v = self.vals[i];
+        if pr::params()[i].log {
+            v.max(1e-6).log2()
+        } else {
+            v
+        }
+    }
+
+    #[inline]
+    fn sv(&self, i: usize) -> f32 {
+        let v = self.sm[i].value();
+        if pr::params()[i].log {
+            v.exp2()
+        } else {
+            v
+        }
+    }
+
+    fn mode(&self) -> usize {
+        kit::choice(self.vals[pr::MODE], pr::MODES.len())
+    }
+
+    /// Which engine a mode plays through.
+    fn engine_of(&self, mode: usize) -> usize {
+        let compat = self.data.hosted.as_ref().is_some_and(|h| h.compat_slices);
+        match mode {
+            pr::MODE_CLASSIC | pr::MODE_MULTI => E_CLASSIC,
+            pr::MODE_SLICE if compat => E_CLASSIC,
+            pr::MODE_LOOP => E_LOOP,
+            _ => E_VOICES,
+        }
+    }
+
+    fn release_engine(&mut self, e: usize) {
+        match e {
+            E_VOICES => {
+                if let Some(p) = self.pool.as_mut() {
+                    p.release_all();
+                }
+            }
+            E_CLASSIC => self.classic.release_all(),
+            _ => {
+                if let Some(l) = self.looper.as_mut() {
+                    l.release_all();
+                }
+            }
+        }
+    }
+
+    fn kill_engine(&mut self, e: usize) {
+        match e {
+            E_VOICES => {
+                if let Some(p) = self.pool.as_mut() {
+                    p.kill_all();
+                }
+            }
+            E_CLASSIC => self.classic.silence(),
+            _ => {
+                if let Some(l) = self.looper.as_mut() {
+                    l.kill_all();
+                }
+            }
+        }
+    }
+
+    fn classic_offsets(&self) -> classic::Offsets {
+        classic::Offsets {
+            start: self.vals[pr::START] / 100.0,
+            semis: self.vals[pr::PITCH] + self.vals[pr::TUNE] / 100.0,
+            snap: self.vals[pr::SNAP] / 100.0,
+        }
+    }
+
+    /// A seeded number −1..1 for hit `n` and stream `k`.
+    fn hash(&self, n: u32, k: u32) -> f32 {
+        let mut x = n.wrapping_mul(0x9E37_79B9) ^ k.wrapping_mul(0x85EB_CA6B) ^ (self.vals[pr::SEED] as u32).wrapping_mul(0xC2B2_AE35);
+        x ^= x >> 16;
+        x = x.wrapping_mul(0x7feb_352d);
+        x ^= x >> 15;
+        x = x.wrapping_mul(0x846c_a68b);
+        x ^= x >> 16;
+        (x >> 8) as f32 / (1u32 << 23) as f32 - 1.0
+    }
+
+    fn loop_live(&self, beat: f64, bpm: f64) -> looper::LoopLive {
+        let v = &self.vals;
+        let mut shift = self.sv(pr::PITCH) + self.sv(pr::TUNE) / 100.0 + self.bend;
+        if v[pr::KEY_FOLLOW] >= 0.5 {
+            let src = if v[pr::SRC_KEY] >= 1.0 { Some(v[pr::SRC_KEY] as i32 - 1) } else { self.data.key.map(|k| k as i32) };
+            if let Some(src) = src {
+                let d = (v[pr::SONG_KEY] as i32 - src).rem_euclid(12);
+                shift += if d >= 6 { d - 12 } else { d } as f32;
+            }
+        }
+        let roll = pr::ROLL_BEATS[kit::choice(v[pr::ROLL_ROW], pr::ROLL.len())];
+        looper::LoopLive {
+            beat,
+            bpm,
+            shift,
+            formant: self.sv(pr::FORMANT),
+            cutoff: self.sv(pr::CUTOFF),
+            reso: self.sv(pr::RESO) / 100.0,
+            filter: kit::choice(v[pr::FILTER_ROW], pr::FILTER.len()) as u8,
+            algo: kit::choice(v[pr::STRETCH_ROW], pr::STRETCH.len()) as u8,
+            from_note: v[pr::LOOP_START_ROW] >= 0.5,
+            beats: self.data.beats(v[pr::LOOP_BEATS]),
+            stutter: if roll > 0.0 { roll } else { 0.25 },
+            interp: kit::choice(v[pr::INTERP_ROW], pr::INTERP.len()) as u8,
+        }
+    }
+
+    /// A note for Chop's own voices (Slice, Vocal).
+    fn voice_note_on(&mut self, key: u8, vel: f32, id: i32, tuning: f32) {
+        let si = key as i32 - self.data.base_key as i32;
+        if si < 0 || si as usize >= self.data.slices.len() {
+            return;
+        }
+        let si = si as usize;
+        let sl = self.data.slices[si];
+        let v = &*self.vals;
+        let sr = self.sr;
+        let vocal = self.mode() == pr::MODE_VOCAL;
+        self.hits = self.hits.wrapping_add(1);
+        let n = self.hits;
+        let vary = v[pr::VARY] / 100.0;
+        let (env, punch) = voice::shaped_env(v, Some(&sl), v[pr::SNAP] / 100.0, sr);
+        let va = v[pr::VEL_AMT] / 100.0;
+        let mut gain = ((1.0 - va) + va * vel.clamp(0.0, 1.0)) * db_to_gain(sl.gain_db);
+        let mut pitch = sl.pitch + if tuning.is_finite() { tuning.clamp(-1200.0, 1200.0) / 100.0 } else { 0.0 };
+        let mut formant = sl.formant;
+        let mut pan = sl.pan;
+        let mut start = v[pr::START] / 100.0;
+        let mut tone = 1.0;
+        if vary > 0.0 {
+            pitch += 0.15 * vary * self.hash(n, 1);
+            tone = (0.3 * vary * self.hash(n, 2)).exp2();
+            gain *= db_to_gain(1.5 * vary * self.hash(n, 3));
+            let len = (sl.end - sl.start).max(1) as f32;
+            start += (0.005 * self.data.audio.as_ref().map_or(48_000.0, |a| a.sr as f32) / len) * vary * (0.5 + 0.5 * self.hash(n, 4));
+        }
+        let mut throw = 0.0;
+        if vocal {
+            pan += v[pr::SPREAD] / 100.0 * self.hash(n, 5);
+            formant += v[pr::FORMANT_RANGE] * self.hash(n, 6);
+            let t = v[pr::THROW] / 100.0;
+            let on = match kit::choice(v[pr::THROW_ON_ROW], pr::THROW_ON.len()) {
+                0 => sl.word_end,
+                1 => true,
+                2 => n % 2 == 0,
+                _ => n % 4 == 0,
+            };
+            if t > 0.0 && on {
+                throw = 1.0;
+            }
+        }
+        // Key fit (Slice and Vocal): the hit lands on the nearest note of the song's scale
+        if v[pr::KEY_FIT] >= 0.5 && sl.note.is_finite() {
+            let ch = if vocal { v[pr::CHARACTER] / 100.0 * 3.0 } else { 0.0 };
+            let base = sl.note + v[pr::PITCH] + v[pr::TUNE] / 100.0 + pitch + ch;
+            let scale = pr::SCALE_IDS[kit::choice(v[pr::SCALE_ROW], pr::SCALE.len())];
+            let target = crate::pitch::snap(base, v[pr::SONG_KEY] as u32, crate::pitch::scale_mask(scale));
+            pitch += target - base;
+        }
+        let hold = v[pr::PITCH_MODE_ROW] >= 0.5;
+        let form_total = formant + v[pr::FORMANT] + if vocal { v[pr::CHARACTER] / 100.0 * 4.0 } else { 0.0 };
+        let play = kit::choice(v[pr::PLAY_ROW], pr::PLAY.len());
+        let ns = voice::NoteSet {
+            env: Some(env),
+            punch,
+            hold_mode: hold,
+            psola: form_total.abs() > 1e-4,
+            thru: play == pr::PLAY_THRU,
+            one_shot: v[pr::TRIGGER_ROW] >= 0.5,
+            gain,
+            pan,
+            pitch,
+            formant,
+            glide_from: 0.0,
+            glide_len: v[pr::GLIDE] * 0.001 * sr,
+            start_frac: start,
+            tone,
+            throw,
+        };
+        if let Some(p) = self.pool.as_mut() {
+            p.note_on(&self.data, si, key, id, play, ns, &self.vals[..]);
+        }
+    }
+
+    fn own_event(&mut self, msg: &InstMsg, beat: f64, bpm: f64) {
+        match *msg {
+            InstMsg::NoteOn { key, vel, id, tuning } => {
+                if self.engine == E_LOOP {
+                    let live = self.loop_live(beat, bpm);
+                    let Some(l) = self.looper.as_mut() else { return };
+                    if key >= looper::PERFORM_KEY && self.vals[pr::PERFORM] >= 0.5 {
+                        l.perform((key - looper::PERFORM_KEY) as usize, true, beat, &live);
+                    } else {
+                        let va = self.vals[pr::VEL_AMT] / 100.0;
+                        l.note_on(key, (1.0 - va) + va * vel.clamp(0.0, 1.0), id, beat);
+                    }
+                } else {
+                    self.voice_note_on(key, vel, id, tuning);
+                }
+            }
+            InstMsg::NoteOff { key, id } => {
+                if self.engine == E_LOOP {
+                    let live = self.loop_live(beat, bpm);
+                    let Some(l) = self.looper.as_mut() else { return };
+                    if key >= looper::PERFORM_KEY && self.vals[pr::PERFORM] >= 0.5 {
+                        l.perform((key - looper::PERFORM_KEY) as usize, false, beat, &live);
+                    } else if self.vals[pr::TRIGGER_ROW] < 0.5 {
+                        l.note_off(key, id);
+                    }
+                } else if let Some(p) = self.pool.as_mut() {
+                    p.note_off(key, id, self.pedal);
+                }
+            }
+            InstMsg::Control { cc, value } => match cc {
+                64 => {
+                    self.pedal = value >= 0.5;
+                    if !self.pedal {
+                        if let Some(p) = self.pool.as_mut() {
+                            p.pedal_up();
+                        }
+                    }
+                }
+                120 | 123 => {
+                    if let Some(p) = self.pool.as_mut() {
+                        p.release_all();
+                    }
+                    if let Some(l) = self.looper.as_mut() {
+                        l.release_all();
+                    }
+                }
+                _ => {}
+            },
+            InstMsg::Bend(v) => {
+                let v = if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.5 };
+                self.bend = (v - 0.5) * 2.0 * crate::midi::BEND_RANGE;
+            }
+        }
+    }
+
+    fn reset_all(&mut self) {
+        self.stop_own();
+        self.classic.silence();
+        self.era = Era::default();
+        self.tone = [Svf::default(); 2];
+        self.snap_smoothers();
+    }
+}
+
+impl Instrument for Chop {
+    fn prepare(&mut self, sample_rate: f32, max_block: usize) {
+        let sr = if sample_rate.is_finite() && sample_rate > 0.0 { sample_rate } else { 48_000.0 };
+        self.sr = sr;
+        self.max_block = max_block.max(1);
+        self.pool = Some(Box::new(voice::Pool::new(sr)));
+        self.looper = Some(Box::new(looper::Looper::new(sr)));
+        self.classic.prepare(sr, self.max_block);
+        self.sinc = Some(Box::new(read::Sinc::new()));
+        self.cl_l = vec![0.0; self.max_block];
+        self.cl_r = vec![0.0; self.max_block];
+        self.throw_l = vec![0.0; self.max_block];
+        self.throw_r = vec![0.0; self.max_block];
+        for s in &mut self.sm {
+            s.set_time(SMOOTH_MS, sr);
+        }
+        self.snap_smoothers();
+        self.engine = self.engine_of(self.mode());
+        self.eg = [0.0; 3];
+        self.eg[self.engine] = 1.0;
+        self.eg_step = [0.0; 3];
+        self.era = Era::default();
+        self.tone = [Svf::default(); 2];
+        self.prepared = true;
+    }
+
+    fn process(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], ctx: &ProcessCtx) {
+        let _nd = NoDenormals::new();
+        let n = l.len().min(r.len());
+        l.fill(0.0);
+        r.fill(0.0);
+        if !self.prepared || n == 0 || n > self.max_block {
+            return;
+        }
+        let sr = self.sr;
+        let bpm = if ctx.bpm.is_finite() && ctx.bpm > 1.0 { ctx.bpm } else { 120.0 };
+        let beat0 = if ctx.playing && ctx.beat.is_finite() { ctx.beat } else { self.free_beat };
+        let dbeat = bpm / 60.0 / sr as f64;
+        self.free_beat = beat0 + n as f64 * dbeat;
+        // mode switch: the old engine lets go and fades out
+        let want = self.engine_of(self.mode());
+        if want != self.engine {
+            let old = self.engine;
+            self.release_engine(old);
+            self.eg_step[old] = -1.0 / (MODE_FADE_S * sr);
+            self.engine = want;
+            self.eg_step[want] = 0.0;
+            self.eg[want] = 1.0;
+        }
+        for &i in &SMOOTHED {
+            let t = self.smooth_target(i);
+            self.sm[i].set(t);
+        }
+        // the hosted sampler renders its block in event pieces
+        let compat = self.data.hosted.as_ref().is_some_and(|h| h.compat_slices) && self.mode() == pr::MODE_SLICE;
+        let classic_on = self.engine == E_CLASSIC || self.eg[E_CLASSIC] > 0.0;
+        if classic_on {
+            self.cl_l[..n].fill(0.0);
+            self.cl_r[..n].fill(0.0);
+            self.classic.one_shot = self.vals[pr::TRIGGER_ROW] >= 0.5;
+            let off = self.classic_offsets();
+            let evs: &[InstEvent] = if self.engine == E_CLASSIC { events } else { &[] };
+            if let Some(h) = self.data.hosted.as_mut() {
+                self.classic.process(h, evs, &mut self.cl_l[..n], &mut self.cl_r[..n], bpm, compat, &off);
+            }
+        }
+        self.throw_l[..n].fill(0.0);
+        self.throw_r[..n].fill(0.0);
+        let v = *self.vals;
+        let set = voice::Set {
+            filter: kit::choice(v[pr::FILTER_ROW], pr::FILTER.len()) as u8,
+            mod_type: kit::choice(v[pr::MOD_TYPE_ROW], pr::MOD_TYPE.len()) as u8,
+            lfo_shape: kit::choice(v[pr::LFO_SHAPE], 8) as u8,
+            lfo_hz: v[pr::LFO_RATE],
+            lfo_beats: pr::LFO_SYNC_BEATS[kit::choice(v[pr::LFO_SYNC_ROW], pr::LFO_SYNC.len())],
+            fenv_decay: v[pr::FENV_DECAY],
+            penv_decay: v[pr::PENV_DECAY],
+            interp: kit::choice(v[pr::INTERP_ROW], pr::INTERP.len()) as u8,
+            roll_step: pr::ROLL_BEATS[kit::choice(v[pr::ROLL_ROW], pr::ROLL.len())],
+            ramp: v[pr::RAMP] / 100.0,
+        };
+        let era_t = kit::choice(v[pr::ERA_ROW], pr::ERA.len());
+        if let Some(lp) = self.looper.as_mut() {
+            lp.envp = voice::shaped_env(&v[..], None, v[pr::SNAP] / 100.0, sr).0;
+        }
+        let vocal = self.mode() == pr::MODE_VOCAL;
+        let mut k = 0;
+        for i in 0..n {
+            let beat = beat0 + i as f64 * dbeat;
+            if self.engine != E_CLASSIC {
+                while k < events.len() && (events[k].offset as usize) <= i {
+                    let m = events[k].msg;
+                    self.own_event(&m, beat, bpm);
+                    k += 1;
+                }
+            }
+            for &j in &SMOOTHED {
+                self.sm[j].next();
+            }
+            let mut y = [0f32; 2];
+            let mut th = [0f32; 2];
+            let sinc = self.sinc.as_deref();
+            if self.eg[E_VOICES] > 0.0 {
+                if let (Some(p), Some(sinc)) = (self.pool.as_mut(), sinc) {
+                    if p.active() {
+                        let live = voice::Live {
+                            pitch: self.sm[pr::PITCH].value() + self.sm[pr::TUNE].value() / 100.0 + self.bend,
+                            formant: self.sm[pr::FORMANT].value(),
+                            character: if vocal { self.sm[pr::CHARACTER].value() / 100.0 } else { 0.0 },
+                            cutoff: self.sm[pr::CUTOFF].value().exp2(),
+                            reso: self.sm[pr::RESO].value() / 100.0,
+                            fenv: self.sm[pr::FENV_AMT].value(),
+                            penv: self.sm[pr::PENV_AMT].value(),
+                            lfo_pitch: self.sm[pr::LFO_PITCH].value(),
+                            lfo_cut: self.sm[pr::LFO_CUT].value(),
+                            lfo_amp: self.sm[pr::LFO_AMP].value() / 100.0,
+                            lfo_pan: self.sm[pr::LFO_PAN].value() / 100.0,
+                            mod_amt: self.sm[pr::MOD_AMT].value() / 100.0,
+                            mod_ratio: self.sm[pr::MOD_RATIO].value().exp2(),
+                            bpm,
+                        };
+                        let mut vy = [0f32; 2];
+                        p.tick(&self.data, &live, &set, sinc, &mut vy, &mut th);
+                        let g = self.eg[E_VOICES];
+                        y[0] += vy[0] * g;
+                        y[1] += vy[1] * g;
+                        let t = self.sm[pr::THROW].value() / 100.0 * g;
+                        th[0] *= t;
+                        th[1] *= t;
+                    }
+                }
+            }
+            if self.eg[E_LOOP] > 0.0 {
+                let live = self.loop_live(beat, bpm);
+                if let (Some(lp), Some(sinc)) = (self.looper.as_mut(), self.sinc.as_deref()) {
+                    if lp.active() {
+                        let mut ly = [0f32; 2];
+                        lp.tick(&self.data, &live, sinc, &mut ly);
+                        let g = self.eg[E_LOOP];
+                        y[0] += ly[0] * g;
+                        y[1] += ly[1] * g;
+                    }
+                }
+            }
+            if classic_on {
+                let g = self.eg[E_CLASSIC];
+                if g == 1.0 {
+                    y[0] += self.cl_l[i];
+                    y[1] += self.cl_r[i];
+                } else {
+                    y[0] += self.cl_l[i] * g;
+                    y[1] += self.cl_r[i] * g;
+                }
+            }
+            // engine fades
+            for e in 0..3 {
+                if self.eg_step[e] != 0.0 {
+                    self.eg[e] += self.eg_step[e];
+                    if self.eg[e] <= 0.0 {
+                        self.eg[e] = 0.0;
+                        self.eg_step[e] = 0.0;
+                        self.kill_engine(e);
+                    }
+                }
+            }
+            // post: tone, era, level and pan
+            let tone = self.sm[pr::TONE].value();
+            if tone.abs() > 1e-3 {
+                let (fc, low) = if tone < 0.0 { (20_000.0 * (tone / 100.0 * 8.0).exp2(), true) } else { (20.0 * (tone / 100.0 * 9.0).exp2(), false) };
+                let c = SvfCoefs::new(fc.clamp(20.0, 0.45 * sr), 0.707, sr);
+                for (x, s) in y.iter_mut().zip(self.tone.iter_mut()) {
+                    let (lp, _, hp) = s.tick(&c, *x);
+                    *x = if low { lp } else { hp };
+                }
+            } else if self.sm[pr::TONE].settled() {
+                self.tone = [Svf::default(); 2];
+            }
+            y = self.era.tick(y, era_t, sr);
+            let gs = &self.sm[pr::GAIN];
+            let ps = &self.sm[pr::PAN];
+            if !(gs.value() == 0.0 && ps.value() == 0.0) {
+                let g = db_to_gain(gs.value());
+                let (pl, pr_) = crate::synth::pan_gains(ps.value() / 100.0);
+                y[0] *= g * pl;
+                y[1] *= g * pr_;
+                th[0] *= g;
+                th[1] *= g;
+            }
+            l[i] = y[0];
+            r[i] = y[1];
+            self.throw_l[i] = th[0];
+            self.throw_r[i] = th[1];
+        }
+        // events for the voices that came after the last sample (offsets past the block)
+        if self.engine != E_CLASSIC {
+            while k < events.len() {
+                let m = events[k].msg;
+                self.own_event(&m, beat0 + n as f64 * dbeat, bpm);
+                k += 1;
+            }
+        }
+        if self.guard.process(l, r) == GuardResult::Fault {
+            self.reset_all();
+        }
+        let (tl, tr) = (&mut self.throw_l[..n], &mut self.throw_r[..n]);
+        let _ = self.throw_guard.process(tl, tr);
+    }
+
+    fn set_plugin_param(&mut self, param_id: u32, normalized: f32) {
+        let i = param_id as usize;
+        if let Some(d) = pr::params().get(i) {
+            self.vals[i] = kit::from_normalized(d, normalized);
+        }
+    }
+}
