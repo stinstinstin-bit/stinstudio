@@ -94,7 +94,7 @@ pub fn check_table(defs: &[ParamDef]) -> Result<(), String> {
         if d.id.is_empty() || d.label.is_empty() {
             return Err(format!("row {i} has no id or label"));
         }
-        if !(d.min < d.max) || !d.min.is_finite() || !d.max.is_finite() {
+        if d.min.partial_cmp(&d.max) != Some(std::cmp::Ordering::Less) || !d.min.is_finite() || !d.max.is_finite() {
             return Err(format!("{}: bad range {}..{}", d.id, d.min, d.max));
         }
         if d.def < d.min || d.def > d.max {
@@ -201,6 +201,7 @@ impl Smooth {
         }
     }
     #[inline]
+    #[allow(clippy::should_implement_trait)] // a smoother step, not an iterator
     pub fn next(&mut self) -> f32 {
         self.v = self.target + flush(self.v - self.target) * (1.0 - self.coef);
         self.v
