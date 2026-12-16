@@ -405,9 +405,9 @@ impl Chop {
         let v = &self.vals;
         let mut shift = self.sv(pr::PITCH) + self.sv(pr::TUNE) / 100.0 + self.bend;
         if v[pr::KEY_FOLLOW] >= 0.5 {
-            let src = if v[pr::SRC_KEY] >= 1.0 { Some(v[pr::SRC_KEY] as i32 - 1) } else { self.data.key.map(|k| k as i32) };
+            let src = if v[pr::SRC_KEY_ROW] >= 1.0 { Some(v[pr::SRC_KEY_ROW] as i32 - 1) } else { self.data.key.map(|k| k as i32) };
             if let Some(src) = src {
-                let d = (v[pr::SONG_KEY] as i32 - src).rem_euclid(12);
+                let d = (v[pr::SONG_KEY_ROW] as i32 - src).rem_euclid(12);
                 shift += if d >= 6 { d - 12 } else { d } as f32;
             }
         }
@@ -477,7 +477,7 @@ impl Chop {
             let ch = if vocal { v[pr::CHARACTER] / 100.0 * 3.0 } else { 0.0 };
             let base = sl.note + v[pr::PITCH] + v[pr::TUNE] / 100.0 + pitch + ch;
             let scale = pr::SCALE_IDS[kit::choice(v[pr::SCALE_ROW], pr::SCALE.len())];
-            let target = crate::pitch::snap(base, v[pr::SONG_KEY] as u32, crate::pitch::scale_mask(scale));
+            let target = crate::pitch::snap(base, v[pr::SONG_KEY_ROW] as u32, crate::pitch::scale_mask(scale));
             pitch += target - base;
         }
         let hold = v[pr::PITCH_MODE_ROW] >= 0.5;

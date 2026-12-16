@@ -185,6 +185,7 @@ impl Looper {
         let sr = self.sr;
         let step = 1.0 / (XFADE_S * sr);
         let old = self.cur;
+        let xf0 = if self.players[old].alive { 0.0 } else { 1.0 };
         if self.players[old].alive {
             self.players[old].xf_step = -step;
             self.cur = 1 - old;
@@ -198,8 +199,7 @@ impl Looper {
         p.semis = key as f32 - 60.0;
         p.vel = vel;
         p.env.start();
-        p.xf = if self.players[old].alive && old != self.cur { 0.0 } else { 1.0 };
-        let p = &mut self.players[self.cur];
+        p.xf = xf0;
         p.xf_step = if p.xf < 1.0 { step } else { 0.0 };
         p.grains.reset();
         p.texture.reset();
