@@ -107,8 +107,16 @@ impl Engine {
                     c.sent_maps.insert(f.id, m.clone());
                 }
             }
+            // likewise the suite effects' value sets
+            c.sent_suite.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
+            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| f.kind.is_suite() && fresh.contains(&f.id)) {
+                c.sent_suite.insert(f.id, crate::dsp::suite::studio::values(f, Some(&c.project)));
+            }
             send(c, Cmd::Graph(Box::new(graph)));
+            send_suite(c);
         } else if d.params || defer {
+            // the values first: an Expanse routes its Classic block by the mode they set
+            send_suite(c);
             send_mix(c);
         }
         if d.mixer || d.params || defer {
@@ -360,7 +368,19 @@ pub(crate) fn live_audition(c: &Core) -> HashMap<Id, Id> {
 }
 
 fn fx_send(f: &Fx, p: &crate::model::Project) -> (Option<ParamBlock>, f32) {
-    (if f.kind == FxKind::Plugin { None } else { Some(param_block_for(f, p)) }, f.mix.clamp(0.0, 1.0))
+    (fx_block(f, p), f.mix.clamp(0.0, 1.0))
+}
+
+/// The parameter block an effect's `set_params` takes: none for a hosted plugin, an Expanse's
+/// Classic block or none for a suite effect (their values go through `Cmd::FxData`).
+fn fx_block(f: &Fx, p: &crate::model::Project) -> Option<ParamBlock> {
+    if f.kind == FxKind::Plugin {
+        None
+    } else if f.kind.is_suite() {
+        crate::dsp::suite::studio::classic_block(f)
+    } else {
+        Some(param_block_for(f, p))
+    }
 }
 
 pub(crate) fn c_watch(w: &[Id]) -> Vec<Id> {
@@ -372,6 +392,25 @@ pub(crate) fn c_watch(w: &[Id]) -> Vec<Id> {
 /// patch, removed ones are dropped.
 /// The mixer's fast path: every insert's, track's and channel's level and pan, and the
 /// effect parameters that changed since they were last sent.
+/// Sends each suite effect's value set that changed since the audio thread last got it.
+fn send_suite(c: &mut Core) {
+    let changed: Vec<(Id, FxKind, Vec<f32>)> = c
+        .project
+        .inserts
+        .iter()
+        .flat_map(|m| m.fx.iter())
+        .filter(|f| f.kind.is_suite())
+        .map(|f| (f.id, f.kind, crate::dsp::suite::studio::values(f, Some(&c.project))))
+        .filter(|(id, _, v)| c.sent_suite.get(id) != Some(v))
+        .collect();
+    for (id, kind, v) in changed {
+        if let Some(data) = crate::dsp::suite::studio::values_data(kind, &v) {
+            send(c, Cmd::FxData { fx: id, data });
+            c.sent_suite.insert(id, v);
+        }
+    }
+}
+
 fn send_mix(c: &mut Core) {
     let mut m = mix_state(&c.project);
     m.monitor_track = monitor_of(c);
@@ -603,18 +642,18 @@ pub fn playback_latency(p: &Project, sr: f32) -> usize {
 
 /// [`playback_latency`] with the latency each hosted plugin reports (`hosted`, by effect id).
 pub(crate) fn playback_latency_with(p: &Project, sr: f32, hosted: &HashMap<Id, usize>) -> usize {
-    let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted)).sum()).collect();
+    let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted, p.bpm)).sum()).collect();
     let routes = crate::routing::latency(p, &crate::routing::order(p), &lat);
     lat.first().copied().unwrap_or(0) + routes.at_master
 }
 
 /// The delay one effect adds: `catalog::latency` for built-in effects, the reported value
 /// for hosted plugins (0 when bypassed or not loaded).
-fn fx_latency(f: &crate::model::Fx, sr: f32, hosted: &HashMap<Id, usize>) -> usize {
+fn fx_latency(f: &crate::model::Fx, sr: f32, hosted: &HashMap<Id, usize>, bpm: f64) -> usize {
     match f.kind {
         FxKind::Plugin if f.bypass => 0,
         FxKind::Plugin => hosted.get(&f.id).copied().unwrap_or(0),
-        _ => crate::catalog::latency(f, sr),
+        _ => crate::catalog::latency_at(f, sr, bpm),
     }
 }
 
@@ -907,6 +946,19 @@ pub(crate) fn build_graph(
                                 None
                             }
                         }
+                    } else if f.kind.is_suite() {
+                        // the values before `prepare`, so the device starts in its mode (an
+                        // upgraded Reverb plays its Classic voice from the first sample)
+                        let mut pr = crate::dsp::create(f.kind).unwrap();
+                        let v = crate::dsp::suite::studio::values(f, Some(p));
+                        if let Some(data) = crate::dsp::suite::studio::values_data(f.kind, &v) {
+                            let _ = pr.swap_data(data);
+                        }
+                        pr.prepare(sr, max_block);
+                        if let Some(pb) = crate::dsp::suite::studio::classic_block(f) {
+                            pr.set_params(&pb);
+                        }
+                        Some(pr)
                     } else {
                         let mut pr = crate::dsp::create(f.kind).unwrap();
                         pr.prepare(sr, max_block);
@@ -922,7 +974,7 @@ pub(crate) fn build_graph(
         .collect();
     hosted.retain(|id, _| p.find_fx(*id).is_some_and(|(_, f)| f.kind == FxKind::Plugin));
     side.retain(|id| hosted.contains_key(id));
-    let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted)).sum()).collect();
+    let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted, p.bpm)).sum()).collect();
     let order = crate::routing::order(p);
     let routes = crate::routing::latency(p, &order, &lat);
     let fed: Vec<bool> = (0..p.inserts.len()).map(|k| order.sends.iter().any(|v| v.iter().any(|s| s.0 == k))).collect();
@@ -941,8 +993,8 @@ pub(crate) fn build_graph(
                 m.fx.iter()
                     .zip(procs)
                     .map(|(f, proc)| {
-                        let params = if f.kind == FxKind::Plugin { None } else { Some(param_block_for(f, p)) };
-                        FxSlot::new(f.id, f.kind, f.bypass, f.mix.clamp(0.0, 1.0), proc, params, fx_latency(f, sr, hosted))
+                        let params = fx_block(f, p);
+                        FxSlot::new(f.id, f.kind, f.bypass, f.mix.clamp(0.0, 1.0), proc, params, fx_latency(f, sr, hosted, p.bpm))
                             .with_key(key_of(k, f))
                     })
                     .collect();
@@ -1402,6 +1454,15 @@ pub(super) fn resolve_target(p: &Project, t: &AutoTarget) -> Option<TargetRt> {
                 // graph compensates
                 if crate::catalog::sets_latency(f.kind, param) {
                     return None;
+                }
+                // an Expanse's Classic voice: the old effect's block, as that effect had it
+                if let Some((_, idx, d)) = crate::dsp::suite::studio::classic_param(f, param) {
+                    return Some(TargetRt::Param { fx: *fx_id, idx, min: d.min as f32, max: d.max as f32, log: d.log });
+                }
+                // a suite row: one value by row index, normalized (`set_plugin_param`)
+                if f.kind.is_suite() {
+                    let row = crate::dsp::suite::studio::row(f.kind, param)?;
+                    return Some(TargetRt::PluginParam { fx: *fx_id, param_id: row as u32 });
                 }
                 let defs = crate::catalog::params(f.kind);
                 let idx = defs.iter().position(|d| d.id == param)?;

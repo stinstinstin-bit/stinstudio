@@ -95,7 +95,7 @@ pub struct Reverse {
     in_gain: f32,
 }
 
-fn block_for(sr: f32) -> usize {
+pub fn block_for(sr: f32) -> usize {
     if sr <= 50_000.0 {
         256
     } else if sr <= 100_000.0 {

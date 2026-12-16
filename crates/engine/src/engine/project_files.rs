@@ -171,6 +171,7 @@ impl Engine {
         let file_version = pj.get("version").and_then(serde_json::Value::as_u64).unwrap_or(0);
         let mut p = Project::from_json(pj).map_err(|e| format!("not a Synkopa project: {e}"))?;
         p.migrate();
+        p.upgrade_suite();
         // the channel-loop bound is a write-path check; a hand-edited file skips it, and the
         // graph build trusts what it is given — so the loaded project re-validates, and a
         // pattern whose loops would expand past the bound refuses the file with the same
