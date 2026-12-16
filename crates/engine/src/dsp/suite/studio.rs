@@ -109,6 +109,35 @@ pub fn values_data(kind: FxKind, v: &[f32]) -> Option<FxData> {
     })
 }
 
+/// A ready device for `fx` in project `p` (off the audio thread): the values in before
+/// `prepare`, so it starts in its mode (an upgraded Reverb plays its Classic voice from the
+/// first sample), the song tempo and key it reads, then its Classic block. `None` for a kind
+/// that is not a suite one.
+pub fn create(fx: &Fx, p: &Project, sr: f32, max_block: usize) -> Option<Box<dyn crate::processor::Processor>> {
+    let mut pr: Box<dyn crate::processor::Processor> = match fx.kind {
+        FxKind::Forge => {
+            let mut f = forge::Forge::default();
+            f.set_song_key(p.key);
+            Box::new(f)
+        }
+        FxKind::Expanse => {
+            let mut e = expanse::Expanse::default();
+            e.set_tempo(p.bpm);
+            Box::new(e)
+        }
+        FxKind::Lens => Box::new(lens::Lens::default()),
+        _ => return None,
+    };
+    if let Some(data) = values_data(fx.kind, &values(fx, Some(p))) {
+        let _ = pr.swap_data(data);
+    }
+    pr.prepare(sr, max_block);
+    if let Some(pb) = classic_block(fx) {
+        pr.set_params(&pb);
+    }
+    Some(pr)
+}
+
 /// Prefix of the rows an Expanse keeps for its Classic voices: the old Reverb's parameters as
 /// `c.rev.<id>`, the old Delay's as `c.dly.<id>` (in [`Fx::params`], beside the table's rows).
 pub fn classic_prefix(kind: FxKind) -> Option<&'static str> {
@@ -300,7 +329,34 @@ pub fn restore(fx: &Fx) -> Option<Fx> {
     o.id = fx.id;
     o.bypass = fx.bypass;
     o.mix = fx.mix;
+    o.key = fx.key.filter(|_| o.kind.takes_key());
     Some(o)
+}
+
+/// Where an upgraded effect's old parameter ids live in its suite device: Forge's `sat.`,
+/// `mb.`, `pat.` rows, Expanse's `c.rev.` / `c.dly.` Classic block.
+pub fn original_prefix(kind: FxKind) -> Option<&'static str> {
+    match kind {
+        FxKind::Sat => Some("sat."),
+        FxKind::Multiband => Some("mb."),
+        FxKind::Patina => Some("pat."),
+        k => classic_prefix(k),
+    }
+}
+
+/// The automation of effect `fx_id`, being restored to `kind`, back on the old ids (lanes on
+/// rows the old effect lacks stay as they are and play nothing).
+pub fn restore_automation(p: &mut Project, fx_id: crate::model::Id, kind: FxKind) {
+    let Some(prefix) = original_prefix(kind) else { return };
+    for a in &mut p.automations {
+        if let crate::model::AutoTarget::Fx { fx_id: id, param } = &mut a.target {
+            if *id == fx_id {
+                if let Some(rest) = param.strip_prefix(prefix) {
+                    *param = rest.to_owned();
+                }
+            }
+        }
+    }
 }
 
 /// Upgrades every Reverb, Delay, Saturator, Multiband and Patina insert of `p` in place (see
@@ -315,13 +371,7 @@ pub fn upgrade_project(p: &mut Project) -> usize {
                 continue;
             }
             if let Some(new) = upgrade(f) {
-                let prefix = match f.kind {
-                    FxKind::Sat => "sat.",
-                    FxKind::Multiband => "mb.",
-                    FxKind::Patina => "pat.",
-                    k => classic_prefix(k).unwrap_or_default(),
-                };
-                renamed.push((f.id, prefix));
+                renamed.push((f.id, original_prefix(f.kind).unwrap_or_default()));
                 *f = new;
                 n += 1;
             }

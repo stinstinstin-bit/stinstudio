@@ -114,10 +114,13 @@ impl Engine {
             }
             send(c, Cmd::Graph(Box::new(graph)));
             send_suite(c);
-        } else if d.params || defer {
-            // the values first: an Expanse routes its Classic block by the mode they set
+        } else {
+            // the values first: an Expanse routes its Classic block by the mode they set (and
+            // a song edit, a new key or drop marker, reaches the suite rows that read it)
             send_suite(c);
-            send_mix(c);
+            if d.params || defer {
+                send_mix(c);
+            }
         }
         if d.mixer || d.params || defer {
             let changed: Vec<(Id, crate::model::WarpMaps)> = c
@@ -949,16 +952,7 @@ pub(crate) fn build_graph(
                     } else if f.kind.is_suite() {
                         // the values before `prepare`, so the device starts in its mode (an
                         // upgraded Reverb plays its Classic voice from the first sample)
-                        let mut pr = crate::dsp::create(f.kind).unwrap();
-                        let v = crate::dsp::suite::studio::values(f, Some(p));
-                        if let Some(data) = crate::dsp::suite::studio::values_data(f.kind, &v) {
-                            let _ = pr.swap_data(data);
-                        }
-                        pr.prepare(sr, max_block);
-                        if let Some(pb) = crate::dsp::suite::studio::classic_block(f) {
-                            pr.set_params(&pb);
-                        }
-                        Some(pr)
+                        crate::dsp::suite::studio::create(f, p, sr, max_block)
                     } else {
                         let mut pr = crate::dsp::create(f.kind).unwrap();
                         pr.prepare(sr, max_block);

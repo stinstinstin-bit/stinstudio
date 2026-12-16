@@ -3311,13 +3311,6 @@ impl Project {
         })
     }
 
-    /// Brings a project up to date and makes it consistent: pattern lengths are derived, a
-    /// project without channels gets the starter kit so the Channel Rack is never empty.
-    /// Idempotent; a project that is already current is unchanged.
-    /// StinStudio's part of [`Self::migrate`]: the Session grid brought to what the audio
-    /// thread and the ops accept (a file is data: nothing here refuses). Scenes deduplicated
-    /// and capped; a slot dropped when its scene, track, pattern or source is gone, its kind
-    /// is not pattern or audio, its region is empty, or its (track, scene) cell is taken.
     /// Opens older effects in the suite (Reverb and Delay in Expanse, Saturator, Multiband and
     /// Patina in Forge, each on its Classic voice and sounding the same, the original kept for
     /// "Restore original sound"), once per project: a file opened from disk, not a project
@@ -3333,6 +3326,13 @@ impl Project {
         n
     }
 
+    /// Brings a project up to date and makes it consistent: pattern lengths are derived, a
+    /// project without channels gets the starter kit so the Channel Rack is never empty.
+    /// Idempotent; a project that is already current is unchanged.
+    /// StinStudio's part of [`Self::migrate`]: the Session grid brought to what the audio
+    /// thread and the ops accept (a file is data: nothing here refuses). Scenes deduplicated
+    /// and capped; a slot dropped when its scene, track, pattern or source is gone, its kind
+    /// is not pattern or audio, its region is empty, or its (track, scene) cell is taken.
     fn migrate_stin(&mut self) {
         self.stin.format = STIN_FORMAT;
         let g = &mut self.stin.session;
