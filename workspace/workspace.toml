@@ -522,3 +522,213 @@ apple_silicon_source = "data only"
 needs_account = false
 included = true
 reason = "13,000+ MIT-licensed chord and progression MIDI files in all keys. No verified download URL yet, so install.py skips it with a pointer."
+
+# ---------------------------------------------------------------- open-source additions (2026-12-16)
+# Proposed by the producing channel, checked here against the project's own pages where they
+# could be read. Items without a confirmed macOS asset have download_url = "" (install.py then
+# skips them with "no verified download URL") until the asset is read from the release page.
+
+[[item]]
+name = "Cardinal"
+kind = "instrument"
+format = "both"
+license = "GPL-3.0 (UNVERIFIED: not read from an official page this session)"
+cost = "free"
+price_source_url = "https://github.com/DISTRHO/Cardinal/releases"
+official_repo = "https://github.com/DISTRHO/Cardinal"
+download_url = "https://github.com/DISTRHO/Cardinal/releases/download/26.02/Cardinal-macOS-universal-26.02.pkg"
+download_url_status = "Release 26.02 (2026-02-28), asset 'Cardinal-macOS-universal-26.02.pkg' (929 MB) as listed on the release page."
+sha256 = "5f62f020aab3987aea4bf7bfde4caf09b4c41ab555f485c0e7ebf46944bdb415"
+apple_silicon = "universal"
+apple_silicon_source = "Release asset name 'Cardinal-macOS-universal-26.02.pkg'"
+needs_account = false
+included = true
+reason = "Free, open source modular synth (VCV Rack modules) as a plugin; VST3, CLAP and AU on macOS. SHA-256 printed on the release page."
+notes = "Large installer package; install.py hands .pkg files to macOS Installer and does not run them itself."
+
+[[item]]
+name = "Fire"
+kind = "effect"
+format = "both"
+license = "AGPL-3.0"
+cost = "free"
+price_source_url = "https://github.com/jerryuhoo/Fire"
+official_repo = "https://github.com/jerryuhoo/Fire"
+download_url = ""
+download_url_status = "README: 'Download here' points to releases/latest; newest dated changelog entry is 1.5.0 (2025-10-18), 2.0.0 marked unreleased. Asset name not read yet."
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "README gives universal build flags (arm64;x86_64) for source builds; prebuilt architecture not stated"
+needs_account = false
+included = true
+reason = "Free, open source multiband distortion and saturation: 'a multiband distortion and modulation effect for AU, VST3 and CLAP hosts'."
+notes = "README says prebuilt macOS plugins are unsigned and suggests removing the quarantine attribute; install.py will not do that."
+
+[[item]]
+name = "Filt-R"
+kind = "effect"
+format = "vst3"
+license = "AGPL-3.0"
+cost = "free"
+price_source_url = "https://github.com/tiagolr/filtr"
+official_repo = "https://github.com/tiagolr/filtr"
+download_url = ""
+download_url_status = "Release version and asset name not read yet."
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "README builds x86_64;arm64 and says 'MacOS builds are untested and unsigned'"
+needs_account = false
+included = true
+reason = "Free, open source drawable filter envelope and LFO (ShaperBox-style). 'Current builds include VST3 and LV2 ... plus AU for macOS'; CLAP planned."
+
+[[item]]
+name = "Time-12"
+kind = "effect"
+format = "vst3"
+license = "UNVERIFIED (open source per the author's Filt-R README, which links it; LICENSE not read)"
+cost = "free"
+price_source_url = "https://github.com/tiagolr/time12"
+official_repo = "https://github.com/tiagolr/time12"
+download_url = ""
+download_url_status = "Repository linked from the Filt-R README; release not read yet."
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "Third-party article (synthanatomy.com) says the tilr suite runs native on Apple Silicon; not confirmed on an official page"
+needs_account = false
+included = true
+reason = "Free delay-time and stutter envelope effect from the Gate-12 author; VST3, AU and LV2 per third-party coverage."
+
+[[item]]
+name = "ZL Limiter"
+kind = "effect"
+format = "vst3"
+license = "UNVERIFIED (described as free and open source; LICENSE not read)"
+cost = "free"
+price_source_url = "https://zl-audio.github.io/plugins/zllimiter/installation/"
+official_repo = "https://github.com/ZL-Audio"
+download_url = ""
+download_url_status = "0.0.1 is the first public pre-release (third-party report); asset not read."
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "Third-party article (bedroomproducersblog.com) reports separate Intel and Apple Silicon downloads; not read on the official page"
+needs_account = false
+included = true
+reason = "Free, open source limiter from the ZL Equalizer/Compressor author; VST3 on macOS. Pre-release."
+notes = "Installers reported as not notarized."
+
+[[item]]
+name = "ZL Splitter"
+kind = "effect"
+format = "vst3"
+license = "UNVERIFIED"
+cost = "free"
+price_source_url = "https://zl-audio.github.io/plugins/zlsplitter"
+official_repo = "https://github.com/ZL-Audio/ZLSplitter"
+download_url = ""
+download_url_status = "Release 0.2.1 exists; its assets and formats could not be read this session."
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "Not stated on the pages read"
+needs_account = false
+included = false
+reason = "Band, mid-side and left-right splitter. Excluded until its license and VST3/CLAP macOS build are read from the official release page."
+
+[[item]]
+name = "Dusk Multi-Comp"
+kind = "effect"
+format = "vst3"
+license = "GPL-3.0"
+cost = "free"
+price_source_url = "https://github.com/dusk-audio/dusk-audio-plugins/releases/tag/multi-comp-v1.3.11"
+official_repo = "https://github.com/dusk-audio/dusk-audio-plugins"
+download_url = ""
+download_url_status = "Release multi-comp-v1.3.11 (legacy collection); asset names not read."
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "Repository README calls some macOS builds universal, but not this plugin's"
+needs_account = false
+included = true
+reason = "Free, GPL-3.0 multiband compressor (an OTT-style tool). The collection installs VST3, AU and CLAP on macOS; this plugin's own formats are not listed (UNVERIFIED)."
+
+[[item]]
+name = "Dusk Spectrum Analyzer"
+kind = "analyzer"
+format = "both"
+license = "GPL-3.0"
+cost = "free"
+price_source_url = "https://github.com/dusk-audio/dusk-audio-plugins/releases/tag/spectrum-analyzer-v1.0.2"
+official_repo = "https://github.com/dusk-audio/dusk-audio-plugins"
+download_url = ""
+download_url_status = "Release spectrum-analyzer-v1.0.2; asset names not read."
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "Not stated for this plugin"
+needs_account = false
+included = true
+reason = "Free, GPL-3.0 spectrum analyzer; README lists 'VST3/AU/LV2/CLAP formats'. Replaces SPAN (closed source)."
+
+[[item]]
+name = "OpenTune"
+kind = "effect"
+format = "vst3"
+license = "AGPL-3.0 (code; any license on its model weights UNVERIFIED)"
+cost = "free"
+price_source_url = "https://github.com/YuFeng826/OpenTune/releases"
+official_repo = "https://github.com/YuFeng826/OpenTune"
+download_url = ""
+download_url_status = "V1.5 Beta per third-party report; asset not read."
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "Third-party report: uses CoreML on macOS; architecture not stated"
+needs_account = false
+included = true
+reason = "Free, open source vocal pitch correction; standalone and VST3 with ARA2. Beta: one reviewer's host did not list the VST3. Personal use only if the weights turn out non-commercial."
+notes = "macOS release reported as not fully notarized."
+
+[[item]]
+name = "LibreArp"
+kind = "effect"
+format = "vst3"
+license = "GPL-3.0"
+cost = "free"
+price_source_url = "https://librearp.gitlab.io/download/"
+official_repo = "https://librearp.gitlab.io/"
+download_url = ""
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "Download page offers macOS only 'via Homebrew'; no macOS file"
+needs_account = false
+included = false
+reason = "Pattern-based arpeggiator (MIDI effect), GPL-3.0, 2.5. Excluded: the only macOS route is a Homebrew build, which install.py does not do."
+
+[[item]]
+name = "Scrollscope"
+kind = "analyzer"
+format = "both"
+license = "none found (no LICENSE file in the repository)"
+cost = "free"
+price_source_url = "https://github.com/ardura/Scrollscope/releases"
+official_repo = "https://github.com/ardura/Scrollscope"
+download_url = ""
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "Not stated"
+needs_account = false
+included = false
+reason = "Free VST3/CLAP oscilloscope, but the repository has no license, so it is not open source."
+
+[[item]]
+name = "RVRSE"
+kind = "effect"
+format = "vst3"
+license = "MIT (third-party report)"
+cost = "pay-what-you-want"
+price_source_url = "https://bedroomproducersblog.com/2026/04/13/rvrse-reverb-riser/"
+official_repo = ""
+download_url = ""
+sha256 = "UNPUBLISHED"
+apple_silicon = "UNVERIFIED"
+apple_silicon_source = "Not stated"
+needs_account = "UNVERIFIED"
+included = false
+reason = "Reverse-reverb riser, VST3 and AU. Excluded: no public source repository found and the download is a pay-what-you-want shop checkout."

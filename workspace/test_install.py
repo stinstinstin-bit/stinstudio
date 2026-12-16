@@ -5,6 +5,7 @@ import io
 import os
 import sys
 import tempfile
+import re
 import unittest
 import zipfile
 from pathlib import Path
@@ -258,7 +259,7 @@ class SkipTests(Base):
 
     def test_real_manifest_parses_and_paid_items_are_excluded(self):
         items = install.load_manifest(install.DEFAULT_MANIFEST)
-        self.assertLessEqual(len(items), 36)
+        self.assertLessEqual(len(items), 48)
         required = {"name", "kind", "format", "license", "cost", "price_source_url",
                     "official_repo", "download_url", "sha256", "apple_silicon",
                     "needs_account", "included", "reason"}
@@ -268,6 +269,12 @@ class SkipTests(Base):
                 self.assertFalse(it["included"])
             if it["download_url"]:
                 self.assertTrue(it["download_url"].startswith("https://"), it["name"])
+            self.assertIn(it["kind"], {"instrument", "effect", "sampler", "analyzer", "sounds", "midi"}, it["name"])
+            self.assertIn(it["format"], {"vst3", "clap", "both", "samples", "midi"}, it["name"])
+            self.assertTrue(it["sha256"] in ("UNPUBLISHED", "PUBLISHED_FILE")
+                            or re.fullmatch(r"[0-9a-f]{64}", it["sha256"]), it["name"])
+            if it["sha256"] == "PUBLISHED_FILE":
+                self.assertTrue(it.get("sha256_url", "").startswith("https://"), it["name"])
 
 
 class ManifestParserTests(unittest.TestCase):
