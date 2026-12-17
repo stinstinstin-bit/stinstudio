@@ -14,6 +14,8 @@
 //       recording's notes — the finished ones not sent before (from index `offset` of the take) and the held ones,
 //       each note {u32 channel, u32 key, f32 velocity 0..1, f32 step, f32 len (steps)}
 //   u32 chordAuditionId · f32 chordAuditionPos (last audition to reach audio, seconds or -1)
+//   u32 nSession × {u32 track, u32 flags (1 playing, 2 queued, 4 follows the arrangement), f64 clip (−1 = none)}:
+//       the Session view's tracks that are not idle (absent = none)
 //
 // The decoder writes into long-lived objects so a 60 Hz stream does not allocate per frame.
 
@@ -48,6 +50,10 @@ export interface RecNoteF { ch: number; key: number; vel: number; step: number; 
 /** A pattern recording's notes in one frame: `done` are the finished notes from index `offset` of take `serial`. */
 export interface PatRecF { pattern: number; serial: number; offset: number; done: RecNoteF[]; held: RecNoteF[] }
 
+/** A Session track that is not idle (engine `SessionTrackState`): the playing slot's clip id (−1 = none),
+ *  whether a launch / stop / Back to Arrangement waits for its quantize point, whether it follows the arrangement. */
+export interface SessionTrackF { track: number; clip: number; queued: boolean; follows: boolean }
+
 /** A mix assistant collision: `masker` covers `protect` in `lo`..`hi` Hz (crates/engine/src/masking.rs). */
 export interface Collision { masker: number; protect: number; lo: number; hi: number; center: number; overlap: number; keyDb: number }
 
@@ -67,6 +73,9 @@ export interface Frame {
   patCount: number;
   /** The pattern recording's notes in this frame, or null when none runs. */
   patRec: PatRecF | null;
+  /** The Session tracks that are not idle (the rest play no slot and follow the arrangement). A new array
+   *  only when they changed (compare by identity). */
+  session: SessionTrackF[];
   /** Per insert: peak L/R since the last frame, and the smoothed RMS L/R (engine-side ballistics). */
   ins: Map<number, { l: number; r: number; rl: number; rr: number }>;
   /** fx present in *this* frame (analysis frames only). */
@@ -78,7 +87,7 @@ export class TelemetryDecoder {
   frame: Frame = {
     seq: 0, beat: 0, playing: false, recording: false, previewing: false,
     inLevel: 0, previewPos: -1, cpu: 0, chordAuditionId: 0, chordAuditionPos: -1,
-    patBeat: -1, underruns: 0, collisions: [], patCount: 0, patRec: null, ins: new Map(), fxIds: [], rec: null,
+    patBeat: -1, underruns: 0, collisions: [], patCount: 0, patRec: null, session: [], ins: new Map(), fxIds: [], rec: null,
   };
   /** Latest analysis per fx id (persists across frames that carry no fx). */
   fx = new Map<number, FxFrame>();
@@ -204,6 +213,22 @@ export class TelemetryDecoder {
       if (o < buf.byteLength && o + 8 > buf.byteLength) return false;
       f.chordAuditionId = o + 8 <= buf.byteLength ? v.getUint32(o, true) : 0;
       f.chordAuditionPos = o + 8 <= buf.byteLength ? v.getFloat32(o + 4, true) : -1;
+      o += 8;
+      const nSes = o + 4 <= buf.byteLength ? v.getUint32(o, true) : 0; o += 4;
+      if (nSes && o + nSes * 16 > buf.byteLength) return false;
+      // a new array only when a track's state changed, so readers can compare by identity
+      const old = f.session;
+      let unchanged = old.length === nSes;
+      for (let i = 0; unchanged && i < nSes; i++) {
+        const b = o + i * 16, fl = v.getUint32(b + 4, true), x = old[i];
+        unchanged = x.track === v.getUint32(b, true) && x.clip === (fl & 1 ? v.getFloat64(b + 8, true) : -1) && x.queued === ((fl & 2) !== 0) && x.follows === ((fl & 4) !== 0);
+      }
+      if (!unchanged) {
+        f.session = Array.from({ length: nSes }, (_, i): SessionTrackF => {
+          const b = o + i * 16, fl = v.getUint32(b + 4, true);
+          return { track: v.getUint32(b, true), clip: fl & 1 ? v.getFloat64(b + 8, true) : -1, queued: (fl & 2) !== 0, follows: (fl & 4) !== 0 };
+        });
+      }
     } catch {
       return false;
     }
@@ -233,6 +258,7 @@ export interface EncFrame {
   collisions?: Collision[];
   patCount?: number;
   patRec?: PatRecF | null;
+  session?: SessionTrackF[];
   ins: { id: number; l: number; r: number; rl?: number; rr?: number }[];
   fx: EncFx[];
   rec: null | { track: number; clipStart: number; seconds: number; peakOffset: number; peaks: ArrayLike<number> };
@@ -243,7 +269,7 @@ export function encodeFrame(f: EncFrame): ArrayBuffer {
   const xyBytes = f.fx.reduce((a, e) => a + (e.xy?.length ?? 0) * 4, 0);
   const nCol = f.collisions?.length ?? 0;
   const prBytes = f.patRec ? 12 + 8 + (f.patRec.done.length + f.patRec.held.length) * 20 : 0;
-  const size = 36 + f.ins.length * 20 + 4 + f.fx.length * FX_BYTES + xyBytes + 4 + recBytes + 8 + 4 + 4 + nCol * 28 + 8 + 4 + prBytes + 8;
+  const size = 36 + f.ins.length * 20 + 4 + f.fx.length * FX_BYTES + xyBytes + 4 + recBytes + 8 + 4 + 4 + nCol * 28 + 8 + 4 + prBytes + 8 + 4 + (f.session?.length ?? 0) * 16;
   const buf = new ArrayBuffer(size);
   const v = new DataView(buf);
   v.setUint32(0, MAGIC, true);
@@ -305,6 +331,11 @@ export function encodeFrame(f: EncFrame): ArrayBuffer {
     }
   }
   v.setUint32(o, f.chordAuditionId ?? 0, true);
-  v.setFloat32(o + 4, f.chordAuditionPos ?? -1, true);
+  v.setFloat32(o + 4, f.chordAuditionPos ?? -1, true); o += 8;
+  v.setUint32(o, f.session?.length ?? 0, true); o += 4;
+  for (const t of f.session ?? []) {
+    v.setUint32(o, t.track, true); v.setUint32(o + 4, (t.clip >= 0 ? 1 : 0) | (t.queued ? 2 : 0) | (t.follows ? 4 : 0), true);
+    v.setFloat64(o + 8, t.clip, true); o += 16;
+  }
   return buf;
 }

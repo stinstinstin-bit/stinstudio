@@ -103,6 +103,7 @@ describe('telemetry decoder', () => {
     const buf = encodeFrame({
       seq: 42, beat: -2.5, playing: true, recording: true, previewing: false, inLevel: 0.5, previewPos: -1, cpu: 0.25,
       chordAuditionId: 91, chordAuditionPos: 1.25,
+      session: [{ track: 3, clip: 77, queued: true, follows: false }, { track: 5, clip: -1, queued: false, follows: false }],
       ins: [{ id: 0, l: 0.1, r: 0.2, rl: 0.05, rr: 0.06 }, { id: 7, l: 0.3, r: 0.4, rl: 0.15, rr: 0.16 }],
       fx: [{ id: 904, inPeak: 0.6, outPeak: 0.7, grDb: -3, specIn: spec, specOut: spec.map(x => x - 1), scopeIn: sc, scopeOut: sc }],
       rec: { track: 5, clipStart: 16.25, seconds: 1.5, peakOffset: 100, peaks: [-0.5, 0.5, -0.25, 0.25] },
@@ -123,7 +124,13 @@ describe('telemetry decoder', () => {
     expect(f.rec).toMatchObject({ track: 5, clipStart: 16.25, peakOffset: 100, nPeaks: 2 });
     expect(Array.from(f.rec!.peaks)).toEqual([-0.5, 0.5, -0.25, 0.25]);
     expect(d.frame).toMatchObject({ chordAuditionId: 91, chordAuditionPos: 1.25 });
-    expect(d.decode(buf.slice(0, -8))).toBe(true);
+    expect(d.frame.session).toEqual([{ track: 3, clip: 77, queued: true, follows: false }, { track: 5, clip: -1, queued: false, follows: false }]);
+    const ses = d.frame.session;
+    expect(d.decode(buf)).toBe(true);
+    expect(d.frame.session).toBe(ses); // unchanged: the same array
+    expect(d.decode(buf.slice(0, -(4 + 32)))).toBe(true);
+    expect(d.frame.session).toEqual([]);
+    expect(d.decode(buf.slice(0, -(4 + 32 + 8)))).toBe(true);
     expect(d.frame).toMatchObject({ chordAuditionId: 0, chordAuditionPos: -1 });
   });
   it('keeps the last analysis when a frame carries no fx, and rejects bad magic', () => {
