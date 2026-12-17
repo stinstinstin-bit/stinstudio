@@ -30,6 +30,7 @@ pub mod kit;
 #[cfg(test)]
 pub mod testkit;
 
+pub mod contour;
 pub mod expanse;
 pub mod forge;
 pub mod lens;
