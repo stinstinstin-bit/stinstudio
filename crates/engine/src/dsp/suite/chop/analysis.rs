@@ -610,3 +610,41 @@ pub fn scatter(s: &Scatter) -> Vec<Hit> {
     out.sort_by(|a, b| a.beat.partial_cmp(&b.beat).unwrap_or(std::cmp::Ordering::Equal));
     out
 }
+
+// ------------------------------------------------------------------ Vocal mode's Pre-verb
+
+/// A Pre-verb hand-off: what Expanse's Reverse mode renders for one hit and where its render
+/// lands. Chop only finds the hit's true onset (the first sound inside the slice, not its cut
+/// point) and places the returned swell so that it ends exactly there; Expanse owns the effect.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Preverb {
+    /// The recording's frames to feed the reverb (the hit's slice).
+    pub src_start: usize,
+    pub src_end: usize,
+    /// The hit's onset in song frames (the hit's position plus the silence before its sound).
+    pub onset: u64,
+    /// How long a swell to ask for, frames.
+    pub swell: usize,
+}
+
+/// The job for slice `slice` played at song frame `hit_at`, asking for a swell of `swell_s`
+/// seconds (sample rate of the recording; the host converts if the song runs at another).
+pub fn preverb_job(d: &ChopData, slice: usize, hit_at: u64, swell_s: f32) -> Option<Preverb> {
+    let a = d.audio.as_ref()?;
+    let s = d.slices.get(slice)?;
+    let m = mono(a);
+    let seg = &m[s.start.min(m.len())..s.end.min(m.len())];
+    let pk = seg.iter().fold(0f32, |p, x| p.max(x.abs()));
+    // the onset: the first frame within 30 dB of the slice's peak
+    let thr = pk * 0.0316;
+    let lead = if pk > 0.0 { seg.iter().position(|x| x.abs() >= thr).unwrap_or(0) } else { 0 };
+    let swell = (swell_s.clamp(0.05, 8.0) * a.sr as f32) as usize;
+    Some(Preverb { src_start: s.start, src_end: s.end, onset: hit_at + lead as u64, swell })
+}
+
+/// Where a rendered swell of `len` frames starts so its last frame is the hit's onset (the
+/// render's own trailing silence below −60 dBFS is trimmed first): `(start frame, frames used)`.
+pub fn preverb_place(job: &Preverb, render: &[f32]) -> (u64, usize) {
+    let used = render.iter().rposition(|x| x.abs() > 0.001).map_or(0, |e| e + 1);
+    (job.onset.saturating_sub(used as u64), used)
+}
