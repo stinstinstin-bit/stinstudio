@@ -605,10 +605,10 @@ fn build() -> Vec<ParamDef> {
         push(base + o::ALG, pick(id("alg"), lb("FM layout"), 0.0, ALGS));
         push(base + o::FM_FB, knob(id("fm_fb"), lb("FM feedback"), 0.0, 100.0, 0.0, "%"));
         let ratios = [1.0, 1.0, 2.0, 3.0];
-        for k in 0..N_OPS {
+        for (k, &ratio) in ratios.iter().enumerate().take(N_OPS) {
             push(
                 base + o::RATIO + k,
-                logknob(id(&format!("op{}_ratio", k + 1)), lb(&format!("op {} ratio", k + 1)), 0.125, 32.0, ratios[k], "x"),
+                logknob(id(&format!("op{}_ratio", k + 1)), lb(&format!("op {} ratio", k + 1)), 0.125, 32.0, ratio, "x"),
             );
         }
         for k in 0..N_OPS {
