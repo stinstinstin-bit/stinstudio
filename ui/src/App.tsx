@@ -22,6 +22,7 @@ import { openSampleSearch, osDragEnd, osDragOver, osDrop } from './views/Browser
 import { FxWindow } from './views/FxWindow';
 import { MixerWindow, MixView, moveInsertBy } from './views/Mixer';
 import { hideMixer, leaveMixView, mixFront, toggleMixer } from './state/mixView';
+import { sessionKey, toggleSessionView } from './state/session';
 import { detachedWindows } from './state/detach';
 import { WindowBoundary } from './ui/PanelBoundary';
 import { chanById, routeSelectedChannels } from './state/pattern';
@@ -255,6 +256,8 @@ function onKey(e: KeyboardEvent) {
   if (m && e.shiftKey && k === 'c') { e.preventDefault(); return clonePattern(); }
   if (e.key === 'F5') { e.preventDefault(); clipKeysAway = null; return anyTucked() ? A.showPlugs() : A.playlistFront(); }
   if (e.key === 'F9') { e.preventDefault(); return toggleMixer(); }
+  // Ableton: Tab switches between the Playlist and the Session view (not in a pattern window, which keeps its keys)
+  if (e.key === 'Tab' && !m && !e.altKey && !e.shiftKey && !patWinFocused()) { e.preventDefault(); if (!e.repeat) toggleSessionView(); return; }
   // FL: route the selected Channel Rack channels to the selected mixer insert (Shift: one per insert from it on)
   if (m && !e.altKey && e.code === 'KeyL') { e.preventDefault(); return routeSelectedChannels(U.mixSel, e.shiftKey); }
   // FL's export in place (consolidate): the selected clips rendered onto a new track below
@@ -273,9 +276,11 @@ function onKey(e: KeyboardEvent) {
   const clipKey = (m && !e.altKey && 'abdcxvg'.includes(k) && k.length === 1) || e.key === 'Delete' || e.key === 'Backspace' || (e.shiftKey && e.key.startsWith('Arrow')) || (e.altKey && !m && (e.code === 'KeyM' || e.code === 'KeyG')) || (e.shiftKey && !m && !e.altKey && e.code === 'KeyG')
     // Ctrl+Up/Down swaps the take of the selected comp clip: a clip edit too
     || (m && !e.shiftKey && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown'));
-  if (clipKey && (U.mixView || clipKeysBlocked())) {
+  // the Session view hides the Playlist: Delete removes the picked slot, the other clip keys do nothing
+  if (sessionKey(e)) return;
+  if (clipKey && (U.mixView || U.sessionView || clipKeysBlocked())) {
     e.preventDefault(); // also stops Ctrl+D / Ctrl+B reaching the browser (bookmarks)
-    if (!U.mixView && (U.sel.length || (m && (k === 'v' || k === 'a')))) say(tl('a.app.clipKeysAway'));
+    if (!U.mixView && !U.sessionView && (U.sel.length || (m && (k === 'v' || k === 'a')))) say(tl('a.app.clipKeysAway'));
     return;
   }
   if (m && k === 'a') { e.preventDefault(); return A.selectAll(); }

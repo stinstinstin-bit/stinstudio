@@ -670,6 +670,13 @@ fn a_slot_removed_while_it_plays_stops_and_undo_does_not_restart_it() {
     }
     assert_eq!(e.session_track(0).playing, Some(id));
     assert!(l.iter().all(|x| (x - 0.5).abs() < 1e-4), "the slot plays");
+    // the telemetry frame carries it after the chord audition (ui/src/api/telemetry.ts reads it):
+    // one busy track {u32 track 0, u32 flags 1 = playing, not following, f64 clip id}
+    let f = wave_engine::telemetry::frame(1, &e.shared(), &[], None, None, &[], None);
+    let u = |o: usize| u32::from_le_bytes(f[o..o + 4].try_into().unwrap());
+    assert_eq!(f.len(), 84 + 16);
+    assert_eq!((u(80), u(84), u(88)), (1, 0, 1));
+    assert_eq!(f64::from_le_bytes(f[92..100].try_into().unwrap()), id as f64);
     std::thread::sleep(std::time::Duration::from_millis(250));
     let mut gone = p.clone();
     gone.stin.session.slots.clear();

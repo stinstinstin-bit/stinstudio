@@ -1111,6 +1111,8 @@ u32 patRec          // 0, or 1 followed by the PAT-mode recording's notes so far
     // note = { u32 channel, u32 key, f32 velocity 0..1, f32 step, f32 len } — in the pattern's steps, as the take will land
 u32 chordAuditionId // last chord audition that reached audio (missing = 0)
 f32 chordAuditionPos // seconds into that audition, −1 once it finishes or is replaced (missing = −1)
+u32 nSession × { u32 track, u32 flags, f64 clip }              // Session view tracks that are not idle (missing = none): flags 1 a slot plays,
+                                                                // 2 a launch/stop waits for its quantize point, 4 follows the arrangement; clip −1 = none
 ```
 
 ## Performance budget
