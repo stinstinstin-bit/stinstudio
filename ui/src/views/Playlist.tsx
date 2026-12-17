@@ -27,6 +27,7 @@ import { allocId, anyTrackSolo, arrVersion, clipSrcLen, insName, onArrangementCh
 import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
 import { closeMenu, openGradient, openMenu, openRename, revealReq, say, setU, U, type MenuItem } from '../state/ui';
+import { dropOnSession, overridden } from '../state/session';
 import { showInsert } from '../state/mixView';
 import { tempoLaneMenuItem, tempoLaneOn as tpOn } from '../state/tempoLaneView';
 import { openVariation } from '../state/variation';
@@ -112,6 +113,7 @@ export const playlistZoom = {
 
 /** Place a pattern/source clip at a client point (browser drag). */
 export function dropClipAt(clientX: number, clientY: number, kind: Clip['kind'], ref: Id, alt: boolean): boolean {
+  if (dropOnSession(clientX, clientY, kind, [ref])) return true;
   const p = gridPoint(clientX, clientY);
   if (!p.inside || p.track < 0) return false;
   const len = srcLenBeats(kind, ref), start = clamp(snapFloor(p.beat, unit(alt)), 0, TOTAL - Math.min(len, TOTAL));
@@ -123,6 +125,7 @@ export function dropClipAt(clientX: number, clientY: number, kind: Clip['kind'],
 
 /** Several patterns (or project sounds) dropped at a client point: one per track from the one under the pointer (tracks added as needed), one undo step. */
 export function dropPatternsAt(clientX: number, clientY: number, refs: readonly Id[], alt: boolean, kind: 'pat' | 'audio' = 'pat'): boolean {
+  if (dropOnSession(clientX, clientY, kind, refs)) return true;
   const p = gridPoint(clientX, clientY);
   if (!p.inside || p.track < 0 || !refs.length) return false;
   const longest = Math.max(...refs.map(r => srcLenBeats(kind, r)));
@@ -2271,7 +2274,8 @@ export function Playlist() {
   }
 
   return (
-    <div class="plwrap" onPointerDown={() => A.playlistFront()}>
+    // the Session view (Tab) takes this place: the Playlist stays laid out (scroll and zoom kept), hidden
+    <div class={['plwrap', { away: U.sessionView }]} inert={U.sessionView} aria-hidden={U.sessionView ? 'true' : undefined} onPointerDown={() => A.playlistFront()}>
       <div class="ovrow tools">
         <PlaylistTools />
         <ZoomScrollbar orient="h" class="ov" range={ovView} limits={ovLimits} onChange={ovChange} title={tl('a.pl.ovTip')}
@@ -2321,6 +2325,10 @@ export function Playlist() {
                 onPointerDown={gridDown} onPointerMove={hover} onPointerLeave={() => setEnvHover(null)}
                 onDblClick={gridDbl} onContextMenu={e => e.preventDefault()} />
               <canvas ref={fadeCv} class="gridCanvas gridOverlay" />
+              {/* a lane the Session view took over (a slot started on it): silent until Back to Arrangement, drawn dimmed */}
+              <For each={S.project.tracks}>{(_, i) => (
+                <Show when={overridden(i())}><div class="lanedim" style={{ top: tops()[i()] + 'px', height: (laneHs()[i()] ?? 0) + 'px' }} /></Show>
+              )}</For>
               <Show when={mq()}>{m => <div class="marquee" style={{ left: m().x + 'px', top: m().y + 'px', width: m().w + 'px', height: m().h + 'px' }} />}</Show>
               <Show when={zbox()}>{z => <div class="zoombox" style={{ left: Math.min(z().x0, z().x1) + 'px', top: Math.min(z().y0, z().y1) + 'px', width: Math.abs(z().x1 - z().x0) + 'px', height: Math.abs(z().y1 - z().y0) + 'px' }} />}</Show>
             </div>
