@@ -112,6 +112,9 @@ export function reorderTrackOps(p: Project, order: readonly number[], grouped: r
   }
   const moved = p.clips.filter(c => newIndex.get(c.track) !== c.track).map(c => ({ ...c, track: newIndex.get(c.track)! }));
   if (moved.length) ops.push({ op: 'putClips', clips: moved });
+  // the Session columns follow their lanes (one batch: two columns may swap)
+  const slots = (p.stin?.session?.slots ?? []).filter(s => newIndex.get(s.clip.track) !== s.clip.track).map(s => ({ ...s, clip: { ...s.clip, track: newIndex.get(s.clip.track)! } }));
+  if (slots.length) ops.push({ op: 'putSessionSlots', slots });
   for (const au of p.automations ?? []) {
     const t = au.target;
     if (t.kind !== 'trackVol') continue;

@@ -13,7 +13,7 @@ import { tempoClipChanges } from '../lib/tempoFollow';
 import { $PROXY, createMemo, createRoot, snapshot, untrack } from 'solid-js';
 import type { Catalog, Clip, Fx, Id, Insert, MidiMap, Op, Project, ProjectMeta, StateDto, TransportDto } from '../api/types';
 import { projectEq as same } from '../lib/projectEq';
-import { applyOp, cleanMeta, writeClips } from '../lib/applyOps';
+import { applyOp, applySessionOp, cleanMeta, dropSessionLane, dropSessionSlots, writeClips } from '../lib/applyOps';
 import { CC_CURVES, MAX_CC_MAPS, MAX_CC_SMOOTH_MS, MAX_SIG_NUM, MAX_SIG_POINTS, MAX_TEMPO_BPM, MAX_TEMPO_POINTS, MIN_TEMPO_BPM, RESERVED_CCS, SIG_DENS, TOTAL_BEATS } from '../api/types';
 import { copyClip } from '../lib/clipOps';
 import { promoteAfterRemoval } from '../lib/trackGroups';
@@ -447,6 +447,7 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
       promoteAfterRemoval(p.tracks, idx, gone);
       p.clips = p.clips.filter(c => c.track !== idx);
       for (const c of p.clips) if (c.track > idx) c.track -= 1;
+      dropSessionLane(p, idx);
       return;
     }
     case 'putInsert': {
@@ -495,6 +496,7 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
       applyPatternOp(p, op, false);
       p.sources = p.sources.filter(s => s.id !== op.id);
       p.clips = p.clips.filter(c => !(c.kind === 'audio' && c.ref === op.id));
+      dropSessionSlots(p, c => c.kind === 'audio' && c.ref === op.id);
       return;
     case 'putNotebook': applyNotebookOp(p, op.notebook, false); return;
     // refused (a bad position or name): left to the engine's reply, like the other ports
@@ -554,12 +556,17 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
     case 'removePattern':
       p.patterns = p.patterns.filter(x => x.id !== op.id);
       p.clips = p.clips.filter(c => !(c.kind === 'pat' && c.ref === op.id));
+      dropSessionSlots(p, c => c.kind === 'pat' && c.ref === op.id);
       // a harmony channel outlives its melody as an ordinary channel (as the engine does)
       for (const c of p.channels ?? []) if (c.harmonyOf === op.id) delete c.harmonyOf;
       return;
     case 'removeAutomation':
       p.automations = (p.automations ?? []).filter(a => a.id !== op.id);
       p.clips = p.clips.filter(c => !(c.kind === 'auto' && c.ref === op.id));
+      return;
+    // the Session grid (applyOps' port of the engine); a refused edit is left to the engine's reply
+    case 'putSessionSlots': case 'removeSessionSlots': case 'putScene': case 'removeScene': case 'moveScene': case 'setLaunchQuantize':
+      try { applySessionOp(p, op); } catch { /* the reply resyncs */ }
       return;
     case 'editTune': {
       // the engine's own semantics (tune_edit.rs, ported): an edit it would refuse is left to its reply to undo

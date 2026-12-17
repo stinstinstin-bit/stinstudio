@@ -939,7 +939,25 @@ export interface Project {
   /** The song info ("Project info"): the title, creator and license exported files carry as
    * their tags (absent in old projects = nothing set). */
   meta?: ProjectMeta;
+  /** StinStudio's data (engine `model::StinProject`); absent when the project uses none. */
+  stin?: StinProject;
 }
+
+/** StinStudio's part of a project. `format` is written as 1 whenever there is data. */
+export interface StinProject { format?: number; session?: SessionGrid }
+/** The Session view (clip launcher): one column per playlist track, one row per scene.
+ * Empty lists and the default `bar` quantize are omitted, like the engine's serde. */
+export interface SessionGrid { scenes?: Scene[]; slots?: SessionSlot[]; quantize?: LaunchQuantize }
+/** One row of the Session grid. */
+export interface Scene { id: Id; name: string; color: string }
+/** A filled slot: the clip on track `clip.track` in scene `scene` (`start` 0, pattern or audio, no group). */
+export interface SessionSlot { scene: Id; clip: Clip }
+/** Where a launched Session clip starts: the next grid point of this size (`bar` by default). */
+export type LaunchQuantize = 'none' | 'sixteenth' | 'eighth' | 'quarter' | 'half' | 'bar' | 'twoBars' | 'fourBars';
+/** Limits of the Session grid (engine `SESSION_*_MAX`). */
+export const SESSION_SCENES_MAX = 256;
+export const SESSION_SLOTS_MAX = 4096;
+export const SESSION_TRACKS_MAX = 256;
 
 /** At most this many characters per song-info field (the op clamps, like the engine's `MAX_META_LEN`). */
 export const MAX_META_LEN = 120;
@@ -1006,6 +1024,15 @@ export type Op =
   | { op: 'setCcMaps'; maps: MidiMap[] }
   | { op: 'setLoop'; loop: LoopRange | null }
   | { op: 'setMaskIgnore'; pairs: [Id, Id][] }
+  /** Session view: insert or replace filled slots by clip id. */
+  | { op: 'putSessionSlots'; slots: SessionSlot[] }
+  | { op: 'removeSessionSlots'; ids: Id[] }
+  /** Insert a scene (at `index`, else at the end) or rename / recolour an existing one. */
+  | { op: 'putScene'; scene: Scene; index?: number }
+  /** Remove a scene and every slot in it. */
+  | { op: 'removeScene'; id: Id }
+  | { op: 'moveScene'; id: Id; to: number }
+  | { op: 'setLaunchQuantize'; quantize: LaunchQuantize }
   | { op: 'putAutomation'; automation: Automation }
   | { op: 'transformNotes'; pattern: Id; verb: TransformVerb; seed?: number; select?: TransformSelect }
   | { op: 'editTune'; clip: Id; edit: TuneEdit }

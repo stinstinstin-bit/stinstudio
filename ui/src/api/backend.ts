@@ -110,6 +110,17 @@ export interface Backend {
   redo(): Promise<StateDto>;
   transportPlay(fromBeat: number): Promise<void>;
   transportStop(): Promise<void>;
+  /** Session view: launch the slot holding clip `clipId` at the next quantize point (stopped: the
+   * song starts and the clip with it). Not an edit and not an undo step, like Play. The launch
+   * quantization is the `setLaunchQuantize` op (`applyOps`). */
+  sessionLaunch(clipId: Id): Promise<void>;
+  /** Launch every slot of a scene; tracks with no slot in it stop their Session clip. */
+  sessionLaunchScene(sceneId: Id): Promise<void>;
+  /** Stop the Session clip of playlist track `track` (index) at the next quantize point. */
+  sessionStop(track: number): Promise<void>;
+  sessionStopAll(): Promise<void>;
+  /** Every track follows the Playlist again at the next quantize point; every Session clip stops there. */
+  sessionBackToArrangement(): Promise<void>;
   /** A second Stop (panic): cut every tail still ringing — voices, effect tails, the preview. Not an edit. */
   transportSilence(): Promise<void>;
   transportSet(patch: Partial<Pick<TransportDto, 'metro' | 'countIn' | 'rec' | 'monitor' | 'recAudio' | 'recNotes' | 'recQuantize' | 'recAutomation' | 'recAutoLatch'>>): Promise<TransportDto>;

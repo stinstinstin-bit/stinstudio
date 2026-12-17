@@ -204,6 +204,36 @@ pub enum Op {
     SetMaskIgnore {
         pairs: Vec<[Id; 2]>,
     },
+    /// StinStudio Session view: insert or replace filled slots by clip id. A slot's clip is a
+    /// pattern or audio clip at `start` 0, in no group, in an existing scene, on a track below
+    /// [`SESSION_TRACKS_MAX`], in a (track, scene) cell no other slot holds; its id is unique
+    /// across Playlist and Session clips.
+    PutSessionSlots {
+        slots: Vec<SessionSlot>,
+    },
+    /// Remove Session slots by clip id.
+    RemoveSessionSlots {
+        ids: Vec<Id>,
+    },
+    /// Insert a scene (at `index`, else at the end) or rename / recolour an existing one.
+    PutScene {
+        scene: Scene,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        index: Option<usize>,
+    },
+    /// Remove a scene and every slot in it.
+    RemoveScene {
+        id: Id,
+    },
+    /// Move a scene to row `to` (clamped to the last row).
+    MoveScene {
+        id: Id,
+        to: usize,
+    },
+    /// The global launch quantization of the Session view.
+    SetLaunchQuantize {
+        quantize: LaunchQuantize,
+    },
 }
 
 #[derive(Debug, thiserror::Error, PartialEq)]
@@ -321,6 +351,126 @@ pub(crate) fn check_channel_loops(p: &Project, pt: &Pattern) -> Result<(), OpErr
     Ok(())
 }
 
+/// The clip checks `putClips` and `putSessionSlots` share: a finite, non-empty range on an
+/// existing track, a source that exists, and stretch, pitch, insert, warp and tune settings
+/// the clip's kind can carry.
+pub fn validate_clip(p: &Project, c: &Clip) -> Result<(), OpError> {
+    if c.len <= 0.0 || c.start < 0.0 || !c.start.is_finite() || !c.len.is_finite() {
+        return Err(OpError::Invalid(format!("clip {} has an invalid range", c.id)));
+    }
+    if c.track as usize >= p.tracks.len() {
+        return Err(OpError::Invalid(format!("clip {} is on track {} which does not exist", c.id, c.track)));
+    }
+    if !(c.stretch.is_finite() && (crate::model::STRETCH_MIN - 1e-9..=crate::model::STRETCH_MAX + 1e-9).contains(&c.stretch)) {
+        return Err(OpError::Invalid(format!(
+            "clip {}: stretch must be {}..{}",
+            c.id,
+            crate::model::STRETCH_MIN,
+            crate::model::STRETCH_MAX
+        )));
+    }
+    if let Some(ins) = c.insert {
+        if !matches!(c.kind, ClipKind::Audio | ClipKind::Comp) {
+            return Err(OpError::Invalid(format!("clip {}: only audio and comp clips have their own mixer insert", c.id)));
+        }
+        if p.insert(ins).is_none() {
+            return Err(OpError::Missing { what: "insert", id: ins });
+        }
+    }
+    if c.kind != ClipKind::Audio && (c.stretch != 1.0 || c.resample || c.follow_tempo) {
+        return Err(OpError::Invalid(format!("clip {}: only audio clips can be stretched", c.id)));
+    }
+    if !(c.pitch.is_finite() && c.pitch.abs() <= crate::model::CLIP_PITCH + 1e-4) {
+        return Err(OpError::Invalid(format!("clip {}: pitch must be within ±{} semitones", c.id, crate::model::CLIP_PITCH)));
+    }
+    if c.root > 127 {
+        return Err(OpError::Invalid(format!("clip {}: root key must be 0..127", c.id)));
+    }
+    if c.kind != ClipKind::Audio && c.pitch != 0.0 {
+        return Err(OpError::Invalid(format!("clip {}: only audio clips can be transposed", c.id)));
+    }
+    let known = match c.kind {
+        ClipKind::Pat => p.patterns.iter().any(|x| x.id == c.source),
+        ClipKind::Audio => p.sources.iter().any(|x| x.id == c.source),
+        ClipKind::Auto => p.automations.iter().any(|x| x.id == c.source),
+        ClipKind::Comp => p.comps.iter().any(|x| x.id == c.source),
+    };
+    if !known {
+        return Err(OpError::Missing { what: "clip source", id: c.source });
+    }
+    if !c.warp.is_empty() {
+        if c.kind != ClipKind::Audio {
+            return Err(OpError::Invalid(format!("clip {}: only audio clips carry warp markers", c.id)));
+        }
+        if c.resample {
+            return Err(OpError::Invalid(format!("clip {}: warp markers need the keep-pitch stretch (turn resampling off)", c.id)));
+        }
+        if c.warp.len() > crate::model::WARP_MAX {
+            return Err(OpError::Invalid(format!("clip {}: too many warp markers ({} > {})", c.id, c.warp.len(), crate::model::WARP_MAX)));
+        }
+        if c.warp.iter().any(|w| !w.at.is_finite() || !w.to.is_finite() || w.at < 0.0 || w.to < 0.0) {
+            return Err(OpError::Invalid(format!("clip {}: warp markers must be finite and not negative", c.id)));
+        }
+        let dur = p.sources.iter().find(|x| x.id == c.source).map(|x| x.dur).unwrap_or(0.0);
+        if let Some(w) = c.warp.iter().find(|w| w.at > dur + 1e-6) {
+            return Err(OpError::Invalid(format!("clip {}: a warp marker sits at {} s, past the source's {} s", c.id, w.at, dur)));
+        }
+        if let Some(w) = c.warp.iter().find(|w| w.to > dur * crate::model::STRETCH_MAX + 1e-6) {
+            return Err(OpError::Invalid(format!("clip {}: a warp marker lands at {} s, past what the source can stretch to", c.id, w.to)));
+        }
+        // the slope each pair of neighbours implies, from (0, 0) through the
+        // markers to the source's end at the baseline `stretch` (sorted, since
+        // the map normalizes on commit)
+        let mut pts: Vec<(f64, f64)> = c.warp.iter().map(|w| (w.at, w.to)).collect();
+        pts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut prev = (0.0f64, 0.0f64);
+        let end = (dur, dur * c.stretch);
+        for w in pts.into_iter().chain(std::iter::once(end)) {
+            if w.0 - prev.0 < crate::model::WARP_SPACING - 1e-9 {
+                return Err(OpError::Invalid(format!(
+                    "clip {}: warp markers {} s apart are too close (the minimum is {} s)",
+                    c.id,
+                    w.0 - prev.0,
+                    crate::model::WARP_SPACING
+                )));
+            }
+            let r = (w.1 - prev.1) / (w.0 - prev.0);
+            if !(crate::model::STRETCH_MIN - 1e-9..=crate::model::STRETCH_MAX + 1e-9).contains(&r) {
+                return Err(OpError::Invalid(format!(
+                    "clip {}: a warp segment would stretch by {r:.2}, outside {}..{}",
+                    c.id,
+                    crate::model::STRETCH_MIN,
+                    crate::model::STRETCH_MAX
+                )));
+            }
+            prev = w;
+        }
+    }
+    if let Some(r) = c.tune.as_ref().and_then(|t| t.reference.as_ref()) {
+        if r.melody.is_none() && !p.sources.iter().any(|x| x.id == r.source) {
+            return Err(OpError::Missing { what: "reference source", id: r.source });
+        }
+        if let Some(m) = &r.melody {
+            if m.notes.iter().any(|n| n.end.partial_cmp(&n.start) != Some(std::cmp::Ordering::Greater) || n.key > 127) {
+                return Err(OpError::Invalid(format!("clip {}: melody notes need end > start and a key 0..127", c.id)));
+            }
+        }
+        if r.speed.is_some_and(|v| !(0.0..=1000.0).contains(&v)) {
+            return Err(OpError::Invalid(format!("clip {}: reference speed must be 0..1000 ms", c.id)));
+        }
+        if [r.correction, r.vibrato, r.influence].iter().any(|v| !(0.0..=1.0).contains(v)) {
+            return Err(OpError::Invalid(format!("clip {}: reference correction, vibrato and influence must be 0..1", c.id)));
+        }
+        if r.octave.is_some_and(|o| o % 12 != 0 || o.abs() > 36) || r.key > 11 || r.scale > crate::pitch::LAST_SCALE {
+            return Err(OpError::Invalid(format!(
+                "clip {}: reference octave must be a multiple of 12 within ±36, key 0..11, scale 0..11",
+                c.id
+            )));
+        }
+    }
+    Ok(())
+}
+
 fn bump(p: &mut Project, id: Id) {
     if id >= p.next_id {
         p.next_id = id + 1;
@@ -333,132 +483,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
     match op {
         Op::PutClips { clips } => {
             for c in clips {
-                if c.len <= 0.0 || c.start < 0.0 || !c.start.is_finite() || !c.len.is_finite() {
-                    return Err(OpError::Invalid(format!("clip {} has an invalid range", c.id)));
-                }
-                if c.track as usize >= p.tracks.len() {
-                    return Err(OpError::Invalid(format!("clip {} is on track {} which does not exist", c.id, c.track)));
-                }
-                if !(c.stretch.is_finite() && (crate::model::STRETCH_MIN - 1e-9..=crate::model::STRETCH_MAX + 1e-9).contains(&c.stretch)) {
-                    return Err(OpError::Invalid(format!(
-                        "clip {}: stretch must be {}..{}",
-                        c.id,
-                        crate::model::STRETCH_MIN,
-                        crate::model::STRETCH_MAX
-                    )));
-                }
-                if let Some(ins) = c.insert {
-                    if !matches!(c.kind, ClipKind::Audio | ClipKind::Comp) {
-                        return Err(OpError::Invalid(format!("clip {}: only audio and comp clips have their own mixer insert", c.id)));
-                    }
-                    if p.insert(ins).is_none() {
-                        return Err(OpError::Missing { what: "insert", id: ins });
-                    }
-                }
-                if c.kind != ClipKind::Audio && (c.stretch != 1.0 || c.resample || c.follow_tempo) {
-                    return Err(OpError::Invalid(format!("clip {}: only audio clips can be stretched", c.id)));
-                }
-                if !(c.pitch.is_finite() && c.pitch.abs() <= crate::model::CLIP_PITCH + 1e-4) {
-                    return Err(OpError::Invalid(format!("clip {}: pitch must be within ±{} semitones", c.id, crate::model::CLIP_PITCH)));
-                }
-                if c.root > 127 {
-                    return Err(OpError::Invalid(format!("clip {}: root key must be 0..127", c.id)));
-                }
-                if c.kind != ClipKind::Audio && c.pitch != 0.0 {
-                    return Err(OpError::Invalid(format!("clip {}: only audio clips can be transposed", c.id)));
-                }
-                let known = match c.kind {
-                    ClipKind::Pat => p.patterns.iter().any(|x| x.id == c.source),
-                    ClipKind::Audio => p.sources.iter().any(|x| x.id == c.source),
-                    ClipKind::Auto => p.automations.iter().any(|x| x.id == c.source),
-                    ClipKind::Comp => p.comps.iter().any(|x| x.id == c.source),
-                };
-                if !known {
-                    return Err(OpError::Missing { what: "clip source", id: c.source });
-                }
-                if !c.warp.is_empty() {
-                    if c.kind != ClipKind::Audio {
-                        return Err(OpError::Invalid(format!("clip {}: only audio clips carry warp markers", c.id)));
-                    }
-                    if c.resample {
-                        return Err(OpError::Invalid(format!(
-                            "clip {}: warp markers need the keep-pitch stretch (turn resampling off)",
-                            c.id
-                        )));
-                    }
-                    if c.warp.len() > crate::model::WARP_MAX {
-                        return Err(OpError::Invalid(format!(
-                            "clip {}: too many warp markers ({} > {})",
-                            c.id,
-                            c.warp.len(),
-                            crate::model::WARP_MAX
-                        )));
-                    }
-                    if c.warp.iter().any(|w| !w.at.is_finite() || !w.to.is_finite() || w.at < 0.0 || w.to < 0.0) {
-                        return Err(OpError::Invalid(format!("clip {}: warp markers must be finite and not negative", c.id)));
-                    }
-                    let dur = p.sources.iter().find(|x| x.id == c.source).map(|x| x.dur).unwrap_or(0.0);
-                    if let Some(w) = c.warp.iter().find(|w| w.at > dur + 1e-6) {
-                        return Err(OpError::Invalid(format!(
-                            "clip {}: a warp marker sits at {} s, past the source's {} s",
-                            c.id, w.at, dur
-                        )));
-                    }
-                    if let Some(w) = c.warp.iter().find(|w| w.to > dur * crate::model::STRETCH_MAX + 1e-6) {
-                        return Err(OpError::Invalid(format!(
-                            "clip {}: a warp marker lands at {} s, past what the source can stretch to",
-                            c.id, w.to
-                        )));
-                    }
-                    // the slope each pair of neighbours implies, from (0, 0) through the
-                    // markers to the source's end at the baseline `stretch` (sorted, since
-                    // the map normalizes on commit)
-                    let mut pts: Vec<(f64, f64)> = c.warp.iter().map(|w| (w.at, w.to)).collect();
-                    pts.sort_by(|a, b| a.0.total_cmp(&b.0));
-                    let mut prev = (0.0f64, 0.0f64);
-                    let end = (dur, dur * c.stretch);
-                    for w in pts.into_iter().chain(std::iter::once(end)) {
-                        if w.0 - prev.0 < crate::model::WARP_SPACING - 1e-9 {
-                            return Err(OpError::Invalid(format!(
-                                "clip {}: warp markers {} s apart are too close (the minimum is {} s)",
-                                c.id,
-                                w.0 - prev.0,
-                                crate::model::WARP_SPACING
-                            )));
-                        }
-                        let r = (w.1 - prev.1) / (w.0 - prev.0);
-                        if !(crate::model::STRETCH_MIN - 1e-9..=crate::model::STRETCH_MAX + 1e-9).contains(&r) {
-                            return Err(OpError::Invalid(format!(
-                                "clip {}: a warp segment would stretch by {r:.2}, outside {}..{}",
-                                c.id,
-                                crate::model::STRETCH_MIN,
-                                crate::model::STRETCH_MAX
-                            )));
-                        }
-                        prev = w;
-                    }
-                }
-                if let Some(r) = c.tune.as_ref().and_then(|t| t.reference.as_ref()) {
-                    if r.melody.is_none() && !p.sources.iter().any(|x| x.id == r.source) {
-                        return Err(OpError::Missing { what: "reference source", id: r.source });
-                    }
-                    if let Some(m) = &r.melody {
-                        if m.notes.iter().any(|n| n.end.partial_cmp(&n.start) != Some(std::cmp::Ordering::Greater) || n.key > 127) {
-                            return Err(OpError::Invalid(format!("clip {}: melody notes need end > start and a key 0..127", c.id)));
-                        }
-                    }
-                    if r.speed.is_some_and(|v| !(0.0..=1000.0).contains(&v)) {
-                        return Err(OpError::Invalid(format!("clip {}: reference speed must be 0..1000 ms", c.id)));
-                    }
-                    if [r.correction, r.vibrato, r.influence].iter().any(|v| !(0.0..=1.0).contains(v)) {
-                        return Err(OpError::Invalid(format!("clip {}: reference correction, vibrato and influence must be 0..1", c.id)));
-                    }
-                    if r.octave.is_some_and(|o| o % 12 != 0 || o.abs() > 36) || r.key > 11 || r.scale > crate::pitch::LAST_SCALE {
-                        return Err(OpError::Invalid(format!(
-                            "clip {}: reference octave must be a multiple of 12 within ±36, key 0..11, scale 0..11",
-                            c.id
-                        )));
-                    }
+                validate_clip(p, c)?;
+                if p.stin.session.slots.iter().any(|s| s.clip.id == c.id) {
+                    return Err(OpError::Invalid(format!("clip id {} is a Session slot's", c.id)));
                 }
             }
             for c in clips {
@@ -519,6 +546,13 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             for c in p.clips.iter_mut() {
                 if c.track > idx {
                     c.track -= 1;
+                }
+            }
+            // the Session column goes with its lane; the columns right of it move left
+            p.stin.session.slots.retain(|s| s.clip.track != idx);
+            for s in p.stin.session.slots.iter_mut() {
+                if s.clip.track > idx {
+                    s.clip.track -= 1;
                 }
             }
             d.timeline = true;
@@ -912,6 +946,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 pt.channel_loop_modes.retain(|ch, _| !gone.contains(ch));
             }
             p.clips.retain(|c| !(c.kind == ClipKind::Audio && c.source == *id));
+            p.stin.session.slots.retain(|s| !(s.clip.kind == ClipKind::Audio && s.clip.source == *id));
             // takes recorded into this source go too; a comp left without takes goes with its clips
             for cp in p.comps.iter_mut() {
                 let gone: Vec<Id> = cp.takes.iter().filter(|t| t.source == *id).map(|t| t.id).collect();
@@ -922,7 +957,8 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             let empty: Vec<Id> = p.comps.iter().filter(|c| c.takes.is_empty()).map(|c| c.id).collect();
             p.comps.retain(|c| !c.takes.is_empty());
             p.clips.retain(|c| !(c.kind == ClipKind::Comp && empty.contains(&c.source)));
-            for t in p.clips.iter_mut().filter_map(|c| c.tune.as_mut()) {
+            let slot_clips = p.stin.session.slots.iter_mut().map(|s| &mut s.clip);
+            for t in p.clips.iter_mut().chain(slot_clips).filter_map(|c| c.tune.as_mut()) {
                 if t.reference.as_ref().is_some_and(|r| r.melody.is_none() && r.source == *id) {
                     t.reference = None;
                 }
@@ -952,6 +988,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
             p.patterns.retain(|x| x.id != *id);
             p.clips.retain(|c| !(c.kind == ClipKind::Pat && c.source == *id));
+            p.stin.session.slots.retain(|s| !(s.clip.kind == ClipKind::Pat && s.clip.source == *id));
             // a harmony channel outlives its melody as an ordinary channel
             for c in p.channels.iter_mut().filter(|c| c.harmony_of == Some(*id)) {
                 c.harmony_of = None;
@@ -1487,6 +1524,93 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
             p.mask_ignore = out;
         }
+        Op::PutSessionSlots { slots } => {
+            let g = &p.stin.session;
+            let mut next: Vec<SessionSlot> = g.slots.clone();
+            for s in slots {
+                let c = &s.clip;
+                validate_clip(p, c)?;
+                if !matches!(c.kind, ClipKind::Pat | ClipKind::Audio) {
+                    return Err(OpError::Invalid(format!("clip {}: a Session slot holds a pattern or audio clip", c.id)));
+                }
+                if c.start != 0.0 {
+                    return Err(OpError::Invalid(format!("clip {}: a Session slot's clip starts at 0", c.id)));
+                }
+                if c.group.is_some() {
+                    return Err(OpError::Invalid(format!("clip {}: a Session slot's clip is in no group", c.id)));
+                }
+                if c.track as usize >= SESSION_TRACKS_MAX {
+                    return Err(OpError::Invalid(format!("clip {}: the Session view has at most {SESSION_TRACKS_MAX} tracks", c.id)));
+                }
+                if !g.scenes.iter().any(|x| x.id == s.scene) {
+                    return Err(OpError::Missing { what: "scene", id: s.scene });
+                }
+                if p.clips.iter().any(|x| x.id == c.id) {
+                    return Err(OpError::Invalid(format!("clip id {} is a Playlist clip's", c.id)));
+                }
+                match next.iter_mut().find(|x| x.clip.id == c.id) {
+                    Some(x) => *x = s.clone(),
+                    None => next.push(s.clone()),
+                }
+            }
+            // checked on the result: one batch may swap two columns' slots (a lane reorder)
+            let mut cells = HashSet::new();
+            if let Some(x) = next.iter().find(|x| !cells.insert((x.clip.track, x.scene))) {
+                return Err(OpError::Invalid(format!("clip {}: that Session slot already holds a clip", x.clip.id)));
+            }
+            if next.len() > SESSION_SLOTS_MAX {
+                return Err(OpError::Invalid(format!("the Session view has at most {SESSION_SLOTS_MAX} filled slots")));
+            }
+            for s in slots {
+                bump(p, s.clip.id);
+            }
+            p.stin.session.slots = next;
+            d.timeline = true;
+        }
+        Op::RemoveSessionSlots { ids } => {
+            p.stin.session.slots.retain(|s| !ids.contains(&s.clip.id));
+            d.timeline = true;
+        }
+        Op::PutScene { scene, index } => {
+            let g = &mut p.stin.session;
+            match g.scenes.iter().position(|x| x.id == scene.id) {
+                Some(i) => g.scenes[i] = scene.clone(),
+                None if g.scenes.len() >= SESSION_SCENES_MAX => {
+                    return Err(OpError::Invalid(format!("the Session view has at most {SESSION_SCENES_MAX} scenes")));
+                }
+                None => {
+                    let at = index.unwrap_or(g.scenes.len()).min(g.scenes.len());
+                    g.scenes.insert(at, scene.clone());
+                }
+            }
+            bump(p, scene.id);
+            d.timeline = true;
+        }
+        Op::RemoveScene { id } => {
+            let g = &mut p.stin.session;
+            if !g.scenes.iter().any(|x| x.id == *id) {
+                return Err(OpError::Missing { what: "scene", id: *id });
+            }
+            g.scenes.retain(|x| x.id != *id);
+            g.slots.retain(|s| s.scene != *id);
+            d.timeline = true;
+        }
+        Op::MoveScene { id, to } => {
+            let g = &mut p.stin.session;
+            let from = g.scenes.iter().position(|x| x.id == *id).ok_or(OpError::Missing { what: "scene", id: *id })?;
+            let to = (*to).min(g.scenes.len() - 1);
+            if from != to {
+                let x = g.scenes.remove(from);
+                g.scenes.insert(to, x);
+                // the audio thread addresses scenes by row
+                d.timeline = true;
+            }
+        }
+        Op::SetLaunchQuantize { quantize } => {
+            p.stin.session.quantize = *quantize;
+            // sent to the audio thread as a fixed-size command (`graph::sync`)
+            d.params = true;
+        }
         Op::SetLoop { range } => {
             if let Some(r) = range {
                 if !(r.b > r.a && r.a >= 0.0) {
@@ -1775,6 +1899,7 @@ pub fn thaw_played(p: &mut Project) -> bool {
     let played: HashSet<Id> = p
         .clips
         .iter()
+        .chain(p.stin.session.slots.iter().map(|s| &s.clip))
         .filter(|x| x.kind == ClipKind::Pat && !x.muted && (x.track as usize) < p.tracks.len())
         .filter_map(|x| p.patterns.iter().find(|pt| pt.id == x.source))
         .flat_map(|pt| pt.notes.iter().map(|n| n.ch))

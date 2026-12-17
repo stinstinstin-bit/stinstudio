@@ -493,6 +493,11 @@ fn dispatch(ss: &Session, cmd: &str, a: &Value) -> R<Reply> {
             e.silence();
             Value::Null
         }
+        // the Session view's launches (no undo step); `actions` holds their checks
+        "session_launch" | "session_launch_scene" | "session_stop" | "session_stop_all" | "session_back_to_arrangement" => {
+            actions::session_control(e, cmd, a, None, None).unwrap_or_else(|| Err(format!("unknown command {cmd}")))?;
+            Value::Null
+        }
         "transport_set" => {
             if let Some(beat) = f(a, "startBeat") {
                 e.set_start(beat);
