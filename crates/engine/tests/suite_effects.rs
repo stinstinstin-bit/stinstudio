@@ -157,7 +157,11 @@ fn an_older_project_opens_upgraded_and_restores() {
     // a project built in code is left alone; the upgrade is for files that open
     assert_eq!(fx(&e, 7001).kind, FxKind::Reverb);
     e.save(&path).unwrap();
+    let saved = std::fs::read(&path).unwrap();
+    let backup = dir.join("old.before-suite.synkopa");
+    let _ = std::fs::remove_file(&backup);
     e.open(&path).unwrap();
+    assert_eq!(std::fs::read(&backup).unwrap(), saved, "the file as it was is kept beside it");
     let kinds: Vec<FxKind> = (7001..=7006).map(|id| fx(&e, id).kind).collect();
     use FxKind::*;
     assert_eq!(kinds, [Expanse, Expanse, Forge, Forge, Forge, Comp]);

@@ -171,7 +171,8 @@ impl Engine {
         let file_version = pj.get("version").and_then(serde_json::Value::as_u64).unwrap_or(0);
         let mut p = Project::from_json(pj).map_err(|e| format!("not a Synkopa project: {e}"))?;
         p.migrate();
-        p.upgrade_suite();
+        // older effects open in the suite; the file as it was is kept beside it first (once)
+        let backup_err = if p.upgrade_suite() > 0 && recovered.is_none() { suite_backup(path, &text).err() } else { None };
         // the channel-loop bound is a write-path check; a hand-edited file skips it, and the
         // graph build trusts what it is given — so the loaded project re-validates, and a
         // pattern whose loops would expand past the bound refuses the file with the same
@@ -195,6 +196,9 @@ impl Engine {
         let parent = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
         let dir = std::path::absolute(parent).map_err(|e| e.to_string())?;
         let mut warnings = vec![];
+        if let Some(e) = backup_err {
+            warnings.push(format!("effects upgraded to the suite, but the copy of the file as it was could not be written: {e}"));
+        }
         if file_version > u64::from(PROJECT_VERSION) {
             warnings.push(format!(
                 "saved by a newer app (project format {file_version} > {PROJECT_VERSION}): saving here drops anything this app does not know"
@@ -408,3 +412,20 @@ fn copy_no_replace(src: &Path, dir: &Path) -> Result<PathBuf, String> {
     }
     Err("no free name for the recording".into())
 }
+
+/// The copy of a project file kept when its effects open upgraded to the suite:
+/// `name.before-suite.synkopa` beside it, written once (an existing copy is the older one).
+fn suite_backup_path(path: &Path) -> std::path::PathBuf {
+    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let ext = path.extension().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "synkopa".into());
+    path.with_file_name(format!("{stem}.before-suite.{ext}"))
+}
+
+fn suite_backup(path: &Path, text: &str) -> std::io::Result<()> {
+    let to = suite_backup_path(path);
+    if to.exists() {
+        return Ok(());
+    }
+    std::fs::write(to, text)
+}
+
