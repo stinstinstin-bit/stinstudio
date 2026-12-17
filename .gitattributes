@@ -4,3 +4,6 @@
 *.sh text eol=lf
 # pnpm applies dependency patches to LF files: a CRLF checkout of the patch would not apply.
 *.patch text eol=lf
+# Saved-project goldens are compared byte for byte: a CRLF checkout on Windows made
+# stin_session_file fail, so keep them exactly as committed.
+crates/engine/tests/fixtures/*.synkopa -text

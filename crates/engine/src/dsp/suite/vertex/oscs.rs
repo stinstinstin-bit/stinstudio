@@ -380,9 +380,9 @@ impl Side {
                     st.op[opi] = wrap(st.op[opi] + di * k.ratio[opi]);
                     let mut pm = 0.0;
                     let mask = mods[opi];
-                    for j in 0..N_OPS {
+                    for (j, o) in out.iter().enumerate().take(N_OPS) {
                         if mask & (1 << j) != 0 {
-                            pm += out[j];
+                            pm += *o;
                         }
                     }
                     if opi == 3 {

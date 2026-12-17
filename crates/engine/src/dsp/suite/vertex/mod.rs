@@ -317,9 +317,9 @@ impl Vertex {
         let fd = &mut *self.fd;
         fd.sr = sr;
         let ms = |v: f32| v * 0.001 * sr;
-        for i in 0..=N_ENV {
+        for (i, env) in fd.env.iter_mut().enumerate().take(N_ENV + 1) {
             let b = pr::env(i);
-            fd.env[i] = EnvParams {
+            *env = EnvParams {
                 delay: ms(p[b + pr::e::DELAY]),
                 attack: ms(p[b + pr::e::ATTACK]),
                 hold: ms(p[b + pr::e::HOLD]),
@@ -429,9 +429,9 @@ impl Vertex {
             };
             fd.osc[i] = c;
         }
-        for i in 0..N_FILT {
+        for (i, filt) in fd.filt.iter_mut().enumerate().take(N_FILT) {
             let b = pr::filt(i);
-            fd.filt[i] = FiltCfg {
+            *filt = FiltCfg {
                 on: p[b + pr::f::ON] >= 0.5,
                 family: p[b + pr::f::FAMILY] as u8,
                 ctype: p[b + pr::f::CTYPE] as u8,

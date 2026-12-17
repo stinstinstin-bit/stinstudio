@@ -577,8 +577,8 @@ impl Voice {
             let pos = (p[b + pr::o::POS] * 0.01 + od(dst::O_POS)).clamp(0.0, 1.0) * last;
             k.pos.to(pos, len, snap);
             let spread = p[b + pr::o::POS_SPREAD] * 0.01 * last * 0.5;
-            for u in 0..MAX_UNISON {
-                k.pos_off[u] = if u < n_uni { unison_shape(cfg.umode, u, n_uni).0 * spread } else { 0.0 };
+            for (u, off) in k.pos_off.iter_mut().enumerate().take(MAX_UNISON) {
+                *off = if u < n_uni { unison_shape(cfg.umode, u, n_uni).0 * spread } else { 0.0 };
             }
             let w1 = (p[b + pr::o::W1_AMT] * 0.01 + od(dst::O_WARP1)).clamp(0.0, 1.0);
             let w2 = (p[b + pr::o::W2_AMT] * 0.01 + od(dst::O_WARP2)).clamp(0.0, 1.0);
