@@ -177,8 +177,8 @@ describe('telemetry decoder', () => {
     expect(d.frame.patCount).toBe(2.5);
     expect(d.frame.patRec).toEqual(patRec);
     // a truncated note list is a malformed frame
-    expect(d.decode(buf.slice(0, buf.byteLength - 12))).toBe(false);
-    expect(d.decode(buf.slice(0, buf.byteLength - 4))).toBe(false);
+    expect(d.decode(buf.slice(0, buf.byteLength - 4 - 12))).toBe(false); // (4: the Session count at the end)
+    expect(d.decode(buf.slice(0, buf.byteLength - 4 - 4))).toBe(false);
   });
 });
 
