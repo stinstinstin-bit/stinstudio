@@ -7,6 +7,8 @@
 //! taps and the sine table are computed off the audio thread ([`Halfband::new`],
 //! [`sine_table`], call it once in `prepare`).
 
+#![allow(clippy::needless_range_loop, clippy::should_implement_trait)] // DSP index loops over parallel arrays read clearer; `next()` is a sample tick, not an iterator
+
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 

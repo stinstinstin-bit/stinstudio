@@ -32,8 +32,8 @@ const BIN_LU: f64 = 0.01;
 const BINS: usize = 8000;
 /// 100 ms steps kept (short-term = 30).
 const STEPS: usize = 30;
-const OS: usize = 4;
-const TP_TAPS: usize = 12;
+pub(crate) const OS: usize = 4;
+pub(crate) const TP_TAPS: usize = 12;
 /// "Silence" reads as this many LUFS / dBTP in the meters.
 pub const FLOOR: f32 = -200.0;
 
@@ -77,7 +77,7 @@ pub(crate) fn k_weighting(sr: f64) -> (Bq, Bq) {
 }
 
 /// 4× interpolator, phase-major: `TP[p][k]` multiplies the sample `k` steps back for phase `p`.
-fn tp_kernel() -> [[f32; TP_TAPS]; OS] {
+pub(crate) fn tp_kernel() -> [[f32; TP_TAPS]; OS] {
     let n = OS * TP_TAPS;
     let centre = (n as f64 - 1.0) / 2.0;
     // Kaiser window, β = 7

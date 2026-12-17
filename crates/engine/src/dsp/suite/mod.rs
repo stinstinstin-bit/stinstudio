@@ -15,6 +15,17 @@
 //!   passes the [`kit::Guard`] (non-finite samples mute the block and reset the device, and a
 //!   ceiling stops runaway levels).
 
+#![allow(
+    clippy::needless_range_loop,
+    clippy::should_implement_trait,
+    clippy::neg_cmp_op_on_partial_ord,
+    clippy::too_many_arguments,
+    clippy::manual_is_multiple_of,
+    clippy::redundant_closure_call,
+    clippy::approx_constant,
+    clippy::assertions_on_constants
+)] // DSP index loops over parallel arrays read clearer; `next()` is a sample tick, not an iterator
+
 pub mod kit;
 #[cfg(test)]
 pub mod testkit;

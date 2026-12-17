@@ -5,6 +5,8 @@
 //! them every 32 samples) gives the same values wherever the host's blocks fall. Nothing here
 //! allocates.
 
+#![allow(clippy::needless_range_loop, clippy::should_implement_trait)] // DSP index loops over parallel arrays read clearer; `next()` is a sample tick, not an iterator
+
 use std::f32::consts::TAU;
 
 use super::super::flush;
