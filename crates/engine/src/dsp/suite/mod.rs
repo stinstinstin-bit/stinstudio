@@ -33,4 +33,5 @@ pub mod testkit;
 pub mod expanse;
 pub mod forge;
 pub mod lens;
+pub mod pulse;
 pub mod vertex;
