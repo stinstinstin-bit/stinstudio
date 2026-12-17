@@ -1655,6 +1655,134 @@ pub fn cases() -> Vec<Case> {
         ],
     ));
 
+    // ---- Session view (scenes, slots, launch quantize)
+    let scene = |id: Id, name: &str| Scene { id, name: name.into(), color: "#8b93a1".into() };
+    let slot = |scene: Id, clip: Clip| SessionSlot { scene, clip };
+    let scenes = || vec![Op::PutScene { scene: scene(200, "Intro"), index: None }, Op::PutScene { scene: scene(201, "Drop"), index: None }];
+    let with_scenes = |more: Vec<Op>| scenes().into_iter().chain(more).collect::<Vec<Op>>();
+    let pat_slot = |id: Id, track: u32, scene: Id| slot(scene, clip(id, track, 0.0, 4.0, ClipKind::Pat, 20));
+    let audio_slot =
+        |id: Id, track: u32, scene: Id| slot(scene, Clip { stretch: 2.0, gain: -3.0, ..clip(id, track, 0.0, 4.0, ClipKind::Audio, 10) });
+    let grid = || {
+        with_scenes(vec![Op::PutSessionSlots {
+            slots: vec![pat_slot(300, 0, 200), audio_slot(301, 1, 200), pat_slot(302, 1, 201), audio_slot(303, 0, 201)],
+        }])
+    };
+    c.push((
+        "main",
+        "putScene inserts at an index and at the end and renames in place",
+        with_scenes(vec![
+            Op::PutScene { scene: scene(202, "Verse"), index: Some(0) },
+            Op::PutScene { scene: Scene { color: "#ff0000".into(), ..scene(200, "Breakdown") }, index: Some(9) },
+        ]),
+    ));
+    c.push(("main", "putSessionSlots fills slots and replaces one by clip id", {
+        let mut ops = grid();
+        ops.push(Op::PutSessionSlots { slots: vec![slot(200, clip(300, 0, 0.0, 8.0, ClipKind::Pat, 21))] });
+        ops
+    }));
+    c.push((
+        "main",
+        "putSessionSlots swaps two columns in one batch",
+        with_scenes(vec![
+            Op::PutSessionSlots { slots: vec![pat_slot(300, 0, 200), audio_slot(301, 1, 200)] },
+            Op::PutSessionSlots { slots: vec![pat_slot(300, 1, 200), audio_slot(301, 0, 200)] },
+        ]),
+    ));
+    c.push((
+        "main",
+        "putSessionSlots refuses a second clip in a filled slot",
+        with_scenes(vec![Op::PutSessionSlots { slots: vec![pat_slot(300, 0, 200), pat_slot(304, 0, 200)] }]),
+    ));
+    c.push((
+        "main",
+        "putSessionSlots refuses a missing scene",
+        with_scenes(vec![Op::PutSessionSlots { slots: vec![pat_slot(300, 0, 999)] }]),
+    ));
+    c.push((
+        "main",
+        "putSessionSlots refuses a clip that does not start at 0",
+        with_scenes(vec![Op::PutSessionSlots { slots: vec![slot(200, clip(300, 0, 2.0, 4.0, ClipKind::Pat, 20))] }]),
+    ));
+    c.push((
+        "main",
+        "putSessionSlots refuses automation clips",
+        with_scenes(vec![Op::PutSessionSlots { slots: vec![slot(200, clip(300, 0, 0.0, 4.0, ClipKind::Auto, 50))] }]),
+    ));
+    c.push((
+        "main",
+        "putSessionSlots refuses a grouped clip",
+        with_scenes(vec![Op::PutSessionSlots {
+            slots: vec![slot(200, Clip { group: Some(400), ..clip(300, 0, 0.0, 4.0, ClipKind::Pat, 20) })],
+        }]),
+    ));
+    c.push((
+        "main",
+        "putSessionSlots refuses a Playlist clip's id",
+        with_scenes(vec![Op::PutSessionSlots { slots: vec![pat_slot(40, 0, 200)] }]),
+    ));
+    c.push((
+        "main",
+        "putSessionSlots runs the clip checks (a missing track)",
+        with_scenes(vec![Op::PutSessionSlots { slots: vec![pat_slot(300, 5, 200)] }]),
+    ));
+    c.push(("main", "putClips refuses a Session slot's id", {
+        let mut ops = grid();
+        ops.push(Op::PutClips { clips: vec![clip(300, 0, 32.0, 4.0, ClipKind::Pat, 20)] });
+        ops
+    }));
+    c.push(("main", "removeSessionSlots removes slots by clip id", {
+        let mut ops = grid();
+        ops.push(Op::RemoveSessionSlots { ids: vec![300, 302, 999] });
+        ops
+    }));
+    c.push(("main", "removeScene takes its slots", {
+        let mut ops = grid();
+        ops.push(Op::RemoveScene { id: 200 });
+        ops
+    }));
+    c.push(("main", "removeScene refuses a missing scene", with_scenes(vec![Op::RemoveScene { id: 999 }])));
+    c.push((
+        "main",
+        "removing the last scene and slot writes no Session grid",
+        with_scenes(vec![
+            Op::PutSessionSlots { slots: vec![pat_slot(300, 0, 201)] },
+            Op::RemoveScene { id: 200 },
+            Op::RemoveScene { id: 201 },
+        ]),
+    ));
+    c.push((
+        "main",
+        "moveScene reorders and clamps to the last row",
+        with_scenes(vec![
+            Op::PutScene { scene: scene(202, "Outro"), index: None },
+            Op::MoveScene { id: 202, to: 0 },
+            Op::MoveScene { id: 200, to: 99 },
+        ]),
+    ));
+    c.push(("main", "moveScene refuses a missing scene", with_scenes(vec![Op::MoveScene { id: 999, to: 0 }])));
+    c.push(("main", "setLaunchQuantize stores the setting", vec![Op::SetLaunchQuantize { quantize: LaunchQuantize::TwoBars }]));
+    c.push((
+        "main",
+        "setLaunchQuantize back to a bar writes nothing",
+        vec![Op::SetLaunchQuantize { quantize: LaunchQuantize::Sixteenth }, Op::SetLaunchQuantize { quantize: LaunchQuantize::Bar }],
+    ));
+    c.push(("main", "removeTrack drops its Session column and shifts the others", {
+        let mut ops = grid();
+        ops.push(Op::RemoveTrack { id: 1 });
+        ops
+    }));
+    c.push(("main", "removePattern drops the slots that play it", {
+        let mut ops = grid();
+        ops.push(Op::RemovePattern { id: 20 });
+        ops
+    }));
+    c.push(("main", "removeSource drops the audio slots that play it", {
+        let mut ops = grid();
+        ops.push(Op::RemoveSource { id: 10 });
+        ops
+    }));
+
     // ---- batches
     c.push((
         "main",

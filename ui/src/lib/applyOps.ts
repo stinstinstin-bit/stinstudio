@@ -3,7 +3,7 @@ import { tempoClipChanges } from './tempoFollow';
 // Parity with the engine is enforced by fixtures, not by discipline: ops.json
 // (`crates/engine/tests/ui_ops_fixture/main.rs`) pins both the resulting projects and the exact
 // error strings, and mockParity.test.ts fails when this port drifts.
-import { CC_CURVES, CLIP_PITCH, MAX_BANDS, MAX_CC_MAPS, MAX_CC_SMOOTH_MS, MAX_META_LEN, MAX_SIG_NUM, MAX_SIG_POINTS, MAX_TEMPO_BPM, MAX_TEMPO_POINTS, MIN_TEMPO_BPM, RESERVED_CCS, SIG_DENS, STRETCH_MAX, STRETCH_MIN, TOTAL_BEATS, WARP_MAX, WARP_SPACING, type Clip, type ClipTune, type AutoTarget, type Fx, type Id, type MidiMap, type Op, type Project, type ProjectMeta } from '../api/types';
+import { CC_CURVES, CLIP_PITCH, MAX_BANDS, MAX_CC_MAPS, MAX_CC_SMOOTH_MS, MAX_META_LEN, MAX_SIG_NUM, MAX_SIG_POINTS, MAX_TEMPO_BPM, MAX_TEMPO_POINTS, MIN_TEMPO_BPM, RESERVED_CCS, SIG_DENS, SESSION_SCENES_MAX, SESSION_SLOTS_MAX, SESSION_TRACKS_MAX, STRETCH_MAX, STRETCH_MIN, TOTAL_BEATS, WARP_MAX, WARP_SPACING, type Clip, type ClipTune, type AutoTarget, type Fx, type Id, type MidiMap, type Op, type Project, type ProjectMeta, type SessionGrid } from '../api/types';
 import { copyClip } from './clipOps';
 import { normalizeGroups, promoteAfterRemoval } from './trackGroups';
 import { thawPlayed } from './consolidate';
@@ -42,54 +42,164 @@ export function stripClipDefaults(c: Clip): void {
   if (c.group == null) delete c.group;
 }
 
+/** The clip checks `putClips` and `putSessionSlots` share (ops.rs `validate_clip`). */
+export function validateClip(p: Project, c: Clip): void {
+    if (!(c.len > 0) || c.start < 0 || !isFinite(c.start) || !isFinite(c.len)) throw new OpError(`clip ${c.id} has an invalid range`);
+    if (c.track >= p.tracks.length || c.track < 0) throw new OpError(`clip ${c.id} is on track ${c.track} which does not exist`);
+    const s = c.stretch ?? 1;
+    if (!(Number.isFinite(s) && s >= STRETCH_MIN - 1e-9 && s <= STRETCH_MAX + 1e-9)) throw new OpError(`clip ${c.id}: stretch must be ${STRETCH_MIN}..${STRETCH_MAX}`);
+    if (c.kind !== 'audio' && (s !== 1 || c.resample || c.followTempo)) throw new OpError(`clip ${c.id}: only audio clips can be stretched`);
+    const pt = c.pitch ?? 0;
+    if (!(Number.isFinite(pt) && Math.abs(pt) <= CLIP_PITCH + 1e-4)) throw new OpError(`clip ${c.id}: pitch must be within ±${CLIP_PITCH} semitones`);
+    if (c.root != null && !(Number.isInteger(c.root) && c.root >= 0 && c.root <= 127)) throw new OpError(`clip ${c.id}: root key must be 0..127`);
+    if (c.kind !== 'audio' && pt !== 0) throw new OpError(`clip ${c.id}: only audio clips can be transposed`);
+    if (c.insert != null) {
+      if (c.kind !== 'audio' && c.kind !== 'comp') throw new OpError(`clip ${c.id}: only audio and comp clips have their own mixer insert`);
+      if (!p.inserts.some(m => m.id === c.insert)) throw new OpError(`no insert with id ${c.insert}`);
+    }
+    const known = c.kind === 'pat' ? p.patterns.some(x => x.id === c.ref) : c.kind === 'auto' ? (p.automations ?? []).some(x => x.id === c.ref) : c.kind === 'comp' ? (p.comps ?? []).some(x => x.id === c.ref) : p.sources.some(x => x.id === c.ref);
+    if (!known) throw new OpError(`no clip source with id ${c.ref}`);
+    if (c.warp != null && c.warp.length > 0) {
+      if (c.kind !== 'audio') throw new OpError(`clip ${c.id}: only audio clips carry warp markers`);
+      if (c.resample) throw new OpError(`clip ${c.id}: warp markers need the keep-pitch stretch (turn resampling off)`);
+      if (c.warp.length > WARP_MAX) throw new OpError(`clip ${c.id}: too many warp markers (${c.warp.length} > ${WARP_MAX})`);
+      if (c.warp.some(w => !Number.isFinite(w.at) || !Number.isFinite(w.to) || w.at < 0 || w.to < 0)) throw new OpError(`clip ${c.id}: warp markers must be finite and not negative`);
+      const dur = p.sources.find(x => x.id === c.ref)?.dur ?? 0;
+      const past = c.warp.find(w => w.at > dur + 1e-6);
+      if (past) throw new OpError(`clip ${c.id}: a warp marker sits at ${past.at} s, past the source's ${dur} s`);
+      const far = c.warp.find(w => w.to > dur * STRETCH_MAX + 1e-6);
+      if (far) throw new OpError(`clip ${c.id}: a warp marker lands at ${far.to} s, past what the source can stretch to`);
+      // the slope each pair of neighbours implies, from (0, 0) through the markers to
+      // the source's end at the baseline `stretch` (sorted, since the map normalizes)
+      const pts = c.warp.map(w => [w.at, w.to] as [number, number]).sort((a, b) => a[0] - b[0]);
+      let prev: [number, number] = [0, 0];
+      for (const w of [...pts, [dur, dur * s] as [number, number]]) {
+        if (w[0] - prev[0] < WARP_SPACING - 1e-9) throw new OpError(`clip ${c.id}: warp markers ${w[0] - prev[0]} s apart are too close (the minimum is ${WARP_SPACING} s)`);
+        const r = (w[1] - prev[1]) / (w[0] - prev[0]);
+        if (!(r >= STRETCH_MIN - 1e-9 && r <= STRETCH_MAX + 1e-9)) throw new OpError(`clip ${c.id}: a warp segment would stretch by ${r.toFixed(2)}, outside ${STRETCH_MIN}..${STRETCH_MAX}`);
+        prev = w;
+      }
+    }
+    const r = c.tune?.reference;
+    if (r) {
+      if (!r.melody && !p.sources.some(x => x.id === r.source)) throw new OpError(`no reference source with id ${r.source}`);
+      if (r.melody?.notes.some(n => !(n.end > n.start) || n.key < 0 || n.key > 127)) throw new OpError(`clip ${c.id}: melody notes need end > start and a key 0..127`);
+      if (r.speed != null && !(r.speed >= 0 && r.speed <= 1000)) throw new OpError(`clip ${c.id}: reference speed must be 0..1000 ms`);
+      if ([r.correction, r.vibrato, r.influence].some(v => !(v >= 0 && v <= 1))) throw new OpError(`clip ${c.id}: reference correction, vibrato and influence must be 0..1`);
+      if ((r.octave != null && (r.octave % 12 !== 0 || Math.abs(r.octave) > 36)) || (r.key ?? 0) > 11 || (r.scale ?? 0) > 11) throw new OpError(`clip ${c.id}: reference octave must be a multiple of 12 within ±36, key 0..11, scale 0..11`);
+    }
+}
+
+/** The Session grid of `p`, made on first use (`stin` is written with `format` 1). */
+function sessionOf(p: Project): SessionGrid {
+  p.stin ??= { format: 1 };
+  p.stin.format = 1;
+  return (p.stin.session ??= {});
+}
+
+/** Omits what the engine's serde omits: empty lists, the default `bar` quantize, then an empty grid and an empty `stin`. */
+export function tidySession(p: Project): void {
+  const g = p.stin?.session;
+  if (g) {
+    if (g.scenes && !g.scenes.length) delete g.scenes;
+    if (g.slots && !g.slots.length) delete g.slots;
+    if (g.quantize === 'bar') delete g.quantize;
+    if (!g.scenes && !g.slots && !g.quantize) delete p.stin!.session;
+  }
+  if (p.stin && !p.stin.session) delete p.stin;
+}
+
+/** Drops the Session slots `gone` matches (a removed pattern or source). */
+export function dropSessionSlots(p: Project, gone: (c: Clip) => boolean): void {
+  const g = p.stin?.session;
+  if (!g?.slots?.some(s => gone(s.clip))) return;
+  g.slots = g.slots.filter(s => !gone(s.clip));
+  tidySession(p);
+}
+
+/** Track `idx` was removed: its Session column goes, the columns right of it move left. */
+export function dropSessionLane(p: Project, idx: number): void {
+  dropSessionSlots(p, c => c.track === idx);
+  for (const s of p.stin?.session?.slots ?? []) if (s.clip.track > idx) s.clip.track -= 1;
+}
+
+export type SessionOp = Extract<Op, { op: 'putSessionSlots' | 'removeSessionSlots' | 'putScene' | 'removeScene' | 'moveScene' | 'setLaunchQuantize' }>;
+
+/** The Session ops (ops.rs `PutSessionSlots` … `SetLaunchQuantize`). Throws an OpError, leaving `p` as it was, when refused. */
+export function applySessionOp(p: Project, op: SessionOp): void {
+  const g0 = p.stin?.session;
+  switch (op.op) {
+    case 'putSessionSlots': {
+      const scenes = g0?.scenes ?? [];
+      const next = (g0?.slots ?? []).slice();
+      for (const s of op.slots) {
+        const c = s.clip;
+        validateClip(p, c);
+        if (c.kind !== 'pat' && c.kind !== 'audio') throw new OpError(`clip ${c.id}: a Session slot holds a pattern or audio clip`);
+        if (c.start !== 0) throw new OpError(`clip ${c.id}: a Session slot's clip starts at 0`);
+        if (c.group != null) throw new OpError(`clip ${c.id}: a Session slot's clip is in no group`);
+        if (c.track >= SESSION_TRACKS_MAX) throw new OpError(`clip ${c.id}: the Session view has at most ${SESSION_TRACKS_MAX} tracks`);
+        if (!scenes.some(x => x.id === s.scene)) throw new OpError(`no scene with id ${s.scene}`);
+        if (p.clips.some(x => x.id === c.id)) throw new OpError(`clip id ${c.id} is a Playlist clip's`);
+        const nc = copyClip(c);
+        stripClipDefaults(nc);
+        const slot = { scene: s.scene, clip: nc };
+        const i = next.findIndex(x => x.clip.id === c.id);
+        if (i >= 0) next[i] = slot; else next.push(slot);
+      }
+      // checked on the result: one batch may swap two columns' slots (a lane reorder)
+      const cells = new Set<string>();
+      for (const x of next) {
+        const k = `${x.clip.track}:${x.scene}`;
+        if (cells.has(k)) throw new OpError(`clip ${x.clip.id}: that Session slot already holds a clip`);
+        cells.add(k);
+      }
+      if (next.length > SESSION_SLOTS_MAX) throw new OpError(`the Session view has at most ${SESSION_SLOTS_MAX} filled slots`);
+      for (const s of op.slots) bump(p, s.clip.id);
+      sessionOf(p).slots = next;
+      break;
+    }
+    case 'removeSessionSlots': {
+      const ids = new Set(op.ids);
+      dropSessionSlots(p, c => ids.has(c.id));
+      return;
+    }
+    case 'putScene': {
+      const scenes = g0?.scenes ?? [];
+      const i = scenes.findIndex(x => x.id === op.scene.id);
+      if (i < 0 && scenes.length >= SESSION_SCENES_MAX) throw new OpError(`the Session view has at most ${SESSION_SCENES_MAX} scenes`);
+      const g = sessionOf(p), list = (g.scenes ??= []), sc = { id: op.scene.id, name: op.scene.name, color: op.scene.color };
+      if (i >= 0) list[i] = sc; else list.splice(Math.min(op.index ?? list.length, list.length), 0, sc);
+      bump(p, op.scene.id);
+      break;
+    }
+    case 'removeScene': {
+      if (!g0?.scenes?.some(x => x.id === op.id)) throw new OpError(`no scene with id ${op.id}`);
+      g0.scenes = g0.scenes.filter(x => x.id !== op.id);
+      if (g0.slots) g0.slots = g0.slots.filter(x => x.scene !== op.id);
+      break;
+    }
+    case 'moveScene': {
+      const list = g0?.scenes ?? [];
+      const from = list.findIndex(x => x.id === op.id);
+      if (from < 0) throw new OpError(`no scene with id ${op.id}`);
+      const to = Math.min(op.to, list.length - 1);
+      if (from !== to) { const [x] = list.splice(from, 1); list.splice(to, 0, x); }
+      return;
+    }
+    case 'setLaunchQuantize':
+      sessionOf(p).quantize = op.quantize;
+      break;
+  }
+  tidySession(p);
+}
+
 export function applyOp(p: Project, op: Op): void {
   switch (op.op) {
     case 'putClips': {
       for (const c of op.clips) {
-        if (!(c.len > 0) || c.start < 0 || !isFinite(c.start) || !isFinite(c.len)) throw new OpError(`clip ${c.id} has an invalid range`);
-        if (c.track >= p.tracks.length || c.track < 0) throw new OpError(`clip ${c.id} is on track ${c.track} which does not exist`);
-        const s = c.stretch ?? 1;
-        if (!(Number.isFinite(s) && s >= STRETCH_MIN - 1e-9 && s <= STRETCH_MAX + 1e-9)) throw new OpError(`clip ${c.id}: stretch must be ${STRETCH_MIN}..${STRETCH_MAX}`);
-        if (c.kind !== 'audio' && (s !== 1 || c.resample || c.followTempo)) throw new OpError(`clip ${c.id}: only audio clips can be stretched`);
-        const pt = c.pitch ?? 0;
-        if (!(Number.isFinite(pt) && Math.abs(pt) <= CLIP_PITCH + 1e-4)) throw new OpError(`clip ${c.id}: pitch must be within ±${CLIP_PITCH} semitones`);
-        if (c.root != null && !(Number.isInteger(c.root) && c.root >= 0 && c.root <= 127)) throw new OpError(`clip ${c.id}: root key must be 0..127`);
-        if (c.kind !== 'audio' && pt !== 0) throw new OpError(`clip ${c.id}: only audio clips can be transposed`);
-        if (c.insert != null) {
-          if (c.kind !== 'audio' && c.kind !== 'comp') throw new OpError(`clip ${c.id}: only audio and comp clips have their own mixer insert`);
-          if (!p.inserts.some(m => m.id === c.insert)) throw new OpError(`no insert with id ${c.insert}`);
-        }
-        const known = c.kind === 'pat' ? p.patterns.some(x => x.id === c.ref) : c.kind === 'auto' ? (p.automations ?? []).some(x => x.id === c.ref) : c.kind === 'comp' ? (p.comps ?? []).some(x => x.id === c.ref) : p.sources.some(x => x.id === c.ref);
-        if (!known) throw new OpError(`no clip source with id ${c.ref}`);
-        if (c.warp != null && c.warp.length > 0) {
-          if (c.kind !== 'audio') throw new OpError(`clip ${c.id}: only audio clips carry warp markers`);
-          if (c.resample) throw new OpError(`clip ${c.id}: warp markers need the keep-pitch stretch (turn resampling off)`);
-          if (c.warp.length > WARP_MAX) throw new OpError(`clip ${c.id}: too many warp markers (${c.warp.length} > ${WARP_MAX})`);
-          if (c.warp.some(w => !Number.isFinite(w.at) || !Number.isFinite(w.to) || w.at < 0 || w.to < 0)) throw new OpError(`clip ${c.id}: warp markers must be finite and not negative`);
-          const dur = p.sources.find(x => x.id === c.ref)?.dur ?? 0;
-          const past = c.warp.find(w => w.at > dur + 1e-6);
-          if (past) throw new OpError(`clip ${c.id}: a warp marker sits at ${past.at} s, past the source's ${dur} s`);
-          const far = c.warp.find(w => w.to > dur * STRETCH_MAX + 1e-6);
-          if (far) throw new OpError(`clip ${c.id}: a warp marker lands at ${far.to} s, past what the source can stretch to`);
-          // the slope each pair of neighbours implies, from (0, 0) through the markers to
-          // the source's end at the baseline `stretch` (sorted, since the map normalizes)
-          const pts = c.warp.map(w => [w.at, w.to] as [number, number]).sort((a, b) => a[0] - b[0]);
-          let prev: [number, number] = [0, 0];
-          for (const w of [...pts, [dur, dur * s] as [number, number]]) {
-            if (w[0] - prev[0] < WARP_SPACING - 1e-9) throw new OpError(`clip ${c.id}: warp markers ${w[0] - prev[0]} s apart are too close (the minimum is ${WARP_SPACING} s)`);
-            const r = (w[1] - prev[1]) / (w[0] - prev[0]);
-            if (!(r >= STRETCH_MIN - 1e-9 && r <= STRETCH_MAX + 1e-9)) throw new OpError(`clip ${c.id}: a warp segment would stretch by ${r.toFixed(2)}, outside ${STRETCH_MIN}..${STRETCH_MAX}`);
-            prev = w;
-          }
-        }
-        const r = c.tune?.reference;
-        if (r) {
-          if (!r.melody && !p.sources.some(x => x.id === r.source)) throw new OpError(`no reference source with id ${r.source}`);
-          if (r.melody?.notes.some(n => !(n.end > n.start) || n.key < 0 || n.key > 127)) throw new OpError(`clip ${c.id}: melody notes need end > start and a key 0..127`);
-          if (r.speed != null && !(r.speed >= 0 && r.speed <= 1000)) throw new OpError(`clip ${c.id}: reference speed must be 0..1000 ms`);
-          if ([r.correction, r.vibrato, r.influence].some(v => !(v >= 0 && v <= 1))) throw new OpError(`clip ${c.id}: reference correction, vibrato and influence must be 0..1`);
-          if ((r.octave != null && (r.octave % 12 !== 0 || Math.abs(r.octave) > 36)) || (r.key ?? 0) > 11 || (r.scale ?? 0) > 11) throw new OpError(`clip ${c.id}: reference octave must be a multiple of 12 within ±36, key 0..11, scale 0..11`);
-        }
+        validateClip(p, c);
+        if (p.stin?.session?.slots?.some(x => x.clip.id === c.id)) throw new OpError(`clip id ${c.id} is a Session slot's`);
       }
       writeClips(p.clips, op.clips, (c, i) => {
         bump(p, c.id);
@@ -140,6 +250,7 @@ export function applyOp(p: Project, op: Op): void {
       promoteAfterRemoval(p.tracks, idx, gone);
       p.clips = p.clips.filter(c => c.track !== idx);
       for (const c of p.clips) if (c.track > idx) c.track -= 1;
+      dropSessionLane(p, idx);
       return;
     }
     case 'removeInsert': {
@@ -226,7 +337,8 @@ export function applyOp(p: Project, op: Op): void {
       applyPatternOp(p, op, true);
       p.sources = p.sources.filter(s => s.id !== op.id);
       p.clips = p.clips.filter(c => !(c.kind === 'audio' && c.ref === op.id));
-      for (const c of p.clips) if (c.tune?.reference && !c.tune.reference.melody && c.tune.reference.source === op.id) delete c.tune.reference; // the engine omits it
+      dropSessionSlots(p, c => c.kind === 'audio' && c.ref === op.id);
+      for (const c of [...p.clips, ...(p.stin?.session?.slots ?? []).map(s => s.clip)]) if (c.tune?.reference && !c.tune.reference.melody && c.tune.reference.source === op.id) delete c.tune.reference; // the engine omits it
       applyCompOp(p, op);
       return;
     case 'putComp':
@@ -403,8 +515,12 @@ export function applyOp(p: Project, op: Op): void {
       if (!p.patterns.some(x => x.id === op.id)) throw new OpError(`no pattern with id ${op.id}`);
       p.patterns = p.patterns.filter(x => x.id !== op.id);
       p.clips = p.clips.filter(c => !(c.kind === 'pat' && c.ref === op.id));
+      dropSessionSlots(p, c => c.kind === 'pat' && c.ref === op.id);
       // a harmony channel outlives its melody as an ordinary channel
       for (const c of p.channels ?? []) if (c.harmonyOf === op.id) delete c.harmonyOf;
+      return;
+    case 'putSessionSlots': case 'removeSessionSlots': case 'putScene': case 'removeScene': case 'moveScene': case 'setLaunchQuantize':
+      applySessionOp(p, op);
       return;
     case 'removeAutomation':
       p.automations = (p.automations ?? []).filter(a => a.id !== op.id);

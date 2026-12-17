@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Clip, Project, Track } from '../api/types';
 import { applyAll } from './applyOps';
-import { newClip } from './clipOps';
+import { insertTrackOps, newClip } from './clipOps';
 import {
   blocks, FOLDED_H, foldedLanes, groupHeads, groupSpan, laneHeights, leads, normalizeGroups, planStep, planTrackMove,
   promoteAfterRemoval, reorderTrackOps, setFolded, toggleGroupAbove,
@@ -88,6 +88,16 @@ describe('track groups: ops', () => {
     expect(next.tracks.map(t => t.id)).toEqual([1, 2, 3, 4]);
     expect(next.clips.find(c => c.id === 60)!.track).toBe(2);
     expect(next.clips.find(c => c.id === 61)!.track).toBe(3);
+  });
+  it('Session columns follow their lanes, two columns swapping in one batch', () => {
+    const p = project(lanes('A B C'));
+    p.stin = { format: 1, session: { scenes: [{ id: 70, name: 'S', color: '#888' }], slots: [
+      { scene: 70, clip: newClip(80, 0, 0, 4, 'pat', 50) }, { scene: 70, clip: newClip(81, 1, 0, 4, 'pat', 50) },
+    ] } };
+    const next = applyAll(p, reorderTrackOps(p, [1, 0, 2], [false, false, false]));
+    expect(next.stin!.session!.slots!.map(s => [s.clip.id, s.clip.track])).toEqual([[80, 1], [81, 0]]);
+    const moved = applyAll(p, insertTrackOps(p, 1, 99));
+    expect(moved.stin!.session!.slots!.map(s => [s.clip.id, s.clip.track])).toEqual([[80, 0], [81, 2]]);
   });
   it('Group with above track toggles membership; leaving takes the sub-tracks below along', () => {
     const ts = lanes('A B C> D>');

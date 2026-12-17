@@ -352,6 +352,9 @@ export function insertTrackOps(p: Project, i: number, newId: number, grouped = i
   const moved = p.clips.filter(c => c.track >= i).map(c => ({ ...c, track: c.track + 1 }));
   // putClips validates the track index against the *current* track count, so tracks go first.
   if (moved.length) ops.push({ op: 'putClips', clips: moved });
+  // the Session columns follow their lanes the same way
+  const slots = (p.stin?.session?.slots ?? []).filter(s => s.clip.track >= i).map(s => ({ ...s, clip: { ...s.clip, track: s.clip.track + 1 } }));
+  if (slots.length) ops.push({ op: 'putSessionSlots', slots });
   for (const au of p.automations ?? []) {
     const t = au.target;
     if (t.kind !== 'trackVol') continue;
