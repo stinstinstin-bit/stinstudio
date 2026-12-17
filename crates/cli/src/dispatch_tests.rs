@@ -181,6 +181,21 @@ fn channels_args_marshall_every_kind_of_channel_edit() {
 }
 
 #[test]
+fn session_verbs_send_their_commands() {
+    assert_eq!(sent_for(&["session", "launch", "--clip", "300"]), ("session_launch".into(), json!({ "clipId": 300 })));
+    assert_eq!(sent_for(&["session", "launch-scene", "--scene", "201"]), ("session_launch_scene".into(), json!({ "sceneId": 201 })));
+    // --track is the Playlist's number (Track 1 = 1); the engine's index is one less
+    assert_eq!(sent_for(&["session", "stop", "--track", "2"]), ("session_stop".into(), json!({ "track": 1 })));
+    assert_eq!(sent_for(&["session", "stop-all"]).0, "session_stop_all");
+    assert_eq!(sent_for(&["session", "back"]).0, "session_back_to_arrangement");
+    assert_eq!(sent_for(&["session", "quantize", "twoBars"]), ("session_quantize".into(), json!({ "quantize": "twoBars" })));
+    assert!(usage_of(&["session", "launch"]).contains("--clip"));
+    assert!(usage_of(&["session", "stop"]).contains("--track"));
+    assert!(!usage_of(&["session", "dance"]).is_empty());
+    assert!(!usage_of(&["session"]).is_empty());
+}
+
+#[test]
 fn markers_args_keep_names_and_ids_apart() {
     let (c, v) = sent_for(&["markers", "--add", "Hook", "--at", "8"]);
     assert_eq!(c, "markers");

@@ -49,6 +49,53 @@ pub fn prepare_project_file(path: &Path) -> R<Prepared> {
     }
 }
 
+/// The Session view's commands (`control`, the browser demo and the CLI's `synkopa session …`):
+/// launching, stopping and Back to Arrangement are not edits and not undo steps (like Play);
+/// the launch quantization is saved with the song, so it is the `setLaunchQuantize` op.
+/// `None` for a command that is not one of them.
+pub fn session_control(e: &Engine, cmd: &str, a: &Value, if_revision: Option<u64>, label: Option<&str>) -> Option<R<Value>> {
+    SESSION_COMMANDS.contains(&cmd).then(|| session_run(e, cmd, a, if_revision, label))
+}
+
+fn session_run(e: &Engine, cmd: &str, a: &Value, if_revision: Option<u64>, label: Option<&str>) -> R<Value> {
+    match cmd {
+        "session_launch" => {
+            e.session_launch(need_u64(a, "clipId")?).map_err(|x| x.to_string())?;
+            Ok(json!({ "launched": true }))
+        }
+        "session_launch_scene" => {
+            e.session_launch_scene(need_u64(a, "sceneId")?).map_err(|x| x.to_string())?;
+            Ok(json!({ "launched": true }))
+        }
+        "session_stop" => {
+            let track = u32::try_from(need_u64(a, "track")?).map_err(|_| "`track` is out of range".to_string())?;
+            e.session_stop(track).map_err(|x| x.to_string())?;
+            Ok(json!({ "stopped": true }))
+        }
+        "session_stop_all" => {
+            e.session_stop_all();
+            Ok(json!({ "stopped": true }))
+        }
+        "session_back_to_arrangement" => {
+            e.session_back_to_arrangement();
+            Ok(json!({ "back": true }))
+        }
+        // the launch quantization is saved with the song: an op, an undo step
+        "session_quantize" => {
+            let quantize: wave_engine::LaunchQuantize = serde_json::from_value(json!(need_str(a, "quantize")?))
+                .map_err(|_| "`quantize` must be none, sixteenth, eighth, quarter, half, bar, twoBars or fourBars".to_string())?;
+            e.apply_labeled(&[Op::SetLaunchQuantize { quantize }], false, if_revision, label.or(Some("Launch quantize")))
+                .map(|r| json!({ "revision": r }))
+                .map_err(|er| er.to_string())
+        }
+        _ => Err(format!("unknown command {cmd}")),
+    }
+}
+
+/// The Session view's verbs ([`session_control`]).
+pub const SESSION_COMMANDS: &[&str] =
+    &["session_launch", "session_launch_scene", "session_stop", "session_stop_all", "session_back_to_arrangement", "session_quantize"];
+
 /// What an action needs from the process it runs in.
 pub trait Host {
     fn variation_gpu(&self) -> Option<PathBuf> {
@@ -88,6 +135,11 @@ pub trait Host {
 pub const LIVE_ONLY: &[&str] = &[
     "play",
     "stop",
+    "session_launch",
+    "session_launch_scene",
+    "session_stop",
+    "session_stop_all",
+    "session_back_to_arrangement",
     "pattern_play",
     "pattern_loop",
     "comp_audition",
@@ -111,6 +163,12 @@ pub const ALL_COMMANDS: &[&str] = &[
     "redo",
     "play",
     "stop",
+    "session_launch",
+    "session_launch_scene",
+    "session_stop",
+    "session_stop_all",
+    "session_back_to_arrangement",
+    "session_quantize",
     "render",
     "import",
     "add_fx",
@@ -3602,6 +3660,7 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
             let t = e.stop().map_err(|e| e.to_string())?;
             Ok(json!({ "playing": false, "transport": t }))
         }
+        c if SESSION_COMMANDS.contains(&c) => session_run(e, c, a, if_revision, label),
         "render" => render(app, a),
         "export_project_zip" => export_project_zip(e, Path::new(need_str(a, "out")?), if_revision),
         "import" => import(app, a),

@@ -870,3 +870,26 @@ fn a_hybrid_plays_a_source_of_the_project_and_lets_it_go() {
     let s = control(&h, "channels", &json!({ "synth": "" }), None, None).unwrap()["added"].as_u64().unwrap();
     assert!(control(&h, "channels", &json!({ "ch": s, "sample": "my loop" }), None, None).unwrap_err().contains("is not a Hybrid"));
 }
+
+#[test]
+fn session_verbs_launch_known_slots_and_quantize_through_the_op() {
+    let h = Headless::new(Project::sketch());
+    // the launch quantization is an edit: it works on a project file and is one undo step
+    let r = control(&h, "session_quantize", &json!({ "quantize": "twoBars" }), None, None).unwrap();
+    assert!(r["revision"].is_u64(), "{r}");
+    assert_eq!(h.engine().project().stin.session.quantize, wave_engine::LaunchQuantize::TwoBars);
+    let e = control(&h, "session_quantize", &json!({ "quantize": "often" }), None, None).unwrap_err();
+    assert!(e.contains("twoBars"), "{e}");
+    // launching plays: it needs the running app, and refuses what the grid does not hold
+    assert!(control(&h, "session_launch", &json!({ "clipId": 1 }), None, None).unwrap_err().starts_with("NEEDS_APP"));
+    let live = Live(&h);
+    let e = control(&live, "session_launch", &json!({ "clipId": 999_999 }), None, None).unwrap_err();
+    assert_eq!(e, "no Session slot holds clip 999999", "{e}");
+    let e = control(&live, "session_launch_scene", &json!({ "sceneId": 999_999 }), None, None).unwrap_err();
+    assert_eq!(e, "no scene with id 999999", "{e}");
+    let e = control(&live, "session_stop", &json!({ "track": 9999 }), None, None).unwrap_err();
+    assert_eq!(e, "no Session track 9999", "{e}");
+    assert_eq!(control(&live, "session_stop", &json!({ "track": 0 }), None, None).unwrap(), json!({ "stopped": true }));
+    assert_eq!(control(&live, "session_stop_all", &json!({}), None, None).unwrap(), json!({ "stopped": true }));
+    assert_eq!(control(&live, "session_back_to_arrangement", &json!({}), None, None).unwrap(), json!({ "back": true }));
+}

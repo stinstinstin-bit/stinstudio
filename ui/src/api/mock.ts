@@ -65,7 +65,7 @@ import type {
 import { exportRange, exportSeconds, patternProject, patternSilent, safeFileStem, stemInserts, uniqueFileStems } from '../lib/export';
 import { MockUpdates } from './mockUpdates';
 import { MOCK_LV2 } from './mockPlugins';
-import { MAX_CC_MAPS, MAX_CC_SMOOTH_MS, RESERVED_CCS, STRETCH_MAX, STRETCH_MIN, TOTAL_BEATS, PLUGIN_STOPPED, UNSAFE_PLUGIN, VOL_UNITY, isGlobalTarget } from './types';
+import { MAX_CC_MAPS, MAX_CC_SMOOTH_MS, RESERVED_CCS, SESSION_TRACKS_MAX, STRETCH_MAX, STRETCH_MIN, TOTAL_BEATS, PLUGIN_STOPPED, UNSAFE_PLUGIN, VOL_UNITY, isGlobalTarget } from './types';
 /** engine `sample_info::FIT_MAX_BEATS`: the longest file a drop stretches to the song. */
 const FIT_MAX_BEATS = 64.5;
 import { fromNormalized, lv2Param } from '../lib/pluginParam';
@@ -645,6 +645,21 @@ export class MockBackend implements Backend {
     this.overriddenAutos.clear(); // like the engine: a stopped transport re-arms every automation
     this.changedTransport();
   }
+  // The Session view: the mock plays no Session clips; it checks the target like the engine,
+  // and a launch while stopped starts the song from the start position (like the engine).
+  async sessionLaunch(clipId: Id) {
+    if (!this.p.stin?.session?.slots?.some(s => s.clip.id === clipId)) throw new Error(`no Session slot holds clip ${clipId}`);
+    if (!this.tr.playing) await this.transportPlay(this.tr.startBeat);
+  }
+  async sessionLaunchScene(sceneId: Id) {
+    if (!this.p.stin?.session?.scenes?.some(s => s.id === sceneId)) throw new Error(`no scene with id ${sceneId}`);
+    if (!this.tr.playing) await this.transportPlay(this.tr.startBeat);
+  }
+  async sessionStop(track: number) {
+    if (!(track >= 0 && track < Math.min(this.p.tracks.length, SESSION_TRACKS_MAX))) throw new Error(`no Session track ${track}`);
+  }
+  async sessionStopAll() {}
+  async sessionBackToArrangement() {}
   /** Like the engine's Silence: the preview stops (the mock renders no tails to cut). */
   async transportSilence() { this.replacePreview(null); }
   async transportSet(patch: Partial<TransportDto>) {

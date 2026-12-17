@@ -1667,21 +1667,34 @@ impl Engine {
 
     /// Launches the Session slot holding clip `clip` at the next quantize point. Stopped (or in
     /// PAT mode), SONG playback starts at the playhead and the clip starts at once (Ableton).
-    /// Not an edit and not an undo step (like Play).
-    pub fn session_launch(&self, clip: Id) {
+    /// Not an edit and not an undo step (like Play). A clip no slot holds is refused.
+    pub fn session_launch(&self, clip: Id) -> Result<(), EngineError> {
+        if !self.core.lock().project.stin.session.slots.iter().any(|s| s.clip.id == clip) {
+            return Err(EngineError::Msg(format!("no Session slot holds clip {clip}")));
+        }
         self.session_start_if_stopped();
         send(&mut self.core.lock(), Cmd::Launch { clip });
+        Ok(())
     }
 
     /// Launches every slot of scene `scene`; tracks with no slot in it stop their Session clip.
-    pub fn session_launch_scene(&self, scene: Id) {
+    pub fn session_launch_scene(&self, scene: Id) -> Result<(), EngineError> {
+        if !self.core.lock().project.stin.session.scenes.iter().any(|s| s.id == scene) {
+            return Err(EngineError::Msg(format!("no scene with id {scene}")));
+        }
         self.session_start_if_stopped();
         send(&mut self.core.lock(), Cmd::LaunchScene { scene });
+        Ok(())
     }
 
     /// Stops the Session clip on playlist track `track` (index) at the next quantize point.
-    pub fn session_stop(&self, track: u32) {
-        send(&mut self.core.lock(), Cmd::StopTrack { track });
+    pub fn session_stop(&self, track: u32) -> Result<(), EngineError> {
+        let mut c = self.core.lock();
+        if track as usize >= c.project.tracks.len().min(SESSION_TRACKS_MAX) {
+            return Err(EngineError::Msg(format!("no Session track {track}")));
+        }
+        send(&mut c, Cmd::StopTrack { track });
+        Ok(())
     }
 
     pub fn session_stop_all(&self) {

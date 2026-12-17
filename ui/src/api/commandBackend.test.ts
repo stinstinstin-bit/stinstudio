@@ -54,6 +54,22 @@ describe('shared engine-command backend', () => {
     expect(invoke).toHaveBeenCalledTimes(6);
   });
 
+  it('sends the Session view commands with their engine argument names', async () => {
+    const { backend, invoke } = client();
+    await backend.sessionLaunch(300);
+    await backend.sessionLaunchScene(201);
+    await backend.sessionStop(2);
+    await backend.sessionStopAll();
+    await backend.sessionBackToArrangement();
+    expect(invoke.mock.calls).toEqual([
+      ['session_launch', { clipId: 300 }],
+      ['session_launch_scene', { sceneId: 201 }],
+      ['session_stop', { track: 2 }],
+      ['session_stop_all', undefined],
+      ['session_back_to_arrangement', undefined],
+    ]);
+  });
+
   it('decodes waveform bytes without including the rest of the backing buffer', async () => {
     const { backend, invoke } = client();
     const data = new Float32Array([1, -.25, .75, 4]);
