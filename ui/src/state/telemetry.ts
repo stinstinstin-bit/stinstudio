@@ -6,7 +6,7 @@ import { TelemetryDecoder, type FxFrame, type PatRecF, type RecNoteF } from '../
 import { noteMasterPeak } from './masterClip';
 import { noteUnderruns } from './underruns';
 import { noteCollisions } from './mixAssist';
-import { noteSession } from './session';
+import { noteSession } from './sessionPlay';
 import { setU, U } from './ui';
 
 /** A frame can be older than the last play/stop/pattern command the UI sent (it was produced

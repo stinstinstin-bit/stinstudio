@@ -3,7 +3,6 @@
 // is an op (`commit`, one undo step); launching and stopping are not edits (like Play).
 import { be } from '../api/backend';
 import { SESSION_TRACKS_MAX, type Clip, type Id, type LaunchQuantize, type Op, type Scene, type SessionSlot } from '../api/types';
-import type { SessionTrackF } from '../api/telemetry';
 import { createSignal } from '../lib/reactive';
 import { t } from '../lib/i18n';
 import { newClip, sharedSound } from '../lib/clipOps';
@@ -22,18 +21,7 @@ export const quantize = (): LaunchQuantize => S.project.stin?.session?.quantize 
 /** The slot of track `track` in scene `scene`, if filled. */
 export const slotAt = (track: number, scene: Id) => slots().find(s => s.scene === scene && s.clip.track === track);
 
-// ---- what plays (telemetry: only the tracks that are not idle are sent)
-
-const [busy, setBusy] = createSignal<readonly SessionTrackF[]>([]);
-/** Takes a telemetry frame's Session tracks in; the frame builds a new array only when they changed. */
-export function noteSession(list: readonly SessionTrackF[]) { if (list !== busy()) setBusy(list); }
-/** Track `track`'s state: the playing slot's clip (−1 = none), queued, follows the arrangement. */
-export function trackState(track: number): SessionTrackF {
-  return busy().find(x => x.track === track) ?? { track, clip: -1, queued: false, follows: true };
-}
-/** Any track no longer follows the arrangement (Back to Arrangement lights; its lanes are dimmed). */
-export const anyOverridden = () => busy().some(x => !x.follows);
-export const overridden = (track: number) => !trackState(track).follows;
+export { noteSession, trackState, anyOverridden, overridden } from './sessionPlay';
 
 // ---- the view
 
