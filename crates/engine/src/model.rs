@@ -3271,7 +3271,8 @@ impl Project {
     /// StinStudio's part of [`Self::migrate`]: the Session grid brought to what the audio
     /// thread and the ops accept (a file is data: nothing here refuses). Scenes deduplicated
     /// and capped; a slot dropped when its scene, track, pattern or source is gone, its kind
-    /// is not pattern or audio, its region is empty, or its (track, scene) cell is taken.
+    /// is not pattern or audio, its region is empty, its clip id is taken, or its (track, scene)
+    /// cell is taken.
     fn migrate_stin(&mut self) {
         self.stin.format = STIN_FORMAT;
         let g = &mut self.stin.session;
@@ -3284,7 +3285,8 @@ impl Project {
         let tracks = self.tracks.len().min(SESSION_TRACKS_MAX);
         let (patterns, sources) = (&self.patterns, &self.sources);
         let mut cells = std::collections::HashSet::new();
-        let mut ids = std::collections::HashSet::new();
+        // a slot's clip id is unique across Playlist and Session clips (the ops refuse a clash)
+        let mut ids: std::collections::HashSet<Id> = self.clips.iter().map(|c| c.id).collect();
         g.slots.retain_mut(|x| {
             let c = &mut x.clip;
             c.start = 0.0;

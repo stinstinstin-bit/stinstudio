@@ -111,6 +111,10 @@ impl Engine {
         } else if d.params || defer {
             send_mix(c);
         }
+        if (d.params || d.timeline) && c.sent_launch_q != c.project.stin.session.quantize {
+            c.sent_launch_q = c.project.stin.session.quantize;
+            send(c, Cmd::LaunchQuantize(c.sent_launch_q));
+        }
         if d.mixer || d.params || defer {
             let changed: Vec<(Id, crate::model::WarpMaps)> = c
                 .project

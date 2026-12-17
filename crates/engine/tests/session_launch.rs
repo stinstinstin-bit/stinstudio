@@ -721,7 +721,7 @@ fn each_quantize_setting_starts_the_launch_on_its_own_grid() {
     ];
     for (q, want) in cases {
         let (e, id) = click_project(Click::Audio, false, false);
-        e.set_launch_quantize(q);
+        e.set_launch_quantize(q).unwrap();
         assert_eq!(e.project().stin.session.quantize, q);
         let got = launch_render(&e, id, 256, want + 2000);
         assert_eq!(onsets(&got, 1e-4), vec![want], "{q:?}");

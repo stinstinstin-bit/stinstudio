@@ -508,6 +508,9 @@ pub(crate) struct Core {
     sent_params: HashMap<Id, (Option<ParamBlock>, f32)>,
     /// Warp maps the audio thread has, by effect id (a change is sent as `Cmd::FxData`).
     sent_maps: HashMap<Id, crate::model::WarpMaps>,
+    /// The Session launch quantization the audio thread has (a change is sent as
+    /// `Cmd::LaunchQuantize`; every timeline carries it too).
+    sent_launch_q: LaunchQuantize,
     /// Audio clip id → the audio (read rate, source) the live timeline last sent plays, to
     /// crossfade a clip whose audio is replaced (see `graph::mark_swaps`).
     sent_clip_audio: HashMap<Id, graph::SentClipAudio>,
@@ -771,6 +774,7 @@ impl Engine {
                 reloads: HashMap::new(),
                 sent_params: HashMap::new(),
                 sent_maps: HashMap::new(),
+                sent_launch_q: LaunchQuantize::Bar,
                 sent_clip_audio: HashMap::new(),
                 fx_errors: HashMap::new(),
                 plugin_lat: HashMap::new(),
@@ -1012,6 +1016,7 @@ impl Engine {
         c.plugin_side.clear();
         c.sent_params.clear();
         c.sent_maps.clear();
+        c.sent_launch_q = LaunchQuantize::Bar;
         c.sent_clip_audio.clear();
         c.synths.clear();
         c.resonators.clear();
@@ -1689,17 +1694,10 @@ impl Engine {
         send(&mut self.core.lock(), Cmd::BackToArrangement);
     }
 
-    /// The global launch quantization. Phase 1 of the Session view: written to the project
-    /// directly (the `setLaunchQuantize` op comes with the Session ops) and sent to the audio
-    /// thread as a fixed-size command.
-    pub fn set_launch_quantize(&self, q: LaunchQuantize) {
-        let mut c = self.core.lock();
-        if c.project.stin.session.quantize != q {
-            c.project.stin.session.quantize = q;
-            c.revision += 1;
-        }
-        send(&mut c, Cmd::LaunchQuantize(q));
-        self.changed(c);
+    /// The global launch quantization: the undoable `setLaunchQuantize` op (it is saved with
+    /// the song), sent to the audio thread as a fixed-size command.
+    pub fn set_launch_quantize(&self, q: LaunchQuantize) -> Result<u64, EngineError> {
+        self.apply(&[Op::SetLaunchQuantize { quantize: q }], false, None)
     }
 
     /// Playlist track `track`'s Session state as the audio thread last published it.
