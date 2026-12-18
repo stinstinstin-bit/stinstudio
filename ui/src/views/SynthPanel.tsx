@@ -8,7 +8,7 @@ import { be } from '../api/backend';
 import type { AutoTarget, Channel, ParamDef, SynthCatalog } from '../api/types';
 import { t, tName } from '../lib/i18n';
 import { pFmt, pNorm, pVal } from '../lib/presets';
-import { catalogFor, clampSynth, filterDb, matrixDests, synthDefaults, synthOf, synthParam, synthValue, withSynthParam, withSynthPreset } from '../lib/synth';
+import { catalogFor, clampSynth, filterDb, keepVertex, matrixDests, synthDefaults, synthOf, synthParam, synthValue, withSynthParam, withSynthPreset } from '../lib/synth';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, paramMenu, type Tweak } from '../state/automation';
 import { locateMatches } from '../state/locate';
 import { commit, Gesture } from '../state/edit';
@@ -191,7 +191,7 @@ export function synthPresets(cat: SynthCatalog, ch: () => SynthCh) {
     // a Hybrid keeps what its layer plays; its macros are nameless again
     const patch = c.kind === 'hybrid'
       ? { hybrid: { ...plain(c.hybrid), macros: [], preset: null, params } }
-      : { synth: { preset: null, params } };
+      : { synth: { ...keepVertex(c.synth), preset: null, params } };
     commit([chanOp(c, patch as Partial<Channel>)], t('b.sp.init'));
     say(t('b.sp.initSay'));
   };

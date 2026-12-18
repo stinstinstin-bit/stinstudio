@@ -142,7 +142,16 @@ export const SAMPLE_ROOT = 60;
  * (null once a knob was changed, or for a blank patch). Parameter edits are `putChannel` with the
  * new `synth`; they take the engine's fast path (no timeline rebuild) and glide on held notes.
  */
-export interface SynthState { preset: string | null; params: Record<string, number> }
+export interface SynthState {
+  preset: string | null; params: Record<string, number>;
+  /** Vertex, the suite synth, on the channel (`model.rs` VertexState): its Engine row picks
+   *  Full (Vertex's own sound, from `vertex.params`) or Classic (`params`, as the built-in synth
+   *  plays them). Absent: the built-in synth. */
+  vertex?: VertexState;
+}
+/** A Vertex channel's values by row id (`Catalog.vertex.params`; missing rows at their
+ *  defaults) and the factory preset they came from (index, display only). */
+export interface VertexState { params: Record<string, number>; preset?: number }
 /**
  * A Hybrid channel's sound: the synth patch plus a sample layer. `instrument` is what the layer
  * plays: a Synkopa Instruments catalog id (`KeysInstrument.id`) or a built-in texture
@@ -1136,7 +1145,14 @@ export interface Catalog {
   pump?: PumpCurve[];
   /** The suite effects' faces (dsp/suite/studio.rs `face`). */
   suite?: Partial<Record<FxKind, SuiteFace>>;
+  /** Vertex, the suite synth on Synth and Hybrid channels (dsp/suite/vstudio.rs `catalog`). */
+  vertex?: VertexCatalog;
 }
+
+/** Vertex's table, presets (overrides on the defaults) and face: the Engine switch as the mode
+ *  row, Full's eight big controls, each preset's names for them, and the table's row groups. */
+export interface VertexCatalog { params: ParamDef[]; presets: Preset[]; face: VertexFace }
+export interface VertexFace extends SuiteFace { macros: string[][]; groups: { group: string; from: number; to: number }[] }
 
 /** A suite effect's face: the row that switches modes (null: one face), each mode's eight big
  *  controls (row ids), tooltips by row id, and per preset (catalog order) its browser tags and
