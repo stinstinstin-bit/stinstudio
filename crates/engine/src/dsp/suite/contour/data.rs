@@ -451,7 +451,7 @@ pub mod tools {
     /// middle ends straight at its value there).
     pub fn halve(p: &[Pt]) -> Vec<Pt> {
         let mut out: Vec<Pt> = p.iter().filter(|q| q.x <= 0.5).map(|q| Pt { x: q.x * 2.0, ..*q }).collect();
-        if out.last().map_or(true, |q| q.x < 1.0) {
+        if !matches!(out.last(), Some(q) if q.x >= 1.0) {
             out.push(pt(1.0, eval(p, 0.5, 0.0)));
         }
         out

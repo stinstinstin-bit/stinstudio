@@ -83,7 +83,7 @@ fn drive(c: &mut Contour, seconds: f32, mut change: impl FnMut(usize, &mut Conto
             key[i] = kick;
         }
         let ctx = ProcessCtx { sample_rate: SR, bpm: 128.0, beat, playing: (k / 7) % 3 != 2 };
-        if k % 2 == 0 {
+        if k & 1 == 0 {
             c.process(&mut l[..n], &mut r[..n], &ctx);
         } else {
             c.process_keyed(&mut l[..n], &mut r[..n], &key[..n], &ctx);

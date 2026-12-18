@@ -427,6 +427,7 @@ impl BuildStutter {
     /// second slice backwards, `half` = inside the half-time bar, `from` the stutter's start
     /// beat, `beat` and `bpm` the song's.
     #[inline]
+    #[allow(clippy::too_many_arguments)]
     pub fn tick(&mut self, x: [f32; 2], slice: f64, tape: f32, rev: bool, half: bool, from: f64, beat: f64, bpm: f64) -> [f32; 2] {
         let spb = 60.0 / bpm.max(1.0) * self.fx.sr as f64;
         let local = (beat - from).max(0.0);
