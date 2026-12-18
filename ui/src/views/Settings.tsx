@@ -15,7 +15,7 @@ import './Settings.css';
 import { SettingsHeading } from './SettingsHeading';
 import { prefs, resetPrefs, setPref, UI_SCALES } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
-import { setTheme, THEMES, themeMode, themeName, type ThemeDef } from '../ui/theme';
+import { ACCENTS, accentFor, accentMode, setAccent, setTheme, THEMES, themeMode, themeName, themeVersion, type ThemeDef } from '../ui/theme';
 import { mix } from '../lib/color';
 import { parseLang, t } from '../lib/i18n';
 import { UpdatesSettings } from './Updates';
@@ -308,13 +308,36 @@ function GeneralSection() {
       </Show>
       <div class="setfoot">
         <span class="note">{t('d.set.reset.note')}</span>
-        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('dark'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
+        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('dark'); setAccent('pink'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
       </div>
     </>
   );
 }
 
 const pickTheme = (id: string, name: string) => { setTheme(id); say(t('d.set.say.theme', { name })); };
+
+/** Accent colour: preset swatches plus a custom colour. Saved on this computer, never in a project. */
+function AccentPicker() {
+  const custom = () => accentMode().startsWith('#');
+  const swatch = (id: string) => { themeVersion(); return accentFor(id); };
+  return (
+    <div class="form">
+      <Row label={t('d.set.accent')} desc={t('d.set.accent.tip')}>
+        <span class="accentpick" role="radiogroup" aria-label={t('d.set.accent')}>
+          <For each={ACCENTS}>{a => (
+            <button class={['accsw', { on: accentMode() === a.id }]} role="radio" aria-checked={accentMode() === a.id ? 'true' : 'false'}
+              title={t(`d.set.accent.${a.id}` as TranslationKey)} aria-label={t(`d.set.accent.${a.id}` as TranslationKey)}
+              style={{ background: swatch(a.id) }} onClick={() => setAccent(a.id)} />
+          )}</For>
+          <label class={['accsw', 'acccustom', { on: custom() }]} title={t('d.set.accent.custom')}>
+            <input type="color" aria-label={t('d.set.accent.custom')} value={custom() ? accentMode() : swatch(accentMode())}
+              onInput={e => setAccent(e.currentTarget.value)} />
+          </label>
+        </span>
+      </Row>
+    </div>
+  );
+}
 
 /** A theme as a miniature of the app in its own colours: toolbar, browser, playlist lanes with clips. */
 function ThemeCard(p: { th: ThemeDef }) {
@@ -361,6 +384,7 @@ function LookSection() {
           <span class="systx"><b>{t('d.set.theme.sys')}</b><small>{t('d.set.theme.sys.tip')}</small></span>
         </button>
       </div>
+      <AccentPicker />
       <SettingsHeading icon="ui" label={t('d.set.sec.ui')} />
       <div class="form">
         <Row label={t('d.set.scale')} desc={t('d.set.scale.tip')}>
