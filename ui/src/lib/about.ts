@@ -21,7 +21,7 @@ export interface AboutInfo {
 
 /** Plain English lines for a bug report or a support question, whatever the UI language. */
 export function versionInfoText(i: AboutInfo): string {
-  const lines = [i.version ? `Synkopa ${i.version}${i.date ? ` (released ${i.date})` : ''}` : 'Synkopa (version unknown)'];
+  const lines = [i.version ? `StinStudio ${i.version}${i.date ? ` (released ${i.date})` : ''}` : 'StinStudio (version unknown)'];
   if (i.os) lines.push(`OS: ${i.os}`);
   return lines.join('\n');
 }

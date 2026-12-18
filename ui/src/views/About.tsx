@@ -1,4 +1,4 @@
-// Help ▸ About Synkopa: the running version, its release date, the licence, the user guide, the
+// Help ▸ About StinStudio: the running version, its release date, the licence, the user guide, the
 // release notes and the source code, and "Copy version info" for a bug report.
 import { Show } from 'solid-js';
 import { be } from '../api/backend';
@@ -72,6 +72,7 @@ function AboutDialog() {
           <dt>{t('a.about.license')}</dt>
           <dd>{t('a.about.licenseText', { license: LICENSE_NAME })}</dd>
         </dl>
+        <p class="muted" data-testid="about-based-on">{t('a.about.basedOn')}</p>
         <div class="aboutlinks">
           <button class="linkbtn" title={t('a.about.docsTip')} onClick={openDocs}>{t('a.mn.docs')}</button>
           <button class="linkbtn" title={t('a.about.notesTip')} disabled={version() === undefined} onClick={openNotes}>{t('a.about.notes')}</button>

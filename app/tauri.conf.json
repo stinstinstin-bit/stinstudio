@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Synkopa",
+  "productName": "StinStudio",
   "version": "0.9.59",
   "identifier": "studio.wave.app",
   "build": {
@@ -14,7 +14,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "Synkopa",
+        "title": "StinStudio",
         "width": 1440,
         "height": 900,
         "minWidth": 960,
