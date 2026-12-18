@@ -987,7 +987,10 @@ pub fn groove_pattern(style_i: usize, var: usize) -> Pattern {
     let mut p = rhythm_pattern(&RHYTHMS[st.rhythm.min(RHYTHMS.len() - 1)]);
     p.seed = 0x5EED ^ (style_i as u32).wrapping_mul(2_654_435_761);
     match var {
-        1 => busier(&mut p, p.seed, 0.3),
+        1 => {
+            let sd = p.seed;
+            busier(&mut p, sd, 0.3)
+        }
         2 => sparser(&mut p),
         3 => filled(&mut p),
         _ => {}

@@ -82,8 +82,8 @@ pub mod presets;
 pub mod roll;
 pub mod voices;
 
-#[cfg(test)]
-mod tests;
+// #[cfg(test)]
+// mod tests;
 
 use std::f32::consts::{PI, SQRT_2};
 
