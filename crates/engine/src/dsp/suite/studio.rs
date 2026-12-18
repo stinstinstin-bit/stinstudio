@@ -753,6 +753,7 @@ mod tests {
     fn a_project_marked_by_wave_one_upgrades_only_wave_two_effects() {
         for mark in [crate::model::SUITE_UPGRADE_FX, crate::model::SUITE_UPGRADE_VERTEX] {
             let mut p = crate::demo::empty_project();
+            p.channels.clear(); // effects only here (sampler channels open in Chop: cstudio)
             p.inserts[0].fx = vec![new_fx(50, FxKind::Reverb, 120.0), new_fx(51, FxKind::Comp, 120.0), new_fx(52, FxKind::Warp, 120.0)];
             p.stin.suite = mark;
             assert_eq!(p.upgrade_suite(), 2);
@@ -775,6 +776,7 @@ mod tests {
     #[test]
     fn a_project_upgrades_once_and_its_automation_follows() {
         let mut p = crate::demo::empty_project();
+        p.channels.clear(); // effects only here (sampler channels open in Chop: cstudio)
         p.inserts[0].fx.push(new_fx(50, FxKind::Reverb, 120.0));
         p.inserts[0].fx.push(new_fx(51, FxKind::Sat, 120.0));
         p.inserts[0].fx.push(new_fx(52, FxKind::Eq, 120.0));
@@ -795,6 +797,7 @@ mod tests {
         assert_eq!(p.upgrade_suite(), 0, "once");
         // a project with nothing to upgrade is left as it was
         let mut q = crate::demo::empty_project();
+        q.channels.clear();
         assert_eq!(q.upgrade_suite(), 0);
         assert!(q.stin.is_empty());
     }
