@@ -200,7 +200,11 @@ pub struct Chop {
     throw_l: Vec<f32>,
     throw_r: Vec<f32>,
     era: Era,
-    tone: [Svf; 2],
+    /// Tone's low-pass ([0]) and high-pass ([1]) per channel, always running (at their open
+    /// cutoffs while Tone is centred) so a move off centre starts from a warm state.
+    tone: [[Svf; 2]; 2],
+    /// Their open-cutoff coefficients (20 kHz low-pass, 20 Hz high-pass), set in `prepare`.
+    tone_open: [SvfCoefs; 2],
     guard: Guard,
     throw_guard: Guard,
     pedal: bool,
@@ -236,7 +240,8 @@ impl Chop {
             throw_l: Vec::new(),
             throw_r: Vec::new(),
             era: Era::default(),
-            tone: [Svf::default(); 2],
+            tone: [[Svf::default(); 2]; 2],
+            tone_open: [SvfCoefs::default(); 2],
             guard: Guard::default(),
             throw_guard: Guard::default(),
             pedal: false,
@@ -564,7 +569,7 @@ impl Chop {
         self.stop_own();
         self.classic.silence();
         self.era = Era::default();
-        self.tone = [Svf::default(); 2];
+        self.tone = [[Svf::default(); 2]; 2];
         self.snap_smoothers();
     }
 }
@@ -573,6 +578,7 @@ impl Instrument for Chop {
     fn prepare(&mut self, sample_rate: f32, max_block: usize) {
         let sr = if sample_rate.is_finite() && sample_rate > 0.0 { sample_rate } else { 48_000.0 };
         self.sr = sr;
+        self.tone_open = [SvfCoefs::new(20_000f32.min(0.45 * sr), 0.707, sr), SvfCoefs::new(20.0, 0.707, sr)];
         self.max_block = max_block.max(1);
         self.pool = Some(Box::new(voice::Pool::new(sr)));
         self.looper = Some(Box::new(looper::Looper::new(sr)));
@@ -591,7 +597,7 @@ impl Instrument for Chop {
         self.eg[self.engine] = 1.0;
         self.eg_step = [0.0; 3];
         self.era = Era::default();
-        self.tone = [Svf::default(); 2];
+        self.tone = [[Svf::default(); 2]; 2];
         self.prepared = true;
     }
 
@@ -736,15 +742,30 @@ impl Instrument for Chop {
             }
             // post: tone, era, level and pan
             let tone = self.sm[pr::TONE].value();
-            if tone.abs() > 1e-3 {
-                let (fc, low) = if tone < 0.0 { (20_000.0 * (tone / 100.0 * 8.0).exp2(), true) } else { (20.0 * (tone / 100.0 * 9.0).exp2(), false) };
+            // the side not in use idles at its open cutoff, so either can take over click-free
+            let moving = tone.abs() > 1e-3;
+            let low = tone < 0.0;
+            let (c_lp, c_hp) = if !moving {
+                (self.tone_open[0], self.tone_open[1])
+            } else {
+                let fc = if low { 20_000.0 * (tone / 100.0 * 8.0).exp2() } else { 20.0 * (tone / 100.0 * 9.0).exp2() };
                 let c = SvfCoefs::new(fc.clamp(20.0, 0.45 * sr), 0.707, sr);
-                for (x, s) in y.iter_mut().zip(self.tone.iter_mut()) {
-                    let (lp, _, hp) = s.tick(&c, *x);
-                    *x = if low { lp } else { hp };
+                if low {
+                    (c, self.tone_open[1])
+                } else {
+                    (self.tone_open[0], c)
                 }
-            } else if self.sm[pr::TONE].settled() {
-                self.tone = [Svf::default(); 2];
+            };
+            for (ch, x) in y.iter_mut().enumerate() {
+                let (lp, _, _) = self.tone[0][ch].tick(&c_lp, *x);
+                let (_, _, hp) = self.tone[1][ch].tick(&c_hp, *x);
+                if moving {
+                    // blended in over the first 5 % of travel: the open filters are not quite
+                    // transparent near Nyquist, so a hard switch would step
+                    let w = (tone.abs() * 0.2).min(1.0);
+                    let f = if low { lp } else { hp };
+                    *x += (f - *x) * w;
+                }
             }
             y = self.era.tick(y, era_t, sr);
             let gs = &self.sm[pr::GAIN];

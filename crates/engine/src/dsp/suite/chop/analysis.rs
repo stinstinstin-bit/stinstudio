@@ -23,7 +23,10 @@ pub enum SliceBy {
     /// Onsets at or above the sensitivity's threshold (0..1, higher = more slices).
     Transient(f32),
     /// A grid of `grid` beats over a loop of `beats` beats, each line snapped to a hit nearby.
-    Beat { grid: f64, beats: f64 },
+    Beat {
+        grid: f64,
+        beats: f64,
+    },
     Even(usize),
     Manual(Vec<usize>),
     Syllable,
@@ -318,7 +321,10 @@ pub fn detect_key(pa: &PitchAnalysis) -> Option<u8> {
         }
         s / (a * b).sqrt().max(1e-9)
     };
-    (0..12).flat_map(|k| [(corr(&MAJ, k), k), (corr(&MIN, k), k)]).max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal)).map(|b| b.1 as u8)
+    (0..12)
+        .flat_map(|k| [(corr(&MAJ, k), k), (corr(&MIN, k), k)])
+        .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
+        .map(|b| b.1 as u8)
 }
 
 /// Cue points (sample offsets) from a WAV file's `cue ` chunk, sorted. Errors on a file that

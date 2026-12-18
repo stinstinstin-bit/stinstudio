@@ -24,8 +24,10 @@ pub const SLOTS: usize = MAX_VOICES + 16;
 pub const STEAL_S: f32 = 0.002;
 /// Choke and cut groups silence over this ("within 5 ms").
 pub const CHOKE_S: f32 = 0.003;
-/// Declick at the head of a slice and at its tail.
-pub const HEAD_S: f32 = 0.0004;
+/// Declick at the head of a slice (and of each roll hit) and at its tail, raised-cosine. The
+/// head is 1 ms (the old sampler's 0.4 ms linear ramp splashes above 8 kHz on a cut off zero;
+/// 1 ms keeps that 60 dB down and still reads as instant; Snap adds punch back).
+pub const HEAD_S: f32 = 0.001;
 pub const TAIL_S: f32 = 0.005;
 /// Roll retriggers dip over this.
 pub const ROLL_DIP_S: f32 = 0.001;
@@ -461,7 +463,8 @@ impl Voice {
             }
         }
         let ssr = a.sr as f64;
-        let semis = live.pitch + self.ns.pitch + self.glide_now() + live.penv * self.penv_v + self.lfo_v * live.lfo_pitch + live.character * 3.0;
+        let semis =
+            live.pitch + self.ns.pitch + self.glide_now() + live.penv * self.penv_v + self.lfo_v * live.lfo_pitch + live.character * 3.0;
         let form = live.formant + self.ns.formant + live.character * 4.0;
         let ratio = (semis / 12.0).exp2();
         let nat = ssr / sr as f64 * self.speed as f64;
@@ -514,13 +517,20 @@ impl Voice {
             _ => {}
         }
         // declick the head (and each roll hit) and the tail of the slice
-        g *= (self.since_hit as f32 / (HEAD_S * sr)).min(1.0);
+        // (raised-cosine curves: no corner where the fade starts, so no splash above 8 kHz)
+        g *= smooth01(self.since_hit as f32 / (HEAD_S * sr));
         let left = if self.dir > 0.0 { self.hi - self.pos } else { self.pos - self.lo } / adv.abs().max(1e-9);
-        g *= (left as f32 / (TAIL_S * sr)).clamp(0.0, 1.0);
+        g *= smooth01(left as f32 / (TAIL_S * sr));
         // roll: retrigger on the beat while the key is held
         if set.roll_step > 0.0 && self.held {
-            self.beats += live.bpm / 60.0 / sr as f64;
-            if !self.dipping && self.beats >= self.next_hit + roll_step(set.roll_step, set.ramp, self.beats) && self.since_hit > 0 {
+            let inc = live.bpm / 60.0 / sr as f64;
+            self.beats += inc;
+            // half a sample of slack: a hit due on a sample boundary lands on that sample, not
+            // one late after rounding in the running sum
+            if !self.dipping
+                && self.beats + 0.5 * inc >= self.next_hit + roll_step(set.roll_step, set.ramp, self.beats)
+                && self.since_hit > 0
+            {
                 self.next_hit += roll_step(set.roll_step, set.ramp, self.beats);
                 self.dipping = true;
             }
@@ -559,6 +569,18 @@ impl Voice {
             return [0.0; 2];
         }
         y
+    }
+}
+
+/// 0..1 on a raised-cosine curve (zero slope at both ends); clamps outside.
+#[inline]
+fn smooth01(x: f32) -> f32 {
+    if x >= 1.0 {
+        1.0
+    } else if x <= 0.0 {
+        0.0
+    } else {
+        0.5 - 0.5 * (std::f32::consts::PI * x).cos()
     }
 }
 

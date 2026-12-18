@@ -306,7 +306,9 @@ impl Looper {
         // variant usable now?
         let shift_now = live.shift + up;
         let var_ok = (algo == pr::ST_TONAL || algo == pr::ST_STUDIO)
-            && d.variant.as_ref().is_some_and(|v| (v.bpm - live.bpm).abs() < 0.01 && (v.semis - shift_now - self.players[self.cur].semis).abs() < 0.01);
+            && d.variant
+                .as_ref()
+                .is_some_and(|v| (v.bpm - live.bpm).abs() < 0.01 && (v.semis - shift_now - self.players[self.cur].semis).abs() < 0.01);
         let vstep = 1.0 / (XFADE_S * sr);
         self.var_mix = if var_ok { (self.var_mix + vstep).min(1.0) } else { (self.var_mix - vstep).max(0.0) };
         let mut tape_shift = 0.0f32;
@@ -323,7 +325,9 @@ impl Looper {
             let x = match algo {
                 pr::ST_BEATS => beats_read(a, &d.onsets, l, ph, spb, rho, live.interp, sinc, sr),
                 pr::ST_TEXTURE => p.texture.tick(a, sp, rho, live.interp, sinc, sr, 0.0, frames),
-                pr::ST_FORMANT => p.grains.tick(a, &d.marks, sp, adv, rho, (live.formant / 12.0).exp2(), live.interp, sinc, sr, 0.0, frames),
+                pr::ST_FORMANT => {
+                    p.grains.tick(a, &d.marks, sp, adv, rho, (live.formant / 12.0).exp2(), live.interp, sinc, sr, 0.0, frames)
+                }
                 _ => {
                     let t = read(a, sp, live.interp, sinc);
                     if pi == self.cur {

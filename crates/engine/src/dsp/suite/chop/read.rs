@@ -149,7 +149,20 @@ impl Grains {
     /// (both against the recording), `lo..hi` the frames it may read.
     #[allow(clippy::too_many_arguments)]
     #[inline]
-    pub fn tick(&mut self, a: &Audio, marks: &[f64], pos: f64, adv: f64, rho: f32, fr: f32, q: u8, sinc: &Sinc, sr: f32, lo: f64, hi: f64) -> [f32; 2] {
+    pub fn tick(
+        &mut self,
+        a: &Audio,
+        marks: &[f64],
+        pos: f64,
+        adv: f64,
+        rho: f32,
+        fr: f32,
+        q: u8,
+        sinc: &Sinc,
+        sr: f32,
+        lo: f64,
+        hi: f64,
+    ) -> [f32; 2] {
         let now = self.t as f64;
         let ssr = a.sr as f64;
         let out_per_src = sr as f64 / ssr;
