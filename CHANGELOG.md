@@ -9,6 +9,11 @@ shown in the app after an update and is published as the release notes (see
 ### Added
 
 - **Build: a build-up into your drop.** Add Build to a track, a bus or the master, or right-click the ruler and choose Add build here. One BUILD amount rises over the bars you choose and ends exactly at a marker named Drop (or the loop end): the low end clears, reverb and echo grow, a noise riser and a snare roll climb, then the drop hits dry. 19 presets, from Classic Lift to Tape Drop. A band over the ruler shows each build; drag its left edge to change the length.
+- **Forge, Expanse and Lens.** Three StinStudio suite effects share one face: a mode switch, eight big controls, presets with a Start here filter, and All controls for every setting. Forge shapes tone and drive (31 presets), Expanse builds space from rooms, echo and reverse (33 presets), and Lens checks a mix against a loudness target with readouts for peak-to-loudness, correlation, low-end mono and problems (13 presets). Every control can be automated and mapped to MIDI.
+
+### Changed
+
+- **Older projects upgrade on open.** Reverb and Delay become Expanse Classic, and Saturator, Multiband and Patina become Forge Classic. They sound exactly as before, a copy of the file is kept next to it (name.before-suite), and Restore original sound in the effect brings back the old effect with its automation.
 
 ## 0.9.59 — 2026-12-15
 
