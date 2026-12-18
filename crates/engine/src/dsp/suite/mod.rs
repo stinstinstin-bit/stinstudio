@@ -29,6 +29,7 @@
 
 pub mod kit;
 #[cfg(test)]
+pub mod chop;
 pub mod expanse;
 pub mod forge;
 pub mod lens;
