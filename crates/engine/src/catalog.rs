@@ -2317,6 +2317,9 @@ pub struct Catalog {
     pub warp_library: crate::dsp::warp::Library,
     /// Pump's curves, in button order.
     pub pump: Vec<crate::dsp::pump::PumpCurve>,
+    /// The suite effects' faces: mode switch, each mode's eight big controls, tooltips and the
+    /// presets' browser tags (`dsp::suite::studio::face`).
+    pub suite: BTreeMap<FxKind, crate::dsp::suite::studio::SuiteFace>,
 }
 
 pub fn catalog() -> Catalog {
@@ -2328,6 +2331,7 @@ pub fn catalog() -> Catalog {
         warp: crate::dsp::warp::factory_maps(),
         warp_library: crate::dsp::warp::library(),
         pump: crate::dsp::pump::curves(),
+        suite: BUILTIN.iter().filter_map(|&k| crate::dsp::suite::studio::face(k).map(|f| (k, f))).collect(),
     }
 }
 

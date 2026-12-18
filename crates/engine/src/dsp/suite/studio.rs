@@ -37,6 +37,47 @@ pub fn suite_presets(kind: FxKind) -> &'static [SuitePreset] {
     }
 }
 
+/// What the studio's suite face needs beyond the table and the presets (the catalog's `suite`).
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SuiteFace {
+    /// The row that switches modes (its options name them); `None` for a device with one face.
+    pub mode: Option<&'static str>,
+    /// Each mode's eight big controls (row ids), in mode order; one entry without modes.
+    pub faces: Vec<[&'static str; 8]>,
+    /// Plain-words tooltips of face controls, by row id.
+    pub tips: BTreeMap<&'static str, &'static str>,
+    /// Per preset, in catalog order: its browser tags and whether it is in "Start here".
+    pub presets: Vec<PresetTags>,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresetTags {
+    pub tags: &'static [&'static str],
+    pub start_here: bool,
+}
+
+/// The face of a suite effect; `None` for every other kind.
+pub fn face(kind: FxKind) -> Option<SuiteFace> {
+    let t = table(kind)?;
+    let ids = |rows: &[usize; 8]| rows.map(|r| t[r].id);
+    let (mode, faces, tips): (Option<&'static str>, Vec<[&'static str; 8]>, BTreeMap<&'static str, &'static str>) = match kind {
+        FxKind::Forge => {
+            (Some("mode"), forge::params::FACE.iter().map(ids).collect(), forge::params::TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect())
+        }
+        FxKind::Expanse => (
+            Some("mode"),
+            expanse::params::FACES.iter().map(ids).collect(),
+            (0..t.len()).filter_map(|r| expanse::params::tooltip(r).map(|s| (t[r].id, s))).collect(),
+        ),
+        FxKind::Lens => (None, vec![ids(&[0, 1, 2, 3, 4, 5, 6, 7])], BTreeMap::new()),
+        _ => return None,
+    };
+    let presets = suite_presets(kind).iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect();
+    Some(SuiteFace { mode, faces, tips, presets })
+}
+
 /// The presets as the catalog lists them: each one's overrides on top of the defaults.
 pub fn presets(kind: FxKind) -> Vec<Preset> {
     suite_presets(kind)

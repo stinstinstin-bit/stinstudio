@@ -5104,6 +5104,698 @@
       }
     ]
   },
+  "suite": {
+    "expanse": {
+      "faces": [
+        [
+          "space.shape",
+          "space.time",
+          "space.spread",
+          "space.density",
+          "space.fb",
+          "space.motion",
+          "duck",
+          "mix"
+        ],
+        [
+          "room.algo",
+          "room.size",
+          "room.decay",
+          "predelay",
+          "room.character",
+          "room.tone",
+          "duck",
+          "mix"
+        ],
+        [
+          "echo.voice",
+          "echo.time",
+          "echo.fb",
+          "echo.layout",
+          "echo.tone",
+          "echo.wobble",
+          "duck",
+          "mix"
+        ],
+        [
+          "rev.style",
+          "rev.length",
+          "rev.space",
+          "rev.curve",
+          "rev.gap",
+          "rev.stutter",
+          "duck",
+          "mix"
+        ]
+      ],
+      "mode": "mode",
+      "presets": [
+        {
+          "startHere": false,
+          "tags": [
+            "tech house",
+            "drums"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "tech house",
+            "pads"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "tech house",
+            "stabs"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "tech house",
+            "drums"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "bass house",
+            "throw"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "bass house",
+            "fx"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "bass house",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "ukg",
+            "groove"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "ukg",
+            "vocals"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "ukg",
+            "keys"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "bassline",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "bassline",
+            "fx"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "dubstep",
+            "drums"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "dubstep",
+            "fx"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "dubstep",
+            "pads"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "melodic house",
+            "pads"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "melodic house",
+            "throw"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "melodic house",
+            "pads"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "melodic house",
+            "fx"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "melodic house",
+            "pads"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "acid",
+            "synths"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "vocals",
+            "throw"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "vocals",
+            "fx"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "afro",
+            "drums"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "utility"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "utility",
+            "vocals"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "utility",
+            "drums"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "utility"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "utility",
+            "pads"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "utility"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "utility"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "utility"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "utility",
+            "dub"
+          ]
+        }
+      ],
+      "tips": {
+        "duck": "gets out of the way while you play",
+        "echo.fb": "how many repeats",
+        "echo.tone": "dark to bright",
+        "echo.wobble": "tape drift",
+        "mix": "how much of the effect you hear",
+        "rev.curve": "how it rises",
+        "rev.gap": "silence before the hit",
+        "rev.space": "room under the swell",
+        "room.character": "clean to lively",
+        "room.tone": "dark to bright",
+        "space.density": "separate repeats to smooth wash",
+        "space.fb": "how long it lasts",
+        "space.motion": "how much the tail moves",
+        "space.spread": "echo to reverb"
+      }
+    },
+    "forge": {
+      "faces": [
+        [
+          "bass.sub",
+          "bass.drive",
+          "bass.shape",
+          "bass.squash",
+          "bass.throat",
+          "bass.kick",
+          "bass.width",
+          "mix"
+        ],
+        [
+          "drive.shape",
+          "drive.drive",
+          "drive.tone",
+          "drive.bands",
+          "drive.feedback",
+          "drive.dynamics",
+          "drive.squash",
+          "mix"
+        ],
+        [
+          "sq.depth",
+          "sq.time",
+          "sq.up",
+          "sq.down",
+          "sq.in",
+          "sq.bands",
+          "sq.char",
+          "mix"
+        ],
+        [
+          "wear.mag",
+          "wear.noise",
+          "wear.wobble",
+          "wear.drive",
+          "wear.digital",
+          "wear.wear",
+          "wear.tone",
+          "mix"
+        ],
+        [
+          "tape.input",
+          "tape.speed",
+          "tape.form",
+          "tape.console",
+          "tape.wow",
+          "tape.hiss",
+          "tape.clip",
+          "mix"
+        ]
+      ],
+      "mode": "mode",
+      "presets": [
+        {
+          "startHere": true,
+          "tags": [
+            "Rolling tech house",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Rolling tech house",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Rolling tech house",
+            "drums"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Rolling tech house",
+            "percussion"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Bass house",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Bass house",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Bass house",
+            "stabs"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "UKG and speed garage",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "UKG and speed garage",
+            "keys"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "UKG and speed garage",
+            "vocals"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Bassline",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Bassline",
+            "bass"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Dubstep",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Dubstep",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Dubstep",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Dubstep",
+            "bus"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Melodic house",
+            "vocals"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Melodic house",
+            "pads"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Melodic house",
+            "keys"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Melodic house",
+            "bus"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Acid",
+            "303"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Acid",
+            "303"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Acid",
+            "bus"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Hard techno",
+            "kick"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Hard techno",
+            "rumble"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Utility"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Utility",
+            "bus"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Utility",
+            "bus"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Utility",
+            "bus"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Utility",
+            "drums"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Utility",
+            "bus"
+          ]
+        }
+      ],
+      "tips": {
+        "bass.kick": "gets out of the kick's way",
+        "bass.squash": "louder, denser",
+        "bass.sub": "the clean low end",
+        "bass.throat": "makes it talk",
+        "bass.width": "tops only; the sub stays mono",
+        "drive.dynamics": "drive follows how hard you play",
+        "drive.feedback": "rings at a note",
+        "mix": "dry against processed",
+        "sq.down": "tames loud bits",
+        "sq.up": "lifts quiet bits",
+        "tape.input": "hit the tape harder",
+        "wear.mag": "how old"
+      }
+    },
+    "lens": {
+      "faces": [
+        [
+          "prism",
+          "lufs",
+          "peak",
+          "target",
+          "ribbon",
+          "health",
+          "iris",
+          "compare"
+        ]
+      ],
+      "mode": null,
+      "presets": [
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "mix"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "beginner"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "bass"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "master"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "master",
+            "club"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "master"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "reference"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "stereo"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "loudness"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "bass"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "spectrum"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "broadcast"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "eco"
+          ]
+        }
+      ],
+      "tips": {}
+    }
+  },
   "types": {
     "analyzer": {
       "name": "Analyzer",
