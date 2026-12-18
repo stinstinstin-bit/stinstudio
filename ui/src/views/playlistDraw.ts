@@ -10,7 +10,7 @@ import { boundaries, takeEnd, toTimeline } from '../lib/comp';
 import type { tempoClock } from '../lib/tempoLane';
 import { warpActive } from '../lib/clipOps';
 import { mix } from '../lib/color';
-import { rgba, T } from '../ui/theme';
+import { accent, rgba, T } from '../ui/theme';
 import { clamp, dbg, mod } from '../lib/format';
 import { t } from '../lib/i18n';
 import { snapRes } from '../lib/snap';
@@ -346,7 +346,7 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
   }
   const s = v.compSel; if (s && s.clipId === c.id) { g.fillStyle = rgba(T.blue, 0.16); g.fillRect(X(s.from), by, X(s.to) - X(s.from), bh); }
   g.restore();
-  g.strokeStyle = sel ? T.ink : audT ? T.green : mix(color, 55, T.clipBase);
+  g.strokeStyle = sel ? T.ink : audT ? accent.color : mix(color, 55, T.clipBase);
   g.lineWidth = 1;
   g.globalAlpha = alpha;
   g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, 3); g.stroke();
@@ -386,7 +386,7 @@ function drawTakeLanes(g: CanvasRenderingContext2D, v: View, clip: Clip, cp: Com
     if (winB < xa + w) g.fillRect(winB, y, xa + w - winB, h);
     if (s) { g.fillStyle = rgba(T.blue, 0.14); g.fillRect(X(s.from), y, X(s.to) - X(s.from), h); }
     g.restore();
-    g.strokeStyle = aud === t.id ? T.green : rgba(T.ink, 0.12); g.lineWidth = 1;
+    g.strokeStyle = aud === t.id ? accent.color : rgba(T.ink, 0.12); g.lineWidth = 1;
     g.beginPath(); g.roundRect(xa + 0.5, y + 0.5, w - 1, h - 1, 3); g.stroke();
   });
   if (s) {

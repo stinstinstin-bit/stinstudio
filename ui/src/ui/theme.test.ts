@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DARK, THEMES } from './theme';
+import { ACCENTS, accentFor, accentInk, DARK, THEMES } from './theme';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -26,6 +26,16 @@ describe('themes', () => {
   });
   it('offer mid-grey variants on both sides', () => {
     for (const id of ['slate', 'dim', 'fog', 'sand']) expect(THEMES.some(t => t.id === id)).toBe(true);
+  });
+  it('default to a pink accent, with green kept as an option', () => {
+    expect(accentFor('pink', false)).toBe('#ff5c9e');
+    expect(accentFor('unknown', false)).toBe('#ff5c9e');
+    expect(accentFor('green', false)).toBe('#4ec08a');
+    expect(accentFor('green', true)).toBe('#1f9461');
+    expect(accentFor('#ABCDEF')).toBe('#abcdef');
+  });
+  it('keep text on every accent preset readable', () => {
+    for (const a of ACCENTS) for (const c of a.c) expect(contrast(c, accentInk(c)), a.id + c).toBeGreaterThanOrEqual(4.5);
   });
   for (const th of THEMES) {
     it(`${th.id}: body text and secondary labels stay readable on panels`, () => {

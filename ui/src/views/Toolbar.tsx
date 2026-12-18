@@ -310,7 +310,7 @@ export function Toolbar() {
         {/* the status line (FL's hint bar): the Browser's preview while it plays, else what the last action did and what the tool does */}
         <div class="tbc tbstatus" data-drag>
           <ChipBoundary name={t('d.ui.pn.menus')}>
-            <span class="hled" style={{ background: S.transport.rec && U.playing ? 'var(--red)' : U.playing ? 'var(--green)' : 'var(--fg6)' }} />
+            <span class="hled" style={{ background: S.transport.rec && U.playing ? 'var(--red)' : U.playing ? 'var(--accent)' : 'var(--fg6)' }} />
             <Show when={shownPreview()} fallback={<>
               <span class="readout" data-readout title={U.readout}><DemoMessage text={U.readout} /></span>
             </>}>

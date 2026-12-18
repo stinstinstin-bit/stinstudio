@@ -55,7 +55,7 @@ import { autoValueText, parseAutoValue, cyclesOf, stairsOf } from '../lib/automa
 import { addPoint, deletePoints, dragTension, hitEnv, insetGeom, movePoints, pointsInBox, setShape, type EnvHit } from '../lib/envEdit';
 import { autoById } from '../state/store';
 import { openPattern, samplerFromClip, splitByChannel } from '../state/pattern';
-import { rgba, T, theme } from '../ui/theme';
+import { accent, rgba, T, theme } from '../ui/theme';
 import { markerAtX } from '../lib/markers';
 import { isDropName } from '../lib/buildBands';
 import { BuildBands } from './BuildBands';
@@ -629,7 +629,7 @@ export function Playlist() {
         g.clearRect(0, 0, fadeCv.width, b - a);
         g.scale(dpr, dpr);
         const fv = at(v, t, { x: 0, y: a / dpr, w: t.w, h: (b - a) / dpr });
-        if (P.loop) { g.fillStyle = rgba(T.green, 0.05); g.fillRect(P.loop.a * U.bw - t.x, 0, (P.loop.b - P.loop.a) * U.bw, Math.min(fv.H, gridH() - fv.offY)); }
+        if (P.loop) { g.fillStyle = rgba(accent.color, 0.05); g.fillRect(P.loop.a * U.bw - t.x, 0, (P.loop.b - P.loop.a) * U.bw, Math.min(fv.H, gridH() - fv.offY)); }
         drawFades(g, fv, P);
         drawOverlaps(g, fv, P, overlaps.read(P.clips));
         if (fl && flashK > 0) drawFollowFlash(g, fv, P, fl.ids, fl.stopped, Math.min(1, flashK * 1.5));
