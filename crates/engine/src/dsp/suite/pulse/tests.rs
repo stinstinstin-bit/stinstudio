@@ -519,3 +519,25 @@ fn grooves_write_standard_midi_files() {
     assert_eq!(&back[0..4], b"MThd");
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn match_recreates_a_synthetic_kicks_pitch_curve() {
+    let sr = 48_000.0;
+    let (f0, st0, tau) = (50.0f32, 24.0f32, 0.015f32);
+    let pitch = |t: f32| f0 * (st0 * (-t / tau).exp() / 12.0).exp2();
+    let mut ph = 0.0f32;
+    let x: Vec<f32> = (0..(0.6 * sr) as usize)
+        .map(|i| {
+            let t = i as f32 / sr;
+            ph += pitch(t) / sr;
+            (2.0 * PI * ph).sin() * (-6.9 * t / 0.5).exp()
+        })
+        .collect();
+    let fit = kick::match_kick(&x, sr).unwrap();
+    for ms in [10.0f32, 20.0, 40.0, 80.0, 150.0, 300.0] {
+        let t = ms / 1000.0;
+        let e = fit.pitch_at(t) / pitch(t) - 1.0;
+        assert!(e.abs() <= 0.03, "{ms} ms: {} vs {} Hz", fit.pitch_at(t), pitch(t));
+    }
+    assert!((fit.decay_s / 0.5 - 1.0).abs() < 0.1, "decay {}", fit.decay_s);
+}
