@@ -40,6 +40,9 @@ pub struct AutoGain {
     k_follow: f32,
     step: f32,
     target: f32,
+    n: u32,
+    glide: bool,
+    gain: f32,
     /// The makeup now, dB.
     pub db: f32,
 }
@@ -51,7 +54,8 @@ impl AutoGain {
         }
         self.k_meas = coef(400.0, sr);
         self.k_fast = coef(50.0, sr);
-        self.k_follow = coef(1500.0, sr);
+        // the target is revised every 16 samples
+        self.k_follow = coef(1500.0, sr / 16.0);
         self.step = 6.0 / sr;
         self.reset();
     }
@@ -65,12 +69,20 @@ impl AutoGain {
         self.pfast = 0.0;
         self.target = 0.0;
         self.db = 0.0;
+        self.n = 0;
+        self.glide = false;
+        self.gain = 1.0;
     }
 
     /// One sample: the input and the processed signal (before makeup). Returns the makeup gain,
     /// linear. With `on` false the makeup glides back to 0 dB; `freeze` holds it.
     #[inline]
     pub fn tick(&mut self, x: [f32; 2], y: [f32; 2], on: bool, freeze: bool) -> f32 {
+        if !on && self.db == 0.0 {
+            // off and back at 0 dB: nothing to measure or glide
+            self.n = 0;
+            return 1.0;
+        }
         let a = [self.kin[0].tick(x[0]), self.kin[1].tick(x[1])];
         let b = [self.kout[0].tick(y[0]), self.kout[1].tick(y[1])];
         let pi = 0.5 * (a[0] * a[0] + a[1] * a[1]);
@@ -78,6 +90,13 @@ impl AutoGain {
         self.pin = crate::dsp::flush(self.pin + (pi - self.pin) * self.k_meas);
         self.pout = crate::dsp::flush(self.pout + (po - self.pout) * self.k_meas);
         self.pfast = crate::dsp::flush(self.pfast + (pi - self.pfast) * self.k_fast);
+        self.n = (self.n + 1) & 15;
+        if self.n != 0 {
+            if self.glide {
+                self.step_db();
+            }
+            return self.gain;
+        }
         let mut hold = on && freeze;
         if !on {
             self.target = 0.0;
@@ -93,10 +112,22 @@ impl AutoGain {
                 hold = true;
             }
         }
-        if !hold {
-            let d = (self.target - self.db).clamp(-self.step, self.step);
-            self.db += d;
+        self.glide = !hold;
+        if self.glide {
+            self.step_db();
         }
-        from_db(self.db)
+        self.gain
+    }
+
+    #[inline]
+    fn step_db(&mut self) {
+        let d = (self.target - self.db).clamp(-self.step, self.step);
+        if d != 0.0 {
+            self.db += d;
+            if self.db.abs() < 1e-6 && self.target == 0.0 {
+                self.db = 0.0;
+            }
+            self.gain = from_db(self.db);
+        }
     }
 }

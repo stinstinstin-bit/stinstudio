@@ -38,7 +38,8 @@
 //!   `gate.*`, `deess.*` rows (same ids after the prefix, same ranges). The Legacy entry shows
 //!   only for old projects (design question 2's default).
 //! * The UI: faces from [`params::FACE`], tooltips [`params::TIPS`], the beat ring from
-//!   [`Grip::ring`], the transfer curve (recompute it from the rows), the plain-words line from
+//!   [`Grip::ring`], "match the vibe" ([`Grip::vibe_start`], [`vibe::suggest`] with the track's
+//!   role, its rows applied as a new value set), the transfer curve (recompute it from the rows), the plain-words line from
 //!   [`plain_words`] over `meters`, band rings, Carve's Instances drawer.
 //! * Auto Vocal's rebuilt chain (Lyric Level → Grip Spark → Grip Glow → Grip De-ess) and its
 //!   research fixtures; Crest embedding Grip's engine; Carve's one-click band hand-off.
@@ -56,6 +57,7 @@ pub mod models;
 pub mod params;
 pub mod presets;
 pub mod util;
+pub mod vibe;
 
 #[cfg(test)]
 mod tests;
@@ -253,6 +255,7 @@ pub struct Grip {
     gr_avg_k: f32,
     ring: [[f32; 2]; RING],
     ring_cell: usize,
+    vibe: vibe::VibeListener,
 }
 
 impl Default for Grip {
@@ -324,8 +327,9 @@ impl Grip {
             band_gr: [0.0; MAX_BANDS],
             gr_avg: 0.0,
             gr_avg_k: 0.0,
-            ring: [[-120.0, 0.0]; RING],
+            ring: [[0.0, 0.0]; RING],
             ring_cell: usize::MAX,
+            vibe: vibe::VibeListener::default(),
         };
         g.st = structure_of(&g.vals, g.sr);
         g
@@ -344,8 +348,19 @@ impl Grip {
         &self.vals
     }
 
-    /// The beat ring: for each 1/64 note of the last four bars, the input level (dBFS) and the
-    /// gain reduction (dB) Grip applied there.
+    /// Starts "match the vibe": listens to the next 8 bars (audio-thread safe, no allocation).
+    pub fn vibe_start(&mut self) {
+        self.vibe.start();
+    }
+
+    /// What the vibe listener heard (`done` once the 8 bars are in); pass it to
+    /// [`vibe::suggest`] off the audio thread.
+    pub fn vibe_heard(&self) -> &vibe::Heard {
+        &self.vibe.heard
+    }
+
+    /// The beat ring: for each 1/64 note of the last four bars, the input's peak (linear) and
+    /// the gain Grip applied there (dB, the largest in size).
     pub fn ring(&self) -> &[[f32; 2]; RING] {
         &self.ring
     }
@@ -708,16 +723,17 @@ impl Grip {
             self.out_peak = self.out_peak.max(y0.abs()).max(y1.abs());
             l[i] = y0;
             r[i] = y1;
+            let beat = ctx.beat + i as f64 / self.sr as f64 * ctx.bpm / 60.0;
+            self.vibe.tick(self.last_in, beat, ctx.playing);
             // beat ring
             if ctx.playing {
-                let beat = ctx.beat + i as f64 / self.sr as f64 * ctx.bpm / 60.0;
                 let cell = ((beat * 16.0).floor() as i64).rem_euclid(RING as i64) as usize;
                 if cell != self.ring_cell {
                     self.ring_cell = cell;
-                    self.ring[cell] = [-120.0, 0.0];
+                    self.ring[cell] = [0.0, 0.0];
                 }
                 let c = &mut self.ring[cell];
-                c[0] = c[0].max(to_db(self.last_in));
+                c[0] = c[0].max(self.last_in);
                 c[1] = c[1].min(gr);
             }
         }
@@ -804,8 +820,12 @@ impl Grip {
         };
         let gdet = if trig == TRIG_OWN { own } else { keyd };
         self.det_peak = self.det_peak.max(gdet[0].abs()).max(gdet[1].abs());
-        let h = self.hit.tick(ksl.abs().max(ksr.abs()));
-        let hit = ((to_db(h) + 40.0) / 10.0).clamp(0.0, 1.0);
+        let hit = if self.shared.u_ghost {
+            let h = self.hit.tick(ksl.abs().max(ksr.abs()));
+            ((to_db(h) + 40.0) / 10.0).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
 
         let (pl, pr) = self.chr.tick_dry(dl, dr);
         let mut dry = [self.dry_line[0].tick(pl, st.look), self.dry_line[1].tick(pr, st.look)];
@@ -1024,6 +1044,7 @@ impl Processor for Grip {
         self.legacy.push_all(&self.vals);
         self.hit = Follower::new(Detect::Peak, 0.1, 80.0, self.sr);
         self.gr_avg_k = coef(3000.0, self.sr);
+        self.vibe.prepare(self.sr);
         self.sc_set = (0.0, 0.0, 0.0, 0.0);
         self.reset();
     }
@@ -1137,8 +1158,32 @@ impl Processor for Grip {
         if self.st.mode == MODE_LEGACY {
             return self.legacy.proc_ref(self.st.legacy).tail_samples();
         }
-        // the slowest release (an opto's slow stage at 12 × 3 s) and the auto gain settle
-        Some(self.total_latency() + (40.0 * self.sr) as usize)
+        // silence in is silence out (after the latency); what must settle is the slowest
+        // gain envelope running (7 time constants, under 0.1 dB) and the colour's DC blocker
+        let v = &self.vals;
+        let m = model(choice(v[MODEL], MODEL_NAMES.len()));
+        let slow = match m.release {
+            Release::Opto => 12.0,
+            Release::Auto => 5.0,
+            Release::Crest => 4.0,
+            Release::Swell => 1.0,
+            Release::Plain => {
+                if v[AUTO_REL] >= 0.5 {
+                    5.0
+                } else {
+                    1.0
+                }
+            }
+        };
+        let ms = match self.st.mode {
+            MODE_UP => v[U_REL],
+            MODE_GATE => v[G_REL] * 2.0,
+            MODE_DEESS => 60.0,
+            MODE_TRANS => 400.0,
+            _ => v[REL] * m.release_scale * slow,
+        };
+        let settle = (7.0 * ms * 0.001).min(30.0) + if self.chr.active() { 0.5 } else { 0.0 };
+        Some(self.total_latency() + (settle * self.sr) as usize)
     }
 
     fn runs_in_silence(&self, keyed: bool) -> bool {

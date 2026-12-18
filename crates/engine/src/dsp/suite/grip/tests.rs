@@ -1050,3 +1050,89 @@ fn beat_ring_records_reduction_on_the_beat() {
     let off: f32 = (0..16).map(|k| ring[k * 16 + 12][1]).sum::<f32>() / 16.0;
     assert!(on < off - 3.0, "on {on}, off {off}");
 }
+
+#[test]
+fn match_the_vibe_lands_the_average_reduction() {
+    let sr = 48_000.0;
+    let n = (sr * 16.0) as usize; // 8 bars at 128 BPM is 15 s
+    let (l, r) = music(sr, n);
+    for (role, want) in [(vibe::Role::Bus, 2.0f32), (vibe::Role::Vocal, 4.0)] {
+        let mut g = grip(sr, &vals());
+        g.vibe_start();
+        let _ = render_fx(&mut g, &l, &r, 512, sr);
+        let heard = *g.vibe_heard();
+        assert!(heard.done);
+        let mut v = vals();
+        for (row, x) in vibe::suggest(&heard, role) {
+            v[row] = x;
+        }
+        v[CHAR] = 1.0;
+        // the average reduction the picked settings give on the same music
+        let mut g = grip(sr, &v);
+        let mut ol = l.clone();
+        let mut or = r.clone();
+        let mut sum = 0.0f64;
+        let mut cnt = 0;
+        let mut at = 0;
+        while at < n {
+            let end = (at + 480).min(n);
+            g.process(&mut ol[at..end], &mut or[at..end], &ctx(sr, at as f64 / sr as f64 * BPM / 60.0));
+            if at > 48_000 {
+                let mut m = [0.0f32; METERS];
+                g.meters(&mut m);
+                sum += m[0] as f64;
+                cnt += 1;
+            }
+            at = end;
+        }
+        let avg = -(sum / cnt as f64) as f32;
+        assert!((avg - want).abs() < 1.5, "{role:?}: average reduction {avg} dB, wanted {want}");
+    }
+}
+
+#[test]
+fn cpu_stays_within_a_generous_multiple_of_the_budget() {
+    // the design's budgets (48 kHz, 128-sample blocks, one Apple Silicon core) checked at 4×,
+    // so a shared, slower test machine does not flake; prints the measured figures
+    let sr = 48_000.0;
+    let n = 48_000;
+    let (l, r) = music(sr, n);
+    let cases: [(&str, &dyn Fn(&mut V), f64); 6] = [
+        ("compress", &|_| {}, 6.0),
+        (
+            "compress + character 4x",
+            &|v| {
+                v[CHAR] = 2.0;
+                v[OS] = 2.0
+            },
+            30.0,
+        ),
+        (
+            "gate, look-ahead 10 ms",
+            &|v| {
+                v[MODE] = 2.0;
+                v[LOOK] = 10.0
+            },
+            6.0,
+        ),
+        ("de-ess highs", &|v| v[MODE] = 3.0, 35.0),
+        ("transient", &|v| v[MODE] = 4.0, 5.0),
+        ("6 bands", &|v| v[BANDS] = 5.0, 70.0),
+    ];
+    for (name, f, budget) in cases {
+        let mut v = vals();
+        f(&mut v);
+        let mut g = grip(sr, &v);
+        let (mut a, mut b) = (l.clone(), r.clone());
+        let t = std::time::Instant::now();
+        let mut at = 0;
+        while at < n {
+            let end = (at + 128).min(n);
+            g.process(&mut a[at..end], &mut b[at..end], &ctx(sr, 0.0));
+            at = end;
+        }
+        let per_block = t.elapsed().as_secs_f64() * 1e6 / (n as f64 / 128.0);
+        println!("cpu {name}: {per_block:.1} µs per 128-sample block (budget {budget} µs)");
+        assert!(per_block < budget * 4.0, "{name}: {per_block} µs");
+    }
+}
