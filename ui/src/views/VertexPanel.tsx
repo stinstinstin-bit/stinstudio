@@ -21,17 +21,15 @@ import { Knob, Segmented } from '../ui/Knob';
 
 const COLOR = '#a78bfa';
 
-/** "Play in Vertex" for a Synth or Hybrid channel without it (its Full engine, Init preset). */
-export function VertexOffer(props: { c: Channel }) {
+/** "Play in Vertex" for a Synth or Hybrid channel without it (its Full engine, Init preset), as a
+ * title-bar chip, so the window keeps the built-in synth's proportions. */
+export function VertexChip(props: { c: Channel }) {
   const cat = () => vertexCatalog(S.catalog);
   return (
     <Show when={cat()}>
       {vc => (
-        <div class="suite-up vertex-offer" role="note">
-          <span>{t('c.vertex.offer')}</span>
-          <button class="smallbtn" title={t('c.vertex.offerTip')}
-            onClick={() => { commit([chanOp(withVertexOn(vc(), props.c))], t('c.vertex.on')); say(t('c.vertex.on')); }}>{t('c.vertex.use')}</button>
-        </div>
+        <button class="chip cwvertex" title={t('c.vertex.offerTip')}
+          onClick={() => { commit([chanOp(withVertexOn(vc(), props.c))], t('c.vertex.on')); say(t('c.vertex.on')); }}>{t('c.vertex.use')}</button>
       )}
     </Show>
   );
