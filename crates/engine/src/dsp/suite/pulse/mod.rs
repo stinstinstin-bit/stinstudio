@@ -82,8 +82,8 @@ pub mod presets;
 pub mod roll;
 pub mod voices;
 
-// #[cfg(test)]
-// mod tests;
+#[cfg(test)]
+mod tests;
 
 use std::f32::consts::{PI, SQRT_2};
 
@@ -305,6 +305,8 @@ pub struct Pulse {
     echo: Box<Expanse>,
     pushed: [f32; 4],
     send_idle: [u64; 2],
+    /// Some step locks a lane's room or echo send (from the bank).
+    send_lock: [bool; 2],
     sm_main: [Smooth; N_MAIN],
     pump_env: f32,
     pump_att: u32,
@@ -404,6 +406,7 @@ impl Pulse {
             echo,
             pushed: [f32::NAN; 4],
             send_idle: [u64::MAX / 2; 2],
+            send_lock: [false; 2],
             sm_main: [Smooth::default(); N_MAIN],
             pump_env: 0.0,
             pump_att: 0,
@@ -427,10 +430,7 @@ impl Pulse {
     /// Returns false for an unknown name.
     pub fn load_preset(&mut self, name: &str) -> bool {
         let Some(pr) = presets::find(name) else { return false };
-        let mut vals = vec![0.0; COUNT];
-        if kit::preset_values(self.defs, pr, &mut vals).is_err() {
-            return false;
-        }
+        let Ok(vals) = presets::values(pr) else { return false };
         self.set_values(&vals);
         self.set_bank(presets::pattern_for(pr.name));
         true
@@ -614,10 +614,15 @@ impl Pulse {
     /// Longest ratchet span (beats) per lane over every pattern (the compiler's look-back).
     fn rescan_spans(&mut self) {
         self.span = [0.0; N_LANES];
+        self.send_lock = [false; 2];
         for p in self.bank.pats.iter().take(N_PATTERNS) {
             for (li, ls) in p.lanes.iter().enumerate() {
                 let sb = ls.step_beats();
                 for s in &ls.steps[..ls.len()] {
+                    for lk in s.locks() {
+                        self.send_lock[0] |= lk.field as usize == l::SEND_A && lk.value > 0.0;
+                        self.send_lock[1] |= lk.field as usize == l::SEND_B && lk.value > 0.0;
+                    }
                     if s.on && s.ratchet > 1 {
                         let sp = match RETRIG_BEATS.get(s.rrate as usize) {
                             Some(&b) if b > 0.0 => b,
@@ -711,7 +716,8 @@ impl Pulse {
                 let (mut off16, vf) = if tpl == CLASSIC {
                     (classic_offset(pos16 as f32, gamt * lg) as f64, 1.0)
                 } else {
-                    let (tm, vl) = if tpl < USER { (&TEMPLATES[tpl].timing, &TEMPLATES[tpl].vel) } else { (&self.user.timing, &self.user.vel) };
+                    let (tm, vl) =
+                        if tpl < USER { (&TEMPLATES[tpl].timing, &TEMPLATES[tpl].vel) } else { (&self.user.timing, &self.user.vel) };
                     offset_at(tm, vl, pos16, gamt * lg * timing, vel_amt * gamt)
                 };
                 off16 += swing_steps(pos16, swing) * (fam_sw[fam] * lg) as f64;
@@ -728,7 +734,8 @@ impl Pulse {
                     if st.prob < 1.0 && hash01(seed, li, kk, 1) >= st.prob {
                         continue;
                     }
-                    let e = Ev { kind: EV_LOCKS, lane: li as u8, slide: st.slide, nlocks: st.nlocks, locks: st.locks, hold, ..Ev::default() };
+                    let e =
+                        Ev { kind: EV_LOCKS, lane: li as u8, slide: st.slide, nlocks: st.nlocks, locks: st.locks, hold, ..Ev::default() };
                     self.emit_at(t, abs0, n, spb, e);
                     continue;
                 }
@@ -760,7 +767,13 @@ impl Pulse {
                 let cnt = st.ratchet.clamp(1, 16) as u32;
                 for j in 0..cnt {
                     let h = ratchet_hit(j, cnt, st.rrate as usize, t, sb, st.rvel, st.rpitch);
-                    let e = Ev { vel: vel * h.vel, semis: semis + h.semis, seed: base.seed.wrapping_add(j * 7919), nlocks: if j == 0 { base.nlocks } else { 0 }, ..base };
+                    let e = Ev {
+                        vel: vel * h.vel,
+                        semis: semis + h.semis,
+                        seed: base.seed.wrapping_add(j * 7919),
+                        nlocks: if j == 0 { base.nlocks } else { 0 },
+                        ..base
+                    };
                     self.emit_at(h.beat, abs0, n, spb, e);
                 }
             }
@@ -859,8 +872,19 @@ impl Pulse {
                         continue;
                     }
                     for li in 0..N_LANES {
-                        if self.lv(li, l::KEY).round() as u8 == key && self.lv(li, l::MUTE) < 0.5 && !(any_solo && self.lv(li, l::SOLO) < 0.5) {
-                            self.push(Ev { off, kind: EV_HIT, lane: li as u8, vel, semis, seed: seed.wrapping_add(li as u32 * 31), ..Ev::default() });
+                        if self.lv(li, l::KEY).round() as u8 == key
+                            && self.lv(li, l::MUTE) < 0.5
+                            && !(any_solo && self.lv(li, l::SOLO) < 0.5)
+                        {
+                            self.push(Ev {
+                                off,
+                                kind: EV_HIT,
+                                lane: li as u8,
+                                vel,
+                                semis,
+                                seed: seed.wrapping_add(li as u32 * 31),
+                                ..Ev::default()
+                            });
                         }
                     }
                 }
@@ -1011,8 +1035,22 @@ impl Pulse {
         let ks = self.kick_spec();
         let layers = [
             (kind, choice(self.lf(li, l::VAR, e), 4), self.lf(li, l::TUNE, e), self.lf(li, l::DECAY, e), tone, 1.0f32),
-            (b_kind, choice(self.lf(li, l::B_VAR, e), 4), self.lf(li, l::B_TUNE, e), self.lf(li, l::B_DECAY, e), self.lf(li, l::B_TONE, e) / 100.0, db(self.lf(li, l::B_LEVEL, e) + 6.0)),
-            (c_kind, choice(self.lf(li, l::C_VAR, e), 4), self.lf(li, l::C_TUNE, e), self.lf(li, l::C_DECAY, e), self.lf(li, l::C_TONE, e) / 100.0, db(self.lf(li, l::C_LEVEL, e) + 6.0)),
+            (
+                b_kind,
+                choice(self.lf(li, l::B_VAR, e), 4),
+                self.lf(li, l::B_TUNE, e),
+                self.lf(li, l::B_DECAY, e),
+                self.lf(li, l::B_TONE, e) / 100.0,
+                db(self.lf(li, l::B_LEVEL, e) + 6.0),
+            ),
+            (
+                c_kind,
+                choice(self.lf(li, l::C_VAR, e), 4),
+                self.lf(li, l::C_TUNE, e),
+                self.lf(li, l::C_DECAY, e),
+                self.lf(li, l::C_TONE, e) / 100.0,
+                db(self.lf(li, l::C_LEVEL, e) + 6.0),
+            ),
         ];
         let mut hit = Hit { on: true, lane: li as u8, fade: 1.0, sat: e.accent, ..Hit::default() };
         let mut main_hz = 0.0;
@@ -1264,7 +1302,8 @@ impl Pulse {
         let buses: [usize; N_LANES] = std::array::from_fn(|i| choice(self.values[lane(i, l::BUS)], pr::BUSES.len()));
         for li in 0..N_LANES {
             let base = li * cap;
-            let busy = self.hits[li * SLOTS..(li + 1) * SLOTS].iter().any(|h| h.on) || (li == BASS_LANE && (self.bass.src[0].on || self.bass.src[1].on));
+            let busy = self.hits[li * SLOTS..(li + 1) * SLOTS].iter().any(|h| h.on)
+                || (li == BASS_LANE && (self.bass.src[0].on || self.bass.src[1].on));
             if busy {
                 self.lanes[li].hold = self.lanes[li].hold.max(hold_n);
             }
@@ -1403,13 +1442,22 @@ impl Pulse {
         let n = l.len();
         let cap = self.cap;
         let sr = self.sr;
-        // returns (skipped once their input has been silent past their tail)
+        // Returns: skipped once no sounding lane has sent to them (by its settings or a step
+        // lock) for longer than their tail. The choice follows the settings, never the audio,
+        // so the output stays the same at every block size (the returns' own control grid
+        // runs on the frames they process).
         self.update_sends();
         let tails = [((self.gv(g::ROOM_DECAY) * 1.5 + 0.5) * sr) as u64, (8.0 * sr) as u64];
+        let mut used = self.send_lock;
+        for li in 0..N_LANES {
+            if self.values[lane(li, l::VOICE)] >= 0.5 || self.hook.as_ref().is_some_and(|h| h.has(li)) {
+                used[0] |= self.values[lane(li, l::SEND_A)] > 0.0;
+                used[1] |= self.values[lane(li, l::SEND_B)] > 0.0;
+            }
+        }
         for (si, buf) in [MIX_SEND_A, MIX_SEND_B].into_iter().enumerate() {
             let lo = buf * 2 * cap;
-            let quiet = self.mix[lo..lo + 2 * cap].iter().all(|&x| x == 0.0);
-            self.send_idle[si] = if quiet { self.send_idle[si].saturating_add(n as u64) } else { 0 };
+            self.send_idle[si] = if used[si] { 0 } else { self.send_idle[si].saturating_add(n as u64) };
             if self.send_idle[si] < tails[si] + n as u64 {
                 let (a, b) = self.mix.split_at_mut(lo + cap);
                 let sl = &mut a[lo..lo + n];

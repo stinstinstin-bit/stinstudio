@@ -22,7 +22,7 @@
 //! groove from one style plays on any other style's kit.
 
 use super::groove::{offset_at, swing_steps, template_index, CLASSIC, TEMPLATES};
-use super::params::{self as pr, g, k, l, lane, COUNT, GLOBAL, KICK, N_LANES};
+use super::params::{self as pr, g, k, l, lane, COUNT, GLOBAL, N_LANES};
 use super::pattern::{fires, hash01, FillCtx, LaneSeq, Pattern, PatternBank, Step, MAX_STEPS, RATE_16};
 use super::roll::ratchet_hit;
 use super::voices::v;
@@ -52,8 +52,24 @@ use role::*;
 
 /// General MIDI drum keys of the roles (the default kit's trigger keys).
 pub const ROLE_KEYS: [u8; role::N] = [36, 39, 38, 42, 46, 51, 45, 70, 37, 56, 63, 54, 49, 47, 50, 64];
-pub const ROLE_NAMES: [&str; role::N] =
-    ["Kick", "Clap", "Snare", "Closed hat", "Open hat", "Ride", "Tom", "Shaker", "Rim", "Bell", "Hand", "Jingle", "Crash", "Perc", "Bass", "FX"];
+pub const ROLE_NAMES: [&str; role::N] = [
+    "Kick",
+    "Clap",
+    "Snare",
+    "Closed hat",
+    "Open hat",
+    "Ride",
+    "Tom",
+    "Shaker",
+    "Rim",
+    "Bell",
+    "Hand",
+    "Jingle",
+    "Crash",
+    "Perc",
+    "Bass",
+    "FX",
+];
 
 // ------------------------------------------------------------------ flavours (sound palettes)
 
@@ -165,7 +181,12 @@ pub mod fl {
 }
 
 pub const FLAVOURS: [Flavour; 16] = [
-    Flavour { name: "909 house", kick: kc(v::KICK, 0, 31.0, 55.0, 50.0, 30.0, 45.0, 420.0, 40.0, 50.0, 0, 20.0, 0.0), roles: &[], crush: 0.0 },
+    Flavour {
+        name: "909 house",
+        kick: kc(v::KICK, 0, 31.0, 55.0, 50.0, 30.0, 45.0, 420.0, 40.0, 50.0, 0, 20.0, 0.0),
+        roles: &[],
+        crush: 0.0,
+    },
     Flavour {
         name: "Deep",
         kick: kc(v::KICK, 0, 31.0, 35.0, 58.0, 24.0, 55.0, 480.0, 50.0, 25.0, 24, 15.0, 0.0),
@@ -423,8 +444,26 @@ pub mod rm {
 }
 
 pub const RHYTHMS: [Rhythm; 50] = [
-    rh("Four to the floor", &[(KICK, "x...x...x...x..."), (CLAP, "....x.......x..."), (OH, "..x...x...x...x."), (CH, "o..oo..oo..oo..o"), (SHAKER, ".o.o.o.o.o.o.o.o")]),
-    rh("Deep", &[(KICK, "x...x...x...x..."), (CLAP, "....o.......o..."), (OH, "..o...o...o...o."), (SHAKER, ".o.o.o.o.o.o.o.o"), (RIM, "..........g....g")]),
+    rh(
+        "Four to the floor",
+        &[
+            (KICK, "x...x...x...x..."),
+            (CLAP, "....x.......x..."),
+            (OH, "..x...x...x...x."),
+            (CH, "o..oo..oo..oo..o"),
+            (SHAKER, ".o.o.o.o.o.o.o.o"),
+        ],
+    ),
+    rh(
+        "Deep",
+        &[
+            (KICK, "x...x...x...x..."),
+            (CLAP, "....o.......o..."),
+            (OH, "..o...o...o...o."),
+            (SHAKER, ".o.o.o.o.o.o.o.o"),
+            (RIM, "..........g....g"),
+        ],
+    ),
     rh(
         "Rolling",
         &[
@@ -437,7 +476,16 @@ pub const RHYTHMS: [Rhythm; 50] = [
             (RIM, ".......g......g........g..g...g."),
         ],
     ),
-    rh("Minimal", &[(KICK, "x...x...x...x..."), (CLAP, "....o.......o..."), (CH, "..o...o...o...o."), (RIM, "......g....o...."), (PERC, "...o......o.....")]),
+    rh(
+        "Minimal",
+        &[
+            (KICK, "x...x...x...x..."),
+            (CLAP, "....o.......o..."),
+            (CH, "..o...o...o...o."),
+            (RIM, "......g....o...."),
+            (PERC, "...o......o....."),
+        ],
+    ),
     rh(
         "Skipping kick",
         &[
@@ -458,14 +506,68 @@ pub const RHYTHMS: [Rhythm; 50] = [
             (SHAKER, ".o.o.o.o.o.o.o.o"),
         ],
     ),
-    rh("4x4 garage", &[(KICK, "x...x...x...x..."), (SNARE, "....x.......x..."), (OH, "..x...x...x...x."), (CH, "o..oo..oo..oo..o"), (RIM, "...g.....g..g...")]),
-    rh("Speed garage", &[(KICK, "x...x...x...x..."), (SNARE, "....x.......x..."), (OH, "..x...x...x...x."), (CH, ".o.x.o.x.o.x.o.x"), (SHAKER, "xoxoxoxoxoxoxoxo")]),
-    rh("Bassline", &[(KICK, "x...x...x...x..."), (SNARE, "....x.......x..."), (RIDE, "x.x.x.x.x.x.x.x."), (OH, "..x...x...x...x."), (PERC, "..g..g.g...g..g.")]),
-    rh("UK funky", &[(KICK, "x..x...x..x.x..."), (CLAP, "....x.......x..."), (CH, ".xx..xx..xx..xx."), (HAND, "..o..o.o..o..o.o"), (PERC, "x..x..x...x.x...")]),
+    rh(
+        "4x4 garage",
+        &[
+            (KICK, "x...x...x...x..."),
+            (SNARE, "....x.......x..."),
+            (OH, "..x...x...x...x."),
+            (CH, "o..oo..oo..oo..o"),
+            (RIM, "...g.....g..g..."),
+        ],
+    ),
+    rh(
+        "Speed garage",
+        &[
+            (KICK, "x...x...x...x..."),
+            (SNARE, "....x.......x..."),
+            (OH, "..x...x...x...x."),
+            (CH, ".o.x.o.x.o.x.o.x"),
+            (SHAKER, "xoxoxoxoxoxoxoxo"),
+        ],
+    ),
+    rh(
+        "Bassline",
+        &[
+            (KICK, "x...x...x...x..."),
+            (SNARE, "....x.......x..."),
+            (RIDE, "x.x.x.x.x.x.x.x."),
+            (OH, "..x...x...x...x."),
+            (PERC, "..g..g.g...g..g."),
+        ],
+    ),
+    rh(
+        "UK funky",
+        &[
+            (KICK, "x..x...x..x.x..."),
+            (CLAP, "....x.......x..."),
+            (CH, ".xx..xx..xx..xx."),
+            (HAND, "..o..o.o..o..o.o"),
+            (PERC, "x..x..x...x.x..."),
+        ],
+    ),
     rh("Grime", &[(KICK, "x.........x....."), (SNARE, "........x......."), (CH, "x.x.x.x.x.x.x.x."), (RIM, "...g..g...g...g.")]),
     rh("Breakbeat", &[(KICK, "x.........x.x..."), (SNARE, "....x..g.g..x..."), (CH, "x.x.x.x.x.x.x.x."), (OH, "..............x.")]),
-    rh("Bass house", &[(KICK, "x...x...x...x..."), (CLAP, "....x.......x..."), (SNARE, "....x.......x..."), (OH, "..x...x...x...x."), (CH, "oo.ooo.ooo.ooo.o")]),
-    rh("G-house", &[(KICK, "x...x...x...x..."), (CLAP, "....x.......x..."), (RIM, "..g...g...g..g.g"), (OH, "..x...x...x...x."), (SHAKER, ".o.o.o.o.o.o.o.o")]),
+    rh(
+        "Bass house",
+        &[
+            (KICK, "x...x...x...x..."),
+            (CLAP, "....x.......x..."),
+            (SNARE, "....x.......x..."),
+            (OH, "..x...x...x...x."),
+            (CH, "oo.ooo.ooo.ooo.o"),
+        ],
+    ),
+    rh(
+        "G-house",
+        &[
+            (KICK, "x...x...x...x..."),
+            (CLAP, "....x.......x..."),
+            (RIM, "..g...g...g..g.g"),
+            (OH, "..x...x...x...x."),
+            (SHAKER, ".o.o.o.o.o.o.o.o"),
+        ],
+    ),
     rh("Jersey", &[(KICK, "x...x..x..x.x..."), (CLAP, "....x.......x..x"), (CH, "x.x.x.x.x.x.x.x."), (FX, "..............x.")]),
     rh("Baltimore", &[(KICK, "x...x...x.x.x..."), (CLAP, "....x.......x..."), (CH, "x.x.x.x.x.x.x.x."), (TOM, "..............xx")]),
     rh(
@@ -478,19 +580,65 @@ pub const RHYTHMS: [Rhythm; 50] = [
             (CRASH, "x..............................."),
         ],
     ),
-    rh("Riddim", &[(KICK, "x...........x...x...........x..."), (SNARE, "........x...............x......."), (CH, "x...x...x...x.rrx...x...x...xrrr")]),
-    rh("Future bass", &[(KICK, "x.....x...x....."), (SNARE, "........x......."), (CLAP, "........x......."), (CH, "x.x.x.x.x.x.x.x."), (OH, "......x.......x.")]),
-    rh("Techno", &[(KICK, "x...x...x...x..."), (OH, "..x...x...x...x."), (CH, "xx.xxx.xxx.xxx.x"), (CLAP, "....o.......o..."), (RIDE, "..x...x...x...x.")]),
-    rh("Hard techno", &[(KICK, "X...X...X...X..."), (OH, "..x...x...x...x."), (CH, "xx.xxx.xxx.xxx.x"), (CLAP, "....x.......x..."), (PERC, "...x..x....x..x.")]),
+    rh(
+        "Riddim",
+        &[
+            (KICK, "x...........x...x...........x..."),
+            (SNARE, "........x...............x......."),
+            (CH, "x...x...x...x.rrx...x...x...xrrr"),
+        ],
+    ),
+    rh(
+        "Future bass",
+        &[
+            (KICK, "x.....x...x....."),
+            (SNARE, "........x......."),
+            (CLAP, "........x......."),
+            (CH, "x.x.x.x.x.x.x.x."),
+            (OH, "......x.......x."),
+        ],
+    ),
+    rh(
+        "Techno",
+        &[
+            (KICK, "x...x...x...x..."),
+            (OH, "..x...x...x...x."),
+            (CH, "xx.xxx.xxx.xxx.x"),
+            (CLAP, "....o.......o..."),
+            (RIDE, "..x...x...x...x."),
+        ],
+    ),
+    rh(
+        "Hard techno",
+        &[
+            (KICK, "X...X...X...X..."),
+            (OH, "..x...x...x...x."),
+            (CH, "xx.xxx.xxx.xxx.x"),
+            (CLAP, "....x.......x..."),
+            (PERC, "...x..x....x..x."),
+        ],
+    ),
     rh("Industrial", &[(KICK, "x...x...x...x.x."), (SNARE, "....x.......x..."), (CH, "x.xxx.xxx.xxx.xx"), (FX, "..........x.....")]),
     rh("Acid", &[(KICK, "x...x...x...x..."), (OH, "..x...x...x...x."), (CH, "Xo.oXo.oXo.oXo.o"), (CLAP, "....x.......x...")]),
     rh(
         "Trance",
-        &[(KICK, "x...x...x...x..."), (OH, "..x...x...x...x."), (CH, "xx.xxx.xxx.xxx.x"), (CLAP, "....x.......x..."), (CRASH, "x...............................")],
+        &[
+            (KICK, "x...x...x...x..."),
+            (OH, "..x...x...x...x."),
+            (CH, "xx.xxx.xxx.xxx.x"),
+            (CLAP, "....x.......x..."),
+            (CRASH, "x..............................."),
+        ],
     ),
     rh(
         "Big room",
-        &[(KICK, "X...X...X...X..."), (CLAP, "....x.......x..."), (SNARE, "....x.......x..."), (OH, "..x...x...x...x."), (CRASH, "x...............................")],
+        &[
+            (KICK, "X...X...X...X..."),
+            (CLAP, "....x.......x..."),
+            (SNARE, "....x.......x..."),
+            (OH, "..x...x...x...x."),
+            (CRASH, "x..............................."),
+        ],
     ),
     rh(
         "Afro house",
@@ -503,7 +651,16 @@ pub const RHYTHMS: [Rhythm; 50] = [
             (OH, "..x...x...x...x."),
         ],
     ),
-    rh("Afro 12/8", &[(KICK, "x...x...x...x..."), (CLAP, "....x.......x..."), (HAND, "t:x.ox.ox.ox.o"), (SHAKER, "t:xooxooxooxoo"), (BELL, "t:x.x.xx.x.x.x")]),
+    rh(
+        "Afro 12/8",
+        &[
+            (KICK, "x...x...x...x..."),
+            (CLAP, "....x.......x..."),
+            (HAND, "t:x.ox.ox.ox.o"),
+            (SHAKER, "t:xooxooxooxoo"),
+            (BELL, "t:x.x.xx.x.x.x"),
+        ],
+    ),
     Rhythm {
         name: "Amapiano",
         lines: &[
@@ -515,11 +672,35 @@ pub const RHYTHMS: [Rhythm; 50] = [
         ],
         pitch: &[(BASS, "0..0..3...5.7.....0..e...3.5..7.")],
     },
-    rh("Gqom", &[(KICK, "x..x..x...x...x.x..x..x...x....."), (TOM, "...x......x..x.."), (CH, ".x.x.x.x.x.x.x.x"), (CLAP, "....x.......x..."), (FX, "............x...")]),
-    rh("3-step", &[(KICK, "x.....x.....x..."), (CLAP, "........x......."), (HAND, "..o..o.o..o..o.."), (SHAKER, "xoxoxoxoxoxoxoxo"), (PERC, "x..x..x...x.x...")]),
+    rh(
+        "Gqom",
+        &[
+            (KICK, "x..x..x...x...x.x..x..x...x....."),
+            (TOM, "...x......x..x.."),
+            (CH, ".x.x.x.x.x.x.x.x"),
+            (CLAP, "....x.......x..."),
+            (FX, "............x..."),
+        ],
+    ),
+    rh(
+        "3-step",
+        &[
+            (KICK, "x.....x.....x..."),
+            (CLAP, "........x......."),
+            (HAND, "..o..o.o..o..o.."),
+            (SHAKER, "xoxoxoxoxoxoxoxo"),
+            (PERC, "x..x..x...x.x..."),
+        ],
+    ),
     rh(
         "Baile",
-        &[(KICK, "x..x..x...x.x..."), (SNARE, "...x..x....x..x."), (TOM, "..x....x..x....x"), (CH, "x.x.x.x.x.x.x.x."), (FX, "................x.......x.......")],
+        &[
+            (KICK, "x..x..x...x.x..."),
+            (SNARE, "...x..x....x..x."),
+            (TOM, "..x....x..x....x"),
+            (CH, "x.x.x.x.x.x.x.x."),
+            (FX, "................x.......x......."),
+        ],
     ),
     rh("Dembow", &[(KICK, "x...x...x...x..."), (SNARE, "...x..x....x..x."), (CH, "x.x.x.x.x.x.x.x."), (PERC, "x.....x...x.....")]),
     rh("Two-step DnB", &[(KICK, "x.........x....."), (SNARE, "....x.g.....x..g"), (CH, "x.x.x.x.x.x.x.x."), (RIDE, "..x...x...x...x.")]),
@@ -536,7 +717,12 @@ pub const RHYTHMS: [Rhythm; 50] = [
     rh("Half-time", &[(KICK, "x.........x....."), (SNARE, "........x......."), (CH, "x.x.x.x.x.x.x.x."), (RIM, "......g.......g.")]),
     rh(
         "Footwork",
-        &[(KICK, "x..x..x...x..x..x..x..x...x..x.."), (CLAP, "....x.......x......x.......x..."), (CH, "T:xoxxoxxoxxoxxoxxoxxoxxo"), (TOM, "..........xx..x.")],
+        &[
+            (KICK, "x..x..x...x..x..x..x..x...x..x.."),
+            (CLAP, "....x.......x......x.......x..."),
+            (CH, "T:xoxxoxxoxxoxxoxxoxxoxxo"),
+            (TOM, "..........xx..x."),
+        ],
     ),
     Rhythm {
         name: "Trap",
@@ -563,7 +749,16 @@ pub const RHYTHMS: [Rhythm; 50] = [
     },
     rh("Boom bap", &[(KICK, "x......xx.x....."), (SNARE, "....x.......x..."), (CH, "x.x.x.x.x.x.x.x."), (OH, "..............x.")]),
     rh("Lo-fi hip hop", &[(KICK, "x......x..x....."), (SNARE, "....x.......x..."), (CH, "x.ox.ox.x.ox.ox."), (RIM, ".......g......g.")]),
-    rh("Disco", &[(KICK, "x...x...x...x..."), (SNARE, "....x.......x..."), (OH, "..x...x...x...x."), (CH, "xx.xxx.xxx.xxx.x"), (JINGLE, "....x.......x...")]),
+    rh(
+        "Disco",
+        &[
+            (KICK, "x...x...x...x..."),
+            (SNARE, "....x.......x..."),
+            (OH, "..x...x...x...x."),
+            (CH, "xx.xxx.xxx.xxx.x"),
+            (JINGLE, "....x.......x..."),
+        ],
+    ),
     rh("Hyperpop", &[(KICK, "x..x....x.x....."), (SNARE, "....x.......x..."), (CH, "x.x.x.x.x.x.rrtt"), (FX, "............x...")]),
     Rhythm {
         name: "Phonk",
@@ -574,18 +769,56 @@ pub const RHYTHMS: [Rhythm; 50] = [
     rh("Dub techno", &[(KICK, "x...x...x...x..."), (RIM, "..........g....."), (CH, "..o...o...o...o."), (SHAKER, ".o.o.o.o.o.o.o.o")]),
     Rhythm {
         name: "Psy",
-        lines: &[(KICK, "x...x...x...x..."), (BASS, ".xxx.xxx.xxx.xxx"), (OH, "..x...x...x...x."), (CH, "xx.xxx.xxx.xxx.x"), (CLAP, "....x.......x...")],
+        lines: &[
+            (KICK, "x...x...x...x..."),
+            (BASS, ".xxx.xxx.xxx.xxx"),
+            (OH, "..x...x...x...x."),
+            (CH, "xx.xxx.xxx.xxx.x"),
+            (CLAP, "....x.......x..."),
+        ],
         pitch: &[(BASS, ".000.000.000.000")],
     },
     rh(
         "Samba push",
-        &[(KICK, "x...x...x...x..."), (HAND, "....x.......X..."), (PERC, "x.xx.x.xx.x.x.x."), (FX, "......x.......x."), (OH, "..x...x...x...x."), (JINGLE, "xoxoxoxoxoxoxoxo")],
+        &[
+            (KICK, "x...x...x...x..."),
+            (HAND, "....x.......X..."),
+            (PERC, "x.xx.x.xx.x.x.x."),
+            (FX, "......x.......x."),
+            (OH, "..x...x...x...x."),
+            (JINGLE, "xoxoxoxoxoxoxoxo"),
+        ],
     ),
-    rh("Bossa clave", &[(KICK, "x...x...x...x..."), (PERC, "x..x..x...x..x.."), (RIM, "...g..g....g..g."), (SHAKER, "xoxoxoxoxoxoxoxo"), (OH, "..o...o...o...o.")]),
-    rh("Melodic", &[(KICK, "x...x...x...x..."), (CLAP, "....o.......o..."), (CH, "..x...x...x...x."), (SHAKER, "xoxoxoxoxoxoxoxo"), (PERC, "......o.......o.")]),
+    rh(
+        "Bossa clave",
+        &[
+            (KICK, "x...x...x...x..."),
+            (PERC, "x..x..x...x..x.."),
+            (RIM, "...g..g....g..g."),
+            (SHAKER, "xoxoxoxoxoxoxoxo"),
+            (OH, "..o...o...o...o."),
+        ],
+    ),
+    rh(
+        "Melodic",
+        &[
+            (KICK, "x...x...x...x..."),
+            (CLAP, "....o.......o..."),
+            (CH, "..x...x...x...x."),
+            (SHAKER, "xoxoxoxoxoxoxoxo"),
+            (PERC, "......o.......o."),
+        ],
+    ),
     rh(
         "Jackin",
-        &[(KICK, "x...x...x...x..."), (CLAP, "....x.......x..."), (SNARE, "....x..g....x.g."), (OH, "..x...x...x...x."), (CH, "x..xx..xx..xx..x"), (RIDE, "x.x.x.x.x.x.x.x.")],
+        &[
+            (KICK, "x...x...x...x..."),
+            (CLAP, "....x.......x..."),
+            (SNARE, "....x..g....x.g."),
+            (OH, "..x...x...x...x."),
+            (CH, "x..xx..xx..xx..x"),
+            (RIDE, "x.x.x.x.x.x.x.x."),
+        ],
     ),
 ];
 
@@ -780,7 +1013,7 @@ pub fn kit_values(style_i: usize, seed: u32, key: Option<usize>) -> Vec<f32> {
         out[GLOBAL + g::KEY_SNAP] = 1.0;
     }
     // kick designer
-    let kr = |f: usize| KICK + f;
+    let kr = |f: usize| pr::KICK + f;
     out[kr(k::START)] = (kc.sweep + j(91, 0) * 6.0).clamp(0.0, 60.0);
     out[kr(k::SWEEP)] = (kc.sweep_ms * (1.0 + j(91, 1) * 0.25)).clamp(2.0, 400.0);
     out[kr(k::DECAY)] = (kc.decay * (1.0 + j(91, 2) * 0.2)).clamp(30.0, 4000.0);
@@ -804,7 +1037,11 @@ pub fn kit_values(style_i: usize, seed: u32, key: Option<usize>) -> Vec<f32> {
             continue;
         }
         // generator: a neighbouring variant now and then (not for the kick or bass)
-        let var = if gen && r != KICK && r != BASS && rnd(seed, r, 1) < 0.3 { (snd.var as f32 + 1.0 + (rnd(seed, r, 2) * 2.0).floor()) % 4.0 } else { snd.var as f32 };
+        let var = if gen && r != KICK && r != BASS && rnd(seed, r, 1) < 0.3 {
+            (snd.var as f32 + 1.0 + (rnd(seed, r, 2) * 2.0).floor()) % 4.0
+        } else {
+            snd.var as f32
+        };
         out[row(l::VAR)] = var;
         let tune = snd.tune + if r != KICK && r != BASS { (j(r, 3) * 3.0).round() } else { 0.0 };
         out[row(l::TUNE)] = tune.clamp(-24.0, 24.0);
@@ -924,7 +1161,8 @@ fn busier(p: &mut Pattern, seed: u32, density: f32) {
             let oh = &p.lanes[OH];
             let under_oh = r == CH && oh.rate == ls.rate && oh.steps[i % oh.len()].on;
             if !ls.steps[i].on && !under_oh && hash01(seed, r, i as i64, 51) < density {
-                p.lanes[r].steps[i] = if r == RIM { Step { ghost: true, ..Step::hit(0.6) } } else { Step::hit(0.45 + 0.2 * hash01(seed, r, i as i64, 52)) };
+                p.lanes[r].steps[i] =
+                    if r == RIM { Step { ghost: true, ..Step::hit(0.6) } } else { Step::hit(0.45 + 0.2 * hash01(seed, r, i as i64, 52)) };
             }
         }
     }

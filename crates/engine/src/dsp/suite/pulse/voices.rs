@@ -20,8 +20,10 @@ use super::kick::KickSpec;
 pub type Sine = [f32; SINE_N + 1];
 
 /// The voice families (row option lists; index = [`v`] constant).
-pub const VOICES: [&str; 18] =
-    ["Off", "Boom", "Thump", "Kick", "Snap", "Clap", "Tom", "Tok", "Bell", "Hat", "Ride", "Crash", "Shake", "Hand", "Friction", "Jingle", "Log", "Zap"];
+pub const VOICES: [&str; 18] = [
+    "Off", "Boom", "Thump", "Kick", "Snap", "Clap", "Tom", "Tok", "Bell", "Hat", "Ride", "Crash", "Shake", "Hand", "Friction", "Jingle",
+    "Log", "Zap",
+];
 
 pub mod v {
     pub const OFF: usize = 0;
@@ -151,7 +153,19 @@ pub struct HitSpec {
 
 impl Default for HitSpec {
     fn default() -> Self {
-        HitSpec { kind: 0, var: 0, freq: 100.0, decay: 1.0, tone: 0.0, chr: 0.5, bend: 0.3, amp: 1.0, glide_from: 0.0, glide_ms: 0.0, seed: 1 }
+        HitSpec {
+            kind: 0,
+            var: 0,
+            freq: 100.0,
+            decay: 1.0,
+            tone: 0.0,
+            chr: 0.5,
+            bend: 0.3,
+            amp: 1.0,
+            glide_from: 0.0,
+            glide_ms: 0.0,
+            seed: 1,
+        }
     }
 }
 
@@ -404,35 +418,33 @@ impl Src {
                 self.c1 = SvfCoefs::new((self.f * 1.2).clamp(500.0, 0.45 * sr) * 2f32.powf(tone * 0.5), 1.5, sr);
                 self.gain *= 0.8;
             }
-            v::BELL => {
-                match var {
-                    0 => {
-                        self.rat[1] = 1.48;
-                        self.c1 = SvfCoefs::new(2600.0 * 2f32.powf(tone), 2.0, sr);
-                        self.b = 0.6;
-                        self.b_k = t60(0.05, sr);
-                        self.a_k = t60(0.35 * d, sr);
-                        self.gain *= 1.3;
-                    }
-                    1 | 2 => {
-                        self.rat[..3].copy_from_slice(&[1.0, 2.76, 5.4]);
-                        self.am[..3].copy_from_slice(&[1.0, 0.4 * (1.0 + tone), 0.15 * (1.0 + tone)]);
-                        self.a_k = t60(0.5 * d, sr);
-                        for i in 0..3 {
-                            self.mk[i] = t60(0.5 * d / (1.0 + i as f32), sr);
-                        }
-                        self.gain *= 0.6;
-                    }
-                    _ => {
-                        self.rat[1] = 3.5;
-                        self.a_k = t60(0.9 * d, sr);
-                        self.c = 1.0;
-                        self.c_k = t60(0.3 * d, sr);
-                        self.x[0] = 1.0 + chr * 3.0;
-                        self.gain *= 0.5;
-                    }
+            v::BELL => match var {
+                0 => {
+                    self.rat[1] = 1.48;
+                    self.c1 = SvfCoefs::new(2600.0 * 2f32.powf(tone), 2.0, sr);
+                    self.b = 0.6;
+                    self.b_k = t60(0.05, sr);
+                    self.a_k = t60(0.35 * d, sr);
+                    self.gain *= 1.3;
                 }
-            }
+                1 | 2 => {
+                    self.rat[..3].copy_from_slice(&[1.0, 2.76, 5.4]);
+                    self.am[..3].copy_from_slice(&[1.0, 0.4 * (1.0 + tone), 0.15 * (1.0 + tone)]);
+                    self.a_k = t60(0.5 * d, sr);
+                    for i in 0..3 {
+                        self.mk[i] = t60(0.5 * d / (1.0 + i as f32), sr);
+                    }
+                    self.gain *= 0.6;
+                }
+                _ => {
+                    self.rat[1] = 3.5;
+                    self.a_k = t60(0.9 * d, sr);
+                    self.c = 1.0;
+                    self.c_k = t60(0.3 * d, sr);
+                    self.x[0] = 1.0 + chr * 3.0;
+                    self.gain *= 0.5;
+                }
+            },
             v::HAT | v::RIDE | v::CRASH => {
                 let scale = self.f / 400.0 * [1.0, 1.15, 1.3][h.kind - v::HAT];
                 for i in 0..6 {
@@ -853,7 +865,11 @@ impl Src {
         }
         y *= self.gain * self.att;
         self.t = self.t.wrapping_add(1);
-        let alive = self.a > 1e-4 || self.b > 1e-4 || self.cnt > 0 || (self.kind == v::KICK && self.c > 1e-4) || (self.kind == v::FRICTION && (self.t as f32) < self.x[0]);
+        let alive = self.a > 1e-4
+            || self.b > 1e-4
+            || self.cnt > 0
+            || (self.kind == v::KICK && self.c > 1e-4)
+            || (self.kind == v::FRICTION && (self.t as f32) < self.x[0]);
         if !alive || self.t as f32 > 20.0 * self.sr {
             self.on = false;
         }
