@@ -117,7 +117,7 @@ export function VertexPanel(props: { c: Channel }) {
                 <For each={groups()}>
                   {g => (
                     <div class="fxsec adv">
-                      <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={!!open()[g.group]}
+                      <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
                         onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{groupName(g.group)} · {g.rows.length}</button>
                       <Show when={open()[g.group]}>
                         <div class="fxsec-b"><For each={g.rows}>{d => <VRow ch={ch} cat={vc()} d={d} set={set} />}</For></div>
