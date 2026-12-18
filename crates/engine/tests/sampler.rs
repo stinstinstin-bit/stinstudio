@@ -42,7 +42,7 @@ fn engine(name: &str, set: impl Fn(&mut SamplerState), notes: &[(f32, f32, Optio
     let ch = q.alloc_id();
     let mut sampler = SamplerState::default();
     set(&mut sampler);
-    let channel = Channel::new(ch, "Test", "#4f8ef7", ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![] });
+    let channel = Channel::new(ch, "Test", "#4f8ef7", ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![], chop: None });
     let pattern = Pattern {
         id: 1,
         name: "P".into(),
@@ -494,7 +494,7 @@ fn a_cut_group_silences_its_sounding_notes() {
         e.apply(
             &[
                 Op::PutChannel {
-                    channel: Channel::new(other, "Other", "#fff", ChannelSrc::Sample { source: src, sampler, slices: vec![] }),
+                    channel: Channel::new(other, "Other", "#fff", ChannelSrc::Sample { source: src, sampler, slices: vec![], chop: None }),
                     index: None,
                 },
                 Op::PutPattern { pattern: pat },
@@ -523,7 +523,7 @@ fn cut_pair(a: SamplerState, b: SamplerState) -> f32 {
     e.apply(
         &[
             Op::PutChannel {
-                channel: Channel::new(other, "B", "#fff", ChannelSrc::Sample { source: src, sampler, slices: vec![] }),
+                channel: Channel::new(other, "B", "#fff", ChannelSrc::Sample { source: src, sampler, slices: vec![], chop: None }),
                 index: None,
             },
             Op::PutPattern { pattern: pat },
@@ -653,7 +653,7 @@ fn settings_survive_a_save_and_files_without_them_get_the_defaults() {
     // a channel written before the sampler had settings
     let old: Channel =
         serde_json::from_value(serde_json::json!({ "id": 7, "name": "Stab", "color": "#fff", "kind": "sample", "source": 3 })).unwrap();
-    assert_eq!(old.src, ChannelSrc::Sample { source: 3, sampler: SamplerState::default(), slices: vec![] });
+    assert_eq!(old.src, ChannelSrc::Sample { source: 3, sampler: SamplerState::default(), slices: vec![], chop: None });
 }
 
 #[test]

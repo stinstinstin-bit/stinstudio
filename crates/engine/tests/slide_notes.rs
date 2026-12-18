@@ -38,7 +38,12 @@ fn engine(name: &str, notes: &[N], other: &[N]) -> Arc<Engine> {
     let mut q = e.project();
     let (a, b) = (q.alloc_id(), q.alloc_id());
     let chan = |id, name: &str| {
-        Channel::new(id, name, "#4f8ef7", ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![] })
+        Channel::new(
+            id,
+            name,
+            "#4f8ef7",
+            ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![], chop: None },
+        )
     };
     let note = |ch: Id, &(s, l, k, slide): &N| Note { slide, ..Note::new(ch, s, l, Some(k)) };
     let mut all: Vec<Note> = notes.iter().map(|n| note(a, n)).collect();

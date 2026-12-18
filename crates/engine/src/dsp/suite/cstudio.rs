@@ -1,0 +1,340 @@
+//! The studio side of Chop, the suite sampler: a sampler channel with Chop on it
+//! ([`ChannelSrc::Sample`]'s `chop`), its value set, presets and face for the catalog, the data
+//! (recording and analysis) it plays, and the upgrade of older sampler channels to its Classic
+//! mode.
+//!
+//! # How a Chop channel plays
+//!
+//! - **Classic at its neutral settings** (every upgraded channel): the channel's own sampler
+//!   path, exactly as before, so per-note pan, slides, fine pitch, the tempo-fit stretch, the
+//!   channel functions and old slices stay bit-identical. Chop's Classic engine hosts the same
+//!   sampler; the built-in path is used while nothing Chop adds is set.
+//! - **Slice, Loop, Vocal, or Classic with Chop's face moved**: a [`Chop`] instance hosted like a
+//!   plugin instrument (notes and live keys as `InstMsg`s). Its values go over whole through
+//!   `Instrument::swap_data` (a move), one automated row through `set_plugin_param(row,
+//!   normalized)` (`AutoTarget::PluginInst`). The recording and its analysis ([`ChopData`]:
+//!   slices, notes, pitch marks, hits, key, a pre-rendered stretch) are worked out off the audio
+//!   thread ([`build_data`]) and handed over the same way; they are worked out again only when
+//!   what they depend on changes ([`DataKey`]).
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use crate::catalog::{ParamDef, Preset};
+use crate::model::{Channel, ChannelSrc, ChopState, Id, Project};
+use crate::processor::{FxData, Instrument};
+use crate::sources::Audio;
+
+use super::chop::analysis::{self, SliceBy};
+use super::chop::{params as cp, presets as cpre, Chop, ChopData};
+use super::kit;
+use super::studio::{PresetTags, SuiteFace};
+
+/// The row that picks the mode.
+pub const MODE: &str = "mode";
+
+/// The parameter table.
+pub fn table() -> &'static [ParamDef] {
+    cp::params()
+}
+
+/// The Chop state of a sampler channel, if Chop is on it.
+pub fn chop_state(c: &Channel) -> Option<&ChopState> {
+    match &c.src {
+        ChannelSrc::Sample { chop, .. } => chop.as_ref(),
+        _ => None,
+    }
+}
+
+pub fn chop_state_mut(c: &mut Channel) -> Option<&mut Option<ChopState>> {
+    match &mut c.src {
+        ChannelSrc::Sample { chop, .. } => Some(chop),
+        _ => None,
+    }
+}
+
+fn value(v: &ChopState, row: usize) -> f32 {
+    let d = &table()[row];
+    kit::sanitize_one(d, v.params.get(d.id).copied().unwrap_or(d.def) as f32)
+}
+
+/// Rows Chop's Classic engine reads on top of the hosted sampler: at their defaults the channel
+/// plays exactly as the sampler alone.
+const CLASSIC_ROWS: [usize; 10] =
+    [cp::START, cp::PITCH, cp::TUNE, cp::SNAP, cp::TRIGGER_ROW, cp::TONE, cp::ERA_ROW, cp::GAIN, cp::PAN, cp::FORMANT];
+
+/// Whether `v` plays a Chop instance (Slice, Loop, Vocal, or Classic with a face row moved);
+/// `false`: the channel's own sampler path plays.
+pub fn is_full(v: &ChopState) -> bool {
+    let mode = kit::choice(value(v, cp::MODE), cp::MODES.len());
+    !matches!(mode, cp::MODE_CLASSIC | cp::MODE_MULTI) || CLASSIC_ROWS.iter().any(|&r| f64::from(value(v, r)) != table()[r].def)
+}
+
+/// The Chop state of a channel that plays a Chop instance; `None` for every other channel.
+pub fn full(c: &Channel) -> Option<&ChopState> {
+    chop_state(c).filter(|v| is_full(v))
+}
+
+/// The values `v` stands for, in row order (saved values by row id, defaults for the rest, each
+/// made safe); with `p`, the song's key and scale in the song rows when the song has a key.
+pub fn values(v: &ChopState, p: Option<&Project>) -> Vec<f32> {
+    let mut x: Vec<f32> = (0..table().len()).map(|r| value(v, r)).collect();
+    if let Some(k) = p.and_then(|p| p.key) {
+        x[cp::SONG_KEY_ROW] = f32::from(k.min(11));
+        if let Some(i) = p.and_then(|p| cp::SCALE_IDS.iter().position(|&s| s == p.scale)) {
+            x[cp::SCALE_ROW] = i as f32;
+        }
+    }
+    x
+}
+
+/// `v` (from [`values`]) as the box [`Chop::swap_data`] takes. Off the audio thread.
+pub fn values_data(v: &[f32]) -> FxData {
+    let mut b = kit::values_box::<{ cp::COUNT }>(table());
+    let n = v.len().min(cp::COUNT);
+    b[..n].copy_from_slice(&v[..n]);
+    b
+}
+
+/// What a channel's [`ChopData`] depends on: when it changes, the data is worked out again.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DataKey {
+    source: Id,
+    /// Mode class (0 hosted sampler, 1 analysed), slice-by, sensitivity, grid, even count, loop
+    /// length, stretch, and for a stretch variant the tempo (bits, so equality is exact).
+    rows: Vec<u64>,
+    sampler: String,
+    slices: Vec<u32>,
+    root: u8,
+}
+
+fn hosted(mode: usize) -> bool {
+    matches!(mode, cp::MODE_CLASSIC | cp::MODE_MULTI)
+}
+
+/// Loop's Tonal and Studio stretches play a pre-rendered variant.
+fn wants_variant(v: &[f32]) -> bool {
+    kit::choice(v[cp::MODE], cp::MODES.len()) == cp::MODE_LOOP
+        && matches!(kit::choice(v[cp::STRETCH_ROW], cp::STRETCH.len()), cp::ST_TONAL | cp::ST_STUDIO)
+}
+
+/// The key of channel `c`'s data for values `v` at tempo `bpm`; `None` for a channel that is not
+/// a sampler.
+pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
+    let ChannelSrc::Sample { source, sampler, slices, .. } = &c.src else { return None };
+    let mode = kit::choice(v[cp::MODE], cp::MODES.len());
+    let mut rows = vec![u64::from(!hosted(mode))];
+    if !hosted(mode) {
+        rows.extend([cp::SLICE_BY_ROW, cp::SENS, cp::BEAT_GRID, cp::EVEN_N, cp::LOOP_BEATS].map(|r| u64::from(v[r].to_bits())));
+        if wants_variant(v) {
+            rows.extend([v[cp::STRETCH_ROW].to_bits().into(), bpm.to_bits()]);
+        }
+    }
+    Some(DataKey {
+        source: *source,
+        rows,
+        sampler: if hosted(mode) { format!("{sampler:?}") } else { String::new() },
+        slices: slices.iter().map(|s| s.to_bits()).collect(),
+        root: c.root,
+    })
+}
+
+/// Beat grid choices in beats ("1 bar", "1/2", "1/4", "1/8", "1/16", "1/32").
+const GRID_BEATS: [f64; 6] = [4.0, 2.0, 1.0, 0.5, 0.25, 0.125];
+
+/// Works out what channel `c` plays with values `v` from its recording `audio` (off the audio
+/// thread; slicing and pitch analysis take a moment on a long file): Classic and Multi host the
+/// channel's sampler with its settings and old slices; Slice and Vocal slice by the Slice-by row
+/// (Manual uses the channel's old slice points); Loop also renders its Tonal / Studio variant at
+/// `bpm`. `peak_db`: the file's peak, for the sampler's normalise.
+pub fn build_data(c: &Channel, audio: Arc<Audio>, v: &[f32], bpm: f64, peak_db: Option<f32>) -> ChopData {
+    let ChannelSrc::Sample { sampler, slices, .. } = &c.src else { return ChopData::from_audio(audio) };
+    let mode = kit::choice(v[cp::MODE], cp::MODES.len());
+    if hosted(mode) {
+        return ChopData::from_sampler(audio, sampler, slices, c.root, peak_db);
+    }
+    let frames = audio.frames;
+    let by = match kit::choice(v[cp::SLICE_BY_ROW], cp::SLICE_BY.len()) {
+        0 => SliceBy::Transient(v[cp::SENS] / 100.0),
+        1 => SliceBy::Beat { grid: GRID_BEATS[kit::choice(v[cp::BEAT_GRID], GRID_BEATS.len())], beats: f64::from(v[cp::LOOP_BEATS]) },
+        2 => SliceBy::Even(v[cp::EVEN_N].round().max(1.0) as usize),
+        3 => {
+            SliceBy::Manual(slices.iter().map(|s| (s.clamp(0.0, 1.0) * frames as f32) as usize).filter(|&f| f > 0 && f < frames).collect())
+        }
+        4 => SliceBy::Syllable,
+        _ => SliceBy::Markers(Vec::new()),
+    };
+    let mut d = analysis::analyze(audio, &by, f64::from(v[cp::LOOP_BEATS]));
+    if d.slices.len() > super::chop::data::MAX_SLICES {
+        d.slices.truncate(super::chop::data::MAX_SLICES);
+    }
+    if wants_variant(v) {
+        let studio = kit::choice(v[cp::STRETCH_ROW], cp::STRETCH.len()) == cp::ST_STUDIO;
+        if let Ok(var) = analysis::render_variant(&d, d.beats(v[cp::LOOP_BEATS]), bpm, 0.0, studio) {
+            d.variant = Some(var);
+        }
+    }
+    if d.check().is_err() {
+        // a recording Chop refuses (non-finite or over +24 dBFS) plays nothing rather than wrong
+        return ChopData::default();
+    }
+    d
+}
+
+/// A ready instance for channel `chan` (off the audio thread): values and data in before
+/// `prepare`.
+pub fn create(v: &[f32], data: ChopData, sr: f32, max_block: usize) -> Box<dyn Instrument> {
+    let mut x = Chop::new();
+    x.set_values(v);
+    let _ = x.set_data(data);
+    x.prepare(sr, max_block);
+    Box::new(x)
+}
+
+/// What a saved Chop state may hold: known row ids, finite values.
+pub fn check(v: &ChopState) -> Result<(), String> {
+    for (k, x) in &v.params {
+        if cp::index_of(k).is_none() {
+            return Err(format!("Chop has no parameter `{k}`"));
+        }
+        if !x.is_finite() {
+            return Err(format!("Chop parameter `{k}` must be a number"));
+        }
+    }
+    if v.preset.is_some_and(|i| i as usize >= cpre::PRESETS.len()) {
+        return Err("Chop preset index out of range".into());
+    }
+    Ok(())
+}
+
+/// Loads factory preset `index` into `v`. `false` when there is none.
+pub fn load_preset(v: &mut ChopState, index: usize) -> bool {
+    let Some(p) = cpre::PRESETS.get(index) else { return false };
+    let mut x = vec![0.0f32; cp::COUNT];
+    if kit::preset_values(table(), p, &mut x).is_err() {
+        return false;
+    }
+    v.params = table().iter().zip(&x).filter(|(d, x)| f64::from(**x) != d.def).map(|(d, x)| (d.id.to_owned(), f64::from(*x))).collect();
+    v.preset = Some(index as u32);
+    true
+}
+
+/// The presets as the catalog lists them: each one's overrides on top of the defaults.
+pub fn presets() -> Vec<Preset> {
+    cpre::PRESETS
+        .iter()
+        .map(|p| Preset { name: p.name, params: p.values.iter().map(|(k, v)| (*k, f64::from(*v))).collect(), bands: None })
+        .collect()
+}
+
+/// Each mode's eight big controls (Slice, Multi, Classic, Loop, Vocal), in table rows.
+const FACES: [[usize; 8]; 5] = [
+    [cp::START, cp::SLICE_BY_ROW, cp::PITCH, cp::FORMANT, cp::PLAY_ROW, cp::ROLL_ROW, cp::SNAP, cp::ERA_ROW],
+    [cp::START, cp::PITCH, cp::TUNE, cp::SNAP, cp::TRIGGER_ROW, cp::TONE, cp::ERA_ROW, cp::GAIN],
+    [cp::START, cp::PITCH, cp::TUNE, cp::SNAP, cp::TRIGGER_ROW, cp::TONE, cp::ERA_ROW, cp::GAIN],
+    [cp::STRETCH_ROW, cp::LOOP_START_ROW, cp::LOOP_BEATS, cp::KEY_FOLLOW, cp::SRC_KEY_ROW, cp::PITCH, cp::ERA_ROW, cp::GAIN],
+    [cp::SLICE_BY_ROW, cp::KEY_FIT, cp::CHARACTER, cp::SPREAD, cp::PITCH_RANGE, cp::FORMANT_RANGE, cp::THROW, cp::DENSITY],
+];
+
+const TIPS: [(usize, &str); 8] = [
+    (cp::START, "Where in the recording each hit starts"),
+    (cp::SNAP, "Left: tighter, punchier hits. Right: softer, swelling ones"),
+    (cp::ERA_ROW, "The sound of an old sampler"),
+    (cp::ROLL_ROW, "Hold a key to roll the slice"),
+    (cp::KEY_FIT, "Each hit snapped to the song's key"),
+    (cp::CHARACTER, "Formant and pitch together: smaller or bigger voice"),
+    (cp::THROW, "Sends word ends to an echo"),
+    (cp::STRETCH_ROW, "How the loop follows the tempo"),
+];
+
+pub fn face() -> SuiteFace {
+    let t = table();
+    let ids = |rows: &[usize; 8]| rows.map(|r| t[r].id);
+    SuiteFace {
+        mode: Some(MODE),
+        faces: FACES.iter().map(ids).collect(),
+        tips: TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect(),
+        presets: cpre::PRESETS.iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect(),
+        sub: None,
+    }
+}
+
+/// Chop in the catalog: its table, presets and face.
+#[derive(serde::Serialize)]
+pub struct ChopCatalog {
+    pub params: &'static [ParamDef],
+    pub presets: Vec<Preset>,
+    pub face: SuiteFace,
+}
+
+pub fn catalog() -> ChopCatalog {
+    ChopCatalog { params: table(), presets: presets(), face: face() }
+}
+
+// ------------------------------------------------------------------ upgrade of older channels
+
+/// Puts Chop on a sampler channel in its Classic mode: the channel plays its sampler exactly as
+/// before, and "Restore original sound" takes Chop off again. `false` when Chop is already on or
+/// the channel is not a sampler.
+pub fn upgrade(c: &mut Channel) -> bool {
+    match chop_state_mut(c) {
+        Some(s @ None) => {
+            *s = Some(ChopState { params: BTreeMap::from([(MODE.to_owned(), cp::MODE_CLASSIC as f64)]), preset: None });
+            true
+        }
+        _ => false,
+    }
+}
+
+/// "Restore original sound": Chop off, the sampler alone. `false` when Chop was not on.
+pub fn restore(c: &mut Channel) -> bool {
+    chop_state_mut(c).is_some_and(|s| s.take().is_some())
+}
+
+/// Opens every sampler channel of `p` in Chop's Classic mode ([`upgrade`]); how many.
+pub fn upgrade_project(p: &mut Project) -> usize {
+    p.channels.iter_mut().map(upgrade).filter(|&u| u).count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_preset_loads_round_trips_and_classic_is_the_sampler_path() {
+        for (i, p) in cpre::PRESETS.iter().enumerate() {
+            let mut v = ChopState::default();
+            assert!(load_preset(&mut v, i), "{}", p.name);
+            check(&v).unwrap();
+            let mut want = vec![0.0; cp::COUNT];
+            kit::preset_values(table(), p, &mut want).unwrap();
+            assert_eq!(values(&v, None), want, "{}", p.name);
+        }
+        let mut c = Channel::sampler(5, "S", "#fff", 1);
+        assert!(upgrade(&mut c));
+        assert!(!upgrade(&mut c), "once");
+        assert!(full(&c).is_none(), "an upgraded channel plays its own sampler path");
+        let s = chop_state_mut(&mut c).unwrap().as_mut().unwrap();
+        s.params.insert("snap".into(), -30.0);
+        assert!(full(&c).is_some(), "a moved face row plays the Chop instance");
+        assert!(restore(&mut c));
+        assert!(chop_state(&c).is_none());
+        let f = face();
+        assert_eq!(f.faces.len(), cp::MODES.len());
+        assert_eq!(f.presets.len(), cpre::PRESETS.len());
+    }
+
+    #[test]
+    fn data_is_worked_out_again_only_when_what_it_reads_changes() {
+        let mut c = Channel::sampler(5, "S", "#fff", 1);
+        let mut v = values(&ChopState::default(), None);
+        let k = data_key(&c, &v, 120.0).unwrap();
+        v[cp::PITCH] = 7.0;
+        assert_eq!(data_key(&c, &v, 120.0).unwrap(), k, "a pitch change keeps the slices");
+        assert_eq!(data_key(&c, &v, 128.0).unwrap(), k, "Slice ignores the tempo");
+        v[cp::SENS] = 80.0;
+        assert_ne!(data_key(&c, &v, 120.0).unwrap(), k);
+        c.root = 48;
+        assert_ne!(data_key(&c, &v, 120.0), Some(k));
+    }
+}

@@ -2333,6 +2333,12 @@ pub struct Catalog {
     /// Vertex, the suite synth on Synth and Hybrid channels: its table, presets and face
     /// (`dsp::suite::vstudio`).
     pub vertex: crate::dsp::suite::vstudio::VertexCatalog,
+    /// Chop, the suite sampler on sampler channels: its table, presets and face
+    /// (`dsp::suite::cstudio`).
+    pub chop: crate::dsp::suite::cstudio::ChopCatalog,
+    /// Pulse, the suite drum machine on a Synth channel: its table, presets, face, genre styles
+    /// and groove variants (`dsp::suite::pstudio`).
+    pub pulse: crate::dsp::suite::pstudio::PulseCatalog,
 }
 
 pub fn catalog() -> Catalog {
@@ -2346,6 +2352,8 @@ pub fn catalog() -> Catalog {
         pump: crate::dsp::pump::curves(),
         suite: BUILTIN.iter().filter_map(|&k| crate::dsp::suite::studio::face(k).map(|f| (k, f))).collect(),
         vertex: crate::dsp::suite::vstudio::catalog(),
+        chop: crate::dsp::suite::cstudio::catalog(),
+        pulse: crate::dsp::suite::pstudio::catalog(),
     }
 }
 

@@ -1641,6 +1641,12 @@ impl Pulse {
 }
 
 impl Instrument for Pulse {
+    /// The host's data hand-over (a values box, a pattern bank or a user groove), as
+    /// [`Pulse::swap_data`].
+    fn swap_data(&mut self, data: FxData) -> Option<FxData> {
+        Pulse::swap_data(self, data)
+    }
+
     fn prepare(&mut self, sample_rate: f32, max_block: usize) {
         self.sr = sample_rate.clamp(8_000.0, 384_000.0);
         self.cap = max_block.clamp(16, 8192);

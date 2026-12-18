@@ -44,7 +44,7 @@ fn engine(name: &str, kind: Kind, notes: &[N]) -> Arc<Engine> {
     let src = match kind {
         Kind::Sampler => {
             let (srcs, ..) = e.import_audio(&[sine_wav(name)], None).unwrap();
-            ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![] }
+            ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![], chop: None }
         }
         Kind::Synth => ChannelSrc::Synth { synth: SynthState::default() },
         Kind::MusicBox => ChannelSrc::MusicBox { music_box: MusicBoxState::default() },

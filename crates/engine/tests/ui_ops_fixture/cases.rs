@@ -662,7 +662,12 @@ pub fn cases() -> Vec<Case> {
                 33,
                 "Kick",
                 "#d9678f",
-                ChannelSrc::Sample { source: 10, sampler: SamplerState { end: 0.0, ..SamplerState::default() }, slices: vec![] },
+                ChannelSrc::Sample {
+                    source: 10,
+                    sampler: SamplerState { end: 0.0, ..SamplerState::default() },
+                    slices: vec![],
+                    chop: None,
+                },
             )),
             index: None,
         }],
@@ -679,6 +684,7 @@ pub fn cases() -> Vec<Case> {
                     source: 10,
                     sampler: SamplerState { cut: 0, cut_by: Some(1), ..SamplerState::default() },
                     slices: vec![],
+                    chop: None,
                 },
             )),
             index: None,
@@ -692,7 +698,12 @@ pub fn cases() -> Vec<Case> {
                 33,
                 "Open hat",
                 "#d9678f",
-                ChannelSrc::Sample { source: 10, sampler: SamplerState { cut_by: Some(9), ..SamplerState::default() }, slices: vec![] },
+                ChannelSrc::Sample {
+                    source: 10,
+                    sampler: SamplerState { cut_by: Some(9), ..SamplerState::default() },
+                    slices: vec![],
+                    chop: None,
+                },
             )),
             index: None,
         }],
@@ -706,7 +717,7 @@ pub fn cases() -> Vec<Case> {
                 "Synth",
                 "#7c8cf8",
                 ChannelSrc::Synth {
-                    synth: SynthState { preset: None, vertex: None, params: [("nope".into(), 0.5)].into_iter().collect() },
+                    synth: SynthState { preset: None, vertex: None, pulse: None, params: [("nope".into(), 0.5)].into_iter().collect() },
                 },
             )),
             index: None,
@@ -723,6 +734,7 @@ pub fn cases() -> Vec<Case> {
                 synth: SynthState {
                     preset: None,
                     params: [("o1_level".into(), 70.0)].into_iter().collect(),
+                    pulse: None,
                     vertex: on.then(|| VertexState {
                         params: [("cutoff".into(), 40.0), ("trim".into(), -3.0)].into_iter().collect(),
                         preset: Some(1),

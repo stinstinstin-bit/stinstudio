@@ -74,7 +74,7 @@ fn current_key(p: &Project) -> Option<(u8, Option<bool>, u32)> {
 /// library (its own note is known); drum and unknown samples say nothing.
 pub fn sounding_key(p: &Project, ch: &crate::model::Channel, key: u8) -> Option<u8> {
     match &ch.src {
-        ChannelSrc::Sample { source, sampler, slices } => {
+        ChannelSrc::Sample { source, sampler, slices, .. } => {
             if !slices.is_empty() {
                 return None;
             }

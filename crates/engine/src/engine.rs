@@ -557,6 +557,12 @@ pub(crate) struct Core {
     /// Channels whose Vertex (Full engine) instance the audio thread has, with the value set it
     /// last got (`graph::sync_vertex`).
     vertex: HashMap<Id, Vec<f32>>,
+    /// Sampler channels whose Chop instance the audio thread has, with the value set and the
+    /// data key it last got (`graph::sync_chop`).
+    chop: HashMap<Id, (Vec<f32>, crate::dsp::suite::cstudio::DataKey)>,
+    /// Channels whose Pulse instance the audio thread has, with the value set and the groove key
+    /// it last got (`graph::sync_pulse`).
+    pulse: HashMap<Id, (Vec<f32>, crate::dsp::suite::pstudio::BankKey)>,
     /// Last Resonator params sent to the audio thread.
     resonators: HashMap<Id, crate::resonator::Params>,
     resonator_routes: Vec<crate::resonator::FxRoute>,
@@ -804,6 +810,8 @@ impl Engine {
                 midi: MidiState::default(),
                 synths: HashMap::new(),
                 vertex: HashMap::new(),
+                chop: HashMap::new(),
+                pulse: HashMap::new(),
                 resonators: HashMap::new(),
                 resonator_routes: Vec::new(),
                 timeline_retry: false,
@@ -1029,6 +1037,8 @@ impl Engine {
         c.sent_clip_audio.clear();
         c.synths.clear();
         c.vertex.clear();
+        c.chop.clear();
+        c.pulse.clear();
         c.resonators.clear();
         c.resonator_routes.clear();
         self.forget_plugs(&mut c);
@@ -1301,7 +1311,11 @@ impl Engine {
                     let ch = c.project.channel(*chan_id);
                     // a Vertex channel's rows are its parameters, by index
                     let vertex_row = ch.and_then(crate::dsp::suite::vstudio::synth_state).is_some_and(|s| s.vertex.is_some())
-                        && (*param_id as usize) < crate::dsp::suite::vstudio::table().len();
+                        && (*param_id as usize) < crate::dsp::suite::vstudio::table().len()
+                        || ch.and_then(crate::dsp::suite::cstudio::chop_state).is_some()
+                            && (*param_id as usize) < crate::dsp::suite::cstudio::table().len()
+                        || ch.and_then(crate::dsp::suite::pstudio::full).is_some()
+                            && (*param_id as usize) < crate::dsp::suite::pstudio::table().len();
                     let in_project = ch.is_some_and(|ch| ch.plugin().is_some());
                     if !vertex_row && (!in_project || !self.factory.has_plugin_param(*chan_id, *param_id)) {
                         return Err(EngineError::Msg(format!(

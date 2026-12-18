@@ -51,7 +51,7 @@ fn channel(id: Id, name: &str, pan: f32, src: ChannelSrc) -> Channel {
 }
 
 fn sample_source(srcs: &[Id], sampler: SamplerState) -> ChannelSrc {
-    ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![] }
+    ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![], chop: None }
 }
 
 /// A routed song with two tone channels (A hard left, B hard right, `SamplerState`s) and a

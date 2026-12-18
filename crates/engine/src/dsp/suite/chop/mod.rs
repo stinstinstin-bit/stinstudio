@@ -814,4 +814,8 @@ impl Instrument for Chop {
             self.vals[i] = kit::from_normalized(d, normalized);
         }
     }
+    /// The host's data hand-over (a values box or a [`ChopData`]), as [`Chop::swap_data`].
+    fn swap_data(&mut self, data: FxData) -> Option<FxData> {
+        Chop::swap_data(self, data)
+    }
 }

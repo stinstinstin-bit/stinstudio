@@ -807,6 +807,11 @@ pub enum ChannelSrc {
         /// and a new slice cuts the one sounding. Empty = the sampler plays the region by pitch.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         slices: Vec<f32>,
+        /// Chop, the suite sampler, on this channel (`dsp::suite::cstudio`): its values by row id.
+        /// Classic (at its neutral settings) plays the sampler above exactly as before; Slice,
+        /// Loop and Vocal play a Chop instance on the instrument path. Absent: the sampler alone.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        chop: Option<ChopState>,
     },
     /// The built-in polyphonic synthesizer (see `crate::poly`).
     Synth {
@@ -1558,6 +1563,29 @@ pub struct SynthState {
     /// off again, back to the patch it had).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vertex: Option<VertexState>,
+    /// Pulse, the suite drum machine, on this channel (`dsp::suite::pstudio`): the channel plays
+    /// Pulse, its synth patch and Vertex state kept for when Pulse comes off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pulse: Option<PulseState>,
+}
+
+/// A Pulse channel's own values: by row id (`dsp::suite::pulse::params`, rows away from their
+/// defaults), the factory preset or genre style they came from, and the seeds of a generated kit
+/// and groove (0: the style's curated kit, its own grooves).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PulseState {
+    #[serde(default)]
+    pub params: BTreeMap<String, f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<u32>,
+    /// The genre style (index into Pulse's styles) whose kit and grooves the channel holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<u32>,
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub kit_seed: u32,
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub groove_seed: u32,
 }
 
 /// A Vertex channel's own values: by row id (`dsp::suite::vertex::params`), the rows it lacks at
@@ -1570,6 +1598,10 @@ pub struct VertexState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preset: Option<u32>,
 }
+
+/// Chop's values on a sampler channel: by row id (`dsp::suite::chop::params`), the same shape
+/// as a Vertex state.
+pub type ChopState = VertexState;
 
 /// A Hybrid channel's sound: the Synkopa Instruments instrument whose recordings are its sample
 /// layer (`crate::keys::CATALOG` id) and the synth patch they play through. The parameters are
@@ -1705,7 +1737,7 @@ impl Channel {
     }
     /// A sampler channel playing `source` with the default settings.
     pub fn sampler(id: Id, name: &str, color: &str, source: Id) -> Self {
-        Self::new(id, name, color, ChannelSrc::Sample { source, sampler: SamplerState::default(), slices: Vec::new() })
+        Self::new(id, name, color, ChannelSrc::Sample { source, sampler: SamplerState::default(), slices: Vec::new(), chop: None })
     }
     /// The source a sampler channel plays.
     pub fn sample_source(&self) -> Option<Id> {
@@ -3355,7 +3387,8 @@ impl Project {
     pub fn mark_suite_aware(&mut self) {
         if self.stin.suite < SUITE_UPGRADE
             && (self.inserts.iter().flat_map(|m| &m.fx).any(|f| crate::dsp::suite::studio::upgrade_kind(f.kind).is_some())
-                || self.channels.iter().any(|c| crate::dsp::suite::vstudio::synth_state(c).is_some()))
+                || self.channels.iter().any(|c| crate::dsp::suite::vstudio::synth_state(c).is_some())
+                || self.channels.iter().any(|c| matches!(c.src, ChannelSrc::Sample { .. })))
         {
             self.stin.suite = SUITE_UPGRADE;
         }
@@ -3373,6 +3406,7 @@ impl Project {
         if self.stin.suite < SUITE_UPGRADE_VERTEX {
             n += crate::dsp::suite::vstudio::upgrade_project(self);
         }
+        n += crate::dsp::suite::cstudio::upgrade_project(self);
         if n > 0 {
             self.stin.suite = SUITE_UPGRADE;
         }
@@ -3624,7 +3658,7 @@ impl Project {
             if let (Some(source), Some(f), Some(c)) = (source, f, p.channels.get_mut(i)) {
                 // the synthesised bass held its note; the drums rang out
                 let sampler = SamplerState { env: file == LEGACY[3].1, ..Default::default() };
-                c.src = ChannelSrc::Sample { source, sampler, slices: Vec::new() };
+                c.src = ChannelSrc::Sample { source, sampler, slices: Vec::new(), chop: None };
                 c.root = f.root;
             }
         }

@@ -186,3 +186,22 @@ fn apply(pool: &mut Pool, d: &ChopData, p: &Pend, next_id: &mut i32, vals: &[f32
         pool.note_on(d, 0, 0, *next_id, pr::PLAY_POLY, ns, vals);
     }
 }
+
+/// Pulse's sample layer is Chop's voice core: each method forwards one for one.
+impl super::super::pulse::SampleLayer for LaneSampler {
+    fn prepare(&mut self, sample_rate: f32, max_block: usize) {
+        LaneSampler::prepare(self, sample_rate, max_block);
+    }
+    fn has(&self, lane: usize) -> bool {
+        LaneSampler::has(self, lane)
+    }
+    fn hit(&mut self, lane: usize, offset: usize, gain: f32, semis: f32, start: f32) {
+        LaneSampler::hit(self, lane, offset, gain, semis, start);
+    }
+    fn choke(&mut self, lane: usize, offset: usize) {
+        LaneSampler::choke(self, lane, offset);
+    }
+    fn render(&mut self, lane: usize, out: &mut [f32]) {
+        LaneSampler::render(self, lane, out);
+    }
+}

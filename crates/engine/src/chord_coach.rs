@@ -155,7 +155,7 @@ pub fn sounding_notes(p: &Project, target: Id) -> (Vec<Sounding>, usize) {
 /// drum and unknown samples say nothing about chords.
 fn sounding_key(p: &Project, ch: &crate::model::Channel, key: u8) -> Option<u8> {
     match &ch.src {
-        ChannelSrc::Sample { source, sampler, slices } => {
+        ChannelSrc::Sample { source, sampler, slices, .. } => {
             if !slices.is_empty() {
                 return None;
             }

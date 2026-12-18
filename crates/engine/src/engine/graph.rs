@@ -70,6 +70,8 @@ impl Engine {
         let routes_held = sync_resonators(c, sr, max_block, d.timeline || retry_timeline);
         sync_plugs(c, sr, max_block, &*self.factory);
         sync_vertex(c, sr, max_block);
+        sync_pulse(c, sr, max_block);
+        sync_chop(c, sr, max_block);
         // a take's alignment assumes the latency at its start: hold latency changes back
         let defer = d.mixer && c.take.as_ref().is_some_and(|t| t.pdc != playback_latency_with(&c.project, sr, &c.plugin_lat));
         c.graph_deferred |= defer;
@@ -346,7 +348,7 @@ pub(crate) fn sampler_stretches(store: &mut SourceStore, chans: &[Channel], bpm:
     chans
         .iter()
         .filter_map(|c| match &c.src {
-            ChannelSrc::Sample { source, sampler, slices } if slices.is_empty() => {
+            ChannelSrc::Sample { source, sampler, slices, .. } if slices.is_empty() => {
                 store.sampler_stretch(*source, sampler, bpm, !stale).map(|x| (c.id, x))
             }
             _ => None,
@@ -444,7 +446,7 @@ fn sync_synths(c: &mut Core, sr: f32) {
         .iter()
         .filter_map(|ch| match &ch.src {
             // Vertex's Full engine plays on the instrument path (`sync_vertex`)
-            _ if crate::dsp::suite::vstudio::full(ch).is_some() => None,
+            _ if crate::dsp::suite::vstudio::full(ch).is_some() || crate::dsp::suite::pstudio::full(ch).is_some() => None,
             ChannelSrc::Synth { synth } => Some((ch.id, crate::poly::params::resolve(synth))),
             ChannelSrc::Hybrid { hybrid } => Some((ch.id, crate::poly::params::resolve_hybrid(hybrid))),
             _ => None,
@@ -617,6 +619,110 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     }
 }
 
+/// Brings the audio thread's Pulse instances in line with the channels that play Pulse: a new one
+/// is made here, off the audio thread, with its values and grooves; a changed value set or
+/// groove goes over as data (`Cmd::PlugData`); a channel that left Pulse (or froze) loses its
+/// instance, unless a hosted plugin or Vertex took its place in the same sync.
+fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
+    use crate::dsp::suite::pstudio;
+    let want: Vec<(Id, Vec<f32>, pstudio::BankKey)> = c
+        .project
+        .channels
+        .iter()
+        .filter(|ch| !ch.frozen)
+        .filter_map(|ch| pstudio::full(ch).map(|v| (ch.id, pstudio::values(v, Some(&c.project)), pstudio::bank_key(v))))
+        .collect();
+    let gone: Vec<Id> = c.pulse.keys().filter(|id| !want.iter().any(|(w, _, _)| w == *id)).copied().collect();
+    for id in gone {
+        c.pulse.remove(&id);
+        if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) {
+            send(c, Cmd::PlugRemove(id));
+        }
+    }
+    for (id, v, k) in want {
+        let bank = |c: &Core| c.project.channel(id).and_then(pstudio::full).map(pstudio::bank).unwrap_or_default();
+        match c.pulse.get(&id) {
+            None => {
+                let inst = pstudio::create(&v, bank(c), sr, max_block);
+                send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
+                c.pulse.insert(id, (v, k));
+            }
+            Some((old_v, old_k)) => {
+                let (new_v, new_k) = (*old_v != v, *old_k != k);
+                if new_k {
+                    send(c, Cmd::PlugData { chan: id, data: Box::new(bank(c)) });
+                }
+                if new_v {
+                    send(c, Cmd::PlugData { chan: id, data: pstudio::values_data(&v) });
+                }
+                if new_v || new_k {
+                    c.pulse.insert(id, (v, k));
+                }
+            }
+        }
+    }
+}
+
+/// Brings the audio thread's Chop instances in line with the sampler channels that play one
+/// (`cstudio::full`): a new one is made here, off the audio thread, with its values and its
+/// data (recording and analysis, worked out here); a changed value set goes over as data, and
+/// so does new data when what it depends on changed (`cstudio::DataKey`); a channel that left
+/// Chop's instance (or froze) loses it, unless a hosted plugin took its place in the same sync.
+fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
+    use crate::dsp::suite::cstudio;
+    let bpm = c.project.bpm;
+    let want: Vec<(Id, Vec<f32>, cstudio::DataKey)> = c
+        .project
+        .channels
+        .iter()
+        .filter(|ch| !ch.frozen)
+        .filter_map(|ch| {
+            let v = cstudio::values(cstudio::full(ch)?, Some(&c.project));
+            let k = cstudio::data_key(ch, &v, bpm)?;
+            Some((ch.id, v, k))
+        })
+        .collect();
+    let gone: Vec<Id> = c.chop.keys().filter(|id| !want.iter().any(|(w, _, _)| w == *id)).copied().collect();
+    for id in gone {
+        c.chop.remove(&id);
+        if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) {
+            send(c, Cmd::PlugRemove(id));
+        }
+    }
+    for (id, v, k) in want {
+        let data = |c: &Core| {
+            let ch = c.project.channel(id)?;
+            let src = ch.sample_source()?;
+            let audio = c.sources.get(src)?.clone();
+            let peak = c.project.sources.iter().find(|s| s.id == src).map(|s| s.peak_db);
+            Some(cstudio::build_data(ch, audio, &v, bpm, peak))
+        };
+        match c.chop.get(&id) {
+            None => {
+                // no instance until the recording is loaded (a later sync makes it)
+                let Some(d) = data(c) else { continue };
+                let inst = cstudio::create(&v, d, sr, max_block);
+                send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
+                c.chop.insert(id, (v, k));
+            }
+            Some((old_v, old_k)) => {
+                let (new_v, new_k) = (*old_v != v, *old_k != k);
+                if new_k {
+                    if let Some(d) = data(c) {
+                        send(c, Cmd::PlugData { chan: id, data: Box::new(d) });
+                    }
+                }
+                if new_v {
+                    send(c, Cmd::PlugData { chan: id, data: cstudio::values_data(&v) });
+                }
+                if new_v || new_k {
+                    c.chop.insert(id, (v, k));
+                }
+            }
+        }
+    }
+}
+
 /// Brings the audio thread's plugin instruments in line with the project's plugin channels:
 /// a new channel (or one whose plugin changed) gets an instance made here, off the audio
 /// thread, from its saved state; a removed one is released. A plugin that does not load
@@ -764,11 +870,15 @@ fn build_patterns(
             // a sampler fitted to the tempo at its own pitch plays its stretched part once it is rendered
             let stretch = stretched.get(&c.id).filter(|_| matches!(&c.src, ChannelSrc::Sample { slices, .. } if slices.is_empty()));
             let (kind, sample) = match c.src {
+                // a Chop instance (`sync_chop`)
+                ChannelSrc::Sample { .. } if crate::dsp::suite::cstudio::full(c).is_some() => (crate::synth::VoiceKind::Plugin, None),
                 ChannelSrc::Sample { source, .. } => {
                     (crate::synth::VoiceKind::Sample, stretch.map(|s| s.0.clone()).or_else(|| audio.get(&source).cloned()))
                 }
                 // Vertex's Full engine is an instrument instance (`sync_vertex`)
-                ChannelSrc::Synth { .. } | ChannelSrc::Hybrid { .. } if crate::dsp::suite::vstudio::full(c).is_some() => {
+                ChannelSrc::Synth { .. } | ChannelSrc::Hybrid { .. }
+                    if crate::dsp::suite::vstudio::full(c).is_some() || crate::dsp::suite::pstudio::full(c).is_some() =>
+                {
                     (crate::synth::VoiceKind::Plugin, None)
                 }
                 ChannelSrc::Synth { .. } => (crate::synth::VoiceKind::Synth, None),
@@ -807,7 +917,7 @@ fn build_patterns(
                 _ => crate::resonator::Params::default(),
             };
             let (smp, slices) = match &c.src {
-                ChannelSrc::Sample { source, sampler, slices } => (
+                ChannelSrc::Sample { source, sampler, slices, .. } => (
                     {
                         let smp = SmpRt::new(sampler, p.sources.iter().find(|s| s.id == *source).map(|s| s.peak_db));
                         match stretch {
@@ -1588,7 +1698,7 @@ pub(super) fn resolve_target(p: &Project, t: &AutoTarget) -> Option<TargetRt> {
         AutoTarget::PluginInst { chan_id, param_id } => {
             // a hosted plugin's parameter, or a Vertex row (by index) on its Full engine
             let ch = p.channel(*chan_id)?;
-            if ch.plugin().is_none() {
+            if ch.plugin().is_none() && crate::dsp::suite::cstudio::full(ch).is_none() && crate::dsp::suite::pstudio::full(ch).is_none() {
                 crate::dsp::suite::vstudio::full(ch)?;
             }
             TargetRt::PluginInstParam { chan: *chan_id, param_id: *param_id }

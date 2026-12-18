@@ -2483,7 +2483,7 @@ fn channel_json(p: &wave_engine::Project, c: &wave_engine::Channel) -> Value {
     use wave_engine::ChannelSrc;
     let g = c.gain();
     let (kind, what) = match &c.src {
-        ChannelSrc::Sample { source, sampler, slices } => (
+        ChannelSrc::Sample { source, sampler, slices, .. } => (
             "sample",
             json!({ "source": source, "sourceName": p.sources.iter().find(|s| s.id == *source).map(|s| s.name.clone()), "sampler": sampler, "slices": slices }),
         ),
