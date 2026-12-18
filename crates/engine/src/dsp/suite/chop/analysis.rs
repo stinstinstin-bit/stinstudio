@@ -56,6 +56,72 @@ pub fn transient_points(a: &Audio, sens: f32) -> Vec<usize> {
     p
 }
 
+/// Kick onsets: rises in the band under 150 Hz, each placed where the hit's own wave first
+/// reaches a tenth of its peak. The broadband detector can miss a clean sine kick (or place it
+/// a frame early), and Beats must start every kick on time.
+pub fn low_onsets(a: &Audio) -> Vec<usize> {
+    let sr = a.sr.max(1) as f32;
+    let m = mono(a);
+    let mut lp = [Biquad::default(); 2];
+    for b in lp.iter_mut() {
+        b.set(FilterType::Lowpass, sr, 150.0, 0.707, 0.0);
+    }
+    let hop = ((0.0025 * sr) as usize).max(1);
+    let env: Vec<f32> = m
+        .chunks(hop)
+        .map(|c| {
+            c.iter()
+                .map(|&x| {
+                    let y = lp.iter_mut().fold(x, |y, b| b.tick(y));
+                    y * y
+                })
+                .sum::<f32>()
+                / c.len() as f32
+        })
+        .collect();
+    let top = env.iter().copied().fold(0.0f32, f32::max);
+    if top <= 1e-12 {
+        return vec![];
+    }
+    let floor = top * 1e-3;
+    let look = ((0.02 * sr) as usize / hop).max(1);
+    let gap = ((0.06 * sr) as usize / hop).max(1);
+    let mut out = vec![];
+    let mut last: Option<usize> = None;
+    for i in 1..env.len() {
+        if env[i] < floor || env[i] <= env[i - 1] || last.is_some_and(|l| i - l < gap) {
+            continue;
+        }
+        let lo = env[i.saturating_sub(look)..i].iter().copied().fold(f32::INFINITY, f32::min);
+        if env[i] < lo * 4.0 {
+            continue;
+        }
+        last = Some(i);
+        let w0 = i.saturating_sub(2) * hop;
+        let w1 = ((i + 4) * hop).min(m.len());
+        let pk = m[w0..w1].iter().fold(0.0f32, |p, x| p.max(x.abs()));
+        let at = m[w0..w1].iter().position(|x| x.abs() >= 0.1 * pk).map_or(w0, |p| w0 + p);
+        out.push(at);
+    }
+    out
+}
+
+/// Hits for the Beats stretch: the broadband onsets at a middle sensitivity plus the kick
+/// onsets, a kick replacing a broadband onset within 30 ms of it; the first at 0.
+pub fn beat_hits(a: &Audio) -> Vec<usize> {
+    let near = (0.03 * a.sr as f32) as usize;
+    let kicks = low_onsets(a);
+    let mut hits: Vec<usize> =
+        transient_points(a, 0.5).into_iter().filter(|&o| o == 0 || !kicks.iter().any(|&k| k.abs_diff(o) < near)).collect();
+    hits.extend(kicks);
+    hits.sort_unstable();
+    hits.dedup();
+    if hits.first() != Some(&0) {
+        hits.insert(0, 0);
+    }
+    hits
+}
+
 pub fn even_points(frames: usize, n: usize) -> Vec<usize> {
     let n = n.clamp(1, MAX_SLICES);
     (0..n).map(|k| (k as f64 * frames as f64 / n as f64).round() as usize).collect()
@@ -445,9 +511,7 @@ pub fn analyze(audio: Arc<Audio>, by: &SliceBy, loop_beats: f64) -> ChopData {
             l.word_end = true;
         }
     }
-    let mut hits = transient_points(&audio, 0.5);
-    hits.sort_unstable();
-    hits.dedup();
+    let hits = beat_hits(&audio);
     let marks = pitch_marks(&audio, &pa);
     let t = tidy(&audio, &pa);
     let root = t.root.map_or(60, |r| r.round().clamp(0.0, 127.0) as u8);

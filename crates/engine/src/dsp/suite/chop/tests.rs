@@ -940,3 +940,25 @@ fn lane_hits_land_on_their_frame_at_any_block_size() {
     let cut = click_score(&a[29_000..31_000]);
     assert!(cut <= click_score(&a[25_000..27_000]) * 1.5 + 1e-3, "choke click {cut}");
 }
+
+#[test]
+fn beats_keeps_each_hit_on_its_beat_at_half_and_double_tempo() {
+    let sr = 48_000.0;
+    let v = with(&[(pr::MODE, pr::MODE_LOOP as f32), (pr::STRETCH_ROW, 1.0)]);
+    // where the kick crosses 0.4 after its onset, in the recording
+    let src = beat_loop(sr, 4000);
+    let o_src = src.iter().position(|x| x.abs() > 0.4).unwrap() as i64;
+    for bpm in [BPM * 0.5, BPM * 2.0] {
+        let spb = 60.0 / bpm * sr as f64;
+        let frames = (8.0 * spb) as usize + 1000;
+        let mut a = make(&v, drums(48_000), sr);
+        let (l, _) = run(&mut a, &[(0, note_on(60, 1.0, 1))], frames, 256, sr, bpm, &[]);
+        for j in 1..8 {
+            let e = (j as f64 * spb).round() as i64;
+            let w = &l[(e - 240) as usize..(e + (spb * 0.5) as i64) as usize];
+            let hit = w.iter().position(|x| x.abs() > 0.4).map(|p| p as i64 + e - 240).unwrap_or(i64::MAX);
+            let err = hit - e - o_src;
+            assert!(err.abs() <= 48, "{bpm} BPM beat {j}: off by {err} samples");
+        }
+    }
+}
