@@ -8,6 +8,6 @@ export const pl: Record<keyof typeof en, string> = {
   'settings.language': 'Język',
   'settings.english': 'English',
   'settings.polish': 'Polski',
-  'startup.failed': 'Synkopa: nie udało się uruchomić UI\n{error}',
+  'startup.failed': 'StinStudio: nie udało się uruchomić UI\n{error}',
   ...a, ...b, ...c, ...d,
 };

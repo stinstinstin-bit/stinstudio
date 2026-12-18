@@ -56,7 +56,7 @@ describe('localization', () => {
   });
   it('defaults to English and interpolates values', () => {
     expect(lang()).toBe('en');
-    expect(t('startup.failed', { error: 'test' })).toBe('Synkopa: failed to start UI\ntest');
+    expect(t('startup.failed', { error: 'test' })).toBe('StinStudio: failed to start UI\ntest');
   });
   it('uses Russian count forms across units and teens', async () => {
     await loadLang('ru');

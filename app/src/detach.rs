@@ -130,7 +130,7 @@ pub fn new_window<R: Runtime>(app: &AppHandle<R>, url: Url, features: NewWindowF
     let width = features.size().map_or(400.0, |s| s.width);
     let builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(url))
         .window_features(features)
-        .title("Synkopa")
+        .title("StinStudio")
         .min_inner_size(360.0, 220.0)
         .background_color(tauri::window::Color(14, 16, 19, 255))
         .on_document_title_changed(|w, title| {

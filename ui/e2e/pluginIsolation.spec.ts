@@ -50,7 +50,7 @@ test('the crash dialog offers a separate process for a plugin that was loaded wh
   const suspect = { format: 'lv2', cid: 'urn:example:lv2:crashy-vinyl', name: 'Crashy Vinyl', path: '/usr/lib/lv2/crashy.lv2' };
   await page.addInitScript(s => { (window as unknown as { __waveCrashSuspects: unknown[] }).__waveCrashSuspects = [s]; }, suspect);
   await page.goto('/');
-  const dialog = page.getByRole('dialog', { name: 'Synkopa closed unexpectedly' });
+  const dialog = page.getByRole('dialog', { name: 'StinStudio closed unexpectedly' });
   await expect(dialog).toBeVisible();
   // a plugin that was only loaded is kept as is until the user picks otherwise
   await expect(dialog.getByRole('radio', { name: 'Keep as is' })).toHaveAttribute('aria-checked', 'true');
@@ -66,7 +66,7 @@ test('the crash dialog names the plugin the crash happened in, first, with the s
     cause: { certain: true, what: 'EXC_BAD_ACCESS (SIGSEGV)', thread: 'Work Thread 5' } };
   await page.addInitScript(s => { (window as unknown as { __waveCrashSuspects: unknown[] }).__waveCrashSuspects = s; }, [sine, bbc]);
   await page.goto('/');
-  const dialog = page.getByRole('dialog', { name: 'BBC Symphony Orchestra crashed Synkopa' });
+  const dialog = page.getByRole('dialog', { name: 'BBC Symphony Orchestra crashed StinStudio' });
   await expect(dialog).toBeVisible();
   const cards = dialog.locator('.crashcard');
   await expect(cards).toHaveCount(1);

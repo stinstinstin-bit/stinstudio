@@ -211,7 +211,7 @@ describe('AppBoundary', () => {
     setItem(null); settle(); await ticks();
     const alert = screen.getByRole('alert');
     expect(alert.classList.contains('apperr')).toBe(true);
-    expect(alert.textContent).toContain('Synkopa’s window stopped because of an error');
+    expect(alert.textContent).toContain('StinStudio’s window stopped because of an error');
     expect(screen.getByRole('button', { name: 'Reload the window' })).toBeTruthy();
     setItem({ name: 'b' }); settle(); // its cause undone: back by itself
     expect(screen.getByTestId('view').textContent).toBe('B');
