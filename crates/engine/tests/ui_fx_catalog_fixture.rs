@@ -33,3 +33,30 @@ fn the_ui_fx_catalog_fixture_matches() {
         "ui/src/lib/__fixtures__/fx-catalog.json is stale: run with WAVE_WRITE_FIXTURES=1 cargo test -p wave-engine --test ui_fx_catalog_fixture"
     );
 }
+
+/// The suite effects' tables, presets and faces are too long to copy by hand into the mock: the
+/// mock loads them from `ui/src/api/suiteCatalog.json`, written here.
+#[test]
+fn the_ui_suite_catalog_matches() {
+    let c = catalog();
+    let suite: Vec<_> = c.suite.keys().copied().collect();
+    let pick = |m: serde_json::Value| -> serde_json::Value {
+        let m = m.as_object().unwrap();
+        suite.iter().map(|k| serde_json::to_value(k).unwrap().as_str().unwrap().to_owned()).map(|k| (k.clone(), m[&k].clone())).collect()
+    };
+    let v = serde_json::json!({
+        "types": pick(serde_json::to_value(&c.types).unwrap()),
+        "presets": pick(serde_json::to_value(&c.presets).unwrap()),
+        "suite": c.suite,
+    });
+    let text = serde_json::to_string(&v).unwrap() + "\n";
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/src/api/suiteCatalog.json");
+    if std::env::var("WAVE_WRITE_FIXTURES").is_ok() {
+        std::fs::write(&path, &text).unwrap();
+    }
+    let on_disk = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
+    assert!(
+        on_disk == text,
+        "ui/src/api/suiteCatalog.json is stale: run with WAVE_WRITE_FIXTURES=1 cargo test -p wave-engine --test ui_fx_catalog_fixture"
+    );
+}

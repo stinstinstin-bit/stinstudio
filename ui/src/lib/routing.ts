@@ -47,7 +47,7 @@ export function canSend(p: Pick<Project, 'inserts'>, from: Id, to: Id): boolean 
 }
 
 /** Built-in effects that can listen to another insert (`Fx.key`). Mirrors `FxKind::takes_key`. */
-export const takesKey = (type: FxKind) => type === 'comp' || type === 'gate' || type === 'filter' || type === 'eq' || type === 'pump' || type === 'vocoder';
+export const takesKey = (type: FxKind) => type === 'comp' || type === 'gate' || type === 'filter' || type === 'eq' || type === 'pump' || type === 'vocoder' || type === 'forge' || type === 'expanse' || type === 'lens';
 
 /** Plugin formats whose effects are fed a sidechain (a VST3 aux bus, a CLAP non-main port). Mirrors `model::SIDECHAIN_FORMATS`. */
 export const SIDECHAIN_FORMATS: readonly string[] = ['vst3', 'clap'];

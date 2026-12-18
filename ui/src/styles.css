@@ -1304,6 +1304,26 @@ select option { background: var(--bg4); color: var(--fg); }
 .fxhint:hover::after, .fxhint:focus-visible::after { opacity: 1; transform: none; }
 .fxsec-h { display: flex; align-items: center; gap: 6px; font: 600 10px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--fg4); white-space: nowrap; }
 .fxsec-h::before { content: ''; width: 6px; height: 6px; border-radius: 2px; background: color-mix(in srgb, var(--fxc, var(--blue)) 70%, transparent); }
+/* the suite face (Forge, Expanse, Lens): mode switch, eight big controls, presets, All controls */
+.suiteface { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-top: 1px solid var(--sep); }
+.suite-up { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--control-radius); background: var(--bg3); color: var(--fg3); font: 500 11.5px var(--sans); }
+.suite-up > span { flex: 1; min-width: 0; }
+.suite-mode { justify-content: center; }
+.suite-big { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; justify-items: center; align-items: end; }
+.suite-ctl { display: flex; justify-content: center; min-width: 0; }
+.suite-presets { display: flex; align-items: flex-start; gap: 8px; }
+.suite-filter { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.suite-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; max-height: 64px; overflow-y: auto; }
+.suite-chips .chip.on { color: var(--fg-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fxc, var(--blue)) 60%, transparent); }
+.suiteface > .advbtn { align-self: flex-end; }
+.suite-all { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+.suite-all .fxsec-b { flex-wrap: wrap; }
+.suite-group { border: 0; background: transparent; padding: 2px 0; cursor: pointer; text-align: left; }
+.suite-group.on, .suite-group:hover { color: var(--fg2); }
+.lensread { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 12px; font: 500 11px var(--sans); }
+.lensread-row { display: flex; justify-content: space-between; gap: 6px; min-width: 0; }
+.lensread-row .lab { color: var(--fg4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lensread-row .v { color: var(--fg-hi); font-family: var(--mono, monospace); white-space: nowrap; }
 .fxsec-b { display: flex; align-items: flex-end; gap: 12px; flex: 1; }
 .knob.lg { min-width: 70px; gap: 4px; }
 /* a window header's knob (FL's channel strip): the dial, then its label over its value */

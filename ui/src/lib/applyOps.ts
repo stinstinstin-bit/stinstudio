@@ -1,4 +1,5 @@
 import { tempoClipChanges } from './tempoFollow';
+import { restoredFx, restoreTargets } from './suite';
 // A TS port of crates/engine/src/ops.rs `apply` — used by the in-browser mock backend.
 // Parity with the engine is enforced by fixtures, not by discipline: ops.json
 // (`crates/engine/tests/ui_ops_fixture/main.rs`) pins both the resulting projects and the exact
@@ -305,6 +306,16 @@ export function applyOp(p: Project, op: Op): void {
       let found = false;
       for (const m of p.inserts) { const n = m.fx.length; m.fx = m.fx.filter(f => f.id !== op.fxId); found ||= m.fx.length !== n; }
       if (!found) throw new OpError(`no effect with id ${op.fxId}`);
+      return;
+    }
+    case 'restoreFx': {
+      // ops.rs RestoreFx (dsp/suite/studio.rs `restore`, `restore_automation`)
+      const m = p.inserts.find(x => x.fx.some(f => f.id === op.fxId));
+      if (!m) throw new OpError(`no effect with id ${op.fxId}`);
+      const i = m.fx.findIndex(f => f.id === op.fxId), back = restoredFx(m.fx[i]);
+      if (!back) throw new OpError(`effect ${op.fxId} has no original to restore`);
+      restoreTargets(p.automations ?? [], op.fxId, back.type);
+      m.fx[i] = back;
       return;
     }
     case 'moveFx': {

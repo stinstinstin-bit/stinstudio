@@ -1,0 +1,82 @@
+// The StinStudio suite effects (Forge, Expanse, Lens) on the UI side: "Restore original sound"
+// for a device an older effect was upgraded to, and the face's helpers.
+import type { AutoTarget, Catalog, Fx, FxKind, ParamDef, SuiteFace } from '../api/types';
+import { takesKey } from './routing';
+
+export const SUITE_KINDS: readonly FxKind[] = ['forge', 'expanse', 'lens'];
+export const isSuite = (type: FxKind) => SUITE_KINDS.includes(type);
+
+/** dsp/suite/studio.rs `original_prefix`: where an upgraded effect's old parameter ids live in its suite device. */
+export const ORIGINAL_PREFIX: Partial<Record<FxKind, string>> = { sat: 'sat.', multiband: 'mb.', patina: 'pat.', reverb: 'c.rev.', delay: 'c.dly.' };
+
+/** dsp/suite/studio.rs `restore`: the effect `f` was upgraded from, in its place (same id, bypass,
+ *  mix; the sidechain key where the old effect takes one). Null when there is none. */
+export function restoredFx(f: Fx): Fx | null {
+  if (!f.original) return null;
+  const back: Fx = { ...structuredClone(f.original), id: f.id, bypass: f.bypass, mix: f.mix };
+  delete back.key;
+  if (f.key != null && takesKey(back.type)) back.key = f.key;
+  if (back.mix === undefined) delete back.mix;
+  return back;
+}
+
+/** dsp/suite/studio.rs `restore_automation`: lanes on the restored effect's prefixed rows move back to the old ids. */
+export function restoreTargets(automations: { target: AutoTarget }[], fxId: number, kind: FxKind) {
+  const prefix = ORIGINAL_PREFIX[kind];
+  if (!prefix) return;
+  for (const a of automations) {
+    const tg = a.target;
+    if (tg.kind === 'fx' && tg.fxId === fxId && tg.param.startsWith(prefix)) a.target = { ...tg, param: tg.param.slice(prefix.length) };
+  }
+}
+
+/** The face of a suite effect from the catalog (null for another kind or an older engine). */
+export const suiteFace = (cat: Catalog | null | undefined, type: FxKind): SuiteFace | null => cat?.suite?.[type] ?? null;
+
+/** The current mode's eight big controls (row ids), the mode clamped to the faces there are. */
+export function faceIds(face: SuiteFace, fx: Fx): string[] {
+  const m = face.mode ? Math.round(fx.params[face.mode] ?? 0) : 0;
+  return face.faces[Math.min(Math.max(m, 0), face.faces.length - 1)] ?? [];
+}
+
+/** Every row grouped as the table groups them: by the id's first part (`drive.b3.fb` is in
+ *  `drive`), numbered blocks together (`lfo1.rate` and `lfo2.rate` in `lfo`, the matrix's
+ *  `mod1`…`mod50` in `mod`); unprefixed rows form the group `''`. Groups keep the table's order. */
+export function rowGroups(defs: ParamDef[]): { group: string; rows: ParamDef[] }[] {
+  const out: { group: string; rows: ParamDef[] }[] = [];
+  const at = new Map<string, number>();
+  for (const d of defs) {
+    const dot = d.id.indexOf('.'), g = dot < 0 ? '' : d.id.slice(0, dot).replace(/\d+$/, '');
+    let i = at.get(g);
+    if (i === undefined) { at.set(g, i = out.length); out.push({ group: g, rows: [] }); }
+    out[i].rows.push(d);
+  }
+  return out;
+}
+
+/** Preset indices in browser order: the "Start here" set first (when `startHere`), or those
+ *  carrying `tag`; all of them otherwise. */
+export function presetPicks(face: SuiteFace, opts: { startHere?: boolean; tag?: string }): number[] {
+  const ok = (i: number) => {
+    const p = face.presets[i];
+    if (!p) return false;
+    if (opts.startHere) return p.startHere;
+    if (opts.tag) return p.tags.includes(opts.tag);
+    return true;
+  };
+  return face.presets.map((_, i) => i).filter(ok);
+}
+
+/** The tags the presets carry, in first-seen order, "Start here" left out (it has its own button). */
+export function presetTags(face: SuiteFace): string[] {
+  const seen = new Set<string>();
+  for (const p of face.presets) for (const t of p.tags) if (t !== 'Start here') seen.add(t);
+  return [...seen];
+}
+
+/** A group's name in "All controls": the table's short prefixes spelled out. */
+export const GROUP_NAMES: Record<string, string> = {
+  bass: 'Bass', drive: 'Drive', sq: 'Squash', wear: 'Wear', tape: 'Tape', fin: 'Finish', os: 'Oversampling', morph: 'Morph',
+  space: 'Space', room: 'Room', echo: 'Echo', rev: 'Reverse', weq: 'Wet EQ', lfo: 'LFOs', env: 'Envelopes', fol: 'Followers',
+  xy: 'XY pad', mod: 'Mod matrix', r: 'Mod matrix', sat: 'Classic Saturator', mb: 'Classic Multiband', pat: 'Classic Patina',
+};
