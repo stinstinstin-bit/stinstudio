@@ -104,9 +104,11 @@ pub fn parse_header(b: &[u8]) -> Option<(u16, u16, u16)> {
     Some((u(8), u(10), u(12)))
 }
 
-/// Notes of every track: (on tick, off tick, channel, key, velocity), in file order. For tests
-/// and the browser's preview.
-pub fn parse_notes(b: &[u8]) -> Option<Vec<(u32, u32, u8, u8, u8)>> {
+/// A parsed note: (on tick, off tick, channel, key, velocity).
+pub type MidiNote = (u32, u32, u8, u8, u8);
+
+/// Notes of every track, sorted by start. For tests and the browser's preview.
+pub fn parse_notes(b: &[u8]) -> Option<Vec<MidiNote>> {
     let (_, ntr, _) = parse_header(b)?;
     let mut i = 14;
     let mut out = Vec::new();

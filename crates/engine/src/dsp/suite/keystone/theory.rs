@@ -72,6 +72,7 @@ impl Default for Key {
     }
 }
 
+#[allow(clippy::len_without_is_empty)] // a scale is never empty
 impl Key {
     pub const fn new(root: u8, scale: usize) -> Self {
         Self { root: root % 12, scale: if scale < 16 { scale } else { CHROM } }

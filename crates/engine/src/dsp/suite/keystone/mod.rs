@@ -51,6 +51,15 @@
 //! - `ops.rs` calling [`tools::apply_verb`] so the Tools strip and Keystone share one function
 //!   (today both run the same `transform.rs` verbs in the same order; the test proves equality).
 
+//!
+//! # Not built yet (pure note code that can follow)
+//! - Reshape's Recombine, Connect, Time warp, Bounce, Glide and live LFO (Print reaches Chop,
+//!   Glue and LFO through the Tools verbs today); the arp's Euclid gate; per-step arp lanes
+//!   beyond the pattern grid (velocity, gate, octave, chance, tie are built).
+//! - Melody's drawn contour (the four seeded contours are built) and an 8-candidate picker UI
+//!   ([`plan::best_hook`] gives the best seed and its score parts).
+//! - Groove's half-time/double-time for live input (generators honour it), Eco limits.
+
 #![allow(clippy::new_without_default)]
 
 pub mod library;

@@ -3,6 +3,8 @@
 //! at many block sizes, with keys pressed and released, settings moving mid-run (single rows,
 //! whole value sets and a prebuilt plan through `swap_data`), transport jumps, stops and resets.
 
+#![allow(clippy::manual_is_multiple_of)]
+
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
