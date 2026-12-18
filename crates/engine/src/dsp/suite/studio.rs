@@ -1,4 +1,4 @@
-//! The studio side of the suite effects (Forge, Expanse, Lens): their tables by effect kind,
+//! The studio side of the suite effects (Forge, Expanse, Lens, Contour, Grip): their tables by effect kind,
 //! the value set a project's [`Fx`] stands for, presets for the catalog, latency, and the
 //! upgrade of older effects to their Classic voices.
 //!
@@ -15,7 +15,7 @@ use crate::model::{Fx, FxKind, Project};
 use crate::processor::{FxData, ParamBlock};
 
 use super::kit::{self, SuitePreset};
-use super::{expanse, forge, lens};
+use super::{contour, expanse, forge, grip, lens};
 
 /// The parameter table of a suite effect; `None` for every other kind.
 pub fn table(kind: FxKind) -> Option<&'static [ParamDef]> {
@@ -23,6 +23,8 @@ pub fn table(kind: FxKind) -> Option<&'static [ParamDef]> {
         FxKind::Forge => Some(forge::params::table()),
         FxKind::Expanse => Some(expanse::params::PARAMS),
         FxKind::Lens => Some(&lens::params::TABLE),
+        FxKind::Contour => Some(&contour::params::PARAMS),
+        FxKind::Grip => Some(grip::params::table()),
         _ => None,
     }
 }
@@ -33,6 +35,8 @@ pub fn suite_presets(kind: FxKind) -> &'static [SuitePreset] {
         FxKind::Forge => forge::presets::PRESETS,
         FxKind::Expanse => expanse::presets::PRESETS,
         FxKind::Lens => lens::params::PRESETS,
+        FxKind::Contour => contour::presets::PRESETS,
+        FxKind::Grip => grip::presets::PRESETS,
         _ => &[],
     }
 }
@@ -49,6 +53,18 @@ pub struct SuiteFace {
     pub tips: BTreeMap<&'static str, &'static str>,
     /// Per preset, in catalog order: its browser tags and whether it is in "Start here".
     pub presets: Vec<PresetTags>,
+    /// A mode whose face depends on another row (Grip's Legacy: the old effect it runs).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sub: Option<SubFaces>,
+}
+
+/// The faces of mode `at`, picked by row `row`'s value (one list of row ids per option).
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubFaces {
+    pub at: usize,
+    pub row: &'static str,
+    pub faces: Vec<Vec<&'static str>>,
 }
 
 #[derive(Clone, Debug, serde::Serialize)]
@@ -72,10 +88,29 @@ pub fn face(kind: FxKind) -> Option<SuiteFace> {
             (0..t.len()).filter_map(|r| expanse::params::tooltip(r).map(|s| (t[r].id, s))).collect(),
         ),
         FxKind::Lens => (None, vec![ids(&[0, 1, 2, 3, 4, 5, 6, 7])], BTreeMap::new()),
+        FxKind::Contour => (
+            Some("mode"),
+            contour::params::FACES.iter().map(ids).collect(),
+            contour::params::TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect(),
+        ),
+        FxKind::Grip => {
+            (Some("mode"), grip::params::FACE.iter().map(ids).collect(), grip::params::TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect())
+        }
         _ => return None,
     };
+    // Grip's Legacy face: the flavour and the old effect's own rows (up to seven)
+    let sub = (kind == FxKind::Grip).then(|| SubFaces {
+        at: grip::params::MODE_LEGACY,
+        row: t[grip::params::LEG].id,
+        faces: (0..4)
+            .map(|f| {
+                let (at, n) = grip::params::legacy_rows(f);
+                std::iter::once(t[grip::params::LEG].id).chain((at..at + n.min(7)).map(|r| t[r].id)).collect()
+            })
+            .collect(),
+    });
     let presets = suite_presets(kind).iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect();
-    Some(SuiteFace { mode, faces, tips, presets })
+    Some(SuiteFace { mode, faces, tips, presets, sub })
 }
 
 /// The presets as the catalog lists them: each one's overrides on top of the defaults.
@@ -105,6 +140,7 @@ pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
                 v[idx::SONG_SCALE] = if is_minor(p.scale) { 1.0 } else { 0.0 };
                 v[idx::SONG_DROP] = song_drop(p) as f32;
             }
+            FxKind::Contour => {}
             FxKind::Lens => {
                 let limited =
                     p.inserts.first().is_some_and(|m| m.fx.iter().any(|f| !f.bypass && matches!(f.kind, FxKind::Limit | FxKind::Master)));
@@ -150,6 +186,8 @@ pub fn values_data(kind: FxKind, v: &[f32]) -> Option<FxData> {
     Some(match kind {
         FxKind::Forge => boxed::<{ forge::params::N }>(v, t),
         FxKind::Expanse => boxed::<{ expanse::params::SLOTS }>(v, t),
+        FxKind::Contour => boxed::<{ contour::params::N }>(v, t),
+        FxKind::Grip => boxed::<{ grip::params::N }>(v, t),
         _ => boxed::<{ lens::params::N }>(v, t),
     })
 }
@@ -171,6 +209,12 @@ pub fn create(fx: &Fx, p: &Project, sr: f32, max_block: usize) -> Option<Box<dyn
             Box::new(e)
         }
         FxKind::Lens => Box::new(lens::Lens::default()),
+        FxKind::Contour => {
+            let mut c = contour::Contour::new();
+            c.set_scale(p.key.map(|k| (k, crate::pitch::scale_mask(p.scale))));
+            Box::new(c)
+        }
+        FxKind::Grip => Box::new(grip::Grip::new()),
         _ => return None,
     };
     if let Some(data) = values_data(fx.kind, &values(fx, Some(p))) {
@@ -180,37 +224,70 @@ pub fn create(fx: &Fx, p: &Project, sr: f32, max_block: usize) -> Option<Box<dyn
     if let Some(pb) = classic_block(fx) {
         pr.set_params(&pb);
     }
+    // a Contour on its Classic Warp voice: Warp's maps, as the engine hands them to a Warp
+    if let Some(m) = fx.maps.as_ref().filter(|_| fx.kind == FxKind::Contour) {
+        let _ = pr.swap_data(Box::new(m.clone()));
+    }
     Some(pr)
 }
 
-/// Prefix of the rows an Expanse keeps for its Classic voices: the old Reverb's parameters as
-/// `c.rev.<id>`, the old Delay's as `c.dly.<id>` (in [`Fx::params`], beside the table's rows).
+/// Prefix of the rows an Expanse or a Contour keeps for its Classic voices: the old Reverb's
+/// parameters as `c.rev.<id>`, the old Delay's as `c.dly.<id>`, the old Pump's, Warp's,
+/// Half-Speed's and Filter's as `c.pump.`, `c.warp.`, `c.half.`, `c.flt.` (in [`Fx::params`],
+/// beside the table's rows).
 pub fn classic_prefix(kind: FxKind) -> Option<&'static str> {
     match kind {
         FxKind::Reverb => Some("c.rev."),
         FxKind::Delay => Some("c.dly."),
+        FxKind::Pump => Some("c.pump."),
+        FxKind::Warp => Some("c.warp."),
+        FxKind::Half => Some("c.half."),
+        FxKind::Filter => Some("c.flt."),
         _ => None,
     }
 }
 
-/// The old effect whose block an Expanse's Classic voice plays in its current mode: the Reverb
-/// in Room, the Delay in Echo.
+/// The old effects whose blocks a suite device's Classic voices play.
+fn classic_kinds(kind: FxKind) -> &'static [FxKind] {
+    match kind {
+        FxKind::Expanse => &[FxKind::Reverb, FxKind::Delay],
+        FxKind::Contour => &[FxKind::Pump, FxKind::Warp, FxKind::Half, FxKind::Filter],
+        _ => &[],
+    }
+}
+
+/// The old effect whose block a Classic voice plays now: an Expanse's Reverb in Room, Delay in
+/// Echo; a Contour's Pump, Warp, Half-Speed or Filter when its mode's voice row picks one.
 pub fn classic_kind(fx: &Fx) -> Option<FxKind> {
-    if fx.kind != FxKind::Expanse {
-        return None;
-    }
-    let mode = fx.params.get("mode").copied().unwrap_or(0.0).round() as usize;
-    match mode {
-        expanse::params::MODE_ROOM => Some(FxKind::Reverb),
-        expanse::params::MODE_ECHO => Some(FxKind::Delay),
+    match fx.kind {
+        FxKind::Expanse => {
+            let mode = fx.params.get("mode").copied().unwrap_or(0.0).round() as usize;
+            match mode {
+                expanse::params::MODE_ROOM => Some(FxKind::Reverb),
+                expanse::params::MODE_ECHO => Some(FxKind::Delay),
+                _ => None,
+            }
+        }
+        FxKind::Contour => {
+            let v = values(fx, None);
+            let mut b = Box::new([0.0f32; contour::params::N]);
+            b.copy_from_slice(&v);
+            match contour::Engine::of(&b) {
+                contour::Engine::Classic(contour::compat::Voice::Pump) => Some(FxKind::Pump),
+                contour::Engine::Classic(contour::compat::Voice::Warp) => Some(FxKind::Warp),
+                contour::Engine::Classic(contour::compat::Voice::Half) => Some(FxKind::Half),
+                contour::Engine::Classic(contour::compat::Voice::Filter) => Some(FxKind::Filter),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
 
-/// The parameter block for `set_params`: an Expanse in Room or Echo hands its Classic voice
-/// the old Reverb's or Delay's block (its `c.rev.*` / `c.dly.*` values, defaults where it has
-/// none). `None` for everything else (Forge's Classic voices read their `sat.*`, `mb.*`,
-/// `pat.*` rows).
+/// The parameter block for `set_params`: an Expanse in Room or Echo, or a Contour on a compat
+/// voice, hands its Classic voice the old effect's block (its `c.*` values, defaults where it
+/// has none). `None` for everything else (Forge's Classic voices read their `sat.*`, `mb.*`,
+/// `pat.*` rows, Grip's Legacy its `comp.*`, `fet.*`, `gate.*`, `deess.*` rows).
 pub fn classic_block(fx: &Fx) -> Option<ParamBlock> {
     let k = classic_kind(fx)?;
     let prefix = classic_prefix(k)?;
@@ -221,13 +298,10 @@ pub fn classic_block(fx: &Fx) -> Option<ParamBlock> {
     Some(pb)
 }
 
-/// An automation id of an Expanse's Classic voice (`c.rev.size`): the old effect, the row of
-/// its block and the row's definition.
+/// An automation id of a Classic voice (`c.rev.size`, `c.pump.curve`): the old effect, the row
+/// of its block and the row's definition.
 pub fn classic_param(fx: &Fx, id: &str) -> Option<(FxKind, usize, &'static ParamDef)> {
-    if fx.kind != FxKind::Expanse {
-        return None;
-    }
-    for k in [FxKind::Reverb, FxKind::Delay] {
+    for &k in classic_kinds(fx.kind) {
         if let Some(rest) = id.strip_prefix(classic_prefix(k)?) {
             let defs = catalog::params(k);
             let i = defs.iter().position(|d| d.id == rest)?;
@@ -265,8 +339,31 @@ pub fn latency(fx: &Fx, sr: f32, bpm: f64) -> usize {
             b[..v.len()].copy_from_slice(&v);
             expanse::reverse::Reverse::swell_len(&b, bpm, sr).max(expanse::reverse::block_for(sr) + 1)
         }
+        FxKind::Contour => match classic_kind(fx) {
+            Some(k) => {
+                let old = classic_fx(fx, k);
+                crate::catalog::latency(&old, sr)
+            }
+            None => contour::LAT,
+        },
+        FxKind::Grip => {
+            let mut b = Box::new([0.0f32; grip::params::N]);
+            b.copy_from_slice(&v);
+            grip::latency_of(&b, sr)
+        }
         _ => 0,
     }
+}
+
+/// The old effect a Classic voice of `fx` plays, as an effect of kind `k` with its `c.*` values.
+fn classic_fx(fx: &Fx, k: FxKind) -> Fx {
+    let prefix = classic_prefix(k).unwrap_or_default();
+    let mut old = crate::catalog::new_fx(fx.id, k, 120.0);
+    old.params = catalog::params(k)
+        .iter()
+        .map(|d| (d.id.to_owned(), fx.params.get(&format!("{prefix}{}", d.id)).copied().unwrap_or(d.def)))
+        .collect();
+    old
 }
 
 /// Rows whose change moves the effect's latency: automation leaves them alone (a moved latency
@@ -275,6 +372,14 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
     match kind {
         FxKind::Forge => matches!(id, "mode" | "os" | "drive.voice" | "sq.voice" | "wear.voice" | "sq.look" | "sat.hq"),
         FxKind::Expanse => matches!(id, "mode" | "rev.style" | "rev.length"),
+        FxKind::Contour => matches!(id, "mode" | "pump.voice" | "time.voice" | "filter.voice"),
+        FxKind::Grip => {
+            use grip::params::*;
+            let t = grip::params::table();
+            [MODE, MODEL, CHAR, OS, ECO, LOOK, DS_LOOK, DS_BAND, LEG, L_GATE + crate::dsp::gate::idx::LOOK, L_DEESS + 4]
+                .iter()
+                .any(|&r| t[r].id == id)
+        }
         _ => false,
     }
 }
@@ -303,13 +408,31 @@ pub fn load_preset(fx: &mut Fx, index: usize) -> bool {
 // ------------------------------------------------------------------ upgrade of older effects
 
 /// The suite effect an older effect opens in, if any: Reverb and Delay in Expanse, Saturator,
-/// Multiband and Patina in Forge.
+/// Multiband and Patina in Forge (wave 1); Pump, Warp, Half-Speed and Filter in Contour,
+/// Compressor, FET, Gate and De-esser in Grip (wave 2).
 pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
     match kind {
         FxKind::Reverb | FxKind::Delay => Some(FxKind::Expanse),
         FxKind::Sat | FxKind::Multiband | FxKind::Patina => Some(FxKind::Forge),
+        FxKind::Pump | FxKind::Warp | FxKind::Half | FxKind::Filter => Some(FxKind::Contour),
+        FxKind::Comp | FxKind::Fet | FxKind::Gate | FxKind::Deess => Some(FxKind::Grip),
         _ => None,
     }
+}
+
+/// The project suite mark ([`crate::model::StinProject::suite`]) from which on an older effect
+/// of `kind` counts as chosen on purpose: wave 1's effects from the first mark, wave 2's from
+/// the current one.
+pub fn upgraded_since(kind: FxKind) -> u32 {
+    match upgrade_kind(kind) {
+        Some(FxKind::Contour | FxKind::Grip) => crate::model::SUITE_UPGRADE,
+        _ => crate::model::SUITE_UPGRADE_FX,
+    }
+}
+
+/// Grip's Legacy flavour for an old dynamics effect.
+fn legacy_flavour(kind: FxKind) -> Option<usize> {
+    (0..4).find(|&f| grip::params::legacy_kind(f) == kind)
 }
 
 /// `old` as the suite effect it opens in, on its Classic voice, sounding the same: the same id,
@@ -334,6 +457,31 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
             let prefix = classic_prefix(old.kind).unwrap_or_default();
             for (d, x) in catalog::params(old.kind).iter().zip(catalog::param_block(old).values) {
                 set(&format!("{prefix}{}", d.id), f64::from(x));
+            }
+        }
+        FxKind::Pump | FxKind::Warp | FxKind::Half | FxKind::Filter => {
+            use contour::params::*;
+            let (mode, voice_row, voice) = match old.kind {
+                FxKind::Pump => (MODE_PUMP, "pump.voice", 1.0),
+                FxKind::Warp => (MODE_TIME, "time.voice", 1.0),
+                FxKind::Half => (MODE_TIME, "time.voice", 2.0),
+                _ => (MODE_FILTER, "filter.voice", 1.0),
+            };
+            set("mode", mode as f64);
+            set(voice_row, voice);
+            let prefix = classic_prefix(old.kind).unwrap_or_default();
+            for (d, x) in catalog::params(old.kind).iter().zip(catalog::param_block(old).values) {
+                set(&format!("{prefix}{}", d.id), f64::from(x));
+            }
+        }
+        FxKind::Comp | FxKind::Fet | FxKind::Gate | FxKind::Deess => {
+            let f = legacy_flavour(old.kind).unwrap_or(0);
+            set("mode", grip::params::MODE_LEGACY as f64);
+            set(t[grip::params::LEG].id, f as f64);
+            // the old block, row for row, on the flavour's rows (same ids after the prefix)
+            let (at, n) = grip::params::legacy_rows(f);
+            for (r, x) in (at..at + n).zip(catalog::param_block(old).values) {
+                set(t[r].id, f64::from(x));
             }
         }
         _ => {
@@ -361,7 +509,8 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
         params,
         bands: None,
         plugin: None,
-        maps: None,
+        // Contour's Classic Warp voice keeps Warp's maps
+        maps: old.maps.clone().filter(|_| old.kind == FxKind::Warp),
         key: old.key.filter(|_| kind.takes_key()),
         listen: None,
         original: Some(Box::new(original)),
@@ -385,6 +534,10 @@ pub fn original_prefix(kind: FxKind) -> Option<&'static str> {
         FxKind::Sat => Some("sat."),
         FxKind::Multiband => Some("mb."),
         FxKind::Patina => Some("pat."),
+        FxKind::Comp => Some("comp."),
+        FxKind::Fet => Some("fet."),
+        FxKind::Gate => Some("gate."),
+        FxKind::Deess => Some("deess."),
         k => classic_prefix(k),
     }
 }
@@ -404,15 +557,15 @@ pub fn restore_automation(p: &mut Project, fx_id: crate::model::Id, kind: FxKind
     }
 }
 
-/// Upgrades every Reverb, Delay, Saturator, Multiband and Patina insert of `p` in place (see
-/// [`upgrade`]); automation of their parameters follows to the matching rows. Returns how many
-/// effects were upgraded.
-pub fn upgrade_project(p: &mut Project) -> usize {
+/// Upgrades every older insert of `p` that a project marked `from` (its suite mark) had not
+/// chosen on purpose ([`upgraded_since`]) in place (see [`upgrade`]); automation of their
+/// parameters follows to the matching rows. Returns how many effects were upgraded.
+pub fn upgrade_project(p: &mut Project, from: u32) -> usize {
     let mut renamed: Vec<(crate::model::Id, &'static str)> = Vec::new();
     let mut n = 0;
     for m in &mut p.inserts {
         for f in &mut m.fx {
-            if f.original.is_some() {
+            if f.original.is_some() || upgraded_since(f.kind) <= from {
                 continue;
             }
             if let Some(new) = upgrade(f) {
@@ -442,7 +595,7 @@ mod tests {
     use crate::processor::Processor;
 
     const SR: f32 = 48_000.0;
-    const KINDS: [FxKind; 3] = [FxKind::Forge, FxKind::Expanse, FxKind::Lens];
+    const KINDS: [FxKind; 5] = [FxKind::Forge, FxKind::Expanse, FxKind::Lens, FxKind::Contour, FxKind::Grip];
 
     /// A processor the way the engine builds one for `fx` (`graph::build_graph`).
     fn built(fx: &Fx) -> Box<dyn Processor> {
@@ -456,6 +609,9 @@ mod tests {
         } else {
             p.prepare(SR, 256);
             p.set_params(&param_block(fx));
+        }
+        if let Some(m) = &fx.maps {
+            let _ = p.swap_data(Box::new(m.clone()));
         }
         p
     }
@@ -577,6 +733,43 @@ mod tests {
     #[test]
     fn upgraded_patinas_sound_the_same() {
         same_sound(FxKind::Patina);
+    }
+
+    #[test]
+    fn upgraded_pumps_warps_half_speeds_and_filters_sound_the_same() {
+        for k in [FxKind::Pump, FxKind::Warp, FxKind::Half, FxKind::Filter] {
+            same_sound(k);
+        }
+    }
+
+    #[test]
+    fn upgraded_compressors_fets_gates_and_de_essers_sound_the_same() {
+        for k in [FxKind::Comp, FxKind::Fet, FxKind::Gate, FxKind::Deess] {
+            same_sound(k);
+        }
+    }
+
+    #[test]
+    fn a_project_marked_by_wave_one_upgrades_only_wave_two_effects() {
+        for mark in [crate::model::SUITE_UPGRADE_FX, crate::model::SUITE_UPGRADE_VERTEX] {
+            let mut p = crate::demo::empty_project();
+            p.inserts[0].fx = vec![new_fx(50, FxKind::Reverb, 120.0), new_fx(51, FxKind::Comp, 120.0), new_fx(52, FxKind::Warp, 120.0)];
+            p.stin.suite = mark;
+            assert_eq!(p.upgrade_suite(), 2);
+            let kinds: Vec<FxKind> = p.inserts[0].fx.iter().map(|f| f.kind).collect();
+            assert_eq!(kinds, [FxKind::Reverb, FxKind::Grip, FxKind::Contour]);
+            assert!(p.inserts[0].fx[2].maps.is_some(), "Classic Warp keeps Warp's maps");
+            assert_eq!(p.stin.suite, crate::model::SUITE_UPGRADE);
+        }
+    }
+
+    #[test]
+    fn grip_legacy_has_a_face_per_flavour() {
+        let f = face(FxKind::Grip).unwrap();
+        let sub = f.sub.unwrap();
+        assert_eq!((sub.at, sub.row, sub.faces.len()), (grip::params::MODE_LEGACY, "legacy", 4));
+        assert_eq!(sub.faces[0][1], "comp.thr");
+        assert!(sub.faces.iter().all(|r| r.len() <= 8 && r[0] == "legacy"));
     }
 
     #[test]

@@ -494,6 +494,12 @@ pub enum FxKind {
     /// StinStudio suite: loudness, spectrum, stereo and mix-health meter; passes the sound
     /// unchanged (`dsp::suite::lens`).
     Lens,
+    /// StinStudio suite: Draw, Pump, Time, Filter and Trance Gate movement on one clock, with the
+    /// old Pump, Warp, Half-Speed and Filter as compat voices (`dsp::suite::contour`).
+    Contour,
+    /// StinStudio suite: dynamics (Compress in 14 models, Upward, Gate, De-ess, Transient, 1-6
+    /// bands), with the old Compressor, FET, Gate and De-esser as Legacy (`dsp::suite::grip`).
+    Grip,
     /// A hosted plugin (VST3 or LV2, see [`PluginRef::format`]). Written as `"plugin"`;
     /// projects from before LV2 support say `"vst3"`, which still loads.
     #[serde(alias = "vst3")]
@@ -519,13 +525,15 @@ impl FxKind {
                 | FxKind::Forge
                 | FxKind::Expanse
                 | FxKind::Lens
+                | FxKind::Contour
+                | FxKind::Grip
         )
     }
 
     /// A StinStudio suite device: its values travel as one boxed set (`dsp::suite::studio`),
     /// not in a [`crate::processor::ParamBlock`].
     pub fn is_suite(self) -> bool {
-        matches!(self, FxKind::Forge | FxKind::Expanse | FxKind::Lens)
+        matches!(self, FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip)
     }
 }
 
@@ -3099,8 +3107,11 @@ fn is_zero_u32(v: &u32) -> bool {
     *v == 0
 }
 
-/// The current suite upgrade (see [`StinProject::suite`] and `dsp::suite::studio::upgrade`).
-pub const SUITE_UPGRADE: u32 = 2;
+/// The current suite upgrade (see [`StinProject::suite`] and `dsp::suite::studio::upgrade`):
+/// wave 2's effects (Contour, Grip) and sampler channels (Chop) on top of the earlier ones.
+pub const SUITE_UPGRADE: u32 = 3;
+/// The second suite upgrade: Synth and Hybrid channels in Vertex.
+pub const SUITE_UPGRADE_VERTEX: u32 = 2;
 /// The first suite upgrade: effects only (a project marked so has its channels to come).
 pub const SUITE_UPGRADE_FX: u32 = 1;
 
@@ -3358,10 +3369,10 @@ impl Project {
             return 0;
         }
         let mut n = 0;
-        if self.stin.suite < SUITE_UPGRADE_FX {
-            n += crate::dsp::suite::studio::upgrade_project(self);
+        n += crate::dsp::suite::studio::upgrade_project(self, self.stin.suite);
+        if self.stin.suite < SUITE_UPGRADE_VERTEX {
+            n += crate::dsp::suite::vstudio::upgrade_project(self);
         }
-        n += crate::dsp::suite::vstudio::upgrade_project(self);
         if n > 0 {
             self.stin.suite = SUITE_UPGRADE;
         }

@@ -99,6 +99,8 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Forge => Box::new(suite::forge::Forge::default()),
         FxKind::Expanse => Box::new(suite::expanse::Expanse::default()),
         FxKind::Lens => Box::new(suite::lens::Lens::default()),
+        FxKind::Contour => Box::new(suite::contour::Contour::new()),
+        FxKind::Grip => Box::new(suite::grip::Grip::new()),
         FxKind::Master => Box::new(master::Master::default()),
         FxKind::Reverb => Box::new(reverb_v2::ReverbV2::default()),
         FxKind::Limit => Box::new(limiter_v2::LimiterV2::default()),

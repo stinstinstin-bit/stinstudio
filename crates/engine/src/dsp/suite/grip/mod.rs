@@ -999,6 +999,20 @@ fn clip_guard(x: f32) -> f32 {
 
 /// The plain-words meter line under the history ("Squeezing 3 dB on the loudest hits"), from
 /// [`Processor::meters`] output. Off the audio thread (it allocates the text).
+/// The latency a Grip with values `v` reports at `sr` (the studio's plugin delay compensation
+/// reads it without building a device).
+pub fn latency_of(v: &[f32; N], sr: f32) -> usize {
+    let s = structure_of(v, sr);
+    if s.mode == MODE_LEGACY {
+        return match s.legacy {
+            2 => crate::dsp::gate::latency_samples(v[L_GATE + crate::dsp::gate::idx::LOOK] as f64, sr),
+            3 => ((v[L_DEESS + 4].clamp(0.0, 15.0) as f64 / 1000.0) * sr as f64) as usize,
+            _ => 0,
+        };
+    }
+    s.look + if s.voice != 0 { oversample::latency_samples(s.factor) } else { 0 }
+}
+
 pub fn plain_words(m: &[f32; METERS]) -> String {
     let gr = -m[0];
     let avg = -m[13];
@@ -1142,16 +1156,7 @@ impl Processor for Grip {
     }
 
     fn latency_samples(&self) -> usize {
-        let s = structure_of(&self.vals, self.sr);
-        if s.mode == MODE_LEGACY {
-            let v = &self.vals;
-            return match s.legacy {
-                2 => crate::dsp::gate::latency_samples(v[L_GATE + crate::dsp::gate::idx::LOOK] as f64, self.sr),
-                3 => ((v[L_DEESS + 4].clamp(0.0, 15.0) as f64 / 1000.0) * self.sr as f64) as usize,
-                _ => 0,
-            };
-        }
-        s.look + if s.voice != 0 { oversample::latency_samples(s.factor) } else { 0 }
+        latency_of(&self.vals, self.sr)
     }
 
     fn tail_samples(&self) -> Option<usize> {

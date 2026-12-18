@@ -22,6 +22,8 @@ export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = {
   patina: ['RC-20', 'RC20', 'Retro Color', 'XLN RC-20', 'Vinyl', 'iZotope Vinyl', 'SketchCassette', 'Lossy', 'Redux', 'Decimort', 'Bitcrusher', 'Speakerphone', 'Lofi', 'Lo-fi'],
   forge: ['Saturation', 'Distortion', 'Drive', 'Bass', 'Multiband', 'OTT', 'Tape', 'Lo-fi', 'Wear', 'Squash', 'Trash', 'Decapitator', 'Saturn'],
   expanse: ['Reverb', 'Delay', 'Echo', 'Space', 'Room', 'Hall', 'Plate', 'Reverse', 'Shimmer', 'Valhalla', 'Echoboy', 'Tape echo'],
+  contour: ['Pump', 'Sidechain', 'Duck', 'Kickstart', 'LFOTool', 'ShaperBox', 'VolumeShaper', 'Trance Gate', 'Gross Beat', 'Half-Speed', 'Warp', 'Filter', 'LFO', 'Wobble', 'Gate'],
+  grip: ['Compressor', 'Dynamics', 'Sidechain', 'Glue', 'FET', '1176', 'LA-2A', 'Opto', 'VCA', 'SSL', 'Pro-C', 'Upward', 'OTT', 'Gate', 'Expander', 'De-esser', 'Transient', 'Multiband'],
   lens: ['Analyzer', 'Meter', 'LUFS', 'Loudness', 'Spectrum', 'SPAN', 'Youlean', 'Correlation', 'Mix check'],
   build: ['Riser', 'Build-up', 'Buildup', 'Transition', 'Transit', 'The Riser', 'uplifter', 'sweep', 'white noise riser', 'snare roll', 'drop'],
   bloom: ['Portal', 'Output Portal', 'Fragments', 'Crystallizer', 'Granulator', 'Shimmer', 'Valhalla Shimmer', 'Resonator', 'Spectral Resonator', 'granular'],
