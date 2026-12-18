@@ -135,7 +135,7 @@ fn clip(id: Id, source: Id, kind: ClipKind, track: u32) -> Clip {
 fn song() -> Project {
     let mut p = Project::routed();
     p.inserts[0].fx.clear();
-    let lead = poly::preset_state(&poly::catalog().presets[3].name).unwrap();
+    let lead = poly::preset_state(poly::catalog().presets[3].name).unwrap();
     p.channels.push(Channel { root: 60, ..Channel::new(LEAD, "Lead", "#9b7cf8", ChannelSrc::Synth { synth: lead }) });
     p.channels.push(Channel { root: 60, ..Channel::new(PAD, "Pad", "#7c8cf8", ChannelSrc::Synth { synth: SynthState::default() }) });
     p.channels.push(Channel { root: 60, ..Channel::new(HYB, "Hybrid", "#5fb8a8", ChannelSrc::Hybrid { hybrid: HybridState::default() }) });
