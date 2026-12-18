@@ -596,6 +596,100 @@ fn key_snapped_pitch_lane_stays_in_scale() {
     assert!(peak(&ol) < 3.0);
 }
 
+#[test]
+fn pitch_lane_shifts_by_its_range() {
+    // the Pitch lane at its top with a 12-semitone range plays an octave up (shared splice
+    // shifter, Build's): a 220 Hz sine comes out mostly at 440 Hz
+    let sr = 48_000.0;
+    let n = 48_000;
+    let s = sine(220.0, sr, n, 0.5);
+    let mut p = Patterns::neutral();
+    p.set_lane(0, L_PITCH, &[pt(0.0, 1.0), pt(1.0, 1.0)]).unwrap();
+    let mut v = vals();
+    set(&mut v, "volume.depth", 0.0);
+    set(&mut v, "pitch.depth", 100.0);
+    set(&mut v, "pitch.range", 12.0);
+    let mut c = contour(sr, &v);
+    c.set_patterns(p);
+    let (o, _) = render_fx(&mut c, &s, &s, 256, sr);
+    let w = &o[24_000..24_000 + 16_384];
+    // a splice shifter smears a pure tone into sidebands around the new pitch (its 25 Hz
+    // window rate): the tone has left 220 Hz and its energy sits around 440 Hz
+    let best = (20..120).map(|k| k as f32 * 5.0).map(|f| (f, dft_amp(w, f, sr))).fold((0.0, 0.0), |a, b| if b.1 > a.1 { b } else { a });
+    assert!(dft_amp(w, 220.0, sr) < 0.02, "220 Hz left: {}", dft_amp(w, 220.0, sr));
+    assert!((best.0 - 440.0).abs() <= 30.0 && best.1 > 0.15, "strongest {best:?}");
+}
+
+#[test]
+fn tempo_change_stays_locked() {
+    // 120 to 140 bpm mid-song: the pump keeps landing on the (new) beats
+    let sr = 48_000.0;
+    let n = 144_000;
+    let s = vec![0.5f32; n];
+    let mut v = vals();
+    set(&mut v, "mode", MODE_PUMP as f32);
+    set(&mut v, "pump.curve", 16.0);
+    let mut c = contour(sr, &v);
+    let mut o = s.clone();
+    let mut o2 = s.clone();
+    let (mut beat, change) = (0.0f64, 48_000usize);
+    let mut beats_at = vec![];
+    let mut at = 0;
+    while at < n {
+        let end = (at + 128).min(n);
+        let bpm = if at < change { 120.0 } else { 140.0 };
+        let cx = ProcessCtx { sample_rate: sr, bpm, beat, playing: true };
+        c.process(&mut o[at..end], &mut o2[at..end], &cx);
+        let spb = 60.0 / bpm * sr as f64;
+        let next = beat + (end - at) as f64 / spb;
+        if next.floor() > beat.floor() && at > change {
+            beats_at.push(at as f64 + (next.floor() - beat) * spb);
+        }
+        beat = next;
+        at = end;
+    }
+    assert!(beats_at.len() >= 3);
+    for b in beats_at {
+        let at = b.round() as usize + LAT;
+        if at + 96 >= n {
+            break;
+        }
+        let before = o[at - 96..at - 48].iter().cloned().fold(0.0f32, f32::max);
+        let after = o[at + 48..at + 96].iter().cloned().fold(1.0f32, f32::min);
+        assert!(before > after + 0.2, "beat at {at}: {before} → {after}");
+    }
+}
+
+#[test]
+fn curve_edits_mid_play_do_not_click() {
+    // new curves arriving while a Draw, Pump or Gate pattern plays glide (5 ms and the lane
+    // smoothers): no step in the output
+    let sr = 48_000.0;
+    let n = 24_000;
+    let s = sine(220.0, sr, n, 0.5);
+    let ref_click = click_score(&s);
+    for m in [MODE_DRAW, MODE_PUMP, MODE_GATE] {
+        let mut v = vals();
+        v[MODE] = m as f32;
+        let mut c = contour(sr, &v);
+        let (mut l, mut r) = (s.clone(), s.clone());
+        let mut at = 0;
+        while at < n {
+            let end = (at + 256).min(n);
+            if at == 11_008 {
+                let mut p = Patterns::neutral();
+                p.set_lane(0, L_VOLUME, &[pt(0.0, 0.1), pt(1.0, 0.1)]).unwrap();
+                c.swap_data(p);
+            }
+            let cx = ProcessCtx { sample_rate: sr, bpm: 128.0, beat: at as f64 / sr as f64 * 128.0 / 60.0, playing: true };
+            c.process(&mut l[at..end], &mut r[at..end], &cx);
+            at = end;
+        }
+        let cs = click_score(&l[10_000..13_000]);
+        assert!(cs < 4.0 * ref_click + 0.01, "mode {m}: click {cs} vs sine {ref_click}");
+    }
+}
+
 // ------------------------------------------------------------------ compat voices
 
 fn block_of(kind: FxKind, p: &catalog::Preset) -> ParamBlock {
@@ -753,4 +847,42 @@ fn classic_params_reach_the_voice_by_setter_too() {
 
 fn to_db(g: f32) -> f32 {
     db(g)
+}
+
+#[test]
+fn contour_cpu_ceiling() {
+    // STIN_BENCH=1: µs per 128-frame block at 48 kHz for each mode's worst case (§9)
+    if std::env::var("STIN_BENCH").is_err() {
+        return;
+    }
+    let sr = 48_000.0;
+    let n = 48_000 * 4;
+    let (l, r) = music(sr, n);
+    let mut worst_draw = vals();
+    for lane in 0..10 {
+        worst_draw[lane_first(lane) + LR_DEPTH] = 100.0;
+        worst_draw[lane_first(lane) + LR_BAND] = (1 + lane % 3) as f32;
+    }
+    worst_draw[SQ] = 50.0;
+    let mut light = vals();
+    set(&mut light, "filter.depth", 100.0);
+    let mut pump = mode_set(MODE_PUMP);
+    set(&mut pump, "trigger", 2.0);
+    set(&mut pump, "pump.high", 40.0);
+    let mut time = mode_set(MODE_TIME);
+    set(&mut time, "time.vslot", 3.0);
+    let mut filt = mode_set(MODE_FILTER);
+    set(&mut filt, "flt2.on", 1.0);
+    set(&mut filt, "flt2.type", 18.0);
+    let mut gate = mode_set(MODE_GATE);
+    set(&mut gate, "gate.stereo", 1.0);
+    for (name, v) in
+        [("Draw worst", worst_draw), ("Draw volume+filter", light), ("Pump", pump), ("Time", time), ("Filter dual", filt), ("Gate", gate)]
+    {
+        let mut c = contour(sr, &v);
+        let t = std::time::Instant::now();
+        let _ = render_fx(&mut c, &l, &r, 128, sr);
+        let us = t.elapsed().as_secs_f64() * 1e6 / (n as f64 / 128.0);
+        eprintln!("bench {name}: {us:.1} µs per 128 frames");
+    }
 }
