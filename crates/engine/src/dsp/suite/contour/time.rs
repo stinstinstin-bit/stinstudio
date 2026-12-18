@@ -180,7 +180,15 @@ impl TimeMode {
         }
         // slot changes on the grid
         if let Some(at) = self.pending {
-            let at = if at.is_nan() { if s.quant > 0.0 { ((beat / s.quant) - 1.0 / 128.0).ceil() * s.quant } else { beat } } else { at };
+            let at = if at.is_nan() {
+                if s.quant > 0.0 {
+                    ((beat / s.quant) - 1.0 / 128.0).ceil() * s.quant
+                } else {
+                    beat
+                }
+            } else {
+                at
+            };
             self.pending = Some(at);
             if beat >= at {
                 self.t_cur = self.want.0;

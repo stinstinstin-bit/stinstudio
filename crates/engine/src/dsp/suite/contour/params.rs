@@ -60,17 +60,46 @@ pub const LIQUID_TYPES: [&str; 2] = ["Phaser", "Flanger"];
 
 /// The 32 pump curves: the engine Pump's 16, then 16 new (`shared::pumpcurve`).
 pub const PUMP_CURVES: [&str; 32] = [
-    "Punch", "Dip", "Classic", "Smooth", "Linear", "Late", "Tight", "Wide", "Sub", "Sub hold", "Trim", "Trim fade", "Suck",
-    "Swell", "Pulse", "Bounce", "Hard Gate", "Soft Gate", "Long Tail", "Short Punch", "Exp Fast", "Exp Slow", "Half Bar",
-    "Double", "Triplet", "Offbeat", "Breath", "Ramp Up", "Tremolo", "Stutter", "Late Sub", "Swing Duck",
+    "Punch",
+    "Dip",
+    "Classic",
+    "Smooth",
+    "Linear",
+    "Late",
+    "Tight",
+    "Wide",
+    "Sub",
+    "Sub hold",
+    "Trim",
+    "Trim fade",
+    "Suck",
+    "Swell",
+    "Pulse",
+    "Bounce",
+    "Hard Gate",
+    "Soft Gate",
+    "Long Tail",
+    "Short Punch",
+    "Exp Fast",
+    "Exp Slow",
+    "Half Bar",
+    "Double",
+    "Triplet",
+    "Offbeat",
+    "Breath",
+    "Ramp Up",
+    "Tremolo",
+    "Stutter",
+    "Late Sub",
+    "Swing Duck",
 ];
 pub const PUMP_RATES: [&str; 6] = ["1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars"];
 pub const PUMP_RATE_BEATS: [f64; 6] = [0.25, 0.5, 1.0, 2.0, 4.0, 8.0];
 pub const PUMP_SPEEDS: [&str; 3] = ["÷2", "×1", "×2"];
 
 pub const SLOT_NAMES: [&str; 36] = [
-    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22",
-    "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36",
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24",
+    "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36",
 ];
 pub const TIME_LENS: [&str; 6] = ["1 beat", "2 beats", "1 bar", "2 bars", "4 bars", "8 bars"];
 pub const TIME_LEN_BEATS: [f64; 6] = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0];
@@ -79,10 +108,42 @@ pub const POSITIONS: [&str; 2] = ["Song", "Trigger"];
 
 /// Filter mode's 36 types (`filter.rs`).
 pub const FILTER_TYPES: [&str; 36] = [
-    "LP 6", "LP 12", "LP 24", "LP 36", "LP 48", "HP 6", "HP 12", "HP 24", "HP 36", "HP 48", "BP 6", "BP 12", "BP 24",
-    "Notch 12", "Notch 24", "Peak", "All-pass 12", "All-pass 24", "Ladder LP", "Ladder HP", "Ladder BP", "Diode LP", "Comb +",
-    "Comb -", "Vowel A", "Vowel E", "Vowel I", "Vowel O", "Vowel U", "Vowel morph", "DJ", "Low shelf", "High shelf", "Acid LP",
-    "Wide reject", "Formant pair",
+    "LP 6",
+    "LP 12",
+    "LP 24",
+    "LP 36",
+    "LP 48",
+    "HP 6",
+    "HP 12",
+    "HP 24",
+    "HP 36",
+    "HP 48",
+    "BP 6",
+    "BP 12",
+    "BP 24",
+    "Notch 12",
+    "Notch 24",
+    "Peak",
+    "All-pass 12",
+    "All-pass 24",
+    "Ladder LP",
+    "Ladder HP",
+    "Ladder BP",
+    "Diode LP",
+    "Comb +",
+    "Comb -",
+    "Vowel A",
+    "Vowel E",
+    "Vowel I",
+    "Vowel O",
+    "Vowel U",
+    "Vowel morph",
+    "DJ",
+    "Low shelf",
+    "High shelf",
+    "Acid LP",
+    "Wide reject",
+    "Formant pair",
 ];
 pub const FILTER_RATES: [&str; 8] = ["Free", "1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars"];
 pub const FILTER_RATE_BEATS: [f64; 8] = [0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0];
@@ -224,7 +285,7 @@ pub const PARAMS: [ParamDef; 154] = [
     // Time
     pick("time.slot", "Time slot", 0.0, &SLOT_NAMES),
     pick("time.vslot", "Volume slot", 0.0, &SLOT_NAMES),
-    pick("time.len", "Time length", 2.0, &TIME_LENS),
+    pick("time.length", "Time length", 2.0, &TIME_LENS),
     pick("time.hold", "Hold", 0.0, &HOLDS),
     knob("time.scratch", "Scratch", -100.0, 100.0, 0.0, "%"),
     knob("time.att", "Attack", 0.0, 500.0, 0.0, "ms"),
@@ -365,7 +426,7 @@ pub mod idx {
     pub const PU_PAN: usize = row("pump.pan");
     pub const T_SLOT: usize = row("time.slot");
     pub const V_SLOT: usize = row("time.vslot");
-    pub const T_LEN: usize = row("time.len");
+    pub const T_LEN: usize = row("time.length");
     pub const T_HOLD: usize = row("time.hold");
     pub const T_SCRATCH: usize = row("time.scratch");
     pub const T_ATT: usize = row("time.att");

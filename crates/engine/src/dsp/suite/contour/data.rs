@@ -293,15 +293,39 @@ const HAT_PAN: &[Pt] = &[pt(0.0, 0.15), hold(0.5, 0.85), pt(1.0, 0.85)];
 const TALK: &[Pt] = &[pt(0.0, 0.35), hold(0.25, 0.7), hold(0.375, 0.45), hold(0.5, 0.8), hold(0.75, 0.4), hold(0.875, 0.65), pt(1.0, 0.65)];
 const TALK_DRIVE: &[Pt] = &[pt(0.0, 0.2), hold(0.25, 0.6), hold(0.5, 0.3), hold(0.75, 0.7), pt(1.0, 0.7)];
 const GROWL: &[Pt] = &[
-    pt(0.0, 0.3), hold(0.0625, 0.75), hold(0.125, 0.4), hold(0.1875, 0.9), hold(0.25, 0.3), hold(0.3125, 0.6),
-    hold(0.375, 0.85), hold(0.4375, 0.35), hold(0.5, 0.7), hold(0.5625, 0.3), hold(0.625, 0.95), hold(0.6875, 0.5),
-    hold(0.75, 0.4), hold(0.8125, 0.8), hold(0.875, 0.3), hold(0.9375, 0.7), pt(1.0, 0.7),
+    pt(0.0, 0.3),
+    hold(0.0625, 0.75),
+    hold(0.125, 0.4),
+    hold(0.1875, 0.9),
+    hold(0.25, 0.3),
+    hold(0.3125, 0.6),
+    hold(0.375, 0.85),
+    hold(0.4375, 0.35),
+    hold(0.5, 0.7),
+    hold(0.5625, 0.3),
+    hold(0.625, 0.95),
+    hold(0.6875, 0.5),
+    hold(0.75, 0.4),
+    hold(0.8125, 0.8),
+    hold(0.875, 0.3),
+    hold(0.9375, 0.7),
+    pt(1.0, 0.7),
 ];
 const GROWL_DRIVE: &[Pt] = &[pt(0.0, 0.8), shaped(1.0, 0.2, steps(8), STAIRS)];
 const TRIPLET_GATE: &[Pt] = &[pt(0.0, 0.0), shaped(1.0, 1.0, cycles(12), PULSE)];
 const STUTTER_TIME: &[Pt] = &[pt(0.0, 1.0), hold(0.5, 1.0), shaped(1.0, 0.25, steps(4), STAIRS)];
 const SKIP: &[Pt] = &[pt(0.0, 1.0), hold(0.375, 0.0), hold(0.5, 1.0), hold(0.875, 0.0), pt(1.0, 0.0)];
-const BASSLINE: &[Pt] = &[pt(0.0, 0.25), hold(0.125, 0.6), hold(0.25, 0.3), hold(0.375, 0.75), hold(0.5, 0.25), hold(0.625, 0.55), hold(0.75, 0.35), hold(0.875, 0.8), pt(1.0, 0.8)];
+const BASSLINE: &[Pt] = &[
+    pt(0.0, 0.25),
+    hold(0.125, 0.6),
+    hold(0.25, 0.3),
+    hold(0.375, 0.75),
+    hold(0.5, 0.25),
+    hold(0.625, 0.55),
+    hold(0.75, 0.35),
+    hold(0.875, 0.8),
+    pt(1.0, 0.8),
+];
 const REPEAT_TIME: &[Pt] = &[pt(0.0, 1.0), hold(0.5, 1.0), pt(0.5, 0.75), pt(0.75, 0.75), pt(0.75, 0.5), pt(1.0, 0.5)];
 const BLOOM: &[Pt] = &[pt(0.0, 0.5), bent(1.0, 1.0, 0.4)];
 const REVERSE_TIME: &[Pt] = &[pt(0.0, 1.0), hold(0.5, 1.0), pt(1.0, 0.0)];

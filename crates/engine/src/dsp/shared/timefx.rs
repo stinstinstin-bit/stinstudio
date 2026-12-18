@@ -255,8 +255,10 @@ impl TimeFx {
         self.ring.forget();
     }
 
+    /// Forget the history and recentre the head. Cheap (no buffer clear: reads before the
+    /// forget point are silence), so it is safe on the audio thread.
     pub fn reset(&mut self) {
-        self.ring.clear();
+        self.ring.forget();
         self.head.reset();
         self.last_delay = LATENCY as f64;
     }

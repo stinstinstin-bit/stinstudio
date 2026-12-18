@@ -152,10 +152,16 @@ impl Squash {
 }
 
 /// A fixed delay of `LAT` frames (the device's latency, for paths that have none of their own).
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct Lat<const LAT: usize> {
     buf: [[f32; 2]; LAT],
     w: usize,
+}
+
+impl<const LAT: usize> Default for Lat<LAT> {
+    fn default() -> Self {
+        Lat { buf: [[0.0; 2]; LAT], w: 0 }
+    }
 }
 
 impl<const LAT: usize> Lat<LAT> {

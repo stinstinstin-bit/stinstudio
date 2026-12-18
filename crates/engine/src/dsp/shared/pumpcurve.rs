@@ -213,7 +213,7 @@ pub fn swing(beat: f64, amount: f64, grid: f64) -> f64 {
     let pair = 2.0 * grid;
     let base = (beat / pair).floor() * pair;
     let u = (beat - base) / pair; // 0..1 across the pair
-    // the off-sixteenth starts at 0.5 + a/2 of the pair in real time
+                                  // the off-sixteenth starts at 0.5 + a/2 of the pair in real time
     let split = 0.5 + 0.5 * a;
     let v = if u < split { 0.5 * u / split } else { 0.5 + 0.5 * (u - split) / (1.0 - split) };
     base + v * pair
@@ -252,7 +252,19 @@ pub const NEW_CURVES: [(&str, f64, &[Pt]); 16] = [
     ("Exp Slow", 0.65, &[pt(0.0, 0.0), bent(0.65, 1.0, 0.85), pt(1.0, 1.0)]),
     ("Half Bar", 0.6, &[pt(0.0, 0.0), shaped(0.6, 1.0, 0.0, CurveShape::HalfSine), pt(1.0, 1.0)]),
     ("Double", 0.25, &[pt(0.0, 0.0), bent(0.25, 1.0, -0.4), hold(0.5, 0.0), bent(0.75, 1.0, -0.4), pt(1.0, 1.0)]),
-    ("Triplet", 0.2, &[pt(0.0, 0.0), bent(0.2, 1.0, -0.4), hold(0.3333, 0.0), bent(0.53, 1.0, -0.4), hold(0.6667, 0.0), bent(0.87, 1.0, -0.4), pt(1.0, 1.0)]),
+    (
+        "Triplet",
+        0.2,
+        &[
+            pt(0.0, 0.0),
+            bent(0.2, 1.0, -0.4),
+            hold(0.3333, 0.0),
+            bent(0.53, 1.0, -0.4),
+            hold(0.6667, 0.0),
+            bent(0.87, 1.0, -0.4),
+            pt(1.0, 1.0),
+        ],
+    ),
     ("Offbeat", 0.5, &[pt(0.0, 1.0), hold(0.5, 0.0), bent(0.9, 1.0, -0.3), pt(1.0, 1.0)]),
     ("Breath", 0.5, &[pt(0.0, 0.2), shaped(0.5, 1.0, 0.0, CurveShape::Double), shaped(1.0, 0.2, 0.0, CurveShape::Double)]),
     ("Ramp Up", 0.95, &[pt(0.0, 0.0), pt(0.95, 1.0), pt(1.0, 1.0)]),
@@ -341,9 +353,9 @@ impl TriggerDetector {
         self.kind = kind.min(DETECTORS.len() - 1);
         self.sr = sr;
         let (f1, q1, f2, q2) = match self.kind {
-            1 => (250.0, 0.7, 250.0, 0.7),    // kick: a low-pass
-            2 => (220.0, 1.2, 2500.0, 0.8),   // snare: body band-pass, then a gentle lift
-            3 => (7000.0, 0.7, 9000.0, 0.7),  // hats: two high-passes
+            1 => (250.0, 0.7, 250.0, 0.7),   // kick: a low-pass
+            2 => (220.0, 1.2, 2500.0, 0.8),  // snare: body band-pass, then a gentle lift
+            3 => (7000.0, 0.7, 9000.0, 0.7), // hats: two high-passes
             4 => (custom_hz.clamp(20.0, 18_000.0), 1.5, custom_hz.clamp(20.0, 18_000.0), 1.5),
             _ => (1000.0, 0.7, 1000.0, 0.7),
         };

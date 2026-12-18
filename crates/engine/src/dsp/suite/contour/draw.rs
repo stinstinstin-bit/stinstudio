@@ -453,7 +453,10 @@ impl Draw {
                     let e = if hp { 1.0 - u } else { u };
                     let fc = 20.0 * 1000f32.powf(e);
                     let r = (s.fres * res_u).clamp(0.0, 1.0);
-                    [pl.filt[0].tick(s.ftype, z[0], fc, r), pl.filt[1].tick(s.ftype, z[1], fc, r)]
+                    let y = [pl.filt[0].tick(s.ftype, z[0], fc, r), pl.filt[1].tick(s.ftype, z[1], fc, r)];
+                    // the top 5 % opens into the dry sound, so a lane at rest is transparent
+                    let b = ((u - 0.95) * 20.0).clamp(0.0, 1.0);
+                    [y[0] + (z[0] - y[0]) * b, y[1] + (z[1] - y[1]) * b]
                 }
                 L_PITCH => {
                     let mut st = (2.0 * u - 1.0) * s.pitch_range;
@@ -465,7 +468,10 @@ impl Draw {
                 L_DRIVE => {
                     let g = crate::dsp::db_to_gain(u * s.drive_db);
                     let comp = 1.0 / g.sqrt();
-                    [s.drive_kind.f((z[0] * g) as f64) as f32 * comp, s.drive_kind.f((z[1] * g) as f64) as f32 * comp]
+                    // at 0 the lane is clean; its character is in fully by a quarter of the way
+                    let m = (u * 4.0).min(1.0);
+                    let y = [s.drive_kind.f((z[0] * g) as f64) as f32 * comp, s.drive_kind.f((z[1] * g) as f64) as f32 * comp];
+                    [z[0] + (y[0] - z[0]) * m, z[1] + (y[1] - z[1]) * m]
                 }
                 L_NOISE => {
                     let rng = pl.rng.get_or_insert(Rng::new(7));

@@ -221,7 +221,11 @@ impl FilterMode {
             let a = self.core[0][c].tick(self.types.0, u, self.cut[c][0], s.r1);
             let mut o = a;
             if self.second_w > 0.0 {
-                let b = if s.parallel { self.core[1][c].tick(self.types.1, u, self.cut[c][1], s.r2) } else { self.core[1][c].tick(self.types.1, a, self.cut[c][1], s.r2) };
+                let b = if s.parallel {
+                    self.core[1][c].tick(self.types.1, u, self.cut[c][1], s.r2)
+                } else {
+                    self.core[1][c].tick(self.types.1, a, self.cut[c][1], s.r2)
+                };
                 let both = if s.parallel { a + (b - a) * s.morph } else { b };
                 o = a + (both - a) * self.second_w;
             }
