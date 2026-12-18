@@ -981,6 +981,10 @@ impl Instrument for Vertex {
         }
     }
 
+    fn swap_data(&mut self, data: FxData) -> Option<FxData> {
+        Vertex::swap_data(self, data)
+    }
+
     fn set_plugin_param(&mut self, param_id: u32, normalized: f32) {
         if param_id >= CLASSIC_PARAM_BASE {
             self.classic.set_param((param_id - CLASSIC_PARAM_BASE) as usize, normalized);

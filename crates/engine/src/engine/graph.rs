@@ -69,6 +69,7 @@ impl Engine {
         let retry_timeline = std::mem::take(&mut c.timeline_retry);
         let routes_held = sync_resonators(c, sr, max_block, d.timeline || retry_timeline);
         sync_plugs(c, sr, max_block, &*self.factory);
+        sync_vertex(c, sr, max_block);
         // a take's alignment assumes the latency at its start: hold latency changes back
         let defer = d.mixer && c.take.as_ref().is_some_and(|t| t.pdc != playback_latency_with(&c.project, sr, &c.plugin_lat));
         c.graph_deferred |= defer;
@@ -442,6 +443,8 @@ fn sync_synths(c: &mut Core, sr: f32) {
         .channels
         .iter()
         .filter_map(|ch| match &ch.src {
+            // Vertex's Full engine plays on the instrument path (`sync_vertex`)
+            _ if crate::dsp::suite::vstudio::full(ch).is_some() => None,
             ChannelSrc::Synth { synth } => Some((ch.id, crate::poly::params::resolve(synth))),
             ChannelSrc::Hybrid { hybrid } => Some((ch.id, crate::poly::params::resolve_hybrid(hybrid))),
             _ => None,
@@ -579,6 +582,39 @@ pub(super) fn make_resonator_fx(
             out: route.dest,
         })
         .collect()
+}
+
+/// Brings the audio thread's Vertex instances in line with the channels that play Vertex's Full
+/// engine: a new one is made here, off the audio thread, with its values; a changed value set
+/// goes over as data (`Cmd::PlugData`, swapped in without allocating); a channel that left the
+/// Full engine (or froze) loses its instance, unless a hosted plugin took its place in the same
+/// sync. Runs after `sync_plugs`, so a plugin that leaves a channel is removed before Vertex
+/// arrives there.
+fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
+    use crate::dsp::suite::vstudio;
+    let want: Vec<(Id, Vec<f32>)> =
+        c.project.channels.iter().filter(|ch| !ch.frozen).filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, vstudio::values(v)))).collect();
+    let gone: Vec<Id> = c.vertex.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
+    for id in gone {
+        c.vertex.remove(&id);
+        if !c.plugs.contains_key(&id) {
+            send(c, Cmd::PlugRemove(id));
+        }
+    }
+    for (id, v) in want {
+        match c.vertex.get(&id) {
+            None => {
+                let inst = vstudio::create(id, &v, sr, max_block);
+                send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
+                c.vertex.insert(id, v);
+            }
+            Some(old) if *old != v => {
+                send(c, Cmd::PlugData { chan: id, data: vstudio::values_data(&v) });
+                c.vertex.insert(id, v);
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Brings the audio thread's plugin instruments in line with the project's plugin channels:
@@ -730,6 +766,10 @@ fn build_patterns(
             let (kind, sample) = match c.src {
                 ChannelSrc::Sample { source, .. } => {
                     (crate::synth::VoiceKind::Sample, stretch.map(|s| s.0.clone()).or_else(|| audio.get(&source).cloned()))
+                }
+                // Vertex's Full engine is an instrument instance (`sync_vertex`)
+                ChannelSrc::Synth { .. } | ChannelSrc::Hybrid { .. } if crate::dsp::suite::vstudio::full(c).is_some() => {
+                    (crate::synth::VoiceKind::Plugin, None)
                 }
                 ChannelSrc::Synth { .. } => (crate::synth::VoiceKind::Synth, None),
                 ChannelSrc::Keys { .. } => (crate::synth::VoiceKind::Keys, None),
@@ -1546,7 +1586,11 @@ pub(super) fn resolve_target(p: &Project, t: &AutoTarget) -> Option<TargetRt> {
             TargetRt::PluginParam { fx: *fx_id, param_id: *param_id }
         }
         AutoTarget::PluginInst { chan_id, param_id } => {
-            p.channel(*chan_id)?.plugin()?;
+            // a hosted plugin's parameter, or a Vertex row (by index) on its Full engine
+            let ch = p.channel(*chan_id)?;
+            if ch.plugin().is_none() {
+                crate::dsp::suite::vstudio::full(ch)?;
+            }
             TargetRt::PluginInstParam { chan: *chan_id, param_id: *param_id }
         }
         // the clip id for now: `build_timeline` turns it into the clip's index once sorted

@@ -264,7 +264,7 @@ fn a_synth_channel_ignores_the_hybrid_sculpt_knobs_and_sounds_as_before() {
     let h = render(&params, 440.0);
     let mut p = project(held(), state(&[]));
     p.channels.iter_mut().find(|c| c.id == CH).unwrap().src = ChannelSrc::Synth {
-        synth: SynthState { preset: None, params: [("o1_level".to_string(), 80.0), ("fx_reverb".to_string(), 30.0)].into() },
+        synth: SynthState { preset: None, vertex: None, params: [("o1_level".to_string(), 80.0), ("fx_reverb".to_string(), 30.0)].into() },
     };
     let s = render_with(p, None);
     let diff = h.iter().zip(s.iter()).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
@@ -293,7 +293,7 @@ fn ops_take_textures_samples_and_macro_names() {
     assert!(ok(&mut p, h.clone()).is_err(), "the sample must be a source of the project");
     // granular and sculpt parameters belong to a Hybrid, not to a synth
     let mut c = p.channels.iter().find(|c| c.id == CH).unwrap().clone();
-    c.src = ChannelSrc::Synth { synth: SynthState { preset: None, params: [("gr_size".to_string(), 50.0)].into() } };
+    c.src = ChannelSrc::Synth { synth: SynthState { preset: None, vertex: None, params: [("gr_size".to_string(), 50.0)].into() } };
     assert!(wave_engine::ops::apply(&mut p, &Op::PutChannel { channel: c, index: None }).is_err());
 }
 
@@ -357,7 +357,7 @@ fn the_users_own_recording_plays_and_goes_when_its_source_goes() {
 fn a_synth_matrix_cannot_target_the_layer() {
     let mut p = project(held(), HybridState::default());
     let mut c = p.channels.iter().find(|c| c.id == CH).unwrap().clone();
-    c.src = ChannelSrc::Synth { synth: SynthState { preset: None, params: [("m1_dst".to_string(), 17.0)].into() } };
+    c.src = ChannelSrc::Synth { synth: SynthState { preset: None, vertex: None, params: [("m1_dst".to_string(), 17.0)].into() } };
     assert!(wave_engine::ops::apply(&mut p, &Op::PutChannel { channel: c.clone(), index: None }).is_err());
     c.src = ChannelSrc::Hybrid { hybrid: state(&[("m1_dst", 17.0)]) };
     assert!(wave_engine::ops::apply(&mut p, &Op::PutChannel { channel: c, index: None }).is_ok());

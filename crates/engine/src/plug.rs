@@ -276,6 +276,16 @@ impl PlugBank {
         }
     }
 
+    /// Hands channel `chan`'s instrument data built off the audio thread (a Vertex value set);
+    /// returns what is to be dropped off the audio thread (the replaced data, or `data` when no
+    /// instance takes it). Move only.
+    pub fn swap_data(&mut self, chan: Id, data: crate::processor::FxData) -> Option<crate::processor::FxData> {
+        match self.get(chan) {
+            Some(p) => p.inst.swap_data(data),
+            None => Some(data),
+        }
+    }
+
     pub fn get(&mut self, chan: Id) -> Option<&mut PlugInst> {
         self.insts.iter_mut().find(|x| x.chan == chan).map(|b| &mut **b)
     }

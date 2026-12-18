@@ -1941,6 +1941,12 @@ pub enum Cmd {
     PlugAdd(Box<PlugInst>),
     /// A plugin-instrument channel is gone (or its plugin changed).
     PlugRemove(Id),
+    /// New data for an instrument channel's instance, built off the audio thread (a Vertex
+    /// channel's value set; see `Instrument::swap_data`).
+    PlugData {
+        chan: Id,
+        data: crate::processor::FxData,
+    },
     /// StinStudio Session view: launch the slot holding clip `clip` at the next quantize point
     /// (at once while the transport has just started). Ids cross the ring, never indices.
     Launch {
@@ -3062,6 +3068,11 @@ impl Rt {
                 Cmd::PlugRemove(id) => {
                     if let Some(old) = self.plugs.remove(id) {
                         self.trash(Garbage::Plug(old));
+                    }
+                }
+                Cmd::PlugData { chan, data } => {
+                    if let Some(old) = self.plugs.swap_data(chan, data) {
+                        self.trash(Garbage::FxData(old));
                     }
                 }
                 Cmd::SynthAdd(s) => {

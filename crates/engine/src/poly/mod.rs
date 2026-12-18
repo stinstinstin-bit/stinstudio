@@ -1273,6 +1273,7 @@ pub fn preset_state(name: &str) -> Option<crate::model::SynthState> {
     let p = presets::by_name(name)?;
     Some(crate::model::SynthState {
         preset: Some(p.name.to_owned()),
+        vertex: None,
         params: rounded_params(&p.patch, false).map(|(k, v)| (k.to_owned(), v)).collect(),
     })
 }

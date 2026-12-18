@@ -34,8 +34,8 @@ fn the_ui_fx_catalog_fixture_matches() {
     );
 }
 
-/// The suite effects' tables, presets and faces are too long to copy by hand into the mock: the
-/// mock loads them from `ui/src/api/suiteCatalog.json`, written here.
+/// The suite effects' tables, presets and faces (and Vertex's) are too long to copy by hand into
+/// the mock: the mock loads them from `ui/src/api/suiteCatalog.json`, written here.
 #[test]
 fn the_ui_suite_catalog_matches() {
     let c = catalog();
@@ -48,6 +48,7 @@ fn the_ui_suite_catalog_matches() {
         "types": pick(serde_json::to_value(&c.types).unwrap()),
         "presets": pick(serde_json::to_value(&c.presets).unwrap()),
         "suite": c.suite,
+        "vertex": c.vertex,
     });
     let text = serde_json::to_string(&v).unwrap() + "\n";
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/src/api/suiteCatalog.json");

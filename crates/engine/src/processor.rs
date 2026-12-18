@@ -275,6 +275,13 @@ pub trait Instrument: Send {
     /// by the next [`Instrument::process`]. Called on the audio thread: no allocation, no lock.
     /// Unknown ids are ignored.
     fn set_plugin_param(&mut self, _param_id: u32, _normalized: f32) {}
+
+    /// Takes variable-size data built off the audio thread (a built-in instrument's whole value
+    /// set, see [`FxData`]); returns what it replaced, or `data` itself when it is not for this
+    /// instrument, to be dropped off the audio thread. Move only: no allocation, no lock.
+    fn swap_data(&mut self, data: FxData) -> Option<FxData> {
+        Some(data)
+    }
 }
 
 /// Most parameters a built-in effect can have (Bloom has the most).

@@ -554,6 +554,9 @@ pub(crate) struct Core {
     midi: MidiState,
     /// Synth channels the audio thread holds an instance for, with the patch it was last sent.
     synths: HashMap<Id, crate::poly::Patch>,
+    /// Channels whose Vertex (Full engine) instance the audio thread has, with the value set it
+    /// last got (`graph::sync_vertex`).
+    vertex: HashMap<Id, Vec<f32>>,
     /// Last Resonator params sent to the audio thread.
     resonators: HashMap<Id, crate::resonator::Params>,
     resonator_routes: Vec<crate::resonator::FxRoute>,
@@ -800,6 +803,7 @@ impl Engine {
                 auto_overrides: HashSet::new(),
                 midi: MidiState::default(),
                 synths: HashMap::new(),
+                vertex: HashMap::new(),
                 resonators: HashMap::new(),
                 resonator_routes: Vec::new(),
                 timeline_retry: false,
@@ -1024,6 +1028,7 @@ impl Engine {
         c.sent_launch_q = LaunchQuantize::Bar;
         c.sent_clip_audio.clear();
         c.synths.clear();
+        c.vertex.clear();
         c.resonators.clear();
         c.resonator_routes.clear();
         self.forget_plugs(&mut c);
@@ -1293,8 +1298,12 @@ impl Engine {
                     }
                 }
                 if let AutoTarget::PluginInst { chan_id, param_id } = &automation.target {
-                    let in_project = c.project.channel(*chan_id).is_some_and(|ch| ch.plugin().is_some());
-                    if !in_project || !self.factory.has_plugin_param(*chan_id, *param_id) {
+                    let ch = c.project.channel(*chan_id);
+                    // a Vertex channel's rows are its parameters, by index
+                    let vertex_row = ch.and_then(crate::dsp::suite::vstudio::synth_state).is_some_and(|s| s.vertex.is_some())
+                        && (*param_id as usize) < crate::dsp::suite::vstudio::table().len();
+                    let in_project = ch.is_some_and(|ch| ch.plugin().is_some());
+                    if !vertex_row && (!in_project || !self.factory.has_plugin_param(*chan_id, *param_id)) {
                         return Err(EngineError::Msg(format!(
                             "{ERR_INVALID_TARGET} channel {chan_id} has no plugin parameter {param_id} to automate"
                         )));

@@ -36,3 +36,4 @@ pub mod forge;
 pub mod lens;
 pub mod studio;
 pub mod vertex;
+pub mod vstudio;

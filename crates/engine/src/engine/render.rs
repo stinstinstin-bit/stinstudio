@@ -477,6 +477,14 @@ impl Engine {
             let _ = cmd_tx.push(Cmd::ResFx(super::graph::make_resonator_fx(&routes, &[], sr, block)));
         }
         for ch in &project.channels {
+            // Vertex's Full engine: the render's own instance (a frozen channel plays its clip)
+            if let Some(v) = crate::dsp::suite::vstudio::full(ch) {
+                if !ch.frozen {
+                    let inst = crate::dsp::suite::vstudio::create(ch.id, &crate::dsp::suite::vstudio::values(v), sr, block);
+                    let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                }
+                continue;
+            }
             let patch = match &ch.src {
                 ChannelSrc::Synth { synth } => crate::poly::params::resolve(synth),
                 ChannelSrc::Hybrid { hybrid } => crate::poly::params::resolve_hybrid(hybrid),

@@ -705,7 +705,9 @@ pub fn cases() -> Vec<Case> {
                 33,
                 "Synth",
                 "#7c8cf8",
-                ChannelSrc::Synth { synth: SynthState { preset: None, params: [("nope".into(), 0.5)].into_iter().collect() } },
+                ChannelSrc::Synth {
+                    synth: SynthState { preset: None, vertex: None, params: [("nope".into(), 0.5)].into_iter().collect() },
+                },
             )),
             index: None,
         }],
