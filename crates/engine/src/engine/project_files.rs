@@ -173,8 +173,9 @@ impl Engine {
         let file_version = pj.get("version").and_then(serde_json::Value::as_u64).unwrap_or(0);
         let mut p = Project::from_json(pj).map_err(|e| format!("not a Synkopa project: {e}"))?;
         p.migrate();
-        // older effects open in the suite; the file as it was is kept beside it first (once)
-        let backup_err = if p.upgrade_suite() > 0 && recovered.is_none() { suite_backup(path, &text).err() } else { None };
+        // older effects open in the suite; once the open succeeds, the file as it was is kept
+        // beside it (once)
+        let upgraded = p.upgrade_suite() > 0 && recovered.is_none();
         // the channel-loop bound is a write-path check; a hand-edited file skips it, and the
         // graph build trusts what it is given — so the loaded project re-validates, and a
         // pattern whose loops would expand past the bound refuses the file with the same
@@ -198,9 +199,6 @@ impl Engine {
         let parent = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
         let dir = std::path::absolute(parent).map_err(|e| e.to_string())?;
         let mut warnings = vec![];
-        if let Some(e) = backup_err {
-            warnings.push(format!("effects upgraded to the suite, but the copy of the file as it was could not be written: {e}"));
-        }
         if file_version > u64::from(PROJECT_VERSION) {
             warnings.push(format!(
                 "saved by a newer app (project format {file_version} > {PROJECT_VERSION}): saving here drops anything this app does not know"
@@ -275,6 +273,11 @@ impl Engine {
         reset_cc(&mut c);
         self.sync(&mut c, Dirty { timeline: true, mixer: true, params: true });
         self.changed(c);
+        if upgraded {
+            if let Err(e) = suite_backup(path, &text) {
+                warnings.push(format!("effects upgraded to the suite, but the copy of the file as it was could not be written: {e}"));
+            }
+        }
         Ok(warnings)
     }
 }

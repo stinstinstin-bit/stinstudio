@@ -191,6 +191,7 @@ fn a_stale_open_does_not_replace_newer_edits() {
     e.apply(&[Op::SetBpm { bpm: 137.0 }], false, None).unwrap();
     let error = e.open_at_revision(&path, Some(revision)).unwrap_err();
     assert!(error.to_string().starts_with("REVISION_CONFLICT:"));
+    assert!(!path.with_file_name("demo_v1.before-suite.wave").exists(), "a refused open keeps no copy of the file");
     assert_eq!(e.project().bpm, 137.0);
     assert!(e.state().path.is_none());
 }
@@ -282,7 +283,9 @@ fn opening_a_project_while_recording_keeps_the_take_in_its_project() {
     e.set_transport(None, Some(false), Some(true), None);
     e.play(0.0);
     feed(&mut rt, 0.2);
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo_v1.wave");
+    // a copy: an open that upgrades effects keeps the file as it was beside it
+    let path = std::env::temp_dir().join(format!("wave-open-rec-{}.wave", std::process::id()));
+    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/demo_v1.wave"), &path).unwrap();
     let error = e.open(&path).unwrap_err();
     assert_eq!(error.to_string(), "recording: stop it first");
     assert!(e.state().transport.playing);

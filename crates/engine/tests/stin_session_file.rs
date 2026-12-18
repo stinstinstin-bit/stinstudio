@@ -41,7 +41,10 @@ fn a_project_without_session_data_loads_and_saves_unchanged() {
         if name == "routed" {
             e.set_project(Project::routed(), None, None).unwrap();
         } else {
-            e.open(&fixtures.join("demo_v1.wave")).unwrap();
+            // a copy: the upgrade on open keeps the file as it was beside it
+            let tmp = std::env::temp_dir().join(format!("stin-session-v1-{}.wave", std::process::id()));
+            std::fs::copy(fixtures.join("demo_v1.wave"), &tmp).unwrap();
+            e.open(&tmp).unwrap();
         }
         let dir = std::env::temp_dir().join(format!("stin-session-file-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
