@@ -959,7 +959,7 @@ function SuiteFace(props: { fx: Fx }) {
           <For each={groups()}>
             {g => (
               <div class="fxsec adv">
-                <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={!!open()[g.group]}
+                <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
                   onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{suiteGroupName(g.group)} · {g.rows.length}</button>
                 <Show when={open()[g.group]}>
                   <div class="fxsec-b"><For each={g.rows}>{p => <LayoutItem fx={props.fx} it={suiteItem(p, false)} />}</For></div>
