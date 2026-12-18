@@ -156,5 +156,18 @@ pub fn frame(
     let (audition_id, audition_pos) = shared.chord_preview();
     w.u32(audition_id);
     w.f32(audition_pos);
+    // trailing: the Session view's tracks that are not idle (a slot plays, something is queued
+    // or the track no longer follows the arrangement), each {u32 track, u32 flags (1 playing,
+    // 2 queued, 4 follows the arrangement), f64 the playing slot's clip id (low 48 bits; −1 = none)}
+    let busy: Vec<(usize, crate::rt::SessionTrackState)> = (0..crate::model::SESSION_TRACKS_MAX)
+        .map(|t| (t, shared.session_track(t)))
+        .filter(|(_, s)| s.playing.is_some() || s.queued || !s.follows_arrangement)
+        .collect();
+    w.u32(busy.len() as u32);
+    for (t, s) in busy {
+        w.u32(t as u32);
+        w.u32(u32::from(s.playing.is_some()) | u32::from(s.queued) << 1 | u32::from(s.follows_arrangement) << 2);
+        w.f64(s.playing.map_or(-1.0, |id| id as f64));
+    }
     w.0
 }

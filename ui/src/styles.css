@@ -244,6 +244,8 @@ a { color: var(--blue); }
 .addTrack:hover { color: var(--fg-hi); background: var(--bg6); }
 .hsplit { position: absolute; top: 0; bottom: 0; right: 0; width: 6px; cursor: col-resize; z-index: 5; }
 .gridArea { position: relative; flex: none; }
+/* a lane the Session view took over: silent until Back to Arrangement (state/session.ts) */
+.lanedim { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--bg1) 60%, transparent); pointer-events: none; }
 /* the grid and ruler canvases are tiles in grid coordinates, moved by `transform` (playlistTile.ts) */
 .gridCanvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; transform-origin: 0 0; }
 .gridOverlay { pointer-events: none; }
@@ -4200,3 +4202,30 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .lane.folded:hover .nm { color: var(--fg2); }
 .harm-alt.stale { opacity: 0.55; pointer-events: none; }
 
+
+/* ---- the Session view (Tab, views/SessionView.tsx): the clip launcher in the Playlist's place ---- */
+.plwrap.away { position: absolute; inset: 0; visibility: hidden; }
+.sesview { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg2); }
+.sestools { flex: none; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 8px; box-sizing: border-box; background: var(--bg1); border-bottom: 1px solid var(--sep); }
+.seslabel { font: 500 11px var(--sans); color: var(--fg3); }
+.sesscroll { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.sesgrid { display: grid; gap: 1px; padding: 1px; background: var(--sep); min-width: max-content; }
+.seshead { height: 24px; display: flex; align-items: center; padding: 0 8px; border-top: 3px solid var(--c, var(--line2)); background: var(--bg5); color: var(--fg2); font: 600 11px var(--sans); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.seshead.dim { color: var(--fg5); }
+.seshead.scenes { border-top-color: transparent; }
+.sesslot, .sesscene, .sesstop { height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--bg3); min-width: 0; }
+.sesslot.filled { background: color-mix(in srgb, var(--c) 30%, var(--bg3)); color: var(--fg); cursor: grab; box-shadow: inset 3px 0 0 var(--c); }
+.sesslot.filled:hover { background: color-mix(in srgb, var(--c) 40%, var(--bg3)); }
+.sesslot.picked { outline: 1px solid var(--fg2); outline-offset: -1px; }
+.sesslot.playing { background: color-mix(in srgb, var(--c) 55%, var(--bg3)); color: var(--fg-hi); }
+.sesslot.playing .seslaunch { color: var(--green); }
+.sesslot.queued .seslaunch { color: var(--green); animation: sesblink .5s steps(2, jump-none) infinite alternate; }
+@keyframes sesblink { from { opacity: 1; } to { opacity: .25; } }
+.sesname { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 11px var(--sans); }
+.seslaunch, .sesstopbtn { flex: none; width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--fg3); cursor: pointer; }
+.seslaunch:hover, .sesstopbtn:hover { background: var(--line); color: var(--fg-hi); }
+.sesscene { background: color-mix(in srgb, var(--c) 18%, var(--bg4)); box-shadow: inset 3px 0 0 var(--c); color: var(--fg2); }
+.sesstop { justify-content: center; background: var(--bg4); }
+.sesstopbtn.on { color: var(--fg-hi); }
+.sesstopbtn.queued { animation: sesblink .5s steps(2, jump-none) infinite alternate; }
+.sesempty { position: absolute; inset: 60px 0 auto; background: transparent; }

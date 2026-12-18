@@ -183,6 +183,7 @@ use Sec::{First as F1, Second as S2};
 // Butterworth quadratic-factor Qs (1 / (2 cos θ))
 const Q3: f64 = 1.0;
 const Q5A: f64 = 0.618_033_988_749_894_8;
+#[allow(clippy::approx_constant)] // a Butterworth Q (1 / (2 cos 72°)) that happens to equal the golden ratio
 const Q5B: f64 = 1.618_033_988_749_895;
 const Q7A: f64 = 0.554_958_132_087_371_2;
 const Q7B: f64 = 0.801_937_735_804_838_3;

@@ -45,7 +45,7 @@ function withRawDefaults(): MockBackend {
 describe('MockBackend parity with the engine (ops.json)', () => {
   it('keeps the fixture broad across operation kinds, accepts and rejections', () => {
     const kinds = new Set(rows.flatMap(r => r.ops.map(o => o.op)));
-    expect(kinds.size).toBe(33);
+    expect(kinds.size).toBe(39);
     expect(rows.filter(r => r.error).length).toBeGreaterThanOrEqual(50);
     expect(rows.filter(r => !r.error).length).toBeGreaterThanOrEqual(30);
   });

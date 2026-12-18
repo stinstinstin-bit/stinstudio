@@ -73,6 +73,8 @@ export interface UiState {
   mixMulti: Id[];
   /** F9: the Mix view fills the workspace with the mixer (not saved: a launch starts in the arrange layout). */
   mixView: boolean;
+  /** Tab: the Session view (clip launcher) in the Playlist's place (not saved). */
+  sessionView: boolean;
   plugs: PlugWin[];
   /**
    * Floating windows tucked behind the workspace (FL-style: clicking the playlist brings it to the front):
@@ -178,7 +180,7 @@ export const revealInPlaylist = (track: number, beat: number) => setRevealReq(r 
 export const [U, setU] = createStore<UiState>({
   tool: 'draw', snap: -1, bw: 22, sel: [], cur: { kind: 'pat', ref: 1, clipId: null },
   start: 0, follow: true, alt: false,
-  mixMin: false, mixView: false, mixSel: 6, fxSel: 903, fxDrag: null, mixMulti: [],
+  mixMin: false, mixView: false, sessionView: false, mixSel: 6, fxSel: 903, fxDrag: null, mixMulti: [],
   plugs: [], plugsHidden: false, tuckZ: 0, editor: null, menu: null, help: false, settings: false, exportOpen: false, videoExportOpen: false, midiMaps: false, exportBusy: false, videoExportBusy: false, vstPicker: null, fxPicker: null, fxChainWin: null, musicWin: null, newProjWin: false, missingOpen: false, midiWin: null, musicxmlWin: null, lfo: null,
   openingProject: false,
   projectZipBusy: false,

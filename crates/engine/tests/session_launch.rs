@@ -244,7 +244,7 @@ fn launch_render(e: &Engine, id: Id, block: usize, frames: usize) -> Vec<f32> {
     let mut sent = false;
     render(e, block, frames, true, |e, done| {
         if !sent && done >= (0.3 * FRAMES_PER_BEAT as f64) as usize {
-            e.session_launch(id);
+            e.session_launch(id).unwrap();
             sent = true;
         }
     })
@@ -336,11 +336,11 @@ fn a_launch_on_the_same_track_ends_the_old_slot_on_the_bar_where_the_new_one_sta
     let (mut first, mut second) = (false, false);
     let x = render(&e, 256, bar3 + 2 * FRAMES_PER_BEAT, true, |e, done| {
         if !first && done >= FRAMES_PER_BEAT / 10 {
-            e.session_launch(old);
+            e.session_launch(old).unwrap();
             first = true;
         }
         if !second && done >= bar3 - FRAMES_PER_BEAT * 3 / 2 {
-            e.session_launch(new);
+            e.session_launch(new).unwrap();
             second = true;
         }
     });
@@ -388,7 +388,7 @@ fn a_session_loop_keeps_its_phase_across_loop_range_wraps() {
         // launched while stopped: the transport starts at the playhead and the slot at once
         let x = render(&e, 256, 40 * FRAMES_PER_BEAT, false, |e, _| {
             if !sent {
-                e.session_launch(id);
+                e.session_launch(id).unwrap();
                 sent = true;
             }
             last = Some(e.session_track(2));
@@ -537,9 +537,9 @@ fn launching_scenes_clips_and_stops_never_allocates_and_starts_on_bars() {
             if b % every == every / 2 && b / every < script.len() {
                 sent.push(e.shared().beat());
                 match script[b / every] {
-                    Act::Scene(s) => e.session_launch_scene(scenes[s]),
-                    Act::One(t, s) => e.session_launch(ids[t][s]),
-                    Act::Stop(t) => e.session_stop(t),
+                    Act::Scene(s) => e.session_launch_scene(scenes[s]).unwrap(),
+                    Act::One(t, s) => e.session_launch(ids[t][s]).unwrap(),
+                    Act::Stop(t) => e.session_stop(t).unwrap(),
                     Act::StopAll => e.session_stop_all(),
                     Act::Back => e.session_back_to_arrangement(),
                 }
@@ -613,7 +613,7 @@ fn a_thousand_timeline_rebuilds_while_slots_play_change_nothing_and_never_alloca
         }
         // the workers' own start-up (thread setup) is over before anything is counted
         std::thread::sleep(std::time::Duration::from_millis(250));
-        e.session_launch_scene(sc);
+        e.session_launch_scene(sc).unwrap();
         let mut out = vec![];
         let mut allocs = 0;
         for k in 0..blocks {
@@ -664,12 +664,19 @@ fn a_slot_removed_while_it_plays_stops_and_undo_does_not_restart_it() {
     let block = 256;
     let mut rt = e.create_rt(SR as f32, block);
     let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
-    e.session_launch(id);
+    e.session_launch(id).unwrap();
     for _ in 0..40 {
         rt.process(&mut l, &mut r, None);
     }
     assert_eq!(e.session_track(0).playing, Some(id));
     assert!(l.iter().all(|x| (x - 0.5).abs() < 1e-4), "the slot plays");
+    // the telemetry frame carries it after the chord audition (ui/src/api/telemetry.ts reads it):
+    // one busy track {u32 track 0, u32 flags 1 = playing, not following, f64 clip id}
+    let f = wave_engine::telemetry::frame(1, &e.shared(), &[], None, None, &[], None);
+    let u = |o: usize| u32::from_le_bytes(f[o..o + 4].try_into().unwrap());
+    assert_eq!(f.len(), 84 + 16);
+    assert_eq!((u(80), u(84), u(88)), (1, 0, 1));
+    assert_eq!(f64::from_le_bytes(f[92..100].try_into().unwrap()), id as f64);
     std::thread::sleep(std::time::Duration::from_millis(250));
     let mut gone = p.clone();
     gone.stin.session.slots.clear();
@@ -721,7 +728,7 @@ fn each_quantize_setting_starts_the_launch_on_its_own_grid() {
     ];
     for (q, want) in cases {
         let (e, id) = click_project(Click::Audio, false, false);
-        e.set_launch_quantize(q);
+        e.set_launch_quantize(q).unwrap();
         assert_eq!(e.project().stin.session.quantize, q);
         let got = launch_render(&e, id, 256, want + 2000);
         assert_eq!(onsets(&got, 1e-4), vec![want], "{q:?}");

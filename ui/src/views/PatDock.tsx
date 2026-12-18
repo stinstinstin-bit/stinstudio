@@ -22,6 +22,7 @@ import { ChannelRack } from './ChannelRack';
 import { MixDockPane } from './Mixer';
 import { PianoRoll } from './PianoRoll';
 import { Playlist } from './Playlist';
+import { SessionView } from './SessionView';
 import { guardKeys, useSize } from './patternShared';
 import { WinControls } from './PanelFrame';
 import { PanelBoundary, WindowBoundary } from '../ui/PanelBoundary';
@@ -146,6 +147,8 @@ export function Workspace() {
         {/* left strips: the outermost first, each with its splitter on the Playlist side */}
         <For each={keys(left()).reverse()}>{k => <Strip k={k} splitFirst={false} />}</For>
         <PanelBoundary name={t('d.ui.pn.playlist')}><Playlist /></PanelBoundary>
+        {/* Tab: the Session view takes the Playlist's place (the Playlist stays laid out, hidden) */}
+        <Show when={U.sessionView}><PanelBoundary name={t('d.ses.title')}><SessionView /></PanelBoundary></Show>
         <For each={keys(right())}>{k => <Strip k={k} splitFirst />}</For>
       </div>
       <For each={keys(bottom())}>{k => <Strip k={k} splitFirst />}</For>

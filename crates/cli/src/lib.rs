@@ -128,6 +128,16 @@ MARKERS  (Playlist time markers: named points like Intro / Hook / Drop; never pl
   markers --remove ID|NAME                 delete
   markers --loop ID|NAME                   loop the section from the marker to the next one (or the song end)
 
+SESSION VIEW  (clip launcher: one column per Playlist track, one row per scene; needs the running app)
+  session launch --clip ID                 launch the Session slot holding the clip at the next quantize point
+                                           (stopped: playback starts and the clip starts at once)
+  session launch-scene --scene ID          launch every slot of the scene; tracks with none in it stop
+  session stop --track N                   stop track N's Session clip at the next quantize point
+  session stop-all                         stop every Session clip
+  session back                             Back to Arrangement: every track follows the Playlist again
+  session quantize none|sixteenth|eighth|quarter|half|bar|twoBars|fourBars
+                                           the launch quantization (saved with the song; one undo step)
+
 PATTERNS & CHANNELS  (steps: x = on, 1-9 = velocity 10-90 %, . = off; spaces and | are ignored)
   channels                                 Channel Rack: ids, instrument/sample, volume, pan, insert
   channels --add kick-808|snare|marimba…   add a sampler of a standard-library sample (--sample SOURCE_ID: of a project source)
@@ -1071,6 +1081,27 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
                 args["value"] = json!(v);
             }
             send(cx, a, "channels", args)
+        }
+        "session" => {
+            let need = |k: &str| a.num(k).map_err(u)?.map(|v| v as u64).ok_or_else(|| u(format!("session {} needs --{k} ID", a.pos[1])));
+            match a.pos.get(1).map(String::as_str) {
+                Some("launch") => send(cx, a, "session_launch", json!({ "clipId": need("clip")? })),
+                Some("launch-scene") => send(cx, a, "session_launch_scene", json!({ "sceneId": need("scene")? })),
+                Some("stop") => {
+                    let track = a.track().map_err(u)?.ok_or_else(|| u("session stop needs --track N".into()))?;
+                    send(cx, a, "session_stop", json!({ "track": track }))
+                }
+                Some("stop-all") => send(cx, a, "session_stop_all", json!({})),
+                Some("back") => send(cx, a, "session_back_to_arrangement", json!({})),
+                Some("quantize") => {
+                    let q = a
+                        .pos
+                        .get(2)
+                        .ok_or_else(|| u("session quantize <none|sixteenth|eighth|quarter|half|bar|twoBars|fourBars>".into()))?;
+                    send(cx, a, "session_quantize", json!({ "quantize": q }))
+                }
+                _ => Err(u("session launch|launch-scene|stop|stop-all|back|quantize (see `synkopa help`)".into())),
+            }
         }
         "markers" => {
             let mut args = json!({});

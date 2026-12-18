@@ -34,6 +34,7 @@ import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, type Tool
 import { anyTucked } from '../state/winOrder';
 import { checkUpdates, showWhatsNew } from '../state/updates';
 import { toggleMixer, toggleMixView } from '../state/mixView';
+import { toggleSessionView } from '../state/session';
 import { dockMenu, resetLayout } from '../state/docking';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
@@ -593,6 +594,7 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.browser'), glyph: panels.browser, kbd: 'Alt+F8', checked: U.pickOpen, act: () => setU('pickOpen', !U.pickOpen) },
       { t: 'item', label: t('a.mn.mixer'), glyph: panels.mixer, kbd: 'F9', checked: !U.mixMin, act: toggleMixer },
       { t: 'item', label: t('a.mn.mixMax'), checked: U.mixView, title: t('a.mn.mixMaxTip'), act: toggleMixView },
+      { t: 'item', label: t('d.ses.view'), kbd: 'Tab', checked: U.sessionView, title: t('d.ses.viewTip'), act: toggleSessionView },
       { t: 'item', label: t('a.mn.rack'), glyph: panels.rack, kbd: 'F6', checked: !!U.rackWin, act: toggleRackShown },
       { t: 'item', label: t('a.mn.roll'), glyph: panels.roll, kbd: 'F7', checked: !!U.rollWin, act: toggleRollShown },
       { t: 'sub', label: t('a.mn.layout'), glyph: panels.windows, items: [
@@ -701,6 +703,7 @@ const shortcuts = (): [string, string][] => [
   ['Play / Stop', t('a.sc.1')],
   [t('d.ask.button'), 'F1'],
   [t('a.sc.2'), 'F9'],
+  [t('d.ses.view'), 'Tab'],
   [t('a.sc.routeCh'), 'Ctrl+L'],
   [t('a.sc.spreadCh'), 'Shift+Ctrl+L'],
   [t('a.sc.selCh'), t('a.sc.selChKeys')],

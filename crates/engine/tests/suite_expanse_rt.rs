@@ -169,5 +169,5 @@ fn expanse_never_allocates_in_the_audio_callback() {
         let allocs = run(&v, other, k);
         assert_eq!(allocs, 0, "{name}: {allocs} allocations in the audio callback");
     }
-    assert!(params::COUNT <= SLOTS);
+    const { assert!(params::COUNT <= SLOTS) };
 }

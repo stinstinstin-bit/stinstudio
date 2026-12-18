@@ -1233,6 +1233,37 @@ fn typing_note(app: St<'_>, ch: u64, key: u8, vel: Option<f32>, on: bool) -> R<(
     Ok(())
 }
 
+// ---------------------------------------------------------------- Session view (StinStudio)
+// Launching is not an edit and not an undo step (like Play); the launch quantization is the
+// `setLaunchQuantize` op, sent through `apply_ops`.
+
+#[tauri::command]
+async fn session_launch(app: St<'_>, clip_id: u64) -> R<()> {
+    app.engine.session_launch(clip_id).map_err(es)
+}
+
+#[tauri::command]
+async fn session_launch_scene(app: St<'_>, scene_id: u64) -> R<()> {
+    app.engine.session_launch_scene(scene_id).map_err(es)
+}
+
+#[tauri::command]
+async fn session_stop(app: St<'_>, track: u32) -> R<()> {
+    app.engine.session_stop(track).map_err(es)
+}
+
+#[tauri::command]
+async fn session_stop_all(app: St<'_>) -> R<()> {
+    app.engine.session_stop_all();
+    Ok(())
+}
+
+#[tauri::command]
+async fn session_back_to_arrangement(app: St<'_>) -> R<()> {
+    app.engine.session_back_to_arrangement();
+    Ok(())
+}
+
 #[tauri::command]
 async fn pattern_play(app: St<'_>, pattern: Option<u64>, from: Option<f64>, range: Option<(f64, f64)>) -> R<()> {
     app.engine.pattern_play(pattern, from.unwrap_or(0.0), range).map_err(es)
@@ -2807,6 +2838,11 @@ pub fn run(project_arg: Option<&str>) {
             note_audition,
             typing_note,
             pattern_play,
+            session_launch,
+            session_launch_scene,
+            session_stop,
+            session_stop_all,
+            session_back_to_arrangement,
             pattern_loop,
             audio_hosts,
             audio_devices,

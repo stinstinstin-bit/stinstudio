@@ -134,7 +134,7 @@ const rectOf = (el: Element | null): Rect | null => {
 };
 /** The guides for the layout on screen now (the dragged panel already floats, so it is not among them). */
 function readGuides(id: PaneId): Guide[] {
-  const stage = rectOf(document.querySelector('.stage')), center = rectOf(document.querySelector('.workrow > .plwrap'));
+  const stage = rectOf(document.querySelector('.stage')), center = rectOf(document.querySelector('.workrow > .sesview') ?? document.querySelector('.workrow > .plwrap'));
   const row = rectOf(document.querySelector('.workrow')), col = rectOf(document.querySelector('.workcol'));
   if (!stage || !center || !row || !col) return [];
   const panes: PaneRect[] = [];
