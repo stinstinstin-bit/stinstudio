@@ -1110,3 +1110,25 @@ fn midi_files_round_trip() {
     assert_eq!(m.len(), notes.len());
     assert!((m[0].step - notes[0].beat as f32 * 4.0).abs() < 1e-4);
 }
+
+#[test]
+fn teach_roman_names_pocket_and_hook_pick() {
+    let k = Key::new(9, theory::MIN);
+    let am = theory::diatonic(&k, 0, Build::Thirds, 3);
+    assert_eq!(theory::teach(&k, Some(&am), 64), (Some(5), theory::NoteRole::ChordTone));
+    assert_eq!(theory::teach(&k, Some(&am), 62), (Some(4), theory::NoteRole::Tension));
+    assert_eq!(theory::teach(&k, Some(&am), 63).1, theory::NoteRole::Outside);
+    let c = Key::new(0, theory::MAJ);
+    let romans: Vec<String> = (0..7).map(|d| theory::roman(&c, &theory::diatonic(&c, d, Build::Thirds, 3)).unwrap()).collect();
+    assert_eq!(romans, ["I", "ii", "iii", "IV", "V", "vi", "vii°"]);
+    assert_eq!(theory::name_notes(&[57, 60, 64]), Some((9, crate::chords::Quality::Min)));
+    let mut gap = Plan::default();
+    gap.build(&vals(&[(idx::GEN, 2.0), (idx::BASS_STYLE, styles::bass::DRIVE_8THS as f32), (idx::KICK_MODE, 2.0)]), &PlanInput::default());
+    assert_eq!(plan::pocket(&gap, 0x1111), 0.0);
+    let mut free = Plan::default();
+    free.build(&vals(&[(idx::GEN, 2.0), (idx::BASS_STYLE, styles::bass::DRIVE_8THS as f32), (idx::KICK_MODE, 1.0)]), &PlanInput::default());
+    assert!(plan::pocket(&free, 0x1111) > 0.3);
+    let v = vals(&[(idx::GEN, 3.0), (idx::SEED, 10.0)]);
+    let (seed, parts, total) = plan::best_hook(&v, &PlanInput::default(), 8);
+    assert!((10..18).contains(&seed) && total > 0.0 && parts.iter().all(|x| (0.0..=1.0).contains(x)));
+}

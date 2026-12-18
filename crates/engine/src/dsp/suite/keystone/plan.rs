@@ -722,3 +722,34 @@ pub fn hook_score(p: &Plan) -> ([f32; 5], f32) {
     let total = rep * 0.25 + range * 0.15 + contour * 0.2 + landing * 0.25 + cell * 0.15;
     (parts, total)
 }
+
+/// Melody's Seed press: plans `n` candidates (seeds `seed`, `seed + 1`, ...) and returns the
+/// seed with the best hook score and its parts, so the face can show what makes it a hook.
+/// Off the audio thread.
+pub fn best_hook(v: &[f32], input: &PlanInput, n: u32) -> (u32, [f32; 5], f32) {
+    let mut vv = v.to_vec();
+    let base = v[super::params::idx::SEED] as u32;
+    let mut best = (base, [0.0; 5], -1.0);
+    let mut p = Box::<Plan>::default();
+    for i in 0..n.max(1) {
+        let seed = (base + i) % 10_000;
+        vv[super::params::idx::SEED] = seed as f32;
+        vv[super::params::idx::GEN] = 3.0;
+        p.build(&vv, input);
+        let (parts, total) = hook_score(&p);
+        if total > best.2 {
+            best = (seed, parts, total);
+        }
+    }
+    best
+}
+
+/// The Pocket meter: the share of bass notes that start on a kick 16th (0 = never collide).
+pub fn pocket(p: &Plan, kick: u16) -> f32 {
+    let bass: Vec<&PlanEv> = p.ev[..p.n].iter().filter(|e| e.reg == REG_BASS).collect();
+    if bass.is_empty() {
+        return 0.0;
+    }
+    let hit = bass.iter().filter(|e| kick & (1 << (e.grid % 16)) != 0 && (e.beat * 4.0 - (e.beat * 4.0).round()).abs() < 1e-6).count();
+    hit as f32 / bass.len() as f32
+}

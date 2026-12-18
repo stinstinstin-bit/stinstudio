@@ -647,3 +647,63 @@ pub fn why_line(a: usize, b: usize, minor: bool) -> &'static str {
         _ => "a neighbour chord: colour without leaving the key",
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Teach overlay and the chord name strip (UI data, pure)
+// ---------------------------------------------------------------------------------------------
+
+/// What a played note is, for the Teach overlay.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoteRole {
+    /// One of the sounding chord's tones.
+    ChordTone,
+    /// In the key but not in the chord (a colour or passing note).
+    Tension,
+    /// Outside the key.
+    Outside,
+}
+
+/// The scale degree (1-based, of the key) and role of MIDI note `p` against `chord`.
+pub fn teach(k: &Key, chord: Option<&Chord>, p: i32) -> (Option<u8>, NoteRole) {
+    let (d, exact) = k.degree_of(p);
+    let deg = if exact { Some((d.rem_euclid(k.len() as i32) + 1) as u8) } else { None };
+    let in_chord = chord.is_some_and(|c| c.has_pc(((p - c.root as i32).rem_euclid(12)) as u8));
+    let role = if in_chord {
+        NoteRole::ChordTone
+    } else if exact {
+        NoteRole::Tension
+    } else {
+        NoteRole::Outside
+    };
+    (deg, role)
+}
+
+/// The roman numeral of a chord in a key (upper case major, lower case minor, ° diminished),
+/// or `None` when its root is outside the key.
+pub fn roman(k: &Key, c: &Chord) -> Option<String> {
+    const R: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
+    let (d, exact) = k.degree_of(c.root as i32 + 60);
+    if !exact || k.len() != 7 {
+        return None;
+    }
+    let s = R[d.rem_euclid(7) as usize];
+    let minor = c.has_pc(3) && !c.has_pc(4);
+    let dim = minor && c.has_pc(6) && !c.has_pc(7);
+    Some(if dim {
+        format!("{}°", s.to_lowercase())
+    } else if minor {
+        s.to_lowercase()
+    } else {
+        s.to_string()
+    })
+}
+
+/// The chord name strip for held notes ("Take from notes"): the same naming as the Chords
+/// insert (`chord_coach::name_chord`), so both views always agree.
+pub fn name_notes(ps: &[u8]) -> Option<(u8, crate::chords::Quality)> {
+    let mut w = [0.0f32; 12];
+    for &p in ps {
+        w[(p % 12) as usize] += 1.0;
+    }
+    crate::chord_coach::name_chord(&w, ps.iter().min().map(|p| p % 12))
+}
