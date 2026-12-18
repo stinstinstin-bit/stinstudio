@@ -342,8 +342,7 @@ pub fn pitch_marks(a: &Audio, pa: &PitchAnalysis) -> Vec<f64> {
             m = marks.last().copied().unwrap_or(0.0) + p;
         }
         marks.push(m);
-        loop {
-            let Some(p) = per_at(m) else { break };
+        while let Some(p) = per_at(m) {
             let g = peak(m + p, 0.2 * p);
             let g = g.max(m + 0.6 * p);
             if g >= end - 2.0 {
