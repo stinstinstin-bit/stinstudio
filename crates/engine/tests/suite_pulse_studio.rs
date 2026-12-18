@@ -229,3 +229,24 @@ fn values_and_grooves_reach_the_audio_thread_without_allocating() {
     assert_eq!(ALLOCS.with(|n| n.get()), 0, "allocations in the audio callback");
     assert!(heard > 1e-4, "Pulse plays live: {heard}");
 }
+
+#[test]
+fn the_kit_op_loads_styles_presets_seeds_and_takes_pulse_off() {
+    let mut p = Project::routed();
+    p.inserts[0].fx.clear();
+    p.channels.push(Channel::new(CH, "Synth", "#f08a4b", ChannelSrc::Synth { synth: SynthState::default() }));
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    assert!(rms(&render(&e)) < 1e-4, "a Synth channel without notes is silent");
+    let afro = genres::style_index("Afro house").unwrap() as u32;
+    e.apply(&[Op::PulseKit { chan_id: CH, preset: None, style: Some(afro), kit_seed: 0, groove_seed: 0 }], false, None).unwrap();
+    assert_eq!(pulse_of(&e), style("Afro house"));
+    assert!(rms(&render(&e)) > 1e-3, "one click: Afro house plays");
+    e.apply(&[Op::PulseKit { chan_id: CH, preset: None, style: Some(afro), kit_seed: 9, groove_seed: 3 }], false, None).unwrap();
+    assert_eq!((pulse_of(&e).kit_seed, pulse_of(&e).groove_seed), (9, 3));
+    e.apply(&[Op::PulseKit { chan_id: CH, preset: Some(0), style: None, kit_seed: 0, groove_seed: 0 }], false, None).unwrap();
+    assert_eq!(pulse_of(&e).preset, Some(0));
+    e.apply(&[Op::PulseKit { chan_id: CH, preset: None, style: None, kit_seed: 0, groove_seed: 0 }], false, None).unwrap();
+    assert!(pstudio::full(e.project().channel(CH).unwrap()).is_none());
+    assert!(rms(&render(&e)) < 1e-4, "Pulse off: the synth again");
+    assert!(e.apply(&[Op::PulseKit { chan_id: CH, preset: None, style: Some(999), kit_seed: 0, groove_seed: 0 }], false, None).is_err());
+}

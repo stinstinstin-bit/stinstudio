@@ -84,6 +84,21 @@ pub enum Op {
     /// its seeded groove) written as new pattern `pattern_id` of `bars` bars of the channel's
     /// notes, to arrange or export; the channel's own sequencer goes off, so those notes are what
     /// plays.
+    /// Pulse on a Synth channel: factory preset `preset` (its kit and grooves), or genre style
+    /// `style` (its curated kit with `kit_seed` 0, a generated one otherwise, tuned to the song's
+    /// key; its grooves, or a seeded one with `groove_seed`). Neither: Pulse comes off the
+    /// channel (its synth plays again).
+    PulseKit {
+        chan_id: Id,
+        #[serde(default)]
+        preset: Option<u32>,
+        #[serde(default)]
+        style: Option<u32>,
+        #[serde(default)]
+        kit_seed: u32,
+        #[serde(default)]
+        groove_seed: u32,
+    },
     PulseGroove {
         chan_id: Id,
         pattern_id: Id,
@@ -699,6 +714,36 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 *slot = back;
             }
             d.mixer = true;
+        }
+        Op::PulseKit { chan_id, preset, style, kit_seed, groove_seed } => {
+            use crate::dsp::suite::pstudio;
+            let key = p.key;
+            let mut v = crate::model::PulseState::default();
+            match (preset, style) {
+                (Some(i), _) => {
+                    if !pstudio::load_preset(&mut v, *i as usize) {
+                        return Err(OpError::Invalid(format!("Pulse has no preset {i}")));
+                    }
+                }
+                (None, Some(s)) => {
+                    if !pstudio::load_style(&mut v, *s as usize, *kit_seed, key) {
+                        return Err(OpError::Invalid(format!("Pulse has no style {s}")));
+                    }
+                    v.groove_seed = *groove_seed;
+                }
+                (None, None) => {}
+            }
+            let c = p.channels.iter_mut().find(|c| c.id == *chan_id).ok_or(OpError::Missing { what: "channel", id: *chan_id })?;
+            let ChannelSrc::Synth { synth } = &mut c.src else {
+                return Err(OpError::Invalid(format!("channel {chan_id} is not a Synth channel")));
+            };
+            let was = synth.pulse.is_some();
+            synth.pulse = (preset.is_some() || style.is_some()).then_some(v);
+            // Pulse coming on or off moves the channel between the synth and instrument paths
+            if was != synth.pulse.is_some() {
+                d.timeline = true;
+            }
+            d.params = true;
         }
         Op::PulseGroove { chan_id, pattern_id, var, bars } => {
             use crate::dsp::suite::pstudio;

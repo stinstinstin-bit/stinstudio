@@ -570,6 +570,8 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
       p.clips = p.clips.filter(c => !(c.kind === 'auto' && c.ref === op.id));
       return;
     // the Session grid (applyOps' port of the engine); a refused edit is left to the engine's reply
+    // Pulse's kits and grooves are built by the engine: its reply reconciles the project
+    case 'pulseKit': case 'pulseGroove': return;
     case 'putSessionSlots': case 'removeSessionSlots': case 'putScene': case 'removeScene': case 'moveScene': case 'setLaunchQuantize':
       try { applySessionOp(p, op); } catch { /* the reply resyncs */ }
       return;

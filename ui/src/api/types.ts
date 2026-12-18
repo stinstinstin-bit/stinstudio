@@ -148,10 +148,18 @@ export interface SynthState {
    *  Full (Vertex's own sound, from `vertex.params`) or Classic (`params`, as the built-in synth
    *  plays them). Absent: the built-in synth. */
   vertex?: VertexState;
+  /** Pulse, the suite drum machine, on the channel (`model.rs` PulseState): the channel plays
+   *  Pulse; its synth patch and Vertex state wait for when Pulse comes off. */
+  pulse?: PulseState;
 }
 /** A Vertex channel's values by row id (`Catalog.vertex.params`; missing rows at their
  *  defaults) and the factory preset they came from (index, display only). */
 export interface VertexState { params: Record<string, number>; preset?: number }
+/** Chop, the suite sampler, on a sampler channel: values by row id (`dsp::suite::cstudio`). */
+export type ChopState = VertexState;
+/** Pulse on a Synth channel: values by row id (away from the defaults), the preset or genre style
+ *  they came from, and the seeds of a generated kit and groove (absent: curated). */
+export interface PulseState { params: Record<string, number>; preset?: number; style?: number; kitSeed?: number; grooveSeed?: number }
 /**
  * A Hybrid channel's sound: the synth patch plus a sample layer. `instrument` is what the layer
  * plays: a Synkopa Instruments catalog id (`KeysInstrument.id`) or a built-in texture
@@ -359,7 +367,7 @@ export const samplerDefault = (): SamplerState => ({
  */
 export type ChannelSrc =
   /** `slices`: slice mode, where each slice starts (increasing fractions of the file); absent = off. */
-  | { kind: 'sample'; source: Id; sampler: SamplerState; slices?: number[] }
+  | { kind: 'sample'; source: Id; sampler: SamplerState; slices?: number[]; chop?: ChopState }
   | { kind: 'synth'; synth: SynthState }
   | { kind: 'hybrid'; hybrid: HybridState }
   | { kind: 'keys'; keys: KeysState }
@@ -1025,6 +1033,11 @@ export type Op =
   | { op: 'removeFx'; fxId: Id }
   /** "Restore original sound": a suite device with an `original` becomes that effect again, in place, its automation on the old ids. */
   | { op: 'restoreFx'; fxId: Id }
+  /** Pulse: the channel's genre groove as a new pattern of its notes (its sequencer goes off). */
+  | { op: 'pulseGroove'; chanId: Id; patternId: Id; var?: number; bars?: number }
+  /** Pulse on a Synth channel: a factory preset or a genre style's kit (seeded: a generated kit,
+   *  a generated groove), built by the engine; neither: Pulse off. */
+  | { op: 'pulseKit'; chanId: Id; preset?: number | null; style?: number | null; kitSeed?: number; grooveSeed?: number }
   | { op: 'moveFx'; fxId: Id; to: number }
   | { op: 'putPattern'; pattern: Pattern }
   | { op: 'putChannel'; channel: Channel; index?: number | null }
@@ -1147,11 +1160,17 @@ export interface Catalog {
   suite?: Partial<Record<FxKind, SuiteFace>>;
   /** Vertex, the suite synth on Synth and Hybrid channels (dsp/suite/vstudio.rs `catalog`). */
   vertex?: VertexCatalog;
+  chop?: SuiteInstCatalog;
+  pulse?: PulseCatalog;
 }
 
 /** Vertex's table, presets (overrides on the defaults) and face: the Engine switch as the mode
  *  row, Full's eight big controls, each preset's names for them, and the table's row groups. */
 export interface VertexCatalog { params: ParamDef[]; presets: Preset[]; face: VertexFace }
+/** A suite instrument in the catalog (Chop): its table, presets and face. */
+export interface SuiteInstCatalog { params: ParamDef[]; presets: Preset[]; face: SuiteFace }
+/** Pulse in the catalog: also its genre styles (by group) and groove variants. */
+export interface PulseCatalog extends SuiteInstCatalog { styles: { name: string; group: string; bpm: number }[]; groups: string[]; variants: string[] }
 export interface VertexFace extends SuiteFace { macros: string[][]; groups: { group: string; from: number; to: number }[] }
 
 /** A suite effect's face: the row that switches modes (null: one face), each mode's eight big
