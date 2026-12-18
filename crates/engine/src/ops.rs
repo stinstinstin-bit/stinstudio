@@ -680,7 +680,8 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
         }
         Op::RestoreFx { fx_id } => {
             let f = p.find_fx(*fx_id).ok_or(OpError::Missing { what: "effect", id: *fx_id })?.1;
-            let back = crate::dsp::suite::studio::restore(f).ok_or_else(|| OpError::Invalid(format!("effect {fx_id} has no original to restore")))?;
+            let back = crate::dsp::suite::studio::restore(f)
+                .ok_or_else(|| OpError::Invalid(format!("effect {fx_id} has no original to restore")))?;
             crate::dsp::suite::studio::restore_automation(p, *fx_id, back.kind);
             if let Some(slot) = p.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).find(|f| f.id == *fx_id) {
                 *slot = back;

@@ -154,9 +154,9 @@ fn an_older_project_opens_upgraded_and_restores() {
     p.inserts[1].fx = vec![new_fx(7001, FxKind::Reverb, 120.0), new_fx(7002, FxKind::Delay, 120.0), new_fx(7003, FxKind::Sat, 120.0)];
     p.inserts[2].fx = vec![new_fx(7004, FxKind::Multiband, 120.0), new_fx(7005, FxKind::Patina, 120.0), new_fx(7006, FxKind::Comp, 120.0)];
     let e = Engine::new(p, Arc::new(NoPlugins));
-    // a project built in code is left alone; the upgrade is for files that open
+    // a project built in code is left alone; the upgrade is for files from before the suite
     assert_eq!(fx(&e, 7001).kind, FxKind::Reverb);
-    e.save(&path).unwrap();
+    save_as_older(&e, &path);
     let saved = std::fs::read(&path).unwrap();
     let backup = dir.join("old.before-suite.synkopa");
     let _ = std::fs::remove_file(&backup);
@@ -180,6 +180,31 @@ fn an_older_project_opens_upgraded_and_restores() {
     e.open(&path).unwrap();
     assert_eq!(fx(&e, 7001).kind, Reverb);
     assert_eq!(fx(&e, 7002).kind, Expanse);
+}
+
+/// Saves `e` as an app from before the suite would have: without the project's suite mark.
+fn save_as_older(e: &Engine, path: &std::path::Path) {
+    e.save(path).unwrap();
+    let mut doc: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let stin = doc["project"]["stin"].as_object_mut().expect("this app marks a project holding older effects");
+    assert!(stin.remove("suite").is_some());
+    std::fs::write(path, serde_json::to_vec_pretty(&doc).unwrap()).unwrap();
+}
+
+/// A file this app wrote opens as it was saved: an older effect added on purpose stays.
+#[test]
+fn a_file_this_app_wrote_keeps_its_older_effects() {
+    let dir = std::env::temp_dir().join(format!("wave-suite-keep-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("new.synkopa");
+    let mut p = Project::routed();
+    p.inserts[1].fx = vec![new_fx(7101, FxKind::Reverb, 120.0)];
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    e.save(&path).unwrap();
+    e.open(&path).unwrap();
+    assert_eq!(fx(&e, 7101).kind, FxKind::Reverb);
+    assert!(!dir.join("new.before-suite.synkopa").exists());
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 fn auto_clip(id: Id, source: Id, track: u32, len: f64) -> Clip {
@@ -270,7 +295,7 @@ fn an_older_project_renders_the_same_upgraded_and_restored() {
     let a = lane(9510, 9501, "drive", vec![AutoPoint::at(0.0, 0.1), AutoPoint::at(8.0, 0.9)]);
     e.apply(&[Op::PutAutomation { automation: a }, Op::PutClips { clips: vec![auto_clip(9511, 9510, 0, 8.0)] }], false, None).unwrap();
     let path = temp("upgrade");
-    e.save(&path).unwrap();
+    save_as_older(&e, &path);
     // opened: upgraded
     e.open(&path).unwrap();
     let kinds: Vec<FxKind> = olds.iter().map(|(id, _)| fx(&e, *id).kind).collect();
@@ -284,7 +309,10 @@ fn an_older_project_renders_the_same_upgraded_and_restored() {
     let kinds: Vec<FxKind> = olds.iter().map(|(id, _)| fx(&e, *id).kind).collect();
     assert_eq!(kinds, olds.map(|(_, k)| k));
     assert!(olds.iter().all(|(id, _)| fx(&e, *id).original.is_none()));
-    assert_eq!(e.project().automations.iter().find(|a| a.id == 9510).unwrap().target, AutoTarget::Fx { fx_id: 9501, param: "drive".into() });
+    assert_eq!(
+        e.project().automations.iter().find(|a| a.id == 9510).unwrap().target,
+        AutoTarget::Fx { fx_id: 9501, param: "drive".into() }
+    );
     assert_eq!(e.playback_latency(), lead, "the same latency");
     let restored = render(&e);
     assert!(bits(&upgraded) == bits(&restored), "upgraded and original sound the same, sample for sample");

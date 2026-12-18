@@ -21,8 +21,8 @@ fn builtin_kinds() -> Vec<FxKind> {
     for k in all {
         match k {
             Eq | Comp | Sat | Delay | Reverb | Limit | Fet | Deess | Tune | Denoise | Voice | Rider | Half | Warp | Pump | Chorus
-            | Phaser | Gate | Filter | Stereo | Analyzer | Multiband | Patina | Bloom | Master | Chords | Vocoder | Build | Forge | Expanse | Lens
-            | Plugin => {}
+            | Phaser | Gate | Filter | Stereo | Analyzer | Multiband | Patina | Bloom | Master | Chords | Vocoder | Build | Forge
+            | Expanse | Lens | Plugin => {}
         }
     }
     all.to_vec()

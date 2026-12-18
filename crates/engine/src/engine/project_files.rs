@@ -60,6 +60,7 @@ impl Engine {
         self.flush_midi_cc();
         let mut c = self.core.lock();
         self.snapshot_plugin_states(&mut c.project);
+        c.project.mark_suite_aware();
         let dir = path.parent().unwrap_or(Path::new("."));
         let mut p = c.project.clone();
         // move recordings that live in the scratch folder next to the project. The copy
@@ -104,6 +105,7 @@ impl Engine {
         self.flush_midi_cc();
         let mut c = self.core.lock();
         self.snapshot_plugin_states(&mut c.project);
+        c.project.mark_suite_aware();
         let p = c.project.clone();
         drop(c);
         if let Some(dir) = path.parent() {
@@ -428,4 +430,3 @@ fn suite_backup(path: &Path, text: &str) -> std::io::Result<()> {
     }
     std::fs::write(to, text)
 }
-

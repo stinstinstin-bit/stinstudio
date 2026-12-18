@@ -3069,7 +3069,9 @@ pub struct StinProject {
     /// The suite upgrade this project has had (0: none; [`SUITE_UPGRADE`]: its Reverb, Delay,
     /// Saturator, Multiband and Patina inserts opened in Expanse and Forge). Set only when an
     /// open upgraded something, so a project with nothing to upgrade is written as before; a
-    /// later "Restore original sound" then stays restored.
+    /// later "Restore original sound" then stays restored. A save here sets it too when the
+    /// project holds such an effect ([`Project::mark_suite_aware`]), so one added here on
+    /// purpose stays as it is; a project without one is still written as Synkopa writes it.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub suite: u32,
 }
@@ -3315,6 +3317,17 @@ impl Project {
     /// Patina in Forge, each on its Classic voice and sounding the same, the original kept for
     /// "Restore original sound"), once per project: a file opened from disk, not a project
     /// built in code. Returns how many effects were upgraded.
+    /// Before a save: a project that holds an effect [`Self::upgrade_suite`] would upgrade is
+    /// marked as upgraded, so the file opens as it was saved (the effect was chosen here, not
+    /// left over from before the suite). A project without one is left unmarked.
+    pub fn mark_suite_aware(&mut self) {
+        if self.stin.suite < SUITE_UPGRADE
+            && self.inserts.iter().flat_map(|m| &m.fx).any(|f| crate::dsp::suite::studio::upgrade_kind(f.kind).is_some())
+        {
+            self.stin.suite = SUITE_UPGRADE;
+        }
+    }
+
     pub fn upgrade_suite(&mut self) -> usize {
         if self.stin.suite >= SUITE_UPGRADE {
             return 0;

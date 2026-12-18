@@ -65,9 +65,8 @@ pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
                 v[idx::SONG_DROP] = song_drop(p) as f32;
             }
             FxKind::Lens => {
-                let limited = p.inserts.first().is_some_and(|m| {
-                    m.fx.iter().any(|f| !f.bypass && matches!(f.kind, FxKind::Limit | FxKind::Master))
-                });
+                let limited =
+                    p.inserts.first().is_some_and(|m| m.fx.iter().any(|f| !f.bypass && matches!(f.kind, FxKind::Limit | FxKind::Master)));
                 v[t.len() - 1] = if limited { 1.0 } else { 0.0 };
             }
             _ => {}
@@ -84,7 +83,12 @@ fn is_minor(scale: u32) -> bool {
 
 /// The drop's beat + 1 (0 = none): the earliest Drop marker, else the loop end (Build's rule).
 fn song_drop(p: &Project) -> f64 {
-    let first = p.markers.iter().filter(|m| catalog::is_drop_marker(&m.name) && m.at.is_finite() && m.at >= 0.0).map(|m| m.at).fold(f64::INFINITY, f64::min);
+    let first = p
+        .markers
+        .iter()
+        .filter(|m| catalog::is_drop_marker(&m.name) && m.at.is_finite() && m.at >= 0.0)
+        .map(|m| m.at)
+        .fold(f64::INFINITY, f64::min);
     if first.is_finite() {
         first + 1.0
     } else {
