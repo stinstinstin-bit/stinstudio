@@ -504,7 +504,7 @@ impl Voice {
                 };
             }
         }
-        let mut g = self.env.advance(1.0, &self.envp) * self.ns.gain * self.fade;
+        let mut g = self.env.advance(1.0, &self.envp) * self.ns.gain * smooth01(self.fade);
         if self.ns.punch > 0.0 {
             g *= 1.0 + self.ns.punch * 1.5 * (-(self.since_hit as f32) / (0.008 * sr)).exp();
         }

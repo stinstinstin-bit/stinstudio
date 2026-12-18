@@ -211,3 +211,32 @@ fn chop_never_allocates_in_the_audio_callback() {
         drop(returned);
     }
 }
+
+#[test]
+fn the_lane_sampler_never_allocates_in_the_audio_callback() {
+    use wave_engine::dsp::suite::chop::lanes::LaneSampler;
+    let mut ls = LaneSampler::new();
+    ls.prepare(SR, 2048);
+    for lane in 0..4 {
+        ls.set_lane(lane, Some(data(lane as u32)));
+    }
+    let sizes = [16usize, 64, 128, 512, 1000, 2048, 37];
+    let mut out = vec![0f32; 2048];
+    ARMED.with(|a| a.set(true));
+    for i in 0..600 {
+        let n = sizes[i % sizes.len()];
+        for lane in 0..5 {
+            if (i + lane) % 3 == 0 {
+                ls.hit(lane, (i * 7) % n, 0.9, (i % 25) as f32 - 12.0, (i % 4) as f32 * 0.2);
+            }
+            if (i + lane) % 7 == 0 {
+                ls.choke(lane, n / 2);
+            }
+            ls.render(lane, &mut out[..n]);
+        }
+    }
+    ARMED.with(|a| a.set(false));
+    let n = ALLOCS.with(|n| n.replace(0));
+    assert_eq!(n, 0, "{n} allocations in the lane sampler");
+    assert!(out.iter().all(|s| s.is_finite()));
+}

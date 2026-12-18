@@ -27,6 +27,10 @@
 //!   [`Chop::throw_bus`]) and Scatter ([`analysis::scatter`], the pattern writer: allowed grid,
 //!   density, avoid windows, locks, sections, seeded).
 //!
+//! - **Voice core for other instruments** ([`lanes::LaneSampler`]): Chop's voices as a sample
+//!   layer per lane, with the same methods as Pulse's `SampleLayer` hook (Grove's sample layers
+//!   can use it the same way).
+//!
 //! # How it runs
 //!
 //! Values arrive as a whole set through [`Chop::swap_data`] (a boxed `[f32; COUNT]`) or one by
@@ -55,6 +59,11 @@
 //! - **Song data**: the song key and scale rows (`song_key`, `scale`) and the tempo map's beat
 //!   (`ProcessCtx::beat`) are inputs; Compass section tags and Lyric/Pulse busy windows go into
 //!   [`analysis::Scatter`]; Throw's bus ([`Chop::throw_bus`]) needs routing to an Expanse send.
+//! - **Pulse**: `impl SampleLayer for LaneSampler` (each method forwards one for one) and
+//!   `Pulse::set_sample_hook(Box::new(lanes))`, with each lane's recording loaded through
+//!   [`lanes::LaneSampler::set_lane`] off the audio thread.
+//! - **Grove**: Loop's Texture stretch runs on a private grain reader ([`read::Texture`]); when
+//!   Grove's shared grain engine lands, `looper` calls it in its place (one call site).
 //! - **UI**: the tape strip, pads, Shelf, slice table, Dump to the Piano Roll, drag out MIDI,
 //!   "Send slices to Pulse", multi-out per slice, Kind filter (the `kind` row is stored only),
 //!   Tidy on load, Find hits, Record and Resample buttons.
@@ -70,6 +79,7 @@
 pub mod analysis;
 pub mod classic;
 pub mod data;
+pub mod lanes;
 pub mod looper;
 pub mod params;
 pub mod presets;

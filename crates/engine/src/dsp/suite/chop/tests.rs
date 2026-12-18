@@ -891,3 +891,52 @@ fn values_and_data_arrive_through_swap_data() {
     let (l, _) = render(&mut c, &[(0, note_on(36, 1.0, 1))], 4000, 256, sr);
     assert!(rms(&l) > 1e-3);
 }
+
+// ------------------------------------------------------------------ lane sampler (Pulse's hook)
+
+fn lanes_render(ls: &mut lanes::LaneSampler, hits: &[(usize, bool, f32)], frames: usize, bs: usize) -> Vec<f32> {
+    let mut out = vec![0.0; frames];
+    let mut at = 0;
+    while at < frames {
+        let end = (at + bs).min(frames);
+        for &(f, choke, semis) in hits.iter().filter(|h| h.0 >= at && h.0 < end) {
+            if choke {
+                ls.choke(0, f - at);
+            } else {
+                ls.hit(0, f - at, 0.8, semis, 0.0);
+            }
+        }
+        ls.render(0, &mut out[at..end]);
+        at = end;
+    }
+    out
+}
+
+fn lane_sampler(sr: f32) -> lanes::LaneSampler {
+    let mut ls = lanes::LaneSampler::new();
+    ls.prepare(sr, 2048);
+    assert!(!ls.has(0));
+    ls.set_lane(0, Some(single(57.0, 1.0, sr as u32, true)));
+    assert!(ls.has(0) && !ls.has(1));
+    ls
+}
+
+#[test]
+fn lane_hits_land_on_their_frame_at_any_block_size() {
+    let sr = 48_000.0;
+    let hits = [(1234, false, 0.0), (20_000, false, 12.0), (30_001, true, 0.0)];
+    let a = lanes_render(&mut lane_sampler(sr), &hits, 40_000, 2048);
+    for bs in [16, 100, 512] {
+        let b = lanes_render(&mut lane_sampler(sr), &hits, 40_000, bs);
+        assert!(a == b, "block {bs}: differs by {}", max_diff(&a, &b));
+    }
+    assert_eq!(a.iter().position(|x| x.abs() > 0.0), Some(1235));
+    // +12 is an octave: twice the frequency (Tape pitch)
+    let f0 = freq_of(&a[5000..15_000], sr);
+    let f1 = freq_of(&a[22_000..29_000], sr);
+    assert!((f1 / f0 - 2.0).abs() < 0.02, "{f0} -> {f1}");
+    // the choke silences within 5 ms
+    assert!(peak(&a[30_001 + 240..]) < 1e-4);
+    let cut = click_score(&a[29_000..31_000]);
+    assert!(cut <= click_score(&a[25_000..27_000]) * 1.5 + 1e-3, "choke click {cut}");
+}
