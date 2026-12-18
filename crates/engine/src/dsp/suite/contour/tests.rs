@@ -236,6 +236,35 @@ fn pattern_validation_refuses_bad_curves() {
     assert!(p.set_lane(0, 0, &[pt(0.0, 0.2), pt(1.0, 0.8)]).is_ok());
 }
 
+#[test]
+fn pattern_tools_do_what_they_say() {
+    use super::data::tools::*;
+    use crate::dsp::shared::pumpcurve::{bent, check, eval, hold};
+    let p = vec![pt(0.0, 0.2), bent(0.3, 0.9, 0.5), hold(0.6, 0.4), pt(1.0, 0.7)];
+    let xs: Vec<f64> = (0..200).map(|i| (i as f64 + 0.37) / 200.0).collect();
+    let close = |a: &[Pt], b: &dyn Fn(f64) -> f32| xs.iter().all(|&x| (eval(a, x, 0.0) - b(x)).abs() < 1e-3);
+    let inv = invert(&p);
+    assert!(check(&inv).is_ok() && close(&inv, &|x| 1.0 - eval(&p, x, 0.0)));
+    let m = mirror(&p);
+    assert!(check(&m).is_ok(), "{:?}", check(&m));
+    assert!(close(&m, &|x| eval(&p, 1.0 - x, 0.0)), "mirror");
+    let d = double(&p).unwrap();
+    assert!(check(&d).is_ok() && close(&d, &|x| eval(&p, (2.0 * x).fract(), 0.0)));
+    let h = halve(&d);
+    assert!(check(&h).is_ok() && close(&h, &|x| eval(&p, x, 0.0)));
+    let sc = scale(&p, 0.5, 0.0);
+    assert!(close(&sc, &|_| 0.5));
+    let seq = sequence(&[0.0, 1.0, 0.5, 0.25]);
+    assert!(check(&seq).is_ok());
+    assert!((eval(&seq, 0.3, 0.0) - 1.0).abs() < 1e-6 && (eval(&seq, 0.9, 0.0) - 0.25).abs() < 1e-6);
+    let a = dice(7, 16, 0.2, 0.6);
+    assert_eq!(a, dice(7, 16, 0.2, 0.6));
+    assert_ne!(a, dice(8, 16, 0.2, 0.6));
+    assert!(check(&a).is_ok() && a.iter().all(|q| (0.2..=0.6).contains(&q.y)));
+    let mut pats = Patterns::neutral();
+    assert!(pats.set_lane(3, L_FILTER, &m).is_ok());
+}
+
 // ------------------------------------------------------------------ determinism, blocks, rates
 
 #[test]

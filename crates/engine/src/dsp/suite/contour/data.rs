@@ -387,3 +387,98 @@ const GATES: [(&str, usize); PATTERNS] = [
     ("X.X..X.X..X.X.X.", 3),
     ("XxX.xXx.XxX.xXxX", 1),
 ];
+
+/// The editor's Pattern tools (copy and paste are the UI's): pure functions on one curve, off
+/// the audio thread; the result goes back through [`Patterns::set_lane`] (or a slot setter),
+/// which checks it. Each keeps `x` in 0..1, ordered, and `y` in 0..1.
+pub mod tools {
+    use super::{CurveShape, Pt};
+    use crate::dsp::shared::pumpcurve::{eval, hold, pt, CurveError, MAX_POINTS};
+
+    fn bends(s: CurveShape) -> bool {
+        matches!(s, CurveShape::Curve | CurveShape::HalfSine)
+    }
+
+    /// Upside down: `y` → 1 − `y` (shapes are relative to their segment, so they carry over).
+    pub fn invert(p: &[Pt]) -> Vec<Pt> {
+        p.iter().map(|q| Pt { y: 1.0 - q.y, ..*q }).collect()
+    }
+
+    /// Levels scaled around `centre` by `k` (0 flattens, 2 doubles the swing), clamped to 0..1.
+    pub fn scale(p: &[Pt], centre: f32, k: f32) -> Vec<Pt> {
+        p.iter().map(|q| Pt { y: (centre + (q.y - centre) * k).clamp(0.0, 1.0), ..*q }).collect()
+    }
+
+    /// Back to front: the value at `x` becomes the value at 1 − `x`. A hold (jump at its end)
+    /// becomes a jump at its start.
+    pub fn mirror(p: &[Pt]) -> Vec<Pt> {
+        let n = p.len();
+        let mut out: Vec<Pt> = Vec::with_capacity(n + 4);
+        if n == 0 {
+            return out;
+        }
+        out.push(pt(1.0 - p[n - 1].x, p[n - 1].y));
+        for j in (1..n).rev() {
+            // the segment p[j-1] → p[j], walked backwards
+            let (a, b) = (p[j - 1], p[j]);
+            let x_end = 1.0 - a.x;
+            match b.shape {
+                CurveShape::Hold => {
+                    // forwards: a's value, then the jump to b at b.x; backwards: the jump first
+                    out.push(pt(1.0 - b.x, a.y));
+                    out.push(pt(x_end, a.y));
+                }
+                s => {
+                    let t = if bends(s) { -b.tension } else { b.tension };
+                    out.push(Pt { x: x_end, y: a.y, tension: t, shape: s });
+                }
+            }
+        }
+        out
+    }
+
+    /// Twice as fast: the curve twice, each in half the length.
+    pub fn double(p: &[Pt]) -> Result<Vec<Pt>, CurveError> {
+        if 2 * p.len() > MAX_POINTS {
+            return Err(CurveError::TooMany);
+        }
+        let mut out: Vec<Pt> = p.iter().map(|q| Pt { x: q.x * 0.5, ..*q }).collect();
+        out.extend(p.iter().map(|q| Pt { x: 0.5 + q.x * 0.5, ..*q }));
+        Ok(out)
+    }
+
+    /// Half as fast: the first half stretched over the whole length (a segment crossing the
+    /// middle ends straight at its value there).
+    pub fn halve(p: &[Pt]) -> Vec<Pt> {
+        let mut out: Vec<Pt> = p.iter().filter(|q| q.x <= 0.5).map(|q| Pt { x: q.x * 2.0, ..*q }).collect();
+        if out.last().map_or(true, |q| q.x < 1.0) {
+            out.push(pt(1.0, eval(p, 0.5, 0.0)));
+        }
+        out
+    }
+
+    /// The envelope sequencer: one held level per step (1–64 steps).
+    pub fn sequence(levels: &[f32]) -> Vec<Pt> {
+        let n = levels.len().clamp(1, 64);
+        let lv = |i: usize| levels.get(i).copied().unwrap_or(1.0).clamp(0.0, 1.0);
+        let mut out = vec![pt(0.0, lv(0))];
+        for i in 1..n {
+            out.push(hold(i as f32 / n as f32, lv(i)));
+        }
+        out.push(hold(1.0, lv(n - 1)));
+        out
+    }
+
+    /// Dice: `steps` random held levels between `lo` and `hi`, the same for the same `seed`.
+    pub fn dice(seed: u64, steps: usize, lo: f32, hi: f32) -> Vec<Pt> {
+        let mut s = seed ^ 0x9E37_79B9_7F4A_7C15;
+        let (lo, hi) = (lo.clamp(0.0, 1.0).min(hi.clamp(0.0, 1.0)), hi.clamp(0.0, 1.0).max(lo.clamp(0.0, 1.0)));
+        let levels: Vec<f32> = (0..steps.clamp(1, 64))
+            .map(|_| {
+                s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+                lo + (hi - lo) * ((s >> 40) as f32 / (1u64 << 24) as f32)
+            })
+            .collect();
+        sequence(&levels)
+    }
+}
