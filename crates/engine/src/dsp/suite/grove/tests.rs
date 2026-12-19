@@ -661,3 +661,30 @@ fn sample_layers_play_the_users_recording() {
     assert!(rms(&o[4800..]) > 10.0 * rms(&silent).max(1e-6));
     assert!(peak_cents(&o[2400..], 261.63, sr).abs() <= 5.0);
 }
+
+/// CPU use (`cargo test --release … -- --ignored grove_cpu`): the doc's heavy load, 16 voices ×
+/// 4 layers with two in Grains and two Live, every macro on.
+#[test]
+#[ignore]
+fn grove_cpu() {
+    let sr = 48_000.0;
+    let mut v = preset("Late Bus Home");
+    v[l(2, L::Kind)] = 1.0;
+    v[l(3, L::Kind)] = 1.0;
+    v[r(R::Haze)] = 40.0;
+    v[r(R::Pump)] = 50.0;
+    let keys: Vec<u8> = (0..16).map(|k| 36 + 3 * k as u8).collect();
+    let mut g = grove(&v[..], sr, 128);
+    let secs = 4.0;
+    let t = std::time::Instant::now();
+    let (o, _) = play(&mut g, &chord(&keys, sr, 3.5), (secs * sr) as usize, 128, sr);
+    let el = t.elapsed().as_secs_f32();
+    eprintln!("heavy: {:.1} % of one core ({} voices)", 100.0 * el / secs, g.active_voices());
+    assert!(all_finite(&o));
+    let v = preset("Chords to Pad");
+    let x = chord_signal(sr, (secs * sr) as usize);
+    let mut g = grove(&v[..], sr, 128);
+    let t = std::time::Instant::now();
+    render_fx(&mut g, &x, &x, 128, sr);
+    eprintln!("Audio in: {:.1} % of one core", 100.0 * t.elapsed().as_secs_f32() / secs);
+}
