@@ -152,6 +152,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     relinkSources: async items => (await invoke<{ relinked: Relinked[] }>('relink_sources', { args: { items } })).relinked,
     relinkSearch: async folder => (await invoke<{ search: RelinkSearch }>('relink_search', { args: { folder } })).search,
     mixAssist: (cmd, args) => invoke('mix_assist', { cmd, args }),
+    compass: (cmd, args) => invoke('compass', { cmd, args }),
     fxChains: () => invoke('fx_chain', { cmd: 'fx_chains', args: {} }),
     fxChainSave: (insert, name, overwrite = false) => invoke('fx_chain', { cmd: 'fx_chain_save', args: { insert, name, overwrite } }),
     fxChainLoad: (insert, name, mode) => invoke('fx_chain', { cmd: 'fx_chain_load', args: { insert, name, mode } }),

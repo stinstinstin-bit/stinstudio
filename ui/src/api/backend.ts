@@ -100,6 +100,10 @@ export interface VariationChoices {
   devices: string[];
   ready: boolean;
 }
+/** The Compass verbs (app/src/compass_actions.rs `COMMANDS`). */
+export type CompassCmd = 'compass_templates' | 'compass_analyze' | 'compass_blueprint' | 'compass_dj' | 'compass_transitions' | 'compass_place'
+  | 'compass_reference' | 'compass_reference_layout' | 'compass_recreate' | 'compass_coach' | 'compass_lessons' | 'compass_ask';
+
 export interface Backend {
   readonly isMock: boolean;
   getState(): Promise<StateDto>;
@@ -312,6 +316,10 @@ export interface Backend {
    *  → {collisions}; `unmask` {masker, protect, lo, hi, keyDb} → {fxId, insert, revision} (one undo
    *  step); `mask_ignore` {a, b} → {revision}. */
   mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore', args: Record<string, unknown>): Promise<Record<string, unknown>>;
+  /** Compass (app/src/compass_actions.rs): `compass_templates` → {templates}; `compass_analyze`
+   *  {template?, contrast?} → the song analysis (energy per bar, sections, key, notes…); edits
+   *  (`compass_blueprint` {template, replace?}, …) are one undo step each and return {revision}. */
+  compass(cmd: CompassCmd, args: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** FX chain presets in the user's library, by name, and the folder they are kept in. */
   fxChains(): Promise<{ dir: string; presets: FxChainPreset[] }>;
   /** Saves the effects of `insert` as preset `name`; an existing name fails with `EXISTS:` unless `overwrite`. */

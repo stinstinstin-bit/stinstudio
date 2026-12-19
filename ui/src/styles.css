@@ -4283,3 +4283,45 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .sesstopbtn.on { color: var(--fg-hi); }
 .sesstopbtn.queued { animation: sesblink .5s steps(2, jump-none) infinite alternate; }
 .sesempty { position: absolute; inset: 60px 0 auto; background: transparent; }
+
+/* Compass: a trail map docked over the Playlist (views/Compass.tsx) */
+.compass { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 300px; height: 168px; background: var(--bg1); border-bottom: 1px solid var(--sep); min-width: 0; }
+.cmp-main { position: relative; min-width: 0; padding: 22px 10px 6px; }
+.cmp-trail { position: relative; height: 100%; }
+.cmp-trail svg { display: block; }
+.cmp-empty { color: var(--fg5); font: 500 12px var(--sans); padding: 30px 6px; }
+.cmp-ridge { fill: none; stroke: var(--fg-hi); stroke-width: 1.6; }
+.cmp-ridge-fill { fill: color-mix(in srgb, var(--fg) 10%, transparent); }
+.cmp-target { fill: none; stroke: var(--amber); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.cmp-ref { fill: none; stroke: var(--blue-hi); stroke-width: 1.2; stroke-dasharray: 1 3; }
+.cmp-flags { position: absolute; inset: -18px 0 auto 0; height: 16px; }
+.cmp-flag { position: absolute; transform: translateX(-1px); padding-left: 5px; border-left: 2px solid var(--tone); color: var(--fg3); font: 500 10.5px var(--sans); white-space: nowrap; overflow: hidden; max-width: 110px; }
+.cmp-side { display: flex; flex-direction: column; min-width: 0; border-left: 1px solid var(--sep); background: var(--bg2); }
+.cmp-head { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-bottom: 1px solid var(--sep); }
+.cmp-tabs { display: flex; gap: 1px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.cmp-tabs > button { border: 0; background: transparent; color: var(--fg5); font: 500 11px var(--sans); padding: 3px 6px; border-radius: var(--control-radius); cursor: pointer; white-space: nowrap; }
+.cmp-tabs > button.on { background: var(--bg5); color: var(--fg-hi); }
+.cmp-btn { border: 0; background: var(--control-fill); box-shadow: var(--control-rim); color: var(--fg2); font: 500 11px var(--sans); padding: 3px 8px; border-radius: var(--control-radius); cursor: pointer; white-space: nowrap; }
+.cmp-btn:hover:not(:disabled) { background: var(--control-hover); }
+.cmp-btn:disabled { opacity: .55; cursor: default; }
+.cmp-btn.primary { background: var(--accent); color: var(--on-accent-fill); box-shadow: none; }
+.cmp-x { border: 0; background: transparent; color: var(--fg5); font: 500 15px var(--sans); width: 20px; cursor: pointer; }
+.cmp-pane { flex: 1; overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; font: 400 11.5px var(--sans); color: var(--fg2); }
+.cmp-row { display: flex; align-items: center; gap: 8px; }
+.cmp-lbl { color: var(--fg5); font-weight: 500; }
+.cmp-select { flex: 1; min-width: 0; background: var(--bg4); color: var(--fg); border: 0; box-shadow: var(--control-rim); border-radius: var(--control-radius); font: 500 11.5px var(--sans); padding: 2px 4px; }
+.cmp-note { color: var(--fg4); line-height: 1.35; }
+.cmp-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.cmp-parts > li { display: flex; justify-content: space-between; padding: 1px 6px; border-left: 2px solid var(--tone); }
+.cmp-facts { display: flex; flex-wrap: wrap; gap: 10px; color: var(--fg-hi); font-weight: 500; }
+.cmp-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cmp-card { padding: 4px 6px; background: var(--bg4); border-radius: var(--control-radius); line-height: 1.35; }
+.cmp-card .mono { color: var(--fg5); margin-right: 4px; }
+.cmp-check { display: flex; gap: 6px; align-items: baseline; }
+.cmp-check .ok { color: var(--green); }
+.cmp-check .bad { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .compass * { transition: none !important; } }
+.cmp-tonal { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; height: 34px; }
+.cmp-band { position: relative; background: var(--bg4); border-radius: 2px; }
+.cmp-band-bar { position: absolute; left: 1px; right: 1px; background: var(--blue-hi); max-height: 50%; }
+.cmp-steps { margin: 4px 0 0; padding-left: 18px; color: var(--fg3); }
