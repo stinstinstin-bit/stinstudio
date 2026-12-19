@@ -231,6 +231,13 @@ struct FiltRamp {
 
 #[derive(Clone, Copy)]
 pub struct Voice {
+    /// Per-note expression (MPE or poly aftertouch): pressure, timbre, bend (−1..1 and in
+    /// semitones) and release velocity.
+    pub xpress: f32,
+    pub xtimb: f32,
+    pub xbend: f32,
+    pub xbend_st: f32,
+    pub xrel: f32,
     pub on: bool,
     pub key: u8,
     pub id: i32,
@@ -323,6 +330,11 @@ pub struct ModeShared<'a> {
 impl Default for Voice {
     fn default() -> Self {
         Voice {
+            xpress: 0.0,
+            xtimb: 0.0,
+            xbend: 0.0,
+            xbend_st: 0.0,
+            xrel: 0.0,
             on: false,
             key: 60,
             id: 0,
@@ -433,6 +445,11 @@ impl Voice {
         self.id = id;
         self.vel = vel.clamp(0.0, 1.0);
         self.age = age;
+        self.xpress = 0.0;
+        self.xtimb = 0.0;
+        self.xbend = 0.0;
+        self.xbend_st = 0.0;
+        self.xrel = 0.0;
         self.held = true;
         self.sustained = false;
         self.fade = 1.0;
@@ -632,6 +649,10 @@ impl Voice {
         s[src::RANDOM] = self.rnd;
         s[src::ALTERNATE] = self.alt;
         s[src::GATE] = if self.held { 1.0 } else { 0.0 };
+        s[src::PRESSURE] = self.xpress;
+        s[src::TIMBRE] = self.xtimb;
+        s[src::NOTE_BEND] = self.xbend;
+        s[src::REL_VEL] = self.xrel;
         // the Acid voice's envelopes
         let ac = &fr.acid;
         let want_mix = if ac.on { 1.0 } else { 0.0 };
@@ -678,7 +699,7 @@ impl Voice {
         self.lfo_rate_mod.copy_from_slice(&d[dst::LFO_RATE..dst::LFO_RATE + N_LFO]);
         let g = |i: usize| p[pr::GLOBAL + i];
         // pitch common to every oscillator
-        let common = d[dst::PITCH] + d[dst::FINE] + fr.bend + g(pr::g::TRANSPOSE) + g(pr::g::TUNE) * 0.01;
+        let common = d[dst::PITCH] + d[dst::FINE] + fr.bend + g(pr::g::TRANSPOSE) + g(pr::g::TUNE) * 0.01 + self.xbend_st;
         let vdrift = self.drift.advance(n, sr) * g(pr::g::DRIFT) * 0.01 * 0.12;
         // oscillators
         let mut udrift = [0f32; MAX_UNISON];

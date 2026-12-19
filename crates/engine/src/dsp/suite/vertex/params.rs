@@ -423,11 +423,36 @@ pub mod cl {
 }
 
 /// Rows in the table.
-pub const COUNT: usize = CLIPS + cl::LEN;
+/// M3 rows (appended; every default changes nothing): MPE, tuning, Layers and Morph, the
+/// Input mode's gain.
+pub const M3: usize = CLIPS + cl::LEN;
+pub mod m3 {
+    pub const MPE: usize = 0;
+    pub const MPE_ZONE: usize = 1;
+    pub const MPE_CHANNELS: usize = 2;
+    pub const MPE_BEND: usize = 3;
+    pub const TUNING: usize = 4;
+    pub const TUNING_AMT: usize = 5;
+    pub const LAYER_MODE: usize = 6;
+    pub const LAYER_SPLIT: usize = 7;
+    pub const LAYER_VEL: usize = 8;
+    pub const LAYER_CHAN: usize = 9;
+    pub const LAYER_A_LEVEL: usize = 10;
+    pub const LAYER_B_LEVEL: usize = 11;
+    pub const MORPH: usize = 12;
+    pub const NOTE_FEED: usize = 13;
+    pub const INPUT_GAIN: usize = 14;
+    pub const LEN: usize = 15;
+}
+
+pub const COUNT: usize = M3 + m3::LEN;
 
 // ------------------------------------------------------------------ choices
 
 pub const ENGINES: &[&str] = &["Full", "Classic"];
+pub const MPE_ZONES: &[&str] = &["Lower", "Upper"];
+pub const TUNINGS: &[&str] = &["Equal", "Loaded table", "Just", "Pythagorean", "Meantone", "Werckmeister III", "Septimal"];
+pub const LAYER_MODES: &[&str] = &["Single", "Split", "Stack", "Velocity", "Channel", "Morph"];
 pub const VOICINGS: &[&str] = &["Poly", "Mono", "Legato"];
 pub const GLIDE_MODES: &[&str] = &["Always", "Legato"];
 pub const GLIDE_CURVES: &[&str] = &["Exponential", "Linear"];
@@ -588,12 +613,23 @@ pub mod src {
     pub const STEPS1: usize = SWEEP + 1;
     /// The Gesture lane playing (−1..1).
     pub const GESTURE: usize = STEPS1 + super::N_LANES;
-    pub const COUNT: usize = GESTURE + 1;
+    // M3 sources (appended): per-note expression (MPE or poly aftertouch) and channel pressure
+    /// Per-note pressure (0..1).
+    pub const PRESSURE: usize = GESTURE + 1;
+    /// Per-note timbre, MPE's CC 74 (0..1).
+    pub const TIMBRE: usize = PRESSURE + 1;
+    /// Per-note pitch bend (−1..1 of the MPE bend range).
+    pub const NOTE_BEND: usize = TIMBRE + 1;
+    /// The note's release velocity (0..1, after its note-off).
+    pub const REL_VEL: usize = NOTE_BEND + 1;
+    /// Channel pressure (aftertouch for the whole instrument, 0..1).
+    pub const AFTERTOUCH: usize = REL_VEL + 1;
+    pub const COUNT: usize = AFTERTOUCH + 1;
 }
 
 /// Whether source `s` is bipolar by nature (−1..1): LFOs and the pitch bend.
 pub fn src_bipolar(s: usize) -> bool {
-    (src::LFO1..src::LFO1 + N_LFO).contains(&s) || s == src::BEND || (src::STEPS1..=src::GESTURE).contains(&s)
+    (src::LFO1..src::LFO1 + N_LFO).contains(&s) || s == src::BEND || (src::STEPS1..=src::GESTURE).contains(&s) || s == src::NOTE_BEND
 }
 
 // ------------------------------------------------------------------ matrix destinations
@@ -733,6 +769,9 @@ pub fn src_names() -> &'static [&'static str] {
         }
         v.extend((1..=N_LANES).map(|i| format!("Steps lane {i}")));
         v.push("Gesture".into());
+        for s in ["Pressure", "Timbre", "Note bend", "Release velocity", "Aftertouch"] {
+            v.push(s.into());
+        }
         assert_eq!(v.len(), src::COUNT);
         leak_list(v)
     })
@@ -1183,6 +1222,23 @@ fn build_m2(push: &mut impl FnMut(usize, ParamDef)) {
         push(b + o2::DIR, pick(id("dir"), lb("grain direction"), 0.0, DIRS));
     }
     push(CLIPS + cl::SLOT, knob("clip_slot", "Clip", 1.0, 12.0, 1.0, ""));
+    // M3
+    let b = M3;
+    push(b + m3::MPE, toggle("mpe", "MPE", false));
+    push(b + m3::MPE_ZONE, pick("mpe_zone", "MPE zone", 0.0, MPE_ZONES));
+    push(b + m3::MPE_CHANNELS, knob("mpe_channels", "MPE channels", 1.0, 15.0, 15.0, ""));
+    push(b + m3::MPE_BEND, knob("mpe_bend", "MPE bend range", 0.0, 96.0, 48.0, "st"));
+    push(b + m3::TUNING, pick("tuning", "Tuning", 0.0, TUNINGS));
+    push(b + m3::TUNING_AMT, knob("tuning_amount", "Tuning amount", 0.0, 100.0, 100.0, "%"));
+    push(b + m3::LAYER_MODE, pick("layer_mode", "Layers", 0.0, LAYER_MODES));
+    push(b + m3::LAYER_SPLIT, knob("layer_split", "Split key", 0.0, 127.0, 60.0, ""));
+    push(b + m3::LAYER_VEL, knob("layer_velocity", "Velocity split", 1.0, 127.0, 80.0, ""));
+    push(b + m3::LAYER_CHAN, knob("layer_channel", "Layer B channel", 1.0, 16.0, 2.0, ""));
+    push(b + m3::LAYER_A_LEVEL, knob("layer_a_level", "Layer A level", -24.0, 12.0, 0.0, "dB"));
+    push(b + m3::LAYER_B_LEVEL, knob("layer_b_level", "Layer B level", -24.0, 12.0, 0.0, "dB"));
+    push(b + m3::MORPH, knob("morph", "Morph", 0.0, 100.0, 0.0, "%"));
+    push(b + m3::NOTE_FEED, toggle("layer_note_feed", "Layer B follows the note module", true));
+    push(b + m3::INPUT_GAIN, knob("input_gain", "Input gain", -24.0, 24.0, 0.0, "dB"));
 }
 
 /// The Init patch's routes for the face (source, scaled by, destination, amount %, polarity):

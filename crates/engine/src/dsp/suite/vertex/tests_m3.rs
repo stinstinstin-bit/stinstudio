@@ -266,3 +266,331 @@ fn no_two_presets_sound_alike() {
     println!("closest pair: {} / {} at {:.2} dB", min.1, min.2, min.0);
     assert!(close.is_empty(), "near-duplicates: {close:#?}");
 }
+
+// ------------------------------------------------------------------ MPE, tuning, note output
+
+use super::mpe::{ExprEvent, ExprKind, ALL_NOTES};
+use crate::processor::InstEvent;
+
+fn vidx(id: &str) -> usize {
+    pr::index_of(id).unwrap_or_else(|| panic!("no row {id}"))
+}
+
+fn base() -> Vec<f32> {
+    let mut v = vec![0f32; pr::COUNT];
+    kit::defaults_into(pr::params(), &mut v);
+    v
+}
+
+/// A plain sine patch (Analog sine, no unison, no effects) for pitch checks.
+fn sine_patch() -> Vec<f32> {
+    let mut v = base();
+    for (id, x) in [("osca_mode", 1.0), ("osca_wave", 4.0), ("osca_unison", 1.0), ("spread", 0.0), ("space", 0.0), ("osca_rand", 0.0)] {
+        v[vidx(id)] = x;
+    }
+    v
+}
+
+fn make_v(v: &[f32], sr: f32) -> Vertex {
+    let mut x = Vertex::new();
+    x.set_values(v);
+    x.prepare(sr, 2048);
+    x
+}
+
+/// Renders with per-note expression, in blocks of `bs`, events at absolute frames.
+fn render_expr(
+    x: &mut Vertex,
+    ev: &[(usize, InstMsg)],
+    ex: &[(usize, i32, ExprKind, f32)],
+    n: usize,
+    bs: usize,
+    sr: f32,
+) -> (Vec<f32>, Vec<f32>) {
+    let ctx = ctx(sr, 0.0);
+    let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+    let mut at = 0;
+    while at < n {
+        let m = bs.min(n - at);
+        let e: Vec<InstEvent> =
+            ev.iter().filter(|e| e.0 >= at && e.0 < at + m).map(|e| InstEvent { offset: (e.0 - at) as u32, msg: e.1 }).collect();
+        let x2: Vec<ExprEvent> = ex
+            .iter()
+            .filter(|e| e.0 >= at && e.0 < at + m)
+            .map(|e| ExprEvent { offset: (e.0 - at) as u32, id: e.1, kind: e.2, value: e.3 })
+            .collect();
+        x.process_expr(&e, &x2, &mut l[at..at + m], &mut r[at..at + m], &ctx);
+        at += m;
+    }
+    (l, r)
+}
+
+fn freq(s: &[f32], sr: f32) -> f64 {
+    let mut c = vec![];
+    for i in 1..s.len() {
+        if s[i - 1] < 0.0 && s[i] >= 0.0 {
+            c.push((i - 1) as f64 + (-s[i - 1] / (s[i] - s[i - 1])) as f64);
+        }
+    }
+    (c.len() - 1) as f64 * sr as f64 / (c[c.len() - 1] - c[0])
+}
+
+fn cents(a: f64, b: f64) -> f64 {
+    1200.0 * (a / b).log2()
+}
+
+#[test]
+fn per_note_expression_reaches_only_its_own_voice() {
+    let sr = 48_000.0;
+    let mut x = make_v(&base(), sr);
+    let ev = [(0, note_on(60, 0.8, 1)), (0, note_on(64, 0.8, 2))];
+    let ex = [(100, 2, ExprKind::Pressure, 0.8), (100, 1, ExprKind::Bend, 0.5), (200, 2, ExprKind::Timbre, 0.3)];
+    render_expr(&mut x, &ev, &ex, 1024, 128, sr);
+    let v1 = x.voices.iter().find(|v| v.on && v.id == 1).unwrap();
+    let v2 = x.voices.iter().find(|v| v.on && v.id == 2).unwrap();
+    assert_eq!((v1.xpress, v1.xbend_st, v1.xtimb), (0.0, 24.0, 0.0));
+    assert_eq!((v2.xpress, v2.xbend_st, v2.xtimb), (0.8, 0.0, 0.3));
+    // the bend moves that note's pitch by its share of the MPE bend range
+    let mut v = sine_patch();
+    v[vidx("mpe_bend")] = 24.0;
+    let mut x = make_v(&v, sr);
+    let ev = [(0, note_on(57, 0.8, 7))];
+    let ex = [(0, 7, ExprKind::Bend, 2.0 / 24.0)];
+    let (l, _) = render_expr(&mut x, &ev, &ex, 24_000, 256, sr);
+    let f = freq(&l[4800..], sr);
+    assert!(cents(f, 220.0 * 2f64.powf(2.0 / 12.0)).abs() < 1.0, "{f}");
+    // pressure as a matrix source: louder with more pressure
+    let mut v = base();
+    v[vidx("m11_src")] = super::params::src::PRESSURE as f32;
+    v[vidx("m11_dst")] = super::params::dst::AMP as f32;
+    v[vidx("m11_amt")] = -80.0;
+    let quiet = rms(&render_expr(&mut make_v(&v, sr), &ev, &[(0, 7, ExprKind::Pressure, 1.0)], 9600, 128, sr).0[4800..]);
+    let loud = rms(&render_expr(&mut make_v(&v, sr), &ev, &[(0, 7, ExprKind::Pressure, 0.0)], 9600, 128, sr).0[4800..]);
+    assert!(loud > 2.0 * quiet, "{loud} {quiet}");
+    // channel pressure drives Aftertouch for everyone
+    let mut x = make_v(&base(), sr);
+    render_expr(&mut x, &ev, &[(0, ALL_NOTES, ExprKind::Pressure, 1.0)], 4800, 128, sr);
+    assert!(x.ctl.at_v > 0.9 && x.fd.glob[super::params::src::AFTERTOUCH] > 0.9);
+}
+
+#[test]
+fn tuning_retunes_the_notes_and_equal_changes_nothing() {
+    let sr = 48_000.0;
+    let ev = [(0, note_on(67, 0.8, 1))];
+    let pitch = |v: &[f32], data: Option<Box<super::tuning::TuningTable>>| {
+        let mut x = make_v(v, sr);
+        if let Some(d) = data {
+            x.swap_data(d);
+        }
+        let (l, _) = render_inst(&mut x, &ev, 48_000, 256, sr);
+        (freq(&l[4800..], sr), l)
+    };
+    let (et, et_l) = pitch(&sine_patch(), None);
+    assert!(cents(et, 391.995).abs() < 0.5);
+    let mut v = sine_patch();
+    v[vidx("tuning")] = 2.0; // Just, in C
+    let (just, _) = pitch(&v, None);
+    assert!((cents(just, et) - 1.955).abs() < 0.3, "{}", cents(just, et));
+    v[vidx("tuning_amount")] = 50.0;
+    let (half, _) = pitch(&v, None);
+    assert!((cents(half, et) - 0.98).abs() < 0.3, "{}", cents(half, et));
+    let mut t = super::tuning::TuningTable::default();
+    t.cents[67] = 50.0;
+    let mut v = sine_patch();
+    v[vidx("tuning")] = 1.0; // the loaded table
+    let (loaded, _) = pitch(&v, Some(Box::new(t)));
+    assert!((cents(loaded, et) - 50.0).abs() < 0.3);
+    // Equal with a table loaded is the untouched sound, bit for bit
+    let mut t = super::tuning::TuningTable::default();
+    t.cents[67] = 50.0;
+    let (_, eq_l) = pitch(&sine_patch(), Some(Box::new(t)));
+    assert_eq!(et_l, eq_l);
+}
+
+/// Note output: the notes played, at the frames they play, whatever the block size.
+#[test]
+fn note_output_matches_what_plays() {
+    let sr = 48_000.0;
+    let collect = |v: &[f32], ev: &[(usize, InstMsg)], bs: usize| {
+        let mut x = make_v(v, sr);
+        let ctx = ctx(sr, 0.0);
+        let n = 48_000;
+        let (mut l, mut r) = (vec![0f32; bs], vec![0f32; bs]);
+        let mut out = vec![];
+        let mut at = 0;
+        while at < n {
+            let m = bs.min(n - at);
+            let e: Vec<InstEvent> =
+                ev.iter().filter(|e| e.0 >= at && e.0 < at + m).map(|e| InstEvent { offset: (e.0 - at) as u32, msg: e.1 }).collect();
+            x.process(&e, &mut l[..m], &mut r[..m], &ctx);
+            out.extend(x.note_out().iter().map(|e| (at + e.offset as usize, e.msg)));
+            at += m;
+        }
+        out
+    };
+    // played keys pass straight through
+    let ev = [(100, note_on(60, 0.7, 1)), (3000, note_off(60, 1))];
+    let out = collect(&base(), &ev, 128);
+    assert_eq!(out.len(), 2);
+    assert_eq!(out[0].0, 100);
+    assert!(matches!(out[0].1, InstMsg::NoteOn { key: 60, .. }));
+    assert_eq!(out[1].0, 3000);
+    // the arp's notes, on the grid, the same at every block size
+    let mut v = base();
+    v[vidx("arp_mode")] = 1.0;
+    let ev = [(0, note_on(60, 0.7, 1)), (0, note_on(64, 0.7, 2)), (40_000, note_off(60, 1)), (40_000, note_off(64, 2))];
+    let a = collect(&v, &ev, 64);
+    let b = collect(&v, &ev, 512);
+    assert_eq!(a, b);
+    let ons: Vec<usize> = a.iter().filter(|e| matches!(e.1, InstMsg::NoteOn { .. })).map(|e| e.0).collect();
+    assert!(ons.len() > 6);
+    let step = 60.0 / BPM / 4.0 * sr as f64;
+    for w in ons.windows(2) {
+        assert!(((w[1] - w[0]) as f64 - step).abs() <= 1.0, "{:?}", &ons[..6]);
+    }
+}
+
+// ------------------------------------------------------------------ Layers, Morph, multi-out
+
+fn layered(a: &[f32], b: &[f32], sr: f32) -> Vertex {
+    let mut x = make_v(a, sr);
+    x.set_layer_b(Some(b));
+    x
+}
+
+fn saw_patch() -> Vec<f32> {
+    let mut v = sine_patch();
+    v[vidx("osca_wave")] = 0.0;
+    v
+}
+
+#[test]
+fn single_with_a_layer_loaded_is_the_engine_alone_bit_for_bit() {
+    let sr = 48_000.0;
+    let ev = [(0, note_on(60, 0.8, 1)), (9000, note_off(60, 1))];
+    let a = render_inst(&mut make_v(&base(), sr), &ev, 24_000, 128, sr);
+    let b = render_inst(&mut layered(&base(), &saw_patch(), sr), &ev, 24_000, 128, sr);
+    assert_eq!(a, b);
+}
+
+#[test]
+fn layers_route_each_note_to_its_layer() {
+    let sr = 48_000.0;
+    let count = |mode: f32, ev: &[(usize, InstMsg)], setup: &dyn Fn(&mut Vec<f32>)| {
+        let mut a = sine_patch();
+        a[vidx("layer_mode")] = mode;
+        setup(&mut a);
+        let mut x = layered(&a, &saw_patch(), sr);
+        render_inst(&mut x, ev, 2048, 128, sr);
+        (x.active_voices(), x.layer_b().unwrap().active_voices())
+    };
+    let low_high = [(0, note_on(48, 0.5, 1)), (0, note_on(72, 0.5, 2)), (0, note_on(74, 0.95, 3))];
+    assert_eq!(count(1.0, &low_high, &|_| {}), (1, 2), "split at 60");
+    assert_eq!(count(2.0, &low_high, &|_| {}), (3, 3), "stack");
+    assert_eq!(count(3.0, &low_high, &|_| {}), (2, 1), "velocity");
+    let chan = [(0, note_on(60, 0.5, 1 << 16 | 1)), (0, note_on(62, 0.5, 1)), (0, note_on(64, 0.5, 1 << 16 | 2))];
+    assert_eq!(count(4.0, &chan, &|_| {}), (1, 2), "channel 2");
+    // note-offs follow their note to its layer
+    let mut a = sine_patch();
+    a[vidx("layer_mode")] = 1.0;
+    a[vidx("amp_release")] = 1.0;
+    let mut x = layered(&a, &saw_patch(), sr);
+    render_inst(&mut x, &[(0, note_on(72, 0.5, 1)), (512, note_off(72, 1))], 9600, 128, sr);
+    assert_eq!(x.layer_b().unwrap().active_voices(), 0);
+}
+
+/// Two-voice acid: in Stack with the note feed, Layer B plays Layer A's Acid pattern (its
+/// slides and accents) on its own voice.
+#[test]
+fn stack_feeds_layer_b_from_layer_a_s_note_module() {
+    let sr = 48_000.0;
+    let mut a = preset("Acid Start");
+    a[vidx("layer_mode")] = 2.0;
+    let mut b = preset("Acid Voice Only");
+    b[vidx("osca_oct")] = -1.0;
+    let mut x = layered(&a, &b, sr);
+    let ctx = ctx(sr, 0.0);
+    let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+    let mut a_ons = 0;
+    for blk in 0..200 {
+        let e = if blk == 0 { vec![InstEvent { offset: 0, msg: note_on(48, 0.8, 1) }] } else { vec![] };
+        x.process(&e, &mut l, &mut r, &ctx);
+        a_ons += x.note_out().iter().filter(|e| matches!(e.msg, InstMsg::NoteOn { .. })).count();
+        assert!(all_finite(&l) && all_finite(&r));
+    }
+    let lb = x.layer_b().unwrap();
+    assert!(a_ons >= 8, "{a_ons}");
+    assert!(lb.active_voices() > 0 && lb.lead_voice().is_some());
+    // B plays the line an octave down: its lead voice key matches A's newest note
+    assert_eq!(lb.lead_voice().unwrap().key, x.lead_voice().unwrap().key);
+}
+
+#[test]
+fn morph_interpolates_and_crossfades_structure_without_clicks() {
+    let sr = 48_000.0;
+    let ev = [(0, note_on(57, 0.8, 1))];
+    // one structure: morph 0 is patch A bit for bit, morph 1 settles on patch B
+    let mut a = saw_patch();
+    a[vidx("cutoff")] = 40.0;
+    a[vidx("layer_mode")] = 5.0;
+    let mut b = saw_patch();
+    b[vidx("cutoff")] = 85.0;
+    let mut plain = a.clone();
+    plain[vidx("layer_mode")] = 0.0;
+    let ref_a = render_inst(&mut make_v(&plain, sr), &ev, 24_000, 128, sr);
+    assert_eq!(render_inst(&mut layered(&a, &b, sr), &ev, 24_000, 128, sr), ref_a);
+    let mut a1 = a.clone();
+    a1[vidx("morph")] = 100.0;
+    let (ml, _) = render_inst(&mut layered(&a1, &b, sr), &ev, 48_000, 128, sr);
+    let (bl, _) = render_inst(&mut make_v(&b, sr), &ev, 48_000, 128, sr);
+    let d: Vec<f32> = ml[24_000..].iter().zip(&bl[24_000..]).map(|(x, y)| x - y).collect();
+    assert!(rms(&d) < 0.01 * rms(&bl[24_000..]), "{} vs {}", rms(&d), rms(&bl[24_000..]));
+    // two structures (an Analog saw and a wavetable with unison): both play, and a full sweep
+    // of the morph knob mid-note is click-free
+    let mut b2 = base();
+    b2[vidx("osca_unison")] = 5.0;
+    let mut x = layered(&a, &b2, sr);
+    let ctx = ctx(sr, 0.0);
+    let (mut l, mut r) = (vec![0f32; 128], vec![0f32; 128]);
+    let mut all = vec![];
+    for blk in 0..400 {
+        if blk >= 100 && blk < 300 {
+            x.set_plugin_param(vidx("morph") as u32, (blk - 100) as f32 / 200.0);
+        }
+        let e = if blk == 0 { vec![InstEvent { offset: 0, msg: note_on(57, 0.8, 1) }] } else { vec![] };
+        x.process(&e, &mut l, &mut r, &ctx);
+        all.extend_from_slice(&l);
+    }
+    assert!(x.layer_b().unwrap().active_voices() > 0);
+    let sweep = click_score(&all[100 * 128..300 * 128]);
+    let steady = click_score(&all[20 * 128..100 * 128]).max(click_score(&all[300 * 128..]));
+    assert!(sweep <= 2.0 * steady + 1e-3, "sweep {sweep} steady {steady}");
+}
+
+#[test]
+fn multi_out_stems_sum_to_the_main_mix() {
+    let sr = 48_000.0;
+    let mut a = saw_patch();
+    a[vidx("layer_mode")] = 2.0;
+    a[vidx("layer_b_level")] = -6.0;
+    a[vidx("voice_split")] = 1.0;
+    a[vidx("osca_oct")] = -1.0;
+    let mut x = layered(&a, &sine_patch(), sr);
+    let ctx = ctx(sr, 0.0);
+    let n = 256;
+    let mut bufs = vec![vec![0f32; n]; 8];
+    let mut lows = 0.0;
+    for blk in 0..40 {
+        let e = if blk == 0 { vec![InstEvent { offset: 0, msg: note_on(45, 0.6, 1) }] } else { vec![] };
+        let [l, r, al, ar, bl, br, ll, lr] = &mut bufs[..] else { unreachable!() };
+        let mut out = MultiOut { a: (al, ar), b: (bl, br), low: (ll, lr) };
+        x.process_multi(&e, &[], l, r, &mut out, &ctx);
+        for i in 0..n {
+            assert!((bufs[0][i] - bufs[2][i] - bufs[4][i]).abs() < 1e-5);
+            assert!((bufs[1][i] - bufs[3][i] - bufs[5][i]).abs() < 1e-5);
+            assert_eq!(bufs[6][i], bufs[7][i]);
+        }
+        lows += rms(&bufs[6]);
+    }
+    assert!(lows > 0.0, "the voice split's lows reach the Low pair");
+}
