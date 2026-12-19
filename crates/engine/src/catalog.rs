@@ -533,7 +533,8 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         | FxKind::Carve
         | FxKind::Crest
         | FxKind::Gyre
-        | FxKind::Lyric => crate::dsp::suite::studio::table(kind).unwrap_or(&[]),
+        | FxKind::Lyric
+        | FxKind::Grove => crate::dsp::suite::studio::table(kind).unwrap_or(&[]),
         FxKind::Plugin => &[],
     }
 }
@@ -578,11 +579,12 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Keystone => "Keystone",
         FxKind::Gyre => "Gyre",
         FxKind::Lyric => "Lyric",
+        FxKind::Grove => "Grove",
         FxKind::Plugin => "Plugin",
     }
 }
 
-pub const BUILTIN: [FxKind; 37] = [
+pub const BUILTIN: [FxKind; 38] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -610,6 +612,7 @@ pub const BUILTIN: [FxKind; 37] = [
     FxKind::Gyre,
     FxKind::Patina,
     FxKind::Bloom,
+    FxKind::Grove,
     FxKind::Build,
     FxKind::Stereo,
     FxKind::Reverb,
@@ -2247,7 +2250,8 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
         | FxKind::Carve
         | FxKind::Crest
         | FxKind::Gyre
-        | FxKind::Lyric => crate::dsp::suite::studio::presets(kind),
+        | FxKind::Lyric
+        | FxKind::Grove => crate::dsp::suite::studio::presets(kind),
         FxKind::Chords | FxKind::Keystone | FxKind::Plugin => vec![],
     }
 }
@@ -2269,7 +2273,8 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
         | FxKind::Carve
         | FxKind::Crest
         | FxKind::Gyre
-        | FxKind::Lyric => crate::dsp::suite::studio::sets_latency(kind, id),
+        | FxKind::Lyric
+        | FxKind::Grove => crate::dsp::suite::studio::sets_latency(kind, id),
         _ => false,
     }
 }
@@ -2307,7 +2312,8 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         | FxKind::Carve
         | FxKind::Crest
         | FxKind::Gyre
-        | FxKind::Lyric => crate::dsp::suite::studio::latency(fx, sample_rate, 120.0),
+        | FxKind::Lyric
+        | FxKind::Grove => crate::dsp::suite::studio::latency(fx, sample_rate, 120.0),
         _ => 0,
     }
 }
@@ -2374,6 +2380,8 @@ pub struct Catalog {
     /// Pulse, the suite drum machine on a Synth channel: its table, presets, face, genre styles
     /// and groove variants (`dsp::suite::pstudio`).
     pub pulse: crate::dsp::suite::pstudio::PulseCatalog,
+    /// Grove on a Synth channel: its table, channel presets and face.
+    pub grove: crate::dsp::suite::gstudio::GroveCatalog,
     /// Keystone on a channel: its rows and the style browser's list (`dsp::suite::kstudio`).
     pub keystone: crate::dsp::suite::kstudio::KeystoneCatalog,
 }
@@ -2391,6 +2399,7 @@ pub fn catalog() -> Catalog {
         vertex: crate::dsp::suite::vstudio::catalog(),
         chop: crate::dsp::suite::cstudio::catalog(),
         pulse: crate::dsp::suite::pstudio::catalog(),
+        grove: crate::dsp::suite::gstudio::catalog(),
         keystone: crate::dsp::suite::kstudio::catalog(),
     }
 }

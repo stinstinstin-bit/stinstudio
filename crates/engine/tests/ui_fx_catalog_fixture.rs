@@ -51,6 +51,7 @@ fn the_ui_suite_catalog_matches() {
         "vertex": c.vertex,
         "chop": c.chop,
         "pulse": c.pulse,
+        "grove": c.grove,
     });
     let text = serde_json::to_string(&v).unwrap() + "\n";
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/src/api/suiteCatalog.json");

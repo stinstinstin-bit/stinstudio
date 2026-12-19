@@ -24,15 +24,15 @@ const choice = (id: string, label: string, def: number, options: string[]): Para
 
 /** The suite effects' tables, presets and faces (written by the engine's ui_fx_catalog_fixture test:
  *  too long to copy by hand). */
-type SuiteKind = 'forge' | 'expanse' | 'lens' | 'contour' | 'grip' | 'carve' | 'crest' | 'gyre' | 'lyric';
-const SUITE = JSON.parse(suiteCatalogJson) as { types: Record<SuiteKind, { name: string; params: ParamDef[] }>; presets: Record<SuiteKind, Preset[]>; suite: Record<SuiteKind, SuiteFace>; vertex: VertexCatalog; chop: SuiteInstCatalog; pulse: PulseCatalog };
+type SuiteKind = 'forge' | 'expanse' | 'lens' | 'contour' | 'grip' | 'carve' | 'crest' | 'gyre' | 'lyric' | 'grove';
+const SUITE = JSON.parse(suiteCatalogJson) as { types: Record<SuiteKind, { name: string; params: ParamDef[] }>; presets: Record<SuiteKind, Preset[]>; suite: Record<SuiteKind, SuiteFace>; vertex: VertexCatalog; chop: SuiteInstCatalog; pulse: PulseCatalog; grove: SuiteInstCatalog };
 
 const DIVS_PL = ['1/16', '1/8', '1/4', '1/2', '1 takt', '2 takty', '4 takty', '8 taktów'];
 const SLOTS = Array.from({ length: 16 }, (_, i) => String(i + 1));
 const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = {
   forge: SUITE.types.forge.params, expanse: SUITE.types.expanse.params, lens: SUITE.types.lens.params,
   contour: SUITE.types.contour.params, grip: SUITE.types.grip.params, carve: SUITE.types.carve.params, crest: SUITE.types.crest.params,
-  gyre: SUITE.types.gyre.params, lyric: SUITE.types.lyric.params,
+  gyre: SUITE.types.gyre.params, lyric: SUITE.types.lyric.params, grove: SUITE.types.grove.params,
   eq: [p('out', 'Output', -18, 18, 0, 'dB')],
   comp: [p('thr', 'Thresh', -60, 0, -18, 'dB'), p('ratio', 'Ratio', 1, 20, 4, ':1', true), p('att', 'Attack', 0.1, 100, 10, 'ms', true),
     p('rel', 'Release', 10, 1000, 150, 'ms', true), p('gain', 'Makeup', 0, 24, 0, 'dB'), choice('det', 'Detect', 0, ['Peak', 'RMS'])],
@@ -242,7 +242,7 @@ const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = {
 };
 const NAMES: Record<AnyBuiltinKind, string> = { eq: 'Parametric EQ', comp: 'Compressor', sat: 'Saturator', delay: 'Delay', reverb: 'Reverb', limit: 'Limiter',
   fet: 'FET Compressor', deess: 'De-esser', tune: 'Pitch Correct', denoise: 'Denoiser', voice: 'Pitch & Formant', vocoder: 'Vocoder', rider: 'Vocal Leveler', half: 'Half-Speed', warp: 'Warp', pump: 'Pump', chorus: 'Chorus', phaser: 'Phaser', gate: 'Gate', filter: 'Filter',
-  stereo: 'Stereo', analyzer: 'Analyzer', multiband: 'Multiband', patina: 'Patina', bloom: 'Bloom', build: 'Build', master: 'Master', chords: 'Chords', forge: 'Forge', expanse: 'Expanse', lens: 'Lens', contour: 'Contour', grip: 'Grip', carve: 'Carve', crest: 'Crest', keystone: 'Keystone', gyre: 'Gyre', lyric: 'Lyric' };
+  stereo: 'Stereo', analyzer: 'Analyzer', multiband: 'Multiband', patina: 'Patina', bloom: 'Bloom', build: 'Build', master: 'Master', chords: 'Chords', forge: 'Forge', expanse: 'Expanse', lens: 'Lens', contour: 'Contour', grip: 'Grip', carve: 'Carve', crest: 'Crest', keystone: 'Keystone', gyre: 'Gyre', lyric: 'Lyric', grove: 'Grove' };
 
 type BandEdit = [number, boolean | null, number | null, number | null, number | null];
 function eqp(name: string, out: number, edits: BandEdit[]): Preset {
@@ -293,7 +293,7 @@ const [F_LP, F_LADDER, F_HP, F_BP, F_DJ] = [0, 1, 2, 3, 5];
 const PRESETS: Record<AnyBuiltinKind, Preset[]> = {
   forge: SUITE.presets.forge, expanse: SUITE.presets.expanse, lens: SUITE.presets.lens,
   contour: SUITE.presets.contour, grip: SUITE.presets.grip, carve: SUITE.presets.carve, crest: SUITE.presets.crest,
-  gyre: SUITE.presets.gyre, lyric: SUITE.presets.lyric,
+  gyre: SUITE.presets.gyre, lyric: SUITE.presets.lyric, grove: SUITE.presets.grove,
   gate: [
     gte('Bramka — uniwersalna', -40, 4, 100, -80, 1, 40, 120, 0, 20, 20000),
     gte('Wokal — naturalne czyszczenie', -45, 6, 3, -14, 4, 80, 220, 2, 120, 8000, { det: 1 }),
@@ -569,7 +569,7 @@ const PRESETS: Record<AnyBuiltinKind, Preset[]> = {
 };
 
 /** catalog.rs `BUILTIN` (also the order of the "add effect" menu). */
-export const BUILTIN: AnyBuiltinKind[] = ['denoise', 'tune', 'voice', 'vocoder', 'lyric', 'gate', 'eq', 'carve', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'multiband', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'gyre', 'patina', 'bloom', 'build', 'stereo', 'reverb', 'expanse', 'limit', 'master', 'crest', 'analyzer', 'lens', 'keystone'];
+export const BUILTIN: AnyBuiltinKind[] = ['denoise', 'tune', 'voice', 'vocoder', 'lyric', 'gate', 'eq', 'carve', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'multiband', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'gyre', 'patina', 'bloom', 'grove', 'build', 'stereo', 'reverb', 'expanse', 'limit', 'master', 'crest', 'analyzer', 'lens', 'keystone'];
 
 export function mockCatalog(): Catalog {
   return {
@@ -584,6 +584,7 @@ export function mockCatalog(): Catalog {
     vertex: structuredClone(SUITE.vertex),
     chop: structuredClone(SUITE.chop),
     pulse: structuredClone(SUITE.pulse),
+    grove: structuredClone(SUITE.grove),
   };
 }
 

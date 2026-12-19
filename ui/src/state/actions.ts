@@ -1225,7 +1225,7 @@ export function stepPreset(fxId: Id, d: number) {
 
 // ---------- windows ----------
 /** Default window width per effect type (the window opens at it, narrower on a small screen). `null` = the generic 580 px on purpose. Exhaustive over `Fx['type']`, so a new effect has to decide this. */
-export const PLUG_W: Record<Fx['type'], number | null> = { eq: 780, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, vocoder: 840, rider: null, half: 760, warp: 820, pump: 600, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, build: 920, forge: 940, expanse: 940, lens: 940, contour: 940, grip: 940, carve: 940, crest: 940, gyre: 940, lyric: 940, master: 860, analyzer: 900, chords: 900, keystone: 900, plugin: 640 };
+export const PLUG_W: Record<Fx['type'], number | null> = { eq: 780, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, vocoder: 840, rider: null, half: 760, warp: 820, pump: 600, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, build: 920, forge: 940, expanse: 940, lens: 940, contour: 940, grip: 940, carve: 940, crest: 940, gyre: 940, lyric: 940, grove: 940, master: 860, analyzer: 900, chords: 900, keystone: 900, plugin: 640 };
 /** Open (or bring to front) an effect window. The newest/most recently focused window is always on top. */
 /** Playlist to the front: floating windows go behind it (they keep their place and state); docked panels stay. */
 /** F5 / a click on the Playlist: every floating window steps aside (effects, pattern windows, the sample, channel and pitch editors). */

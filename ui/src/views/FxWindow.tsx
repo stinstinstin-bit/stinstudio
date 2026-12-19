@@ -133,6 +133,7 @@ const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   carve: 'c.fx.hint.carve',
   crest: 'c.fx.hint.crest',
   gyre: 'c.fx.hint.gyre',
+  grove: 'c.fx.hint.grove',
   lyric: 'c.fx.hint.lyric',
   chords: 'c.fx.hint.chords',
 };
@@ -197,7 +198,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                   </>} />
                 }>
                   <Show when={warpViz}>{v => <WarpToolbar viz={v()} />}</Show>
-                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'forge' && fx().type !== 'expanse' && fx().type !== 'contour' && fx().type !== 'grip' && fx().type !== 'carve' && fx().type !== 'crest' && fx().type !== 'gyre' && fx().type !== 'lyric'}><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} /></Show>}>
+                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'forge' && fx().type !== 'expanse' && fx().type !== 'contour' && fx().type !== 'grip' && fx().type !== 'carve' && fx().type !== 'crest' && fx().type !== 'gyre' && fx().type !== 'lyric' && fx().type !== 'grove'}><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} /></Show>}>
                     {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                     <div class="eqmain">
                       <div class="eqgraph"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>

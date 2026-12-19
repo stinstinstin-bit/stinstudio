@@ -1,10 +1,11 @@
-// Chop on sampler channels, Pulse on Synth channels and Keystone in front of an instrument: their
+// Chop on sampler channels, Pulse and Grove on Synth channels and Keystone in front of an instrument: their
 // title-bar offers and their faces
 // (SuiteInstPanel), plus Pulse's genre browser, new-kit and new-groove buttons, and its groove
 // written as the channel's notes or exported as a .mid file.
 import { For, Show } from 'solid-js';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
 import { chopCatalog, chopFull, chopOf, withChop, withChopOn, withChopParam, withChopPreset } from '../lib/chop';
+import { groveCatalog, groveOf, withGrove, withGroveOn, withGroveParam, withGrovePreset } from '../lib/grove';
 import { t, tName } from '../lib/i18n';
 import { keystoneCatalog, keystoneFamilies, keystoneLive, keystoneOf, keystoneOffOp, keystoneStyleOp } from '../lib/keystone';
 import { newSeed, pulseCatalog, pulseOf, pulseOffOp, pulsePresetOp, pulseStyleOp, styleGroups, withPulseParam } from '../lib/pulse';
@@ -18,6 +19,7 @@ import { SuiteInstPanel, type SuiteInst } from './SuiteInstPanel';
 
 const CHOP = '#f2c14e';
 const PULSE = '#f08a4b';
+const GROVE = '#8fd16a';
 
 // ------------------------------------------------------------------ Chop
 
@@ -46,6 +48,34 @@ export function ChopChip(props: { c: Channel }) {
 
 export function ChopFace(props: { c: Channel }) {
   return <Show when={chopCatalog(S.catalog)}>{cat => <SuiteInstPanel c={props.c} inst={chopInst(cat())} />}</Show>;
+}
+
+// ------------------------------------------------------------------ Grove
+
+/** "Play in Grove" for a Synth channel without it: the first "Start here" preset. */
+export function GroveChip(props: { c: Channel }) {
+  return (
+    <Show when={groveCatalog(S.catalog)}>
+      {cat => (
+        <button class="chip cwgrove" title={t('c.grove.offerTip')}
+          onClick={() => { commit([chanOp(withGroveOn(cat(), props.c))], t('c.grove.on')); say(t('c.grove.on')); }}>{t('c.grove.use')}</button>
+      )}
+    </Show>
+  );
+}
+
+const groveInst = (cat: SuiteInstCatalog): SuiteInst => ({
+  name: 'Grove', color: GROVE, cat,
+  state: groveOf,
+  withParam: withGroveParam,
+  preset: (c, i) => [chanOp(withGrovePreset(cat, c, i))],
+  off: c => [chanOp(withGrove(c, null))],
+  offLabel: t('c.grove.off'), offTip: t('c.grove.offTip'),
+  note: () => t('c.grove.note'),
+});
+
+export function GroveFace(props: { c: Channel }) {
+  return <Show when={groveCatalog(S.catalog)}>{cat => <SuiteInstPanel c={props.c} inst={groveInst(cat())} />}</Show>;
 }
 
 // ------------------------------------------------------------------ Pulse

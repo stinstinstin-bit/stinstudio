@@ -3,7 +3,7 @@
 import type { AutoTarget, Catalog, Fx, FxKind, ParamDef, SuiteFace } from '../api/types';
 import { takesKey } from './routing';
 
-export const SUITE_KINDS: readonly FxKind[] = ['forge', 'expanse', 'lens', 'contour', 'grip', 'carve', 'crest', 'gyre', 'lyric'];
+export const SUITE_KINDS: readonly FxKind[] = ['forge', 'expanse', 'lens', 'contour', 'grip', 'carve', 'crest', 'gyre', 'lyric', 'grove'];
 export const isSuite = (type: FxKind) => SUITE_KINDS.includes(type);
 
 /** dsp/suite/studio.rs `original_prefix`: where an upgraded effect's old parameter ids live in its suite device. */
@@ -11,7 +11,7 @@ export const ORIGINAL_PREFIX: Partial<Record<FxKind, string>> = {
   sat: 'sat.', multiband: 'mb.', patina: 'pat.', reverb: 'c.rev.', delay: 'c.dly.',
   pump: 'c.pump.', warp: 'c.warp.', half: 'c.half.', filter: 'c.flt.', comp: 'comp.', fet: 'fet.', gate: 'gate.', deess: 'deess.',
   eq: 'c.eq.', limit: 'c.lim.', master: 'c.mst.', chorus: 'c.cho.', phaser: 'c.pha.', stereo: 'c.st.',
-  tune: 'ltune.', voice: 'lvoice.', rider: 'lrider.', denoise: 'ldenoise.', vocoder: 'lvocoder.',
+  bloom: 'c.blm.', tune: 'ltune.', voice: 'lvoice.', rider: 'lrider.', denoise: 'ldenoise.', vocoder: 'lvocoder.',
 };
 
 /** dsp/suite/studio.rs `restore`: the effect `f` was upgraded from, in its place (same id, bypass,

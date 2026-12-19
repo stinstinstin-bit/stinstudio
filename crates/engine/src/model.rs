@@ -516,6 +516,9 @@ pub enum FxKind {
     /// StinStudio suite: the vocal device (Tune, Edit, Voice, Level, Clean, Talk), with the old
     /// Tune, Voice, Vocal Leveler, Denoiser and Vocoder inside as Legacy (`dsp::suite::lyric`).
     Lyric,
+    /// StinStudio suite: Grove's Audio in on an insert (Grains, Resonate, Shimmer, Pulse on the
+    /// track's audio), with the old Bloom inside as its Classic engine (`dsp::suite::grove`).
+    Grove,
     /// A hosted plugin (VST3 or LV2, see [`PluginRef::format`]). Written as `"plugin"`;
     /// projects from before LV2 support say `"vst3"`, which still loads.
     #[serde(alias = "vst3")]
@@ -564,6 +567,7 @@ impl FxKind {
                 | FxKind::Crest
                 | FxKind::Gyre
                 | FxKind::Lyric
+                | FxKind::Grove
         )
     }
 }
@@ -1598,6 +1602,11 @@ pub struct SynthState {
     /// Pulse, its synth patch and Vertex state kept for when Pulse comes off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pulse: Option<PulseState>,
+    /// Grove, the suite's texture instrument, on this channel (`dsp::suite::gstudio`): the
+    /// channel plays Grove (unless a Pulse is on it), its synth patch and Vertex state kept for
+    /// when Grove comes off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grove: Option<GroveState>,
 }
 
 /// A Pulse channel's own values: by row id (`dsp::suite::pulse::params`, rows away from their
@@ -1637,6 +1646,10 @@ pub struct VertexState {
 /// Chop's values on a sampler channel: by row id (`dsp::suite::chop::params`), the same shape
 /// as a Vertex state.
 pub type ChopState = VertexState;
+
+/// Grove's values on a Synth channel: by row id (`dsp::suite::grove::params`), the same shape as
+/// a Vertex state (no Layer B).
+pub type GroveState = VertexState;
 
 /// A Hybrid channel's sound: the Synkopa Instruments instrument whose recordings are its sample
 /// layer (`crate::keys::CATALOG` id) and the synth patch they play through. The parameters are
@@ -3195,7 +3208,7 @@ fn is_zero_u32(v: &u32) -> bool {
 
 /// The current suite upgrade (see [`StinProject::suite`] and `dsp::suite::studio::upgrade`):
 /// wave 4's effects (Chorus, Phaser and Stereo in Gyre; Tune, Voice, Vocal Leveler, Denoiser and
-/// Vocoder in Lyric) on top of the earlier ones.
+/// Vocoder in Lyric; Bloom in Grove's Audio in) on top of the earlier ones.
 pub const SUITE_UPGRADE: u32 = 5;
 /// The fourth suite upgrade: wave 3's effects (EQ in Carve, Limiter and Master in Crest).
 pub const SUITE_UPGRADE_WAVE3: u32 = 4;

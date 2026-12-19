@@ -209,7 +209,13 @@ fn oscillators_and_recording_sound_together() {
 fn a_synth_channel_sounds_as_before_and_has_no_layer() {
     // the same patch on a synth channel and on a Hybrid whose layer is down: sample for sample
     let params = [("o1_level", 80.0), ("uni_voices", 2.0), ("flt_cutoff", 1800.0)];
-    let synth = SynthState { preset: None, vertex: None, pulse: None, params: params.iter().map(|(k, v)| (k.to_string(), *v)).collect() };
+    let synth = SynthState {
+        preset: None,
+        vertex: None,
+        pulse: None,
+        grove: None,
+        params: params.iter().map(|(k, v)| (k.to_string(), *v)).collect(),
+    };
     let a = render(project(vec![note(0.0, 8.0, 57, 0.8)], ChannelSrc::Synth { synth }), Some(bank()));
     let mut h: Vec<(&str, f64)> = params.to_vec();
     h.push(("smp_level", 0.0));
@@ -218,7 +224,7 @@ fn a_synth_channel_sounds_as_before_and_has_no_layer() {
     assert_eq!(a, b);
     // the layer's parameters are the Hybrid's alone
     let mut p = Project::empty();
-    let bad = SynthState { preset: None, vertex: None, pulse: None, params: [("smp_level".to_string(), 50.0)].into() };
+    let bad = SynthState { preset: None, vertex: None, pulse: None, grove: None, params: [("smp_level".to_string(), 50.0)].into() };
     let ch = Channel::new(CH, "S", "#fff", ChannelSrc::Synth { synth: bad });
     assert!(ops::apply(&mut p, &Op::PutChannel { channel: ch, index: None }).is_err());
 }

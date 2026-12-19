@@ -1275,6 +1275,7 @@ pub fn preset_state(name: &str) -> Option<crate::model::SynthState> {
         preset: Some(p.name.to_owned()),
         vertex: None,
         pulse: None,
+        grove: None,
         params: rounded_params(&p.patch, false).map(|(k, v)| (k.to_owned(), v)).collect(),
     })
 }

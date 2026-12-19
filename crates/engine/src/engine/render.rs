@@ -505,6 +505,15 @@ impl Engine {
                 }
                 continue;
             }
+            // Grove: the render's own instance
+            if let Some(v) = crate::dsp::suite::gstudio::full(ch) {
+                if !ch.frozen {
+                    let x = crate::dsp::suite::gstudio::values(v, Some(&project));
+                    let inst = crate::dsp::suite::gstudio::create(&x, project.bpm, sr, block);
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                }
+                continue;
+            }
             // Pulse: the render's own instance
             if let Some(v) = crate::dsp::suite::pstudio::full(ch) {
                 if !ch.frozen {

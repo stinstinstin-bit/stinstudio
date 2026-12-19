@@ -64,8 +64,8 @@ pub fn is_full(v: &VertexState) -> bool {
 /// The Vertex state of a channel that plays Vertex's Full engine; `None` for every other
 /// channel (Classic plays on the built-in synth's path).
 pub fn full(c: &Channel) -> Option<&VertexState> {
-    // a Pulse on the channel plays instead (`pstudio`)
-    let s = synth_state(c).filter(|s| s.pulse.is_none())?;
+    // a Pulse or a Grove on the channel plays instead (`pstudio`, `gstudio`)
+    let s = synth_state(c).filter(|s| s.pulse.is_none() && s.grove.is_none())?;
     s.vertex.as_ref().filter(|v| is_full(v))
 }
 

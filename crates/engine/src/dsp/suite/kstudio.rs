@@ -167,13 +167,14 @@ pub fn catalog() -> KeystoneCatalog {
 }
 
 /// Channels whose Keystone runs live: those with an instrument instance (hosted plugin, Vertex's
-/// Full engine, Pulse, Chop) and built-in Synth channels with a Keystone ([`synth_patch`]).
+/// Full engine, Pulse, Grove, Chop) and built-in Synth channels with a Keystone ([`synth_patch`]).
 /// Other channels' Keystone (samplers, Keys, Hybrid) still prints its notes.
 pub fn runs_live(c: &crate::model::Channel, p: &Project) -> bool {
     !c.frozen
         && (matches!(c.src, crate::model::ChannelSrc::Plugin { .. })
             || super::vstudio::full(c).is_some()
             || super::pstudio::full(c).is_some()
+            || super::gstudio::full(c).is_some()
             || super::cstudio::full(c).is_some()
             || synth_patch(c, p).is_some())
 }
@@ -183,7 +184,11 @@ pub fn runs_live(c: &crate::model::Channel, p: &Project) -> bool {
 /// its notes can pass through Keystone first. `None` for every other channel (a Hybrid keeps
 /// its synth path: its sample layer lives on the audio thread's keys bank).
 pub fn synth_patch(c: &crate::model::Channel, p: &Project) -> Option<crate::poly::Patch> {
-    if !p.stin.keystone.contains_key(&c.id) || super::vstudio::full(c).is_some() || super::pstudio::full(c).is_some() {
+    if !p.stin.keystone.contains_key(&c.id)
+        || super::vstudio::full(c).is_some()
+        || super::pstudio::full(c).is_some()
+        || super::gstudio::full(c).is_some()
+    {
         return None;
     }
     match &c.src {

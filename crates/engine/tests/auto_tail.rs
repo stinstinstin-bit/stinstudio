@@ -17,13 +17,13 @@ fn builtin_kinds() -> Vec<FxKind> {
     let all = [
         Eq, Comp, Sat, Delay, Reverb, Limit, Fet, Deess, Tune, Denoise, Voice, Rider, Half, Warp, Pump, Chorus, Phaser, Gate, Filter,
         Stereo, Analyzer, Multiband, Patina, Bloom, Master, Chords, Vocoder, Build, Forge, Expanse, Lens, Contour, Grip, Carve, Crest,
-        Keystone, Gyre, Lyric,
+        Keystone, Gyre, Lyric, Grove,
     ];
     for k in all {
         match k {
             Eq | Comp | Sat | Delay | Reverb | Limit | Fet | Deess | Tune | Denoise | Voice | Rider | Half | Warp | Pump | Chorus
             | Phaser | Gate | Filter | Stereo | Analyzer | Multiband | Patina | Bloom | Master | Chords | Vocoder | Build | Forge
-            | Expanse | Lens | Contour | Grip | Carve | Crest | Keystone | Gyre | Lyric | Plugin => {}
+            | Expanse | Lens | Contour | Grip | Carve | Crest | Keystone | Gyre | Lyric | Grove | Plugin => {}
         }
     }
     all.to_vec()
@@ -98,7 +98,7 @@ fn a_delay_that_never_dies_out_stops_at_the_limit() {
 
 /// Every preset of every built-in effect (Patina's vinyl, tape and hum among them) on the tone:
 /// the tail ends on silence, short of the limit, except for the effects whose sound is a tail
-/// (reverb, delay, Bloom's feedback network) — and even those stop at the limit.
+/// (reverb, delay, Bloom's feedback network, Grove's swell and shimmer) — and even those stop at the limit.
 #[test]
 fn no_built_in_effect_keeps_the_export_running() {
     let mut report = vec![];
@@ -117,7 +117,7 @@ fn no_built_in_effect_keeps_the_export_running() {
             e.apply(&[Op::PutFx { insert_id: ins, fx: f, index: None }], false, None).unwrap();
             let t = auto_tail_s(&e);
             assert!(t <= AUTO_TAIL_MAX_S + 0.01, "{kind:?} '{name}': tail {t} past the limit");
-            let tail_fx = matches!(kind, FxKind::Reverb | FxKind::Delay | FxKind::Bloom | FxKind::Expanse);
+            let tail_fx = matches!(kind, FxKind::Reverb | FxKind::Delay | FxKind::Bloom | FxKind::Expanse | FxKind::Grove);
             if !tail_fx {
                 // a few seconds at most: Patina's 'Rozmarzony pad' (noise into Wobble and Drive)
                 // rings at about -89.5 dBFS for 4.4 s on Linux (0.2 s on Windows, float rounding),

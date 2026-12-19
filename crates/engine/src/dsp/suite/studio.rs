@@ -16,7 +16,7 @@ use crate::model::{Fx, FxKind, Project};
 use crate::processor::{FxData, ParamBlock};
 
 use super::kit::{self, SuitePreset};
-use super::{carve, contour, crest, expanse, forge, grip, gyre, lens, lyric};
+use super::{carve, contour, crest, expanse, forge, grip, grove, gyre, lens, lyric};
 
 /// The parameter table of a suite effect; `None` for every other kind.
 pub fn table(kind: FxKind) -> Option<&'static [ParamDef]> {
@@ -30,6 +30,7 @@ pub fn table(kind: FxKind) -> Option<&'static [ParamDef]> {
         FxKind::Crest => Some(crest::params::table()),
         FxKind::Gyre => Some(gyre::params::PARAMS),
         FxKind::Lyric => Some(lyric::params::table()),
+        FxKind::Grove => Some(grove::params::table()),
         _ => None,
     }
 }
@@ -46,8 +47,18 @@ pub fn suite_presets(kind: FxKind) -> &'static [SuitePreset] {
         FxKind::Crest => crest::presets::PRESETS,
         FxKind::Gyre => gyre::presets::PRESETS,
         FxKind::Lyric => lyric::presets::PRESETS,
+        FxKind::Grove => grove_insert_presets(),
         _ => &[],
     }
+}
+
+/// Grove's presets for an insert: its Audio in ones (an insert runs Audio in only).
+fn grove_insert_presets() -> &'static [SuitePreset] {
+    static P: std::sync::OnceLock<Vec<SuitePreset>> = std::sync::OnceLock::new();
+    P.get_or_init(|| {
+        let audio_in = grove::params::MODE_AUDIO_IN as f32;
+        grove::presets::PRESETS.iter().filter(|p| p.values.iter().any(|&(k, v)| k == "mode" && v == audio_in)).copied().collect()
+    })
 }
 
 /// What the studio's suite face needs beyond the table and the presets (the catalog's `suite`).
@@ -116,6 +127,12 @@ pub fn face(kind: FxKind) -> Option<SuiteFace> {
         FxKind::Lyric => {
             (Some("mode"), lyric::params::FACES.iter().map(ids).collect(), lyric::params::TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect())
         }
+        // the Terrarium's eight macros, read as Audio in's (an insert has no other mode)
+        FxKind::Grove => (
+            None,
+            vec![ids(&[0, 1, 2, 3, 4, 5, 6, 7])],
+            (0..8).map(|r| (t[r].id, grove::params::tooltip(r))).filter(|(_, s)| !s.is_empty()).collect(),
+        ),
         _ => return None,
     };
     let sub = match kind {
@@ -208,6 +225,10 @@ pub fn row(kind: FxKind, id: &str) -> Option<usize> {
 pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
     let Some(t) = table(fx.kind) else { return Vec::new() };
     let mut v: Vec<f32> = t.iter().map(|d| kit::sanitize_one(d, fx.params.get(d.id).copied().unwrap_or(d.def) as f32)).collect();
+    if fx.kind == FxKind::Grove {
+        // an insert runs Audio in only
+        v[grove::params::r(grove::params::R::Mode)] = grove::params::MODE_AUDIO_IN as f32;
+    }
     if let Some(p) = p {
         match fx.kind {
             FxKind::Expanse => {
@@ -222,6 +243,11 @@ pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
                 use lyric::params::idx;
                 v[idx::SONG_KEY] = song_key(p);
                 v[idx::SONG_SCALE] = p.scale.min(crate::pitch::LAST_SCALE) as f32 + 1.0;
+            }
+            FxKind::Grove => {
+                use grove::params::{r, R};
+                v[r(R::SongKey)] = song_key(p);
+                v[r(R::SongScale)] = p.scale.min(crate::pitch::LAST_SCALE) as f32;
             }
             FxKind::Lens => {
                 let limited = p
@@ -281,6 +307,7 @@ pub fn values_data(kind: FxKind, v: &[f32]) -> Option<FxData> {
         FxKind::Crest => boxed::<{ crest::params::N }>(v, t),
         FxKind::Gyre => boxed::<{ gyre::params::SLOTS }>(v, t),
         FxKind::Lyric => boxed::<{ lyric::params::N }>(v, t),
+        FxKind::Grove => boxed::<{ grove::params::COUNT }>(v, t),
         _ => boxed::<{ lens::params::N }>(v, t),
     })
 }
@@ -322,6 +349,11 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
         }
         FxKind::Gyre => Box::new(gyre::Gyre::new()),
         FxKind::Lyric => Box::new(lyric::Lyric::new()),
+        FxKind::Grove => {
+            let mut g = grove::Grove::new();
+            g.set_tempo(p.bpm);
+            Box::new(g)
+        }
         _ => return None,
     };
     let v = values(fx, Some(p));
@@ -329,7 +361,7 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
         let _ = pr.swap_data(data);
     }
     pr.prepare(sr, max_block);
-    if let Some(pb) = classic_block(fx) {
+    if let Some(pb) = classic_block_in(fx, p) {
         pr.set_params(&pb);
     }
     if let Some(k) = linear_kernel(fx.kind, &v, sr) {
@@ -405,6 +437,7 @@ pub fn classic_prefix(kind: FxKind) -> Option<&'static str> {
         FxKind::Chorus => Some("c.cho."),
         FxKind::Phaser => Some("c.pha."),
         FxKind::Stereo => Some("c.st."),
+        FxKind::Bloom => Some("c.blm."),
         _ => None,
     }
 }
@@ -417,6 +450,7 @@ fn classic_kinds(kind: FxKind) -> &'static [FxKind] {
         FxKind::Carve => &[FxKind::Eq],
         FxKind::Crest => &[FxKind::Limit, FxKind::Master],
         FxKind::Gyre => &[FxKind::Chorus, FxKind::Phaser, FxKind::Stereo],
+        FxKind::Grove => &[FxKind::Bloom],
         _ => &[],
     }
 }
@@ -473,6 +507,11 @@ pub fn classic_kind(fx: &Fx) -> Option<FxKind> {
                 _ => None,
             }
         }
+        // Grove's Audio in on its Classic engine: the old Bloom
+        FxKind::Grove => {
+            let v = values(fx, None);
+            (kit::choice(v[grove::params::r(grove::params::R::AiEngine)], 2) == 1).then_some(FxKind::Bloom)
+        }
         _ => None,
     }
 }
@@ -486,6 +525,16 @@ pub fn classic_block(fx: &Fx) -> Option<ParamBlock> {
     let k = classic_kind(fx)?;
     classic_prefix(k)?;
     Some(catalog::param_block(&classic_fx(fx, k)))
+}
+
+/// [`classic_block`] as the engine sends it in project `p`: a Grove playing the old Bloom gets
+/// the song's key and scale in the slots after Bloom's rows, as `catalog::param_block_in` gave
+/// the Bloom.
+pub fn classic_block_in(fx: &Fx, p: &Project) -> Option<ParamBlock> {
+    match classic_kind(fx) {
+        Some(FxKind::Bloom) => Some(catalog::param_block_in(&classic_fx(fx, FxKind::Bloom), p.key, p.scale)),
+        _ => classic_block(fx),
+    }
 }
 
 /// An automation id of a Classic voice (`c.rev.size`, `c.pump.curve`): the old effect, the row
@@ -506,20 +555,7 @@ pub fn latency(fx: &Fx, sr: f32, bpm: f64) -> usize {
     let Some(t) = table(fx.kind) else { return 0 };
     let v = values(fx, None);
     match fx.kind {
-        FxKind::Forge => {
-            let mut b = Box::new([0.0f32; forge::params::N]);
-            b.copy_from_slice(&v[..forge::params::N]);
-            let k = forge::kind_of(&b);
-            match k {
-                forge::K_SAT => {
-                    let hq = kit::index_of(t, "sat.hq").map_or(0.0, |i| v[i]);
-                    crate::dsp::saturator::latency_samples(hq >= 0.5)
-                }
-                forge::K_OTT => 0,
-                forge::K_PAT => crate::dsp::patina::latency_samples(),
-                _ => forge::mode_latency(k, &b, sr, forge::factor_of(&b, false)).round() as usize,
-            }
-        }
+        FxKind::Forge => forge_latency(t, &v, sr),
         FxKind::Expanse => {
             use expanse::params::{idx, MODE_REVERSE};
             if kit::choice(v[idx::MODE], 4) != MODE_REVERSE || kit::choice(v[idx::REV_STYLE], 2) != 0 {
@@ -560,7 +596,35 @@ pub fn latency(fx: &Fx, sr: f32, bpm: f64) -> usize {
             b.copy_from_slice(&v);
             lyric::latency_of(&b, sr)
         }
+        // the Classic Bloom adds none; Haze (Forge's Wear inside) delays the sound while it is in
+        FxKind::Grove => {
+            let h = v[grove::params::r(grove::params::R::Haze)];
+            if classic_kind(fx).is_some() || h <= 0.0 {
+                return 0;
+            }
+            let ft = forge::params::table();
+            let mut b = vec![0.0f32; forge::params::N];
+            kit::defaults_into(ft, &mut b);
+            grove::macros::haze_values(h / 100.0, &mut b);
+            forge_latency(ft, &b, sr)
+        }
         _ => 0,
+    }
+}
+
+/// A Forge's delay (samples) with values `v` (its table `t`) at `sr`.
+fn forge_latency(t: &[ParamDef], v: &[f32], sr: f32) -> usize {
+    let mut b = Box::new([0.0f32; forge::params::N]);
+    b.copy_from_slice(&v[..forge::params::N]);
+    let k = forge::kind_of(&b);
+    match k {
+        forge::K_SAT => {
+            let hq = kit::index_of(t, "sat.hq").map_or(0.0, |i| v[i]);
+            crate::dsp::saturator::latency_samples(hq >= 0.5)
+        }
+        forge::K_OTT => 0,
+        forge::K_PAT => crate::dsp::patina::latency_samples(),
+        _ => forge::mode_latency(k, &b, sr, forge::factor_of(&b, false)).round() as usize,
     }
 }
 
@@ -604,6 +668,7 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
         }
         FxKind::Crest => matches!(id, "mode" | "look" | "lqual" | "c.qual" | "m.clip_q" | "legacy" | "c.lim.look"),
         FxKind::Gyre => matches!(id, "mode" | "voice" | "flange.style"),
+        FxKind::Grove => matches!(id, "ai_engine" | "haze"),
         FxKind::Lyric => kit::index_of(lyric::params::table(), id).is_some_and(lyric::params::sets_latency),
         _ => false,
     }
@@ -640,6 +705,7 @@ pub fn load_preset(fx: &mut Fx, index: usize) -> bool {
 pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
     match kind {
         FxKind::Chorus | FxKind::Phaser | FxKind::Stereo => Some(FxKind::Gyre),
+        FxKind::Bloom => Some(FxKind::Grove),
         FxKind::Tune | FxKind::Voice | FxKind::Rider | FxKind::Denoise | FxKind::Vocoder => Some(FxKind::Lyric),
         FxKind::Eq => Some(FxKind::Carve),
         FxKind::Limit | FxKind::Master => Some(FxKind::Crest),
@@ -657,7 +723,7 @@ pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
 /// the third, wave 3's from the fourth, wave 4's from the current one.
 pub fn upgraded_since(kind: FxKind) -> u32 {
     match upgrade_kind(kind) {
-        Some(FxKind::Gyre | FxKind::Lyric) => crate::model::SUITE_UPGRADE,
+        Some(FxKind::Gyre | FxKind::Lyric | FxKind::Grove) => crate::model::SUITE_UPGRADE,
         Some(FxKind::Carve | FxKind::Crest | FxKind::Keystone) => crate::model::SUITE_UPGRADE_WAVE3,
         Some(FxKind::Contour | FxKind::Grip) => crate::model::SUITE_UPGRADE_WAVE2,
         _ => crate::model::SUITE_UPGRADE_FX,
@@ -736,6 +802,14 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
             };
             set("mode", mode as f64);
             set("voice", 1.0);
+            let prefix = classic_prefix(old.kind).unwrap_or_default();
+            for (d, x) in catalog::params(old.kind).iter().zip(catalog::param_block(old).values) {
+                set(&format!("{prefix}{}", d.id), f64::from(x));
+            }
+        }
+        FxKind::Bloom => {
+            set("mode", grove::params::MODE_AUDIO_IN as f64);
+            set("ai_engine", 1.0);
             let prefix = classic_prefix(old.kind).unwrap_or_default();
             for (d, x) in catalog::params(old.kind).iter().zip(catalog::param_block(old).values) {
                 set(&format!("{prefix}{}", d.id), f64::from(x));
@@ -881,7 +955,7 @@ mod tests {
     use crate::processor::Processor;
 
     const SR: f32 = 48_000.0;
-    const KINDS: [FxKind; 9] = [
+    const KINDS: [FxKind; 10] = [
         FxKind::Forge,
         FxKind::Expanse,
         FxKind::Lens,
@@ -891,6 +965,7 @@ mod tests {
         FxKind::Crest,
         FxKind::Gyre,
         FxKind::Lyric,
+        FxKind::Grove,
     ];
 
     /// A processor the way the engine builds one for `fx` (`graph::build_graph`).
@@ -1057,6 +1132,11 @@ mod tests {
         for k in [FxKind::Chorus, FxKind::Phaser, FxKind::Stereo] {
             same_sound(k);
         }
+    }
+
+    #[test]
+    fn upgraded_blooms_sound_the_same() {
+        same_sound(FxKind::Bloom);
     }
 
     #[test]

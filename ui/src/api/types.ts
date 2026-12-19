@@ -29,7 +29,7 @@ export interface Track {
 export interface Consolidated { track: Id; clips: Id[]; channels: Id[] }
 
 /** `plugin`: a hosted VST3 or LV2 effect (`Fx.plugin.format`); projects from before LV2 said `vst3`, which the engine reads as `plugin`. */
-export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'vocoder' | 'rider' | 'half' | 'warp' | 'pump' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'build' | 'master' | 'analyzer' | 'chords' | 'forge' | 'expanse' | 'lens' | 'contour' | 'grip' | 'carve' | 'crest' | 'keystone' | 'gyre' | 'lyric' | 'plugin';
+export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'vocoder' | 'rider' | 'half' | 'warp' | 'pump' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'build' | 'master' | 'analyzer' | 'chords' | 'forge' | 'expanse' | 'lens' | 'contour' | 'grip' | 'carve' | 'crest' | 'keystone' | 'gyre' | 'lyric' | 'grove' | 'plugin';
 /** Built-in kinds the effect picker lists (the views keep a label and blurb per kind). */
 export type BuiltinKind = Exclude<FxKind, 'plugin'>;
 /** Every built-in kind, including ones the picker does not list yet ('rider': added by "Auto wokal"). */
@@ -151,13 +151,18 @@ export interface SynthState {
   /** Pulse, the suite drum machine, on the channel (`model.rs` PulseState): the channel plays
    *  Pulse; its synth patch and Vertex state wait for when Pulse comes off. */
   pulse?: PulseState;
+  /** Grove, the suite's texture instrument, on the channel (`model.rs` GroveState): the channel
+   *  plays Grove (unless Pulse is on it); its synth patch and Vertex state wait for it to come off. */
+  grove?: GroveState;
 }
 /** A Vertex channel's values by row id (`Catalog.vertex.params`; missing rows at their
- *  defaults) and the factory preset they came from (index, display only). */
-/** `layerB`: Layers and Morph's second patch, by row id like `params` (none for one layer). */
+ *  defaults) and the factory preset they came from (index, display only); `layerB`: Layers and
+ *  Morph's second patch, by row id like `params` (none for one layer). */
 export interface VertexState { params: Record<string, number>; preset?: number; layerB?: Record<string, number> }
 /** Chop, the suite sampler, on a sampler channel: values by row id (`dsp::suite::cstudio`). */
 export type ChopState = VertexState;
+/** Grove on a Synth channel: values by row id (`dsp::suite::gstudio`). */
+export type GroveState = VertexState;
 /** Pulse on a Synth channel: values by row id (away from the defaults), the preset or genre style
  *  they came from, and the seeds of a generated kit and groove (absent: curated). */
 export interface PulseState { params: Record<string, number>; preset?: number; style?: number; kitSeed?: number; grooveSeed?: number }
@@ -1171,6 +1176,7 @@ export interface Catalog {
   vertex?: VertexCatalog;
   chop?: SuiteInstCatalog;
   pulse?: PulseCatalog;
+  grove?: SuiteInstCatalog;
   keystone?: KeystoneCatalog;
 }
 

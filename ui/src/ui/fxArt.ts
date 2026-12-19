@@ -40,6 +40,7 @@ export const FX_ART: Record<FxKind, string> = {
   denoise: mark('#619ef5', '#a5dcff', 'M2 12h2l2-5 3 10 3-10 2 5h8', 'M16 5h5 M16 19h5'),
   stereo: mark('#d97bbe', '#fdc4e6', 'M15 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0', 'M22 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0'),
   analyzer: mark('#73acfb', '#c6dcff', 'M2 15l4-6 3 4 5-9 3 10 4-4', 'M3 20h18'),
+  grove: mark('#7cc75a', '#d8f5c4', 'M12 21V11 M12 11c-4 0-7-3-7-7 4 0 7 3 7 7z', 'M12 14c3 0 6-2 6-6-3 0-6 2-6 6z M7 21h10'),
   gyre: mark('#4cc4d6', '#c2f2f8', 'M3 12c2-5 4-5 6 0s4 5 6 0 4-5 6 0', 'M12 3a9 9 0 1 0 0.01 0'),
   lyric: mark('#ff6fa8', '#ffd0e3', 'M9 3a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z', 'M5 10a7 7 0 0 0 14 0 M12 17v4'),
   keystone: mark('#9b7bff', '#dccfff', 'M4 18h16 M6 18V9l6-5 6 5v9', 'M10 18v-5h4v5'),
