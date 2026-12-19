@@ -305,6 +305,23 @@ pub fn cases() -> Vec<Case> {
     ));
     c.push(("main", "removeFx drops the slot", vec![Op::RemoveFx { fx_id: 900 }]));
     c.push(("main", "removeFx refuses an unknown effect", vec![Op::RemoveFx { fx_id: 99 }]));
+    // a Delay opened in Expanse: "Restore original" brings the Delay back, its automation on
+    // the old ids (the Classic block's `c.dly.` prefix dropped)
+    let mut upgraded = fx(910, FxKind::Expanse);
+    upgraded.original = Some(Box::new(delay_fx(910, &[("fb", 0.3)])));
+    let lane = Automation {
+        id: 911,
+        name: "Echo fb".into(),
+        color: "#4f8ef7".into(),
+        target: AutoTarget::Fx { fx_id: 910, param: "c.dly.fb".into() },
+        points: vec![AutoPoint { t: 0.0, v: 0.5, tension: 0.0, shape: CurveShape::Curve }],
+    };
+    c.push((
+        "main",
+        "restoreFx brings an upgraded effect back with its automation",
+        vec![Op::PutFx { insert_id: 1, fx: upgraded, index: None }, Op::PutAutomation { automation: lane }, Op::RestoreFx { fx_id: 910 }],
+    ));
+    c.push(("main", "restoreFx refuses an effect with nothing to restore", vec![Op::RestoreFx { fx_id: 902 }]));
     c.push(("main", "moveFx reorders and clamps", vec![Op::MoveFx { fx_id: 901, to: 0 }, Op::MoveFx { fx_id: 903, to: 9 }]));
     c.push(("main", "moveFx refuses an unknown effect", vec![Op::MoveFx { fx_id: 99, to: 0 }]));
     c.push(("main", "moveInsert moves an insert with its effects and routing", vec![Op::MoveInsert { id: 2, to: 1 }]));

@@ -19,6 +19,7 @@ pub fn fx(id: Id, kind: FxKind) -> Fx {
         maps: None,
         key: None,
         listen: None,
+        original: None,
     }
 }
 

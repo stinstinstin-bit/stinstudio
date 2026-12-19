@@ -508,6 +508,9 @@ pub(crate) struct Core {
     sent_params: HashMap<Id, (Option<ParamBlock>, f32)>,
     /// Warp maps the audio thread has, by effect id (a change is sent as `Cmd::FxData`).
     sent_maps: HashMap<Id, crate::model::WarpMaps>,
+    /// Suite effects' value sets the audio thread has, by effect id (a change is sent as
+    /// `Cmd::FxData`, see `dsp::suite::studio`).
+    sent_suite: HashMap<Id, Vec<f32>>,
     /// The Session launch quantization the audio thread has (a change is sent as
     /// `Cmd::LaunchQuantize`; every timeline carries it too).
     sent_launch_q: LaunchQuantize,
@@ -774,6 +777,7 @@ impl Engine {
                 reloads: HashMap::new(),
                 sent_params: HashMap::new(),
                 sent_maps: HashMap::new(),
+                sent_suite: HashMap::new(),
                 sent_launch_q: LaunchQuantize::Bar,
                 sent_clip_audio: HashMap::new(),
                 fx_errors: HashMap::new(),
@@ -1016,6 +1020,7 @@ impl Engine {
         c.plugin_side.clear();
         c.sent_params.clear();
         c.sent_maps.clear();
+        c.sent_suite.clear();
         c.sent_launch_q = LaunchQuantize::Bar;
         c.sent_clip_audio.clear();
         c.synths.clear();

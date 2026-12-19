@@ -46,6 +46,11 @@ export class AnalyzerViz implements Viz {
   /** cursor over the spectrum (canvas px), or null */
   hover: { x: number; y: number } | null = null;
 
+  /** The loudness target the window draws, LUFS (null: none). */
+  protected targetOf(fx: Fx): number | null {
+    return TARGETS[Math.round(fx.params.target ?? 1)] ?? null;
+  }
+
   ingest(a: FxFrame, at: number) {
     // only while something plays: the history then stops instead of drawing a flat floor
     if (a.meters[0] > -100) this.ring.push(at, [a.meters[0], a.meters[1]], a.seq);
@@ -142,7 +147,7 @@ export class AnalyzerViz implements Viz {
       g.strokeStyle = T.vizGrid; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 + w, yy); g.stroke();
       g.fillStyle = T.vizLabel; g.fillText(String(d), x0 + 4, yy - 3);
     }
-    const target = TARGETS[Math.round(fx.params.target ?? 1)] ?? null;
+    const target = this.targetOf(fx);
     if (target != null) {
       const ty = Math.round(y(target)) + 0.5;
       g.strokeStyle = rgba(T.green, 0.8); g.setLineDash([4, 4]);
@@ -206,7 +211,7 @@ export class AnalyzerViz implements Viz {
     const tp = m[4];
     row(tr('c.an.truePeak'), tp > -99 ? (tp > 0 ? '+' : '') + tp.toFixed(1) + ' dBTP' : '—', tp > -1 ? T.red : T.fg);
     // what a streaming service would do with it, without telling anyone to hit a number
-    const target = TARGETS[Math.round(fx.params.target ?? 1)] ?? null;
+    const target = this.targetOf(fx);
     if (target != null && m[2] > -69.5) {
       const d = m[2] - target;
       g.font = SANS10; g.fillStyle = T.fg3;
@@ -219,5 +224,20 @@ export class AnalyzerViz implements Viz {
     if (this.pending) { this.scope.feed(this.pending.xy, this.pending.xyN, w, sh, ANALYZER_COLOR); this.pending = null; }
     this.scope.draw(g, x, y, w, sh);
     corrBar(g, x, y + sh + 22, w, this.live ? m[6] : 1, tr('c.st.corr'), !this.live);
+  }
+}
+
+/** Lens's screen: the Analyzer's (Lens's meters 0–9 are the Analyzer's, bit for bit), its target
+ *  the one Lens measures against (meter 18, the target's low edge; −200 = none). */
+export class LensViz extends AnalyzerViz {
+  private lensTarget: number | null = null;
+
+  protected override targetOf(): number | null {
+    return this.lensTarget;
+  }
+
+  override update(fx: Fx, a: FxFrame | null, now: number): boolean {
+    if (a) this.lensTarget = a.meters[18] > -199 ? Math.round(a.meters[18] * 10) / 10 : null;
+    return super.update(fx, a, now);
   }
 }

@@ -2,8 +2,9 @@
 //!
 //! Each plugin is a self-contained device in its own folder, with its own parameter table,
 //! factory presets and tests, built on the sound code in [`super::shared`] so the suite sounds
-//! and behaves alike. Nothing here is registered with the catalog, the device list or the UI
-//! yet: each plugin's module docs list what plugging it in needs.
+//! and behaves alike. Forge, Expanse and Lens are built-in effects and Vertex a built-in
+//! instrument; [`studio`] is the bridge between a project and the effects (values by row id,
+//! presets, latency, the upgrade of older effects).
 //!
 //! Common rules, enforced by [`kit`] and the tests in [`testkit`]:
 //! - Parameters live in a plugin's own table ([`kit::ParamDef`] rows, any length), not in the
@@ -33,4 +34,5 @@ pub mod testkit;
 pub mod expanse;
 pub mod forge;
 pub mod lens;
+pub mod studio;
 pub mod vertex;

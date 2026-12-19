@@ -53,7 +53,9 @@ import { PumpFollow, PumpLows } from './fx/PumpFollow';
 import { kneeAt, slopeFor } from '../lib/pump';
 import { onVoicePad, padParams, padToVoice, VoiceViz } from './fx/voice';
 import { StereoViz } from './fx/stereo';
-import { AnalyzerViz } from './fx/analyzer';
+import { AnalyzerViz, LensViz } from './fx/analyzer';
+import { LensReadouts } from './fx/LensReadouts';
+import { faceIds, GROUP_NAMES, isSuite, presetPicks, presetTags, rowGroups, suiteFace } from '../lib/suite';
 import { dbOf, fOf, mbGeom, mbHit, MultibandViz } from './fx/multiband';
 import { MasterViz, msBalDb, msFreq, msGeom, msHit, msLvlDb } from './fx/master';
 import { MasterHeader } from './fx/MasterHeader';
@@ -93,10 +95,11 @@ function makeViz(f: Fx): Viz | null {
     case 'patina': return new PatinaViz();
     case 'bloom': return new BloomViz();
     case 'build': return new BuildViz();
+    case 'lens': return new LensViz();
     default: return null;
   }
 }
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, vocoder: 210, rider: 220, half: 250, delay: 230, warp: 400, pump: 150, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, build: 260, master: 340 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, vocoder: 210, rider: 220, half: 250, delay: 230, warp: 400, pump: 150, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, build: 260, master: 340, lens: 360 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
@@ -122,6 +125,9 @@ const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   patina: 'c.fx.hint.patina',
   bloom: 'c.fx.hint.bloom',
   build: 'c.fx.hint.build',
+  forge: 'c.fx.hint.forge',
+  expanse: 'c.fx.hint.expanse',
+  lens: 'c.fx.hint.lens',
   chords: 'c.fx.hint.chords',
 };
 
@@ -185,7 +191,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                   </>} />
                 }>
                   <Show when={warpViz}>{v => <WarpToolbar viz={v()} />}</Show>
-                  <Show when={fx().type === 'eq'} fallback={<VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} />}>
+                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'forge' && fx().type !== 'expanse'}><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} /></Show>}>
                     {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                     <div class="eqmain">
                       <div class="eqgraph"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
@@ -205,7 +211,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
 }
 
 /** Dry/wet of the effect (fx.mix), automatable. */
-const OWN_MIX = new Set<string>(['reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'vocoder']);
+const OWN_MIX = new Set<string>(['reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'vocoder', 'forge', 'expanse', 'lens']);
 function MixControl(props: { fx: Fx }) {
   const target = () => ({ kind: 'mix' as const, fxId: props.fx.id });
   const val = () => autoDisplay(target()) ?? props.fx.mix ?? 1;
@@ -880,8 +886,90 @@ function Body(props: { fx: Fx }): JSX.Element {
         <FxBar fx={props.fx} />
         <Show when={advOpen()[props.fx.id]}><Sections fx={props.fx} advOnly /></Show>
       </Show>
-      <Show when={kind() !== 'eq' && kind() !== 'bloom' && !BAR[kind()]}><Sections fx={props.fx} /></Show>
+      <Show when={isSuite(kind())}><SuiteFace fx={props.fx} /></Show>
+      <Show when={kind() !== 'eq' && kind() !== 'bloom' && !BAR[kind()] && !isSuite(kind())}><Sections fx={props.fx} /></Show>
     </>
+  );
+}
+
+/** A suite row on the face or in "All controls": a long choice as a dropdown, a short one as
+ *  buttons, anything else as a knob (big on the face). */
+function suiteItem(p: ParamDef, big: boolean): Item {
+  if (p.options && p.options.length > 4) return { id: p.id, dd: true };
+  return p.options ? { id: p.id, small: !big } : { id: p.id, size: big ? 'lg' : 'sm' };
+}
+const suiteGroupName = (g: string) => (g ? GROUP_NAMES[g] ?? g.charAt(0).toUpperCase() + g.slice(1) : t('c.suite.main'));
+
+/** The suite face (Forge, Expanse, Lens; one component for all): the mode switch, the mode's
+ *  eight big controls, the preset browser with its "Start here" set, "Restore original sound"
+ *  on a device an older effect opened in, and "All controls", every row grouped as the table
+ *  groups them (a group's knobs mount only while it is open). */
+function SuiteFace(props: { fx: Fx }) {
+  const face = () => suiteFace(S.catalog, props.fx.type);
+  const defs = () => paramDefs(S.catalog, props.fx.type);
+  const color = () => FXMETA[props.fx.type].color;
+  const modeDef = () => { const m = face()?.mode; return m ? defOf(props.fx, m) : undefined; };
+  const big = () => { const f = face(); return f ? faceIds(f, props.fx).map(id => defOf(props.fx, id)).filter((d): d is ParamDef => !!d) : []; };
+  const [filter, setFilter] = createSignal<string>('Start here');
+  const picks = () => { const f = face(); if (!f) return []; const all = presetList(S.catalog, props.fx.type);
+    return presetPicks(f, filter() === 'Start here' ? { startHere: true } : filter() ? { tag: filter() } : {}).filter(i => all[i]).map(i => ({ i, name: all[i].name })); };
+  const cur = () => presetInfo(S.catalog, props.fx, S.project.bpm);
+  const tagMenu = (e: MouseEvent) => {
+    const f = face(); if (!f) return;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), tags = presetTags(f);
+    openMenu(r.left, r.bottom + 4, [{ t: 'title', label: t('c.suite.presets') },
+      { t: 'item', label: t('c.suite.startHere'), act: () => setFilter('Start here') },
+      { t: 'item', label: t('c.suite.allPresets'), act: () => setFilter('') }, { t: 'sep' },
+      ...tags.map(tag => ({ t: 'item' as const, label: tag, kbd: tag === filter() ? '●' : '', act: () => setFilter(tag) }))], 120 + tags.length * 26);
+  };
+  const all = () => !!advOpen()[props.fx.id];
+  const [open, setOpen] = createSignal<Record<string, boolean>>({});
+  const groups = createMemo(() => rowGroups(defs()));
+  return (
+    <div class="suiteface" style={{ '--fxc': color() }}>
+      <Show when={props.fx.original}>
+        {o => (
+          <div class="suite-up" role="note">
+            <span>{t('c.suite.upgraded', { name: A.fxName(o()) })}</span>
+            <button class="smallbtn" title={t('c.suite.restoreTip')} onClick={() => A.restoreFx(props.fx.id)}>{t('c.suite.restore')}</button>
+          </div>
+        )}
+      </Show>
+      <Show when={modeDef()}>{p => <div class="ctlrow suite-mode"><ParamChoice fxId={props.fx.id} p={p()} color={color()} hideLabel /></div>}</Show>
+      <Show when={props.fx.type === 'lens'}><LensReadouts fxId={props.fx.id} /></Show>
+      <div class="suite-big">
+        <For each={big()}>
+          {p => <div class="suite-ctl" title={face()?.tips[p.id] ?? ''}><LayoutItem fx={props.fx} it={suiteItem(p, true)} /></div>}
+        </For>
+      </div>
+      <div class="suite-presets">
+        <button class="smallbtn suite-filter" title={t('c.suite.filterTip')} onClick={tagMenu}>
+          {filter() === 'Start here' ? t('c.suite.startHere') : filter() || t('c.suite.allPresets')}<DropdownArrow />
+        </button>
+        <div class="suite-chips">
+          <For each={picks()}>
+            {pr => <button class={['chip', { on: pr.i === cur().idx }]} onClick={() => A.loadPreset(props.fx.id, pr.i)}>{tName(pr.name)}</button>}
+          </For>
+        </div>
+      </div>
+      <button class={['smallbtn advbtn', { on: all() }]} title={t('c.suite.allTip')}
+        onClick={() => setAdvOpen(m => ({ ...m, [props.fx.id]: !all() }))}>{all() ? t('c.suite.lessControls') : t('c.suite.allControls')}</button>
+      <Show when={all()}>
+        <div class="suite-all">
+          <For each={groups()}>
+            {g => (
+              <div class="fxsec adv">
+                <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
+                  onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{suiteGroupName(g.group)} · {g.rows.length}</button>
+                <Show when={open()[g.group]}>
+                  <div class="fxsec-b"><For each={g.rows}>{p => <LayoutItem fx={props.fx} it={suiteItem(p, false)} />}</For></div>
+                </Show>
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
+    </div>
   );
 }
 

@@ -40,13 +40,16 @@ export const FXMETA: Record<FxKind, { icon: string; color: string; /** translati
   multiband: { icon: 'M5 20v-8 M12 20V7 M19 20v-6 M3 12h4 M10 7h4 M17 14h4 M5 4v3 M3.5 5.5L5 4l1.5 1.5', color: '#ff9e3d', tag: 'c.fxtag.multiband' },
   patina: { icon: 'M3 15c1.5-3 3-3 4.5 0s3 3 4.5 0 3-3 4.5 0 3 3 4.5 0 M5 8.5h.01 M10 6.5h.01 M15.5 9h.01 M19.5 6h.01', color: '#e8875a', tag: 'c.fxtag.patina' },
   bloom: { icon: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M12 10c-1.5-3-1.5-5.5 0-7.5 1.5 2 1.5 4.5 0 7.5z M14 12c3-1.5 5.5-1.5 7.5 0-2 1.5-4.5 1.5-7.5 0z M12 14c1.5 3 1.5 5.5 0 7.5-1.5-2-1.5-4.5 0-7.5z M10 12c-3 1.5-5.5 1.5-7.5 0 2-1.5 4.5-1.5 7.5 0z', color: '#ff9fb8', tag: 'c.fxtag.bloom' },
+  forge: { icon: 'M4 18h16 M6 18l3-9h6l3 9 M12 9V4 M9 13h6', color: '#ff7a45', tag: 'c.fxtag.forge' },
+  expanse: { icon: 'M3 12c3-6 6-6 9 0s6 6 9 0 M3 17c3-4 6-4 9 0s6 4 9 0', color: '#5fa8ff', tag: 'c.fxtag.expanse' },
+  lens: { icon: 'M12 4a8 8 0 1 0 0.01 0 M12 8a4 4 0 1 0 0.01 0 M3 21l4-4', color: '#9fb4d0', tag: 'c.fxtag.lens' },
   build: { icon: 'M3 20c6 0 10-4 13-14 M13 6h3v3 M20 3v18 M3 20h18', color: '#ffb347', tag: 'c.fxtag.build' },
   master: { icon: 'M4 20V9 M9 20V5 M14 20v-8 M19 20V7 M2.5 4.5h19 M2.5 20.5h19', color: '#f2b84b', tag: 'c.fxtag.master' },
   analyzer: { icon: 'M3 17c2-1 2.5-9 4.5-9s2 6 4 6 2.5-9 4.5-9 2.5 8 5 9 M3 20.5h18', color: '#9fb4d0', tag: 'c.fxtag.analyzer' },
   chords: { icon: 'M7 3v18 M12 3v18 M17 3v18 M4 7.5h16 M4 12.5h16 M4 17.5h16 M7 10h.01 M12 15h.01 M17 10h.01', color: '#7fd1b9', tag: 'c.fxtag.chords' },
   plugin: { icon: ICONS.vst, color: '#9a8cf0', tag: 'c.fxtag.plugin' },
 };
-export const FX_ORDER = ['denoise', 'tune', 'voice', 'vocoder', 'gate', 'eq', 'filter', 'rider', 'deess', 'comp', 'fet', 'sat', 'delay', 'half', 'warp', 'pump', 'chorus', 'phaser', 'patina', 'bloom', 'build', 'stereo', 'multiband', 'reverb', 'limit', 'master', 'analyzer', 'chords'] as const;
+export const FX_ORDER = ['denoise', 'tune', 'voice', 'vocoder', 'gate', 'eq', 'filter', 'rider', 'deess', 'comp', 'fet', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'chorus', 'phaser', 'patina', 'bloom', 'build', 'stereo', 'multiband', 'reverb', 'expanse', 'limit', 'master', 'analyzer', 'lens', 'chords'] as const;
 export const TC = ['#4f8ef7', '#5aa9e6', '#69c3d6', '#47b8a8', '#5fbf8a', '#7c8cf8', '#e0a44a', '#9a8cf0', '#d9678f', '#8b93a1'];
 
 export function Icon(props: { d: string; size?: number; sw?: number }) {

@@ -50,7 +50,7 @@ pub struct Detail {
 impl Detail {
     pub fn of(kind: Option<FxKind>) -> Self {
         match kind {
-            Some(FxKind::Analyzer) => Self { xy: true, long_fft: true },
+            Some(FxKind::Analyzer | FxKind::Lens) => Self { xy: true, long_fft: true },
             Some(FxKind::Stereo) => Self { xy: true, long_fft: false },
             _ => Self::default(),
         }

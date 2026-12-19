@@ -842,7 +842,10 @@ fn check_demo(p: Project, sections: &[(&str, f64, f64)]) {
     e.save(&file).unwrap();
     let reopened = Engine::new(Project::empty(), Arc::new(NoPlugins));
     assert!(reopened.open(&file).unwrap().is_empty());
-    assert_eq!(reopened.project(), p);
+    // A save marks the file as written with the suite, so its effects stay as they are.
+    let mut saved = p.clone();
+    saved.mark_suite_aware();
+    assert_eq!(reopened.project(), saved);
     let _ = std::fs::remove_dir_all(&dir);
 
     let out = e.render(0.0, p.song_end(), 2.0, SR).unwrap();

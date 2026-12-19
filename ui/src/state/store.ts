@@ -26,6 +26,7 @@ import { putMarker, removeMarker } from '../lib/markers';
 import { applyPatternOp, copyPattern, followChanges, type FollowReport } from '../lib/pattern';
 import { applyTuneEdit } from '../lib/pitch';
 import { dropSourcePeaks } from './peaks';
+import { restoredFx, restoreTargets } from '../lib/suite';
 
 export interface EngineState {
   ready: boolean;
@@ -481,6 +482,10 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
       return;
     }
     case 'removeFx': for (const m of p.inserts) { const i = m.fx.findIndex(f => f.id === op.fxId); if (i >= 0) m.fx.splice(i, 1); } return;
+    case 'restoreFx': for (const m of p.inserts) {
+      const i = m.fx.findIndex(f => f.id === op.fxId), back = i >= 0 ? restoredFx(m.fx[i]) : null;
+      if (back) { restoreTargets(p.automations ?? [], op.fxId, back.type); m.fx.splice(i, 1, back); return; }
+    } return;
     case 'moveFx': {
       const m = p.inserts.find(x => x.fx.some(f => f.id === op.fxId)); if (!m) return;
       const i = m.fx.findIndex(f => f.id === op.fxId), to = Math.min(op.to, m.fx.length - 1);

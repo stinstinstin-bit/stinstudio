@@ -41,15 +41,26 @@ fn a_project_without_session_data_loads_and_saves_unchanged() {
         if name == "routed" {
             e.set_project(Project::routed(), None, None).unwrap();
         } else {
-            e.open(&fixtures.join("demo_v1.wave")).unwrap();
+            // a copy: the upgrade on open keeps the file as it was beside it
+            let tmp = std::env::temp_dir().join(format!("stin-session-v1-{}.wave", std::process::id()));
+            std::fs::copy(fixtures.join("demo_v1.wave"), &tmp).unwrap();
+            e.open(&tmp).unwrap();
         }
         let dir = std::env::temp_dir().join(format!("stin-session-file-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("song.synkopa");
         e.save(&path).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
-        assert!(!text.contains("\"stin"), "{name}: a project without StinStudio data writes no stin key");
-        let want = std::fs::read_to_string(fixtures.join(golden)).unwrap();
+        // the v1 demo holds a Reverb: it opens upgraded to Expanse (the suite upgrade), and that
+        // is StinStudio data, so only its round trip is checked here
+        let upgraded = name == "demo_v1";
+        let want = if upgraded {
+            assert!(text.contains("\"stin\"") && text.contains("\"expanse\""), "{name}: opens upgraded and says so");
+            text.clone()
+        } else {
+            assert!(!text.contains("\"stin"), "{name}: a project without StinStudio data writes no stin key");
+            std::fs::read_to_string(fixtures.join(golden)).unwrap()
+        };
         assert!(text == want, "{name}: saved differently from the Synkopa writer (tests/fixtures/{golden})");
         // and it opens back to the same project, saving the same bytes again
         let before = e.project();

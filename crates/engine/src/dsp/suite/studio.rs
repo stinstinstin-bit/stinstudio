@@ -1,0 +1,608 @@
+//! The studio side of the suite effects (Forge, Expanse, Lens): their tables by effect kind,
+//! the value set a project's [`Fx`] stands for, presets for the catalog, latency, and the
+//! upgrade of older effects to their Classic voices.
+//!
+//! A suite table is longer than [`crate::processor::MAX_PARAMS`], so its values do not ride in
+//! a `ParamBlock`. The project keeps them by row id in [`Fx::params`] like any built-in effect;
+//! the engine builds the whole set off the audio thread ([`values`]), boxes it ([`values_data`])
+//! and hands it over through [`crate::processor::Processor::swap_data`] (the same delivery as
+//! Warp's maps). One row's automation goes through `set_plugin_param(row, normalized)`.
+
+use std::collections::BTreeMap;
+
+use crate::catalog::{self, ParamDef, Preset};
+use crate::model::{Fx, FxKind, Project};
+use crate::processor::{FxData, ParamBlock};
+
+use super::kit::{self, SuitePreset};
+use super::{expanse, forge, lens};
+
+/// The parameter table of a suite effect; `None` for every other kind.
+pub fn table(kind: FxKind) -> Option<&'static [ParamDef]> {
+    match kind {
+        FxKind::Forge => Some(forge::params::table()),
+        FxKind::Expanse => Some(expanse::params::PARAMS),
+        FxKind::Lens => Some(&lens::params::TABLE),
+        _ => None,
+    }
+}
+
+/// The factory presets of a suite effect, in browser order.
+pub fn suite_presets(kind: FxKind) -> &'static [SuitePreset] {
+    match kind {
+        FxKind::Forge => forge::presets::PRESETS,
+        FxKind::Expanse => expanse::presets::PRESETS,
+        FxKind::Lens => lens::params::PRESETS,
+        _ => &[],
+    }
+}
+
+/// What the studio's suite face needs beyond the table and the presets (the catalog's `suite`).
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SuiteFace {
+    /// The row that switches modes (its options name them); `None` for a device with one face.
+    pub mode: Option<&'static str>,
+    /// Each mode's eight big controls (row ids), in mode order; one entry without modes.
+    pub faces: Vec<[&'static str; 8]>,
+    /// Plain-words tooltips of face controls, by row id.
+    pub tips: BTreeMap<&'static str, &'static str>,
+    /// Per preset, in catalog order: its browser tags and whether it is in "Start here".
+    pub presets: Vec<PresetTags>,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresetTags {
+    pub tags: &'static [&'static str],
+    pub start_here: bool,
+}
+
+/// The face of a suite effect; `None` for every other kind.
+pub fn face(kind: FxKind) -> Option<SuiteFace> {
+    let t = table(kind)?;
+    let ids = |rows: &[usize; 8]| rows.map(|r| t[r].id);
+    let (mode, faces, tips): (Option<&'static str>, Vec<[&'static str; 8]>, BTreeMap<&'static str, &'static str>) = match kind {
+        FxKind::Forge => {
+            (Some("mode"), forge::params::FACE.iter().map(ids).collect(), forge::params::TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect())
+        }
+        FxKind::Expanse => (
+            Some("mode"),
+            expanse::params::FACES.iter().map(ids).collect(),
+            (0..t.len()).filter_map(|r| expanse::params::tooltip(r).map(|s| (t[r].id, s))).collect(),
+        ),
+        FxKind::Lens => (None, vec![ids(&[0, 1, 2, 3, 4, 5, 6, 7])], BTreeMap::new()),
+        _ => return None,
+    };
+    let presets = suite_presets(kind).iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect();
+    Some(SuiteFace { mode, faces, tips, presets })
+}
+
+/// The presets as the catalog lists them: each one's overrides on top of the defaults.
+pub fn presets(kind: FxKind) -> Vec<Preset> {
+    suite_presets(kind)
+        .iter()
+        .map(|p| Preset { name: p.name, params: p.values.iter().map(|(k, v)| (*k, f64::from(*v))).collect(), bands: None })
+        .collect()
+}
+
+/// The row index of `id` in `kind`'s table.
+pub fn row(kind: FxKind, id: &str) -> Option<usize> {
+    table(kind).and_then(|t| kit::index_of(t, id))
+}
+
+/// The values `fx` stands for, in row order: its saved values (by row id), defaults for rows it
+/// lacks, each made safe for its row; with `p`, the song rows filled from the project (Expanse's
+/// drop, key and scale; Lens's master-limiter flag). Empty for a kind that is not a suite one.
+pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
+    let Some(t) = table(fx.kind) else { return Vec::new() };
+    let mut v: Vec<f32> = t.iter().map(|d| kit::sanitize_one(d, fx.params.get(d.id).copied().unwrap_or(d.def) as f32)).collect();
+    if let Some(p) = p {
+        match fx.kind {
+            FxKind::Expanse => {
+                use expanse::params::idx;
+                v[idx::SONG_KEY] = p.key.map_or(0.0, |k| f32::from(k.min(11)) + 1.0);
+                v[idx::SONG_SCALE] = if is_minor(p.scale) { 1.0 } else { 0.0 };
+                v[idx::SONG_DROP] = song_drop(p) as f32;
+            }
+            FxKind::Lens => {
+                let limited =
+                    p.inserts.first().is_some_and(|m| m.fx.iter().any(|f| !f.bypass && matches!(f.kind, FxKind::Limit | FxKind::Master)));
+                v[t.len() - 1] = if limited { 1.0 } else { 0.0 };
+            }
+            _ => {}
+        }
+    }
+    v
+}
+
+/// Whether a project scale id ([`crate::pitch::scale_mask`]) has a minor third.
+fn is_minor(scale: u32) -> bool {
+    let m = crate::pitch::scale_mask(scale);
+    m & 0b1000 != 0 && m & 0b1_0000 == 0
+}
+
+/// The drop's beat + 1 (0 = none): the earliest Drop marker, else the loop end (Build's rule).
+fn song_drop(p: &Project) -> f64 {
+    let first = p
+        .markers
+        .iter()
+        .filter(|m| catalog::is_drop_marker(&m.name) && m.at.is_finite() && m.at >= 0.0)
+        .map(|m| m.at)
+        .fold(f64::INFINITY, f64::min);
+    if first.is_finite() {
+        first + 1.0
+    } else {
+        p.loop_range.as_ref().map_or(0.0, |r| r.b.max(0.0) + 1.0)
+    }
+}
+
+fn boxed<const N: usize>(v: &[f32], defs: &[ParamDef]) -> FxData {
+    let mut b = kit::values_box::<N>(defs);
+    let n = v.len().min(N);
+    b[..n].copy_from_slice(&v[..n]);
+    b
+}
+
+/// `v` (from [`values`]) as the box the effect's `swap_data` takes. Off the audio thread.
+pub fn values_data(kind: FxKind, v: &[f32]) -> Option<FxData> {
+    let t = table(kind)?;
+    Some(match kind {
+        FxKind::Forge => boxed::<{ forge::params::N }>(v, t),
+        FxKind::Expanse => boxed::<{ expanse::params::SLOTS }>(v, t),
+        _ => boxed::<{ lens::params::N }>(v, t),
+    })
+}
+
+/// A ready device for `fx` in project `p` (off the audio thread): the values in before
+/// `prepare`, so it starts in its mode (an upgraded Reverb plays its Classic voice from the
+/// first sample), the song tempo and key it reads, then its Classic block. `None` for a kind
+/// that is not a suite one.
+pub fn create(fx: &Fx, p: &Project, sr: f32, max_block: usize) -> Option<Box<dyn crate::processor::Processor>> {
+    let mut pr: Box<dyn crate::processor::Processor> = match fx.kind {
+        FxKind::Forge => {
+            let mut f = forge::Forge::default();
+            f.set_song_key(p.key);
+            Box::new(f)
+        }
+        FxKind::Expanse => {
+            let mut e = expanse::Expanse::default();
+            e.set_tempo(p.bpm);
+            Box::new(e)
+        }
+        FxKind::Lens => Box::new(lens::Lens::default()),
+        _ => return None,
+    };
+    if let Some(data) = values_data(fx.kind, &values(fx, Some(p))) {
+        let _ = pr.swap_data(data);
+    }
+    pr.prepare(sr, max_block);
+    if let Some(pb) = classic_block(fx) {
+        pr.set_params(&pb);
+    }
+    Some(pr)
+}
+
+/// Prefix of the rows an Expanse keeps for its Classic voices: the old Reverb's parameters as
+/// `c.rev.<id>`, the old Delay's as `c.dly.<id>` (in [`Fx::params`], beside the table's rows).
+pub fn classic_prefix(kind: FxKind) -> Option<&'static str> {
+    match kind {
+        FxKind::Reverb => Some("c.rev."),
+        FxKind::Delay => Some("c.dly."),
+        _ => None,
+    }
+}
+
+/// The old effect whose block an Expanse's Classic voice plays in its current mode: the Reverb
+/// in Room, the Delay in Echo.
+pub fn classic_kind(fx: &Fx) -> Option<FxKind> {
+    if fx.kind != FxKind::Expanse {
+        return None;
+    }
+    let mode = fx.params.get("mode").copied().unwrap_or(0.0).round() as usize;
+    match mode {
+        expanse::params::MODE_ROOM => Some(FxKind::Reverb),
+        expanse::params::MODE_ECHO => Some(FxKind::Delay),
+        _ => None,
+    }
+}
+
+/// The parameter block for `set_params`: an Expanse in Room or Echo hands its Classic voice
+/// the old Reverb's or Delay's block (its `c.rev.*` / `c.dly.*` values, defaults where it has
+/// none). `None` for everything else (Forge's Classic voices read their `sat.*`, `mb.*`,
+/// `pat.*` rows).
+pub fn classic_block(fx: &Fx) -> Option<ParamBlock> {
+    let k = classic_kind(fx)?;
+    let prefix = classic_prefix(k)?;
+    let mut pb = ParamBlock::default();
+    for (i, d) in catalog::params(k).iter().enumerate().take(crate::processor::MAX_PARAMS) {
+        pb.values[i] = fx.params.get(&format!("{prefix}{}", d.id)).copied().unwrap_or(d.def).clamp(d.min, d.max) as f32;
+    }
+    Some(pb)
+}
+
+/// An automation id of an Expanse's Classic voice (`c.rev.size`): the old effect, the row of
+/// its block and the row's definition.
+pub fn classic_param(fx: &Fx, id: &str) -> Option<(FxKind, usize, &'static ParamDef)> {
+    if fx.kind != FxKind::Expanse {
+        return None;
+    }
+    for k in [FxKind::Reverb, FxKind::Delay] {
+        if let Some(rest) = id.strip_prefix(classic_prefix(k)?) {
+            let defs = catalog::params(k);
+            let i = defs.iter().position(|d| d.id == rest)?;
+            return Some((k, i, &defs[i]));
+        }
+    }
+    None
+}
+
+/// Samples of delay the effect adds at `sr` and `bpm` (plugin delay compensation).
+pub fn latency(fx: &Fx, sr: f32, bpm: f64) -> usize {
+    let Some(t) = table(fx.kind) else { return 0 };
+    let v = values(fx, None);
+    match fx.kind {
+        FxKind::Forge => {
+            let mut b = Box::new([0.0f32; forge::params::N]);
+            b.copy_from_slice(&v[..forge::params::N]);
+            let k = forge::kind_of(&b);
+            match k {
+                forge::K_SAT => {
+                    let hq = kit::index_of(t, "sat.hq").map_or(0.0, |i| v[i]);
+                    crate::dsp::saturator::latency_samples(hq >= 0.5)
+                }
+                forge::K_OTT => 0,
+                forge::K_PAT => crate::dsp::patina::latency_samples(),
+                _ => forge::mode_latency(k, &b, sr, forge::factor_of(&b, false)).round() as usize,
+            }
+        }
+        FxKind::Expanse => {
+            use expanse::params::{idx, MODE_REVERSE};
+            if kit::choice(v[idx::MODE], 4) != MODE_REVERSE || kit::choice(v[idx::REV_STYLE], 2) != 0 {
+                return 0;
+            }
+            let mut b = Box::new([0.0f32; expanse::params::SLOTS]);
+            b[..v.len()].copy_from_slice(&v);
+            expanse::reverse::Reverse::swell_len(&b, bpm, sr).max(expanse::reverse::block_for(sr) + 1)
+        }
+        _ => 0,
+    }
+}
+
+/// Rows whose change moves the effect's latency: automation leaves them alone (a moved latency
+/// needs a rebuilt graph to be compensated).
+pub fn sets_latency(kind: FxKind, id: &str) -> bool {
+    match kind {
+        FxKind::Forge => matches!(id, "mode" | "os" | "drive.voice" | "sq.voice" | "wear.voice" | "sq.look" | "sat.hq"),
+        FxKind::Expanse => matches!(id, "mode" | "rev.style" | "rev.length"),
+        _ => false,
+    }
+}
+
+/// Loads factory preset `index` of a suite effect into `fx` (Expanse keeps its mix when Mix lock
+/// is on). `false` when there is no such preset.
+pub fn load_preset(fx: &mut Fx, index: usize) -> bool {
+    let (Some(t), Some(pr)) = (table(fx.kind), suite_presets(fx.kind).get(index)) else { return false };
+    let lock = fx.kind == FxKind::Expanse && fx.params.get("mix_lock").copied().unwrap_or(0.0) >= 0.5;
+    let mix = fx.params.get("mix").copied();
+    let mut v = vec![0.0f32; t.len()];
+    if kit::preset_values(t, pr, &mut v).is_err() {
+        return false;
+    }
+    fx.params = t.iter().zip(&v).map(|(d, x)| (d.id.to_owned(), f64::from(*x))).collect();
+    if lock {
+        if let Some(m) = mix {
+            fx.params.insert("mix".into(), m);
+        }
+        fx.params.insert("mix_lock".into(), 1.0);
+    }
+    fx.preset = Some(index as u32);
+    true
+}
+
+// ------------------------------------------------------------------ upgrade of older effects
+
+/// The suite effect an older effect opens in, if any: Reverb and Delay in Expanse, Saturator,
+/// Multiband and Patina in Forge.
+pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
+    match kind {
+        FxKind::Reverb | FxKind::Delay => Some(FxKind::Expanse),
+        FxKind::Sat | FxKind::Multiband | FxKind::Patina => Some(FxKind::Forge),
+        _ => None,
+    }
+}
+
+/// `old` as the suite effect it opens in, on its Classic voice, sounding the same: the same id,
+/// bypass, mix, sidechain key and automation (by id), the old effect kept in
+/// [`Fx::original`] for "Restore original sound". `None` when `old` has no suite home.
+pub fn upgrade(old: &Fx) -> Option<Fx> {
+    let kind = upgrade_kind(old.kind)?;
+    let t = table(kind)?;
+    let mut params: BTreeMap<String, f64> = t.iter().map(|d| (d.id.to_owned(), d.def)).collect();
+    let mut set = |id: &str, v: f64| {
+        params.insert(id.to_owned(), v);
+    };
+    match old.kind {
+        FxKind::Reverb | FxKind::Delay => {
+            if old.kind == FxKind::Reverb {
+                set("mode", expanse::params::MODE_ROOM as f64);
+                set("room.algo", expanse::params::ROOM_CLASSIC as f64);
+            } else {
+                set("mode", expanse::params::MODE_ECHO as f64);
+                set("echo.voice", expanse::params::VOICE_CLASSIC as f64);
+            }
+            let prefix = classic_prefix(old.kind).unwrap_or_default();
+            for (d, x) in catalog::params(old.kind).iter().zip(catalog::param_block(old).values) {
+                set(&format!("{prefix}{}", d.id), f64::from(x));
+            }
+        }
+        _ => {
+            let (mode, voice, prefix) = match old.kind {
+                FxKind::Sat => (forge::params::MODE_DRIVE, "drive.voice", "sat"),
+                FxKind::Multiband => (forge::params::MODE_SQUASH, "sq.voice", "mb"),
+                _ => (forge::params::MODE_WEAR, "wear.voice", "pat"),
+            };
+            set("mode", mode as f64);
+            set(voice, 1.0);
+            // the old effect's own block, row for row (its defaults where it had no value)
+            for (d, x) in catalog::params(old.kind).iter().zip(catalog::param_block(old).values) {
+                set(&format!("{prefix}.{}", d.id), f64::from(x));
+            }
+        }
+    }
+    let mut original = old.clone();
+    original.original = None;
+    Some(Fx {
+        id: old.id,
+        kind,
+        bypass: old.bypass,
+        mix: old.mix,
+        preset: None,
+        params,
+        bands: None,
+        plugin: None,
+        maps: None,
+        key: old.key.filter(|_| kind.takes_key()),
+        listen: None,
+        original: Some(Box::new(original)),
+    })
+}
+
+/// The effect `fx` was upgraded from, as it was (same id), for "Restore original sound".
+pub fn restore(fx: &Fx) -> Option<Fx> {
+    let mut o = (*fx.original.clone()?).clone();
+    o.id = fx.id;
+    o.bypass = fx.bypass;
+    o.mix = fx.mix;
+    o.key = fx.key.filter(|_| o.kind.takes_key());
+    Some(o)
+}
+
+/// Where an upgraded effect's old parameter ids live in its suite device: Forge's `sat.`,
+/// `mb.`, `pat.` rows, Expanse's `c.rev.` / `c.dly.` Classic block.
+pub fn original_prefix(kind: FxKind) -> Option<&'static str> {
+    match kind {
+        FxKind::Sat => Some("sat."),
+        FxKind::Multiband => Some("mb."),
+        FxKind::Patina => Some("pat."),
+        k => classic_prefix(k),
+    }
+}
+
+/// The automation of effect `fx_id`, being restored to `kind`, back on the old ids (lanes on
+/// rows the old effect lacks stay as they are and play nothing).
+pub fn restore_automation(p: &mut Project, fx_id: crate::model::Id, kind: FxKind) {
+    let Some(prefix) = original_prefix(kind) else { return };
+    for a in &mut p.automations {
+        if let crate::model::AutoTarget::Fx { fx_id: id, param } = &mut a.target {
+            if *id == fx_id {
+                if let Some(rest) = param.strip_prefix(prefix) {
+                    *param = rest.to_owned();
+                }
+            }
+        }
+    }
+}
+
+/// Upgrades every Reverb, Delay, Saturator, Multiband and Patina insert of `p` in place (see
+/// [`upgrade`]); automation of their parameters follows to the matching rows. Returns how many
+/// effects were upgraded.
+pub fn upgrade_project(p: &mut Project) -> usize {
+    let mut renamed: Vec<(crate::model::Id, &'static str)> = Vec::new();
+    let mut n = 0;
+    for m in &mut p.inserts {
+        for f in &mut m.fx {
+            if f.original.is_some() {
+                continue;
+            }
+            if let Some(new) = upgrade(f) {
+                renamed.push((f.id, original_prefix(f.kind).unwrap_or_default()));
+                *f = new;
+                n += 1;
+            }
+        }
+    }
+    for a in &mut p.automations {
+        if let crate::model::AutoTarget::Fx { fx_id, param } = &mut a.target {
+            if let Some((_, prefix)) = renamed.iter().find(|(id, _)| id == fx_id) {
+                // the old ids live on under their prefix: Forge's Classic rows, Expanse's
+                // Classic block
+                *param = format!("{prefix}{param}");
+            }
+        }
+    }
+    n
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::{load_preset as cat_load, new_fx, param_block};
+    use crate::dsp::suite::testkit::{beat_loop, render_fx};
+    use crate::processor::Processor;
+
+    const SR: f32 = 48_000.0;
+    const KINDS: [FxKind; 3] = [FxKind::Forge, FxKind::Expanse, FxKind::Lens];
+
+    /// A processor the way the engine builds one for `fx` (`graph::build_graph`).
+    fn built(fx: &Fx) -> Box<dyn Processor> {
+        let mut p = crate::dsp::create(fx.kind).unwrap();
+        if fx.kind.is_suite() {
+            let _ = p.swap_data(values_data(fx.kind, &values(fx, None)).unwrap());
+            p.prepare(SR, 256);
+            if let Some(pb) = classic_block(fx) {
+                p.set_params(&pb);
+            }
+        } else {
+            p.prepare(SR, 256);
+            p.set_params(&param_block(fx));
+        }
+        p
+    }
+
+    #[test]
+    fn every_suite_kind_has_a_table_presets_and_a_box_its_device_takes() {
+        for k in KINDS {
+            let t = table(k).unwrap();
+            assert!(t.len() > crate::processor::MAX_PARAMS || k == FxKind::Lens, "{k:?}");
+            kit::check_table(t).unwrap();
+            assert_eq!(crate::catalog::params(k).len(), t.len());
+            let list = crate::catalog::presets(k);
+            assert_eq!(list.len(), suite_presets(k).len());
+            assert!(!list.is_empty(), "{k:?} has presets");
+            let fx = new_fx(1, k, 120.0);
+            let mut p = crate::dsp::create(k).unwrap();
+            // the box is taken (nothing handed back but the old set, never the new one)
+            let back = p.swap_data(values_data(k, &values(&fx, None)).unwrap());
+            assert!(back.is_some_and(|b| !b.is::<String>()));
+            for (i, _) in list.iter().enumerate() {
+                let mut f = new_fx(1, k, 120.0);
+                assert!(cat_load(&mut f, i, 120.0), "{k:?} preset {i}");
+                let mut want = vec![0.0; t.len()];
+                kit::preset_values(t, &suite_presets(k)[i], &mut want).unwrap();
+                assert_eq!(values(&f, None), want, "{k:?} preset {i}");
+            }
+        }
+    }
+
+    #[test]
+    fn values_come_by_row_id_and_are_made_safe() {
+        let mut fx = new_fx(1, FxKind::Forge, 120.0);
+        fx.params.clear();
+        fx.params.insert("mix".into(), 1e9);
+        fx.params.insert("mode".into(), 2.4);
+        let v = values(&fx, None);
+        let t = table(FxKind::Forge).unwrap();
+        assert_eq!(v[row(FxKind::Forge, "mix").unwrap()], 100.0);
+        assert_eq!(v[row(FxKind::Forge, "mode").unwrap()], 2.0);
+        assert_eq!(v[row(FxKind::Forge, "os").unwrap()], t[row(FxKind::Forge, "os").unwrap()].def as f32);
+    }
+
+    #[test]
+    fn expanse_reads_the_song_key_scale_and_drop() {
+        use expanse::params::idx;
+        let mut p = crate::demo::empty_project();
+        let fx = new_fx(1, FxKind::Expanse, 120.0);
+        let v = values(&fx, Some(&p));
+        assert_eq!((v[idx::SONG_KEY], v[idx::SONG_DROP]), (0.0, 0.0));
+        p.key = Some(9);
+        p.scale = 2;
+        p.loop_range = Some(crate::model::LoopRange { a: 0.0, b: 32.0 });
+        let v = values(&fx, Some(&p));
+        assert_eq!((v[idx::SONG_KEY], v[idx::SONG_SCALE], v[idx::SONG_DROP]), (10.0, 1.0, 33.0));
+        p.markers.push(crate::model::Marker { id: 3, at: 64.0, name: "Drop".into() });
+        assert_eq!(values(&fx, Some(&p))[idx::SONG_DROP], 65.0);
+    }
+
+    #[test]
+    fn reported_latency_is_what_the_device_delays() {
+        for k in KINDS {
+            for i in 0..suite_presets(k).len() {
+                let mut fx = new_fx(1, k, 120.0);
+                cat_load(&mut fx, i, 120.0);
+                let p = built(&fx);
+                assert_eq!(crate::catalog::latency(&fx, SR), p.latency_samples(), "{k:?} preset {}", suite_presets(k)[i].name);
+            }
+        }
+        // Reverse Live delays the dry by the swell
+        let mut fx = new_fx(1, FxKind::Expanse, 120.0);
+        fx.params.insert("mode".into(), 3.0);
+        let p = built(&fx);
+        assert!(p.latency_samples() > 0);
+        assert_eq!(crate::catalog::latency(&fx, SR), p.latency_samples());
+        assert!(crate::catalog::latency_at(&fx, SR, 60.0) > crate::catalog::latency_at(&fx, SR, 120.0), "counted in beats");
+    }
+
+    /// Every preset of an old effect, upgraded, plays sample for sample what the old one played
+    /// (at a mix level, about −12 dBFS: Classic OTT adds up to +17 dB, and the suite's Guard
+    /// holds samples past +12 dBFS, which the old effect never did).
+    fn same_sound(kind: FxKind) {
+        let x: Vec<f32> = beat_loop(SR, 24_000).iter().map(|s| s * 0.25).collect();
+        let r: Vec<f32> = x.iter().map(|s| -0.5 * s).collect();
+        let n = crate::catalog::presets(kind).len().max(1);
+        for i in 0..n {
+            let mut old = new_fx(7, kind, 120.0);
+            cat_load(&mut old, i, 120.0);
+            let new = upgrade(&old).unwrap();
+            assert_eq!(new.original.as_deref().map(|o| o.kind), Some(kind));
+            assert_eq!(restore(&new).as_ref(), Some(&old));
+            let (mut a, mut b) = (built(&old), built(&new));
+            assert_eq!(crate::catalog::latency(&old, SR), crate::catalog::latency(&new, SR), "{kind:?} preset {i}");
+            let ra = render_fx(a.as_mut(), &x, &r, 256, SR);
+            let rb = render_fx(b.as_mut(), &x, &r, 256, SR);
+            assert!(ra == rb, "{kind:?} preset {i} sounds different upgraded");
+        }
+    }
+
+    #[test]
+    fn upgraded_reverbs_sound_the_same() {
+        same_sound(FxKind::Reverb);
+    }
+
+    #[test]
+    fn upgraded_delays_sound_the_same() {
+        same_sound(FxKind::Delay);
+    }
+
+    #[test]
+    fn upgraded_saturators_sound_the_same() {
+        same_sound(FxKind::Sat);
+    }
+
+    #[test]
+    fn upgraded_multibands_sound_the_same() {
+        same_sound(FxKind::Multiband);
+    }
+
+    #[test]
+    fn upgraded_patinas_sound_the_same() {
+        same_sound(FxKind::Patina);
+    }
+
+    #[test]
+    fn a_project_upgrades_once_and_its_automation_follows() {
+        let mut p = crate::demo::empty_project();
+        p.inserts[0].fx.push(new_fx(50, FxKind::Reverb, 120.0));
+        p.inserts[0].fx.push(new_fx(51, FxKind::Sat, 120.0));
+        p.inserts[0].fx.push(new_fx(52, FxKind::Eq, 120.0));
+        let lane = |fx_id, param: &str| crate::model::AutoTarget::Fx { fx_id, param: param.into() };
+        let auto = |id, target| crate::model::Automation { id, name: String::new(), color: String::new(), target, points: Vec::new() };
+        p.automations.push(auto(60, lane(51, "drive")));
+        p.automations.push(auto(61, lane(50, "size")));
+        assert_eq!(p.upgrade_suite(), 2);
+        let kinds: Vec<FxKind> = p.inserts[0].fx.iter().map(|f| f.kind).collect();
+        assert!(kinds.ends_with(&[FxKind::Expanse, FxKind::Forge, FxKind::Eq]), "{kinds:?}");
+        assert_eq!(p.automations[0].target, lane(51, "sat.drive"));
+        assert_eq!(p.automations[1].target, lane(50, "c.rev.size"));
+        // both still name a value the device has
+        let f = |id| p.inserts[0].fx.iter().find(|f| f.id == id).unwrap();
+        assert!(row(FxKind::Forge, "sat.drive").is_some());
+        assert!(classic_param(f(50), "c.rev.size").is_some());
+        assert_eq!(p.stin.suite, crate::model::SUITE_UPGRADE);
+        assert_eq!(p.upgrade_suite(), 0, "once");
+        // a project with nothing to upgrade is left as it was
+        let mut q = crate::demo::empty_project();
+        assert_eq!(q.upgrade_suite(), 0);
+        assert!(q.stin.is_empty());
+    }
+}

@@ -325,6 +325,9 @@ export function setsLatency(type: string, param: string): boolean {
   if (type === 'rider') return param === 'look' || param === 'speed';
   if (type === 'sat') return param === 'hq';
   if (type === 'vocoder') return param === 'engine';
+  // the suite effects (engine dsp/suite/studio.rs, sets_latency)
+  if (type === 'forge') return ['mode', 'os', 'drive.voice', 'sq.voice', 'wear.voice', 'sq.look', 'sat.hq'].includes(param);
+  if (type === 'expanse') return ['mode', 'rev.style', 'rev.length'].includes(param);
   return false;
 }
 

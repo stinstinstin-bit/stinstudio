@@ -60,7 +60,9 @@ export function loadPreset(cat: Catalog, fx: Fx, i: number, bpm: number): Fx {
   if (!list.length) return fx;
   const idx = ((i % list.length) + list.length) % list.length;
   const r = resolvePreset(cat, fx.type, idx, bpm, fx.bands)!;
-  return { ...fx, params: r.params, bands: r.bands ?? fx.bands, preset: idx };
+  // Expanse's Mix lock keeps the mix through preset changes (dsp/suite/studio.rs `load_preset`)
+  const params = fx.type === 'expanse' && (fx.params.mix_lock ?? 0) >= 0.5 ? { ...r.params, mix: fx.params.mix ?? r.params.mix, mix_lock: 1 } : r.params;
+  return { ...fx, params, bands: r.bands ?? fx.bands, preset: idx };
 }
 
 /** Fallback EQ bands if the catalog carries none (mirrors catalog.rs default_bands). */

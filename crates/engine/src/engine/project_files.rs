@@ -60,6 +60,7 @@ impl Engine {
         self.flush_midi_cc();
         let mut c = self.core.lock();
         self.snapshot_plugin_states(&mut c.project);
+        c.project.mark_suite_aware();
         let dir = path.parent().unwrap_or(Path::new("."));
         let mut p = c.project.clone();
         // move recordings that live in the scratch folder next to the project. The copy
@@ -104,6 +105,7 @@ impl Engine {
         self.flush_midi_cc();
         let mut c = self.core.lock();
         self.snapshot_plugin_states(&mut c.project);
+        c.project.mark_suite_aware();
         let p = c.project.clone();
         drop(c);
         if let Some(dir) = path.parent() {
@@ -171,6 +173,9 @@ impl Engine {
         let file_version = pj.get("version").and_then(serde_json::Value::as_u64).unwrap_or(0);
         let mut p = Project::from_json(pj).map_err(|e| format!("not a Synkopa project: {e}"))?;
         p.migrate();
+        // older effects open in the suite; once the open succeeds, the file as it was is kept
+        // beside it (once)
+        let upgraded = p.upgrade_suite() > 0 && recovered.is_none();
         // the channel-loop bound is a write-path check; a hand-edited file skips it, and the
         // graph build trusts what it is given — so the loaded project re-validates, and a
         // pattern whose loops would expand past the bound refuses the file with the same
@@ -268,6 +273,11 @@ impl Engine {
         reset_cc(&mut c);
         self.sync(&mut c, Dirty { timeline: true, mixer: true, params: true });
         self.changed(c);
+        if upgraded {
+            if let Err(e) = suite_backup(path, &text) {
+                warnings.push(format!("effects upgraded to the suite, but the copy of the file as it was could not be written: {e}"));
+            }
+        }
         Ok(warnings)
     }
 }
@@ -406,4 +416,20 @@ fn copy_no_replace(src: &Path, dir: &Path) -> Result<PathBuf, String> {
         }
     }
     Err("no free name for the recording".into())
+}
+
+/// The copy of a project file kept when its effects open upgraded to the suite:
+/// `name.before-suite.synkopa` beside it, written once (an existing copy is the older one).
+fn suite_backup_path(path: &Path) -> std::path::PathBuf {
+    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let ext = path.extension().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "synkopa".into());
+    path.with_file_name(format!("{stem}.before-suite.{ext}"))
+}
+
+fn suite_backup(path: &Path, text: &str) -> std::io::Result<()> {
+    let to = suite_backup_path(path);
+    if to.exists() {
+        return Ok(());
+    }
+    std::fs::write(to, text)
 }

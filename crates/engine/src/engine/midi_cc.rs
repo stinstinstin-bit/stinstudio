@@ -102,10 +102,18 @@ fn project_value(p: &Project, target: &AutoTarget) -> Option<f32> {
             AutoTarget::ClipGain { id } => lin(clip(*id)?.gain, CLIP_GAIN_DB.0, CLIP_GAIN_DB.1),
             AutoTarget::ClipPan { id } => pan(clip(*id)?.pan),
             AutoTarget::Mix { fx_id } => p.find_fx(*fx_id)?.1.mix,
-            AutoTarget::Fx { fx_id, .. } => {
+            AutoTarget::Fx { fx_id, param } => {
                 let f = p.find_fx(*fx_id)?.1;
-                let block = crate::catalog::param_block(f);
+                // an Expanse's Classic voice reads its old effect's block
+                let block = match crate::dsp::suite::studio::classic_param(f, param) {
+                    Some(_) => crate::dsp::suite::studio::classic_block(f).unwrap_or_default(),
+                    None => crate::catalog::param_block(f),
+                };
                 match graph::resolve_target(p, target)? {
+                    TargetRt::PluginParam { param_id, .. } => {
+                        let d = crate::catalog::params(f.kind).get(param_id as usize)?;
+                        crate::dsp::suite::kit::to_normalized(d, f.params.get(d.id).copied().unwrap_or(d.def) as f32)
+                    }
                     TargetRt::Param { idx, min, max, log: true, .. } => log(block.values[idx], min, max),
                     TargetRt::Param { idx, min, max, .. } => lin(block.values[idx], min, max),
                     TargetRt::Band { band, field, .. } => {
@@ -342,6 +350,7 @@ pub(super) fn resend_unbound(c: &mut Core) -> bool {
         match t {
             AutoTarget::Fx { fx_id, .. } | AutoTarget::Mix { fx_id } => {
                 c.sent_params.remove(&fx_id);
+                c.sent_suite.remove(&fx_id);
                 params = true;
             }
             AutoTarget::InsertVol { .. }
@@ -416,16 +425,29 @@ pub(super) fn set_project_value(p: &mut Project, target: &AutoTarget, v: f32) ->
             let f = p.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).find(|f| f.id == *fx_id)?;
             put(&mut f.mix, v, params_d)
         }
-        AutoTarget::Fx { fx_id, .. } => {
+        AutoTarget::Fx { fx_id, param } => {
             let f = p.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).find(|f| f.id == *fx_id)?;
             match rt_target? {
                 TargetRt::Param { idx, min, max, log: is_log, .. } => {
                     let x = if is_log { log(min, max) } else { lin(min, max) } as f64;
-                    let id = crate::catalog::params(f.kind).get(idx)?.id;
-                    if f.params.get(id) == Some(&x) {
+                    // an Expanse's Classic voice keeps the old effect's values under their own ids
+                    let id = match crate::dsp::suite::studio::classic_param(f, param) {
+                        Some(_) => param.clone(),
+                        None => crate::catalog::params(f.kind).get(idx)?.id.to_string(),
+                    };
+                    if f.params.get(&id) == Some(&x) {
                         return None;
                     }
-                    f.params.insert(id.to_string(), x);
+                    f.params.insert(id, x);
+                    Some(params_d)
+                }
+                TargetRt::PluginParam { param_id, .. } => {
+                    let d = crate::catalog::params(f.kind).get(param_id as usize)?;
+                    let x = f64::from(crate::dsp::suite::kit::from_normalized(d, v));
+                    if f.params.get(d.id) == Some(&x) {
+                        return None;
+                    }
+                    f.params.insert(d.id.to_string(), x);
                     Some(params_d)
                 }
                 TargetRt::Band { band, field, .. } => {

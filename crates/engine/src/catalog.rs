@@ -525,6 +525,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Delay => DELAY,
         FxKind::Reverb => REVERB,
         FxKind::Limit => LIMIT,
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens => crate::dsp::suite::studio::table(kind).unwrap_or(&[]),
         FxKind::Plugin => &[],
     }
 }
@@ -559,11 +560,14 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Build => "Build",
         FxKind::Vocoder => "Vocoder",
         FxKind::Master => "Master",
+        FxKind::Forge => "Forge",
+        FxKind::Expanse => "Expanse",
+        FxKind::Lens => "Lens",
         FxKind::Plugin => "Plugin",
     }
 }
 
-pub const BUILTIN: [FxKind; 28] = [
+pub const BUILTIN: [FxKind; 31] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -577,6 +581,7 @@ pub const BUILTIN: [FxKind; 28] = [
     FxKind::Fet,
     FxKind::Multiband,
     FxKind::Sat,
+    FxKind::Forge,
     FxKind::Delay,
     FxKind::Half,
     FxKind::Warp,
@@ -588,9 +593,11 @@ pub const BUILTIN: [FxKind; 28] = [
     FxKind::Build,
     FxKind::Stereo,
     FxKind::Reverb,
+    FxKind::Expanse,
     FxKind::Limit,
     FxKind::Master,
     FxKind::Analyzer,
+    FxKind::Lens,
     FxKind::Chords,
 ];
 
@@ -625,6 +632,7 @@ pub fn new_fx(id: Id, kind: FxKind, bpm: f64) -> Fx {
         plugin: None,
         maps: None,
         listen: None,
+        original: None,
         key: None,
     };
     if kind == FxKind::Eq {
@@ -2210,6 +2218,7 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
         ],
         FxKind::Master => vec![],
         FxKind::Build => crate::dsp::build::params::presets(),
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens => crate::dsp::suite::studio::presets(kind),
         FxKind::Chords | FxKind::Plugin => vec![],
     }
 }
@@ -2223,6 +2232,7 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
         FxKind::Rider => id == "look" || id == "speed",
         FxKind::Sat => id == "hq",
         FxKind::Vocoder => id == "engine",
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens => crate::dsp::suite::studio::sets_latency(kind, id),
         _ => false,
     }
 }
@@ -2251,13 +2261,27 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         FxKind::Gate => crate::dsp::gate::latency_samples(fx.params.get("look").copied().unwrap_or(0.0), sample_rate),
         FxKind::Deess => ((fx.params.get("look").copied().unwrap_or(5.0).clamp(0.0, 15.0) / 1000.0) * sample_rate as f64) as usize,
         FxKind::Vocoder => crate::dsp::vocoder::latency_samples(fx.params.get("engine").copied().unwrap_or(0.0), sample_rate),
+        // Expanse's Reverse swell is counted in beats: at the default tempo here (see `latency_at`)
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens => crate::dsp::suite::studio::latency(fx, sample_rate, 120.0),
         _ => 0,
+    }
+}
+
+/// [`latency`] at the song's tempo `bpm` (Expanse's Reverse swell is counted in beats).
+pub fn latency_at(fx: &Fx, sample_rate: f32, bpm: f64) -> usize {
+    if fx.kind == FxKind::Expanse && !fx.bypass {
+        crate::dsp::suite::studio::latency(fx, sample_rate, bpm)
+    } else {
+        latency(fx, sample_rate)
     }
 }
 
 /// Loads preset `index` into `fx`. `_bpm` is unused: synced delay presets store beats, which
 /// the effect resolves at the live tempo.
 pub fn load_preset(fx: &mut Fx, index: usize, _bpm: f64) -> bool {
+    if fx.kind.is_suite() {
+        return crate::dsp::suite::studio::load_preset(fx, index);
+    }
     let list = presets(fx.kind);
     let Some(pr) = list.get(index) else { return false };
     fx.params = default_params(fx.kind);
@@ -2293,6 +2317,9 @@ pub struct Catalog {
     pub warp_library: crate::dsp::warp::Library,
     /// Pump's curves, in button order.
     pub pump: Vec<crate::dsp::pump::PumpCurve>,
+    /// The suite effects' faces: mode switch, each mode's eight big controls, tooltips and the
+    /// presets' browser tags (`dsp::suite::studio::face`).
+    pub suite: BTreeMap<FxKind, crate::dsp::suite::studio::SuiteFace>,
 }
 
 pub fn catalog() -> Catalog {
@@ -2304,6 +2331,7 @@ pub fn catalog() -> Catalog {
         warp: crate::dsp::warp::factory_maps(),
         warp_library: crate::dsp::warp::library(),
         pump: crate::dsp::pump::curves(),
+        suite: BUILTIN.iter().filter_map(|&k| crate::dsp::suite::studio::face(k).map(|f| (k, f))).collect(),
     }
 }
 

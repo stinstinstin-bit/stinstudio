@@ -29,7 +29,7 @@ export interface Track {
 export interface Consolidated { track: Id; clips: Id[]; channels: Id[] }
 
 /** `plugin`: a hosted VST3 or LV2 effect (`Fx.plugin.format`); projects from before LV2 said `vst3`, which the engine reads as `plugin`. */
-export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'vocoder' | 'rider' | 'half' | 'warp' | 'pump' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'build' | 'master' | 'analyzer' | 'chords' | 'plugin';
+export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'vocoder' | 'rider' | 'half' | 'warp' | 'pump' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'build' | 'master' | 'analyzer' | 'chords' | 'forge' | 'expanse' | 'lens' | 'plugin';
 /** Built-in kinds the effect picker lists (the views keep a label and blurb per kind). */
 export type BuiltinKind = Exclude<FxKind, 'plugin'>;
 /** Every built-in kind, including ones the picker does not list yet ('rider': added by "Auto wokal"). */
@@ -70,6 +70,9 @@ export interface Fx {
   key?: Id;
   /** Master only: what its last whole-song listen measured and decided (`master_listen`). */
   listen?: MasterListen;
+  /** A suite device (Forge, Expanse) an older effect opened in: that effect as it was, for
+   *  "Restore original sound" (op `restoreFx`). */
+  original?: Fx;
 }
 
 /** A Master's whole-song listen (crates/engine/src/model.rs `MasterListen`). */
@@ -1011,6 +1014,8 @@ export type Op =
   | { op: 'moveInsert'; id: Id; to: number }
   | { op: 'putFx'; insertId: Id; fx: Fx; index?: number }
   | { op: 'removeFx'; fxId: Id }
+  /** "Restore original sound": a suite device with an `original` becomes that effect again, in place, its automation on the old ids. */
+  | { op: 'restoreFx'; fxId: Id }
   | { op: 'moveFx'; fxId: Id; to: number }
   | { op: 'putPattern'; pattern: Pattern }
   | { op: 'putChannel'; channel: Channel; index?: number | null }
@@ -1129,6 +1134,18 @@ export interface Catalog {
   warpLibrary?: { time: WarpLibraryMap[]; vol: WarpLibraryMap[] };
   /** Pump's curves in button order (catalog.rs `pump`). */
   pump?: PumpCurve[];
+  /** The suite effects' faces (dsp/suite/studio.rs `face`). */
+  suite?: Partial<Record<FxKind, SuiteFace>>;
+}
+
+/** A suite effect's face: the row that switches modes (null: one face), each mode's eight big
+ *  controls (row ids), tooltips by row id, and per preset (catalog order) its browser tags and
+ *  whether it is in "Start here". */
+export interface SuiteFace {
+  mode: string | null;
+  faces: string[][];
+  tips: Record<string, string>;
+  presets: { tags: string[]; startHere: boolean }[];
 }
 
 export interface AudioHost { id: string; name: string }

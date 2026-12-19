@@ -485,6 +485,15 @@ pub enum FxKind {
     Build,
     /// Hybrid ZDF-SVF channel vocoder and LPC vocal-tract engine (`dsp::vocoder`).
     Vocoder,
+    /// StinStudio suite: tone shaping in five modes (Bass, Drive, Squash, Wear, Tape) plus the
+    /// Saturator, Multiband and Patina as Classic voices (`dsp::suite::forge`).
+    Forge,
+    /// StinStudio suite: Space, Room, Echo and Reverse, with the old Reverb and Delay as Classic
+    /// voices (`dsp::suite::expanse`).
+    Expanse,
+    /// StinStudio suite: loudness, spectrum, stereo and mix-health meter; passes the sound
+    /// unchanged (`dsp::suite::lens`).
+    Lens,
     /// A hosted plugin (VST3 or LV2, see [`PluginRef::format`]). Written as `"plugin"`;
     /// projects from before LV2 support say `"vst3"`, which still loads.
     #[serde(alias = "vst3")]
@@ -495,9 +504,28 @@ impl FxKind {
     /// Whether the effect can listen to another insert ([`Fx::key`]): the Compressor's and the
     /// Gate's detectors, the Filter's envelope follower, the EQ's dynamic bands (each through its
     /// own band-pass: a band ducks while the key is loud *there*), Pump's trigger, the
-    /// Vocoder's carrier or modulator sidechain, and Build's Trigger mode (the key's notes).
+    /// Vocoder's carrier or modulator sidechain, Build's Trigger mode (the key's notes), Forge's
+    /// and Expanse's keyed ducks and Lens's Compare.
     pub fn takes_key(self) -> bool {
-        matches!(self, FxKind::Comp | FxKind::Gate | FxKind::Filter | FxKind::Eq | FxKind::Pump | FxKind::Vocoder | FxKind::Build)
+        matches!(
+            self,
+            FxKind::Comp
+                | FxKind::Gate
+                | FxKind::Filter
+                | FxKind::Eq
+                | FxKind::Pump
+                | FxKind::Vocoder
+                | FxKind::Build
+                | FxKind::Forge
+                | FxKind::Expanse
+                | FxKind::Lens
+        )
+    }
+
+    /// A StinStudio suite device: its values travel as one boxed set (`dsp::suite::studio`),
+    /// not in a [`crate::processor::ParamBlock`].
+    pub fn is_suite(self) -> bool {
+        matches!(self, FxKind::Forge | FxKind::Expanse | FxKind::Lens)
     }
 }
 
@@ -551,6 +579,11 @@ pub struct Fx {
     /// Master only: what its last whole-song listen measured and decided (`mastering::listen`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub listen: Option<MasterListen>,
+    /// A suite device an older effect was upgraded to (a Reverb now in Expanse, a Saturator in
+    /// Forge): the effect as it was, for "Restore original sound". Expanse's Classic voices also
+    /// play from its parameters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub original: Option<Box<Fx>>,
 }
 
 /// A Master's whole-song listen: the song as it reaches the effect, the decisions taken, and
@@ -3033,11 +3066,26 @@ pub struct StinProject {
     /// Session view: scenes, slots and the launch quantization. Older projects have none.
     #[serde(default, skip_serializing_if = "SessionGrid::is_empty")]
     pub session: SessionGrid,
+    /// The suite upgrade this project has had (0: none; [`SUITE_UPGRADE`]: its Reverb, Delay,
+    /// Saturator, Multiband and Patina inserts opened in Expanse and Forge). Set only when an
+    /// open upgraded something, so a project with nothing to upgrade is written as before; a
+    /// later "Restore original sound" then stays restored. A save here sets it too when the
+    /// project holds such an effect ([`Project::mark_suite_aware`]), so one added here on
+    /// purpose stays as it is; a project without one is still written as Synkopa writes it.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub suite: u32,
 }
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
+}
+
+/// The current suite upgrade (see [`StinProject::suite`] and `dsp::suite::studio::upgrade`).
+pub const SUITE_UPGRADE: u32 = 1;
 
 impl PartialEq for StinProject {
     fn eq(&self, o: &Self) -> bool {
-        self.session == o.session
+        self.session == o.session && self.suite == o.suite
     }
 }
 
@@ -3048,7 +3096,7 @@ fn write_stin_format<S: serde::Serializer>(_: &u32, s: S) -> Result<S::Ok, S::Er
 impl StinProject {
     /// Nothing of StinStudio's to write (the format number alone is no data).
     pub fn is_empty(&self) -> bool {
-        self.session.is_empty()
+        self.session.is_empty() && self.suite == 0
     }
 }
 
@@ -3263,6 +3311,32 @@ impl Project {
             }
             id
         })
+    }
+
+    /// Opens older effects in the suite (Reverb and Delay in Expanse, Saturator, Multiband and
+    /// Patina in Forge, each on its Classic voice and sounding the same, the original kept for
+    /// "Restore original sound"), once per project: a file opened from disk, not a project
+    /// built in code. Returns how many effects were upgraded.
+    /// Before a save: a project that holds an effect [`Self::upgrade_suite`] would upgrade is
+    /// marked as upgraded, so the file opens as it was saved (the effect was chosen here, not
+    /// left over from before the suite). A project without one is left unmarked.
+    pub fn mark_suite_aware(&mut self) {
+        if self.stin.suite < SUITE_UPGRADE
+            && self.inserts.iter().flat_map(|m| &m.fx).any(|f| crate::dsp::suite::studio::upgrade_kind(f.kind).is_some())
+        {
+            self.stin.suite = SUITE_UPGRADE;
+        }
+    }
+
+    pub fn upgrade_suite(&mut self) -> usize {
+        if self.stin.suite >= SUITE_UPGRADE {
+            return 0;
+        }
+        let n = crate::dsp::suite::studio::upgrade_project(self);
+        if n > 0 {
+            self.stin.suite = SUITE_UPGRADE;
+        }
+        n
     }
 
     /// Brings a project up to date and makes it consistent: pattern lengths are derived, a
