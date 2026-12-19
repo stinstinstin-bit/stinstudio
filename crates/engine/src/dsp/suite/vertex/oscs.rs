@@ -177,6 +177,27 @@ pub struct OscCtl {
     pub mip_w: Mip,
 }
 
+impl OscCtl {
+    /// Steps every ramp once (an M2 mode playing while the M1 unit is silent).
+    #[inline]
+    pub fn step_all(&mut self) {
+        for u in 0..MAX_UNISON {
+            self.inc[u].step();
+            self.gl[u].step();
+            self.gr[u].step();
+        }
+        self.pos.step();
+        self.w1.step();
+        self.w2.step();
+        self.pw.step();
+        self.sync.step();
+        self.fb.step();
+        for o in self.op.iter_mut() {
+            o.step();
+        }
+    }
+}
+
 /// One unison voice's running state.
 #[derive(Clone, Copy, Debug, Default)]
 struct Uni {
@@ -642,7 +663,7 @@ impl OscUnit {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::dsp::shared::osc::sine_table;
     use crate::dsp::shared::wavetable::factory;

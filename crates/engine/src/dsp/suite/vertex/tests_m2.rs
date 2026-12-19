@@ -499,3 +499,126 @@ fn gesture_keys_pick_a_shape_and_do_not_sound() {
     let late: f32 = vals[3 * q..vals.len() - 2].iter().sum::<f32>() / (vals.len() - 2 - 3 * q) as f32;
     assert!(early > 0.3 && late < -0.3, "gesture shape: early {early}, late {late}");
 }
+
+// ------------------------------------------------------------------ the M2 oscillator modes
+
+/// The frequency of `s` from its interpolated upward zero crossings.
+fn freq_of(s: &[f32], sr: f32) -> f64 {
+    let mut c = vec![];
+    for i in 1..s.len() {
+        if s[i - 1] < 0.0 && s[i] >= 0.0 {
+            c.push((i - 1) as f64 + (-s[i - 1] / (s[i] - s[i - 1])) as f64);
+        }
+    }
+    (c.len() - 1) as f64 * sr as f64 / (c[c.len() - 1] - c[0])
+}
+
+fn cents(a: f64, b: f64) -> f64 {
+    1200.0 * (a / b).log2()
+}
+
+#[test]
+fn m2_modes_play_in_tune() {
+    let sr = 48_000.0;
+    let hz = crate::synth::mtof(57.0) as f64;
+    for (name, m, extra) in [
+        ("additive saw", 8.0, vec![("osca_pos", 0.0)]),
+        ("spectral scan 0", 6.0, vec![("osca_pos", 0.0), ("osca_table", 0.0)]),
+        ("spectral scan 1", 6.0, vec![("osca_pos", 100.0), ("osca_table", 0.0)]),
+        ("sample pluck", 3.0, vec![("osca_source", 4.0), ("osca_loop", 0.0)]),
+        ("shape bell", 9.0, vec![("osca_shape_model", 4.0), ("osca_pos", 0.0)]),
+    ] {
+        let mut v = base();
+        v[idx("osca_mode")] = m;
+        v[idx("osca_unison")] = 1.0;
+        v[idx("cutoff")] = 100.0;
+        for (id, x) in extra {
+            v[idx(id)] = x;
+        }
+        // a low pass well under the 2nd harmonic leaves the fundamental to count
+        v[idx("f1_family")] = 0.0;
+        v[idx("f1_slope")] = 4.0;
+        v[idx("f1_cutoff")] = 300.0;
+        v[idx("m3_amt")] = 0.0;
+        let (l, _) = render_inst(&mut make(&v, sr), &[(0, note_on(57, 0.8, 1))], 24_000, 128, sr);
+        let f = freq_of(&l[6000..18_000], sr);
+        assert!(cents(f, hz).abs() < 5.0, "{name}: {f} Hz vs {hz} ({} cents)", cents(f, hz));
+    }
+}
+
+#[test]
+fn switching_into_and_between_m2_modes_does_not_click() {
+    let mut b = base();
+    b[idx("amp_attack")] = 5.0;
+    b[idx("cutoff")] = 75.0;
+    b[idx("osca_unison")] = 1.0;
+    let cases: &[(&str, f32, f32)] = &[
+        ("osca_mode", 0.0, 8.0),
+        ("osca_mode", 8.0, 9.0),
+        ("osca_mode", 9.0, 5.0),
+        ("osca_mode", 6.0, 1.0),
+        ("osca_shape_model", 0.0, 2.0),
+        ("acid_voice", 0.0, 1.0),
+        ("f1_family", 0.0, 2.0),
+        ("f1_family", 2.0, 4.0),
+        ("note_mode", 0.0, 4.0),
+    ];
+    let n = 48_000;
+    let at = 24_000;
+    let (lo, hi) = (at - 64, at + 4096);
+    for &(id, a, bb) in cases {
+        let row = idx(id);
+        let mut va = b.clone();
+        va[row] = a;
+        let mut vb = b.clone();
+        vb[row] = bb;
+        let sw = render_switch(&va, row, bb, at, n);
+        let ua = render_switch(&va, row, a, usize::MAX, n);
+        let ub = render_switch(&vb, row, bb, usize::MAX, n);
+        assert!(all_finite(&sw), "{id}");
+        let reference = click_score(&ua[lo..hi]).max(click_score(&ub[lo..hi]));
+        // a note module switch restrikes the held key: a note onset is fair there
+        let onset = if id == "note_mode" { click_score(&ub[..4096]) } else { 0.0 };
+        let got = click_score(&sw[lo..hi]);
+        assert!(got <= 1.5 * reference.max(onset) + 2e-3, "{id} {a}->{bb}: {got} vs {reference}");
+    }
+}
+
+#[test]
+fn m2_presets_are_block_size_independent() {
+    let sr = 48_000.0;
+    for name in ["Grain Halo", "Acid Start", "Felt Keys", "Harmonic Stab", "Clean Low Grit", "Dub Chord", "Bounce Steps"] {
+        let mut v = preset(name);
+        v[idx("bus_on")] = 0.0;
+        let ev = [(0, note_on(48, 0.8, 1)), (20_000, note_off(48, 1))];
+        let (rl, rr) = render_inst(&mut make(&v, sr), &ev, 30_000, 128, sr);
+        for bs in BLOCKS {
+            let (l, r) = render_inst(&mut make(&v, sr), &ev, 30_000, bs, sr);
+            let d = max_diff(&l, &rl).max(max_diff(&r, &rr));
+            assert!(db(d) < -90.0, "{name}, block {bs}: {} dB", db(d));
+        }
+    }
+}
+
+#[test]
+fn loaded_samples_swap_in_on_the_audio_thread() {
+    let sr = 48_000.0;
+    let mut v = preset("Init Sample");
+    v[idx("osca_source")] = 1.0;
+    let mut x = make(&v, sr);
+    let (l0, _) = render_inst(&mut x, &[(0, note_on(60, 0.8, 1))], 4800, 128, sr);
+    assert!(peak(&l0) < 1e-6, "no loaded sample yet");
+    let tone: Vec<f32> = (0..48_000)
+        .flat_map(|i| {
+            let s = (std::f32::consts::TAU * 261.63 * i as f32 / 48_000.0).sin() * 0.5;
+            [s, s]
+        })
+        .collect();
+    let audio = crate::sources::Audio::from_stereo(tone, 48_000, 1);
+    let bank = std::sync::Arc::new(crate::keys::KeysBank::single(&audio, true));
+    let data: crate::processor::FxData = Box::new(super::modes::VertexSamples { sample: Some(bank), multi: None });
+    let old = x.swap_data(data);
+    assert!(old.is_some());
+    let (l1, _) = render_inst(&mut x, &[(0, note_on(60, 0.8, 2))], 9600, 128, sr);
+    assert!(peak(&l1) > 0.05, "the loaded sample plays");
+}

@@ -16,8 +16,10 @@ use crate::dsp::shared::wavetable::{tables as tb, Table};
 use crate::dsp::{flush, saturate_tanh};
 
 use super::filter::{bands_for, g_of, FiltCfg, FiltIn, FilterUnit};
+use super::modes::{self, is_m2, ModeEnv, ModeSet, ModeState, SampleBuf, VertexSamples, MAX_PARTIALS};
 use super::oscs::{hash01, umode, OscCfg, OscCtl, OscEnv, OscUnit, Ramp};
 use super::params::{self as pr, dst, dst_scale, src, MAX_UNISON, N_ENV, N_FILT, N_LFO, N_OPS, N_OSC};
+use crate::resonator::ResVoice;
 
 /// A routed matrix slot as it sounds (amount already faded for source/destination changes).
 #[derive(Clone, Copy, Debug, Default)]
@@ -297,6 +299,20 @@ pub struct Voice {
     vc: SvfCoefs,
     vlp: [Svf; 2],
     vhp: [[[Svf; 2]; 2]; 3],
+    /// M2 oscillator modes: notes started (a change restarts a slot's mode state), control
+    /// steps taken, each slot's settings and its share of the M2 path (crossfaded on a switch).
+    note_count: u32,
+    step_count: u32,
+    mset: [ModeSet; N_OSC],
+    mix_h: [f32; N_OSC],
+}
+
+/// What every voice's M2 oscillators share (the Vertex instance owns it).
+pub struct ModeShared<'a> {
+    pub samples: &'a VertexSamples,
+    pub factory: &'a [SampleBuf],
+    pub spectra: &'a [Vec<[f32; MAX_PARTIALS]>],
+    pub multi_fallback: Option<&'a crate::keys::KeysBank>,
 }
 
 impl Default for Voice {
@@ -357,6 +373,10 @@ impl Default for Voice {
             vc: SvfCoefs::default(),
             vlp: [Svf::default(); 2],
             vhp: [[[Svf::default(); 2]; 2]; 3],
+            note_count: 0,
+            step_count: 0,
+            mset: [ModeSet::default(); N_OSC],
+            mix_h: [0.0; N_OSC],
         }
     }
 }
@@ -429,9 +449,17 @@ impl Voice {
         self.lfo_rate_mod = [0.0; N_LFO];
         self.rnd = hash01(seed ^ 0xABCD_1234);
         self.alt = alt;
+        self.note_count = self.note_count.wrapping_add(1);
         for i in 0..N_OSC {
             let b = pr::osc(i);
-            self.oscs[i].start(fr.osc[i], p[b + pr::o::PHASE] / 360.0, p[b + pr::o::RAND] * 0.01, seed.wrapping_add(i as u32 * 104_729));
+            // an M2 mode plays from its own state; the M1 unit stays silent under it
+            let mut c = fr.osc[i];
+            self.mix_h[i] = if is_m2(c.mode) && c.on { 1.0 } else { 0.0 };
+            self.mset[i].mode = if c.on { c.mode } else { 0 };
+            if is_m2(c.mode) {
+                c.on = false;
+            }
+            self.oscs[i].start(c, p[b + pr::o::PHASE] / 360.0, p[b + pr::o::RAND] * 0.01, seed.wrapping_add(i as u32 * 104_729));
         }
         self.drift = Drift::new(seed ^ 0x5151_5151);
         self.sub = Sub { p: 0.0, wave: fr.sub.1, prev_wave: fr.sub.1, xf: 1.0, ..Sub::default() };
@@ -506,6 +534,7 @@ impl Voice {
         }
         self.rnd = hash01(seed ^ 0xABCD_1234);
         self.t = 0;
+        self.note_count = self.note_count.wrapping_add(1);
         self.aenv = 1.0;
         self.slide_gs = 0.0;
     }
@@ -604,11 +633,13 @@ impl Voice {
             let st = nf / (0.02 * sr);
             self.amix = if want_mix > self.amix { (self.amix + st).min(1.0) } else { (self.amix - st).max(0.0) };
         }
+        // the envelopes run whether or not the Acid voice is on, so switching it on mid-note
+        // finds them where they would be
+        let dm = 8f32.powf(self.acid_mod[1].clamp(-1.0, 1.0));
+        let dec = if self.acc > 0.5 { ac.acc_decay } else { ac.decay * dm };
+        self.aenv *= (-nf / dec.max(1.0)).exp();
+        self.aacc *= (-nf / ac.acc_decay.max(1.0)).exp();
         if self.amix > 0.0 {
-            let dm = 8f32.powf(self.acid_mod[1].clamp(-1.0, 1.0));
-            let dec = if self.acc > 0.5 { ac.acc_decay } else { ac.decay * dm };
-            self.aenv *= (-nf / dec.max(1.0)).exp();
-            self.aacc *= (-nf / ac.acc_decay.max(1.0)).exp();
             if self.held {
                 self.agate = (self.agate + nf / (0.003 * sr)).min(1.0);
             } else {
@@ -645,11 +676,17 @@ impl Voice {
         let vdrift = self.drift.advance(n, sr) * g(pr::g::DRIFT) * 0.01 * 0.12;
         // oscillators
         let mut udrift = [0f32; MAX_UNISON];
+        self.step_count = self.step_count.wrapping_add(1);
         for i in 0..N_OSC {
             let cfg = fr.osc[i];
-            self.oscs[i].set_cfg(cfg);
+            let heavy = is_m2(cfg.mode) && cfg.on;
+            // an M2 mode: the M1 unit fades out (its last M1 setting, off) while the mode state
+            // plays
+            let ucfg = if is_m2(cfg.mode) { OscCfg { on: false, ..self.oscs[i].cfg() } } else { cfg };
+            self.oscs[i].set_cfg(ucfg);
+            self.mset[i].mode = if heavy { cfg.mode } else { 0 };
             self.route[i] = p[pr::osc(i) + pr::o::ROUTE] as u8;
-            if !self.oscs[i].active() {
+            if !self.oscs[i].active() && !heavy && self.mix_h[i] == 0.0 {
                 continue;
             }
             let b = pr::osc(i);
@@ -726,6 +763,28 @@ impl Voice {
             }
             k.fb.to((p[b + pr::o::FM_FB] * 0.01 + od(dst::O_FB)).clamp(0.0, 1.5), len, snap);
             k.mip = Table::levels_for(max_inc);
+            if heavy || self.mix_h[i] > 0.0 {
+                let b2 = pr::osc2(i);
+                let m = |j: usize| (p[b2 + pr::o2::M1 + j] * 0.01 + d[dst::osc2(i, j)]).clamp(0.0, 1.0);
+                self.mset[i] = ModeSet {
+                    mode: self.mset[i].mode,
+                    pos: (p[b + pr::o::POS] * 0.01 + od(dst::O_POS)).clamp(0.0, 1.0),
+                    warp: w1,
+                    m: [m(0), m(1), m(2)],
+                    shape: p[b2 + pr::o2::SHAPE] as u8,
+                    phys: p[b2 + pr::o2::PHYS] as u8,
+                    spec: p[b2 + pr::o2::SPEC] as u8,
+                    source: p[b2 + pr::o2::SOURCE] as u8,
+                    looping: p[b2 + pr::o2::LOOP] as u8,
+                    slices: p[b2 + pr::o2::SLICES].round().clamp(1.0, 64.0) as u8,
+                    window: p[b2 + pr::o2::WINDOW] as u8,
+                    dir: p[b2 + pr::o2::DIR] as u8,
+                    table: cfg.table,
+                    width,
+                    len,
+                    step: self.step_count,
+                };
+            }
             let wm = super::oscs::warp_mult(cfg.w1, w1).max(super::oscs::warp_mult(cfg.w2, w2));
             let sm = if cfg.mode == super::oscs::mode::ANALOG { sync } else { 1.0 };
             k.mip_w = Table::levels_for(max_inc * wm * sm);
@@ -867,8 +926,35 @@ impl Voice {
         r: &mut [f32],
         low: &mut [f32],
         scratch: &mut [f32],
+        ext: &mut [ModeState],
+        phys: &mut [ResVoice],
+        shared: &ModeShared,
     ) -> bool {
         let n = l.len();
+        // the M2 modes' view of this note, and which Physical oscillator gets which resonator
+        let menv = ModeEnv {
+            tables: fr_tables,
+            sine,
+            sr,
+            samples: shared.samples,
+            factory: shared.factory,
+            spectra: shared.spectra,
+            multi_fallback: shared.multi_fallback,
+            key: self.key,
+            vel: self.vel,
+            held: self.held,
+            note: self.note_count,
+            seed: (self.rnd * 16_777_216.0) as u32 ^ self.note_count.wrapping_mul(0x9E37_79B9),
+        };
+        let mut pslot = [usize::MAX; N_OSC];
+        let mut np = 0;
+        for k in 0..N_OSC {
+            if self.mset[k].mode == modes::mode::PHYSICAL && np < phys.len() {
+                pslot[k] = np;
+                np += 1;
+            }
+        }
+        let hstep = 1.0 / (0.02 * sr);
         let mut lows = [0f32; 64];
         let (sl, sr_) = scratch.split_at_mut(scratch.len() / 2);
         let (sl, sr_) = (&mut sl[..n], &mut sr_[..n]);
@@ -878,10 +964,28 @@ impl Voice {
             let mut bus = [[0f32; 2]; 3];
             let mut mods = [0f32; 8];
             for k in 0..N_OSC {
-                if !self.oscs[k].active() {
+                let heavy = self.mset[k].mode != 0;
+                let unit = self.oscs[k].active();
+                if !unit && !heavy && self.mix_h[k] == 0.0 {
                     continue;
                 }
-                let (a, b, raw) = self.oscs[k].tick(&mut self.ctl[k], &env);
+                let ctl = &mut self.ctl[k];
+                let (inc0, gl0, gr0) = (ctl.inc[0].v, ctl.gl[0].v, ctl.gr[0].v);
+                let (mut a, mut b, mut raw) = if unit { self.oscs[k].tick(ctl, &env) } else { (0.0, 0.0, 0.0) };
+                if heavy || self.mix_h[k] > 0.0 {
+                    if !unit {
+                        ctl.step_all();
+                    }
+                    let want = if heavy { 1.0 } else { 0.0 };
+                    let mh = &mut self.mix_h[k];
+                    *mh = if want > *mh { (*mh + hstep).min(1.0) } else { (*mh - hstep).max(0.0) };
+                    let mh = *mh;
+                    let ph = phys.get_mut(pslot[k]);
+                    let (hl, hr, hraw) = ext[k].tick(&self.mset[k], inc0, &menv, ph);
+                    a += hl * gl0 * mh;
+                    b += hr * gr0 * mh;
+                    raw += hraw * mh;
+                }
                 mods[k] = raw;
                 route_add(&mut bus, self.route[k], a, b);
             }

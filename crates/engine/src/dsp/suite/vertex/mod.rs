@@ -67,6 +67,7 @@ pub mod arp;
 pub mod bus;
 pub mod classic;
 pub mod filter;
+pub mod modes;
 pub mod notes;
 pub mod oscs;
 pub mod params;
@@ -91,11 +92,12 @@ use arp::{Arp, ArpOut, ArpSet};
 use bus::{Bus, BusMods};
 use classic::{Classic, ClassicLayer, ClassicPatch, CLASSIC_PARAM_BASE};
 use filter::FiltCfg;
+use modes::{ModeState, SampleBuf, VertexSamples, MAX_PARTIALS};
 use notes::{ChordPlayer, ChordSet, StepSeq, StepsSet};
 use oscs::{OscCfg, Ramp};
 use params::{self as pr, dst, src, COUNT, FADE_VOICES, MAX_VOICES, N_ENV, N_FILT, N_LFO, N_OSC, N_SLOTS};
 use rack::{Rack, RackMods};
-use voice::{AcidCfg, Frame, FrameData, Route, Voice, STEAL_S};
+use voice::{AcidCfg, Frame, FrameData, ModeShared, Route, Voice, STEAL_S};
 
 /// Samples per control step.
 pub const TICK: usize = 32;
@@ -205,6 +207,14 @@ pub struct Vertex {
     gesture: usize,
     gest_beats: f64,
     gest_v: f32,
+    /// M2 oscillator modes: one state per voice and oscillator, two resonators per voice
+    /// (Physical), the loaded samples, the factory samples and the tables' spectra.
+    ext: Vec<ModeState>,
+    phys: Vec<crate::resonator::ResVoice>,
+    samples: Box<VertexSamples>,
+    factory: &'static [SampleBuf],
+    spectra: &'static [Vec<[f32; MAX_PARTIALS]>],
+    multi_fallback: Option<&'static crate::keys::KeysBank>,
     classic: Classic,
     engine: u8,
     /// The engine fading out after a switch, and its level.
@@ -283,6 +293,12 @@ impl Vertex {
             gesture: 0,
             gest_beats: 0.0,
             gest_v: 0.0,
+            ext: Vec::new(),
+            phys: Vec::new(),
+            samples: Box::default(),
+            factory: &[],
+            spectra: &[],
+            multi_fallback: None,
             classic: Classic::new(0x7E47E3),
             engine: ENGINE_FULL,
             old_engine: None,
@@ -332,6 +348,13 @@ impl Vertex {
             return back;
         }
         let data = back?;
+        let data = match data.downcast::<VertexSamples>() {
+            Ok(mut b) => {
+                std::mem::swap(&mut b, &mut self.samples);
+                return Some(b);
+            }
+            Err(d) => d,
+        };
         let data = match data.downcast::<AcidBank>() {
             Ok(b) => {
                 let old = self.acid_bank.replace(b);
@@ -508,6 +531,10 @@ impl Vertex {
                 alg: p[b + pr::o::ALG] as u8,
                 os: 1,
             };
+            if modes::is_m2(c.mode) {
+                // the M2 modes run one voice of their own (Shape and Granular spread inside)
+                c.uni = 1;
+            }
             let wants = c.wants_os(p[b + pr::o::SYNC] > 1.0 || sync_mod[i]);
             c.os = match (quality, wants) {
                 (2, true) => 4,
@@ -1156,9 +1183,25 @@ impl Vertex {
         let mut sr_ = [0f32; TICK];
         let mut scratch = [0f32; 2 * TICK];
         let mut low = [0f32; TICK];
-        for v in self.voices.iter_mut() {
+        let shared =
+            ModeShared { samples: &self.samples, factory: self.factory, spectra: self.spectra, multi_fallback: self.multi_fallback };
+        for (vi, v) in self.voices.iter_mut().enumerate() {
             if v.on {
-                v.render(self.tables, &self.hb, self.sine, self.sr, &mut sl[..n], &mut sr_[..n], &mut low[..n], &mut scratch);
+                let ext = &mut self.ext[vi * N_OSC..(vi + 1) * N_OSC];
+                let phys = &mut self.phys[vi * 2..(vi + 1) * 2];
+                v.render(
+                    self.tables,
+                    &self.hb,
+                    self.sine,
+                    self.sr,
+                    &mut sl[..n],
+                    &mut sr_[..n],
+                    &mut low[..n],
+                    &mut scratch,
+                    ext,
+                    phys,
+                    &shared,
+                );
             }
         }
         for i in 0..n {
@@ -1187,6 +1230,12 @@ impl Instrument for Vertex {
         self.tables = factory();
         self.sine = sine_table();
         self.voices = vec![Voice::default(); MAX_VOICES + FADE_VOICES];
+        let nv = MAX_VOICES + FADE_VOICES;
+        self.ext = vec![ModeState::default(); nv * N_OSC];
+        self.phys = (0..nv * 2).map(|_| crate::resonator::ResVoice::new(self.sr)).collect();
+        self.factory = modes::factory_samples();
+        self.spectra = modes::table_spectra(self.tables);
+        self.multi_fallback = Some(modes::factory_multi());
         self.sm.copy_from_slice(&self.values[..]);
         for i in 0..N_SLOTS {
             let b = pr::slot(i);
