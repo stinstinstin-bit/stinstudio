@@ -80,6 +80,33 @@ pub enum Op {
         fx_id: Id,
         to: usize,
     },
+    /// Pulse: the groove of the channel's genre style (`var` 0–3: Main, Busy, Sparse, Fill, or
+    /// its seeded groove) written as new pattern `pattern_id` of `bars` bars of the channel's
+    /// notes, to arrange or export; the channel's own sequencer goes off, so those notes are what
+    /// plays.
+    /// Pulse on a Synth channel: factory preset `preset` (its kit and grooves), or genre style
+    /// `style` (its curated kit with `kit_seed` 0, a generated one otherwise, tuned to the song's
+    /// key; its grooves, or a seeded one with `groove_seed`). Neither: Pulse comes off the
+    /// channel (its synth plays again).
+    PulseKit {
+        chan_id: Id,
+        #[serde(default)]
+        preset: Option<u32>,
+        #[serde(default)]
+        style: Option<u32>,
+        #[serde(default)]
+        kit_seed: u32,
+        #[serde(default)]
+        groove_seed: u32,
+    },
+    PulseGroove {
+        chan_id: Id,
+        pattern_id: Id,
+        #[serde(default)]
+        var: u32,
+        #[serde(default = "two")]
+        bars: u32,
+    },
     /// Insert or replace a pattern. Notes may still say `inst` instead of `ch` (old
     /// scripts): they get that instrument's built-in channel (created if missing). `len` is
     /// derived (the notes' end rounded up to a bar, at least `minLen`); whatever is sent is
@@ -688,6 +715,54 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
             d.mixer = true;
         }
+        Op::PulseKit { chan_id, preset, style, kit_seed, groove_seed } => {
+            use crate::dsp::suite::pstudio;
+            let key = p.key;
+            let mut v = crate::model::PulseState::default();
+            match (preset, style) {
+                (Some(i), _) => {
+                    if !pstudio::load_preset(&mut v, *i as usize) {
+                        return Err(OpError::Invalid(format!("Pulse has no preset {i}")));
+                    }
+                }
+                (None, Some(s)) => {
+                    if !pstudio::load_style(&mut v, *s as usize, *kit_seed, key) {
+                        return Err(OpError::Invalid(format!("Pulse has no style {s}")));
+                    }
+                    v.groove_seed = *groove_seed;
+                }
+                (None, None) => {}
+            }
+            let c = p.channels.iter_mut().find(|c| c.id == *chan_id).ok_or(OpError::Missing { what: "channel", id: *chan_id })?;
+            let ChannelSrc::Synth { synth } = &mut c.src else {
+                return Err(OpError::Invalid(format!("channel {chan_id} is not a Synth channel")));
+            };
+            let was = synth.pulse.is_some();
+            synth.pulse = (preset.is_some() || style.is_some()).then_some(v);
+            // Pulse coming on or off moves the channel between the synth and instrument paths
+            if was != synth.pulse.is_some() {
+                d.timeline = true;
+            }
+            d.params = true;
+        }
+        Op::PulseGroove { chan_id, pattern_id, var, bars } => {
+            use crate::dsp::suite::pstudio;
+            let c = p.channel(*chan_id).ok_or(OpError::Missing { what: "channel", id: *chan_id })?;
+            let v = pstudio::full(c).ok_or_else(|| OpError::Invalid(format!("channel {chan_id} does not play Pulse")))?;
+            if p.patterns.iter().any(|x| x.id == *pattern_id) {
+                return Err(OpError::Invalid(format!("pattern {pattern_id} already exists")));
+            }
+            let pattern = pstudio::groove_pattern(v, *chan_id, *pattern_id, *var as usize, *bars)
+                .ok_or_else(|| OpError::Invalid("this Pulse kit has no genre groove: pick a style first".into()))?;
+            let seq = pstudio::table()[crate::dsp::suite::pulse::params::GLOBAL + crate::dsp::suite::pulse::params::g::SEQ].id;
+            d = apply(p, &Op::PutPattern { pattern })?;
+            if let Some(s) = p.channels.iter_mut().find(|c| c.id == *chan_id).and_then(crate::dsp::suite::vstudio::synth_state_mut) {
+                if let Some(v) = s.pulse.as_mut() {
+                    v.params.insert(seq.to_owned(), 0.0);
+                }
+            }
+            d.params = true;
+        }
         Op::MoveFx { fx_id, to } => {
             let m = p
                 .inserts
@@ -755,7 +830,10 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     return Err(OpError::Invalid("channel midi out: the MIDI channel number is 0..15".into()));
                 }
             }
-            if let ChannelSrc::Sample { source, sampler, slices } = &c.src {
+            if let ChannelSrc::Sample { source, sampler, slices, chop } = &c.src {
+                if let Some(v) = chop {
+                    crate::dsp::suite::cstudio::check(v).map_err(OpError::Invalid)?;
+                }
                 if !p.sources.iter().any(|s| s.id == *source) {
                     return Err(OpError::Missing { what: "source", id: *source });
                 }
@@ -776,6 +854,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             if let Some((synth, layer)) = synth_params {
                 if let Some(v) = &synth.vertex {
                     crate::dsp::suite::vstudio::check(v).map_err(OpError::Invalid)?;
+                }
+                if let Some(v) = &synth.pulse {
+                    crate::dsp::suite::pstudio::check(v).map_err(OpError::Invalid)?;
                 }
                 for (k, v) in &synth.params {
                     match crate::poly::params::index_of(k) {
@@ -905,7 +986,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     // (a piano's knobs are read from the channel table, which the timeline carries)
                     // the channel functions change the notes the timeline schedules
                     // Vertex's engine switch moves the channel between the synth and instrument paths
-                    let path_moved = crate::dsp::suite::vstudio::full(x).is_some() != crate::dsp::suite::vstudio::full(c).is_some();
+                    let path_moved = crate::dsp::suite::vstudio::full(x).is_some() != crate::dsp::suite::vstudio::full(c).is_some()
+                        || crate::dsp::suite::cstudio::full(x).is_some() != crate::dsp::suite::cstudio::full(c).is_some()
+                        || crate::dsp::suite::pstudio::full(x).is_some() != crate::dsp::suite::pstudio::full(c).is_some();
                     if (x.src != c.src && !same_kind) || path_moved || x.insert != c.insert || x.root != c.root || x.func != c.func {
                         d.timeline = true;
                     } else {
@@ -2638,4 +2721,8 @@ mod lyric_tests {
         // The rejected ops changed nothing.
         assert_eq!(p.patterns[0].notes[0].lyric.as_deref(), Some("you"));
     }
+}
+
+fn two() -> u32 {
+    2
 }

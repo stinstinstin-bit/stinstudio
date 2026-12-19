@@ -31,9 +31,15 @@ pub mod kit;
 #[cfg(test)]
 pub mod testkit;
 
+pub mod chop;
+pub mod contour;
+pub mod cstudio;
 pub mod expanse;
 pub mod forge;
+pub mod grip;
 pub mod lens;
+pub mod pstudio;
+pub mod pulse;
 pub mod studio;
 pub mod vertex;
 pub mod vstudio;

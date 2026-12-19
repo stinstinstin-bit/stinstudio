@@ -14,7 +14,10 @@ shown in the app after an update and is published as the release notes (see
 
 ### Changed
 
-- **Older projects upgrade on open.** Reverb and Delay become Expanse Classic, and Saturator, Multiband and Patina become Forge Classic. They sound exactly as before, a copy of the file is kept next to it (name.before-suite), and Restore original sound in the effect brings back the old effect with its automation.
+- **Contour and Grip.** Two more suite effects on the shared face. Contour moves sound to the beat: Draw lanes, Pump (sidechain ducking with no kick routed), Time (half-speed, stutter and scratch), Filter and Trance Gate (21 presets). Grip is the dynamics device: Compress in 14 models, Upward, Gate, De-ess and Transient, in 1 to 6 bands, triggered by the sound, a key, notes or the beat (23 presets; kick ducking is in Start here).
+- **Pulse, the drum machine.** Play in Pulse on a Synth channel. Pick a style from 75 in 11 groups (house, tech house, UK, Afro and Latin, techno and more) and its kit and groove play at once. New kit and New groove make fresh ones for the style, Use as notes writes the groove as a pattern to drag into the song, and Export .mid saves it.
+- **Chop, the sampler.** Play in Chop on a sampler channel: Slice cuts the recording by transients, the beat, evenly or by syllable, Loop follows the tempo and Vocal fits chops to the song's key (24 presets). Older sampler channels open as Chop Classic and sound exactly as before.
+- **Older projects upgrade on open.** Reverb and Delay become Expanse Classic, and Saturator, Multiband and Patina become Forge Classic, Pump, Warp, Half-Speed and Filter become Contour Classic, and Compressor, FET, Gate and De-esser become Grip Legacy. They sound exactly as before, a copy of the file is kept next to it (name.before-suite), and Restore original sound in the effect brings back the old effect with its automation.
 - **Older synth and Hybrid channels open as Vertex Classic.** They sound exactly as before. Switch Engine to Full for the new sound, or Restore original sound to go back to the old synth screen.
 
 ## 0.9.59 — 2026-12-15

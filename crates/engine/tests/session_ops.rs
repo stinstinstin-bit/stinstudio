@@ -237,14 +237,19 @@ fn ops_build_a_grid_that_undoes_and_round_trips_through_the_file() {
     assert_eq!(v["project"]["stin"]["session"]["slots"].as_array().unwrap().len(), 10);
     let other = Engine::new(Project::empty(), Arc::new(NoPlugins));
     other.open(&path).unwrap();
-    assert_eq!(other.project(), built);
+    // the file carries the suite mark (its sampler channels are as this app wrote them)
+    let mut got = other.project();
+    assert_eq!(got.stin.suite, SUITE_UPGRADE);
+    got.stin.suite = built.stin.suite;
+    assert_eq!(got, built);
 
     // emptied by ops, the grid is not written at all
     let ops: Vec<Op> =
         scenes.iter().map(|&id| Op::RemoveScene { id }).chain([Op::SetLaunchQuantize { quantize: LaunchQuantize::Bar }]).collect();
     e.apply(&ops, false, None).unwrap();
     e.save(&path).unwrap();
-    assert!(!std::fs::read_to_string(&path).unwrap().contains("\"stin"));
+    // (the suite mark stays: the starter kit's sampler channels)
+    assert!(!std::fs::read_to_string(&path).unwrap().contains("\"session"));
 }
 
 #[test]

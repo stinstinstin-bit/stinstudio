@@ -673,7 +673,7 @@ mod tests {
             1_000_000,
             "Drum",
             "#ffffff",
-            ChannelSrc::Sample { source: e.project().clips[0].source, sampler: Default::default(), slices: vec![] },
+            ChannelSrc::Sample { source: e.project().clips[0].source, sampler: Default::default(), slices: vec![], chop: None },
         );
         let id = sample.id;
         e.apply(&[Op::PutChannel { channel: sample, index: None }], false, None).unwrap();

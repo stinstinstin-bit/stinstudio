@@ -347,7 +347,7 @@ impl Engine {
             let mut smp_ready = HashMap::new();
             let mut smp_jobs = vec![];
             for ch in &project.channels {
-                let ChannelSrc::Sample { source, sampler, slices } = &ch.src else { continue };
+                let ChannelSrc::Sample { source, sampler, slices, .. } = &ch.src else { continue };
                 if !slices.is_empty() {
                     continue;
                 }
@@ -477,6 +477,27 @@ impl Engine {
             let _ = cmd_tx.push(Cmd::ResFx(super::graph::make_resonator_fx(&routes, &[], sr, block)));
         }
         for ch in &project.channels {
+            // a Chop instance: the render's own, its data worked out here
+            if let Some(v) = crate::dsp::suite::cstudio::full(ch) {
+                let src = ch.sample_source().unwrap_or_default();
+                if let (false, Some(a)) = (ch.frozen, takes.get(&src)) {
+                    let v = crate::dsp::suite::cstudio::values(v, Some(&project));
+                    let peak = project.sources.iter().find(|s| s.id == src).map(|s| s.peak_db);
+                    let d = crate::dsp::suite::cstudio::build_data(ch, a.clone(), &v, project.bpm, peak);
+                    let inst = crate::dsp::suite::cstudio::create(&v, d, sr, block);
+                    let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                }
+                continue;
+            }
+            // Pulse: the render's own instance
+            if let Some(v) = crate::dsp::suite::pstudio::full(ch) {
+                if !ch.frozen {
+                    let x = crate::dsp::suite::pstudio::values(v, Some(&project));
+                    let inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), sr, block);
+                    let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                }
+                continue;
+            }
             // Vertex's Full engine: the render's own instance (a frozen channel plays its clip)
             if let Some(v) = crate::dsp::suite::vstudio::full(ch) {
                 if !ch.frozen {

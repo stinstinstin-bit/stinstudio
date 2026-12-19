@@ -3,11 +3,14 @@
 import type { AutoTarget, Catalog, Fx, FxKind, ParamDef, SuiteFace } from '../api/types';
 import { takesKey } from './routing';
 
-export const SUITE_KINDS: readonly FxKind[] = ['forge', 'expanse', 'lens'];
+export const SUITE_KINDS: readonly FxKind[] = ['forge', 'expanse', 'lens', 'contour', 'grip'];
 export const isSuite = (type: FxKind) => SUITE_KINDS.includes(type);
 
 /** dsp/suite/studio.rs `original_prefix`: where an upgraded effect's old parameter ids live in its suite device. */
-export const ORIGINAL_PREFIX: Partial<Record<FxKind, string>> = { sat: 'sat.', multiband: 'mb.', patina: 'pat.', reverb: 'c.rev.', delay: 'c.dly.' };
+export const ORIGINAL_PREFIX: Partial<Record<FxKind, string>> = {
+  sat: 'sat.', multiband: 'mb.', patina: 'pat.', reverb: 'c.rev.', delay: 'c.dly.',
+  pump: 'c.pump.', warp: 'c.warp.', half: 'c.half.', filter: 'c.flt.', comp: 'comp.', fet: 'fet.', gate: 'gate.', deess: 'deess.',
+};
 
 /** dsp/suite/studio.rs `restore`: the effect `f` was upgraded from, in its place (same id, bypass,
  *  mix; the sidechain key where the old effect takes one). Null when there is none. */
@@ -36,6 +39,11 @@ export const suiteFace = (cat: Catalog | null | undefined, type: FxKind): SuiteF
 /** The current mode's eight big controls (row ids), the mode clamped to the faces there are. */
 export function faceIds(face: SuiteFace, fx: Fx): string[] {
   const m = face.mode ? Math.round(fx.params[face.mode] ?? 0) : 0;
+  // a mode whose face follows another row (Grip's Legacy: the old effect it runs)
+  if (face.sub && m === face.sub.at) {
+    const s = Math.round(fx.params[face.sub.row] ?? 0);
+    return face.sub.faces[Math.min(Math.max(s, 0), face.sub.faces.length - 1)] ?? [];
+  }
   return face.faces[Math.min(Math.max(m, 0), face.faces.length - 1)] ?? [];
 }
 
@@ -80,3 +88,19 @@ export const GROUP_NAMES: Record<string, string> = {
   space: 'Space', room: 'Room', echo: 'Echo', rev: 'Reverse', weq: 'Wet EQ', lfo: 'LFOs', env: 'Envelopes', fol: 'Followers',
   xy: 'XY pad', mod: 'Mod matrix', r: 'Mod matrix', sat: 'Classic Saturator', mb: 'Classic Multiband', pat: 'Classic Patina',
 };
+
+/** Group names that differ by device (Contour's `gate` is its Trance Gate, Grip's the old Gate). */
+export const KIND_GROUP_NAMES: Partial<Record<FxKind, Record<string, string>>> = {
+  contour: {
+    volume: 'Volume lane', filter: 'Filter lane', pan: 'Pan lane', width: 'Width lane', pitch: 'Pitch lane', time: 'Time',
+    drive: 'Drive lane', noise: 'Noise lane', crush: 'Crush lane', liquid: 'Liquid lane', pump: 'Pump', flt: 'Filter',
+    gate: 'Trance Gate', det: 'Audio trigger', midi: 'MIDI trigger', xover: 'Bands', draw: 'Draw', squash: 'Squash', swing: 'Swing',
+  },
+  grip: {
+    u: 'Upward', g: 'Gate', ds: 'De-ess', t: 'Transient', b: 'Bands',
+    comp: 'Legacy Compressor', fet: 'Legacy FET', gate: 'Legacy Gate', deess: 'Legacy De-esser',
+  },
+};
+
+/** A group's name in "All controls" for device `kind` (null: the group has no name of its own). */
+export const groupName = (kind: FxKind, g: string): string | null => KIND_GROUP_NAMES[kind]?.[g] ?? GROUP_NAMES[g] ?? null;

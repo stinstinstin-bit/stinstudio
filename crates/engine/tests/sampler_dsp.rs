@@ -51,7 +51,7 @@ fn engine_with(file: PathBuf, bpm: f64, set: impl Fn(&mut SamplerState), notes: 
     let ch = q.alloc_id();
     let mut sampler = SamplerState::default();
     set(&mut sampler);
-    let channel = Channel::new(ch, "Test", "#4f8ef7", ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![] });
+    let channel = Channel::new(ch, "Test", "#4f8ef7", ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![], chop: None });
     let pattern = Pattern {
         id: 1,
         name: "P".into(),

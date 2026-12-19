@@ -25,6 +25,8 @@ export const FX_ART: Record<FxKind, string> = {
   forge: mark('#ff6b3d', '#ffc29a', 'M4 18h16 M6 18l3-9h6l3 9 M12 9V4', 'M9 13h6'),
   expanse: mark('#5fa8ff', '#bfe0ff', 'M3 12c3-6 6-6 9 0s6 6 9 0', 'M3 17c3-4 6-4 9 0s6 4 9 0'),
   lens: mark('#9fb4d0', '#e4ecf6', 'M12 4a8 8 0 1 0 0.01 0', 'M12 8a4 4 0 1 0 0.01 0'),
+  contour: mark('#46c98a', '#b8f5d4', 'M3 18l4-12 4 12 4-12 4 12', 'M3 21h18'),
+  grip: mark('#ff5c86', '#ffc2d2', 'M4 18c4 0 5-12 8-12s4 6 8 6', 'M4 21h16 M4 3v15'),
   build: mark('#ff9f43', '#ffe08a', 'M3 20c7 0 11-5 14-15 M14 5h3v3', 'M21 3v18'),
   chorus: mark('#589aff', '#a2e8ff', 'M2 9q5-7 10 0t10 0', 'M2 15q5-7 10 0t10 0'),
   phaser: mark('#ac82ff', '#e1caff', 'M2 12C6-6 18 30 22 12', 'M2 12C6 30 18-6 22 12'),

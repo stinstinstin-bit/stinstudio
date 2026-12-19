@@ -1519,6 +1519,7 @@ pub fn preset_state(name: &str) -> Option<HybridState> {
             preset: Some(p.name.to_owned()),
             params: super::rounded_params(&p.patch, true).map(|(k, v)| (k.to_owned(), v)).collect(),
             vertex: None,
+            pulse: None,
         },
     })
 }

@@ -9,7 +9,7 @@ type Eng = { types: Record<string, { name: string; params: ParamDef[] }>; preset
 const eng = engine as unknown as Eng;
 const row = (p: ParamDef) => [p.id, p.label, p.def, p.min, p.max, p.unit, p.log, p.options ?? null];
 
-describe('suite effects (Forge, Expanse, Lens)', () => {
+describe('suite effects (Forge, Expanse, Lens, Contour, Grip)', () => {
   it.each(SUITE_KINDS)('%s: the mock catalog matches the engine (params, presets, face)', kind => {
     const mine = mockCatalog();
     expect(mine.types[kind]!.params.map(row)).toEqual(eng.types[kind].params.map(row));
@@ -19,13 +19,18 @@ describe('suite effects (Forge, Expanse, Lens)', () => {
   });
 
   it('the add menu order is the engine\'s', () => {
-    expect(eng.order.filter(k => (SUITE_KINDS as readonly string[]).includes(k))).toEqual(['forge', 'expanse', 'lens']);
+    expect(eng.order.filter(k => (SUITE_KINDS as readonly string[]).includes(k))).toEqual(['grip', 'forge', 'contour', 'expanse', 'lens']);
   });
 
   it.each(SUITE_KINDS)('%s: every face control is a row, every mode has a face, Start here is not empty', kind => {
     const face = eng.suite[kind], ids = new Set(eng.types[kind].params.map(p => p.id));
     for (const f of face.faces) { expect(f).toHaveLength(8); for (const id of f) expect(ids.has(id), id).toBe(true); }
-    if (face.mode) expect(eng.types[kind].params.find(p => p.id === face.mode)!.options).toHaveLength(face.faces.length);
+    // a mode with its own faces (Grip's Legacy) comes after the others
+    if (face.mode) expect(eng.types[kind].params.find(p => p.id === face.mode)!.options).toHaveLength(face.faces.length + (face.sub ? 1 : 0));
+    if (face.sub) {
+      expect(face.sub.at).toBe(face.faces.length);
+      for (const f of face.sub.faces) { expect(f.length).toBeLessThanOrEqual(8); for (const id of f) expect(ids.has(id), id).toBe(true); }
+    }
     expect(face.presets).toHaveLength(eng.presets[kind].length);
     expect(presetPicks(face, { startHere: true }).length).toBeGreaterThan(0);
     expect(presetTags(face)).not.toContain('Start here');
@@ -36,6 +41,14 @@ describe('suite effects (Forge, Expanse, Lens)', () => {
     expect(faceIds(face, fx(0))).toEqual(face.faces[0]);
     expect(faceIds(face, fx(2))).toEqual(face.faces[2]);
     expect(faceIds(face, fx(9))).toEqual(face.faces[face.faces.length - 1]);
+  });
+
+  it('Grip\'s Legacy face follows the old effect it runs', () => {
+    const face = eng.suite.grip, sub = face.sub!;
+    const fx = (legacy: number): Fx => ({ id: 1, type: 'grip', bypass: false, params: { mode: sub.at, legacy } });
+    expect(faceIds(face, fx(0))).toEqual(sub.faces[0]);
+    expect(faceIds(face, fx(3))).toEqual(sub.faces[3]);
+    expect(faceIds(face, { ...fx(0), params: { mode: 0 } })).toEqual(face.faces[0]);
   });
 
   it('All controls groups rows by their id\'s first part, in table order', () => {

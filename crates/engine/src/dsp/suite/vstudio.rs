@@ -64,7 +64,9 @@ pub fn is_full(v: &VertexState) -> bool {
 /// The Vertex state of a channel that plays Vertex's Full engine; `None` for every other
 /// channel (Classic plays on the built-in synth's path).
 pub fn full(c: &Channel) -> Option<&VertexState> {
-    synth_state(c)?.vertex.as_ref().filter(|v| is_full(v))
+    // a Pulse on the channel plays instead (`pstudio`)
+    let s = synth_state(c).filter(|s| s.pulse.is_none())?;
+    s.vertex.as_ref().filter(|v| is_full(v))
 }
 
 /// The values `v` stands for, in row order: its saved values by row id, defaults for the rest,
@@ -189,6 +191,7 @@ pub fn face() -> VertexFace {
             faces: vec![big, big],
             tips: big.iter().zip(TIPS).map(|(id, s)| (*id, s)).collect(),
             presets,
+            sub: None,
         },
         macros: vpre::PRESETS.iter().map(|p| p.macros).collect(),
         groups,

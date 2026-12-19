@@ -10,7 +10,7 @@ fn the_ui_fx_catalog_fixture_matches() {
     let c = catalog();
     let mut v = serde_json::json!({ "types": c.types, "presets": c.presets, "suite": c.suite });
     // only what the mock mirrors: built-in types and their presets
-    v["order"] = serde_json::to_value(BUILTIN).unwrap();
+    v["order"] = serde_json::to_value(&BUILTIN[..]).unwrap();
     // the parameters automation leaves alone because they move latency (`sets_latency`)
     let lat: Vec<String> = BUILTIN
         .iter()
@@ -49,6 +49,8 @@ fn the_ui_suite_catalog_matches() {
         "presets": pick(serde_json::to_value(&c.presets).unwrap()),
         "suite": c.suite,
         "vertex": c.vertex,
+        "chop": c.chop,
+        "pulse": c.pulse,
     });
     let text = serde_json::to_string(&v).unwrap() + "\n";
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/src/api/suiteCatalog.json");

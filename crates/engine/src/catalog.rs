@@ -525,7 +525,9 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Delay => DELAY,
         FxKind::Reverb => REVERB,
         FxKind::Limit => LIMIT,
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens => crate::dsp::suite::studio::table(kind).unwrap_or(&[]),
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip => {
+            crate::dsp::suite::studio::table(kind).unwrap_or(&[])
+        }
         FxKind::Plugin => &[],
     }
 }
@@ -563,11 +565,13 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Forge => "Forge",
         FxKind::Expanse => "Expanse",
         FxKind::Lens => "Lens",
+        FxKind::Contour => "Contour",
+        FxKind::Grip => "Grip",
         FxKind::Plugin => "Plugin",
     }
 }
 
-pub const BUILTIN: [FxKind; 31] = [
+pub const BUILTIN: [FxKind; 33] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -579,6 +583,7 @@ pub const BUILTIN: [FxKind; 31] = [
     FxKind::Deess,
     FxKind::Comp,
     FxKind::Fet,
+    FxKind::Grip,
     FxKind::Multiband,
     FxKind::Sat,
     FxKind::Forge,
@@ -586,6 +591,7 @@ pub const BUILTIN: [FxKind; 31] = [
     FxKind::Half,
     FxKind::Warp,
     FxKind::Pump,
+    FxKind::Contour,
     FxKind::Chorus,
     FxKind::Phaser,
     FxKind::Patina,
@@ -2218,7 +2224,7 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
         ],
         FxKind::Master => vec![],
         FxKind::Build => crate::dsp::build::params::presets(),
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens => crate::dsp::suite::studio::presets(kind),
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip => crate::dsp::suite::studio::presets(kind),
         FxKind::Chords | FxKind::Plugin => vec![],
     }
 }
@@ -2232,7 +2238,9 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
         FxKind::Rider => id == "look" || id == "speed",
         FxKind::Sat => id == "hq",
         FxKind::Vocoder => id == "engine",
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens => crate::dsp::suite::studio::sets_latency(kind, id),
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip => {
+            crate::dsp::suite::studio::sets_latency(kind, id)
+        }
         _ => false,
     }
 }
@@ -2262,7 +2270,9 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         FxKind::Deess => ((fx.params.get("look").copied().unwrap_or(5.0).clamp(0.0, 15.0) / 1000.0) * sample_rate as f64) as usize,
         FxKind::Vocoder => crate::dsp::vocoder::latency_samples(fx.params.get("engine").copied().unwrap_or(0.0), sample_rate),
         // Expanse's Reverse swell is counted in beats: at the default tempo here (see `latency_at`)
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens => crate::dsp::suite::studio::latency(fx, sample_rate, 120.0),
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip => {
+            crate::dsp::suite::studio::latency(fx, sample_rate, 120.0)
+        }
         _ => 0,
     }
 }
@@ -2323,6 +2333,12 @@ pub struct Catalog {
     /// Vertex, the suite synth on Synth and Hybrid channels: its table, presets and face
     /// (`dsp::suite::vstudio`).
     pub vertex: crate::dsp::suite::vstudio::VertexCatalog,
+    /// Chop, the suite sampler on sampler channels: its table, presets and face
+    /// (`dsp::suite::cstudio`).
+    pub chop: crate::dsp::suite::cstudio::ChopCatalog,
+    /// Pulse, the suite drum machine on a Synth channel: its table, presets, face, genre styles
+    /// and groove variants (`dsp::suite::pstudio`).
+    pub pulse: crate::dsp::suite::pstudio::PulseCatalog,
 }
 
 pub fn catalog() -> Catalog {
@@ -2336,6 +2352,8 @@ pub fn catalog() -> Catalog {
         pump: crate::dsp::pump::curves(),
         suite: BUILTIN.iter().filter_map(|&k| crate::dsp::suite::studio::face(k).map(|f| (k, f))).collect(),
         vertex: crate::dsp::suite::vstudio::catalog(),
+        chop: crate::dsp::suite::cstudio::catalog(),
+        pulse: crate::dsp::suite::pstudio::catalog(),
     }
 }
 

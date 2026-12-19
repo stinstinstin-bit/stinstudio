@@ -1,6 +1,7 @@
-//! The suite effects (Forge, Expanse, Lens) as built-in inserts: their value sets reach the
-//! running audio thread without a graph rebuild, and an older project opens with its Reverb,
-//! Delay, Saturator, Multiband and Patina inserts upgraded, sounding the same.
+//! The suite effects (Forge, Expanse, Lens, Contour, Grip) as built-in inserts: their value sets
+//! reach the running audio thread without a graph rebuild, and an older project opens with its
+//! Reverb, Delay, Saturator, Multiband, Patina, Pump, Warp, Half-Speed, Filter, Compressor, FET,
+//! Gate and De-esser inserts upgraded, sounding the same.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -164,8 +165,8 @@ fn an_older_project_opens_upgraded_and_restores() {
     assert_eq!(std::fs::read(&backup).unwrap(), saved, "the file as it was is kept beside it");
     let kinds: Vec<FxKind> = (7001..=7006).map(|id| fx(&e, id).kind).collect();
     use FxKind::*;
-    assert_eq!(kinds, [Expanse, Expanse, Forge, Forge, Forge, Comp]);
-    for id in 7001..=7005 {
+    assert_eq!(kinds, [Expanse, Expanse, Forge, Forge, Forge, Grip]);
+    for id in 7001..=7006 {
         let f = fx(&e, id);
         assert!(f.original.is_some(), "{id} keeps its original");
         let back = wave_engine::dsp::suite::studio::restore(&f).unwrap();
@@ -264,7 +265,11 @@ fn suite_effects_save_open_and_load_presets() {
     assert!(catalog::load_preset(&mut expanse, 1, 120.0));
     expanse.params.insert("mix".into(), 42.0);
     let lens = new_fx(9403, FxKind::Lens, 120.0);
-    for f in [forge.clone(), expanse.clone(), lens.clone()] {
+    let mut contour = new_fx(9404, FxKind::Contour, 120.0);
+    assert!(catalog::load_preset(&mut contour, 1, 120.0));
+    let mut grip = new_fx(9405, FxKind::Grip, 120.0);
+    assert!(catalog::load_preset(&mut grip, 1, 120.0));
+    for f in [forge.clone(), expanse.clone(), lens.clone(), contour.clone(), grip.clone()] {
         put(&e, f);
     }
     assert_eq!(fx(&e, 9401).preset, Some(2));
@@ -273,7 +278,7 @@ fn suite_effects_save_open_and_load_presets() {
     let path = temp("save");
     e.save(&path).unwrap();
     e.open(&path).unwrap();
-    for f in [&forge, &expanse, &lens] {
+    for f in [&forge, &expanse, &lens, &contour, &grip] {
         let g = fx(&e, f.id);
         assert_eq!((g.kind, &g.params, g.preset), (f.kind, &f.params, f.preset), "{:?}", f.kind);
         assert!(g.original.is_none());
@@ -324,6 +329,52 @@ fn an_older_project_renders_the_same_upgraded_and_restored() {
 }
 
 #[test]
+fn older_dynamics_and_movement_render_the_same_upgraded_and_restored() {
+    let (e, _rt) = setup("upgrade2");
+    let ins = e.project().tracks[2].insert;
+    use FxKind::*;
+    let olds = [(9521, Pump), (9522, Filter), (9523, Half), (9524, Warp), (9525, Comp), (9526, Fet), (9527, Gate), (9528, Deess)];
+    for (id, k) in olds {
+        let mut f = new_fx(id, k, 120.0);
+        let _ = catalog::load_preset(&mut f, 1, 120.0);
+        e.apply(&[Op::PutFx { insert_id: ins, fx: f, index: None }], false, None).unwrap();
+    }
+    // the Filter's cutoff and the Compressor's threshold automated
+    let a = lane(9530, 9522, "cutoff", vec![AutoPoint::at(0.0, 0.2), AutoPoint::at(8.0, 0.8)]);
+    let b = lane(9532, 9525, "thr", vec![AutoPoint::at(0.0, 0.9), AutoPoint::at(8.0, 0.3)]);
+    e.apply(
+        &[
+            Op::PutAutomation { automation: a },
+            Op::PutAutomation { automation: b },
+            Op::PutClips { clips: vec![auto_clip(9531, 9530, 0, 8.0), auto_clip(9533, 9532, 1, 8.0)] },
+        ],
+        false,
+        None,
+    )
+    .unwrap();
+    let path = temp("upgrade2");
+    save_as_older(&e, &path);
+    e.open(&path).unwrap();
+    let kinds: Vec<FxKind> = olds.iter().map(|(id, _)| fx(&e, *id).kind).collect();
+    assert_eq!(kinds, [Contour, Contour, Contour, Contour, Grip, Grip, Grip, Grip]);
+    let target = |id| e.project().automations.iter().find(|a| a.id == id).unwrap().target.clone();
+    assert_eq!(target(9530), AutoTarget::Fx { fx_id: 9522, param: "c.flt.cutoff".into() });
+    assert_eq!(target(9532), AutoTarget::Fx { fx_id: 9525, param: "comp.thr".into() });
+    let lead = e.playback_latency();
+    let upgraded = render(&e);
+    assert!(rms(&upgraded) > 1e-4);
+    let restore: Vec<Op> = olds.iter().map(|(id, _)| Op::RestoreFx { fx_id: *id }).collect();
+    e.apply(&restore, false, None).unwrap();
+    let kinds: Vec<FxKind> = olds.iter().map(|(id, _)| fx(&e, *id).kind).collect();
+    assert_eq!(kinds, olds.map(|(_, k)| k));
+    assert_eq!(target(9530), AutoTarget::Fx { fx_id: 9522, param: "cutoff".into() });
+    assert_eq!(target(9532), AutoTarget::Fx { fx_id: 9525, param: "thr".into() });
+    assert_eq!(e.playback_latency(), lead, "the same latency");
+    let restored = render(&e);
+    assert!(bits(&upgraded) == bits(&restored), "upgraded and original sound the same, sample for sample");
+}
+
+#[test]
 fn one_suite_row_is_automated() {
     let (e, _rt) = setup("auto");
     let mut f = new_fx(9601, FxKind::Expanse, 120.0);
@@ -338,6 +389,24 @@ fn one_suite_row_is_automated() {
     let half = SR as usize / 2;
     assert!(gap(half) < 1e-4, "dry gap {}", gap(half));
     assert!(gap(5 * half) > 1e-3, "wet gap {}", gap(5 * half));
+}
+
+/// One row of a Contour and of a Grip automated: the lane reaches the running device.
+#[test]
+fn one_contour_and_one_grip_row_are_automated() {
+    for (k, row, id) in [(FxKind::Contour, "mix", 9620), (FxKind::Grip, "thr", 9630)] {
+        let (e, _rt) = setup(&format!("auto-{row}"));
+        let mut f = new_fx(id, k, 120.0);
+        assert!(catalog::load_preset(&mut f, 1, 120.0));
+        put(&e, f);
+        let free = render(&e);
+        let a = lane(id + 1, id, row, vec![AutoPoint::at(0.0, 0.0), AutoPoint::at(8.0, 0.0)]);
+        e.apply(&[Op::PutAutomation { automation: a }, Op::PutClips { clips: vec![auto_clip(id + 2, id + 1, 0, 8.0)] }], false, None)
+            .unwrap();
+        let held = render(&e);
+        assert!(bits(&free) != bits(&held), "{k:?}'s {row} lane changes the sound");
+        assert!(rms(&held) > 1e-4);
+    }
 }
 
 #[test]
@@ -362,13 +431,15 @@ fn parameter_delivery_does_not_allocate_on_the_audio_thread() {
     assert!(ALLOCS.with(|n| n.replace(0)) > 0);
 
     let (e, mut rt) = setup("alloc");
-    for k in [FxKind::Forge, FxKind::Expanse, FxKind::Lens] {
+    for k in [FxKind::Forge, FxKind::Expanse, FxKind::Lens, FxKind::Contour, FxKind::Grip] {
         put(&e, new_fx(9800 + k as Id, k, 120.0));
     }
     let _ = run(&mut rt, SR as usize);
     for i in 0..24 {
         // off the audio thread: an edit of one value of each device
-        for (k, row) in [(FxKind::Forge, "mix"), (FxKind::Expanse, "mix"), (FxKind::Lens, "target")] {
+        for (k, row) in
+            [(FxKind::Forge, "mix"), (FxKind::Expanse, "mix"), (FxKind::Lens, "target"), (FxKind::Contour, "depth"), (FxKind::Grip, "thr")]
+        {
             let mut f = fx(&e, 9800 + k as Id);
             let d = catalog::params(k).iter().find(|d| d.id == row).unwrap();
             f.params.insert(row.into(), d.min + (d.max - d.min) * f64::from(i % 5) / 4.0);

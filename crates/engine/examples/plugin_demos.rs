@@ -216,7 +216,7 @@ fn slicer_demo(out: &Path) {
         ch,
         "Chop",
         "#4f8ef7",
-        wave_engine::ChannelSrc::Sample { source: srcs[0], sampler: Default::default(), slices: slices.clone() },
+        wave_engine::ChannelSrc::Sample { source: srcs[0], sampler: Default::default(), slices: slices.clone(), chop: None },
     );
     let steps_per_s = p.bpm / 60.0 * 4.0;
     let mut t = 0.0f64;

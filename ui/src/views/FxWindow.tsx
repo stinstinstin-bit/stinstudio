@@ -55,7 +55,7 @@ import { onVoicePad, padParams, padToVoice, VoiceViz } from './fx/voice';
 import { StereoViz } from './fx/stereo';
 import { AnalyzerViz, LensViz } from './fx/analyzer';
 import { LensReadouts } from './fx/LensReadouts';
-import { faceIds, GROUP_NAMES, isSuite, presetPicks, presetTags, rowGroups, suiteFace } from '../lib/suite';
+import { faceIds, groupName, isSuite, presetPicks, presetTags, rowGroups, suiteFace } from '../lib/suite';
 import { dbOf, fOf, mbGeom, mbHit, MultibandViz } from './fx/multiband';
 import { MasterViz, msBalDb, msFreq, msGeom, msHit, msLvlDb } from './fx/master';
 import { MasterHeader } from './fx/MasterHeader';
@@ -128,6 +128,8 @@ const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   forge: 'c.fx.hint.forge',
   expanse: 'c.fx.hint.expanse',
   lens: 'c.fx.hint.lens',
+  contour: 'c.fx.hint.contour',
+  grip: 'c.fx.hint.grip',
   chords: 'c.fx.hint.chords',
 };
 
@@ -191,7 +193,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                   </>} />
                 }>
                   <Show when={warpViz}>{v => <WarpToolbar viz={v()} />}</Show>
-                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'forge' && fx().type !== 'expanse'}><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} /></Show>}>
+                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'forge' && fx().type !== 'expanse' && fx().type !== 'contour' && fx().type !== 'grip'}><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} /></Show>}>
                     {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                     <div class="eqmain">
                       <div class="eqgraph"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
@@ -211,7 +213,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
 }
 
 /** Dry/wet of the effect (fx.mix), automatable. */
-const OWN_MIX = new Set<string>(['reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'vocoder', 'forge', 'expanse', 'lens']);
+const OWN_MIX = new Set<string>(['reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'vocoder', 'forge', 'expanse', 'lens', 'contour', 'grip']);
 function MixControl(props: { fx: Fx }) {
   const target = () => ({ kind: 'mix' as const, fxId: props.fx.id });
   const val = () => autoDisplay(target()) ?? props.fx.mix ?? 1;
@@ -898,7 +900,7 @@ function suiteItem(p: ParamDef, big: boolean): Item {
   if (p.options && p.options.length > 4) return { id: p.id, dd: true };
   return p.options ? { id: p.id, small: !big } : { id: p.id, size: big ? 'lg' : 'sm' };
 }
-const suiteGroupName = (g: string) => (g ? GROUP_NAMES[g] ?? g.charAt(0).toUpperCase() + g.slice(1) : t('c.suite.main'));
+const suiteGroupName = (kind: FxKind, g: string) => (g ? groupName(kind, g) ?? g.charAt(0).toUpperCase() + g.slice(1) : t('c.suite.main'));
 
 /** The suite face (Forge, Expanse, Lens; one component for all): the mode switch, the mode's
  *  eight big controls, the preset browser with its "Start here" set, "Restore original sound"
@@ -960,7 +962,7 @@ function SuiteFace(props: { fx: Fx }) {
             {g => (
               <div class="fxsec adv">
                 <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
-                  onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{suiteGroupName(g.group)} · {g.rows.length}</button>
+                  onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{suiteGroupName(props.fx.type, g.group)} · {g.rows.length}</button>
                 <Show when={open()[g.group]}>
                   <div class="fxsec-b"><For each={g.rows}>{p => <LayoutItem fx={props.fx} it={suiteItem(p, false)} />}</For></div>
                 </Show>

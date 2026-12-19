@@ -126,7 +126,7 @@ fn sampler_engine(tag: &str, sr: u32, step: f32) -> Arc<Engine> {
         root: 60,
         group: None,
     };
-    let src = ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![] };
+    let src = ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![], chop: None };
     e.apply(
         &[
             Op::PutChannel { channel: Channel::new(ch, "A", "#4f8ef7", src), index: None },

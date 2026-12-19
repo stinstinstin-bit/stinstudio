@@ -1,4 +1,5 @@
 // One floating sample editor for Playlist audio clips and Channel Rack sampler channels.
+import { ChopChip, ChopFace } from './SuiteInstruments';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
@@ -997,7 +998,11 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
       },
     }}
     fileInfo={<Show when={src()}>{file => (file().dur * (s().end - s().start)).toFixed(2) + ' s · ' + fileFormat(file())}</Show>}
-    fileAction={<button class="smallbtn" onClick={() => void replaceWithFile(c())} title={t('b.cw.changeSampleTitle')}>{t('b.cw.changeSampleBtn')}</button>}
+    fileAction={<>
+      <button class="smallbtn" onClick={() => void replaceWithFile(c())} title={t('b.cw.changeSampleTitle')}>{t('b.cw.changeSampleBtn')}</button>
+      {/* Chop, the suite sampler, offered beside the file (the window keeps its size) */}
+      <Show when={!c().chop}><ChopChip c={c()} /></Show>
+    </>}
     head={<ChannelHeadStrip channel={c} pitch={samplerKnob('semi', 'st', 'hd')} insert={
       <InsertPicker value={c().insert} nullLabel={t('b.cw.likeClipTrack')} ops={insert => [chanOp(c(), { insert })]} free={{ name: c().name, color: c().color }}
         label={t('d.smp.routing')} wheelKey={id + 'route'} title={t('b.cw.mixerTip')} />} />}
@@ -1007,6 +1012,8 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
         t(key === 'reverse' ? (on ? 'b.sm.reverseOn' : 'b.sm.reverseOff') : (on ? 'b.sm.normOn' : 'b.sm.normOff')));
     }}
     details={<>
+      {/* Chop on the channel: its face (one line in Classic, where this sampler plays) */}
+      <Show when={c().chop}><ChopFace c={c()} /></Show>
       {/* how a held key plays it: three choices in one line, and what to drag once there is a loop */}
       <Show when={!c().slices?.length}>
         <div class="smprow smpplay">

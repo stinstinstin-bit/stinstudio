@@ -58,10 +58,16 @@ fn a_project_without_session_data_loads_and_saves_unchanged() {
             assert!(text.contains("\"stin\"") && text.contains("\"expanse\""), "{name}: opens upgraded and says so");
             text.clone()
         } else {
-            assert!(!text.contains("\"stin"), "{name}: a project without StinStudio data writes no stin key");
-            std::fs::read_to_string(fixtures.join(golden)).unwrap()
+            // its sampler channels would open in Chop's Classic (the suite upgrade), so the file
+            // carries the suite mark and nothing else of StinStudio's; the rest is Synkopa's own
+            let mut doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+            let stin = doc["project"].as_object_mut().unwrap().remove("stin").expect("the suite mark");
+            assert_eq!(stin, serde_json::json!({ "format": 1, "suite": SUITE_UPGRADE }), "{name}: only the suite mark");
+            let golden: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixtures.join(golden)).unwrap()).unwrap();
+            assert!(doc == golden, "{name}: saved differently from the Synkopa writer (tests/fixtures/{golden})");
+            text.clone()
         };
-        assert!(text == want, "{name}: saved differently from the Synkopa writer (tests/fixtures/{golden})");
+        assert!(text == want, "{name}: saved differently");
         // and it opens back to the same project, saving the same bytes again
         let before = e.project();
         e.open(&path).unwrap();

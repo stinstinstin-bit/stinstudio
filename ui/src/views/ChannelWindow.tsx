@@ -27,6 +27,8 @@ import { ResonatorPanel } from './ResonatorPanel';
 import { SynthPanel } from './SynthPanel';
 import { HybridPanel } from './HybridPanel';
 import { VertexChip, VertexPanel } from './VertexPanel';
+import { PulseChip, PulseFace } from './SuiteInstruments';
+import { pulseOf } from '../lib/pulse';
 import { vertexFull, vertexOf } from '../lib/vertex';
 import { S } from '../state/store';
 import { closeEditor, openSampleEditor } from '../state/actions';
@@ -175,17 +177,21 @@ function Body(props: { w: Win; c: Channel }) {
           <button class="chip cwplug" title={t('b.cw.pluginTip')} onClick={() => void flipToPlugin(c().id, closeChannelWindow)}>{t('b.cw.plugin')}</button>
         </Show>
         {/* Vertex offered in the title bar, so the built-in synth keeps its proportions */}
-        <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !vertexOf(c())}><VertexChip c={c()} /></Show>
+        <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !vertexOf(c()) && !pulseOf(c())}><VertexChip c={c()} /></Show>
+        {/* Pulse, the drum machine, offered the same way on a Synth channel */}
+        <Show when={c().kind === 'synth' && !pulseOf(c())}><PulseChip c={c()} /></Show>
       </>}
       // on a screen too short for the whole window, the body scrolls under a title bar that stays put
       boundary={t('d.ui.pn.chan')} scroll>
         <Show when={chPage() === 'func'}><FunctionsPage channel={c} /></Show>
         <div style={{ display: chPage() === 'func' ? 'none' : 'contents' }}>
         {/* Vertex on a Synth or Hybrid: its face; the built-in editor below while its Classic engine plays that patch */}
-        <Show when={c().kind === 'synth' || c().kind === 'hybrid'}>
+        {/* Pulse on a Synth channel: its face alone (the synth patch waits for Pulse to come off) */}
+        <Show when={pulseOf(c())}><PulseFace c={c()} /></Show>
+        <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !pulseOf(c())}>
           <Show when={vertexOf(c())}><VertexPanel c={c()} /></Show>
         </Show>
-        <Show when={c().kind === 'synth' && !vertexFull(c())}><SynthPanel c={c()} side={<ChannelRootKnob channel={c()} size="sm" />} /></Show>
+        <Show when={c().kind === 'synth' && !vertexFull(c()) && !pulseOf(c())}><SynthPanel c={c()} side={<ChannelRootKnob channel={c()} size="sm" />} /></Show>
         <Show when={c().kind === 'hybrid' && !vertexFull(c())}><HybridPanel c={c()} toolbar={inlineHybrid() ? toolbar() : undefined} side={<ChannelRootKnob channel={c()} head />} /></Show>
         <Show when={c().kind === 'keys' && c()}>{k => <KeysPanel c={k() as Extract<Channel, { kind: 'keys' }>} />}</Show>
         <Show when={c().kind === 'musicbox' && c()}>{k => <MusicBoxPanel c={k() as Extract<Channel, { kind: 'musicbox' }>} />}</Show>

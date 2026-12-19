@@ -328,6 +328,8 @@ export function setsLatency(type: string, param: string): boolean {
   // the suite effects (engine dsp/suite/studio.rs, sets_latency)
   if (type === 'forge') return ['mode', 'os', 'drive.voice', 'sq.voice', 'wear.voice', 'sq.look', 'sat.hq'].includes(param);
   if (type === 'expanse') return ['mode', 'rev.style', 'rev.length'].includes(param);
+  if (type === 'contour') return ['mode', 'pump.voice', 'time.voice', 'filter.voice'].includes(param);
+  if (type === 'grip') return ['mode', 'model', 'char', 'os', 'eco', 'look', 'ds.look', 'ds.band', 'legacy', 'gate.look', 'deess.look'].includes(param);
   return false;
 }
 

@@ -318,6 +318,32 @@ export function applyOp(p: Project, op: Op): void {
       m.fx[i] = back;
       return;
     }
+    case 'pulseKit': {
+      // ops.rs PulseKit: the engine builds the kit's values; the mock keeps the choice alone
+      const ch = (p.channels ?? []).find(c => c.id === op.chanId);
+      if (!ch || ch.kind !== 'synth') throw new OpError(`channel ${op.chanId} is not a Synth channel`);
+      if (op.preset != null) ch.synth = { ...ch.synth, pulse: { params: {}, preset: op.preset } };
+      else if (op.style != null) ch.synth = { ...ch.synth, pulse: { params: {}, style: op.style, ...(op.kitSeed ? { kitSeed: op.kitSeed } : {}), ...(op.grooveSeed ? { grooveSeed: op.grooveSeed } : {}) } };
+      else { const s = { ...ch.synth }; delete s.pulse; ch.synth = s; }
+      return;
+    }
+    case 'pulseGroove': {
+      // ops.rs PulseGroove: the engine writes the style's groove; the mock writes a four-on-the-floor
+      // kick and off-beat hats of the same length, and turns the sequencer off the same way
+      const ch = (p.channels ?? []).find(c => c.id === op.chanId);
+      const pulse = ch && ch.kind === 'synth' ? ch.synth.pulse : undefined;
+      if (!ch || !pulse) throw new OpError(`channel ${op.chanId} does not play Pulse`);
+      if (p.patterns.some(x => x.id === op.patternId)) throw new OpError(`pattern ${op.patternId} already exists`);
+      const bars = Math.min(16, Math.max(1, op.bars ?? 2)), notes = [];
+      for (let b = 0; b < bars * 4; b++) {
+        notes.push({ ch: ch.id, step: b * 4, len: 1, p: 36, v: 1 });
+        notes.push({ ch: ch.id, step: b * 4 + 2, len: 1, p: 42, v: 0.7 });
+      }
+      p.patterns.push({ id: op.patternId, name: 'Pulse groove', color: '#f08a4b', len: bars * 4, notes } as unknown as typeof p.patterns[number]);
+      p.nextId = Math.max(p.nextId, op.patternId + 1);
+      pulse.params = { ...pulse.params, seq: 0 };
+      return;
+    }
     case 'moveFx': {
       const m = p.inserts.find(x => x.fx.some(f => f.id === op.fxId));
       if (!m) throw new OpError(`no effect with id ${op.fxId}`);
