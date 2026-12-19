@@ -293,6 +293,13 @@ pub enum Op {
     SetLaunchQuantize {
         quantize: LaunchQuantize,
     },
+    /// The Style the song was last given (`crate::styles`): its name and its macros resolved to
+    /// the song's channels, effects and inserts (the mixer header's Style macros); `None`
+    /// forgets it. Never touches the audio.
+    SetStyleLink {
+        #[serde(default)]
+        link: Option<crate::styles::StyleLink>,
+    },
 }
 
 #[derive(Debug, thiserror::Error, PartialEq)]
@@ -1782,6 +1789,12 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 // the audio thread addresses scenes by row
                 d.timeline = true;
             }
+        }
+        Op::SetStyleLink { link } => {
+            if link.as_ref().is_some_and(|l| !l.valid()) {
+                return Err(OpError::Invalid("a Style macro is not between 0 and 1, or a range is not a number".into()));
+            }
+            p.stin.style = link.clone();
         }
         Op::SetLaunchQuantize { quantize } => {
             p.stin.session.quantize = *quantize;

@@ -37,6 +37,7 @@ pub mod routing;
 pub mod sample_info;
 pub mod singer;
 pub mod structure;
+pub mod styles;
 pub mod take_kind;
 pub mod transform;
 
