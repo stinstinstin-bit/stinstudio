@@ -94,6 +94,8 @@
     "gyre.mode",
     "gyre.voice",
     "gyre.flange.style",
+    "grove.haze",
+    "grove.ai_engine",
     "expanse.mode",
     "expanse.rev.style",
     "expanse.rev.length",
@@ -133,6 +135,7 @@
     "gyre",
     "patina",
     "bloom",
+    "grove",
     "build",
     "stereo",
     "reverb",
@@ -4472,6 +4475,72 @@
         }
       }
     ],
+    "grove": [
+      {
+        "name": "Chords to Pad",
+        "params": {
+          "ai_gdens": 14.0,
+          "ai_gsize": 250.0,
+          "ai_gspray": 30.0,
+          "ai_gsteps": 12.0,
+          "ai_shimmer": 50.0,
+          "drift": 20.0,
+          "field_x": 30.0,
+          "field_y": 70.0,
+          "grain_steps": 1.0,
+          "mode": 2.0,
+          "swell": 35.0
+        }
+      },
+      {
+        "name": "Vocal to Choir",
+        "params": {
+          "ai_decay": 3.0,
+          "ai_gsteps": 7.0,
+          "ai_voice": 1.0,
+          "drift": 30.0,
+          "f1_cut": 9000.0,
+          "field_x": 70.0,
+          "field_y": 75.0,
+          "grain_steps": 3.0,
+          "mode": 2.0,
+          "swell": 45.0
+        }
+      },
+      {
+        "name": "Bells from Keys",
+        "params": {
+          "ai_bright": 80.0,
+          "ai_decay": 4.0,
+          "ai_inharm": 70.0,
+          "field_x": 85.0,
+          "field_y": 80.0,
+          "mode": 2.0,
+          "swell": 30.0,
+          "tone": 15.0
+        }
+      },
+      {
+        "name": "Frozen Breakdown",
+        "params": {
+          "ai_gdens": 20.0,
+          "ai_gsize": 400.0,
+          "ai_gspray": 60.0,
+          "ai_gsteps": 12.0,
+          "field_x": 15.0,
+          "field_y": 85.0,
+          "grain_steps": 1.0,
+          "mode": 2.0,
+          "swell": 70.0
+        }
+      },
+      {
+        "name": "Init Audio in",
+        "params": {
+          "mode": 2.0
+        }
+      }
+    ],
     "gyre": [
       {
         "name": "Hat Jet",
@@ -8206,6 +8275,73 @@
         "thr": "how loud a sound must be before Grip starts turning it down",
         "u.floor": "below this nothing is lifted, so silence never turns into hiss",
         "u.lift": "how much the quiet bits come up"
+      }
+    },
+    "grove": {
+      "faces": [
+        [
+          "field_x",
+          "field_y",
+          "tone",
+          "shape",
+          "haze",
+          "swell",
+          "pump",
+          "drift"
+        ]
+      ],
+      "mode": null,
+      "presets": [
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "Audio in",
+            "pad"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "Audio in",
+            "vocal"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "Audio in",
+            "keys"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "Audio in",
+            "breakdown"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "init",
+            "Audio in"
+          ]
+        }
+      ],
+      "tips": {
+        "drift": "Drift: slow wandering in pitch, pan and width, like it is alive.",
+        "field_x": "Field X: blends the left layers toward the right ones (Audio in: Grains toward Resonate).",
+        "field_y": "Field Y: blends the bottom layers toward the top ones (Audio in: Shimmer toward Through).",
+        "haze": "Haze: makes it sound like it was recorded on a phone.",
+        "pump": "Pump: ducks the wash in time with the beat.",
+        "shape": "Shape: from a short pluck to a slow swell (Audio in: grain size and ring time).",
+        "swell": "Swell: a wash of space behind it; shimmer above 60 %.",
+        "tone": "Tone: darker or brighter, and moves filter 1."
       }
     },
     "gyre": {
@@ -39912,6 +40048,2985 @@
             "Relative"
           ],
           "unit": ""
+        }
+      ]
+    },
+    "grove": {
+      "name": "Grove",
+      "params": [
+        {
+          "def": 50.0,
+          "id": "field_x",
+          "label": "Field X",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "field_y",
+          "label": "Field Y",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "tone",
+          "label": "Tone",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "shape",
+          "label": "Shape",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "haze",
+          "label": "Haze",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 25.0,
+          "id": "swell",
+          "label": "Swell",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "pump",
+          "label": "Pump",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 20.0,
+          "id": "drift",
+          "label": "Drift",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "mode",
+          "label": "Mode",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Layers",
+            "Morph",
+            "Audio in"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 8.0,
+          "id": "amp_a",
+          "label": "Attack",
+          "log": true,
+          "max": 20000.0,
+          "min": 0.5,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "amp_h",
+          "label": "Hold",
+          "log": false,
+          "max": 2000.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 800.0,
+          "id": "amp_d",
+          "label": "Decay",
+          "log": true,
+          "max": 20000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 85.0,
+          "id": "amp_s",
+          "label": "Sustain",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 900.0,
+          "id": "amp_r",
+          "label": "Release",
+          "log": true,
+          "max": 30000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 5.0,
+          "id": "e2_a",
+          "label": "Env 2 attack",
+          "log": true,
+          "max": 20000.0,
+          "min": 0.5,
+          "unit": "ms"
+        },
+        {
+          "def": 600.0,
+          "id": "e2_d",
+          "label": "Env 2 decay",
+          "log": true,
+          "max": 20000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "e2_s",
+          "label": "Env 2 sustain",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 600.0,
+          "id": "e2_r",
+          "label": "Env 2 release",
+          "log": true,
+          "max": 30000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 2000.0,
+          "id": "e3_a",
+          "label": "Env 3 attack",
+          "log": true,
+          "max": 20000.0,
+          "min": 0.5,
+          "unit": "ms"
+        },
+        {
+          "def": 3000.0,
+          "id": "e3_d",
+          "label": "Env 3 decay",
+          "log": true,
+          "max": 20000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "e3_s",
+          "label": "Env 3 sustain",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 2000.0,
+          "id": "e3_r",
+          "label": "Env 3 release",
+          "log": true,
+          "max": 30000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 1.0,
+          "id": "f1_type",
+          "label": "Filter 1",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Low-pass",
+            "Band-pass",
+            "High-pass",
+            "Notch"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12000.0,
+          "id": "f1_cut",
+          "label": "Filter 1 cutoff",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 10.0,
+          "id": "f1_res",
+          "label": "Filter 1 resonance",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "f1_env",
+          "label": "Filter 1 env 2",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "f2_type",
+          "label": "Filter 2",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Low-pass",
+            "Band-pass",
+            "High-pass",
+            "Notch"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 300.0,
+          "id": "f2_cut",
+          "label": "Filter 2 cutoff",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 10.0,
+          "id": "f2_res",
+          "label": "Filter 2 resonance",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "f_route",
+          "label": "Filter routing",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Series",
+            "Parallel"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.3,
+          "id": "lfo1_rate",
+          "label": "LFO 1 rate",
+          "log": true,
+          "max": 30.0,
+          "min": 0.02,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "lfo1_sync",
+          "label": "LFO 1 sync",
+          "log": false,
+          "max": 10.0,
+          "min": 0.0,
+          "options": [
+            "Free",
+            "4 bars",
+            "2 bars",
+            "1 bar",
+            "1/2",
+            "1/4",
+            "1/8",
+            "1/16",
+            "1/4T",
+            "1/8T",
+            "1/8D"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lfo1_shape",
+          "label": "LFO 1 shape",
+          "log": false,
+          "max": 6.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Saw up",
+            "Saw down",
+            "Square",
+            "S&H",
+            "Smooth random"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lfo1_retrig",
+          "label": "LFO 1 retrigger",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lfo1_offset",
+          "label": "LFO 1 offset",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 4.0,
+          "id": "lfo2_rate",
+          "label": "LFO 2 rate",
+          "log": true,
+          "max": 30.0,
+          "min": 0.02,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "lfo2_sync",
+          "label": "LFO 2 sync",
+          "log": false,
+          "max": 10.0,
+          "min": 0.0,
+          "options": [
+            "Free",
+            "4 bars",
+            "2 bars",
+            "1 bar",
+            "1/2",
+            "1/4",
+            "1/8",
+            "1/16",
+            "1/4T",
+            "1/8T",
+            "1/8D"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lfo2_shape",
+          "label": "LFO 2 shape",
+          "log": false,
+          "max": 6.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Saw up",
+            "Saw down",
+            "Square",
+            "S&H",
+            "Smooth random"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lfo2_retrig",
+          "label": "LFO 2 retrigger",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lfo2_offset",
+          "label": "LFO 2 offset",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "st1_rate",
+          "label": "Step 1 rate",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1/16",
+            "1/8",
+            "1/4",
+            "1/2",
+            "1 bar"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "st1_glide",
+          "label": "Step 1 glide",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st1_0",
+          "label": "Step 1 · 1",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st1_1",
+          "label": "Step 1 · 2",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st1_2",
+          "label": "Step 1 · 3",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st1_3",
+          "label": "Step 1 · 4",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st1_4",
+          "label": "Step 1 · 5",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st1_5",
+          "label": "Step 1 · 6",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st1_6",
+          "label": "Step 1 · 7",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st1_7",
+          "label": "Step 1 · 8",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 2.0,
+          "id": "st2_rate",
+          "label": "Step 2 rate",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1/16",
+            "1/8",
+            "1/4",
+            "1/2",
+            "1 bar"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 30.0,
+          "id": "st2_glide",
+          "label": "Step 2 glide",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st2_0",
+          "label": "Step 2 · 1",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st2_1",
+          "label": "Step 2 · 2",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st2_2",
+          "label": "Step 2 · 3",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st2_3",
+          "label": "Step 2 · 4",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st2_4",
+          "label": "Step 2 · 5",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st2_5",
+          "label": "Step 2 · 6",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st2_6",
+          "label": "Step 2 · 7",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "st2_7",
+          "label": "Step 2 · 8",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 12.0,
+          "id": "m1_src",
+          "label": "Slot 1 source",
+          "log": false,
+          "max": 13.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Env 2",
+            "Env 3",
+            "LFO 1",
+            "LFO 2",
+            "Step 1",
+            "Step 2",
+            "Velocity",
+            "Key",
+            "Field X",
+            "Field Y",
+            "Random",
+            "Wheel",
+            "Amp env"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 3.0,
+          "id": "m1_dst",
+          "label": "Slot 1 target",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Field X",
+            "Field Y",
+            "Tone",
+            "Filter 1",
+            "Filter 2",
+            "Level",
+            "Pan",
+            "Pitch",
+            "A level",
+            "B level",
+            "C level",
+            "D level",
+            "Grain position",
+            "Grain density"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 40.0,
+          "id": "m1_amt",
+          "label": "Slot 1 amount",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 12.0,
+          "id": "m2_src",
+          "label": "Slot 2 source",
+          "log": false,
+          "max": 13.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Env 2",
+            "Env 3",
+            "LFO 1",
+            "LFO 2",
+            "Step 1",
+            "Step 2",
+            "Velocity",
+            "Key",
+            "Field X",
+            "Field Y",
+            "Random",
+            "Wheel",
+            "Amp env"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 6.0,
+          "id": "m2_dst",
+          "label": "Slot 2 target",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Field X",
+            "Field Y",
+            "Tone",
+            "Filter 1",
+            "Filter 2",
+            "Level",
+            "Pan",
+            "Pitch",
+            "A level",
+            "B level",
+            "C level",
+            "D level",
+            "Grain position",
+            "Grain density"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 15.0,
+          "id": "m2_amt",
+          "label": "Slot 2 amount",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m3_src",
+          "label": "Slot 3 source",
+          "log": false,
+          "max": 13.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Env 2",
+            "Env 3",
+            "LFO 1",
+            "LFO 2",
+            "Step 1",
+            "Step 2",
+            "Velocity",
+            "Key",
+            "Field X",
+            "Field Y",
+            "Random",
+            "Wheel",
+            "Amp env"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m3_dst",
+          "label": "Slot 3 target",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Field X",
+            "Field Y",
+            "Tone",
+            "Filter 1",
+            "Filter 2",
+            "Level",
+            "Pan",
+            "Pitch",
+            "A level",
+            "B level",
+            "C level",
+            "D level",
+            "Grain position",
+            "Grain density"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m3_amt",
+          "label": "Slot 3 amount",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m4_src",
+          "label": "Slot 4 source",
+          "log": false,
+          "max": 13.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Env 2",
+            "Env 3",
+            "LFO 1",
+            "LFO 2",
+            "Step 1",
+            "Step 2",
+            "Velocity",
+            "Key",
+            "Field X",
+            "Field Y",
+            "Random",
+            "Wheel",
+            "Amp env"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m4_dst",
+          "label": "Slot 4 target",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Field X",
+            "Field Y",
+            "Tone",
+            "Filter 1",
+            "Filter 2",
+            "Level",
+            "Pan",
+            "Pitch",
+            "A level",
+            "B level",
+            "C level",
+            "D level",
+            "Grain position",
+            "Grain density"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m4_amt",
+          "label": "Slot 4 amount",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m5_src",
+          "label": "Slot 5 source",
+          "log": false,
+          "max": 13.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Env 2",
+            "Env 3",
+            "LFO 1",
+            "LFO 2",
+            "Step 1",
+            "Step 2",
+            "Velocity",
+            "Key",
+            "Field X",
+            "Field Y",
+            "Random",
+            "Wheel",
+            "Amp env"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m5_dst",
+          "label": "Slot 5 target",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Field X",
+            "Field Y",
+            "Tone",
+            "Filter 1",
+            "Filter 2",
+            "Level",
+            "Pan",
+            "Pitch",
+            "A level",
+            "B level",
+            "C level",
+            "D level",
+            "Grain position",
+            "Grain density"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m5_amt",
+          "label": "Slot 5 amount",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m6_src",
+          "label": "Slot 6 source",
+          "log": false,
+          "max": 13.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Env 2",
+            "Env 3",
+            "LFO 1",
+            "LFO 2",
+            "Step 1",
+            "Step 2",
+            "Velocity",
+            "Key",
+            "Field X",
+            "Field Y",
+            "Random",
+            "Wheel",
+            "Amp env"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m6_dst",
+          "label": "Slot 6 target",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Field X",
+            "Field Y",
+            "Tone",
+            "Filter 1",
+            "Filter 2",
+            "Level",
+            "Pan",
+            "Pitch",
+            "A level",
+            "B level",
+            "C level",
+            "D level",
+            "Grain position",
+            "Grain density"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m6_amt",
+          "label": "Slot 6 amount",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m7_src",
+          "label": "Slot 7 source",
+          "log": false,
+          "max": 13.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Env 2",
+            "Env 3",
+            "LFO 1",
+            "LFO 2",
+            "Step 1",
+            "Step 2",
+            "Velocity",
+            "Key",
+            "Field X",
+            "Field Y",
+            "Random",
+            "Wheel",
+            "Amp env"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m7_dst",
+          "label": "Slot 7 target",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Field X",
+            "Field Y",
+            "Tone",
+            "Filter 1",
+            "Filter 2",
+            "Level",
+            "Pan",
+            "Pitch",
+            "A level",
+            "B level",
+            "C level",
+            "D level",
+            "Grain position",
+            "Grain density"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m7_amt",
+          "label": "Slot 7 amount",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m8_src",
+          "label": "Slot 8 source",
+          "log": false,
+          "max": 13.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Env 2",
+            "Env 3",
+            "LFO 1",
+            "LFO 2",
+            "Step 1",
+            "Step 2",
+            "Velocity",
+            "Key",
+            "Field X",
+            "Field Y",
+            "Random",
+            "Wheel",
+            "Amp env"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m8_dst",
+          "label": "Slot 8 target",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Field X",
+            "Field Y",
+            "Tone",
+            "Filter 1",
+            "Filter 2",
+            "Level",
+            "Pan",
+            "Pitch",
+            "A level",
+            "B level",
+            "C level",
+            "D level",
+            "Grain position",
+            "Grain density"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m8_amt",
+          "label": "Slot 8 amount",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "pump_curve",
+          "label": "Pump curve",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Classic",
+            "Smooth",
+            "Punch",
+            "Sub"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "pump_rate",
+          "label": "Pump rate",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "1/8",
+            "1/4",
+            "1/2",
+            "1 bar"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "path",
+          "label": "Field path",
+          "log": false,
+          "max": 6.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Circle",
+            "Figure 8",
+            "Sweep X",
+            "Sweep Y",
+            "Wander",
+            "Drawn"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "path_bars",
+          "label": "Path length",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1",
+            "2",
+            "4",
+            "8",
+            "16"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "path_depth",
+          "label": "Path depth",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "grain_steps",
+          "label": "Grain pitch steps",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Free",
+            "Octaves",
+            "Fifths",
+            "Scale"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "song_key",
+          "label": "Song key",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "options": [
+            "None",
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "song_scale",
+          "label": "Song scale",
+          "log": false,
+          "max": 11.0,
+          "min": 0.0,
+          "options": [
+            "Chromatic",
+            "Major",
+            "Minor",
+            "Maj pent",
+            "Min pent",
+            "Harm minor",
+            "Blues",
+            "Dorian",
+            "Phrygian",
+            "Phryg dom",
+            "Lydian",
+            "Mixolydian"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "eco",
+          "label": "Eco",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "out",
+          "label": "Output",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "ai_engine",
+          "label": "Audio in engine",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Shared",
+            "Classic"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "ai_gain",
+          "label": "Input gain",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 100.0,
+          "id": "ai_mix",
+          "label": "Mix",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 120.0,
+          "id": "ai_gsize",
+          "label": "Grain size",
+          "log": true,
+          "max": 800.0,
+          "min": 10.0,
+          "unit": "ms"
+        },
+        {
+          "def": 12.0,
+          "id": "ai_gdens",
+          "label": "Grain density",
+          "log": true,
+          "max": 60.0,
+          "min": 1.0,
+          "unit": "/s"
+        },
+        {
+          "def": 20.0,
+          "id": "ai_gspray",
+          "label": "Grain spray",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 12.0,
+          "id": "ai_gsteps",
+          "label": "Grain pitch spread",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "ai_gdir",
+          "label": "Grain direction",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Forward",
+            "Reverse",
+            "Random"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "ai_freeze",
+          "label": "Freeze",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "ai_key",
+          "label": "Resonate key",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "options": [
+            "Song",
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "ai_scale",
+          "label": "Resonate scale",
+          "log": false,
+          "max": 5.0,
+          "min": 0.0,
+          "options": [
+            "Song",
+            "Chromatic",
+            "Major",
+            "Minor",
+            "Maj pent",
+            "Min pent"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "ai_voice",
+          "label": "Resonate voicing",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Fifths",
+            "Triad",
+            "Scale"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.5,
+          "id": "ai_decay",
+          "label": "Resonate decay",
+          "log": true,
+          "max": 12.0,
+          "min": 0.1,
+          "unit": "s"
+        },
+        {
+          "def": 50.0,
+          "id": "ai_bright",
+          "label": "Resonate brightness",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "ai_inharm",
+          "label": "Resonate inharmonicity",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 70.0,
+          "id": "ai_shimmer",
+          "label": "Shimmer amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "ai_pulse_rate",
+          "label": "Pulse rate",
+          "log": false,
+          "max": 6.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "1/16",
+            "1/8",
+            "1/4",
+            "1/2",
+            "1 bar",
+            "2 bars"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "ai_pulse_shape",
+          "label": "Pulse shape",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Ramp",
+            "Square",
+            "Random"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "ai_pulse_depth",
+          "label": "Pulse depth",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "ai_pulse_target",
+          "label": "Pulse target",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Filter",
+            "Pump",
+            "Grains",
+            "Field"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "ai_level",
+          "label": "Leveler",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "a_kind",
+          "label": "Layer A source type",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Found",
+            "Live",
+            "Synth",
+            "Sample"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 23.0,
+          "id": "a_src",
+          "label": "Layer A found source",
+          "log": false,
+          "max": 45.0,
+          "min": 0.0,
+          "options": [
+            "Knuckle on Wood",
+            "Wood Knock",
+            "Table Tap",
+            "Cardboard Thump",
+            "Felt Thump",
+            "Glass Tap",
+            "Stone Click",
+            "Kalimba",
+            "Music Box Tine",
+            "Rubber Band",
+            "Nylon Pluck",
+            "String Pluck",
+            "Tine",
+            "Felt Wood Pluck",
+            "Glass Rim",
+            "Bowed Bowl",
+            "Bowed Metal",
+            "Bowed Cymbal",
+            "Wine Glass",
+            "Bowed Strings",
+            "Choir Oo",
+            "Choir Ah",
+            "Hum",
+            "Hummed Mm",
+            "Whisper Ah",
+            "Breath Flute",
+            "Bottle Blow",
+            "Breath Puff",
+            "Wind",
+            "Hollow Air",
+            "Rain on Roof",
+            "Far Thunder",
+            "Gusts",
+            "Vinyl Dust",
+            "Fire Crackle",
+            "Tape Hiss",
+            "Room Tone",
+            "Kitchen Bowl",
+            "Pan Lid",
+            "Steel Bowl Drum",
+            "Crystal Dust",
+            "Metal Ping",
+            "FM Glass",
+            "Gong Wash",
+            "Log Drum",
+            "Wood Marimba"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "a_play",
+          "label": "Layer A play",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Sample",
+            "Grains"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "a_level",
+          "label": "Layer A level",
+          "log": false,
+          "max": 6.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": -20.0,
+          "id": "a_pan",
+          "label": "Layer A pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "a_pitch",
+          "label": "Layer A pitch",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "a_fine",
+          "label": "Layer A fine",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "ct"
+        },
+        {
+          "def": 0.0,
+          "id": "a_tone",
+          "label": "Layer A tone",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "a_keytrack",
+          "label": "Layer A key tracking",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "a_vel",
+          "label": "Layer A velocity",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "a_start",
+          "label": "Layer A start",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "a_rev",
+          "label": "Layer A reverse",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "a_loop",
+          "label": "Layer A loop",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "a_route",
+          "label": "Layer A filter",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Filter 1",
+            "Filter 2",
+            "Dry"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "a_exc",
+          "label": "Layer A exciter",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Strike",
+            "Pluck",
+            "Bow",
+            "Dust"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 30.0,
+          "id": "a_mat",
+          "label": "Layer A material",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.5,
+          "id": "a_decay",
+          "label": "Layer A decay",
+          "log": true,
+          "max": 20.0,
+          "min": 0.05,
+          "unit": "s"
+        },
+        {
+          "def": 60.0,
+          "id": "a_bright",
+          "label": "Layer A brightness",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 4.0,
+          "id": "a_wave",
+          "label": "Layer A wave",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Saw",
+            "Square",
+            "Soft"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "a_voices",
+          "label": "Layer A unison",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "a_detune",
+          "label": "Layer A detune",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "ct"
+        },
+        {
+          "def": 120.0,
+          "id": "a_gsize",
+          "label": "Layer A grain size",
+          "log": true,
+          "max": 1000.0,
+          "min": 10.0,
+          "unit": "ms"
+        },
+        {
+          "def": 24.0,
+          "id": "a_gdens",
+          "label": "Layer A grain density",
+          "log": true,
+          "max": 200.0,
+          "min": 1.0,
+          "unit": "/s"
+        },
+        {
+          "def": 10.0,
+          "id": "a_gspray",
+          "label": "Layer A grain spray",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 5.0,
+          "id": "a_gscan",
+          "label": "Layer A grain scan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%/s"
+        },
+        {
+          "def": 0.0,
+          "id": "a_gfreeze",
+          "label": "Layer A freeze",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "a_gsteps",
+          "label": "Layer A grain pitch spread",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "a_gwin",
+          "label": "Layer A grain window",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Hann",
+            "Gauss",
+            "Triangle",
+            "Tukey",
+            "Decay"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 60.0,
+          "id": "a_gwidth",
+          "label": "Layer A grain width",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b_kind",
+          "label": "Layer B source type",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Found",
+            "Live",
+            "Synth",
+            "Sample"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 14.0,
+          "id": "b_src",
+          "label": "Layer B found source",
+          "log": false,
+          "max": 45.0,
+          "min": 0.0,
+          "options": [
+            "Knuckle on Wood",
+            "Wood Knock",
+            "Table Tap",
+            "Cardboard Thump",
+            "Felt Thump",
+            "Glass Tap",
+            "Stone Click",
+            "Kalimba",
+            "Music Box Tine",
+            "Rubber Band",
+            "Nylon Pluck",
+            "String Pluck",
+            "Tine",
+            "Felt Wood Pluck",
+            "Glass Rim",
+            "Bowed Bowl",
+            "Bowed Metal",
+            "Bowed Cymbal",
+            "Wine Glass",
+            "Bowed Strings",
+            "Choir Oo",
+            "Choir Ah",
+            "Hum",
+            "Hummed Mm",
+            "Whisper Ah",
+            "Breath Flute",
+            "Bottle Blow",
+            "Breath Puff",
+            "Wind",
+            "Hollow Air",
+            "Rain on Roof",
+            "Far Thunder",
+            "Gusts",
+            "Vinyl Dust",
+            "Fire Crackle",
+            "Tape Hiss",
+            "Room Tone",
+            "Kitchen Bowl",
+            "Pan Lid",
+            "Steel Bowl Drum",
+            "Crystal Dust",
+            "Metal Ping",
+            "FM Glass",
+            "Gong Wash",
+            "Log Drum",
+            "Wood Marimba"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b_play",
+          "label": "Layer B play",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Sample",
+            "Grains"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b_level",
+          "label": "Layer B level",
+          "log": false,
+          "max": 6.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 20.0,
+          "id": "b_pan",
+          "label": "Layer B pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b_pitch",
+          "label": "Layer B pitch",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "b_fine",
+          "label": "Layer B fine",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "ct"
+        },
+        {
+          "def": 0.0,
+          "id": "b_tone",
+          "label": "Layer B tone",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "b_keytrack",
+          "label": "Layer B key tracking",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "b_vel",
+          "label": "Layer B velocity",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b_start",
+          "label": "Layer B start",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b_rev",
+          "label": "Layer B reverse",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "b_loop",
+          "label": "Layer B loop",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b_route",
+          "label": "Layer B filter",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Filter 1",
+            "Filter 2",
+            "Dry"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "b_exc",
+          "label": "Layer B exciter",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Strike",
+            "Pluck",
+            "Bow",
+            "Dust"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 30.0,
+          "id": "b_mat",
+          "label": "Layer B material",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.5,
+          "id": "b_decay",
+          "label": "Layer B decay",
+          "log": true,
+          "max": 20.0,
+          "min": 0.05,
+          "unit": "s"
+        },
+        {
+          "def": 60.0,
+          "id": "b_bright",
+          "label": "Layer B brightness",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 4.0,
+          "id": "b_wave",
+          "label": "Layer B wave",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Saw",
+            "Square",
+            "Soft"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "b_voices",
+          "label": "Layer B unison",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b_detune",
+          "label": "Layer B detune",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "ct"
+        },
+        {
+          "def": 120.0,
+          "id": "b_gsize",
+          "label": "Layer B grain size",
+          "log": true,
+          "max": 1000.0,
+          "min": 10.0,
+          "unit": "ms"
+        },
+        {
+          "def": 24.0,
+          "id": "b_gdens",
+          "label": "Layer B grain density",
+          "log": true,
+          "max": 200.0,
+          "min": 1.0,
+          "unit": "/s"
+        },
+        {
+          "def": 10.0,
+          "id": "b_gspray",
+          "label": "Layer B grain spray",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 5.0,
+          "id": "b_gscan",
+          "label": "Layer B grain scan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%/s"
+        },
+        {
+          "def": 0.0,
+          "id": "b_gfreeze",
+          "label": "Layer B freeze",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b_gsteps",
+          "label": "Layer B grain pitch spread",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "b_gwin",
+          "label": "Layer B grain window",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Hann",
+            "Gauss",
+            "Triangle",
+            "Tukey",
+            "Decay"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 60.0,
+          "id": "b_gwidth",
+          "label": "Layer B grain width",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 2.0,
+          "id": "c_kind",
+          "label": "Layer C source type",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Found",
+            "Live",
+            "Synth",
+            "Sample"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c_src",
+          "label": "Layer C found source",
+          "log": false,
+          "max": 45.0,
+          "min": 0.0,
+          "options": [
+            "Knuckle on Wood",
+            "Wood Knock",
+            "Table Tap",
+            "Cardboard Thump",
+            "Felt Thump",
+            "Glass Tap",
+            "Stone Click",
+            "Kalimba",
+            "Music Box Tine",
+            "Rubber Band",
+            "Nylon Pluck",
+            "String Pluck",
+            "Tine",
+            "Felt Wood Pluck",
+            "Glass Rim",
+            "Bowed Bowl",
+            "Bowed Metal",
+            "Bowed Cymbal",
+            "Wine Glass",
+            "Bowed Strings",
+            "Choir Oo",
+            "Choir Ah",
+            "Hum",
+            "Hummed Mm",
+            "Whisper Ah",
+            "Breath Flute",
+            "Bottle Blow",
+            "Breath Puff",
+            "Wind",
+            "Hollow Air",
+            "Rain on Roof",
+            "Far Thunder",
+            "Gusts",
+            "Vinyl Dust",
+            "Fire Crackle",
+            "Tape Hiss",
+            "Room Tone",
+            "Kitchen Bowl",
+            "Pan Lid",
+            "Steel Bowl Drum",
+            "Crystal Dust",
+            "Metal Ping",
+            "FM Glass",
+            "Gong Wash",
+            "Log Drum",
+            "Wood Marimba"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c_play",
+          "label": "Layer C play",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Sample",
+            "Grains"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -8.0,
+          "id": "c_level",
+          "label": "Layer C level",
+          "log": false,
+          "max": 6.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": -35.0,
+          "id": "c_pan",
+          "label": "Layer C pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "c_pitch",
+          "label": "Layer C pitch",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "c_fine",
+          "label": "Layer C fine",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "ct"
+        },
+        {
+          "def": 0.0,
+          "id": "c_tone",
+          "label": "Layer C tone",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "c_keytrack",
+          "label": "Layer C key tracking",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "c_vel",
+          "label": "Layer C velocity",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "c_start",
+          "label": "Layer C start",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "c_rev",
+          "label": "Layer C reverse",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "c_loop",
+          "label": "Layer C loop",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c_route",
+          "label": "Layer C filter",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Filter 1",
+            "Filter 2",
+            "Dry"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "c_exc",
+          "label": "Layer C exciter",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Strike",
+            "Pluck",
+            "Bow",
+            "Dust"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 30.0,
+          "id": "c_mat",
+          "label": "Layer C material",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.5,
+          "id": "c_decay",
+          "label": "Layer C decay",
+          "log": true,
+          "max": 20.0,
+          "min": 0.05,
+          "unit": "s"
+        },
+        {
+          "def": 60.0,
+          "id": "c_bright",
+          "label": "Layer C brightness",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 4.0,
+          "id": "c_wave",
+          "label": "Layer C wave",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Saw",
+            "Square",
+            "Soft"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "c_voices",
+          "label": "Layer C unison",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "c_detune",
+          "label": "Layer C detune",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "ct"
+        },
+        {
+          "def": 120.0,
+          "id": "c_gsize",
+          "label": "Layer C grain size",
+          "log": true,
+          "max": 1000.0,
+          "min": 10.0,
+          "unit": "ms"
+        },
+        {
+          "def": 24.0,
+          "id": "c_gdens",
+          "label": "Layer C grain density",
+          "log": true,
+          "max": 200.0,
+          "min": 1.0,
+          "unit": "/s"
+        },
+        {
+          "def": 10.0,
+          "id": "c_gspray",
+          "label": "Layer C grain spray",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 5.0,
+          "id": "c_gscan",
+          "label": "Layer C grain scan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%/s"
+        },
+        {
+          "def": 0.0,
+          "id": "c_gfreeze",
+          "label": "Layer C freeze",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c_gsteps",
+          "label": "Layer C grain pitch spread",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "c_gwin",
+          "label": "Layer C grain window",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Hann",
+            "Gauss",
+            "Triangle",
+            "Tukey",
+            "Decay"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 60.0,
+          "id": "c_gwidth",
+          "label": "Layer C grain width",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "d_kind",
+          "label": "Layer D source type",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Found",
+            "Live",
+            "Synth",
+            "Sample"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "d_src",
+          "label": "Layer D found source",
+          "log": false,
+          "max": 45.0,
+          "min": 0.0,
+          "options": [
+            "Knuckle on Wood",
+            "Wood Knock",
+            "Table Tap",
+            "Cardboard Thump",
+            "Felt Thump",
+            "Glass Tap",
+            "Stone Click",
+            "Kalimba",
+            "Music Box Tine",
+            "Rubber Band",
+            "Nylon Pluck",
+            "String Pluck",
+            "Tine",
+            "Felt Wood Pluck",
+            "Glass Rim",
+            "Bowed Bowl",
+            "Bowed Metal",
+            "Bowed Cymbal",
+            "Wine Glass",
+            "Bowed Strings",
+            "Choir Oo",
+            "Choir Ah",
+            "Hum",
+            "Hummed Mm",
+            "Whisper Ah",
+            "Breath Flute",
+            "Bottle Blow",
+            "Breath Puff",
+            "Wind",
+            "Hollow Air",
+            "Rain on Roof",
+            "Far Thunder",
+            "Gusts",
+            "Vinyl Dust",
+            "Fire Crackle",
+            "Tape Hiss",
+            "Room Tone",
+            "Kitchen Bowl",
+            "Pan Lid",
+            "Steel Bowl Drum",
+            "Crystal Dust",
+            "Metal Ping",
+            "FM Glass",
+            "Gong Wash",
+            "Log Drum",
+            "Wood Marimba"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "d_play",
+          "label": "Layer D play",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Sample",
+            "Grains"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "d_level",
+          "label": "Layer D level",
+          "log": false,
+          "max": 6.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 35.0,
+          "id": "d_pan",
+          "label": "Layer D pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "d_pitch",
+          "label": "Layer D pitch",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "d_fine",
+          "label": "Layer D fine",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "ct"
+        },
+        {
+          "def": 0.0,
+          "id": "d_tone",
+          "label": "Layer D tone",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "d_keytrack",
+          "label": "Layer D key tracking",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "d_vel",
+          "label": "Layer D velocity",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "d_start",
+          "label": "Layer D start",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "d_rev",
+          "label": "Layer D reverse",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "d_loop",
+          "label": "Layer D loop",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "d_route",
+          "label": "Layer D filter",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Filter 1",
+            "Filter 2",
+            "Dry"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "d_exc",
+          "label": "Layer D exciter",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Strike",
+            "Pluck",
+            "Bow",
+            "Dust"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 30.0,
+          "id": "d_mat",
+          "label": "Layer D material",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.5,
+          "id": "d_decay",
+          "label": "Layer D decay",
+          "log": true,
+          "max": 20.0,
+          "min": 0.05,
+          "unit": "s"
+        },
+        {
+          "def": 60.0,
+          "id": "d_bright",
+          "label": "Layer D brightness",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 4.0,
+          "id": "d_wave",
+          "label": "Layer D wave",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Saw",
+            "Square",
+            "Soft"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "d_voices",
+          "label": "Layer D unison",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "d_detune",
+          "label": "Layer D detune",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "ct"
+        },
+        {
+          "def": 120.0,
+          "id": "d_gsize",
+          "label": "Layer D grain size",
+          "log": true,
+          "max": 1000.0,
+          "min": 10.0,
+          "unit": "ms"
+        },
+        {
+          "def": 24.0,
+          "id": "d_gdens",
+          "label": "Layer D grain density",
+          "log": true,
+          "max": 200.0,
+          "min": 1.0,
+          "unit": "/s"
+        },
+        {
+          "def": 10.0,
+          "id": "d_gspray",
+          "label": "Layer D grain spray",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 5.0,
+          "id": "d_gscan",
+          "label": "Layer D grain scan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%/s"
+        },
+        {
+          "def": 0.0,
+          "id": "d_gfreeze",
+          "label": "Layer D freeze",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "d_gsteps",
+          "label": "Layer D grain pitch spread",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "d_gwin",
+          "label": "Layer D grain window",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Hann",
+            "Gauss",
+            "Triangle",
+            "Tukey",
+            "Decay"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 60.0,
+          "id": "d_gwidth",
+          "label": "Layer D grain width",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
         }
       ]
     },
