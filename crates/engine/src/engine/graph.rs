@@ -607,15 +607,21 @@ pub(super) fn make_resonator_fx(
 }
 
 /// Brings the audio thread's Vertex instances in line with the channels that play Vertex's Full
-/// engine: a new one is made here, off the audio thread, with its values; a changed value set
-/// goes over as data (`Cmd::PlugData`, swapped in without allocating); a channel that left the
+/// engine: a new one is made here, off the audio thread, with its values (and Layer B); a changed
+/// value set goes over as data (`Cmd::PlugData`, swapped in without allocating), a changed Layer
+/// B as a whole engine built and prepared here; a channel that left the
 /// Full engine (or froze) loses its instance, unless a hosted plugin took its place in the same
 /// sync. Runs after `sync_plugs`, so a plugin that leaves a channel is removed before Vertex
 /// arrives there.
 fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::vstudio;
-    let want: Vec<(Id, Vec<f32>)> =
-        c.project.channels.iter().filter(|ch| !ch.frozen).filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, vstudio::values(v)))).collect();
+    let want: Vec<(Id, vstudio::Sent)> = c
+        .project
+        .channels
+        .iter()
+        .filter(|ch| !ch.frozen)
+        .filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, vstudio::sent(v, &c.project))))
+        .collect();
     let gone: Vec<Id> = c.vertex.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
     for id in gone {
         c.vertex.remove(&id);
@@ -627,12 +633,18 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     for (id, v) in want {
         match c.vertex.get(&id) {
             None => {
-                let inst = vstudio::create(id, &v, sr, max_block);
+                let inst = vstudio::create_layered(id, &v.0, v.1.as_deref(), sr, max_block);
                 send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
                 c.vertex.insert(id, v);
             }
             Some(old) if *old != v => {
-                send(c, Cmd::PlugData { chan: id, data: vstudio::values_data(&v) });
+                let (values, layer) = (old.0 != v.0, old.1 != v.1);
+                if values {
+                    send(c, Cmd::PlugData { chan: id, data: vstudio::values_data(&v.0) });
+                }
+                if layer {
+                    send(c, Cmd::PlugData { chan: id, data: vstudio::layer_data(v.1.as_deref(), sr, max_block) });
+                }
                 c.vertex.insert(id, v);
             }
             _ => {}

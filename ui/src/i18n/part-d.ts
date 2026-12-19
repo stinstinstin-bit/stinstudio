@@ -2183,6 +2183,17 @@ export const en = {
   'c.vertex.g.bus': 'Effects bus',
   'c.vertex.g.arp': 'Arpeggiator',
   'c.vertex.g.matrix': 'Mod matrix',
+  'c.vertex.g.voice2': 'Acid voice and voice split',
+  'c.vertex.g.acid': 'Acid pattern',
+  'c.vertex.g.steps': 'Note steps',
+  'c.vertex.g.lanes': 'Step lanes',
+  'c.vertex.g.chord': 'Chord',
+  'c.vertex.g.gesture': 'Gestures',
+  'c.vertex.g.buses': 'Buses A and B',
+  'c.vertex.g.filter2': 'Drawn filter bands',
+  'c.vertex.g.osc2': 'Oscillator extras',
+  'c.vertex.g.clips': 'Clips',
+  'c.vertex.g.m3': 'MPE, tuning, layers and input',
 } as const;
 
 export const pl: Record<keyof typeof en, string> = {
@@ -4369,4 +4380,15 @@ export const pl: Record<keyof typeof en, string> = {
   'c.vertex.g.bus': 'Szyna efektów',
   'c.vertex.g.arp': 'Arpeggiator',
   'c.vertex.g.matrix': 'Macierz modulacji',
+  'c.vertex.g.voice2': 'Głos Acid i podział głosów',
+  'c.vertex.g.acid': 'Wzór Acid',
+  'c.vertex.g.steps': 'Kroki nut',
+  'c.vertex.g.lanes': 'Ścieżki kroków',
+  'c.vertex.g.chord': 'Akord',
+  'c.vertex.g.gesture': 'Gesty',
+  'c.vertex.g.buses': 'Szyny A i B',
+  'c.vertex.g.filter2': 'Rysowane pasma filtra',
+  'c.vertex.g.osc2': 'Dodatki oscylatorów',
+  'c.vertex.g.clips': 'Klipy',
+  'c.vertex.g.m3': 'MPE, strój, warstwy i wejście',
 };

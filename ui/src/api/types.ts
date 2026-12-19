@@ -154,7 +154,8 @@ export interface SynthState {
 }
 /** A Vertex channel's values by row id (`Catalog.vertex.params`; missing rows at their
  *  defaults) and the factory preset they came from (index, display only). */
-export interface VertexState { params: Record<string, number>; preset?: number }
+/** `layerB`: Layers and Morph's second patch, by row id like `params` (none for one layer). */
+export interface VertexState { params: Record<string, number>; preset?: number; layerB?: Record<string, number> }
 /** Chop, the suite sampler, on a sampler channel: values by row id (`dsp::suite::cstudio`). */
 export type ChopState = VertexState;
 /** Pulse on a Synth channel: values by row id (away from the defaults), the preset or genre style
@@ -1175,7 +1176,8 @@ export interface Catalog {
 
 /** Vertex's table, presets (overrides on the defaults) and face: the Engine switch as the mode
  *  row, Full's eight big controls, each preset's names for them, and the table's row groups. */
-export interface VertexCatalog { params: ParamDef[]; presets: Preset[]; face: VertexFace }
+/** `layerB`: each layered factory preset's Layer B (by preset index), as a saved state holds it. */
+export interface VertexCatalog { params: ParamDef[]; presets: Preset[]; face: VertexFace; layerB?: Record<string, Record<string, number>> }
 /** A suite instrument in the catalog (Chop): its table, presets and face. */
 export interface SuiteInstCatalog { params: ParamDef[]; presets: Preset[]; face: SuiteFace }
 /** Pulse in the catalog: also its genre styles (by group) and groove variants. */

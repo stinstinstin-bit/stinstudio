@@ -371,3 +371,38 @@ fn parameter_delivery_does_not_allocate_on_the_audio_thread() {
     assert_eq!(ALLOCS.with(|n| n.get()), 0, "allocations in the audio callback");
     assert!(heard > 1e-4, "the Vertex lead plays live: {heard}");
 }
+
+#[test]
+fn a_layered_preset_plays_its_layer_b_and_the_song_key_reaches_the_key_rows() {
+    let e = engine(song());
+    // a layered factory preset: Layer B comes with it, is heard, saved and opened
+    let (i, _) = vstudio::preset_layers().into_iter().next().expect("a layered preset");
+    let mut v = VertexState::default();
+    assert!(vstudio::load_preset(&mut v, i));
+    assert!(v.layer_b.is_some());
+    put(&e, with_vertex(chan(&e, LEAD), |x| *x = v.clone()));
+    let both = render(&e);
+    assert!(rms(&both) > 1e-3 && both.iter().all(|x| x.is_finite()));
+    put(&e, with_vertex(chan(&e, LEAD), |x| x.layer_b = None));
+    let a_only = render(&e);
+    assert!(bits(&both) != bits(&a_only), "Layer B is heard");
+    put(&e, with_vertex(chan(&e, LEAD), |x| *x = v.clone()));
+    assert!(bits(&render(&e)) == bits(&both), "Layer B handed to the running instance");
+    let path = temp("layers");
+    e.save(&path).unwrap();
+    e.open(&path).unwrap();
+    e.set_keys_bank(DEFAULT_INSTRUMENT, Some(bank()));
+    assert_eq!(vertex_of(&chan(&e, LEAD)), Some(v));
+    assert!(bits(&render(&e)) == bits(&both), "the same sound after save and open");
+    // an Acid preset follows the song key
+    let acid = catalog::catalog().vertex.presets.iter().position(|p| p.name == "Acid Roller").unwrap();
+    let mut v = VertexState::default();
+    assert!(vstudio::load_preset(&mut v, acid));
+    put(&e, with_vertex(chan(&e, LEAD), |x| *x = v.clone()));
+    e.apply(&[Op::SetKey { key: Some(0), scale: 2 }], false, None).unwrap();
+    let in_c = render(&e);
+    e.apply(&[Op::SetKey { key: Some(9), scale: 2 }], false, None).unwrap();
+    let in_a = render(&e);
+    assert!(rms(&in_a) > 1e-3);
+    assert!(bits(&in_c) != bits(&in_a), "the song key moves the Acid line");
+}

@@ -1628,6 +1628,10 @@ pub struct VertexState {
     /// The factory preset the values came from (index into Vertex's preset list; display only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preset: Option<u32>,
+    /// Vertex's Layer B (Layers and Morph): its own values by row id, the same shape as
+    /// `params`; none for a single-layer patch.
+    #[serde(default, rename = "layerB", skip_serializing_if = "Option::is_none")]
+    pub layer_b: Option<BTreeMap<String, f64>>,
 }
 
 /// Chop's values on a sampler channel: by row id (`dsp::suite::chop::params`), the same shape
