@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import suite from '../api/suiteCatalog.json';
 import type { PulseCatalog, SuiteInstCatalog } from '../api/types';
-import { chopFull, withChop, withChopOn, chopOf } from './chop';
+import { autoSampleTakes, canAutoSample, chopFull, withChop, withChopOn, withChopParam, withChopPreset, chopOf } from './chop';
 import { styleGroups } from './pulse';
 
 const chop = (suite as unknown as { chop: SuiteInstCatalog }).chop;
@@ -20,6 +20,25 @@ describe('Chop and Pulse on channels', () => {
     const on = withChopOn(chop, c);
     expect(chopOf(on)?.preset).toBe(0);
     expect(chopOf(withChop(on, null))).toBeNull();
+  });
+
+  it('Multi with a zone map plays Chop; the map stays through row and preset changes', () => {
+    const multi = { sfz: '<region> sample=src7', from: 'Pad' };
+    expect(chopFull(chop, { params: { mode: 1 } })).toBe(false);
+    expect(chopFull(chop, { params: { mode: 1 }, multi })).toBe(true);
+    const c = { id: 1, kind: 'sample', name: 'S', color: '#fff', source: 7, sampler: {}, vol: 1, pan: 0, mute: false, solo: false, insert: null, root: 60, chop: { params: { mode: 1 }, multi } } as never;
+    expect(chopOf(withChopParam(c, 'pitch', 2))?.multi).toEqual(multi);
+    expect(chopOf(withChopPreset(chop, c, 0))?.multi).toEqual(multi);
+    expect(chop.params.find(d => d.id === 'rr_mode')?.options).toEqual(['Forward', 'Random', 'No repeat']);
+  });
+
+  it('auto-sampling counts its takes and is offered on instrument channels', () => {
+    expect(autoSampleTakes({ lo: 36, hi: 96, step: 3, layers: 3, rr: 1 })).toBe(63);
+    expect(autoSampleTakes({ lo: 60, hi: 50, step: 3, layers: 3, rr: 1 })).toBe(0);
+    const ch = (kind: string) => ({ id: 1, kind, name: 'X', color: '#fff', vol: 1, pan: 0, mute: false, solo: false, insert: null, root: 60 }) as never;
+    expect(canAutoSample(ch('synth'))).toBe(true);
+    expect(canAutoSample(ch('plugin'))).toBe(true);
+    expect(canAutoSample(ch('sample'))).toBe(false);
   });
 
   it('Pulse lists its 75 styles in their groups, UK and African and Latin among them', () => {

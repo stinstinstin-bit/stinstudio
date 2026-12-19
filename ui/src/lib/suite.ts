@@ -87,7 +87,7 @@ export function presetTags(face: SuiteFace): string[] {
 /** A group's name in "All controls": the table's short prefixes spelled out. */
 export const GROUP_NAMES: Record<string, string> = {
   bass: 'Bass', drive: 'Drive', sq: 'Squash', wear: 'Wear', tape: 'Tape', fin: 'Finish', os: 'Oversampling', morph: 'Morph',
-  space: 'Space', room: 'Room', echo: 'Echo', rev: 'Reverse', weq: 'Wet EQ', lfo: 'LFOs', env: 'Envelopes', fol: 'Followers',
+  space: 'Space', room: 'Room', echo: 'Echo', rev: 'Reverse', conv: 'Convolve', weq: 'Wet EQ', lfo: 'LFOs', env: 'Envelopes', fol: 'Followers',
   xy: 'XY pad', mod: 'Mod matrix', r: 'Mod matrix', sat: 'Classic Saturator', mb: 'Classic Multiband', pat: 'Classic Patina',
 };
 

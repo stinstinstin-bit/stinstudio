@@ -217,6 +217,8 @@ test.describe('Mixer', () => {
   });
 
   test('what the strips show: effects only in the rack, no values, no dB readout; the meters keep one frame', async ({ app }) => {
+    // many layout switches and a full reload: with the whole plugin suite loaded this runs close to the default minute on CI
+    test.slow();
     const strip = app.locator('.strip[data-ins="1"]');
     const bar = app.locator('.mixhd');
     const sw = async (name: string) => { await bar.click({ button: 'right', position: { x: 700, y: 12 } }); await app.getByRole('menuitemcheckbox', { name }).click(); };

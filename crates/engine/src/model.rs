@@ -1641,6 +1641,19 @@ pub struct VertexState {
     /// `params`; none for a single-layer patch.
     #[serde(default, rename = "layerB", skip_serializing_if = "Option::is_none")]
     pub layer_b: Option<BTreeMap<String, f64>>,
+    /// Chop only: Multi mode's zone map (none on a Vertex or Grove state).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub multi: Option<ChopMulti>,
+}
+
+/// Chop's Multi zone map: SFZ text whose zones name project sources as `src<id>`
+/// (`dsp::suite::chop::multi`); made by auto-sampling an instrument channel.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChopMulti {
+    pub sfz: String,
+    /// The channel it was sampled from, if any (display only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
 }
 
 /// Chop's values on a sampler channel: by row id (`dsp::suite::chop::params`), the same shape

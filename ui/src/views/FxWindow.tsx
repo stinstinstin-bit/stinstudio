@@ -16,6 +16,7 @@ import type { AutoTarget } from '../api/types';
 import { locateMatches } from '../state/locate';
 import { commit, Gesture, wheelEdit } from '../state/edit';
 import { findFx, insName, plain, S } from '../state/store';
+import { expanseIrFile } from '../state/pattern';
 import { onFxFrame, tele } from '../state/telemetry';
 import { openMenu, say, U, type PlugWin } from '../state/ui';
 import { hasSidechainInput, keyMenu } from '../state/sidechain';
@@ -140,6 +141,14 @@ const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
 
 export { moveWindow };
 
+/** Expanse's Convolve mode, and the name of the user's impulse response file while it plays one. */
+const EXPANSE_CONVOLVE = 4;
+function irFileName(fx: Fx): string | null {
+  const ir = Math.round(fx.params['conv.ir'] ?? 0), n = paramDefs(S.catalog, 'expanse').find(d => d.id === 'conv.ir')?.options?.length ?? 0;
+  if (!n || ir !== n - 1) return null;
+  return S.project.sources.find(s => s.id === Math.round(fx.params['conv.file'] ?? 0))?.name ?? null;
+}
+
 export function FxWindow(props: { pw: PlugWin; z: number }) {
   const ff = () => findFx(props.pw.fxId);
   const setPos = (x: number, y: number) => A.movePlug(props.pw.fxId, x, y);
@@ -167,6 +176,12 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
               <span class="sub">{insName(m())}</span>
               <Show when={fx().bypass}><span class="bypasstag">BYPASS</span></Show>
               <div style={{ flex: 1 }} />
+              {/* Expanse's Convolve: the user's own impulse response, picked from disk */}
+              <Show when={fx().type === 'expanse' && Math.round(fx().params.mode ?? 0) === EXPANSE_CONVOLVE}>
+                <button class="chip" data-ir-file title={t('c.expanse.irFileTip')} onPointerDown={e => e.stopPropagation()} onClick={() => void expanseIrFile(fx().id)}>
+                  {irFileName(fx()) ?? t('c.expanse.irFile')}
+                </button>
+              </Show>
               <HintIcon fx={fx()} />
               {/* effects with their own wet/dry knob don't need a second one in the header */}
               <Show when={!OWN_MIX.has(fx().type) || (fx().mix ?? 1) !== 1}><MixControl fx={fx()} /></Show>
@@ -311,9 +326,10 @@ function ParamChoice(props: { fxId: Id; p: ParamDef; danger?: number; color?: st
     onMenu={(x, y) => fxParamMenu(x, y, fx(), props.p, target(), () => pick(props.p.def), clipColor(props.color, fx()))} />;
 }
 
-/** A parameter's right-click menu; one that moves the effect's latency cannot be automated, and says why. */
+/** A parameter's right-click menu; one that moves the effect's latency (or an Expanse's impulse
+ *  response) cannot be automated, and says why. */
 function fxParamMenu(x: number, y: number, fx: Fx | undefined, p: ParamDef, target: AutoTarget, reset: () => void, color?: string) {
-  if (fx && setsLatency(fx.type, p.id)) controlMenu(x, y, tName(p.label), reset, t('c.fx.latNoAuto'));
+  if (fx && setsLatency(fx.type, p.id)) controlMenu(x, y, tName(p.label), reset, t(fx.type === 'expanse' && p.id.startsWith('conv.') ? 'c.fx.irNoAuto' : 'c.fx.latNoAuto'));
   else paramMenu(x, y, target, reset, color);
 }
 
@@ -931,7 +947,8 @@ function SuiteFace(props: { fx: Fx }) {
   };
   const all = () => !!advOpen()[props.fx.id];
   const [open, setOpen] = createSignal<Record<string, boolean>>({});
-  const groups = createMemo(() => rowGroups(defs()));
+  // an Expanse's file row holds a source id: the title bar's IR file chip sets it
+  const groups = createMemo(() => rowGroups(defs().filter(d => !(props.fx.type === 'expanse' && d.id === 'conv.file'))));
   return (
     <div class="suiteface" style={{ '--fxc': color() }}>
       <Show when={props.fx.original}>

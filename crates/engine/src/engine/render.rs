@@ -499,7 +499,9 @@ impl Engine {
                 if let (false, Some(a)) = (ch.frozen, takes.get(&src)) {
                     let v = crate::dsp::suite::cstudio::values(v, Some(&project));
                     let peak = project.sources.iter().find(|s| s.id == src).map(|s| s.peak_db);
-                    let d = crate::dsp::suite::cstudio::build_data(ch, a.clone(), &v, project.bpm, peak);
+                    let d =
+                        crate::dsp::suite::cstudio::build_data_with(ch, a.clone(), &v, project.bpm, peak, &|id| takes.get(&id).cloned())
+                            .unwrap_or_default();
                     let inst = crate::dsp::suite::cstudio::create(&v, d, sr, block);
                     let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }

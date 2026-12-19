@@ -158,7 +158,19 @@ export interface SynthState {
 /** A Vertex channel's values by row id (`Catalog.vertex.params`; missing rows at their
  *  defaults) and the factory preset they came from (index, display only); `layerB`: Layers and
  *  Morph's second patch, by row id like `params` (none for one layer). */
-export interface VertexState { params: Record<string, number>; preset?: number; layerB?: Record<string, number> }
+export interface VertexState { params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti }
+/** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
+ *  auto-sampled from (display only). */
+export interface ChopMulti { sfz: string; from?: string }
+/** What `Backend.autoSample` samples: keys `lo..hi` every `step` semitones, `layers` velocity layers, `rr` round robins,
+ *  each note held `hold` seconds with up to `tail` seconds of release recorded. */
+export interface AutoSampleSpec { lo: number; hi: number; step: number; layers: number; rr: number; hold: number; tail: number }
+/** `Backend.autoSample`: the takes (new sources, no undo step of their own) and the Chop state (Multi, its zone map) of the
+ *  sampler channel that plays them; `vol`/`pan` the sampled channel's; `looped` takes loop in their sustain. */
+export interface AutoSample {
+  sourceId: Id; sources: Id[]; chop: ChopState; root: number; name: string; color: string; vol: number; pan: number;
+  keys: number; takes: number; looped: number;
+}
 /** Chop, the suite sampler, on a sampler channel: values by row id (`dsp::suite::cstudio`). */
 export type ChopState = VertexState;
 /** Grove on a Synth channel: values by row id (`dsp::suite::gstudio`). */
