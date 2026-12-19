@@ -17,8 +17,9 @@
 //!   6/120 ms).
 //! - [`GyreImage`]: Gyre's Width code ([`WidthCore`]) for the width and Gyre's [`BassMono`] for
 //!   the Low End's mono lock under its crossover; with both at zero the audio passes untouched.
-//! - [`NoPunch`], [`NoImage`]: pass the audio unchanged and keep the settings (Punch, Width,
-//!   the Low End's mono lock) so nothing is lost until Grip's transient engine plugs in.
+//! - [`GripPunch`]: Grip's transient engine above the Low End crossover: Punch above 0 lifts the
+//!   attacks, below 0 softens them, at most 4.5 dB either way, both sides linked.
+//! - [`NoPunch`], [`NoImage`]: pass the audio unchanged and keep the settings (tests).
 //!
 //! Crest's own stages: **Low End** (the band under its crossover gets peak control: a fast
 //! compressor above its own body level, 4:1, so kick spikes stop eating the limiter's headroom),
@@ -39,7 +40,7 @@ use crate::dsp::master::TONE_BANDS;
 use crate::dsp::shared::bands::{slope, Crossover};
 use crate::dsp::shared::detector::{coef, hinge};
 use crate::dsp::shared::eqband::{BandSpec, EqBand, Shape};
-use crate::dsp::suite::grip::core::{BandCore, BandSet, Shared, K_COMP, K_OFF};
+use crate::dsp::suite::grip::core::{BandCore, BandSet, Shared, K_COMP, K_OFF, K_TRANS};
 use crate::dsp::suite::grip::models::{self as grip_models, model as grip_model};
 use crate::dsp::suite::gyre::width::{BassMono, WidthCore, WidthSettings};
 use crate::dsp::suite::kit::Smooth;
@@ -249,7 +250,72 @@ impl GlueStage for GripGlue {
     }
 }
 
-/// Punch hook until Grip's transient engine plugs in: passes the audio, keeps the setting.
+/// Grip's transient engine as Master's Punch (see the module docs). At 0 it settles and then
+/// passes the audio untouched (the split sums back to the input exactly).
+#[derive(Clone, Copy, Default)]
+pub struct GripPunch {
+    sr: f32,
+    xo: [Crossover; 2],
+    core: BandCore,
+    set: Shared,
+    amount: f32,
+    x: f32,
+}
+
+/// The most Punch lifts or softens an attack, as Grip's transient amount (dB per dB of attack).
+const PUNCH_MAX: f32 = 0.25;
+
+impl GripPunch {
+    fn shared(&mut self) {
+        self.set = Shared { sr: self.sr, t_att: PUNCH_MAX * self.amount, t_sus: 0.0, link: 1.0, ..Shared::default() };
+        self.core.control(&self.set);
+    }
+}
+
+impl PunchStage for GripPunch {
+    fn prepare(&mut self, sr: f32) {
+        self.sr = sr;
+        let x = if self.x > 0.0 { self.x } else { 120.0 };
+        self.x = 0.0;
+        self.set(self.amount, x);
+        self.shared();
+        self.reset();
+    }
+    fn set(&mut self, amount: f32, low_hz: f32) {
+        let amount = if amount.is_finite() { amount.clamp(-1.0, 1.0) } else { 0.0 };
+        if amount != self.amount {
+            self.amount = amount;
+            if self.sr > 0.0 {
+                self.shared();
+            }
+        }
+        let hz = if low_hz.is_finite() && low_hz > 0.0 { low_hz } else { 120.0 };
+        if hz != self.x && self.sr > 0.0 {
+            self.x = hz;
+            for c in &mut self.xo {
+                c.set(hz as f64, slope(24.0), self.sr as f64);
+            }
+        }
+    }
+    #[inline]
+    fn tick(&mut self, l: f64, r: f64) -> (f64, f64) {
+        if self.amount == 0.0 && self.core.gain == [0.0; 2] {
+            return (l, r);
+        }
+        let lo = [self.xo[0].low(l), self.xo[1].low(r)];
+        let hi = [l - lo[0], r - lo[1]];
+        let g = self.core.tick(&self.set, &BandSet { kind: K_TRANS, thr_off: 0.0, amt: 1.0 }, [hi[0] as f32, hi[1] as f32], 0.0, false);
+        (lo[0] + hi[0] * db_to_gain(g[0]) as f64, lo[1] + hi[1] * db_to_gain(g[1]) as f64)
+    }
+    fn reset(&mut self) {
+        for c in &mut self.xo {
+            c.reset();
+        }
+        self.core.reset();
+    }
+}
+
+/// A Punch that passes the audio and keeps the setting (tests; Master runs [`GripPunch`]).
 #[derive(Clone, Copy, Default)]
 pub struct NoPunch {
     pub amount: f32,
@@ -463,7 +529,7 @@ impl Default for MasterChain {
             sr: 48_000.0,
             tone: Box::new(CarveTone::default()),
             glue: Box::new(GripGlue::default()),
-            punch: Box::new(NoPunch::default()),
+            punch: Box::new(GripPunch::default()),
             image: Box::new(GyreImage::default()),
             low: LowEnd::default(),
             live: MasterLive::default(),

@@ -4,13 +4,15 @@
 // per choice, Roll) and the Style macros as chips in the Mixer's title bar. Every edit is one undo
 // step in the engine (`styles::api`); the A/B is that step undone and redone.
 import { createMemo, For, Show } from 'solid-js';
-import { createSignal } from '../lib/reactive';
+import { Portal } from '@solidjs/web';
+import { createSignal, onCleanup, watch } from '../lib/reactive';
 import { be } from '../api/backend';
 import { ERR_EXISTS } from '../api/errors';
 import type { Id, LinkedMacro } from '../api/types';
 import { t, type TranslationKey } from '../lib/i18n';
 import { enqueue, resync } from '../state/edit';
 import { S } from '../state/store';
+import { chanById } from '../state/pattern';
 import { say, setU, U } from '../state/ui';
 import * as A from '../state/actions';
 import { DialogBoundary } from '../ui/PanelBoundary';
@@ -55,6 +57,8 @@ function StyleWindow(props: { tab: StyleTab; name?: string; draft?: Record<strin
   const [sel, setSel] = createSignal<string | null>(props.name ?? null);
   const [draft, setDraft] = createSignal<Record<string, unknown> | null>(props.draft ?? null);
   const [err, setErr] = createSignal<string | null>(null);
+  // a Style part being dragged onto the Channel Rack: the window fades and lets the pointer through
+  const [dragging, setDragging] = createSignal(false);
   const close = () => setU('styleWin', null);
   /** The Style a verb names: the draft (by its whole object) or one by name. */
   const named = (): Record<string, unknown> => {
@@ -68,7 +72,7 @@ function StyleWindow(props: { tab: StyleTab; name?: string; draft?: Record<strin
   };
   const tabs: [StyleTab, TranslationKey][] = [['browse', 'st.tab.browse'], ['save', 'st.tab.save'], ['restyle', 'st.tab.restyle'], ['blend', 'st.tab.blend']];
   return (
-    <div class="fxpick-veil" onPointerDown={close}>
+    <div class={['fxpick-veil', { 'styw-dragging': dragging() }]} onPointerDown={close}>
       <div class="fxpick fxcl styw" ref={el => modal(el, { close })} aria-label={t('st.title')}
         style={{ left: pos().left + 'px', top: pos().top + 'px', width: pos().w + 'px', height: pos().h + 'px' }}
         onPointerDown={e => e.stopPropagation()} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } }}>
@@ -81,7 +85,7 @@ function StyleWindow(props: { tab: StyleTab; name?: string; draft?: Record<strin
           </span>
           <button onClick={close} aria-label={t('st.close')}>×</button>
         </div>
-        <Show when={tab() === 'browse'}><Browse sel={sel()} setSel={setSel} draft={draft()} setDraft={setDraft} named={named} setTab={setTab} setErr={setErr} close={close} /></Show>
+        <Show when={tab() === 'browse'}><Browse sel={sel()} setSel={setSel} draft={draft()} setDraft={setDraft} named={named} setTab={setTab} setErr={setErr} close={close} setDragging={setDragging} /></Show>
         <Show when={tab() === 'save'}><SaveStyle setErr={setErr} done={n => { setSel(n); setTab('browse'); }} /></Show>
         <Show when={tab() === 'restyle'}><Restyle sel={sel()} named={named} setErr={setErr} close={close} /></Show>
         <Show when={tab() === 'blend'}><Blend sel={sel()} named={named} setErr={setErr} done={d => { setDraft(d); setSel(String(d.name)); setTab('browse'); }} /></Show>
@@ -93,7 +97,7 @@ function StyleWindow(props: { tab: StyleTab; name?: string; draft?: Record<strin
 
 type Shared = { setErr: (e: string | null) => void };
 
-function Browse(props: Shared & { sel: string | null; setSel: (n: string | null) => void; draft: Record<string, unknown> | null; setDraft: (d: Record<string, unknown> | null) => void; named: () => Record<string, unknown>; setTab: (t: StyleTab) => void; close: () => void }) {
+function Browse(props: Shared & { sel: string | null; setSel: (n: string | null) => void; draft: Record<string, unknown> | null; setDraft: (d: Record<string, unknown> | null) => void; named: () => Record<string, unknown>; setTab: (t: StyleTab) => void; close: () => void; setDragging: (on: boolean) => void }) {
   const [start, setStart] = createSignal<Row[] | null>(null);
   const [mine, setMine] = createSignal<Row[]>([]);
   const [q, setQ] = createSignal('');
@@ -185,6 +189,7 @@ function Browse(props: Shared & { sel: string | null; setSel: (n: string | null)
           </Show>
         </Show>
       </div>
+      <Show when={cur()}><Parts sel={props.sel} named={props.named} setErr={props.setErr} setDragging={props.setDragging} /></Show>
       <div class="fxcl-ft">
         <button class="smallbtn" disabled={busy()} onClick={() => void importIt()}>{t('st.import')}</button>
         <button class="smallbtn" disabled={busy()} onClick={() => void styleFromReference()} title={t('st.refTip')}>{t('st.fromRef')}</button>
@@ -197,6 +202,99 @@ function Browse(props: Shared & { sel: string | null; setSel: (n: string | null)
         <button class="smallbtn primary" disabled={!cur() || busy()} onClick={() => void newSong()} title={t('st.newTip')}>{t('st.newSong')}</button>
       </div>
     </>
+  );
+}
+
+type Part = { key: string; role: string; name: string };
+
+/** The selected Style's parts. Drag one onto a Channel Rack row, or pick it and a channel here, to
+ *  put just that part's sound on that channel: one undo step (`style_apply_part`). */
+function Parts(props: Shared & { sel: string | null; named: () => Record<string, unknown>; setDragging: (on: boolean) => void }) {
+  const [parts, setParts] = createSignal<Part[]>([]);
+  const [pick, setPick] = createSignal<string | null>(null);
+  const [chan, setChan] = createSignal<Id | null>(null);
+  const [ghost, setGhost] = createSignal<{ x: number; y: number; label: string } | null>(null);
+  const [busy, setBusy] = createSignal(false);
+  watch(() => props.sel, sel => {
+    setParts([]); setPick(null);
+    if (!sel) return;
+    void be().style('style_mapping', props.named()).then(r => {
+      // the bus and master parts sit on inserts: Restyle puts those
+      if (props.sel === sel) setParts((r.parts as Part[]).filter(p => p.role !== 'bus' && p.role !== 'master'));
+    }, () => { /* no parts to show: Restyle reports why */ });
+  });
+  const chans = () => S.project.channels ?? [];
+  const put = async (p: Part, id: Id) => {
+    if (busy()) return;
+    setBusy(true); props.setErr(null);
+    try {
+      await enqueue(() => be().style('style_apply_part', { ...props.named(), part: p.key, chan: id }));
+      await resync();
+      say(t('st.part.done', { part: p.name, chan: chanById(id)?.name ?? '' }));
+    } catch (e) { props.setErr(errText(e)); } finally { setBusy(false); }
+  };
+  // the drag: past a few pixels the window fades, the Channel Rack row under the pointer is marked,
+  // and letting go on it puts the part there
+  let marked: HTMLElement | undefined;
+  const mark = (row?: HTMLElement) => {
+    if (marked === row) return;
+    if (marked) delete marked.dataset.sampleDrop;
+    marked = row;
+    if (row) row.dataset.sampleDrop = 'replace';
+  };
+  const rowAt = (x: number, y: number) =>
+    typeof document.elementFromPoint === 'function' ? document.elementFromPoint(x, y)?.closest<HTMLElement>('.rackwin [data-ch]') ?? undefined : undefined;
+  let stop: (() => void) | null = null;
+  onCleanup(() => { stop?.(); });
+  const down = (e: PointerEvent, p: Part) => {
+    if (e.button !== 0 || busy()) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
+      if (!moved) { moved = true; props.setDragging(true); }
+      const row = rowAt(ev.clientX, ev.clientY);
+      mark(row);
+      const c = row ? chanById(Number(row.dataset.ch)) : undefined;
+      setGhost({ x: ev.clientX, y: ev.clientY, label: c ? t('st.part.onto', { part: p.name, chan: c.name }) : p.name });
+    };
+    const up = (ev: PointerEvent) => {
+      stop?.();
+      if (!moved) { setPick(p.key); return; }
+      const row = rowAt(ev.clientX, ev.clientY);
+      const id = row ? Number(row.dataset.ch) : NaN;
+      if (Number.isFinite(id) && chanById(id)) void put(p, id);
+      else say(t('st.part.miss'));
+    };
+    stop = () => {
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      mark(); setGhost(null); props.setDragging(false); stop = null;
+    };
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+  };
+  const picked = () => parts().find(p => p.key === pick()) ?? null;
+  return (
+    <Show when={parts().length}>
+      <div class="styw-parts">
+        <span class="styw-sec">{t('st.part.title')}</span>
+        <For each={parts()}>{p => (
+          <button class={['chip', 'styw-part', { on: pick() === p.key }]} title={t('st.part.tip')} onPointerDown={e => down(e, p)}>{p.name}</button>
+        )}</For>
+      </div>
+      <Show when={picked()}>{p => (
+        <div class="styw-line styw-partput">
+          <span>{t('st.part.putOn', { part: p().name })}</span>
+          <select aria-label={t('st.part.chan')} value={chan() ?? ''} onChange={e => setChan(e.currentTarget.value ? Number(e.currentTarget.value) : null)}>
+            <option value="">{t('st.part.chan')}</option>
+            <For each={chans()}>{c => <option value={c.id}>{c.name}</option>}</For>
+          </select>
+          <button class="smallbtn" disabled={busy() || chan() == null || !chanById(chan()!)} onClick={() => void put(p(), chan()!)}>{t('st.part.put')}</button>
+        </div>
+      )}</Show>
+      <Show when={ghost()}>{g => <Portal mount={document.body}><div class="styw-ghost" style={{ left: g().x + 12 + 'px', top: g().y + 12 + 'px' }}>{g().label}</div></Portal>}</Show>
+    </Show>
   );
 }
 

@@ -645,3 +645,35 @@ fn assistant_hits_the_target_and_listens_to_the_drops() {
     assert!((drop + 9.0).abs() <= 0.15, "drop {drop}");
     assert!(whole < drop - 0.5, "whole {whole} drop {drop}");
 }
+
+#[test]
+fn punch_lifts_or_softens_attacks_above_the_low_end_and_passes_the_audio_at_zero() {
+    use super::chain::{GripPunch, PunchStage};
+    let sr = 48_000.0f32;
+    // a click every 1/4 s: a sharp 3 kHz burst that decays over 30 ms
+    let hit = |i: usize| {
+        let t = (i % 12_000) as f32 / sr;
+        0.5 * (std::f32::consts::TAU * 3000.0 * t).sin() * (-t / 0.03).exp()
+    };
+    let run = |amount: f32| {
+        let mut p = GripPunch::default();
+        p.prepare(sr);
+        p.set(amount, 120.0);
+        let mut out = Vec::with_capacity(96_000);
+        for i in 0..96_000 {
+            let x = hit(i) as f64;
+            out.push(p.tick(x, x).0 as f32);
+        }
+        out
+    };
+    // the attacks' energy: the first 5 ms of every hit in the second second
+    let peak = |v: &[f32]| (48_000..96_000).filter(|i| i % 12_000 < 240).map(|i| v[i] * v[i]).sum::<f32>().sqrt();
+    let flat = run(0.0);
+    assert!((0..96_000).all(|i| flat[i] == hit(i)), "at 0 the audio passes untouched");
+    let dry = peak(&flat);
+    let more = peak(&run(1.0));
+    let less = peak(&run(-1.0));
+    assert!(more > dry * 1.05, "Punch up lifts the attacks: {more} vs {dry}");
+    assert!(less < dry * 0.95, "Punch down softens them: {less} vs {dry}");
+    assert!(more < dry * 2.0, "at most a few dB: {more} vs {dry}");
+}

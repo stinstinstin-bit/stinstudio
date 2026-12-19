@@ -2159,6 +2159,13 @@ select option { background: var(--bg4); color: var(--fg); }
 
 /* Styles (views/Styles.tsx): the Style window and the Style macro chips in the Mixer's title bar */
 .styw-tabs { display: flex; gap: 4px; margin-right: auto; margin-left: 12px; }
+.styw-dragging { pointer-events: none; background: transparent; }
+.styw-dragging .styw { opacity: .25; }
+.styw-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; }
+.styw-parts .styw-sec { padding: 0 4px 0 0; }
+.styw-part { cursor: grab; touch-action: none; }
+.styw-partput { padding: 0 8px 4px; }
+.styw-ghost { position: fixed; z-index: 1000; pointer-events: none; padding: 2px 6px; border-radius: 4px; background: var(--line2); color: var(--fg-hi); font: 11px var(--sans); white-space: nowrap; }
 .styw-sec { padding: 6px 8px 2px; font: 600 10px var(--sans); color: var(--fg4); text-transform: uppercase; letter-spacing: .04em; }
 .styw-badge { padding: 0 4px; border-radius: 3px; background: var(--line2); color: var(--amber); font: 600 10px var(--sans); }
 .styw-line { display: flex; align-items: center; gap: 8px; font: 12px var(--sans); color: var(--fg2); }
