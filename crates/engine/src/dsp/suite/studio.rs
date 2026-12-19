@@ -1,4 +1,4 @@
-//! The studio side of the suite effects (Forge, Expanse, Lens, Contour, Grip): their tables by effect kind,
+//! The studio side of the suite effects (Forge, Expanse, Lens, Contour, Grip, Carve, Crest): their tables by effect kind,
 //! the value set a project's [`Fx`] stands for, presets for the catalog, latency, and the
 //! upgrade of older effects to their Classic voices.
 //!
@@ -15,7 +15,7 @@ use crate::model::{Fx, FxKind, Project};
 use crate::processor::{FxData, ParamBlock};
 
 use super::kit::{self, SuitePreset};
-use super::{contour, expanse, forge, grip, lens};
+use super::{carve, contour, crest, expanse, forge, grip, lens};
 
 /// The parameter table of a suite effect; `None` for every other kind.
 pub fn table(kind: FxKind) -> Option<&'static [ParamDef]> {
@@ -25,6 +25,8 @@ pub fn table(kind: FxKind) -> Option<&'static [ParamDef]> {
         FxKind::Lens => Some(&lens::params::TABLE),
         FxKind::Contour => Some(&contour::params::PARAMS),
         FxKind::Grip => Some(grip::params::table()),
+        FxKind::Carve => Some(carve::params::PARAMS),
+        FxKind::Crest => Some(crest::params::table()),
         _ => None,
     }
 }
@@ -37,6 +39,8 @@ pub fn suite_presets(kind: FxKind) -> &'static [SuitePreset] {
         FxKind::Lens => lens::params::PRESETS,
         FxKind::Contour => contour::presets::PRESETS,
         FxKind::Grip => grip::presets::PRESETS,
+        FxKind::Carve => carve::presets::PRESETS,
+        FxKind::Crest => crest::presets::PRESETS,
         _ => &[],
     }
 }
@@ -96,21 +100,69 @@ pub fn face(kind: FxKind) -> Option<SuiteFace> {
         FxKind::Grip => {
             (Some("mode"), grip::params::FACE.iter().map(ids).collect(), grip::params::TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect())
         }
+        // the eight big controls follow the selected band (band 1's rows), in every mode
+        FxKind::Carve => (Some("mode"), vec![ids(&[0, 1, 2, 3, 4, 5, 6, 7]); carve::params::MODE_LEGACY], carve_tips(t)),
+        FxKind::Crest => (Some("mode"), crest::params::FACE.iter().map(ids).collect(), crest_tips(t)),
         _ => return None,
     };
-    // Grip's Legacy face: the flavour and the old effect's own rows (up to seven)
-    let sub = (kind == FxKind::Grip).then(|| SubFaces {
-        at: grip::params::MODE_LEGACY,
-        row: t[grip::params::LEG].id,
-        faces: (0..4)
-            .map(|f| {
-                let (at, n) = grip::params::legacy_rows(f);
-                std::iter::once(t[grip::params::LEG].id).chain((at..at + n.min(7)).map(|r| t[r].id)).collect()
-            })
-            .collect(),
-    });
+    let sub = match kind {
+        // Grip's Legacy face: the flavour and the old effect's own rows (up to seven)
+        FxKind::Grip => Some(SubFaces {
+            at: grip::params::MODE_LEGACY,
+            row: t[grip::params::LEG].id,
+            faces: (0..4)
+                .map(|f| {
+                    let (at, n) = grip::params::legacy_rows(f);
+                    std::iter::once(t[grip::params::LEG].id).chain((at..at + n.min(7)).map(|r| t[r].id)).collect()
+                })
+                .collect(),
+        }),
+        // Carve's Legacy runs the old EQ (its bands): the face is the mode switch
+        FxKind::Carve => {
+            Some(SubFaces { at: carve::params::MODE_LEGACY, row: "mode", faces: vec![vec!["mode"]; carve::params::MODES.len()] })
+        }
+        // Crest's Legacy runs the old Limiter or Master: the mode and which old device
+        FxKind::Crest => Some(SubFaces { at: crest::LEGACY, row: "legacy", faces: vec![vec!["mode", "legacy"]; 2] }),
+        _ => None,
+    };
     let presets = suite_presets(kind).iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect();
     Some(SuiteFace { mode, faces, tips, presets, sub })
+}
+
+/// Carve's face tooltips (plain words), by row id.
+fn carve_tips(t: &'static [ParamDef]) -> BTreeMap<&'static str, &'static str> {
+    use carve::params::idx;
+    [
+        (idx::B1_FREQ, "where the band sits"),
+        (idx::B1_GAIN, "cut or boost"),
+        (idx::B1_Q, "narrow to wide"),
+        (idx::B1_MOVE, "fixed, moves with the level, or carves only what pokes out"),
+        (idx::B1_PLACE, "both sides, one side, the middle or the edges"),
+        (idx::CHARACTER, "clean, or a touch of analog colour"),
+    ]
+    .iter()
+    .map(|&(r, s)| (t[r].id, s))
+    .collect()
+}
+
+/// Crest's face tooltips (plain words), by row id.
+fn crest_tips(t: &'static [ParamDef]) -> BTreeMap<&'static str, &'static str> {
+    use crest::params::idx;
+    [
+        (idx::GAIN, "how much louder"),
+        (idx::CEIL, "the highest peak allowed"),
+        (idx::STYLE, "how it holds peaks: Thump keeps the kick"),
+        (idx::TARGET, "the loudness you aim for"),
+        (idx::C_DRIVE, "push into the clipper"),
+        (idx::C_SOFT, "hard edge to round"),
+        (idx::M_LOUD, "louder or quieter master"),
+        (idx::M_GLUE, "holds the mix together"),
+        (idx::M_PUNCH, "more or less hit on the drums"),
+        (idx::M_LOW, "tighter or fuller low end"),
+    ]
+    .iter()
+    .map(|&(r, s)| (t[r].id, s))
+    .collect()
 }
 
 /// The presets as the catalog lists them: each one's overrides on top of the defaults.
@@ -142,8 +194,10 @@ pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
             }
             FxKind::Contour => {}
             FxKind::Lens => {
-                let limited =
-                    p.inserts.first().is_some_and(|m| m.fx.iter().any(|f| !f.bypass && matches!(f.kind, FxKind::Limit | FxKind::Master)));
+                let limited = p
+                    .inserts
+                    .first()
+                    .is_some_and(|m| m.fx.iter().any(|f| !f.bypass && matches!(f.kind, FxKind::Limit | FxKind::Master | FxKind::Crest)));
                 v[t.len() - 1] = if limited { 1.0 } else { 0.0 };
             }
             _ => {}
@@ -188,6 +242,8 @@ pub fn values_data(kind: FxKind, v: &[f32]) -> Option<FxData> {
         FxKind::Expanse => boxed::<{ expanse::params::SLOTS }>(v, t),
         FxKind::Contour => boxed::<{ contour::params::N }>(v, t),
         FxKind::Grip => boxed::<{ grip::params::N }>(v, t),
+        FxKind::Carve => boxed::<{ carve::params::SLOTS }>(v, t),
+        FxKind::Crest => boxed::<{ crest::params::N }>(v, t),
         _ => boxed::<{ lens::params::N }>(v, t),
     })
 }
@@ -197,6 +253,12 @@ pub fn values_data(kind: FxKind, v: &[f32]) -> Option<FxData> {
 /// first sample), the song tempo and key it reads, then its Classic block. `None` for a kind
 /// that is not a suite one.
 pub fn create(fx: &Fx, p: &Project, sr: f32, max_block: usize) -> Option<Box<dyn crate::processor::Processor>> {
+    create_in(fx, p, sr, max_block, false)
+}
+
+/// [`create`] for a live graph (`offline` false) or an offline render (`offline`: Crest leaves
+/// its platform preview out). A Carve in Linear phase gets its kernel here, before it plays.
+pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool) -> Option<Box<dyn crate::processor::Processor>> {
     let mut pr: Box<dyn crate::processor::Processor> = match fx.kind {
         FxKind::Forge => {
             let mut f = forge::Forge::default();
@@ -215,20 +277,64 @@ pub fn create(fx: &Fx, p: &Project, sr: f32, max_block: usize) -> Option<Box<dyn
             Box::new(c)
         }
         FxKind::Grip => Box::new(grip::Grip::new()),
+        FxKind::Carve => Box::new(carve::Carve::new()),
+        FxKind::Crest => {
+            let mut c = crest::Crest::new();
+            c.set_offline(offline);
+            Box::new(c)
+        }
         _ => return None,
     };
-    if let Some(data) = values_data(fx.kind, &values(fx, Some(p))) {
+    let v = values(fx, Some(p));
+    if let Some(data) = values_data(fx.kind, &v) {
         let _ = pr.swap_data(data);
     }
     pr.prepare(sr, max_block);
     if let Some(pb) = classic_block(fx) {
         pr.set_params(&pb);
     }
+    if let Some(k) = linear_kernel(fx.kind, &v, sr) {
+        let _ = pr.swap_data(k);
+    }
     // a Contour on its Classic Warp voice: Warp's maps, as the engine hands them to a Warp
     if let Some(m) = fx.maps.as_ref().filter(|_| fx.kind == FxKind::Contour) {
         let _ = pr.swap_data(Box::new(m.clone()));
     }
     Some(pr)
+}
+
+/// A Carve's linear-phase kernel for values `v` (from [`values`]) at `sr`, designed here (off
+/// the audio thread); `None` when it is not in Linear phase or is another kind.
+pub fn linear_kernel(kind: FxKind, v: &[f32], sr: f32) -> Option<FxData> {
+    (kind == FxKind::Carve).then(|| carve::linear_request_for(v, sr)).flatten().map(|r| carve::linear::design(&r) as FxData)
+}
+
+/// The kernel stamp of a Carve's values `v` at `sr` in Linear phase (a new kernel is due when it
+/// changes); `None` otherwise.
+pub fn linear_stamp(kind: FxKind, v: &[f32], sr: f32) -> Option<u64> {
+    (kind == FxKind::Carve).then(|| carve::linear_request_for(v, sr).map(|r| (r.res, r.stamp))).flatten().map(|(res, s)| s ^ res as u64)
+}
+
+/// Whether a Carve has a dynamic band on that listens to its key (it gives way to that insert).
+pub fn carve_ducks_to_key(fx: &Fx) -> bool {
+    use carve::params::{row as band_row, BANDS, F_MOVE, F_ON, F_SOURCE, MOVE_DYNAMIC, SRC_KEY};
+    if fx.kind != FxKind::Carve {
+        return false;
+    }
+    let v = values(fx, None);
+    (0..BANDS).any(|b| {
+        v[band_row(b, F_ON)] >= 0.5
+            && v[band_row(b, F_MOVE)].round() as usize == MOVE_DYNAMIC
+            && v[band_row(b, F_SOURCE)].round() as usize == SRC_KEY
+    })
+}
+
+/// Whether the master's last effect is a Crest that dithers: export then skips its own dither.
+pub fn master_dithers(p: &Project) -> bool {
+    p.inserts
+        .first()
+        .and_then(|m| m.fx.iter().rev().find(|f| !f.bypass))
+        .is_some_and(|f| f.kind == FxKind::Crest && crest::dithers(&values(f, None)))
 }
 
 /// Prefix of the rows an Expanse or a Contour keeps for its Classic voices: the old Reverb's
@@ -243,6 +349,9 @@ pub fn classic_prefix(kind: FxKind) -> Option<&'static str> {
         FxKind::Warp => Some("c.warp."),
         FxKind::Half => Some("c.half."),
         FxKind::Filter => Some("c.flt."),
+        FxKind::Eq => Some("c.eq."),
+        FxKind::Limit => Some("c.lim."),
+        FxKind::Master => Some("c.mst."),
         _ => None,
     }
 }
@@ -252,6 +361,8 @@ fn classic_kinds(kind: FxKind) -> &'static [FxKind] {
     match kind {
         FxKind::Expanse => &[FxKind::Reverb, FxKind::Delay],
         FxKind::Contour => &[FxKind::Pump, FxKind::Warp, FxKind::Half, FxKind::Filter],
+        FxKind::Carve => &[FxKind::Eq],
+        FxKind::Crest => &[FxKind::Limit, FxKind::Master],
         _ => &[],
     }
 }
@@ -280,22 +391,33 @@ pub fn classic_kind(fx: &Fx) -> Option<FxKind> {
                 _ => None,
             }
         }
+        FxKind::Carve => {
+            let v = values(fx, None);
+            (kit::choice(v[carve::params::idx::MODE], carve::params::MODES.len()) == carve::params::MODE_LEGACY).then_some(FxKind::Eq)
+        }
+        FxKind::Crest => {
+            let v = values(fx, None);
+            (v[crest::params::idx::MODE].round() as usize == crest::LEGACY).then(|| {
+                if v[crest::params::idx::LEGACY].round() as usize == crest::legacy::ENGINE_MASTER {
+                    FxKind::Master
+                } else {
+                    FxKind::Limit
+                }
+            })
+        }
         _ => None,
     }
 }
 
-/// The parameter block for `set_params`: an Expanse in Room or Echo, or a Contour on a compat
-/// voice, hands its Classic voice the old effect's block (its `c.*` values, defaults where it
-/// has none). `None` for everything else (Forge's Classic voices read their `sat.*`, `mb.*`,
-/// `pat.*` rows, Grip's Legacy its `comp.*`, `fet.*`, `gate.*`, `deess.*` rows).
+/// The parameter block for `set_params`: an Expanse in Room or Echo, a Contour on a compat
+/// voice, a Carve or a Crest in Legacy hands its Classic voice the old effect's block (its `c.*`
+/// values, defaults where it has none; a Carve's old EQ bands from [`Fx::bands`]). `None` for
+/// everything else (Forge's Classic voices read their `sat.*`, `mb.*`, `pat.*` rows, Grip's
+/// Legacy its `comp.*`, `fet.*`, `gate.*`, `deess.*` rows).
 pub fn classic_block(fx: &Fx) -> Option<ParamBlock> {
     let k = classic_kind(fx)?;
-    let prefix = classic_prefix(k)?;
-    let mut pb = ParamBlock::default();
-    for (i, d) in catalog::params(k).iter().enumerate().take(crate::processor::MAX_PARAMS) {
-        pb.values[i] = fx.params.get(&format!("{prefix}{}", d.id)).copied().unwrap_or(d.def).clamp(d.min, d.max) as f32;
-    }
-    Some(pb)
+    classic_prefix(k)?;
+    Some(catalog::param_block(&classic_fx(fx, k)))
 }
 
 /// An automation id of a Classic voice (`c.rev.size`, `c.pump.curve`): the old effect, the row
@@ -351,18 +473,28 @@ pub fn latency(fx: &Fx, sr: f32, bpm: f64) -> usize {
             b.copy_from_slice(&v);
             grip::latency_of(&b, sr)
         }
+        FxKind::Carve | FxKind::Crest => match classic_kind(fx) {
+            Some(k) => crate::catalog::latency(&classic_fx(fx, k), sr),
+            None if fx.kind == FxKind::Carve => carve::latency_for_values(&v, sr),
+            None => crest::latency_for_values(&v, sr).unwrap_or(0),
+        },
         _ => 0,
     }
 }
 
-/// The old effect a Classic voice of `fx` plays, as an effect of kind `k` with its `c.*` values.
-fn classic_fx(fx: &Fx, k: FxKind) -> Fx {
+/// The old effect a Classic voice of `fx` plays, as an effect of kind `k` with its `c.*` values
+/// (a Carve's old EQ with its bands).
+pub fn classic_fx(fx: &Fx, k: FxKind) -> Fx {
     let prefix = classic_prefix(k).unwrap_or_default();
     let mut old = crate::catalog::new_fx(fx.id, k, 120.0);
     old.params = catalog::params(k)
         .iter()
         .map(|d| (d.id.to_owned(), fx.params.get(&format!("{prefix}{}", d.id)).copied().unwrap_or(d.def)))
         .collect();
+    if k == FxKind::Eq {
+        old.bands = fx.bands.clone();
+    }
+    old.listen = fx.listen.clone().filter(|_| k == FxKind::Master);
     old
 }
 
@@ -380,6 +512,15 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
                 .iter()
                 .any(|&r| t[r].id == id)
         }
+        // phase, resolution, quality and colour; a band's move or switch (spectral bands delay)
+        FxKind::Carve => {
+            matches!(id, "mode" | "phase" | "lin_res" | "quality" | "character")
+                || id
+                    .strip_prefix('b')
+                    .and_then(|r| r.strip_suffix("_move").or_else(|| r.strip_suffix("_on")))
+                    .is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
+        }
+        FxKind::Crest => matches!(id, "mode" | "look" | "lqual" | "c.qual" | "m.clip_q" | "legacy" | "c.lim.look"),
         _ => false,
     }
 }
@@ -409,9 +550,12 @@ pub fn load_preset(fx: &mut Fx, index: usize) -> bool {
 
 /// The suite effect an older effect opens in, if any: Reverb and Delay in Expanse, Saturator,
 /// Multiband and Patina in Forge (wave 1); Pump, Warp, Half-Speed and Filter in Contour,
-/// Compressor, FET, Gate and De-esser in Grip (wave 2).
+/// Compressor, FET, Gate and De-esser in Grip (wave 2); EQ in Carve, Limiter and Master in Crest
+/// (wave 3).
 pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
     match kind {
+        FxKind::Eq => Some(FxKind::Carve),
+        FxKind::Limit | FxKind::Master => Some(FxKind::Crest),
         FxKind::Reverb | FxKind::Delay => Some(FxKind::Expanse),
         FxKind::Sat | FxKind::Multiband | FxKind::Patina => Some(FxKind::Forge),
         FxKind::Pump | FxKind::Warp | FxKind::Half | FxKind::Filter => Some(FxKind::Contour),
@@ -422,10 +566,11 @@ pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
 
 /// The project suite mark ([`crate::model::StinProject::suite`]) from which on an older effect
 /// of `kind` counts as chosen on purpose: wave 1's effects from the first mark, wave 2's from
-/// the current one.
+/// the third, wave 3's from the current one.
 pub fn upgraded_since(kind: FxKind) -> u32 {
     match upgrade_kind(kind) {
-        Some(FxKind::Contour | FxKind::Grip) => crate::model::SUITE_UPGRADE,
+        Some(FxKind::Carve | FxKind::Crest) => crate::model::SUITE_UPGRADE,
+        Some(FxKind::Contour | FxKind::Grip) => crate::model::SUITE_UPGRADE_WAVE2,
         _ => crate::model::SUITE_UPGRADE_FX,
     }
 }
@@ -474,6 +619,19 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
                 set(&format!("{prefix}{}", d.id), f64::from(x));
             }
         }
+        FxKind::Eq | FxKind::Limit | FxKind::Master => {
+            if old.kind == FxKind::Eq {
+                set("mode", carve::params::MODE_LEGACY as f64);
+            } else {
+                set("mode", crest::LEGACY as f64);
+                let which = if old.kind == FxKind::Master { crest::legacy::ENGINE_MASTER } else { crest::legacy::ENGINE_LIMITER };
+                set("legacy", which as f64);
+            }
+            let prefix = classic_prefix(old.kind).unwrap_or_default();
+            for (d, x) in catalog::params(old.kind).iter().zip(catalog::param_block(old).values) {
+                set(&format!("{prefix}{}", d.id), f64::from(x));
+            }
+        }
         FxKind::Comp | FxKind::Fet | FxKind::Gate | FxKind::Deess => {
             let f = legacy_flavour(old.kind).unwrap_or(0);
             set("mode", grip::params::MODE_LEGACY as f64);
@@ -507,12 +665,14 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
         mix: old.mix,
         preset: None,
         params,
-        bands: None,
+        // Carve's Legacy plays the old EQ's bands
+        bands: old.bands.clone().filter(|_| old.kind == FxKind::Eq),
         plugin: None,
         // Contour's Classic Warp voice keeps Warp's maps
         maps: old.maps.clone().filter(|_| old.kind == FxKind::Warp),
         key: old.key.filter(|_| kind.takes_key()),
-        listen: None,
+        // Crest's Legacy Master keeps what the Master's last listen decided
+        listen: old.listen.clone().filter(|_| old.kind == FxKind::Master),
         original: Some(Box::new(original)),
     })
 }
@@ -579,8 +739,10 @@ pub fn upgrade_project(p: &mut Project, from: u32) -> usize {
         if let crate::model::AutoTarget::Fx { fx_id, param } = &mut a.target {
             if let Some((_, prefix)) = renamed.iter().find(|(id, _)| id == fx_id) {
                 // the old ids live on under their prefix: Forge's Classic rows, Expanse's
-                // Classic block
-                *param = format!("{prefix}{param}");
+                // Classic block (an old EQ's band lanes stay: Carve's Legacy plays its bands)
+                if !param.starts_with("band:") {
+                    *param = format!("{prefix}{param}");
+                }
             }
         }
     }
@@ -595,7 +757,7 @@ mod tests {
     use crate::processor::Processor;
 
     const SR: f32 = 48_000.0;
-    const KINDS: [FxKind; 5] = [FxKind::Forge, FxKind::Expanse, FxKind::Lens, FxKind::Contour, FxKind::Grip];
+    const KINDS: [FxKind; 7] = [FxKind::Forge, FxKind::Expanse, FxKind::Lens, FxKind::Contour, FxKind::Grip, FxKind::Carve, FxKind::Crest];
 
     /// A processor the way the engine builds one for `fx` (`graph::build_graph`).
     fn built(fx: &Fx) -> Box<dyn Processor> {
@@ -620,7 +782,7 @@ mod tests {
     fn every_suite_kind_has_a_table_presets_and_a_box_its_device_takes() {
         for k in KINDS {
             let t = table(k).unwrap();
-            assert!(t.len() > crate::processor::MAX_PARAMS || k == FxKind::Lens, "{k:?}");
+            assert!(t.len() > crate::processor::MAX_PARAMS || matches!(k, FxKind::Lens | FxKind::Crest), "{k:?}");
             kit::check_table(t).unwrap();
             assert_eq!(crate::catalog::params(k).len(), t.len());
             let list = crate::catalog::presets(k);
@@ -750,6 +912,27 @@ mod tests {
     }
 
     #[test]
+    fn upgraded_eqs_limiters_and_masters_sound_the_same() {
+        for k in [FxKind::Eq, FxKind::Limit, FxKind::Master] {
+            same_sound(k);
+        }
+    }
+
+    #[test]
+    fn a_project_marked_by_wave_two_upgrades_only_wave_three_effects() {
+        let mut p = crate::demo::empty_project();
+        p.channels.clear();
+        p.inserts[0].fx = vec![new_fx(50, FxKind::Comp, 120.0), new_fx(51, FxKind::Eq, 120.0), new_fx(52, FxKind::Master, 120.0)];
+        p.stin.suite = crate::model::SUITE_UPGRADE_WAVE2;
+        assert_eq!(p.upgrade_suite(), 2);
+        let kinds: Vec<FxKind> = p.inserts[0].fx.iter().map(|f| f.kind).collect();
+        assert_eq!(kinds, [FxKind::Comp, FxKind::Carve, FxKind::Crest]);
+        assert!(p.inserts[0].fx[1].bands.is_some(), "Carve's Legacy keeps the EQ's bands");
+        assert_eq!(classic_kind(&p.inserts[0].fx[2]), Some(FxKind::Master));
+        assert_eq!(p.stin.suite, crate::model::SUITE_UPGRADE);
+    }
+
+    #[test]
     fn a_project_marked_by_wave_one_upgrades_only_wave_two_effects() {
         for mark in [crate::model::SUITE_UPGRADE_FX, crate::model::SUITE_UPGRADE_VERTEX] {
             let mut p = crate::demo::empty_project();
@@ -780,13 +963,14 @@ mod tests {
         p.inserts[0].fx.push(new_fx(50, FxKind::Reverb, 120.0));
         p.inserts[0].fx.push(new_fx(51, FxKind::Sat, 120.0));
         p.inserts[0].fx.push(new_fx(52, FxKind::Eq, 120.0));
+        p.inserts[0].fx.retain(|f| f.kind != FxKind::Limit);
         let lane = |fx_id, param: &str| crate::model::AutoTarget::Fx { fx_id, param: param.into() };
         let auto = |id, target| crate::model::Automation { id, name: String::new(), color: String::new(), target, points: Vec::new() };
         p.automations.push(auto(60, lane(51, "drive")));
         p.automations.push(auto(61, lane(50, "size")));
-        assert_eq!(p.upgrade_suite(), 2);
+        assert_eq!(p.upgrade_suite(), 3);
         let kinds: Vec<FxKind> = p.inserts[0].fx.iter().map(|f| f.kind).collect();
-        assert!(kinds.ends_with(&[FxKind::Expanse, FxKind::Forge, FxKind::Eq]), "{kinds:?}");
+        assert!(kinds.ends_with(&[FxKind::Expanse, FxKind::Forge, FxKind::Carve]), "{kinds:?}");
         assert_eq!(p.automations[0].target, lane(51, "sat.drive"));
         assert_eq!(p.automations[1].target, lane(50, "c.rev.size"));
         // both still name a value the device has
@@ -798,6 +982,7 @@ mod tests {
         // a project with nothing to upgrade is left as it was
         let mut q = crate::demo::empty_project();
         q.channels.clear();
+        q.inserts[0].fx.retain(|f| upgrade_kind(f.kind).is_none());
         assert_eq!(q.upgrade_suite(), 0);
         assert!(q.stin.is_empty());
     }

@@ -238,13 +238,20 @@ impl Engine {
         cancel: &AtomicBool,
         progress: &mut dyn FnMut(f32),
     ) -> Result<crate::mastering::Listened, EngineError> {
-        let (params, own_target) = {
+        // a Crest in Legacy Master listens as the Master it plays (its `c.mst.` rows)
+        let (params, own_target, crest) = {
             let c = self.core.lock();
             let (_, fx) = c.project.find_fx(fx_id).ok_or_else(|| EngineError::Msg(format!("no effect {fx_id}")))?;
-            if fx.kind != FxKind::Master {
+            let crest = fx.kind == FxKind::Crest && crate::dsp::suite::studio::classic_kind(fx) == Some(FxKind::Master);
+            let params = if crest {
+                crate::dsp::suite::studio::classic_fx(fx, FxKind::Master).params
+            } else if fx.kind == FxKind::Master {
+                fx.params.clone()
+            } else {
                 return Err(EngineError::Msg(format!("effect {fx_id} is not a Master")));
-            }
-            (fx.params.clone(), fx.params.get("target").copied().unwrap_or(1.0).round().max(0.0) as usize)
+            };
+            let own_target = params.get("target").copied().unwrap_or(1.0).round().max(0.0) as usize;
+            (params, own_target, crest.then(|| fx.params.clone()))
         };
         // the render is the first ~40 % of the work, the assistant's own renders the rest
         let mut on_render = |r: RenderProgress| {
@@ -254,8 +261,17 @@ impl Engine {
         };
         let x = self.render_fx_input(fx_id, cancel, &mut on_render)?;
         let (l, r): (Vec<f32>, Vec<f32>) = x.as_chunks::<2>().0.iter().map(|f| (f[0], f[1])).unzip();
-        crate::mastering::listen(&l, &r, 48000.0, &params, target.unwrap_or(own_target), cancel, &mut |p| progress(0.4 + 0.6 * p))
-            .map_err(|e| if e == "cancelled" { EngineError::Cancelled } else { EngineError::Msg(e) })
+        let mut got =
+            crate::mastering::listen(&l, &r, 48000.0, &params, target.unwrap_or(own_target), cancel, &mut |p| progress(0.4 + 0.6 * p))
+                .map_err(|e| if e == "cancelled" { EngineError::Cancelled } else { EngineError::Msg(e) })?;
+        if let Some(mut all) = crest {
+            let prefix = crate::dsp::suite::studio::classic_prefix(FxKind::Master).unwrap_or_default();
+            for (k, v) in std::mem::take(&mut got.params) {
+                all.insert(format!("{prefix}{k}"), v);
+            }
+            got.params = all;
+        }
+        Ok(got)
     }
 
     /// Beat range of a pattern export: the whole pattern from its first beat (`None`: no such pattern).

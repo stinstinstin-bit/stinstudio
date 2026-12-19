@@ -325,29 +325,14 @@ impl Crest {
     }
 
     fn latency_of(&self, mode: usize) -> usize {
-        let d = &self.d;
-        let lim = |c: &LimitCfg| {
-            crate::dsp::limiter_v2::latency_samples(c.look_ms, self.sr) + oversample::latency_samples(oversample::normalize(c.factor))
-        };
-        match mode {
-            LIMIT => lim(&d.limit_cfg),
-            CLIP => oversample::latency_samples(oversample::normalize(d.clip_cfg.factor)),
-            MASTER => {
-                // two oversampling pairs: add their delays before rounding
-                let c = &d.master_cfg;
-                crate::dsp::limiter_v2::latency_samples(c.limit.look_ms, self.sr)
-                    + (oversample::latency(oversample::normalize(c.limit.factor))
-                        + oversample::latency(oversample::normalize(c.clip_factor)))
-                    .round() as usize
-            }
-            _ => {
-                if d.legacy == legacy::ENGINE_MASTER {
-                    crate::dsp::master::latency_samples(self.sr)
-                } else {
-                    self.legacy.latency_for_limiter()
-                }
-            }
+        if mode == LEGACY {
+            return if self.d.legacy == legacy::ENGINE_MASTER {
+                crate::dsp::master::latency_samples(self.sr)
+            } else {
+                self.legacy.latency_for_limiter()
+            };
         }
+        mode_latency(&self.d, mode, self.sr)
     }
 
     fn needs_duck(&self) -> bool {
@@ -610,6 +595,44 @@ impl Processor for Crest {
     fn meters(&self, out: &mut [f32; METERS]) {
         *out = self.mt;
     }
+}
+
+/// Limit, Clip and Master's delay for derived values `d` at `sr` (Legacy is the old device's).
+fn mode_latency(d: &Derived, mode: usize, sr: f32) -> usize {
+    let lim = |c: &LimitCfg| {
+        crate::dsp::limiter_v2::latency_samples(c.look_ms, sr) + oversample::latency_samples(oversample::normalize(c.factor))
+    };
+    match mode {
+        LIMIT => lim(&d.limit_cfg),
+        CLIP => oversample::latency_samples(oversample::normalize(d.clip_cfg.factor)),
+        _ => {
+            // two oversampling pairs: add their delays before rounding
+            let c = &d.master_cfg;
+            crate::dsp::limiter_v2::latency_samples(c.limit.look_ms, sr)
+                + (oversample::latency(oversample::normalize(c.limit.factor)) + oversample::latency(oversample::normalize(c.clip_factor)))
+                    .round() as usize
+        }
+    }
+}
+
+/// Samples of delay a Crest with values `v` adds at `sr` in Limit, Clip or Master (what
+/// [`Processor::latency_samples`] reports once the values are in); `None` in Legacy, whose
+/// delay is the old device's (`catalog::latency` of the old Limit or Master).
+pub fn latency_for_values(v: &[f32], sr: f32) -> Option<usize> {
+    let mut b = [0.0f32; N];
+    kit::defaults_into(&TABLE, &mut b);
+    for (d, x) in b.iter_mut().zip(v) {
+        *d = *x;
+    }
+    kit::sanitize(&TABLE, &mut b);
+    let d = derive(&b);
+    (d.mode != LEGACY).then(|| mode_latency(&d, d.mode, sr))
+}
+
+/// Whether values `v` dither (Limit and Master do when Dither is on; export then skips its own).
+pub fn dithers(v: &[f32]) -> bool {
+    let mode = v.get(idx::MODE).map_or(LIMIT, |m| m.round().max(0.0) as usize);
+    v.get(idx::DITHER).is_some_and(|x| x.round() >= 1.0) && (mode == LIMIT || mode == MASTER)
 }
 
 /// Set Output for Clip mode: the Output (dB) that puts the loudest sample of `l`/`r` (the

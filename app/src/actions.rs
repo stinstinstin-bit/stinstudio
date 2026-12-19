@@ -1613,6 +1613,16 @@ impl<'a> Tracker<'a> {
 }
 
 impl ExportFormat {
+    /// The same format with export's own dither off (the mix arrives dithered).
+    pub fn without_dither(self) -> Self {
+        match self {
+            Self::Wav(WavEncoding::Pcm24 { .. }) => Self::Wav(WavEncoding::Pcm24 { dither: false }),
+            Self::Wav(WavEncoding::Pcm16 { .. }) => Self::Wav(WavEncoding::Pcm16 { dither: false }),
+            Self::Flac { bits, .. } => Self::Flac { bits, dither: false },
+            f => f,
+        }
+    }
+
     /// `format`: "wav" (default), "flac" or "mp3"; `kbps`: 128/192/256/320 (default 320,
     /// mp3 only); `wav_bits`: 16/24/32 for WAV, 16/24 for FLAC (default 24, flac only).
     pub fn parse(format: Option<&str>, kbps: Option<u32>, wav_bits: Option<u32>, dither: bool) -> R<Self> {
@@ -1739,6 +1749,8 @@ pub fn render_to_file(
     progress: &dyn Fn(&ExportStatus),
 ) -> R<Value> {
     fmt.check_wrap(bounce.wrap)?;
+    // a Crest last on the master that dithers has dithered the mix already: not twice
+    let fmt = if wave_engine::dsp::suite::studio::master_dithers(&app.engine().project()) { fmt.without_dither() } else { fmt };
     if cover.is_some() && !matches!(fmt, ExportFormat::Mp3 { .. }) {
         return Err("a cover image needs MP3 export (WAV and FLAC files carry no tags)".into());
     }

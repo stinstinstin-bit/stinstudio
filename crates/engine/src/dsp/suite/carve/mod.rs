@@ -216,6 +216,8 @@ pub struct Carve {
     conv: Conv,
     kern: Option<Box<Kernel>>,
     kern_old: Option<Box<Kernel>>,
+    /// A kernel for a resolution the convolver is not on yet (taken when the layout moves to it).
+    kern_next: Option<Box<Kernel>>,
     kfb: f32,
     stamp: u64,
     lin_d: [Delay; 2],
@@ -349,6 +351,7 @@ impl Carve {
             conv: Conv::default(),
             kern: None,
             kern_old: None,
+            kern_next: None,
             kfb: 1.0,
             stamp: 0,
             lin_d: [Delay::default(), Delay::default()],
@@ -460,20 +463,7 @@ impl Carve {
 
     /// Total latency of a layout.
     fn latency_of(&self, lay: &Layout) -> usize {
-        if lay.legacy {
-            return 0;
-        }
-        let mut n = 0;
-        if lay.phase == PHASE_LINEAR {
-            n += linear::latency_for(lay.res);
-        }
-        if lay.spectral {
-            n += spectral::size_for(self.sr, lay.quality);
-        }
-        if lay.character != 0 {
-            n += saturator::latency_samples(false);
-        }
-        n
+        layout_latency(lay, self.sr)
     }
 
     fn apply_layout(&mut self, lay: Layout) {
@@ -484,6 +474,11 @@ impl Carve {
         }
         if lay.phase != old.phase || lay.res != old.res {
             self.conv.set_res(lay.res);
+            // a kernel that arrived ahead of its resolution: the old one is kept to hand back
+            if self.kern_next.as_ref().is_some_and(|k| k.res == lay.res) {
+                let next = self.kern_next.take();
+                self.kern_next = std::mem::replace(&mut self.kern, next);
+            }
             self.lin_d.iter_mut().for_each(Delay::clear);
             self.kfb = if self.kern.as_ref().map(|k| k.res == lay.res).unwrap_or(false) { 1.0 } else { 0.0 };
             for b in self.bands.iter_mut() {
@@ -1080,8 +1075,11 @@ impl Processor for Carve {
     fn swap_data(&mut self, data: FxData) -> Option<FxData> {
         let data = match data.downcast::<Kernel>() {
             Ok(k) => {
-                if k.sr != self.sr || k.res != self.conv.res() {
+                if k.sr != self.sr {
                     return Some(k);
+                }
+                if k.res != self.conv.res() {
+                    return self.kern_next.replace(k).map(|b| b as FxData);
                 }
                 let back = self.kern_old.take();
                 match self.kern.take() {
@@ -1183,6 +1181,48 @@ impl Carve {
         self.trim.snap(self.trim.target());
         self.out.snap(self.out.target());
     }
+}
+
+/// Samples of delay a Carve with values `v` adds at `sr` (what [`Processor::latency_samples`]
+/// reports once the values are in), for the studio's delay compensation.
+pub fn latency_for_values(v: &[f32], sr: f32) -> usize {
+    let mut b = kit::values_box::<SLOTS>(PARAMS);
+    let n = v.len().min(SLOTS);
+    b[..n].copy_from_slice(&v[..n]);
+    layout_latency(&layout_of(&b), sr)
+}
+
+fn layout_latency(lay: &Layout, sr: f32) -> usize {
+    if lay.legacy {
+        return 0;
+    }
+    let mut n = 0;
+    if lay.phase == PHASE_LINEAR {
+        n += linear::latency_for(lay.res);
+    }
+    if lay.spectral {
+        n += spectral::size_for(sr, lay.quality);
+    }
+    if lay.character != 0 {
+        n += saturator::latency_samples(false);
+    }
+    n
+}
+
+/// The linear-phase kernel request for values `v` at `sr`, or `None` when they are not in
+/// Linear phase (or in Legacy). Off the audio thread: the studio designs it ([`linear::design`])
+/// whenever the curve's stamp changes and hands it over with `swap_data`.
+pub fn linear_request_for(v: &[f32], sr: f32) -> Option<LinearRequest> {
+    let mut b = kit::values_box::<SLOTS>(PARAMS);
+    let n = v.len().min(SLOTS);
+    b[..n].copy_from_slice(&v[..n]);
+    sanitize(PARAMS, &mut b[..]);
+    let lay = layout_of(&b);
+    if lay.legacy || lay.phase != PHASE_LINEAR || sr <= 0.0 {
+        return None;
+    }
+    let (stamp, bands) = stamp_of(&b, sr, lay.res);
+    Some(LinearRequest { sr, res: lay.res, stamp, bands })
 }
 
 /// An old `eq` insert's parameter block as Carve's values in EQ mode: each band becomes a

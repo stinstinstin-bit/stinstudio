@@ -500,6 +500,12 @@ pub enum FxKind {
     /// StinStudio suite: dynamics (Compress in 14 models, Upward, Gate, De-ess, Transient, 1-6
     /// bands), with the old Compressor, FET, Gate and De-esser as Legacy (`dsp::suite::grip`).
     Grip,
+    /// StinStudio suite: the EQ (24 bands, static, dynamic and spectral, three phase modes, Match,
+    /// Sketch, Split), with the old EQ inside as Legacy (`dsp::suite::carve`).
+    Carve,
+    /// StinStudio suite: limiter, clipper and mastering chain, with the old Limiter and Master
+    /// inside as Legacy (`dsp::suite::crest`).
+    Crest,
     /// A hosted plugin (VST3 or LV2, see [`PluginRef::format`]). Written as `"plugin"`;
     /// projects from before LV2 support say `"vst3"`, which still loads.
     #[serde(alias = "vst3")]
@@ -527,13 +533,14 @@ impl FxKind {
                 | FxKind::Lens
                 | FxKind::Contour
                 | FxKind::Grip
+                | FxKind::Carve
         )
     }
 
     /// A StinStudio suite device: its values travel as one boxed set (`dsp::suite::studio`),
     /// not in a [`crate::processor::ParamBlock`].
     pub fn is_suite(self) -> bool {
-        matches!(self, FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip)
+        matches!(self, FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest)
     }
 }
 
@@ -3140,8 +3147,10 @@ fn is_zero_u32(v: &u32) -> bool {
 }
 
 /// The current suite upgrade (see [`StinProject::suite`] and `dsp::suite::studio::upgrade`):
-/// wave 2's effects (Contour, Grip) and sampler channels (Chop) on top of the earlier ones.
-pub const SUITE_UPGRADE: u32 = 3;
+/// wave 3's effects (EQ in Carve, Limiter and Master in Crest) on top of the earlier ones.
+pub const SUITE_UPGRADE: u32 = 4;
+/// The third suite upgrade: wave 2's effects (Contour, Grip) and sampler channels (Chop).
+pub const SUITE_UPGRADE_WAVE2: u32 = 3;
 /// The second suite upgrade: Synth and Hybrid channels in Vertex.
 pub const SUITE_UPGRADE_VERTEX: u32 = 2;
 /// The first suite upgrade: effects only (a project marked so has its channels to come).
@@ -3406,7 +3415,9 @@ impl Project {
         if self.stin.suite < SUITE_UPGRADE_VERTEX {
             n += crate::dsp::suite::vstudio::upgrade_project(self);
         }
-        n += crate::dsp::suite::cstudio::upgrade_project(self);
+        if self.stin.suite < SUITE_UPGRADE_WAVE2 {
+            n += crate::dsp::suite::cstudio::upgrade_project(self);
+        }
         if n > 0 {
             self.stin.suite = SUITE_UPGRADE;
         }

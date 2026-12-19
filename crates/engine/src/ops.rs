@@ -1900,8 +1900,8 @@ fn validate_fx(fx: &Fx) -> Result<(), OpError> {
         (Some(m), true) => validate_maps(m)?,
         (None, false) => {}
     }
-    if fx.listen.is_some() && fx.kind != FxKind::Master {
-        return Err(OpError::Invalid("only a Master has `listen`".into()));
+    if fx.listen.is_some() && fx.kind != FxKind::Master && fx.kind != FxKind::Crest {
+        return Err(OpError::Invalid("only a Master (or a Crest playing one) has `listen`".into()));
     }
     for (k, v) in &fx.params {
         if !v.is_finite() {

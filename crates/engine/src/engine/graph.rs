@@ -413,9 +413,19 @@ fn send_suite(c: &mut Core) {
         .map(|f| (f.id, f.kind, crate::dsp::suite::studio::values(f, Some(&c.project))))
         .filter(|(id, _, v)| c.sent_suite.get(id) != Some(v))
         .collect();
+    let sr = c.wires.as_ref().map_or(0.0, |w| w.sr);
     for (id, kind, v) in changed {
         if let Some(data) = crate::dsp::suite::studio::values_data(kind, &v) {
+            // a Carve in Linear phase: a new kernel when its curve moved, designed here and
+            // sent after the values (the device keeps one for a resolution it is not on yet)
+            let stamp = crate::dsp::suite::studio::linear_stamp(kind, &v, sr);
+            let was = c.sent_suite.get(&id).and_then(|old| crate::dsp::suite::studio::linear_stamp(kind, old, sr));
             send(c, Cmd::FxData { fx: id, data });
+            if stamp.is_some() && stamp != was {
+                if let Some(k) = crate::dsp::suite::studio::linear_kernel(kind, &v, sr) {
+                    send(c, Cmd::FxData { fx: id, data: k });
+                }
+            }
             c.sent_suite.insert(id, v);
         }
     }
@@ -1106,7 +1116,7 @@ pub(crate) fn build_graph(
                     } else if f.kind.is_suite() {
                         // the values before `prepare`, so the device starts in its mode (an
                         // upgraded Reverb plays its Classic voice from the first sample)
-                        crate::dsp::suite::studio::create(f, p, sr, max_block)
+                        crate::dsp::suite::studio::create_in(f, p, sr, max_block, !live_instances)
                     } else {
                         let mut pr = crate::dsp::create(f.kind).unwrap();
                         pr.prepare(sr, max_block);

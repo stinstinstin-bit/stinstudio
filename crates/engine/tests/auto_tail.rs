@@ -16,13 +16,13 @@ fn builtin_kinds() -> Vec<FxKind> {
     use FxKind::*;
     let all = [
         Eq, Comp, Sat, Delay, Reverb, Limit, Fet, Deess, Tune, Denoise, Voice, Rider, Half, Warp, Pump, Chorus, Phaser, Gate, Filter,
-        Stereo, Analyzer, Multiband, Patina, Bloom, Master, Chords, Vocoder, Build, Forge, Expanse, Lens, Contour, Grip,
+        Stereo, Analyzer, Multiband, Patina, Bloom, Master, Chords, Vocoder, Build, Forge, Expanse, Lens, Contour, Grip, Carve, Crest,
     ];
     for k in all {
         match k {
             Eq | Comp | Sat | Delay | Reverb | Limit | Fet | Deess | Tune | Denoise | Voice | Rider | Half | Warp | Pump | Chorus
             | Phaser | Gate | Filter | Stereo | Analyzer | Multiband | Patina | Bloom | Master | Chords | Vocoder | Build | Forge
-            | Expanse | Lens | Contour | Grip | Plugin => {}
+            | Expanse | Lens | Contour | Grip | Carve | Crest | Plugin => {}
         }
     }
     all.to_vec()

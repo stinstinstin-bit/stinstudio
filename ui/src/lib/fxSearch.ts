@@ -23,6 +23,8 @@ export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = {
   forge: ['Saturation', 'Distortion', 'Drive', 'Bass', 'Multiband', 'OTT', 'Tape', 'Lo-fi', 'Wear', 'Squash', 'Trash', 'Decapitator', 'Saturn'],
   expanse: ['Reverb', 'Delay', 'Echo', 'Space', 'Room', 'Hall', 'Plate', 'Reverse', 'Shimmer', 'Valhalla', 'Echoboy', 'Tape echo'],
   contour: ['Pump', 'Sidechain', 'Duck', 'Kickstart', 'LFOTool', 'ShaperBox', 'VolumeShaper', 'Trance Gate', 'Gross Beat', 'Half-Speed', 'Warp', 'Filter', 'LFO', 'Wobble', 'Gate'],
+  carve: ['EQ', 'Equalizer', 'Parametric', 'Dynamic EQ', 'Pro-Q', 'Soothe', 'Resonance', 'Match EQ', 'Linear phase', 'Mid/Side', 'Sidechain EQ', 'Low cut', 'High cut', 'Notch', 'Tilt'],
+  crest: ['Limiter', 'Clipper', 'Mastering', 'Master', 'Loudness', 'LUFS', 'True peak', 'Pro-L', 'Ozone', 'StandardCLIP', 'Maximizer', 'Dither', 'Ceiling'],
   grip: ['Compressor', 'Dynamics', 'Sidechain', 'Glue', 'FET', '1176', 'LA-2A', 'Opto', 'VCA', 'SSL', 'Pro-C', 'Upward', 'OTT', 'Gate', 'Expander', 'De-esser', 'Transient', 'Multiband'],
   lens: ['Analyzer', 'Meter', 'LUFS', 'Loudness', 'Spectrum', 'SPAN', 'Youlean', 'Correlation', 'Mix check'],
   build: ['Riser', 'Build-up', 'Buildup', 'Transition', 'Transit', 'The Riser', 'uplifter', 'sweep', 'white noise riser', 'snare roll', 'drop'],
