@@ -8,13 +8,13 @@
 //!
 //! The design runs other plugins' engines here: Tone is Carve's EQ, Glue is Grip's multiband
 //! compressor, Punch is Grip's transient engine, Image is Gyre's Width code (with bass mono).
-//! Those live on other branches or later waves, so each sits behind a small trait
-//! ([`ToneStage`], [`GlueStage`], [`PunchStage`], [`ImageStage`]) with a stand-in:
+//! Each sits behind a small trait ([`ToneStage`], [`GlueStage`], [`PunchStage`], [`ImageStage`]):
 //!
-//! - [`StandInTone`]: the engine Master's five broad bands (shelf 70 Hz, bells 200 / 800 /
-//!   3500 Hz, shelf 10 kHz) on `shared::bands` biquads. Swap in Carve.
-//! - [`StandInGlue`]: three bands (complementary split), stereo-linked RMS detectors, 6 dB
-//!   knee, the engine Master's per-band times (25/300, 12/200, 6/120 ms). Swap in Grip.
+//! - [`CarveTone`]: the engine Master's five broad bands (shelf 70 Hz, bells 200 / 800 /
+//!   3500 Hz, shelf 10 kHz) on Carve's band filters.
+//! - [`GripGlue`]: three bands (complementary split), each on Grip's gain computer in its Rail
+//!   model, stereo linked, 6 dB knee, the engine Master's per-band times (25/300, 12/200,
+//!   6/120 ms).
 //! - [`NoPunch`], [`NoImage`]: pass the audio unchanged and keep the settings (Punch, Width,
 //!   the Low End's mono lock) so nothing is lost until Grip's transient engine and Gyre plug in.
 //!
@@ -34,8 +34,11 @@ use super::limit::{LimitCfg, LimitEngine, LimitLive};
 use super::switch::Slot;
 use crate::dsp::loudness::{k_weighting, Bq as KBq};
 use crate::dsp::master::TONE_BANDS;
-use crate::dsp::shared::bands::{slope, Bq, Crossover, Ft};
+use crate::dsp::shared::bands::{slope, Crossover};
 use crate::dsp::shared::detector::{coef, hinge};
+use crate::dsp::shared::eqband::{BandSpec, EqBand, Shape};
+use crate::dsp::suite::grip::core::{BandCore, BandSet, Shared, K_COMP, K_OFF};
+use crate::dsp::suite::grip::models::{self as grip_models, model as grip_model};
 use crate::dsp::suite::kit::Smooth;
 use crate::dsp::{db_to_gain, flush, FilterType};
 
@@ -76,32 +79,29 @@ pub trait ImageStage: Send {
     fn reset(&mut self) {}
 }
 
+/// Tone on Carve's EQ: the engine Master's five broad bands (shelf 70 Hz, bells 200 / 800 /
+/// 3500 Hz, shelf 10 kHz) as Carve bands ([`EqBand`], the same filters as Carve's).
 #[derive(Clone, Copy, Default)]
-pub struct StandInTone {
+pub struct CarveTone {
     sr: f32,
-    bq: [[Bq; 5]; 2],
+    bands: [EqBand; 5],
     gains: [f32; 5],
 }
 
-fn ft(t: FilterType) -> Ft {
-    match t {
-        FilterType::LowShelf => Ft::LowShelf,
-        FilterType::HighShelf => Ft::HighShelf,
-        _ => Ft::Peak,
-    }
-}
-
-impl StandInTone {
+impl CarveTone {
     fn design(&mut self) {
-        for c in 0..2 {
-            for (k, (t, f, q)) in TONE_BANDS.iter().enumerate() {
-                self.bq[c][k].set(ft(*t), *f as f64, *q as f64, self.gains[k] as f64, self.sr as f64);
-            }
+        for (k, (t, f, q)) in TONE_BANDS.iter().enumerate() {
+            let shape = match t {
+                FilterType::LowShelf => Shape::LowShelf,
+                FilterType::HighShelf => Shape::HighShelf,
+                _ => Shape::Bell,
+            };
+            self.bands[k].set(&BandSpec::new(shape, f.min(0.45 * self.sr), self.gains[k], *q, 12.0), self.sr);
         }
     }
 }
 
-impl ToneStage for StandInTone {
+impl ToneStage for CarveTone {
     fn prepare(&mut self, sr: f32) {
         self.sr = sr;
         self.design();
@@ -117,31 +117,31 @@ impl ToneStage for StandInTone {
         if self.gains.iter().all(|g| *g == 0.0) {
             return (l, r);
         }
-        let (mut a, mut b) = (l, r);
-        for k in 0..5 {
-            a = self.bq[0][k].tick(a);
-            b = self.bq[1][k].tick(b);
+        let (mut a, mut b) = (l as f32, r as f32);
+        for band in self.bands.iter_mut() {
+            a = band.tick(0, a);
+            b = band.tick(1, b);
         }
-        (a, b)
+        (a as f64, b as f64)
     }
     fn reset(&mut self) {
-        for c in self.bq.iter_mut() {
-            for b in c.iter_mut() {
-                b.reset();
-            }
+        for b in self.bands.iter_mut() {
+            b.reset();
         }
     }
 }
 
+/// Glue on Grip's compressor: three bands (complementary split), each run by Grip's gain
+/// computer ([`BandCore`]) in its Rail model (the VCA bus: RMS, bus ratios, auto release by
+/// crest factor), stereo linked, 6 dB knee, at most 12 dB, the engine Master's per-band times
+/// (25/300, 12/200, 6/120 ms). A band whose threshold is 0 dB is off (its filters keep running).
 #[derive(Clone, Copy, Default)]
-pub struct StandInGlue {
+pub struct GripGlue {
     sr: f32,
     xo: [[Crossover; 2]; 2],
-    env: [f32; 3],
-    g: [f32; 3],
-    att: [f32; 3],
-    rel: [f32; 3],
-    rms_k: f32,
+    core: [BandCore; 3],
+    set: [Shared; 3],
+    on: [bool; 3],
     thr: [f32; 3],
     ratio: f32,
     x: [f32; 2],
@@ -151,22 +151,48 @@ pub struct StandInGlue {
 
 const GLUE_TIMES: [(f32, f32); 3] = [(25.0, 300.0), (12.0, 200.0), (6.0, 120.0)];
 
-impl GlueStage for StandInGlue {
+impl GripGlue {
+    fn shared(&mut self) {
+        let m = grip_model(grip_models::RAIL);
+        for b in 0..3 {
+            self.on[b] = self.thr[b] < 0.0;
+            self.set[b] = Shared {
+                sr: self.sr,
+                model: m,
+                thr: self.thr[b],
+                ratio: self.ratio,
+                knee: 6.0 - m.knee_add,
+                range: 12.0,
+                detect: m.detect,
+                att_ms: GLUE_TIMES[b].0,
+                rel_ms: GLUE_TIMES[b].1,
+                release: m.release,
+                link: 1.0,
+                ..Shared::default()
+            };
+            self.core[b].control(&self.set[b]);
+        }
+    }
+}
+
+impl GlueStage for GripGlue {
     fn prepare(&mut self, sr: f32) {
         self.sr = sr;
-        for b in 0..3 {
-            self.att[b] = coef(GLUE_TIMES[b].0, sr);
-            self.rel[b] = coef(GLUE_TIMES[b].1, sr);
-        }
-        self.rms_k = coef(10.0, sr);
         self.x = [0.0; 2];
         let [lo, hi] = if self.want_x[0] > 0.0 { self.want_x } else { [120.0, 2500.0] };
         self.set(lo, hi, self.thr, self.ratio.max(1.0));
+        self.shared();
         self.reset();
     }
     fn set(&mut self, xlo: f32, xhi: f32, thr: [f32; 3], ratio: f32) {
-        self.thr = thr;
-        self.ratio = ratio.max(1.0);
+        let ratio = ratio.max(1.0);
+        if thr != self.thr || ratio != self.ratio {
+            self.thr = thr;
+            self.ratio = ratio;
+            if self.sr > 0.0 {
+                self.shared();
+            }
+        }
         let xhi = xhi.max(xlo * 2.0);
         self.want_x = [xlo, xhi];
         if [xlo, xhi] != self.x && self.sr > 0.0 {
@@ -179,15 +205,6 @@ impl GlueStage for StandInGlue {
     }
     #[inline]
     fn tick(&mut self, l: f64, r: f64) -> (f64, f64) {
-        if self.thr.iter().all(|t| *t >= 0.0) && self.g.iter().all(|g| *g == 0.0) {
-            // keep the filters running so engaging a band later is smooth
-            for (c, x) in [l, r].into_iter().enumerate() {
-                let lo = self.xo[c][0].low(x);
-                self.xo[c][1].low(x - lo);
-            }
-            self.gr = 0.0;
-            return (l, r);
-        }
         let mut bands = [[0f64; 3]; 2];
         for (c, x) in [l, r].into_iter().enumerate() {
             let lo = self.xo[c][0].low(x);
@@ -195,22 +212,20 @@ impl GlueStage for StandInGlue {
             let mid = self.xo[c][1].low(rest);
             bands[c] = [lo, mid, rest - mid];
         }
+        if !self.on.iter().any(|o| *o) && self.core.iter().all(|c| c.gain == [0.0; 2]) {
+            // all bands off and settled: the split sums back to the input
+            self.gr = 0.0;
+            return (l, r);
+        }
         let mut gr = 0f32;
         let mut out = [0f64; 2];
         for b in 0..3 {
-            let p = 0.5 * (bands[0][b] * bands[0][b] + bands[1][b] * bands[1][b]) as f32;
-            self.env[b] = flush(self.env[b] + (p - self.env[b]) * self.rms_k);
-            let lvl = 10.0 * self.env[b].max(1e-12).log10();
-            let want = if self.thr[b] < 0.0 { hinge(lvl - self.thr[b], 1.0 / self.ratio - 1.0, 6.0).max(-12.0) } else { 0.0 };
-            let k = if want < self.g[b] { self.att[b] } else { self.rel[b] };
-            self.g[b] += (want - self.g[b]) * k;
-            if self.g[b].abs() < 1e-7 {
-                self.g[b] = 0.0;
-            }
-            gr = gr.min(self.g[b]);
-            let gl = db_to_gain(self.g[b]) as f64;
-            out[0] += bands[0][b] * gl;
-            out[1] += bands[1][b] * gl;
+            let det = [bands[0][b] as f32, bands[1][b] as f32];
+            let kind = if self.on[b] { K_COMP } else { K_OFF };
+            let g = self.core[b].tick(&self.set[b], &BandSet { kind, thr_off: 0.0, amt: 1.0 }, det, 0.0, false);
+            gr = gr.min(g[0]).min(g[1]);
+            out[0] += bands[0][b] * db_to_gain(g[0]) as f64;
+            out[1] += bands[1][b] * db_to_gain(g[1]) as f64;
         }
         self.gr = gr;
         (out[0], out[1])
@@ -221,8 +236,9 @@ impl GlueStage for StandInGlue {
                 x.reset();
             }
         }
-        self.env = [0.0; 3];
-        self.g = [0.0; 3];
+        for c in self.core.iter_mut() {
+            c.reset();
+        }
         self.gr = 0.0;
     }
     fn gr_db(&self) -> f32 {
@@ -383,8 +399,8 @@ impl Default for MasterChain {
         let kw = k_weighting(48_000.0);
         MasterChain {
             sr: 48_000.0,
-            tone: Box::new(StandInTone::default()),
-            glue: Box::new(StandInGlue::default()),
+            tone: Box::new(CarveTone::default()),
+            glue: Box::new(GripGlue::default()),
             punch: Box::new(NoPunch::default()),
             image: Box::new(NoImage::default()),
             low: LowEnd::default(),
