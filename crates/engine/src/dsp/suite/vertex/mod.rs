@@ -104,6 +104,7 @@ pub mod presets;
 pub mod presets_m3;
 pub mod presets_m3b;
 pub mod rack;
+pub mod sound_match;
 pub mod table_edit;
 pub mod tools;
 pub mod tuning;

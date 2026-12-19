@@ -642,3 +642,21 @@ fn input_mode_plays_the_audio_it_is_given() {
     let y = run(&ringed, true, true);
     assert!(rms(&y[4800..]) > 0.02 && cents(freq(&y[4800..], sr), 330.0).abs() > 50.0);
 }
+
+/// M3 fix: the first user table is choice 17 ("User 1"), not an internal analog shape.
+#[test]
+fn user_table_choices_reach_the_user_tables() {
+    let sr = 48_000.0;
+    let mut v = sine_patch();
+    v[vidx("osca_mode")] = 0.0;
+    v[vidx("osca_table")] = 16.0;
+    v[vidx("osca_pos")] = 0.0;
+    let mut x = make_v(&v, sr);
+    // a user table of a pure sine: the output has no harmonics
+    x.swap_data(Box::new(super::table_edit::UserTables::new(vec![super::table_edit::from_harmonics(&[vec![1.0]])])));
+    let (l, _) = render_inst(&mut x, &[(0, note_on(57, 0.8, 1))], 9600, 128, sr);
+    let y = &l[4800..];
+    // a sine's second difference is small next to a saw's
+    let d2 = y.windows(3).map(|w| (w[0] - 2.0 * w[1] + w[2]).abs()).fold(0f32, f32::max);
+    assert!(d2 < 0.01 * peak(y).max(1e-6) * 10.0, "{d2} vs {}", peak(y));
+}

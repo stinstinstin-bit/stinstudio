@@ -573,13 +573,16 @@ impl Side {
 /// table plays the last factory table.
 #[inline]
 pub fn pick_table<'a>(factory: &'a [Table], user: &'a [Table], i: u8) -> &'a Table {
+    // the bank holds the internal analog shapes after the named tables: user choices count
+    // from the named tables' end (M3 fix: choices 16–18 played the internal shapes)
+    let nf = crate::dsp::shared::wavetable::FACTORY_NAMES.len().min(factory.len());
     let i = i as usize;
-    if i < factory.len() {
+    if i < nf {
         &factory[i]
-    } else if let Some(t) = user.get(i - factory.len()) {
+    } else if let Some(t) = user.get(i - nf) {
         t
     } else {
-        &factory[factory.len() - 1]
+        &factory[nf - 1]
     }
 }
 

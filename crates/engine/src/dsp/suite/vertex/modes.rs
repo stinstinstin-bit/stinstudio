@@ -508,8 +508,8 @@ fn additive_levels(s: &ModeSet, n: usize, a: &mut [f32; MAX_PARTIALS]) {
 /// (Warp), smeared (control 1) and formant-shifted (control 3).
 fn spectral_levels(s: &ModeSet, n: usize, env: &ModeEnv, a: &mut [f32; MAX_PARTIALS]) {
     let i = s.table as usize;
-    let nf = env.spectra.len();
-    let frames = if i < nf { env.spectra.get(i) } else { env.user_spectra.get(i - nf).or_else(|| env.spectra.last()) };
+    let nf = crate::dsp::shared::wavetable::FACTORY_NAMES.len().min(env.spectra.len());
+    let frames = if i < nf { env.spectra.get(i) } else { env.user_spectra.get(i - nf).or_else(|| env.spectra.get(nf - 1)) };
     let Some(frames) = frames.filter(|f| !f.is_empty()) else {
         *a = [0.0; MAX_PARTIALS];
         return;
