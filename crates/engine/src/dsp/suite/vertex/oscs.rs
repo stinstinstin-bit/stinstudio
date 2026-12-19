@@ -34,8 +34,7 @@ pub mod mode {
     pub const WAVETABLE: u8 = 0;
     pub const ANALOG: u8 = 1;
     pub const FM: u8 = 2;
-    // reserved for later milestones, in this order: Sample, Multisample, Granular, Spectral,
-    // Physical, Additive, Shape, Input
+    // 3–9 are the M2 modes (`super::modes`); Input (10) is M3
 }
 
 pub mod warp {
@@ -71,6 +70,8 @@ pub mod wave {
     pub const PULSE: u8 = 2;
     pub const TRIANGLE: u8 = 3;
     pub const SINE: u8 = 4;
+    /// A saw shaped into a slightly sloped square (the acid line's square).
+    pub const ACID_SQUARE: u8 = 5;
 }
 
 pub mod umode {
@@ -175,6 +176,27 @@ pub struct OscCtl {
     pub mip_w: Mip,
 }
 
+impl OscCtl {
+    /// Steps every ramp once (an M2 mode playing while the M1 unit is silent).
+    #[inline]
+    pub fn step_all(&mut self) {
+        for u in 0..MAX_UNISON {
+            self.inc[u].step();
+            self.gl[u].step();
+            self.gr[u].step();
+        }
+        self.pos.step();
+        self.w1.step();
+        self.w2.step();
+        self.pw.step();
+        self.sync.step();
+        self.fb.step();
+        for o in self.op.iter_mut() {
+            o.step();
+        }
+    }
+}
+
 /// One unison voice's running state.
 #[derive(Clone, Copy, Debug, Default)]
 struct Uni {
@@ -207,6 +229,8 @@ const XFADE_S: f32 = 0.02;
 /// Everything a unit reads per sample that it does not own.
 pub struct OscEnv<'a> {
     pub tables: &'a [Table],
+    /// The user tables (choices after the factory tables).
+    pub user: &'a [Table],
     pub hb: &'a Halfband,
     pub sine: &'a [f32; SINE_N + 1],
     /// Last output sample of each source (Osc A–F, Sub, Noise), −1..1.
@@ -338,6 +362,12 @@ impl Side {
                 t[tb::SAW].read(0, m, p) - t[tb::SAW].read(0, m, p + w)
             }
             wave::TRIANGLE => t[tb::TRI].read(0, m, p),
+            wave::ACID_SQUARE => {
+                // a square plus a little of the saw it is made from: tops that slope, like a
+                // transistor-shaped saw; a linear mix of band-limited waves, so still alias-free
+                let s = t[tb::SAW].read(0, m, p);
+                (0.8 * (s - t[tb::SAW].read(0, m, p + 0.5)) + 0.3 * s) * (1.0 / 1.1)
+            }
             _ => t[tb::SINE].read(0, m, p),
         }
     }
@@ -441,7 +471,7 @@ impl Side {
                 Self::out_warps(&cfg, k, out, w1a, w2a, st.p, m)
             }
             _ => {
-                let tab = &env.tables[(cfg.table as usize).min(env.tables.len() - 1)];
+                let tab = pick_table(env.tables, env.user, cfg.table);
                 let before = st.p;
                 st.p = wrap(st.p + di);
                 let p0 = st.p;
@@ -536,6 +566,23 @@ impl Side {
                 (l, r, sub[3][2] * raw_scale)
             }
         }
+    }
+}
+
+/// Table choice `i`: a factory table, or (from the 17th choice on) a user table; a missing user
+/// table plays the last factory table.
+#[inline]
+pub fn pick_table<'a>(factory: &'a [Table], user: &'a [Table], i: u8) -> &'a Table {
+    // the bank holds the internal analog shapes after the named tables: user choices count
+    // from the named tables' end (M3 fix: choices 16–18 played the internal shapes)
+    let nf = crate::dsp::shared::wavetable::FACTORY_NAMES.len().min(factory.len());
+    let i = i as usize;
+    if i < nf {
+        &factory[i]
+    } else if let Some(t) = user.get(i - nf) {
+        t
+    } else {
+        &factory[nf - 1]
     }
 }
 
@@ -634,7 +681,7 @@ impl OscUnit {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::dsp::shared::osc::sine_table;
     use crate::dsp::shared::wavetable::factory;
@@ -644,7 +691,7 @@ mod tests {
         let hb = Halfband::new();
         let sine = sine_table();
         let mods = [0f32; 8];
-        let env = OscEnv { tables, hb: &hb, sine, mods: &mods, sr };
+        let env = OscEnv { tables, user: &[], hb: &hb, sine, mods: &mods, sr };
         let mut u = OscUnit::default();
         u.start(cfg, 0.0, 0.0, 1);
         let mut k = OscCtl::default();

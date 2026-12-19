@@ -17,7 +17,7 @@ fn defaults() -> Vec<f32> {
 }
 
 fn preset(name: &str) -> Vec<f32> {
-    let p = PRESETS.iter().find(|p| p.preset.name == name).unwrap_or_else(|| panic!("no preset {name}"));
+    let p = super::presets::find(name).unwrap_or_else(|| panic!("no preset {name}"));
     let mut v = vec![0f32; COUNT];
     preset_values(pr::params(), &p.preset, &mut v).unwrap();
     v
@@ -113,7 +113,7 @@ fn parameters_round_trip_and_unknown_ids_are_rejected() {
 fn presets_load_and_name_their_macros() {
     assert!(PRESETS.len() >= 12, "{} presets", PRESETS.len());
     let mut names = std::collections::HashSet::new();
-    for p in PRESETS {
+    for p in super::presets::list() {
         assert!(names.insert(p.preset.name), "duplicate {}", p.preset.name);
         let mut v = vec![0f32; COUNT];
         preset_values(pr::params(), &p.preset, &mut v).unwrap();
@@ -125,7 +125,7 @@ fn presets_load_and_name_their_macros() {
 #[test]
 fn every_preset_renders_finite_bounded_and_click_free() {
     let sr = 48_000.0;
-    for p in PRESETS {
+    for p in super::presets::list() {
         let v = preset(p.preset.name);
         let keys: &[u8] = if is_mono(&v) { &[43] } else { &[55, 60, 63] };
         let off = (0.8 * sr) as usize;
