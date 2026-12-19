@@ -6,6 +6,14 @@
 //! Clips, Chord, Strum) and the Acid voice; Buses A and B, the Main bus and the voice split;
 //! the Table page's engine side; the Rings snapshot; the factory presets.
 //!
+//! Milestone M3 adds: MPE and per-note expression ([`mpe`], [`Vertex::process_expr`]);
+//! tuning tables and the key-tuning helper ([`tuning`]); Layers (Split, Stack, Velocity,
+//! Channel) and Morph with Layer B as a second engine ([`Vertex::set_layer_b`],
+//! [`LayerEngine`]); multi-out ([`Vertex::process_multi`]); note output
+//! ([`Vertex::note_out`]); the Input mode ([`Vertex::set_input`]); Sound match
+//! ([`sound_match`]); Breed, Mutate, locks, undo and Explain ([`tools`]); the Suite slot
+//! ([`suite_slot`]); and a 215-preset library ([`presets::list`]), levelled and checked.
+//!
 //! # How it runs
 //!
 //! - **One parameter table** ([`params::params`]), the suite's way: the first 8 rows are the
@@ -52,18 +60,28 @@
 //! - Chord and Strum are patch-embedded versions; Keystone (another plugin) owns the full
 //!   chord engine. Keystone writes slides as overlapping notes and accents as velocity ≥ 0.85,
 //!   exactly what the Acid voice reads.
-//! - Bus modules are Vertex's own light versions; the frequency shifter, ring modulator,
-//!   flanger, rotary, spring and convolver modules are Gyre's and Expanse's engines (not built),
-//!   as is the Suite slot hosting Forge, Expanse and Contour (M3).
+//! - Bus modules are Vertex's own light versions. The frequency shifter, ring modulator,
+//!   flanger and rotary (Gyre's engines) and the spring and convolver (Expanse's) are not
+//!   copied: the Suite slot hosts those plugins' own processors on the Main bus or a bus
+//!   return, as it hosts Forge, Expanse and Contour.
+//! - Arp, Chord and Strum stay the patch-embedded versions; Keystone's engine replaces them
+//!   when it lands. Note output emits Keystone's convention (slides overlap, accents are
+//!   velocity ≥ the threshold), so Keystone and other channels can consume it as it is.
 //!
 //! # Not built yet
 //!
 //! M2 leftovers: the ten baked spectral warps (amount steps in spare mip slots); Speak and
 //! Resample on the Table page; Spectral resynthesis of free audio (an STFT of a recording;
 //! Spectral resynthesises tables); Buses in Poly mode; the matrix's audio-rate path; Multisample
-//! layers (the first matching zone plays). M3: MPE, tuning tables, Layers/Morph (Twin Acid uses
-//! two oscillators and both filters for now), audio Input, note output, Sound match, Breed,
-//! Explain, the Suite slot, multi-out.
+//! layers (the first matching zone plays).
+//!
+//! M3 leftovers: Input as an exciter for Physical mode (Input plays the audio through the
+//! voice; it does not drive the resonators); per-note expression reaches notes played
+//! directly, not those a note module makes (they follow channel pressure); Sound match fits
+//! no unison, resonance or effects; scale-locked modulation; the Morph knob is its own row,
+//! not a matrix destination; the M2 "Twin Acid" preset keeps its two-oscillator sound (the
+//! layered version is "Twin Acid Stack"). Presets are levelled and checked by measurement
+//! (level, true peak, mono lows, no look-alikes), not yet reviewed by ear.
 //!
 //! # Plugging in
 //!
@@ -89,6 +107,31 @@
 //! - **Migration**: saving a Vertex channel's values by row id, and the "open a Synth/Hybrid
 //!   channel in Vertex" migration that sets Engine = Classic and hands over its patch and
 //!   sample layer (which the engine side already loads as a `KeysBank`).
+//! - **MPE**: the engine's `midi.rs` drops aftertouch and channels today. The host runs MIDI
+//!   through [`mpe::MpeInput`] (configured from the `mpe`, `mpe_zone`, `mpe_channels` rows)
+//!   and calls [`Vertex::process_expr`] with both lists; the Piano Roll's MPE lanes write the
+//!   same [`mpe::ExprEvent`]s. Note ids carry the MIDI channel ([`mpe::note_channel`]), which
+//!   the Channel layer mode reads.
+//! - **Tuning**: the browser loads `.scl`/`.kbm`/`.tun` files with [`tuning`]'s parsers and
+//!   swaps the [`tuning::TuningTable`] in; "the song's tuning" is the key-tuning helper on the
+//!   `key_root` row, which the song key fills.
+//! - **Layers and Morph**: a layered patch saves Layer B's values next to its own; the host
+//!   builds Layer B with [`Vertex::set_layer_b`] off the audio thread, or swaps a prepared
+//!   [`LayerEngine`]. Factory layered presets get theirs from [`presets::layer_b`].
+//! - **Multi-out**: the channel's extra outputs (Layer A, Layer B, the voice split's lows)
+//!   need multi-out channels in the mixer; [`Vertex::process_multi`] fills them.
+//! - **Note output**: a "note feed" route that hands [`Vertex::note_out`] to another channel's
+//!   instrument (or a hosted plugin) as its events in the same block.
+//! - **Input**: the sidechain routing calls [`Vertex::set_input`] with the source track's
+//!   audio before each `process`.
+//! - **Suite slot**: the host builds the chosen suite processor (Forge, Expanse, Contour,
+//!   Gyre), prepares it for blocks of [`TICK`] samples, swaps it in as a
+//!   [`suite_slot::SuiteSlotData`], saves its values with the patch, and forwards its knobs
+//!   through [`Vertex::set_suite_param`]. A hosted engine's latency is not compensated.
+//! - **Sound match, Breed, Mutate, Explain**: the browser and the matrix page call
+//!   [`sound_match::sound_match`] (and swap the Table candidate's user table in with its
+//!   values), [`tools::breed`] / [`tools::mutate`] with the locks and an [`tools::Undo`], and
+//!   show [`tools::explain`]'s lines beside the routes.
 
 pub mod acid;
 pub mod arp;
@@ -891,7 +934,8 @@ impl Vertex {
         self.gmods = [d[6], d[7], d[8], d[9]];
         let rm = RackMods { send: [d[6], d[7]], level: [d[8], d[9]] };
         self.suite.set(&self.sm[..]);
-        self.rack_on = self.rack.active(&self.sm[..], &rm) || self.suite.busy(suite_slot::place::BUS_A) || self.suite.busy(suite_slot::place::BUS_B);
+        self.rack_on =
+            self.rack.active(&self.sm[..], &rm) || self.suite.busy(suite_slot::place::BUS_A) || self.suite.busy(suite_slot::place::BUS_B);
         if self.rack_on {
             let a_into_b = self.sm[pr::VOICE2 + pr::v2::BUS_ROUTE] >= 0.5;
             self.rack.set(&self.sm[..], &rm, TICK as u32, self.bpm, a_into_b);
@@ -1654,10 +1698,7 @@ impl Vertex {
     /// The layer levels (linear) the rows ask for.
     fn layer_gains(&self, v: &[f32]) -> [f32; 2] {
         let m = v[pr::M3 + pr::m3::MORPH] * 0.01;
-        let mut g = [
-            crate::dsp::db_to_gain(v[pr::M3 + pr::m3::LAYER_A_LEVEL]),
-            crate::dsp::db_to_gain(v[pr::M3 + pr::m3::LAYER_B_LEVEL]),
-        ];
+        let mut g = [crate::dsp::db_to_gain(v[pr::M3 + pr::m3::LAYER_A_LEVEL]), crate::dsp::db_to_gain(v[pr::M3 + pr::m3::LAYER_B_LEVEL])];
         if v[pr::M3 + pr::m3::LAYER_MODE] as u8 == 5 {
             // morph: an equal-power crossfade between the two structures
             let x = m.clamp(0.0, 1.0) * std::f32::consts::FRAC_PI_2;
@@ -1970,7 +2011,6 @@ impl Vertex {
             self.classic.silence();
         }
     }
-
 }
 
 impl Instrument for Vertex {

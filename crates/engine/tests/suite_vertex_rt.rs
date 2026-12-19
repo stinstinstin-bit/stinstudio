@@ -10,8 +10,8 @@ use std::cell::Cell;
 use wave_engine::dsp::suite::kit::{preset_values, to_normalized};
 use wave_engine::dsp::suite::vertex::acid::{roll, AcidBank};
 use wave_engine::dsp::suite::vertex::classic::{ClassicPatch, CLASSIC_PARAM_BASE};
-use wave_engine::dsp::suite::vertex::params::{self as pr, COUNT};
 use wave_engine::dsp::suite::vertex::mpe::{ExprEvent, ExprKind};
+use wave_engine::dsp::suite::vertex::params::{self as pr, COUNT};
 use wave_engine::dsp::suite::vertex::presets::{self, PRESETS};
 use wave_engine::dsp::suite::vertex::{LayerEngine, MultiOut, Vertex};
 use wave_engine::processor::{InstEvent, InstMsg, Instrument, ProcessCtx};
@@ -227,7 +227,8 @@ fn m3_features_never_allocate() {
         let mut forge = wave_engine::dsp::suite::forge::Forge::new();
         wave_engine::processor::Processor::prepare(&mut forge, SR, wave_engine::dsp::suite::vertex::TICK);
         let slot = wave_engine::dsp::suite::vertex::suite_slot::SuiteSlotData { slot: 1, engine: Some(Box::new(forge)) };
-        let mut swaps: Vec<Option<wave_engine::processor::FxData>> = vec![Some(Box::new(LayerEngine(Some(Box::new(b))))), Some(Box::new(t)), Some(Box::new(slot))];
+        let mut swaps: Vec<Option<wave_engine::processor::FxData>> =
+            vec![Some(Box::new(LayerEngine(Some(Box::new(b))))), Some(Box::new(t)), Some(Box::new(slot))];
         let mut changes = vec![];
         for (id, n) in [("layer_mode", 6), ("tuning", 7), ("suite2_pos", 4), ("mpe", 2), ("layer_note_feed", 2)] {
             let d = &defs[row(id)];
@@ -243,7 +244,10 @@ fn m3_features_never_allocate() {
         let exs: Vec<Vec<ExprEvent>> = (0..300)
             .map(|i| {
                 let kind = [ExprKind::Pressure, ExprKind::Bend, ExprKind::Timbre, ExprKind::ReleaseVel][i % 4];
-                vec![ExprEvent { offset: 0, id: ((i / 6) * 24) as i32, kind, value: 0.4 }, ExprEvent { offset: 0, id: i32::MIN, kind: ExprKind::Pressure, value: 0.6 }]
+                vec![
+                    ExprEvent { offset: 0, id: ((i / 6) * 24) as i32, kind, value: 0.4 },
+                    ExprEvent { offset: 0, id: i32::MIN, kind: ExprKind::Pressure, value: 0.6 },
+                ]
             })
             .collect();
         let mut returned = Vec::with_capacity(8);
@@ -255,7 +259,8 @@ fn m3_features_never_allocate() {
             x.set_input(&src[..n], &src[..n]);
             let [l, r, al, ar, bl, br, ll, lr] = &mut bufs[..] else { unreachable!() };
             if i % 2 == 0 {
-                let mut out = MultiOut { a: (&mut al[..n], &mut ar[..n]), b: (&mut bl[..n], &mut br[..n]), low: (&mut ll[..n], &mut lr[..n]) };
+                let mut out =
+                    MultiOut { a: (&mut al[..n], &mut ar[..n]), b: (&mut bl[..n], &mut br[..n]), low: (&mut ll[..n], &mut lr[..n]) };
                 x.process_multi(&evs[i], &exs[i], &mut l[..n], &mut r[..n], &mut out, &ctx);
             } else {
                 x.process_expr(&evs[i], &exs[i], &mut l[..n], &mut r[..n], &ctx);

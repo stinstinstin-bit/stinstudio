@@ -1243,8 +1243,14 @@ fn build_m2(push: &mut impl FnMut(usize, ParamDef)) {
     push(b + m3::NOTE_FEED, toggle("layer_note_feed", "Layer B follows the note module", true));
     push(b + m3::INPUT_GAIN, knob("input_gain", "Input gain", -24.0, 24.0, 0.0, "dB"));
     for k in 0..3 {
-        push(b + m3::SUITE + 2 * k, pick(leak(format!("suite{}_pos", k + 1)), leak(format!("Suite slot {} place", k + 1)), 0.0, SUITE_PLACES));
-        push(b + m3::SUITE + 2 * k + 1, knob(leak(format!("suite{}_mix", k + 1)), leak(format!("Suite slot {} mix", k + 1)), 0.0, 100.0, 100.0, "%"));
+        push(
+            b + m3::SUITE + 2 * k,
+            pick(leak(format!("suite{}_pos", k + 1)), leak(format!("Suite slot {} place", k + 1)), 0.0, SUITE_PLACES),
+        );
+        push(
+            b + m3::SUITE + 2 * k + 1,
+            knob(leak(format!("suite{}_mix", k + 1)), leak(format!("Suite slot {} mix", k + 1)), 0.0, 100.0, 100.0, "%"),
+        );
     }
 }
 

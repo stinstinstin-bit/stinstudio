@@ -27,9 +27,9 @@ use crate::dsp::shared::svf::{Svf, SvfCoefs};
 use crate::dsp::{flush, saturate_tanh};
 
 use super::oscs::Ramp;
+use super::params::{bus_slot, busx, bx, BUS_SLOTS, N_BUSES};
 use super::suite_slot::{place, SuiteSlots};
 use crate::processor::ProcessCtx;
-use super::params::{bus_slot, busx, bx, BUS_SLOTS, N_BUSES};
 
 pub mod module {
     pub const OFF: u8 = 0;
