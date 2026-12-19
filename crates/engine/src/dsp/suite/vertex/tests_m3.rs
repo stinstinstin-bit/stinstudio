@@ -660,3 +660,77 @@ fn user_table_choices_reach_the_user_tables() {
     let d2 = y.windows(3).map(|w| (w[0] - 2.0 * w[1] + w[2]).abs()).fold(0f32, f32::max);
     assert!(d2 < 0.01 * peak(y).max(1e-6) * 10.0, "{d2} vs {}", peak(y));
 }
+
+// ------------------------------------------------------------------ Suite slot
+
+/// A stand-in hosted engine: halves the level.
+struct Half;
+impl crate::processor::Processor for Half {
+    fn prepare(&mut self, _: f32, _: usize) {}
+    fn process(&mut self, l: &mut [f32], r: &mut [f32], _: &crate::processor::ProcessCtx) {
+        l.iter_mut().chain(r.iter_mut()).for_each(|x| *x *= 0.5);
+    }
+}
+
+fn with_suite(v: &[f32], engine: Box<dyn crate::processor::Processor>, sr: f32) -> Vertex {
+    let mut x = make_v(v, sr);
+    x.swap_data(Box::new(super::suite_slot::SuiteSlotData { slot: 0, engine: Some(engine) }));
+    x
+}
+
+#[test]
+fn the_suite_slot_hosts_an_engine_at_its_place() {
+    let sr = 48_000.0;
+    let ev = [(0, note_on(57, 0.8, 1))];
+    let dry = render_inst(&mut make_v(&saw_patch(), sr), &ev, 24_000, 128, sr).0;
+    // loaded but Off: untouched, bit for bit
+    assert_eq!(render_inst(&mut with_suite(&saw_patch(), Box::new(Half), sr), &ev, 24_000, 128, sr).0, dry);
+    // Main: half the level once faded in
+    let mut v = saw_patch();
+    v[vidx("suite1_pos")] = 1.0;
+    let half = render_inst(&mut with_suite(&v, Box::new(Half), sr), &ev, 24_000, 128, sr).0;
+    let ratio = rms(&half[9600..]) / rms(&dry[9600..]);
+    assert!((ratio - 0.5).abs() < 0.01, "{ratio}");
+    // mix 50 %: three quarters
+    v[vidx("suite1_mix")] = 50.0;
+    let mixed = render_inst(&mut with_suite(&v, Box::new(Half), sr), &ev, 24_000, 128, sr).0;
+    assert!((rms(&mixed[9600..]) / rms(&dry[9600..]) - 0.75).abs() < 0.01);
+    // on Bus A's return: only what is sent there
+    let mut v = saw_patch();
+    v[vidx("suite1_pos")] = 2.0;
+    v[vidx("busa_send")] = 100.0;
+    v[vidx("busa_s1_type")] = 14.0; // Gain
+    let bus = render_inst(&mut with_suite(&v, Box::new(Half), sr), &ev, 24_000, 128, sr).0;
+    v[vidx("suite1_pos")] = 0.0;
+    let bus_dry = render_inst(&mut make_v(&v, sr), &ev, 24_000, 128, sr).0;
+    assert!(rms(&bus[9600..]) < rms(&bus_dry[9600..]) && rms(&bus[9600..]) > rms(&dry[9600..]));
+}
+
+/// Forge's own engine in the slot (the suite's drive, hosted with the patch), moved between
+/// places mid-note without a click.
+#[test]
+fn forge_runs_in_the_suite_slot_and_moves_without_clicks() {
+    let sr = 48_000.0;
+    let mut forge = crate::dsp::suite::forge::Forge::new();
+    crate::processor::Processor::prepare(&mut forge, sr, super::TICK);
+    let mut v = saw_patch();
+    v[vidx("suite1_pos")] = 1.0;
+    v[vidx("busa_send")] = 60.0;
+    let mut x = with_suite(&v, Box::new(forge), sr);
+    let ctx = ctx(sr, 0.0);
+    let (mut l, mut r) = (vec![0f32; 128], vec![0f32; 128]);
+    let mut all = vec![];
+    for blk in 0..300 {
+        if blk == 120 {
+            x.set_plugin_param(vidx("suite1_pos") as u32, 2.0 / 3.0); // to Bus A
+        }
+        let e = if blk == 0 { vec![InstEvent { offset: 0, msg: note_on(57, 0.8, 1) }] } else { vec![] };
+        x.process(&e, &mut l, &mut r, &ctx);
+        assert!(all_finite(&l) && all_finite(&r));
+        all.extend_from_slice(&l);
+    }
+    assert!(rms(&all[24_000..]) > 1e-3);
+    let mv = click_score(&all[118 * 128..126 * 128]);
+    let steady = click_score(&all[60 * 128..118 * 128]).max(click_score(&all[160 * 128..]));
+    assert!(mv <= 2.0 * steady + 1e-3, "move {mv} steady {steady}");
+}

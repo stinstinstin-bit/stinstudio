@@ -442,7 +442,9 @@ pub mod m3 {
     pub const MORPH: usize = 12;
     pub const NOTE_FEED: usize = 13;
     pub const INPUT_GAIN: usize = 14;
-    pub const LEN: usize = 15;
+    /// Suite slots 1–3: place, then mix (see `suite_slot`).
+    pub const SUITE: usize = 15;
+    pub const LEN: usize = SUITE + 2 * 3;
 }
 
 pub const COUNT: usize = M3 + m3::LEN;
@@ -453,6 +455,7 @@ pub const ENGINES: &[&str] = &["Full", "Classic"];
 pub const MPE_ZONES: &[&str] = &["Lower", "Upper"];
 pub const TUNINGS: &[&str] = &["Equal", "Loaded table", "Just", "Pythagorean", "Meantone", "Werckmeister III", "Septimal"];
 pub const LAYER_MODES: &[&str] = &["Single", "Split", "Stack", "Velocity", "Channel", "Morph"];
+pub const SUITE_PLACES: &[&str] = &["Off", "Main", "Bus A", "Bus B"];
 pub const VOICINGS: &[&str] = &["Poly", "Mono", "Legato"];
 pub const GLIDE_MODES: &[&str] = &["Always", "Legato"];
 pub const GLIDE_CURVES: &[&str] = &["Exponential", "Linear"];
@@ -1239,6 +1242,10 @@ fn build_m2(push: &mut impl FnMut(usize, ParamDef)) {
     push(b + m3::MORPH, knob("morph", "Morph", 0.0, 100.0, 0.0, "%"));
     push(b + m3::NOTE_FEED, toggle("layer_note_feed", "Layer B follows the note module", true));
     push(b + m3::INPUT_GAIN, knob("input_gain", "Input gain", -24.0, 24.0, 0.0, "dB"));
+    for k in 0..3 {
+        push(b + m3::SUITE + 2 * k, pick(leak(format!("suite{}_pos", k + 1)), leak(format!("Suite slot {} place", k + 1)), 0.0, SUITE_PLACES));
+        push(b + m3::SUITE + 2 * k + 1, knob(leak(format!("suite{}_mix", k + 1)), leak(format!("Suite slot {} mix", k + 1)), 0.0, 100.0, 100.0, "%"));
+    }
 }
 
 /// The Init patch's routes for the face (source, scaled by, destination, amount %, polarity):

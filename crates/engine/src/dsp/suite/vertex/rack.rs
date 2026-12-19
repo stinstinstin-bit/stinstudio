@@ -27,6 +27,8 @@ use crate::dsp::shared::svf::{Svf, SvfCoefs};
 use crate::dsp::{flush, saturate_tanh};
 
 use super::oscs::Ramp;
+use super::suite_slot::{place, SuiteSlots};
+use crate::processor::ProcessCtx;
 use super::params::{bus_slot, busx, bx, BUS_SLOTS, N_BUSES};
 
 pub mod module {
@@ -262,25 +264,36 @@ impl Rack {
         }
     }
 
-    /// Takes the voices' sum `l`/`r` (one chunk) and adds the buses' returns into it.
-    pub fn process(&mut self, l: &mut [f32], r: &mut [f32]) {
+    /// Takes the voices' sum `l`/`r` (one chunk) and adds the buses' returns into it; the
+    /// Suite slots placed on a bus run on its return.
+    pub fn process(&mut self, l: &mut [f32], r: &mut [f32], suite: &mut SuiteSlots, ctx: &ProcessCtx) {
         let n = l.len();
         debug_assert!(n <= 256);
         let sr = self.sr;
-        let mut ret = [[0f32; 256]; 2];
+        // each bus's return (A's moves into B's input when A feeds B)
+        let mut rets = [[[0f32; 256]; 2]; N_BUSES];
         let a_into_b = self.a_into_b;
         for bi in 0..self.buses.len() {
+            if bi == 1 && a_into_b && suite.busy(place::BUS_A) {
+                let [ra, _] = &mut rets;
+                let [al, ar] = ra;
+                suite.process_at(place::BUS_A, &mut al[..n], &mut ar[..n], ctx);
+            }
+            let (lo, hi) = rets.split_at_mut(1);
+            let (ret, mut prev) = if bi == 0 { (&mut lo[0], None) } else { (&mut hi[0], Some(&mut lo[0])) };
             let bus = &mut self.buses[bi];
             let hb = &self.hb;
             let mut any = false;
             for i in 0..n {
                 let s = bus.send.step();
                 let mut x = [l[i] * s, r[i] * s];
-                if bi == 1 && a_into_b {
-                    x[0] += ret[0][i];
-                    x[1] += ret[1][i];
-                    ret[0][i] = 0.0;
-                    ret[1][i] = 0.0;
+                if a_into_b {
+                    if let Some(prev) = prev.as_deref_mut() {
+                        x[0] += prev[0][i];
+                        x[1] += prev[1][i];
+                        prev[0][i] = 0.0;
+                        prev[1][i] = 0.0;
+                    }
                 }
                 if x[0] != 0.0 || x[1] != 0.0 {
                     any = true;
@@ -338,9 +351,17 @@ impl Rack {
             }
             bus.quiet = if any { 0 } else { bus.quiet.saturating_add(n) };
         }
+        if !a_into_b && suite.busy(place::BUS_A) {
+            let [al, ar] = &mut rets[0];
+            suite.process_at(place::BUS_A, &mut al[..n], &mut ar[..n], ctx);
+        }
+        if suite.busy(place::BUS_B) {
+            let [bl, br] = &mut rets[1];
+            suite.process_at(place::BUS_B, &mut bl[..n], &mut br[..n], ctx);
+        }
         for i in 0..n {
-            l[i] += ret[0][i];
-            r[i] += ret[1][i];
+            l[i] += rets[0][0][i] + rets[1][0][i];
+            r[i] += rets[0][1][i] + rets[1][1][i];
         }
     }
 }

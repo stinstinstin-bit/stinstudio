@@ -105,6 +105,7 @@ pub mod presets_m3;
 pub mod presets_m3b;
 pub mod rack;
 pub mod sound_match;
+pub mod suite_slot;
 pub mod table_edit;
 pub mod tools;
 pub mod tuning;
@@ -318,6 +319,9 @@ pub struct Vertex {
     lb: LayerBufs,
     lgain: [f32; 2],
     lguard: Guard,
+    /// The Suite slots (hosted suite engines) and the block's context for them.
+    suite: suite_slot::SuiteSlots,
+    ctx: ProcessCtx,
 }
 
 /// Fixed buffers for the layer wrapper (built in `prepare`).
@@ -488,6 +492,8 @@ impl Vertex {
             lb: LayerBufs::default(),
             lgain: [1.0, 1.0],
             lguard: Guard::default(),
+            suite: suite_slot::SuiteSlots::default(),
+            ctx: ProcessCtx::default(),
         }
     }
 
@@ -535,6 +541,10 @@ impl Vertex {
                 std::mem::swap(&mut b, &mut self.user);
                 return Some(b);
             }
+            Err(d) => d,
+        };
+        let data = match data.downcast::<suite_slot::SuiteSlotData>() {
+            Ok(b) => return Some(self.suite.swap(b)),
             Err(d) => d,
         };
         let data = match data.downcast::<LayerEngine>() {
@@ -879,7 +889,8 @@ impl Vertex {
         }
         self.gmods = [d[6], d[7], d[8], d[9]];
         let rm = RackMods { send: [d[6], d[7]], level: [d[8], d[9]] };
-        self.rack_on = self.rack.active(&self.sm[..], &rm);
+        self.suite.set(&self.sm[..]);
+        self.rack_on = self.rack.active(&self.sm[..], &rm) || self.suite.busy(suite_slot::place::BUS_A) || self.suite.busy(suite_slot::place::BUS_B);
         if self.rack_on {
             let a_into_b = self.sm[pr::VOICE2 + pr::v2::BUS_ROUTE] >= 0.5;
             self.rack.set(&self.sm[..], &rm, TICK as u32, self.bpm, a_into_b);
@@ -1559,11 +1570,15 @@ impl Vertex {
             sr_[i] *= t;
             low[i] *= t;
         }
+        let ctx = self.ctx;
         if self.rack_on {
-            self.rack.process(&mut sl[..n], &mut sr_[..n]);
+            self.rack.process(&mut sl[..n], &mut sr_[..n], &mut self.suite, &ctx);
         }
         let on = self.sm[pr::BUS + pr::b::ON] >= 0.5;
         self.bus.process(&mut sl[..n], &mut sr_[..n], on, bpm);
+        if self.suite.busy(suite_slot::place::MAIN) {
+            self.suite.process_at(suite_slot::place::MAIN, &mut sl[..n], &mut sr_[..n], &ctx);
+        }
         if let Some(t) = self.low_tap.get_mut(self.seg_at..self.seg_at + n) {
             for (o, x) in t.iter_mut().zip(&low[..n]) {
                 *o += *x;
@@ -1620,6 +1635,14 @@ impl Vertex {
             self.input[i] = [if a.is_finite() { a } else { 0.0 }, if b.is_finite() { b } else { 0.0 }];
         }
         self.input_n = n;
+    }
+
+    /// A parameter of the engine hosted in Suite slot `slot` (0–2): its own parameter id and
+    /// normalized value, as the plugin takes them. Audio thread safe.
+    pub fn set_suite_param(&mut self, slot: usize, param_id: u32, normalized: f32) {
+        if let Some(e) = self.suite.engine_mut(slot) {
+            e.set_plugin_param(param_id, normalized);
+        }
     }
 
     /// Layer B's engine, if any (tests, meters).
@@ -1806,6 +1829,7 @@ impl Vertex {
         if !self.ready {
             return;
         }
+        self.ctx = *ctx;
         self.update_tuning();
         let n = l.len().min(r.len());
         self.bpm = if ctx.bpm.is_finite() && ctx.bpm > 0.0 { ctx.bpm } else { 120.0 };
@@ -1979,6 +2003,7 @@ impl Instrument for Vertex {
         self.bus.prepare(self.sr, TICK, &self.sm[..]);
         self.rack.prepare(self.sr);
         self.rack_on = false;
+        self.suite.prepare(self.sr);
         self.bus.set(&self.sm[..], &BusMods::default(), 1);
         self.trim = Ramp { v: crate::dsp::db_to_gain(self.sm[pr::GLOBAL + pr::g::TRIM]), d: 0.0 };
         self.classic.prepare(self.sr);
