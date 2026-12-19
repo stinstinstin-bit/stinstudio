@@ -131,20 +131,30 @@ pub struct GrainPool {
     wait: f32,
     rng: u32,
     clock: u64,
+    /// One past the highest slot ever filled since the last reset: slots above it are all off,
+    /// so `tick` and `live` stop there (the same grains summed in the same order, only faster).
+    hi: usize,
+    /// Pitch steps (Grove): when non-zero, each grain's random pitch offset snaps to the nearest
+    /// interval whose pitch class (semitones mod 12) has its bit set (bit 0 = unison).
+    steps: u16,
+    /// Ring mode (Grove's Audio in): positions wrap modulo the source length, so grains may
+    /// read across the end of a circular recording.
+    ring: bool,
 }
 
 impl Default for GrainPool {
     fn default() -> Self {
-        GrainPool { grains: [Grain::default(); MAX_GRAINS], wait: 0.0, rng: 0x6A41_5EED, clock: 0 }
+        GrainPool { grains: [Grain::default(); MAX_GRAINS], wait: 0.0, rng: 0x6A41_5EED, clock: 0, hi: 0, steps: 0, ring: false }
     }
 }
 
 impl GrainPool {
     /// Empties the pool and restarts its random sequence from `seed` (a new note).
     pub fn reset(&mut self, seed: u32) {
-        for g in self.grains.iter_mut() {
+        for g in self.grains[..self.hi].iter_mut() {
             g.on = false;
         }
+        self.hi = 0;
         self.wait = 0.0;
         self.rng = seed | 1;
         self.clock = 0;
@@ -162,7 +172,34 @@ impl GrainPool {
 
     /// Live grains (meters, tests).
     pub fn live(&self) -> usize {
-        self.grains.iter().filter(|g| g.on).count()
+        self.grains[..self.hi].iter().filter(|g| g.on).count()
+    }
+
+    /// Pitch steps for the random pitch spread: a pitch-class mask (bit k = k semitones above
+    /// unison, octaves repeat), 0 for a continuous spread (the default).
+    pub fn set_pitch_steps(&mut self, mask: u16) {
+        self.steps = mask & 0x0FFF;
+    }
+
+    /// Ring mode: read positions wrap modulo the source length (a circular recording whose
+    /// write head the caller keeps ahead of the grains). Off by default.
+    pub fn set_ring(&mut self, on: bool) {
+        self.ring = on;
+    }
+
+    /// `semis` snapped to the nearest allowed interval of `mask` (ties go down).
+    fn snap_steps(semis: f32, mask: u16) -> f32 {
+        let c = semis.round() as i32;
+        let mut best = c;
+        let mut best_dist = f32::INFINITY;
+        for k in (c - 12)..=(c + 12) {
+            let dist = (k as f32 - semis).abs();
+            if mask & (1 << k.rem_euclid(12)) != 0 && dist < best_dist {
+                best = k;
+                best_dist = dist;
+            }
+        }
+        best as f32
     }
 
     fn spawn<S: GrainSource>(&mut self, p: &GrainParams, src: &S) {
@@ -171,8 +208,14 @@ impl GrainPool {
         let r2 = self.rand();
         let r3 = self.rand();
         let r4 = self.rand();
-        let pos = ((p.position + (r1 - 0.5) * p.spray).clamp(0.0, 1.0) as f64) * (len - 1.0);
-        let semis = (r2 * 2.0 - 1.0) * p.pitch_spread;
+        let at = p.position + (r1 - 0.5) * p.spray;
+        // a ring wraps round its end; anything else stops at its ends
+        let at = if self.ring { at.rem_euclid(1.0) } else { at.clamp(0.0, 1.0) };
+        let pos = (at as f64) * (len - 1.0);
+        let mut semis = (r2 * 2.0 - 1.0) * p.pitch_spread;
+        if self.steps != 0 {
+            semis = Self::snap_steps(semis, self.steps);
+        }
         let mut inc = p.speed * (semis / 12.0).exp2();
         let reverse = match p.dir {
             dir::REVERSE => true,
@@ -196,12 +239,13 @@ impl GrainPool {
         let live = self.live();
         let slot = if live >= p.max.clamp(1, MAX_GRAINS) {
             // the oldest live grain makes way
-            self.grains.iter().enumerate().filter(|(_, g)| g.on).min_by_key(|(_, g)| g.born).map(|(i, _)| i)
+            self.grains[..self.hi].iter().enumerate().filter(|(_, g)| g.on).min_by_key(|(_, g)| g.born).map(|(i, _)| i)
         } else {
             self.grains.iter().position(|g| !g.on)
         };
         if let Some(i) = slot {
             self.grains[i] = g;
+            self.hi = self.hi.max(i + 1);
         }
     }
 
@@ -218,11 +262,15 @@ impl GrainPool {
         let len = src.len();
         let mut l = 0.0;
         let mut r = 0.0;
-        for g in self.grains.iter_mut() {
+        let ring = self.ring;
+        for g in self.grains[..self.hi].iter_mut() {
             if !g.on {
                 continue;
             }
             let w = window_at(p.window, g.age / g.len);
+            if ring && len > 0.0 && (g.pos < 0.0 || g.pos >= len) {
+                g.pos = g.pos.rem_euclid(len);
+            }
             let y = if g.pos >= 0.0 && g.pos < len { src.read(g.pos, g.inc.abs()) } else { 0.0 };
             l += y * w * g.gl;
             r += y * w * g.gr;
@@ -284,5 +332,30 @@ mod tests {
         assert_eq!(a, b);
         assert!(most <= 128 && most > 4, "{most}");
         assert!(a.iter().all(|x| x.is_finite() && x.abs() < 8.0));
+    }
+
+    #[test]
+    fn pitch_steps_snap_to_the_mask() {
+        let fifths = 0b1000_0001u16;
+        assert_eq!(GrainPool::snap_steps(5.0, fifths), 7.0);
+        assert_eq!(GrainPool::snap_steps(-4.0, fifths), -5.0);
+        assert_eq!(GrainPool::snap_steps(2.0, fifths), 0.0);
+        assert_eq!(GrainPool::snap_steps(11.0, 1), 12.0);
+        let major = crate::pitch::scale_mask(1);
+        for s in -24..=24 {
+            let v = GrainPool::snap_steps(s as f32 + 0.3, major) as i32;
+            assert!(major & (1 << v.rem_euclid(12)) != 0, "{s} -> {v}");
+        }
+    }
+
+    #[test]
+    fn ring_mode_reads_across_the_end() {
+        let src = Sine(1000.0);
+        let p = GrainParams { density: 100.0, size: 800.0, position: 0.99, spray: 0.0, max: 8, ..Default::default() };
+        let mut g = GrainPool::default();
+        g.reset(3);
+        g.set_ring(true);
+        let tail: f32 = (0..2000).map(|_| g.tick(&p, &src).0.abs()).skip(400).sum();
+        assert!(tail > 1.0, "{tail}");
     }
 }
