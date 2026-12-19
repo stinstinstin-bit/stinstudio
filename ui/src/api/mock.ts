@@ -1,4 +1,4 @@
-import type { Automation, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, MetronomeSound, ProjectMeta } from './types';
+import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, MetronomeSound, ProjectMeta } from './types';
 // In-browser fake engine, used when the page is not running inside Tauri.
 // Holds the demo project, applies ops with undo/gestures, plays a fake transport and
 // streams binary telemetry frames (encoded exactly like the real ones).
@@ -12,6 +12,7 @@ import { modeOf, projectKeyFromNotes } from '../lib/projectKey';
 import { chordsOfNotes, feeds, finishChords, soundingNotes, uncovered } from '../lib/chordCoach';
 import { audibleInserts } from '../lib/routing';
 import { mockSampleInfo, mockSimilar, nameTags } from './mockSamples';
+import { mockDig } from './mockDig';
 import { delayMs, loopGain } from '../lib/delay';
 import { loopPos, loopSpan, type BeatRange } from '../lib/patLoop';
 import { patTakeNotes, type PlayedNote } from '../lib/patTake';
@@ -3872,6 +3873,15 @@ export class MockBackend implements Backend {
     };
     if (this.sampleQueue.length && !this.sampleTimer) this.sampleTimer = setTimeout(tick, 40);
     return now;
+  }
+  /** The last Dig audition (tests): its path, or null after Stop. */
+  digAuditioned: string | null = null;
+  async dig<T = unknown>(args: DigArgs): Promise<T> {
+    await delay(5);
+    if (args.op === 'audition') this.digAuditioned = String(args.path ?? '');
+    if (args.op === 'stop') this.digAuditioned = null;
+    const files = FACTORY_LISTED_FILES.map(f => ({ name: f.name, path: libPath(f.file), group: f.group }));
+    return mockDig(args, files, f => mockSampleInfo(f.path, f.group)) as T;
   }
   async librarySimilar(path: string, among: string[], n = 30) {
     await delay(5);
