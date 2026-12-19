@@ -9,6 +9,7 @@
 //! sizes its delay line in `prepare`, nothing allocates while processing).
 
 pub mod bands;
+pub mod convolver;
 pub mod delayline;
 pub mod detector;
 pub mod eqband;

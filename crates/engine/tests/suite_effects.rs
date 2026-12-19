@@ -128,6 +128,58 @@ fn an_expanse_edit_reaches_the_running_device() {
 }
 
 #[test]
+fn an_expanse_convolve_plays_its_response_and_your_own_file() {
+    let (e, mut rt) = setup("convolve");
+    let mut f = new_fx(9250, FxKind::Expanse, 120.0);
+    f.params.insert("mode".into(), 4.0);
+    f.params.insert("conv.ir".into(), 4.0);
+    f.params.insert("mix".into(), 100.0);
+    put(&e, f);
+    let _ = run(&mut rt, BLOCK * 8);
+    let room = second(&e, &mut rt);
+    assert!(room.iter().all(|v| v.is_finite()));
+    assert!(gap(&room) > 1e-3, "the response's tail between the bursts: {}", gap(&room));
+    // a shorter shape of it reaches the running device (a new kernel, no rebuild)
+    let mut f = fx(&e, 9250);
+    f.params.insert("conv.decay".into(), 10.0);
+    put(&e, f);
+    let short = second(&e, &mut rt);
+    assert!(gap(&short) < gap(&room) * 0.5, "{} vs {}", gap(&short), gap(&room));
+    // the user's own file, as a project source
+    let dir = std::env::temp_dir().join(format!("wave-suite-ir-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let wav = dir.join("my-ir.wav");
+    let mut seed = 5u32;
+    let ir: Vec<f32> = (0..SR as usize)
+        .flat_map(|i| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            let s = (seed as f32 / u32::MAX as f32 - 0.5) * (-(i as f32) / 9000.0).exp();
+            [s, -s]
+        })
+        .collect();
+    sources::write_wav(&wav, &ir, SR).unwrap();
+    let (ids, _, errs) = e.import_audio(std::slice::from_ref(&wav), None).unwrap();
+    assert!(errs.is_empty());
+    let mut f = fx(&e, 9250);
+    f.params.insert("conv.ir".into(), 16.0);
+    f.params.insert("conv.file".into(), ids[0] as f64);
+    f.params.insert("conv.decay".into(), 100.0);
+    put(&e, f);
+    let mine = second(&e, &mut rt);
+    assert!(mine.iter().all(|v| v.is_finite()));
+    assert!(gap(&mine) > 1e-3, "your file's tail: {}", gap(&mine));
+    // a preset keeps the file
+    let mut f = fx(&e, 9250);
+    let last = catalog::presets(FxKind::Expanse).len() - 1;
+    assert!(catalog::load_preset(&mut f, last, 120.0));
+    assert_eq!(f.params.get("conv.file").copied(), Some(ids[0] as f64));
+    // Convolve adds no latency
+    assert_eq!(catalog::latency(&fx(&e, 9250), SR as f32), 0);
+}
+
+#[test]
 fn a_lens_passes_the_sound_unchanged_and_a_forge_preset_changes_it() {
     let (e, mut rt) = setup("lens");
     let _ = run(&mut rt, BLOCK * 8);

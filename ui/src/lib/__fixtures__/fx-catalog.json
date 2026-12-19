@@ -99,6 +99,14 @@
     "expanse.mode",
     "expanse.rev.style",
     "expanse.rev.length",
+    "expanse.conv.ir",
+    "expanse.conv.size",
+    "expanse.conv.decay",
+    "expanse.conv.start",
+    "expanse.conv.end",
+    "expanse.conv.reverse",
+    "expanse.conv.true",
+    "expanse.conv.file",
     "limit.look",
     "crest.look",
     "crest.mode",
@@ -3412,6 +3420,120 @@
           "echo.voice": 2.0,
           "mix": 30.0,
           "mode": 2.0
+        }
+      },
+      {
+        "name": "Convolve Start",
+        "params": {
+          "conv.ir": 2.0,
+          "mix": 25.0,
+          "mode": 4.0,
+          "predelay": 5.0
+        }
+      },
+      {
+        "name": "Concrete Stairwell",
+        "params": {
+          "conv.ir": 3.0,
+          "in_lo": 150.0,
+          "mix": 22.0,
+          "mode": 4.0,
+          "predelay": 10.0
+        }
+      },
+      {
+        "name": "Clap Room IR",
+        "params": {
+          "conv.decay": 85.0,
+          "conv.ir": 0.0,
+          "conv.tone": 10.0,
+          "in_lo": 250.0,
+          "mix": 22.0,
+          "mode": 4.0,
+          "predelay": 6.0
+        }
+      },
+      {
+        "name": "Drum Bus Glue",
+        "params": {
+          "conv.ir": 1.0,
+          "conv.size": 85.0,
+          "in_lo": 180.0,
+          "mix": 14.0,
+          "mode": 4.0,
+          "wet_hi": 12000.0
+        }
+      },
+      {
+        "name": "Lush Vocal Plate",
+        "params": {
+          "conv.ir": 5.0,
+          "duck": 6.0,
+          "in_lo": 250.0,
+          "mix": 20.0,
+          "mode": 4.0,
+          "predelay": 35.0,
+          "wet_hi": 13000.0
+        }
+      },
+      {
+        "name": "Organ Spring IR",
+        "params": {
+          "conv.ir": 11.0,
+          "in_lo": 200.0,
+          "mix": 24.0,
+          "mode": 4.0
+        }
+      },
+      {
+        "name": "Chamber Keys",
+        "params": {
+          "conv.ir": 13.0,
+          "conv.width": 130.0,
+          "mix": 22.0,
+          "mode": 4.0,
+          "predelay": 15.0
+        }
+      },
+      {
+        "name": "Digital Snare 80s",
+        "params": {
+          "conv.decay": 60.0,
+          "conv.ir": 14.0,
+          "in_lo": 200.0,
+          "mix": 25.0,
+          "mode": 4.0
+        }
+      },
+      {
+        "name": "Reverse Hall Swell",
+        "params": {
+          "conv.ir": 9.0,
+          "conv.reverse": 1.0,
+          "conv.size": 80.0,
+          "in_lo": 200.0,
+          "mix": 35.0,
+          "mode": 4.0
+        }
+      },
+      {
+        "name": "Warehouse Wide",
+        "params": {
+          "conv.ir": 4.0,
+          "conv.width": 150.0,
+          "duck": 9.0,
+          "in_lo": 200.0,
+          "mix": 20.0,
+          "mode": 4.0
+        }
+      },
+      {
+        "name": "Lo-fi Box Vox",
+        "params": {
+          "conv.ir": 15.0,
+          "in_lo": 300.0,
+          "mix": 30.0,
+          "mode": 4.0
         }
       }
     ],
@@ -7449,6 +7571,16 @@
           "rev.stutter",
           "duck",
           "mix"
+        ],
+        [
+          "conv.ir",
+          "conv.size",
+          "conv.decay",
+          "predelay",
+          "conv.tone",
+          "conv.width",
+          "duck",
+          "mix"
         ]
       ],
       "mode": "mode",
@@ -7682,9 +7814,90 @@
             "utility",
             "dub"
           ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "utility"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "utility"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "tech house",
+            "drums"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "tech house",
+            "drums"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "vocals",
+            "utility"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "ukg",
+            "keys"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "melodic house",
+            "keys"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "dubstep",
+            "drums"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "melodic house",
+            "vocals"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "tech house",
+            "pads"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "vocals",
+            "fx"
+          ]
         }
       ],
       "tips": {
+        "conv.decay": "shortens the tail",
+        "conv.ir": "the space you hear: ours, or your own file",
+        "conv.size": "shrinks or stretches the space",
+        "conv.tone": "dark to bright",
+        "conv.width": "narrow to extra wide",
         "duck": "gets out of the way while you play",
         "echo.fb": "how many repeats",
         "echo.tone": "dark to bright",
@@ -20099,13 +20312,14 @@
           "id": "mode",
           "label": "Mode",
           "log": false,
-          "max": 3.0,
+          "max": 4.0,
           "min": 0.0,
           "options": [
             "Space",
             "Room",
             "Echo",
-            "Reverse"
+            "Reverse",
+            "Convolve"
           ],
           "unit": ""
         },
@@ -27100,6 +27314,123 @@
           "max": 100.0,
           "min": -100.0,
           "unit": "%"
+        },
+        {
+          "def": 2.0,
+          "id": "conv.ir",
+          "label": "IR",
+          "log": false,
+          "max": 16.0,
+          "min": 0.0,
+          "options": [
+            "Clap Room",
+            "Drum Room",
+            "Small Room",
+            "Concrete Stairwell",
+            "Warehouse",
+            "Vocal Plate",
+            "Bright Plate",
+            "Dark Plate",
+            "Small Hall",
+            "Concert Hall",
+            "Cathedral",
+            "Short Spring",
+            "Long Spring",
+            "Echo Chamber",
+            "80s Digital",
+            "Lo-fi Box",
+            "Your file"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "conv.size",
+          "label": "Size",
+          "log": false,
+          "max": 200.0,
+          "min": 50.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "conv.decay",
+          "label": "Decay",
+          "log": false,
+          "max": 100.0,
+          "min": 10.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "conv.tone",
+          "label": "Tone",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "conv.width",
+          "label": "Width",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "conv.start",
+          "label": "Trim start",
+          "log": false,
+          "max": 500.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 100.0,
+          "id": "conv.end",
+          "label": "Trim end",
+          "log": false,
+          "max": 100.0,
+          "min": 5.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "conv.reverse",
+          "label": "Reverse",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "conv.true",
+          "label": "True stereo",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "conv.file",
+          "label": "Your IR file (source)",
+          "log": false,
+          "max": 16777216.0,
+          "min": 0.0,
+          "unit": ""
         }
       ]
     },

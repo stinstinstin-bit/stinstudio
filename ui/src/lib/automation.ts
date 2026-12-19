@@ -327,7 +327,8 @@ export function setsLatency(type: string, param: string): boolean {
   if (type === 'vocoder') return param === 'engine';
   // the suite effects (engine dsp/suite/studio.rs, sets_latency)
   if (type === 'forge') return ['mode', 'os', 'drive.voice', 'sq.voice', 'wear.voice', 'sq.look', 'sat.hq'].includes(param);
-  if (type === 'expanse') return ['mode', 'rev.style', 'rev.length'].includes(param);
+  // and Expanse's Convolve kernel rows: a new impulse response is built when they change
+  if (type === 'expanse') return ['mode', 'rev.style', 'rev.length', 'conv.ir', 'conv.size', 'conv.decay', 'conv.start', 'conv.end', 'conv.reverse', 'conv.true', 'conv.file'].includes(param);
   if (type === 'contour') return ['mode', 'pump.voice', 'time.voice', 'filter.voice'].includes(param);
   if (type === 'carve') return ['mode', 'phase', 'lin_res', 'quality', 'character'].includes(param) || /^b\d+_(move|on)$/.test(param);
   if (type === 'crest') return ['mode', 'look', 'lqual', 'c.qual', 'm.clip_q', 'legacy', 'c.lim.look'].includes(param);

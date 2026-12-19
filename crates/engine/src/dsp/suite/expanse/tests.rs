@@ -120,8 +120,8 @@ fn table_is_valid_and_faces_match_the_doc() {
         }
     }
     assert_eq!(idx::MODE, 8);
-    assert_eq!(PARAMS[idx::MODE].options.unwrap().len(), 4);
-    assert_eq!(params::MODE_CONVOLVE_RESERVED, 4);
+    assert_eq!(PARAMS[idx::MODE].options.unwrap().len(), 5);
+    assert_eq!(params::MODE_CONVOLVE, 4);
     // every mod target is a continuous row
     for t in params::MOD_TARGETS {
         assert!(PARAMS[t].options.is_none(), "{}", PARAMS[t].id);
@@ -135,12 +135,12 @@ fn every_preset_loads_and_renders_clean() {
         assert!(!names[..i].contains(n), "duplicate preset {n}");
     }
     // a "Start here" preset in every mode
-    for m in 0..4 {
+    for m in 0..params::MODES.len() {
         assert!(
             presets::PRESETS.iter().any(|p| p.start_here && {
                 let mut v = params::defaults();
                 preset_values(PARAMS, p, &mut v[..]).unwrap();
-                choice(v[idx::MODE], 4) == m
+                choice(v[idx::MODE], params::MODES.len()) == m
             }),
             "no Start here preset for mode {m}"
         );
@@ -781,7 +781,7 @@ fn plugin_params_map_onto_rows() {
     fx.set_plugin_param(idx::ECHO_TIME as u32, 1.0);
     assert_eq!(fx.values()[idx::ECHO_TIME], 4000.0);
     fx.set_plugin_param(idx::MODE as u32, 1.0);
-    assert_eq!(fx.values()[idx::MODE], 3.0);
+    assert_eq!(fx.values()[idx::MODE], MODE_CONVOLVE as f32);
     fx.set_plugin_param(9_999, 0.5);
     fx.set_plugin_param(idx::MIX as u32, f32::NAN);
     assert_eq!(fx.values()[idx::MIX], 30.0);
@@ -921,5 +921,199 @@ mod compat_voices {
         assert!(bounded(&l));
         let cs = click_score(&l[a - 2000..]);
         assert!(cs < 0.02, "{cs}");
+    }
+}
+
+// ---------------------------------------------------------------- Convolve
+
+/// An Expanse in Convolve with values `v` and its kernel, as the studio makes it.
+fn make_conv(v: &[f32; SLOTS], sr: f32, bs: usize) -> Expanse {
+    let mut p = make_at(v, sr, bs);
+    let req = convolve::request(&v[..], sr, None).expect("in Convolve");
+    let back = p.swap_data(convolve::build(&req, true).unwrap());
+    assert!(back.is_some(), "the pack comes back to be dropped");
+    p
+}
+
+fn conv_vals(ir: usize, over: &[(usize, f32)]) -> Vals {
+    let mut v = vals(&[(idx::MODE, MODE_CONVOLVE as f32), (idx::CONV_IR, ir as f32), (idx::MIX, 50.0)]);
+    for &(i, x) in over {
+        v[i] = x;
+    }
+    v
+}
+
+#[test]
+fn convolve_matches_a_direct_fir_with_no_latency() {
+    // the engine alone (the strip's filters left out): an impulse gives back the shaped response
+    let sr = SR;
+    let v = conv_vals(5, &[(idx::CONV_SIZE, 80.0), (idx::CONV_DECAY, 60.0), (idx::CONV_START, 3.0)]);
+    let req = convolve::request(&v[..], sr, None).unwrap();
+    let shaped = convolve::shape(&convolve::irs_raw(&req).unwrap(), &req);
+    let mut c = convolve::Convolve::new(sr);
+    c.control(&v, &Ctl { snap: true, ..Ctl::default() });
+    assert!(c.take(convolve::build(&req, true).unwrap()).is_some());
+    let n = shaped[0].2.len().min((sr * 0.4) as usize);
+    let x = noise(3, n, 0.5);
+    let mut y = [vec![0.0f32; n], vec![0.0f32; n]];
+    for t in 0..n {
+        let (a, b) = c.tick(x[t], 0.0);
+        y[0][t] = a;
+        y[1][t] = b;
+    }
+    // left in only: (L, L) and (L, R)
+    for (o, path) in [(0usize, 0usize), (1, 2)] {
+        let h = &shaped[path].2;
+        assert_eq!((shaped[path].0, shaped[path].1), (0, o));
+        let mut want = vec![0.0f64; n];
+        for (t, w) in want.iter_mut().enumerate() {
+            *w = (0..=t.min(h.len() - 1)).map(|k| f64::from(h[k]) * f64::from(x[t - k])).sum();
+        }
+        let pk = want.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+        let err = y[o].iter().zip(&want).fold(0.0f64, |m, (a, b)| m.max((f64::from(*a) - b).abs()));
+        assert!(err / pk < 1e-5, "output {o}: {} dB", 20.0 * (err / pk).log10());
+    }
+    assert_eq!(Processor::latency_samples(&make_conv(&v, sr, 512)), 0);
+}
+
+#[test]
+fn convolve_is_block_size_independent_and_deterministic_at_every_rate() {
+    for &sr in RATES.iter() {
+        let x = beat_loop(sr, (sr * 0.6) as usize);
+        let v = conv_vals(1, &[(idx::DUCK, 6.0)]);
+        let (rl, rr) = render_fx(&mut make_conv(&v, sr, 4096), &x, &x, 64, sr);
+        assert!(bounded(&rl) && rms(&rl[rl.len() / 2..]) > 1e-3, "{sr}");
+        for bs in [1usize, 37, 512, 4096] {
+            let (l, r) = render_fx(&mut make_conv(&v, sr, 4096), &x, &x, bs, sr);
+            let d = max_diff(&l, &rl).max(max_diff(&r, &rr));
+            assert!(d <= 1e-5, "{sr} block {bs}: {d}");
+        }
+    }
+}
+
+#[test]
+fn every_factory_response_plays_clean_and_levels_match_room() {
+    let x = chord(SR, (SR * 1.2) as usize);
+    let room = {
+        let mut fx = make(&vals(&[(idx::MODE, MODE_ROOM as f32), (idx::MIX, 100.0)]), SR);
+        rms(&render_fx(&mut fx, &x, &x, 256, SR).0)
+    };
+    for ir in 0..params::IR_FILE {
+        let mut fx = make_conv(&conv_vals(ir, &[(idx::MIX, 100.0)]), SR, 4096);
+        let (l, r) = render_fx(&mut fx, &x, &x, 256, SR);
+        assert!(bounded(&l) && bounded(&r), "{}", params::IRS[ir]);
+        assert!(click_score(&l) < 0.25, "{}", params::IRS[ir]);
+        // within 9 dB of the Room mode's wet, so switching modes does not jump in level
+        let d = db(rms(&l) / room);
+        assert!(d.abs() < 9.0, "{}: {d} dB against Room", params::IRS[ir]);
+    }
+}
+
+#[test]
+fn reshaping_the_same_response_keeps_the_tail_and_does_not_click() {
+    let n = (SR * 2.0) as usize;
+    let mut x = chord(SR, (SR * 0.8) as usize);
+    x.resize(n, 0.0);
+    let v = conv_vals(9, &[]);
+    let mut fx = make_conv(&v, SR, 512);
+    let mut v2 = v.clone();
+    v2[idx::CONV_SIZE] = 120.0;
+    let req2 = convolve::request(&v2[..], SR, None).unwrap();
+    // the studio sends a reshaped kernel without a state (it keeps the one it has)
+    let mut pack = Some(convolve::build(&req2, false).unwrap());
+    let at = (SR * 0.9) as usize / 512 * 512;
+    let (l, _) = render_with(&mut fx, &x, &x, 512, SR, |p, i| {
+        if i == at {
+            if let Some(d) = pack.take() {
+                assert!(p.swap_data(d).is_some());
+            }
+        }
+    });
+    let tail = rms(&l[at..at + (SR * 0.3) as usize]);
+    let before = rms(&l[at - (SR * 0.1) as usize..at]);
+    assert!(tail > before * 0.3, "the tail went on: {tail} vs {before}");
+    assert!(click_score(&l[at - 2048..at + 8192]) < 0.25);
+}
+
+#[test]
+fn another_response_rings_the_old_one_out_without_a_click() {
+    let n = (SR * 3.0) as usize;
+    let x = chord(SR, n);
+    let v = conv_vals(4, &[]);
+    let mut fx = make_conv(&v, SR, 512);
+    let mut v2 = v.clone();
+    v2[idx::CONV_IR] = 6.0;
+    let req2 = convolve::request(&v2[..], SR, None).unwrap();
+    let mut pack = Some(convolve::build(&req2, true).unwrap());
+    let at = SR as usize / 512 * 512;
+    let (l, r) = render_with(&mut fx, &x, &x, 512, SR, |p, i| {
+        if i == at {
+            if let Some(d) = pack.take() {
+                assert!(p.swap_data(d).is_some());
+            }
+        }
+    });
+    assert!(bounded(&l) && bounded(&r));
+    let w = at - 4096..at + (SR * 0.5) as usize;
+    let alone = {
+        let mut a = make_conv(&v, SR, 512);
+        render_fx(&mut a, &x, &x, 512, SR).0
+    };
+    assert!(click_score(&l[w.clone()]) <= click_score(&alone[w]) * 1.5 + 1e-3);
+    assert!(fx.tail_samples().is_some());
+}
+
+#[test]
+fn convolve_rows_leave_older_values_alone() {
+    // the rows came last, with defaults that change nothing in the other modes
+    let first = idx::CONV_IR;
+    assert!(first > idx::ROUTE0 && PARAMS[first..].iter().all(|d| d.id.starts_with("conv.")));
+    let x = chord(SR, (SR * 0.5) as usize);
+    for m in 0..MODE_CONVOLVE {
+        let a = render_fx(&mut make(&vals(&[(idx::MODE, m as f32)]), SR), &x, &x, 256, SR);
+        let mut v = vals(&[(idx::MODE, m as f32)]);
+        for (i, d) in PARAMS.iter().enumerate().skip(first) {
+            v[i] = d.max as f32;
+        }
+        let b = render_fx(&mut make(&v, SR), &x, &x, 256, SR);
+        assert!(a == b, "mode {m}");
+    }
+}
+
+#[test]
+fn stretch_resamples_without_aliasing_or_shift() {
+    let sr = 48_000.0;
+    let x = sine(1000.0, sr, 4800, 0.5);
+    let y = convolve::stretch(&x, 2.0);
+    assert_eq!(y.len(), 9600);
+    // 1 kHz stretched ×2 is 500 Hz at the same level
+    let mid = &y[2000..7000];
+    let z = mid.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count() as f32;
+    assert!((z / (5000.0 / sr) - 500.0).abs() < 15.0, "{}", z / (5000.0 / sr));
+    assert!((rms(mid) - rms(&x[1000..3500])).abs() < 0.01);
+}
+
+/// Convolve's CPU (opt-in: `STIN_BENCH=1`, release): µs per 128-frame block at 48 kHz for a
+/// 3 s and a 10 s true-stereo response (the doc's budget: 90 and 150 µs).
+#[test]
+#[ignore]
+fn convolve_cpu_ceiling() {
+    if std::env::var("STIN_BENCH").is_err() {
+        return;
+    }
+    for (ir, budget) in [(9usize, 90.0f64), (10, 150.0)] {
+        let v = conv_vals(ir, &[(idx::MIX, 50.0)]);
+        let mut fx = make_conv(&v, SR, 128);
+        let x = noise(1, 128, 0.3);
+        let (mut l, mut r) = (x.clone(), x.clone());
+        let blocks = 4000;
+        let t = std::time::Instant::now();
+        for b in 0..blocks {
+            l.copy_from_slice(&x);
+            r.copy_from_slice(&x);
+            fx.process(&mut l, &mut r, &ctx(SR, b as f64 * 0.01));
+        }
+        let us = t.elapsed().as_secs_f64() * 1e6 / blocks as f64;
+        eprintln!("Convolve {}: {us:.1} µs per block (budget {budget})", params::IRS[ir]);
     }
 }
