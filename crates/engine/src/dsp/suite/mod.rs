@@ -44,6 +44,7 @@ pub mod gyre;
 pub mod keystone;
 pub mod kstudio;
 pub mod lens;
+pub mod lyric;
 pub mod pstudio;
 pub mod pulse;
 pub mod studio;
