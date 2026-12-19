@@ -252,7 +252,13 @@ pub struct Psola {
 
 impl Psola {
     pub fn new(sr: f32) -> Self {
-        let tmax = (sr / MIN_HZ * 0.75) as usize + 1; // half-grain bound
+        Self::with_min_hz(sr, MIN_HZ)
+    }
+
+    /// Like [`Psola::new`], for voices that never go below `min_hz`: the grain bound (and so the
+    /// latency, 1.5 periods of `min_hz`) shrinks with it. Lyric's Live tuning uses it.
+    pub fn with_min_hz(sr: f32, min_hz: f32) -> Self {
+        let tmax = (sr / min_hz.max(MIN_HZ) * 0.75) as usize + 1; // half-grain bound
         let len = (tmax * 8).next_power_of_two();
         let hann = (0..1025).map(|i| 0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / 1024.0).cos()).collect();
         let mut lp1 = Biquad::default();
