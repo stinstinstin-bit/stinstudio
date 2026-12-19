@@ -184,7 +184,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
             <PanelBoundary name={t('d.ui.pn.fx')}>
               <div class={'fxbody' + (FX_FACE[fx().type] ? ` face face-${FX_FACE[fx().type]}` : '')}>
               <Show when={!isVst()} fallback={<PluginBody id={fx().id} plugin={fx().plugin} />}>
-                <Show when={fx().type !== 'chords'} fallback={
+                <Show when={fx().type !== 'chords' && fx().type !== 'keystone'} fallback={
                   <ChordsCoach fx={fx()} controls={<>
                     <Ctl fx={fx()} id="detail" small labels={[t('c.coach.full'), t('c.coach.simple')]} />
                     <Ctl fx={fx()} id="capo" small labels={[t('c.coach.noCapo'), '1', '2', '3', '4', '5', '6', '7']} />
@@ -215,7 +215,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
 }
 
 /** Dry/wet of the effect (fx.mix), automatable. */
-const OWN_MIX = new Set<string>(['reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'vocoder', 'forge', 'expanse', 'lens', 'contour', 'grip']);
+const OWN_MIX = new Set<string>(['reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'keystone', 'vocoder', 'forge', 'expanse', 'lens', 'contour', 'grip']);
 function MixControl(props: { fx: Fx }) {
   const target = () => ({ kind: 'mix' as const, fxId: props.fx.id });
   const val = () => autoDisplay(target()) ?? props.fx.mix ?? 1;

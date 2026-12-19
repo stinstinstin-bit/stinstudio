@@ -27,7 +27,8 @@ import { ResonatorPanel } from './ResonatorPanel';
 import { SynthPanel } from './SynthPanel';
 import { HybridPanel } from './HybridPanel';
 import { VertexChip, VertexPanel } from './VertexPanel';
-import { PulseChip, PulseFace } from './SuiteInstruments';
+import { KeystoneChip, KeystoneFace, PulseChip, PulseFace } from './SuiteInstruments';
+import { keystoneOf } from '../lib/keystone';
 import { pulseOf } from '../lib/pulse';
 import { vertexFull, vertexOf } from '../lib/vertex';
 import { S } from '../state/store';
@@ -180,6 +181,8 @@ function Body(props: { w: Win; c: Channel }) {
         <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !vertexOf(c()) && !pulseOf(c())}><VertexChip c={c()} /></Show>
         {/* Pulse, the drum machine, offered the same way on a Synth channel */}
         <Show when={c().kind === 'synth' && !pulseOf(c())}><PulseChip c={c()} /></Show>
+        {/* Keystone, the note processor, offered in front of a Synth or plugin instrument */}
+        <Show when={(c().kind === 'synth' || c().kind === 'plugin') && !keystoneOf(S.project, c().id)}><KeystoneChip c={c()} /></Show>
       </>}
       // on a screen too short for the whole window, the body scrolls under a title bar that stays put
       boundary={t('d.ui.pn.chan')} scroll>
@@ -187,6 +190,7 @@ function Body(props: { w: Win; c: Channel }) {
         <div style={{ display: chPage() === 'func' ? 'none' : 'contents' }}>
         {/* Vertex on a Synth or Hybrid: its face; the built-in editor below while its Classic engine plays that patch */}
         {/* Pulse on a Synth channel: its face alone (the synth patch waits for Pulse to come off) */}
+        <Show when={keystoneOf(S.project, c().id)}><KeystoneFace c={c()} /></Show>
         <Show when={pulseOf(c())}><PulseFace c={c()} /></Show>
         <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !pulseOf(c())}>
           <Show when={vertexOf(c())}><VertexPanel c={c()} /></Show>

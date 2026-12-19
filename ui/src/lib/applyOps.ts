@@ -327,6 +327,29 @@ export function applyOp(p: Project, op: Op): void {
       else { const s = { ...ch.synth }; delete s.pulse; ch.synth = s; }
       return;
     }
+    case 'keystoneStyle': case 'putKeystone': {
+      // ops.rs KeystoneStyle / PutKeystone: the engine builds a style's values; the mock keeps the choice
+      if (!(p.channels ?? []).some(c => c.id === op.chanId)) throw new OpError(`no channel ${op.chanId}`);
+      const k = { ...(p.stin?.keystone ?? {}) };
+      const v = op.op === 'putKeystone' ? op.keystone : op.style != null ? { params: {}, style: op.style, part: op.part ?? 0, seed: op.seed ?? 0 } : null;
+      if (v) k[String(op.chanId)] = v; else delete k[String(op.chanId)];
+      p.stin = { ...(p.stin ?? {}), keystone: k };
+      return;
+    }
+    case 'keystoneNotes': {
+      // ops.rs KeystoneNotes: the engine prints the style; the mock writes the root on every beat
+      const k = p.stin?.keystone?.[String(op.chanId)];
+      if (!k) throw new OpError(`channel ${op.chanId} has no Keystone`);
+      if (p.patterns.some(x => x.id === op.patternId)) throw new OpError(`pattern ${op.patternId} already exists`);
+      const bars = Math.min(16, Math.max(1, op.bars ?? 4)), root = 48 + (p.key ?? 9);
+      const notes = Array.from({ length: bars * 4 }, (_, b) => ({ ch: op.chanId, step: b * 4, len: 2, p: root, v: 0.8 }));
+      p.patterns.push({ id: op.patternId, name: 'Keystone', color: '#9b7bff', len: bars * 4, notes } as unknown as typeof p.patterns[number]);
+      p.nextId = Math.max(p.nextId, op.patternId + 1);
+      const rest = { ...p.stin!.keystone };
+      delete rest[String(op.chanId)];
+      p.stin = { ...p.stin, keystone: rest };
+      return;
+    }
     case 'pulseGroove': {
       // ops.rs PulseGroove: the engine writes the style's groove; the mock writes a four-on-the-floor
       // kick and off-beat hats of the same length, and turns the sequencer off the same way

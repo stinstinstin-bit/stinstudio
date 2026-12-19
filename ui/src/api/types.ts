@@ -29,7 +29,7 @@ export interface Track {
 export interface Consolidated { track: Id; clips: Id[]; channels: Id[] }
 
 /** `plugin`: a hosted VST3 or LV2 effect (`Fx.plugin.format`); projects from before LV2 said `vst3`, which the engine reads as `plugin`. */
-export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'vocoder' | 'rider' | 'half' | 'warp' | 'pump' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'build' | 'master' | 'analyzer' | 'chords' | 'forge' | 'expanse' | 'lens' | 'contour' | 'grip' | 'carve' | 'crest' | 'plugin';
+export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'vocoder' | 'rider' | 'half' | 'warp' | 'pump' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'build' | 'master' | 'analyzer' | 'chords' | 'forge' | 'expanse' | 'lens' | 'contour' | 'grip' | 'carve' | 'crest' | 'keystone' | 'plugin';
 /** Built-in kinds the effect picker lists (the views keep a label and blurb per kind). */
 export type BuiltinKind = Exclude<FxKind, 'plugin'>;
 /** Every built-in kind, including ones the picker does not list yet ('rider': added by "Auto wokal"). */
@@ -964,7 +964,12 @@ export interface Project {
 }
 
 /** StinStudio's part of a project. `format` is written as 1 whenever there is data. */
-export interface StinProject { format?: number; session?: SessionGrid }
+export interface StinProject { format?: number; session?: SessionGrid; keystone?: Record<string, KeystoneState> }
+/** A channel's Keystone (model.rs `KeystoneState`): rows away from their defaults, the genre style
+ *  and part (0 bass, 1 chords, 2 arp, 3 hook) they came from, and the seed. */
+export interface KeystoneState { params: Record<string, number>; style?: number; part?: number; seed?: number }
+/** kstudio.rs `KeystoneCatalog`: Keystone's rows and the style browser's list. */
+export interface KeystoneCatalog { params: ParamDef[]; styles: { name: string; family: string; bpm: number }[]; parts: string[] }
 /** The Session view (clip launcher): one column per playlist track, one row per scene.
  * Empty lists and the default `bar` quantize are omitted, like the engine's serde. */
 export interface SessionGrid { scenes?: Scene[]; slots?: SessionSlot[]; quantize?: LaunchQuantize }
@@ -1035,6 +1040,9 @@ export type Op =
   | { op: 'restoreFx'; fxId: Id }
   /** Pulse: the channel's genre groove as a new pattern of its notes (its sequencer goes off). */
   | { op: 'pulseGroove'; chanId: Id; patternId: Id; var?: number; bars?: number }
+  | { op: 'keystoneStyle'; chanId: Id; style?: number | null; part?: number; seed?: number }
+  | { op: 'putKeystone'; chanId: Id; keystone?: KeystoneState | null }
+  | { op: 'keystoneNotes'; chanId: Id; patternId: Id; bars?: number }
   /** Pulse on a Synth channel: a factory preset or a genre style's kit (seeded: a generated kit,
    *  a generated groove), built by the engine; neither: Pulse off. */
   | { op: 'pulseKit'; chanId: Id; preset?: number | null; style?: number | null; kitSeed?: number; grooveSeed?: number }
@@ -1162,6 +1170,7 @@ export interface Catalog {
   vertex?: VertexCatalog;
   chop?: SuiteInstCatalog;
   pulse?: PulseCatalog;
+  keystone?: KeystoneCatalog;
 }
 
 /** Vertex's table, presets (overrides on the defaults) and face: the Engine switch as the mode

@@ -35,6 +35,7 @@ export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = {
   master: ['Ozone', 'iZotope Ozone', 'Mastering Assistant', 'Master Assistant', 'Maximus', 'Fruity Maximus', 'LANDR', 'Lurssen', 'Tonal Balance', 'Mastering'],
   multiband: ['OTT', 'Xfer OTT', 'Maximus', 'Multiband Dynamics', 'Pro-MB', 'FabFilter Pro-MB', 'C4', 'C6', 'Multipressor', 'Multiband Compressor'],
   stereo: ['Utility', 'Stereo Shaper', 'Fruity Stereo Shaper', 'Fruity Stereo Enhancer', 'Stereo Enhancer', 'Ozone Imager', 'Imager', 'S1 Imager', 'MicroShift', 'Wider', 'Panipulator', 'Bass Mono'],
+  keystone: ['Chords', 'Scaler', 'Chord detector', 'Chord viewer', 'Captain Chords', 'Cthulhu', 'Arpeggiator', 'Bassline generator', 'Chord generator', 'Scale'],
   chords: ['Chordify', 'Chord AI', 'Chord detector', 'Chord finder', 'Chord Track', 'Moises', 'Capo', 'Scaler', 'Chord viewer'],
   analyzer: ['SPAN', 'Voxengo SPAN', 'Youlean', 'Youlean Loudness Meter', 'Wave Candy', 'Spectrum', 'Insight', 'Loudness Meter', 'Spectrum Analyzer', 'Correlation Meter'],
   chorus: ['Chorus-Ensemble', 'Fruity Chorus', 'TAL-Chorus-LX', 'Juno Chorus', 'Dimension D', 'ValhallaUberMod', 'Choroboros', 'Ensemble'],
