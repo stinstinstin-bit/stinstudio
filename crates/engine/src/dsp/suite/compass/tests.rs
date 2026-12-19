@@ -249,3 +249,118 @@ fn the_project_grid_follows_tempo_ramps_and_signatures() {
     assert_eq!(&g.beats[..5], &[0.0, 4.0, 8.0, 11.0, 14.0]);
     assert_eq!(g.bar_of(g.secs[3] + 0.01), 3);
 }
+
+// ------------------------------------------------------------------ blueprint
+
+use super::blueprint::{self, TEMPLATES};
+
+#[test]
+fn every_template_lands_its_sections_on_the_phrase_grid() {
+    assert!(TEMPLATES.len() >= 17);
+    for id in ["house-club", "tech-house-roller", "ukg", "afro-house", "melodic-house", "bass-house"] {
+        assert!(blueprint::template(id).is_some(), "{id}");
+    }
+    for t in TEMPLATES {
+        let lay = t.layout(0);
+        for s in &lay {
+            assert_eq!(s.bars % 4, 0, "{} {}", t.name, s.name);
+            if t.id != "radio-edit" {
+                assert_eq!(s.start_bar % 8, 0, "{}: {} starts on bar {}", t.name, s.name, s.start_bar);
+            }
+        }
+        for p in t.parts {
+            assert!(p.beat_only <= p.bars);
+        }
+        assert_eq!(t.target(0.5).len() as u32, t.bars());
+        // the markers land on bar lines at any tempo, ramps included
+        for (bpm, ramp) in [(120.0, false), (124.0, false), (174.0, false), (124.0, true)] {
+            let mut p = crate::model::Project::empty();
+            p.bpm = bpm;
+            if ramp {
+                p.tempo_points = vec![
+                    crate::model::TempoPoint { beat: 64.0, bpm: 128.0, ramp: true },
+                    crate::model::TempoPoint { beat: 192.0, bpm: 132.0, ramp: false },
+                ];
+            }
+            for op in super::marker_ops(&p, &lay, false) {
+                let crate::ops::Op::PutMarker { marker } = op else { panic!() };
+                assert!(p.sig_map().is_bar_start(marker.at), "{} at {}", t.name, marker.at);
+                let bar = p.sig_map().bar_at(marker.at + 1e-6) as u32;
+                assert!(lay.iter().any(|s| s.start_bar == bar && s.name == marker.name));
+            }
+        }
+    }
+}
+
+#[test]
+fn target_curves_peak_in_the_drops_and_climb_through_the_builds() {
+    let t = blueprint::template("house-club").unwrap();
+    let c = t.target(0.5);
+    let lay = t.layout(0);
+    let mean = |s: &super::sections::Section| c[s.start_bar as usize..s.end_bar() as usize].iter().sum::<f32>() / s.bars as f32;
+    let drop = lay.iter().find(|s| s.kind == SectionKind::Drop).unwrap();
+    let brk = lay.iter().find(|s| s.kind == SectionKind::Break).unwrap();
+    let build = lay.iter().find(|s| s.kind == SectionKind::Build).unwrap();
+    assert!(mean(drop) > mean(brk) + 3.0);
+    let b = &c[build.start_bar as usize..build.end_bar() as usize];
+    assert!(b.windows(2).all(|w| w[1] > w[0]));
+    // the DJ bars sit lowest at both ends
+    assert!(c[0] <= c[20] && c[c.len() - 1] <= c[c.len() - 24]);
+    // less contrast flattens toward 6
+    let flat = t.target(0.0);
+    assert!(flat.iter().zip(&c).all(|(f, v)| (f - 6.0).abs() <= (v - 6.0).abs() + 1e-6));
+}
+
+#[test]
+fn energy_notes_catch_flat_stretches_weak_drops_and_long_breaks() {
+    use super::sections::Section;
+    let sec = |a: u32, n: u32, k: SectionKind, name: &str| Section { start_bar: a, bars: n, kind: k, name: name.into() };
+    // 40 flat bars at 6
+    let flat = vec![6.0f32; 40];
+    let notes = blueprint::energy_notes(&flat, &[], None);
+    assert_eq!(notes.len(), 1);
+    assert_eq!((notes[0].kind, notes[0].bar, notes[0].bars), ("flat", 0, 40));
+    // a build peaking at 8 into a drop at 7.5
+    let mut e = vec![4.0f32; 8];
+    e.extend((0..8).map(|i| 5.0 + i as f32 * 0.45));
+    e.extend(std::iter::repeat_n(7.5, 16));
+    let secs = [sec(0, 8, SectionKind::Break, "Break"), sec(8, 8, SectionKind::Build, "Build"), sec(16, 16, SectionKind::Drop, "Drop")];
+    let notes = blueprint::energy_notes(&e, &secs, None);
+    assert!(notes.iter().any(|n| n.kind == "dropBelowBuild" && n.bar == 16), "{notes:?}");
+    // a clean arc gives nothing; a 48-bar break does
+    let mut good = vec![4.0f32; 8];
+    good.extend((0..8).map(|i| 4.5 + i as f32 * 0.4));
+    good.extend(std::iter::repeat_n(9.0, 16));
+    assert!(blueprint::energy_notes(&good, &secs, None).is_empty());
+    let long = [sec(0, 48, SectionKind::Break, "Break")];
+    assert!(blueprint::energy_notes(
+        &[4.0; 48].iter().enumerate().map(|(i, v)| v + (i % 16) as f32 * 0.1).collect::<Vec<_>>(),
+        &long,
+        None
+    )
+    .iter()
+    .any(|n| n.kind == "breakTooLong"));
+}
+
+#[test]
+fn laying_a_blueprint_is_one_undo_step_and_keeps_other_markers() {
+    let mut p = crate::model::Project::empty();
+    p.markers.push(crate::model::Marker { id: 900, at: 4.0, name: "Vox in".into() });
+    p.markers.push(crate::model::Marker { id: 901, at: 64.0, name: "Drop".into() });
+    p.next_id = 1000;
+    let e = crate::Engine::new(p, Arc::new(crate::NoPlugins));
+    let before = serde_json::to_string(&e.project()).unwrap();
+    let t = blueprint::template("bass-house").unwrap();
+    let ops = super::marker_ops(&e.project(), &t.layout(0), true);
+    e.apply(&ops, false, None).unwrap();
+    let p = e.project();
+    assert!(p.markers.iter().any(|m| m.name == "Vox in"));
+    assert!(!p.markers.iter().any(|m| m.id == 901), "the old Drop marker made way");
+    assert_eq!(p.markers.iter().filter(|m| SectionKind::of_marker(&m.name).is_some()).count(), t.parts.len());
+    let secs = super::project_sections(&p);
+    assert_eq!(secs.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), t.parts.iter().map(|p| p.name).collect::<Vec<_>>());
+    // Build finds the drops on the markers it always read
+    assert!(p.markers.iter().filter(|m| crate::catalog::is_drop_marker(&m.name)).count() == 2);
+    assert!(e.undo());
+    assert_eq!(serde_json::to_string(&e.project()).unwrap(), before);
+}
