@@ -619,13 +619,13 @@ pub fn similar(query: usize, pool: &[&SampleInfo], n: usize) -> Vec<(usize, f32)
     let mut mean = [0f32; FEATURES];
     let same: Vec<usize> = (0..pool.len()).filter(|&i| ok(pool[i]) && pool[i].kind == q.kind).collect();
     for &i in &same {
-        for d in 0..FEATURES {
-            mean[d] += pool[i].feat[d] / same.len() as f32;
+        for (m, f) in mean.iter_mut().zip(&pool[i].feat) {
+            *m += f / same.len() as f32;
         }
     }
     for &i in &same {
-        for d in 0..FEATURES {
-            sd[d] += (pool[i].feat[d] - mean[d]).powi(2) / same.len() as f32;
+        for ((v, f), m) in sd.iter_mut().zip(&pool[i].feat).zip(&mean) {
+            *v += (f - m).powi(2) / same.len() as f32;
         }
     }
     let scale: Vec<f32> = sd.iter().zip(WEIGHTS).map(|(v, w)| w / v.sqrt().max(1e-3)).collect();
