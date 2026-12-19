@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "about": "Free, open-source VST3 plugins shipped inside the macOS app (Contents/Resources/plugins). scripts/fetch-bundled-plugins.sh downloads each archive from the project's own release page, checks the sha256, and copies only the listed .vst3 bundles. Only VST3 is copied: the app scans its bundled folder for VST3 (crates/vst3-host add_bundled_dir), not CLAP.",
+  "plugins": [
+    {
+      "name": "Dexed", "version": "1.1.1", "kind": "instrument", "arch": "universal",
+      "url": "https://github.com/asb2m10/dexed/releases/download/v1.1.1/Dexed-1.1.1-macOS.zip",
+      "sha256": "d65ec1deea4172dc993aa60e5a96e439702be19e18b72050c4a2243bc7e1fba6",
+      "archive": "zip", "bundles": ["Dexed.vst3"], "paths_in_archive": ["Dexed.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/asb2m10/dexed/blob/v1.1.1/LICENSE",
+      "source_url": "https://github.com/asb2m10/dexed/tree/v1.1.1", "homepage": "https://github.com/asb2m10/dexed"
+    },
+    {
+      "name": "JC303", "version": "0.13.0", "kind": "instrument", "arch": "universal",
+      "url": "https://github.com/midilab/jc303/releases/download/v0.13.0/jc303-0.13.0-macos_universal-plugins.zip",
+      "sha256": "7cf62de758efb6977489480adb3a5dccffdc0e9e203eccf2876dffc41cca48be",
+      "archive": "zip", "bundles": ["JC303.vst3"], "paths_in_archive": ["JC-303_MacOS_Universal-0.13.0/VST3/JC303.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/midilab/jc303/blob/v0.13.0/LICENSE",
+      "source_url": "https://github.com/midilab/jc303/tree/v0.13.0", "homepage": "https://github.com/midilab/jc303"
+    },
+    {
+      "name": "OB-Xf", "version": "1.0.3", "kind": "instrument", "arch": "universal",
+      "url": "https://github.com/surge-synthesizer/OB-Xf/releases/download/v1.0.3/ob-xf-macOS-v1.0.3.dmg",
+      "sha256": "e6f52f453c476dfafbd3225b80c5c3ec341ec20be5748c6f70c01cef14e7e7a8",
+      "archive": "dmg", "bundles": ["OB-Xf.vst3"], "paths_in_archive": ["ob-xf-macOS-v1.0.3.pkg > ob-xf_VST3.pkg/Payload/OB-Xf.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/surge-synthesizer/OB-Xf/blob/v1.0.3/LICENSE",
+      "source_url": "https://github.com/surge-synthesizer/OB-Xf/tree/v1.0.3", "homepage": "https://surge-synth-team.org/ob-xf/",
+      "note": "The installer's separate factory patch and theme package (Application Support) is not bundled."
+    },
+    {
+      "name": "sfizz", "version": "1.2.3", "kind": "sampler", "arch": "universal",
+      "url": "https://github.com/sfztools/sfizz-ui/releases/download/1.2.3/sfizz-1.2.3-macos.pkg",
+      "sha256": "62c76af58bfec05ca6ef199befca7c2508e15a5e63bca076198d94f085c14da7",
+      "archive": "pkg", "bundles": ["sfizz.vst3"], "paths_in_archive": ["sfz-tools-sfizz-vst3-bundle.pkg/Payload/sfizz.vst3"],
+      "license": "BSD-2-Clause", "license_url": "https://github.com/sfztools/sfizz-ui/blob/1.2.3/LICENSE",
+      "source_url": "https://github.com/sfztools/sfizz-ui/tree/1.2.3", "homepage": "https://sfztools.github.io/sfizz/"
+    },
+    {
+      "name": "Fire", "version": "2.0.0", "kind": "effect", "arch": "universal",
+      "url": "https://github.com/jerryuhoo/Fire/releases/download/v2.0.0/Fire-2.0.0-macOS.zip",
+      "sha256": "f00e4ed4e25fed1954b591bb3c18fb6326cd68a4eb72495ad20d222e9fe78d39",
+      "archive": "zip", "bundles": ["Fire.vst3"], "paths_in_archive": ["VST3/Fire.vst3"],
+      "license": "AGPL-3.0", "license_url": "https://github.com/jerryuhoo/Fire/blob/v2.0.0/LICENSE.md",
+      "source_url": "https://github.com/jerryuhoo/Fire/tree/v2.0.0", "homepage": "https://github.com/jerryuhoo/Fire"
+    },
+    {
+      "name": "Filt-R", "version": "1.3.0", "kind": "effect", "arch": "universal",
+      "url": "https://github.com/tiagolr/filtr/releases/download/v1.3.0/filtr-macos-v1.3.0.zip",
+      "sha256": "4a3c2f6128dd6c9b883857ac1bf37d8265dd3e44c9fe77a03f8c61d2834f43f1",
+      "archive": "zip", "bundles": ["FILT-R.vst3"], "paths_in_archive": ["filtr-macos/VST3/FILT-R.vst3"],
+      "license": "AGPL-3.0", "license_url": "https://github.com/tiagolr/filtr/blob/v1.3.0/LICENSE",
+      "source_url": "https://github.com/tiagolr/filtr/tree/v1.3.0", "homepage": "https://github.com/tiagolr/filtr"
+    },
+    {
+      "name": "Gate-12", "version": "1.3.3", "kind": "effect", "arch": "universal",
+      "url": "https://github.com/tiagolr/gate12/releases/download/v1.3.3/gate12-macos-v1.3.3.zip",
+      "sha256": "2c11517bd9b59a83fa813fe9f933c4233deff5c7571b4e299c8b6fd91b2e7189",
+      "archive": "zip", "bundles": ["GATE-12.vst3"], "paths_in_archive": ["gate12-macos/VST3/GATE-12.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/tiagolr/gate12/blob/v1.3.3/LICENSE",
+      "source_url": "https://github.com/tiagolr/gate12/tree/v1.3.3", "homepage": "https://github.com/tiagolr/gate12"
+    },
+    {
+      "name": "Time-12", "version": "1.2.3", "kind": "effect", "arch": "universal",
+      "url": "https://github.com/tiagolr/time12/releases/download/v1.2.3/time12-macos-v1.2.3.zip",
+      "sha256": "9066d0f46fe0cbce102296180d157a176708654b9d6488f6d616e9e3d5cf45e4",
+      "archive": "zip", "bundles": ["TIME-12.vst3"], "paths_in_archive": ["time12-macos/VST3/TIME-12.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/tiagolr/time12/blob/v1.2.3/LICENSE",
+      "source_url": "https://github.com/tiagolr/time12/tree/v1.2.3", "homepage": "https://github.com/tiagolr/time12"
+    },
+    {
+      "name": "ZL Equalizer 2", "version": "1.4.2", "kind": "effect", "arch": "arm64",
+      "url": "https://github.com/ZL-Audio/ZLEqualizer/releases/download/1.4.2/ZL.Equalizer.2-1.4.2-macOS-arm64.dmg",
+      "sha256": "12122f35b25d3707aac19e83ee9d57a47e7257962c92e40650392bb2e1b95fff",
+      "archive": "dmg", "bundles": ["ZL Equalizer 2.vst3"], "paths_in_archive": ["ZL Equalizer 2-1.4.2-macOS-arm64.pkg > ZL_Equalizer_2.vst3.pkg/Payload/ZL Equalizer 2.vst3"],
+      "license": "AGPL-3.0 (logos excluded)", "license_url": "https://github.com/ZL-Audio/ZLEqualizer/blob/1.4.2/LICENSE.md",
+      "source_url": "https://github.com/ZL-Audio/ZLEqualizer/tree/1.4.2", "homepage": "https://zl-audio.github.io/plugins/zlequalizer2/"
+    },
+    {
+      "name": "ZL Compressor", "version": "0.6.0", "kind": "effect", "arch": "arm64",
+      "url": "https://github.com/ZL-Audio/ZLCompressor/releases/download/0.6.0/ZL.Compressor-0.6.0-macOS-arm64.dmg",
+      "sha256": "987f6195b97f49d752f4c953e76646cde11918e8d29237caf3d542c992c94c9f",
+      "archive": "dmg", "bundles": ["ZL Compressor.vst3"], "paths_in_archive": ["ZL Compressor-0.6.0-macOS-arm64.pkg > ZL_Compressor.vst3.pkg/Payload/ZL Compressor.vst3"],
+      "license": "AGPL-3.0", "license_url": "https://github.com/ZL-Audio/ZLCompressor/blob/0.6.0/LICENSE.md",
+      "source_url": "https://github.com/ZL-Audio/ZLCompressor/tree/0.6.0", "homepage": "https://github.com/ZL-Audio/ZLCompressor"
+    },
+    {
+      "name": "ZL Limiter", "version": "0.1.0", "kind": "effect", "arch": "arm64",
+      "url": "https://github.com/ZL-Audio/ZLLimiter/releases/download/0.1.0/ZL.Limiter-0.1.0-macOS-arm64.dmg",
+      "sha256": "0cb4530042b91ca90ebe8d8a0c07e8890e7cba0fc75f3ee5e5ef328782a8753f",
+      "archive": "dmg", "bundles": ["ZL Limiter.vst3"], "paths_in_archive": ["ZL Limiter-0.1.0-macOS-arm64.pkg > ZL_Limiter.vst3.pkg/Payload/ZL Limiter.vst3"],
+      "license": "AGPL-3.0", "license_url": "https://github.com/ZL-Audio/ZLLimiter/blob/0.1.0/LICENSE.md",
+      "source_url": "https://github.com/ZL-Audio/ZLLimiter/tree/0.1.0", "homepage": "https://zl-audio.github.io/plugins/zllimiter/"
+    },
+    {
+      "name": "ZL Splitter", "version": "0.4.0", "kind": "effect", "arch": "arm64",
+      "url": "https://github.com/ZL-Audio/ZLSplitter/releases/download/0.4.0/ZL.Splitter-0.4.0-macOS-arm64.dmg",
+      "sha256": "4aad01333a37087fd910ecbbce0cc31b57d83005dfa552bead7afc8e730c9e72",
+      "archive": "dmg", "bundles": ["ZL Splitter.vst3"], "paths_in_archive": ["ZL Splitter-0.4.0-macOS-arm64.pkg > ZL_Splitter.vst3.pkg/Payload/ZL Splitter.vst3"],
+      "license": "AGPL-3.0", "license_url": "https://github.com/ZL-Audio/ZLSplitter/blob/0.4.0/LICENSE.md",
+      "source_url": "https://github.com/ZL-Audio/ZLSplitter/tree/0.4.0", "homepage": "https://zl-audio.github.io/plugins/zlsplitter/"
+    },
+    {
+      "name": "Dragonfly Reverb", "version": "3.2.10", "kind": "effect", "arch": "universal",
+      "url": "https://github.com/michaelwillis/dragonfly-reverb/releases/download/3.2.10/dragonfly-reverb-3.2.10-macos-universal.dmg",
+      "sha256": "e0b854b92a4e51ce5851320fb1a9f91ab1a4309f997de070e175b3e5cab4adaf",
+      "archive": "dmg",
+      "bundles": ["DragonflyHallReverb.vst3", "DragonflyRoomReverb.vst3", "DragonflyPlateReverb.vst3", "DragonflyEarlyReflections.vst3"],
+      "paths_in_archive": ["dragonfly-reverb-AudioPlugins.pkg > dpf-dragonfly-reverb-vst3bundles.pkg/Payload/<name>.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/michaelwillis/dragonfly-reverb/blob/3.2.10/LICENSE",
+      "source_url": "https://github.com/michaelwillis/dragonfly-reverb/tree/3.2.10", "homepage": "https://michaelwillis.github.io/dragonfly-reverb/"
+    },
+    {
+      "name": "CHOW Tape Model", "version": "2.11.4", "kind": "effect", "arch": "universal",
+      "url": "https://github.com/jatinchowdhury18/AnalogTapeModel/releases/download/v2.11.4/ChowTapeModel-Mac-2.11.4.dmg",
+      "sha256": "9b37e2b6cb6c0a839ee9c65e1a958834ca647b3edfc4bd144115c483b4d64f82",
+      "archive": "dmg", "bundles": ["CHOWTapeModel.vst3"], "paths_in_archive": ["CHOWTapeModel-signed.pkg > VST3.pkg/Payload/Library/Audio/Plug-Ins/VST3/CHOWTapeModel.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/jatinchowdhury18/AnalogTapeModel/blob/v2.11.4/LICENSE",
+      "source_url": "https://github.com/jatinchowdhury18/AnalogTapeModel/tree/v2.11.4", "homepage": "https://chowdsp.com/products.html"
+    },
+    {
+      "name": "master_me", "version": "1.3.1", "kind": "effect", "arch": "universal",
+      "url": "https://github.com/trummerschlunk/master_me/releases/download/1.3.1/master_me-1.3.1-macos-universal.dmg",
+      "sha256": "8c092dce8afcb462e573c88fcda184797967fa82ecd839372509d2916da014b5",
+      "archive": "dmg", "bundles": ["master_me.vst3"], "paths_in_archive": ["master_me-AudioPlugins.pkg > dpf-master_me-vst3bundles.pkg/Payload/master_me.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/trummerschlunk/master_me/blob/1.3.1/LICENSE",
+      "source_url": "https://github.com/trummerschlunk/master_me/tree/1.3.1", "homepage": "https://github.com/trummerschlunk/master_me"
+    },
+    {
+      "name": "Dusk Multi-Comp", "version": "1.3.11", "kind": "effect", "arch": "universal",
+      "url": "https://github.com/dusk-audio/dusk-audio-plugins/releases/download/multi-comp-v1.3.11/multi-comp-macos.zip",
+      "sha256": "fbd18860aed8a45a8e9efea7ce9cf8e615942f00460df687ca85e75dcd7dce1a",
+      "archive": "zip", "bundles": ["Multi-Comp.vst3"], "paths_in_archive": ["VST3/Multi-Comp.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/dusk-audio/dusk-audio-plugins/blob/multi-comp-v1.3.11/LICENSE",
+      "source_url": "https://github.com/dusk-audio/dusk-audio-plugins/tree/multi-comp-v1.3.11", "homepage": "https://github.com/dusk-audio/dusk-audio-plugins"
+    },
+    {
+      "name": "Dusk Spectrum Analyzer", "version": "1.0.2", "kind": "analyzer", "arch": "universal",
+      "url": "https://github.com/dusk-audio/dusk-audio-plugins/releases/download/spectrum-analyzer-v1.0.2/spectrum-analyzer-macos.zip",
+      "sha256": "842bbcc0b1f9a93a8ec26a5d1fc0fefab10d6ad767094ba01948365a1ba4809f",
+      "archive": "zip", "bundles": ["Spectrum Analyzer.vst3"], "paths_in_archive": ["VST3/Spectrum Analyzer.vst3"],
+      "license": "GPL-3.0", "license_url": "https://github.com/dusk-audio/dusk-audio-plugins/blob/spectrum-analyzer-v1.0.2/LICENSE",
+      "source_url": "https://github.com/dusk-audio/dusk-audio-plugins/tree/spectrum-analyzer-v1.0.2", "homepage": "https://github.com/dusk-audio/dusk-audio-plugins"
+    }
+  ]
+}
