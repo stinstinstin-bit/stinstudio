@@ -556,6 +556,7 @@ pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
     match kind {
         FxKind::Eq => Some(FxKind::Carve),
         FxKind::Limit | FxKind::Master => Some(FxKind::Crest),
+        FxKind::Chords => Some(FxKind::Keystone),
         FxKind::Reverb | FxKind::Delay => Some(FxKind::Expanse),
         FxKind::Sat | FxKind::Multiband | FxKind::Patina => Some(FxKind::Forge),
         FxKind::Pump | FxKind::Warp | FxKind::Half | FxKind::Filter => Some(FxKind::Contour),
@@ -569,7 +570,7 @@ pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
 /// the third, wave 3's from the current one.
 pub fn upgraded_since(kind: FxKind) -> u32 {
     match upgrade_kind(kind) {
-        Some(FxKind::Carve | FxKind::Crest) => crate::model::SUITE_UPGRADE,
+        Some(FxKind::Carve | FxKind::Crest | FxKind::Keystone) => crate::model::SUITE_UPGRADE,
         Some(FxKind::Contour | FxKind::Grip) => crate::model::SUITE_UPGRADE_WAVE2,
         _ => crate::model::SUITE_UPGRADE_FX,
     }
@@ -585,6 +586,12 @@ fn legacy_flavour(kind: FxKind) -> Option<usize> {
 /// [`Fx::original`] for "Restore original sound". `None` when `old` has no suite home.
 pub fn upgrade(old: &Fx) -> Option<Fx> {
     let kind = upgrade_kind(old.kind)?;
+    // the Chords insert opens as Keystone's Read mode: the same rows, audio untouched
+    if kind == FxKind::Keystone {
+        let mut original = old.clone();
+        original.original = None;
+        return Some(Fx { kind, preset: None, original: Some(Box::new(original)), ..old.clone() });
+    }
     let t = table(kind)?;
     let mut params: BTreeMap<String, f64> = t.iter().map(|d| (d.id.to_owned(), d.def)).collect();
     let mut set = |id: &str, v: f64| {

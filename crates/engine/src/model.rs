@@ -506,6 +506,10 @@ pub enum FxKind {
     /// StinStudio suite: limiter, clipper and mastering chain, with the old Limiter and Master
     /// inside as Legacy (`dsp::suite::crest`).
     Crest,
+    /// StinStudio suite: Keystone in Read mode on a mixer insert, the old Chords insert's
+    /// place (the chord now and next; audio passes untouched). Keystone's note stages run in
+    /// front of a channel's instrument (`dsp::suite::kstudio`).
+    Keystone,
     /// A hosted plugin (VST3 or LV2, see [`PluginRef::format`]). Written as `"plugin"`;
     /// projects from before LV2 support say `"vst3"`, which still loads.
     #[serde(alias = "vst3")]
@@ -3140,6 +3144,25 @@ pub struct StinProject {
     /// purpose stays as it is; a project without one is still written as Synkopa writes it.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub suite: u32,
+    /// Keystone in front of a channel's instrument, by channel id (`dsp::suite::kstudio`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub keystone: BTreeMap<Id, KeystoneState>,
+}
+
+/// A channel's Keystone: its values by row id (`dsp::suite::keystone::params`, rows away from
+/// their defaults) and the genre style and part they came from (display and printing).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeystoneState {
+    #[serde(default)]
+    pub params: BTreeMap<String, f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<u32>,
+    /// 0 bass, 1 chords, 2 arp, 3 hook.
+    #[serde(default)]
+    pub part: u8,
+    #[serde(default)]
+    pub seed: u32,
 }
 
 fn is_zero_u32(v: &u32) -> bool {
@@ -3158,7 +3181,7 @@ pub const SUITE_UPGRADE_FX: u32 = 1;
 
 impl PartialEq for StinProject {
     fn eq(&self, o: &Self) -> bool {
-        self.session == o.session && self.suite == o.suite
+        self.session == o.session && self.suite == o.suite && self.keystone == o.keystone
     }
 }
 
@@ -3169,7 +3192,7 @@ fn write_stin_format<S: serde::Serializer>(_: &u32, s: S) -> Result<S::Ok, S::Er
 impl StinProject {
     /// Nothing of StinStudio's to write (the format number alone is no data).
     pub fn is_empty(&self) -> bool {
-        self.session.is_empty() && self.suite == 0
+        self.session.is_empty() && self.suite == 0 && self.keystone.is_empty()
     }
 }
 

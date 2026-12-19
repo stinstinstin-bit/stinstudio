@@ -127,7 +127,7 @@
     "crest",
     "analyzer",
     "lens",
-    "chords"
+    "keystone"
   ],
   "presets": {
     "analyzer": [
@@ -1153,7 +1153,6 @@
         }
       }
     ],
-    "chords": [],
     "chorus": [
       {
         "name": "Klasyczny chorus",
@@ -4580,6 +4579,7 @@
         }
       }
     ],
+    "keystone": [],
     "lens": [
       {
         "name": "Mix Glance",
@@ -15279,56 +15279,6 @@
           "options": [
             "Off",
             "On"
-          ],
-          "unit": ""
-        }
-      ]
-    },
-    "chords": {
-      "name": "Chords",
-      "params": [
-        {
-          "def": 0.0,
-          "id": "detail",
-          "label": "Chords",
-          "log": false,
-          "max": 1.0,
-          "min": 0.0,
-          "options": [
-            "Full",
-            "Simple"
-          ],
-          "unit": ""
-        },
-        {
-          "def": 0.0,
-          "id": "capo",
-          "label": "Capo",
-          "log": false,
-          "max": 7.0,
-          "min": 0.0,
-          "options": [
-            "None",
-            "1",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7"
-          ],
-          "unit": ""
-        },
-        {
-          "def": 0.0,
-          "id": "names",
-          "label": "Names",
-          "log": false,
-          "max": 1.0,
-          "min": 0.0,
-          "options": [
-            "Sounding",
-            "Capo shapes"
           ],
           "unit": ""
         }
@@ -38963,6 +38913,56 @@
           "max": 100.0,
           "min": 0.0,
           "unit": "%"
+        }
+      ]
+    },
+    "keystone": {
+      "name": "Keystone",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "detail",
+          "label": "Chords",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Full",
+            "Simple"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "capo",
+          "label": "Capo",
+          "log": false,
+          "max": 7.0,
+          "min": 0.0,
+          "options": [
+            "None",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "names",
+          "label": "Names",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Sounding",
+            "Capo shapes"
+          ],
+          "unit": ""
         }
       ]
     },

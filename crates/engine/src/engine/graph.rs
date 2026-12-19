@@ -12,6 +12,7 @@ impl Engine {
             self.factory.release(id);
             c.fx_errors.remove(&id);
             send(c, Cmd::PlugRemove(id));
+            c.keystone.remove(&id); // its Keystone slot goes with it
         }
     }
 
@@ -72,6 +73,8 @@ impl Engine {
         sync_vertex(c, sr, max_block);
         sync_pulse(c, sr, max_block);
         sync_chop(c, sr, max_block);
+        sync_keystone_synths(c, sr, max_block);
+        sync_keystone(c);
         // a take's alignment assumes the latency at its start: hold latency changes back
         let defer = d.mixer && c.take.as_ref().is_some_and(|t| t.pdc != playback_latency_with(&c.project, sr, &c.plugin_lat));
         c.graph_deferred |= defer;
@@ -312,6 +315,7 @@ impl Engine {
         self.factory.release(id);
         if c.plugs.remove(&id).is_some() {
             send(&mut c, Cmd::PlugRemove(id));
+            c.keystone.remove(&id); // its Keystone slot goes with it
         }
         if c.live_fx.remove(&id).is_some() {
             c.replace_fx.insert(id);
@@ -455,8 +459,14 @@ fn sync_synths(c: &mut Core, sr: f32) {
         .channels
         .iter()
         .filter_map(|ch| match &ch.src {
-            // Vertex's Full engine plays on the instrument path (`sync_vertex`)
-            _ if crate::dsp::suite::vstudio::full(ch).is_some() || crate::dsp::suite::pstudio::full(ch).is_some() => None,
+            // Vertex's Full engine plays on the instrument path (`sync_vertex`), and so does a
+            // Synth channel with a Keystone (`sync_keystone_synths`)
+            _ if crate::dsp::suite::vstudio::full(ch).is_some()
+                || crate::dsp::suite::pstudio::full(ch).is_some()
+                || crate::dsp::suite::kstudio::synth_patch(ch, &c.project).is_some() =>
+            {
+                None
+            }
             ChannelSrc::Synth { synth } => Some((ch.id, crate::poly::params::resolve(synth))),
             ChannelSrc::Hybrid { hybrid } => Some((ch.id, crate::poly::params::resolve_hybrid(hybrid))),
             _ => None,
@@ -611,6 +621,7 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
         c.vertex.remove(&id);
         if !c.plugs.contains_key(&id) {
             send(c, Cmd::PlugRemove(id));
+            c.keystone.remove(&id); // its Keystone slot goes with it
         }
     }
     for (id, v) in want {
@@ -647,6 +658,7 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
         c.pulse.remove(&id);
         if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) {
             send(c, Cmd::PlugRemove(id));
+            c.keystone.remove(&id); // its Keystone slot goes with it
         }
     }
     for (id, v, k) in want {
@@ -667,6 +679,87 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
                 }
                 if new_v || new_k {
                     c.pulse.insert(id, (v, k));
+                }
+            }
+        }
+    }
+}
+
+/// Synth channels with a Keystone play their built-in synth as an instrument instance
+/// (`kstudio::SynthInstrument`), so Keystone can sit in front of it: a new one is made here with
+/// the channel's patch, a patch edit goes over as data, a channel that lost its Keystone (or
+/// went to Vertex's Full engine or Pulse) loses it, unless another instance took its place.
+fn sync_keystone_synths(c: &mut Core, sr: f32, max_block: usize) {
+    use crate::dsp::suite::kstudio;
+    let want: Vec<(Id, crate::poly::Patch)> =
+        c.project.channels.iter().filter_map(|ch| kstudio::synth_patch(ch, &c.project).map(|p| (ch.id, p))).collect();
+    let gone: Vec<Id> = c.ks_synths.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
+    for id in gone {
+        c.ks_synths.remove(&id);
+        if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) && !c.chop.contains_key(&id) {
+            send(c, Cmd::PlugRemove(id));
+            c.keystone.remove(&id);
+        }
+    }
+    for (id, patch) in want {
+        match c.ks_synths.get(&id) {
+            None => {
+                let inst = Box::new(kstudio::SynthInstrument::new(crate::poly::SynthInst::new(id, patch, sr)));
+                send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
+                c.ks_synths.insert(id, patch);
+            }
+            Some(old) if *old != patch => {
+                send(c, Cmd::PlugData { chan: id, data: Box::new(patch) });
+                c.ks_synths.insert(id, patch);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Puts Keystone in front of the instrument instance of every channel that has one
+/// (`kstudio`), and keeps its values and the song key current: a new slot is built here, off
+/// the audio thread; changes go over as data (`Cmd::PlugData` with a `kstudio::SlotData`). A
+/// slot stays with its channel when its instrument is replaced (`PlugBank::add`) and goes with
+/// it when the channel loses its instance; a channel that is hosted again gets a new one. Runs
+/// after every instrument sync.
+fn sync_keystone(c: &mut Core) {
+    use crate::dsp::suite::kstudio::{self, SlotData};
+    let key = kstudio::song_key(&c.project);
+    let hosted = |c: &Core, id: &Id| {
+        c.plugs.contains_key(id)
+            || c.vertex.contains_key(id)
+            || c.pulse.contains_key(id)
+            || c.chop.contains_key(id)
+            || c.ks_synths.contains_key(id)
+    };
+    let want: Vec<(Id, Vec<f32>)> =
+        c.project.stin.keystone.iter().filter(|(id, _)| hosted(c, id)).map(|(id, s)| (*id, kstudio::values(s))).collect();
+    let gone: Vec<Id> = c.keystone.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
+    for id in gone {
+        c.keystone.remove(&id);
+        if hosted(c, &id) {
+            send(c, Cmd::PlugData { chan: id, data: Box::new(SlotData::Detach) });
+        }
+    }
+    for (id, v) in want {
+        match c.keystone.get(&id) {
+            None => {
+                let Some(s) = c.project.stin.keystone.get(&id) else { continue };
+                let slot = kstudio::slot(s, &c.project);
+                send(c, Cmd::PlugData { chan: id, data: Box::new(SlotData::Attach(slot)) });
+                c.keystone.insert(id, (v, key));
+            }
+            Some((old_v, old_k)) => {
+                let (new_v, new_k) = (*old_v != v, *old_k != key);
+                if new_v {
+                    send(c, Cmd::PlugData { chan: id, data: kstudio::values_data(&v) });
+                }
+                if new_k {
+                    send(c, Cmd::PlugData { chan: id, data: Box::new(SlotData::Key(key)) });
+                }
+                if new_v || new_k {
+                    c.keystone.insert(id, (v, key));
                 }
             }
         }
@@ -697,6 +790,7 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
         c.chop.remove(&id);
         if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) {
             send(c, Cmd::PlugRemove(id));
+            c.keystone.remove(&id); // its Keystone slot goes with it
         }
     }
     for (id, v, k) in want {
@@ -751,6 +845,7 @@ fn sync_plugs(c: &mut Core, sr: f32, max_block: usize, factory: &dyn PluginFacto
         c.fx_errors.remove(&id);
         factory.release(id);
         send(c, Cmd::PlugRemove(id));
+        c.keystone.remove(&id); // its Keystone slot goes with it
     }
     let want: Vec<(Id, PluginRef)> = c
         .project
@@ -884,6 +979,10 @@ fn build_patterns(
                 ChannelSrc::Sample { .. } if crate::dsp::suite::cstudio::full(c).is_some() => (crate::synth::VoiceKind::Plugin, None),
                 ChannelSrc::Sample { source, .. } => {
                     (crate::synth::VoiceKind::Sample, stretch.map(|s| s.0.clone()).or_else(|| audio.get(&source).cloned()))
+                }
+                // a Synth channel with a Keystone plays its synth as an instrument instance
+                ChannelSrc::Synth { .. } if crate::dsp::suite::kstudio::synth_patch(c, p).is_some() => {
+                    (crate::synth::VoiceKind::Plugin, None)
                 }
                 // Vertex's Full engine is an instrument instance (`sync_vertex`)
                 ChannelSrc::Synth { .. } | ChannelSrc::Hybrid { .. }

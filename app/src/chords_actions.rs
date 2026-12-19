@@ -95,7 +95,7 @@ pub fn insert_chords(e: &Engine, a: &Value) -> R<wave_engine::chord_coach::Inser
     let (insert_id, own_detail) = match (opt_u64(a, "fxId"), opt_u64(a, "insertId")) {
         (Some(fx), _) => {
             let (m, f) = p.find_fx(fx).ok_or_else(|| format!("no effect {fx}"))?;
-            if f.kind != wave_engine::FxKind::Chords {
+            if f.kind != wave_engine::FxKind::Chords && f.kind != wave_engine::FxKind::Keystone {
                 return Err(format!("effect {fx} is not a Chords effect"));
             }
             let simple = f.params.get("detail").copied().unwrap_or(0.0) >= 0.5;

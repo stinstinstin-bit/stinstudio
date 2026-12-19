@@ -40,6 +40,7 @@ pub mod expanse;
 pub mod forge;
 pub mod grip;
 pub mod keystone;
+pub mod kstudio;
 pub mod lens;
 pub mod pstudio;
 pub mod pulse;

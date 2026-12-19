@@ -92,6 +92,7 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Stereo => Box::new(stereo::Stereo::default()),
         FxKind::Analyzer => Box::new(loudness::Loudness::default()),
         FxKind::Chords => Box::new(Thru),
+        FxKind::Keystone => Box::new(suite::keystone::KeystoneRead),
         FxKind::Multiband => Box::new(multiband::Multiband::default()),
         FxKind::Patina => Box::new(patina::Patina::default()),
         FxKind::Bloom => Box::new(bloom::Bloom::default()),

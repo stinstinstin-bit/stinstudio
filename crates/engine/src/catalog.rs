@@ -501,7 +501,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Master => MASTER,
         FxKind::Stereo => STEREO,
         FxKind::Analyzer => ANALYZER,
-        FxKind::Chords => CHORDS,
+        FxKind::Chords | FxKind::Keystone => CHORDS,
         FxKind::Multiband => MULTIBAND,
         FxKind::Patina => PATINA,
         FxKind::Bloom => BLOOM,
@@ -569,6 +569,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Grip => "Grip",
         FxKind::Carve => "Carve",
         FxKind::Crest => "Crest",
+        FxKind::Keystone => "Keystone",
         FxKind::Plugin => "Plugin",
     }
 }
@@ -608,7 +609,7 @@ pub const BUILTIN: [FxKind; 35] = [
     FxKind::Crest,
     FxKind::Analyzer,
     FxKind::Lens,
-    FxKind::Chords,
+    FxKind::Keystone,
 ];
 
 pub fn default_bands() -> Vec<EqBand> {
@@ -2231,7 +2232,7 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
         FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest => {
             crate::dsp::suite::studio::presets(kind)
         }
-        FxKind::Chords | FxKind::Plugin => vec![],
+        FxKind::Chords | FxKind::Keystone | FxKind::Plugin => vec![],
     }
 }
 
@@ -2345,6 +2346,8 @@ pub struct Catalog {
     /// Pulse, the suite drum machine on a Synth channel: its table, presets, face, genre styles
     /// and groove variants (`dsp::suite::pstudio`).
     pub pulse: crate::dsp::suite::pstudio::PulseCatalog,
+    /// Keystone on a channel: its rows and the style browser's list (`dsp::suite::kstudio`).
+    pub keystone: crate::dsp::suite::kstudio::KeystoneCatalog,
 }
 
 pub fn catalog() -> Catalog {
@@ -2360,6 +2363,7 @@ pub fn catalog() -> Catalog {
         vertex: crate::dsp::suite::vstudio::catalog(),
         chop: crate::dsp::suite::cstudio::catalog(),
         pulse: crate::dsp::suite::pstudio::catalog(),
+        keystone: crate::dsp::suite::kstudio::catalog(),
     }
 }
 

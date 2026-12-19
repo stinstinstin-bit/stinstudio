@@ -501,7 +501,7 @@ impl Engine {
                     let peak = project.sources.iter().find(|s| s.id == src).map(|s| s.peak_db);
                     let d = crate::dsp::suite::cstudio::build_data(ch, a.clone(), &v, project.bpm, peak);
                     let inst = crate::dsp::suite::cstudio::create(&v, d, sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }
                 continue;
             }
@@ -510,7 +510,7 @@ impl Engine {
                 if !ch.frozen {
                     let x = crate::dsp::suite::pstudio::values(v, Some(&project));
                     let inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }
                 continue;
             }
@@ -518,7 +518,15 @@ impl Engine {
             if let Some(v) = crate::dsp::suite::vstudio::full(ch) {
                 if !ch.frozen {
                     let inst = crate::dsp::suite::vstudio::create(ch.id, &crate::dsp::suite::vstudio::values(v), sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                }
+                continue;
+            }
+            // a Synth channel with a Keystone: its synth as an instrument, Keystone in front
+            if let Some(patch) = crate::dsp::suite::kstudio::synth_patch(ch, &project) {
+                if !ch.frozen {
+                    let inst = Box::new(crate::dsp::suite::kstudio::SynthInstrument::new(crate::poly::SynthInst::new(ch.id, patch, sr)));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }
                 continue;
             }
@@ -535,7 +543,7 @@ impl Engine {
             if let ChannelSrc::Plugin { plugin } = &ch.src {
                 match self.factory.create_instrument(ch.id, plugin, sr, block, false) {
                     Ok(inst) => {
-                        let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                        let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                     }
                     Err(e) if audition => {
                         return Err(EngineError::Msg(format!("could not audition instrument '{}': {e}", plugin.name)));
