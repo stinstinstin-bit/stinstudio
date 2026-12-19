@@ -4,6 +4,8 @@
 
 use std::sync::Arc;
 
+use super::multi::MultiInfo;
+use crate::keys::KeysBank;
 use crate::model::SamplerState;
 use crate::rt::{ChanRt, KeysKnobs, SmpRt};
 use crate::sources::Audio;
@@ -109,6 +111,9 @@ pub struct ChopData {
     pub loop_beats: f64,
     pub variant: Option<Variant>,
     pub hosted: Option<Hosted>,
+    /// Multi mode's zone map, when the channel has one: `hosted` then plays the map through the
+    /// engine's multisample voice ([`super::multi`]).
+    pub multi: Option<MultiInfo>,
 }
 
 impl Default for ChopData {
@@ -124,6 +129,7 @@ impl Default for ChopData {
             loop_beats: 0.0,
             variant: None,
             hosted: None,
+            multi: None,
         }
     }
 }
@@ -196,6 +202,23 @@ impl ChopData {
             base_key: root,
             root,
             hosted: Some(Hosted { chans, base: smp, compat_slices: compat }),
+            ..ChopData::default()
+        }
+    }
+
+    /// A Multi map (built by [`super::multi::build`]) played through the hosted multisample
+    /// voice; `audio` is the channel's own recording (what Classic would play), kept for the
+    /// other modes.
+    pub fn from_multi(audio: Option<Arc<Audio>>, bank: KeysBank, info: MultiInfo) -> Self {
+        let smp = SmpRt::new(&SamplerState::default(), None);
+        let mut ch = hosted_chan(1, None, smp, None, 60);
+        ch.kind = VoiceKind::Keys;
+        ch.keys = Some(Arc::new(bank));
+        ch.keys_knobs = KeysKnobs { attack: 0.0, tone: 1.0, width: 1.0, tune: 1.0, noise: 1.0 };
+        ChopData {
+            audio,
+            hosted: Some(Hosted { chans: vec![ch], base: smp, compat_slices: false }),
+            multi: Some(info),
             ..ChopData::default()
         }
     }

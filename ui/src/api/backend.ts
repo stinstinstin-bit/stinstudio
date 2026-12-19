@@ -7,7 +7,7 @@ import { listen } from '@tauri-apps/api/event';
 import { createCommandBackend, toF32 } from './commandBackend';
 import type { BeatRange } from '../lib/patLoop';
 import type { MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
-  ClipSample, PreviewWave,
+  ClipSample, AutoSample, AutoSampleSpec, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, Relinked, RelinkSearch, StaffViewArgs, StaffViewResult,
   KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
   AudioToMidiArgs, AudioToMidiResult, RenderVoiceResult, VoiceBanksResult, ExtractStemsResult, StemId, StemModelStatus, StemsProgress,
@@ -249,6 +249,10 @@ export interface Backend {
    *  new source first (`rendered`); that source is no undo step of its own: the channel added next takes it with it.
    *  Named "<sample> (clip)", rooted at the clip's root key. The caller adds the channel. */
   clipSample(clipId: Id): Promise<ClipSample>;
+  /** Auto-samples instrument channel `chanId` (Chop's auto-sampling): every planned note rendered offline, trimmed, looped
+   *  and levelled into new sources (no undo step of their own: the channel added next takes them with it), and the Chop
+   *  state (Multi mode, its zone map) for the sampler channel that plays them. The caller adds the channel. */
+  autoSample(chanId: Id, spec: AutoSampleSpec): Promise<AutoSample>;
   /** FL's *Export in place*: the clips rendered (through their inserts and effects, not the master's, tails kept) over the span
    *  they cover into one audio clip on a new track right below them, routed to the master; the originals are muted.
    *  With `range` (the playlist's time selection, beats `[from, to]`) only that span is rendered: the given clips that overlap

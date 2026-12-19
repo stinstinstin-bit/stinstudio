@@ -48,6 +48,8 @@ pub const SCALE: [&str; 5] = ["Major", "Minor", "Dorian", "Minor pent.", "Chroma
 pub const SCALE_IDS: [u32; 5] = [1, 2, 7, 4, 0];
 pub const KIND: [&str; 8] = ["All", "Adlibs", "Shouts", "Breaths", "Vowels", "Chops", "Phrases", "Ear candy"];
 pub const THROW_ON: [&str; 4] = ["Word ends", "Every hit", "1 in 2", "1 in 4"];
+/// Multi's round-robin order ([`super::multi::RoundRobin`]).
+pub const RR_ORDER: [&str; 3] = ["Forward", "Random", "No repeat"];
 
 // Row indices (checked against the ids by the tests).
 pub const START: usize = 0;
@@ -120,7 +122,8 @@ pub const ALLOW_OFF: usize = 66;
 pub const ALLOW_AND4: usize = 67;
 pub const ALLOW_PICKUP: usize = 68;
 pub const ALLOW_ENDS: usize = 69;
-pub const COUNT: usize = 70;
+pub const RR_ROW: usize = 70;
+pub const COUNT: usize = 71;
 
 static PARAMS: [ParamDef; COUNT] = [
     // the face
@@ -195,6 +198,7 @@ static PARAMS: [ParamDef; COUNT] = [
     toggle("allow_and4", "And of 4", true),
     toggle("allow_pickup", "16th pickups", false),
     toggle("allow_ends", "Phrase ends", true),
+    pick("rr_mode", "Round robin", 0.0, &RR_ORDER),
 ];
 
 pub fn params() -> &'static [ParamDef] {
@@ -206,7 +210,7 @@ pub fn index_of(id: &str) -> Option<usize> {
 }
 
 /// (index, id) for every named index constant, for the tests.
-pub const NAMED: [(usize, &str); 30] = [
+pub const NAMED: [(usize, &str); 31] = [
     (START, "start"),
     (PITCH, "pitch"),
     (FORMANT, "formant"),
@@ -237,4 +241,5 @@ pub const NAMED: [(usize, &str); 30] = [
     (THROW_ON_ROW, "throw_on"),
     (ALLOW_ENDS, "allow_ends"),
     (SCALE_ROW, "scale"),
+    (RR_ROW, "rr_mode"),
 ];

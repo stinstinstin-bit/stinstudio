@@ -718,6 +718,12 @@ async fn clip_sample(app: St<'_>, clip_id: u64) -> R<Value> {
 }
 
 #[tauri::command]
+async fn auto_sample(app: St<'_>, chan_id: u64, spec: Value) -> R<Value> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || actions::auto_sample(&*a, chan_id, &spec)).await.map_err(es)?
+}
+
+#[tauri::command]
 async fn make_unique(app: St<'_>, clip_ids: Vec<u64>) -> R<Value> {
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || actions::make_unique(&*a, &clip_ids)).await.map_err(es)?
@@ -2817,6 +2823,7 @@ pub fn run(project_arg: Option<&str>) {
             trim_clip,
             make_unique,
             clip_sample,
+            auto_sample,
             missing_sources,
             relink_sources,
             relink_search,

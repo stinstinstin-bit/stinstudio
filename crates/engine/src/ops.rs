@@ -903,6 +903,11 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 if let Some(v) = chop {
                     crate::dsp::suite::cstudio::check(v).map_err(OpError::Invalid)?;
                 }
+                for id in crate::dsp::suite::cstudio::multi_sources(c) {
+                    if !p.sources.iter().any(|s| s.id == id) {
+                        return Err(OpError::Missing { what: "source", id });
+                    }
+                }
                 if !p.sources.iter().any(|s| s.id == *source) {
                     return Err(OpError::Missing { what: "source", id: *source });
                 }
@@ -1111,6 +1116,10 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                         hybrid.sample = None;
                     }
                 }
+            }
+            // a Chop zone map playing it goes (the channel plays its own recording again)
+            for c in p.channels.iter_mut() {
+                crate::dsp::suite::cstudio::drop_source(c, *id);
             }
             // sampler channels playing it go, with their notes
             let gone: Vec<Id> = p.channels.iter().filter(|c| c.sample_source() == Some(*id)).map(|c| c.id).collect();

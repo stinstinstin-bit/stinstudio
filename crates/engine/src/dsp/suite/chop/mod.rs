@@ -77,15 +77,19 @@
 //! filter bank Vertex's (Chop has its own single filter, envelopes and LFO).
 
 pub mod analysis;
+pub mod autosample;
 pub mod classic;
 pub mod data;
 pub mod lanes;
 pub mod looper;
+pub mod multi;
 pub mod params;
 pub mod presets;
 pub mod read;
 pub mod voice;
 
+#[cfg(test)]
+mod multi_tests;
 #[cfg(test)]
 mod tests;
 
@@ -285,6 +289,7 @@ impl Chop {
     pub fn set_data(&mut self, d: ChopData) -> ChopData {
         let old = std::mem::replace(&mut *self.data, d);
         self.stop_own();
+        self.take_multi();
         old
     }
 
@@ -303,6 +308,7 @@ impl Chop {
             Ok(mut d) => {
                 std::mem::swap(&mut d, &mut self.data);
                 self.stop_own();
+                self.take_multi();
                 Some(d)
             }
             Err(d) => Some(d),
@@ -313,6 +319,12 @@ impl Chop {
     pub fn throw_bus(&self, n: usize) -> (&[f32], &[f32]) {
         let n = n.min(self.throw_l.len());
         (&self.throw_l[..n], &self.throw_r[..n])
+    }
+
+    /// A new map's round-robin lengths (and a fresh order).
+    fn take_multi(&mut self) {
+        self.classic.rr.len = self.data.multi.map_or([1; 128], |m| m.rr_len);
+        self.classic.rr.reset();
     }
 
     fn stop_own(&mut self) {
@@ -637,6 +649,28 @@ impl Instrument for Chop {
         for &i in &SMOOTHED {
             let t = self.smooth_target(i);
             self.sm[i].set(t);
+        }
+        // Multi (a hosted zone map): the face's pitch, Snap ↔ Swell, Velocity and round-robin
+        // order reach the multisample voice; a sampler channel never takes this path
+        if let Some(mi) = self.data.multi {
+            let k = self.vals[pr::SNAP] / 100.0;
+            let knobs = classic::MultiKnobs {
+                semis: self.sm[pr::PITCH].value() + self.sm[pr::TUNE].value() / 100.0,
+                attack: if k > 0.0 { 0.4 * k } else { 0.0 },
+                release: if k == 0.0 {
+                    -1.0
+                } else if k < 0.0 {
+                    (mi.release * (1.0 + 0.8 * k)).max(0.005)
+                } else {
+                    mi.release + 1.5 * k
+                },
+            };
+            if let Some(h) = self.data.hosted.as_mut() {
+                classic::Classic::multi_knobs(h, &knobs);
+            }
+            self.classic.vel_amt = self.vals[pr::VEL_AMT] / 100.0;
+            self.classic.rr.mode = kit::choice(self.vals[pr::RR_ROW], pr::RR_ORDER.len());
+            self.classic.rr.seed = self.vals[pr::SEED] as u32;
         }
         // the hosted sampler renders its block in event pieces
         let compat = self.data.hosted.as_ref().is_some_and(|h| h.compat_slices) && self.mode() == pr::MODE_SLICE;

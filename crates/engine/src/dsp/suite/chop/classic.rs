@@ -11,9 +11,10 @@
 
 use crate::processor::{InstEvent, InstMsg};
 use crate::rt::SmpRt;
-use crate::synth::{Dest, VoicePool};
+use crate::synth::{Dest, VoiceKind, VoicePool};
 
 use super::data::Hosted;
+use super::multi::RoundRobin;
 
 pub struct Classic {
     pool: Option<Box<VoicePool>>,
@@ -24,6 +25,21 @@ pub struct Classic {
     live_on: [bool; 128],
     live_chan: [usize; 128],
     pub one_shot: bool,
+    /// Multi only (a hosted multisample channel): the round-robin order and how much the
+    /// velocity counts (1: as played). A sampler channel never reads them.
+    pub rr: RoundRobin,
+    pub vel_amt: f32,
+}
+
+/// Chop's face on a hosted multisample channel (Multi), set before each block.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MultiKnobs {
+    /// Semitones (Pitch and Tune).
+    pub semis: f32,
+    /// Seconds of fade-in at least (Swell).
+    pub attack: f32,
+    /// Release override in seconds, or below 0 for each zone's own.
+    pub release: f32,
 }
 
 /// Chop's face offsets for the hosted channel.
@@ -51,6 +67,8 @@ impl Classic {
             live_on: [false; 128],
             live_chan: [0; 128],
             one_shot: false,
+            rr: RoundRobin::default(),
+            vel_amt: 1.0,
         }
     }
 
@@ -91,6 +109,14 @@ impl Classic {
         s
     }
 
+    /// Sets Chop's face on a hosted multisample channel (no effect on a sampler channel).
+    pub fn multi_knobs(h: &mut Hosted, k: &MultiKnobs) {
+        let Some(ch) = h.chans.first_mut().filter(|c| c.kind == VoiceKind::Keys) else { return };
+        ch.keys_knobs.tune = (k.semis as f64 / 12.0).exp2();
+        ch.keys_knobs.attack = k.attack.max(0.0);
+        ch.keys_release = k.release;
+    }
+
     /// One event. `slices`: the note plays the old slice channel (index 1).
     pub fn handle(&mut self, h: &mut Hosted, msg: &InstMsg, slices: bool, o: &Offsets) {
         let Some(pool) = self.pool.as_mut() else { return };
@@ -98,9 +124,20 @@ impl Classic {
             InstMsg::NoteOn { key, vel, id, .. } => {
                 let ci = if slices && h.chans.len() > 1 { 1 } else { 0 };
                 let k = key as usize & 127;
-                let smp = Self::apply(&h.base, o);
-                h.chans[ci].smp = smp;
-                if pool.note_on(&h.chans[ci], ci, Dest::Track(0), key & 127, vel.clamp(0.0, 1.0)) {
+                let mut vel = vel.clamp(0.0, 1.0);
+                if h.chans[ci].kind == VoiceKind::Keys {
+                    // Multi: Velocity scales how much the playing counts (0: every note at full),
+                    // and Chop's round-robin order goes in before the note
+                    let va = self.vel_amt.clamp(0.0, 1.0);
+                    vel = 1.0 - va + va * vel;
+                    if let Some(n) = self.rr.next(key) {
+                        pool.set_round_robin(key, n);
+                    }
+                } else {
+                    let smp = Self::apply(&h.base, o);
+                    h.chans[ci].smp = smp;
+                }
+                if pool.note_on(&h.chans[ci], ci, Dest::Track(0), key & 127, vel) {
                     self.live[k] = id;
                     self.live_on[k] = true;
                     self.live_chan[k] = ci;

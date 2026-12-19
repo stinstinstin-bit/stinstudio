@@ -1145,6 +1145,17 @@ pub fn clip_sample(app: &dyn Host, clip: u64) -> R<Value> {
     serde_json::to_value(s).map_err(|x| x.to_string())
 }
 
+/// Auto-samples instrument channel `chan` by `spec` (note range, step, velocity layers, round
+/// robins, hold and tail; `Engine::auto_sample`): the takes join the project's media and come
+/// back with the Chop state (Multi and its zone map); the GUI adds the sampler channel itself,
+/// with its rack group and mixer routing, as the undo step that takes them.
+pub fn auto_sample(app: &dyn Host, chan: u64, spec: &Value) -> R<Value> {
+    let spec: wave_engine::dsp::suite::chop::autosample::Spec = serde_json::from_value(spec.clone()).map_err(|x| x.to_string())?;
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let s = app.engine().auto_sample(chan, &spec, &never, &mut |_, _| {}).map_err(|x| x.to_string())?;
+    serde_json::to_value(s).map_err(|x| x.to_string())
+}
+
 /// Capture the requested revision before running blocking renderer discovery.
 /// Renders an AI variation of `from..to` of clip `clip` (audio, comp or pattern) and replaces
 /// that range of the clip with it (one undo step). Returns the new audio clip's id.

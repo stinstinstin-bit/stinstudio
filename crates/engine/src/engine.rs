@@ -22,6 +22,8 @@ use crate::ops::{self, Dirty, Op};
 use crate::synth::MetronomeSound;
 
 mod analysis;
+mod autosample;
+pub use autosample::{AutoSample, AUTOSAMPLE_SR};
 mod chord_audition;
 mod song_harmony;
 pub use chord_audition::{AuditionMix, AuditionRequest, AuditionSpan};

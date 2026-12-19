@@ -746,6 +746,7 @@ pub fn cases() -> Vec<Case> {
                         params: [("cutoff".into(), 40.0), ("trim".into(), -3.0)].into_iter().collect(),
                         preset: Some(1),
                         layer_b: None,
+                        multi: None,
                     }),
                 },
             },
