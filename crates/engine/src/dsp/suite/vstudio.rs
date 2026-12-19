@@ -317,7 +317,8 @@ pub fn upgrade(s: &mut SynthState) -> bool {
     if s.vertex.is_some() {
         return false;
     }
-    s.vertex = Some(VertexState { params: BTreeMap::from([(ENGINE.to_owned(), ENGINE_CLASSIC)]), preset: None, layer_b: None });
+    s.vertex =
+        Some(VertexState { params: BTreeMap::from([(ENGINE.to_owned(), ENGINE_CLASSIC)]), preset: None, layer_b: None, multi: None });
     true
 }
 

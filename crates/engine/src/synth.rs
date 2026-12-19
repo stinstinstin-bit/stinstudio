@@ -451,6 +451,13 @@ impl VoicePool {
         self.clear();
     }
 
+    /// Sets the round-robin count of `key` (the next Keys note on it plays round robin
+    /// `n % seq_length + 1`): a host that picks its own order (Chop Multi's Random and No
+    /// repeat) sets it before the note.
+    pub fn set_round_robin(&mut self, key: u8, n: u32) {
+        self.rr[key as usize & 127] = n;
+    }
+
     pub fn clear(&mut self) {
         self.voices.iter_mut().for_each(|v| v.alive = false);
         self.pedal = false;

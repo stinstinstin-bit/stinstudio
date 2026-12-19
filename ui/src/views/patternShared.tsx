@@ -23,6 +23,8 @@ import { openGradient, openMenu, openRename, say, setU, U, type MenuItem, type P
 import { APP_GLYPH, synthCategoryGlyph } from '../ui/menuIcons';
 import { pluginDevice } from '../ui/deviceIcons';
 import { midiExport, midiImport, musicxmlImport } from '../state/actions';
+import { canAutoSample } from '../lib/chop';
+import { openAutoSample } from './AutoSampleDialog';
 
 /** Size of an element, tracked. */
 export function useSize(el: () => HTMLElement | undefined) {
@@ -163,6 +165,8 @@ export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuI
       return [{ t: 'item', label: t('a.ui.gradient'), act: () => openGradient(x, y, from, to, sel.length, cols => gradientChannels(sel.map(v => v.id), cols)) } as MenuItem];
     })()),
     { t: 'item', label: t('b.pe.clone'), act: () => cloneChannel(c) },
+    // Chop's auto-sampling: the instrument played note by note into a new Chop Multi
+    ...(canAutoSample(c) ? [{ t: 'item', label: t('c.as.menu'), title: t('c.as.menuTip'), act: () => openAutoSample(c.id) } as MenuItem] : []),
     { t: 'sep' },
     { t: 'item', label: t('b.pe.delete'), danger: true, act: () => deleteChannel(c) },
   ], 520);

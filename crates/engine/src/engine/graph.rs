@@ -374,6 +374,8 @@ pub(crate) fn sample_audio(store: &SourceStore, chans: &[Channel]) -> HashMap<Id
             | ChannelSrc::Hybrid { .. }
             | ChannelSrc::Plugin { .. } => None,
         })
+        // Chop Multi's zone maps play more recordings of the project
+        .chain(chans.iter().flat_map(crate::dsp::suite::cstudio::multi_sources).filter_map(|id| store.get(id).map(|a| (id, a.clone()))))
         .collect()
 }
 
@@ -866,7 +868,7 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
             let src = ch.sample_source()?;
             let audio = c.sources.get(src)?.clone();
             let peak = c.project.sources.iter().find(|s| s.id == src).map(|s| s.peak_db);
-            Some(cstudio::build_data(ch, audio, &v, bpm, peak))
+            cstudio::build_data_with(ch, audio, &v, bpm, peak, &|id| c.sources.get(id).cloned())
         };
         match c.chop.get(&id) {
             None => {
@@ -877,10 +879,16 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
                 c.chop.insert(id, (v, k));
             }
             Some((old_v, old_k)) => {
-                let (new_v, new_k) = (*old_v != v, *old_k != k);
+                let (new_v, mut new_k) = (*old_v != v, *old_k != k);
+                let mut k = k;
                 if new_k {
-                    if let Some(d) = data(c) {
-                        send(c, Cmd::PlugData { chan: id, data: Box::new(d) });
+                    match data(c) {
+                        Some(d) => send(c, Cmd::PlugData { chan: id, data: Box::new(d) }),
+                        // a recording of a zone map is still loading: a later sync sends it
+                        None => {
+                            k = old_k.clone();
+                            new_k = false;
+                        }
                     }
                 }
                 if new_v {

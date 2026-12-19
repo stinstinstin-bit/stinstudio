@@ -57,7 +57,7 @@ import { comparedPairs, fixFx, keyedFrom } from '../lib/mixAssist';
 import type { Collision } from './telemetry';
 import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
-  AudioToMidiArgs, ClipSample, AudioToMidiResult,
+  AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, AudioToMidiResult,
   PreviewWave,
   AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
@@ -3195,6 +3195,52 @@ export class MockBackend implements Backend {
     Object.assign(sampler, { start: a, end: b, reverse: c.rev, norm: c.norm, semi, fine: (semis - semi) * 100,
       fadeInMs: c.fadeIn * rate * 1000, fadeOutMs: c.fadeOut * rate * 1000 });
     return { sourceId: src.id, sampler, root: c.root ?? SAMPLE_ROOT, name, color: src.color, rendered: false, vol, pan };
+  }
+  /** engine `autosample.rs`: the channel's takes as new sources (no step of their own: the channel added next takes them)
+   *  and the Chop Multi state that plays them. The mock renders nothing: each take is a source entry of the note's length,
+   *  every one looped, and the map has the engine's shape (key zones, velocity layers crossfading, round robins). */
+  async autoSample(chanId: Id, spec: AutoSampleSpec): Promise<AutoSample> {
+    const ch = (this.p.channels ?? []).find(c => c.id === chanId);
+    if (!ch) throw new Error(`no channel ${chanId}`);
+    const ok = (x: number, lo: number, hi: number) => Number.isInteger(x) && x >= lo && x <= hi;
+    if (!ok(spec.lo, 0, 127) || !ok(spec.hi, spec.lo, 127)) throw new Error('the lowest key must be at or below the highest');
+    if (!ok(spec.step, 1, 12) || !ok(spec.layers, 1, 8) || !ok(spec.rr, 1, 4)) throw new Error('step 1 to 12, 1 to 8 layers, 1 to 4 round robins');
+    if (!(spec.hold >= 0.1 && spec.hold <= 20) || !(spec.tail >= 0 && spec.tail <= 10)) throw new Error('hold 0.1 to 20 s, tail 0 to 10 s');
+    const roots: number[] = [];
+    for (let k = spec.lo; k <= spec.hi; k += spec.step) roots.push(k);
+    const vels = Array.from({ length: spec.layers }, (_, j) => Math.round(127 * (j + 1) / spec.layers));
+    if (roots.length * vels.length * spec.rr > 1024) throw new Error('too many takes: fewer keys, layers or round robins');
+    await delay(30);
+    const prev = structuredClone(this.p);
+    const sources: Id[] = [];
+    const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    let sfz = '<global> amp_veltrack=0\n';
+    const mid = roots[Math.floor(roots.length / 2)];
+    let main = 0;
+    roots.forEach((root, ri) => {
+      const lo = ri === 0 ? 0 : root - Math.floor((spec.step - 1) / 2), hi = ri === roots.length - 1 ? 127 : Math.min(127, root + Math.floor(spec.step / 2));
+      sfz += `<group> lokey=${lo} hikey=${hi} pitch_keycenter=${root}\n`;
+      vels.forEach((v, j) => {
+        for (let r = 0; r < spec.rr; r++) {
+          const id = this.p.nextId++;
+          const name = `${ch.name} ${names[root % 12]}${Math.floor(root / 12) - 1} v${v}${spec.rr > 1 ? ` rr${r + 1}` : ''}`;
+          const src: MockSource = { id, name, color: ch.color, path: 'auto-sample/' + name + '.wav', dur: spec.hold, sr: 48000, ch: 2, peakDb: -1, seed: hash(name) };
+          this.srcMeta.set(id, src); this.p.sources.push(strip(src));
+          sources.push(id);
+          if (root === mid && j === vels.length - 1 && r === 0) main = id;
+          sfz += `<region> sample=src${id} lovel=${j === 0 ? 1 : vels[j - 1]} hivel=${vels[j + 1] ?? 127}`
+            + (spec.rr > 1 ? ` seq_length=${spec.rr} seq_position=${r + 1}` : '') + ' loop_mode=loop_continuous\n';
+        }
+      });
+    });
+    // like the engine: no step of its own; the channel added next takes the sources with it
+    this.redoStack = [];
+    this.changed();
+    this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
+    return {
+      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: ch.name } }, root: mid,
+      name: ch.name + ' (auto-sampled)', color: ch.color, vol: ch.vol, pan: ch.pan, keys: roots.length, takes: sources.length, looped: sources.length,
+    };
   }
   /** engine.rs `export_in_place`: one audio clip over the selection's span on a new track below it, routed to the master.
    *  The engine's clip also carries the effect tail past the span; the mock renders no effects, so it has none. */

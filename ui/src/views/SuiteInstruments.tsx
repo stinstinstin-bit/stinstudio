@@ -4,7 +4,7 @@
 // written as the channel's notes or exported as a .mid file.
 import { For, Show } from 'solid-js';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
-import { chopCatalog, chopFull, chopOf, withChop, withChopOn, withChopParam, withChopPreset } from '../lib/chop';
+import { chopCatalog, chopFull, chopOf, hasMap, MODE_MULTI, withChop, withChopOn, withChopParam, withChopPreset } from '../lib/chop';
 import { groveCatalog, groveOf, withGrove, withGroveOn, withGroveParam, withGrovePreset } from '../lib/grove';
 import { t, tName } from '../lib/i18n';
 import { keystoneCatalog, keystoneFamilies, keystoneLive, keystoneOf, keystoneOffOp, keystoneStyleOp } from '../lib/keystone';
@@ -30,7 +30,11 @@ const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
   preset: (c, i) => [chanOp(withChopPreset(cat, c, i))],
   off: c => [chanOp(withChop(c, null))],
   offLabel: t('c.suite.restore'), offTip: t('c.chop.restoreTip'),
-  note: c => { const v = chopOf(c); return v && chopFull(cat, v) ? t('c.chop.fullNote') : t('c.chop.classicNote'); },
+  note: c => {
+    const v = chopOf(c);
+    if (v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI) return t('c.chop.multiNote', { from: v.multi?.from ?? '' });
+    return v && chopFull(cat, v) ? t('c.chop.fullNote') : t('c.chop.classicNote');
+  },
   compact: c => { const v = chopOf(c); return !v || !chopFull(cat, v); },
 });
 

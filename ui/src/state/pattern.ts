@@ -15,7 +15,7 @@ import { planSplitByChannel } from '../lib/splitPattern';
 import { prefs } from './prefs';
 import { be } from '../api/backend';
 import { keysInstrument } from '../lib/keysCatalog';
-import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project, type LoopMode, type AutoTarget } from '../api/types';
+import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project, type LoopMode, type AutoTarget, type AutoSampleSpec } from '../api/types';
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { barOf, barsText, burnChannelLoop, loopModeOf, cloneNotes, copyPattern, fitAutoLoops, laneFieldsOf, loops16Of, loopStepsOf, notesText, setChannelLoop, setLaneRate, setLoopMode, stepsOf } from '../lib/pattern';
@@ -903,6 +903,32 @@ export async function samplerFromClip(clipId: Id, index?: number): Promise<Id | 
     return ch.id;
   } catch (e) {
     say(t('b.st.clipSamplerFail', { err: String(e) }));
+    void resync();
+  }
+  return null;
+}
+/** Chop's auto-sampling: instrument channel `chanId` played note by note offline (`Backend.autoSample`) into a new sampler
+ *  channel with Chop in Multi mode playing the takes, right after it in the rack, in the rack's shown group and on a free
+ *  mixer insert when that preference is on, like every new channel. One undo step, the takes included. Resolves to the new
+ *  channel's id, null when it could not be made. */
+export async function autoSampleChannel(chanId: Id, spec: AutoSampleSpec): Promise<Id | null> {
+  const from = channels().find(c => c.id === chanId);
+  if (!from) return null;
+  say(t('c.as.busy', { name: from.name }));
+  try {
+    const r = await enqueue(() => be().autoSample(chanId, spec));
+    // the takes arrived with the engine's state; the channel below is the undo step that takes them
+    await resync();
+    const src = S.project.sources.find(s => s.id === r.sourceId);
+    if (!src) throw new Error('the takes are missing');
+    const ch = { ...samplerChannel(allocId(), { id: r.sourceId, name: r.name, color: r.color }, r.root), chop: r.chop, vol: r.vol, pan: r.pan } as Channel;
+    const at = channels().findIndex(c => c.id === chanId);
+    if (!await commit(addChannelOps([ch], () => (at >= 0 ? at + 1 : undefined)), t('c.as.undo'))) return null;
+    selectChannel(ch.id);
+    say(t('c.as.done', { name: from.name, keys: r.keys, takes: r.takes, looped: r.looped }));
+    return ch.id;
+  } catch (e) {
+    say(t('c.as.fail', { err: String(e) }));
     void resync();
   }
   return null;

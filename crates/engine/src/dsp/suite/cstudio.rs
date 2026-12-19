@@ -26,12 +26,15 @@ use crate::processor::{FxData, Instrument};
 use crate::sources::Audio;
 
 use super::chop::analysis::{self, SliceBy};
+use super::chop::multi;
 use super::chop::{params as cp, presets as cpre, Chop, ChopData};
 use super::kit;
 use super::studio::{PresetTags, SuiteFace};
 
 /// The row that picks the mode.
 pub const MODE: &str = "mode";
+/// Longest zone map a channel may hold (SFZ text).
+pub const MAX_MAP_BYTES: usize = 1 << 20;
 
 /// The parameter table.
 pub fn table() -> &'static [ParamDef] {
@@ -67,7 +70,31 @@ const CLASSIC_ROWS: [usize; 10] =
 /// `false`: the channel's own sampler path plays.
 pub fn is_full(v: &ChopState) -> bool {
     let mode = kit::choice(value(v, cp::MODE), cp::MODES.len());
-    !matches!(mode, cp::MODE_CLASSIC | cp::MODE_MULTI) || CLASSIC_ROWS.iter().any(|&r| f64::from(value(v, r)) != table()[r].def)
+    plays_map(v, mode)
+        || !matches!(mode, cp::MODE_CLASSIC | cp::MODE_MULTI)
+        || CLASSIC_ROWS.iter().any(|&r| f64::from(value(v, r)) != table()[r].def)
+}
+
+/// Multi with a zone map plays the map (Multi without one plays the recording as Classic).
+fn plays_map(v: &ChopState, mode: usize) -> bool {
+    mode == cp::MODE_MULTI && v.multi.as_ref().is_some_and(|m| !m.sfz.trim().is_empty())
+}
+
+/// The project sources channel `c`'s zone map plays (none without a map).
+pub fn multi_sources(c: &Channel) -> Vec<Id> {
+    chop_state(c).and_then(|v| v.multi.as_ref()).and_then(|m| multi::sources(&m.sfz).ok()).unwrap_or_default()
+}
+
+/// A source left the project: a zone map that plays it goes (the channel plays its own
+/// recording again). `true` when one went.
+pub fn drop_source(c: &mut Channel, id: Id) -> bool {
+    if !multi_sources(c).contains(&id) {
+        return false;
+    }
+    match chop_state_mut(c) {
+        Some(Some(v)) => v.multi.take().is_some(),
+        _ => false,
+    }
 }
 
 /// The Chop state of a channel that plays a Chop instance; `None` for every other channel.
@@ -106,6 +133,8 @@ pub struct DataKey {
     sampler: String,
     slices: Vec<u32>,
     root: u8,
+    /// Multi's zone map, when it plays one.
+    map: String,
 }
 
 fn hosted(mode: usize) -> bool {
@@ -121,8 +150,12 @@ fn wants_variant(v: &[f32]) -> bool {
 /// The key of channel `c`'s data for values `v` at tempo `bpm`; `None` for a channel that is not
 /// a sampler.
 pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
-    let ChannelSrc::Sample { source, sampler, slices, .. } = &c.src else { return None };
+    let ChannelSrc::Sample { source, sampler, slices, chop } = &c.src else { return None };
     let mode = kit::choice(v[cp::MODE], cp::MODES.len());
+    let map = match chop {
+        Some(st) if plays_map(st, mode) => st.multi.as_ref().map(|m| m.sfz.clone()).unwrap_or_default(),
+        _ => String::new(),
+    };
     let mut rows = vec![u64::from(!hosted(mode))];
     if !hosted(mode) {
         rows.extend([cp::SLICE_BY_ROW, cp::SENS, cp::BEAT_GRID, cp::EVEN_N, cp::LOOP_BEATS].map(|r| u64::from(v[r].to_bits())));
@@ -136,6 +169,7 @@ pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
         sampler: if hosted(mode) { format!("{sampler:?}") } else { String::new() },
         slices: slices.iter().map(|s| s.to_bits()).collect(),
         root: c.root,
+        map,
     })
 }
 
@@ -148,10 +182,44 @@ const GRID_BEATS: [f64; 6] = [4.0, 2.0, 1.0, 0.5, 0.25, 0.125];
 /// (Manual uses the channel's old slice points); Loop also renders its Tonal / Studio variant at
 /// `bpm`. `peak_db`: the file's peak, for the sampler's normalise.
 pub fn build_data(c: &Channel, audio: Arc<Audio>, v: &[f32], bpm: f64, peak_db: Option<f32>) -> ChopData {
-    let ChannelSrc::Sample { sampler, slices, .. } = &c.src else { return ChopData::from_audio(audio) };
+    build_data_with(c, audio, v, bpm, peak_db, &|_| None).unwrap_or_default()
+}
+
+/// [`build_data`] with the project's recordings at hand (`source(id)`), for Multi's zone map:
+/// `None` while a recording the map plays is not loaded yet (a later sync builds it). A map that
+/// cannot play (a refused recording) plays nothing rather than wrong.
+pub fn build_data_with(
+    c: &Channel,
+    audio: Arc<Audio>,
+    v: &[f32],
+    bpm: f64,
+    peak_db: Option<f32>,
+    source: &dyn Fn(Id) -> Option<Arc<Audio>>,
+) -> Option<ChopData> {
+    let ChannelSrc::Sample { sampler, slices, chop, .. } = &c.src else { return Some(ChopData::from_audio(audio)) };
+    let mode = kit::choice(v[cp::MODE], cp::MODES.len());
+    if let Some(m) = chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_ref()) {
+        return match multi::build(&m.sfz, source) {
+            Ok(Some((bank, info))) => Some(ChopData::from_multi(Some(audio), bank, info)),
+            Ok(None) => None,
+            Err(_) => Some(ChopData::default()),
+        };
+    }
+    Some(build_plain(sampler, slices, c.root, audio, v, bpm, peak_db))
+}
+
+fn build_plain(
+    sampler: &crate::model::SamplerState,
+    slices: &[f32],
+    root: u8,
+    audio: Arc<Audio>,
+    v: &[f32],
+    bpm: f64,
+    peak_db: Option<f32>,
+) -> ChopData {
     let mode = kit::choice(v[cp::MODE], cp::MODES.len());
     if hosted(mode) {
-        return ChopData::from_sampler(audio, sampler, slices, c.root, peak_db);
+        return ChopData::from_sampler(audio, sampler, slices, root, peak_db);
     }
     let frames = audio.frames;
     let by = match kit::choice(v[cp::SLICE_BY_ROW], cp::SLICE_BY.len()) {
@@ -204,6 +272,12 @@ pub fn check(v: &ChopState) -> Result<(), String> {
     if v.preset.is_some_and(|i| i as usize >= cpre::PRESETS.len()) {
         return Err("Chop preset index out of range".into());
     }
+    if let Some(m) = &v.multi {
+        if m.sfz.len() > MAX_MAP_BYTES {
+            return Err("Chop's zone map is too long".into());
+        }
+        multi::sources(&m.sfz).map_err(|e| format!("Chop's zone map: {e}"))?;
+    }
     Ok(())
 }
 
@@ -230,13 +304,13 @@ pub fn presets() -> Vec<Preset> {
 /// Each mode's eight big controls (Slice, Multi, Classic, Loop, Vocal), in table rows.
 const FACES: [[usize; 8]; 5] = [
     [cp::START, cp::SLICE_BY_ROW, cp::PITCH, cp::FORMANT, cp::PLAY_ROW, cp::ROLL_ROW, cp::SNAP, cp::ERA_ROW],
-    [cp::START, cp::PITCH, cp::TUNE, cp::SNAP, cp::TRIGGER_ROW, cp::TONE, cp::ERA_ROW, cp::GAIN],
+    [cp::PITCH, cp::TUNE, cp::TONE, cp::GAIN, cp::RR_ROW, cp::VEL_AMT, cp::SNAP, cp::ERA_ROW],
     [cp::START, cp::PITCH, cp::TUNE, cp::SNAP, cp::TRIGGER_ROW, cp::TONE, cp::ERA_ROW, cp::GAIN],
     [cp::STRETCH_ROW, cp::LOOP_START_ROW, cp::LOOP_BEATS, cp::KEY_FOLLOW, cp::SRC_KEY_ROW, cp::PITCH, cp::ERA_ROW, cp::GAIN],
     [cp::SLICE_BY_ROW, cp::KEY_FIT, cp::CHARACTER, cp::SPREAD, cp::PITCH_RANGE, cp::FORMANT_RANGE, cp::THROW, cp::DENSITY],
 ];
 
-const TIPS: [(usize, &str); 8] = [
+const TIPS: [(usize, &str); 10] = [
     (cp::START, "Where in the recording each hit starts"),
     (cp::SNAP, "Left: tighter, punchier hits. Right: softer, swelling ones"),
     (cp::ERA_ROW, "The sound of an old sampler"),
@@ -245,6 +319,8 @@ const TIPS: [(usize, &str); 8] = [
     (cp::CHARACTER, "Formant and pitch together: smaller or bigger voice"),
     (cp::THROW, "Sends word ends to an echo"),
     (cp::STRETCH_ROW, "How the loop follows the tempo"),
+    (cp::RR_ROW, "Multi: which of a key's recordings plays next"),
+    (cp::VEL_AMT, "How much how hard you play counts"),
 ];
 
 pub fn face() -> SuiteFace {
@@ -279,7 +355,12 @@ pub fn catalog() -> ChopCatalog {
 pub fn upgrade(c: &mut Channel) -> bool {
     match chop_state_mut(c) {
         Some(s @ None) => {
-            *s = Some(ChopState { params: BTreeMap::from([(MODE.to_owned(), cp::MODE_CLASSIC as f64)]), preset: None, layer_b: None });
+            *s = Some(ChopState {
+                params: BTreeMap::from([(MODE.to_owned(), cp::MODE_CLASSIC as f64)]),
+                preset: None,
+                layer_b: None,
+                multi: None,
+            });
             true
         }
         _ => false,
