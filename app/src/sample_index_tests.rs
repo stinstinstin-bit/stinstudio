@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use wave_engine::sample_info::SampleKind;
 
 fn info(feat: f32) -> SampleInfo {
-    SampleInfo { dur: 1.0, kind: SampleKind::OneShot, tempo: None, key: None, feat: vec![feat; sample_info::FEATURES] }
+    SampleInfo { dur: 1.0, kind: SampleKind::OneShot, tempo: None, key: None, feat: vec![feat; sample_info::FEATURES], facts: None }
 }
 
 struct Fixture {
@@ -216,4 +216,31 @@ fn a_long_file_is_analysed_from_its_head_with_its_true_length() {
     let t = info.tempo.unwrap();
     assert!((t.beats - 100.0 * 128.0 / 60.0).abs() < 0.1, "beats {}", t.beats);
     assert_eq!(sample_info::fit_tempo(&info), None);
+}
+
+/// Dig reads the current answers without queuing anything, and a moved file keeps its answer.
+#[test]
+fn dig_reads_current_answers_and_relinks_moved_files() {
+    let fx = Fixture::new("dig");
+    let a = fx.file("a.wav", b"1");
+    let b = fx.file("b.wav", b"22");
+    let ix = fx.index();
+    assert!(ix.current(&[a.clone(), b.clone()]).is_empty(), "nothing analysed yet");
+    let g0 = ix.generation();
+    ix.request(&[a.clone(), b.clone()], fx.emit());
+    fx.settle(&ix);
+    assert_eq!(ix.generation(), g0 + 2);
+    let cur = ix.current(&[a.clone(), b.clone()]);
+    assert_eq!(cur.len(), 2);
+    assert_eq!(cur[0].0, a);
+    let calls = fx.calls.load(Ordering::SeqCst);
+    // moved: the answer follows the file, and asking for it analyses nothing
+    let moved = fx.dir.join("moved.wav").display().to_string();
+    std::fs::rename(&a, &moved).unwrap();
+    ix.relink(&a, &moved);
+    assert_eq!(ix.current(std::slice::from_ref(&moved)).len(), 1);
+    assert!(ix.current(std::slice::from_ref(&a)).is_empty());
+    assert_eq!(ix.request(std::slice::from_ref(&moved), fx.emit()).len(), 1);
+    fx.settle(&ix);
+    assert_eq!(fx.calls.load(Ordering::SeqCst), calls);
 }
