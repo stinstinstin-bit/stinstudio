@@ -855,3 +855,184 @@ fn analysis_runs_off_the_audio_thread_in_bounded_time() {
     // 30 ms each in release; generous for an unoptimised test build on a shared machine
     assert!(t.elapsed().as_millis() < 5 * 800, "{:?}", t.elapsed());
 }
+
+// ------------------------------------------------------------------ the service the app calls
+
+mod served {
+    use super::*;
+    use crate::dig::service::{Dig, Host};
+    use parking_lot::Mutex;
+    use serde_json::{json, Value};
+    use std::collections::HashMap;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    /// A host whose "background" analysis runs at once, on request.
+    struct Fake {
+        root: PathBuf,
+        made: PathBuf,
+        cache: Mutex<HashMap<String, SampleInfo>>,
+        gen: AtomicU64,
+        relinked: Mutex<Vec<(String, String)>>,
+    }
+
+    impl Host for Fake {
+        fn library_paths(&self) -> Vec<String> {
+            let mut v: Vec<String> = [&self.root, &self.made]
+                .iter()
+                .filter_map(|d| std::fs::read_dir(d).ok())
+                .flat_map(|rd| rd.flatten().map(|e| e.path().display().to_string()))
+                .filter(|p| p.ends_with(".wav"))
+                .collect();
+            v.sort();
+            v
+        }
+        fn analyses(&self, paths: &[String]) -> Vec<(String, SampleInfo)> {
+            let c = self.cache.lock();
+            paths.iter().filter_map(|p| c.get(p).map(|i| (p.clone(), i.clone()))).collect()
+        }
+        fn generation(&self) -> u64 {
+            self.gen.load(Ordering::SeqCst)
+        }
+        fn request(&self, paths: &[String]) -> usize {
+            let mut n = 0;
+            for p in paths {
+                if self.cache.lock().contains_key(p) {
+                    continue;
+                }
+                let a = crate::sources::Audio::load(Path::new(p)).unwrap();
+                let info = sample_info::analyze(&a, Path::new(p));
+                self.cache.lock().insert(p.clone(), info);
+                self.gen.fetch_add(1, Ordering::SeqCst);
+                n += 1;
+            }
+            n
+        }
+        fn relink(&self, from: &str, to: &str) {
+            self.relinked.lock().push((from.into(), to.into()));
+            let mut c = self.cache.lock();
+            if let Some(i) = c.remove(from) {
+                c.insert(to.into(), i);
+            }
+        }
+        fn engine(&self) -> Option<&crate::engine::Engine> {
+            None
+        }
+        fn made_dir(&self) -> PathBuf {
+            self.made.clone()
+        }
+        fn index_file(&self) -> Option<PathBuf> {
+            Some(self.root.parent().unwrap().join("dig-index.json"))
+        }
+    }
+
+    fn write(p: &Path, x: &[f32]) {
+        let pcm: Vec<f32> = x.iter().flat_map(|v| [*v, *v]).collect();
+        crate::sources::write_wav(p, &pcm, SR).unwrap();
+    }
+
+    fn run(d: &Dig, h: &Fake, v: Value) -> Value {
+        d.run(h, &v).unwrap_or_else(|e| panic!("{v}: {e}"))
+    }
+
+    #[test]
+    fn every_op_answers() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("lib");
+        std::fs::create_dir_all(&root).unwrap();
+        write(&root.join("s1.wav"), &kick(48.0, 180.0, 0.11, 0.6));
+        write(&root.join("s2.wav"), &kick(55.0, 200.0, 0.09, 0.5));
+        write(&root.join("s3.wav"), &hat(0.025, 0.15, 7000.0));
+        write(&root.join("s4.wav"), &hat(0.03, 0.15, 8000.0));
+        write(&root.join("s5.wav"), &tone(&[36.0], 20, 1.5, 0.004, 0.8, 0.1));
+        write(&root.join("s6.wav"), &tone(&[60.0, 64.0, 67.0], 10, 2.0, 0.5, 2.5, 0.5));
+        write(&root.join("s7.wav"), &clap());
+        let h = Fake {
+            root: root.clone(),
+            made: dir.path().join("made"),
+            cache: Mutex::default(),
+            gen: AtomicU64::new(0),
+            relinked: Mutex::default(),
+        };
+        let d = Dig::new();
+        let song = json!({ "key": [9, true], "bpm": 124.0 });
+
+        let r = run(&d, &h, json!({ "op": "scan" }));
+        assert_eq!(r["files"], 7);
+        assert_eq!(r["analyse"], 7);
+        let r = run(&d, &h, json!({ "op": "scan" }));
+        assert_eq!(
+            (r["analyse"].as_u64(), r["kept"].as_u64(), r["queued"].as_u64()),
+            (Some(0), Some(7), Some(0)),
+            "a second scan does nothing"
+        );
+
+        let r = run(&d, &h, json!({ "op": "search", "query": { "roles": ["kick"] }, "song": song }));
+        assert_eq!(r["hits"].as_array().unwrap().len(), 2, "{r}");
+        assert_eq!(r["hits"][0]["role"], "kick");
+        let r = run(&d, &h, json!({ "op": "search", "query": { "text": "bass" }, "song": song }));
+        let hit = &r["hits"][0];
+        assert!(hit["path"].as_str().unwrap().ends_with("s5.wav"), "{r}");
+        assert_eq!(hit["shift"], -3, "the C bass tunes down to A");
+
+        let r = run(&d, &h, json!({ "op": "match", "query": {}, "song": song, "track": { "role": "kick" } }));
+        assert!(r["hits"].as_array().unwrap().iter().all(|x| x["role"] != "kick"));
+
+        let r = run(&d, &h, json!({ "op": "map" }));
+        assert_eq!(r["points"].as_array().unwrap().len(), 7);
+        let r = run(&d, &h, json!({ "op": "map", "drums": true }));
+        assert!(r["points"].as_array().unwrap().iter().all(|p| p["role"] != "bass" && p["role"] != "pad"));
+
+        let k1 = root.join("s1.wav").display().to_string();
+        let r = run(&d, &h, json!({ "op": "near", "path": k1, "n": 3 }));
+        assert_eq!(r.as_array().unwrap().len(), 1, "one other kick: {r}");
+        let r = run(&d, &h, json!({ "op": "swap", "path": k1, "step": 1 }));
+        assert!(r["path"].as_str().unwrap().ends_with("s2.wav"));
+
+        let r =
+            run(&d, &h, json!({ "op": "kit", "style": "Rolling tech house", "size": 8, "seed": 4, "locks": [{ "lane": 0, "path": k1 }] }));
+        assert_eq!(r["slots"].as_array().unwrap().len(), 8);
+        assert_eq!(r["slots"][0]["sound"]["path"], k1.as_str());
+        assert_eq!(r["slots"][0]["locked"], true);
+
+        let r = run(&d, &h, json!({ "op": "layer", "path": root.join("s7.wav").display().to_string() }));
+        assert!(r.is_array());
+        let r = run(&d, &h, json!({ "op": "check", "a": k1, "b": root.join("s2.wav").display().to_string() }));
+        assert!(r["gain"].as_f64().unwrap() > 0.0);
+        let r = run(&d, &h, json!({ "op": "stack", "genre": "Deep house", "layers": 3, "song": song }));
+        assert_eq!(r["layers"].as_array().unwrap().len(), 3);
+        let r = run(&d, &h, json!({ "op": "fill", "song": { "bands": LOWS } }));
+        assert!(r.is_array());
+
+        // Make: a clap from Pulse lands in the library and is found
+        let r = run(&d, &h, json!({ "op": "make", "role": "clap", "style": "UK garage", "song": song }));
+        let made = r["path"].as_str().unwrap().to_string();
+        assert!(Path::new(&made).is_file());
+        let r = run(&d, &h, json!({ "op": "search", "query": { "text": "dig clap" }, "song": song }));
+        assert!(r["hits"].as_array().unwrap().iter().any(|x| x["path"] == made.as_str()), "{r}");
+        let r = run(&d, &h, json!({ "op": "makeRequest", "text": "garage organ", "role": "chord", "song": song }));
+        assert_eq!(r["key"], "A minor");
+
+        // Hum: a recorded beatbox
+        let rec = dir.path().join("rec.wav");
+        let mut x = kick(60.0, 140.0, 0.05, 0.45);
+        x.extend(hat(0.02, 0.25, 6000.0));
+        x.extend(kick(60.0, 140.0, 0.05, 0.45));
+        write(&rec, &x);
+        let r = run(&d, &h, json!({ "op": "hum", "path": rec.display().to_string(), "song": song }));
+        assert!(r["heard"]["taps"].as_array().unwrap().len() >= 3, "{r}");
+
+        let r = run(&d, &h, json!({ "op": "audition", "path": k1, "song": song }));
+        assert!(r["beats"].is_null(), "a one-shot plays once");
+        assert!(run(&d, &h, json!({ "op": "options" }))["kitStyles"].as_array().unwrap().len() == 75);
+        assert!(d.run(&h, &json!({ "op": "nope" })).is_err());
+        assert!(d.run(&h, &json!({})).is_err());
+
+        // a moved file keeps its analysis through a rescan
+        std::fs::rename(root.join("s3.wav"), root.join("moved hat.wav")).unwrap();
+        let r = run(&d, &h, json!({ "op": "scan" }));
+        assert_eq!(r["moved"], 1, "{r}");
+        assert_eq!(r["queued"], 0, "nothing analysed again");
+        assert_eq!(h.relinked.lock().len(), 1);
+    }
+}

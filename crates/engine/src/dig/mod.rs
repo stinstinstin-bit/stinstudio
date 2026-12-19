@@ -21,6 +21,9 @@
 //! - **Audition** ([`audition`]): what a preview plays (tempo, key shift, level match, the beat
 //!   it starts on), prepared off the audio thread.
 //!
+//! [`service`] is what the app calls: one `run` taking `{ "op": … }`, over a small host trait
+//! (the library's files, the analysis cache, the engine).
+//!
 //! The analysis itself runs where the library's analysis always ran: `sample_info::analyze`
 //! (on the app's background workers, cached on disk by file size and time, versioned by
 //! [`crate::sample_info::VERSION`]) now also measures the [`Facts`]. [`index`] keeps the
@@ -42,6 +45,7 @@ pub mod make;
 pub mod map;
 pub mod pair;
 pub mod search;
+pub mod service;
 
 pub use crate::sample_info::Origin;
 

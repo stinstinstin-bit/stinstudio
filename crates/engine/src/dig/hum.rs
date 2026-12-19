@@ -80,9 +80,11 @@ fn onsets(mono: &[f32], sr: u32) -> Vec<f64> {
     let gap = 70.0 / 1000.0;
     let mut last = f64::NEG_INFINITY;
     let (top_f, top_d) = (full.iter().copied().fold(-300.0f32, f32::max), diff.iter().copied().fold(-300.0f32, f32::max));
-    for i in 1..full.len() {
+    for i in 0..full.len() {
         let lo = i.saturating_sub(4);
-        let jump = |x: &[f32], top: f32| x[i] > top - 45.0 && x[i] - x[lo..i].iter().copied().fold(f32::MAX, f32::min) >= 9.0;
+        // before the recording starts is silence: a hit on its first sample counts
+        let before = |x: &[f32]| if i == 0 { -120.0 } else { x[lo..i].iter().copied().fold(f32::MAX, f32::min) };
+        let jump = |x: &[f32], top: f32| x[i] > top - 45.0 && x[i] - before(x) >= 9.0;
         let t = (i * w) as f64 / f64::from(sr);
         if (jump(&full, top_f) || jump(&diff, top_d)) && t - last >= gap {
             out.push(t);
