@@ -8993,16 +8993,6 @@
           "talk.width",
           "talk.release",
           "mix"
-        ],
-        [
-          "legacy",
-          "mode",
-          "out",
-          "mix",
-          "song_key",
-          "song_scale",
-          "song_chord",
-          "quality"
         ]
       ],
       "mode": "mode",
