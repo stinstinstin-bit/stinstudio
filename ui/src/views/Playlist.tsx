@@ -44,6 +44,7 @@ import { FOLLOW_FLASH_MS, followFlash } from '../state/patternFollow';
 import { drawRuler, drawSigChips, rulerCursor, rulerDown as rulerPress, sigHit, RULER_H, type RulerHost } from '../ui/timeRuler';
 import { ZoomScrollbar } from '../ui/ZoomScrollbar';
 import { FitViewButton } from '../ui/FitViewButton';
+import { CompassPanel } from './Compass';
 import { PlaylistTools } from './PlaylistTools';
 import { playlistRightDown, type PlRightEv } from './playlistRight';
 import type { ZRange } from '../lib/zoomBar';
@@ -2282,6 +2283,7 @@ export function Playlist() {
           paint={paintOverview} paintKey={ovVer} />
         <FitViewButton title={tl('a.pl.fitViewTip')} onClick={() => playlistZoom.fit()} />
       </div>
+      <CompassPanel />
       <div class="plbody">
       <div ref={scrollEl} class="plscroll" onPointerDown={panDown} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
         onPointerMove={e => { lastPtr = { x: e.clientX, y: e.clientY }; }} onPointerLeave={() => { lastPtr = null; }}>

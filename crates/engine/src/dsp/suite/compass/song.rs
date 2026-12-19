@@ -58,7 +58,9 @@ impl Grid {
         let bpm = bpm.clamp(music::MIN_BPM, music::MAX_BPM);
         let bpb = beats_per_bar.clamp(1.0, 16.0);
         let bar = 60.0 / bpm * bpb;
-        let first = downbeat - (downbeat / bar).floor() * bar;
+        // bar 0 starts within a quarter bar before the audio and three quarters after its start,
+        // so a downbeat measured a hair late does not push the first bar out
+        let first = downbeat - ((downbeat + 0.25 * bar) / bar).floor() * bar;
         let n = (((duration - first) / bar).ceil().max(1.0) as usize).min(20_000);
         let secs: Vec<f64> = (0..=n).map(|i| first + i as f64 * bar).collect();
         let beats = (0..=n).map(|i| i as f64 * bpb).collect();
@@ -117,6 +119,33 @@ pub struct BarFeatures {
     pub bands: [f32; BANDS],
     /// Playlist tracks playing in the bar (0 when the caller did not say).
     pub layers: u32,
+    /// Low end (20–120 Hz) between the beats against on the beats (dB): a kick alone decays
+    /// before the off-beat (far below 0), a bassline fills it (near 0).
+    pub low_off: f32,
+    /// The loudest band from 250 Hz to 2 kHz against the bar's loudness (dB): pitched parts.
+    pub tonal: f32,
+}
+
+/// Off-beat low end above this (dB against the on-beat) is a bassline.
+pub const BASS_OFF_DB: f32 = -9.0;
+/// Mid bands this close to the bar's loudness (dB) are music (chords, leads, vocals).
+pub const TONAL_DB: f32 = -15.0;
+
+/// Bars quieter than this (LUFS) are silence before or after the music: 45 LU under the loudest.
+pub fn live_floor(bars: &[BarFeatures]) -> f32 {
+    let loudest = bars.iter().map(|b| b.lufs).fold(SILENT, f32::max);
+    (loudest - 45.0).max(SILENT + 1.0)
+}
+
+impl BarFeatures {
+    /// Drums only: no bassline and no pitched parts (a DJ's mix-in and mix-out bars).
+    pub fn beat_only(&self) -> bool {
+        self.lufs > SILENT + 1.0 && self.low_off < BASS_OFF_DB && self.tonal < TONAL_DB
+    }
+
+    pub fn has_bass(&self) -> bool {
+        self.lufs > SILENT + 1.0 && self.low_off >= BASS_OFF_DB
+    }
 }
 
 /// The chord a bar mostly plays.
@@ -172,6 +201,9 @@ pub struct SongAnalysis {
     pub loudness: SongLoudness,
     /// Mean level per band relative to the song's loudness (dB): its tonal balance.
     pub tonal: [f32; BANDS],
+    /// How hard the first downbeat of the music hits against the beats that follow it (onset
+    /// strength ratio; under 0.5 a DJ cannot hear where the one is).
+    pub first_hit: f32,
 }
 
 impl SongAnalysis {
@@ -280,16 +312,16 @@ pub fn analyze(job: &SongJob, cancel: &AtomicBool) -> Result<SongAnalysis, Strin
     let mono: Vec<f32> = job.audio.chunks_exact(2).map(|f| (f[0] + f[1]) * 0.5).collect();
     let mut planner = RealFftPlanner::<f32>::new();
     cancelled(cancel)?;
-    let (onset, onset_fps) = music::onset_envelope(&mono, sr, &mut planner);
+    let onset = Onset::of(&mono, sr, &mut planner);
     cancelled(cancel)?;
     let spec = Spectra::of(&mono, sr, &mut planner);
     cancelled(cancel)?;
     let (grid, tempo_measured) = match &job.grid {
         Some(g) if g.bars() > 0 => (g.clone(), false),
         _ => {
-            let est = music::estimate_tempo(&onset, onset_fps, &mut planner);
-            let (bpm, first_beat) = est.map_or((120.0, 0.0), |t| (t.bpm, t.first_beat));
-            let down = downbeat(&spec, &onset, onset_fps, bpm, first_beat, 4);
+            let est = music::estimate_tempo(&onset.env, onset.fps, &mut planner);
+            let (bpm, first_beat) = est.map_or((120.0, 0.0), |t| (t.bpm, (t.first_beat + onset.t0).max(0.0)));
+            let down = downbeat(&spec, &onset, bpm, first_beat, 4);
             (Grid::constant(bpm, down, 4.0, duration), true)
         }
     };
@@ -304,13 +336,16 @@ pub fn analyze(job: &SongJob, cancel: &AtomicBool) -> Result<SongAnalysis, Strin
     drop(mono);
     // per-bar features; busyness weighs the whole onset envelope and the hats' and shakers' flux
     // alike, so a lone kick is not busy
-    let onset_max = onset.iter().copied().fold(1e-9f32, f32::max);
+    let onset_max = onset.env.iter().copied().fold(1e-9f32, f32::max);
     let flux_max = spec.hi_flux.iter().copied().fold(1e-9f32, f32::max);
     let mut bars = Vec::with_capacity(n);
     for i in 0..n {
         let (a, b) = (grid.secs[i], grid.secs[i + 1]);
-        let busy = mean_over(&onset, onset_fps, a, b) / onset_max + spec.flux(a, b) / flux_max;
+        let busy = onset.mean(a, b) / onset_max + spec.flux(a, b) / flux_max;
         let (bands, centroid, sub) = spec.bar(a, b);
+        let lufs_i = lufs[i];
+        let tonal = bands[3..6].iter().copied().fold(SILENT, f32::max) - lufs_i.max(SILENT);
+        let low_off = spec.low_off(a, b, (grid.beats[i + 1] - grid.beats[i]).round().max(1.0) as usize);
         bars.push(BarFeatures {
             start: a,
             beat: grid.beats[i],
@@ -320,6 +355,8 @@ pub fn analyze(job: &SongJob, cancel: &AtomicBool) -> Result<SongAnalysis, Strin
             sub_db: sub,
             bands,
             layers: job.layers.as_ref().and_then(|l| l.get(i).copied()).unwrap_or(0),
+            low_off,
+            tonal,
         });
     }
     let busy_max = bars.iter().map(|b| b.busy).fold(0f32, f32::max);
@@ -336,8 +373,7 @@ pub fn analyze(job: &SongJob, cancel: &AtomicBool) -> Result<SongAnalysis, Strin
         .map(|i| {
             let (c, frames) = src.chroma_sum(grid.secs[i], grid.secs[i + 1]);
             // pitched parts above the kick (250 Hz–2 kHz) carry the harmony; a drum-only bar has none
-            let b = &bars[i];
-            let tonal = b.bands[3..6].iter().copied().fold(SILENT, f32::max) > b.lufs - 15.0;
+            let tonal = bars[i].tonal > TONAL_DB;
             (frames > 0 && tonal).then(|| bar_chord(i as u32, &c, flats)).flatten()
         })
         .collect();
@@ -353,17 +389,77 @@ pub fn analyze(job: &SongJob, cancel: &AtomicBool) -> Result<SongAnalysis, Strin
         .collect();
     let tonal = tonal_balance(&bars);
     let song_energy = song_energy(&energy, &loudness);
-    Ok(SongAnalysis { sample_rate: sr, duration, grid, tempo_measured, bars, energy, song_energy, key, chords, sections, loudness, tonal })
+    let first_hit = first_hit(&bars, &grid, &onset);
+    Ok(SongAnalysis {
+        sample_rate: sr,
+        duration,
+        grid,
+        tempo_measured,
+        bars,
+        energy,
+        song_energy,
+        key,
+        chords,
+        sections,
+        loudness,
+        tonal,
+        first_hit,
+    })
 }
 
-fn mean_over(env: &[f32], fps: f64, a: f64, b: f64) -> f32 {
-    let i0 = ((a * fps).floor().max(0.0) as usize).min(env.len());
-    let i1 = ((b * fps).ceil().max(0.0) as usize).clamp(i0, env.len());
-    let s = &env[i0..i1];
-    if s.is_empty() {
-        0.0
-    } else {
-        s.iter().sum::<f32>() / s.len() as f32
+/// The first downbeat of the music's hit against the mean hit on the beats of its first 8 bars.
+fn first_hit(bars: &[BarFeatures], grid: &Grid, onset: &Onset) -> f32 {
+    let Some(first) = bars.iter().position(|b| b.lufs > SILENT + 1.0) else { return 0.0 };
+    let peak = |t: f64| onset.peak(t - 0.04, t + 0.04);
+    let end = (first + 8).min(grid.bars());
+    let mut hits = vec![];
+    for b in first..end {
+        let beats = (grid.beats[b + 1] - grid.beats[b]).round().max(1.0) as usize;
+        let len = (grid.secs[b + 1] - grid.secs[b]) / beats as f64;
+        hits.extend((0..beats).map(|k| peak(grid.secs[b] + k as f64 * len)));
+    }
+    let mean = hits.iter().skip(1).sum::<f32>() / hits.len().saturating_sub(1).max(1) as f32;
+    if mean <= 1e-9 {
+        return if hits.first().is_some_and(|h| *h > 0.0) { 1.0 } else { 0.0 };
+    }
+    peak(grid.secs[first]) / mean
+}
+
+/// `music::onset_envelope` over the audio padded by one window, so an onset at 0 s gets its
+/// frames too. Frame `i` is centred on `i / fps + t0` seconds of the audio (`t0` < 0).
+struct Onset {
+    env: Vec<f32>,
+    fps: f64,
+    t0: f64,
+}
+
+impl Onset {
+    fn of(mono: &[f32], sr: u32, planner: &mut RealFftPlanner<f32>) -> Onset {
+        let n_fft = if sr <= 50_000 { 2048 } else { 4096 };
+        let mut padded = vec![0f32; n_fft];
+        padded.extend_from_slice(mono);
+        let (env, fps) = music::onset_envelope(&padded, sr, planner);
+        Onset { env, fps, t0: -(n_fft as f64 / 2.0) / sr as f64 }
+    }
+
+    /// Frames from `a` to `b` seconds.
+    fn span(&self, a: f64, b: f64) -> &[f32] {
+        let i0 = (((a - self.t0) * self.fps).floor().max(0.0) as usize).min(self.env.len());
+        let i1 = (((b - self.t0) * self.fps).ceil().max(0.0) as usize).clamp(i0, self.env.len());
+        &self.env[i0..i1]
+    }
+
+    fn mean(&self, a: f64, b: f64) -> f32 {
+        let s = self.span(a, b);
+        if s.is_empty() {
+            0.0
+        } else {
+            s.iter().sum::<f32>() / s.len() as f32
+        }
+    }
+
+    fn peak(&self, a: f64, b: f64) -> f32 {
+        self.span(a, b).iter().copied().fold(0f32, f32::max)
     }
 }
 
@@ -467,6 +563,21 @@ impl Spectra {
         (bands.map(|p| db(p / n)), centroid, db(sub / n))
     }
 
+    /// Off-beat against on-beat low end over a bar of `beats` beats (dB, see [`BarFeatures::low_off`]).
+    fn low_off(&self, a: f64, b: f64, beats: usize) -> f32 {
+        let beat = (b - a) / beats.max(1) as f64;
+        let (mut on, mut off) = (0f64, 0f64);
+        for k in 0..beats.max(1) {
+            let t = a + k as f64 * beat;
+            on += self.low(t, t + beat * 0.2) as f64;
+            off += self.low(t + beat * 0.4, t + beat * 0.65) as f64;
+        }
+        if off <= 1e-9 {
+            return SILENT;
+        }
+        (10.0 * (off / on.max(1e-12)).log10()) as f32
+    }
+
     /// Mean power of the low two bands per window (kick and bass), for downbeat finding.
     fn low(&self, a: f64, b: f64) -> f32 {
         let r = self.range(a, b);
@@ -483,7 +594,7 @@ impl Spectra {
 /// The downbeat (seconds): of the `bpb` beat phases, the one where the sound changes most at
 /// the bar line (new parts, chord changes and fills land on the one), with the low end's
 /// weight on the beat as a tie-break.
-fn downbeat(spec: &Spectra, onset: &[f32], fps: f64, bpm: f64, first_beat: f64, bpb: usize) -> f64 {
+fn downbeat(spec: &Spectra, onset: &Onset, bpm: f64, first_beat: f64, bpb: usize) -> f64 {
     let beat = 60.0 / bpm.max(1.0);
     let dur = spec.total.len() as f64 / spec.rate.max(1e-9);
     let n = ((dur - first_beat) / beat).floor().max(0.0) as usize;
@@ -493,7 +604,7 @@ fn downbeat(spec: &Spectra, onset: &[f32], fps: f64, bpm: f64, first_beat: f64, 
     let at = |i: usize| first_beat + i as f64 * beat;
     let lv: Vec<[f32; BANDS]> = (0..n).map(|i| spec.levels(at(i), at(i + 1))).collect();
     let low: Vec<f32> = (0..n).map(|i| spec.low(at(i), at(i) + beat * 0.25)).collect();
-    let hit: Vec<f32> = (0..n).map(|i| mean_over(onset, fps, at(i) - beat * 0.1, at(i) + beat * 0.15)).collect();
+    let hit: Vec<f32> = (0..n).map(|i| onset.mean(at(i) - beat * 0.1, at(i) + beat * 0.15)).collect();
     // change entering beat i: band levels of the bar after against the bar before
     let change = |i: usize| -> f32 {
         if i < bpb || i + bpb > n {
@@ -624,6 +735,12 @@ fn bar_chord(bar: u32, c: &[f32; 12], flats: bool) -> Option<BarChord> {
         }
     }
     let (root, minor, r) = best;
+    // a triad needs at least two of its notes clearly there (a bassline alone is no chord)
+    let third = if minor { 3 } else { 4 };
+    let clear = [0usize, third, 7].iter().filter(|&&d| c[(root as usize + d) % 12] >= 0.12 * mx).count();
+    if clear < 2 {
+        return None;
+    }
     let q = if minor { crate::chords::Quality::Min } else { crate::chords::Quality::Maj };
     (r > 0.5).then(|| BarChord { bar, root, minor, name: crate::chords::chord_name(root, q, flats), confidence: r.clamp(0.0, 1.0) })
 }
@@ -709,8 +826,8 @@ pub fn detect_sections(bars: &[BarFeatures], energy: &[f32]) -> Vec<Section> {
     if n == 0 {
         return vec![];
     }
-    let loudest = bars.iter().map(|b| b.lufs).fold(SILENT, f32::max);
-    let live = |b: &BarFeatures| b.lufs > (loudest - 45.0).max(SILENT + 1.0);
+    let floor = live_floor(bars);
+    let live = |b: &BarFeatures| b.lufs > floor;
     let first = bars.iter().position(live).unwrap_or(0);
     let last = bars.iter().rposition(live).map_or(n, |i| i + 1);
     let mut spans = segment(&bars[first..last.max(first + 1)]);

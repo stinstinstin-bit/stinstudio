@@ -445,7 +445,7 @@ pub fn energy_notes(energy: &[f32], sections: &[Section], target: Option<&[f32]>
     for w in sections.windows(2) {
         if w[0].kind == SectionKind::Build && w[1].kind == SectionKind::Drop {
             if let (Some((_, build_max)), Some((drop_mean, _))) = (mean(&w[0]), mean(&w[1])) {
-                if drop_mean <= build_max + 0.2 {
+                if drop_mean + 0.3 < build_max {
                     out.push(EnergyNote {
                         bar: w[1].start_bar,
                         bars: w[1].bars,

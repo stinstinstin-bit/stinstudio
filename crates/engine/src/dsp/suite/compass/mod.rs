@@ -7,10 +7,20 @@
 //!   cached by content; Keystone, Dig, Lens and Styles read the same results.
 //! - [`sections`]: section kinds and how they ride on marker names.
 //! - [`blueprint`]: arrangement templates by style, their target energy, energy notes.
+//! - [`dj`]: DJ checks (beat-only intro and outro, phrase grid, first downbeat, key code).
+//! - [`transitions`]: moves at section edges, placed as Build presets ending on the drop marker.
+//! - [`reference`]: a reference song against yours, its layout as markers (Recreate).
+//! - [`coach`]: rule-based tips, lessons and the offline Ask guide.
+//! - [`api`]: the verbs the app and the CLI call.
 
+pub mod api;
 pub mod blueprint;
+pub mod coach;
+pub mod dj;
+pub mod reference;
 pub mod sections;
 pub mod song;
+pub mod transitions;
 
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;

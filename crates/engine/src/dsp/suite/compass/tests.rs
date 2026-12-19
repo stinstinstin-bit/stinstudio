@@ -29,6 +29,8 @@ pub(crate) struct Parts {
     pub lead: bool,
     /// 0..1 through a build: riser noise and a snare roll that speeds up
     pub riser: Option<f32>,
+    /// no kick on the song's very first beat (a soft first downbeat)
+    pub soft_one: bool,
 }
 
 /// A song from a part list per bar at `bpm`, after `lead_in` seconds of silence. Chords cycle
@@ -56,7 +58,7 @@ pub(crate) fn song(bars: &[Parts], bpm: f64, sr: u32, lead_in: f64) -> Vec<f32> 
         let t8 = (t % (beat / 2.0)) as f32;
         let ch = bar % 4;
         let mut x = 0f32;
-        if p.kick {
+        if p.kick && !(p.soft_one && t < beat) {
             let f = 50.0 + 120.0 * (-tbeat * 30.0).exp();
             x += 0.8 * (tau * f * tbeat).sin() * (-tbeat * 9.0).exp();
         }
@@ -110,7 +112,7 @@ pub(crate) fn house_layout() -> Vec<Parts> {
     let k = Parts { kick: true, ..Default::default() };
     let g = Parts { kick: true, bass: true, hats: true, ..Default::default() };
     let b = Parts { pad: true, ..Default::default() };
-    let d = Parts { kick: true, bass: true, hats: true, pad: true, lead: true, riser: None };
+    let d = Parts { kick: true, bass: true, hats: true, pad: true, lead: true, ..Default::default() };
     let o = Parts { kick: true, hats: true, ..Default::default() };
     v.extend(std::iter::repeat_n(k, 8));
     v.extend(std::iter::repeat_n(g, 8));
@@ -167,7 +169,7 @@ fn energy_follows_the_build_into_the_drop() {
 #[test]
 fn energy_rises_as_layers_come_in() {
     let sr = 22_050;
-    let step = |k| Parts { kick: true, hats: k >= 1, bass: k >= 2, pad: k >= 3, lead: k >= 4, riser: None };
+    let step = |k| Parts { kick: true, hats: k >= 1, bass: k >= 2, pad: k >= 3, lead: k >= 4, ..Default::default() };
     let layout: Vec<Parts> = (0..40).map(|b| step(b / 8)).collect();
     let audio = song(&layout, 124.0, sr, 0.0);
     let dur = audio.len() as f64 / 2.0 / sr as f64;
@@ -363,4 +365,234 @@ fn laying_a_blueprint_is_one_undo_step_and_keeps_other_markers() {
     assert!(p.markers.iter().filter(|m| crate::catalog::is_drop_marker(&m.name)).count() == 2);
     assert!(e.undo());
     assert_eq!(serde_json::to_string(&e.project()).unwrap(), before);
+}
+
+// ------------------------------------------------------------------ DJ, transitions, reference, coach
+
+use super::{api, coach, dj, reference, transitions};
+
+fn analyse(layout: &[Parts], bpm: f64) -> SongAnalysis {
+    let sr = 22_050;
+    let audio = song(layout, bpm, sr, 0.0);
+    let dur = audio.len() as f64 / 2.0 / sr as f64;
+    analyze(&job(audio, sr, Some(Grid::constant(bpm, 0.0, 4.0, dur))), &AtomicBool::new(false)).unwrap()
+}
+
+fn beat() -> Parts {
+    Parts { kick: true, hats: true, ..Default::default() }
+}
+fn full() -> Parts {
+    Parts { kick: true, hats: true, bass: true, pad: true, ..Default::default() }
+}
+
+/// A DJ-friendly song: `intro` bars of drums alone, 16 full, 16 of drums alone.
+fn dj_song(intro: usize) -> Vec<Parts> {
+    let mut v = vec![beat(); intro];
+    v.extend(std::iter::repeat_n(full(), 16));
+    v.extend(std::iter::repeat_n(beat(), 16));
+    v
+}
+
+fn detected(a: &SongAnalysis) -> Vec<super::sections::Section> {
+    a.sections.iter().map(|s| s.section.clone()).collect()
+}
+
+#[test]
+fn a_32_bar_beat_only_intro_passes_the_dj_checks() {
+    let a = analyse(&dj_song(32), 126.0);
+    let r = dj::check(&a, &detected(&a));
+    assert!(r.ready, "{:#?}", r.checks);
+    assert_eq!(r.intro_bars, 32);
+    assert_eq!(r.outro_bars, 16);
+    assert_eq!(r.mix_out_bar, 48);
+    assert_eq!(r.key_code.as_deref(), Some("8A"));
+}
+
+#[test]
+fn bass_in_bar_3_of_the_intro_fails() {
+    let mut layout = dj_song(32);
+    for p in layout.iter_mut().take(32).skip(2) {
+        p.bass = true;
+    }
+    let a = analyse(&layout, 126.0);
+    let r = dj::check(&a, &detected(&a));
+    let c = r.checks.iter().find(|c| c.id == "intro").unwrap();
+    assert!(!c.ok && !r.ready);
+    assert_eq!(c.bar, Some(2));
+    assert!(c.text.starts_with("Bass comes in at bar 3"), "{}", c.text);
+}
+
+#[test]
+fn an_off_phrase_drop_and_a_soft_first_downbeat_fail() {
+    use super::sections::Section;
+    let mut layout = dj_song(32);
+    layout[0].soft_one = true;
+    let a = analyse(&layout, 126.0);
+    let secs = vec![
+        Section { start_bar: 0, bars: 36, kind: SectionKind::Intro, name: "Intro".into() },
+        Section { start_bar: 36, bars: 12, kind: SectionKind::Drop, name: "Drop".into() },
+        Section { start_bar: 48, bars: 16, kind: SectionKind::Outro, name: "Outro".into() },
+    ];
+    let r = dj::check(&a, &secs);
+    let ph = r.checks.iter().find(|c| c.id == "phrase").unwrap();
+    assert!(!ph.ok);
+    assert!(ph.text.contains("bar 37") && ph.text.contains("bar 33 or 41"), "{}", ph.text);
+    let hit = r.checks.iter().find(|c| c.id == "downbeat").unwrap();
+    assert!(!hit.ok, "first hit {}", a.first_hit);
+    // the same song with its first kick passes the downbeat check
+    let ok = analyse(&dj_song(32), 126.0);
+    assert!(ok.first_hit >= dj::FIRST_HIT_MIN, "{}", ok.first_hit);
+}
+
+#[test]
+fn placing_a_riser_ends_build_on_the_drop_marker_in_one_undo_step() {
+    use crate::dsp::build::params::LENGTH_BARS;
+    let mut p = crate::model::Project::empty();
+    p.markers.push(crate::model::Marker { id: 50, at: 64.0, name: "Hook".into() });
+    p.next_id = 100;
+    let e = crate::Engine::new(p, Arc::new(crate::NoPlugins));
+    let before = serde_json::to_string(&e.project()).unwrap();
+    let r = api::control(&e, "compass_place", &serde_json::json!({"move": "riser", "bar": 32, "bars": 8}), None, None).unwrap().unwrap();
+    let p = e.project();
+    let fx: Vec<_> = p.inserts[0].fx.iter().filter(|f| f.kind == crate::model::FxKind::Build).collect();
+    assert_eq!(fx.len(), 1);
+    assert_eq!(r["fxId"].as_u64(), Some(fx[0].id));
+    assert_eq!(fx[0].params.get("mode"), Some(&0.0));
+    assert_eq!(LENGTH_BARS[*fx[0].params.get("length").unwrap() as usize], 8.0);
+    // a Drop marker on bar 33 (beat 128) for Build to aim at; the build's 8 bars end there
+    let drop = p.markers.iter().find(|m| crate::catalog::is_drop_marker(&m.name)).unwrap();
+    assert_eq!(drop.at, 128.0);
+    // a second move on a section marker renames it rather than doubling it, and reuses the Build
+    api::control(&e, "compass_place", &serde_json::json!({"move": "gap", "bar": 16, "bars": 4}), None, None).unwrap().unwrap();
+    let p = e.project();
+    assert_eq!(p.inserts[0].fx.iter().filter(|f| f.kind == crate::model::FxKind::Build).count(), 1);
+    assert_eq!(p.markers.iter().find(|m| m.id == 50).unwrap().name, "Drop · Hook");
+    assert!(e.undo() && e.undo());
+    assert_eq!(serde_json::to_string(&e.project()).unwrap(), before);
+    // a how-to move places nothing
+    assert!(api::control(&e, "compass_place", &serde_json::json!({"move": "fill", "bar": 16}), None, None).unwrap().is_err());
+}
+
+#[test]
+fn every_edge_gets_moves_that_fit_it() {
+    let lay = blueprint::template("house-club").unwrap().layout(0);
+    let edges = transitions::edges(&lay);
+    assert_eq!(edges.len(), lay.len() - 1);
+    for e in &edges {
+        assert!(!transitions::suggest(e).is_empty(), "{e:?}");
+    }
+    let into_drop = edges.iter().find(|e| e.from == SectionKind::Build && e.to == SectionKind::Drop).unwrap();
+    assert_eq!(transitions::suggest(into_drop)[0].id, "riser");
+    assert!(transitions::suggest(into_drop).iter().all(|m| m.fits.iter().any(|f| f.1 == SectionKind::Drop)));
+    assert_eq!(transitions::length_index(8), 3);
+    assert_eq!(transitions::length_index(12), 3);
+    assert_eq!(transitions::length_index(0), 0);
+}
+
+#[test]
+fn a_reference_compares_and_its_layout_copies_once() {
+    let layout = house_layout();
+    let mine = analyse(&layout, 128.0);
+    // the same song 6 dB hotter with a brighter top is the reference
+    let sr = 22_050;
+    let mut audio = song(&layout, 128.0, sr, 0.0);
+    audio.iter_mut().for_each(|v| *v *= 2.0);
+    let r = analyze(&job(audio, sr, None), &AtomicBool::new(false)).unwrap();
+    let c = reference::compare(&mine, &r);
+    assert!((c.loudness_db + 6.0).abs() < 0.8, "{}", c.loudness_db);
+    assert!(c.notes[0].contains("quieter"), "{:?}", c.notes);
+    assert!(c.tonal.iter().all(|d| d.db.abs() < 1.5), "same balance: {:?}", c.tonal);
+    // copying the layout twice writes the same markers
+    let e = crate::Engine::new(crate::model::Project::empty(), Arc::new(crate::NoPlugins));
+    e.apply(&reference::layout_ops(&e.project(), &r, true), false, None).unwrap();
+    let once: Vec<(f64, String)> = e.project().markers.iter().map(|m| (m.at, m.name.clone())).collect();
+    e.apply(&reference::layout_ops(&e.project(), &r, true), false, None).unwrap();
+    let twice: Vec<(f64, String)> = e.project().markers.iter().map(|m| (m.at, m.name.clone())).collect();
+    assert_eq!(once, twice);
+    assert!(once.iter().any(|(at, n)| *at == 32.0 * 4.0 && n.starts_with("Drop")), "{once:?}");
+    // section starts sit on bar lines
+    assert!(once.iter().all(|(at, _)| at % 4.0 == 0.0));
+    // Recreate sets the tempo and key too, in one step
+    e.apply(&reference::recreate_ops(&e.project(), &r, true), false, None).unwrap();
+    let p = e.project();
+    assert!((p.bpm - 128.0).abs() < 0.5);
+    assert_eq!((p.key, p.scale), (Some(9), 2));
+    assert!(p.markers.iter().any(|m| m.name.contains("Am")), "{:?}", p.markers);
+    assert_eq!(reference::chains(&r).len(), 5);
+}
+
+#[test]
+fn every_coach_rule_fires_on_its_fixture_and_a_clean_song_stays_quiet() {
+    let mut layout = vec![beat(); 16];
+    layout.extend(std::iter::repeat_n(full(), 8));
+    layout.extend(std::iter::repeat_n(Parts { pad: true, ..Default::default() }, 8));
+    layout.extend((0..8).map(|i| Parts { pad: true, riser: Some(i as f32 / 8.0), ..Default::default() }));
+    layout.extend(std::iter::repeat_n(Parts { lead: true, ..full() }, 16));
+    layout.extend(std::iter::repeat_n(beat(), 16));
+    let mut a = analyse(&layout, 126.0);
+    a.loudness.integrated = -8.0;
+    a.loudness.true_peak = -1.2;
+    a.tonal = [-8.0, -6.0, -8.0, -10.0, -12.0, -14.0, -16.0, -20.0, -26.0];
+    let secs = detected(&a);
+    let d = dj::check(&a, &secs);
+    assert!(d.ready, "{:#?}", d.checks);
+    let notes = blueprint::energy_notes(&a.energy, &secs, None);
+    let quiet = coach::tips(&a, &secs, &d, &notes, coach::Level::Quiet);
+    assert!(quiet.is_empty(), "{quiet:#?}");
+    assert!(!coach::tips(&a, &secs, &d, &notes, coach::Level::Normal).is_empty());
+    let fires = |a: &SongAnalysis, secs: &[super::sections::Section], id: &str| {
+        let d = dj::check(a, secs);
+        coach::tips(a, secs, &d, &blueprint::energy_notes(&a.energy, secs, None), coach::Level::Teach).iter().any(|t| t.id == id)
+    };
+    let mut x = a.clone();
+    x.loudness.integrated = -4.0;
+    assert!(fires(&x, &secs, "loud"));
+    let mut x = a.clone();
+    x.loudness.true_peak = 0.2;
+    assert!(fires(&x, &secs, "peak"));
+    let mut x = a.clone();
+    x.tonal[2] = -2.0;
+    assert!(fires(&x, &secs, "mud"));
+    let no_break: Vec<_> = secs.iter().filter(|s| s.kind != SectionKind::Break).cloned().collect();
+    assert!(fires(&a, &no_break, "noBreak"));
+    let mut x = a.clone();
+    x.first_hit = 0.1;
+    assert!(fires(&x, &secs, "dj"));
+}
+
+#[test]
+fn ask_answers_from_the_guide_with_the_songs_numbers() {
+    let a = analyse(&dj_song(32), 126.0);
+    let d = dj::check(&a, &detected(&a));
+    let r = coach::ask("How long should my intro be for DJs?", Some(&a), Some(&d));
+    assert_eq!(r.mode, Some("dj"));
+    assert!(r.text.contains("16 or 32"));
+    assert!(r.about_song.iter().any(|l| l.contains("32 bars of drums alone")), "{:?}", r.about_song);
+    assert!(coach::ask("what is the weather", None, None).mode.is_none());
+    assert_eq!(coach::ask("my mix is muddy", None, None).mode, Some("coach"));
+}
+
+#[test]
+fn the_api_reads_and_edits_through_one_entry_point() {
+    let e = crate::Engine::new(crate::model::Project::empty(), Arc::new(crate::NoPlugins));
+    let t = api::control(&e, "compass_templates", &serde_json::json!({}), None, None).unwrap().unwrap();
+    assert!(t["templates"].as_array().unwrap().len() >= 17);
+    let a = api::control(&e, "compass_analyze", &serde_json::json!({"template": "ukg"}), None, None).unwrap().unwrap();
+    for k in ["energy", "sections", "markedSections", "notes", "target", "loudness", "grid", "bars", "chords"] {
+        assert!(a.get(k).is_some(), "{k}");
+    }
+    assert!(api::control(&e, "compass_analyze", &serde_json::json!({"template": "nope"}), None, None).unwrap().is_err());
+    let rev = e.revision();
+    let r = api::control(&e, "compass_blueprint", &serde_json::json!({"template": "ukg"}), None, Some("Lay out UKG")).unwrap().unwrap();
+    assert_eq!(r["sections"].as_array().unwrap().len(), 8);
+    assert!(e.revision() > rev);
+    for cmd in ["compass_dj", "compass_transitions", "compass_coach", "compass_lessons"] {
+        assert!(api::control(&e, cmd, &serde_json::json!({}), None, None).unwrap().is_ok(), "{cmd}");
+    }
+    assert!(api::control(&e, "compass_ask", &serde_json::json!({"q": "drop"}), None, None).unwrap().is_ok());
+    assert!(api::control(&e, "compass_reference", &serde_json::json!({}), None, None).unwrap().is_err());
+    assert!(api::control(&e, "not_compass", &serde_json::json!({}), None, None).is_none());
+    for c in api::RENDERS {
+        assert!(api::COMMANDS.contains(c));
+    }
 }

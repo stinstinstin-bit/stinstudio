@@ -15,7 +15,7 @@ import { mockSampleInfo, mockSimilar, nameTags } from './mockSamples';
 import { delayMs, loopGain } from '../lib/delay';
 import { loopPos, loopSpan, type BeatRange } from '../lib/patLoop';
 import { patTakeNotes, type PlayedNote } from '../lib/patTake';
-import type { Backend, EventMap, OsDropEvent, PluginChan, PluginStrip } from './backend';
+import type { Backend, CompassCmd, EventMap, OsDropEvent, PluginChan, PluginStrip } from './backend';
 import { encodeFrame, SCOPE_LEN, SPEC_BANDS, type EncFx } from './telemetry';
 import { BUILTIN, demoProject, emptyProject, mockCatalog, sketchProject } from './mockData';
 import { FACTORY_FILES, FACTORY_KIT, FACTORY_LISTED_FILES, factoryFile, LIB_SCHEME, libPath } from '../lib/factory';
@@ -31,6 +31,7 @@ import { applyAll, applyOp, cleanMeta, copyProject, stripClipDefaults } from '..
 import { leads, normalizeGroups } from '../lib/trackGroups';
 import { barOf, loops16Of, stripPatternDefaults } from '../lib/pattern';
 import { barAt, barBeatsAt, beatAtBar, compiledSig, type SigPoint } from '../lib/signatures';
+import { compassBlueprintOps, mockCompassAnalysis, MOCK_TEMPLATES } from './mockCompass';
 import { landTakes, takeEnd } from '../lib/comp';
 import { bpmAt, tempoClock } from '../lib/tempoLane';
 import { dropEmptyTrack, recTarget } from '../lib/recTarget';
@@ -3051,6 +3052,16 @@ export class MockBackend implements Backend {
         const pairs = [...(this.p.maskIgnore ?? []), [num('a'), num('b')] as [Id, Id]];
         return await this.applyOps([{ op: 'setMaskIgnore', pairs }], { label: typeof args.label === 'string' ? args.label : undefined });
       }
+    }
+  }
+
+  async compass(cmd: CompassCmd, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    await delay();
+    const label = typeof args.label === 'string' ? args.label : undefined;
+    switch (cmd) {
+      case 'compass_templates': return { templates: MOCK_TEMPLATES };
+      case 'compass_analyze': return { ...mockCompassAnalysis(this.p, args) };
+      case 'compass_blueprint': return await this.applyOps(compassBlueprintOps(this.p, String(args.template ?? ''), args.replace !== false), { label });
     }
   }
 
