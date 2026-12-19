@@ -2567,9 +2567,13 @@ pub const CLASSIC: &[VertexPreset] = &[
     ),
 ];
 
+/// One layered preset's Layer B: (preset, the factory preset Layer B starts from, the overrides on
+/// top of it).
+pub type LayerB = (&'static str, &'static str, &'static [(&'static str, f32)]);
+
 /// Layer B for the layered presets: (preset, the factory preset Layer B starts from, the
 /// overrides on top of it).
-pub const LAYER_B: &[(&str, &str, &[(&str, f32)])] = &[
+pub const LAYER_B: &[LayerB] = &[
     (
         "Twin Acid Stack",
         "Acid Voice Only",

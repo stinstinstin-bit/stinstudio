@@ -525,9 +525,15 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Delay => DELAY,
         FxKind::Reverb => REVERB,
         FxKind::Limit => LIMIT,
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest => {
-            crate::dsp::suite::studio::table(kind).unwrap_or(&[])
-        }
+        FxKind::Forge
+        | FxKind::Expanse
+        | FxKind::Lens
+        | FxKind::Contour
+        | FxKind::Grip
+        | FxKind::Carve
+        | FxKind::Crest
+        | FxKind::Gyre
+        | FxKind::Lyric => crate::dsp::suite::studio::table(kind).unwrap_or(&[]),
         FxKind::Plugin => &[],
     }
 }
@@ -570,15 +576,18 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Carve => "Carve",
         FxKind::Crest => "Crest",
         FxKind::Keystone => "Keystone",
+        FxKind::Gyre => "Gyre",
+        FxKind::Lyric => "Lyric",
         FxKind::Plugin => "Plugin",
     }
 }
 
-pub const BUILTIN: [FxKind; 35] = [
+pub const BUILTIN: [FxKind; 37] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
     FxKind::Vocoder,
+    FxKind::Lyric,
     FxKind::Gate,
     FxKind::Eq,
     FxKind::Carve,
@@ -598,6 +607,7 @@ pub const BUILTIN: [FxKind; 35] = [
     FxKind::Contour,
     FxKind::Chorus,
     FxKind::Phaser,
+    FxKind::Gyre,
     FxKind::Patina,
     FxKind::Bloom,
     FxKind::Build,
@@ -2229,9 +2239,15 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
         ],
         FxKind::Master => vec![],
         FxKind::Build => crate::dsp::build::params::presets(),
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest => {
-            crate::dsp::suite::studio::presets(kind)
-        }
+        FxKind::Forge
+        | FxKind::Expanse
+        | FxKind::Lens
+        | FxKind::Contour
+        | FxKind::Grip
+        | FxKind::Carve
+        | FxKind::Crest
+        | FxKind::Gyre
+        | FxKind::Lyric => crate::dsp::suite::studio::presets(kind),
         FxKind::Chords | FxKind::Keystone | FxKind::Plugin => vec![],
     }
 }
@@ -2245,9 +2261,15 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
         FxKind::Rider => id == "look" || id == "speed",
         FxKind::Sat => id == "hq",
         FxKind::Vocoder => id == "engine",
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest => {
-            crate::dsp::suite::studio::sets_latency(kind, id)
-        }
+        FxKind::Forge
+        | FxKind::Expanse
+        | FxKind::Lens
+        | FxKind::Contour
+        | FxKind::Grip
+        | FxKind::Carve
+        | FxKind::Crest
+        | FxKind::Gyre
+        | FxKind::Lyric => crate::dsp::suite::studio::sets_latency(kind, id),
         _ => false,
     }
 }
@@ -2277,9 +2299,15 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         FxKind::Deess => ((fx.params.get("look").copied().unwrap_or(5.0).clamp(0.0, 15.0) / 1000.0) * sample_rate as f64) as usize,
         FxKind::Vocoder => crate::dsp::vocoder::latency_samples(fx.params.get("engine").copied().unwrap_or(0.0), sample_rate),
         // Expanse's Reverse swell is counted in beats: at the default tempo here (see `latency_at`)
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest => {
-            crate::dsp::suite::studio::latency(fx, sample_rate, 120.0)
-        }
+        FxKind::Forge
+        | FxKind::Expanse
+        | FxKind::Lens
+        | FxKind::Contour
+        | FxKind::Grip
+        | FxKind::Carve
+        | FxKind::Crest
+        | FxKind::Gyre
+        | FxKind::Lyric => crate::dsp::suite::studio::latency(fx, sample_rate, 120.0),
         _ => 0,
     }
 }

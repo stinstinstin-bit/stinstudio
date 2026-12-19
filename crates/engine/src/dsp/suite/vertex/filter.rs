@@ -198,7 +198,7 @@ impl Ext {
                 let d = 1.0 / p.w.max(1e-4);
                 let z = self.comb.read(d);
                 match c.xtype {
-                    0 | 1 | 2 => {
+                    0..=2 => {
                         let fb = 0.97 * res * if c.xtype == 1 { -1.0 } else { 1.0 };
                         let zz = if c.xtype == 2 { saturate_tanh(2.5 * z) * 0.8 } else { saturate_tanh(z) };
                         let v = x + fb * zz;

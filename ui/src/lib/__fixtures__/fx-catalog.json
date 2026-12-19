@@ -1,6 +1,16 @@
 {
   "latencyParams": [
     "vocoder.engine",
+    "lyric.mode",
+    "lyric.tune.detect",
+    "lyric.tune.input",
+    "lyric.level.speed",
+    "lyric.level.look",
+    "lyric.talk.engine",
+    "lyric.legacy",
+    "lyric.lrider.speed",
+    "lyric.lrider.look",
+    "lyric.lvocoder.engine",
     "gate.look",
     "carve.b1_move",
     "carve.character",
@@ -81,6 +91,9 @@
     "contour.pump.voice",
     "contour.time.voice",
     "contour.filter.voice",
+    "gyre.mode",
+    "gyre.voice",
+    "gyre.flange.style",
     "expanse.mode",
     "expanse.rev.style",
     "expanse.rev.length",
@@ -97,6 +110,7 @@
     "tune",
     "voice",
     "vocoder",
+    "lyric",
     "gate",
     "eq",
     "carve",
@@ -116,6 +130,7 @@
     "contour",
     "chorus",
     "phaser",
+    "gyre",
     "patina",
     "bloom",
     "build",
@@ -4457,6 +4472,278 @@
         }
       }
     ],
+    "gyre": [
+      {
+        "name": "Hat Jet",
+        "params": {
+          "band": 3.0,
+          "band.hi": 4000.0,
+          "flange.center": 1.5,
+          "flange.depth": 80.0,
+          "flange.fb": 60.0,
+          "flange.style": 0.0,
+          "lfo.div": 10.0,
+          "lfo.sync": 1.0,
+          "mix": 50.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "Wide Tops Mono Lows",
+        "params": {
+          "mix": 100.0,
+          "mode": 6.0,
+          "width.bass": 140.0,
+          "width.spread": 35.0,
+          "width.width": 150.0
+        }
+      },
+      {
+        "name": "Shaker Autopan 1/8",
+        "params": {
+          "lfo.div": 5.0,
+          "lfo.sync": 1.0,
+          "mix": 100.0,
+          "mode": 4.0,
+          "trem.depth": 70.0,
+          "trem.type": 1.0
+        }
+      },
+      {
+        "name": "Metal Talk",
+        "params": {
+          "mix": 60.0,
+          "mode": 5.0,
+          "shift.carrier": 0.0,
+          "shift.key": 1.0,
+          "shift.octave": 0.0,
+          "shift.type": 1.0,
+          "song_key": 6.0
+        }
+      },
+      {
+        "name": "Reese Top Chorus",
+        "params": {
+          "band": 3.0,
+          "band.hi": 1200.0,
+          "chorus.depth": 55.0,
+          "chorus.rate": 0.4000000059604645,
+          "chorus.style": 5.0,
+          "chorus.voices": 4.0,
+          "mix": 60.0,
+          "mode": 0.0
+        }
+      },
+      {
+        "name": "Phased Stab",
+        "params": {
+          "lfo.div": 11.0,
+          "lfo.sync": 1.0,
+          "mix": 50.0,
+          "mode": 2.0,
+          "phase.center": 1200.0,
+          "phase.fb": 55.0,
+          "phase.stages": 3.0
+        }
+      },
+      {
+        "name": "Organ Phase 2-Step",
+        "params": {
+          "lfo.div": 5.0,
+          "lfo.sync": 1.0,
+          "mix": 50.0,
+          "mode": 2.0,
+          "phase.fb": 40.0,
+          "phase.move": 1.0,
+          "phase.stages": 5.0
+        }
+      },
+      {
+        "name": "Vocal Double",
+        "params": {
+          "chorus.char": 1.0,
+          "chorus.delay": 28.0,
+          "chorus.detune": 8.0,
+          "chorus.focus_lo": 150.0,
+          "chorus.style": 3.0,
+          "mix": 45.0,
+          "mode": 0.0
+        }
+      },
+      {
+        "name": "Garage Pad Ensemble",
+        "params": {
+          "chorus.depth": 50.0,
+          "chorus.rate": 0.5,
+          "chorus.style": 1.0,
+          "chorus.width": 140.0,
+          "mix": 55.0,
+          "mode": 0.0,
+          "safe_bass": 1.0
+        }
+      },
+      {
+        "name": "Rotary Organ Fast",
+        "params": {
+          "mix": 100.0,
+          "mode": 3.0,
+          "rot.cab": 1.0,
+          "rot.drive": 35.0,
+          "rot.speed": 1.0
+        }
+      },
+      {
+        "name": "Wobble Trem 1/4",
+        "params": {
+          "lfo.div": 8.0,
+          "lfo.sync": 1.0,
+          "mix": 100.0,
+          "mode": 4.0,
+          "trem.depth": 85.0,
+          "trem.shape": 40.0,
+          "trem.type": 0.0
+        }
+      },
+      {
+        "name": "Barberpole Rise",
+        "params": {
+          "flange.depth": 80.0,
+          "flange.fb": 70.0,
+          "flange.style": 2.0,
+          "lfo.div": 11.0,
+          "lfo.sync": 1.0,
+          "mix": 50.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "Shifted Screech",
+        "params": {
+          "mix": 70.0,
+          "mode": 5.0,
+          "shift.amount": 420.0,
+          "shift.dir": 0.0,
+          "shift.type": 0.0
+        }
+      },
+      {
+        "name": "Ring Growl",
+        "params": {
+          "mix": 80.0,
+          "mode": 5.0,
+          "shift.carrier": 1.0,
+          "shift.key": 2.0,
+          "shift.octave": -1.0,
+          "shift.tone": 6000.0,
+          "shift.type": 1.0
+        }
+      },
+      {
+        "name": "Big Pad Ensemble",
+        "params": {
+          "chorus.delay": 16.0,
+          "chorus.depth": 45.0,
+          "chorus.rate": 0.30000001192092896,
+          "chorus.spread": 100.0,
+          "chorus.style": 5.0,
+          "chorus.voices": 6.0,
+          "mix": 55.0,
+          "mode": 0.0,
+          "safe_bass": 1.0
+        }
+      },
+      {
+        "name": "Dimension 2 Keys",
+        "params": {
+          "chorus.dim1": 0.0,
+          "chorus.dim2": 1.0,
+          "chorus.style": 4.0,
+          "mix": 100.0,
+          "mode": 0.0
+        }
+      },
+      {
+        "name": "Slow Phase Bed",
+        "params": {
+          "mix": 45.0,
+          "mode": 2.0,
+          "phase.depth": 80.0,
+          "phase.fb": 30.0,
+          "phase.rate": 0.07999999821186066,
+          "phase.spacing": 40.0,
+          "phase.stages": 7.0
+        }
+      },
+      {
+        "name": "Shifting Echo Air",
+        "params": {
+          "mix": 30.0,
+          "mode": 5.0,
+          "shift.amount": 7.0,
+          "shift.dir": 2.0,
+          "shift.div": 6.0,
+          "shift.fb": 70.0,
+          "shift.highcut": 9000.0,
+          "shift.lowcut": 300.0,
+          "shift.sync": 1.0,
+          "shift.type": 2.0
+        }
+      },
+      {
+        "name": "Make Mono",
+        "params": {
+          "mix": 100.0,
+          "mode": 6.0,
+          "width.width": 0.0
+        }
+      },
+      {
+        "name": "Bass Mono 120 Hz",
+        "params": {
+          "mix": 100.0,
+          "mode": 6.0,
+          "width.bass": 120.0
+        }
+      },
+      {
+        "name": "Safe Spread 50 %",
+        "params": {
+          "mix": 100.0,
+          "mode": 6.0,
+          "width.spread": 50.0
+        }
+      },
+      {
+        "name": "Classic Chorus",
+        "params": {
+          "chorus.depth": 40.0,
+          "chorus.rate": 0.6000000238418579,
+          "chorus.style": 0.0,
+          "mix": 50.0,
+          "mode": 0.0
+        }
+      },
+      {
+        "name": "Classic Phaser",
+        "params": {
+          "mix": 50.0,
+          "mode": 2.0,
+          "phase.fb": 20.0,
+          "phase.rate": 0.4000000059604645,
+          "phase.stages": 1.0
+        }
+      },
+      {
+        "name": "Haas Safe",
+        "params": {
+          "mix": 100.0,
+          "mode": 6.0,
+          "width.haas": 1.0,
+          "width.haas_mix": 60.0,
+          "width.haas_ms": 12.0
+        }
+      }
+    ],
     "half": [
       {
         "name": "Half-time — 1 takt",
@@ -4740,6 +5027,222 @@
           "gain": 3.0,
           "look": 5.0,
           "rel": 250.0
+        }
+      }
+    ],
+    "lyric": [
+      {
+        "name": "Natural Pop Polish",
+        "params": {
+          "tune.flex": 20.0,
+          "tune.humanize": 40.0,
+          "tune.speed": 40.0
+        }
+      },
+      {
+        "name": "Tight House Topline",
+        "params": {
+          "tune.flex": 30.0,
+          "tune.speed": 20.0
+        }
+      },
+      {
+        "name": "Hard Tune Effect",
+        "params": {
+          "tune.flavour": 1.0,
+          "tune.flex": 0.0,
+          "tune.speed": 0.0,
+          "tune.vibrato": -100.0
+        }
+      },
+      {
+        "name": "Garage Chop Snap",
+        "params": {
+          "tune.chord": 100.0,
+          "tune.flex": 10.0,
+          "tune.speed": 5.0
+        }
+      },
+      {
+        "name": "Pitched-Down Garage Hook",
+        "params": {
+          "mode": 2.0,
+          "voice.formant": -2.0,
+          "voice.pitch": -5.0
+        }
+      },
+      {
+        "name": "Chipmunk Up",
+        "params": {
+          "mode": 2.0,
+          "voice.link": 1.0,
+          "voice.pitch": 7.0
+        }
+      },
+      {
+        "name": "Robot Monotone",
+        "params": {
+          "mode": 2.0,
+          "voice.style": 2.0
+        }
+      },
+      {
+        "name": "Octave Stack",
+        "params": {
+          "h1.interval": -12.0,
+          "h1.level": -6.0,
+          "h1.type": 1.0,
+          "h2.formant": -2.0,
+          "h2.interval": 12.0,
+          "h2.level": -9.0,
+          "h2.type": 1.0,
+          "mode": 2.0,
+          "voice.harmony": 70.0
+        }
+      },
+      {
+        "name": "House Vocal Fifths",
+        "params": {
+          "h1.interval": 4.0,
+          "h1.pan": -30.0,
+          "h2.on": 0.0,
+          "mode": 2.0,
+          "voice.harmony": 60.0,
+          "voice.loose": 20.0
+        }
+      },
+      {
+        "name": "Chord Choir",
+        "params": {
+          "h1.interval": 1.0,
+          "h1.type": 2.0,
+          "h2.interval": 2.0,
+          "h2.type": 2.0,
+          "h3.interval": -1.0,
+          "h3.on": 1.0,
+          "h3.type": 2.0,
+          "h4.interval": -2.0,
+          "h4.on": 1.0,
+          "h4.type": 2.0,
+          "harm.attack": 40.0,
+          "mode": 2.0,
+          "voice.harmony": 70.0,
+          "voice.loose": 25.0
+        }
+      },
+      {
+        "name": "Lead Vocal Even",
+        "params": {
+          "level.auto": 1.0,
+          "mode": 3.0
+        }
+      },
+      {
+        "name": "Rap Rider",
+        "params": {
+          "level.amount": 85.0,
+          "level.speed": 1.0,
+          "mode": 3.0
+        }
+      },
+      {
+        "name": "Ride With the Beat",
+        "params": {
+          "level.music": 60.0,
+          "mode": 3.0
+        }
+      },
+      {
+        "name": "Bedroom Hiss Out",
+        "params": {
+          "clean.amount": 15.0,
+          "clean.hiss": 80.0,
+          "mode": 4.0
+        }
+      },
+      {
+        "name": "Fan and Hum Out",
+        "params": {
+          "clean.amount": 18.0,
+          "clean.hiss": 60.0,
+          "clean.hum": 100.0,
+          "mode": 4.0
+        }
+      },
+      {
+        "name": "Breaths Down 6 dB",
+        "params": {
+          "clean.amount": 6.0,
+          "clean.breaths": 6.0,
+          "mode": 4.0
+        }
+      },
+      {
+        "name": "Classic Robot Vocoder",
+        "params": {
+          "mode": 5.0,
+          "talk.bands": 1.0,
+          "talk.carrier": 0.0,
+          "talk.engine": 0.0
+        }
+      },
+      {
+        "name": "Talkbox Funk",
+        "params": {
+          "mode": 5.0,
+          "talk.carrier": 5.0,
+          "talk.cons": 60.0,
+          "talk.engine": 1.0
+        }
+      },
+      {
+        "name": "Choir Pad Voice",
+        "params": {
+          "mode": 5.0,
+          "talk.engine": 3.0,
+          "talk.release": 150.0,
+          "talk.width": 80.0
+        }
+      },
+      {
+        "name": "Speech Synth Bits",
+        "params": {
+          "mode": 5.0,
+          "talk.engine": 2.0,
+          "talk.step": 1.0
+        }
+      },
+      {
+        "name": "House Vocal Start",
+        "params": {
+          "throw.duck": 12.0,
+          "throw.send": 15.0,
+          "throw.style": 0.0,
+          "tune.flex": 30.0,
+          "tune.humanize": 25.0,
+          "tune.speed": 25.0
+        }
+      },
+      {
+        "name": "UKG Vocal Start",
+        "params": {
+          "throw.duck": 15.0,
+          "throw.send": 20.0,
+          "throw.style": 1.0,
+          "tune.chord": 60.0,
+          "tune.flex": 15.0,
+          "tune.speed": 8.0
+        }
+      },
+      {
+        "name": "Afro House Vocal Start",
+        "params": {
+          "throw.fb": 50.0,
+          "throw.send": 18.0,
+          "throw.style": 4.0,
+          "tune.flex": 35.0,
+          "tune.humanize": 40.0,
+          "tune.speed": 45.0
         }
       }
     ],
@@ -7705,6 +8208,271 @@
         "u.lift": "how much the quiet bits come up"
       }
     },
+    "gyre": {
+      "faces": [
+        [
+          "chorus.style",
+          "chorus.rate",
+          "chorus.depth",
+          "chorus.delay",
+          "chorus.voices",
+          "chorus.width",
+          "chorus.tone",
+          "mix"
+        ],
+        [
+          "flange.style",
+          "flange.rate",
+          "flange.depth",
+          "flange.center",
+          "flange.fb",
+          "flange.spread",
+          "flange.move",
+          "mix"
+        ],
+        [
+          "phase.stages",
+          "phase.rate",
+          "phase.depth",
+          "phase.center",
+          "phase.fb",
+          "phase.stereo",
+          "phase.move",
+          "mix"
+        ],
+        [
+          "rot.speed",
+          "rot.accel",
+          "rot.balance",
+          "rot.distance",
+          "rot.drive",
+          "rot.spread",
+          "rot.cab",
+          "mix"
+        ],
+        [
+          "trem.type",
+          "trem.rate",
+          "trem.depth",
+          "trem.shape",
+          "trem.stereo",
+          "trem.follow",
+          "duck",
+          "mix"
+        ],
+        [
+          "shift.type",
+          "shift.amount",
+          "shift.dir",
+          "shift.fb",
+          "shift.delay",
+          "shift.key",
+          "shift.tone",
+          "mix"
+        ],
+        [
+          "width.width",
+          "width.spread",
+          "width.bass",
+          "width.bands",
+          "width.mid",
+          "width.side",
+          "width.pan",
+          "mix"
+        ]
+      ],
+      "mode": "mode",
+      "presets": [
+        {
+          "startHere": true,
+          "tags": [
+            "Rolling tech house",
+            "flange"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Rolling tech house",
+            "width"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Rolling tech house",
+            "tremolo"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Bass house",
+            "shift"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Bass house",
+            "chorus"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Bass house",
+            "phase"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "UKG and speed garage",
+            "phase"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "UKG and speed garage",
+            "chorus"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "UKG and speed garage",
+            "chorus"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Bassline",
+            "rotary"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Bassline",
+            "tremolo"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Dubstep",
+            "flange"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Dubstep",
+            "shift"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Dubstep",
+            "shift"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Melodic house",
+            "chorus"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Melodic house",
+            "chorus",
+            "mono-safe"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Melodic house",
+            "phase"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Melodic house",
+            "shift"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Utility",
+            "width"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Utility",
+            "width",
+            "mono-safe"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Utility",
+            "width",
+            "mono-safe"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Utility",
+            "chorus"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Utility",
+            "phase"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Utility",
+            "width",
+            "mono-safe"
+          ]
+        }
+      ],
+      "tips": {
+        "chorus.depth": "how much it wobbles",
+        "chorus.tone": "darker, like old gear",
+        "duck": "effect dips on each hit, so drums keep their punch",
+        "flange.center": "where the sweep sits",
+        "flange.fb": "more metal",
+        "rot.accel": "how fast it speeds up",
+        "rot.distance": "mic closer or further",
+        "safe": "keeps the mono sum exactly as it was",
+        "safe_bass": "keeps the lows out of the effect",
+        "shift.key": "follow the song's key",
+        "trem.follow": "faster when louder",
+        "trem.shape": "smooth to choppy",
+        "width.spread": "wider, still safe in mono",
+        "width.width": "narrow to wide"
+      }
+    },
     "lens": {
       "faces": [
         [
@@ -7814,6 +8582,324 @@
         }
       ],
       "tips": {}
+    },
+    "lyric": {
+      "faces": [
+        [
+          "tune.key",
+          "tune.scale",
+          "tune.speed",
+          "tune.humanize",
+          "tune.flex",
+          "tune.vibrato",
+          "tune.formant",
+          "mix"
+        ],
+        [
+          "edit.tool",
+          "edit.tidy",
+          "edit.drift",
+          "edit.wobble",
+          "edit.even",
+          "edit.snap",
+          "edit.ref",
+          "edit.ab"
+        ],
+        [
+          "voice.pitch",
+          "voice.formant",
+          "voice.style",
+          "voice.drive",
+          "voice.harmony",
+          "voice.spread",
+          "voice.loose",
+          "mix"
+        ],
+        [
+          "level.target",
+          "level.amount",
+          "level.up",
+          "level.down",
+          "level.speed",
+          "level.music",
+          "level.look",
+          "out"
+        ],
+        [
+          "clean.amount",
+          "clean.hiss",
+          "clean.hum",
+          "clean.breaths",
+          "clean.clicks",
+          "clean.style",
+          "clean.listen",
+          "out"
+        ],
+        [
+          "talk.engine",
+          "talk.carrier",
+          "talk.bands",
+          "talk.formant",
+          "talk.cons",
+          "talk.width",
+          "talk.release",
+          "mix"
+        ],
+        [
+          "legacy",
+          "mode",
+          "out",
+          "mix",
+          "song_key",
+          "song_scale",
+          "song_chord",
+          "quality"
+        ]
+      ],
+      "mode": "mode",
+      "presets": [
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "tune",
+            "natural"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "tune",
+            "house"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "tune",
+            "effect"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "tune",
+            "ukg"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "voice",
+            "ukg"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "voice"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "voice",
+            "effect"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "voice",
+            "harmony"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "voice",
+            "harmony",
+            "house"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "voice",
+            "harmony"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "level"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "level",
+            "rap"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "level",
+            "house"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "clean"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "clean"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "clean"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "talk"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "talk",
+            "funk"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "talk"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "talk",
+            "effect"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "house",
+            "tune"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "ukg",
+            "tune"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "afro house",
+            "tune"
+          ]
+        }
+      ],
+      "sub": {
+        "at": 6,
+        "faces": [
+          [
+            "legacy",
+            "ltune.key",
+            "ltune.scale",
+            "ltune.retune",
+            "ltune.humanize",
+            "ltune.flex",
+            "ltune.vibrato",
+            "ltune.transpose"
+          ],
+          [
+            "legacy",
+            "lvoice.mode",
+            "lvoice.pitch",
+            "lvoice.formant",
+            "lvoice.link",
+            "lvoice.drive",
+            "lvoice.out"
+          ],
+          [
+            "legacy",
+            "lrider.amount",
+            "lrider.phrase",
+            "lrider.up",
+            "lrider.down",
+            "lrider.speed",
+            "lrider.auto",
+            "lrider.target"
+          ],
+          [
+            "legacy",
+            "ldenoise.reduction",
+            "ldenoise.sens",
+            "ldenoise.smooth",
+            "ldenoise.learn",
+            "ldenoise.listen"
+          ],
+          [
+            "legacy",
+            "lvocoder.engine",
+            "lvocoder.source",
+            "lvocoder.wave",
+            "lvocoder.note",
+            "lvocoder.oct",
+            "lvocoder.bands",
+            "lvocoder.scale"
+          ]
+        ],
+        "row": "legacy"
+      },
+      "tips": {
+        "clean.breaths": "makes breaths quieter, not gone",
+        "level.music": "rides the vocal up when the beat gets louder and down when it thins out",
+        "talk.cons": "how much of the s, t and k sounds come through the robot voice",
+        "throw.duck": "keeps the throw quiet while the voice sings, so it blooms in the gaps",
+        "tune.flex": "only notes sung close to a target are corrected; big bends pass untouched",
+        "tune.speed": "how fast a note is pulled to the right pitch; fast is the robotic effect",
+        "tune.vibrato": "below zero smooths the singer's vibrato away, above zero makes it wider",
+        "voice.loose": "small timing and pitch differences between harmony voices, like real singers"
+      }
     }
   },
   "types": {
@@ -38829,6 +39915,1422 @@
         }
       ]
     },
+    "gyre": {
+      "name": "Gyre",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "chorus.style",
+          "label": "Style",
+          "log": false,
+          "max": 5.0,
+          "min": 0.0,
+          "options": [
+            "Chorus",
+            "Ensemble",
+            "Vibrato",
+            "Doubler",
+            "Dimension",
+            "Multi"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.6,
+          "id": "chorus.rate",
+          "label": "Rate",
+          "log": true,
+          "max": 10.0,
+          "min": 0.02,
+          "unit": "Hz"
+        },
+        {
+          "def": 40.0,
+          "id": "chorus.depth",
+          "label": "Depth",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 12.0,
+          "id": "chorus.delay",
+          "label": "Delay",
+          "log": false,
+          "max": 50.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 2.0,
+          "id": "chorus.voices",
+          "label": "Voices",
+          "log": false,
+          "max": 8.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "chorus.width",
+          "label": "Width",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 12000.0,
+          "id": "chorus.tone",
+          "label": "Tone",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 50.0,
+          "id": "mix",
+          "label": "Mix",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "mode",
+          "label": "Mode",
+          "log": false,
+          "max": 6.0,
+          "min": 0.0,
+          "options": [
+            "Chorus",
+            "Flange",
+            "Phase",
+            "Rotary",
+            "Tremolo",
+            "Shift",
+            "Width"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "voice",
+          "label": "Voice",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Gyre",
+            "Classic"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "quality",
+          "label": "Quality",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Quality",
+            "Eco"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "safe",
+          "label": "Mono safe",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "out",
+          "label": "Output",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "lfo.shape",
+          "label": "LFO shape",
+          "log": false,
+          "max": 7.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Saw up",
+            "Saw down",
+            "Square",
+            "Random steps",
+            "Random smooth",
+            "Drawn"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lfo.sync",
+          "label": "LFO sync",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Hz",
+            "Tempo"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 11.0,
+          "id": "lfo.div",
+          "label": "LFO division",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "1/32",
+            "1/16T",
+            "1/16",
+            "1/16D",
+            "1/8T",
+            "1/8",
+            "1/8D",
+            "1/4T",
+            "1/4",
+            "1/4D",
+            "1/2",
+            "1 bar",
+            "2 bars",
+            "4 bars",
+            "8 bars"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lfo.retrig",
+          "label": "Retrigger",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Free",
+            "Bar",
+            "Note"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lfo.smooth",
+          "label": "LFO smoothing",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 8.0,
+          "id": "rhythm.steps",
+          "label": "Rhythm steps",
+          "log": false,
+          "max": 8.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "rhythm.s1",
+          "label": "Step 1",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "rhythm.s2",
+          "label": "Step 2",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 60.0,
+          "id": "rhythm.s3",
+          "label": "Step 3",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "rhythm.s4",
+          "label": "Step 4",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "rhythm.s5",
+          "label": "Step 5",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 30.0,
+          "id": "rhythm.s6",
+          "label": "Step 6",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 80.0,
+          "id": "rhythm.s7",
+          "label": "Step 7",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "rhythm.s8",
+          "label": "Step 8",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "safe_bass",
+          "label": "Safe bass",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 150.0,
+          "id": "safe_hz",
+          "label": "Safe bass below",
+          "log": true,
+          "max": 500.0,
+          "min": 40.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "band",
+          "label": "Act on",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "All",
+            "Lows",
+            "Mids",
+            "Highs"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 250.0,
+          "id": "band.lo",
+          "label": "Low crossover",
+          "log": true,
+          "max": 1500.0,
+          "min": 60.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 3000.0,
+          "id": "band.hi",
+          "label": "High crossover",
+          "log": true,
+          "max": 12000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "duck",
+          "label": "Duck",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "duck.src",
+          "label": "Duck source",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Self",
+            "Key"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 150.0,
+          "id": "duck.release",
+          "label": "Duck release",
+          "log": true,
+          "max": 1000.0,
+          "min": 20.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "song_key",
+          "label": "Song key",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "options": [
+            "None",
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 60.0,
+          "id": "midi_note",
+          "label": "MIDI note",
+          "log": false,
+          "max": 127.0,
+          "min": 0.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "chorus.fb",
+          "label": "Feedback",
+          "log": false,
+          "max": 90.0,
+          "min": -90.0,
+          "unit": "%"
+        },
+        {
+          "def": 70.0,
+          "id": "chorus.spread",
+          "label": "Voice spread",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "chorus.dim1",
+          "label": "Dimension 1",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "chorus.dim2",
+          "label": "Dimension 2",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "chorus.dim3",
+          "label": "Dimension 3",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "chorus.dim4",
+          "label": "Dimension 4",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "chorus.char",
+          "label": "Doubler character",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Tight",
+            "Wide",
+            "Thick"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 9.0,
+          "id": "chorus.detune",
+          "label": "Doubler detune",
+          "log": false,
+          "max": 50.0,
+          "min": 0.0,
+          "unit": "cents"
+        },
+        {
+          "def": 20.0,
+          "id": "chorus.focus_lo",
+          "label": "Focus low",
+          "log": true,
+          "max": 2000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 20000.0,
+          "id": "chorus.focus_hi",
+          "label": "Focus high",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "flange.style",
+          "label": "Style",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Classic",
+            "Through-zero",
+            "Barberpole up",
+            "Barberpole down",
+            "Multi-voice"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.15,
+          "id": "flange.rate",
+          "label": "Rate",
+          "log": true,
+          "max": 10.0,
+          "min": 0.01,
+          "unit": "Hz"
+        },
+        {
+          "def": 70.0,
+          "id": "flange.depth",
+          "label": "Depth",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 2.5,
+          "id": "flange.center",
+          "label": "Center",
+          "log": true,
+          "max": 20.0,
+          "min": 0.2,
+          "unit": "ms"
+        },
+        {
+          "def": 50.0,
+          "id": "flange.fb",
+          "label": "Feedback",
+          "log": false,
+          "max": 95.0,
+          "min": -95.0,
+          "unit": "%"
+        },
+        {
+          "def": 90.0,
+          "id": "flange.spread",
+          "label": "Spread",
+          "log": false,
+          "max": 180.0,
+          "min": 0.0,
+          "unit": "°"
+        },
+        {
+          "def": 0.0,
+          "id": "flange.move",
+          "label": "Move",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "LFO",
+            "Step",
+            "Envelope",
+            "Random"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 10.0,
+          "id": "flange.range",
+          "label": "Delay range",
+          "log": true,
+          "max": 60.0,
+          "min": 2.0,
+          "unit": "ms"
+        },
+        {
+          "def": 2.0,
+          "id": "flange.voices",
+          "label": "Voices",
+          "log": false,
+          "max": 4.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 35.0,
+          "id": "flange.spacing",
+          "label": "Voice spacing",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "flange.key",
+          "label": "Key-tuned",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Song key",
+            "MIDI note"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "flange.octave",
+          "label": "Comb octave",
+          "log": false,
+          "max": 4.0,
+          "min": -2.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "flange.diffuse",
+          "label": "Diffusion",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "phase.stages",
+          "label": "Stages",
+          "log": false,
+          "max": 11.0,
+          "min": 0.0,
+          "options": [
+            "2",
+            "4",
+            "6",
+            "8",
+            "10",
+            "12",
+            "14",
+            "16",
+            "18",
+            "20",
+            "22",
+            "24"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.4,
+          "id": "phase.rate",
+          "label": "Rate",
+          "log": true,
+          "max": 10.0,
+          "min": 0.01,
+          "unit": "Hz"
+        },
+        {
+          "def": 70.0,
+          "id": "phase.depth",
+          "label": "Depth",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 800.0,
+          "id": "phase.center",
+          "label": "Center",
+          "log": true,
+          "max": 12000.0,
+          "min": 50.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "phase.fb",
+          "label": "Feedback",
+          "log": false,
+          "max": 95.0,
+          "min": -95.0,
+          "unit": "%"
+        },
+        {
+          "def": 90.0,
+          "id": "phase.stereo",
+          "label": "Stereo",
+          "log": false,
+          "max": 180.0,
+          "min": 0.0,
+          "unit": "°"
+        },
+        {
+          "def": 0.0,
+          "id": "phase.move",
+          "label": "Move",
+          "log": false,
+          "max": 5.0,
+          "min": 0.0,
+          "options": [
+            "LFO",
+            "Rhythm",
+            "Step",
+            "Random",
+            "Envelope",
+            "MIDI"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "phase.char",
+          "label": "Character",
+          "log": false,
+          "max": 5.0,
+          "min": 0.0,
+          "options": [
+            "Classic",
+            "Deep",
+            "Resonant",
+            "Notch spread",
+            "Vintage drift",
+            "Barberpole"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "phase.spacing",
+          "label": "Stage spacing",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "phase.colour",
+          "label": "Colour",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "rot.speed",
+          "label": "Speed",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Slow",
+            "Fast",
+            "Brake"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "rot.accel",
+          "label": "Accel",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "rot.balance",
+          "label": "Balance",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 40.0,
+          "id": "rot.distance",
+          "label": "Distance",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 20.0,
+          "id": "rot.drive",
+          "label": "Drive",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 70.0,
+          "id": "rot.spread",
+          "label": "Spread",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "rot.cab",
+          "label": "Cabinet",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Open",
+            "Closed",
+            "Small"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.83,
+          "id": "rot.horn_slow",
+          "label": "Horn slow",
+          "log": false,
+          "max": 2.0,
+          "min": 0.3,
+          "unit": "Hz"
+        },
+        {
+          "def": 6.75,
+          "id": "rot.horn_fast",
+          "label": "Horn fast",
+          "log": false,
+          "max": 9.0,
+          "min": 4.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.67,
+          "id": "rot.drum_slow",
+          "label": "Drum slow",
+          "log": false,
+          "max": 2.0,
+          "min": 0.2,
+          "unit": "Hz"
+        },
+        {
+          "def": 5.9,
+          "id": "rot.drum_fast",
+          "label": "Drum fast",
+          "log": false,
+          "max": 8.0,
+          "min": 3.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 2.0,
+          "id": "rot.brake",
+          "label": "Brake time",
+          "log": true,
+          "max": 10.0,
+          "min": 0.3,
+          "unit": "s"
+        },
+        {
+          "def": 0.0,
+          "id": "trem.type",
+          "label": "Type",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Tremolo",
+            "Autopan",
+            "Harmonic"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "trem.rate",
+          "label": "Rate",
+          "log": true,
+          "max": 20.0,
+          "min": 0.05,
+          "unit": "Hz"
+        },
+        {
+          "def": 60.0,
+          "id": "trem.depth",
+          "label": "Depth",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "trem.shape",
+          "label": "Shape",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "trem.stereo",
+          "label": "Stereo",
+          "log": false,
+          "max": 180.0,
+          "min": 0.0,
+          "unit": "°"
+        },
+        {
+          "def": 0.0,
+          "id": "trem.follow",
+          "label": "Follow",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 800.0,
+          "id": "trem.xover",
+          "label": "Harmonic crossover",
+          "log": true,
+          "max": 4000.0,
+          "min": 150.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "trem.law",
+          "label": "Pan law",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Equal power",
+            "Linear"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "shift.type",
+          "label": "Type",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Shift",
+            "Ring",
+            "Echo"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "shift.amount",
+          "label": "Amount",
+          "log": true,
+          "max": 5000.0,
+          "min": 0.1,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "shift.dir",
+          "label": "Direction",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Up",
+            "Down",
+            "Both"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "shift.fb",
+          "label": "Feedback",
+          "log": false,
+          "max": 110.0,
+          "min": -110.0,
+          "unit": "%"
+        },
+        {
+          "def": 250.0,
+          "id": "shift.delay",
+          "label": "Delay",
+          "log": true,
+          "max": 2000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "shift.key",
+          "label": "Key",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Song key",
+            "MIDI note"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 20000.0,
+          "id": "shift.tone",
+          "label": "Tone",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "shift.carrier",
+          "label": "Carrier",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Square"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "shift.octave",
+          "label": "Carrier octave",
+          "log": false,
+          "max": 4.0,
+          "min": -3.0,
+          "unit": ""
+        },
+        {
+          "def": 60.0,
+          "id": "shift.lowcut",
+          "label": "Echo low cut",
+          "log": true,
+          "max": 2000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 12000.0,
+          "id": "shift.highcut",
+          "label": "Echo high cut",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "shift.sync",
+          "label": "Echo sync",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 6.0,
+          "id": "shift.div",
+          "label": "Echo division",
+          "log": false,
+          "max": 14.0,
+          "min": 0.0,
+          "options": [
+            "1/32",
+            "1/16T",
+            "1/16",
+            "1/16D",
+            "1/8T",
+            "1/8",
+            "1/8D",
+            "1/4T",
+            "1/4",
+            "1/4D",
+            "1/2",
+            "1 bar",
+            "2 bars",
+            "4 bars",
+            "8 bars"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "shift.monoin",
+          "label": "Mono in",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "width.width",
+          "label": "Width",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "width.spread",
+          "label": "Spread",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "width.bass",
+          "label": "Bass mono",
+          "log": false,
+          "max": 500.0,
+          "min": 0.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "width.bands",
+          "label": "Bands",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "width.mid",
+          "label": "Mid",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "width.side",
+          "label": "Side",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "width.pan",
+          "label": "Pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "width.b1",
+          "label": "Band 1 width",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "width.b2",
+          "label": "Band 2 width",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "width.b3",
+          "label": "Band 3 width",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "width.b4",
+          "label": "Band 4 width",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 200.0,
+          "id": "width.x1",
+          "label": "Crossover 1",
+          "log": true,
+          "max": 1000.0,
+          "min": 40.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 2000.0,
+          "id": "width.x2",
+          "label": "Crossover 2",
+          "log": true,
+          "max": 6000.0,
+          "min": 300.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 8000.0,
+          "id": "width.x3",
+          "label": "Crossover 3",
+          "log": true,
+          "max": 16000.0,
+          "min": 2000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "width.method",
+          "label": "Spread method",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Velvet",
+            "Comb pair"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "width.haas",
+          "label": "Haas",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Safe",
+            "Plain"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 8.0,
+          "id": "width.haas_ms",
+          "label": "Haas time",
+          "log": true,
+          "max": 30.0,
+          "min": 0.5,
+          "unit": "ms"
+        },
+        {
+          "def": 1.0,
+          "id": "width.haas_side",
+          "label": "Haas side",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Left",
+            "Right"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "width.haas_mix",
+          "label": "Haas amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 20.0,
+          "id": "width.sidecut",
+          "label": "Side low cut",
+          "log": true,
+          "max": 1000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "width.pol_l",
+          "label": "Invert left",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "width.pol_r",
+          "label": "Invert right",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "width.swap",
+          "label": "Swap",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "width.gain",
+          "label": "Gain",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        }
+      ]
+    },
     "half": {
       "name": "Half-Speed",
       "params": [
@@ -39514,6 +42016,2102 @@
           "log": false,
           "max": 0.0,
           "min": -12.0,
+          "unit": "dB"
+        }
+      ]
+    },
+    "lyric": {
+      "name": "Lyric",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "tune.key",
+          "label": "Key",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "options": [
+            "Song",
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "tune.scale",
+          "label": "Scale",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "options": [
+            "Song",
+            "Chromatic",
+            "Major",
+            "Minor",
+            "Maj pent",
+            "Min pent",
+            "Harm minor",
+            "Blues",
+            "Dorian",
+            "Phrygian",
+            "Phryg dom",
+            "Lydian",
+            "Mixolydian"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 20.0,
+          "id": "tune.speed",
+          "label": "Speed",
+          "log": false,
+          "max": 400.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "tune.humanize",
+          "label": "Humanize",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 30.0,
+          "id": "tune.flex",
+          "label": "Flex",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "tune.vibrato",
+          "label": "Vibrato",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "tune.formant",
+          "label": "Formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 100.0,
+          "id": "mix",
+          "label": "Mix",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "mode",
+          "label": "Mode",
+          "log": false,
+          "max": 6.0,
+          "min": 0.0,
+          "options": [
+            "Tune",
+            "Edit",
+            "Voice",
+            "Level",
+            "Clean",
+            "Talk",
+            "Legacy"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "out",
+          "label": "Output",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "song_key",
+          "label": "Song key",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "options": [
+            "None",
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "song_scale",
+          "label": "Song scale",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "options": [
+            "Unknown",
+            "Chromatic",
+            "Major",
+            "Minor",
+            "Maj pent",
+            "Min pent",
+            "Harm minor",
+            "Blues",
+            "Dorian",
+            "Phrygian",
+            "Phryg dom",
+            "Lydian",
+            "Mixolydian"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "song_chord",
+          "label": "Song chord",
+          "log": false,
+          "max": 4095.0,
+          "min": 0.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "quality",
+          "label": "Quality",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Full",
+            "Eco"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "tune.flavour",
+          "label": "Flavour",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Modern",
+            "Classic"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "tune.detect",
+          "label": "Detector",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Studio",
+            "Live"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "tune.input",
+          "label": "Input",
+          "log": false,
+          "max": 6.0,
+          "min": 0.0,
+          "options": [
+            "Auto",
+            "Low male",
+            "Male",
+            "Female",
+            "Soprano",
+            "Instrument",
+            "Bass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 440.0,
+          "id": "tune.ref",
+          "label": "Reference pitch",
+          "log": false,
+          "max": 466.0,
+          "min": 415.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "tune.transpose",
+          "label": "Transpose",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 1.0,
+          "id": "tune.keep",
+          "label": "Keep in key",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "tune.chord",
+          "label": "Chord follow",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "tune.removed",
+          "label": "Removed notes",
+          "log": false,
+          "max": 4095.0,
+          "min": 0.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "tune.through",
+          "label": "Let-through notes",
+          "log": false,
+          "max": 4095.0,
+          "min": 0.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "tune.notes",
+          "label": "Notes from",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Scale",
+            "MIDI"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "tune.fhold",
+          "label": "Formant hold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "tune.mv.depth",
+          "label": "Make vibrato depth",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "cents"
+        },
+        {
+          "def": 5.5,
+          "id": "tune.mv.rate",
+          "label": "Make vibrato rate",
+          "log": true,
+          "max": 12.0,
+          "min": 1.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 250.0,
+          "id": "tune.mv.delay",
+          "label": "Make vibrato delay",
+          "log": false,
+          "max": 1500.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 300.0,
+          "id": "tune.mv.onset",
+          "label": "Make vibrato onset",
+          "log": false,
+          "max": 1500.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "tune.mv.shape",
+          "label": "Make vibrato shape",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Sine",
+            "Triangle",
+            "Square"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "edit.tool",
+          "label": "Tool",
+          "log": false,
+          "max": 5.0,
+          "min": 0.0,
+          "options": [
+            "Pitch",
+            "Time",
+            "Formant",
+            "Level",
+            "Draw",
+            "Split"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "edit.tidy",
+          "label": "Tidy",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "edit.drift",
+          "label": "Drift",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "edit.wobble",
+          "label": "Wobble",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "edit.even",
+          "label": "Even notes",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "edit.snap",
+          "label": "Snap",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "edit.ref",
+          "label": "Reference",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "edit.ab",
+          "label": "A/B",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Edited",
+            "Original"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "voice.pitch",
+          "label": "Pitch",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "voice.formant",
+          "label": "Formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "voice.style",
+          "label": "Style",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Transpose",
+            "Quantize",
+            "Robot"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "voice.drive",
+          "label": "Drive",
+          "log": false,
+          "max": 30.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "voice.harmony",
+          "label": "Harmony",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "voice.spread",
+          "label": "Spread",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "voice.loose",
+          "label": "Loose",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "voice.link",
+          "label": "Link formant",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "h1.on",
+          "label": "Voice 1",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h1.type",
+          "label": "Voice 1 interval type",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Scale",
+            "Semitones",
+            "Chord",
+            "MIDI"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "h1.interval",
+          "label": "Voice 1 interval",
+          "log": false,
+          "max": 14.0,
+          "min": -14.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h1.formant",
+          "label": "Voice 1 formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": -40.0,
+          "id": "h1.pan",
+          "label": "Voice 1 pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": -4.0,
+          "id": "h1.level",
+          "label": "Voice 1 level",
+          "log": false,
+          "max": 6.0,
+          "min": -36.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "h1.solo",
+          "label": "Voice 1 solo",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "h2.on",
+          "label": "Voice 2",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h2.type",
+          "label": "Voice 2 interval type",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Scale",
+            "Semitones",
+            "Chord",
+            "MIDI"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "h2.interval",
+          "label": "Voice 2 interval",
+          "log": false,
+          "max": 14.0,
+          "min": -14.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h2.formant",
+          "label": "Voice 2 formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 40.0,
+          "id": "h2.pan",
+          "label": "Voice 2 pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": -6.0,
+          "id": "h2.level",
+          "label": "Voice 2 level",
+          "log": false,
+          "max": 6.0,
+          "min": -36.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "h2.solo",
+          "label": "Voice 2 solo",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h3.on",
+          "label": "Voice 3",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h3.type",
+          "label": "Voice 3 interval type",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Scale",
+            "Semitones",
+            "Chord",
+            "MIDI"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -3.0,
+          "id": "h3.interval",
+          "label": "Voice 3 interval",
+          "log": false,
+          "max": 14.0,
+          "min": -14.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h3.formant",
+          "label": "Voice 3 formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": -70.0,
+          "id": "h3.pan",
+          "label": "Voice 3 pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": -8.0,
+          "id": "h3.level",
+          "label": "Voice 3 level",
+          "log": false,
+          "max": 6.0,
+          "min": -36.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "h3.solo",
+          "label": "Voice 3 solo",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h4.on",
+          "label": "Voice 4",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h4.type",
+          "label": "Voice 4 interval type",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Scale",
+            "Semitones",
+            "Chord",
+            "MIDI"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 7.0,
+          "id": "h4.interval",
+          "label": "Voice 4 interval",
+          "log": false,
+          "max": 14.0,
+          "min": -14.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "h4.formant",
+          "label": "Voice 4 formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 70.0,
+          "id": "h4.pan",
+          "label": "Voice 4 pan",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": -8.0,
+          "id": "h4.level",
+          "label": "Voice 4 level",
+          "log": false,
+          "max": 6.0,
+          "min": -36.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "h4.solo",
+          "label": "Voice 4 solo",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 10.0,
+          "id": "harm.attack",
+          "label": "Harmony attack",
+          "log": false,
+          "max": 500.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 120.0,
+          "id": "harm.release",
+          "label": "Harmony release",
+          "log": false,
+          "max": 1000.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 120.0,
+          "id": "harm.lowcut",
+          "label": "Harmony low cut",
+          "log": true,
+          "max": 1000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 12000.0,
+          "id": "harm.highcut",
+          "label": "Harmony high cut",
+          "log": true,
+          "max": 20000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": -55.0,
+          "id": "harm.gate",
+          "label": "Harmony gate",
+          "log": false,
+          "max": -20.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 100.0,
+          "id": "harm.width",
+          "label": "Harmony width",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "harm.latch",
+          "label": "MIDI latch",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "level.target",
+          "label": "Target",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 75.0,
+          "id": "level.amount",
+          "label": "Amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 5.0,
+          "id": "level.up",
+          "label": "Boost max",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 6.0,
+          "id": "level.down",
+          "label": "Cut max",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "level.speed",
+          "label": "Speed",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Sung",
+            "Rap"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "level.music",
+          "label": "Music",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "level.look",
+          "label": "Look-ahead",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Live",
+            "Short",
+            "Long"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "level.auto",
+          "label": "Auto target",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 45.0,
+          "id": "level.phrase",
+          "label": "Phrase",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": -70.0,
+          "id": "level.floor",
+          "label": "Noise floor",
+          "log": false,
+          "max": -20.0,
+          "min": -100.0,
+          "unit": "dB"
+        },
+        {
+          "def": -60.0,
+          "id": "level.gate",
+          "label": "Gate",
+          "log": false,
+          "max": -10.0,
+          "min": -100.0,
+          "unit": "dB"
+        },
+        {
+          "def": 50.0,
+          "id": "level.sens",
+          "label": "Sensitivity",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 12.0,
+          "id": "clean.amount",
+          "label": "Amount",
+          "log": false,
+          "max": 40.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 70.0,
+          "id": "clean.hiss",
+          "label": "Hiss",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.hum",
+          "label": "Hum",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.breaths",
+          "label": "Breaths",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.clicks",
+          "label": "Clicks",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.style",
+          "label": "Speech or singing",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Singing",
+            "Speech"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "clean.listen",
+          "label": "Listen",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Removed"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "clean.learn",
+          "label": "Profile",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Adaptive",
+            "Hold"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "clean.humbase",
+          "label": "Hum base",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Auto",
+            "50 Hz",
+            "60 Hz"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "clean.sens",
+          "label": "Sensitivity",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.n1",
+          "label": "Floor 100 Hz",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.n2",
+          "label": "Floor 300 Hz",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.n3",
+          "label": "Floor 1 kHz",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.n4",
+          "label": "Floor 3 kHz",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.n5",
+          "label": "Floor 6 kHz",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "clean.n6",
+          "label": "Floor 12 kHz",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "talk.engine",
+          "label": "Engine",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Bank",
+            "Tube",
+            "Bits",
+            "Choir",
+            "Flesh"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "talk.carrier",
+          "label": "Carrier",
+          "log": false,
+          "max": 6.0,
+          "min": 0.0,
+          "options": [
+            "Saw",
+            "Pulse",
+            "Noise",
+            "Chord",
+            "Glottal",
+            "MIDI",
+            "Key"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "talk.bands",
+          "label": "Bands",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "8",
+            "16",
+            "24",
+            "32"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "talk.formant",
+          "label": "Formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 40.0,
+          "id": "talk.cons",
+          "label": "Consonants",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "talk.width",
+          "label": "Width",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 55.0,
+          "id": "talk.release",
+          "label": "Release",
+          "log": true,
+          "max": 500.0,
+          "min": 15.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "talk.note",
+          "label": "Note",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "options": [
+            "Song",
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "talk.oct",
+          "label": "Octave",
+          "log": false,
+          "max": 2.0,
+          "min": -2.0,
+          "unit": "oct"
+        },
+        {
+          "def": 100.0,
+          "id": "talk.depth",
+          "label": "Depth",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 15.0,
+          "id": "talk.drive",
+          "label": "Carrier drive",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "talk.step",
+          "label": "Bits step",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "1/8",
+            "1/16",
+            "1/32"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 40.0,
+          "id": "talk.nasal",
+          "label": "Nasal",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "throw.send",
+          "label": "Throw",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "throw.style",
+          "label": "Throw style",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Echo 1/4",
+            "Echo 1/8 dotted",
+            "Slap",
+            "Plate",
+            "Hall"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "throw.duck",
+          "label": "Throw duck",
+          "log": false,
+          "max": 30.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 35.0,
+          "id": "throw.fb",
+          "label": "Throw feedback",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "legacy",
+          "label": "Legacy flavour",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Engine Tune",
+            "Engine Voice",
+            "Engine Leveler",
+            "Engine Denoise",
+            "Engine Vocoder"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "ltune.key",
+          "label": "Key",
+          "log": false,
+          "max": 11.0,
+          "min": 0.0,
+          "options": [
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "ltune.scale",
+          "label": "Scale",
+          "log": false,
+          "max": 11.0,
+          "min": 0.0,
+          "options": [
+            "Chromatic",
+            "Major",
+            "Minor",
+            "Maj pent",
+            "Min pent",
+            "Harm minor",
+            "Blues",
+            "Dorian",
+            "Phrygian",
+            "Phryg dom",
+            "Lydian",
+            "Mixolydian"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 20.0,
+          "id": "ltune.retune",
+          "label": "Retune",
+          "log": false,
+          "max": 400.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "ltune.humanize",
+          "label": "Humanize",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "ltune.flex",
+          "label": "Flex",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "ltune.vibrato",
+          "label": "Vibrato",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "ltune.transpose",
+          "label": "Transpose",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "ltune.formant",
+          "label": "Formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "ltune.voice",
+          "label": "Voice",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Auto",
+            "Low male",
+            "Male",
+            "Female",
+            "Soprano"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvoice.mode",
+          "label": "Mode",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Transpose",
+            "Quantize",
+            "Robot"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvoice.pitch",
+          "label": "Pitch",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "lvoice.formant",
+          "label": "Formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 0.0,
+          "id": "lvoice.link",
+          "label": "Link",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvoice.drive",
+          "label": "Drive",
+          "log": false,
+          "max": 30.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "lvoice.out",
+          "label": "Output",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 75.0,
+          "id": "lrider.amount",
+          "label": "Amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 45.0,
+          "id": "lrider.phrase",
+          "label": "Phrase",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 5.0,
+          "id": "lrider.up",
+          "label": "Max boost",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 6.0,
+          "id": "lrider.down",
+          "label": "Max cut",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "lrider.speed",
+          "label": "Speed",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Sung",
+            "Rap"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "lrider.auto",
+          "label": "Auto target",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "lrider.target",
+          "label": "Target",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": -70.0,
+          "id": "lrider.floor",
+          "label": "Noise floor",
+          "log": false,
+          "max": -20.0,
+          "min": -100.0,
+          "unit": "dB"
+        },
+        {
+          "def": 2.0,
+          "id": "lrider.look",
+          "label": "Look-ahead",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Short (+0.3 s delay)",
+            "Long (+1-1.6 s delay)",
+            "Live"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lrider.out",
+          "label": "Output",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": -60.0,
+          "id": "lrider.gate",
+          "label": "Gate",
+          "log": false,
+          "max": -10.0,
+          "min": -100.0,
+          "unit": "dB"
+        },
+        {
+          "def": 12.0,
+          "id": "ldenoise.reduction",
+          "label": "Reduction",
+          "log": false,
+          "max": 40.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 50.0,
+          "id": "ldenoise.sens",
+          "label": "Sensitivity",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "ldenoise.smooth",
+          "label": "Smoothing",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "ldenoise.learn",
+          "label": "Profile",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Adaptive",
+            "Hold"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "ldenoise.listen",
+          "label": "Listen",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Noise"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.engine",
+          "label": "Engine",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Filterbank",
+            "LPC"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.source",
+          "label": "Carrier",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Internal",
+            "Sidechain",
+            "On Carrier",
+            "Self"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.wave",
+          "label": "Wave",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Saw",
+            "Pulse",
+            "Glottal",
+            "Chord",
+            "Noise"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.note",
+          "label": "Note",
+          "log": false,
+          "max": 12.0,
+          "min": 0.0,
+          "options": [
+            "Song",
+            "C",
+            "C#",
+            "D",
+            "D#",
+            "E",
+            "F",
+            "F#",
+            "G",
+            "G#",
+            "A",
+            "A#",
+            "B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.oct",
+          "label": "Octave",
+          "log": false,
+          "max": 2.0,
+          "min": -2.0,
+          "unit": "oct"
+        },
+        {
+          "def": 2.0,
+          "id": "lvocoder.bands",
+          "label": "Bands",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "8",
+            "16",
+            "24",
+            "32"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.scale",
+          "label": "Scale",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "ERB",
+            "Log",
+            "Retro"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.slope",
+          "label": "Slope",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "12 dB",
+            "18 dB",
+            "24 dB"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.formant",
+          "label": "Formant",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "st"
+        },
+        {
+          "def": 100.0,
+          "id": "lvocoder.bw",
+          "label": "Bandwidth",
+          "log": false,
+          "max": 200.0,
+          "min": 25.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "lvocoder.depth",
+          "label": "Depth",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.tilt",
+          "label": "Tilt",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 3.0,
+          "id": "lvocoder.attack",
+          "label": "Attack",
+          "log": true,
+          "max": 50.0,
+          "min": 0.5,
+          "unit": "ms"
+        },
+        {
+          "def": 55.0,
+          "id": "lvocoder.release",
+          "label": "Release",
+          "log": true,
+          "max": 500.0,
+          "min": 15.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.det",
+          "label": "Detect",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Peak",
+            "RMS"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "lvocoder.hold",
+          "label": "Min hold",
+          "log": false,
+          "max": 30.0,
+          "min": 0.0,
+          "unit": "ms"
+        },
+        {
+          "def": 60.0,
+          "id": "lvocoder.enhance",
+          "label": "Enhance",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 15.0,
+          "id": "lvocoder.drive",
+          "label": "Drive",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 35.0,
+          "id": "lvocoder.unvoiced",
+          "label": "Unvoiced",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 50.0,
+          "id": "lvocoder.uvsens",
+          "label": "UV sens",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.uvspd",
+          "label": "UV speed",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Fast",
+            "Slow"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 20.0,
+          "id": "lvocoder.hf",
+          "label": "HF through",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.traces",
+          "label": "Traces",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.freeze",
+          "label": "Freeze",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "lvocoder.width",
+          "label": "Width",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": -65.0,
+          "id": "lvocoder.gate",
+          "label": "Band gate",
+          "log": false,
+          "max": -10.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 40.0,
+          "id": "lvocoder.level",
+          "label": "Leveler",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 35.0,
+          "id": "lvocoder.punch",
+          "label": "Punch",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "lvocoder.mix",
+          "label": "Mix",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "lvocoder.out",
+          "label": "Output",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
           "unit": "dB"
         }
       ]

@@ -9,7 +9,7 @@ type Eng = { types: Record<string, { name: string; params: ParamDef[] }>; preset
 const eng = engine as unknown as Eng;
 const row = (p: ParamDef) => [p.id, p.label, p.def, p.min, p.max, p.unit, p.log, p.options ?? null];
 
-describe('suite effects (Forge, Expanse, Lens, Contour, Grip, Carve, Crest)', () => {
+describe('suite effects (Forge, Expanse, Lens, Contour, Grip, Carve, Crest, Gyre, Lyric)', () => {
   it.each(SUITE_KINDS)('%s: the mock catalog matches the engine (params, presets, face)', kind => {
     const mine = mockCatalog();
     expect(mine.types[kind]!.params.map(row)).toEqual(eng.types[kind].params.map(row));
@@ -19,7 +19,7 @@ describe('suite effects (Forge, Expanse, Lens, Contour, Grip, Carve, Crest)', ()
   });
 
   it('the add menu order is the engine\'s', () => {
-    expect(eng.order.filter(k => (SUITE_KINDS as readonly string[]).includes(k))).toEqual(['carve', 'grip', 'forge', 'contour', 'expanse', 'crest', 'lens']);
+    expect(eng.order.filter(k => (SUITE_KINDS as readonly string[]).includes(k))).toEqual(['lyric', 'carve', 'grip', 'forge', 'contour', 'gyre', 'expanse', 'crest', 'lens']);
   });
 
   it.each(SUITE_KINDS)('%s: every face control is a row, every mode has a face, Start here is not empty', kind => {

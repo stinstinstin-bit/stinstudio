@@ -314,9 +314,8 @@ fn pluck(n: usize, f0: f32, bright: f32, t60: f32, rng: &mut Rng) -> Vec<f32> {
     }
     let loss = 10f32.powf(-3.0 / (t60 * f0));
     let mut y = vec![0.0f32; n];
-    let mut w = d as usize;
     let mut prev = 0.0;
-    for o in y.iter_mut() {
+    for (w, o) in (d as usize..).zip(y.iter_mut()) {
         let rp = w as f32 + m as f32 - d;
         let i = rp.floor();
         let f = rp - i;
@@ -329,7 +328,6 @@ fn pluck(n: usize, f0: f32, bright: f32, t60: f32, rng: &mut Rng) -> Vec<f32> {
         let fb = out + bright * 0.3 * (s - out);
         *o = s;
         line[w & (m - 1)] = fb * loss;
-        w += 1;
     }
     y
 }

@@ -50,11 +50,13 @@ export const FXMETA: Record<FxKind, { icon: string; color: string; /** translati
   build: { icon: 'M3 20c6 0 10-4 13-14 M13 6h3v3 M20 3v18 M3 20h18', color: '#ffb347', tag: 'c.fxtag.build' },
   master: { icon: 'M4 20V9 M9 20V5 M14 20v-8 M19 20V7 M2.5 4.5h19 M2.5 20.5h19', color: '#f2b84b', tag: 'c.fxtag.master' },
   analyzer: { icon: 'M3 17c2-1 2.5-9 4.5-9s2 6 4 6 2.5-9 4.5-9 2.5 8 5 9 M3 20.5h18', color: '#9fb4d0', tag: 'c.fxtag.analyzer' },
+  gyre: { icon: 'M3 12c2-5 4-5 6 0s4 5 6 0 4-5 6 0 M12 3a9 9 0 1 0 0.01 0', color: '#5fd0e0', tag: 'c.fxtag.gyre' },
+  lyric: { icon: 'M9 3a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 10a7 7 0 0 0 14 0 M12 17v4 M3 14h3 M18 14h3', color: '#ff7fb2', tag: 'c.fxtag.lyric' },
   keystone: { icon: 'M4 18h16 M6 18V9l6-5 6 5v9 M10 18v-5h4v5', color: '#a98bff', tag: 'c.fxtag.keystone' },
   chords: { icon: 'M7 3v18 M12 3v18 M17 3v18 M4 7.5h16 M4 12.5h16 M4 17.5h16 M7 10h.01 M12 15h.01 M17 10h.01', color: '#7fd1b9', tag: 'c.fxtag.chords' },
   plugin: { icon: ICONS.vst, color: '#9a8cf0', tag: 'c.fxtag.plugin' },
 };
-export const FX_ORDER = ['denoise', 'tune', 'voice', 'vocoder', 'gate', 'eq', 'carve', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'patina', 'bloom', 'build', 'stereo', 'multiband', 'reverb', 'expanse', 'limit', 'master', 'crest', 'analyzer', 'lens', 'keystone', 'chords'] as const;
+export const FX_ORDER = ['denoise', 'tune', 'voice', 'vocoder', 'lyric', 'gate', 'eq', 'carve', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'gyre', 'patina', 'bloom', 'build', 'stereo', 'multiband', 'reverb', 'expanse', 'limit', 'master', 'crest', 'analyzer', 'lens', 'keystone', 'chords'] as const;
 export const TC = ['#4f8ef7', '#5aa9e6', '#69c3d6', '#47b8a8', '#5fbf8a', '#7c8cf8', '#e0a44a', '#9a8cf0', '#d9678f', '#8b93a1'];
 
 export function Icon(props: { d: string; size?: number; sw?: number }) {

@@ -2074,7 +2074,7 @@ impl Instrument for Vertex {
         };
         self.key_mask = [0; 128];
         self.morphing = false;
-        self.lgain = self.layer_gains(&self.values[..].to_vec());
+        self.lgain = self.layer_gains(&self.values[..]);
         self.lguard = Guard::default();
         if let Some(b) = self.layer.as_mut() {
             b.prepare(sample_rate, max_block);

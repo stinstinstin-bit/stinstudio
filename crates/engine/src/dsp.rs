@@ -104,6 +104,8 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Grip => Box::new(suite::grip::Grip::new()),
         FxKind::Carve => Box::new(suite::carve::Carve::new()),
         FxKind::Crest => Box::new(suite::crest::Crest::new()),
+        FxKind::Gyre => Box::new(suite::gyre::Gyre::new()),
+        FxKind::Lyric => Box::new(suite::lyric::Lyric::new()),
         FxKind::Master => Box::new(master::Master::default()),
         FxKind::Reverb => Box::new(reverb_v2::ReverbV2::default()),
         FxKind::Limit => Box::new(limiter_v2::LimiterV2::default()),

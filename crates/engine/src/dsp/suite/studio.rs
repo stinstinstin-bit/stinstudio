@@ -1,4 +1,5 @@
-//! The studio side of the suite effects (Forge, Expanse, Lens, Contour, Grip, Carve, Crest): their tables by effect kind,
+//! The studio side of the suite effects (Forge, Expanse, Lens, Contour, Grip, Carve, Crest, Gyre,
+//! Lyric): their tables by effect kind,
 //! the value set a project's [`Fx`] stands for, presets for the catalog, latency, and the
 //! upgrade of older effects to their Classic voices.
 //!
@@ -15,7 +16,7 @@ use crate::model::{Fx, FxKind, Project};
 use crate::processor::{FxData, ParamBlock};
 
 use super::kit::{self, SuitePreset};
-use super::{carve, contour, crest, expanse, forge, grip, lens};
+use super::{carve, contour, crest, expanse, forge, grip, gyre, lens, lyric};
 
 /// The parameter table of a suite effect; `None` for every other kind.
 pub fn table(kind: FxKind) -> Option<&'static [ParamDef]> {
@@ -27,6 +28,8 @@ pub fn table(kind: FxKind) -> Option<&'static [ParamDef]> {
         FxKind::Grip => Some(grip::params::table()),
         FxKind::Carve => Some(carve::params::PARAMS),
         FxKind::Crest => Some(crest::params::table()),
+        FxKind::Gyre => Some(gyre::params::PARAMS),
+        FxKind::Lyric => Some(lyric::params::table()),
         _ => None,
     }
 }
@@ -41,6 +44,8 @@ pub fn suite_presets(kind: FxKind) -> &'static [SuitePreset] {
         FxKind::Grip => grip::presets::PRESETS,
         FxKind::Carve => carve::presets::PRESETS,
         FxKind::Crest => crest::presets::PRESETS,
+        FxKind::Gyre => gyre::presets::PRESETS,
+        FxKind::Lyric => lyric::presets::PRESETS,
         _ => &[],
     }
 }
@@ -103,6 +108,14 @@ pub fn face(kind: FxKind) -> Option<SuiteFace> {
         // the eight big controls follow the selected band (band 1's rows), in every mode
         FxKind::Carve => (Some("mode"), vec![ids(&[0, 1, 2, 3, 4, 5, 6, 7]); carve::params::MODE_LEGACY], carve_tips(t)),
         FxKind::Crest => (Some("mode"), crest::params::FACE.iter().map(ids).collect(), crest_tips(t)),
+        FxKind::Gyre => (
+            Some("mode"),
+            gyre::params::FACES.iter().map(ids).collect(),
+            (0..t.len()).filter_map(|r| gyre::params::tooltip(r).map(|s| (t[r].id, s))).collect(),
+        ),
+        FxKind::Lyric => {
+            (Some("mode"), lyric::params::FACES.iter().map(ids).collect(), lyric::params::TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect())
+        }
         _ => return None,
     };
     let sub = match kind {
@@ -123,6 +136,17 @@ pub fn face(kind: FxKind) -> Option<SuiteFace> {
         }
         // Crest's Legacy runs the old Limiter or Master: the mode and which old device
         FxKind::Crest => Some(SubFaces { at: crest::LEGACY, row: "legacy", faces: vec![vec!["mode", "legacy"]; 2] }),
+        // Lyric's Legacy face: which old effect and its own rows (up to seven)
+        FxKind::Lyric => Some(SubFaces {
+            at: lyric::params::MODE_LEGACY,
+            row: t[lyric::params::idx::LEGACY].id,
+            faces: (0..lyric::params::LEGACY_NAMES.len())
+                .map(|f| {
+                    let (at, n) = lyric::params::legacy_rows(f);
+                    std::iter::once(t[lyric::params::idx::LEGACY].id).chain((at..at + n.min(7)).map(|r| t[r].id)).collect()
+                })
+                .collect(),
+        }),
         _ => None,
     };
     let presets = suite_presets(kind).iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect();
@@ -188,11 +212,17 @@ pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
         match fx.kind {
             FxKind::Expanse => {
                 use expanse::params::idx;
-                v[idx::SONG_KEY] = p.key.map_or(0.0, |k| f32::from(k.min(11)) + 1.0);
+                v[idx::SONG_KEY] = song_key(p);
                 v[idx::SONG_SCALE] = if is_minor(p.scale) { 1.0 } else { 0.0 };
                 v[idx::SONG_DROP] = song_drop(p) as f32;
             }
-            FxKind::Contour => {}
+            FxKind::Gyre => v[gyre::params::idx::SONG_KEY] = song_key(p),
+            // as `catalog::param_block_in` gives the old Vocoder (Legacy plays it from these rows)
+            FxKind::Lyric => {
+                use lyric::params::idx;
+                v[idx::SONG_KEY] = song_key(p);
+                v[idx::SONG_SCALE] = p.scale.min(crate::pitch::LAST_SCALE) as f32 + 1.0;
+            }
             FxKind::Lens => {
                 let limited = p
                     .inserts
@@ -204,6 +234,11 @@ pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
         }
     }
     v
+}
+
+/// The song key's row value: 0 = none, 1..12 = C..B.
+fn song_key(p: &Project) -> f32 {
+    p.key.map_or(0.0, |k| f32::from(k.min(11)) + 1.0)
 }
 
 /// Whether a project scale id ([`crate::pitch::scale_mask`]) has a minor third.
@@ -244,6 +279,8 @@ pub fn values_data(kind: FxKind, v: &[f32]) -> Option<FxData> {
         FxKind::Grip => boxed::<{ grip::params::N }>(v, t),
         FxKind::Carve => boxed::<{ carve::params::SLOTS }>(v, t),
         FxKind::Crest => boxed::<{ crest::params::N }>(v, t),
+        FxKind::Gyre => boxed::<{ gyre::params::SLOTS }>(v, t),
+        FxKind::Lyric => boxed::<{ lyric::params::N }>(v, t),
         _ => boxed::<{ lens::params::N }>(v, t),
     })
 }
@@ -283,6 +320,8 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
             c.set_offline(offline);
             Box::new(c)
         }
+        FxKind::Gyre => Box::new(gyre::Gyre::new()),
+        FxKind::Lyric => Box::new(lyric::Lyric::new()),
         _ => return None,
     };
     let v = values(fx, Some(p));
@@ -329,6 +368,17 @@ pub fn carve_ducks_to_key(fx: &Fx) -> bool {
     })
 }
 
+/// The old effect a Lyric plays in Legacy (Tune, Voice, Vocal Leveler, Denoiser or Vocoder);
+/// `None` in its own modes or for another kind.
+pub fn lyric_legacy_kind(fx: &Fx) -> Option<FxKind> {
+    use lyric::params::{idx, legacy_kind, LEGACY_NAMES, MODES, MODE_LEGACY};
+    if fx.kind != FxKind::Lyric {
+        return None;
+    }
+    let v = values(fx, None);
+    (kit::choice(v[idx::MODE], MODES.len()) == MODE_LEGACY).then(|| legacy_kind(kit::choice(v[idx::LEGACY], LEGACY_NAMES.len())))
+}
+
 /// Whether the master's last effect is a Crest that dithers: export then skips its own dither.
 pub fn master_dithers(p: &Project) -> bool {
     p.inserts
@@ -352,6 +402,9 @@ pub fn classic_prefix(kind: FxKind) -> Option<&'static str> {
         FxKind::Eq => Some("c.eq."),
         FxKind::Limit => Some("c.lim."),
         FxKind::Master => Some("c.mst."),
+        FxKind::Chorus => Some("c.cho."),
+        FxKind::Phaser => Some("c.pha."),
+        FxKind::Stereo => Some("c.st."),
         _ => None,
     }
 }
@@ -363,6 +416,7 @@ fn classic_kinds(kind: FxKind) -> &'static [FxKind] {
         FxKind::Contour => &[FxKind::Pump, FxKind::Warp, FxKind::Half, FxKind::Filter],
         FxKind::Carve => &[FxKind::Eq],
         FxKind::Crest => &[FxKind::Limit, FxKind::Master],
+        FxKind::Gyre => &[FxKind::Chorus, FxKind::Phaser, FxKind::Stereo],
         _ => &[],
     }
 }
@@ -404,6 +458,20 @@ pub fn classic_kind(fx: &Fx) -> Option<FxKind> {
                     FxKind::Limit
                 }
             })
+        }
+        // Gyre's Classic voice in Chorus, Phase and Width: the old Chorus, Phaser and Stereo
+        FxKind::Gyre => {
+            use gyre::params::{idx, MODES, MODE_CHORUS, MODE_PHASE, MODE_WIDTH};
+            let v = values(fx, None);
+            if kit::choice(v[idx::VOICE], 2) != 1 {
+                return None;
+            }
+            match kit::choice(v[idx::MODE], MODES.len()) {
+                MODE_CHORUS => Some(FxKind::Chorus),
+                MODE_PHASE => Some(FxKind::Phaser),
+                MODE_WIDTH => Some(FxKind::Stereo),
+                _ => None,
+            }
         }
         _ => None,
     }
@@ -478,6 +546,20 @@ pub fn latency(fx: &Fx, sr: f32, bpm: f64) -> usize {
             None if fx.kind == FxKind::Carve => carve::latency_for_values(&v, sr),
             None => crest::latency_for_values(&v, sr).unwrap_or(0),
         },
+        // the Classic voices add none; Flange's Through-zero delays the dry to its zero point
+        FxKind::Gyre => {
+            use gyre::params::{idx, FLANGE_STYLES, MODES, MODE_FLANGE};
+            if classic_kind(fx).is_some() || kit::choice(v[idx::MODE], MODES.len()) != MODE_FLANGE {
+                return 0;
+            }
+            let style = gyre::flange::FlangeStyle::from_index(kit::choice(v[idx::FL_STYLE], FLANGE_STYLES.len()));
+            gyre::flange::FlangeCore::latency(style, sr)
+        }
+        FxKind::Lyric => {
+            let mut b = Box::new([0.0f32; lyric::params::N]);
+            b.copy_from_slice(&v);
+            lyric::latency_of(&b, sr)
+        }
         _ => 0,
     }
 }
@@ -521,6 +603,8 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
                     .is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
         }
         FxKind::Crest => matches!(id, "mode" | "look" | "lqual" | "c.qual" | "m.clip_q" | "legacy" | "c.lim.look"),
+        FxKind::Gyre => matches!(id, "mode" | "voice" | "flange.style"),
+        FxKind::Lyric => kit::index_of(lyric::params::table(), id).is_some_and(lyric::params::sets_latency),
         _ => false,
     }
 }
@@ -551,9 +635,12 @@ pub fn load_preset(fx: &mut Fx, index: usize) -> bool {
 /// The suite effect an older effect opens in, if any: Reverb and Delay in Expanse, Saturator,
 /// Multiband and Patina in Forge (wave 1); Pump, Warp, Half-Speed and Filter in Contour,
 /// Compressor, FET, Gate and De-esser in Grip (wave 2); EQ in Carve, Limiter and Master in Crest
-/// (wave 3).
+/// (wave 3); Chorus, Phaser and Stereo in Gyre, Tune, Voice, Vocal Leveler, Denoiser and Vocoder in
+/// Lyric (wave 4).
 pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
     match kind {
+        FxKind::Chorus | FxKind::Phaser | FxKind::Stereo => Some(FxKind::Gyre),
+        FxKind::Tune | FxKind::Voice | FxKind::Rider | FxKind::Denoise | FxKind::Vocoder => Some(FxKind::Lyric),
         FxKind::Eq => Some(FxKind::Carve),
         FxKind::Limit | FxKind::Master => Some(FxKind::Crest),
         FxKind::Chords => Some(FxKind::Keystone),
@@ -567,10 +654,11 @@ pub fn upgrade_kind(kind: FxKind) -> Option<FxKind> {
 
 /// The project suite mark ([`crate::model::StinProject::suite`]) from which on an older effect
 /// of `kind` counts as chosen on purpose: wave 1's effects from the first mark, wave 2's from
-/// the third, wave 3's from the current one.
+/// the third, wave 3's from the fourth, wave 4's from the current one.
 pub fn upgraded_since(kind: FxKind) -> u32 {
     match upgrade_kind(kind) {
-        Some(FxKind::Carve | FxKind::Crest | FxKind::Keystone) => crate::model::SUITE_UPGRADE,
+        Some(FxKind::Gyre | FxKind::Lyric) => crate::model::SUITE_UPGRADE,
+        Some(FxKind::Carve | FxKind::Crest | FxKind::Keystone) => crate::model::SUITE_UPGRADE_WAVE3,
         Some(FxKind::Contour | FxKind::Grip) => crate::model::SUITE_UPGRADE_WAVE2,
         _ => crate::model::SUITE_UPGRADE_FX,
     }
@@ -639,6 +727,30 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
                 set(&format!("{prefix}{}", d.id), f64::from(x));
             }
         }
+        FxKind::Chorus | FxKind::Phaser | FxKind::Stereo => {
+            use gyre::params::{MODE_CHORUS, MODE_PHASE, MODE_WIDTH};
+            let mode = match old.kind {
+                FxKind::Chorus => MODE_CHORUS,
+                FxKind::Phaser => MODE_PHASE,
+                _ => MODE_WIDTH,
+            };
+            set("mode", mode as f64);
+            set("voice", 1.0);
+            let prefix = classic_prefix(old.kind).unwrap_or_default();
+            for (d, x) in catalog::params(old.kind).iter().zip(catalog::param_block(old).values) {
+                set(&format!("{prefix}{}", d.id), f64::from(x));
+            }
+        }
+        FxKind::Tune | FxKind::Voice | FxKind::Rider | FxKind::Denoise | FxKind::Vocoder => {
+            let f = (0..lyric::params::LEGACY_NAMES.len()).find(|&f| lyric::params::legacy_kind(f) == old.kind).unwrap_or(0);
+            set("mode", lyric::params::MODE_LEGACY as f64);
+            set(t[lyric::params::idx::LEGACY].id, f as f64);
+            // the old block, row for row, on the flavour's rows (the old ids after `l<kind>.`)
+            let (at, n) = lyric::params::legacy_rows(f);
+            for (r, x) in (at..at + n).zip(catalog::param_block(old).values) {
+                set(t[r].id, f64::from(x));
+            }
+        }
         FxKind::Comp | FxKind::Fet | FxKind::Gate | FxKind::Deess => {
             let f = legacy_flavour(old.kind).unwrap_or(0);
             set("mode", grip::params::MODE_LEGACY as f64);
@@ -705,6 +817,11 @@ pub fn original_prefix(kind: FxKind) -> Option<&'static str> {
         FxKind::Fet => Some("fet."),
         FxKind::Gate => Some("gate."),
         FxKind::Deess => Some("deess."),
+        FxKind::Tune => Some("ltune."),
+        FxKind::Voice => Some("lvoice."),
+        FxKind::Rider => Some("lrider."),
+        FxKind::Denoise => Some("ldenoise."),
+        FxKind::Vocoder => Some("lvocoder."),
         k => classic_prefix(k),
     }
 }
@@ -764,7 +881,17 @@ mod tests {
     use crate::processor::Processor;
 
     const SR: f32 = 48_000.0;
-    const KINDS: [FxKind; 7] = [FxKind::Forge, FxKind::Expanse, FxKind::Lens, FxKind::Contour, FxKind::Grip, FxKind::Carve, FxKind::Crest];
+    const KINDS: [FxKind; 9] = [
+        FxKind::Forge,
+        FxKind::Expanse,
+        FxKind::Lens,
+        FxKind::Contour,
+        FxKind::Grip,
+        FxKind::Carve,
+        FxKind::Crest,
+        FxKind::Gyre,
+        FxKind::Lyric,
+    ];
 
     /// A processor the way the engine builds one for `fx` (`graph::build_graph`).
     fn built(fx: &Fx) -> Box<dyn Processor> {
@@ -926,6 +1053,49 @@ mod tests {
     }
 
     #[test]
+    fn upgraded_choruses_phasers_and_stereos_sound_the_same() {
+        for k in [FxKind::Chorus, FxKind::Phaser, FxKind::Stereo] {
+            same_sound(k);
+        }
+    }
+
+    #[test]
+    fn upgraded_tunes_voices_leveler_denoisers_and_vocoders_sound_the_same() {
+        for k in [FxKind::Tune, FxKind::Voice, FxKind::Rider, FxKind::Denoise, FxKind::Vocoder] {
+            same_sound(k);
+        }
+    }
+
+    #[test]
+    fn a_project_marked_by_wave_three_upgrades_only_wave_four_effects() {
+        let mut p = crate::demo::empty_project();
+        p.channels.clear();
+        p.inserts[0].fx = vec![new_fx(50, FxKind::Eq, 120.0), new_fx(51, FxKind::Chorus, 120.0), new_fx(52, FxKind::Vocoder, 120.0)];
+        p.stin.suite = crate::model::SUITE_UPGRADE_WAVE3;
+        assert_eq!(p.upgrade_suite(), 2);
+        let kinds: Vec<FxKind> = p.inserts[0].fx.iter().map(|f| f.kind).collect();
+        assert_eq!(kinds, [FxKind::Eq, FxKind::Gyre, FxKind::Lyric]);
+        assert_eq!(classic_kind(&p.inserts[0].fx[1]), Some(FxKind::Chorus));
+        assert_eq!(p.stin.suite, crate::model::SUITE_UPGRADE);
+    }
+
+    #[test]
+    fn lyric_reads_the_song_key_and_scale_and_has_a_legacy_face_per_old_effect() {
+        use lyric::params::idx;
+        let mut p = crate::demo::empty_project();
+        let fx = new_fx(1, FxKind::Lyric, 120.0);
+        p.key = Some(9);
+        p.scale = 1;
+        let v = values(&fx, Some(&p));
+        assert_eq!((v[idx::SONG_KEY], v[idx::SONG_SCALE]), (10.0, 2.0));
+        assert_eq!(values(&new_fx(1, FxKind::Gyre, 120.0), Some(&p))[gyre::params::idx::SONG_KEY], 10.0);
+        let sub = face(FxKind::Lyric).unwrap().sub.unwrap();
+        assert_eq!((sub.at, sub.row, sub.faces.len()), (lyric::params::MODE_LEGACY, "legacy", 5));
+        assert_eq!(sub.faces[2][1], "lrider.amount");
+        assert!(sub.faces.iter().all(|r| r.len() <= 8 && r[0] == "legacy"));
+    }
+
+    #[test]
     fn a_project_marked_by_wave_two_upgrades_only_wave_three_effects() {
         let mut p = crate::demo::empty_project();
         p.channels.clear();
@@ -934,6 +1104,7 @@ mod tests {
         assert_eq!(p.upgrade_suite(), 2);
         let kinds: Vec<FxKind> = p.inserts[0].fx.iter().map(|f| f.kind).collect();
         assert_eq!(kinds, [FxKind::Comp, FxKind::Carve, FxKind::Crest]);
+        assert_eq!(p.stin.suite, crate::model::SUITE_UPGRADE);
         assert!(p.inserts[0].fx[1].bands.is_some(), "Carve's Legacy keeps the EQ's bands");
         assert_eq!(classic_kind(&p.inserts[0].fx[2]), Some(FxKind::Master));
         assert_eq!(p.stin.suite, crate::model::SUITE_UPGRADE);

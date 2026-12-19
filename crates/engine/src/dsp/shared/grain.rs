@@ -20,6 +20,9 @@ pub const MAX_GRAINS: usize = 256;
 /// source that band-limits itself (a mip-mapped table).
 pub trait GrainSource {
     fn len(&self) -> f64;
+    fn is_empty(&self) -> bool {
+        self.len() <= 0.0
+    }
     fn read(&self, pos: f64, inc: f32) -> f32;
 }
 

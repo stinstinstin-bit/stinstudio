@@ -1020,7 +1020,8 @@ fn plain_words_say_what_happens() {
 fn cpu_stays_within_a_generous_multiple_of_the_budget() {
     let sr = SR;
     let (l, r) = test_voice(sr, 4.0);
-    let setups: [(&str, f32, Vec<(usize, f32)>); 9] = [
+    type Setup = (&'static str, f32, Vec<(usize, f32)>);
+    let setups: [Setup; 9] = [
         // the old effects as they run today, for scale on this machine
         ("Engine Tune (Legacy)", 20.0, vec![(idx::MODE, 6.0), (idx::LEGACY, 0.0)]),
         ("Engine Vocoder 32 (Legacy)", 50.0, vec![(idx::MODE, 6.0), (idx::LEGACY, 4.0), (L_VOCODER + 5, 3.0)]),

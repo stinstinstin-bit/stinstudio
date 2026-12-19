@@ -563,7 +563,7 @@ fn morph_interpolates_and_crossfades_structure_without_clicks() {
     let (mut l, mut r) = (vec![0f32; 128], vec![0f32; 128]);
     let mut all = vec![];
     for blk in 0..400 {
-        if blk >= 100 && blk < 300 {
+        if (100..300).contains(&blk) {
             x.set_plugin_param(vidx("morph") as u32, (blk - 100) as f32 / 200.0);
         }
         let e = if blk == 0 { vec![InstEvent { offset: 0, msg: note_on(57, 0.8, 1) }] } else { vec![] };

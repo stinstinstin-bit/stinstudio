@@ -34,7 +34,7 @@ fn acc_num(q: f64, order: usize, c: usize) -> f64 {
     let mut j = 1.0;
     let mut i = 0;
     loop {
-        let t = q.powi((i * (i + 1)) as i32) * ((2 * i + 1) as f64 * c as f64 * PI64 / order as f64).sin() * j;
+        let t = q.powi(i * (i + 1)) * ((2 * i + 1) as f64 * c as f64 * PI64 / order as f64).sin() * j;
         acc += t;
         j = -j;
         i += 1;
@@ -50,7 +50,7 @@ fn acc_den(q: f64, order: usize, c: usize) -> f64 {
     let mut j = -1.0;
     let mut i = 1;
     loop {
-        let t = q.powi((i * i) as i32) * ((2 * i) as f64 * c as f64 * PI64 / order as f64).cos() * j;
+        let t = q.powi(i * i) * ((2 * i) as f64 * c as f64 * PI64 / order as f64).cos() * j;
         acc += t;
         j = -j;
         i += 1;

@@ -25,7 +25,8 @@ pub struct Section {
     pub sound: bool,
 }
 
-/// The patch's sections, in table order.
+/// The patch's sections, in table order (a section is a list of row ranges, often just one).
+#[allow(clippy::single_range_in_vec_init)]
 pub fn sections() -> &'static [Section] {
     static S: OnceLock<Vec<Section>> = OnceLock::new();
     S.get_or_init(|| {

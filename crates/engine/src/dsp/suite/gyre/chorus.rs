@@ -253,7 +253,7 @@ impl Chorus {
                 let ins = [xl + fb * clip(self.fb_state[0]), xr + fb * clip(self.fb_state[1])];
                 let mut out = [0.0f32; 2];
                 for c in 0..2 {
-                    let pos = if c == 0 { m.pos_l } else { m.pos_l + chan_off as f64 + (m.pos_r - m.pos_l) };
+                    let pos = if c == 0 { m.pos_l } else { m.pos_l + chan_off + (m.pos_r - m.pos_l) };
                     for k in 0..n {
                         let vp = pos + k as f64 / n as f64;
                         let lfo = (std::f64::consts::TAU * vp.fract()).sin() as f32;

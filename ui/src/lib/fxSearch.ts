@@ -25,6 +25,8 @@ export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = {
   contour: ['Pump', 'Sidechain', 'Duck', 'Kickstart', 'LFOTool', 'ShaperBox', 'VolumeShaper', 'Trance Gate', 'Gross Beat', 'Half-Speed', 'Warp', 'Filter', 'LFO', 'Wobble', 'Gate'],
   carve: ['EQ', 'Equalizer', 'Parametric', 'Dynamic EQ', 'Pro-Q', 'Soothe', 'Resonance', 'Match EQ', 'Linear phase', 'Mid/Side', 'Sidechain EQ', 'Low cut', 'High cut', 'Notch', 'Tilt'],
   crest: ['Limiter', 'Clipper', 'Mastering', 'Master', 'Loudness', 'LUFS', 'True peak', 'Pro-L', 'Ozone', 'StandardCLIP', 'Maximizer', 'Dither', 'Ceiling'],
+  gyre: ['Chorus', 'Flanger', 'Phaser', 'Rotary', 'Leslie', 'Tremolo', 'Autopan', 'Frequency shifter', 'Ring mod', 'Stereo', 'Width', 'Imager', 'Haas', 'Bass mono', 'Ensemble', 'Dimension'],
+  lyric: ['Pitch Correct', 'Auto-Tune', 'Melodyne', 'Tune', 'Harmonizer', 'Harmony', 'Formant', 'Vocal Leveler', 'Vocal Rider', 'Denoise', 'De-hum', 'Breath', 'Vocoder', 'Talkbox', 'Robot'],
   grip: ['Compressor', 'Dynamics', 'Sidechain', 'Glue', 'FET', '1176', 'LA-2A', 'Opto', 'VCA', 'SSL', 'Pro-C', 'Upward', 'OTT', 'Gate', 'Expander', 'De-esser', 'Transient', 'Multiband'],
   lens: ['Analyzer', 'Meter', 'LUFS', 'Loudness', 'Spectrum', 'SPAN', 'Youlean', 'Correlation', 'Mix check'],
   build: ['Riser', 'Build-up', 'Buildup', 'Transition', 'Transit', 'The Riser', 'uplifter', 'sweep', 'white noise riser', 'snare roll', 'drop'],

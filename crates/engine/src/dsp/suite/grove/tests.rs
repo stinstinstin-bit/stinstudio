@@ -209,7 +209,8 @@ fn mode_and_layer_switches_do_not_click() {
     v[r(R::Pump)] = 0.0;
     let base = with_change(&v[..], None, at, n, sr);
     let ref_click = click_score(&base[at - 2000..at + 4000]);
-    let changes: Vec<(&str, Box<dyn Fn(&mut Grove)>)> = vec![
+    type Change = (&'static str, Box<dyn Fn(&mut Grove)>);
+    let changes: Vec<Change> = vec![
         (
             "to Morph",
             Box::new(|g: &mut Grove| {
@@ -364,7 +365,7 @@ fn a_morph_source_swap_at_a_corner_has_no_step() {
     let a = preset("Kitchen Choir");
     let mut b = a.clone();
     b[l(0, L::Kind)] = 2.0; // layer A becomes a Synth past the middle
-    let set = Box::new(MorphSet { snaps: [a.as_ref().clone(), b.as_ref().clone(), a.as_ref().clone(), b.as_ref().clone()] });
+    let set = Box::new(MorphSet { snaps: [*a.as_ref(), *b.as_ref(), *a.as_ref(), *b.as_ref()] });
     let mut live = kit::values_box::<COUNT>(table());
     live[r(R::Mode)] = 1.0;
     live[r(R::FieldX)] = 0.0;

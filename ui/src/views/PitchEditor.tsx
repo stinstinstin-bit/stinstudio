@@ -13,6 +13,7 @@ import type { TranslationKey } from '../lib/i18n';
 import { isTypingKey } from '../state/typingKeys';
 import { clipKey } from '../state/songKey';
 import { SCALES } from '../lib/pattern';
+import { isPitchCorrect, pitchCorrectParams } from '../lib/suite';
 import { setNoteClip } from '../state/noteClipboard';
 import { sungToPattern } from '../lib/vocalNotes';
 import { createMemo, For, Show } from 'solid-js';
@@ -97,12 +98,12 @@ function PitchBody(props: { clipId: number }) {
   effect(() => { anKey(); load(); });
 
   // ---- editor state
-  const tuneFx = () => { const tr = S.project.tracks[c().track]; return S.project.inserts.find(m => m.id === tr?.insert)?.fx.find(f => f.type === 'tune'); };
+  const tuneFx = () => { const tr = S.project.tracks[c().track]; return S.project.inserts.find(m => m.id === tr?.insert)?.fx.find(isPitchCorrect); };
   const [tool, setTool] = createSignal<Tool>('main');
   const [sel, setSel] = createSignal<Set<number>>(new Set());
   // the key the editor starts in: the song key (state/songKey.ts), or this clip's own Pitch Correct;
   // a pick here overrides it until another clip is opened, and "Song key" goes back to it
-  const startKey = createMemo(() => clipKey(tuneFx()?.params));
+  const startKey = createMemo(() => { const f = tuneFx(); return clipKey(f && pitchCorrectParams(f)); });
   const [pick, setPick] = createSignal<{ root: number; scale: number } | null>(null);
   const key = () => (pick() ?? startKey()).root;
   const scale = () => (pick() ?? startKey()).scale;

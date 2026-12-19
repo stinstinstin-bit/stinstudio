@@ -161,9 +161,7 @@ pub fn width_settings(v: &[f32; SLOTS], eco: bool) -> WidthSettings {
     for k in 0..4 {
         s.band_width[k] = v[idx::W_B1 + k] * 0.01;
     }
-    for k in 0..3 {
-        s.xovers[k] = v[idx::W_X1 + k];
-    }
+    s.xovers.copy_from_slice(&v[idx::W_X1..idx::W_X1 + 3]);
     s.mid_db = v[idx::W_MID];
     s.side_db = v[idx::W_SIDE];
     s.pan = v[idx::W_PAN] * 0.01;

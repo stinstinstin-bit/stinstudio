@@ -8,14 +8,8 @@ use super::super::super::shared::svf::SvfCoefs;
 use super::super::super::{flush, saturate_tanh};
 
 /// The shared delay line, empty until `prepare` sizes it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Line(pub DelayLine);
-
-impl Default for Line {
-    fn default() -> Self {
-        Line(DelayLine::empty())
-    }
-}
 
 impl Line {
     pub fn new(max_delay: usize) -> Self {

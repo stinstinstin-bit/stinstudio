@@ -635,8 +635,10 @@ fn engine_switch_carries_the_held_keys_over() {
 // ------------------------------------------------------------------ CPU
 
 /// 16 voices of the default patch for 4 s: prints the real-time factor. The ceiling is
-/// generous (test builds, shared machines); the doc's §9 budget is for release builds.
+/// generous (test builds, shared machines); the doc's §9 budget is for release builds. A timing
+/// check: run with `--ignored`.
 #[test]
+#[ignore]
 fn cpu_sixteen_voices_of_the_default_patch() {
     let sr = 48_000.0;
     let mut x = make(&defaults(), sr);

@@ -4,6 +4,7 @@ import { createSignal, effect } from '../lib/reactive';
 import { be } from '../api/backend';
 import type { KeyCandidate, MusicAnalysis } from '../api/types';
 import { keyUsesFlats } from '../lib/chords';
+import { isPitchCorrect } from '../lib/suite';
 import { t } from '../lib/i18n';
 import { NOTE_NAMES } from '../lib/pitch';
 import * as A from '../state/actions';
@@ -69,7 +70,7 @@ export function MusicDialog() {
   };
   const tuneCount = () => {
     let n = 0;
-    for (const ins of S.project.inserts) for (const f of ins.fx) if (f.type === 'tune') n++;
+    for (const ins of S.project.inserts) for (const f of ins.fx) if (isPitchCorrect(f)) n++;
     return n;
   };
 

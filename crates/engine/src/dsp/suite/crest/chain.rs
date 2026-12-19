@@ -15,8 +15,10 @@
 //! - [`GripGlue`]: three bands (complementary split), each on Grip's gain computer in its Rail
 //!   model, stereo linked, 6 dB knee, the engine Master's per-band times (25/300, 12/200,
 //!   6/120 ms).
+//! - [`GyreImage`]: Gyre's Width code ([`WidthCore`]) for the width and Gyre's [`BassMono`] for
+//!   the Low End's mono lock under its crossover; with both at zero the audio passes untouched.
 //! - [`NoPunch`], [`NoImage`]: pass the audio unchanged and keep the settings (Punch, Width,
-//!   the Low End's mono lock) so nothing is lost until Grip's transient engine and Gyre plug in.
+//!   the Low End's mono lock) so nothing is lost until Grip's transient engine plugs in.
 //!
 //! Crest's own stages: **Low End** (the band under its crossover gets peak control: a fast
 //! compressor above its own body level, 4:1, so kick spikes stop eating the limiter's headroom),
@@ -39,6 +41,7 @@ use crate::dsp::shared::detector::{coef, hinge};
 use crate::dsp::shared::eqband::{BandSpec, EqBand, Shape};
 use crate::dsp::suite::grip::core::{BandCore, BandSet, Shared, K_COMP, K_OFF};
 use crate::dsp::suite::grip::models::{self as grip_models, model as grip_model};
+use crate::dsp::suite::gyre::width::{BassMono, WidthCore, WidthSettings};
 use crate::dsp::suite::kit::Smooth;
 use crate::dsp::{db_to_gain, flush, FilterType};
 
@@ -264,7 +267,7 @@ impl PunchStage for NoPunch {
     }
 }
 
-/// Image hook until Gyre's Width code plugs in: passes the audio, keeps the settings.
+/// An Image that passes the audio and keeps the settings (tests; Master runs [`GyreImage`]).
 #[derive(Clone, Copy, Default)]
 pub struct NoImage {
     pub width: f32,
@@ -281,6 +284,65 @@ impl ImageStage for NoImage {
     #[inline]
     fn tick(&mut self, l: f64, r: f64) -> (f64, f64) {
         (l, r)
+    }
+}
+
+/// Gyre's Width code as Master's Image: the width (−1..1 over 0..2 on [`WidthCore`]) and the lows
+/// under the Low End crossover folded to mono by `mono` (0..1, on Gyre's [`BassMono`]). With both
+/// at zero the stage fades out and then passes the audio untouched.
+#[derive(Clone, Debug, Default)]
+pub struct GyreImage {
+    core: WidthCore,
+    bass: BassMono,
+    on: Smooth,
+    mono: Smooth,
+    width: f32,
+    mono_hz: f32,
+    amount: f32,
+}
+
+impl ImageStage for GyreImage {
+    fn prepare(&mut self, sr: f32) {
+        self.core.prepare(sr);
+        self.bass.prepare(sr);
+        self.on = Smooth::new(20.0, sr);
+        self.mono = Smooth::new(20.0, sr);
+        let (w, hz, m) = (self.width, self.mono_hz, self.amount);
+        self.set(w, hz, m);
+        self.core.snap();
+        self.bass.snap();
+        self.reset();
+    }
+    fn set(&mut self, width: f32, mono_hz: f32, mono: f32) {
+        let (width, mono) =
+            (if width.is_finite() { width.clamp(-1.0, 1.0) } else { 0.0 }, if mono.is_finite() { mono.clamp(0.0, 1.0) } else { 0.0 });
+        self.width = width;
+        self.mono_hz = mono_hz;
+        self.amount = mono;
+        self.core.set(&WidthSettings { width: 1.0 + width, ..WidthSettings::neutral() });
+        self.bass.set(if mono > 0.0 { mono_hz.clamp(40.0, 300.0) } else { 0.0 });
+        self.mono.set(mono);
+        self.on.set(if width != 0.0 || mono > 0.0 { 1.0 } else { 0.0 });
+    }
+    #[inline]
+    fn tick(&mut self, l: f64, r: f64) -> (f64, f64) {
+        let on = self.on.next();
+        let m = self.mono.next();
+        // both keep running, so a change fades in from a settled state
+        let (wl, wr) = self.core.tick(l as f32, r as f32);
+        let (bl, br) = self.bass.tick(wl, wr);
+        if on <= 0.0 {
+            return (l, r);
+        }
+        let (yl, yr) = (f64::from(wl + (bl - wl) * m), f64::from(wr + (br - wr) * m));
+        let on = f64::from(on);
+        (l + (yl - l) * on, r + (yr - r) * on)
+    }
+    fn reset(&mut self) {
+        self.core.reset();
+        self.bass.reset();
+        self.on.snap(self.on.target());
+        self.mono.snap(self.mono.target());
     }
 }
 
@@ -402,7 +464,7 @@ impl Default for MasterChain {
             tone: Box::new(CarveTone::default()),
             glue: Box::new(GripGlue::default()),
             punch: Box::new(NoPunch::default()),
-            image: Box::new(NoImage::default()),
+            image: Box::new(GyreImage::default()),
             low: LowEnd::default(),
             live: MasterLive::default(),
             cfg: MasterCfg { limit: LimitCfg { style: 1, ..LimitCfg::default() }, clip_shape: 0, clip_factor: 4 },

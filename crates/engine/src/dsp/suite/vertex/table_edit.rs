@@ -273,7 +273,7 @@ mod tests {
     #[test]
     fn draw_import_export_round_trip_within_half_a_db() {
         let cycle: Vec<f32> = (0..FRAME_LEN).map(|i| (std::f32::consts::TAU * i as f32 / FRAME_LEN as f32).sin() * 0.5).collect();
-        let t = from_draw(&[cycle.clone()]);
+        let t = from_draw(std::slice::from_ref(&cycle));
         let out = export(&t);
         let pk = out.iter().fold(0f32, |m, v| m.max(v.abs()));
         assert!((20.0 * pk.log10()).abs() < 0.5, "a drawn sine exports at full scale: {pk}");
