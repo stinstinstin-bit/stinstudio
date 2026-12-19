@@ -596,13 +596,23 @@ describe('MIDI learn', () => {
     ui.setU('menu', null);
     // a global link already on the master volume: the menu tags it app-wide and removes it
     learn.armCcLearn({ kind: 'insertVol', id: 0 }, 'Master volume', undefined, 'global');
+    const setSpy = vi.spyOn(mock, 'setGlobalMidiMaps');
     mock.sendMidiCc(22, 100);
-    await tick();
-    await until(() => expect(store.S.globalMaps.some(m => m.cc === 22)).toBe(true));
+    // a global learn rides ccLearn's own queue, not the edit queue: wait for its outcome only.
+    // On CI this case alone timed out here; say what state it was stuck in if it ever does again
+    await until(() => expect(store.S.globalMaps.some(m => m.cc === 22)).toBe(true)).catch(async e => {
+      const A = await import('./edit');
+      const queueIdle = await Promise.race([A.settled().then(() => true), new Promise(r => setTimeout(() => r(false), 200))]);
+      console.error('[ccLearn global learn stuck]', JSON.stringify({
+        armed: learn.ccLearning(), listening: (mock as unknown as { ccLearnListen: boolean }).ccLearnListen,
+        sent: setSpy.mock.calls.length, globals: store.S.globalMaps, queueIdle, readout: ui.U.readout,
+      }));
+      throw e;
+    });
     paramMenu(10, 10, { kind: 'insertVol', id: 0 }, null);
     expect((ui.U.menu?.items ?? []).some(i => 'label' in i && i.label === t('a.au.ccTagGlobal', { cc: 22 }))).toBe(true);
     ui.setU('menu', null);
-  });
+  }, 15000);
 
   it('the mock refuses a global batch whose target cannot be global', async () => {
     await expect(mock.setGlobalMidiMaps([{ id: 1, cc: 30, target: { kind: 'chanVol', id: 1 }, min: 0, max: 1, enabled: true }])).rejects.toThrow(/cannot be a global link/);
