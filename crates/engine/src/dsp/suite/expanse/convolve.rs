@@ -57,14 +57,14 @@ pub struct IrPack {
     pub stamp: u64,
     pub kernel: Option<Box<LlKernel>>,
     pub state: Option<Box<LlState>>,
-    back_k: [Option<Box<LlKernel>>; 4],
+    back_k: [Option<Box<LlKernel>>; 6],
     back_s: [Option<Box<LlState>>; 2],
     back_p: Option<Box<IrPack>>,
 }
 
 impl IrPack {
     pub fn new(key: u64, stamp: u64, kernel: Box<LlKernel>, state: Option<Box<LlState>>) -> Self {
-        IrPack { key, stamp, kernel: Some(kernel), state, back_k: [None, None, None, None], back_s: [None, None], back_p: None }
+        IrPack { key, stamp, kernel: Some(kernel), state, back_k: [None, None, None, None, None, None], back_s: [None, None], back_p: None }
     }
 
     fn put_k(&mut self, k: Option<Box<LlKernel>>) {
@@ -196,7 +196,7 @@ impl Convolve {
             self.old = self.cur.replace(k);
             self.fade = 0.0;
         } else {
-            let Some(mut st) = pack.state.take().filter(|s| s.fits(&k)) else {
+            let Some(st) = pack.state.take().filter(|s| s.fits(&k)) else {
                 // no room to run it: keep what plays
                 pack.put_k(Some(k));
                 return;
@@ -215,7 +215,6 @@ impl Convolve {
             } else {
                 self.inp = 1.0;
             }
-            st.reset();
             self.state = Some(st);
             self.cur = Some(k);
             self.fade = 1.0;
@@ -224,7 +223,7 @@ impl Convolve {
         self.stamp = pack.stamp;
     }
 
-    /// Clears every history (audio thread: memsets of the state).
+    /// Forgets every history (no delay line is cleared: the stages stop reading what they hold).
     pub fn clear(&mut self) {
         if let Some(s) = self.state.as_mut() {
             s.reset();

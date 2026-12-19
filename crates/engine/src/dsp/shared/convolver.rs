@@ -74,6 +74,9 @@ pub struct Stage {
     ring: usize,
     spread: bool,
     head: usize,
+    /// Spectra written since the last reset: older slots hold stale data and are never read
+    /// (so a reset clears no delay line).
+    filled: usize,
     fill: usize,
     fdl: [Vec<C>; 2],
     win: [Vec<f32>; 2],
@@ -114,6 +117,7 @@ impl Stage {
             ring,
             spread,
             head: 0,
+            filled: 0,
             fill: 0,
             fdl: [c(ring * nb), c(ring * nb)],
             win: [v(2 * pmax), v(2 * pmax)],
@@ -155,9 +159,9 @@ impl Stage {
         }
     }
 
+    /// Clears the input history and the outputs; the delay line is only forgotten (`filled`).
     pub fn reset(&mut self) {
         for c in 0..2 {
-            self.fdl[c].iter_mut().for_each(|x| *x = ZERO);
             self.win[c].iter_mut().for_each(|x| *x = 0.0);
             for s in 0..2 {
                 self.acc[s][c].iter_mut().for_each(|x| *x = ZERO);
@@ -168,6 +172,7 @@ impl Stage {
         self.work = [0; 2];
         self.done = [false; 2];
         self.head = 0;
+        self.filled = 0;
         self.fill = 0;
     }
 
@@ -234,6 +239,7 @@ impl Stage {
     fn mac(&mut self, slot: usize, k: &Taps, j0: usize, j1: usize) {
         let nb = self.p + 1;
         let ring = self.ring;
+        let j1 = j1.min(self.filled);
         for (i, o, h) in k.paths.iter().flatten() {
             if *i > 1 || *o > 1 || h.len() < k.parts * nb {
                 continue;
@@ -292,6 +298,7 @@ impl Stage {
         }
         let Some((fwd, _)) = self.plan() else { return };
         self.head = (self.head + 1) % self.ring;
+        self.filled = (self.filled + 1).min(self.ring);
         let slot = self.head * nb;
         for c in 0..2 {
             self.time[..2 * p].copy_from_slice(&self.win[c][..2 * p]);
@@ -444,6 +451,7 @@ impl LlState {
         k.len <= self.cap && (0..STAGES.len()).all(|s| k.parts[s] <= self.stages[s].ring())
     }
 
+    /// Forgets the history (no delay line is cleared: see [`Stage::reset`]).
     pub fn reset(&mut self) {
         for s in &mut self.stages {
             s.reset();
