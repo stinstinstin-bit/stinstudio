@@ -500,6 +500,16 @@ pub enum FxKind {
     /// StinStudio suite: dynamics (Compress in 14 models, Upward, Gate, De-ess, Transient, 1-6
     /// bands), with the old Compressor, FET, Gate and De-esser as Legacy (`dsp::suite::grip`).
     Grip,
+    /// StinStudio suite: the EQ (24 bands, static, dynamic and spectral, three phase modes, Match,
+    /// Sketch, Split), with the old EQ inside as Legacy (`dsp::suite::carve`).
+    Carve,
+    /// StinStudio suite: limiter, clipper and mastering chain, with the old Limiter and Master
+    /// inside as Legacy (`dsp::suite::crest`).
+    Crest,
+    /// StinStudio suite: Keystone in Read mode on a mixer insert, the old Chords insert's
+    /// place (the chord now and next; audio passes untouched). Keystone's note stages run in
+    /// front of a channel's instrument (`dsp::suite::kstudio`).
+    Keystone,
     /// A hosted plugin (VST3 or LV2, see [`PluginRef::format`]). Written as `"plugin"`;
     /// projects from before LV2 support say `"vst3"`, which still loads.
     #[serde(alias = "vst3")]
@@ -527,13 +537,14 @@ impl FxKind {
                 | FxKind::Lens
                 | FxKind::Contour
                 | FxKind::Grip
+                | FxKind::Carve
         )
     }
 
     /// A StinStudio suite device: its values travel as one boxed set (`dsp::suite::studio`),
     /// not in a [`crate::processor::ParamBlock`].
     pub fn is_suite(self) -> bool {
-        matches!(self, FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip)
+        matches!(self, FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest)
     }
 }
 
@@ -3133,6 +3144,25 @@ pub struct StinProject {
     /// purpose stays as it is; a project without one is still written as Synkopa writes it.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub suite: u32,
+    /// Keystone in front of a channel's instrument, by channel id (`dsp::suite::kstudio`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub keystone: BTreeMap<Id, KeystoneState>,
+}
+
+/// A channel's Keystone: its values by row id (`dsp::suite::keystone::params`, rows away from
+/// their defaults) and the genre style and part they came from (display and printing).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeystoneState {
+    #[serde(default)]
+    pub params: BTreeMap<String, f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<u32>,
+    /// 0 bass, 1 chords, 2 arp, 3 hook.
+    #[serde(default)]
+    pub part: u8,
+    #[serde(default)]
+    pub seed: u32,
 }
 
 fn is_zero_u32(v: &u32) -> bool {
@@ -3140,8 +3170,10 @@ fn is_zero_u32(v: &u32) -> bool {
 }
 
 /// The current suite upgrade (see [`StinProject::suite`] and `dsp::suite::studio::upgrade`):
-/// wave 2's effects (Contour, Grip) and sampler channels (Chop) on top of the earlier ones.
-pub const SUITE_UPGRADE: u32 = 3;
+/// wave 3's effects (EQ in Carve, Limiter and Master in Crest) on top of the earlier ones.
+pub const SUITE_UPGRADE: u32 = 4;
+/// The third suite upgrade: wave 2's effects (Contour, Grip) and sampler channels (Chop).
+pub const SUITE_UPGRADE_WAVE2: u32 = 3;
 /// The second suite upgrade: Synth and Hybrid channels in Vertex.
 pub const SUITE_UPGRADE_VERTEX: u32 = 2;
 /// The first suite upgrade: effects only (a project marked so has its channels to come).
@@ -3149,7 +3181,7 @@ pub const SUITE_UPGRADE_FX: u32 = 1;
 
 impl PartialEq for StinProject {
     fn eq(&self, o: &Self) -> bool {
-        self.session == o.session && self.suite == o.suite
+        self.session == o.session && self.suite == o.suite && self.keystone == o.keystone
     }
 }
 
@@ -3160,7 +3192,7 @@ fn write_stin_format<S: serde::Serializer>(_: &u32, s: S) -> Result<S::Ok, S::Er
 impl StinProject {
     /// Nothing of StinStudio's to write (the format number alone is no data).
     pub fn is_empty(&self) -> bool {
-        self.session.is_empty() && self.suite == 0
+        self.session.is_empty() && self.suite == 0 && self.keystone.is_empty()
     }
 }
 
@@ -3406,7 +3438,9 @@ impl Project {
         if self.stin.suite < SUITE_UPGRADE_VERTEX {
             n += crate::dsp::suite::vstudio::upgrade_project(self);
         }
-        n += crate::dsp::suite::cstudio::upgrade_project(self);
+        if self.stin.suite < SUITE_UPGRADE_WAVE2 {
+            n += crate::dsp::suite::cstudio::upgrade_project(self);
+        }
         if n > 0 {
             self.stin.suite = SUITE_UPGRADE;
         }

@@ -1572,7 +1572,7 @@ export class MockBackend implements Backend {
     const m = this.p.inserts.find(i => i.fx.some(f => f.id === fxId));
     const fx = m?.fx.find(f => f.id === fxId);
     if (!m || !fx) throw new Error(`no effect ${fxId}`);
-    if (fx.type !== 'chords') throw new Error(`effect ${fxId} is not a Chords effect`);
+    if (fx.type !== 'chords' && fx.type !== 'keystone') throw new Error(`effect ${fxId} is not a Chords effect`);
     const detail: ChordDetail = detailArg ?? ((fx.params.detail ?? 0) >= 0.5 ? 'simple' : 'full');
     const p = this.p, trackSolo = p.tracks.some(t => t.solo), heard = audibleInserts(p);
     const audio = p.clips.filter(c => c.kind === 'audio' && !c.muted && (() => { const t = p.tracks[c.track]; return !!t && !t.muted && (!trackSolo || t.solo); })()

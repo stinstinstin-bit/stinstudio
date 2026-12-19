@@ -3,13 +3,14 @@
 import type { AutoTarget, Catalog, Fx, FxKind, ParamDef, SuiteFace } from '../api/types';
 import { takesKey } from './routing';
 
-export const SUITE_KINDS: readonly FxKind[] = ['forge', 'expanse', 'lens', 'contour', 'grip'];
+export const SUITE_KINDS: readonly FxKind[] = ['forge', 'expanse', 'lens', 'contour', 'grip', 'carve', 'crest'];
 export const isSuite = (type: FxKind) => SUITE_KINDS.includes(type);
 
 /** dsp/suite/studio.rs `original_prefix`: where an upgraded effect's old parameter ids live in its suite device. */
 export const ORIGINAL_PREFIX: Partial<Record<FxKind, string>> = {
   sat: 'sat.', multiband: 'mb.', patina: 'pat.', reverb: 'c.rev.', delay: 'c.dly.',
   pump: 'c.pump.', warp: 'c.warp.', half: 'c.half.', filter: 'c.flt.', comp: 'comp.', fet: 'fet.', gate: 'gate.', deess: 'deess.',
+  eq: 'c.eq.', limit: 'c.lim.', master: 'c.mst.',
 };
 
 /** dsp/suite/studio.rs `restore`: the effect `f` was upgraded from, in its place (same id, bypass,

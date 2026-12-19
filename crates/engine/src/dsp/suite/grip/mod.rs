@@ -43,8 +43,8 @@
 //!   [`plain_words`] over `meters`, band rings, Carve's Instances drawer.
 //! * Auto Vocal's rebuilt chain (Lyric Level → Grip Spark → Grip Glow → Grip De-ess) and its
 //!   research fixtures; Crest embedding Grip's engine; Carve's one-click band hand-off.
-//! * The sidechain EQ is HP + LP + one bell here; the design's 6-band EQ is Carve's filter code
-//!   (Carve is a later wave), to be swapped in behind the same rows.
+//! * The sidechain EQ is a low cut, a high cut and one bell on Carve's band filters
+//!   ([`crate::dsp::shared::eqband::EqBand`]); the design's 6-band sidechain EQ would add rows.
 //! * Song tempo map: "release to the beat" and the Beat trigger follow `ProcessCtx::bpm` and
 //!   `beat` (tempo changes take effect per block).
 
@@ -72,8 +72,9 @@ use params::*;
 use util::{Delay, Ramp, CTRL};
 
 use crate::dsp::pump::{curve_gain, curves};
-use crate::dsp::shared::bands::{Bq, DryMatch, Ft, Splitter, Topology, MAX_BANDS};
+use crate::dsp::shared::bands::{DryMatch, Splitter, Topology, MAX_BANDS};
 use crate::dsp::shared::detector::{coef, from_db, to_db, Detect, Follower, Release};
+use crate::dsp::shared::eqband::{BandSpec, EqBand, Shape};
 use crate::dsp::shared::oversample;
 use crate::dsp::suite::kit::{self, choice, from_normalized, Guard, GuardResult};
 use crate::model::WarpSlot;
@@ -211,8 +212,10 @@ pub struct Grip {
     dsplit_key: [Splitter; 2],
     drymatch: [DryMatch; 2],
     xo: [f64; 5],
-    sc_own: [[Bq; 3]; 2],
-    sc_key: [[Bq; 3]; 2],
+    /// The sidechain EQ (low cut, high cut, bell) on Carve's band filters, for the own signal
+    /// and for the key (each band holds both channels).
+    sc_own: [EqBand; 3],
+    sc_key: [EqBand; 3],
     sc_set: (f32, f32, f32, f32),
     sc_flat: bool,
     cores: [BandCore; MAX_BANDS],
@@ -288,8 +291,8 @@ impl Grip {
             dsplit_key: [Splitter::default(); 2],
             drymatch: [DryMatch::default(); 2],
             xo: [0.0; 5],
-            sc_own: [[Bq::default(); 3]; 2],
-            sc_key: [[Bq::default(); 3]; 2],
+            sc_own: [EqBand::default(); 3],
+            sc_key: [EqBand::default(); 3],
             sc_set: (0.0, 0.0, 0.0, 0.0),
             sc_flat: true,
             cores: [BandCore::default(); MAX_BANDS],
@@ -560,11 +563,16 @@ impl Grip {
         if sc != self.sc_set {
             self.sc_set = sc;
             self.sc_flat = sc.0 <= 20.5 && sc.1 >= 19_900.0 && sc.3.abs() < 0.05;
-            let srd = sr as f64;
-            for bank in self.sc_own.iter_mut().chain(self.sc_key.iter_mut()) {
-                bank[0].set(Ft::Highpass, sc.0 as f64, 0.707, 0.0, srd);
-                bank[1].set(Ft::Lowpass, (sc.1 as f64).min(0.45 * srd), 0.707, 0.0, srd);
-                bank[2].set(Ft::Peak, (sc.2 as f64).min(0.45 * srd), 1.0, sc.3 as f64, srd);
+            let q = std::f32::consts::FRAC_1_SQRT_2;
+            let specs = [
+                BandSpec::new(Shape::LowCut, sc.0, 0.0, q, 12.0),
+                BandSpec::new(Shape::HighCut, sc.1.min(0.45 * sr), 0.0, q, 12.0),
+                BandSpec::new(Shape::Bell, sc.2.min(0.45 * sr), sc.3, 1.0, 12.0),
+            ];
+            for bank in [&mut self.sc_own, &mut self.sc_key] {
+                for (b, spec) in bank.iter_mut().zip(&specs) {
+                    b.set(spec, sr);
+                }
             }
         }
         self.ds_set = DeEssSet {
@@ -633,12 +641,12 @@ impl Grip {
     }
 
     #[inline]
-    fn sc_filter(bank: &mut [Bq; 3], x: f32) -> f32 {
-        let mut y = x as f64;
+    fn sc_filter(bank: &mut [EqBand; 3], ch: usize, x: f32) -> f32 {
+        let mut y = x;
         for b in bank.iter_mut() {
-            y = b.tick(y);
+            y = b.tick(ch, y);
         }
-        y as f32
+        y
     }
 
     fn duck_gain(&mut self) -> f32 {
@@ -810,13 +818,13 @@ impl Grip {
         };
         let flat = self.sc_flat && scg == 1.0;
         let own =
-            if flat { [al, ar] } else { [Self::sc_filter(&mut self.sc_own[0], al * scg), Self::sc_filter(&mut self.sc_own[1], ar * scg)] };
+            if flat { [al, ar] } else { [Self::sc_filter(&mut self.sc_own, 0, al * scg), Self::sc_filter(&mut self.sc_own, 1, ar * scg)] };
         let keyd = if made {
             [ksl * scg, ksr * scg]
         } else if flat {
             [ksl, ksr]
         } else {
-            [Self::sc_filter(&mut self.sc_key[0], ksl * scg), Self::sc_filter(&mut self.sc_key[1], ksr * scg)]
+            [Self::sc_filter(&mut self.sc_key, 0, ksl * scg), Self::sc_filter(&mut self.sc_key, 1, ksr * scg)]
         };
         let gdet = if trig == TRIG_OWN { own } else { keyd };
         self.det_peak = self.det_peak.max(gdet[0].abs()).max(gdet[1].abs());
@@ -1119,10 +1127,8 @@ impl Processor for Grip {
         for d in &mut self.drymatch {
             d.reset();
         }
-        for bank in self.sc_own.iter_mut().chain(self.sc_key.iter_mut()) {
-            for b in bank {
-                b.reset();
-            }
+        for b in self.sc_own.iter_mut().chain(self.sc_key.iter_mut()) {
+            b.reset();
         }
         for b in &mut self.look {
             for l in b {

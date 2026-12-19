@@ -563,6 +563,12 @@ pub(crate) struct Core {
     /// Channels whose Pulse instance the audio thread has, with the value set and the groove key
     /// it last got (`graph::sync_pulse`).
     pulse: HashMap<Id, (Vec<f32>, crate::dsp::suite::pstudio::BankKey)>,
+    /// Channels whose instrument instance has Keystone in front of it, with the value set and
+    /// song key it last got (`graph::sync_keystone`).
+    keystone: HashMap<Id, (Vec<f32>, Option<crate::dsp::suite::keystone::theory::Key>)>,
+    /// Synth channels with a Keystone, played as instrument instances, with the patch they last
+    /// got (`graph::sync_keystone_synths`).
+    ks_synths: HashMap<Id, crate::poly::Patch>,
     /// Last Resonator params sent to the audio thread.
     resonators: HashMap<Id, crate::resonator::Params>,
     resonator_routes: Vec<crate::resonator::FxRoute>,
@@ -812,6 +818,8 @@ impl Engine {
                 vertex: HashMap::new(),
                 chop: HashMap::new(),
                 pulse: HashMap::new(),
+                keystone: HashMap::new(),
+                ks_synths: HashMap::new(),
                 resonators: HashMap::new(),
                 resonator_routes: Vec::new(),
                 timeline_retry: false,
@@ -1039,6 +1047,8 @@ impl Engine {
         c.vertex.clear();
         c.chop.clear();
         c.pulse.clear();
+        c.keystone.clear();
+        c.ks_synths.clear();
         c.resonators.clear();
         c.resonator_routes.clear();
         self.forget_plugs(&mut c);

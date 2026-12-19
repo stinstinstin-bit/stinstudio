@@ -11,6 +11,7 @@
 pub mod bands;
 pub mod delayline;
 pub mod detector;
+pub mod eqband;
 pub mod fdn;
 pub mod meters;
 pub mod modbank;

@@ -26,6 +26,8 @@ export const FX_ART: Record<FxKind, string> = {
   expanse: mark('#5fa8ff', '#bfe0ff', 'M3 12c3-6 6-6 9 0s6 6 9 0', 'M3 17c3-4 6-4 9 0s6 4 9 0'),
   lens: mark('#9fb4d0', '#e4ecf6', 'M12 4a8 8 0 1 0 0.01 0', 'M12 8a4 4 0 1 0 0.01 0'),
   contour: mark('#46c98a', '#b8f5d4', 'M3 18l4-12 4 12 4-12 4 12', 'M3 21h18'),
+  carve: mark('#5aa9ff', '#c7e2ff', 'M3 14c3 0 4-6 6-6s3 8 6 8 3-4 6-4', 'M3 21h18'),
+  crest: mark('#ffb347', '#ffe2b8', 'M3 18l5-9 4 5 3-9 6 13', 'M3 6h18'),
   grip: mark('#ff5c86', '#ffc2d2', 'M4 18c4 0 5-12 8-12s4 6 8 6', 'M4 21h16 M4 3v15'),
   build: mark('#ff9f43', '#ffe08a', 'M3 20c7 0 11-5 14-15 M14 5h3v3', 'M21 3v18'),
   chorus: mark('#589aff', '#a2e8ff', 'M2 9q5-7 10 0t10 0', 'M2 15q5-7 10 0t10 0'),
@@ -38,6 +40,7 @@ export const FX_ART: Record<FxKind, string> = {
   denoise: mark('#619ef5', '#a5dcff', 'M2 12h2l2-5 3 10 3-10 2 5h8', 'M16 5h5 M16 19h5'),
   stereo: mark('#d97bbe', '#fdc4e6', 'M15 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0', 'M22 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0'),
   analyzer: mark('#73acfb', '#c6dcff', 'M2 15l4-6 3 4 5-9 3 10 4-4', 'M3 20h18'),
+  keystone: mark('#9b7bff', '#dccfff', 'M4 18h16 M6 18V9l6-5 6 5v9', 'M10 18v-5h4v5'),
   chords: mark('#50cd95', '#acffcc', 'M3 5h18v14H3Z M9 5v14 M15 5v14', 'M7 5v7 M13 5v7'),
   plugin: mark('#a686f7', '#ddcaff', 'M5 9h14v3a7 7 0 0 1-14 0Z M12 19v3', 'M8 3v6 M16 3v6'),
 };

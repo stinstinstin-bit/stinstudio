@@ -33,9 +33,9 @@ pub mod idx {
 
 /// Detector oversampling. The 4× phases always run; the odd 8× phases only when the 4× peak
 /// is within 1.4 dB of the ceiling (4× can under-read near-Nyquist content by up to 0.7 dB).
-const OS: usize = 8;
+pub(crate) const OS: usize = 8;
 /// Taps per oversampling phase.
-const TAPS: usize = 48;
+pub(crate) const TAPS: usize = 48;
 /// Delay of the detector's phase 0 (the original sample) in input samples.
 const DET_DELAY: usize = TAPS / 2;
 pub const MAX_LOOK_MS: f32 = 5.0;
@@ -53,7 +53,7 @@ pub fn latency_samples(look_ms: f32, sr: f32) -> usize {
 }
 
 /// 8× interpolation filter: Kaiser-windowed sinc, phases 1..7 (phase 0 is a pure delay).
-fn design_fir() -> [[f32; TAPS]; OS - 1] {
+pub(crate) fn design_fir() -> [[f32; TAPS]; OS - 1] {
     fn bessel_i0(x: f64) -> f64 {
         let (mut s, mut t) = (1.0, 1.0);
         for k in 1..30 {

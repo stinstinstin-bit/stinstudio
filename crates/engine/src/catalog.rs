@@ -501,7 +501,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Master => MASTER,
         FxKind::Stereo => STEREO,
         FxKind::Analyzer => ANALYZER,
-        FxKind::Chords => CHORDS,
+        FxKind::Chords | FxKind::Keystone => CHORDS,
         FxKind::Multiband => MULTIBAND,
         FxKind::Patina => PATINA,
         FxKind::Bloom => BLOOM,
@@ -525,7 +525,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Delay => DELAY,
         FxKind::Reverb => REVERB,
         FxKind::Limit => LIMIT,
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip => {
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest => {
             crate::dsp::suite::studio::table(kind).unwrap_or(&[])
         }
         FxKind::Plugin => &[],
@@ -567,17 +567,21 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Lens => "Lens",
         FxKind::Contour => "Contour",
         FxKind::Grip => "Grip",
+        FxKind::Carve => "Carve",
+        FxKind::Crest => "Crest",
+        FxKind::Keystone => "Keystone",
         FxKind::Plugin => "Plugin",
     }
 }
 
-pub const BUILTIN: [FxKind; 33] = [
+pub const BUILTIN: [FxKind; 35] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
     FxKind::Vocoder,
     FxKind::Gate,
     FxKind::Eq,
+    FxKind::Carve,
     FxKind::Filter,
     FxKind::Rider,
     FxKind::Deess,
@@ -602,9 +606,10 @@ pub const BUILTIN: [FxKind; 33] = [
     FxKind::Expanse,
     FxKind::Limit,
     FxKind::Master,
+    FxKind::Crest,
     FxKind::Analyzer,
     FxKind::Lens,
-    FxKind::Chords,
+    FxKind::Keystone,
 ];
 
 pub fn default_bands() -> Vec<EqBand> {
@@ -2224,8 +2229,10 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
         ],
         FxKind::Master => vec![],
         FxKind::Build => crate::dsp::build::params::presets(),
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip => crate::dsp::suite::studio::presets(kind),
-        FxKind::Chords | FxKind::Plugin => vec![],
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest => {
+            crate::dsp::suite::studio::presets(kind)
+        }
+        FxKind::Chords | FxKind::Keystone | FxKind::Plugin => vec![],
     }
 }
 
@@ -2238,7 +2245,7 @@ pub fn sets_latency(kind: FxKind, id: &str) -> bool {
         FxKind::Rider => id == "look" || id == "speed",
         FxKind::Sat => id == "hq",
         FxKind::Vocoder => id == "engine",
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip => {
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest => {
             crate::dsp::suite::studio::sets_latency(kind, id)
         }
         _ => false,
@@ -2270,7 +2277,7 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         FxKind::Deess => ((fx.params.get("look").copied().unwrap_or(5.0).clamp(0.0, 15.0) / 1000.0) * sample_rate as f64) as usize,
         FxKind::Vocoder => crate::dsp::vocoder::latency_samples(fx.params.get("engine").copied().unwrap_or(0.0), sample_rate),
         // Expanse's Reverse swell is counted in beats: at the default tempo here (see `latency_at`)
-        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip => {
+        FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest => {
             crate::dsp::suite::studio::latency(fx, sample_rate, 120.0)
         }
         _ => 0,
@@ -2339,6 +2346,8 @@ pub struct Catalog {
     /// Pulse, the suite drum machine on a Synth channel: its table, presets, face, genre styles
     /// and groove variants (`dsp::suite::pstudio`).
     pub pulse: crate::dsp::suite::pstudio::PulseCatalog,
+    /// Keystone on a channel: its rows and the style browser's list (`dsp::suite::kstudio`).
+    pub keystone: crate::dsp::suite::kstudio::KeystoneCatalog,
 }
 
 pub fn catalog() -> Catalog {
@@ -2354,6 +2363,7 @@ pub fn catalog() -> Catalog {
         vertex: crate::dsp::suite::vstudio::catalog(),
         chop: crate::dsp::suite::cstudio::catalog(),
         pulse: crate::dsp::suite::pstudio::catalog(),
+        keystone: crate::dsp::suite::kstudio::catalog(),
     }
 }
 
