@@ -21,13 +21,39 @@ on:
       - 'Cargo.lock'
       - '**/Cargo.toml'
   workflow_dispatch:
+  # GitHub often has no free Apple Silicon Mac and drops a queued job after ~15 minutes:
+  # every 30 minutes, build main again until its latest commit has a Mac build (see `gate`)
+  schedule:
+    - cron: '*/30 * * * *'
 
 concurrency:
   group: macos-build-${{ github.ref }}
-  cancel-in-progress: true
+  # a scheduled retry never cancels a build that already got a Mac
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
+  # Scheduled runs only: build when main's latest commit has no successful Mac build and none is queued or running.
+  gate:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      need: ${{ steps.check.outputs.need }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh api "repos/${{ github.repository }}/actions/workflows/macos.yml/runs?head_sha=${{ github.sha }}&per_page=50")
+          done=$(echo "$runs" | jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
+          busy=$(echo "$runs" | jq '[.workflow_runs[] | select(.id != ${{ github.run_id }} and .status != "completed")] | length')
+          echo "successful: $done, queued or running: $busy"
+          if [ "$done" = 0 ] && [ "$busy" = 0 ]; then echo need=true >> "$GITHUB_OUTPUT"; else echo need=false >> "$GITHUB_OUTPUT"; fi
+
   build:
+    needs: gate
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.gate.outputs.need == 'true') }}
     runs-on: macos-latest
     env:
       # ONNX Runtime's prebuilt library (stems, pitch) is built for macOS 13.4; linking for older fails
