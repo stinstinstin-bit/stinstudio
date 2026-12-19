@@ -234,14 +234,6 @@ impl Corrector {
         self.reset();
     }
 
-    pub fn latency(&self) -> usize {
-        if self.set.live {
-            live_latency(self.sr)
-        } else {
-            studio_latency(self.sr)
-        }
-    }
-
     pub fn set(&mut self, s: &TuneSet) {
         let range_changed = s.range != self.set.range || s.live != self.set.live;
         self.set = *s;

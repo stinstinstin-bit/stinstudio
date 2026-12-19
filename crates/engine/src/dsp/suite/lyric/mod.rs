@@ -240,22 +240,36 @@ pub fn throw_set(v: &[f32]) -> ThrowSet {
     }
 }
 
-/// Lyric's delay (samples) with values `v` at `sr`: the current unit's.
-pub fn latency_of(v: &[f32; N], sr: f32) -> usize {
-    unit_latency(unit_of(v), v, sr)
+/// The PSOLA correctors' delays at a rate (they take building a shifter to know, so they are
+/// worked out off the audio thread, in `prepare`).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Lat {
+    pub studio: usize,
+    pub live: usize,
 }
 
-fn unit_latency(unit: usize, v: &[f32; N], sr: f32) -> usize {
+impl Lat {
+    pub fn at(sr: f32) -> Self {
+        Lat { studio: tune::studio_latency(sr), live: tune::live_latency(sr) }
+    }
+}
+
+/// Lyric's delay (samples) with values `v` at `sr`: the current unit's. Off the audio thread.
+pub fn latency_of(v: &[f32; N], sr: f32) -> usize {
+    unit_latency(unit_of(v), v, sr, &Lat::at(sr))
+}
+
+fn unit_latency(unit: usize, v: &[f32; N], sr: f32, lat: &Lat) -> usize {
     match unit {
         MODE_TUNE => {
             if choice(v[idx::DETECT], 2) == 1 {
-                tune::live_latency(sr)
+                lat.live
             } else {
-                tune::studio_latency(sr)
+                lat.studio
             }
         }
         MODE_EDIT => 0,
-        MODE_VOICE => voice::latency(sr),
+        MODE_VOICE => lat.studio,
         MODE_LEVEL => level::latency(&level_set(v), sr),
         MODE_CLEAN => clean::latency(sr),
         MODE_TALK => talk::latency(choice(v[idx::T_ENGINE], ENGINES.len()), sr),
@@ -263,7 +277,7 @@ fn unit_latency(unit: usize, v: &[f32; N], sr: f32) -> usize {
             let f = u - UNIT_LEGACY;
             let (at, _) = legacy_rows(f);
             match f {
-                0 | 1 => crate::vocal::tune_latency(sr),
+                0 | 1 => lat.studio,
                 2 => crate::rider::latency_samples(v[at + crate::rider::idx::SPEED], v[at + crate::rider::idx::LOOK], sr),
                 3 => crate::denoise::latency(sr),
                 _ => crate::dsp::vocoder::latency_samples(v[at + crate::dsp::vocoder::idx::ENGINE] as f64, sr),
@@ -329,6 +343,7 @@ pub struct Lyric {
     fresh: bool,
     /// samples into the current control tick
     phase: usize,
+    lat: Lat,
 }
 
 impl Default for Lyric {
@@ -371,6 +386,7 @@ impl Lyric {
             guard: Guard::default(),
             fresh: true,
             phase: 0,
+            lat: Lat::at(48_000.0),
         }
     }
 
@@ -509,7 +525,7 @@ impl Lyric {
             self.prev = self.unit;
             self.unit = want;
             // the old unit plays on until the new one has filled its delay, then fades out
-            self.xf = -(unit_latency(want, &self.vals, self.sr) as f32) * self.xf_step;
+            self.xf = -(unit_latency(want, &self.vals, self.sr, &self.lat) as f32) * self.xf_step;
             self.reset_unit(want);
             *self.sm = *self.vals;
             self.configure(want);
@@ -565,7 +581,7 @@ impl Lyric {
         self.run_unit(u, l, r, key.as_ref().map(|k| Sidechain { mono: k.mono, l: k.l, r: k.r }), ctx);
         let legacy_now = u >= UNIT_LEGACY;
         // Mix against the input delayed by this unit's latency (Legacy: its own rows mix)
-        let lat = unit_latency(u, &self.sm, self.sr).min(self.dry[0].len() - 1);
+        let lat = unit_latency(u, &self.sm, self.sr, &self.lat).min(self.dry[0].len() - 1);
         let dl = self.dry[0].len();
         self.mix.set(self.sm[idx::MIX] / 100.0);
         self.out.set(db_to_gain(self.sm[idx::OUT]));
@@ -623,6 +639,7 @@ impl Processor for Lyric {
         let sr = self.sr;
         self.sm_k = 1.0 - (-(CTRL as f32) / (SMOOTH_MS * 0.001 * sr)).exp();
         self.xf_step = 1.0 / (XFADE_MS * 0.001 * sr);
+        self.lat = Lat::at(sr);
         self.legacy.prepare(sr, self.max_block);
         self.legacy.push_all(&self.vals);
         self.tune.prepare(sr);
@@ -637,7 +654,7 @@ impl Processor for Lyric {
         self.pb = [vec![0.0; cap], vec![0.0; cap]];
         // the longest delay any unit has (Level's long look-ahead)
         let max_lat = [
-            tune::studio_latency(sr),
+            self.lat.studio,
             clean::latency(sr),
             crate::rider::latency_samples(0.0, 1.0, sr),
             crate::rider::latency_samples(1.0, 1.0, sr),
@@ -731,12 +748,12 @@ impl Processor for Lyric {
     }
 
     fn latency_samples(&self) -> usize {
-        latency_of(&self.vals, self.sr)
+        unit_latency(unit_of(&self.vals), &self.vals, self.sr, &self.lat)
     }
 
     fn tail_samples(&self) -> Option<usize> {
         let u = self.unit;
-        let lat = unit_latency(u, &self.vals, self.sr);
+        let lat = unit_latency(u, &self.vals, self.sr, &self.lat);
         let own = match u {
             MODE_EDIT => Some(0),
             MODE_LEVEL => self.level.rider.tail_samples(),
