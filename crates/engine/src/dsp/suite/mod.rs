@@ -32,5 +32,6 @@ pub mod testkit;
 
 pub mod expanse;
 pub mod forge;
+pub mod gyre;
 pub mod lens;
 pub mod vertex;
