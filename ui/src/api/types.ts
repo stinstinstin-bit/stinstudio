@@ -982,7 +982,17 @@ export interface Project {
 }
 
 /** StinStudio's part of a project. `format` is written as 1 whenever there is data. */
-export interface StinProject { format?: number; session?: SessionGrid; keystone?: Record<string, KeystoneState> }
+export interface StinProject { format?: number; session?: SessionGrid; keystone?: Record<string, KeystoneState>; style?: StyleLink }
+/** The Style the song was last given (engine `styles::StyleLink`): its name and its macros,
+ *  each target resolved to a channel row, an effect row or an insert (the mixer header's knobs). */
+export interface StyleLink { name: string; macros?: LinkedMacro[] }
+export interface LinkedMacro { name: string; value: number; targets: LinkedTarget[] }
+export type LinkedTarget =
+  | { kind: 'inst' | 'keystone'; chan: Id; row: string; min: number; max: number }
+  | { kind: 'fx'; fx: Id; row: string; min: number; max: number }
+  | { kind: 'fxMix'; fx: Id; min: number; max: number }
+  | { kind: 'chanVol' | 'chanPan' | 'chanSwing'; chan: Id; min: number; max: number }
+  | { kind: 'insertVol' | 'insertPan' | 'insertWidth'; insert: Id; min: number; max: number };
 /** A channel's Keystone (model.rs `KeystoneState`): rows away from their defaults, the genre style
  *  and part (0 bass, 1 chords, 2 arp, 3 hook) they came from, and the seed. */
 export interface KeystoneState { params: Record<string, number>; style?: number; part?: number; seed?: number }
@@ -1086,6 +1096,8 @@ export type Op =
   | { op: 'removeScene'; id: Id }
   | { op: 'moveScene'; id: Id; to: number }
   | { op: 'setLaunchQuantize'; quantize: LaunchQuantize }
+  /** The song's Style link (its macros); null forgets it. Never touches the audio. */
+  | { op: 'setStyleLink'; link?: StyleLink | null }
   | { op: 'putAutomation'; automation: Automation }
   | { op: 'transformNotes'; pattern: Id; verb: TransformVerb; seed?: number; select?: TransformSelect }
   | { op: 'editTune'; clip: Id; edit: TuneEdit }

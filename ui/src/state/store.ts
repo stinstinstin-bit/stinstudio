@@ -583,6 +583,13 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
     case 'putSessionSlots': case 'removeSessionSlots': case 'putScene': case 'removeScene': case 'moveScene': case 'setLaunchQuantize':
       try { applySessionOp(p, op); } catch { /* the reply resyncs */ }
       return;
+    case 'setStyleLink': {
+      // the Style macros' knob values show at once while a macro moves
+      const st = { ...(p.stin ?? {}) };
+      if (op.link) st.style = op.link; else delete st.style;
+      p.stin = st;
+      return;
+    }
     case 'editTune': {
       // the engine's own semantics (tune_edit.rs, ported): an edit it would refuse is left to its reply to undo
       const c = p.clips.find(x => x.id === op.clip); if (!c || c.kind !== 'audio') return;

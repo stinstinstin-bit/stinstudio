@@ -2157,6 +2157,22 @@ select option { background: var(--bg4); color: var(--fg); }
 .fxcl-ft { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .fxcl-ft .note { flex: 1; min-width: 0; }
 
+/* Styles (views/Styles.tsx): the Style window and the Style macro chips in the Mixer's title bar */
+.styw-tabs { display: flex; gap: 4px; margin-right: auto; margin-left: 12px; }
+.styw-sec { padding: 6px 8px 2px; font: 600 10px var(--sans); color: var(--fg4); text-transform: uppercase; letter-spacing: .04em; }
+.styw-badge { padding: 0 4px; border-radius: 3px; background: var(--line2); color: var(--amber); font: 600 10px var(--sans); }
+.styw-line { display: flex; align-items: center; gap: 8px; font: 12px var(--sans); color: var(--fg2); }
+.styw-line .fxcl-q, .styw-line input[type=range] { flex: 1; min-width: 0; }
+.styw-val { min-width: 56px; text-align: right; font: 11px var(--mono, var(--sans)); color: var(--fg-hi); }
+.styw-layers { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 11px var(--sans); color: var(--fg2); }
+.styw-layers label, .styw-lock { display: flex; align-items: center; gap: 4px; }
+.styw-role { min-height: 30px; cursor: default; }
+.styw-role .fxcl-name { flex: 1; min-width: 0; }
+.styw-role select { max-width: 200px; }
+.stmacs { display: flex; gap: 2px; min-width: 0; overflow: hidden; }
+.chip.stmac { cursor: ns-resize; touch-action: none; gap: 4px; }
+.stmac-v { font: 10px var(--sans); color: var(--fg4); }
+
 /* Ask ChatGPT button in the menu row */
 .askbtn { flex: none; display: flex; align-items: center; gap: 5px; height: 22px; margin-left: 0; padding: 0 7px; border: 0; border-radius: 6px; background: transparent; color: var(--blue-hi); font: 600 11px var(--sans); cursor: pointer; white-space: nowrap; }
 .askbtn:hover { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--fg-hi); }

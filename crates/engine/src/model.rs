@@ -3197,6 +3197,11 @@ pub struct StinProject {
     /// Keystone in front of a channel's instrument, by channel id (`dsp::suite::kstudio`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub keystone: BTreeMap<Id, KeystoneState>,
+    /// The Style the song was last given (`crate::styles`): its name and its macros, resolved to
+    /// the song's channels, effects and inserts, which the mixer header shows. Older projects
+    /// have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<crate::styles::StyleLink>,
 }
 
 /// A channel's Keystone: its values by row id (`dsp::suite::keystone::params`, rows away from
@@ -3234,7 +3239,7 @@ pub const SUITE_UPGRADE_FX: u32 = 1;
 
 impl PartialEq for StinProject {
     fn eq(&self, o: &Self) -> bool {
-        self.session == o.session && self.suite == o.suite && self.keystone == o.keystone
+        self.session == o.session && self.suite == o.suite && self.keystone == o.keystone && self.style == o.style
     }
 }
 
@@ -3245,7 +3250,7 @@ fn write_stin_format<S: serde::Serializer>(_: &u32, s: S) -> Result<S::Ok, S::Er
 impl StinProject {
     /// Nothing of StinStudio's to write (the format number alone is no data).
     pub fn is_empty(&self) -> bool {
-        self.session.is_empty() && self.suite == 0 && self.keystone.is_empty()
+        self.session.is_empty() && self.suite == 0 && self.keystone.is_empty() && self.style.is_none()
     }
 }
 

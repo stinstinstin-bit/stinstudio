@@ -1848,6 +1848,23 @@ pub fn cases() -> Vec<Case> {
         ops
     }));
 
+    // ---- the song's Style link (the mixer header's Style macros)
+    let link = |value: f32| wave_engine::styles::StyleLink {
+        name: "Two-Step Garage 132".into(),
+        macros: vec![wave_engine::styles::LinkedMacro {
+            name: "Grit".into(),
+            value,
+            targets: vec![wave_engine::styles::LinkedTarget::InsertWidth { insert: 1, min: 1.0, max: 1.6 }],
+        }],
+    };
+    c.push(("main", "setStyleLink keeps the Style's macros", vec![Op::SetStyleLink { link: Some(link(0.25)) }]));
+    c.push((
+        "main",
+        "setStyleLink null forgets the Style",
+        vec![Op::SetStyleLink { link: Some(link(0.25)) }, Op::SetStyleLink { link: None }],
+    ));
+    c.push(("main", "setStyleLink refuses a macro outside 0..1", vec![Op::SetStyleLink { link: Some(link(1.5)) }]));
+
     // ---- batches
     c.push((
         "main",
