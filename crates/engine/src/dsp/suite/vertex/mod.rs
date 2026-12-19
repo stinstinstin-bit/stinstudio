@@ -62,17 +62,22 @@
 //!   reaches the Full engine (the Classic engine ignores it, as the built-in synth's live
 //!   input does).
 
+pub mod acid;
 pub mod arp;
 pub mod bus;
 pub mod classic;
 pub mod filter;
+pub mod notes;
 pub mod oscs;
 pub mod params;
 pub mod presets;
+pub mod rack;
 pub mod voice;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_m2;
 
 use crate::catalog::ParamDef;
 use crate::dsp::shared::modbank::{EnvParams, Lfo};
@@ -81,13 +86,16 @@ use crate::dsp::shared::wavetable::{factory, Table};
 use crate::processor::{FxData, InstEvent, InstMsg, Instrument, NoDenormals, ProcessCtx};
 
 use super::kit::{self, Guard};
+use acid::{AcidBank, AcidSeq, AcidSet};
 use arp::{Arp, ArpOut, ArpSet};
 use bus::{Bus, BusMods};
 use classic::{Classic, ClassicLayer, ClassicPatch, CLASSIC_PARAM_BASE};
 use filter::FiltCfg;
+use notes::{ChordPlayer, ChordSet, StepSeq, StepsSet};
 use oscs::{OscCfg, Ramp};
 use params::{self as pr, dst, src, COUNT, FADE_VOICES, MAX_VOICES, N_ENV, N_FILT, N_LFO, N_OSC, N_SLOTS};
-use voice::{Frame, FrameData, Route, Voice, STEAL_S};
+use rack::{Rack, RackMods};
+use voice::{AcidCfg, Frame, FrameData, Route, Voice, STEAL_S};
 
 /// Samples per control step.
 pub const TICK: usize = 32;
@@ -97,6 +105,32 @@ const SMOOTH_S: f32 = 0.02;
 const ROUTE_FADE_S: f32 = 0.01;
 /// Engine switch: the old engine fades out over this.
 const ENGINE_FADE_S: f32 = 0.03;
+
+/// The note module running (the Full engine).
+mod nm {
+    pub const DIRECT: u8 = 0;
+    pub const ARP: u8 = 1;
+    pub const STEPS: u8 = 2;
+    pub const ACID: u8 = 3;
+    pub const CHORD: u8 = 4;
+    pub const STRUM: u8 = 5;
+}
+
+/// The note module the values ask for: the note-module row, or (on its first choice, "Arp")
+/// the arp row as in M1.
+fn want_nmode(v: &[f32]) -> u8 {
+    match v[pr::VOICE2 + pr::v2::NOTE_MODE].round() as i32 {
+        1 => nm::STEPS,
+        2 => nm::ACID,
+        4 => nm::CHORD,
+        5 => nm::STRUM,
+        _ if v[pr::ARP + pr::a::MODE] >= 0.5 => nm::ARP,
+        _ => nm::DIRECT,
+    }
+}
+
+/// Accent sweep: share of the way to full each accented note charges it.
+const SWEEP_CHARGE: f32 = 0.4;
 
 const ENGINE_FULL: u8 = 0;
 const ENGINE_CLASSIC: u8 = 1;
@@ -150,9 +184,27 @@ pub struct Vertex {
     route_key: [(u8, u8, u16, u8); N_SLOTS],
     route_amt: [f32; N_SLOTS],
     bus: Bus,
+    rack: Rack,
+    rack_on: bool,
     trim: Ramp,
     arp: Arp,
-    arp_on: bool,
+    acid_seq: AcidSeq,
+    steps: StepSeq,
+    chord: ChordPlayer,
+    acid_bank: Option<Box<AcidBank>>,
+    /// The note module running.
+    nmode: u8,
+    /// The Acid voice's accent sweep (0..1).
+    sweep: f32,
+    /// Steps lanes: beats since the phrase started, each lane's step, target and value.
+    lane_beats: f64,
+    lane_step: [i64; pr::N_LANES],
+    lane_t: [f32; pr::N_LANES],
+    lane_v: [f32; pr::N_LANES],
+    /// Gestures: the one playing, beats since it was picked, its value.
+    gesture: usize,
+    gest_beats: f64,
+    gest_v: f32,
     classic: Classic,
     engine: u8,
     /// The engine fading out after a switch, and its level.
@@ -160,6 +212,8 @@ pub struct Vertex {
     old_g: f32,
     guard: Guard,
     bpm: f64,
+    /// Instrument-wide M2 destinations this step: Bus A/B send and level.
+    gmods: [f32; 4],
 }
 
 fn is_log(d: &ParamDef) -> bool {
@@ -212,15 +266,30 @@ impl Vertex {
             route_key: [(0, 0, 0, 0); N_SLOTS],
             route_amt: [0.0; N_SLOTS],
             bus: Bus::default(),
+            rack: Rack::default(),
+            rack_on: false,
             trim: Ramp::default(),
             arp: Arp::default(),
-            arp_on: false,
+            acid_seq: AcidSeq::default(),
+            steps: StepSeq::default(),
+            chord: ChordPlayer::default(),
+            acid_bank: None,
+            nmode: nm::DIRECT,
+            sweep: 0.0,
+            lane_beats: 0.0,
+            lane_step: [-1; pr::N_LANES],
+            lane_t: [0.0; pr::N_LANES],
+            lane_v: [0.0; pr::N_LANES],
+            gesture: 0,
+            gest_beats: 0.0,
+            gest_v: 0.0,
             classic: Classic::new(0x7E47E3),
             engine: ENGINE_FULL,
             old_engine: None,
             old_g: 0.0,
             guard: Guard::default(),
             bpm: 120.0,
+            gmods: [0.0; 4],
         }
     }
 
@@ -252,7 +321,8 @@ impl Vertex {
         self.classic.set_chan(chan);
     }
 
-    /// Takes a values box (`[f32; COUNT]`), a [`ClassicPatch`] or a [`ClassicLayer`]; returns
+    /// Takes a values box (`[f32; COUNT]`), a [`ClassicPatch`], a [`ClassicLayer`] or an
+    /// [`AcidBank`]; returns
     /// what it replaced (to drop off the audio thread), or `data` itself when it is none of
     /// these. Move only.
     pub fn swap_data(&mut self, data: FxData) -> Option<FxData> {
@@ -262,6 +332,13 @@ impl Vertex {
             return back;
         }
         let data = back?;
+        let data = match data.downcast::<AcidBank>() {
+            Ok(b) => {
+                let old = self.acid_bank.replace(b);
+                return old.map(|o| o as FxData);
+            }
+            Err(d) => d,
+        };
         let data = match data.downcast::<ClassicPatch>() {
             Ok(p) => return Some(self.classic.swap_patch(p)),
             Err(d) => d,
@@ -275,6 +352,16 @@ impl Vertex {
     /// Voices sounding in the Full engine (tests, meters).
     pub fn active_voices(&self) -> usize {
         self.voices.iter().filter(|v| v.on).count()
+    }
+
+    /// The newest sounding voice of the Full engine (the squelch meter, tests).
+    pub fn lead_voice(&self) -> Option<&Voice> {
+        self.voices.iter().filter(|v| v.on && v.fade_step == 0.0).max_by_key(|v| v.age)
+    }
+
+    /// The Acid voice's accent sweep (0..1; the squelch meter, tests).
+    pub fn accent_sweep(&self) -> f32 {
+        self.sweep
     }
 
     /// Faults the guard has caught (tests).
@@ -396,7 +483,7 @@ impl Vertex {
                 }
             }
             let d = d as usize;
-            if d >= dst::OSC && (d - dst::OSC) % dst::O_LEN == dst::O_SYNC {
+            if (dst::OSC..dst::BUSA_SEND).contains(&d) && (d - dst::OSC) % dst::O_LEN == dst::O_SYNC {
                 sync_mod[(d - dst::OSC) / dst::O_LEN] = true;
             }
         }
@@ -439,9 +526,35 @@ impl Vertex {
                 model: p[b + pr::f::MODEL] as u8,
                 amode: p[b + pr::f::AMODE] as u8,
                 scream: p[b + pr::f::SCREAM] >= 0.5,
+                xtype: {
+                    let b2 = pr::filt2(i);
+                    match p[b + pr::f::FAMILY] as u8 {
+                        2 => p[b2 + pr::f2::MORPH] as u8,
+                        3 => p[b2 + pr::f2::COMB] as u8,
+                        4 => p[b2 + pr::f2::FORMANT] as u8,
+                        5 => p[b2 + pr::f2::CHAR] as u8,
+                        6 => p[b2 + pr::f2::CLUSTER] as u8,
+                        7 => p[b2 + pr::f2::EQ] as u8,
+                        _ => 0,
+                    }
+                },
             };
         }
         fd.sub = (p[pr::SUB + pr::s::ON] >= 0.5, p[pr::SUB + pr::s::WAVE] as u8, p[pr::SUB + pr::s::OCT] as u8);
+        let vs_hz = p[pr::VOICE2 + pr::v2::VSPLIT_HZ].clamp(20.0, 0.45 * sr);
+        fd.vsplit = (p[pr::VOICE2 + pr::v2::VSPLIT] >= 0.5, vs_hz);
+        let v2 = |k: usize| p[pr::VOICE2 + k];
+        fd.acid = AcidCfg {
+            on: v2(pr::v2::ACID) >= 0.5,
+            accent: v2(pr::v2::ACCENT) * 0.01,
+            decay: ms(v2(pr::v2::DECAY)),
+            acc_decay: ms(v2(pr::v2::ACC_DECAY)),
+            envmod: v2(pr::v2::ENVMOD) * 0.01,
+            sweep: v2(pr::v2::SWEEP) * 0.01,
+            tail: ms(v2(pr::v2::TAIL)),
+            muffler: v2(pr::v2::MUFFLER) * 0.01,
+            ffm: v2(pr::v2::FFM) * 0.01,
+        };
         fd.noise = (p[pr::NOISE + pr::n::ON] >= 0.5, p[pr::NOISE + pr::n::TYPE] as u8);
     }
 
@@ -449,6 +562,18 @@ impl Vertex {
     fn tick(&mut self, n: usize) {
         self.smooth(n);
         self.derive(n);
+        // the accent sweep drains while the newest note is not accented (or nothing plays)
+        if self.fd.acid.on || self.sweep > 0.0 {
+            let acc =
+                self.voices.iter().filter(|v| v.on && v.fade_step == 0.0).max_by_key(|v| v.age).is_some_and(|v| v.acc > 0.5 && v.held);
+            if !acc {
+                let drain = self.sm[pr::VOICE2 + pr::v2::DRAIN] * 0.01;
+                let secs = 4.0 * (0.15f32 / 4.0).powf(drain);
+                self.sweep = crate::dsp::flush(self.sweep * (-(n as f32) / (secs * self.sr)).exp());
+            }
+        }
+        self.fd.glob[src::SWEEP] = self.sweep;
+        self.lanes_and_gestures(n);
         let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables };
         let mut newest: Option<(usize, u64)> = None;
         for (i, v) in self.voices.iter_mut().enumerate() {
@@ -464,7 +589,7 @@ impl Vertex {
         }
         // instrument-wide destinations, from the newest voice's sources (or the global ones)
         let srcs = newest.map_or(&self.fd.glob, |(i, _)| &self.voices[i].srcs);
-        let mut d = [0f32; 6];
+        let mut d = [0f32; 10];
         for r in &self.fd.routes[..self.fd.nroutes] {
             let di = r.dst as usize;
             if !pr::dst_global(di) {
@@ -480,11 +605,80 @@ impl Vertex {
             if r.aux != 0 {
                 v *= srcs[r.aux as usize];
             }
-            d[di - dst::BUS_DRIVE] += r.amt * v;
+            let k = if di <= dst::BUS_WIDTH { di - dst::BUS_DRIVE } else { 6 + di - dst::BUSA_SEND };
+            d[k] += r.amt * v;
+        }
+        self.gmods = [d[6], d[7], d[8], d[9]];
+        let rm = RackMods { send: [d[6], d[7]], level: [d[8], d[9]] };
+        self.rack_on = self.rack.active(&self.sm[..], &rm);
+        if self.rack_on {
+            let a_into_b = self.sm[pr::VOICE2 + pr::v2::BUS_ROUTE] >= 0.5;
+            self.rack.set(&self.sm[..], &rm, TICK as u32, self.bpm, a_into_b);
         }
         let mods = BusMods { drive: d[0], dim: d[1], chorus: d[2], delay: d[3], reverb: d[4], width: d[5] };
         self.bus.set(&self.sm[..], &mods, TICK as u32);
         self.trim.to(crate::dsp::db_to_gain(self.sm[pr::GLOBAL + pr::g::TRIM]), TICK as u32, false);
+    }
+
+    /// Steps lanes and the Gesture lane: advance by `n` samples and publish them as sources.
+    fn lanes_and_gestures(&mut self, n: usize) {
+        let spb = 60.0 / self.bpm.clamp(20.0, 999.0) * self.sr as f64;
+        let db = n as f64 / spb;
+        let v = &self.values;
+        for i in 0..pr::N_LANES {
+            let b = pr::lane(i);
+            let rate = pr::LANE_BEATS[(v[b + pr::ln::RATE].round() as usize).min(pr::LANE_BEATS.len() - 1)];
+            let len = v[b + pr::ln::LENGTH].round().clamp(1.0, pr::LANE_STEPS as f32) as i64;
+            let k = (self.lane_beats / rate + 1e-9).floor() as i64;
+            if k != self.lane_step[i] {
+                self.lane_step[i] = k;
+                let chance = v[b + pr::ln::CHANCE];
+                let roll = oscs::hash01((k as u32).wrapping_mul(2_654_435_761) ^ (i as u32 + 1).wrapping_mul(97));
+                if chance >= 100.0 || roll * 100.0 < chance {
+                    self.lane_t[i] = v[b + pr::ln::VALUES + k.rem_euclid(len) as usize] * 0.01;
+                }
+            }
+            let sm = v[b + pr::ln::SMOOTH] * 0.01;
+            let kk = if sm <= 0.0 { 1.0 } else { 1.0 - (-(n as f64) / (sm as f64 * rate * spb * 0.5)).exp() as f32 };
+            self.lane_v[i] += (self.lane_t[i] - self.lane_v[i]) * kk;
+            self.fd.glob[src::STEPS1 + i] = self.lane_v[i];
+        }
+        // this step's position is where the step starts; the clock then moves on
+        self.lane_beats += db;
+        // the Gesture lane: the picked shape, looped over its length, read between points
+        if v[pr::GESTURE + pr::gs::ON] >= 0.5 {
+            let len = pr::GESTURE_BEATS[(v[pr::GESTURE + pr::gs::LENGTH].round() as usize).min(pr::GESTURE_BEATS.len() - 1)];
+            let ph = (self.gest_beats / len).fract() as f32 * pr::GESTURE_POINTS as f32;
+            let i0 = (ph as usize).min(pr::GESTURE_POINTS - 1);
+            let i1 = (i0 + 1) % pr::GESTURE_POINTS;
+            let f = ph - i0 as f32;
+            let g = self.gesture;
+            let t = (v[pr::gesture_point(g, i0)] * (1.0 - f) + v[pr::gesture_point(g, i1)] * f) * 0.01;
+            let sm = v[pr::GESTURE + pr::gs::SMOOTH] * 0.01;
+            let k = if sm <= 0.0 { 1.0 } else { 1.0 - (-(n as f32) / (sm * 0.05 * self.sr)).exp() };
+            self.gest_v += (t - self.gest_v) * k;
+            self.gest_beats += db;
+        } else {
+            self.gest_v = 0.0;
+        }
+        self.fd.glob[src::GESTURE] = self.gest_v;
+    }
+
+    /// A Full-engine key that picks a gesture instead of playing (when gestures are on).
+    fn gesture_key(&mut self, key: u8, down: bool) -> bool {
+        if self.values[pr::GESTURE + pr::gs::ON] < 0.5 {
+            return false;
+        }
+        let lo = self.values[pr::GESTURE + pr::gs::KEY_LOW].round() as i32;
+        let k = key as i32 - lo;
+        if !(0..pr::N_GESTURES as i32).contains(&k) {
+            return false;
+        }
+        if down {
+            self.gesture = k as usize;
+            self.gest_beats = 0.0;
+        }
+        true
     }
 
     // ------------------------------------------------------------------ notes (Full engine)
@@ -534,6 +728,10 @@ impl Vertex {
 
     /// Starts a Full-engine note.
     fn voice_on(&mut self, key: u8, vel: f32, id: i32, tuning: f32) {
+        let acid = self.sm[pr::VOICE2 + pr::v2::ACID] >= 0.5;
+        if acid {
+            return self.acid_on(key, vel, id, tuning);
+        }
         let voicing = self.sm[pr::GLOBAL + pr::g::VOICING] as u8;
         let to_tick = (TICK - (self.clock as usize % TICK)) as u32;
         let seed = self.next_seed();
@@ -588,8 +786,58 @@ impl Vertex {
         }
     }
 
+    /// A note for the Acid voice: one line, legato. A note that starts while the last one is
+    /// still held slides into it (gate held, envelopes carried on, the pitch gliding over the
+    /// slide time); any other note retriggers. Velocity ≥ the accent threshold (0.85 by
+    /// default, Keystone's convention) is an accent.
+    fn acid_on(&mut self, key: u8, vel: f32, id: i32, tuning: f32) {
+        let thr = self.sm[pr::VOICE2 + pr::v2::ACC_THRESH];
+        let acc = if vel * 100.0 >= thr - 1e-3 { 1.0 } else { 0.0 };
+        let to_tick = (TICK - (self.clock as usize % TICK)) as u32;
+        let seed = self.next_seed();
+        self.age += 1;
+        if acc > 0.0 {
+            self.sweep += (1.0 - self.sweep) * SWEEP_CHARGE;
+        }
+        if self.nstack == self.stack.len() {
+            self.stack.copy_within(1.., 0);
+            self.nstack -= 1;
+        }
+        self.stack[self.nstack] = (key, vel, id, tuning);
+        self.nstack += 1;
+        let lead = self.voices.iter().position(|v| v.on && v.fade_step == 0.0);
+        let slide = self.sm[pr::VOICE2 + pr::v2::SLIDE] * 0.001 * self.sr;
+        match lead {
+            Some(i) if self.voices[i].held => {
+                let v = &mut self.voices[i];
+                v.slide_to(key, id, tuning, slide);
+                v.set_accent(acc, false);
+                v.age = self.age;
+                self.last_pitch = Some(v.goal());
+            }
+            Some(i) => {
+                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables };
+                let v = &mut self.voices[i];
+                v.retrigger(key, vel, id, tuning, None, &fr, seed);
+                v.set_accent(acc, true);
+                v.age = self.age;
+                self.last_pitch = Some(v.goal());
+            }
+            None => {
+                let i = self.alloc();
+                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables };
+                let v = &mut self.voices[i];
+                v.start(&fr, key, vel, id, tuning, self.age, seed, None, 0.0);
+                v.set_accent(acc, true);
+                v.last = self.clock;
+                v.control(&fr, 0, to_tick, true);
+                self.last_pitch = Some(v.goal());
+            }
+        }
+    }
+
     fn voice_off(&mut self, key: u8, id: i32) {
-        let voicing = self.sm[pr::GLOBAL + pr::g::VOICING] as u8;
+        let voicing = if self.sm[pr::VOICE2 + pr::v2::ACID] >= 0.5 { 2 } else { self.sm[pr::GLOBAL + pr::g::VOICING] as u8 };
         let pedal = self.ctl.pedal;
         if voicing == 0 {
             for v in self.voices.iter_mut().filter(|v| v.on && v.held && !v.sustained && v.key == key && v.id == id) {
@@ -610,6 +858,12 @@ impl Vertex {
         }
         if self.nstack > 0 {
             let (k, _, nid, t) = self.stack[self.nstack - 1];
+            if self.sm[pr::VOICE2 + pr::v2::ACID] >= 0.5 {
+                let slide = self.sm[pr::VOICE2 + pr::v2::SLIDE] * 0.001 * self.sr;
+                self.voices[i].slide_to(k, nid, t, slide);
+                self.last_pitch = Some(self.voices[i].goal());
+                return;
+            }
             let glide = self.sm[pr::GLOBAL + pr::g::GLIDE] > 0.0;
             self.voices[i].retarget(k, nid, t, glide);
             self.last_pitch = Some(self.voices[i].goal());
@@ -656,28 +910,128 @@ impl Vertex {
         }
     }
 
-    /// The arp turned on or off: the held keys move over.
-    fn arp_switch(&mut self, on: bool) {
-        self.arp_on = on;
-        if on {
-            self.release_all_voices();
-            for k in 0..128 {
-                let h = self.keys[k];
-                if h.down {
-                    self.arp.key_down(k as u8, h.vel, h.tuning);
-                }
-            }
-        } else {
-            if let Some(o) = self.arp.stop() {
-                self.arp_out(o);
-            }
-            for k in 0..128 {
-                let h = self.keys[k];
-                if h.down {
-                    self.voice_on(k as u8, h.vel, h.id, h.tuning);
-                }
+    /// The note module the held keys feed: they move over to `to` (the old module's notes end).
+    fn nmode_switch(&mut self, to: u8) {
+        let from = self.nmode;
+        if to == from {
+            return;
+        }
+        self.nmode = to;
+        self.module_stop(from);
+        self.release_all_voices();
+        let keys = self.keys;
+        for (k, h) in keys.iter().enumerate() {
+            if h.down {
+                self.module_key_down(k as u8, h.vel, h.id, h.tuning);
             }
         }
+    }
+
+    /// Ends note module `from`'s phrase and its sounding notes.
+    fn module_stop(&mut self, from: u8) {
+        match from {
+            nm::ARP => {
+                if let Some(o) = self.arp.stop() {
+                    self.arp_out(o);
+                }
+            }
+            nm::STEPS => {
+                while let Some(o) = self.steps.stop() {
+                    self.arp_out(o);
+                }
+            }
+            nm::ACID => {
+                while let Some(o) = self.acid_seq.stop() {
+                    self.arp_out(o);
+                }
+            }
+            nm::CHORD | nm::STRUM => {
+                self.chord.clear();
+                while let Some(o) = self.chord.poll() {
+                    self.arp_out(o);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// A key into the running note module (or straight to a voice).
+    fn module_key_down(&mut self, key: u8, vel: f32, id: i32, tuning: f32) {
+        match self.nmode {
+            nm::ARP => self.arp.key_down(key, vel, tuning),
+            nm::STEPS => self.steps.key_down(key, vel, tuning),
+            nm::ACID => self.acid_seq.key_down(key),
+            nm::CHORD | nm::STRUM => {
+                let set = ChordSet::from_values(&self.values[..], self.sr, self.nmode == nm::STRUM);
+                self.chord.key_down(&set, key, vel, tuning);
+            }
+            _ => self.voice_on(key, vel, id, tuning),
+        }
+    }
+
+    fn module_key_up(&mut self, key: u8, id: i32) {
+        match self.nmode {
+            nm::ARP => self.arp.key_up(key),
+            nm::STEPS => self.steps.key_up(key),
+            nm::ACID => self.acid_seq.key_up(key),
+            nm::CHORD | nm::STRUM => self.chord.key_up(key),
+            _ => self.voice_off(key, id),
+        }
+    }
+
+    /// Plays what the running note module has due now.
+    fn poll_module(&mut self) {
+        match self.nmode {
+            nm::ARP if self.arp.running => {
+                let set = self.arp_set();
+                while let Some(o) = self.arp.poll(&set) {
+                    self.arp_out(o);
+                }
+            }
+            nm::STEPS if self.steps.running => {
+                let set = StepsSet::from_values(&self.values[..], self.bpm, self.sr);
+                while let Some(o) = self.steps.poll(&set, &self.values[..]) {
+                    self.arp_out(o);
+                }
+            }
+            nm::ACID if self.acid_seq.running => {
+                let set = AcidSet::from_values(&self.values[..], self.bpm, self.sr);
+                while let Some(o) = self.acid_seq.poll(&set, &self.values[..], self.acid_bank.as_deref()) {
+                    self.arp_out(o);
+                }
+            }
+            nm::CHORD | nm::STRUM => {
+                while let Some(o) = self.chord.poll() {
+                    self.arp_out(o);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Samples until the running note module next acts.
+    fn module_until_next(&self) -> Option<u32> {
+        match self.nmode {
+            nm::ARP => self.arp.until_next(),
+            nm::STEPS => self.steps.until_next(),
+            nm::ACID => self.acid_seq.until_next(),
+            nm::CHORD | nm::STRUM => self.chord.until_next(),
+            _ => None,
+        }
+    }
+
+    fn module_advance(&mut self, n: u32) {
+        self.arp.advance(n);
+        self.steps.advance(n);
+        self.acid_seq.advance(n);
+        self.chord.advance(n);
+    }
+
+    fn module_clear(&mut self) {
+        self.arp.clear();
+        self.steps.clear();
+        self.acid_seq.clear();
+        self.chord.clear();
     }
 
     /// A host message for the Full engine.
@@ -685,25 +1039,22 @@ impl Vertex {
         match *msg {
             InstMsg::NoteOn { key, vel, id, tuning } => {
                 let key = key & 127;
-                let tuning = if tuning.is_finite() { tuning.clamp(-1200.0, 1200.0) } else { 0.0 };
-                if self.arp_on {
-                    self.arp.key_down(key, vel, tuning);
-                } else {
-                    self.voice_on(key, vel, id, tuning);
+                if self.gesture_key(key, true) {
+                    return;
                 }
+                let tuning = if tuning.is_finite() { tuning.clamp(-1200.0, 1200.0) } else { 0.0 };
+                self.module_key_down(key, vel, id, tuning);
             }
             InstMsg::NoteOff { key, id } => {
-                if self.arp_on {
-                    self.arp.key_up(key & 127);
-                } else {
-                    self.voice_off(key & 127, id);
+                if !self.gesture_key(key & 127, false) {
+                    self.module_key_up(key & 127, id)
                 }
             }
             InstMsg::Control { cc, value } => match cc {
                 64 => self.pedal(value >= 0.5),
                 120 | 123 => {
                     self.release_all_voices();
-                    self.arp.clear();
+                    self.module_clear();
                 }
                 _ => {}
             },
@@ -744,6 +1095,13 @@ impl Vertex {
             InstMsg::NoteOn { key, vel, id, .. } if vel <= 0.0 || !vel.is_finite() => InstMsg::NoteOff { key, id },
             m => m,
         };
+        if let InstMsg::NoteOn { .. } = msg {
+            // a phrase starts: the Steps lanes start over with it
+            if !self.keys.iter().any(|k| k.down) {
+                self.lane_beats = 0.0;
+                self.lane_step = [-1; pr::N_LANES];
+            }
+        }
         self.track(&msg);
         if self.engine == ENGINE_CLASSIC {
             self.classic.handle(&msg);
@@ -766,23 +1124,18 @@ impl Vertex {
             // the Full engine starts from the current values at once
             self.sm.copy_from_slice(&self.values[..]);
             self.derive(0);
-            self.arp_on = self.sm[pr::ARP + pr::a::MODE] >= 0.5;
-            self.arp.clear();
+            self.nmode = want_nmode(&self.sm[..]);
+            self.module_clear();
             let keys = self.keys;
             for (k, h) in keys.iter().enumerate() {
                 if h.down {
-                    if self.arp_on {
-                        self.arp.key_down(k as u8, h.vel, h.tuning);
-                    } else {
-                        self.voice_on(k as u8, h.vel, h.id, h.tuning);
-                    }
+                    self.module_key_down(k as u8, h.vel, h.id, h.tuning);
                 }
             }
         } else {
             self.release_all_voices();
-            if let Some(o) = self.arp.stop() {
-                self.arp_out(o);
-            }
+            self.module_stop(self.nmode);
+            self.module_clear();
             let keys = self.keys;
             for (k, h) in keys.iter().enumerate() {
                 if h.down {
@@ -802,21 +1155,27 @@ impl Vertex {
         let mut sl = [0f32; TICK];
         let mut sr_ = [0f32; TICK];
         let mut scratch = [0f32; 2 * TICK];
+        let mut low = [0f32; TICK];
         for v in self.voices.iter_mut() {
             if v.on {
-                v.render(self.tables, &self.hb, self.sine, self.sr, &mut sl[..n], &mut sr_[..n], &mut scratch);
+                v.render(self.tables, &self.hb, self.sine, self.sr, &mut sl[..n], &mut sr_[..n], &mut low[..n], &mut scratch);
             }
         }
         for i in 0..n {
             let t = self.trim.step();
             sl[i] *= t;
             sr_[i] *= t;
+            low[i] *= t;
+        }
+        if self.rack_on {
+            self.rack.process(&mut sl[..n], &mut sr_[..n]);
         }
         let on = self.sm[pr::BUS + pr::b::ON] >= 0.5;
         self.bus.process(&mut sl[..n], &mut sr_[..n], on, bpm);
         for i in 0..n {
-            l[i] += sl[i];
-            r[i] += sr_[i];
+            // the voice split's lows join after every effect: clean and mono
+            l[i] += sl[i] + low[i];
+            r[i] += sr_[i] + low[i];
         }
     }
 }
@@ -845,13 +1204,19 @@ impl Instrument for Vertex {
         self.ctl = Ctl { bend: 0.5, ..Ctl::default() };
         self.derive(0);
         self.bus.prepare(self.sr, TICK, &self.sm[..]);
+        self.rack.prepare(self.sr);
+        self.rack_on = false;
         self.bus.set(&self.sm[..], &BusMods::default(), 1);
         self.trim = Ramp { v: crate::dsp::db_to_gain(self.sm[pr::GLOBAL + pr::g::TRIM]), d: 0.0 };
         self.classic.prepare(self.sr);
         self.engine = if self.sm[pr::GLOBAL + pr::g::ENGINE] >= 0.5 { ENGINE_CLASSIC } else { ENGINE_FULL };
         self.old_engine = None;
         self.arp = Arp::default();
-        self.arp_on = self.sm[pr::ARP + pr::a::MODE] >= 0.5;
+        self.acid_seq = AcidSeq::default();
+        self.steps = StepSeq::default();
+        self.chord = ChordPlayer::default();
+        self.nmode = want_nmode(&self.sm[..]);
+        self.sweep = 0.0;
         self.keys = [Key::default(); 128];
         self.nstack = 0;
         self.last_pitch = None;
@@ -897,7 +1262,7 @@ impl Instrument for Vertex {
             }
             return;
         }
-        let arp_want = self.values[pr::ARP + pr::a::MODE] >= 0.5;
+        let mode_want = want_nmode(&self.values[..]);
         let mut at = 0;
         let mut k = 0;
         while at < n {
@@ -908,15 +1273,12 @@ impl Instrument for Vertex {
             }
             if self.clock.is_multiple_of(TICK as u64) {
                 self.tick(TICK);
-                if self.engine == ENGINE_FULL && arp_want != self.arp_on {
-                    self.arp_switch(arp_want);
+                if self.engine == ENGINE_FULL && mode_want != self.nmode {
+                    self.nmode_switch(mode_want);
                 }
             }
-            if self.engine == ENGINE_FULL && self.arp.running {
-                let set = self.arp_set();
-                while let Some(o) = self.arp.poll(&set) {
-                    self.arp_out(o);
-                }
+            if self.engine == ENGINE_FULL {
+                self.poll_module();
             }
             let to_tick = TICK - (self.clock as usize % TICK);
             let mut end = (at + to_tick).min(n);
@@ -924,7 +1286,7 @@ impl Instrument for Vertex {
                 end = end.min((e.offset as usize).max(at + 1));
             }
             if self.engine == ENGINE_FULL {
-                if let Some(u) = self.arp.until_next() {
+                if let Some(u) = self.module_until_next() {
                     end = end.min(at + u as usize);
                 }
             }
@@ -958,11 +1320,12 @@ impl Instrument for Vertex {
                                 v.on = false;
                             }
                             self.bus.reset();
+                            self.rack.reset();
                         }
                     }
                 }
             }
-            self.arp.advance(m as u32);
+            self.module_advance(m as u32);
             self.clock += m as u64;
             at = end;
         }
@@ -977,6 +1340,7 @@ impl Instrument for Vertex {
                 v.on = false;
             }
             self.bus.reset();
+            self.rack.reset();
             self.classic.silence();
         }
     }

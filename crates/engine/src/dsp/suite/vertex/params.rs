@@ -18,7 +18,7 @@ pub const N_OSC: usize = 6;
 pub const N_ENV: usize = 6;
 pub const N_LFO: usize = 12;
 pub const N_MACRO: usize = 16;
-pub const N_SLOTS: usize = 64;
+pub const N_SLOTS: usize = 128;
 pub const N_FILT: usize = 2;
 pub const N_OPS: usize = 4;
 pub const MAX_UNISON: usize = 16;
@@ -224,8 +224,199 @@ pub const fn slot(i: usize) -> usize {
     MATRIX + i * m::LEN
 }
 
+// ------------------------------------------------------------------ M2 sections (appended)
+//
+// Every M2 row comes after M1's rows (the matrix grew from 64 to 128 slots at its end), and
+// every M2 default changes nothing, so M1 patches keep their sound bit for bit.
+
+/// Voice-level M2 rows: the Acid voice, the voice sub split, the note module pick, the key.
+pub const VOICE2: usize = MATRIX + N_SLOTS * m::LEN;
+pub mod v2 {
+    pub const ACID: usize = 0;
+    pub const ACCENT: usize = 1;
+    pub const ACC_THRESH: usize = 2;
+    pub const SLIDE: usize = 3;
+    pub const DECAY: usize = 4;
+    pub const ACC_DECAY: usize = 5;
+    pub const ENVMOD: usize = 6;
+    pub const SWEEP: usize = 7;
+    pub const DRAIN: usize = 8;
+    pub const TAIL: usize = 9;
+    pub const MUFFLER: usize = 10;
+    pub const FFM: usize = 11;
+    pub const VSPLIT: usize = 12;
+    pub const VSPLIT_HZ: usize = 13;
+    pub const NOTE_MODE: usize = 14;
+    pub const BUS_ROUTE: usize = 15;
+    pub const KEY_ROOT: usize = 16;
+    pub const KEY_SCALE: usize = 17;
+    pub const LEN: usize = 18;
+}
+
+/// The Acid note module: a 16–64 step line (note as a scale degree, octave, kind, accent,
+/// slide, gate, chance per step).
+pub const ACIDSEQ: usize = VOICE2 + v2::LEN;
+pub const ACID_STEPS: usize = 64;
+pub mod q {
+    pub const LENGTH: usize = 0;
+    pub const RATE: usize = 1;
+    pub const SWING: usize = 2;
+    pub const TRANSPOSE: usize = 3;
+    pub const BASE: usize = 4;
+    pub const PATTERN: usize = 5;
+    pub const CHAIN: usize = 6;
+    pub const STEPS: usize = 7;
+    pub const S_DEG: usize = 0;
+    pub const S_OCT: usize = 1;
+    pub const S_KIND: usize = 2;
+    pub const S_ACC: usize = 3;
+    pub const S_SLIDE: usize = 4;
+    pub const S_GATE: usize = 5;
+    pub const S_CHANCE: usize = 6;
+    pub const S_LEN: usize = 7;
+    pub const LEN: usize = STEPS + super::ACID_STEPS * S_LEN;
+}
+pub const fn acid_step(i: usize, k: usize) -> usize {
+    ACIDSEQ + q::STEPS + i * q::S_LEN + k
+}
+
+/// The Steps note module: 16 steps that replay the held keys (on, transpose, velocity, gate,
+/// chance).
+pub const NSTEPS: usize = ACIDSEQ + q::LEN;
+pub const N_NSTEPS: usize = 16;
+pub mod ns {
+    pub const LENGTH: usize = 0;
+    pub const RATE: usize = 1;
+    pub const SWING: usize = 2;
+    pub const STEPS: usize = 3;
+    pub const S_ON: usize = 0;
+    pub const S_SEMI: usize = 1;
+    pub const S_VEL: usize = 2;
+    pub const S_GATE: usize = 3;
+    pub const S_CHANCE: usize = 4;
+    pub const S_LEN: usize = 5;
+    pub const LEN: usize = STEPS + super::N_NSTEPS * S_LEN;
+}
+pub const fn nstep(i: usize, k: usize) -> usize {
+    NSTEPS + ns::STEPS + i * ns::S_LEN + k
+}
+
+/// Steps lanes: 8 stepped modulation sources, each with its own length (polyrhythms), rate,
+/// glide and chance.
+pub const LANES: usize = NSTEPS + ns::LEN;
+pub const N_LANES: usize = 8;
+pub const LANE_STEPS: usize = 16;
+pub mod ln {
+    pub const LENGTH: usize = 0;
+    pub const RATE: usize = 1;
+    pub const SMOOTH: usize = 2;
+    pub const CHANCE: usize = 3;
+    pub const VALUES: usize = 4;
+    pub const LEN: usize = VALUES + super::LANE_STEPS;
+}
+pub const fn lane(i: usize) -> usize {
+    LANES + i * ln::LEN
+}
+
+/// Chord memory and Strum.
+pub const CHORD: usize = LANES + N_LANES * ln::LEN;
+pub const CHORD_NOTES: usize = 6;
+pub mod ch {
+    pub const TYPE: usize = 0;
+    pub const VOICING: usize = 1;
+    pub const LEAD: usize = 2;
+    pub const IN_KEY: usize = 3;
+    pub const STRUM: usize = 4;
+    pub const DIR: usize = 5;
+    pub const TILT: usize = 6;
+    pub const HUMANIZE: usize = 7;
+    /// Custom chord: 6 intervals (−25 = unused).
+    pub const CUSTOM: usize = 8;
+    pub const LEN: usize = CUSTOM + super::CHORD_NOTES;
+}
+
+/// Gesture lanes: 8 drawn modulation shapes, picked by keyswitches.
+pub const GESTURE: usize = CHORD + ch::LEN;
+pub const N_GESTURES: usize = 8;
+pub const GESTURE_POINTS: usize = 16;
+pub mod gs {
+    pub const ON: usize = 0;
+    pub const LENGTH: usize = 1;
+    pub const KEY_LOW: usize = 2;
+    pub const SMOOTH: usize = 3;
+    pub const POINTS: usize = 4;
+    pub const LEN: usize = POINTS + super::N_GESTURES * super::GESTURE_POINTS;
+}
+pub const fn gesture_point(g: usize, k: usize) -> usize {
+    GESTURE + gs::POINTS + g * GESTURE_POINTS + k
+}
+
+/// Buses A and B: a send from the voices, a band split, 10 module slots, a return level.
+pub const BUSES: usize = GESTURE + gs::LEN;
+pub const N_BUSES: usize = 2;
+pub const BUS_SLOTS: usize = 10;
+pub mod bx {
+    pub const SEND: usize = 0;
+    pub const LEVEL: usize = 1;
+    pub const SPLIT: usize = 2;
+    pub const SPLIT_HZ: usize = 3;
+    pub const SLOTS: usize = 4;
+    pub const S_TYPE: usize = 0;
+    pub const S_A: usize = 1;
+    pub const S_B: usize = 2;
+    pub const S_MIX: usize = 3;
+    pub const S_LEN: usize = 4;
+    pub const LEN: usize = SLOTS + super::BUS_SLOTS * S_LEN;
+}
+pub const fn busx(i: usize) -> usize {
+    BUSES + i * bx::LEN
+}
+pub const fn bus_slot(i: usize, s: usize, k: usize) -> usize {
+    busx(i) + bx::SLOTS + s * bx::S_LEN + k
+}
+
+/// Per filter, the M2 families' rows.
+pub const FILT2: usize = BUSES + N_BUSES * bx::LEN;
+pub const DRAW_BANDS: usize = 8;
+pub mod f2 {
+    pub const MORPH: usize = 0;
+    pub const COMB: usize = 1;
+    pub const FORMANT: usize = 2;
+    pub const CHAR: usize = 3;
+    pub const CLUSTER: usize = 4;
+    pub const EQ: usize = 5;
+    pub const X: usize = 6;
+    pub const Y: usize = 7;
+    pub const DRAW: usize = 8;
+    pub const LEN: usize = DRAW + super::DRAW_BANDS;
+}
+pub const fn filt2(i: usize) -> usize {
+    FILT2 + i * f2::LEN
+}
+
+/// Per oscillator, the M2 modes' rows.
+pub const OSC2: usize = FILT2 + N_FILT * f2::LEN;
+pub mod o2 {
+    /// Mode controls 1–3 (their meaning depends on the mode).
+    pub const M1: usize = 0;
+    pub const M2: usize = 1;
+    pub const M3: usize = 2;
+    pub const SHAPE: usize = 3;
+    pub const PHYS: usize = 4;
+    pub const SPEC: usize = 5;
+    pub const SOURCE: usize = 6;
+    pub const LOOP: usize = 7;
+    pub const SLICES: usize = 8;
+    pub const WINDOW: usize = 9;
+    pub const DIR: usize = 10;
+    pub const LEN: usize = 11;
+}
+pub const fn osc2(i: usize) -> usize {
+    OSC2 + i * o2::LEN
+}
+
 /// Rows in the table.
-pub const COUNT: usize = MATRIX + N_SLOTS * m::LEN;
+pub const COUNT: usize = OSC2 + N_OSC * o2::LEN;
 
 // ------------------------------------------------------------------ choices
 
@@ -245,7 +436,8 @@ pub const LFO_SYNC_BEATS: [f32; 18] =
 pub const LFO_MODES: &[&str] = &["Global", "Voice", "Retrigger", "One shot"];
 /// Oscillator modes built so far; Sample, Multisample, Granular, Spectral, Physical,
 /// Additive, Shape and Input join this list in later milestones (indices kept stable).
-pub const OSC_MODES: &[&str] = &["Wavetable", "Analog", "FM"];
+pub const OSC_MODES: &[&str] =
+    &["Wavetable", "Analog", "FM", "Sample", "Multisample", "Granular", "Spectral", "Physical", "Additive", "Shape"];
 pub const UNISON_MODES: &[&str] = &["Linear", "Super", "Stack", "Fifths", "Chord"];
 pub const INTERPS: &[&str] = &["Linear", "Stepped"];
 pub const WARPS: &[&str] = &[
@@ -253,7 +445,7 @@ pub const WARPS: &[&str] = &[
     "PD", "FM", "PM", "AM", "RM",
 ];
 pub const MOD_SRCS: &[&str] = &["Osc A", "Osc B", "Osc C", "Osc D", "Osc E", "Osc F", "Sub", "Noise"];
-pub const WAVES: &[&str] = &["Saw", "Square", "Pulse", "Triangle", "Sine"];
+pub const WAVES: &[&str] = &["Saw", "Square", "Pulse", "Triangle", "Sine", "Acid square"];
 pub const ALGS: &[&str] = &[
     "4>3>2>1",
     "3+4>2>1",
@@ -272,7 +464,7 @@ pub const ROUTES: &[&str] = &["Filter 1", "Filter 2", "Both", "Direct"];
 pub const SUB_WAVES: &[&str] = &["Sine", "Triangle", "Square", "Saw"];
 pub const SUB_OCTS: &[&str] = &["-2", "-1", "0"];
 pub const NOISES: &[&str] = &["White", "Pink", "Brown", "Crackle", "Digital"];
-pub const FAMILIES: &[&str] = &["Clean", "Analog"];
+pub const FAMILIES: &[&str] = &["Clean", "Analog", "Morph", "Comb", "Formant", "Character", "Cluster", "EQ", "Drawn"];
 pub const CTYPES: &[&str] = &["Low pass", "High pass", "Band pass", "Notch", "Peak", "All pass"];
 pub const SLOPES: &[&str] = &["6 dB", "12 dB", "24 dB", "36 dB", "48 dB"];
 pub const MODELS: &[&str] = &["Ladder", "Cascade", "Bite", "Diode", "Acid", "State", "Dirty"];
@@ -284,6 +476,81 @@ pub const ARP_RATES: &[&str] = &["1/4", "1/8", "1/8D", "1/8T", "1/16", "1/16T", 
 pub const ARP_BEATS: [f64; 7] = [1.0, 0.5, 0.75, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125];
 pub const ARP_OCTS: &[&str] = &["1 oct", "2 oct", "3 oct", "4 oct"];
 pub const POLARITIES: &[&str] = &["Normal", "Bipolar", "Unipolar"];
+pub const NOTE_MODES: &[&str] = &["Arp", "Steps", "Acid", "Clips", "Chord", "Strum"];
+pub const BUS_ROUTES: &[&str] = &["Parallel", "A into B"];
+pub const KEYS: &[&str] = &["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+pub const SCALES: &[&str] = &[
+    "Chromatic",
+    "Major",
+    "Minor",
+    "Dorian",
+    "Phrygian",
+    "Lydian",
+    "Mixolydian",
+    "Harmonic minor",
+    "Melodic minor",
+    "Minor pentatonic",
+    "Major pentatonic",
+    "Blues",
+];
+/// Semitones of each [`SCALES`] entry's degrees.
+pub const SCALE_STEPS: [&[i32]; 12] = [
+    &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    &[0, 2, 4, 5, 7, 9, 11],
+    &[0, 2, 3, 5, 7, 8, 10],
+    &[0, 2, 3, 5, 7, 9, 10],
+    &[0, 1, 3, 5, 7, 8, 10],
+    &[0, 2, 4, 6, 7, 9, 11],
+    &[0, 2, 4, 5, 7, 9, 10],
+    &[0, 2, 3, 5, 7, 8, 11],
+    &[0, 2, 3, 5, 7, 9, 11],
+    &[0, 3, 5, 7, 10],
+    &[0, 2, 4, 7, 9],
+    &[0, 3, 5, 6, 7, 10],
+];
+pub const STEP_RATES: &[&str] = &["1/4", "1/8", "1/8D", "1/8T", "1/16", "1/16T", "1/32"];
+pub const STEP_KINDS: &[&str] = &["Note", "Rest", "Tie"];
+pub const LANE_RATES: &[&str] = &["1/1", "1/2", "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"];
+pub const LANE_BEATS: [f64; 8] = [4.0, 2.0, 1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125];
+pub const CHORD_TYPES: &[&str] =
+    &["Major", "Minor", "7", "Minor 7", "Major 7", "Sus 2", "Sus 4", "Add 9", "Minor 9", "Power", "Octaves", "Minor 11", "Custom"];
+pub const CHORD_VOICINGS: &[&str] = &["Close", "Open", "Drop 2", "Spread"];
+pub const STRUM_DIRS: &[&str] = &["Up", "Down", "Alternate", "Random"];
+pub const GESTURE_LENGTHS: &[&str] = &["1/4", "1/2", "1 bar", "2 bars", "4 bars"];
+pub const GESTURE_BEATS: [f64; 5] = [1.0, 2.0, 4.0, 8.0, 16.0];
+pub const SPLITS: &[&str] = &["Full", "Low band", "High band", "Mid", "Side"];
+pub const MODULES: &[&str] = &[
+    "Off",
+    "Drive",
+    "Crush",
+    "Low pass",
+    "High pass",
+    "Band pass",
+    "Tilt EQ",
+    "Comb",
+    "Chorus",
+    "Phaser",
+    "Delay",
+    "Reverb",
+    "Width",
+    "Squash",
+    "Gain",
+];
+/// Sample, Granular and Spectral sources: the oscillator's table, the loaded sample, or one of
+/// the code-made factory samples.
+pub const SOURCES: &[&str] = &["Table", "Loaded sample", "Breath", "Vox", "Pluck", "Metal", "Noise sweep"];
+pub const MORPHS: &[&str] = &["LP-BP-HP", "XY"];
+pub const COMBS: &[&str] = &["Comb +", "Comb -", "Distorted comb", "Flanger", "Phaser"];
+pub const FORMANTS: &[&str] = &["Vowel", "Vowel bright", "Throat"];
+pub const CHARS: &[&str] = &["Ring", "Sample and hold", "Lo-fi", "DJ isolator", "Scream", "Diffusor", "Add bass"];
+pub const CLUSTERS: &[&str] = &["Cluster 4", "Cluster 8", "Cluster spread"];
+pub const EQS: &[&str] = &["Low shelf", "High shelf", "Tilt", "Bell"];
+pub const SHAPE_MODELS: &[&str] = &["Chord", "Swarm", "Vowel", "Pluck", "Bell", "Alias", "Organ"];
+pub const PHYS_MODELS: &[&str] = &["String", "Bar", "Plate", "Membrane", "Tube"];
+pub const ADD_SPECS: &[&str] = &["Saw", "Square", "Triangle", "Organ", "Comb", "Formant"];
+pub const LOOPS: &[&str] = &["Off", "Forward", "Ping-pong"];
+pub const WINDOWS: &[&str] = &["Hann", "Gauss", "Triangle", "Tukey", "Decay"];
+pub const DIRS: &[&str] = &["Forward", "Reverse", "Random"];
 
 // ------------------------------------------------------------------ matrix sources
 
@@ -306,12 +573,21 @@ pub mod src {
     pub const CC11: usize = CC4 + 1;
     pub const CC74: usize = CC11 + 1;
     pub const MACRO1: usize = CC74 + 1;
-    pub const COUNT: usize = MACRO1 + super::N_MACRO;
+    // M2 sources (appended)
+    /// The Acid voice's filter envelope, the note's accent (0/1) and the accent sweep.
+    pub const ACID_ENV: usize = MACRO1 + super::N_MACRO;
+    pub const ACCENT: usize = ACID_ENV + 1;
+    pub const SWEEP: usize = ACCENT + 1;
+    /// Steps lanes 1–8 (−1..1).
+    pub const STEPS1: usize = SWEEP + 1;
+    /// The Gesture lane playing (−1..1).
+    pub const GESTURE: usize = STEPS1 + super::N_LANES;
+    pub const COUNT: usize = GESTURE + 1;
 }
 
 /// Whether source `s` is bipolar by nature (−1..1): LFOs and the pitch bend.
 pub fn src_bipolar(s: usize) -> bool {
-    (src::LFO1..src::LFO1 + N_LFO).contains(&s) || s == src::BEND
+    (src::LFO1..src::LFO1 + N_LFO).contains(&s) || s == src::BEND || (src::STEPS1..=src::GESTURE).contains(&s)
 }
 
 // ------------------------------------------------------------------ matrix destinations
@@ -359,7 +635,25 @@ pub mod dst {
     pub const O_FM: usize = 11;
     pub const O_FB: usize = 12;
     pub const O_LEN: usize = 13;
-    pub const COUNT: usize = OSC + super::N_OSC * O_LEN;
+    // M2 destinations (appended)
+    /// Buses A and B: send and return level (instrument-wide).
+    pub const BUSA_SEND: usize = OSC + super::N_OSC * O_LEN;
+    pub const BUSB_SEND: usize = BUSA_SEND + 1;
+    pub const BUSA_LEVEL: usize = BUSB_SEND + 1;
+    pub const BUSB_LEVEL: usize = BUSA_LEVEL + 1;
+    /// Per filter: the M2 families' X control.
+    pub const F1X: usize = BUSB_LEVEL + 1;
+    /// Per oscillator: mode controls 1–3.
+    pub const OSC2: usize = F1X + super::N_FILT;
+    /// The Acid voice: env mod (+0..1), decay (×8 per unit) and accent (+0..1), per voice.
+    pub const ACID_ENVMOD: usize = OSC2 + super::N_OSC * 3;
+    pub const ACID_DECAY: usize = ACID_ENVMOD + 1;
+    pub const ACID_ACCENT: usize = ACID_DECAY + 1;
+    pub const COUNT: usize = ACID_ACCENT + 1;
+
+    pub const fn osc2(i: usize, k: usize) -> usize {
+        OSC2 + i * 3 + k
+    }
 
     pub const fn osc(i: usize, d: usize) -> usize {
         OSC + i * O_LEN + d
@@ -378,7 +672,7 @@ pub fn dst_scale(d: usize) -> f32 {
         FINE => 1.0,
         x if (F1..F1 + 2 * F_LEN).contains(&x) && (x - F1) % F_LEN == FCUT => 10.0,
         x if (LFO_RATE..LFO_RATE + N_LFO).contains(&x) => 4.0,
-        x if (OSC..COUNT).contains(&x) => match (x - OSC) % O_LEN {
+        x if (OSC..BUSA_SEND).contains(&x) => match (x - OSC) % O_LEN {
             O_PITCH => 48.0,
             O_FINE => 1.0,
             O_SYNC => 15.0,
@@ -391,7 +685,7 @@ pub fn dst_scale(d: usize) -> f32 {
 
 /// Whether `d` is evaluated once for the whole instrument rather than per voice.
 pub fn dst_global(d: usize) -> bool {
-    (dst::BUS_DRIVE..=dst::BUS_WIDTH).contains(&d)
+    (dst::BUS_DRIVE..=dst::BUS_WIDTH).contains(&d) || (dst::BUSA_SEND..=dst::BUSB_LEVEL).contains(&d)
 }
 
 // ------------------------------------------------------------------ the table
@@ -428,6 +722,11 @@ pub fn src_names() -> &'static [&'static str] {
             v.push(s.into());
         }
         v.extend((1..=N_MACRO).map(|i| format!("Macro {i}")));
+        for s in ["Acid envelope", "Accent", "Accent sweep"] {
+            v.push(s.into());
+        }
+        v.extend((1..=N_LANES).map(|i| format!("Steps lane {i}")));
+        v.push("Gesture".into());
         assert_eq!(v.len(), src::COUNT);
         leak_list(v)
     })
@@ -477,6 +776,17 @@ pub fn dst_names() -> &'static [&'static str] {
             ] {
                 v.push(format!("Osc {o} {p}"));
             }
+        }
+        for s in ["Bus A send", "Bus B send", "Bus A level", "Bus B level"] {
+            v.push(s.into());
+        }
+        v.extend((1..=N_FILT).map(|i| format!("Filter {i} X")));
+        for i in 0..N_OSC {
+            let o = (b'A' + i as u8) as char;
+            v.extend((1..=3).map(|k| format!("Osc {o} mode control {k}")));
+        }
+        for s in ["Acid env mod", "Acid decay", "Acid accent"] {
+            v.push(s.into());
         }
         assert_eq!(v.len(), dst::COUNT);
         leak_list(v)
@@ -692,8 +1002,171 @@ fn build() -> Vec<ParamDef> {
         push(base + m::AMT, knob(id("amt"), lb("amount"), -100.0, 100.0, amt, "%"));
         push(base + m::POL, pick(id("pol"), lb("polarity"), pol as f64, POLARITIES));
     }
+    build_m2(&mut push);
     assert_eq!(v.len(), COUNT);
     v
+}
+
+/// The M2 rows (every default leaves an M1 patch's sound unchanged).
+fn build_m2(push: &mut impl FnMut(usize, ParamDef)) {
+    // the Acid voice, voice split, note module, key
+    let b = VOICE2;
+    push(b + v2::ACID, toggle("acid_voice", "Acid voice", false));
+    push(b + v2::ACCENT, knob("acid_accent", "Accent", 0.0, 100.0, 60.0, "%"));
+    push(b + v2::ACC_THRESH, knob("acid_threshold", "Accent velocity", 50.0, 100.0, 85.0, "%"));
+    push(b + v2::SLIDE, logknob("acid_slide", "Slide time", 10.0, 250.0, 60.0, "ms"));
+    push(b + v2::DECAY, logknob("acid_decay", "Decay", 30.0, 3000.0, 400.0, "ms"));
+    push(b + v2::ACC_DECAY, logknob("acid_accent_decay", "Accent decay", 30.0, 1000.0, 120.0, "ms"));
+    push(b + v2::ENVMOD, knob("acid_envmod", "Env mod", 0.0, 100.0, 50.0, "%"));
+    push(b + v2::SWEEP, knob("acid_sweep", "Accent sweep", 0.0, 100.0, 50.0, "%"));
+    push(b + v2::DRAIN, knob("acid_drain", "Sweep drain", 0.0, 100.0, 50.0, "%"));
+    push(b + v2::TAIL, logknob("acid_tail", "Amp tail", 2.0, 200.0, 12.0, "ms"));
+    push(b + v2::MUFFLER, knob("acid_muffler", "Muffler", 0.0, 100.0, 0.0, "%"));
+    push(b + v2::FFM, knob("acid_filter_fm", "Filter FM", 0.0, 100.0, 0.0, "%"));
+    push(b + v2::VSPLIT, toggle("voice_split", "Voice split", false));
+    push(b + v2::VSPLIT_HZ, logknob("voice_split_hz", "Split frequency", 40.0, 250.0, 120.0, "Hz"));
+    push(b + v2::NOTE_MODE, pick("note_mode", "Note module", 0.0, NOTE_MODES));
+    push(b + v2::BUS_ROUTE, pick("bus_route", "Bus routing", 0.0, BUS_ROUTES));
+    push(b + v2::KEY_ROOT, pick("key_root", "Key", 0.0, KEYS));
+    push(b + v2::KEY_SCALE, pick("key_scale", "Scale", 2.0, SCALES));
+    // the Acid module
+    let b = ACIDSEQ;
+    push(b + q::LENGTH, knob("acid_length", "Acid steps", 1.0, ACID_STEPS as f64, 16.0, ""));
+    push(b + q::RATE, pick("acid_rate", "Acid rate", 4.0, STEP_RATES));
+    push(b + q::SWING, knob("acid_swing", "Acid swing", 0.0, 75.0, 0.0, "%"));
+    push(b + q::TRANSPOSE, knob("acid_transpose", "Acid transpose", -14.0, 14.0, 0.0, "deg"));
+    push(b + q::BASE, knob("acid_base", "Acid base note", 24.0, 72.0, 36.0, ""));
+    push(b + q::PATTERN, knob("acid_pattern", "Acid pattern", 0.0, 16.0, 0.0, ""));
+    push(b + q::CHAIN, knob("acid_chain", "Acid chain", 1.0, 16.0, 1.0, ""));
+    for i in 0..ACID_STEPS {
+        let id = |p: &str| leak(format!("acid_s{}_{p}", i + 1));
+        let lb = |p: &str| leak(format!("Acid step {} {p}", i + 1));
+        push(acid_step(i, q::S_DEG), knob(id("deg"), lb("degree"), -7.0, 14.0, 0.0, ""));
+        push(acid_step(i, q::S_OCT), knob(id("oct"), lb("octave"), -2.0, 2.0, 0.0, ""));
+        push(acid_step(i, q::S_KIND), pick(id("kind"), lb("kind"), 0.0, STEP_KINDS));
+        push(acid_step(i, q::S_ACC), toggle(id("acc"), lb("accent"), false));
+        push(acid_step(i, q::S_SLIDE), toggle(id("slide"), lb("slide"), false));
+        push(acid_step(i, q::S_GATE), knob(id("gate"), lb("gate"), 10.0, 100.0, 50.0, "%"));
+        push(acid_step(i, q::S_CHANCE), knob(id("chance"), lb("chance"), 0.0, 100.0, 100.0, "%"));
+    }
+    // the Steps module
+    let b = NSTEPS;
+    push(b + ns::LENGTH, knob("steps_length", "Steps", 1.0, N_NSTEPS as f64, 16.0, ""));
+    push(b + ns::RATE, pick("steps_rate", "Steps rate", 4.0, STEP_RATES));
+    push(b + ns::SWING, knob("steps_swing", "Steps swing", 0.0, 75.0, 0.0, "%"));
+    for i in 0..N_NSTEPS {
+        let id = |p: &str| leak(format!("steps_s{}_{p}", i + 1));
+        let lb = |p: &str| leak(format!("Step {} {p}", i + 1));
+        push(nstep(i, ns::S_ON), toggle(id("on"), lb("on"), true));
+        push(nstep(i, ns::S_SEMI), knob(id("semi"), lb("transpose"), -24.0, 24.0, 0.0, "st"));
+        push(nstep(i, ns::S_VEL), knob(id("vel"), lb("velocity"), 1.0, 100.0, 80.0, "%"));
+        push(nstep(i, ns::S_GATE), knob(id("gate"), lb("gate"), 5.0, 100.0, 50.0, "%"));
+        push(nstep(i, ns::S_CHANCE), knob(id("chance"), lb("chance"), 0.0, 100.0, 100.0, "%"));
+    }
+    // Steps lanes
+    for i in 0..N_LANES {
+        let id = |p: &str| leak(format!("lane{}_{p}", i + 1));
+        let lb = |p: &str| leak(format!("Lane {} {p}", i + 1));
+        let b = lane(i);
+        push(b + ln::LENGTH, knob(id("length"), lb("length"), 1.0, LANE_STEPS as f64, 16.0, ""));
+        push(b + ln::RATE, pick(id("rate"), lb("rate"), 5.0, LANE_RATES));
+        push(b + ln::SMOOTH, knob(id("smooth"), lb("glide"), 0.0, 100.0, 0.0, "%"));
+        push(b + ln::CHANCE, knob(id("chance"), lb("chance"), 0.0, 100.0, 100.0, "%"));
+        for k in 0..LANE_STEPS {
+            push(b + ln::VALUES + k, knob(id(&format!("v{}", k + 1)), lb(&format!("step {}", k + 1)), -100.0, 100.0, 0.0, "%"));
+        }
+    }
+    // chord and strum
+    let b = CHORD;
+    push(b + ch::TYPE, pick("chord_type", "Chord", 0.0, CHORD_TYPES));
+    push(b + ch::VOICING, pick("chord_voicing", "Chord voicing", 0.0, CHORD_VOICINGS));
+    push(b + ch::LEAD, toggle("chord_lead", "Voice leading", true));
+    push(b + ch::IN_KEY, toggle("chord_in_key", "Chords in key", false));
+    push(b + ch::STRUM, knob("strum_time", "Strum", 0.0, 400.0, 30.0, "ms"));
+    push(b + ch::DIR, pick("strum_dir", "Strum direction", 0.0, STRUM_DIRS));
+    push(b + ch::TILT, knob("strum_tilt", "Velocity tilt", -100.0, 100.0, 0.0, "%"));
+    push(b + ch::HUMANIZE, knob("strum_humanize", "Humanize", 0.0, 100.0, 0.0, "%"));
+    let custom = [0.0, 7.0, 12.0, -25.0, -25.0, -25.0];
+    for (k, d) in custom.iter().enumerate() {
+        push(b + ch::CUSTOM + k, knob(leak(format!("chord_note{}", k + 1)), leak(format!("Chord note {}", k + 1)), -25.0, 24.0, *d, "st"));
+    }
+    // gestures
+    let b = GESTURE;
+    push(b + gs::ON, toggle("gesture_on", "Gestures", false));
+    push(b + gs::LENGTH, pick("gesture_length", "Gesture length", 2.0, GESTURE_LENGTHS));
+    push(b + gs::KEY_LOW, knob("gesture_key", "Gesture keys from", 0.0, 120.0, 24.0, ""));
+    push(b + gs::SMOOTH, knob("gesture_smooth", "Gesture smooth", 0.0, 100.0, 20.0, "%"));
+    for g in 0..N_GESTURES {
+        for k in 0..GESTURE_POINTS {
+            push(
+                gesture_point(g, k),
+                knob(
+                    leak(format!("gesture{}_p{}", g + 1, k + 1)),
+                    leak(format!("Gesture {} point {}", g + 1, k + 1)),
+                    -100.0,
+                    100.0,
+                    0.0,
+                    "%",
+                ),
+            );
+        }
+    }
+    // buses A and B
+    for i in 0..N_BUSES {
+        let c = (b'a' + i as u8) as char;
+        let cu = (b'A' + i as u8) as char;
+        let id = |p: &str| leak(format!("bus{c}_{p}"));
+        let lb = |p: &str| leak(format!("Bus {cu} {p}"));
+        let b = busx(i);
+        push(b + bx::SEND, knob(id("send"), lb("send"), 0.0, 100.0, 0.0, "%"));
+        push(b + bx::LEVEL, knob(id("level"), lb("level"), -24.0, 12.0, 0.0, "dB"));
+        push(b + bx::SPLIT, pick(id("split"), lb("band"), 0.0, SPLITS));
+        push(b + bx::SPLIT_HZ, logknob(id("split_hz"), lb("split"), 40.0, 8000.0, 250.0, "Hz"));
+        for s in 0..BUS_SLOTS {
+            let sid = |p: &str| leak(format!("bus{c}_s{}_{p}", s + 1));
+            let slb = |p: &str| leak(format!("Bus {cu} slot {} {p}", s + 1));
+            push(bus_slot(i, s, bx::S_TYPE), pick(sid("type"), slb("module"), 0.0, MODULES));
+            push(bus_slot(i, s, bx::S_A), knob(sid("a"), slb("amount"), 0.0, 100.0, 50.0, "%"));
+            push(bus_slot(i, s, bx::S_B), knob(sid("b"), slb("tone"), 0.0, 100.0, 50.0, "%"));
+            push(bus_slot(i, s, bx::S_MIX), knob(sid("mix"), slb("mix"), 0.0, 100.0, 100.0, "%"));
+        }
+    }
+    // filters: the M2 families
+    for i in 0..N_FILT {
+        let id = |p: &str| leak(format!("f{}_{p}", i + 1));
+        let lb = |p: &str| leak(format!("Filter {} {p}", i + 1));
+        let b = filt2(i);
+        push(b + f2::MORPH, pick(id("morph_type"), lb("morph type"), 0.0, MORPHS));
+        push(b + f2::COMB, pick(id("comb_type"), lb("comb type"), 0.0, COMBS));
+        push(b + f2::FORMANT, pick(id("formant_type"), lb("formant type"), 0.0, FORMANTS));
+        push(b + f2::CHAR, pick(id("char_type"), lb("character type"), 0.0, CHARS));
+        push(b + f2::CLUSTER, pick(id("cluster_type"), lb("cluster type"), 0.0, CLUSTERS));
+        push(b + f2::EQ, pick(id("eq_type"), lb("EQ type"), 0.0, EQS));
+        push(b + f2::X, knob(id("x"), lb("X"), 0.0, 100.0, 50.0, "%"));
+        push(b + f2::Y, knob(id("y"), lb("Y"), 0.0, 100.0, 50.0, "%"));
+        for k in 0..DRAW_BANDS {
+            push(b + f2::DRAW + k, knob(id(&format!("draw{}", k + 1)), lb(&format!("band {}", k + 1)), -24.0, 24.0, 0.0, "dB"));
+        }
+    }
+    // oscillators: the M2 modes
+    for i in 0..N_OSC {
+        let c = (b'a' + i as u8) as char;
+        let cu = (b'A' + i as u8) as char;
+        let id = |p: &str| leak(format!("osc{c}_{p}"));
+        let lb = |p: &str| leak(format!("Osc {cu} {p}"));
+        let b = osc2(i);
+        push(b + o2::M1, knob(id("m1"), lb("mode control 1"), 0.0, 100.0, 50.0, "%"));
+        push(b + o2::M2, knob(id("m2"), lb("mode control 2"), 0.0, 100.0, 50.0, "%"));
+        push(b + o2::M3, knob(id("m3"), lb("mode control 3"), 0.0, 100.0, 20.0, "%"));
+        push(b + o2::SHAPE, pick(id("shape_model"), lb("shape model"), 0.0, SHAPE_MODELS));
+        push(b + o2::PHYS, pick(id("phys_model"), lb("physical model"), 0.0, PHYS_MODELS));
+        push(b + o2::SPEC, pick(id("spectrum"), lb("spectrum"), 0.0, ADD_SPECS));
+        push(b + o2::SOURCE, pick(id("source"), lb("source"), 0.0, SOURCES));
+        push(b + o2::LOOP, pick(id("loop"), lb("loop"), 1.0, LOOPS));
+        push(b + o2::SLICES, knob(id("slices"), lb("slices"), 1.0, 64.0, 1.0, ""));
+        push(b + o2::WINDOW, pick(id("window"), lb("grain window"), 0.0, WINDOWS));
+        push(b + o2::DIR, pick(id("dir"), lb("grain direction"), 0.0, DIRS));
+    }
 }
 
 /// The Init patch's routes for the face (source, scaled by, destination, amount %, polarity):
@@ -732,7 +1205,10 @@ mod tests {
         assert_eq!(p[GLOBAL + g::ENGINE].id, "engine");
         assert_eq!(p[osc(1) + o::TABLE].id, "oscb_table");
         assert_eq!(p[filt(1) + f::SCREAM].id, "f2_scream");
-        assert_eq!(p[slot(N_SLOTS - 1) + m::POL].id, "m64_pol");
+        assert_eq!(p[slot(63) + m::POL].id, "m64_pol");
+        assert_eq!(p[slot(N_SLOTS - 1) + m::POL].id, "m128_pol");
+        assert_eq!(p[VOICE2].id, "acid_voice");
+        assert_eq!(p[osc2(5) + o2::DIR].id, "oscf_dir");
         assert_eq!(src_names().len(), src::COUNT);
         assert_eq!(dst_names().len(), dst::COUNT);
     }

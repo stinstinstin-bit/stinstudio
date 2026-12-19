@@ -71,6 +71,8 @@ pub mod wave {
     pub const PULSE: u8 = 2;
     pub const TRIANGLE: u8 = 3;
     pub const SINE: u8 = 4;
+    /// A saw shaped into a slightly sloped square (the acid line's square).
+    pub const ACID_SQUARE: u8 = 5;
 }
 
 pub mod umode {
@@ -338,6 +340,12 @@ impl Side {
                 t[tb::SAW].read(0, m, p) - t[tb::SAW].read(0, m, p + w)
             }
             wave::TRIANGLE => t[tb::TRI].read(0, m, p),
+            wave::ACID_SQUARE => {
+                // a square plus a little of the saw it is made from: tops that slope, like a
+                // transistor-shaped saw; a linear mix of band-limited waves, so still alias-free
+                let s = t[tb::SAW].read(0, m, p);
+                (0.8 * (s - t[tb::SAW].read(0, m, p + 0.5)) + 0.3 * s) * (1.0 / 1.1)
+            }
             _ => t[tb::SINE].read(0, m, p),
         }
     }

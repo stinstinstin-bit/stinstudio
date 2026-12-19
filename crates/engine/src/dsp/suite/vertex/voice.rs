@@ -11,10 +11,11 @@
 use crate::dsp::shared::modbank::{Env, EnvParams, Lfo};
 use crate::dsp::shared::noise::{Pink, Rng};
 use crate::dsp::shared::osc::{Drift, Halfband, SINE_N};
+use crate::dsp::shared::svf::{Svf, SvfCoefs};
 use crate::dsp::shared::wavetable::{tables as tb, Table};
 use crate::dsp::{flush, saturate_tanh};
 
-use super::filter::{g_of, FiltCfg, FiltIn, FilterUnit};
+use super::filter::{bands_for, g_of, FiltCfg, FiltIn, FilterUnit};
 use super::oscs::{hash01, umode, OscCfg, OscCtl, OscEnv, OscUnit, Ramp};
 use super::params::{self as pr, dst, dst_scale, src, MAX_UNISON, N_ENV, N_FILT, N_LFO, N_OPS, N_OSC};
 
@@ -55,6 +56,28 @@ pub struct FrameData {
     pub lfo_used: u16,
     /// Pitch bend in semitones (already through the up/down ranges).
     pub bend: f32,
+    /// The Acid voice's settings.
+    pub acid: AcidCfg,
+    /// Voice sub split: on, and its frequency (Hz).
+    pub vsplit: (bool, f32),
+}
+
+/// The Acid voice (doc §4 "Acid line voice"): gate-shaped amp, its own filter envelope,
+/// accent and slide. Times in samples.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AcidCfg {
+    pub on: bool,
+    /// 0..1
+    pub accent: f32,
+    pub decay: f32,
+    pub acc_decay: f32,
+    /// 0..1 (up to 5 octaves of filter envelope)
+    pub envmod: f32,
+    /// 0..1
+    pub sweep: f32,
+    pub tail: f32,
+    pub muffler: f32,
+    pub ffm: f32,
 }
 
 impl Default for FrameData {
@@ -78,6 +101,8 @@ impl Default for FrameData {
             env_used: 0,
             lfo_used: 0,
             bend: 0.0,
+            acid: AcidCfg::default(),
+            vsplit: (false, 120.0),
         }
     }
 }
@@ -196,6 +221,9 @@ struct FiltRamp {
     pl: Ramp,
     pr: Ramp,
     peak: f32,
+    x: Ramp,
+    y: Ramp,
+    w: Ramp,
 }
 
 #[derive(Clone, Copy)]
@@ -246,6 +274,29 @@ pub struct Voice {
     pub srcs: [f32; src::COUNT],
     /// The absolute time of this voice's last control step.
     pub last: u64,
+    /// Acid voice: this note's accent (0/1), the filter and accent envelopes, the gate-shaped
+    /// amp, the share of the Acid behaviour (0..1, crossfaded on a switch), the slide time
+    /// (samples, 0 = the ordinary glide), and the per-sample filter FM and muffler amounts.
+    pub acc: f32,
+    aenv: f32,
+    aacc: f32,
+    agate: f32,
+    amix: f32,
+    slide_gs: f32,
+    ffm: f32,
+    muff: f32,
+    /// The Acid voice's last cutoff offset (octaves), for the squelch meter and tests.
+    pub acid_oct: f32,
+    /// The matrix's Acid destinations as of the last step (env mod, decay, accent).
+    acid_mod: [f32; 3],
+    /// Voice sub split: on (1) or off (0); the crossover frequency as it glides (a switch
+    /// sweeps it in from or out to 5 Hz, so it never clicks), its coefficients, the states (a
+    /// mono LR4 low pass on the sum; an LR4 high pass per route bus and channel).
+    vmix: f32,
+    vfc: f32,
+    vc: SvfCoefs,
+    vlp: [Svf; 2],
+    vhp: [[[Svf; 2]; 2]; 3],
 }
 
 impl Default for Voice {
@@ -291,6 +342,21 @@ impl Default for Voice {
             froute: 0,
             srcs: [0.0; src::COUNT],
             last: 0,
+            acc: 0.0,
+            aenv: 0.0,
+            aacc: 0.0,
+            agate: 0.0,
+            amix: 0.0,
+            slide_gs: 0.0,
+            ffm: 0.0,
+            muff: 0.0,
+            acid_oct: 0.0,
+            acid_mod: [0.0; 3],
+            vmix: 0.0,
+            vfc: 0.0,
+            vc: SvfCoefs::default(),
+            vlp: [Svf::default(); 2],
+            vhp: [[[Svf::default(); 2]; 2]; 3],
         }
     }
 }
@@ -381,6 +447,37 @@ impl Voice {
         }
         self.fb_z = [0.0; 2];
         self.mods = [0.0; 8];
+        self.acid_start(fr, 0.0);
+        self.agate = 0.0;
+        self.amix = if fr.acid.on { 1.0 } else { 0.0 };
+        self.vmix = if fr.vsplit.0 { 1.0 } else { 0.0 };
+        self.vfc = if fr.vsplit.0 { fr.vsplit.1 } else { 0.0 };
+        self.vlp = [Svf::default(); 2];
+        self.vhp = [[[Svf::default(); 2]; 2]; 3];
+    }
+
+    /// The Acid envelopes start (a new or retriggered note, not a slide).
+    fn acid_start(&mut self, _fr: &Frame, acc: f32) {
+        self.acc = acc;
+        self.aenv = 1.0;
+        self.aacc = acc;
+        self.slide_gs = 0.0;
+    }
+
+    /// Sets this note's accent (the envelopes restart unless the note slid in).
+    pub fn set_accent(&mut self, acc: f32, restart: bool) {
+        self.acc = acc;
+        if restart {
+            self.aenv = 1.0;
+            self.aacc = acc;
+        }
+    }
+
+    /// Acid slide: a new key, gate held, envelopes carried on, the pitch glides there over
+    /// `slide` samples on an exponential curve.
+    pub fn slide_to(&mut self, key: u8, id: i32, tuning: f32, slide: f32) {
+        self.retarget(key, id, tuning, true);
+        self.slide_gs = slide.max(1.0);
     }
 
     /// Retriggers the envelopes of a sounding mono voice from their levels.
@@ -409,10 +506,13 @@ impl Voice {
         }
         self.rnd = hash01(seed ^ 0xABCD_1234);
         self.t = 0;
+        self.aenv = 1.0;
+        self.slide_gs = 0.0;
     }
 
     /// Legato: a new key without retriggering; the pitch glides (or jumps) there.
     pub fn retarget(&mut self, key: u8, id: i32, tuning: f32, glide: bool) {
+        self.slide_gs = 0.0;
         self.key = key;
         self.id = id;
         self.tuning = tuning;
@@ -442,6 +542,11 @@ impl Voice {
         self.pitch
     }
 
+    /// The Acid filter envelope and the gate-shaped amp level (the squelch meter, tests).
+    pub fn acid_levels(&self) -> (f32, f32) {
+        (self.aenv, self.agate)
+    }
+
     /// One control step: `n` samples since the last one, ramps over `len` samples to the
     /// next. `snap`: jump to the targets (a note's start).
     pub fn control(&mut self, fr: &Frame, n: u32, len: u32, snap: bool) {
@@ -449,12 +554,12 @@ impl Voice {
         let sr = fr.sr;
         let nf = n as f32;
         self.t += n as u64;
-        // glide
-        let gms = p[pr::GLOBAL + pr::g::GLIDE];
+        // glide (an Acid slide glides exponentially over its own time)
+        let gms = if self.slide_gs > 0.0 { 1.0 } else { p[pr::GLOBAL + pr::g::GLIDE] };
         if (self.pitch - self.target).abs() > 1e-4 && gms > 0.0 {
-            let gs = gms * 0.001 * sr;
+            let gs = if self.slide_gs > 0.0 { self.slide_gs } else { gms * 0.001 * sr };
             self.glide_t += nf;
-            if p[pr::GLOBAL + pr::g::GLIDE_CURVE] >= 0.5 {
+            if self.slide_gs == 0.0 && p[pr::GLOBAL + pr::g::GLIDE_CURVE] >= 0.5 {
                 let x = (self.glide_t / gs).min(1.0);
                 self.pitch = self.glide_from + (self.target - self.glide_from) * x;
             } else {
@@ -492,6 +597,28 @@ impl Voice {
         s[src::RANDOM] = self.rnd;
         s[src::ALTERNATE] = self.alt;
         s[src::GATE] = if self.held { 1.0 } else { 0.0 };
+        // the Acid voice's envelopes
+        let ac = &fr.acid;
+        let want_mix = if ac.on { 1.0 } else { 0.0 };
+        if self.amix != want_mix {
+            let st = nf / (0.02 * sr);
+            self.amix = if want_mix > self.amix { (self.amix + st).min(1.0) } else { (self.amix - st).max(0.0) };
+        }
+        if self.amix > 0.0 {
+            let dm = 8f32.powf(self.acid_mod[1].clamp(-1.0, 1.0));
+            let dec = if self.acc > 0.5 { ac.acc_decay } else { ac.decay * dm };
+            self.aenv *= (-nf / dec.max(1.0)).exp();
+            self.aacc *= (-nf / ac.acc_decay.max(1.0)).exp();
+            if self.held {
+                self.agate = (self.agate + nf / (0.003 * sr)).min(1.0);
+            } else {
+                self.agate *= (-nf / ac.tail.max(1.0)).exp();
+            }
+        } else {
+            self.agate = a;
+        }
+        s[src::ACID_ENV] = self.aenv;
+        s[src::ACCENT] = self.acc;
         self.srcs = s;
         // the matrix
         let mut d = [0f32; dst::COUNT];
@@ -637,6 +764,36 @@ impl Voice {
         // filters
         self.froute = g(pr::g::FROUTE) as u8;
         let link = g(pr::g::FLINK) >= 0.5;
+        // the Acid filter envelope, accent and accent sweep (octaves on Filter 1, and Filter 2
+        // when linked)
+        self.acid_mod = [d[dst::ACID_ENVMOD], d[dst::ACID_DECAY], d[dst::ACID_ACCENT]];
+        let accent = (ac.accent + self.acid_mod[2]).clamp(0.0, 1.0);
+        let acid_oct = if self.amix > 0.0 {
+            let acc = self.acc * accent;
+            let envmod = (ac.envmod + self.acid_mod[0]).clamp(0.0, 1.0);
+            self.amix * (envmod * 5.0 * self.aenv * (1.0 + 0.5 * acc) + acc * (2.0 * self.aacc + 2.5 * ac.sweep * s[src::SWEEP]))
+        } else {
+            0.0
+        };
+        self.acid_oct = acid_oct;
+        const VS_FLOOR: f32 = 5.0;
+        let (vs_on, vs_hz) = fr.vsplit;
+        if vs_on || self.vfc > 0.0 {
+            let target = if vs_on { vs_hz } else { VS_FLOOR };
+            let cur = self.vfc.max(VS_FLOOR);
+            let k = 1.0 - (-nf / (0.03 * sr)).exp();
+            let f = (cur.ln() + (target.ln() - cur.ln()) * if snap { 1.0 } else { k }).exp();
+            if !vs_on && f < VS_FLOOR * 1.05 {
+                self.vfc = 0.0;
+                self.vmix = 0.0;
+            } else {
+                self.vfc = f;
+                self.vmix = 1.0;
+                self.vc = SvfCoefs::new(f, std::f32::consts::FRAC_1_SQRT_2, sr);
+            }
+        }
+        self.ffm = self.amix * ac.ffm;
+        self.muff = self.amix * ac.muffler;
         for i in 0..N_FILT {
             self.filt[i].set_cfg(fr.filt[i]);
             let b = pr::filt(i);
@@ -644,6 +801,9 @@ impl Voice {
             let mut oct = fd(dst::FCUT) + p[b + pr::f::KEYTRACK] * 0.01 * (self.pitch - 60.0) / 12.0;
             if link && i == 1 {
                 oct += d[dst::filt(0, dst::FCUT)];
+            }
+            if acid_oct != 0.0 && (i == 0 || link) {
+                oct += acid_oct;
             }
             let fc = (p[b + pr::f::CUTOFF] * oct.exp2()).clamp(8.0, 40_000.0);
             let r = &mut self.fr[i];
@@ -656,6 +816,16 @@ impl Voice {
             r.pl.to(l, len, snap);
             r.pr.to(rr, len, snap);
             r.peak = 10f32.powf(p[b + pr::f::GAIN] / 20.0);
+            // the M2 families: X, Y, the cutoff as a fraction of the rate, the band coefficients
+            let b2 = pr::filt2(i);
+            let xv = (p[b2 + pr::f2::X] * 0.01 + d[dst::F1X + i]).clamp(0.0, 1.0);
+            let yv = p[b2 + pr::f2::Y] * 0.01;
+            r.x.to(xv, len, snap);
+            r.y.to(yv, len, snap);
+            r.w.to((fc / sr).min(0.45), len, snap);
+            if fr.filt[i].family >= super::filter::family::MORPH {
+                self.filt[i].bands = bands_for(&fr.filt[i], fc, sr, xv, yv, &p[b2 + pr::f2::DRAW..b2 + pr::f2::DRAW + pr::DRAW_BANDS]);
+            }
         }
         self.fb.to((g(pr::g::FFEEDBACK) * 0.01 + d[dst::FFEEDBACK]).clamp(0.0, 1.0), len, snap);
         // amp
@@ -663,12 +833,23 @@ impl Voice {
         let vel = self.vel.clamp(0.0, 1.0).powf((1.5 * vc).exp2());
         let va = g(pr::g::VEL_AMT) * 0.01;
         let velg = 1.0 - va * (1.0 - vel);
-        let amp = (a * velg * (1.0 + d[dst::AMP])).clamp(0.0, 2.0) * VOICE_GAIN;
+        let amp = if self.amix == 0.0 {
+            (a * velg * (1.0 + d[dst::AMP])).clamp(0.0, 2.0) * VOICE_GAIN
+        } else {
+            // the Acid voice: gate-shaped, velocity only through accent
+            let m = self.amix;
+            let ae = a + (self.agate - a) * m;
+            let vg = velg + (1.0 - velg) * m;
+            let boost = 1.0 + m * self.acc * accent * (0.5 + 0.8 * self.aacc);
+            (ae * vg * boost * (1.0 + d[dst::AMP])).clamp(0.0, 3.0) * VOICE_GAIN
+        };
         self.gain.to(amp, len, snap && a > 0.0);
         let (l, r) = balance(g(pr::g::PAN) * 0.01 + d[dst::PAN]);
         self.pl.to(l, len, snap);
         self.pr_.to(r, len, snap);
-        if self.amp.idle() && self.gain.v < 1e-6 {
+        let ended =
+            if self.amix == 0.0 { self.amp.idle() } else { !self.held && self.agate < 1e-5 && (self.amix >= 1.0 || self.amp.idle()) };
+        if ended && self.gain.v < 1e-6 {
             self.on = false;
         }
     }
@@ -684,9 +865,11 @@ impl Voice {
         sr: f32,
         l: &mut [f32],
         r: &mut [f32],
+        low: &mut [f32],
         scratch: &mut [f32],
     ) -> bool {
         let n = l.len();
+        let mut lows = [0f32; 64];
         let (sl, sr_) = scratch.split_at_mut(scratch.len() / 2);
         let (sl, sr_) = (&mut sl[..n], &mut sr_[..n]);
         let mut fin = true;
@@ -770,11 +953,48 @@ impl Voice {
             let mut fpan = [(1f32, 1f32); N_FILT];
             for f in 0..N_FILT {
                 let r = &mut self.fr[f];
-                fins[f] = FiltIn { g: r.g.step(), g2: r.g2.step(), res: r.res.step(), drive: r.drive.step(), peak: r.peak };
+                fins[f] = FiltIn {
+                    g: r.g.step(),
+                    g2: r.g2.step(),
+                    res: r.res.step(),
+                    drive: r.drive.step(),
+                    peak: r.peak,
+                    x: r.x.step(),
+                    y: r.y.step(),
+                    w: r.w.step(),
+                };
                 fmix[f] = r.mix.step();
                 fpan[f] = (r.pl.step(), r.pr.step());
             }
+            if self.ffm > 0.0 {
+                // Acid filter FM: Osc A's last sample sweeps the cutoffs (±2 octaves at full)
+                let k = (2.0 * self.ffm * self.mods[0].clamp(-1.0, 1.0)).exp2();
+                for fi in fins.iter_mut() {
+                    fi.g = (fi.g * k).min(30.0);
+                    fi.g2 = (fi.g2 * k).min(30.0);
+                }
+            }
             let fbk = self.fb.step();
+            let mut lo_sum = 0.0;
+            if self.vmix > 0.0 {
+                // voice sub split: everything below the split leaves the filter path here and
+                // comes out clean and mono (each band's low part and its complement sum back
+                // to the input exactly)
+                let c = &self.vc;
+                let m = self.vmix;
+                let mut mono = 0.0;
+                for (k, b) in bus.iter_mut().enumerate() {
+                    for ch in 0..2 {
+                        mono += b[ch];
+                        let h = &mut self.vhp[k][ch];
+                        let y = h[0].tick(c, b[ch]).2;
+                        let y = h[1].tick(c, y).2;
+                        b[ch] += (y - b[ch]) * m;
+                    }
+                }
+                let y = self.vlp[0].tick(c, 0.5 * mono).0;
+                lo_sum = 2.0 * self.vlp[1].tick(c, y).0 * m;
+            }
             let [b1, b2, bd] = bus;
             let run = |u: &mut FilterUnit, x: [f32; 2], fi: &FiltIn, mix: f32, pan: (f32, f32)| -> [f32; 2] {
                 let (a, b) = u.tick(x[0], x[1], fi, hb, sr);
@@ -816,13 +1036,22 @@ impl Voice {
             };
             let gl = gain * fade * pl;
             let gr = gain * fade * pr;
-            let a = (out[0] + bd[0]) * gl;
-            let b = (out[1] + bd[1]) * gr;
+            let mut a = (out[0] + bd[0]) * gl;
+            let mut b = (out[1] + bd[1]) * gr;
+            if self.muff > 0.0 {
+                // the Acid voice's soft-clipping "muffler" after the amp
+                let m = self.muff;
+                a += (saturate_tanh(a * 2.0) * 0.5 - a) * m;
+                b += (saturate_tanh(b * 2.0) * 0.5 - b) * m;
+            }
             if !(a.is_finite() && b.is_finite()) {
                 fin = false;
             }
             sl[i] = a;
             sr_[i] = b;
+            if i < lows.len() {
+                lows[i] = 0.5 * lo_sum * gain * fade;
+            }
         }
         for f in self.filt.iter_mut() {
             f.guard();
@@ -837,6 +1066,11 @@ impl Voice {
         for i in 0..n {
             l[i] += sl[i];
             r[i] += sr_[i];
+        }
+        if self.vmix > 0.0 {
+            for i in 0..n.min(low.len()).min(lows.len()) {
+                low[i] += lows[i];
+            }
         }
         true
     }
