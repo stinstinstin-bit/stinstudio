@@ -309,7 +309,7 @@ pub fn analyze(job: &SongJob, cancel: &AtomicBool) -> Result<SongAnalysis, Strin
     let sr = job.sample_rate.max(8000);
     let frames = job.audio.len() / 2;
     let duration = frames as f64 / sr as f64;
-    let mono: Vec<f32> = job.audio.chunks_exact(2).map(|f| (f[0] + f[1]) * 0.5).collect();
+    let mono: Vec<f32> = job.audio.as_chunks::<2>().0.iter().map(|f| (f[0] + f[1]) * 0.5).collect();
     let mut planner = RealFftPlanner::<f32>::new();
     cancelled(cancel)?;
     let onset = Onset::of(&mono, sr, &mut planner);
@@ -650,7 +650,7 @@ fn bar_loudness(stereo: &[f32], sr: u32, grid: &Grid) -> Vec<f32> {
     let end_of = |b: usize| (grid.secs[b + 1] * sr as f64).round().max(0.0) as usize;
     let start = (grid.secs[0] * sr as f64).round().max(0.0) as usize;
     // run the filters from the top so a bar starts settled
-    for (i, f) in stereo.chunks_exact(2).enumerate().take(frames) {
+    for (i, f) in stereo.as_chunks::<2>().0.iter().enumerate().take(frames) {
         let mut p = 0f64;
         for (c, &v) in f.iter().enumerate() {
             let (a, b) = &mut kw[c];
@@ -693,7 +693,7 @@ fn song_loudness(stereo: &[f32], sr: u32) -> SongLoudness {
     let mut short_max = crate::dsp::loudness::FLOOR;
     for block in stereo.chunks(8192) {
         let k = block.len() / 2;
-        for (i, f) in block.chunks_exact(2).enumerate() {
+        for (i, f) in block.as_chunks::<2>().0.iter().enumerate() {
             l[i] = f[0];
             r[i] = f[1];
         }
