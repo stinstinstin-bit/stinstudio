@@ -15,6 +15,7 @@ mod cli_shim;
 mod compass_actions;
 mod crash_report;
 mod detach;
+mod dig;
 mod drafts;
 mod fx_chains;
 mod global_maps;
@@ -118,6 +119,8 @@ pub struct App {
     templates: templates::Templates,
     /// The library's loop / one-shot / tempo / key analysis, in the background.
     samples: sample_index::Index,
+    /// Dig, the sound browser: its listing, library and map built from `samples`.
+    dig: dig::State,
     /// Startup progress: the UI's first state reply waits for the last project here.
     pub boot: Arc<boot::Boot>,
 }
@@ -1600,6 +1603,14 @@ async fn library_similar(app: St<'_>, path: String, among: Vec<String>, n: Optio
     .map_err(es)
 }
 
+/// Dig, the sound browser: one command, `op` says what (`scan`, `search`, `match`, `map`,
+/// `kit`, `audition`, … see `wave_engine::dig::service`).
+#[tauri::command]
+async fn dig(app: St<'_>, args: Value) -> R<Value> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || dig::run(&a, &args)).await.map_err(es)?
+}
+
 #[tauri::command]
 async fn library_add_folder(app: St<'_>, handle: AppHandle) -> R<Vec<String>> {
     let picked = handle.dialog().file().blocking_pick_folder();
@@ -2902,6 +2913,7 @@ pub fn run(project_arg: Option<&str>) {
             library_files,
             library_analyze,
             library_similar,
+            dig,
             library_add_folder,
             library_remove_folder,
             project_new,
@@ -3118,6 +3130,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         handle: std::sync::OnceLock::new(),
         drafts: drafts::Drafts::new(recovery::default_dir().join("Drafts")),
         samples: sample_index::Index::new(),
+        dig: dig::State::default(),
         templates: templates::Templates::new(wave_engine::engine::scratch_dir().parent().unwrap().join("Templates")),
         recovery: recovery::Recovery::start(recovery::default_dir()),
         open_guard,

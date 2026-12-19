@@ -58,6 +58,7 @@ import { MobileShell, MobileWindows } from './views/MobileShell';
 import { StemsDialog } from './views/StemsDialog';
 import { PluginStore } from './views/PluginStore';
 import { Nebula } from './views/Nebula';
+import { Dig } from './views/Dig';
 import { CleanupDialog } from './views/CleanupDialog';
 import { AudioMidiDialog } from './views/AudioMidiDialog';
 import { MidiMapsDialog } from './views/MidiMapsDialog';
@@ -550,6 +551,7 @@ export function App() {
       <StemsDialog />
       <PluginStore />
       <Nebula />
+      <Dig />
       <CleanupDialog />
       <GenerateHost />
       <AudioMidiDialog />

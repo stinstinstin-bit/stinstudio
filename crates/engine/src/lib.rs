@@ -12,6 +12,7 @@ mod clipmix;
 pub mod comp;
 pub mod content;
 pub mod demo;
+pub mod dig;
 pub mod factory;
 pub mod harmonize;
 pub mod melody;
