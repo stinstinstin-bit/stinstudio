@@ -4295,3 +4295,7 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .cmp-check .ok { color: var(--green); }
 .cmp-check .bad { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .compass * { transition: none !important; } }
+.cmp-tonal { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; height: 34px; }
+.cmp-band { position: relative; background: var(--bg4); border-radius: 2px; }
+.cmp-band-bar { position: absolute; left: 1px; right: 1px; background: var(--blue-hi); max-height: 50%; }
+.cmp-steps { margin: 4px 0 0; padding-left: 18px; color: var(--fg3); }

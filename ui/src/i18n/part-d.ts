@@ -2251,6 +2251,17 @@ export const en = {
   'c.compass.ask.send': 'Ask',
   'c.compass.legend.target': 'Blueprint',
   'c.compass.legend.ref': 'Reference',
+  'c.compass.tr.placed': '{name} at bar {bar}',
+  'c.compass.tr.byHand': 'by hand',
+  'c.compass.ref.copied': 'Copy the reference\'s layout',
+  'c.compass.ref.tonal': 'Tone against the reference',
+  'c.compass.rc.done': 'Recreate the reference\'s layout',
+  'c.compass.rc.chains': 'A starting chain per part',
+  'c.compass.check': 'Run checks',
+  'c.compass.coach.quiet': 'Quiet',
+  'c.compass.coach.normal': 'Normal',
+  'c.compass.coach.teach': 'Teach',
+  'c.compass.learn.start': 'Start guided',
 } as const;
 
 export const pl: Record<keyof typeof en, string> = {
@@ -4505,4 +4516,15 @@ export const pl: Record<keyof typeof en, string> = {
   'c.compass.ask.send': 'Zapytaj',
   'c.compass.legend.target': 'Plan',
   'c.compass.legend.ref': 'Referencja',
+  'c.compass.tr.placed': '{name} w takcie {bar}',
+  'c.compass.tr.byHand': 'ręcznie',
+  'c.compass.ref.copied': 'Skopiuj układ referencji',
+  'c.compass.ref.tonal': 'Barwa względem referencji',
+  'c.compass.rc.done': 'Odtwórz układ referencji',
+  'c.compass.rc.chains': 'Łańcuch startowy dla każdej partii',
+  'c.compass.check': 'Sprawdź',
+  'c.compass.coach.quiet': 'Cicho',
+  'c.compass.coach.normal': 'Normalnie',
+  'c.compass.coach.teach': 'Ucz',
+  'c.compass.learn.start': 'Zacznij z przewodnikiem',
 };

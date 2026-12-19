@@ -1,7 +1,7 @@
 // The browser demo's Compass: the two most-used templates and an energy line read from the
 // Playlist (how many tracks play in each bar), so the panel can be tried without the engine.
 // The app's own analysis listens to the rendered mix (crates/engine/src/dsp/suite/compass/song.rs).
-import type { CompassAnalysis, CompassSection, CompassTemplate, SectionKind } from '../state/compass';
+import type { CompassAnalysis, CompassCheck, CompassMove, CompassSection, CompassTemplate, SectionKind } from '../state/compass';
 import { beatAtBar, compiledSig } from '../lib/signatures';
 import type { Op, Project } from './types';
 
@@ -65,4 +65,42 @@ export function compassBlueprintOps(p: Project, id: string, replace: boolean): O
     bar += pt.bars;
   }
   return ops;
+}
+
+const MOCK_MOVES: Record<string, CompassMove> = {
+  riser: { id: 'riser', name: 'Riser into the drop', buildPreset: 'Classic Lift', text: 'A sweep and riser that stop dead on the one.' },
+  gap: { id: 'gap', name: 'Gap before the drop', buildPreset: 'Gap and Tail', text: 'A beat of near-silence before the drop.' },
+  fill: { id: 'fill', name: 'Drum fill on the last bar', buildPreset: null, text: 'Use Pulse Fill on the last bar before the change.' },
+  crash: { id: 'crash', name: 'Crash on the one', buildPreset: null, text: 'A crash on the first beat of the new section.' },
+};
+
+/** The demo's answers for the verbs that read the song (the engine's are in compass::api). */
+export function mockCompassRead(p: Project, cmd: string, args: Record<string, unknown>): Record<string, unknown> {
+  const a = mockCompassAnalysis(p, {});
+  const secs = a.markedSections.length ? a.markedSections : a.sections;
+  switch (cmd) {
+    case 'compass_dj': {
+      const checks: CompassCheck[] = [
+        { id: 'intro', ok: secs[0]?.kind === 'intro' && secs[0].bars >= 16, text: 'Intro: the demo reads the first section only.', bar: 0 },
+        { id: 'phrase', ok: secs.every(s => s.startBar % 8 === 0), text: 'Sections on 8-bar lines.', bar: null },
+        { id: 'key', ok: true, text: 'Key A minor (8A).', bar: null },
+      ];
+      return { ready: checks.every(c => c.ok), checks, introBars: secs[0]?.bars ?? 0, outroBars: 0, mixOutBar: a.energy.length, keyCode: '8A', energy: a.songEnergy };
+    }
+    case 'compass_transitions':
+      return {
+        edges: secs.slice(1).map((s, i) => ({
+          edge: { bar: s.startBar, from: secs[i].kind, to: s.kind, toName: s.name, fromBars: secs[i].bars },
+          moves: s.kind === 'drop' ? [MOCK_MOVES.riser, MOCK_MOVES.gap, MOCK_MOVES.crash] : [MOCK_MOVES.fill, MOCK_MOVES.crash],
+        })),
+      };
+    case 'compass_coach':
+      return { tips: [{ id: 'length', problem: false, bar: null, text: `${a.energy.length} bars at ${p.bpm} BPM.`, why: 'Club mixes usually run 6 to 7 minutes.' }] };
+    case 'compass_lessons':
+      return { lessons: [{ id: 'arrange-club-mix', name: 'Arrange a club mix', guide: null, steps: ['Open Compass, Blueprint, and pick House club mix.', 'Press Lay out as markers.'] }] };
+    case 'compass_ask':
+      return { text: 'Start with 16 or 32 bars of drums alone so a DJ can mix in.', mode: 'dj', aboutSong: [String(args.q ?? '')].filter(Boolean).slice(0, 0) };
+    default:
+      throw new Error('the demo has no audio files to compare: open the app for Reference and Recreate');
+  }
 }

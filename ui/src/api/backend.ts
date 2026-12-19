@@ -101,7 +101,8 @@ export interface VariationChoices {
   ready: boolean;
 }
 /** The Compass verbs (app/src/compass_actions.rs `COMMANDS`). */
-export type CompassCmd = 'compass_templates' | 'compass_analyze' | 'compass_blueprint';
+export type CompassCmd = 'compass_templates' | 'compass_analyze' | 'compass_blueprint' | 'compass_dj' | 'compass_transitions' | 'compass_place'
+  | 'compass_reference' | 'compass_reference_layout' | 'compass_recreate' | 'compass_coach' | 'compass_lessons' | 'compass_ask';
 
 export interface Backend {
   readonly isMock: boolean;
