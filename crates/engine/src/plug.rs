@@ -49,6 +49,9 @@ pub struct PlugInst {
     /// Level of the route the latest note took on top of the channel's (the fader of a
     /// track whose insert the channel skips).
     route: f32,
+    /// Keystone in front of the instrument (`dsp::suite::kstudio`): the channel's notes pass
+    /// through it on their way in.
+    notes: Option<Box<crate::dsp::suite::kstudio::NoteSlot>>,
 }
 
 impl PlugInst {
@@ -69,7 +72,43 @@ impl PlugInst {
             br: vec![0.0; max_block.max(1)],
             gain: (0.0, 0.0),
             route: 1.0,
+            notes: None,
         }
+    }
+
+    /// Puts Keystone in front of the instrument (off the audio thread, before the instance is
+    /// sent); returns the slot it replaces.
+    pub fn set_notes(
+        &mut self,
+        slot: Option<Box<crate::dsp::suite::kstudio::NoteSlot>>,
+    ) -> Option<Box<crate::dsp::suite::kstudio::NoteSlot>> {
+        std::mem::replace(&mut self.notes, slot)
+    }
+
+    /// Whether Keystone is in front of the instrument.
+    pub fn has_notes(&self) -> bool {
+        self.notes.is_some()
+    }
+
+    /// A message for the note slot; what it replaces goes back in the same box. Move only.
+    fn notes_data(&mut self, d: &mut crate::dsp::suite::kstudio::SlotData) {
+        use crate::dsp::suite::kstudio::SlotData;
+        let back = match std::mem::replace(d, SlotData::Detach) {
+            SlotData::Attach(slot) => SlotData::Old(self.notes.replace(slot)),
+            SlotData::Detach => SlotData::Old(self.notes.take()),
+            SlotData::Values(v) => match self.notes.as_deref_mut() {
+                Some(n) => SlotData::OldValues(n.ks.swap_data(v)),
+                None => SlotData::OldValues(Some(v)),
+            },
+            SlotData::Key(k) => {
+                if let Some(n) = self.notes.as_deref_mut() {
+                    n.ks.set_song_key(k);
+                }
+                SlotData::Old(None)
+            }
+            old => old,
+        };
+        *d = back;
     }
 
     fn new_id(&mut self) -> i32 {
@@ -217,7 +256,13 @@ impl PlugInst {
             let beat = ctx.beat + done as f64 / f64::from(ctx.sample_rate.max(1.0)) * ctx.bpm / 60.0;
             let c = ProcessCtx { beat, ..*ctx };
             let (l, r) = (&mut self.bl[..m], &mut self.br[..m]);
-            self.inst.process(&self.batch, l, r, &c);
+            match self.notes.as_deref_mut() {
+                Some(n) => {
+                    n.ks.process(&self.batch, m, &c, &mut n.out);
+                    self.inst.process(n.out.events(), l, r, &c);
+                }
+                None => self.inst.process(&self.batch, l, r, &c),
+            }
             let inv = 1.0 / n as f32;
             for i in 0..m {
                 let t = (done + i + 1) as f32 * inv;
@@ -251,8 +296,12 @@ impl Default for PlugBank {
 impl PlugBank {
     /// Takes an instance; returns what has to be thrown away (a replaced one, or this one
     /// when the bank is full).
-    pub fn add(&mut self, inst: Box<PlugInst>) -> Option<Box<PlugInst>> {
+    pub fn add(&mut self, mut inst: Box<PlugInst>) -> Option<Box<PlugInst>> {
         if let Some(i) = self.insts.iter().position(|x| x.chan == inst.chan) {
+            // the channel's Keystone stays in front of the new instrument
+            if inst.notes.is_none() {
+                inst.notes = self.insts[i].notes.take();
+            }
             return Some(std::mem::replace(&mut self.insts[i], inst));
         }
         if self.insts.len() < self.insts.capacity() {
@@ -281,7 +330,13 @@ impl PlugBank {
     /// instance takes it). Move only.
     pub fn swap_data(&mut self, chan: Id, data: crate::processor::FxData) -> Option<crate::processor::FxData> {
         match self.get(chan) {
-            Some(p) => p.inst.swap_data(data),
+            Some(p) => match data.downcast::<crate::dsp::suite::kstudio::SlotData>() {
+                Ok(mut d) => {
+                    p.notes_data(&mut d);
+                    Some(d)
+                }
+                Err(data) => p.inst.swap_data(data),
+            },
             None => Some(data),
         }
     }

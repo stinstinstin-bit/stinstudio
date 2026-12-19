@@ -238,13 +238,20 @@ impl Engine {
         cancel: &AtomicBool,
         progress: &mut dyn FnMut(f32),
     ) -> Result<crate::mastering::Listened, EngineError> {
-        let (params, own_target) = {
+        // a Crest in Legacy Master listens as the Master it plays (its `c.mst.` rows)
+        let (params, own_target, crest) = {
             let c = self.core.lock();
             let (_, fx) = c.project.find_fx(fx_id).ok_or_else(|| EngineError::Msg(format!("no effect {fx_id}")))?;
-            if fx.kind != FxKind::Master {
+            let crest = fx.kind == FxKind::Crest && crate::dsp::suite::studio::classic_kind(fx) == Some(FxKind::Master);
+            let params = if crest {
+                crate::dsp::suite::studio::classic_fx(fx, FxKind::Master).params
+            } else if fx.kind == FxKind::Master {
+                fx.params.clone()
+            } else {
                 return Err(EngineError::Msg(format!("effect {fx_id} is not a Master")));
-            }
-            (fx.params.clone(), fx.params.get("target").copied().unwrap_or(1.0).round().max(0.0) as usize)
+            };
+            let own_target = params.get("target").copied().unwrap_or(1.0).round().max(0.0) as usize;
+            (params, own_target, crest.then(|| fx.params.clone()))
         };
         // the render is the first ~40 % of the work, the assistant's own renders the rest
         let mut on_render = |r: RenderProgress| {
@@ -254,8 +261,17 @@ impl Engine {
         };
         let x = self.render_fx_input(fx_id, cancel, &mut on_render)?;
         let (l, r): (Vec<f32>, Vec<f32>) = x.as_chunks::<2>().0.iter().map(|f| (f[0], f[1])).unzip();
-        crate::mastering::listen(&l, &r, 48000.0, &params, target.unwrap_or(own_target), cancel, &mut |p| progress(0.4 + 0.6 * p))
-            .map_err(|e| if e == "cancelled" { EngineError::Cancelled } else { EngineError::Msg(e) })
+        let mut got =
+            crate::mastering::listen(&l, &r, 48000.0, &params, target.unwrap_or(own_target), cancel, &mut |p| progress(0.4 + 0.6 * p))
+                .map_err(|e| if e == "cancelled" { EngineError::Cancelled } else { EngineError::Msg(e) })?;
+        if let Some(mut all) = crest {
+            let prefix = crate::dsp::suite::studio::classic_prefix(FxKind::Master).unwrap_or_default();
+            for (k, v) in std::mem::take(&mut got.params) {
+                all.insert(format!("{prefix}{k}"), v);
+            }
+            got.params = all;
+        }
+        Ok(got)
     }
 
     /// Beat range of a pattern export: the whole pattern from its first beat (`None`: no such pattern).
@@ -485,7 +501,7 @@ impl Engine {
                     let peak = project.sources.iter().find(|s| s.id == src).map(|s| s.peak_db);
                     let d = crate::dsp::suite::cstudio::build_data(ch, a.clone(), &v, project.bpm, peak);
                     let inst = crate::dsp::suite::cstudio::create(&v, d, sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }
                 continue;
             }
@@ -494,7 +510,7 @@ impl Engine {
                 if !ch.frozen {
                     let x = crate::dsp::suite::pstudio::values(v, Some(&project));
                     let inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }
                 continue;
             }
@@ -502,7 +518,15 @@ impl Engine {
             if let Some(v) = crate::dsp::suite::vstudio::full(ch) {
                 if !ch.frozen {
                     let inst = crate::dsp::suite::vstudio::create(ch.id, &crate::dsp::suite::vstudio::values(v), sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                }
+                continue;
+            }
+            // a Synth channel with a Keystone: its synth as an instrument, Keystone in front
+            if let Some(patch) = crate::dsp::suite::kstudio::synth_patch(ch, &project) {
+                if !ch.frozen {
+                    let inst = Box::new(crate::dsp::suite::kstudio::SynthInstrument::new(crate::poly::SynthInst::new(ch.id, patch, sr)));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }
                 continue;
             }
@@ -519,7 +543,7 @@ impl Engine {
             if let ChannelSrc::Plugin { plugin } = &ch.src {
                 match self.factory.create_instrument(ch.id, plugin, sr, block, false) {
                     Ok(inst) => {
-                        let _ = cmd_tx.push(Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(ch.id, inst, block))));
+                        let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                     }
                     Err(e) if audition => {
                         return Err(EngineError::Msg(format!("could not audition instrument '{}': {e}", plugin.name)));

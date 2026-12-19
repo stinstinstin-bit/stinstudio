@@ -107,6 +107,33 @@ pub enum Op {
         #[serde(default = "two")]
         bars: u32,
     },
+    /// Keystone in front of channel `chan_id`'s instrument: genre style `style`'s part `part`
+    /// (0 bass, 1 chords, 2 arp, 3 hook) with `seed`, in the song's key (`kstudio::style_state`);
+    /// `style` absent: Keystone comes off the channel.
+    KeystoneStyle {
+        chan_id: Id,
+        #[serde(default)]
+        style: Option<u32>,
+        #[serde(default)]
+        part: u8,
+        #[serde(default)]
+        seed: u32,
+    },
+    /// Channel `chan_id`'s Keystone as it is (its rows edited), or none.
+    PutKeystone {
+        chan_id: Id,
+        #[serde(default)]
+        keystone: Option<crate::model::KeystoneState>,
+    },
+    /// Channel `chan_id`'s Keystone printed as new pattern `pattern_id` of `bars` bars of the
+    /// channel's notes (in the song's key and tempo), to arrange or export; Keystone then comes
+    /// off the channel, so those notes are what plays.
+    KeystoneNotes {
+        chan_id: Id,
+        pattern_id: Id,
+        #[serde(default = "four")]
+        bars: u32,
+    },
     /// Insert or replace a pattern. Notes may still say `inst` instead of `ch` (old
     /// scripts): they get that instrument's built-in channel (created if missing). `len` is
     /// derived (the notes' end rounded up to a bar, at least `minLen`); whatever is sent is
@@ -745,6 +772,48 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
             d.params = true;
         }
+        Op::KeystoneStyle { chan_id, style, part, seed } => {
+            use crate::dsp::suite::{keystone::library::GENRES, kstudio};
+            p.channel(*chan_id).ok_or(OpError::Missing { what: "channel", id: *chan_id })?;
+            match style {
+                Some(s) if (*s as usize) >= GENRES.len() => return Err(OpError::Invalid(format!("Keystone has no style {s}"))),
+                Some(_) if *part > 3 => return Err(OpError::Invalid("part is 0 (bass), 1 (chords), 2 (arp) or 3 (hook)".into())),
+                Some(s) => {
+                    let st = kstudio::style_state(*s as usize, *part, *seed, p);
+                    p.stin.keystone.insert(*chan_id, st);
+                }
+                None => {
+                    p.stin.keystone.remove(chan_id);
+                }
+            }
+            d.params = true;
+        }
+        Op::PutKeystone { chan_id, keystone } => {
+            p.channel(*chan_id).ok_or(OpError::Missing { what: "channel", id: *chan_id })?;
+            match keystone {
+                Some(k) => {
+                    if k.params.values().any(|v| !v.is_finite()) || k.part > 3 {
+                        return Err(OpError::Invalid("a Keystone row is not a number, or its part is not 0..3".into()));
+                    }
+                    p.stin.keystone.insert(*chan_id, k.clone());
+                }
+                None => {
+                    p.stin.keystone.remove(chan_id);
+                }
+            }
+            d.params = true;
+        }
+        Op::KeystoneNotes { chan_id, pattern_id, bars } => {
+            use crate::dsp::suite::kstudio;
+            let s = kstudio::state(p, *chan_id).ok_or_else(|| OpError::Invalid(format!("channel {chan_id} has no Keystone")))?.clone();
+            if p.patterns.iter().any(|x| x.id == *pattern_id) {
+                return Err(OpError::Invalid(format!("pattern {pattern_id} already exists")));
+            }
+            let pattern = kstudio::pattern(&s, p, *chan_id, *pattern_id, *bars);
+            d = apply(p, &Op::PutPattern { pattern })?;
+            p.stin.keystone.remove(chan_id);
+            d.params = true;
+        }
         Op::PulseGroove { chan_id, pattern_id, var, bars } => {
             use crate::dsp::suite::pstudio;
             let c = p.channel(*chan_id).ok_or(OpError::Missing { what: "channel", id: *chan_id })?;
@@ -1014,6 +1083,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 return Err(OpError::Missing { what: "channel", id: *id });
             }
             p.channels.retain(|c| c.id != *id);
+            p.stin.keystone.remove(id);
             for pt in p.patterns.iter_mut() {
                 pt.notes.retain(|n| n.ch != *id);
                 pt.channel_loops.remove(id);
@@ -1900,8 +1970,8 @@ fn validate_fx(fx: &Fx) -> Result<(), OpError> {
         (Some(m), true) => validate_maps(m)?,
         (None, false) => {}
     }
-    if fx.listen.is_some() && fx.kind != FxKind::Master {
-        return Err(OpError::Invalid("only a Master has `listen`".into()));
+    if fx.listen.is_some() && fx.kind != FxKind::Master && fx.kind != FxKind::Crest {
+        return Err(OpError::Invalid("only a Master (or a Crest playing one) has `listen`".into()));
     }
     for (k, v) in &fx.params {
         if !v.is_finite() {
@@ -2721,6 +2791,10 @@ mod lyric_tests {
         // The rejected ops changed nothing.
         assert_eq!(p.patterns[0].notes[0].lyric.as_deref(), Some("you"));
     }
+}
+
+fn four() -> u32 {
+    4
 }
 
 fn two() -> u32 {

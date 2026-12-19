@@ -572,6 +572,14 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
     // the Session grid (applyOps' port of the engine); a refused edit is left to the engine's reply
     // Pulse's kits and grooves are built by the engine: its reply reconciles the project
     case 'pulseKit': case 'pulseGroove': return;
+    // Keystone's styles and printed notes too; a row edit is mirrored here
+    case 'keystoneStyle': case 'keystoneNotes': return;
+    case 'putKeystone': {
+      const k = { ...(p.stin?.keystone ?? {}) };
+      if (op.keystone) k[String(op.chanId)] = op.keystone; else delete k[String(op.chanId)];
+      p.stin = { ...(p.stin ?? {}), keystone: k };
+      return;
+    }
     case 'putSessionSlots': case 'removeSessionSlots': case 'putScene': case 'removeScene': case 'moveScene': case 'setLaunchQuantize':
       try { applySessionOp(p, op); } catch { /* the reply resyncs */ }
       return;

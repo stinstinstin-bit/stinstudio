@@ -1,10 +1,12 @@
-// Chop on sampler channels and Pulse on Synth channels: their title-bar offers and their faces
+// Chop on sampler channels, Pulse on Synth channels and Keystone in front of an instrument: their
+// title-bar offers and their faces
 // (SuiteInstPanel), plus Pulse's genre browser, new-kit and new-groove buttons, and its groove
 // written as the channel's notes or exported as a .mid file.
 import { For, Show } from 'solid-js';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
 import { chopCatalog, chopFull, chopOf, withChop, withChopOn, withChopParam, withChopPreset } from '../lib/chop';
 import { t, tName } from '../lib/i18n';
+import { keystoneCatalog, keystoneFamilies, keystoneLive, keystoneOf, keystoneOffOp, keystoneStyleOp } from '../lib/keystone';
 import { newSeed, pulseCatalog, pulseOf, pulseOffOp, pulsePresetOp, pulseStyleOp, styleGroups, withPulseParam } from '../lib/pulse';
 import { createSignal } from '../lib/reactive';
 import * as A from '../state/actions';
@@ -113,5 +115,84 @@ function Genres(props: { c: Channel; cat: PulseCatalog }) {
         </div>
       </Show>
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ Keystone
+
+const KEYSTONE = '#9b7bff';
+
+/** "Keystone" for a channel without it: Deep house chords in the song's key, at once. */
+export function KeystoneChip(props: { c: Channel }) {
+  return (
+    <Show when={keystoneCatalog(S.catalog)}>
+      {cat => (
+        <button class="chip cwkeystone" title={t('c.keystone.offerTip')}
+          onClick={() => {
+            const deep = Math.max(0, cat().styles.findIndex(s => s.name === 'Deep house'));
+            commit([keystoneStyleOp(props.c.id, deep, 1)], t('c.keystone.on'));
+            say(t('c.keystone.on'));
+          }}>{t('c.keystone.use')}</button>
+      )}
+    </Show>
+  );
+}
+
+/** Keystone in front of the channel's instrument: a family, then a style; the part (bass, chords,
+ *  arp, hook); a new variation; the part as the channel's notes, or as a .mid file; off. */
+export function KeystoneFace(props: { c: Channel }) {
+  return (
+    <Show when={keystoneCatalog(S.catalog)}>
+      {cat => {
+        const v = () => keystoneOf(S.project, props.c.id);
+        const style = () => v()?.style;
+        const part = () => v()?.part ?? 0;
+        const fams = () => keystoneFamilies(cat());
+        const [fam, setFam] = createSignal(0);
+        const shown = () => fams()[style() != null ? fams().findIndex(g => g.styles.some(s => s.i === style())) : fam()] ?? fams()[0];
+        const load = (i: number, p = part(), seed = 0) => {
+          const name = `${cat().styles[i]?.name ?? ''} ${cat().parts[p] ?? ''}`;
+          commit([keystoneStyleOp(props.c.id, i, p, seed)], t('c.keystone.style', { name }));
+          say(t('c.keystone.style', { name }));
+        };
+        const asNotes = (exportIt: boolean) => {
+          const id = allocId();
+          commit([{ op: 'keystoneNotes', chanId: props.c.id, patternId: id, bars: 4 }], t('c.keystone.toNotes'));
+          say(t('c.keystone.toNotesSay'));
+          if (exportIt) void A.midiExport(id);
+        };
+        return (
+          <div class="pulse-genres keystone-face" style={{ '--fxc': KEYSTONE }}>
+            <div class="ctlrow">
+              <span class="lab">Keystone</span>
+              <span class="mut ell">{keystoneLive(props.c) ? t('c.keystone.live') : t('c.keystone.printOnly')}</span>
+              <button class="smallbtn" title={t('c.keystone.offTip')} onClick={() => { commit([keystoneOffOp(props.c.id)], t('c.keystone.off')); say(t('c.keystone.off')); }}>{t('c.keystone.off')}</button>
+            </div>
+            <label class="ctlrow"><span class="lab">{t('c.pulse.group')}</span>
+              <select class="sel" value={String(fams().indexOf(shown()))} onChange={e => { setFam(+e.currentTarget.value); const s = fams()[+e.currentTarget.value]?.styles[0]; if (s) load(s.i); }}>
+                <For each={fams()}>{(g, i) => <option value={String(i())}>{g.family}</option>}</For>
+              </select>
+            </label>
+            <div class="suite-chips">
+              <For each={shown()?.styles ?? []}>
+                {s => <button class={['chip', { on: s.i === style() }]} title={`${Math.round(s.bpm)} BPM`} onClick={() => load(s.i)}>{s.name}</button>}
+              </For>
+            </div>
+            <Show when={style() != null}>
+              <div class="suite-chips">
+                <For each={cat().parts}>
+                  {(name, i) => <button class={['chip', { on: i() === part() }]} onClick={() => load(style()!, i())}>{name}</button>}
+                </For>
+              </div>
+              <div class="suite-chips">
+                <button class="smallbtn" title={t('c.keystone.newTip')} onClick={() => load(style()!, part(), newSeed())}>{t('c.keystone.new')}</button>
+                <button class="smallbtn" title={t('c.keystone.toNotesTip')} onClick={() => asNotes(false)}>{t('c.keystone.toNotes')}</button>
+                <button class="smallbtn" title={t('c.keystone.exportTip')} onClick={() => asNotes(true)}>{t('c.keystone.export')}</button>
+              </div>
+            </Show>
+          </div>
+        );
+      }}
+    </Show>
   );
 }

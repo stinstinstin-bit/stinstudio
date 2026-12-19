@@ -514,6 +514,11 @@ pub fn keyed_from(m: &crate::model::Insert, key: Id) -> bool {
             && match f.kind {
                 FxKind::Comp => true,
                 FxKind::Eq => f.bands.as_ref().is_some_and(|bs| bs.iter().any(|b| b.on && b.dynamic.is_some())),
+                // Carve: its Legacy EQ's dynamic bands, or a dynamic band listening to the key
+                FxKind::Carve => match crate::dsp::suite::studio::classic_kind(f) {
+                    Some(_) => f.bands.as_ref().is_some_and(|bs| bs.iter().any(|b| b.on && b.dynamic.is_some())),
+                    None => crate::dsp::suite::studio::carve_ducks_to_key(f),
+                },
                 _ => false,
             }
     })

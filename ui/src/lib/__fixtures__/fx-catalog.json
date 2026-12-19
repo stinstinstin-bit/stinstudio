@@ -2,6 +2,59 @@
   "latencyParams": [
     "vocoder.engine",
     "gate.look",
+    "carve.b1_move",
+    "carve.character",
+    "carve.mode",
+    "carve.phase",
+    "carve.lin_res",
+    "carve.quality",
+    "carve.b1_on",
+    "carve.b2_on",
+    "carve.b2_move",
+    "carve.b3_on",
+    "carve.b3_move",
+    "carve.b4_on",
+    "carve.b4_move",
+    "carve.b5_on",
+    "carve.b5_move",
+    "carve.b6_on",
+    "carve.b6_move",
+    "carve.b7_on",
+    "carve.b7_move",
+    "carve.b8_on",
+    "carve.b8_move",
+    "carve.b9_on",
+    "carve.b9_move",
+    "carve.b10_on",
+    "carve.b10_move",
+    "carve.b11_on",
+    "carve.b11_move",
+    "carve.b12_on",
+    "carve.b12_move",
+    "carve.b13_on",
+    "carve.b13_move",
+    "carve.b14_on",
+    "carve.b14_move",
+    "carve.b15_on",
+    "carve.b15_move",
+    "carve.b16_on",
+    "carve.b16_move",
+    "carve.b17_on",
+    "carve.b17_move",
+    "carve.b18_on",
+    "carve.b18_move",
+    "carve.b19_on",
+    "carve.b19_move",
+    "carve.b20_on",
+    "carve.b20_move",
+    "carve.b21_on",
+    "carve.b21_move",
+    "carve.b22_on",
+    "carve.b22_move",
+    "carve.b23_on",
+    "carve.b23_move",
+    "carve.b24_on",
+    "carve.b24_move",
     "rider.speed",
     "rider.look",
     "deess.look",
@@ -31,7 +84,13 @@
     "expanse.mode",
     "expanse.rev.style",
     "expanse.rev.length",
-    "limit.look"
+    "limit.look",
+    "crest.look",
+    "crest.mode",
+    "crest.lqual",
+    "crest.c.qual",
+    "crest.m.clip_q",
+    "crest.legacy"
   ],
   "order": [
     "denoise",
@@ -40,6 +99,7 @@
     "vocoder",
     "gate",
     "eq",
+    "carve",
     "filter",
     "rider",
     "deess",
@@ -64,9 +124,10 @@
     "expanse",
     "limit",
     "master",
+    "crest",
     "analyzer",
     "lens",
-    "chords"
+    "keystone"
   ],
   "presets": {
     "analyzer": [
@@ -813,7 +874,285 @@
         }
       }
     ],
-    "chords": [],
+    "carve": [
+      {
+        "name": "Clean Slate",
+        "params": {
+          "auto_gain": 1.0,
+          "b1_on": 0.0
+        }
+      },
+      {
+        "name": "Low Cut for Everything Else",
+        "params": {
+          "b1_freq": 30.0,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 3.0,
+          "b1_slope": 24.0
+        }
+      },
+      {
+        "name": "Air Lift",
+        "params": {
+          "b1_freq": 12000.0,
+          "b1_gain": 2.0,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 2.0
+        }
+      },
+      {
+        "name": "Mud Out",
+        "params": {
+          "b1_att": 10.0,
+          "b1_freq": 300.0,
+          "b1_move": 1.0,
+          "b1_q": 1.0,
+          "b1_range": -4.0,
+          "b1_ratio": 3.0,
+          "b1_rel": 120.0,
+          "b1_thr": -30.0
+        }
+      },
+      {
+        "name": "Harsh Tamer",
+        "params": {
+          "b1_att": 3.0,
+          "b1_freq": 3500.0,
+          "b1_knee": 4.0,
+          "b1_move": 2.0,
+          "b1_q": 0.6000000238418579,
+          "b1_range": -8.0,
+          "b1_ratio": 4.0,
+          "b1_rel": 60.0,
+          "b1_thr": -70.0
+        }
+      },
+      {
+        "name": "Kick Room in the Bass",
+        "params": {
+          "b1_att": 2.0,
+          "b1_freq": 70.0,
+          "b1_move": 1.0,
+          "b1_q": 1.0,
+          "b1_range": -6.0,
+          "b1_rel": 140.0,
+          "b1_source": 2.0
+        }
+      },
+      {
+        "name": "Roller Bass Shape",
+        "params": {
+          "b1_freq": 30.0,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 3.0,
+          "b1_slope": 24.0,
+          "b2_freq": 250.0,
+          "b2_gain": -3.0,
+          "b2_on": 1.0,
+          "b2_q": 1.2000000476837158,
+          "b3_freq": 900.0,
+          "b3_gain": 2.0,
+          "b3_on": 1.0,
+          "b3_q": 1.0
+        }
+      },
+      {
+        "name": "Tight Groove Hats",
+        "params": {
+          "b1_freq": 400.0,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 3.0,
+          "b1_slope": 24.0,
+          "b2_freq": 10000.0,
+          "b2_move": 2.0,
+          "b2_on": 1.0,
+          "b2_q": 1.399999976158142,
+          "b2_range": -6.0,
+          "b2_thr": -70.0
+        }
+      },
+      {
+        "name": "Talking Mids Up",
+        "params": {
+          "b1_freq": 700.0,
+          "b1_gain": 3.0,
+          "b1_move": 1.0,
+          "b1_q": 1.100000023841858,
+          "b1_range": -3.0,
+          "b1_ratio": 3.0,
+          "b1_thr": -24.0
+        }
+      },
+      {
+        "name": "Sub Clean Split",
+        "params": {
+          "b1_on": 0.0,
+          "mode": 3.0,
+          "split_freq": 120.0,
+          "split_slope": 1.0,
+          "split_type": 0.0
+        }
+      },
+      {
+        "name": "Garage Vocal Chop Clear",
+        "params": {
+          "b1_freq": 200.0,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 3.0,
+          "b1_slope": 18.0,
+          "b2_freq": 3000.0,
+          "b2_move": 2.0,
+          "b2_on": 1.0,
+          "b2_q": 0.8999999761581421,
+          "b2_range": -6.0,
+          "b2_thr": -70.0
+        }
+      },
+      {
+        "name": "Organ Bark Focus",
+        "params": {
+          "b1_freq": 300.0,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 3.0,
+          "b1_slope": 12.0,
+          "b2_freq": 1000.0,
+          "b2_on": 1.0,
+          "b2_q": 0.7070000171661377,
+          "b2_shape": 4.0,
+          "b2_slope": 12.0,
+          "b3_freq": 550.0,
+          "b3_gain": 2.0,
+          "b3_on": 1.0,
+          "b3_q": 0.800000011920929
+        }
+      },
+      {
+        "name": "Growl Resonance Smoother",
+        "params": {
+          "b1_density": 30.0,
+          "b1_freq": 1100.0,
+          "b1_knee": 3.0,
+          "b1_move": 2.0,
+          "b1_q": 0.47999998927116394,
+          "b1_range": -9.0,
+          "b1_ratio": 5.0,
+          "b1_thr": -70.0
+        }
+      },
+      {
+        "name": "Reese Width Mids",
+        "params": {
+          "b1_freq": 1000.0,
+          "b1_gain": 2.0,
+          "b1_place": 4.0,
+          "b1_q": 0.8999999761581421
+        }
+      },
+      {
+        "name": "Pad Out of the Way",
+        "params": {
+          "b1_freq": 2000.0,
+          "b1_move": 1.0,
+          "b1_q": 0.699999988079071,
+          "b1_range": -5.0,
+          "b1_ratio": 4.0,
+          "b1_rel": 200.0,
+          "b1_source": 1.0,
+          "b1_thr": -36.0
+        }
+      },
+      {
+        "name": "Lead Sparkle",
+        "params": {
+          "b1_freq": 10000.0,
+          "b1_gain": 2.5,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 2.0,
+          "character": 2.0,
+          "color": 30.0
+        }
+      },
+      {
+        "name": "Phase Align",
+        "params": {
+          "b1_freq": 120.0,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 9.0
+        }
+      },
+      {
+        "name": "Match My Reference",
+        "params": {
+          "b1_on": 0.0,
+          "match_learn": 1.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "Split Transients",
+        "params": {
+          "b1_on": 0.0,
+          "mode": 3.0,
+          "split_type": 3.0
+        }
+      },
+      {
+        "name": "Bass Gives Way to the Kick",
+        "params": {
+          "b1_att": 1.0,
+          "b1_freq": 60.0,
+          "b1_move": 1.0,
+          "b1_q": 1.2000000476837158,
+          "b1_range": -8.0,
+          "b1_ratio": 8.0,
+          "b1_rel": 60.0,
+          "b1_source": 1.0,
+          "b1_thr": -30.0
+        }
+      },
+      {
+        "name": "Vocal Harshness Soother",
+        "params": {
+          "b1_freq": 100.0,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 3.0,
+          "b1_slope": 18.0,
+          "b2_density": 40.0,
+          "b2_freq": 4000.0,
+          "b2_knee": 5.0,
+          "b2_move": 2.0,
+          "b2_on": 1.0,
+          "b2_q": 0.5,
+          "b2_range": -6.0,
+          "b2_ratio": 3.0,
+          "b2_thr": -70.0
+        }
+      },
+      {
+        "name": "Snare Box Out",
+        "params": {
+          "b1_freq": 450.0,
+          "b1_gain": -3.0,
+          "b1_q": 1.600000023841858,
+          "b2_freq": 8000.0,
+          "b2_gain": 1.5,
+          "b2_on": 1.0,
+          "b2_q": 0.7070000171661377,
+          "b2_shape": 2.0
+        }
+      },
+      {
+        "name": "Master Linear Low Cut",
+        "params": {
+          "b1_freq": 25.0,
+          "b1_q": 0.7070000171661377,
+          "b1_shape": 3.0,
+          "b1_slope": 48.0,
+          "lin_res": 1.0,
+          "phase": 2.0
+        }
+      }
+    ],
     "chorus": [
       {
         "name": "Klasyczny chorus",
@@ -1260,6 +1599,205 @@
           "pan.depth": 50.0,
           "pattern": 10.0,
           "volume.depth": 0.0
+        }
+      }
+    ],
+    "crest": [
+      {
+        "name": "Safe Ceiling",
+        "params": {
+          "ceiling": -1.0,
+          "release": 150.0,
+          "style": 6.0
+        }
+      },
+      {
+        "name": "Stream Ready",
+        "params": {
+          "ceiling": -1.0,
+          "m.clip_amt": 15.0,
+          "m.gain": 4.0,
+          "m.ratio": 1.5,
+          "m.style": 3.0,
+          "m.thr2": -20.0,
+          "mode": 2.0,
+          "target": -14.0
+        }
+      },
+      {
+        "name": "Lossless for DJs",
+        "params": {
+          "ceiling": -0.30000001192092896,
+          "gain": 3.0,
+          "release": 120.0,
+          "style": 0.0
+        }
+      },
+      {
+        "name": "Club Master",
+        "params": {
+          "ceiling": -0.30000001192092896,
+          "m.clip_amt": 35.0,
+          "m.gain": 8.0,
+          "m.low_ctl": 30.0,
+          "m.ratio": 1.5,
+          "m.style": 1.0,
+          "m.thr1": -18.0,
+          "m.thr2": -20.0,
+          "mode": 2.0,
+          "target": -8.0
+        }
+      },
+      {
+        "name": "Bus Ceiling",
+        "params": {
+          "ceiling": -1.0,
+          "link": 80.0,
+          "release": 120.0,
+          "style": 7.0
+        }
+      },
+      {
+        "name": "Groove Master",
+        "params": {
+          "ceiling": -0.30000001192092896,
+          "m.clip_amt": 25.0,
+          "m.gain": 7.0,
+          "m.low_ctl": 25.0,
+          "m.low_hz": 120.0,
+          "m.ratio": 1.5,
+          "m.style": 1.0,
+          "m.style_t": 1.0,
+          "m.thr1": -16.0,
+          "m.thr2": -18.0,
+          "m.thr3": -20.0,
+          "mode": 2.0,
+          "target": -8.0
+        }
+      },
+      {
+        "name": "Long Mix Master",
+        "params": {
+          "ceiling": -0.30000001192092896,
+          "m.clip_amt": 20.0,
+          "m.drop": 1.0,
+          "m.gain": 6.0,
+          "m.style": 1.0,
+          "m.style_t": 1.0,
+          "m.thr2": -18.0,
+          "mode": 2.0,
+          "target": -8.0
+        }
+      },
+      {
+        "name": "Big Room Bass Master",
+        "params": {
+          "ceiling": -0.30000001192092896,
+          "m.clip_amt": 45.0,
+          "m.clip_shape": 0.0,
+          "m.gain": 9.0,
+          "m.low_ctl": 35.0,
+          "m.ratio": 2.0,
+          "m.style": 5.0,
+          "m.thr1": -16.0,
+          "mode": 2.0,
+          "target": -7.0
+        }
+      },
+      {
+        "name": "Garage Shine",
+        "params": {
+          "ceiling": -0.5,
+          "m.clip_amt": 20.0,
+          "m.eq4": 0.800000011920929,
+          "m.eq5": 1.5,
+          "m.gain": 6.0,
+          "m.style": 2.0,
+          "m.style_t": 2.0,
+          "mode": 2.0,
+          "target": -9.0
+        }
+      },
+      {
+        "name": "Loud and Gritty",
+        "params": {
+          "ceiling": -0.30000001192092896,
+          "m.clip_amt": 60.0,
+          "m.clip_shape": 1.0,
+          "m.gain": 10.0,
+          "m.style": 4.0,
+          "m.style_t": 4.0,
+          "mode": 2.0,
+          "target": -6.0
+        }
+      },
+      {
+        "name": "Sub Protect",
+        "params": {
+          "ceiling": -0.5,
+          "gain": 4.0,
+          "release": 100.0,
+          "style": 9.0
+        }
+      },
+      {
+        "name": "Wide and Open",
+        "params": {
+          "ceiling": -1.0,
+          "m.clip_amt": 10.0,
+          "m.gain": 5.0,
+          "m.style": 0.0,
+          "m.style_t": 5.0,
+          "m.width": 20.0,
+          "mode": 2.0,
+          "target": -10.0
+        }
+      },
+      {
+        "name": "Kick Clip",
+        "params": {
+          "c.b2.shape": 1.0,
+          "c.bands": 1.0,
+          "c.drive": 4.0,
+          "c.qual": 3.0,
+          "c.shape": 0.0,
+          "c.soft": 40.0,
+          "c.x1": 150.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "Drum Bus Shave",
+        "params": {
+          "c.ceiling": -1.0,
+          "c.drive": 3.0,
+          "c.qual": 2.0,
+          "c.shape": 0.0,
+          "c.soft": 50.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "Snare Crunch",
+        "params": {
+          "c.drive": 8.0,
+          "c.out": -2.0,
+          "c.qual": 3.0,
+          "c.shape": 2.0,
+          "c.soft": 30.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "Loudness Clip",
+        "params": {
+          "c.bands": 2.0,
+          "c.ceiling": -0.30000001192092896,
+          "c.drive": 3.0,
+          "c.qual": 4.0,
+          "c.shape": 1.0,
+          "c.soft": 25.0,
+          "mode": 1.0
         }
       }
     ],
@@ -4041,6 +4579,7 @@
         }
       }
     ],
+    "keystone": [],
     "lens": [
       {
         "name": "Mix Glance",
@@ -5634,6 +6173,247 @@
     ]
   },
   "suite": {
+    "carve": {
+      "faces": [
+        [
+          "b1_freq",
+          "b1_gain",
+          "b1_q",
+          "b1_shape",
+          "b1_move",
+          "b1_place",
+          "character",
+          "output"
+        ],
+        [
+          "b1_freq",
+          "b1_gain",
+          "b1_q",
+          "b1_shape",
+          "b1_move",
+          "b1_place",
+          "character",
+          "output"
+        ],
+        [
+          "b1_freq",
+          "b1_gain",
+          "b1_q",
+          "b1_shape",
+          "b1_move",
+          "b1_place",
+          "character",
+          "output"
+        ],
+        [
+          "b1_freq",
+          "b1_gain",
+          "b1_q",
+          "b1_shape",
+          "b1_move",
+          "b1_place",
+          "character",
+          "output"
+        ]
+      ],
+      "mode": "mode",
+      "presets": [
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "any style"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "any style"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "any style"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "any style"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "any style"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rolling tech house"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rolling tech house"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rolling tech house"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "bass house"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "bass house"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "UKG",
+            "speed garage"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "UKG",
+            "speed garage"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "bassline",
+            "dubstep"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "bassline",
+            "dubstep"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "melodic"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "melodic"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "utility"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "utility"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "utility"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "house",
+            "mixing"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "house",
+            "mixing"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "house",
+            "mixing"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "house",
+            "mixing"
+          ]
+        }
+      ],
+      "sub": {
+        "at": 4,
+        "faces": [
+          [
+            "mode"
+          ],
+          [
+            "mode"
+          ],
+          [
+            "mode"
+          ],
+          [
+            "mode"
+          ],
+          [
+            "mode"
+          ]
+        ],
+        "row": "mode"
+      },
+      "tips": {
+        "b1_freq": "where the band sits",
+        "b1_gain": "cut or boost",
+        "b1_move": "fixed, moves with the level, or carves only what pokes out",
+        "b1_place": "both sides, one side, the middle or the edges",
+        "b1_q": "narrow to wide",
+        "character": "clean, or a touch of analog colour"
+      }
+    },
     "contour": {
       "faces": [
         [
@@ -5870,6 +6650,190 @@
         "mix": "in Pump: how deep it ducks",
         "pump.slope": "fits a short or long kick",
         "smooth": "softer edges"
+      }
+    },
+    "crest": {
+      "faces": [
+        [
+          "gain",
+          "ceiling",
+          "style",
+          "release",
+          "look",
+          "target",
+          "link",
+          "dither"
+        ],
+        [
+          "c.drive",
+          "c.ceiling",
+          "c.shape",
+          "c.soft",
+          "c.bands",
+          "c.where",
+          "c.qual",
+          "c.out"
+        ],
+        [
+          "m.loud",
+          "m.tone",
+          "m.glue",
+          "m.width",
+          "m.punch",
+          "m.low",
+          "m.clip",
+          "target"
+        ]
+      ],
+      "mode": "mode",
+      "presets": [
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "any",
+            "bus"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "any",
+            "streaming"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "any",
+            "club"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "club",
+            "house"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "bus",
+            "stem"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "tech house",
+            "club"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "tech house",
+            "club",
+            "drop-aware"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "bass house",
+            "club"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "UKG",
+            "speed garage"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "bassline",
+            "dubstep"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "bassline",
+            "dubstep",
+            "bass"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "melodic"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "drums",
+            "clip"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "drums",
+            "bus",
+            "clip"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "drums",
+            "clip"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "clip",
+            "master"
+          ]
+        }
+      ],
+      "sub": {
+        "at": 3,
+        "faces": [
+          [
+            "mode",
+            "legacy"
+          ],
+          [
+            "mode",
+            "legacy"
+          ]
+        ],
+        "row": "legacy"
+      },
+      "tips": {
+        "c.drive": "push into the clipper",
+        "c.soft": "hard edge to round",
+        "ceiling": "the highest peak allowed",
+        "gain": "how much louder",
+        "m.glue": "holds the mix together",
+        "m.loud": "louder or quieter master",
+        "m.low": "tighter or fuller low end",
+        "m.punch": "more or less hit on the drums",
+        "style": "how it holds peaks: Thump keeps the kick",
+        "target": "the loudness you aim for"
       }
     },
     "expanse": {
@@ -8181,51 +9145,6140 @@
         }
       ]
     },
-    "chords": {
-      "name": "Chords",
+    "carve": {
+      "name": "Carve",
       "params": [
         {
+          "def": 1000.0,
+          "id": "b1_freq",
+          "label": "FREQ",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
           "def": 0.0,
-          "id": "detail",
-          "label": "Chords",
+          "id": "b1_gain",
+          "label": "GAIN",
           "log": false,
-          "max": 1.0,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b1_q",
+          "label": "WIDTH",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b1_shape",
+          "label": "SHAPE",
+          "log": false,
+          "max": 9.0,
           "min": 0.0,
           "options": [
-            "Full",
-            "Simple"
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
           ],
           "unit": ""
         },
         {
           "def": 0.0,
-          "id": "capo",
-          "label": "Capo",
+          "id": "b1_move",
+          "label": "MOVE",
           "log": false,
-          "max": 7.0,
+          "max": 2.0,
           "min": 0.0,
           "options": [
-            "None",
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b1_place",
+          "label": "WHERE",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "character",
+          "label": "CHARACTER",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Clean",
+            "Iron",
+            "Ember",
+            "Tape"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "output",
+          "label": "OUTPUT",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "mode",
+          "label": "Mode",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "EQ",
+            "Match",
+            "Sketch",
+            "Split",
+            "Legacy"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "phase",
+          "label": "Phase",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Zero latency",
+            "Natural",
+            "Linear"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "lin_res",
+          "label": "Linear resolution",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "quality",
+          "label": "Quality",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Eco",
+            "Quality"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "trim",
+          "label": "Input trim",
+          "log": false,
+          "max": 24.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 100.0,
+          "id": "depth",
+          "label": "Depth",
+          "log": false,
+          "max": 200.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "auto_gain",
+          "label": "Auto gain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On",
+            "Hold"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 30.0,
+          "id": "color",
+          "label": "Color",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "parallel",
+          "label": "Parallel dynamic bands",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "solo",
+          "label": "Solo band",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "options": [
+            "Off",
             "1",
             "2",
             "3",
             "4",
             "5",
             "6",
-            "7"
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "20",
+            "21",
+            "22",
+            "23",
+            "24"
           ],
           "unit": ""
         },
         {
           "def": 0.0,
-          "id": "names",
-          "label": "Names",
+          "id": "split_type",
+          "label": "Split by",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Low/High",
+            "Mid/Side",
+            "Left/Right",
+            "Transient/Body",
+            "Peak/Body"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 120.0,
+          "id": "split_freq",
+          "label": "Split frequency",
+          "log": true,
+          "max": 20000.0,
+          "min": 20.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 1.0,
+          "id": "split_slope",
+          "label": "Split slope",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "12 dB",
+            "24 dB",
+            "48 dB"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -12.0,
+          "id": "split_thr",
+          "label": "Peak threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -60.0,
+          "unit": "dB"
+        },
+        {
+          "def": 50.0,
+          "id": "split_speed",
+          "label": "Transient speed",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "listen",
+          "label": "Listen",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "A",
+            "B",
+            "A+B"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "bands_on",
+          "label": "Bands work on",
           "log": false,
           "max": 1.0,
           "min": 0.0,
           "options": [
-            "Sounding",
-            "Capo shapes"
+            "Whole",
+            "Part A"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "match_amount",
+          "label": "Match amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "match_smooth",
+          "label": "Match smoothing",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "1/3 oct",
+            "1/6 oct",
+            "1/12 oct"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 8.0,
+          "id": "match_bands",
+          "label": "Match bands",
+          "log": false,
+          "max": 12.0,
+          "min": 1.0,
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "match_learn",
+          "label": "Learn",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "match_source",
+          "label": "Match to",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Key input",
+            "Saved curve"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "sketch_over",
+          "label": "Draw over",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "b1_on",
+          "label": "Band 1 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b1_slope",
+          "label": "Band 1 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": -24.0,
+          "id": "b1_thr",
+          "label": "Band 1 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b1_auto_thr",
+          "label": "Band 1 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b1_ratio",
+          "label": "Band 1 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b1_knee",
+          "label": "Band 1 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b1_att",
+          "label": "Band 1 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b1_rel",
+          "label": "Band 1 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b1_auto_rel",
+          "label": "Band 1 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b1_range",
+          "label": "Band 1 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b1_source",
+          "label": "Band 1 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b1_scf",
+          "label": "Band 1 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b1_density",
+          "label": "Band 1 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b1_classic",
+          "label": "Band 1 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b1_follow",
+          "label": "Band 1 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b2_on",
+          "label": "Band 2 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 30.0,
+          "id": "b2_freq",
+          "label": "Band 2 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b2_gain",
+          "label": "Band 2 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b2_q",
+          "label": "Band 2 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b2_shape",
+          "label": "Band 2 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b2_slope",
+          "label": "Band 2 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b2_move",
+          "label": "Band 2 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b2_place",
+          "label": "Band 2 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b2_thr",
+          "label": "Band 2 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b2_auto_thr",
+          "label": "Band 2 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b2_ratio",
+          "label": "Band 2 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b2_knee",
+          "label": "Band 2 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b2_att",
+          "label": "Band 2 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b2_rel",
+          "label": "Band 2 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b2_auto_rel",
+          "label": "Band 2 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b2_range",
+          "label": "Band 2 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b2_source",
+          "label": "Band 2 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b2_scf",
+          "label": "Band 2 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b2_density",
+          "label": "Band 2 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b2_classic",
+          "label": "Band 2 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b2_follow",
+          "label": "Band 2 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b3_on",
+          "label": "Band 3 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 60.0,
+          "id": "b3_freq",
+          "label": "Band 3 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b3_gain",
+          "label": "Band 3 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b3_q",
+          "label": "Band 3 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b3_shape",
+          "label": "Band 3 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b3_slope",
+          "label": "Band 3 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b3_move",
+          "label": "Band 3 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b3_place",
+          "label": "Band 3 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b3_thr",
+          "label": "Band 3 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b3_auto_thr",
+          "label": "Band 3 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b3_ratio",
+          "label": "Band 3 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b3_knee",
+          "label": "Band 3 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b3_att",
+          "label": "Band 3 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b3_rel",
+          "label": "Band 3 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b3_auto_rel",
+          "label": "Band 3 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b3_range",
+          "label": "Band 3 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b3_source",
+          "label": "Band 3 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b3_scf",
+          "label": "Band 3 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b3_density",
+          "label": "Band 3 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b3_classic",
+          "label": "Band 3 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b3_follow",
+          "label": "Band 3 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b4_on",
+          "label": "Band 4 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "b4_freq",
+          "label": "Band 4 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b4_gain",
+          "label": "Band 4 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b4_q",
+          "label": "Band 4 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b4_shape",
+          "label": "Band 4 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b4_slope",
+          "label": "Band 4 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b4_move",
+          "label": "Band 4 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b4_place",
+          "label": "Band 4 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b4_thr",
+          "label": "Band 4 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b4_auto_thr",
+          "label": "Band 4 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b4_ratio",
+          "label": "Band 4 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b4_knee",
+          "label": "Band 4 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b4_att",
+          "label": "Band 4 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b4_rel",
+          "label": "Band 4 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b4_auto_rel",
+          "label": "Band 4 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b4_range",
+          "label": "Band 4 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b4_source",
+          "label": "Band 4 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b4_scf",
+          "label": "Band 4 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b4_density",
+          "label": "Band 4 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b4_classic",
+          "label": "Band 4 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b4_follow",
+          "label": "Band 4 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b5_on",
+          "label": "Band 5 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 160.0,
+          "id": "b5_freq",
+          "label": "Band 5 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b5_gain",
+          "label": "Band 5 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b5_q",
+          "label": "Band 5 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b5_shape",
+          "label": "Band 5 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b5_slope",
+          "label": "Band 5 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b5_move",
+          "label": "Band 5 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b5_place",
+          "label": "Band 5 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b5_thr",
+          "label": "Band 5 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b5_auto_thr",
+          "label": "Band 5 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b5_ratio",
+          "label": "Band 5 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b5_knee",
+          "label": "Band 5 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b5_att",
+          "label": "Band 5 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b5_rel",
+          "label": "Band 5 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b5_auto_rel",
+          "label": "Band 5 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b5_range",
+          "label": "Band 5 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b5_source",
+          "label": "Band 5 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b5_scf",
+          "label": "Band 5 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b5_density",
+          "label": "Band 5 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b5_classic",
+          "label": "Band 5 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b5_follow",
+          "label": "Band 5 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b6_on",
+          "label": "Band 6 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 250.0,
+          "id": "b6_freq",
+          "label": "Band 6 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b6_gain",
+          "label": "Band 6 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b6_q",
+          "label": "Band 6 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b6_shape",
+          "label": "Band 6 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b6_slope",
+          "label": "Band 6 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b6_move",
+          "label": "Band 6 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b6_place",
+          "label": "Band 6 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b6_thr",
+          "label": "Band 6 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b6_auto_thr",
+          "label": "Band 6 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b6_ratio",
+          "label": "Band 6 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b6_knee",
+          "label": "Band 6 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b6_att",
+          "label": "Band 6 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b6_rel",
+          "label": "Band 6 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b6_auto_rel",
+          "label": "Band 6 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b6_range",
+          "label": "Band 6 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b6_source",
+          "label": "Band 6 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b6_scf",
+          "label": "Band 6 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b6_density",
+          "label": "Band 6 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b6_classic",
+          "label": "Band 6 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b6_follow",
+          "label": "Band 6 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b7_on",
+          "label": "Band 7 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 400.0,
+          "id": "b7_freq",
+          "label": "Band 7 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b7_gain",
+          "label": "Band 7 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b7_q",
+          "label": "Band 7 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b7_shape",
+          "label": "Band 7 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b7_slope",
+          "label": "Band 7 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b7_move",
+          "label": "Band 7 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b7_place",
+          "label": "Band 7 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b7_thr",
+          "label": "Band 7 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b7_auto_thr",
+          "label": "Band 7 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b7_ratio",
+          "label": "Band 7 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b7_knee",
+          "label": "Band 7 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b7_att",
+          "label": "Band 7 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b7_rel",
+          "label": "Band 7 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b7_auto_rel",
+          "label": "Band 7 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b7_range",
+          "label": "Band 7 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b7_source",
+          "label": "Band 7 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b7_scf",
+          "label": "Band 7 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b7_density",
+          "label": "Band 7 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b7_classic",
+          "label": "Band 7 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b7_follow",
+          "label": "Band 7 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b8_on",
+          "label": "Band 8 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 630.0,
+          "id": "b8_freq",
+          "label": "Band 8 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b8_gain",
+          "label": "Band 8 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b8_q",
+          "label": "Band 8 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b8_shape",
+          "label": "Band 8 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b8_slope",
+          "label": "Band 8 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b8_move",
+          "label": "Band 8 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b8_place",
+          "label": "Band 8 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b8_thr",
+          "label": "Band 8 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b8_auto_thr",
+          "label": "Band 8 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b8_ratio",
+          "label": "Band 8 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b8_knee",
+          "label": "Band 8 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b8_att",
+          "label": "Band 8 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b8_rel",
+          "label": "Band 8 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b8_auto_rel",
+          "label": "Band 8 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b8_range",
+          "label": "Band 8 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b8_source",
+          "label": "Band 8 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b8_scf",
+          "label": "Band 8 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b8_density",
+          "label": "Band 8 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b8_classic",
+          "label": "Band 8 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b8_follow",
+          "label": "Band 8 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b9_on",
+          "label": "Band 9 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1000.0,
+          "id": "b9_freq",
+          "label": "Band 9 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b9_gain",
+          "label": "Band 9 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b9_q",
+          "label": "Band 9 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b9_shape",
+          "label": "Band 9 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b9_slope",
+          "label": "Band 9 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b9_move",
+          "label": "Band 9 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b9_place",
+          "label": "Band 9 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b9_thr",
+          "label": "Band 9 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b9_auto_thr",
+          "label": "Band 9 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b9_ratio",
+          "label": "Band 9 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b9_knee",
+          "label": "Band 9 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b9_att",
+          "label": "Band 9 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b9_rel",
+          "label": "Band 9 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b9_auto_rel",
+          "label": "Band 9 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b9_range",
+          "label": "Band 9 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b9_source",
+          "label": "Band 9 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b9_scf",
+          "label": "Band 9 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b9_density",
+          "label": "Band 9 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b9_classic",
+          "label": "Band 9 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b9_follow",
+          "label": "Band 9 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b10_on",
+          "label": "Band 10 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1600.0,
+          "id": "b10_freq",
+          "label": "Band 10 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b10_gain",
+          "label": "Band 10 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b10_q",
+          "label": "Band 10 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b10_shape",
+          "label": "Band 10 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b10_slope",
+          "label": "Band 10 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b10_move",
+          "label": "Band 10 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b10_place",
+          "label": "Band 10 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b10_thr",
+          "label": "Band 10 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b10_auto_thr",
+          "label": "Band 10 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b10_ratio",
+          "label": "Band 10 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b10_knee",
+          "label": "Band 10 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b10_att",
+          "label": "Band 10 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b10_rel",
+          "label": "Band 10 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b10_auto_rel",
+          "label": "Band 10 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b10_range",
+          "label": "Band 10 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b10_source",
+          "label": "Band 10 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b10_scf",
+          "label": "Band 10 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b10_density",
+          "label": "Band 10 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b10_classic",
+          "label": "Band 10 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b10_follow",
+          "label": "Band 10 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b11_on",
+          "label": "Band 11 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2500.0,
+          "id": "b11_freq",
+          "label": "Band 11 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b11_gain",
+          "label": "Band 11 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b11_q",
+          "label": "Band 11 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b11_shape",
+          "label": "Band 11 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b11_slope",
+          "label": "Band 11 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b11_move",
+          "label": "Band 11 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b11_place",
+          "label": "Band 11 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b11_thr",
+          "label": "Band 11 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b11_auto_thr",
+          "label": "Band 11 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b11_ratio",
+          "label": "Band 11 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b11_knee",
+          "label": "Band 11 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b11_att",
+          "label": "Band 11 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b11_rel",
+          "label": "Band 11 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b11_auto_rel",
+          "label": "Band 11 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b11_range",
+          "label": "Band 11 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b11_source",
+          "label": "Band 11 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b11_scf",
+          "label": "Band 11 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b11_density",
+          "label": "Band 11 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b11_classic",
+          "label": "Band 11 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b11_follow",
+          "label": "Band 11 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b12_on",
+          "label": "Band 12 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4000.0,
+          "id": "b12_freq",
+          "label": "Band 12 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b12_gain",
+          "label": "Band 12 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b12_q",
+          "label": "Band 12 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b12_shape",
+          "label": "Band 12 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b12_slope",
+          "label": "Band 12 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b12_move",
+          "label": "Band 12 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b12_place",
+          "label": "Band 12 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b12_thr",
+          "label": "Band 12 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b12_auto_thr",
+          "label": "Band 12 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b12_ratio",
+          "label": "Band 12 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b12_knee",
+          "label": "Band 12 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b12_att",
+          "label": "Band 12 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b12_rel",
+          "label": "Band 12 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b12_auto_rel",
+          "label": "Band 12 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b12_range",
+          "label": "Band 12 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b12_source",
+          "label": "Band 12 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b12_scf",
+          "label": "Band 12 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b12_density",
+          "label": "Band 12 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b12_classic",
+          "label": "Band 12 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b12_follow",
+          "label": "Band 12 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b13_on",
+          "label": "Band 13 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 6300.0,
+          "id": "b13_freq",
+          "label": "Band 13 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b13_gain",
+          "label": "Band 13 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b13_q",
+          "label": "Band 13 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b13_shape",
+          "label": "Band 13 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b13_slope",
+          "label": "Band 13 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b13_move",
+          "label": "Band 13 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b13_place",
+          "label": "Band 13 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b13_thr",
+          "label": "Band 13 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b13_auto_thr",
+          "label": "Band 13 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b13_ratio",
+          "label": "Band 13 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b13_knee",
+          "label": "Band 13 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b13_att",
+          "label": "Band 13 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b13_rel",
+          "label": "Band 13 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b13_auto_rel",
+          "label": "Band 13 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b13_range",
+          "label": "Band 13 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b13_source",
+          "label": "Band 13 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b13_scf",
+          "label": "Band 13 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b13_density",
+          "label": "Band 13 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b13_classic",
+          "label": "Band 13 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b13_follow",
+          "label": "Band 13 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b14_on",
+          "label": "Band 14 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 10000.0,
+          "id": "b14_freq",
+          "label": "Band 14 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b14_gain",
+          "label": "Band 14 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b14_q",
+          "label": "Band 14 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b14_shape",
+          "label": "Band 14 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b14_slope",
+          "label": "Band 14 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b14_move",
+          "label": "Band 14 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b14_place",
+          "label": "Band 14 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b14_thr",
+          "label": "Band 14 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b14_auto_thr",
+          "label": "Band 14 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b14_ratio",
+          "label": "Band 14 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b14_knee",
+          "label": "Band 14 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b14_att",
+          "label": "Band 14 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b14_rel",
+          "label": "Band 14 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b14_auto_rel",
+          "label": "Band 14 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b14_range",
+          "label": "Band 14 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b14_source",
+          "label": "Band 14 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b14_scf",
+          "label": "Band 14 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b14_density",
+          "label": "Band 14 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b14_classic",
+          "label": "Band 14 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b14_follow",
+          "label": "Band 14 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b15_on",
+          "label": "Band 15 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 16000.0,
+          "id": "b15_freq",
+          "label": "Band 15 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b15_gain",
+          "label": "Band 15 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b15_q",
+          "label": "Band 15 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b15_shape",
+          "label": "Band 15 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b15_slope",
+          "label": "Band 15 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b15_move",
+          "label": "Band 15 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b15_place",
+          "label": "Band 15 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b15_thr",
+          "label": "Band 15 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b15_auto_thr",
+          "label": "Band 15 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b15_ratio",
+          "label": "Band 15 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b15_knee",
+          "label": "Band 15 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b15_att",
+          "label": "Band 15 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b15_rel",
+          "label": "Band 15 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b15_auto_rel",
+          "label": "Band 15 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b15_range",
+          "label": "Band 15 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b15_source",
+          "label": "Band 15 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b15_scf",
+          "label": "Band 15 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b15_density",
+          "label": "Band 15 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b15_classic",
+          "label": "Band 15 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b15_follow",
+          "label": "Band 15 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b16_on",
+          "label": "Band 16 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 40.0,
+          "id": "b16_freq",
+          "label": "Band 16 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b16_gain",
+          "label": "Band 16 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b16_q",
+          "label": "Band 16 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b16_shape",
+          "label": "Band 16 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b16_slope",
+          "label": "Band 16 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b16_move",
+          "label": "Band 16 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b16_place",
+          "label": "Band 16 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b16_thr",
+          "label": "Band 16 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b16_auto_thr",
+          "label": "Band 16 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b16_ratio",
+          "label": "Band 16 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b16_knee",
+          "label": "Band 16 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b16_att",
+          "label": "Band 16 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b16_rel",
+          "label": "Band 16 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b16_auto_rel",
+          "label": "Band 16 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b16_range",
+          "label": "Band 16 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b16_source",
+          "label": "Band 16 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b16_scf",
+          "label": "Band 16 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b16_density",
+          "label": "Band 16 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b16_classic",
+          "label": "Band 16 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b16_follow",
+          "label": "Band 16 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b17_on",
+          "label": "Band 17 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 80.0,
+          "id": "b17_freq",
+          "label": "Band 17 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b17_gain",
+          "label": "Band 17 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b17_q",
+          "label": "Band 17 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b17_shape",
+          "label": "Band 17 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b17_slope",
+          "label": "Band 17 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b17_move",
+          "label": "Band 17 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b17_place",
+          "label": "Band 17 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b17_thr",
+          "label": "Band 17 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b17_auto_thr",
+          "label": "Band 17 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b17_ratio",
+          "label": "Band 17 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b17_knee",
+          "label": "Band 17 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b17_att",
+          "label": "Band 17 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b17_rel",
+          "label": "Band 17 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b17_auto_rel",
+          "label": "Band 17 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b17_range",
+          "label": "Band 17 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b17_source",
+          "label": "Band 17 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b17_scf",
+          "label": "Band 17 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b17_density",
+          "label": "Band 17 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b17_classic",
+          "label": "Band 17 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b17_follow",
+          "label": "Band 17 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b18_on",
+          "label": "Band 18 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 200.0,
+          "id": "b18_freq",
+          "label": "Band 18 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b18_gain",
+          "label": "Band 18 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b18_q",
+          "label": "Band 18 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b18_shape",
+          "label": "Band 18 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b18_slope",
+          "label": "Band 18 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b18_move",
+          "label": "Band 18 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b18_place",
+          "label": "Band 18 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b18_thr",
+          "label": "Band 18 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b18_auto_thr",
+          "label": "Band 18 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b18_ratio",
+          "label": "Band 18 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b18_knee",
+          "label": "Band 18 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b18_att",
+          "label": "Band 18 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b18_rel",
+          "label": "Band 18 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b18_auto_rel",
+          "label": "Band 18 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b18_range",
+          "label": "Band 18 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b18_source",
+          "label": "Band 18 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b18_scf",
+          "label": "Band 18 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b18_density",
+          "label": "Band 18 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b18_classic",
+          "label": "Band 18 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b18_follow",
+          "label": "Band 18 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b19_on",
+          "label": "Band 19 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 500.0,
+          "id": "b19_freq",
+          "label": "Band 19 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b19_gain",
+          "label": "Band 19 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b19_q",
+          "label": "Band 19 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b19_shape",
+          "label": "Band 19 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b19_slope",
+          "label": "Band 19 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b19_move",
+          "label": "Band 19 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b19_place",
+          "label": "Band 19 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b19_thr",
+          "label": "Band 19 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b19_auto_thr",
+          "label": "Band 19 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b19_ratio",
+          "label": "Band 19 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b19_knee",
+          "label": "Band 19 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b19_att",
+          "label": "Band 19 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b19_rel",
+          "label": "Band 19 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b19_auto_rel",
+          "label": "Band 19 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b19_range",
+          "label": "Band 19 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b19_source",
+          "label": "Band 19 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b19_scf",
+          "label": "Band 19 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b19_density",
+          "label": "Band 19 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b19_classic",
+          "label": "Band 19 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b19_follow",
+          "label": "Band 19 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b20_on",
+          "label": "Band 20 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 800.0,
+          "id": "b20_freq",
+          "label": "Band 20 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b20_gain",
+          "label": "Band 20 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b20_q",
+          "label": "Band 20 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b20_shape",
+          "label": "Band 20 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b20_slope",
+          "label": "Band 20 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b20_move",
+          "label": "Band 20 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b20_place",
+          "label": "Band 20 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b20_thr",
+          "label": "Band 20 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b20_auto_thr",
+          "label": "Band 20 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b20_ratio",
+          "label": "Band 20 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b20_knee",
+          "label": "Band 20 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b20_att",
+          "label": "Band 20 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b20_rel",
+          "label": "Band 20 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b20_auto_rel",
+          "label": "Band 20 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b20_range",
+          "label": "Band 20 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b20_source",
+          "label": "Band 20 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b20_scf",
+          "label": "Band 20 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b20_density",
+          "label": "Band 20 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b20_classic",
+          "label": "Band 20 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b20_follow",
+          "label": "Band 20 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b21_on",
+          "label": "Band 21 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2000.0,
+          "id": "b21_freq",
+          "label": "Band 21 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b21_gain",
+          "label": "Band 21 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b21_q",
+          "label": "Band 21 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b21_shape",
+          "label": "Band 21 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b21_slope",
+          "label": "Band 21 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b21_move",
+          "label": "Band 21 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b21_place",
+          "label": "Band 21 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b21_thr",
+          "label": "Band 21 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b21_auto_thr",
+          "label": "Band 21 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b21_ratio",
+          "label": "Band 21 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b21_knee",
+          "label": "Band 21 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b21_att",
+          "label": "Band 21 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b21_rel",
+          "label": "Band 21 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b21_auto_rel",
+          "label": "Band 21 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b21_range",
+          "label": "Band 21 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b21_source",
+          "label": "Band 21 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b21_scf",
+          "label": "Band 21 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b21_density",
+          "label": "Band 21 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b21_classic",
+          "label": "Band 21 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b21_follow",
+          "label": "Band 21 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b22_on",
+          "label": "Band 22 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 3200.0,
+          "id": "b22_freq",
+          "label": "Band 22 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b22_gain",
+          "label": "Band 22 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b22_q",
+          "label": "Band 22 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b22_shape",
+          "label": "Band 22 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b22_slope",
+          "label": "Band 22 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b22_move",
+          "label": "Band 22 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b22_place",
+          "label": "Band 22 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b22_thr",
+          "label": "Band 22 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b22_auto_thr",
+          "label": "Band 22 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b22_ratio",
+          "label": "Band 22 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b22_knee",
+          "label": "Band 22 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b22_att",
+          "label": "Band 22 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b22_rel",
+          "label": "Band 22 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b22_auto_rel",
+          "label": "Band 22 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b22_range",
+          "label": "Band 22 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b22_source",
+          "label": "Band 22 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b22_scf",
+          "label": "Band 22 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b22_density",
+          "label": "Band 22 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b22_classic",
+          "label": "Band 22 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b22_follow",
+          "label": "Band 22 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b23_on",
+          "label": "Band 23 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 5000.0,
+          "id": "b23_freq",
+          "label": "Band 23 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b23_gain",
+          "label": "Band 23 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b23_q",
+          "label": "Band 23 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b23_shape",
+          "label": "Band 23 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b23_slope",
+          "label": "Band 23 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b23_move",
+          "label": "Band 23 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b23_place",
+          "label": "Band 23 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b23_thr",
+          "label": "Band 23 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b23_auto_thr",
+          "label": "Band 23 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b23_ratio",
+          "label": "Band 23 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b23_knee",
+          "label": "Band 23 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b23_att",
+          "label": "Band 23 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b23_rel",
+          "label": "Band 23 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b23_auto_rel",
+          "label": "Band 23 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b23_range",
+          "label": "Band 23 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b23_source",
+          "label": "Band 23 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b23_scf",
+          "label": "Band 23 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b23_density",
+          "label": "Band 23 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b23_classic",
+          "label": "Band 23 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b23_follow",
+          "label": "Band 23 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b24_on",
+          "label": "Band 24 on",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 8000.0,
+          "id": "b24_freq",
+          "label": "Band 24 freq",
+          "log": true,
+          "max": 22000.0,
+          "min": 10.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "b24_gain",
+          "label": "Band 24 gain",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "b24_q",
+          "label": "Band 24 width",
+          "log": true,
+          "max": 40.0,
+          "min": 0.025,
+          "unit": "Q"
+        },
+        {
+          "def": 0.0,
+          "id": "b24_shape",
+          "label": "Band 24 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Bell",
+            "Low shelf",
+            "High shelf",
+            "Low cut",
+            "High cut",
+            "Notch",
+            "Band pass",
+            "Tilt shelf",
+            "Flat tilt",
+            "All-pass"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 12.0,
+          "id": "b24_slope",
+          "label": "Band 24 slope",
+          "log": false,
+          "max": 102.0,
+          "min": 3.0,
+          "unit": "dB/oct"
+        },
+        {
+          "def": 0.0,
+          "id": "b24_move",
+          "label": "Band 24 move",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Static",
+            "Dynamic",
+            "Spectral"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b24_place",
+          "label": "Band 24 where",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Left",
+            "Right",
+            "Mid",
+            "Side"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -24.0,
+          "id": "b24_thr",
+          "label": "Band 24 threshold",
+          "log": false,
+          "max": 0.0,
+          "min": -80.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b24_auto_thr",
+          "label": "Band 24 auto threshold",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 4.0,
+          "id": "b24_ratio",
+          "label": "Band 24 ratio",
+          "log": true,
+          "max": 100.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 6.0,
+          "id": "b24_knee",
+          "label": "Band 24 knee",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 5.0,
+          "id": "b24_att",
+          "label": "Band 24 attack",
+          "log": true,
+          "max": 200.0,
+          "min": 0.1,
+          "unit": "ms"
+        },
+        {
+          "def": 80.0,
+          "id": "b24_rel",
+          "label": "Band 24 release",
+          "log": true,
+          "max": 2000.0,
+          "min": 5.0,
+          "unit": "ms"
+        },
+        {
+          "def": 0.0,
+          "id": "b24_auto_rel",
+          "label": "Band 24 auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": -6.0,
+          "id": "b24_range",
+          "label": "Band 24 range",
+          "log": false,
+          "max": 30.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "b24_source",
+          "label": "Band 24 sidechain",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Own",
+            "Key",
+            "Beat"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b24_scf",
+          "label": "Band 24 sidechain filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Band",
+            "Wide"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "b24_density",
+          "label": "Band 24 density",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "b24_classic",
+          "label": "Band 24 classic filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "b24_follow",
+          "label": "Band 24 follow root",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
           ],
           "unit": ""
         }
@@ -10464,6 +17517,821 @@
           "options": [
             "Off",
             "On"
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    "crest": {
+      "name": "Crest",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "gain",
+          "label": "Gain",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": -1.0,
+          "id": "ceiling",
+          "label": "Ceiling",
+          "log": false,
+          "max": 0.0,
+          "min": -12.0,
+          "unit": "dBTP"
+        },
+        {
+          "def": 3.0,
+          "id": "style",
+          "label": "Style",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Clear",
+            "Thump",
+            "Open",
+            "Even",
+            "Bite",
+            "Dense",
+            "Guard",
+            "Bond",
+            "Steady",
+            "Sub"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 80.0,
+          "id": "release",
+          "label": "Release",
+          "log": true,
+          "max": 1000.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": 3.0,
+          "id": "look",
+          "label": "Look-ahead",
+          "log": false,
+          "max": 5.0,
+          "min": 1.0,
+          "unit": "ms"
+        },
+        {
+          "def": -14.0,
+          "id": "target",
+          "label": "Target",
+          "log": false,
+          "max": -5.0,
+          "min": -24.0,
+          "unit": "LUFS"
+        },
+        {
+          "def": 100.0,
+          "id": "link",
+          "label": "Link",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "dither",
+          "label": "Dither",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "16-bit",
+            "20-bit",
+            "24-bit"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "mode",
+          "label": "Mode",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Limit",
+            "Clip",
+            "Master",
+            "Legacy"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 100.0,
+          "id": "attack",
+          "label": "Attack",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 100.0,
+          "id": "link_rel",
+          "label": "Link (release)",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 1.0,
+          "id": "auto",
+          "label": "Auto release",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "lclip",
+          "label": "Clip before",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 2.0,
+          "id": "lqual",
+          "label": "Quality",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1x",
+            "2x",
+            "4x",
+            "8x",
+            "16x"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "dc",
+          "label": "DC filter",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "delta",
+          "label": "Delta",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "match",
+          "label": "Level match",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "out",
+          "label": "Output",
+          "log": false,
+          "max": 0.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "nshape",
+          "label": "Noise shape",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Flat",
+            "Gentle",
+            "Steep"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "platform",
+          "label": "Platform preview",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Spotify",
+            "Apple Music",
+            "YouTube"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 1.0,
+          "id": "kscale",
+          "label": "K scale",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "K-12",
+            "K-14",
+            "K-20"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c.drive",
+          "label": "Drive",
+          "log": false,
+          "max": 36.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": -0.1,
+          "id": "c.ceiling",
+          "label": "Ceiling",
+          "log": false,
+          "max": 0.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "c.shape",
+          "label": "Shape",
+          "log": false,
+          "max": 7.0,
+          "min": 0.0,
+          "options": [
+            "Round",
+            "Edge",
+            "Valve",
+            "Tape",
+            "Germ",
+            "Silicon",
+            "Torn",
+            "Amp"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 50.0,
+          "id": "c.soft",
+          "label": "Softness",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "c.bands",
+          "label": "Bands",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c.where",
+          "label": "Where",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Stereo",
+            "Mid",
+            "Side",
+            "M+S"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "c.qual",
+          "label": "Quality",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1x",
+            "2x",
+            "4x",
+            "8x",
+            "16x"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c.out",
+          "label": "Output",
+          "log": false,
+          "max": 12.0,
+          "min": -24.0,
+          "unit": "dB"
+        },
+        {
+          "def": 120.0,
+          "id": "c.x1",
+          "label": "Crossover 1",
+          "log": true,
+          "max": 500.0,
+          "min": 30.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 1000.0,
+          "id": "c.x2",
+          "label": "Crossover 2",
+          "log": true,
+          "max": 5000.0,
+          "min": 200.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 6000.0,
+          "id": "c.x3",
+          "label": "Crossover 3",
+          "log": true,
+          "max": 16000.0,
+          "min": 2000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "c.b1.trim",
+          "label": "Band 1 drive",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "c.b2.trim",
+          "label": "Band 2 drive",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "c.b3.trim",
+          "label": "Band 3 drive",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "c.b4.trim",
+          "label": "Band 4 drive",
+          "log": false,
+          "max": 12.0,
+          "min": -12.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "c.b1.shape",
+          "label": "Band 1 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Main",
+            "Off",
+            "Round",
+            "Edge",
+            "Valve",
+            "Tape",
+            "Germ",
+            "Silicon",
+            "Torn",
+            "Amp"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c.b2.shape",
+          "label": "Band 2 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Main",
+            "Off",
+            "Round",
+            "Edge",
+            "Valve",
+            "Tape",
+            "Germ",
+            "Silicon",
+            "Torn",
+            "Amp"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c.b3.shape",
+          "label": "Band 3 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Main",
+            "Off",
+            "Round",
+            "Edge",
+            "Valve",
+            "Tape",
+            "Germ",
+            "Silicon",
+            "Torn",
+            "Amp"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "c.b4.shape",
+          "label": "Band 4 shape",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Main",
+            "Off",
+            "Round",
+            "Edge",
+            "Valve",
+            "Tape",
+            "Germ",
+            "Silicon",
+            "Torn",
+            "Amp"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m.loud",
+          "label": "Loudness",
+          "log": false,
+          "max": 6.0,
+          "min": -6.0,
+          "unit": "dB"
+        },
+        {
+          "def": 100.0,
+          "id": "m.tone",
+          "label": "Tone",
+          "log": false,
+          "max": 200.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m.glue",
+          "label": "Glue",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m.width",
+          "label": "Width",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m.punch",
+          "label": "Punch",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m.low",
+          "label": "Low end",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m.clip",
+          "label": "Clip",
+          "log": false,
+          "max": 100.0,
+          "min": -100.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m.gain",
+          "label": "Limiter drive",
+          "log": false,
+          "max": 24.0,
+          "min": 0.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.0,
+          "id": "m.style",
+          "label": "Limiter style",
+          "log": false,
+          "max": 9.0,
+          "min": 0.0,
+          "options": [
+            "Clear",
+            "Thump",
+            "Open",
+            "Even",
+            "Bite",
+            "Dense",
+            "Guard",
+            "Bond",
+            "Steady",
+            "Sub"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m.eq1",
+          "label": "Sub",
+          "log": false,
+          "max": 6.0,
+          "min": -6.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "m.eq2",
+          "label": "Low",
+          "log": false,
+          "max": 6.0,
+          "min": -6.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "m.eq3",
+          "label": "Mid",
+          "log": false,
+          "max": 6.0,
+          "min": -6.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "m.eq4",
+          "label": "Presence",
+          "log": false,
+          "max": 6.0,
+          "min": -6.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "m.eq5",
+          "label": "Air",
+          "log": false,
+          "max": 6.0,
+          "min": -6.0,
+          "unit": "dB"
+        },
+        {
+          "def": 120.0,
+          "id": "m.xlo",
+          "label": "Low crossover",
+          "log": true,
+          "max": 500.0,
+          "min": 40.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 2500.0,
+          "id": "m.xhi",
+          "label": "High crossover",
+          "log": true,
+          "max": 10000.0,
+          "min": 1000.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "m.thr1",
+          "label": "Glue low",
+          "log": false,
+          "max": 0.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "m.thr2",
+          "label": "Glue mid",
+          "log": false,
+          "max": 0.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 0.0,
+          "id": "m.thr3",
+          "label": "Glue high",
+          "log": false,
+          "max": 0.0,
+          "min": -30.0,
+          "unit": "dB"
+        },
+        {
+          "def": 1.5,
+          "id": "m.ratio",
+          "label": "Glue ratio",
+          "log": false,
+          "max": 4.0,
+          "min": 1.0,
+          "unit": ":1"
+        },
+        {
+          "def": 100.0,
+          "id": "m.low_hz",
+          "label": "Low end crossover",
+          "log": true,
+          "max": 300.0,
+          "min": 40.0,
+          "unit": "Hz"
+        },
+        {
+          "def": 0.0,
+          "id": "m.low_ctl",
+          "label": "Low peak control",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m.clip_amt",
+          "label": "Clip amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "m.clip_shape",
+          "label": "Clip shape",
+          "log": false,
+          "max": 7.0,
+          "min": 0.0,
+          "options": [
+            "Round",
+            "Edge",
+            "Valve",
+            "Tape",
+            "Germ",
+            "Silicon",
+            "Torn",
+            "Amp"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 2.0,
+          "id": "m.clip_q",
+          "label": "Clip quality",
+          "log": false,
+          "max": 4.0,
+          "min": 0.0,
+          "options": [
+            "1x",
+            "2x",
+            "4x",
+            "8x",
+            "16x"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m.leveler",
+          "label": "Leveler",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m.drop",
+          "label": "Drop-aware",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "m.style_t",
+          "label": "Style target",
+          "log": false,
+          "max": 5.0,
+          "min": 0.0,
+          "options": [
+            "House",
+            "Tech house",
+            "UKG",
+            "Bassline",
+            "Dubstep",
+            "Melodic"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "legacy",
+          "label": "Legacy device",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Engine Limiter",
+            "Engine Master"
           ],
           "unit": ""
         }
@@ -31045,6 +38913,56 @@
           "max": 100.0,
           "min": 0.0,
           "unit": "%"
+        }
+      ]
+    },
+    "keystone": {
+      "name": "Keystone",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "detail",
+          "label": "Chords",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Full",
+            "Simple"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "capo",
+          "label": "Capo",
+          "log": false,
+          "max": 7.0,
+          "min": 0.0,
+          "options": [
+            "None",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "names",
+          "label": "Names",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Sounding",
+            "Capo shapes"
+          ],
+          "unit": ""
         }
       ]
     },

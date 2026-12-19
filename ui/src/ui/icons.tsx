@@ -44,14 +44,17 @@ export const FXMETA: Record<FxKind, { icon: string; color: string; /** translati
   expanse: { icon: 'M3 12c3-6 6-6 9 0s6 6 9 0 M3 17c3-4 6-4 9 0s6 4 9 0', color: '#5fa8ff', tag: 'c.fxtag.expanse' },
   lens: { icon: 'M12 4a8 8 0 1 0 0.01 0 M12 8a4 4 0 1 0 0.01 0 M3 21l4-4', color: '#9fb4d0', tag: 'c.fxtag.lens' },
   contour: { icon: 'M3 18l4-12 4 12 4-12 4 12 M3 21h18', color: '#7ee0a8', tag: 'c.fxtag.contour' },
+  carve: { icon: 'M3 14c3 0 4-6 6-6s3 8 6 8 3-4 6-4 M3 21h18', color: '#6cb4ff', tag: 'c.fxtag.carve' },
+  crest: { icon: 'M3 18l5-9 4 5 3-9 6 13 M3 6h18', color: '#ffbf5e', tag: 'c.fxtag.crest' },
   grip: { icon: 'M4 18c4 0 5-12 8-12s4 6 8 6 M4 21h16 M4 3v15', color: '#ff6f91', tag: 'c.fxtag.grip' },
   build: { icon: 'M3 20c6 0 10-4 13-14 M13 6h3v3 M20 3v18 M3 20h18', color: '#ffb347', tag: 'c.fxtag.build' },
   master: { icon: 'M4 20V9 M9 20V5 M14 20v-8 M19 20V7 M2.5 4.5h19 M2.5 20.5h19', color: '#f2b84b', tag: 'c.fxtag.master' },
   analyzer: { icon: 'M3 17c2-1 2.5-9 4.5-9s2 6 4 6 2.5-9 4.5-9 2.5 8 5 9 M3 20.5h18', color: '#9fb4d0', tag: 'c.fxtag.analyzer' },
+  keystone: { icon: 'M4 18h16 M6 18V9l6-5 6 5v9 M10 18v-5h4v5', color: '#a98bff', tag: 'c.fxtag.keystone' },
   chords: { icon: 'M7 3v18 M12 3v18 M17 3v18 M4 7.5h16 M4 12.5h16 M4 17.5h16 M7 10h.01 M12 15h.01 M17 10h.01', color: '#7fd1b9', tag: 'c.fxtag.chords' },
   plugin: { icon: ICONS.vst, color: '#9a8cf0', tag: 'c.fxtag.plugin' },
 };
-export const FX_ORDER = ['denoise', 'tune', 'voice', 'vocoder', 'gate', 'eq', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'patina', 'bloom', 'build', 'stereo', 'multiband', 'reverb', 'expanse', 'limit', 'master', 'analyzer', 'lens', 'chords'] as const;
+export const FX_ORDER = ['denoise', 'tune', 'voice', 'vocoder', 'gate', 'eq', 'carve', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'patina', 'bloom', 'build', 'stereo', 'multiband', 'reverb', 'expanse', 'limit', 'master', 'crest', 'analyzer', 'lens', 'keystone', 'chords'] as const;
 export const TC = ['#4f8ef7', '#5aa9e6', '#69c3d6', '#47b8a8', '#5fbf8a', '#7c8cf8', '#e0a44a', '#9a8cf0', '#d9678f', '#8b93a1'];
 
 export function Icon(props: { d: string; size?: number; sw?: number }) {
