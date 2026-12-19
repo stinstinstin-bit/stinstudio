@@ -34,6 +34,7 @@ pub mod testkit;
 pub mod carve;
 pub mod chop;
 pub mod contour;
+pub mod crest;
 pub mod cstudio;
 pub mod expanse;
 pub mod forge;
