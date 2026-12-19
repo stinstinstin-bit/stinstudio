@@ -3,7 +3,8 @@
 // has it. The mode switch, the mode's eight big controls, the presets with their "Start here" set,
 // "All controls" in the table's groups, and "Restore original sound" or "Off". `compact` shows
 // only the first line and the mode switch (Chop's Classic, where the sampler below plays).
-import { createMemo, For, Show, type JSX } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { AutoTarget, Channel, ParamDef, SuiteInstCatalog } from '../api/types';
 import { stateValue } from '../lib/chop';
 import { createSignal } from '../lib/reactive';
