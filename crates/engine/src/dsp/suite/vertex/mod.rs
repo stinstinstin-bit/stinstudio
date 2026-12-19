@@ -100,6 +100,8 @@ pub mod notes;
 pub mod oscs;
 pub mod params;
 pub mod presets;
+pub mod presets_m3;
+pub mod presets_m3b;
 pub mod rack;
 pub mod table_edit;
 pub mod voice;
@@ -108,6 +110,8 @@ pub mod voice;
 mod tests;
 #[cfg(test)]
 mod tests_m2;
+#[cfg(test)]
+mod tests_m3;
 
 use crate::catalog::ParamDef;
 use crate::dsp::shared::modbank::{EnvParams, Lfo};

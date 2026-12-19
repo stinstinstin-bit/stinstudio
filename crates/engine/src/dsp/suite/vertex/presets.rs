@@ -1856,7 +1856,19 @@ pub const PRESETS: &[VertexPreset] = &[
     },
 ];
 
+/// Every factory preset, in order: M1's and M2's ([`PRESETS`]), then M3's house-first
+/// library ([`super::presets_m3::HOUSE`]) and its classic categories
+/// ([`super::presets_m3b::CLASSIC`]).
+pub fn list() -> impl Iterator<Item = &'static VertexPreset> {
+    PRESETS.iter().chain(super::presets_m3::HOUSE.iter()).chain(super::presets_m3b::CLASSIC.iter())
+}
+
+/// A factory preset by name (off the audio thread).
+pub fn find(name: &str) -> Option<&'static VertexPreset> {
+    list().find(|p| p.preset.name == name)
+}
+
 /// The plain [`SuitePreset`]s, in order.
 pub fn all() -> impl Iterator<Item = &'static SuitePreset> {
-    PRESETS.iter().map(|p| &p.preset)
+    list().map(|p| &p.preset)
 }

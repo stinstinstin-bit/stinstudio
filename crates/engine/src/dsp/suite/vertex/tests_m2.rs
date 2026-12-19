@@ -3,14 +3,13 @@
 //! families and oscillator modes).
 
 use super::params::{self as pr, dst, src, COUNT};
-use super::presets::PRESETS;
 use super::*;
 use crate::dsp::suite::kit::preset_values;
 use crate::dsp::suite::testkit::*;
 use crate::processor::{InstEvent, InstMsg, Instrument};
 
-fn preset(name: &str) -> Vec<f32> {
-    let p = PRESETS.iter().find(|p| p.preset.name == name).unwrap_or_else(|| panic!("no preset {name}"));
+pub(super) fn preset(name: &str) -> Vec<f32> {
+    let p = super::presets::find(name).unwrap_or_else(|| panic!("no preset {name}"));
     let mut v = vec![0f32; COUNT];
     preset_values(pr::params(), &p.preset, &mut v).unwrap();
     v
@@ -33,7 +32,7 @@ fn fnv(h: &mut u64, x: &[f32]) {
 }
 
 /// A bit-exact fingerprint of a preset: a chord (or a mono line), a bend and the wheel.
-fn fingerprint(v: &[f32]) -> u64 {
+pub(super) fn fingerprint(v: &[f32]) -> u64 {
     let sr = 48_000.0;
     let s = |t: f32| (t * sr) as usize;
     let mono = v[pr::GLOBAL + pr::g::VOICING] >= 0.5;
