@@ -15,7 +15,7 @@
 use super::super::super::flush;
 use super::super::kit::{choice, Smooth};
 use super::params::{idx, FLANGE_STYLES, SLOTS};
-use super::util::{clip, window, Line};
+use super::util::{ceiling, clip, window, Line};
 use super::{key_freq, Ctl, Mod};
 
 /// Through-zero's latency: the sweep's zero point (s).
@@ -245,7 +245,7 @@ impl Flange {
         let p = self.p;
         let a = self.core[0].tick(xl, m.val_l, m.pos_l, &p);
         let b = self.core[1].tick(xr, m.val_r, m.pos_r, &p);
-        (a, b)
+        (ceiling(a), ceiling(b))
     }
 
     pub fn latency(&self) -> usize {

@@ -694,3 +694,29 @@ fn chorus_depth_never_goes_seasick() {
     }
     assert!(worst < 22.0, "pitch swing {worst} cents");
 }
+
+#[test]
+fn feedback_extremes_stay_bounded_for_a_long_run() {
+    // the design's ten-minute run, shortened to 30 s (debug builds): flange and phase at 95 %,
+    // the shifting echo at 110 %, on a full-scale square
+    let n = (SR * 30.0) as usize;
+    let x: Vec<f32> = (0..n).map(|i| if (i / 200) % 2 == 0 { 1.0 } else { -1.0 }).collect();
+    for v in [
+        vals(&[(idx::MODE, 1.0), (idx::FL_FB, 95.0), (idx::FL_DIFFUSE, 100.0), (idx::MIX, 100.0)]),
+        vals(&[(idx::MODE, 1.0), (idx::FL_STYLE, 2.0), (idx::FL_FB, -95.0), (idx::MIX, 100.0)]),
+        vals(&[(idx::MODE, 2.0), (idx::PH_STAGES, 11.0), (idx::PH_FB, 95.0), (idx::MIX, 100.0)]),
+        vals(&[(idx::MODE, 5.0), (idx::SH_TYPE, 2.0), (idx::SH_FB, 110.0), (idx::SH_DELAY, 30.0), (idx::MIX, 100.0)]),
+    ] {
+        let mut g = make(&v, SR);
+        let (l, r) = render_fx(&mut g, &x, &x, 1024, SR);
+        assert!(all_finite(&l) && all_finite(&r));
+        let pk = peak(&l[n - (SR as usize)..]).max(peak(&r[n - (SR as usize)..]));
+        assert!(pk < 3.0, "mode {}: peak {pk}", v[idx::MODE]);
+        assert_eq!(g.guard.faults, 0);
+    }
+    // a sustaining echo reports an open tail
+    let mut g = make(&vals(&[(idx::MODE, 5.0), (idx::SH_TYPE, 2.0), (idx::SH_FB, 105.0)]), SR);
+    let x = noise(2, 4096, 0.3);
+    render_fx(&mut g, &x, &x, 512, SR);
+    assert_eq!(g.tail_samples(), None);
+}

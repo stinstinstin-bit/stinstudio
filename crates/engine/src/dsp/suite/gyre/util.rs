@@ -97,3 +97,17 @@ pub fn window(p: f32) -> f32 {
     let s = (std::f32::consts::PI * p).sin();
     s * s
 }
+
+/// A ceiling for resonant wets: exact below ±1.2, then bending smoothly towards ±2 (a resonant
+/// phaser or flanger on a full-scale square stays within the design's ±2).
+#[inline]
+pub fn ceiling(x: f32) -> f32 {
+    const KNEE: f32 = 1.2;
+    const ROOM: f32 = 0.8;
+    let a = x.abs();
+    if a <= KNEE {
+        x
+    } else {
+        (KNEE + ROOM * saturate_tanh((a - KNEE) / ROOM)).copysign(x)
+    }
+}

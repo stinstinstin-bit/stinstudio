@@ -19,7 +19,7 @@ use super::super::super::flush;
 use super::super::kit::{choice, Smooth};
 use super::lfo::hash_bi;
 use super::params::{idx, PHASE_CHARS, SLOTS};
-use super::util::{clip, window};
+use super::util::{ceiling, clip, window};
 use super::{Ctl, Mod, CTL};
 
 pub const MAX_STAGES: usize = 24;
@@ -244,7 +244,7 @@ impl Phase {
                 out[c] = self.core[c][0].tick(x[c], fb, colour);
             }
         }
-        (out[0], out[1])
+        (ceiling(out[0]), ceiling(out[1]))
     }
 
     pub fn reset(&mut self) {
