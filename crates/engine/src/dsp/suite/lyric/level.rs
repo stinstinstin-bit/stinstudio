@@ -1,8 +1,9 @@
 //! Level: the engine's Vocal Leveler (`rider.rs`) run as it is, with what Lyric adds on top:
 //!
 //! - **Music**: with a key on the sidechain (the beat or the mix bus), the target follows the
-//!   music's short-term loudness: the key's K-weighted level over about 0.4 s against its own
-//!   level over about 8 s, times Music, clamped to ±6 dB. It is applied as a slow gain after the
+//!   music's short-term loudness: the key's K-weighted level over about 1.5 s (long enough that
+//!   kicks don't pump it) against its own level over about 30 s (seeded
+//!   in the first two seconds), so a drop rides the vocal up and a breakdown lets it down, times Music, clamped to ±6 dB. It is applied as a slow gain after the
 //!   rider, only while the voice is singing (the rider's own voice confidence), and a boost never
 //!   takes the total past Boost max, so silence and bleed are never ridden up.
 //! - **Sensitivity**: moves the rider's word gate (50 % = the gate as set, 100 % = 20 dB lower,
@@ -62,6 +63,7 @@ pub struct LevelMode {
     set: LevelSet,
     pushed: Option<LevelSet>,
     kw: KWeight,
+    short1: f64,
     short: f64,
     long: f64,
     k_short: f64,
@@ -81,6 +83,7 @@ impl Default for LevelMode {
             set: LevelSet::default(),
             pushed: None,
             kw: KWeight::default(),
+            short1: 0.0,
             short: 0.0,
             long: 0.0,
             k_short: 0.0,
@@ -103,9 +106,9 @@ impl LevelMode {
         self.sr = sr;
         self.rider.prepare(sr, max_block);
         self.kw = KWeight::new(sr);
-        self.k_short = 1.0 - (-1.0 / (0.4 * sr as f64)).exp();
-        self.k_long = 1.0 - (-1.0 / (8.0 * sr as f64)).exp();
-        self.k_gain = 1.0 - (-1.0 / (0.15 * sr)).exp();
+        self.k_short = 1.0 - (-1.0 / (0.75 * sr as f64)).exp();
+        self.k_long = 1.0 - (-1.0 / (30.0 * sr as f64)).exp();
+        self.k_gain = 1.0 - (-1.0 / (0.3 * sr)).exp();
         self.pushed = None;
         self.push();
         self.reset();
@@ -141,6 +144,7 @@ impl LevelMode {
     pub fn reset(&mut self) {
         self.rider.reset();
         self.kw.reset();
+        self.short1 = 0.0;
         self.short = 0.0;
         self.long = 0.0;
         self.seen = 0.0;
@@ -149,9 +153,14 @@ impl LevelMode {
         self.meters = [0.0; 4];
     }
 
-    /// The Music offset now (dB, for meters and tests).
+    /// The Music offset asked for now (dB, for meters and tests).
     pub fn music_db(&self) -> f32 {
         self.music_db
+    }
+
+    /// The Music gain applied now (dB, after its smoothing).
+    pub fn music_gain_db(&self) -> f32 {
+        20.0 * self.gain.max(1e-6).log10()
     }
 
     pub fn process(&mut self, l: &mut [f32], r: &mut [f32], key: Option<&[f32]>, ctx: &ProcessCtx) {
@@ -166,8 +175,15 @@ impl LevelMode {
             for &x in k {
                 let y = self.kw.tick(if x.is_finite() { x } else { 0.0 }) as f64;
                 let p = y * y;
-                self.short += (p - self.short) * self.k_short;
-                self.long += (p - self.long) * self.k_long;
+                // two poles: the kick's ripple is gone, a section change still shows in ~1.5 s
+                self.short1 += (p - self.short1) * self.k_short;
+                self.short += (self.short1 - self.short) * self.k_short;
+                // the reference starts from the music's own level, then moves slowly
+                if self.seen < 2.0 * self.sr as f64 {
+                    self.long = self.short;
+                } else {
+                    self.long += (p - self.long) * self.k_long;
+                }
                 self.seen += 1.0;
             }
             if self.seen > 0.5 * self.sr as f64 && self.long > 1e-9 {

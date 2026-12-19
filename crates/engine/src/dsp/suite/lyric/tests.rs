@@ -679,6 +679,22 @@ fn level_music_follows_the_beat_and_never_rides_silence() {
         at = end;
     }
     assert!(late > 2.0 && late <= level::MUSIC_DB + 1e-3, "music offset {late}");
+    // a steady loop does not pump the vocal: the Music gain barely moves from beat to beat
+    let mut f = lyric(sr, &v);
+    let (mut a, mut b) = (x.clone(), x.clone());
+    let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+    let mut at = 0;
+    while at < n {
+        let end = (at + 256).min(n);
+        let k = &beat[at..end];
+        f.process_sidechain(&mut a[at..end], &mut b[at..end], Sidechain { mono: k, l: k, r: k }, &ctx(sr, 0.0));
+        if at > (3.0 * sr) as usize {
+            lo = lo.min(f.music_gain_db());
+            hi = hi.max(f.music_gain_db());
+        }
+        at = end;
+    }
+    assert!(hi - lo < 0.5, "pumping {lo}..{hi} dB");
     // silence with a loud key: nothing comes out, nothing is boosted
     let z = vec![0.0f32; n];
     let mut f = lyric(sr, &v);
@@ -992,4 +1008,41 @@ fn plain_words_say_what_happens() {
     let _ = render_fx(&mut f, &x, &x, 256, sr);
     let w = f.plain_words();
     assert!(w.starts_with("pulling 2 notes"), "{w}");
+}
+
+// ------------------------------------------------------------------ CPU (lyric_cpu; opt-in)
+
+/// µs per 128-sample block at 48 kHz for each setup of the doc's budget table, against a
+/// generous multiple of the budget (this machine is shared and not an Apple Silicon core).
+/// Run with `--ignored` in release.
+#[test]
+#[ignore]
+fn cpu_stays_within_a_generous_multiple_of_the_budget() {
+    let sr = SR;
+    let (l, r) = test_voice(sr, 4.0);
+    let setups: [(&str, f32, Vec<(usize, f32)>); 9] = [
+        // the old effects as they run today, for scale on this machine
+        ("Engine Tune (Legacy)", 20.0, vec![(idx::MODE, 6.0), (idx::LEGACY, 0.0)]),
+        ("Engine Vocoder 32 (Legacy)", 50.0, vec![(idx::MODE, 6.0), (idx::LEGACY, 4.0), (L_VOCODER + 5, 3.0)]),
+        ("Tune", 20.0, vec![]),
+        ("Tune Live", 25.0, vec![(idx::DETECT, 1.0)]),
+        ("Voice + 4 harmonies", 90.0, vec![(idx::MODE, 2.0), (idx::V_HARMONY, 80.0), (hrow(2, idx::H_ON), 1.0), (hrow(3, idx::H_ON), 1.0)]),
+        ("Level Live", 5.0, vec![(idx::MODE, 3.0)]),
+        ("Clean", 45.0, vec![(idx::MODE, 4.0), (idx::C_HUM, 100.0), (idx::C_BREATHS, 6.0), (idx::C_CLICKS, 100.0)]),
+        ("Talk Bank 32", 50.0, vec![(idx::MODE, 5.0), (idx::T_BANDS, 3.0)]),
+        ("Talk Tube", 50.0, vec![(idx::MODE, 5.0), (idx::T_ENGINE, 1.0)]),
+    ];
+    for (name, budget, rows) in setups {
+        let mut v = vals();
+        for (i, x) in rows {
+            v[i] = x;
+        }
+        let mut f = lyric(sr, &v);
+        let t0 = std::time::Instant::now();
+        let _ = render_fx(&mut f, &l, &r, 128, sr);
+        let blocks = l.len() / 128;
+        let us = t0.elapsed().as_secs_f64() * 1e6 / blocks as f64;
+        println!("{name}: {us:.1} µs per block (budget {budget} µs)");
+        assert!(us < budget as f64 * 10.0, "{name}: {us} µs");
+    }
 }

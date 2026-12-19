@@ -13,6 +13,7 @@ use crate::processor::{ParamBlock, ProcessCtx, Processor, Sidechain};
 use crate::rider::Rider;
 use crate::vocal::{Tune, Voice};
 
+#[derive(Default)]
 pub struct Legacy {
     pub tune: Box<Tune>,
     pub voice: Box<Voice>,
@@ -20,19 +21,6 @@ pub struct Legacy {
     pub denoise: Box<Denoise>,
     pub vocoder: Box<Vocoder>,
     prepared: bool,
-}
-
-impl Default for Legacy {
-    fn default() -> Self {
-        Legacy {
-            tune: Box::default(),
-            voice: Box::default(),
-            rider: Box::default(),
-            denoise: Box::default(),
-            vocoder: Box::default(),
-            prepared: false,
-        }
-    }
 }
 
 impl Legacy {

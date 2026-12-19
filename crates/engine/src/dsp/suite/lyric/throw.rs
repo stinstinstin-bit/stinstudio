@@ -64,7 +64,7 @@ fn style_values(v: &mut [f32; EX_SLOTS], s: &ThrowSet) {
     v[ex::MIX] = 100.0;
     v[ex::DUCK] = s.duck;
     match s.style {
-        0 | 1 | 2 => {
+        0..=2 => {
             v[ex::MODE] = 2.0; // Echo
             v[ex::ECHO_VOICE] = 10.0; // Clean
             v[ex::ECHO_FB] = if s.style == 2 { s.fb * 0.3 } else { s.fb };

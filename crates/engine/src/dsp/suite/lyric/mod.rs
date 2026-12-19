@@ -434,6 +434,11 @@ impl Lyric {
         self.level.music_db()
     }
 
+    /// Level's Music gain applied now (dB).
+    pub fn music_gain_db(&self) -> f32 {
+        self.level.music_gain_db()
+    }
+
     /// Clean's hum base in use (Hz, 0 = none).
     pub fn hum_base(&self) -> f32 {
         self.clean.hum_base()
