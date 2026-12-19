@@ -331,6 +331,9 @@ export function setsLatency(type: string, param: string): boolean {
   if (type === 'contour') return ['mode', 'pump.voice', 'time.voice', 'filter.voice'].includes(param);
   if (type === 'carve') return ['mode', 'phase', 'lin_res', 'quality', 'character'].includes(param) || /^b\d+_(move|on)$/.test(param);
   if (type === 'crest') return ['mode', 'look', 'lqual', 'c.qual', 'm.clip_q', 'legacy', 'c.lim.look'].includes(param);
+  if (type === 'grove') return ['ai_engine', 'haze'].includes(param);
+  if (type === 'gyre') return ['mode', 'voice', 'flange.style'].includes(param);
+  if (type === 'lyric') return ['mode', 'tune.detect', 'tune.input', 'level.look', 'level.speed', 'talk.engine', 'legacy', 'lrider.look', 'lrider.speed', 'lvocoder.engine'].includes(param);
   if (type === 'grip') return ['mode', 'model', 'char', 'os', 'eco', 'look', 'ds.look', 'ds.band', 'legacy', 'gate.look', 'deess.look'].includes(param);
   return false;
 }

@@ -3,14 +3,15 @@
 import type { AutoTarget, Catalog, Fx, FxKind, ParamDef, SuiteFace } from '../api/types';
 import { takesKey } from './routing';
 
-export const SUITE_KINDS: readonly FxKind[] = ['forge', 'expanse', 'lens', 'contour', 'grip', 'carve', 'crest'];
+export const SUITE_KINDS: readonly FxKind[] = ['forge', 'expanse', 'lens', 'contour', 'grip', 'carve', 'crest', 'gyre', 'lyric', 'grove'];
 export const isSuite = (type: FxKind) => SUITE_KINDS.includes(type);
 
 /** dsp/suite/studio.rs `original_prefix`: where an upgraded effect's old parameter ids live in its suite device. */
 export const ORIGINAL_PREFIX: Partial<Record<FxKind, string>> = {
   sat: 'sat.', multiband: 'mb.', patina: 'pat.', reverb: 'c.rev.', delay: 'c.dly.',
   pump: 'c.pump.', warp: 'c.warp.', half: 'c.half.', filter: 'c.flt.', comp: 'comp.', fet: 'fet.', gate: 'gate.', deess: 'deess.',
-  eq: 'c.eq.', limit: 'c.lim.', master: 'c.mst.',
+  eq: 'c.eq.', limit: 'c.lim.', master: 'c.mst.', chorus: 'c.cho.', phaser: 'c.pha.', stereo: 'c.st.',
+  bloom: 'c.blm.', tune: 'ltune.', voice: 'lvoice.', rider: 'lrider.', denoise: 'ldenoise.', vocoder: 'lvocoder.',
 };
 
 /** dsp/suite/studio.rs `restore`: the effect `f` was upgraded from, in its place (same id, bypass,
@@ -101,7 +102,32 @@ export const KIND_GROUP_NAMES: Partial<Record<FxKind, Record<string, string>>> =
     u: 'Upward', g: 'Gate', ds: 'De-ess', t: 'Transient', b: 'Bands',
     comp: 'Legacy Compressor', fet: 'Legacy FET', gate: 'Legacy Gate', deess: 'Legacy De-esser',
   },
+  gyre: {
+    chorus: 'Chorus', flange: 'Flange', phase: 'Phase', rot: 'Rotary', trem: 'Tremolo', shift: 'Shift', width: 'Width',
+    rhythm: 'Rhythm', band: 'Bands', duck: 'Duck',
+  },
+  lyric: {
+    tune: 'Tune', edit: 'Edit', voice: 'Voice', h1: 'Harmony 1', h2: 'Harmony 2', h3: 'Harmony 3', h4: 'Harmony 4', harm: 'Harmony',
+    level: 'Level', clean: 'Clean', talk: 'Talk', throw: 'Throw', ltune: 'Legacy Pitch Correct', lvoice: 'Legacy Voice',
+    lrider: 'Legacy Leveler', ldenoise: 'Legacy Denoiser', lvocoder: 'Legacy Vocoder',
+  },
 };
 
 /** A group's name in "All controls" for device `kind` (null: the group has no name of its own). */
 export const groupName = (kind: FxKind, g: string): string | null => KIND_GROUP_NAMES[kind]?.[g] ?? GROUP_NAMES[g] ?? null;
+
+/** Lyric's Legacy mode (lyric/params.rs `MODE_LEGACY`). */
+const LYRIC_LEGACY = 6;
+
+/** A Pitch Correct, or a Lyric playing the old one in Legacy (how an older project's opens):
+ *  dsp/suite/studio.rs `lyric_legacy_kind`. */
+export const isPitchCorrect = (f: Fx): boolean =>
+  f.type === 'tune' || (f.type === 'lyric' && Math.round(f.params.mode ?? 0) === LYRIC_LEGACY && Math.round(f.params.legacy ?? 0) === 0);
+
+/** A Pitch Correct's parameters on its own ids (a Lyric in Legacy keeps them under `ltune.`). */
+export function pitchCorrectParams(f: Fx): Record<string, number> {
+  if (f.type !== 'lyric') return f.params;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(f.params)) if (k.startsWith('ltune.')) out[k.slice(6)] = v;
+  return out;
+}

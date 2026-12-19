@@ -64,15 +64,86 @@ pub fn is_full(v: &VertexState) -> bool {
 /// The Vertex state of a channel that plays Vertex's Full engine; `None` for every other
 /// channel (Classic plays on the built-in synth's path).
 pub fn full(c: &Channel) -> Option<&VertexState> {
-    // a Pulse on the channel plays instead (`pstudio`)
-    let s = synth_state(c).filter(|s| s.pulse.is_none())?;
+    // a Pulse or a Grove on the channel plays instead (`pstudio`, `gstudio`)
+    let s = synth_state(c).filter(|s| s.pulse.is_none() && s.grove.is_none())?;
     s.vertex.as_ref().filter(|v| is_full(v))
 }
 
 /// The values `v` stands for, in row order: its saved values by row id, defaults for the rest,
 /// each made safe for its row.
 pub fn values(v: &VertexState) -> Vec<f32> {
-    table().iter().map(|d| kit::sanitize_one(d, v.params.get(d.id).copied().unwrap_or(d.def) as f32)).collect()
+    row_values(&v.params)
+}
+
+fn row_values(params: &BTreeMap<String, f64>) -> Vec<f32> {
+    table().iter().map(|d| kit::sanitize_one(d, params.get(d.id).copied().unwrap_or(d.def) as f32)).collect()
+}
+
+/// [`values`] with what the song decides: with a song key, the key rows (`key_root`, and
+/// `key_scale` when the song's scale is known) take it (the Acid module, Chord and the note
+/// modules play in the song's key).
+pub fn values_in(v: &VertexState, p: &Project) -> Vec<f32> {
+    let mut x = values(v);
+    song_key_into(&mut x, p);
+    x
+}
+
+/// Writes the song key into a value set's key rows (see [`values_in`]).
+fn song_key_into(x: &mut [f32], p: &Project) {
+    use super::vertex::params::{v2, VOICE2};
+    if let Some(k) = p.key {
+        x[VOICE2 + v2::KEY_ROOT] = f32::from(k % 12);
+        if let Some(s) = vertex_scale(p.scale) {
+            x[VOICE2 + v2::KEY_SCALE] = s as f32;
+        }
+    }
+}
+
+/// A project scale id ([`crate::pitch::scale_mask`]) as Vertex's `key_scale` choice; `None` for
+/// an unknown scale (the row keeps its own). Phrygian dominant has no exact match: Phrygian.
+fn vertex_scale(scale: u32) -> Option<usize> {
+    Some(match scale {
+        1 => 1,
+        2 => 2,
+        3 => 10,
+        4 => 9,
+        5 => 7,
+        6 => 11,
+        7 => 3,
+        8 | 9 => 4,
+        10 => 5,
+        11 => 6,
+        _ => return None,
+    })
+}
+
+/// Layer B's values (Layers and Morph), with the song key as Layer A has it; `None` for a
+/// single-layer patch.
+pub fn layer_values_in(v: &VertexState, p: Option<&Project>) -> Option<Vec<f32>> {
+    let mut x = row_values(v.layer_b.as_ref()?);
+    if let Some(p) = p {
+        song_key_into(&mut x, p);
+    }
+    Some(x)
+}
+
+/// What a running Full-engine instance was last given: its values and Layer B's.
+pub type Sent = (Vec<f32>, Option<Vec<f32>>);
+
+/// What channel state `v` hands its instance in project `p` (see [`Sent`]).
+pub fn sent(v: &VertexState, p: &Project) -> Sent {
+    (values_in(v, p), layer_values_in(v, Some(p)))
+}
+
+/// A prepared Layer B engine for a running Full-engine instance (off the audio thread: builds
+/// and prepares a whole Vertex); `LayerEngine(None)` takes Layer B away.
+pub fn layer_data(layer: Option<&[f32]>, sr: f32, max_block: usize) -> FxData {
+    Box::new(super::vertex::LayerEngine(layer.map(|v| {
+        let mut b = Box::new(Vertex::new());
+        b.set_values(v);
+        b.prepare(sr, max_block);
+        b
+    })))
 }
 
 /// `v` (from [`values`]) as the box [`Vertex::swap_data`] takes. Off the audio thread.
@@ -86,8 +157,14 @@ pub fn values_data(v: &[f32]) -> FxData {
 /// A ready Full-engine instance for channel `chan` (off the audio thread): the values in
 /// before `prepare`, so it starts on its patch.
 pub fn create(chan: Id, v: &[f32], sr: f32, max_block: usize) -> Box<dyn Instrument> {
+    create_layered(chan, v, None, sr, max_block)
+}
+
+/// [`create`] with Layer B's values (Layers and Morph), built and prepared with it.
+pub fn create_layered(chan: Id, v: &[f32], layer: Option<&[f32]>, sr: f32, max_block: usize) -> Box<dyn Instrument> {
     let mut x = Vertex::new();
     x.set_values(v);
+    x.set_layer_b(layer);
     x.set_channel(chan);
     x.prepare(sr, max_block);
     Box::new(x)
@@ -95,7 +172,7 @@ pub fn create(chan: Id, v: &[f32], sr: f32, max_block: usize) -> Box<dyn Instrum
 
 /// What a saved Vertex state may hold: known row ids, finite values.
 pub fn check(v: &VertexState) -> Result<(), String> {
-    for (k, x) in &v.params {
+    for (k, x) in v.params.iter().chain(v.layer_b.iter().flatten()) {
         if vp::index_of(k).is_none() {
             return Err(format!("Vertex has no parameter `{k}`"));
         }
@@ -103,7 +180,7 @@ pub fn check(v: &VertexState) -> Result<(), String> {
             return Err(format!("Vertex parameter `{k}` must be a number"));
         }
     }
-    if v.preset.is_some_and(|i| i as usize >= vpre::PRESETS.len()) {
+    if v.preset.is_some_and(|i| i as usize >= vpre::list().count()) {
         return Err("Vertex preset index out of range".into());
     }
     Ok(())
@@ -115,16 +192,24 @@ fn sparse(values: &[f32]) -> BTreeMap<String, f64> {
     table().iter().zip(values).filter(|(d, x)| f64::from(**x) != d.def).map(|(d, x)| (d.id.to_owned(), f64::from(*x))).collect()
 }
 
-/// Loads factory preset `index` into `v` (its engine Full). `false` when there is none.
+/// Loads factory preset `index` into `v` (its engine Full; a layered preset's Layer B too).
+/// `false` when there is none.
 pub fn load_preset(v: &mut VertexState, index: usize) -> bool {
-    let Some(p) = vpre::PRESETS.get(index) else { return false };
+    let Some(p) = vpre::list().nth(index) else { return false };
     let mut x = vec![0.0f32; vp::COUNT];
     if kit::preset_values(table(), &p.preset, &mut x).is_err() {
         return false;
     }
     v.params = sparse(&x);
+    v.layer_b = vpre::layer_b(p.preset.name).map(|b| sparse(&b));
     v.preset = Some(index as u32);
     true
+}
+
+/// Each layered factory preset's Layer B (by preset index), as a saved state holds it: only the
+/// rows away from their defaults.
+pub fn preset_layers() -> BTreeMap<usize, BTreeMap<String, f64>> {
+    vpre::list().enumerate().filter_map(|(i, p)| vpre::layer_b(p.preset.name).map(|b| (i, sparse(&b)))).collect()
 }
 
 /// The presets as the catalog lists them: each one's overrides on top of the defaults.
@@ -180,7 +265,18 @@ pub fn face() -> VertexFace {
         ("filter", vp::FILTERS, vp::BUS),
         ("bus", vp::BUS, vp::ARP),
         ("arp", vp::ARP, vp::MATRIX),
-        ("matrix", vp::MATRIX, vp::COUNT),
+        ("matrix", vp::MATRIX, vp::VOICE2),
+        ("voice2", vp::VOICE2, vp::ACIDSEQ),
+        ("acid", vp::ACIDSEQ, vp::NSTEPS),
+        ("steps", vp::NSTEPS, vp::LANES),
+        ("lanes", vp::LANES, vp::CHORD),
+        ("chord", vp::CHORD, vp::GESTURE),
+        ("gesture", vp::GESTURE, vp::BUSES),
+        ("buses", vp::BUSES, vp::FILT2),
+        ("filter2", vp::FILT2, vp::OSC2),
+        ("osc2", vp::OSC2, vp::CLIPS),
+        ("clips", vp::CLIPS, vp::M3),
+        ("m3", vp::M3, vp::COUNT),
     ]
     .into_iter()
     .map(|(group, from, to)| RowGroup { group, from, to })
@@ -193,21 +289,23 @@ pub fn face() -> VertexFace {
             presets,
             sub: None,
         },
-        macros: vpre::PRESETS.iter().map(|p| p.macros).collect(),
+        macros: vpre::list().map(|p| p.macros).collect(),
         groups,
     }
 }
 
-/// Vertex in the catalog: its table, presets and face.
+/// Vertex in the catalog: its table, presets (with the layered ones' Layer B) and face.
 #[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct VertexCatalog {
     pub params: &'static [ParamDef],
     pub presets: Vec<Preset>,
     pub face: VertexFace,
+    pub layer_b: BTreeMap<usize, BTreeMap<String, f64>>,
 }
 
 pub fn catalog() -> VertexCatalog {
-    VertexCatalog { params: table(), presets: presets(), face: face() }
+    VertexCatalog { params: table(), presets: presets(), face: face(), layer_b: preset_layers() }
 }
 
 // ------------------------------------------------------------------ upgrade of older channels
@@ -219,7 +317,7 @@ pub fn upgrade(s: &mut SynthState) -> bool {
     if s.vertex.is_some() {
         return false;
     }
-    s.vertex = Some(VertexState { params: BTreeMap::from([(ENGINE.to_owned(), ENGINE_CLASSIC)]), preset: None });
+    s.vertex = Some(VertexState { params: BTreeMap::from([(ENGINE.to_owned(), ENGINE_CLASSIC)]), preset: None, layer_b: None });
     true
 }
 
@@ -243,7 +341,10 @@ mod tests {
     fn every_preset_loads_and_round_trips_through_the_saved_state() {
         let t = table();
         assert!(t.len() > crate::processor::MAX_PARAMS);
-        for (i, p) in vpre::PRESETS.iter().enumerate() {
+        let n = vpre::list().count();
+        assert_eq!(n, presets().len());
+        assert!(n >= 215, "{n}");
+        for (i, p) in vpre::list().enumerate() {
             let mut v = VertexState::default();
             assert!(load_preset(&mut v, i), "{}", p.preset.name);
             assert!(is_full(&v));
@@ -251,8 +352,29 @@ mod tests {
             let mut want = vec![0.0; t.len()];
             kit::preset_values(t, &p.preset, &mut want).unwrap();
             assert_eq!(values(&v), want, "{}", p.preset.name);
+            // a layered preset brings its Layer B
+            assert_eq!(layer_values_in(&v, None), vpre::layer_b(p.preset.name), "{}", p.preset.name);
         }
-        assert!(!load_preset(&mut VertexState::default(), vpre::PRESETS.len()));
+        assert!(!load_preset(&mut VertexState::default(), n));
+        assert!(!preset_layers().is_empty());
+    }
+
+    #[test]
+    fn the_song_key_goes_into_the_key_rows() {
+        use super::super::vertex::params::{v2, VOICE2};
+        let mut p = crate::demo::empty_project();
+        let v = VertexState::default();
+        let own = values(&v);
+        p.key = None;
+        assert_eq!(values_in(&v, &p), own, "no song key: the rows keep their own");
+        p.key = Some(9);
+        p.scale = 0;
+        let x = values_in(&v, &p);
+        assert_eq!((x[VOICE2 + v2::KEY_ROOT], x[VOICE2 + v2::KEY_SCALE]), (9.0, own[VOICE2 + v2::KEY_SCALE]));
+        p.scale = 1;
+        assert_eq!(values_in(&v, &p)[VOICE2 + v2::KEY_SCALE], 1.0, "major");
+        p.scale = 4;
+        assert_eq!(values_in(&v, &p)[VOICE2 + v2::KEY_SCALE], 9.0, "minor pentatonic");
     }
 
     #[test]
@@ -272,8 +394,8 @@ mod tests {
     #[test]
     fn the_face_lists_every_row_once_in_its_groups() {
         let f = face();
-        assert_eq!(f.macros.len(), vpre::PRESETS.len());
-        assert_eq!(f.face.presets.len(), vpre::PRESETS.len());
+        assert_eq!(f.macros.len(), vpre::list().count());
+        assert_eq!(f.face.presets.len(), vpre::list().count());
         let mut at = 0;
         for g in &f.groups {
             assert_eq!(g.from, at, "{}", g.group);

@@ -40,8 +40,9 @@
 //! - Master's stages behind traits, to swap when their owners land: [`chain::ToneStage`] →
 //!   Carve's EQ (also its Dynamic EQ, Match, Stem EQ modules), [`chain::GlueStage`] → Grip's
 //!   multiband compressor (and Valve / Glow for Colour), [`chain::PunchStage`] → Grip's
-//!   transient engine (Low End punch, Impact), [`chain::ImageStage`] → Gyre's Width code (per
-//!   band width, Spread, bass mono; Width and Low End's mono lock already reach it).
+//!   transient engine (Low End punch, Impact), [`chain::ImageStage`] → Gyre's Width code
+//!   ([`chain::GyreImage`] runs Width and the Low End's mono lock on it; per-band width and
+//!   Spread are still to come).
 //! - Lens: the loudest-8-bars region for Set Output, the reference for Match, target flags;
 //!   song sections for the assistant's drop-aware loudness ([`assistant::AssistOptions::drops`]).
 //! - Export: when Crest's dither is on and Crest is last on the master, skip export's own

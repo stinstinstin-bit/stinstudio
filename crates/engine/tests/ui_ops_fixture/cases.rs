@@ -717,7 +717,13 @@ pub fn cases() -> Vec<Case> {
                 "Synth",
                 "#7c8cf8",
                 ChannelSrc::Synth {
-                    synth: SynthState { preset: None, vertex: None, pulse: None, params: [("nope".into(), 0.5)].into_iter().collect() },
+                    synth: SynthState {
+                        preset: None,
+                        vertex: None,
+                        pulse: None,
+                        grove: None,
+                        params: [("nope".into(), 0.5)].into_iter().collect(),
+                    },
                 },
             )),
             index: None,
@@ -735,9 +741,11 @@ pub fn cases() -> Vec<Case> {
                     preset: None,
                     params: [("o1_level".into(), 70.0)].into_iter().collect(),
                     pulse: None,
+                    grove: None,
                     vertex: on.then(|| VertexState {
                         params: [("cutoff".into(), 40.0), ("trim".into(), -3.0)].into_iter().collect(),
                         preset: Some(1),
+                        layer_b: None,
                     }),
                 },
             },

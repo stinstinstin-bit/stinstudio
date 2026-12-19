@@ -38,18 +38,19 @@ export function withVertex(c: Channel, v: VertexState | null): Channel {
 export function withVertexParam(c: Channel, id: string, x: number): Channel {
   const v = vertexOf(c);
   if (!v) return c;
-  const next: VertexState = { params: { ...v.params, [id]: x } };
+  const next: VertexState = { params: { ...v.params, [id]: x }, ...(v.layerB ? { layerB: v.layerB } : {}) };
   return withVertex(c, next);
 }
 
 /** Factory preset `i` on the channel (its overrides on the defaults, as the engine's
- *  `vstudio::load_preset` saves them; the engine Full). */
+ *  `vstudio::load_preset` saves them; the engine Full; a layered preset's Layer B with it). */
 export function withVertexPreset(cat: VertexCatalog, c: Channel, i: number): Channel {
   const p = cat.presets[i];
   if (!p || !synthStateOf(c)) return c;
   const params: Record<string, number> = {};
   for (const d of cat.params) { const x = p.params[d.id]; if (x != null && x !== d.def) params[d.id] = x; }
-  return withVertex(c, { params, preset: i });
+  const layerB = cat.layerB?.[String(i)];
+  return withVertex(c, layerB ? { params, preset: i, layerB: { ...layerB } } : { params, preset: i });
 }
 
 /** Vertex put on a channel that has none: its Full engine on the first ("Init") preset. */

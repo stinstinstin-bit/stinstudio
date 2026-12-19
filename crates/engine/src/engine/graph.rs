@@ -72,6 +72,7 @@ impl Engine {
         sync_plugs(c, sr, max_block, &*self.factory);
         sync_vertex(c, sr, max_block);
         sync_pulse(c, sr, max_block);
+        sync_grove(c, sr, max_block);
         sync_chop(c, sr, max_block);
         sync_keystone_synths(c, sr, max_block);
         sync_keystone(c);
@@ -391,7 +392,7 @@ fn fx_block(f: &Fx, p: &crate::model::Project) -> Option<ParamBlock> {
     if f.kind == FxKind::Plugin {
         None
     } else if f.kind.is_suite() {
-        crate::dsp::suite::studio::classic_block(f)
+        crate::dsp::suite::studio::classic_block_in(f, p)
     } else {
         Some(param_block_for(f, p))
     }
@@ -463,6 +464,7 @@ fn sync_synths(c: &mut Core, sr: f32) {
             // Synth channel with a Keystone (`sync_keystone_synths`)
             _ if crate::dsp::suite::vstudio::full(ch).is_some()
                 || crate::dsp::suite::pstudio::full(ch).is_some()
+                || crate::dsp::suite::gstudio::full(ch).is_some()
                 || crate::dsp::suite::kstudio::synth_patch(ch, &c.project).is_some() =>
             {
                 None
@@ -607,15 +609,21 @@ pub(super) fn make_resonator_fx(
 }
 
 /// Brings the audio thread's Vertex instances in line with the channels that play Vertex's Full
-/// engine: a new one is made here, off the audio thread, with its values; a changed value set
-/// goes over as data (`Cmd::PlugData`, swapped in without allocating); a channel that left the
+/// engine: a new one is made here, off the audio thread, with its values (and Layer B); a changed
+/// value set goes over as data (`Cmd::PlugData`, swapped in without allocating), a changed Layer
+/// B as a whole engine built and prepared here; a channel that left the
 /// Full engine (or froze) loses its instance, unless a hosted plugin took its place in the same
 /// sync. Runs after `sync_plugs`, so a plugin that leaves a channel is removed before Vertex
 /// arrives there.
 fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::vstudio;
-    let want: Vec<(Id, Vec<f32>)> =
-        c.project.channels.iter().filter(|ch| !ch.frozen).filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, vstudio::values(v)))).collect();
+    let want: Vec<(Id, vstudio::Sent)> = c
+        .project
+        .channels
+        .iter()
+        .filter(|ch| !ch.frozen)
+        .filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, vstudio::sent(v, &c.project))))
+        .collect();
     let gone: Vec<Id> = c.vertex.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
     for id in gone {
         c.vertex.remove(&id);
@@ -627,12 +635,18 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     for (id, v) in want {
         match c.vertex.get(&id) {
             None => {
-                let inst = vstudio::create(id, &v, sr, max_block);
+                let inst = vstudio::create_layered(id, &v.0, v.1.as_deref(), sr, max_block);
                 send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
                 c.vertex.insert(id, v);
             }
             Some(old) if *old != v => {
-                send(c, Cmd::PlugData { chan: id, data: vstudio::values_data(&v) });
+                let (values, layer) = (old.0 != v.0, old.1 != v.1);
+                if values {
+                    send(c, Cmd::PlugData { chan: id, data: vstudio::values_data(&v.0) });
+                }
+                if layer {
+                    send(c, Cmd::PlugData { chan: id, data: vstudio::layer_data(v.1.as_deref(), sr, max_block) });
+                }
                 c.vertex.insert(id, v);
             }
             _ => {}
@@ -685,6 +699,44 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
     }
 }
 
+/// Brings the audio thread's Grove instances in line with the channels that play Grove: a new one
+/// is made here, off the audio thread, with its values; a changed value set goes over as data
+/// (`Cmd::PlugData`); a channel that left Grove (or froze) loses its instance, unless a hosted
+/// plugin, Vertex or Pulse took its place in the same sync.
+fn sync_grove(c: &mut Core, sr: f32, max_block: usize) {
+    use crate::dsp::suite::gstudio;
+    let want: Vec<(Id, Vec<f32>)> = c
+        .project
+        .channels
+        .iter()
+        .filter(|ch| !ch.frozen)
+        .filter_map(|ch| gstudio::full(ch).map(|v| (ch.id, gstudio::values(v, Some(&c.project)))))
+        .collect();
+    let gone: Vec<Id> = c.grove.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
+    for id in gone {
+        c.grove.remove(&id);
+        if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) {
+            send(c, Cmd::PlugRemove(id));
+            c.keystone.remove(&id); // its Keystone slot goes with it
+        }
+    }
+    let bpm = c.project.bpm;
+    for (id, v) in want {
+        match c.grove.get(&id) {
+            None => {
+                let inst = gstudio::create(&v, bpm, sr, max_block);
+                send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
+                c.grove.insert(id, v);
+            }
+            Some(old) if *old != v => {
+                send(c, Cmd::PlugData { chan: id, data: gstudio::values_data(&v) });
+                c.grove.insert(id, v);
+            }
+            _ => {}
+        }
+    }
+}
+
 /// Synth channels with a Keystone play their built-in synth as an instrument instance
 /// (`kstudio::SynthInstrument`), so Keystone can sit in front of it: a new one is made here with
 /// the channel's patch, a patch edit goes over as data, a channel that lost its Keystone (or
@@ -696,7 +748,12 @@ fn sync_keystone_synths(c: &mut Core, sr: f32, max_block: usize) {
     let gone: Vec<Id> = c.ks_synths.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
     for id in gone {
         c.ks_synths.remove(&id);
-        if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) && !c.chop.contains_key(&id) {
+        if !c.plugs.contains_key(&id)
+            && !c.vertex.contains_key(&id)
+            && !c.pulse.contains_key(&id)
+            && !c.grove.contains_key(&id)
+            && !c.chop.contains_key(&id)
+        {
             send(c, Cmd::PlugRemove(id));
             c.keystone.remove(&id);
         }
@@ -730,6 +787,7 @@ fn sync_keystone(c: &mut Core) {
         c.plugs.contains_key(id)
             || c.vertex.contains_key(id)
             || c.pulse.contains_key(id)
+            || c.grove.contains_key(id)
             || c.chop.contains_key(id)
             || c.ks_synths.contains_key(id)
     };
@@ -788,7 +846,7 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
     let gone: Vec<Id> = c.chop.keys().filter(|id| !want.iter().any(|(w, _, _)| w == *id)).copied().collect();
     for id in gone {
         c.chop.remove(&id);
-        if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) {
+        if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) && !c.grove.contains_key(&id) {
             send(c, Cmd::PlugRemove(id));
             c.keystone.remove(&id); // its Keystone slot goes with it
         }
@@ -986,7 +1044,9 @@ fn build_patterns(
                 }
                 // Vertex's Full engine is an instrument instance (`sync_vertex`)
                 ChannelSrc::Synth { .. } | ChannelSrc::Hybrid { .. }
-                    if crate::dsp::suite::vstudio::full(c).is_some() || crate::dsp::suite::pstudio::full(c).is_some() =>
+                    if crate::dsp::suite::vstudio::full(c).is_some()
+                        || crate::dsp::suite::pstudio::full(c).is_some()
+                        || crate::dsp::suite::gstudio::full(c).is_some() =>
                 {
                     (crate::synth::VoiceKind::Plugin, None)
                 }
@@ -1807,7 +1867,11 @@ pub(super) fn resolve_target(p: &Project, t: &AutoTarget) -> Option<TargetRt> {
         AutoTarget::PluginInst { chan_id, param_id } => {
             // a hosted plugin's parameter, or a Vertex row (by index) on its Full engine
             let ch = p.channel(*chan_id)?;
-            if ch.plugin().is_none() && crate::dsp::suite::cstudio::full(ch).is_none() && crate::dsp::suite::pstudio::full(ch).is_none() {
+            if ch.plugin().is_none()
+                && crate::dsp::suite::cstudio::full(ch).is_none()
+                && crate::dsp::suite::pstudio::full(ch).is_none()
+                && crate::dsp::suite::gstudio::full(ch).is_none()
+            {
                 crate::dsp::suite::vstudio::full(ch)?;
             }
             TargetRt::PluginInstParam { chan: *chan_id, param_id: *param_id }

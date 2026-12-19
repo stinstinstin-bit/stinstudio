@@ -13,6 +13,7 @@ pub mod delayline;
 pub mod detector;
 pub mod eqband;
 pub mod fdn;
+pub mod grain;
 pub mod meters;
 pub mod modbank;
 pub mod noise;

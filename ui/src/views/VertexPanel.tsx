@@ -135,6 +135,8 @@ export function VertexPanel(props: { c: Channel }) {
 const GROUPS: Record<string, string> = {
   face: 'c.suite.main', global: 'c.vertex.g.global', env: 'c.vertex.g.env', lfo: 'c.vertex.g.lfo', osc: 'c.vertex.g.osc', sub: 'c.vertex.g.sub',
   noise: 'c.vertex.g.noise', filter: 'c.vertex.g.filter', bus: 'c.vertex.g.bus', arp: 'c.vertex.g.arp', matrix: 'c.vertex.g.matrix',
+  voice2: 'c.vertex.g.voice2', acid: 'c.vertex.g.acid', steps: 'c.vertex.g.steps', lanes: 'c.vertex.g.lanes', chord: 'c.vertex.g.chord',
+  gesture: 'c.vertex.g.gesture', buses: 'c.vertex.g.buses', filter2: 'c.vertex.g.filter2', osc2: 'c.vertex.g.osc2', clips: 'c.vertex.g.clips', m3: 'c.vertex.g.m3',
 };
 const groupName = (g: string) => (GROUPS[g] ? t(GROUPS[g] as Parameters<typeof t>[0]) : g);
 

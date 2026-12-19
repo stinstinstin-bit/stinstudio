@@ -881,7 +881,7 @@ impl Mode {
     }
 }
 
-struct Resonate {
+pub(crate) struct Resonate {
     slots: [Mode; SLOTS],
     plan: [ModeSpec; MAX_MODES],
     nplan: usize,
@@ -891,7 +891,7 @@ struct Resonate {
 }
 
 impl Resonate {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             slots: [Mode::default(); SLOTS],
             plan: [ModeSpec::default(); MAX_MODES],
@@ -901,13 +901,13 @@ impl Resonate {
             makeup: 1.0,
         }
     }
-    fn prepare(&mut self, sr: f32) {
+    pub(crate) fn prepare(&mut self, sr: f32) {
         for f in &mut self.hp {
             f.set(sr, 80.0);
         }
         self.reset();
     }
-    fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.slots = [Mode::default(); SLOTS];
         self.planned = false;
         for f in &mut self.hp {
@@ -917,7 +917,7 @@ impl Resonate {
 
     /// Moves the bank to `e`'s modes: modes that stay keep ringing (and glide to new values),
     /// modes that go ring out in 250 ms, new ones take free slots.
-    fn retune(&mut self, e: &Eff, sr: f32) {
+    pub(crate) fn retune(&mut self, e: &Eff, sr: f32) {
         let mut plan = [ModeSpec::default(); MAX_MODES];
         let n = plan_modes(e, sr, &mut plan);
         let ids_same = self.planned && n == self.nplan && plan[..n].iter().zip(&self.plan[..n]).all(|(a, b)| a.id == b.id);
@@ -1018,7 +1018,7 @@ impl Resonate {
     }
 
     #[inline]
-    fn process(&mut self, x: [f32; 2]) -> [f32; 2] {
+    pub(crate) fn process(&mut self, x: [f32; 2]) -> [f32; 2] {
         let xl = self.hp[0].hp(x[0]);
         let xr = self.hp[1].hp(x[1]);
         let mut out = [0.0f32; 2];

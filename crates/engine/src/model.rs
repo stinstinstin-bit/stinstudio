@@ -510,6 +510,15 @@ pub enum FxKind {
     /// place (the chord now and next; audio passes untouched). Keystone's note stages run in
     /// front of a channel's instrument (`dsp::suite::kstudio`).
     Keystone,
+    /// StinStudio suite: modulation (Chorus, Flange, Phase, Rotary, Tremolo, Shift, Width), with
+    /// the old Chorus, Phaser and Stereo inside as Classic voices (`dsp::suite::gyre`).
+    Gyre,
+    /// StinStudio suite: the vocal device (Tune, Edit, Voice, Level, Clean, Talk), with the old
+    /// Tune, Voice, Vocal Leveler, Denoiser and Vocoder inside as Legacy (`dsp::suite::lyric`).
+    Lyric,
+    /// StinStudio suite: Grove's Audio in on an insert (Grains, Resonate, Shimmer, Pulse on the
+    /// track's audio), with the old Bloom inside as its Classic engine (`dsp::suite::grove`).
+    Grove,
     /// A hosted plugin (VST3 or LV2, see [`PluginRef::format`]). Written as `"plugin"`;
     /// projects from before LV2 support say `"vst3"`, which still loads.
     #[serde(alias = "vst3")]
@@ -521,7 +530,8 @@ impl FxKind {
     /// Gate's detectors, the Filter's envelope follower, the EQ's dynamic bands (each through its
     /// own band-pass: a band ducks while the key is loud *there*), Pump's trigger, the
     /// Vocoder's carrier or modulator sidechain, Build's Trigger mode (the key's notes), Forge's
-    /// and Expanse's keyed ducks and Lens's Compare.
+    /// and Expanse's keyed ducks, Lens's Compare, Gyre's keyed Duck and Lyric's sidechain (Level's
+    /// Music, Talk's carrier, the old Vocoder in Legacy).
     pub fn takes_key(self) -> bool {
         matches!(
             self,
@@ -538,13 +548,27 @@ impl FxKind {
                 | FxKind::Contour
                 | FxKind::Grip
                 | FxKind::Carve
+                | FxKind::Gyre
+                | FxKind::Lyric
         )
     }
 
     /// A StinStudio suite device: its values travel as one boxed set (`dsp::suite::studio`),
     /// not in a [`crate::processor::ParamBlock`].
     pub fn is_suite(self) -> bool {
-        matches!(self, FxKind::Forge | FxKind::Expanse | FxKind::Lens | FxKind::Contour | FxKind::Grip | FxKind::Carve | FxKind::Crest)
+        matches!(
+            self,
+            FxKind::Forge
+                | FxKind::Expanse
+                | FxKind::Lens
+                | FxKind::Contour
+                | FxKind::Grip
+                | FxKind::Carve
+                | FxKind::Crest
+                | FxKind::Gyre
+                | FxKind::Lyric
+                | FxKind::Grove
+        )
     }
 }
 
@@ -1578,6 +1602,11 @@ pub struct SynthState {
     /// Pulse, its synth patch and Vertex state kept for when Pulse comes off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pulse: Option<PulseState>,
+    /// Grove, the suite's texture instrument, on this channel (`dsp::suite::gstudio`): the
+    /// channel plays Grove (unless a Pulse is on it), its synth patch and Vertex state kept for
+    /// when Grove comes off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grove: Option<GroveState>,
 }
 
 /// A Pulse channel's own values: by row id (`dsp::suite::pulse::params`, rows away from their
@@ -1608,11 +1637,19 @@ pub struct VertexState {
     /// The factory preset the values came from (index into Vertex's preset list; display only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preset: Option<u32>,
+    /// Vertex's Layer B (Layers and Morph): its own values by row id, the same shape as
+    /// `params`; none for a single-layer patch.
+    #[serde(default, rename = "layerB", skip_serializing_if = "Option::is_none")]
+    pub layer_b: Option<BTreeMap<String, f64>>,
 }
 
 /// Chop's values on a sampler channel: by row id (`dsp::suite::chop::params`), the same shape
 /// as a Vertex state.
 pub type ChopState = VertexState;
+
+/// Grove's values on a Synth channel: by row id (`dsp::suite::grove::params`), the same shape as
+/// a Vertex state (no Layer B).
+pub type GroveState = VertexState;
 
 /// A Hybrid channel's sound: the Synkopa Instruments instrument whose recordings are its sample
 /// layer (`crate::keys::CATALOG` id) and the synth patch they play through. The parameters are
@@ -3170,8 +3207,11 @@ fn is_zero_u32(v: &u32) -> bool {
 }
 
 /// The current suite upgrade (see [`StinProject::suite`] and `dsp::suite::studio::upgrade`):
-/// wave 3's effects (EQ in Carve, Limiter and Master in Crest) on top of the earlier ones.
-pub const SUITE_UPGRADE: u32 = 4;
+/// wave 4's effects (Chorus, Phaser and Stereo in Gyre; Tune, Voice, Vocal Leveler, Denoiser and
+/// Vocoder in Lyric; Bloom in Grove's Audio in) on top of the earlier ones.
+pub const SUITE_UPGRADE: u32 = 5;
+/// The fourth suite upgrade: wave 3's effects (EQ in Carve, Limiter and Master in Crest).
+pub const SUITE_UPGRADE_WAVE3: u32 = 4;
 /// The third suite upgrade: wave 2's effects (Contour, Grip) and sampler channels (Chop).
 pub const SUITE_UPGRADE_WAVE2: u32 = 3;
 /// The second suite upgrade: Synth and Hybrid channels in Vertex.

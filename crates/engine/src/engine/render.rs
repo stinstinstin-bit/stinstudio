@@ -505,6 +505,15 @@ impl Engine {
                 }
                 continue;
             }
+            // Grove: the render's own instance
+            if let Some(v) = crate::dsp::suite::gstudio::full(ch) {
+                if !ch.frozen {
+                    let x = crate::dsp::suite::gstudio::values(v, Some(&project));
+                    let inst = crate::dsp::suite::gstudio::create(&x, project.bpm, sr, block);
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                }
+                continue;
+            }
             // Pulse: the render's own instance
             if let Some(v) = crate::dsp::suite::pstudio::full(ch) {
                 if !ch.frozen {
@@ -517,7 +526,8 @@ impl Engine {
             // Vertex's Full engine: the render's own instance (a frozen channel plays its clip)
             if let Some(v) = crate::dsp::suite::vstudio::full(ch) {
                 if !ch.frozen {
-                    let inst = crate::dsp::suite::vstudio::create(ch.id, &crate::dsp::suite::vstudio::values(v), sr, block);
+                    let (x, layer) = crate::dsp::suite::vstudio::sent(v, &project);
+                    let inst = crate::dsp::suite::vstudio::create_layered(ch.id, &x, layer.as_deref(), sr, block);
                     let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }
                 continue;

@@ -927,6 +927,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 if let Some(v) = &synth.pulse {
                     crate::dsp::suite::pstudio::check(v).map_err(OpError::Invalid)?;
                 }
+                if let Some(v) = &synth.grove {
+                    crate::dsp::suite::gstudio::check(v).map_err(OpError::Invalid)?;
+                }
                 for (k, v) in &synth.params {
                     match crate::poly::params::index_of(k) {
                         Some(i) if layer || !crate::poly::params::is_layer(i) => {}
@@ -1057,7 +1060,8 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     // Vertex's engine switch moves the channel between the synth and instrument paths
                     let path_moved = crate::dsp::suite::vstudio::full(x).is_some() != crate::dsp::suite::vstudio::full(c).is_some()
                         || crate::dsp::suite::cstudio::full(x).is_some() != crate::dsp::suite::cstudio::full(c).is_some()
-                        || crate::dsp::suite::pstudio::full(x).is_some() != crate::dsp::suite::pstudio::full(c).is_some();
+                        || crate::dsp::suite::pstudio::full(x).is_some() != crate::dsp::suite::pstudio::full(c).is_some()
+                        || crate::dsp::suite::gstudio::full(x).is_some() != crate::dsp::suite::gstudio::full(c).is_some();
                     if (x.src != c.src && !same_kind) || path_moved || x.insert != c.insert || x.root != c.root || x.func != c.func {
                         d.timeline = true;
                     } else {

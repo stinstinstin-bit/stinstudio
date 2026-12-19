@@ -27,7 +27,8 @@ import { ResonatorPanel } from './ResonatorPanel';
 import { SynthPanel } from './SynthPanel';
 import { HybridPanel } from './HybridPanel';
 import { VertexChip, VertexPanel } from './VertexPanel';
-import { KeystoneChip, KeystoneFace, PulseChip, PulseFace } from './SuiteInstruments';
+import { GroveChip, GroveFace, KeystoneChip, KeystoneFace, PulseChip, PulseFace } from './SuiteInstruments';
+import { groveOf, grovePlays } from '../lib/grove';
 import { keystoneOf } from '../lib/keystone';
 import { pulseOf } from '../lib/pulse';
 import { vertexFull, vertexOf } from '../lib/vertex';
@@ -178,9 +179,11 @@ function Body(props: { w: Win; c: Channel }) {
           <button class="chip cwplug" title={t('b.cw.pluginTip')} onClick={() => void flipToPlugin(c().id, closeChannelWindow)}>{t('b.cw.plugin')}</button>
         </Show>
         {/* Vertex offered in the title bar, so the built-in synth keeps its proportions */}
-        <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !vertexOf(c()) && !pulseOf(c())}><VertexChip c={c()} /></Show>
+        <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !vertexOf(c()) && !pulseOf(c()) && !grovePlays(c())}><VertexChip c={c()} /></Show>
         {/* Pulse, the drum machine, offered the same way on a Synth channel */}
         <Show when={c().kind === 'synth' && !pulseOf(c())}><PulseChip c={c()} /></Show>
+        {/* Grove, the texture instrument, offered the same way on a Synth channel */}
+        <Show when={c().kind === 'synth' && !pulseOf(c()) && !groveOf(c())}><GroveChip c={c()} /></Show>
         {/* Keystone, the note processor, offered in front of a Synth or plugin instrument */}
         <Show when={(c().kind === 'synth' || c().kind === 'plugin') && !keystoneOf(S.project, c().id)}><KeystoneChip c={c()} /></Show>
       </>}
@@ -192,10 +195,12 @@ function Body(props: { w: Win; c: Channel }) {
         {/* Pulse on a Synth channel: its face alone (the synth patch waits for Pulse to come off) */}
         <Show when={keystoneOf(S.project, c().id)}><KeystoneFace c={c()} /></Show>
         <Show when={pulseOf(c())}><PulseFace c={c()} /></Show>
-        <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !pulseOf(c())}>
+        {/* Grove on a Synth channel: its face alone (the synth patch waits for Grove to come off) */}
+        <Show when={grovePlays(c())}><GroveFace c={c()} /></Show>
+        <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !pulseOf(c()) && !grovePlays(c())}>
           <Show when={vertexOf(c())}><VertexPanel c={c()} /></Show>
         </Show>
-        <Show when={c().kind === 'synth' && !vertexFull(c()) && !pulseOf(c())}><SynthPanel c={c()} side={<ChannelRootKnob channel={c()} size="sm" />} /></Show>
+        <Show when={c().kind === 'synth' && !vertexFull(c()) && !pulseOf(c()) && !grovePlays(c())}><SynthPanel c={c()} side={<ChannelRootKnob channel={c()} size="sm" />} /></Show>
         <Show when={c().kind === 'hybrid' && !vertexFull(c())}><HybridPanel c={c()} toolbar={inlineHybrid() ? toolbar() : undefined} side={<ChannelRootKnob channel={c()} head />} /></Show>
         <Show when={c().kind === 'keys' && c()}>{k => <KeysPanel c={k() as Extract<Channel, { kind: 'keys' }>} />}</Show>
         <Show when={c().kind === 'musicbox' && c()}>{k => <MusicBoxPanel c={k() as Extract<Channel, { kind: 'musicbox' }>} />}</Show>

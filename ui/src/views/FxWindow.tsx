@@ -132,6 +132,9 @@ const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   grip: 'c.fx.hint.grip',
   carve: 'c.fx.hint.carve',
   crest: 'c.fx.hint.crest',
+  gyre: 'c.fx.hint.gyre',
+  grove: 'c.fx.hint.grove',
+  lyric: 'c.fx.hint.lyric',
   chords: 'c.fx.hint.chords',
 };
 
@@ -195,7 +198,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                   </>} />
                 }>
                   <Show when={warpViz}>{v => <WarpToolbar viz={v()} />}</Show>
-                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'forge' && fx().type !== 'expanse' && fx().type !== 'contour' && fx().type !== 'grip' && fx().type !== 'carve' && fx().type !== 'crest'}><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} /></Show>}>
+                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'forge' && fx().type !== 'expanse' && fx().type !== 'contour' && fx().type !== 'grip' && fx().type !== 'carve' && fx().type !== 'crest' && fx().type !== 'gyre' && fx().type !== 'lyric' && fx().type !== 'grove'}><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} /></Show>}>
                     {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                     <div class="eqmain">
                       <div class="eqgraph"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
@@ -215,7 +218,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
 }
 
 /** Dry/wet of the effect (fx.mix), automatable. */
-const OWN_MIX = new Set<string>(['reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'keystone', 'vocoder', 'forge', 'expanse', 'lens', 'contour', 'grip']);
+const OWN_MIX = new Set<string>(['reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'keystone', 'vocoder', 'forge', 'expanse', 'lens', 'contour', 'grip', 'gyre', 'lyric']);
 function MixControl(props: { fx: Fx }) {
   const target = () => ({ kind: 'mix' as const, fxId: props.fx.id });
   const val = () => autoDisplay(target()) ?? props.fx.mix ?? 1;

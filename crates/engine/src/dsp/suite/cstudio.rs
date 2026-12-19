@@ -279,7 +279,7 @@ pub fn catalog() -> ChopCatalog {
 pub fn upgrade(c: &mut Channel) -> bool {
     match chop_state_mut(c) {
         Some(s @ None) => {
-            *s = Some(ChopState { params: BTreeMap::from([(MODE.to_owned(), cp::MODE_CLASSIC as f64)]), preset: None });
+            *s = Some(ChopState { params: BTreeMap::from([(MODE.to_owned(), cp::MODE_CLASSIC as f64)]), preset: None, layer_b: None });
             true
         }
         _ => false,

@@ -1,15 +1,19 @@
 //! Vertex's audio callback never allocates: every preset, every engine, oscillator mode,
 //! filter family, quality, voicing, routing and arp mode, across block sizes, with notes,
-//! bends, controllers, parameter changes and data swaps on the way.
+//! bends, controllers, parameter changes and data swaps on the way; and the M3 features
+//! (layers in every mode and Morph, per-note expression, the audio input, tuning tables, the
+//! Suite slot hosting Forge, multi-out).
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
 use wave_engine::dsp::suite::kit::{preset_values, to_normalized};
+use wave_engine::dsp::suite::vertex::acid::{roll, AcidBank};
 use wave_engine::dsp::suite::vertex::classic::{ClassicPatch, CLASSIC_PARAM_BASE};
+use wave_engine::dsp::suite::vertex::mpe::{ExprEvent, ExprKind};
 use wave_engine::dsp::suite::vertex::params::{self as pr, COUNT};
-use wave_engine::dsp::suite::vertex::presets::PRESETS;
-use wave_engine::dsp::suite::vertex::Vertex;
+use wave_engine::dsp::suite::vertex::presets::{self, PRESETS};
+use wave_engine::dsp::suite::vertex::{LayerEngine, MultiOut, Vertex};
 use wave_engine::processor::{InstEvent, InstMsg, Instrument, ProcessCtx};
 
 thread_local! {
@@ -62,10 +66,21 @@ fn norm(id: &str, v: f32) -> f32 {
 fn changes() -> Vec<(u32, f32)> {
     let mut out = vec![];
     for (id, n) in [
-        ("osca_mode", 3),
-        ("oscb_mode", 3),
-        ("f1_family", 2),
-        ("f2_family", 2),
+        ("osca_mode", 11),
+        ("oscb_mode", 11),
+        ("tuning", 7),
+        ("f1_family", 9),
+        ("f2_family", 9),
+        ("f1_comb_type", 5),
+        ("f1_char_type", 7),
+        ("note_mode", 6),
+        ("busa_s1_type", 15),
+        ("busb_s2_type", 15),
+        ("busa_split", 5),
+        ("osca_wave", 6),
+        ("osca_shape_model", 7),
+        ("osca_phys_model", 5),
+        ("osca_source", 7),
         ("quality", 3),
         ("voicing", 3),
         ("filter_route", 4),
@@ -81,6 +96,14 @@ fn changes() -> Vec<(u32, f32)> {
         }
     }
     out.push((row("oscb_on") as u32, 1.0));
+    out.push((row("acid_voice") as u32, 1.0));
+    out.push((row("voice_split") as u32, 1.0));
+    out.push((row("busa_send") as u32, 0.8));
+    out.push((row("busb_send") as u32, 0.6));
+    out.push((row("bus_route") as u32, 1.0));
+    out.push((row("gesture_on") as u32, 1.0));
+    out.push((row("acid_pattern") as u32, norm("acid_pattern", 2.0)));
+    out.push((row("acid_voice") as u32, 0.0));
     out.push((row("sub_on") as u32, 1.0));
     out.push((row("noise_on") as u32, 1.0));
     out.push((row("bus_on") as u32, 0.0));
@@ -131,19 +154,26 @@ fn vertex_never_allocates_in_the_audio_callback() {
     let mut l = vec![0f32; 2048];
     let mut r = vec![0f32; 2048];
     let classic = wave_engine::poly::presets::all()[7].patch;
-    for (k, p) in PRESETS.iter().enumerate() {
+    let all: Vec<_> = presets::list().collect();
+    for (k, p) in all.iter().enumerate() {
+        // M3's library is long: a shorter run each (every change still comes round)
+        let blocks = if k < PRESETS.len() { 400 } else { 120 };
         let mut v = vec![0f32; COUNT];
         preset_values(defs, &p.preset, &mut v).unwrap();
         let mut x = Vertex::new();
         x.set_values(&v);
         x.prepare(SR, 2048);
         // everything the run will hand over, made before the callback starts
-        let next = PRESETS[(k + 1) % PRESETS.len()];
+        let next = all[(k + 1) % all.len()];
         let mut vb: Box<[f32; COUNT]> = Box::new([0.0; COUNT]);
         preset_values(defs, &next.preset, &mut vb[..]).unwrap();
-        let mut swaps: Vec<Option<wave_engine::processor::FxData>> = vec![Some(vb), Some(Box::new(ClassicPatch(classic)))];
-        let evs: Vec<Vec<InstEvent>> = (0..400).map(|i| events(i, sizes[i % sizes.len()])).collect();
-        let mut returned = Vec::with_capacity(4);
+        let mut bank = Box::new(AcidBank::default());
+        for (j, pat) in bank.patterns.iter_mut().enumerate() {
+            roll(pat, j as u32 + 1, 0.7, 0.3, 0.2, &[]);
+        }
+        let mut swaps: Vec<Option<wave_engine::processor::FxData>> = vec![Some(vb), Some(bank), Some(Box::new(ClassicPatch(classic)))];
+        let evs: Vec<Vec<InstEvent>> = (0..blocks).map(|i| events(i, sizes[i % sizes.len()])).collect();
+        let mut returned = Vec::with_capacity(8);
         let mut beat = 0.0;
         ARMED.with(|a| a.set(true));
         for (i, ev) in evs.iter().enumerate() {
@@ -152,11 +182,12 @@ fn vertex_never_allocates_in_the_audio_callback() {
             x.process(ev, &mut l[..n], &mut r[..n], &ctx);
             beat += n as f64 * BPM / (60.0 * SR as f64);
             if i % 8 == 7 {
-                let (id, val) = changes[(i / 8) % changes.len()];
+                let (id, val) = changes[(k * 13 + i / 8) % changes.len()];
                 x.set_plugin_param(id, val);
             }
-            if i == 150 || i == 300 {
-                if let Some(d) = swaps[(i / 150) - 1].take() {
+            let at = [blocks / 4, blocks / 2, 3 * blocks / 4];
+            if let Some(w) = at.iter().position(|&a| a == i) {
+                if let Some(d) = swaps[w].take() {
                     returned.push(x.swap_data(d));
                 }
             }
@@ -165,6 +196,93 @@ fn vertex_never_allocates_in_the_audio_callback() {
         let n = ALLOCS.with(|n| n.replace(0));
         assert_eq!(n, 0, "{}: {n} allocations in the audio callback", p.preset.name);
         assert!(l.iter().chain(r.iter()).all(|s| s.is_finite()), "{}", p.preset.name);
+        drop(returned);
+    }
+}
+
+/// The M3 features on the audio thread: Layer B in every mode and a morph sweep, per-note
+/// expression, the audio input, a tuning table and the Suite slot (Forge) swapped in,
+/// multi-out, across block sizes, with every M3 row moving.
+#[test]
+fn m3_features_never_allocate() {
+    let defs = pr::params();
+    let sizes = [16usize, 64, 128, 512, 1000, 2048, 37];
+    let mut bufs = vec![vec![0f32; 2048]; 8];
+    let src: Vec<f32> = (0..2048).map(|i| (i as f32 * 0.05).sin() * 0.5).collect();
+    for name in ["Acid Start", "Lantern Saw", "Felt Keys", "Grain Halo", "Rhodes Haze", "Wonky Bass"] {
+        let p = presets::find(name).unwrap();
+        let mut v = vec![0f32; COUNT];
+        preset_values(defs, &p.preset, &mut v).unwrap();
+        let mut x = Vertex::new();
+        x.set_values(&v);
+        x.prepare(SR, 2048);
+        // made before the callback: Layer B, a tuning table, Forge for the Suite slot
+        let mut b = Vertex::new();
+        let mut vb = vec![0f32; COUNT];
+        preset_values(defs, &presets::find("Acid Voice Only").unwrap().preset, &mut vb).unwrap();
+        b.set_values(&vb);
+        b.prepare(SR, 2048);
+        let mut t = wave_engine::dsp::suite::vertex::tuning::TuningTable::default();
+        wave_engine::dsp::suite::vertex::tuning::key_table(2, 2, &mut t.cents);
+        let mut forge = wave_engine::dsp::suite::forge::Forge::new();
+        wave_engine::processor::Processor::prepare(&mut forge, SR, wave_engine::dsp::suite::vertex::TICK);
+        let slot = wave_engine::dsp::suite::vertex::suite_slot::SuiteSlotData { slot: 1, engine: Some(Box::new(forge)) };
+        let mut swaps: Vec<Option<wave_engine::processor::FxData>> =
+            vec![Some(Box::new(LayerEngine(Some(Box::new(b))))), Some(Box::new(t)), Some(Box::new(slot))];
+        let mut changes = vec![];
+        for (id, n) in [("layer_mode", 6), ("tuning", 7), ("suite2_pos", 4), ("mpe", 2), ("layer_note_feed", 2)] {
+            let d = &defs[row(id)];
+            for k in 0..n {
+                changes.push((row(id) as u32, to_normalized(d, k as f32)));
+            }
+        }
+        for m in [0.0, 0.3, 0.7, 1.0] {
+            changes.push((row("morph") as u32, m));
+        }
+        changes.push((row("layer_mode") as u32, norm("layer_mode", 5.0)));
+        let evs: Vec<Vec<InstEvent>> = (0..300).map(|i| events(i, sizes[i % sizes.len()])).collect();
+        let exs: Vec<Vec<ExprEvent>> = (0..300)
+            .map(|i| {
+                let kind = [ExprKind::Pressure, ExprKind::Bend, ExprKind::Timbre, ExprKind::ReleaseVel][i % 4];
+                vec![
+                    ExprEvent { offset: 0, id: ((i / 6) * 24) as i32, kind, value: 0.4 },
+                    ExprEvent { offset: 0, id: i32::MIN, kind: ExprKind::Pressure, value: 0.6 },
+                ]
+            })
+            .collect();
+        let mut returned = Vec::with_capacity(8);
+        let mut beat = 0.0;
+        ARMED.with(|a| a.set(true));
+        for i in 0..300 {
+            let n = sizes[i % sizes.len()];
+            let ctx = ProcessCtx { sample_rate: SR, bpm: BPM, beat, playing: true };
+            x.set_input(&src[..n], &src[..n]);
+            let [l, r, al, ar, bl, br, ll, lr] = &mut bufs[..] else { unreachable!() };
+            if i % 2 == 0 {
+                let mut out =
+                    MultiOut { a: (&mut al[..n], &mut ar[..n]), b: (&mut bl[..n], &mut br[..n]), low: (&mut ll[..n], &mut lr[..n]) };
+                x.process_multi(&evs[i], &exs[i], &mut l[..n], &mut r[..n], &mut out, &ctx);
+            } else {
+                x.process_expr(&evs[i], &exs[i], &mut l[..n], &mut r[..n], &ctx);
+            }
+            beat += n as f64 * BPM / (60.0 * SR as f64);
+            if i % 5 == 4 {
+                let (id, val) = changes[(i / 5) % changes.len()];
+                x.set_plugin_param(id, val);
+            }
+            if i % 50 == 25 {
+                x.set_suite_param(1, 0, 0.7);
+            }
+            if let Some(w) = [10usize, 20, 30].iter().position(|&a| a == i) {
+                if let Some(d) = swaps[w].take() {
+                    returned.push(x.swap_data(d));
+                }
+            }
+        }
+        ARMED.with(|a| a.set(false));
+        let n = ALLOCS.with(|n| n.replace(0));
+        assert_eq!(n, 0, "{name}: {n} allocations in the audio callback");
+        assert!(bufs.iter().flatten().all(|s| s.is_finite()), "{name}");
         drop(returned);
     }
 }
