@@ -92,11 +92,14 @@ pub fn design(req: &LinearRequest) -> Box<Kernel> {
     Box::new(Kernel { sr, res: req.res, stamp: req.stamp, parts })
 }
 
+/// One FFT size's forward and inverse plans.
+type Plan = (usize, Arc<dyn RealToComplex<f32>>, Arc<dyn ComplexToReal<f32>>);
+
 /// The partitioned convolver (two channels).
 pub struct Conv {
     res: usize,
     p: usize,
-    plans: Vec<(usize, Arc<dyn RealToComplex<f32>>, Arc<dyn ComplexToReal<f32>>)>,
+    plans: Vec<Plan>,
     scratch: Vec<Complex<f32>>,
     fdl: [Vec<Complex<f32>>; 2],
     head: usize,
