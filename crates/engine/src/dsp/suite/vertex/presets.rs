@@ -1868,6 +1868,21 @@ pub fn find(name: &str) -> Option<&'static VertexPreset> {
     list().find(|p| p.preset.name == name)
 }
 
+/// Layer B's values for a layered preset (Layers and Morph), built off the audio thread from
+/// the factory preset it starts from and its overrides; `None` for a single-layer preset.
+pub fn layer_b(name: &str) -> Option<Vec<f32>> {
+    let (_, base, over) = super::presets_m3b::LAYER_B.iter().find(|l| l.0 == name)?;
+    let defs = super::params::params();
+    let mut v = vec![0f32; super::params::COUNT];
+    super::super::kit::preset_values(defs, &find(base)?.preset, &mut v).ok()?;
+    for (id, x) in over.iter() {
+        let i = super::params::index_of(id)?;
+        v[i] = *x;
+    }
+    super::super::kit::sanitize(defs, &mut v);
+    Some(v)
+}
+
 /// The plain [`SuitePreset`]s, in order.
 pub fn all() -> impl Iterator<Item = &'static SuitePreset> {
     list().map(|p| &p.preset)

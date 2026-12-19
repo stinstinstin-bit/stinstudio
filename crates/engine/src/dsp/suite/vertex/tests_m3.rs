@@ -96,12 +96,13 @@ struct Probe {
 /// The doc's levelling probe (as `tests::presets_are_levelled`): C3 for basses and monos, C4
 /// otherwise, velocity 100; a held sound is one 2 s note, a pluck or stab is played as eighths
 /// at 128 BPM.
-fn probe_render(v: &[f32], bass: bool, sr: f32) -> (Vec<f32>, Vec<f32>) {
+fn probe_render(v: &[f32], layer_b: Option<Vec<f32>>, bass: bool, sr: f32) -> (Vec<f32>, Vec<f32>) {
     let mono = v[pr::GLOBAL + pr::g::VOICING] >= 0.5;
     let key = if mono || bass { 48 } else { 60 };
     let mut x = Vertex::new();
     x.set_values(v);
     x.prepare(sr, 2048);
+    x.set_layer_b(layer_b.as_deref());
     let ev: Vec<(usize, InstMsg)> = if v[pr::index_of("amp_sustain").unwrap()] <= 0.0 {
         let step = 60.0 / BPM / 2.0 * sr as f64;
         (0..17)
@@ -174,7 +175,7 @@ fn library() -> &'static [Probe] {
                         let p = all[base + k];
                         let v = preset(p.preset.name);
                         let bass = p.preset.tags.contains(&"bass");
-                        let (l, r) = probe_render(&v, bass, sr);
+                        let (l, r) = probe_render(&v, super::presets::layer_b(p.preset.name), bass, sr);
                         let (lufs, tp) = crate::poly::lab::loudness(&l, &r, sr);
                         let m: Vec<f32> = l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect();
                         let sd: Vec<f32> = l.iter().zip(&r).map(|(a, b)| 0.5 * (a - b)).collect();
@@ -205,6 +206,14 @@ fn measure_levels() {
         s += &format!("{}\t{:.2}\t{:.2}\n", p.name, p.lufs, p.tp);
     }
     std::fs::write("/home/claude/vm3-levels.txt", s).unwrap();
+}
+
+#[test]
+fn layered_presets_have_their_layer_b() {
+    for (name, base, _) in super::presets_m3b::LAYER_B {
+        assert!(super::presets::find(name).is_some() && super::presets::find(base).is_some(), "{name}");
+        assert!(super::presets::layer_b(name).is_some(), "{name}");
+    }
 }
 
 #[test]
