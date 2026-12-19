@@ -33,6 +33,7 @@ pub mod testkit;
 
 pub mod carve;
 pub mod chop;
+pub mod compass;
 pub mod contour;
 pub mod crest;
 pub mod cstudio;
