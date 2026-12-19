@@ -334,8 +334,9 @@ struct LayerBufs {
 }
 
 /// Layer B's engine, as [`Vertex::swap_data`] takes it: a whole Vertex with its own patch,
-/// prepared off the audio thread at the host's rate and block size.
-pub struct LayerEngine(pub Box<Vertex>);
+/// prepared off the audio thread at the host's rate and block size (`None` removes Layer B).
+/// The engine it replaces comes back in the same box.
+pub struct LayerEngine(pub Option<Box<Vertex>>);
 
 /// Multi-out: stereo pairs besides the main mix, each as long as the block. `a` and `b` are
 /// the layers (after their level rows; they sum to the main mix in every mode), `low` is a
@@ -549,7 +550,7 @@ impl Vertex {
         };
         let data = match data.downcast::<LayerEngine>() {
             Ok(mut b) => {
-                std::mem::swap(&mut b.0, self.layer.get_or_insert_with(|| Box::new(Vertex::new())));
+                std::mem::swap(&mut b.0, &mut self.layer);
                 return Some(b);
             }
             Err(d) => d,
