@@ -227,7 +227,7 @@ fn bake_loop(d: &mut Vec<f32>, ls: usize, le: usize, x: usize, corr: f32) {
 pub fn process_key(hits: Vec<(u8, u8, Vec<f32>)>, sr: u32, hold: f32) -> Vec<Take> {
     let srf = sr as f32;
     let peak = hits.iter().flat_map(|h| h.2.iter()).fold(0f32, |m, x| m.max(x.abs()));
-    if !(peak > 1e-5) {
+    if peak.is_nan() || peak <= 1e-5 {
         return vec![];
     }
     // one cut for the key: its first sound, 2 ms early

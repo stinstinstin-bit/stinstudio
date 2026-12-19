@@ -5084,6 +5084,7 @@ export const ru: Record<keyof typeof en, string> = {
   "c.chop.on": "Chop на канале",
   "c.chop.restoreTip": "Убрать Chop: сэмплер играет канал как раньше (отмена возвращает Chop)",
   "c.chop.fullNote": "Chop играет запись",
+  "c.chop.multiNote": "Multi: зоны, засэмплированные из {from}",
   "c.chop.classicNote": "Classic: играет сэмплер ниже и звучит как раньше",
   "c.as.menu": "Автосэмплировать в Chop…",
   "c.as.menuTip": "Сыграть этот инструмент нота за нотой в новый Chop Multi: лёгкий сэмплер с тем же звуком и меньшей нагрузкой на CPU",

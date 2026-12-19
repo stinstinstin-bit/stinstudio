@@ -5084,6 +5084,7 @@ export const de: Record<keyof typeof en, string> = {
   "c.chop.on": "Chop auf dem Kanal",
   "c.chop.restoreTip": "Chop entfernen: der Sampler spielt den Kanal wie zuvor (Rückgängig bringt Chop zurück)",
   "c.chop.fullNote": "Chop spielt die Aufnahme",
+  "c.chop.multiNote": "Multi: die aus {from} auto-gesampelten Zonen",
   "c.chop.classicNote": "Classic: der Sampler unten spielt und klingt wie zuvor",
   "c.as.menu": "In Chop auto-sampeln…",
   "c.as.menuTip": "Dieses Instrument Note für Note in ein neues Chop Multi spielen: ein leichter Sampler, der gleich klingt, für weniger CPU",
