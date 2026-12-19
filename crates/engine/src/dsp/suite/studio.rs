@@ -370,6 +370,10 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
     if let Some(k) = linear_kernel(fx.kind, &v, sr) {
         let _ = pr.swap_data(k);
     }
+    // an Expanse in Convolve: its impulse response, with the state to run it
+    if let Some(k) = ir_data(fx.kind, &v, None, p, sr) {
+        let _ = pr.swap_data(k);
+    }
     // a Contour on its Classic Warp voice: Warp's maps, as the engine hands them to a Warp
     if let Some(m) = fx.maps.as_ref().filter(|_| fx.kind == FxKind::Contour) {
         let _ = pr.swap_data(Box::new(m.clone()));
@@ -381,6 +385,39 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
 /// the audio thread); `None` when it is not in Linear phase or is another kind.
 pub fn linear_kernel(kind: FxKind, v: &[f32], sr: f32) -> Option<FxData> {
     (kind == FxKind::Carve).then(|| carve::linear_request_for(v, sr)).flatten().map(|r| carve::linear::design(&r) as FxData)
+}
+
+/// The path of the project source an Expanse's `conv.file` names.
+fn ir_file(v: &[f32], p: &Project) -> Option<std::path::PathBuf> {
+    let id = *v.get(expanse::params::idx::CONV_FILE)?;
+    (id >= 1.0).then(|| p.sources.iter().find(|s| s.id == id as u64).map(|s| std::path::PathBuf::from(&s.path))).flatten()
+}
+
+/// What an Expanse's values `v` at `sr` need for Convolve (`None` in another mode, or another
+/// kind).
+fn ir_request(kind: FxKind, v: &[f32], p: &Project, sr: f32) -> Option<expanse::convolve::IrRequest> {
+    (kind == FxKind::Expanse).then(|| expanse::convolve::request(v, sr, ir_file(v, p).as_deref())).flatten()
+}
+
+/// The stamp of the impulse response an Expanse's values `v` play in Convolve at `sr` (a new
+/// kernel is due when it changes); `None` otherwise.
+pub fn ir_stamp(kind: FxKind, v: &[f32], p: &Project, sr: f32) -> Option<u64> {
+    ir_request(kind, v, p, sr).map(|r| r.stamp())
+}
+
+/// An Expanse's Convolve kernel for values `v` at `sr`, built here (off the audio thread); with
+/// the state to run it unless `was` (the values the device had) played the same impulse response,
+/// whose state it keeps. `None` when not in Convolve, another kind, or the file cannot be read.
+pub fn ir_data(kind: FxKind, v: &[f32], was: Option<&[f32]>, p: &Project, sr: f32) -> Option<FxData> {
+    let req = ir_request(kind, v, p, sr)?;
+    let same = was.and_then(|w| ir_request(kind, w, p, sr)).is_some_and(|w| w.key() == req.key());
+    match expanse::convolve::build(&req, !same) {
+        Ok(pack) => Some(pack as FxData),
+        Err(e) => {
+            log::warn!("Expanse Convolve: {e}");
+            None
+        }
+    }
 }
 
 /// The kernel stamp of a Carve's values `v` at `sr` in Linear phase (a new kernel is due when it
@@ -560,8 +597,8 @@ pub fn latency(fx: &Fx, sr: f32, bpm: f64) -> usize {
     match fx.kind {
         FxKind::Forge => forge_latency(t, &v, sr),
         FxKind::Expanse => {
-            use expanse::params::{idx, MODE_REVERSE};
-            if kit::choice(v[idx::MODE], 4) != MODE_REVERSE || kit::choice(v[idx::REV_STYLE], 2) != 0 {
+            use expanse::params::{idx, MODES, MODE_REVERSE};
+            if kit::choice(v[idx::MODE], MODES.len()) != MODE_REVERSE || kit::choice(v[idx::REV_STYLE], 2) != 0 {
                 return 0;
             }
             let mut b = Box::new([0.0f32; expanse::params::SLOTS]);
@@ -648,11 +685,25 @@ pub fn classic_fx(fx: &Fx, k: FxKind) -> Fx {
 }
 
 /// Rows whose change moves the effect's latency: automation leaves them alone (a moved latency
-/// needs a rebuilt graph to be compensated).
+/// needs a rebuilt graph to be compensated). Also an Expanse's Convolve kernel rows: a new kernel
+/// is built off the audio thread when the values change, which automation does not do.
 pub fn sets_latency(kind: FxKind, id: &str) -> bool {
     match kind {
         FxKind::Forge => matches!(id, "mode" | "os" | "drive.voice" | "sq.voice" | "wear.voice" | "sq.look" | "sat.hq"),
-        FxKind::Expanse => matches!(id, "mode" | "rev.style" | "rev.length"),
+        FxKind::Expanse => matches!(
+            id,
+            "mode"
+                | "rev.style"
+                | "rev.length"
+                | "conv.ir"
+                | "conv.size"
+                | "conv.decay"
+                | "conv.start"
+                | "conv.end"
+                | "conv.reverse"
+                | "conv.true"
+                | "conv.file"
+        ),
         FxKind::Contour => matches!(id, "mode" | "pump.voice" | "time.voice" | "filter.voice"),
         FxKind::Grip => {
             use grip::params::*;
@@ -683,11 +734,16 @@ pub fn load_preset(fx: &mut Fx, index: usize) -> bool {
     let (Some(t), Some(pr)) = (table(fx.kind), suite_presets(fx.kind).get(index)) else { return false };
     let lock = fx.kind == FxKind::Expanse && fx.params.get("mix_lock").copied().unwrap_or(0.0) >= 0.5;
     let mix = fx.params.get("mix").copied();
+    // an Expanse keeps the user's impulse response file (a preset picks "Your file" or not)
+    let ir_file = fx.params.get("conv.file").copied().filter(|_| fx.kind == FxKind::Expanse);
     let mut v = vec![0.0f32; t.len()];
     if kit::preset_values(t, pr, &mut v).is_err() {
         return false;
     }
     fx.params = t.iter().zip(&v).map(|(d, x)| (d.id.to_owned(), f64::from(*x))).collect();
+    if let Some(f) = ir_file {
+        fx.params.insert("conv.file".into(), f);
+    }
     if lock {
         if let Some(m) = mix {
             fx.params.insert("mix".into(), m);

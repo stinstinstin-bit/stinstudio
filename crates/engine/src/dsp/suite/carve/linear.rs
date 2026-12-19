@@ -10,18 +10,17 @@
 //! lobes, so a 96 dB/oct or brickwall cut stays deep), then cut into [`PARTS`] partitions of
 //! `P = taps / 64` samples, each stored as its `2P`-point spectrum.
 //!
-//! The convolver collects `P` input samples, transforms the last `2P`, multiplies the 64 most
+//! The convolver (the shared [`Stage`], immediate) collects `P` input samples, transforms the last `2P`, multiplies the 64 most
 //! recent input spectra by the 64 kernel partitions (a frequency-domain delay line), and
 //! transforms back (overlap-save). Work per `P` samples is fixed: two FFTs of `2P` points and
 //! `64·(P+1)` complex multiply-adds per channel. Latency is `P + taps/2`, fixed per resolution
 //! and reported: Low 4,096 taps (2,112 samples), Medium 16,384 (8,448), High 65,536 (33,792).
 //! Plans and buffers for all three are made in `prepare`.
 
-use std::sync::Arc;
-
 use realfft::num_complex::Complex;
-use realfft::{ComplexToReal, RealFftPlanner, RealToComplex};
+use realfft::RealFftPlanner;
 
+use crate::dsp::shared::convolver::{partition_spectra, Stage, Taps};
 use crate::dsp::shared::eqband::{BandSpec, Design};
 use crate::dsp::shared::spectrum::blackman_harris;
 
@@ -77,38 +76,21 @@ pub fn design(req: &LinearRequest) -> Box<Kernel> {
         centred[i] = h[src] / m as f32 * blackman_harris(i, m) / blackman_harris(m / 2, m);
     }
     let fwd = planner.plan_fft_forward(2 * p);
-    let mut parts = vec![Complex::new(0.0f32, 0.0); PARTS * (p + 1)];
-    let mut buf = vec![0.0f32; 2 * p];
-    let mut out = vec![Complex::new(0.0f32, 0.0); p + 1];
-    let scale = 1.0 / (2 * p) as f32;
-    for j in 0..PARTS {
-        buf.iter_mut().for_each(|x| *x = 0.0);
-        for i in 0..p {
-            buf[i] = centred[j * p + i] * scale;
-        }
-        let _ = fwd.process(&mut buf, &mut out);
-        parts[j * (p + 1)..(j + 1) * (p + 1)].copy_from_slice(&out);
-    }
+    let parts = partition_spectra(&centred, p, PARTS, &*fwd);
     Box::new(Kernel { sr, res: req.res, stamp: req.stamp, parts })
 }
 
-/// One FFT size's forward and inverse plans.
-type Plan = (usize, Arc<dyn RealToComplex<f32>>, Arc<dyn ComplexToReal<f32>>);
+/// Kernel `k` as the stage reads it, when it is for resolution `res` (`nb` bins a partition).
+fn view(k: &Kernel, res: usize, nb: usize) -> Option<Taps<'_>> {
+    (k.res == res && k.parts.len() == PARTS * nb)
+        .then(|| Taps { parts: PARTS, paths: [Some((0, 0, &k.parts[..])), Some((1, 1, &k.parts[..])), None, None] })
+}
 
-/// The partitioned convolver (two channels).
+/// The partitioned convolver (two channels): the shared uniformly partitioned [`Stage`],
+/// immediate, one size per resolution.
 pub struct Conv {
     res: usize,
-    p: usize,
-    plans: Vec<Plan>,
-    scratch: Vec<Complex<f32>>,
-    fdl: [Vec<Complex<f32>>; 2],
-    head: usize,
-    inbuf: [Vec<f32>; 2],
-    fill: usize,
-    out_cur: [Vec<f32>; 2],
-    out_old: [Vec<f32>; 2],
-    acc: Vec<Complex<f32>>,
-    time: Vec<f32>,
+    stage: Stage,
     /// Kernel crossfade 0..1 (1 = current only) and its step per sample.
     pub fade: f32,
     pub step: f32,
@@ -116,45 +98,13 @@ pub struct Conv {
 
 impl Default for Conv {
     fn default() -> Self {
-        Conv {
-            res: 0,
-            p: 64,
-            plans: Vec::new(),
-            scratch: Vec::new(),
-            fdl: [Vec::new(), Vec::new()],
-            head: 0,
-            inbuf: [Vec::new(), Vec::new()],
-            fill: 0,
-            out_cur: [Vec::new(), Vec::new()],
-            out_old: [Vec::new(), Vec::new()],
-            acc: Vec::new(),
-            time: Vec::new(),
-            fade: 1.0,
-            step: 1.0,
-        }
+        Conv { res: 0, stage: Stage::default(), fade: 1.0, step: 1.0 }
     }
 }
 
 impl Conv {
     pub fn prepare(&mut self, sr: f32) {
-        let mut planner = RealFftPlanner::<f32>::new();
-        self.plans.clear();
-        let mut scratch = 0;
-        for r in 0..3 {
-            let n = 2 * part_for(r);
-            let f = planner.plan_fft_forward(n);
-            let i = planner.plan_fft_inverse(n);
-            scratch = scratch.max(f.get_scratch_len()).max(i.get_scratch_len());
-            self.plans.push((n, f, i));
-        }
-        let pmax = part_for(2);
-        self.scratch = vec![Complex::new(0.0, 0.0); scratch];
-        self.fdl = [vec![Complex::new(0.0, 0.0); PARTS * (pmax + 1)], vec![Complex::new(0.0, 0.0); PARTS * (pmax + 1)]];
-        self.inbuf = [vec![0.0; 2 * pmax], vec![0.0; 2 * pmax]];
-        self.out_cur = [vec![0.0; pmax], vec![0.0; pmax]];
-        self.out_old = [vec![0.0; pmax], vec![0.0; pmax]];
-        self.acc = vec![Complex::new(0.0, 0.0); pmax + 1];
-        self.time = vec![0.0; 2 * pmax];
+        self.stage = Stage::new(&[part_for(0), part_for(1), part_for(2)], PARTS, false);
         self.step = 1.0 / (0.03 * sr);
         self.set_res(1);
     }
@@ -162,8 +112,8 @@ impl Conv {
     /// Switches resolution and clears (audio-thread safe).
     pub fn set_res(&mut self, res: usize) {
         self.res = res.min(2);
-        self.p = part_for(self.res);
-        self.reset();
+        self.stage.set_p(part_for(self.res));
+        self.fade = 1.0;
     }
 
     pub fn res(&self) -> usize {
@@ -171,84 +121,30 @@ impl Conv {
     }
 
     pub fn reset(&mut self) {
-        for c in 0..2 {
-            self.fdl[c].iter_mut().for_each(|x| *x = Complex::new(0.0, 0.0));
-            self.inbuf[c].iter_mut().for_each(|x| *x = 0.0);
-            self.out_cur[c].iter_mut().for_each(|x| *x = 0.0);
-            self.out_old[c].iter_mut().for_each(|x| *x = 0.0);
-        }
-        self.head = 0;
-        self.fill = 0;
+        self.stage.reset();
         self.fade = 1.0;
     }
 
     /// A new kernel takes over: what the old one is playing now becomes the fade's start.
     pub fn begin_fade(&mut self) {
-        for c in 0..2 {
-            let (a, b) = (&self.out_cur[c], &mut self.out_old[c]);
-            b.copy_from_slice(a);
-        }
+        self.stage.begin_fade();
         self.fade = 0.0;
     }
 
     /// One stereo sample through `cur` (crossfading from `old` while `fade < 1`).
     #[inline]
     pub fn tick(&mut self, a: f32, b: f32, cur: &Kernel, old: Option<&Kernel>) -> (f32, f32) {
-        let p = self.p;
-        self.inbuf[0][p + self.fill] = a;
-        self.inbuf[1][p + self.fill] = b;
-        let (mut ya, mut yb) = (self.out_cur[0][self.fill], self.out_cur[1][self.fill]);
+        let nb = self.stage.p() + 1;
+        let res = self.res;
+        let tc = view(cur, res, nb);
+        let to = if self.fade < 1.0 { old.and_then(|k| view(k, res, nb)) } else { None };
+        let [y, o] = self.stage.tick(a, b, tc.as_ref(), to.as_ref());
+        let (mut ya, mut yb) = (y[0], y[1]);
         if self.fade < 1.0 {
-            let (oa, ob) = (self.out_old[0][self.fill], self.out_old[1][self.fill]);
-            ya = oa + (ya - oa) * self.fade;
-            yb = ob + (yb - ob) * self.fade;
+            ya = o[0] + (ya - o[0]) * self.fade;
+            yb = o[1] + (yb - o[1]) * self.fade;
             self.fade = (self.fade + self.step).min(1.0);
         }
-        self.fill += 1;
-        if self.fill >= p {
-            self.frame(cur, if self.fade < 1.0 { old } else { None });
-            self.fill = 0;
-        }
         (ya, yb)
-    }
-
-    fn frame(&mut self, cur: &Kernel, old: Option<&Kernel>) {
-        let p = self.p;
-        let nb = p + 1;
-        let Some((_, fwd, inv)) = self.plans.iter().find(|x| x.0 == 2 * p).map(|x| (x.0, x.1.clone(), x.2.clone())) else {
-            return;
-        };
-        let ok = |k: &Kernel| k.res == self.res && k.parts.len() == PARTS * nb;
-        for c in 0..2 {
-            self.time[..2 * p].copy_from_slice(&self.inbuf[c][..2 * p]);
-            let slot = self.head * nb;
-            if fwd.process_with_scratch(&mut self.time[..2 * p], &mut self.fdl[c][slot..slot + nb], &mut self.scratch).is_err() {
-                return;
-            }
-            for (which, k) in [(0usize, Some(cur)), (1, old)] {
-                let Some(k) = k else { continue };
-                if !ok(k) {
-                    continue;
-                }
-                self.acc[..nb].iter_mut().for_each(|x| *x = Complex::new(0.0, 0.0));
-                for j in 0..PARTS {
-                    let s = ((self.head + PARTS - j) % PARTS) * nb;
-                    let hk = &k.parts[j * nb..(j + 1) * nb];
-                    let x = &self.fdl[c][s..s + nb];
-                    for i in 0..nb {
-                        self.acc[i] += x[i] * hk[i];
-                    }
-                }
-                self.acc[0].im = 0.0;
-                self.acc[nb - 1].im = 0.0;
-                if inv.process_with_scratch(&mut self.acc[..nb], &mut self.time[..2 * p], &mut self.scratch).is_err() {
-                    return;
-                }
-                let dst = if which == 0 { &mut self.out_cur[c] } else { &mut self.out_old[c] };
-                dst[..p].copy_from_slice(&self.time[p..2 * p]);
-            }
-            self.inbuf[c].copy_within(p..2 * p, 0);
-        }
-        self.head = (self.head + 1) % PARTS;
     }
 }
