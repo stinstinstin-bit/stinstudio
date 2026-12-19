@@ -51,11 +51,13 @@ pub mod mode {
     pub const PHYSICAL: u8 = 7;
     pub const ADDITIVE: u8 = 8;
     pub const SHAPE: u8 = 9;
+    /// Audio into Vertex (M3): another track's audio, played by the voice.
+    pub const INPUT: u8 = 10;
 }
 
 /// Whether oscillator mode `m` is one of these (M2) modes.
 pub fn is_m2(m: u8) -> bool {
-    (mode::SAMPLE..=mode::SHAPE).contains(&m)
+    (mode::SAMPLE..=mode::INPUT).contains(&m)
 }
 
 pub const MAX_PARTIALS: usize = 256;
@@ -328,6 +330,8 @@ pub struct ModeEnv<'a> {
     pub held: bool,
     pub note: u32,
     pub seed: u32,
+    /// Input mode: this sample of the audio input (after the Input gain row).
+    pub input: [f32; 2],
 }
 
 // ------------------------------------------------------------------ state
@@ -676,6 +680,25 @@ impl ModeState {
                     y = o + (y - o) * self.shape.xf;
                 }
                 (y, y)
+            }
+            mode::INPUT => {
+                // the input, gated and shaped by the voice: Position rings it with a sine at
+                // the note's pitch (from the plain input to fully tonal), Warp drives it,
+                // mode control 1 sets its width (mono to as it came)
+                let b = &mut self.bank;
+                b.p += inc;
+                b.p -= b.p.floor();
+                let sn = fast_sin(env.sine, b.p);
+                let k = s.pos.clamp(0.0, 1.0);
+                let ring = (1.0 - k) + k * 2.0 * sn;
+                let w = s.m[0].clamp(0.0, 1.0);
+                let (il, ir) = (env.input[0], env.input[1]);
+                let mid = 0.5 * (il + ir);
+                let side = 0.5 * (il - ir) * w;
+                let drive = 1.0 + 15.0 * s.warp.clamp(0.0, 1.0);
+                let norm = 1.0 / saturate_tanh(drive).max(1e-3);
+                let sh = |x: f32| if drive > 1.0001 { saturate_tanh(x * drive) * norm } else { x };
+                (sh((mid + side) * ring), sh((mid - side) * ring))
             }
             mode::PHYSICAL => match phys.as_deref_mut() {
                 Some(rv) if self.res_on => {
@@ -1075,6 +1098,7 @@ mod tests {
             held: true,
             note,
             seed: 99,
+            input: [0.25, -0.25],
         }
     }
 
@@ -1103,7 +1127,7 @@ mod tests {
         let t = factory();
         let smp = VertexSamples::default();
         let mut res = ResVoice::new(48_000.0);
-        for m in mode::SAMPLE..=mode::SHAPE {
+        for m in mode::SAMPLE..=mode::INPUT {
             for sub in 0..7u8 {
                 let mut st = ModeState::default();
                 let e = env(t, &smp, 1);

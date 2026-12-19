@@ -325,6 +325,8 @@ pub struct ModeShared<'a> {
     pub multi_fallback: Option<&'a crate::keys::KeysBank>,
     pub user: &'a [Table],
     pub user_spectra: &'a [Vec<[f32; MAX_PARTIALS]>],
+    /// The audio input for this piece of the block (Input mode; empty = silence).
+    pub input: &'a [[f32; 2]],
 }
 
 impl Default for Voice {
@@ -960,7 +962,7 @@ impl Voice {
     ) -> bool {
         let n = l.len();
         // the M2 modes' view of this note, and which Physical oscillator gets which resonator
-        let menv = ModeEnv {
+        let mut menv = ModeEnv {
             tables: fr_tables,
             sine,
             sr,
@@ -975,6 +977,7 @@ impl Voice {
             held: self.held,
             note: self.note_count,
             seed: (self.rnd * 16_777_216.0) as u32 ^ self.note_count.wrapping_mul(0x9E37_79B9),
+            input: [0.0; 2],
         };
         let mut pslot = [usize::MAX; N_OSC];
         let mut np = 0;
@@ -990,6 +993,7 @@ impl Voice {
         let (sl, sr_) = (&mut sl[..n], &mut sr_[..n]);
         let mut fin = true;
         for i in 0..n {
+            menv.input = shared.input.get(i).copied().unwrap_or([0.0; 2]);
             let env = OscEnv { tables: fr_tables, user: shared.user, hb, sine, mods: &self.mods, sr };
             let mut bus = [[0f32; 2]; 3];
             let mut mods = [0f32; 8];

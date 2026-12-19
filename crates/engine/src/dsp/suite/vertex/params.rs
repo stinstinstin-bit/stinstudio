@@ -468,7 +468,7 @@ pub const LFO_SYNC_BEATS: [f32; 18] =
 pub const LFO_MODES: &[&str] = &["Global", "Voice", "Retrigger", "One shot"];
 /// Oscillator modes (indices kept stable; Input joins in M3).
 pub const OSC_MODES: &[&str] =
-    &["Wavetable", "Analog", "FM", "Sample", "Multisample", "Granular", "Spectral", "Physical", "Additive", "Shape"];
+    &["Wavetable", "Analog", "FM", "Sample", "Multisample", "Granular", "Spectral", "Physical", "Additive", "Shape", "Input"];
 pub const UNISON_MODES: &[&str] = &["Linear", "Super", "Stack", "Fifths", "Chord"];
 pub const INTERPS: &[&str] = &["Linear", "Stepped"];
 pub const WARPS: &[&str] = &[

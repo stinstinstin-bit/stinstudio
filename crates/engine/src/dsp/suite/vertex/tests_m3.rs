@@ -594,3 +594,51 @@ fn multi_out_stems_sum_to_the_main_mix() {
     }
     assert!(lows > 0.0, "the voice split's lows reach the Low pair");
 }
+
+// ------------------------------------------------------------------ Input
+
+/// Input mode: the voice plays the audio it is given (gated by its envelope), rings it at the
+/// note's pitch as Position rises, and is silent without input or without a note.
+#[test]
+fn input_mode_plays_the_audio_it_is_given() {
+    let sr = 48_000.0;
+    let mut v = base();
+    for (id, x) in [("osca_mode", 10.0), ("osca_unison", 1.0), ("spread", 0.0), ("space", 0.0), ("osca_pos", 0.0), ("osca_level", 100.0)] {
+        v[vidx(id)] = x;
+    }
+    let run = |v: &[f32], with_input: bool, note: bool| {
+        let mut x = make_v(v, sr);
+        let ctx = ctx(sr, 0.0);
+        let n = 256;
+        let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+        let mut out = vec![];
+        let mut ph = 0f32;
+        for blk in 0..60 {
+            let src: Vec<f32> = (0..n)
+                .map(|_| {
+                    ph = (ph + 330.0 / sr).fract();
+                    0.5 * (std::f32::consts::TAU * ph).sin()
+                })
+                .collect();
+            if with_input {
+                x.set_input(&src, &src);
+            }
+            let e = if blk == 0 && note { vec![InstEvent { offset: 0, msg: note_on(60, 0.8, 1) }] } else { vec![] };
+            x.process(&e, &mut l, &mut r, &ctx);
+            assert!(all_finite(&l) && all_finite(&r));
+            out.extend_from_slice(&l);
+        }
+        out
+    };
+    let played = run(&v, true, true);
+    assert!(rms(&played[4800..]) > 0.05, "{}", rms(&played[4800..]));
+    // the plain input keeps its pitch
+    assert!(cents(freq(&played[4800..], sr), 330.0).abs() < 5.0);
+    assert!(rms(&run(&v, false, true)) < 1e-6, "no input, no sound");
+    assert!(rms(&run(&v, true, false)) < 1e-6, "no note, no sound");
+    // fully ringed: the 330 Hz input times a C4 sine moves the energy off 330 Hz
+    let mut ringed = v.clone();
+    ringed[vidx("osca_pos")] = 100.0;
+    let y = run(&ringed, true, true);
+    assert!(rms(&y[4800..]) > 0.02 && cents(freq(&y[4800..], sr), 330.0).abs() > 50.0);
+}

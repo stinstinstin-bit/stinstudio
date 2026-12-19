@@ -303,6 +303,9 @@ pub struct Vertex {
     /// (multi-out's Low pair).
     seg_at: usize,
     low_tap: Vec<f32>,
+    /// Input mode: the audio given for the next block ([`Vertex::set_input`]) and its length.
+    input: Vec<[f32; 2]>,
+    input_n: usize,
     /// Layers and Morph: Layer B's engine (built off the audio thread, see
     /// [`Vertex::set_layer_b`]), the morph targets when morphing, each key's layer mask, the
     /// buffers, the layer gains and a guard on the sum.
@@ -474,6 +477,8 @@ impl Vertex {
             note_drop: 0,
             seg_at: 0,
             low_tap: Vec::new(),
+            input: Vec::new(),
+            input_n: 0,
             layer: None,
             morph_t: kit::values_box::<COUNT>(defs),
             morphing: false,
@@ -1525,6 +1530,7 @@ impl Vertex {
             multi_fallback: self.multi_fallback,
             user: &self.user.tables,
             user_spectra: &self.user.spectra,
+            input: self.input.get(self.seg_at..(self.seg_at + n).min(self.input_n)).unwrap_or(&[]),
         };
         for (vi, v) in self.voices.iter_mut().enumerate() {
             if v.on {
@@ -1600,6 +1606,18 @@ impl Vertex {
             }
             b
         });
+    }
+
+    /// The audio input for the next `process` call (Input mode): another track's audio, read
+    /// through the engine's sidechain routing. Up to the prepared block size; used once.
+    pub fn set_input(&mut self, l: &[f32], r: &[f32]) {
+        let n = l.len().min(r.len()).min(self.input.len());
+        let g = crate::dsp::db_to_gain(self.values[pr::M3 + pr::m3::INPUT_GAIN]);
+        for i in 0..n {
+            let (a, b) = (l[i] * g, r[i] * g);
+            self.input[i] = [if a.is_finite() { a } else { 0.0 }, if b.is_finite() { b } else { 0.0 }];
+        }
+        self.input_n = n;
     }
 
     /// Layer B's engine, if any (tests, meters).
@@ -1709,6 +1727,11 @@ impl Vertex {
                 self.lb.ev_b.push(*e);
             }
         }
+        if run_b && self.input_n > 0 {
+            let m = self.input_n.min(b.input.len());
+            b.input[..m].copy_from_slice(&self.input[..m]);
+            b.input_n = m;
+        }
         let ev_a = std::mem::take(&mut self.lb.ev_a);
         self.render_layer(&ev_a, expr, &mut l[..n], &mut r[..n], ctx);
         self.lb.ev_a = ev_a;
@@ -1816,6 +1839,7 @@ impl Vertex {
             if self.guard.process(&mut l[..n], &mut r[..n]) == kit::GuardResult::Fault {
                 self.classic.silence();
             }
+            self.input_n = 0;
             return;
         }
         let mode_want = want_nmode(&self.values[..]);
@@ -1909,6 +1933,7 @@ impl Vertex {
             k += 1;
         }
         self.publish_rings();
+        self.input_n = 0;
         if self.guard.process(&mut l[..n], &mut r[..n]) == kit::GuardResult::Fault {
             for v in self.voices.iter_mut() {
                 v.on = false;
@@ -1971,6 +1996,8 @@ impl Instrument for Vertex {
         self.update_tuning();
         let mb = max_block.max(1);
         self.low_tap = vec![0.0; mb];
+        self.input = vec![[0.0; 2]; mb];
+        self.input_n = 0;
         self.lb = LayerBufs {
             ev_a: Vec::with_capacity(MAX_INST_EVENTS),
             ev_b: Vec::with_capacity(2 * MAX_INST_EVENTS),
