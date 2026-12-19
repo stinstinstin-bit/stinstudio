@@ -232,7 +232,7 @@ pub fn process_key(hits: Vec<(u8, u8, Vec<f32>)>, sr: u32, hold: f32) -> Vec<Tak
     }
     // one cut for the key: its first sound, 2 ms early
     let thr = peak * 1e-3;
-    let onset = hits.iter().filter_map(|h| h.2.chunks_exact(2).position(|f| f[0].abs().max(f[1].abs()) > thr)).min().unwrap_or(0);
+    let onset = hits.iter().filter_map(|h| h.2.as_chunks::<2>().0.iter().position(|f| f[0].abs().max(f[1].abs()) > thr)).min().unwrap_or(0);
     let cut = onset.saturating_sub((0.002 * srf) as usize);
     let win = ((0.01 * srf) as usize).max(1);
     let mut out = Vec::with_capacity(hits.len());
@@ -260,7 +260,7 @@ pub fn process_key(hits: Vec<(u8, u8, Vec<f32>)>, sr: u32, hold: f32) -> Vec<Tak
         }
         // nothing past the take's last sound (60 dB under its own peak)
         let tp = d.iter().fold(0f32, |m, x| m.max(x.abs()));
-        let last = d.chunks_exact(2).rposition(|f| f[0].abs().max(f[1].abs()) > tp * 1e-3).map_or(0, |i| i + 1);
+        let last = d.as_chunks::<2>().0.iter().rposition(|f| f[0].abs().max(f[1].abs()) > tp * 1e-3).map_or(0, |i| i + 1);
         end = end.min(last + win).min(n);
         let release = release.clamp(0.01, 30.0);
         // a take still sounding at its note-off loops in its sustain
