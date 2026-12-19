@@ -469,7 +469,7 @@ export function App() {
     }
     if (musicWin?.fxId != null && !findFx(musicWin.fxId)) setU('musicWin', null);
   });
-  effect(() => { be().setTitle((S.path ? baseName(S.path) : tl('a.tb.untitled')) + (S.dirty ? ' •' : '') + ' — Synkopa'); });
+  effect(() => { be().setTitle((S.path ? baseName(S.path) : tl('a.tb.untitled')) + (S.dirty ? ' •' : '') + ' — StinStudio'); });
 
   return (
     <>

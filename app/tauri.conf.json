@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Synkopa",
+  "productName": "StinStudio",
   "version": "0.9.59",
   "identifier": "studio.wave.app",
   "build": {
@@ -14,7 +14,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "Synkopa",
+        "title": "StinStudio",
         "width": 1440,
         "height": 900,
         "minWidth": 960,
@@ -35,7 +35,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg0RUM3OTRGNjU4MTU4RUMKUldUc1dJRmxUM25zaElEa1crQXhYaUl2Q21mMUlwd05MWmNFYVFCSG1QanM5VXVzZzlycS9PQjYK",
       "endpoints": [
-        "https://github.com/miskibin/synkopa/releases/latest/download/latest.json"
+        "https://github.com/stinstinstin-bit/stinstudio/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

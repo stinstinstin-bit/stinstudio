@@ -81,7 +81,7 @@ class Player {
 
 // App.tsx sets the title to the project basename, an optional dirty marker and the app name.
 export function downloadStem(title: string): string {
-  return title.replace(/(?: •)? — Synkopa$/, '')
+  return title.replace(/(?: •)? — (?:StinStudio|Synkopa)$/, '')
     .replace(/\.(?:synkopa|zip)$/i, '')
     .replace(/[^\p{L}\p{M}\p{N}_ —.-]+/gu, '')
     .trim().replace(/[. ]+$/, '') || 'Song';

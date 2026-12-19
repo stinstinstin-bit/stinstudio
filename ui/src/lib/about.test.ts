@@ -12,10 +12,10 @@ describe('osName', () => {
 
 describe('versionInfoText', () => {
   it('names the version, its release date and the system', () => {
-    expect(versionInfoText({ version: '0.9.40', date: '2026-12-01', os: 'Windows' })).toBe('Synkopa 0.9.40 (released 2026-12-01)\nOS: Windows');
+    expect(versionInfoText({ version: '0.9.40', date: '2026-12-01', os: 'Windows' })).toBe('StinStudio 0.9.40 (released 2026-12-01)\nOS: Windows');
   });
   it('leaves out what is not known instead of guessing', () => {
-    expect(versionInfoText({ version: '0.9.41-dev', date: null, os: null })).toBe('Synkopa 0.9.41-dev');
-    expect(versionInfoText({ version: null, date: null, os: 'Linux' })).toBe('Synkopa (version unknown)\nOS: Linux');
+    expect(versionInfoText({ version: '0.9.41-dev', date: null, os: null })).toBe('StinStudio 0.9.41-dev');
+    expect(versionInfoText({ version: null, date: null, os: 'Linux' })).toBe('StinStudio (version unknown)\nOS: Linux');
   });
 });

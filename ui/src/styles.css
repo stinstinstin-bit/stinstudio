@@ -3,6 +3,8 @@
   --line: #30343c; --line2: #3a3f48; --line3: #444a54;
   --fg: #dde1e8; --fg-hi: #f4f6f9; --fg2: #c0c6cf; --fg3: #a8b0bb; --fg4: #9fa7b2; --fg5: #87909d; --fg6: #687282;
   --blue: #4f8ef7; --blue-hi: #8fb6ff; --green: #4ec08a; --amber: #e0a44a; --pan: #b18cf5; --red: #e05263; --on-bg: #2c3a52; --meter-clip: #ff2638;
+  /* main interface accent (play, active, selected), settings can change it at runtime */
+  --accent: #ff5c9e; --on-accent-fill: #0b1220;
   --sel-bg: #283040; --sel-bg2: #222936; --sel-ring: #45526a; --drag-bg: #2f394a; --mixer-bg: #17191d; --dialog-bg: #24272e;
   --on-accent: #0b1220; --on-warm: #12151a; --danger: #e8607a; --arm-bg: #241c22; --playhead: #eef1f5;
   --knob-track: #3a3f48; --knob-cap: #3a3f48; --knob-ptr: #f4f6f9; --fader-cap: #d0d5dc; --shadow: rgba(0,0,0,.55); --shadow2: rgba(0,0,0,.4);
@@ -23,6 +25,7 @@
   --line: #d3d8df; --line2: #c6ccd4; --line3: #bfc6cf;
   --fg: #2a3038; --fg-hi: #0f1318; --fg2: #3c444f; --fg3: #525b67; --fg4: #69727e; --fg5: #858d98; --fg6: #9aa1ab;
   --blue: #2563d9; --blue-hi: #1f56c2; --green: #1f9461; --amber: #b9770f; --pan: #7446d6; --red: #cf2f45; --on-bg: #d6e3fb;
+  --accent: #d6336f; --on-accent-fill: #ffffff;
   --sel-bg: #dde6f6; --sel-bg2: #e4ebf7; --sel-ring: #9db6e6; --drag-bg: #cfdcf5; --mixer-bg: #e6e9ee; --dialog-bg: #ffffff;
   --on-accent: #ffffff; --on-warm: #ffffff; --danger: #c8223a; --arm-bg: #f7eef1; --playhead: #11161c;
   --knob-track: #cfd5dc; --knob-cap: #ffffff; --knob-ptr: #1a1e24; --fader-cap: #ffffff; --shadow: rgba(30,40,60,.22); --shadow2: rgba(30,40,60,.25);
@@ -111,7 +114,7 @@ a { color: var(--blue); }
 .sitem { display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; cursor: grab; color: var(--fg2); }
 .sitem:hover { background: var(--bg6); }
 .sitem.on { background: var(--sel-bg); color: var(--fg-hi); }
-.sitem.playing .ell, .sitem.playing .picon { color: var(--green) !important; }
+.sitem.playing .ell, .sitem.playing .picon { color: var(--accent) !important; }
 .bnote { padding: 8px 10px 14px; font: 11px var(--sans); color: var(--fg5); }
 .kit { padding: 8px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
 .kit .top { display: flex; align-items: center; gap: 8px; }
@@ -122,7 +125,7 @@ a { color: var(--blue); }
 .smallbtn:where(:hover:not(:disabled)) { background: var(--control-hover); }
 .smallbtn.primary { background: var(--blue); color: var(--on-accent); }
 .smallbtn:disabled { opacity: .45; cursor: default; }
-.smallbtn.playing { background: var(--green); color: var(--on-accent); }
+.smallbtn.playing { background: var(--accent); color: var(--on-accent-fill); }
 /* a small two-state button: pressed reads as on (a blue edge and tint), not as an action */
 .smallbtn.isoproc.on { background: color-mix(in srgb, var(--blue) 22%, var(--line)); color: var(--fg-hi); box-shadow: inset 0 0 0 1px var(--blue); }
 .prog { height: 4px; border-radius: 2px; background: var(--bg0); overflow: hidden; }
@@ -168,7 +171,7 @@ a { color: var(--blue); }
 .fitem .nm { flex: 1; min-width: 0; }
 .fitem:hover { background: var(--bg6); color: var(--fg-hi); }
 .fitem.sel { background: var(--sel-bg); color: var(--fg-hi); box-shadow: inset 2px 0 0 var(--blue); }
-.fitem.playing, .fitem.playing .fico { color: var(--green) !important; }
+.fitem.playing, .fitem.playing .fico { color: var(--accent) !important; }
 /* A loop's tempo (and key) from the background analysis, where a one-shot shows its note. */
 .fbpm { flex: none; display: flex; gap: 4px; font: 500 10px var(--mono); color: var(--fg4); font-variant-numeric: tabular-nums; }
 .fbpm b { font-weight: 500; color: var(--fg3); }
@@ -233,8 +236,8 @@ a { color: var(--blue); }
 .takeLane.used .tknm { color: var(--fg); }
 .takeLane .tkuse { flex: none; width: 30px; text-align: right; font: 500 10px var(--mono); color: var(--fg5); }
 .takeLane .mini.tka { min-width: 16px; color: var(--fg4); }
-.takeLane .mini.tka.on { background: var(--green); color: var(--on-accent); }
-.takeLane.aud .tknm { color: var(--green); }
+.takeLane .mini.tka.on { background: var(--accent); color: var(--on-accent-fill); }
+.takeLane.aud .tknm { color: var(--accent); }
 .lvol { flex: 1; height: 12px; display: flex; align-items: center; cursor: ew-resize; touch-action: none; }
 .lvol .track { position: relative; width: 100%; height: 3px; background: var(--bg0); border-radius: 2px; }
 .lvol .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
@@ -435,12 +438,12 @@ html.dragcur, html.dragcur * { cursor: var(--drag-cursor) !important; }
 .gradapply:hover { filter: brightness(1.1); }
 .iconpick { display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; padding: 4px 8px 6px; }
 .midiled { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--fg5); transition: background .12s, box-shadow .12s; }
-.midiled.on { background: color-mix(in srgb, var(--green) 55%, var(--bg6)); }
-.midiled.on.hit { background: var(--green); box-shadow: 0 0 6px var(--green); transition: none; }
+.midiled.on { background: color-mix(in srgb, var(--accent) 55%, var(--bg6)); }
+.midiled.on.hit { background: var(--accent); box-shadow: 0 0 6px var(--accent); transition: none; }
 .midibtn .midinote { width: calc(6.5ch + 14px); font: 600 11px var(--mono); display: flex; align-items: center; gap: 3px; overflow: hidden; white-space: nowrap; color: var(--green); }
 .midibtn .midinote svg { flex: none; }
 .midibtn .midinote .mono { font: 600 11px var(--mono); color: var(--fg-hi); overflow: hidden; text-overflow: ellipsis; }
-.midibtn .midinote .mono.chord { color: var(--green); }
+.midibtn .midinote .mono.chord { color: var(--accent); }
 .toolbar .midibtn { width: auto; height: 26px; padding: 0 6px; display: flex; gap: 5px; align-items: center; }
 .iconpick button { width: 26px; height: 24px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: transparent; color: var(--fg4); cursor: pointer; }
 .iconpick button:hover { background: var(--bg6); color: var(--fg-hi); }
@@ -701,7 +704,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .tuck.hidden { display: none; }
 /* no box of its own: the editors keep their own z-index against the window layer */
 .outerwins { display: contents; }
-.fxwin .winhd .pwr { width: 12px; height: 12px; flex: none; padding: 0; border: 0; border-radius: 50%; background: var(--green); cursor: pointer; box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 18%, transparent); }
+.fxwin .winhd .pwr { width: 12px; height: 12px; flex: none; padding: 0; border: 0; border-radius: 50%; background: var(--accent); cursor: pointer; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .fxwin .winhd .pwr.off { background: var(--line2); box-shadow: none; }
 .bypasstag { font: 600 10px var(--mono); color: var(--amber); letter-spacing: .08em; }
 .presetbar .name.mod { color: var(--amber); }
@@ -880,7 +883,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .crow .cins:not(:hover, :focus-visible) { background: transparent; }
 .crow .cins:not(.auto, :hover, :focus-visible) { color: var(--fg4); }
 .led { width: 10px; height: 10px; flex: none; padding: 0; border: 0; border-radius: 50%; background: var(--line2); cursor: pointer; margin-left: 2px; }
-.led.on { background: var(--green); box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 22%, transparent); }
+.led.on { background: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); }
 .led.solo { background: var(--amber); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber) 28%, transparent); }
 .cins { width: 24px; height: 17px; flex: none; padding: 0; border: 1px solid var(--line); border-radius: 3px; background: var(--bg1); color: var(--blue-hi); font: 600 10px var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; }
 .cins.auto { color: var(--fg5); }
@@ -998,9 +1001,9 @@ select option { background: var(--bg4); color: var(--fg); }
 .rollprops .rpled { align-self: center; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid var(--line3); border-radius: 5px; background: var(--bg2, transparent); color: var(--fg3); font: 700 10px var(--sans); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .rollprops .rpled i { width: 7px; height: 7px; border-radius: 50%; background: var(--fg6); box-shadow: inset 0 0 0 1px var(--line3); }
 .rollprops .rpled:hover { color: var(--fg-hi); border-color: var(--fg5); }
-.rollprops .rpled.on { color: var(--fg-hi); border-color: var(--green); }
-.rollprops .rpled.on i { background: var(--green); box-shadow: 0 0 6px var(--green); }
-.rollprops .rpled.part i { background: linear-gradient(90deg, var(--green) 50%, var(--fg6) 50%); }
+.rollprops .rpled.on { color: var(--fg-hi); border-color: var(--accent); }
+.rollprops .rpled.on i { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.rollprops .rpled.part i { background: linear-gradient(90deg, var(--accent) 50%, var(--fg6) 50%); }
 .rollprops .rpbtns { display: flex; justify-content: flex-end; gap: 6px; padding: 6px 8px 0; }
 .ptools .slidetog:disabled { opacity: .35; cursor: not-allowed; }
 .rollprops .rpf input::placeholder { color: var(--fg5); font-style: italic; }
@@ -1112,7 +1115,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .toolbar .seg.tport > button { width: 32px; }
 .toolbar .seg.patsong > button { height: 22px; padding: 0 9px; font: 700 10px var(--mono); letter-spacing: .05em; color: var(--fg5); border-radius: 4px; }
 .toolbar .seg.patsong > button.pat.on { background: var(--amber); color: var(--on-warm); }
-.toolbar .seg.patsong > button.song.on { background: var(--green); color: var(--on-warm); }
+.toolbar .seg.patsong > button.song.on { background: var(--accent); color: var(--on-accent-fill); }
 .toolbar .clockbox { height: 26px; box-sizing: border-box; gap: 6px; padding: 0 3px 0 10px; }
 .toolbar .clockbox .bpm { font: 600 15px/20px var(--mono); height: 20px; flex: 0 0 6ch; width: 6ch; text-align: right; }
 .toolbar .clockbox .bpm-input { box-sizing: border-box; padding: 0; border: 0; border-radius: 2px; background: var(--tone1); cursor: text; outline: 1px solid var(--blue); }
@@ -1139,17 +1142,17 @@ select option { background: var(--bg4); color: var(--fg); }
 .toolbar .tsw.on { color: var(--blue-hi); }
 .toolbar .tsw.count { font: 600 10px var(--mono); letter-spacing: .04em; }
 .tbtime .clock { font: 500 11px var(--mono); color: var(--fg4); min-width: 0; }
-.tbview .loopText { color: var(--green); max-width: 200px; cursor: default; }
+.tbview .loopText { color: var(--accent); max-width: 200px; cursor: default; }
 /* the update, a row 2 switch like Follow: coloured text, no pill; while downloading a thin bar under it fills */
 .toolbar .updsw { position: relative; flex: none; color: var(--blue-hi); }
 /* ready: the one call to action on the bar, a filled green button that rings once when it appears */
-.toolbar .updsw.ready { padding: 0 10px 0 8px; border-radius: 5px; background: var(--green); color: var(--on-warm); font-weight: 600;
+.toolbar .updsw.ready { padding: 0 10px 0 8px; border-radius: 5px; background: var(--accent); color: var(--on-accent-fill); font-weight: 600;
   box-shadow: 0 1px 2px var(--shadow2); animation: updring 1.2s ease-out 1; }
 .toolbar .updsw.ready .lbl { font-weight: 600; }
-.toolbar .updsw.ready:hover { background: color-mix(in srgb, var(--green) 86%, #fff); color: var(--on-warm); }
+.toolbar .updsw.ready:hover { background: color-mix(in srgb, var(--accent) 86%, #fff); color: var(--on-warm); }
 .toolbar .updsw.ready:focus-visible { outline: 2px solid var(--fg-hi); outline-offset: 1px; }
 .toolbar.f12 .updsw.ready { padding: 0 6px; }
-@keyframes updring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 70%, transparent); } 100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--green) 0%, transparent); } }
+@keyframes updring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); } 100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .toolbar .updsw.ready { animation: none; } }
 .toolbar .updsw.busy { color: var(--fg4); }
 .toolbar .updsw.busy::after { content: ''; position: absolute; left: 6px; bottom: 2px; height: 2px; width: calc((100% - 12px) * var(--pf, 0)); border-radius: 1px; background: var(--blue); }
@@ -1162,9 +1165,9 @@ select option { background: var(--bg4); color: var(--fg); }
 .songpos { position: relative; width: 100%; height: 20px; cursor: pointer; touch-action: none; outline: none; }
 .songpos .sptrack, .songpos .sphead { pointer-events: none; }
 .songpos .sptrack { position: absolute; left: 6px; right: 6px; top: 9px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--fg) 14%, transparent); }
-.songpos .spfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 1px; background: var(--green); }
+.songpos .spfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 1px; background: var(--accent); }
 .songpos .spfill.pat { background: var(--amber); }
-.songpos .sploop { position: absolute; top: -3px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--green) 60%, transparent); }
+.songpos .sploop { position: absolute; top: -3px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--accent) 60%, transparent); }
 .songpos .spmark { position: absolute; top: -2px; width: 1px; height: 6px; background: var(--amber); }
 /* the handle rides on the track (its 6 px insets keep it inside the slider) */
 .songpos .sphead { position: absolute; top: 4px; left: 0; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, var(--bg7), var(--bg2)); box-shadow: 0 0 0 1px color-mix(in srgb, #000 45%, transparent), 0 1px 2px var(--shadow); }
@@ -1197,11 +1200,11 @@ select option { background: var(--bg4); color: var(--fg); }
 .toolbar.f12 .updsw .lbl { display: none; }
 .ibtn:disabled { color: var(--fg6); cursor: default; background: transparent; }
 .seg > button:disabled { color: var(--fg6); cursor: default; background: transparent; }
-.seg > button.play { background: var(--green); color: var(--on-accent); }
+.seg > button.play { background: var(--accent); color: var(--on-accent-fill); }
 .seg > button.rec { color: var(--red); }
 .seg > button.rec.armed { background: var(--red); color: var(--on-warm); }
 .seg > button.mon { color: var(--fg4); }
-.seg > button.mon.on { background: var(--line2); color: var(--green); }
+.seg > button.mon.on { background: var(--line2); color: var(--accent); }
 .seg > button.dim { color: var(--fg4); }
 .zbtn.on { background: var(--line2); }
 .dialog .sechd { margin: 4px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); font: 600 10px var(--sans); letter-spacing: .1em; color: var(--fg4); text-transform: uppercase; }
@@ -1488,6 +1491,11 @@ select option { background: var(--bg4); color: var(--fg); }
 .themesys { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg4); cursor: pointer; text-align: left; color: var(--fg2); }
 .themesys:hover { border-color: var(--line3); }
 .themesys.on { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+.accentpick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.accsw { position: relative; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 25%, transparent); }
+.accsw.on { box-shadow: 0 0 0 2px var(--bg3), 0 0 0 4px var(--fg3); }
+.acccustom { overflow: hidden; background: conic-gradient(#ff5c9e, #f0973f, #e0d04a, #4ec08a, #3cc8dc, #4f8ef7, #b18cf5, #ff5c9e); }
+.acccustom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .themesys .sw { flex: none; width: 44px; height: 30px; border-radius: 6px; border: 1px solid rgba(127,127,127,.35); background: linear-gradient(135deg, #111419 50%, #f6f7f9 50%); }
 .themesys .systx { flex: 1; min-width: 0; }
 .themesys b { display: block; font: 600 12.5px var(--sans); color: var(--fg-hi); }
@@ -1778,7 +1786,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .strip .sfxr.off { color: var(--fg5); text-decoration: line-through; }
 .strip .sfxr .fxart { flex: none; }
 .strip .sfxled { flex: none; width: 12px; height: 12px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.strip .sfxled::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.strip .sfxled::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .strip .sfxr.off .sfxled::after { background: transparent; box-shadow: inset 0 0 0 1px var(--fg5); }
 .strip .sfxr.add { background: transparent; box-shadow: inset 0 0 0 1px var(--line2); color: var(--fg4); justify-content: center; }
 .strip .sfxr.add:hover { color: var(--blue); }
@@ -1939,13 +1947,13 @@ select option { background: var(--bg4); color: var(--fg); }
 .seg.rsz > button.on { color: var(--blue-hi); }
 .seg.patsong > button { width: auto; padding: 0 7px; font: 700 10px var(--mono); letter-spacing: .05em; color: var(--fg4); }
 .seg.patsong > button.pat.on { color: var(--amber); }
-.seg.patsong > button.song.on { color: var(--green); }
+.seg.patsong > button.song.on { color: var(--accent); }
 .typoct { font-size: 10px; font-weight: 600; }
 
 /* updates: status-bar button, update / What's new dialogs, Settings rows */
 .updchip { position: relative; overflow: hidden; height: 20px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--blue); color: var(--on-accent); font: 600 11px var(--sans); cursor: pointer; white-space: nowrap; }
 .updchip:hover { filter: brightness(1.1); }
-.updchip.ready { background: var(--green); }
+.updchip.ready { background: var(--accent); }
 .updchip.busy { background: var(--on-bg); color: var(--blue-hi); cursor: pointer; }
 .updchip.busy::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: color-mix(in srgb, var(--blue) 45%, transparent); }
 .updchip.busy { isolation: isolate; }
@@ -2356,9 +2364,9 @@ button.chip { color: var(--fg); }
 .laneswitch button { width: 40px; height: 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 6px; font-size: 10px; text-transform: uppercase; }
 .laneswitch button.vel.on { background: color-mix(in srgb, var(--blue) 22%, transparent); color: var(--blue-hi); }
 .laneswitch button.pan.on { background: color-mix(in srgb, var(--pan) 22%, transparent); color: var(--pan); }
-.laneswitch button.key.on { background: color-mix(in srgb, var(--green) 22%, transparent); color: var(--green); }
+.laneswitch button.key.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 .laneswitch button.shift.on { background: color-mix(in srgb, var(--amber) 22%, transparent); color: var(--amber); }
-.laneswitch button.fine.on { background: color-mix(in srgb, var(--green) 22%, transparent); color: var(--green); }
+.laneswitch button.fine.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 /* the Piano roll's lane: three targets, one compact row each (icon + name), so they fit the lane at its smallest */
 .roll .laneswitch { left: 2px; top: 4px; gap: 2px; }
 .roll .laneswitch button { width: 44px; height: 24px; flex-direction: row; gap: 2px; font-size: 10px; letter-spacing: 0; }
@@ -3090,7 +3098,7 @@ button.chip { color: var(--fg); }
 .strip .seql { font: 600 10px/11px var(--sans); font-variant-numeric: tabular-nums; color: var(--fg5); letter-spacing: -.04em; }
 .eqled { flex: none; width: 16px; height: 16px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; border-radius: 3px; }
 .eqled > span { width: 6px; height: 6px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1px var(--fg5); }
-.eqled.on > span { background: var(--green); box-shadow: none; }
+.eqled.on > span { background: var(--accent); box-shadow: none; }
 .eqled:hover { background: var(--tone2); }
 .eqcurve { display: block; flex: none; overflow: visible; }
 .eqcurve line, .eqcurve path { vector-effect: non-scaling-stroke; }
@@ -3200,7 +3208,7 @@ button.chip { color: var(--fg); }
 .smpwin .smpplay { gap: 10px; flex-wrap: nowrap; }
 .smpwin .smptiles > .smptile { width: auto; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; font: 500 11px var(--sans); white-space: nowrap; }
 .smptile svg { width: 22px; height: 13px; flex: none; }
-.smptile.on svg { color: var(--green); }
+.smptile.on svg { color: var(--accent); }
 .smptile:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .smphint { flex: 1; min-width: 0; font: 11px var(--sans); color: var(--fg5); }
 .smpwin .smpfit { gap: 10px; }
@@ -3320,7 +3328,7 @@ button.chip { color: var(--fg); }
 /* the sampler's loop on the waveform */
 .smpwave .smploopbar { position: absolute; bottom: 0; height: 12px; cursor: grab; }
 .smpwave .smploopedge { position: absolute; top: 0; bottom: 0; width: 10px; margin-left: -5px; cursor: ew-resize; }
-.smpwave .smpxfade { position: absolute; bottom: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 1.5px var(--viz); cursor: ew-resize; }
+.smpwave .smpxfade { position: absolute; bottom: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--viz); cursor: ew-resize; }
 .reorder-overlay { position: fixed; z-index: 9999; pointer-events: none; overflow: hidden; contain: strict; }
 .reorder-piece { position: absolute; width: 100%; background: var(--bg2); transition: transform 100ms ease-out; }
 
@@ -4107,7 +4115,7 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .mobshell { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--bg1); touch-action: pan-x pan-y; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
 .mobbar { flex: none; height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--bg5); border-bottom: 1px solid var(--sep); }
 .mobbtn { min-width: 48px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: var(--line); color: var(--fg); font: 600 18px var(--sans); cursor: pointer; }
-.mobbtn.play { background: var(--green); color: var(--on-warm); }
+.mobbtn.play { background: var(--accent); color: var(--on-accent-fill); }
 .mobbpm { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .mobbpm .bpm { flex: none; min-width: 5ch; text-align: center; font: 600 16px var(--mono); color: var(--blue); }
 .mobbpm .bpm small { margin-left: 4px; font: 500 10px var(--mono); color: var(--fg5); letter-spacing: .05em; }
@@ -4123,7 +4131,7 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .mobmode { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg0); }
 .mobmode button { height: 38px; padding: 0 18px; border: 0; border-radius: 6px; background: none; color: var(--fg5); font: 700 14px var(--mono); letter-spacing: .05em; cursor: pointer; }
 .mobmode .pat.on { background: var(--amber); color: var(--on-warm); }
-.mobmode .song.on { background: var(--green); color: var(--on-warm); }
+.mobmode .song.on { background: var(--accent); color: var(--on-accent-fill); }
 /* MIX shown: PAT or SONG stays lit as what Play plays, dimmed under the Mixer */
 .mobmode:has(.mix.shown) .on { opacity: .45; }
 .mobmode .mix.shown { background: var(--blue); color: var(--on-accent); }
@@ -4238,8 +4246,8 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .sesslot.filled:hover { background: color-mix(in srgb, var(--c) 40%, var(--bg3)); }
 .sesslot.picked { outline: 1px solid var(--fg2); outline-offset: -1px; }
 .sesslot.playing { background: color-mix(in srgb, var(--c) 55%, var(--bg3)); color: var(--fg-hi); }
-.sesslot.playing .seslaunch { color: var(--green); }
-.sesslot.queued .seslaunch { color: var(--green); animation: sesblink .5s steps(2, jump-none) infinite alternate; }
+.sesslot.playing .seslaunch { color: var(--accent); }
+.sesslot.queued .seslaunch { color: var(--accent); animation: sesblink .5s steps(2, jump-none) infinite alternate; }
 @keyframes sesblink { from { opacity: 1; } to { opacity: .25; } }
 .sesname { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 11px var(--sans); }
 .seslaunch, .sesstopbtn { flex: none; width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--fg3); cursor: pointer; }

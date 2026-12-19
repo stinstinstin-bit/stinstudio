@@ -31,7 +31,7 @@ import { Knob, type KnobSize } from '../ui/Knob';
 import { PianoKeys, type KeyPlayer } from '../ui/PianoKeys';
 import { NOTE_NAMES, noteName } from '../lib/pitch';
 import { requestInfo, sampleInfo } from '../state/sampleInfo';
-import { rgba, T, theme } from '../ui/theme';
+import { accent, rgba, T, theme } from '../ui/theme';
 import { chanHeardInsert, ChannelHeadStrip } from './ChannelWindow';
 import { ChannelFrame } from './ChannelFrame';
 import { outerZ } from '../state/winOrder';
@@ -362,14 +362,14 @@ function SampleWave(props: WaveProps) {
     const lp = props.loop?.();
     if (lp) {
       const la = lp.start * w, lb = lp.end * w, xw = lp.xfade * w, bar = 12;
-      g.fillStyle = rgba(T.green, 0.1); g.fillRect(la, 0, lb - la, h);
+      g.fillStyle = rgba(accent.color, 0.1); g.fillRect(la, 0, lb - la, h);
       if (xw > 0.5) {
-        g.fillStyle = rgba(T.green, 0.24); g.beginPath();
+        g.fillStyle = rgba(accent.color, 0.24); g.beginPath();
         if (lp.reversed) { g.moveTo(lb + xw, h); g.lineTo(lb, bar); g.lineTo(lb, h); }
         else { g.moveTo(la - xw, h); g.lineTo(la, bar); g.lineTo(la, h); }
         g.closePath(); g.fill();
       }
-      g.fillStyle = T.green;
+      g.fillStyle = accent.color;
       g.fillRect(Math.round(la), 0, 1.5, h); g.fillRect(Math.round(lb) - 1, 0, 1.5, h);
       g.fillRect(la, h - bar, lb - la, bar);
       // its direction on the bar: one arrow, or two for ping-pong

@@ -252,6 +252,7 @@ function apply(def: ThemeDef) {
       for (const [k, v] of Object.entries(vars)) { root.style.setProperty(k, v); cssSet.push(k); }
     }
   }
+  applyAccent();
   setThemeVersion(v => v + 1);
 }
 
@@ -266,11 +267,70 @@ export function setTheme(mode: ThemeMode) {
 export function initTheme() {
   if (typeof window === 'undefined') return;
   mq = window.matchMedia?.('(prefers-color-scheme: light)') ?? null;
+  loadAccent();
   let mode: ThemeMode = 'dark';
   try { const v = localStorage.getItem(KEY); if (v && (v === 'system' || THEMES.some(t => t.id === v))) mode = v; } catch { /* ignore */ }
   setThemeModeSig(mode);
   apply(resolve(mode));
   mq?.addEventListener?.('change', () => { if (themeMode() === 'system') apply(resolve('system')); });
+}
+
+// ---- accent colour: play buttons, active switches, highlights (not the grid, not status colours) ----
+/** Accent presets as [dark-theme colour, light-theme colour]. Ids are saved on this computer, never rename them. */
+export const ACCENTS: { id: string; c: [string, string] }[] = [
+  { id: 'pink', c: ['#ff5c9e', '#d6336f'] },
+  { id: 'green', c: ['#4ec08a', '#1f9461'] },
+  { id: 'blue', c: ['#4f8ef7', '#2563d9'] },
+  { id: 'purple', c: ['#b18cf5', '#7446d6'] },
+  { id: 'orange', c: ['#f0973f', '#c2651b'] },
+  { id: 'cyan', c: ['#3cc8dc', '#0e8a9e'] },
+];
+/** Current accent for canvas code (read at draw time). */
+export const accent = { color: ACCENTS[0].c[0] };
+const ACCENT_KEY = 'wave.accent';
+const [accentMode, setAccentModeSig] = createSignal<string>('pink');
+export { accentMode };
+const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
+
+/** Relative luminance of a #rrggbb colour (WCAG). */
+function lum(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+}
+
+/** Text colour drawn on an accent fill: dark ink on bright accents, white on deep ones. */
+export const accentInk = (hex: string) => (lum(hex) > 0.18 ? '#0b1220' : '#ffffff');
+
+/** The accent colour for a mode ('pink', a preset id, or a custom #rrggbb) in the current theme brightness. */
+export function accentFor(mode: string, light = theme.light): string {
+  if (isHex(mode)) return mode.toLowerCase();
+  const p = ACCENTS.find(a => a.id === mode) ?? ACCENTS[0];
+  return p.c[light ? 1 : 0];
+}
+
+function applyAccent() {
+  const c = accentFor(accentMode());
+  accent.color = c;
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.style.setProperty('--accent', c);
+  // text on the accent fill: dark ink on bright accents, white on deep ones
+  root.style.setProperty('--on-accent-fill', accentInk(c));
+}
+
+/** Switch the accent colour (persisted on this computer, never in a project). */
+export function setAccent(mode: string) {
+  const m = isHex(mode) || ACCENTS.some(a => a.id === mode) ? mode : 'pink';
+  try { localStorage.setItem(ACCENT_KEY, m); } catch { /* private mode */ }
+  setAccentModeSig(m);
+  theme.epoch++;
+  applyAccent();
+  setThemeVersion(v => v + 1);
+}
+
+function loadAccent() {
+  try { const v = localStorage.getItem(ACCENT_KEY); if (v && (isHex(v) || ACCENTS.some(a => a.id === v))) setAccentModeSig(v); } catch { /* ignore */ }
 }
 
 // ---- colour helpers for canvas ----

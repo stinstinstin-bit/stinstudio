@@ -12,7 +12,7 @@ import { snapRound } from '../lib/snap';
 import { sigText, barAt, barBeatsAt, barLines, beatAtBar, isBarStart, type SigPoint } from '../lib/signatures';
 import { t } from '../lib/i18n';
 import { dblCheck, track } from './drag';
-import { rgba, T } from './theme';
+import { accent, rgba, T } from './theme';
 
 /** Ruler height (px). */
 export const RULER_H = 26;
@@ -34,7 +34,7 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
   g.save(); g.translate(-offX, 0);
   const x0 = offX, x1 = offX + W;
   if (loop) {
-    g.fillStyle = rgba(T.green, 0.16); g.fillRect(loop.a * bw, 0, (loop.b - loop.a) * bw, H);
+    g.fillStyle = rgba(accent.color, 0.16); g.fillRect(loop.a * bw, 0, (loop.b - loop.a) * bw, H);
   }
   // Sixteenths have short ticks. Only beats and bars have numbers.
   const sixteenthW = bw / 4;
@@ -68,11 +68,11 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
     g.fillStyle = T.fgHi; g.fillText(String(bar + 1), x + 4, H - 11);
   }
   if (loop) {
-    g.fillStyle = T.green; g.fillRect(Math.round(loop.a * bw), 0, 1, H); g.fillRect(Math.round(loop.b * bw) - 1, 0, 1, H);
+    g.fillStyle = accent.color; g.fillRect(Math.round(loop.a * bw), 0, 1, H); g.fillRect(Math.round(loop.b * bw) - 1, 0, 1, H);
   }
   if (start != null) {
     const sx = start * bw;
-    g.fillStyle = T.green; g.beginPath(); g.moveTo(sx - 5, 0); g.lineTo(sx + 5, 0); g.lineTo(sx, 7); g.closePath(); g.fill();
+    g.fillStyle = accent.color; g.beginPath(); g.moveTo(sx - 5, 0); g.lineTo(sx + 5, 0); g.lineTo(sx, 7); g.closePath(); g.fill();
   }
   g.restore();
   g.fillStyle = T.bg0; g.fillRect(0, H - 1, W, 1);

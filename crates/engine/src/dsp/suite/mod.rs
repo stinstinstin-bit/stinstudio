@@ -31,6 +31,7 @@ pub mod kit;
 #[cfg(test)]
 pub mod testkit;
 
+pub mod carve;
 pub mod chop;
 pub mod contour;
 pub mod cstudio;

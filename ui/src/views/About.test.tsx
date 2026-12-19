@@ -21,7 +21,7 @@ const breathe = async () => { for (let i = 0; i < 3; i++) { await nextTask(); se
 const dialog = () => document.querySelector<HTMLElement>('.aboutdlg');
 const open = async () => { openAbout(); await breathe(); };
 
-describe('About Synkopa', () => {
+describe('About StinStudio', () => {
   it('shows the running version, the date this version was released and the licence', async () => {
     await open();
     expect(dialog()).not.toBeNull();
@@ -52,7 +52,7 @@ describe('About Synkopa', () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: t('a.about.copy') }));
     await breathe();
-    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`^Synkopa ${MOCK_START.replace(/\./g, '\\.')} \\(released 2026-11-10\\)`)));
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`^StinStudio ${MOCK_START.replace(/\./g, '\\.')} \\(released 2026-11-10\\)`)));
     expect(screen.getByRole('button', { name: t('a.about.copied') })).toBeTruthy();
   });
 

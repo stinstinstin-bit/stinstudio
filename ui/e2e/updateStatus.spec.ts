@@ -28,10 +28,10 @@ test('the update sits beside Follow and leaves the hint its room at each toolbar
       expect(b.x + b.width).toBeLessThanOrEqual(size.width);
       expect(b.height).toBeGreaterThanOrEqual(20); // the row 2 switches' height
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      // ready is the call to action: filled with the theme's green, unlike the neutral switches beside it
+      // ready is the call to action: filled with the theme's accent, unlike the neutral switches beside it
       const fill = await update.evaluate(e => getComputedStyle(e).backgroundColor);
-      const green = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--green)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
-      expect(fill).toBe(green);
+      const accent = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--accent)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+      expect(fill).toBe(accent);
       expect(await page.locator('.tbview .follow').evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
     });
   }
