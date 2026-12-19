@@ -71,6 +71,7 @@ import { MidiImport } from './views/MidiImport';
 import { MusicXmlImport } from './views/MusicXmlImport';
 import { FxPickerHost, openFxPicker } from './views/FxPicker';
 import { FxChainsHost } from './views/FxChains';
+import { StylesHost } from './views/Styles';
 import { ChannelRack, rackKeys } from './views/ChannelRack';
 import { PianoRoll } from './views/PianoRoll';
 import { renameCurrent } from './views/patternShared';
@@ -545,6 +546,7 @@ export function App() {
       <VstPicker />
       <FxPickerHost />
       <FxChainsHost />
+      <StylesHost />
       <MusicDialog />
       <NewProjectDialog />
       <StemsDialog />

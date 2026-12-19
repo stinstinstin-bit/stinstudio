@@ -129,6 +129,10 @@ pub trait Host {
     fn fx_chain_dir(&self) -> PathBuf {
         crate::fx_chains::default_dir()
     }
+    /// Where your Styles are kept (the user's library; tests use a temporary folder).
+    fn style_dir(&self) -> PathBuf {
+        wave_engine::styles::file::default_dir()
+    }
 }
 
 /// Commands that need the audio device, the musician's undo history or the app's window.
@@ -245,6 +249,22 @@ pub const ALL_COMMANDS: &[&str] = &[
     "fx_chain_load",
     "fx_chain_rename",
     "fx_chain_delete",
+    "styles",
+    "style_get",
+    "style_roles",
+    "style_save",
+    "style_save_json",
+    "style_rename",
+    "style_delete",
+    "style_export",
+    "style_import",
+    "style_mapping",
+    "style_restyle",
+    "style_apply_part",
+    "style_new_song",
+    "style_macro",
+    "style_blend",
+    "style_from_reference",
     "missing",
     "relink",
     "set_project",
@@ -3649,6 +3669,9 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
         return r;
     }
     if let Some(r) = crate::compass_actions::control(app, cmd, a, if_revision, label) {
+        return r;
+    }
+    if let Some(r) = crate::styles_actions::control(app, cmd, a, if_revision, label) {
         return r;
     }
     if let Some(r) = crate::stems_actions::control(app, cmd, a, if_revision) {

@@ -107,7 +107,7 @@ export function tidySession(p: Project): void {
     if (g.quantize === 'bar') delete g.quantize;
     if (!g.scenes && !g.slots && !g.quantize) delete p.stin!.session;
   }
-  if (p.stin && !p.stin.session) delete p.stin;
+  if (p.stin && !p.stin.session && !p.stin.keystone && !p.stin.style) delete p.stin;
 }
 
 /** Drops the Session slots `gone` matches (a removed pattern or source). */
@@ -586,6 +586,18 @@ export function applyOp(p: Project, op: Op): void {
       p.automations = (p.automations ?? []).filter(a => a.id !== op.id);
       p.clips = p.clips.filter(c => !(c.kind === 'auto' && c.ref === op.id));
       return;
+    case 'setStyleLink': {
+      // ops.rs SetStyleLink: every macro value in 0..1, every range a number
+      const l = op.link ?? null;
+      if (l && ((l.macros?.length ?? 0) > 8 || (l.macros ?? []).some(m => !(Number.isFinite(m.value) && m.value >= 0 && m.value <= 1)
+        || m.targets.some(t => !Number.isFinite(t.min) || !Number.isFinite(t.max)))))
+        throw new OpError('a Style macro is not between 0 and 1, or a range is not a number');
+      const st = { ...(p.stin ?? {}) };
+      if (l) { st.style = structuredClone(l); st.format = 1; } else delete st.style;
+      p.stin = st;
+      tidySession(p);
+      return;
+    }
   }
 }
 

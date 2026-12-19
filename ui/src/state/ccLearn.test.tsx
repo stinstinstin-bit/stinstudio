@@ -47,6 +47,10 @@ beforeEach(async () => {
   store.replaceState(await mock.getState());
   store.setS('globalMaps', []); // and the store's copy too (replaceState carries no globals: not in the DTO)
   await settle();
+  // the open above emitted a landing 'state' on a timer; on a loaded runner it can still be
+  // queued (or stashed behind the edit queue) when the case arms its learn, and landing then
+  // disarms it, so the case's controller move is never heard. Let it land first.
+  await tick();
   // the spy exists before the subscription: armMidiCc is the contract to observe
   armSpy = vi.spyOn(mock, 'armMidiCc');
   await learn.startCcLearn();

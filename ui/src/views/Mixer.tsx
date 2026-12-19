@@ -1,4 +1,5 @@
 import { channelIcon, guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
+import { StyleMacroChips } from './Styles';
 import { PanelIcon } from '../ui/PanelIcon';
 import { editMark } from '../ui/editMotion';
 import { AudibilityLight } from '../ui/AudibilityLight';
@@ -1171,6 +1172,8 @@ function MixHead() {
           {tr('c.mv.cables')}
         </button>
       </Show>
+      {/* the song's Style macros (Styles): one chip each, drag to move every part they map */}
+      <StyleMacroChips />
       {/* channels picked in the Channel rack can be sent to the selected insert from here (Ctrl+L); nothing picked, nothing shown */}
       <Show when={n()}>
         <button class="chip mvroute" title={tr('c.mv.selHint', { n: n() })} onPointerDown={e => e.stopPropagation()} onClick={e => routeSelectedChannels(U.mixSel, e.shiftKey)}>
