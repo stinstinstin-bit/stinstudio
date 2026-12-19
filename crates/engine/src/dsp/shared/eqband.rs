@@ -161,6 +161,7 @@ impl Default for Fo {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cx(pub f64, pub f64);
 
+#[allow(clippy::should_implement_trait)] // plain helpers, not operator overloads
 impl Cx {
     #[inline]
     pub fn mul(self, o: Cx) -> Cx {

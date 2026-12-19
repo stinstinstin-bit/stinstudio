@@ -229,7 +229,7 @@ macro_rules! table {
     };
 }
 
-const TABLE: [ParamDef; COUNT] = table!(
+static TABLE: [ParamDef; COUNT] = table!(
     (2, 30.0),
     (3, 60.0),
     (4, 100.0),
