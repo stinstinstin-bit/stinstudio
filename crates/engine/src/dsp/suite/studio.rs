@@ -124,9 +124,12 @@ pub fn face(kind: FxKind) -> Option<SuiteFace> {
             gyre::params::FACES.iter().map(ids).collect(),
             (0..t.len()).filter_map(|r| gyre::params::tooltip(r).map(|s| (t[r].id, s))).collect(),
         ),
-        FxKind::Lyric => {
-            (Some("mode"), lyric::params::FACES.iter().map(ids).collect(), lyric::params::TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect())
-        }
+        // Legacy's face is its sub-face (which old effect and its rows), as Grip's
+        FxKind::Lyric => (
+            Some("mode"),
+            lyric::params::FACES[..lyric::params::MODE_LEGACY].iter().map(ids).collect(),
+            lyric::params::TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect(),
+        ),
         // the Terrarium's eight macros, read as Audio in's (an insert has no other mode)
         FxKind::Grove => (
             None,
