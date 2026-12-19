@@ -11,7 +11,7 @@ export interface CommandTransport {
 export type BackendPlatform = Pick<Backend,
   | 'win' | 'subscribeTelemetry' | 'onOsDrop' | 'setTitle' | 'closeDetached' | 'setDetachedZoom'
   | 'pickAudioFiles' | 'pickAudioFile' | 'pickFolder' | 'pickMidiFile' | 'pickMidiSave'
-  | 'pickMusicXmlFile' | 'pickMusicXmlSave' | 'pickCoverArt'
+  | 'pickMusicXmlFile' | 'pickMusicXmlSave' | 'pickCoverArt' | 'pickStyleFile' | 'pickStyleSave'
   | 'projectOpen' | 'projectSave' | 'projectExportZip' | 'exportAudio' | 'exportStems' | 'exportVideo'
   | 'openAsk' | 'openDiscord' | 'openDocs' | 'openSourceCode' | 'openReleasePage'
 >;
@@ -153,6 +153,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     relinkSearch: async folder => (await invoke<{ search: RelinkSearch }>('relink_search', { args: { folder } })).search,
     mixAssist: (cmd, args) => invoke('mix_assist', { cmd, args }),
     compass: (cmd, args) => invoke('compass', { cmd, args }),
+    style: (cmd, args) => invoke('style', { cmd, args }),
     fxChains: () => invoke('fx_chain', { cmd: 'fx_chains', args: {} }),
     fxChainSave: (insert, name, overwrite = false) => invoke('fx_chain', { cmd: 'fx_chain_save', args: { insert, name, overwrite } }),
     fxChainLoad: (insert, name, mode) => invoke('fx_chain', { cmd: 'fx_chain_load', args: { insert, name, mode } }),

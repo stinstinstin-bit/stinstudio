@@ -15,7 +15,8 @@ import { mockSampleInfo, mockSimilar, nameTags } from './mockSamples';
 import { delayMs, loopGain } from '../lib/delay';
 import { loopPos, loopSpan, type BeatRange } from '../lib/patLoop';
 import { patTakeNotes, type PlayedNote } from '../lib/patTake';
-import type { Backend, CompassCmd, EventMap, OsDropEvent, PluginChan, PluginStrip } from './backend';
+import type { Backend, CompassCmd, EventMap, OsDropEvent, PluginChan, PluginStrip, StyleCmd } from './backend';
+import { MOCK_START_HERE, mockApplyOps, mockMacroOps, mockMapping, mockRoles, mockSlots, type MockStyle } from './mockStyles';
 import { encodeFrame, SCOPE_LEN, SPEC_BANDS, type EncFx } from './telemetry';
 import { BUILTIN, demoProject, emptyProject, mockCatalog, sketchProject } from './mockData';
 import { FACTORY_FILES, FACTORY_KIT, FACTORY_LISTED_FILES, factoryFile, LIB_SCHEME, libPath } from '../lib/factory';
@@ -3071,6 +3072,75 @@ export class MockBackend implements Backend {
     }
   }
 
+  // your Styles (styles/file.rs): kept in memory by name
+  private styles = new Map<string, MockStyle>();
+
+  private styleNamed(args: Record<string, unknown>, key = 'name'): MockStyle {
+    const obj = args[key === 'name' ? 'style' : key];
+    if (obj && typeof obj === 'object') return obj as MockStyle;
+    const name = String(args[key] ?? '').trim().toLowerCase();
+    const s = this.styles.get(name) ?? MOCK_START_HERE.find(x => x.name.toLowerCase() === name);
+    if (!s) throw new Error(`no Style called ${String(args[key] ?? '').trim()}`);
+    return s;
+  }
+
+  async style(cmd: StyleCmd, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    await delay(10);
+    const label = typeof args.label === 'string' ? args.label : undefined;
+    switch (cmd) {
+      case 'styles': return {
+        dir: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\Styles',
+        startHere: MOCK_START_HERE.map(s => ({ ...s, factory: true })),
+        styles: [...this.styles.values()].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())).map(s => ({ ...s, factory: false })),
+      };
+      case 'style_get': return { style: this.styleNamed(args) };
+      case 'style_roles': return { roles: mockRoles(this.p) };
+      case 'style_save': case 'style_save_json': {
+        const src = cmd === 'style_save_json' ? this.styleNamed(args) : null;
+        const name = String(src?.name ?? args.name ?? '').trim();
+        if (!name) throw new Error('give the Style a name');
+        if (this.styles.has(name.toLowerCase()) && !args.overwrite) throw new Error(`EXISTS: a Style called ${name} already exists`);
+        const rows = (args.roles as { role: string; include?: boolean }[] | undefined) ?? mockRoles(this.p);
+        const roles = rows.filter(r => r.include !== false).map(r => r.role);
+        const s: MockStyle = src ? { ...src, name, draft: false } : { name, bpm: this.p.bpm, key: this.p.key ?? 9, tags: [], roles, macros: ['Grit', 'Space', 'Darkness', 'Width'], summary: `${roles.join(', ')} · ${Math.round(this.p.bpm)} BPM` };
+        this.styles.set(name.toLowerCase(), s);
+        return { name, parts: s.roles.length, macros: s.macros.length };
+      }
+      case 'style_rename': {
+        const s = this.styleNamed(args), to = String(args.to ?? '').trim();
+        if (!to) throw new Error('give the Style a name');
+        this.styles.delete(s.name.toLowerCase());
+        this.styles.set(to.toLowerCase(), { ...s, name: to });
+        return { name: to };
+      }
+      case 'style_delete': { const s = this.styleNamed(args); this.styles.delete(s.name.toLowerCase()); return { deleted: s.name }; }
+      case 'style_export': return { leftOut: [] };
+      case 'style_import': return { name: 'Imported Style', missing: [] };
+      case 'style_mapping': {
+        const s = this.styleNamed(args);
+        return { map: mockMapping(this.p, s), parts: s.roles.map(r => ({ key: r, role: r, name: r })), roles: mockRoles(this.p) };
+      }
+      case 'style_restyle': {
+        const s = this.styleNamed(args);
+        if (args.preview) return { changes: 1, report: { applied: mockMapping(this.p, s), missing: [], unmapped: [] } };
+        return { ...(await this.applyOps(mockApplyOps(this.p, s, !!args.song), { label: label ?? `Restyle: ${s.name}` })), report: { applied: mockMapping(this.p, s), missing: [], unmapped: [] } };
+      }
+      case 'style_apply_part': return await this.applyOps([], { label });
+      case 'style_new_song': {
+        const s = this.styleNamed(args);
+        return await this.applyOps(mockApplyOps(this.p, s, true), { label: label ?? `New song in Style: ${s.name}` });
+      }
+      case 'style_macro': return await this.applyOps(mockMacroOps(this.p, Number(args.index), Number(args.value)), { label, transient: !!args.transient });
+      case 'style_blend': {
+        const a = this.styleNamed(args, 'a'), b = this.styleNamed(args, 'b'), t = Math.min(1, Math.max(0, Number(args.amount ?? 0.5)));
+        const sides = (args.sides ?? {}) as Record<string, 'A' | 'B'>;
+        const style: MockStyle = { ...(t < 0.5 ? a : b), name: `${a.name} + ${b.name}`, draft: true, bpm: a.bpm + (b.bpm - a.bpm) * t };
+        return { style, slots: mockSlots(a, b, t, sides) };
+      }
+      case 'style_from_reference': return { style: { ...MOCK_START_HERE[0], name: 'Bright Driving Tech House 126', draft: true, tags: ['Draft', 'From reference'] } };
+    }
+  }
+
   async fxChains() {
     await delay(10);
     const label = (f: Fx) => f.type === 'plugin' ? (f.plugin?.name ?? 'Plugin') : (mockCatalog().types[f.type]?.name ?? f.type);
@@ -3121,6 +3191,8 @@ export class MockBackend implements Backend {
   async pickMidiSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
   async pickMusicXmlFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Sketch.musicxml' : null; }
   async pickMusicXmlSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
+  async pickStyleFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Shared.stinstyle' : null; }
+  async pickStyleSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
 
   async makeUnique(clipIds: Id[]) {
     const cs = clipIds.map(id => this.p.clips.find(x => x.id === id));

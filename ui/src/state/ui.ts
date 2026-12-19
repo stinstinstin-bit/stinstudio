@@ -98,6 +98,8 @@ export interface UiState {
   fxPicker: { insId: Id; x: number; y: number } | null;
   /** "Load FX chain preset" list for an insert, opened at x/y. */
   fxChainWin: { insId: Id; x: number; y: number } | null;
+  /** The Style window (Styles): its tab, the Style picked, a drafted Style not yet saved. */
+  styleWin: { tab: 'browse' | 'save' | 'restyle' | 'blend'; name?: string; draft?: Record<string, unknown> } | null;
   musicWin: MusicWin | null;
   /** The "New song sketch" dialog (the Song Starter's genre picker). */
   newProjWin: boolean;
@@ -181,7 +183,7 @@ export const [U, setU] = createStore<UiState>({
   tool: 'draw', snap: -1, bw: 22, sel: [], cur: { kind: 'pat', ref: 1, clipId: null },
   start: 0, follow: true, alt: false,
   mixMin: false, mixView: false, sessionView: false, mixSel: 6, fxSel: 903, fxDrag: null, mixMulti: [],
-  plugs: [], plugsHidden: false, tuckZ: 0, editor: null, menu: null, help: false, settings: false, exportOpen: false, videoExportOpen: false, midiMaps: false, exportBusy: false, videoExportBusy: false, vstPicker: null, fxPicker: null, fxChainWin: null, musicWin: null, newProjWin: false, missingOpen: false, midiWin: null, musicxmlWin: null, lfo: null,
+  plugs: [], plugsHidden: false, tuckZ: 0, editor: null, menu: null, help: false, settings: false, exportOpen: false, videoExportOpen: false, midiMaps: false, exportBusy: false, videoExportBusy: false, vstPicker: null, fxPicker: null, fxChainWin: null, styleWin: null, musicWin: null, newProjWin: false, missingOpen: false, midiWin: null, musicxmlWin: null, lfo: null,
   openingProject: false,
   projectZipBusy: false,
   readout: t('d.ui.ready'),

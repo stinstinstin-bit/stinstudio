@@ -8,6 +8,7 @@ import { patternMenu } from './patternShared';
 import { openNewProject } from './NewProjectDialog';
 import { openGuide } from '../state/guide';
 import { openProjectInfo } from './ProjectInfo';
+import { openStyles, styleFromReference } from './Styles';
 import { APP_GLYPH as G } from '../ui/menuIcons';
 import { drafts, forgetRecent, recent, recentLabels, refreshRecent } from '../state/recent';
 import { samePath } from '../lib/paths';
@@ -553,6 +554,15 @@ function MenuBar() {
         const suggested = S.path ? baseName(S.path).replace(/\.(synkopa|wave)$/i, '') : '';
         openRename(24, 40, suggested, v => void A.templateSave(v), t('a.mn.saveTemplate'));
       } },
+      // Styles (styles.md): your sound as one named thing, saved, applied, blended, drafted from a reference
+      { t: 'sub', label: t('st.mn.sub'), glyph: G.saveAs, items: [
+        { t: 'item', label: t('st.mn.newSong'), title: t('st.newTip'), disabled: U.openingProject, act: () => openStyles('browse') },
+        { t: 'item', label: t('st.mn.save'), title: t('st.saveNote'), act: () => openStyles('save') },
+        { t: 'item', label: t('st.mn.restyle'), title: t('st.mn.restyleTip'), act: () => openStyles(S.project.stin?.style ? 'restyle' : 'browse', S.project.stin?.style?.name) },
+        { t: 'item', label: t('st.mn.fromRef'), title: t('st.refTip'), act: () => void styleFromReference() },
+        { t: 'sep' },
+        { t: 'item', label: t('st.mn.browser'), act: () => openStyles('browse') },
+      ] },
       { t: 'sep' },
       // FL-style: what comes in and what goes out each sit behind one row
       { t: 'sub', label: t('a.mn.importSub'), glyph: G.midiImport, items: [

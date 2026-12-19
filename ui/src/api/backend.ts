@@ -100,6 +100,10 @@ export interface VariationChoices {
   devices: string[];
   ready: boolean;
 }
+/** The Styles verbs (engine `styles::api::COMMANDS`, routed by app/src/styles_actions.rs). */
+export type StyleCmd = 'styles' | 'style_get' | 'style_roles' | 'style_save' | 'style_save_json' | 'style_rename' | 'style_delete'
+  | 'style_export' | 'style_import' | 'style_mapping' | 'style_restyle' | 'style_apply_part' | 'style_new_song' | 'style_macro'
+  | 'style_blend' | 'style_from_reference';
 /** The Compass verbs (app/src/compass_actions.rs `COMMANDS`). */
 export type CompassCmd = 'compass_templates' | 'compass_analyze' | 'compass_blueprint' | 'compass_dj' | 'compass_transitions' | 'compass_place'
   | 'compass_reference' | 'compass_reference_layout' | 'compass_recreate' | 'compass_coach' | 'compass_lessons' | 'compass_ask';
@@ -320,6 +324,17 @@ export interface Backend {
    *  {template?, contrast?} → the song analysis (energy per bar, sections, key, notes…); edits
    *  (`compass_blueprint` {template, replace?}, …) are one undo step each and return {revision}. */
   compass(cmd: CompassCmd, args: Record<string, unknown>): Promise<Record<string, unknown>>;
+  /** Styles (app/src/styles_actions.rs): `styles` → {startHere, styles}; `style_get` {name | style}
+   *  → {style}; `style_roles` → {roles}; `style_save` {name, roles?, layers?, own?} → {name};
+   *  `style_mapping` {name} → {map, parts, roles}; edits (`style_restyle` {name, map?, strength?, song?,
+   *  addMissing?, preview?}, `style_apply_part`, `style_new_song`, `style_macro` {index, value,
+   *  transient?}) are one undo step each and return {revision}; `style_blend` {a, b, amount, sides?,
+   *  roll?, locked?, seed?} → {style, slots}; `style_from_reference` {path} → {style}. */
+  style(cmd: StyleCmd, args: Record<string, unknown>): Promise<Record<string, unknown>>;
+  /** Native "open" dialog for a .stinstyle file; null when cancelled. */
+  pickStyleFile(): Promise<string | null>;
+  /** Native "save" dialog for a .stinstyle file, suggesting `name`; null when cancelled. */
+  pickStyleSave(name: string): Promise<string | null>;
   /** FX chain presets in the user's library, by name, and the folder they are kept in. */
   fxChains(): Promise<{ dir: string; presets: FxChainPreset[] }>;
   /** Saves the effects of `insert` as preset `name`; an existing name fails with `EXISTS:` unless `overwrite`. */
@@ -711,6 +726,13 @@ export function tauriBackend(): Backend {
     async pickMusicXmlFile() {
       const r = await invoke<string | string[] | null>('plugin:dialog|open', { options: { multiple: false, directory: false, filters: [{ name: 'MusicXML', extensions: ['musicxml', 'xml'] }] } });
       return r == null ? null : Array.isArray(r) ? r[0] ?? null : r;
+    },
+    async pickStyleFile() {
+      const r = await invoke<string | string[] | null>('plugin:dialog|open', { options: { multiple: false, directory: false, filters: [{ name: 'Style', extensions: ['stinstyle'] }] } });
+      return r == null ? null : Array.isArray(r) ? r[0] ?? null : r;
+    },
+    async pickStyleSave(name) {
+      return (await invoke<string | null>('plugin:dialog|save', { options: { defaultPath: name, filters: [{ name: 'Style', extensions: ['stinstyle'] }] } })) ?? null;
     },
     async pickMusicXmlSave(name) {
       return (await invoke<string | null>('plugin:dialog|save', { options: { defaultPath: name, filters: [{ name: 'MusicXML', extensions: ['musicxml'] }] } })) ?? null;

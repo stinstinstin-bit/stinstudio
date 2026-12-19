@@ -53,6 +53,7 @@ mod stems_actions;
 #[cfg(test)]
 mod stems_actions_tests;
 mod structure_actions;
+mod styles_actions;
 mod templates;
 #[cfg(test)]
 mod ui_prefixes_tests;
@@ -680,6 +681,18 @@ async fn compass(app: St<'_>, cmd: String, args: Value) -> R<Value> {
 async fn fx_chain(app: St<'_>, cmd: String, args: Value) -> R<Value> {
     if !fx_chains::COMMANDS.contains(&cmd.as_str()) {
         return Err(format!("not an FX chain command: {cmd}"));
+    }
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || actions::control(&*a, &cmd, &args, None, None)).await.map_err(es)?
+}
+
+/// Styles (`styles_actions.rs`): the browser, Save Style, Restyle, New song in Style, the Style
+/// macros, Blend, Style from reference, export and import, off the UI thread. The undo label
+/// rides in `args.label`.
+#[tauri::command]
+async fn style(app: St<'_>, cmd: String, args: Value) -> R<Value> {
+    if !styles_actions::COMMANDS.contains(&cmd.as_str()) {
+        return Err(format!("not a Style command: {cmd}"));
     }
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || actions::control(&*a, &cmd, &args, None, None)).await.map_err(es)?
@@ -2835,6 +2848,7 @@ pub fn run(project_arg: Option<&str>) {
             midi,
             musicxml,
             fx_chain,
+            style,
             mix_assist,
             compass,
             flatten_comp,
