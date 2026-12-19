@@ -408,10 +408,8 @@ impl Src {
                     2 => ([1.0, 0.0, 0.0], [0.4, 0.0, 0.0], 0.008),
                     _ => ([1.0, 1.63, 2.6], [1.0, 0.4, 0.2], 0.06),
                 };
-                for i in 0..3 {
-                    self.rat[i] = rat[i];
-                    self.am[i] = am[i];
-                }
+                self.rat[..3].copy_from_slice(&rat);
+                self.am[..3].copy_from_slice(&am);
                 self.a_k = t60(dec * d, sr);
                 self.b = [0.6, 0.1, 1.0, 0.2][var] * (0.4 + chr);
                 self.b_k = t60([0.002, 0.002, 0.004, 0.003][var], sr);

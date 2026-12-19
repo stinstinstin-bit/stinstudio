@@ -1090,14 +1090,18 @@ fn match_the_vibe_lands_the_average_reduction() {
     }
 }
 
+/// One timing case: name, the setting it applies, its budget in µs per 128-sample block.
+type CpuCase<'a> = (&'a str, &'a dyn Fn(&mut V), f64);
+
 #[test]
+#[ignore = "timing benchmark: run on the MacBook with --ignored (shared CI machines are too noisy)"]
 fn cpu_stays_within_a_generous_multiple_of_the_budget() {
     // the design's budgets (48 kHz, 128-sample blocks, one Apple Silicon core) checked at 4×,
     // so a shared, slower test machine does not flake; prints the measured figures
     let sr = 48_000.0;
     let n = 48_000;
     let (l, r) = music(sr, n);
-    let cases: [(&str, &dyn Fn(&mut V), f64); 6] = [
+    let cases: [CpuCase; 6] = [
         ("compress", &|_| {}, 6.0),
         (
             "compress + character 4x",
