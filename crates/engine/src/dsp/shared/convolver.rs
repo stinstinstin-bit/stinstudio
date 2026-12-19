@@ -308,8 +308,8 @@ impl Stage {
             self.win[c].copy_within(p..2 * p, 0);
         }
         for s in 0..2 {
-            for c in 0..2 {
-                self.acc[s][c][..nb].iter_mut().for_each(|x| *x = ZERO);
+            for acc in &mut self.acc[s] {
+                acc[..nb].iter_mut().for_each(|x| *x = ZERO);
             }
             self.work[s] = 0;
             self.done[s] = false;
