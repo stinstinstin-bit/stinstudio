@@ -452,7 +452,7 @@ impl BandCore {
             let f = to_db(ch.fast.tick(a));
             let sl = to_db(ch.slow.tick(a));
             let diff = (f - sl).clamp(-36.0, 36.0);
-            let mut g = s.t_att * diff.max(0.0).min(18.0) + s.t_sus * (-diff).max(0.0).min(18.0);
+            let mut g = s.t_att * diff.clamp(0.0, 18.0) + s.t_sus * (-diff).clamp(0.0, 18.0);
             // quiet: leave alone (no noise pumped up between hits)
             g *= ((sl + 80.0) / 10.0).clamp(0.0, 1.0);
             raw[c] = g;
