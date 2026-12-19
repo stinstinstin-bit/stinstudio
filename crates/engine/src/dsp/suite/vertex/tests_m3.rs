@@ -76,7 +76,7 @@ fn print_table() {
     for (i, n) in pr::dst_names().iter().enumerate() {
         s += &format!("{i}={n}; ");
     }
-    std::fs::write("/home/claude/vm3-table.txt", s).unwrap();
+    std::fs::write(std::env::temp_dir().join("vertex-table.txt"), s).unwrap();
 }
 
 // ------------------------------------------------------------------ the M3 library
@@ -205,7 +205,7 @@ fn measure_levels() {
     for p in library() {
         s += &format!("{}\t{:.2}\t{:.2}\n", p.name, p.lufs, p.tp);
     }
-    std::fs::write("/home/claude/vm3-levels.txt", s).unwrap();
+    std::fs::write(std::env::temp_dir().join("vertex-levels.txt"), s).unwrap();
 }
 
 #[test]
