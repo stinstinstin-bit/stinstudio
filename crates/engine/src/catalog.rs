@@ -2320,6 +2320,9 @@ pub struct Catalog {
     /// The suite effects' faces: mode switch, each mode's eight big controls, tooltips and the
     /// presets' browser tags (`dsp::suite::studio::face`).
     pub suite: BTreeMap<FxKind, crate::dsp::suite::studio::SuiteFace>,
+    /// Vertex, the suite synth on Synth and Hybrid channels: its table, presets and face
+    /// (`dsp::suite::vstudio`).
+    pub vertex: crate::dsp::suite::vstudio::VertexCatalog,
 }
 
 pub fn catalog() -> Catalog {
@@ -2332,6 +2335,7 @@ pub fn catalog() -> Catalog {
         warp_library: crate::dsp::warp::library(),
         pump: crate::dsp::pump::curves(),
         suite: BUILTIN.iter().filter_map(|&k| crate::dsp::suite::studio::face(k).map(|f| (k, f))).collect(),
+        vertex: crate::dsp::suite::vstudio::catalog(),
     }
 }
 

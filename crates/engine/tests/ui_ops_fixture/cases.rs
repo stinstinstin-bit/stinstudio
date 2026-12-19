@@ -705,11 +705,38 @@ pub fn cases() -> Vec<Case> {
                 33,
                 "Synth",
                 "#7c8cf8",
-                ChannelSrc::Synth { synth: SynthState { preset: None, params: [("nope".into(), 0.5)].into_iter().collect() } },
+                ChannelSrc::Synth {
+                    synth: SynthState { preset: None, vertex: None, params: [("nope".into(), 0.5)].into_iter().collect() },
+                },
             )),
             index: None,
         }],
     ));
+    // Vertex on a synth channel (its Full engine, a preset's overrides), then "Restore original
+    // sound": the same channel without it
+    let vertex = |on: bool| {
+        chan(Channel::new(
+            34,
+            "Lead",
+            "#a78bfa",
+            ChannelSrc::Synth {
+                synth: SynthState {
+                    preset: None,
+                    params: [("o1_level".into(), 70.0)].into_iter().collect(),
+                    vertex: on.then(|| VertexState {
+                        params: [("cutoff".into(), 40.0), ("trim".into(), -3.0)].into_iter().collect(),
+                        preset: Some(1),
+                    }),
+                },
+            },
+        ))
+    };
+    c.push((
+        "main",
+        "putChannel puts Vertex on a synth channel and restores the original",
+        vec![Op::PutChannel { channel: vertex(true), index: None }, Op::PutChannel { channel: vertex(false), index: None }],
+    ));
+    c.push(("main", "putChannel keeps Vertex on a synth channel", vec![Op::PutChannel { channel: vertex(true), index: None }]));
     c.push((
         "main",
         "putChannel refuses a keys release out of range",

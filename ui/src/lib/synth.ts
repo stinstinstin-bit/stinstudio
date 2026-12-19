@@ -135,7 +135,7 @@ export function withSynthParam(cat: SynthCatalog, c: Channel, id: string, v: num
   if (!d) return c;
   if (c.kind === 'hybrid') return { ...c, hybrid: { ...c.hybrid, preset: null, params: { ...c.hybrid.params, [id]: clampSynth(d, v) } } };
   if (c.kind !== 'synth') return c;
-  return { ...c, synth: { preset: null, params: { ...c.synth.params, [id]: clampSynth(d, v) } } };
+  return { ...c, synth: { ...c.synth, preset: null, params: { ...c.synth.params, [id]: clampSynth(d, v) } } };
 }
 
 /** `c` switched to preset `name` (keeps the channel's name, routing and levels). */
@@ -146,11 +146,15 @@ export function withSynthPreset(cat: SynthCatalog, c: Channel, name: string): Ch
   // in the engine's `preset_state`) and the names of its macros
   if (c.kind === 'hybrid') {
     const hp = p as HybridPreset;
-    return { ...c, hybrid: { instrument: hp.instrument ?? c.hybrid.instrument, ...(hp.macros?.length ? { macros: [...hp.macros] } : {}), ...presetState(cat, name) } };
+    return { ...c, hybrid: { instrument: hp.instrument ?? c.hybrid.instrument, ...(hp.macros?.length ? { macros: [...hp.macros] } : {}), ...presetState(cat, name), ...keepVertex(c.hybrid) } };
   }
   if (c.kind !== 'synth') return c;
-  return { ...c, synth: presetState(cat, name) };
+  return { ...c, synth: { ...presetState(cat, name), ...keepVertex(c.synth) } };
 }
+
+/** The Vertex state a synth state carries (its Classic engine plays the patch: a patch edit or a
+ *  Classic preset keeps Vertex on the channel). */
+export const keepVertex = (s: SynthState): Pick<SynthState, 'vertex'> => (s.vertex ? { vertex: s.vertex } : {});
 
 /** Engine validation of a synth state (`ops.rs` PutChannel): null when valid, else the error.
  * `hybridDests` (a synth channel's state only): the matrix destinations from there on are a

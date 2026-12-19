@@ -1,0 +1,285 @@
+//! The studio side of Vertex, the suite synth: a Synth or Hybrid channel with Vertex on it
+//! ([`SynthState::vertex`]), its value set, presets and face for the catalog, and the upgrade
+//! of older channels to its Classic engine.
+//!
+//! # How a Vertex channel plays
+//!
+//! - **Full engine**: the channel's instance is a [`Vertex`] hosted like a plugin instrument
+//!   (`crate::plug`, notes and live keys as `InstMsg`s, per-note fine pitch included). Its table
+//!   is longer than [`crate::processor::MAX_PARAMS`]: the project keeps the values by row id,
+//!   the engine builds the whole set off the audio thread ([`values`], [`values_data`]) and
+//!   hands it over with `Cmd::PlugData` through [`crate::processor::Instrument::swap_data`] (a
+//!   move, no allocation). One row's automation or a learned controller goes through
+//!   `set_plugin_param(row, normalized)` (`AutoTarget::PluginInst` with the row index).
+//! - **Classic engine**: the channel plays its built-in synth patch ([`SynthState::params`],
+//!   and a Hybrid's sample layer) on the built-in synth's own path, exactly as before: per-note
+//!   pan, slides, glide and routing, which an instrument's note messages cannot carry, stay
+//!   bit-identical. Vertex's own [`super::vertex::classic`] wrapper is the same engine for a
+//!   Vertex used outside a channel.
+//!
+//! Switching the engine is a structural change (the channel table and the instance are
+//! rebuilt): notes sounding at the switch stop, as when a channel's instrument is replaced.
+
+use std::collections::BTreeMap;
+
+use crate::catalog::{ParamDef, Preset};
+use crate::model::{Channel, ChannelSrc, Id, Project, SynthState, VertexState};
+use crate::processor::{FxData, Instrument};
+
+use super::kit;
+use super::studio::{PresetTags, SuiteFace};
+use super::vertex::{params as vp, presets as vpre, Vertex};
+
+/// The row that picks the engine (0 Full, 1 Classic).
+pub const ENGINE: &str = "engine";
+const ENGINE_CLASSIC: f64 = 1.0;
+
+/// The parameter table.
+pub fn table() -> &'static [ParamDef] {
+    vp::params()
+}
+
+/// The synth state of a Synth or Hybrid channel (where Vertex can be).
+pub fn synth_state(c: &Channel) -> Option<&SynthState> {
+    match &c.src {
+        ChannelSrc::Synth { synth } => Some(synth),
+        ChannelSrc::Hybrid { hybrid } => Some(&hybrid.synth),
+        _ => None,
+    }
+}
+
+pub fn synth_state_mut(c: &mut Channel) -> Option<&mut SynthState> {
+    match &mut c.src {
+        ChannelSrc::Synth { synth } => Some(synth),
+        ChannelSrc::Hybrid { hybrid } => Some(&mut hybrid.synth),
+        _ => None,
+    }
+}
+
+/// Whether `v` plays Vertex's Full engine (not Classic).
+pub fn is_full(v: &VertexState) -> bool {
+    v.params.get(ENGINE).copied().unwrap_or(0.0) < 0.5
+}
+
+/// The Vertex state of a channel that plays Vertex's Full engine; `None` for every other
+/// channel (Classic plays on the built-in synth's path).
+pub fn full(c: &Channel) -> Option<&VertexState> {
+    synth_state(c)?.vertex.as_ref().filter(|v| is_full(v))
+}
+
+/// The values `v` stands for, in row order: its saved values by row id, defaults for the rest,
+/// each made safe for its row.
+pub fn values(v: &VertexState) -> Vec<f32> {
+    table().iter().map(|d| kit::sanitize_one(d, v.params.get(d.id).copied().unwrap_or(d.def) as f32)).collect()
+}
+
+/// `v` (from [`values`]) as the box [`Vertex::swap_data`] takes. Off the audio thread.
+pub fn values_data(v: &[f32]) -> FxData {
+    let mut b = kit::values_box::<{ vp::COUNT }>(table());
+    let n = v.len().min(vp::COUNT);
+    b[..n].copy_from_slice(&v[..n]);
+    b
+}
+
+/// A ready Full-engine instance for channel `chan` (off the audio thread): the values in
+/// before `prepare`, so it starts on its patch.
+pub fn create(chan: Id, v: &[f32], sr: f32, max_block: usize) -> Box<dyn Instrument> {
+    let mut x = Vertex::new();
+    x.set_values(v);
+    x.set_channel(chan);
+    x.prepare(sr, max_block);
+    Box::new(x)
+}
+
+/// What a saved Vertex state may hold: known row ids, finite values.
+pub fn check(v: &VertexState) -> Result<(), String> {
+    for (k, x) in &v.params {
+        if vp::index_of(k).is_none() {
+            return Err(format!("Vertex has no parameter `{k}`"));
+        }
+        if !x.is_finite() {
+            return Err(format!("Vertex parameter `{k}` must be a number"));
+        }
+    }
+    if v.preset.is_some_and(|i| i as usize >= vpre::PRESETS.len()) {
+        return Err("Vertex preset index out of range".into());
+    }
+    Ok(())
+}
+
+/// The full value set `values` (row order) as a saved state: only the rows away from their
+/// defaults, like a preset.
+fn sparse(values: &[f32]) -> BTreeMap<String, f64> {
+    table().iter().zip(values).filter(|(d, x)| f64::from(**x) != d.def).map(|(d, x)| (d.id.to_owned(), f64::from(*x))).collect()
+}
+
+/// Loads factory preset `index` into `v` (its engine Full). `false` when there is none.
+pub fn load_preset(v: &mut VertexState, index: usize) -> bool {
+    let Some(p) = vpre::PRESETS.get(index) else { return false };
+    let mut x = vec![0.0f32; vp::COUNT];
+    if kit::preset_values(table(), &p.preset, &mut x).is_err() {
+        return false;
+    }
+    v.params = sparse(&x);
+    v.preset = Some(index as u32);
+    true
+}
+
+/// The presets as the catalog lists them: each one's overrides on top of the defaults.
+pub fn presets() -> Vec<Preset> {
+    vpre::all().map(|p| Preset { name: p.name, params: p.values.iter().map(|(k, v)| (*k, f64::from(*v))).collect(), bands: None }).collect()
+}
+
+/// A run of rows "All controls" shows under one heading (`from..to` in table order).
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct RowGroup {
+    pub group: &'static str,
+    pub from: usize,
+    pub to: usize,
+}
+
+/// What the studio's suite face needs for Vertex (the catalog's `vertex.face`): the shared
+/// face (the Engine switch as its mode row; Full's eight big controls; Classic shows the
+/// built-in synth's editor instead), each preset's names for the eight controls, and the
+/// table's groups.
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VertexFace {
+    #[serde(flatten)]
+    pub face: SuiteFace,
+    pub macros: Vec<[&'static str; 8]>,
+    pub groups: Vec<RowGroup>,
+}
+
+/// Plain-words tooltips of the eight big controls (vertex.md, "Main face").
+const TIPS: [&str; 8] = [
+    "Picks which part of the sound plays",
+    "Bends the wave from smooth to aggressive",
+    "Darker to brighter",
+    "A whistle at the cutoff",
+    "Makes it move: wobble, talk, sweep",
+    "Thicker and wider",
+    "Grit and loudness",
+    "Puts it in a room",
+];
+
+pub fn face() -> VertexFace {
+    let t = table();
+    let big: [&'static str; 8] = std::array::from_fn(|i| t[vp::FACE + i].id);
+    let presets = vpre::all().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect();
+    let groups = [
+        ("face", vp::FACE, vp::GLOBAL),
+        ("global", vp::GLOBAL, vp::ENVS),
+        ("env", vp::ENVS, vp::LFOS),
+        ("lfo", vp::LFOS, vp::OSCS),
+        ("osc", vp::OSCS, vp::SUB),
+        ("sub", vp::SUB, vp::NOISE),
+        ("noise", vp::NOISE, vp::FILTERS),
+        ("filter", vp::FILTERS, vp::BUS),
+        ("bus", vp::BUS, vp::ARP),
+        ("arp", vp::ARP, vp::MATRIX),
+        ("matrix", vp::MATRIX, vp::COUNT),
+    ]
+    .into_iter()
+    .map(|(group, from, to)| RowGroup { group, from, to })
+    .collect();
+    VertexFace {
+        face: SuiteFace {
+            mode: Some(ENGINE),
+            faces: vec![big, big],
+            tips: big.iter().zip(TIPS).map(|(id, s)| (*id, s)).collect(),
+            presets,
+        },
+        macros: vpre::PRESETS.iter().map(|p| p.macros).collect(),
+        groups,
+    }
+}
+
+/// Vertex in the catalog: its table, presets and face.
+#[derive(serde::Serialize)]
+pub struct VertexCatalog {
+    pub params: &'static [ParamDef],
+    pub presets: Vec<Preset>,
+    pub face: VertexFace,
+}
+
+pub fn catalog() -> VertexCatalog {
+    VertexCatalog { params: table(), presets: presets(), face: face() }
+}
+
+// ------------------------------------------------------------------ upgrade of older channels
+
+/// Puts Vertex on a Synth or Hybrid channel's state, on its Classic engine: it plays the patch
+/// it has, sample for sample, and the patch stays for "Restore original sound". `false` when
+/// Vertex is already on.
+pub fn upgrade(s: &mut SynthState) -> bool {
+    if s.vertex.is_some() {
+        return false;
+    }
+    s.vertex = Some(VertexState { params: BTreeMap::from([(ENGINE.to_owned(), ENGINE_CLASSIC)]), preset: None });
+    true
+}
+
+/// "Restore original sound": Vertex off, the built-in synth (or Hybrid) playing the patch the
+/// channel holds. `false` when Vertex was not on.
+pub fn restore(s: &mut SynthState) -> bool {
+    s.vertex.take().is_some()
+}
+
+/// Opens every Synth and Hybrid channel of `p` in Vertex's Classic engine ([`upgrade`]).
+/// Returns how many were upgraded.
+pub fn upgrade_project(p: &mut Project) -> usize {
+    p.channels.iter_mut().filter_map(synth_state_mut).map(upgrade).filter(|&u| u).count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_preset_loads_and_round_trips_through_the_saved_state() {
+        let t = table();
+        assert!(t.len() > crate::processor::MAX_PARAMS);
+        for (i, p) in vpre::PRESETS.iter().enumerate() {
+            let mut v = VertexState::default();
+            assert!(load_preset(&mut v, i), "{}", p.preset.name);
+            assert!(is_full(&v));
+            check(&v).unwrap();
+            let mut want = vec![0.0; t.len()];
+            kit::preset_values(t, &p.preset, &mut want).unwrap();
+            assert_eq!(values(&v), want, "{}", p.preset.name);
+        }
+        assert!(!load_preset(&mut VertexState::default(), vpre::PRESETS.len()));
+    }
+
+    #[test]
+    fn upgrade_is_classic_once_and_restore_takes_it_off() {
+        let mut s = SynthState::default();
+        s.params.insert("cutoff".into(), 0.4);
+        let before = s.clone();
+        assert!(upgrade(&mut s));
+        assert!(!upgrade(&mut s), "once");
+        assert!(!is_full(s.vertex.as_ref().unwrap()));
+        assert_eq!(s.params, before.params, "the patch is kept");
+        assert!(restore(&mut s));
+        assert_eq!(s, before);
+        assert!(!restore(&mut s));
+    }
+
+    #[test]
+    fn the_face_lists_every_row_once_in_its_groups() {
+        let f = face();
+        assert_eq!(f.macros.len(), vpre::PRESETS.len());
+        assert_eq!(f.face.presets.len(), vpre::PRESETS.len());
+        let mut at = 0;
+        for g in &f.groups {
+            assert_eq!(g.from, at, "{}", g.group);
+            assert!(g.to > g.from, "{}", g.group);
+            at = g.to;
+        }
+        assert_eq!(at, table().len());
+        let mut bad = VertexState::default();
+        bad.params.insert("nope".into(), 1.0);
+        assert!(check(&bad).is_err());
+    }
+}

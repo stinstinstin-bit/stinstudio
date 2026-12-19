@@ -1543,6 +1543,24 @@ pub struct SynthState {
     pub preset: Option<String>,
     #[serde(default)]
     pub params: BTreeMap<String, f64>,
+    /// Vertex, the suite synth, on this channel (`dsp::suite::vstudio`). `None`: the built-in
+    /// synth plays `params` as it always has. With Vertex, its Engine row picks the sound: Full
+    /// plays Vertex's own engine from `vertex.params`, Classic plays `params` exactly as the
+    /// built-in synth does (an older channel opens so; "Restore original sound" takes Vertex
+    /// off again, back to the patch it had).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vertex: Option<VertexState>,
+}
+
+/// A Vertex channel's own values: by row id (`dsp::suite::vertex::params`), the rows it lacks at
+/// their defaults (a preset's overrides are what a fresh channel holds).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VertexState {
+    #[serde(default)]
+    pub params: BTreeMap<String, f64>,
+    /// The factory preset the values came from (index into Vertex's preset list; display only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<u32>,
 }
 
 /// A Hybrid channel's sound: the Synkopa Instruments instrument whose recordings are its sample
@@ -3066,8 +3084,9 @@ pub struct StinProject {
     /// Session view: scenes, slots and the launch quantization. Older projects have none.
     #[serde(default, skip_serializing_if = "SessionGrid::is_empty")]
     pub session: SessionGrid,
-    /// The suite upgrade this project has had (0: none; [`SUITE_UPGRADE`]: its Reverb, Delay,
-    /// Saturator, Multiband and Patina inserts opened in Expanse and Forge). Set only when an
+    /// The suite upgrade this project has had (0: none; 1: its Reverb, Delay, Saturator,
+    /// Multiband and Patina inserts opened in Expanse and Forge; [`SUITE_UPGRADE`] (2): also its
+    /// Synth and Hybrid channels opened in Vertex's Classic engine). Set only when an
     /// open upgraded something, so a project with nothing to upgrade is written as before; a
     /// later "Restore original sound" then stays restored. A save here sets it too when the
     /// project holds such an effect ([`Project::mark_suite_aware`]), so one added here on
@@ -3081,7 +3100,9 @@ fn is_zero_u32(v: &u32) -> bool {
 }
 
 /// The current suite upgrade (see [`StinProject::suite`] and `dsp::suite::studio::upgrade`).
-pub const SUITE_UPGRADE: u32 = 1;
+pub const SUITE_UPGRADE: u32 = 2;
+/// The first suite upgrade: effects only (a project marked so has its channels to come).
+pub const SUITE_UPGRADE_FX: u32 = 1;
 
 impl PartialEq for StinProject {
     fn eq(&self, o: &Self) -> bool {
@@ -3322,17 +3343,25 @@ impl Project {
     /// left over from before the suite). A project without one is left unmarked.
     pub fn mark_suite_aware(&mut self) {
         if self.stin.suite < SUITE_UPGRADE
-            && self.inserts.iter().flat_map(|m| &m.fx).any(|f| crate::dsp::suite::studio::upgrade_kind(f.kind).is_some())
+            && (self.inserts.iter().flat_map(|m| &m.fx).any(|f| crate::dsp::suite::studio::upgrade_kind(f.kind).is_some())
+                || self.channels.iter().any(|c| crate::dsp::suite::vstudio::synth_state(c).is_some()))
         {
             self.stin.suite = SUITE_UPGRADE;
         }
     }
 
+    /// Also opens Synth and Hybrid channels in Vertex's Classic engine (the same sound, the
+    /// patch kept for "Restore original sound"); a project upgraded before Vertex had its
+    /// effects done already, so only its channels are.
     pub fn upgrade_suite(&mut self) -> usize {
         if self.stin.suite >= SUITE_UPGRADE {
             return 0;
         }
-        let n = crate::dsp::suite::studio::upgrade_project(self);
+        let mut n = 0;
+        if self.stin.suite < SUITE_UPGRADE_FX {
+            n += crate::dsp::suite::studio::upgrade_project(self);
+        }
+        n += crate::dsp::suite::vstudio::upgrade_project(self);
         if n > 0 {
             self.stin.suite = SUITE_UPGRADE;
         }

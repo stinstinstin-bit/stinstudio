@@ -774,6 +774,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 _ => None,
             };
             if let Some((synth, layer)) = synth_params {
+                if let Some(v) = &synth.vertex {
+                    crate::dsp::suite::vstudio::check(v).map_err(OpError::Invalid)?;
+                }
                 for (k, v) in &synth.params {
                     match crate::poly::params::index_of(k) {
                         Some(i) if layer || !crate::poly::params::is_layer(i) => {}
@@ -901,7 +904,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     };
                     // (a piano's knobs are read from the channel table, which the timeline carries)
                     // the channel functions change the notes the timeline schedules
-                    if (x.src != c.src && !same_kind) || x.insert != c.insert || x.root != c.root || x.func != c.func {
+                    // Vertex's engine switch moves the channel between the synth and instrument paths
+                    let path_moved = crate::dsp::suite::vstudio::full(x).is_some() != crate::dsp::suite::vstudio::full(c).is_some();
+                    if (x.src != c.src && !same_kind) || path_moved || x.insert != c.insert || x.root != c.root || x.func != c.func {
                         d.timeline = true;
                     } else {
                         d.params = true;

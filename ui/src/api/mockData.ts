@@ -1,6 +1,6 @@
 // Data for the in-browser mock backend: the catalog of crates/engine/src/catalog.rs and the
 // demo song of crates/engine/src/demo.rs. Only the mock uses these; the real UI reads `fx_catalog`.
-import { VOL_UNITY, type AnyBuiltinKind, type Catalog, type SuiteFace, type Clip, type EqBand, type Note, type ParamDef, type Preset, type Project, type WarpMaps } from './types';
+import { VOL_UNITY, type AnyBuiltinKind, type Catalog, type SuiteFace, type VertexCatalog, type Clip, type EqBand, type Note, type ParamDef, type Preset, type Project, type WarpMaps } from './types';
 import { defaultBands, loadPreset, newFx } from '../lib/presets';
 import { newClip } from '../lib/clipOps';
 import { addStarterKit, factoryChannel } from '../lib/factory';
@@ -25,7 +25,7 @@ const choice = (id: string, label: string, def: number, options: string[]): Para
 /** The suite effects' tables, presets and faces (written by the engine's ui_fx_catalog_fixture test:
  *  too long to copy by hand). */
 type SuiteKind = 'forge' | 'expanse' | 'lens';
-const SUITE = JSON.parse(suiteCatalogJson) as { types: Record<SuiteKind, { name: string; params: ParamDef[] }>; presets: Record<SuiteKind, Preset[]>; suite: Record<SuiteKind, SuiteFace> };
+const SUITE = JSON.parse(suiteCatalogJson) as { types: Record<SuiteKind, { name: string; params: ParamDef[] }>; presets: Record<SuiteKind, Preset[]>; suite: Record<SuiteKind, SuiteFace>; vertex: VertexCatalog };
 
 const DIVS_PL = ['1/16', '1/8', '1/4', '1/2', '1 takt', '2 takty', '4 takty', '8 taktów'];
 const SLOTS = Array.from({ length: 16 }, (_, i) => String(i + 1));
@@ -575,6 +575,7 @@ export function mockCatalog(): Catalog {
     warpLibrary: (({ time, vol }) => ({ time, vol }))(JSON.parse(warpLibraryJson)),
     pump: JSON.parse(pumpCurvesJson),
     suite: structuredClone(SUITE.suite),
+    vertex: structuredClone(SUITE.vertex),
   };
 }
 

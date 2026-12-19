@@ -26,6 +26,8 @@ import { MusicBoxPanel } from './MusicBoxPanel';
 import { ResonatorPanel } from './ResonatorPanel';
 import { SynthPanel } from './SynthPanel';
 import { HybridPanel } from './HybridPanel';
+import { VertexChip, VertexPanel } from './VertexPanel';
+import { vertexFull, vertexOf } from '../lib/vertex';
 import { S } from '../state/store';
 import { closeEditor, openSampleEditor } from '../state/actions';
 import { togglePlugin } from '../state/pluginWindows';
@@ -168,15 +170,23 @@ function Body(props: { w: Win; c: Channel }) {
       </button>}
       preview={{ act: () => audition(c().id, undefined, 0.9, true) }}
       // the plugin's own window again, in this window's place (the reverse of its header's gear)
-      after={<Show when={c().kind === 'plugin' && canShowPlugin(c().id)}>
-        <button class="chip cwplug" title={t('b.cw.pluginTip')} onClick={() => void flipToPlugin(c().id, closeChannelWindow)}>{t('b.cw.plugin')}</button>
-      </Show>}
+      after={<>
+        <Show when={c().kind === 'plugin' && canShowPlugin(c().id)}>
+          <button class="chip cwplug" title={t('b.cw.pluginTip')} onClick={() => void flipToPlugin(c().id, closeChannelWindow)}>{t('b.cw.plugin')}</button>
+        </Show>
+        {/* Vertex offered in the title bar, so the built-in synth keeps its proportions */}
+        <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !vertexOf(c())}><VertexChip c={c()} /></Show>
+      </>}
       // on a screen too short for the whole window, the body scrolls under a title bar that stays put
       boundary={t('d.ui.pn.chan')} scroll>
         <Show when={chPage() === 'func'}><FunctionsPage channel={c} /></Show>
         <div style={{ display: chPage() === 'func' ? 'none' : 'contents' }}>
-        <Show when={c().kind === 'synth'}><SynthPanel c={c()} side={<ChannelRootKnob channel={c()} size="sm" />} /></Show>
-        <Show when={c().kind === 'hybrid'}><HybridPanel c={c()} toolbar={inlineHybrid() ? toolbar() : undefined} side={<ChannelRootKnob channel={c()} head />} /></Show>
+        {/* Vertex on a Synth or Hybrid: its face; the built-in editor below while its Classic engine plays that patch */}
+        <Show when={c().kind === 'synth' || c().kind === 'hybrid'}>
+          <Show when={vertexOf(c())}><VertexPanel c={c()} /></Show>
+        </Show>
+        <Show when={c().kind === 'synth' && !vertexFull(c())}><SynthPanel c={c()} side={<ChannelRootKnob channel={c()} size="sm" />} /></Show>
+        <Show when={c().kind === 'hybrid' && !vertexFull(c())}><HybridPanel c={c()} toolbar={inlineHybrid() ? toolbar() : undefined} side={<ChannelRootKnob channel={c()} head />} /></Show>
         <Show when={c().kind === 'keys' && c()}>{k => <KeysPanel c={k() as Extract<Channel, { kind: 'keys' }>} />}</Show>
         <Show when={c().kind === 'musicbox' && c()}>{k => <MusicBoxPanel c={k() as Extract<Channel, { kind: 'musicbox' }>} />}</Show>
         <Show when={c().kind === 'resonator' && c()}>{k => <ResonatorPanel c={k() as Extract<Channel, { kind: 'resonator' }>} />}</Show>
