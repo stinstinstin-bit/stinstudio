@@ -59,6 +59,7 @@ import { StemsDialog } from './views/StemsDialog';
 import { AutoSampleDialog } from './views/AutoSampleDialog';
 import { PluginStore } from './views/PluginStore';
 import { Nebula } from './views/Nebula';
+import { Dig } from './views/Dig';
 import { CleanupDialog } from './views/CleanupDialog';
 import { AudioMidiDialog } from './views/AudioMidiDialog';
 import { MidiMapsDialog } from './views/MidiMapsDialog';
@@ -550,6 +551,7 @@ export function App() {
       <AutoSampleDialog />
       <PluginStore />
       <Nebula />
+      <Dig />
       <CleanupDialog />
       <GenerateHost />
       <AudioMidiDialog />

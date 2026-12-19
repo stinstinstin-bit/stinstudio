@@ -1,4 +1,4 @@
-import type { Automation, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, MetronomeSound, ProjectMeta } from './types';
+import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, MetronomeSound, ProjectMeta } from './types';
 // In-browser fake engine, used when the page is not running inside Tauri.
 // Holds the demo project, applies ops with undo/gestures, plays a fake transport and
 // streams binary telemetry frames (encoded exactly like the real ones).
@@ -12,10 +12,11 @@ import { modeOf, projectKeyFromNotes } from '../lib/projectKey';
 import { chordsOfNotes, feeds, finishChords, soundingNotes, uncovered } from '../lib/chordCoach';
 import { audibleInserts } from '../lib/routing';
 import { mockSampleInfo, mockSimilar, nameTags } from './mockSamples';
+import { mockDig } from './mockDig';
 import { delayMs, loopGain } from '../lib/delay';
 import { loopPos, loopSpan, type BeatRange } from '../lib/patLoop';
 import { patTakeNotes, type PlayedNote } from '../lib/patTake';
-import type { Backend, EventMap, OsDropEvent, PluginChan, PluginStrip } from './backend';
+import type { Backend, CompassCmd, EventMap, OsDropEvent, PluginChan, PluginStrip } from './backend';
 import { encodeFrame, SCOPE_LEN, SPEC_BANDS, type EncFx } from './telemetry';
 import { BUILTIN, demoProject, emptyProject, mockCatalog, sketchProject } from './mockData';
 import { FACTORY_FILES, FACTORY_KIT, FACTORY_LISTED_FILES, factoryFile, LIB_SCHEME, libPath } from '../lib/factory';
@@ -31,6 +32,7 @@ import { applyAll, applyOp, cleanMeta, copyProject, stripClipDefaults } from '..
 import { leads, normalizeGroups } from '../lib/trackGroups';
 import { barOf, loops16Of, stripPatternDefaults } from '../lib/pattern';
 import { barAt, barBeatsAt, beatAtBar, compiledSig, type SigPoint } from '../lib/signatures';
+import { compassBlueprintOps, mockCompassAnalysis, mockCompassRead, MOCK_TEMPLATES } from './mockCompass';
 import { landTakes, takeEnd } from '../lib/comp';
 import { bpmAt, tempoClock } from '../lib/tempoLane';
 import { dropEmptyTrack, recTarget } from '../lib/recTarget';
@@ -3054,6 +3056,22 @@ export class MockBackend implements Backend {
     }
   }
 
+  async compass(cmd: CompassCmd, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    await delay();
+    const label = typeof args.label === 'string' ? args.label : undefined;
+    switch (cmd) {
+      case 'compass_templates': return { templates: MOCK_TEMPLATES };
+      case 'compass_analyze': return { ...mockCompassAnalysis(this.p, args) };
+      case 'compass_blueprint': return await this.applyOps(compassBlueprintOps(this.p, String(args.template ?? ''), args.replace !== false), { label });
+      case 'compass_place': {
+        const at = beatAtBar(compiledSig(this.p.sigPoints), Number(args.bar ?? 0));
+        const has = (this.p.markers ?? []).some(m => Math.abs(m.at - at) < 1e-6 && /^drop/i.test(m.name));
+        return await this.applyOps(has ? [] : [{ op: 'putMarker', marker: { id: this.p.nextId, at, name: 'Drop' } }], { label });
+      }
+      default: return mockCompassRead(this.p, cmd, args);
+    }
+  }
+
   async fxChains() {
     await delay(10);
     const label = (f: Fx) => f.type === 'plugin' ? (f.plugin?.name ?? 'Plugin') : (mockCatalog().types[f.type]?.name ?? f.type);
@@ -3918,6 +3936,15 @@ export class MockBackend implements Backend {
     };
     if (this.sampleQueue.length && !this.sampleTimer) this.sampleTimer = setTimeout(tick, 40);
     return now;
+  }
+  /** The last Dig audition (tests): its path, or null after Stop. */
+  digAuditioned: string | null = null;
+  async dig<T = unknown>(args: DigArgs): Promise<T> {
+    await delay(5);
+    if (args.op === 'audition') this.digAuditioned = String(args.path ?? '');
+    if (args.op === 'stop') this.digAuditioned = null;
+    const files = FACTORY_LISTED_FILES.map(f => ({ name: f.name, path: libPath(f.file), group: f.group }));
+    return mockDig(args, files, f => mockSampleInfo(f.path, f.group)) as T;
   }
   async librarySimilar(path: string, among: string[], n = 30) {
     await delay(5);

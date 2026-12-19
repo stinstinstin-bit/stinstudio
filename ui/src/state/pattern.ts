@@ -24,7 +24,7 @@ import { fitOnScreen, rackFitWidth } from '../lib/rack';
 import { dockKeyAction } from '../lib/layout';
 import { commit, enqueue, resync } from './edit';
 import { planMoveNotes } from '../lib/moveNotes';
-import { allocId, anyTrackSolo, plain, plainNotes, rawOf, S } from './store';
+import { allocId, anyTrackSolo, findFx, plain, plainNotes, rawOf, S } from './store';
 import { curBeat, tele } from './telemetry';
 import { loopSpan, type BeatRange } from '../lib/patLoop';
 import { detached, docked, say, setU, shiftTakesOpen, tucked, U } from './ui';
@@ -705,6 +705,23 @@ export async function hybridSampleFile(c: Channel, file?: SampleFile) {
     if (id == null) { say(t('b.hx.src.importErr', { err: baseName(path) })); return; }
     hybridSampleSource(c, id);
   } catch (e) { say(t('b.hx.src.importErr', { err: String(e) })); }
+}
+/** Expanse's Convolve plays the user's own impulse response: a file picked here, imported as a
+ *  project source (so it is saved, zipped and relinked with the song), the IR switch set to
+ *  "Your file" (the last entry). The import and the edit are one undo step. */
+export async function expanseIrFile(fxId: Id) {
+  try {
+    const path = (await be().pickAudioFiles())?.[0];
+    if (!path) return;
+    const [id] = await importSources([{ path }]);
+    if (id == null) { say(t('c.expanse.irErr', { err: baseName(path) })); return; }
+    const got = findFx(fxId); if (!got) return;
+    const irs = (S.catalog?.types.expanse?.params ?? []).find(d => d.id === 'conv.ir')?.options?.length ?? 17;
+    const fx = { ...got.f, params: { ...got.f.params, 'conv.file': id, 'conv.ir': irs - 1 } };
+    commit([{ op: 'putFx', insertId: got.m.id, fx: plain(fx) }], t('c.expanse.irFile'));
+    const src = S.project.sources.find(s => s.id === id);
+    if (src) say(t('c.expanse.irFile') + ' ' + src.name);
+  } catch (e) { say(t('c.expanse.irErr', { err: String(e) })); }
 }
 /** A Hybrid's sample layer plays a Synkopa Instruments instrument or a texture (`tex:` + id)
  *  again: the user's own recording, if any, gives way. */

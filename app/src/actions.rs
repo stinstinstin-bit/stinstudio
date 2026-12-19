@@ -228,6 +228,18 @@ pub const ALL_COMMANDS: &[&str] = &[
     "masking",
     "unmask",
     "mask_ignore",
+    "compass_templates",
+    "compass_analyze",
+    "compass_blueprint",
+    "compass_dj",
+    "compass_transitions",
+    "compass_place",
+    "compass_reference",
+    "compass_reference_layout",
+    "compass_recreate",
+    "compass_coach",
+    "compass_lessons",
+    "compass_ask",
     "fx_chains",
     "fx_chain_save",
     "fx_chain_load",
@@ -3634,6 +3646,9 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
         return r;
     }
     if let Some(r) = crate::mix_assist::control(app, cmd, a, if_revision, label) {
+        return r;
+    }
+    if let Some(r) = crate::compass_actions::control(app, cmd, a, if_revision, label) {
         return r;
     }
     if let Some(r) = crate::stems_actions::control(app, cmd, a, if_revision) {

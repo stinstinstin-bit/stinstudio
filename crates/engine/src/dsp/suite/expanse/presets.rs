@@ -1,7 +1,8 @@
 //! Expanse's factory presets, in the doc's folders (§8). Each is a set of overrides on the
 //! table's defaults ([`kit::preset_values`]). Every mode has a "Start here" preset.
 //!
-//! Left out: **Concrete Stairwell** (Utility) is a Convolve preset and comes with that mode.
+//! Convolve's presets come last (appended, so saved preset numbers keep pointing where they
+//! did): its Start here, the doc's **Concrete Stairwell**, and IR picks for house work.
 //! **Pre-Verb Swell** is the doc's rendered swell; until Reverse Render exists it plays Live
 //! (the same sound, with the look-ahead reported as latency).
 
@@ -326,4 +327,51 @@ pub const PRESETS: &[SuitePreset] = &[
         false,
         &[("mode", 2.0), ("echo.layout", 3.0), ("echo.voice", 2.0), ("echo.fb", 30.0), ("mix", 30.0)],
     ),
+    // --- Convolve (our own impulse responses, built from code)
+    p("Convolve Start", &["Start here", "utility"], true, &[("mode", 4.0), ("conv.ir", 2.0), ("predelay", 5.0), ("mix", 25.0)]),
+    p("Concrete Stairwell", &["utility"], false, &[("mode", 4.0), ("conv.ir", 3.0), ("predelay", 10.0), ("in_lo", 150.0), ("mix", 22.0)]),
+    p(
+        "Clap Room IR",
+        &["tech house", "drums"],
+        false,
+        &[("mode", 4.0), ("conv.ir", 0.0), ("conv.decay", 85.0), ("conv.tone", 10.0), ("in_lo", 250.0), ("predelay", 6.0), ("mix", 22.0)],
+    ),
+    p(
+        "Drum Bus Glue",
+        &["tech house", "drums"],
+        false,
+        &[("mode", 4.0), ("conv.ir", 1.0), ("conv.size", 85.0), ("in_lo", 180.0), ("wet_hi", 12_000.0), ("mix", 14.0)],
+    ),
+    p(
+        "Lush Vocal Plate",
+        &["vocals", "utility"],
+        false,
+        &[("mode", 4.0), ("conv.ir", 5.0), ("predelay", 35.0), ("in_lo", 250.0), ("wet_hi", 13_000.0), ("duck", 6.0), ("mix", 20.0)],
+    ),
+    p("Organ Spring IR", &["ukg", "keys"], false, &[("mode", 4.0), ("conv.ir", 11.0), ("in_lo", 200.0), ("mix", 24.0)]),
+    p(
+        "Chamber Keys",
+        &["melodic house", "keys"],
+        false,
+        &[("mode", 4.0), ("conv.ir", 13.0), ("predelay", 15.0), ("conv.width", 130.0), ("mix", 22.0)],
+    ),
+    p(
+        "Digital Snare 80s",
+        &["dubstep", "drums"],
+        false,
+        &[("mode", 4.0), ("conv.ir", 14.0), ("conv.decay", 60.0), ("in_lo", 200.0), ("mix", 25.0)],
+    ),
+    p(
+        "Reverse Hall Swell",
+        &["melodic house", "vocals"],
+        false,
+        &[("mode", 4.0), ("conv.ir", 9.0), ("conv.reverse", 1.0), ("conv.size", 80.0), ("in_lo", 200.0), ("mix", 35.0)],
+    ),
+    p(
+        "Warehouse Wide",
+        &["tech house", "pads"],
+        false,
+        &[("mode", 4.0), ("conv.ir", 4.0), ("conv.width", 150.0), ("in_lo", 200.0), ("duck", 9.0), ("mix", 20.0)],
+    ),
+    p("Lo-fi Box Vox", &["vocals", "fx"], false, &[("mode", 4.0), ("conv.ir", 15.0), ("in_lo", 300.0), ("mix", 30.0)]),
 ];

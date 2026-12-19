@@ -9,7 +9,7 @@ import type { BeatRange } from '../lib/patLoop';
 import type { MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
   ClipSample, AutoSample, AutoSampleSpec, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, Relinked, RelinkSearch, StaffViewArgs, StaffViewResult,
-  KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
+  KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
   AudioToMidiArgs, AudioToMidiResult, RenderVoiceResult, VoiceBanksResult, ExtractStemsResult, StemId, StemModelStatus, StemsProgress,
   CleanupAnalysis, CleanupApplyResult, CleanupModelStatus, CleanupProgress, CleanupSettings,
   ChordAnalysis, ChordDetail, ChordModelStatus, InsertChords, StructureModelStatus, StructureProgress, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult,
@@ -100,6 +100,10 @@ export interface VariationChoices {
   devices: string[];
   ready: boolean;
 }
+/** The Compass verbs (app/src/compass_actions.rs `COMMANDS`). */
+export type CompassCmd = 'compass_templates' | 'compass_analyze' | 'compass_blueprint' | 'compass_dj' | 'compass_transitions' | 'compass_place'
+  | 'compass_reference' | 'compass_reference_layout' | 'compass_recreate' | 'compass_coach' | 'compass_lessons' | 'compass_ask';
+
 export interface Backend {
   readonly isMock: boolean;
   getState(): Promise<StateDto>;
@@ -316,6 +320,10 @@ export interface Backend {
    *  → {collisions}; `unmask` {masker, protect, lo, hi, keyDb} → {fxId, insert, revision} (one undo
    *  step); `mask_ignore` {a, b} → {revision}. */
   mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore', args: Record<string, unknown>): Promise<Record<string, unknown>>;
+  /** Compass (app/src/compass_actions.rs): `compass_templates` → {templates}; `compass_analyze`
+   *  {template?, contrast?} → the song analysis (energy per bar, sections, key, notes…); edits
+   *  (`compass_blueprint` {template, replace?}, …) are one undo step each and return {revision}. */
+  compass(cmd: CompassCmd, args: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** FX chain presets in the user's library, by name, and the folder they are kept in. */
   fxChains(): Promise<{ dir: string; presets: FxChainPreset[] }>;
   /** Saves the effects of `insert` as preset `name`; an existing name fails with `EXISTS:` unless `overwrite`. */
@@ -439,6 +447,8 @@ export interface Backend {
   libraryAnalyze(paths: string[]): Promise<SampleAnalyzed[]>;
   /** The `n` analysed files among `among` that sound most like `path`, closest first. */
   librarySimilar(path: string, among: string[], n?: number): Promise<{ path: string; dist: number }[]>;
+  /** Dig, the sound browser: one request per op (`scan`, `search`, `match`, `map`, `kit`, `audition`, …). */
+  dig<T = unknown>(args: DigArgs): Promise<T>;
   libraryAddFolder(): Promise<string[]>;
   libraryRemoveFolder(path: string): Promise<string[]>;
   /** A new project: empty (eight tracks, the starter kit in the Channel Rack), or with `demo` the built-in demo project. */

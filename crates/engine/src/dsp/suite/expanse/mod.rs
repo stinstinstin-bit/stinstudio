@@ -5,6 +5,7 @@
 //!     └─ input (cuts, drive) ─ throw ─ pre-delay ─┬─ Space ──┐                                 │
 //!                                                 ├─ Room ───┤ (the old mode rings out while   │
 //!                                                 ├─ Echo ───┤  the new one fades in)          │
+//!                                                 ├─ Convolve┤                                 │
 //!                    (no pre-delay) ──────────────┴─ Reverse ┴─ wet out (cuts, M/S EQ, thick, ┘
 //!                                                     width, bass mono) ─ duck ─ tail gate ─ drop
 //! ```
@@ -13,8 +14,9 @@
 //! key-tuned tail, pump), **Room** (`room.rs`: 9 algorithms, 3 eras, Decay EQ; the old engine
 //! Reverb as "Classic v2"), **Echo** (`echo.rs`: 5 layouts, 12 voicings, groove, 6 loop
 //! filters; the old engine Delay as "Classic"), **Reverse** (`reverse.rs`: Live with
-//! look-ahead and Backwards). Convolve has its slot reserved
-//! ([`params::MODE_CONVOLVE_RESERVED`]) for the later wave.
+//! look-ahead and Backwards), **Convolve** (`convolve.rs`: zero-latency partitioned convolution
+//! of the factory impulse responses in `irs.rs` or the user's file; kernels built off the audio
+//! thread and handed over as an [`IrPack`] through `swap_data`).
 //!
 //! **Shared strip** (`strip.rs`): input cuts and drive, pre-delay (ms or synced), Freeze (Hold
 //! or Add, with fade), Duck (dry, key via [`Processor::process_sidechain`], or a synced curve;
@@ -55,7 +57,9 @@
 //!   the key (for now they are rows any caller can set); the tempo before `prepare`
 //!   ([`Expanse::set_tempo`]) so Reverse's first kernel matches it.
 //! - **Reverse Render** (written to the timeline before the clip): needs a timeline-write op.
-//! - **Convolve** (later wave): IR loading on a worker, Match to Room, Capture to IR.
+//! - **Convolve**: the studio builds each kernel off the audio thread ([`convolve::request`],
+//!   [`convolve::build`]) when its rows change, the user's file being a project source
+//!   (`conv.file` holds its id). Left for later: Match to Room, Capture to IR.
 //! - **Throw**: the Throw toggle is a row; writing it as automation from a pad is the studio's.
 //! - **Mod bank**: MIDI CC as a source and drawn LFO curves need the studio's MIDI routing and
 //!   curve editor; the bank is Expanse's private copy until the suite dedupes it.
@@ -64,7 +68,9 @@
 //! - **CPU bench** (`STIN_BENCH=1`) and the Lens spectrum hook.
 
 pub mod compat;
+pub mod convolve;
 pub mod echo;
+pub mod irs;
 pub mod modbank;
 pub mod params;
 pub mod presets;
@@ -81,13 +87,19 @@ use crate::processor::{FxData, NoDenormals, ParamBlock, ProcessCtx, Processor, S
 use super::super::shared::delayline::DelayLine;
 use super::kit::{self, choice, from_normalized, sanitize, sanitize_one, Guard, Smooth};
 use compat::{ClassicDelay, ClassicReverb};
+use convolve::{Convolve, IrPack};
 use echo::Echo;
 use modbank::{ModBank, Sense};
-use params::{idx, sync_beats, MODE_ECHO, MODE_REVERSE, MODE_ROOM, MODE_SPACE, PARAMS, ROOM_CLASSIC, SLOTS, VOICE_CLASSIC};
+use params::{
+    idx, sync_beats, MODES, MODE_CONVOLVE, MODE_ECHO, MODE_REVERSE, MODE_ROOM, MODE_SPACE, PARAMS, ROOM_CLASSIC, SLOTS, VOICE_CLASSIC,
+};
 use reverse::Reverse;
 use room::Room;
 use space::Space;
 use strip::{Ducker, Input, TailGate, WetOut};
+
+/// How many modes (engines) there are.
+const NM: usize = MODES.len();
 
 /// Control period (frames): mod bank, smoothing and engine controls run every `CTL` frames.
 pub const CTL: usize = 32;
@@ -131,6 +143,7 @@ struct Engines {
     room: Room,
     echo: Echo,
     rev: Reverse,
+    conv: Convolve,
 }
 
 impl Engines {
@@ -139,6 +152,7 @@ impl Engines {
             MODE_SPACE => self.space.control(v, cx),
             MODE_ROOM => self.room.control(v, cx),
             MODE_ECHO => self.echo.control(v, cx),
+            MODE_CONVOLVE => self.conv.control(v, cx),
             _ => self.rev.control(v, cx),
         }
     }
@@ -149,6 +163,7 @@ impl Engines {
             MODE_SPACE => self.space.tick(xl, xr, beat),
             MODE_ROOM => self.room.tick(xl, xr),
             MODE_ECHO => self.echo.tick(xl, xr),
+            MODE_CONVOLVE => self.conv.tick(xl, xr),
             _ => self.rev.tick(xl, xr),
         }
     }
@@ -158,6 +173,7 @@ impl Engines {
             MODE_SPACE => self.space.clear(),
             MODE_ROOM => self.room.clear(),
             MODE_ECHO => self.echo.clear(),
+            MODE_CONVOLVE => self.conv.clear(),
             _ => self.rev.clear(),
         }
     }
@@ -167,6 +183,7 @@ impl Engines {
             MODE_SPACE => self.space.tail_s(),
             MODE_ROOM => self.room.tail_s(),
             MODE_ECHO => self.echo.tail_s(),
+            MODE_CONVOLVE => Some(self.conv.tail_s()),
             _ => Some(self.rev.tail_s()),
         }
     }
@@ -208,7 +225,7 @@ enum DropState {
 
 /// Which compat voice runs: 0 none, 1 Classic v2 reverb, 2 Classic delay.
 fn compat_kind(v: &[f32; SLOTS]) -> u8 {
-    match choice(v[idx::MODE], 4) {
+    match choice(v[idx::MODE], NM) {
         MODE_ROOM if choice(v[idx::ROOM_ALGO], params::ROOMS.len()) == ROOM_CLASSIC => 1,
         MODE_ECHO if choice(v[idx::ECHO_VOICE], params::VOICES.len()) == VOICE_CLASSIC => 2,
         _ => 0,
@@ -226,6 +243,8 @@ fn row_owner(i: usize) -> Option<usize> {
         Some(MODE_ECHO)
     } else if id.starts_with("rev.") {
         Some(MODE_REVERSE)
+    } else if id.starts_with("conv.") {
+        Some(MODE_CONVOLVE)
     } else {
         None
     }
@@ -275,7 +294,7 @@ pub struct Expanse {
     dip_rows: Box<[bool; SLOTS]>,
     owner: Box<[Option<usize>; SLOTS]>,
     eng: Option<Box<Engines>>,
-    slots: [Slot; 4],
+    slots: [Slot; NM],
     mode: usize,
     frames: u64,
     first: bool,
@@ -363,7 +382,7 @@ impl Expanse {
             dip_rows,
             owner,
             eng: None,
-            slots: [Slot::default(); 4],
+            slots: [Slot::default(); NM],
             mode: MODE_SPACE,
             frames: 0,
             first: true,
@@ -476,7 +495,7 @@ impl Expanse {
         *self.applied = *self.v;
         *self.view = *self.v;
         *self.last_view = *self.v;
-        self.mode = choice(self.v[idx::MODE], 4);
+        self.mode = choice(self.v[idx::MODE], NM);
         self.first = true;
     }
 
@@ -522,7 +541,7 @@ impl Expanse {
             }
         }
         // mode change: the new engine takes the input, the old one rings out
-        let want = choice(self.sm[idx::MODE], 4);
+        let want = choice(self.sm[idx::MODE], NM);
         let mut fresh = false;
         if self.first {
             self.mode = want;
@@ -620,7 +639,7 @@ impl Expanse {
             snap: false,
         };
         if changed {
-            for m in 0..4 {
+            for m in 0..NM {
                 if !self.slots[m].live && !self.first {
                     continue;
                 }
@@ -724,7 +743,7 @@ impl Expanse {
         // engines
         let (mut wl, mut wr) = (0.0f32, 0.0f32);
         let mode = self.mode;
-        for m in 0..4 {
+        for m in 0..NM {
             let s = &mut self.slots[m];
             if !s.live {
                 continue;
@@ -763,7 +782,7 @@ impl Expanse {
                 self.drop_g = (self.drop_g - 1.0 / (DROP_CUT_S * self.sr)).max(0.0);
                 if self.drop_g <= 0.0 && !*cleared {
                     *cleared = true;
-                    for m in 0..4 {
+                    for m in 0..NM {
                         if self.slots[m].live {
                             e.clear(m);
                         }
@@ -834,10 +853,10 @@ impl Expanse {
     }
 
     fn clear_engines(&mut self, e: &mut Engines) {
-        for m in 0..4 {
+        for m in 0..NM {
             e.clear(m);
         }
-        self.slots = [Slot::default(); 4];
+        self.slots = [Slot::default(); NM];
         self.first = true;
     }
 
@@ -926,9 +945,18 @@ impl Expanse {
 
 impl Processor for Expanse {
     fn prepare(&mut self, sr: f32, max_block: usize) {
-        self.sr = sr;
         self.max_block = max_block.max(1);
-        let mut e = Box::new(Engines { space: Space::new(sr), room: Room::new(sr), echo: Echo::new(sr), rev: Reverse::new(sr) });
+        // a Convolve kernel survives a new `prepare` at the same rate (its pack came separately)
+        let conv = match self.eng.take() {
+            Some(old) if self.sr == sr => {
+                let mut c = old.conv;
+                c.clear();
+                c
+            }
+            _ => Convolve::new(sr),
+        };
+        self.sr = sr;
+        let mut e = Box::new(Engines { space: Space::new(sr), room: Room::new(sr), echo: Echo::new(sr), rev: Reverse::new(sr), conv });
         self.k_ctl = 1.0 - (-(CTL as f32) / (SMOOTH_MS * 0.001 * sr)).exp();
         self.hstep = 1.0 / (HANDOVER_S * sr);
         self.pstep = 1.0 / (PARK_FADE_S * sr);
@@ -997,7 +1025,7 @@ impl Processor for Expanse {
 
     /// The compat voice's parameter block: the old Reverb's in Room, the old Delay's in Echo.
     fn set_params(&mut self, p: &ParamBlock) {
-        match choice(self.v[idx::MODE], 4) {
+        match choice(self.v[idx::MODE], NM) {
             MODE_ROOM => self.rev_c.set_params(p),
             MODE_ECHO => self.del_c.set_params(p),
             _ => {}
@@ -1014,9 +1042,19 @@ impl Processor for Expanse {
         self.v[i] = sanitize_one(d, from_normalized(d, normalized.clamp(0.0, 1.0)));
     }
 
-    /// A whole value set (`Box<[f32; SLOTS]>`, e.g. a preset from [`kit::preset_values`]).
-    /// With Mix lock on, the mix stays where it is.
+    /// A whole value set (`Box<[f32; SLOTS]>`, e.g. a preset from [`kit::preset_values`]; with
+    /// Mix lock on, the mix stays where it is), or a Convolve kernel ([`IrPack`]).
     fn swap_data(&mut self, data: FxData) -> Option<FxData> {
+        // a Convolve kernel (`convolve::build`): the engine takes it, what it lets go of goes back
+        let data = match data.downcast::<IrPack>() {
+            Ok(p) => {
+                return match self.eng.as_mut() {
+                    Some(e) => e.conv.take(p).map(|b| b as FxData),
+                    None => Some(p),
+                };
+            }
+            Err(d) => d,
+        };
         let lock = choice(self.v[idx::MIX_LOCK], 2) == 1;
         let mix = self.v[idx::MIX];
         let (changed, back) = kit::swap_values::<SLOTS>(&mut self.v, data);

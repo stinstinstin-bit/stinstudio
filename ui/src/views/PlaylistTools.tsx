@@ -5,6 +5,7 @@ import { Show } from 'solid-js';
 import { t } from '../lib/i18n';
 import { autoSnap, SNAP_DIVISIONS, SNAP_TRIPLETS, snapName } from '../lib/snap';
 import * as A from '../state/actions';
+import { compassOpen, toggleCompass } from '../state/compass';
 import { isMobile } from '../state/mobile';
 import { setU, U } from '../state/ui';
 import { ChipSelect, SnapChip, ToolSeg } from '../ui/EditorBar';
@@ -27,6 +28,9 @@ export function PlaylistTools() {
       {/* what dragging a clip edge does (FL's stretch switch, Shift+M) */}
       <ChipSelect label={t('a.pl.edges')} title={t(U.stretchMode ? 'a.pl.modeStretchTip' : 'a.pl.modeTrimTip')} value={U.stretchMode ? '1' : '0'}
         options={[[t('a.pl.modeTrim'), '0'], [t('a.pl.modeStretch'), '1']]} onChange={v => { if ((v === '1') !== U.stretchMode) A.toggleStretchMode(); }} />
+      {/* Compass: sections, energy and DJ checks docked over the Playlist */}
+      <button class={['chip', 'cmp-chip', { on: compassOpen() }]} aria-pressed={compassOpen() ? 'true' : 'false'} title={t('c.compass.tip')}
+        onClick={() => toggleCompass()}>{t('c.compass.title')}</button>
       </Show>
     </div>
   );

@@ -171,3 +171,82 @@ fn expanse_never_allocates_in_the_audio_callback() {
     }
     const { assert!(params::COUNT <= SLOTS) };
 }
+
+/// Convolve: kernels arrive while it plays (a first one with its state, a reshaped one that
+/// morphs, another impulse response that rings the old one out, one that waits for a fade), with
+/// the IR's rows moved and a reset: nothing allocates, and everything let go of comes back.
+#[test]
+fn convolve_never_allocates_in_the_audio_callback() {
+    use wave_engine::dsp::suite::expanse::convolve::{build, request};
+    let mut v = defaults();
+    v[idx::MODE] = params::MODE_CONVOLVE as f32;
+    v[idx::CONV_IR] = 4.0;
+    let req = |f: &dyn Fn(&mut Vec<f32>)| {
+        let mut w = v.clone();
+        f(&mut w);
+        request(&w, SR, None).unwrap()
+    };
+    let first = build(&req(&|_| {}), true).unwrap();
+    let mut packs: Vec<Option<FxData>> = vec![
+        Some(build(&req(&|w| w[idx::CONV_SIZE] = 140.0), false).unwrap()),
+        Some(build(&req(&|w| w[idx::CONV_DECAY] = 40.0), false).unwrap()),
+        Some(build(&req(&|w| w[idx::CONV_IR] = 11.0), true).unwrap()),
+        Some(build(&req(&|w| w[idx::CONV_IR] = 1.0), true).unwrap()),
+        Some(build(&req(&|w| w[idx::CONV_IR] = 1.0), false).unwrap()),
+    ];
+    let mut fx = Expanse::new();
+    fx.set_tempo(BPM);
+    fx.set_values(&v);
+    fx.prepare(SR, 4096);
+    let mut back: Vec<FxData> = Vec::with_capacity(16);
+    if let Some(b) = fx.swap_data(first) {
+        back.push(b);
+    }
+    let mut l = vec![0f32; 4096];
+    let mut r = vec![0f32; 4096];
+    let sizes = [64usize, 1, 37, 512, 4096, 333];
+    let mut seed = 99u32;
+    let mut beat = 0.0;
+    ARMED.with(|a| a.set(true));
+    for i in 0..260 {
+        let n = sizes[i % sizes.len()];
+        for (a, b) in l[..n].iter_mut().zip(r[..n].iter_mut()) {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            *a = (seed as f32 / u32::MAX as f32 - 0.5) * 0.6;
+            *b = *a * 0.5;
+        }
+        fx.process(&mut l[..n], &mut r[..n], &ProcessCtx { sample_rate: SR, bpm: BPM, beat, playing: true });
+        beat += n as f64 * BPM / (60.0 * SR as f64);
+        let mut give = |k: usize, fx: &mut Expanse| {
+            if let Some(d) = packs[k].take() {
+                if let Some(b) = fx.swap_data(d) {
+                    back.push(b);
+                }
+            }
+        };
+        match i {
+            20 => give(0, &mut fx),
+            21 => give(1, &mut fx), // mid-fade: it waits
+            60 => give(2, &mut fx),
+            100 => set(&mut fx, idx::CONV_TONE, -60.0),
+            110 => set(&mut fx, idx::CONV_WIDTH, 180.0),
+            120 => set(&mut fx, idx::FREEZE, 1.0),
+            130 => set(&mut fx, idx::FREEZE, 0.0),
+            150 => give(3, &mut fx),
+            180 => fx.reset(),
+            200 => give(4, &mut fx),
+            220 => set(&mut fx, idx::MODE, 1.0),
+            240 => set(&mut fx, idx::MODE, params::MODE_CONVOLVE as f32),
+            _ => {}
+        }
+        assert!(l[..n].iter().chain(&r[..n]).all(|x| x.is_finite() && x.abs() <= 4.0), "block {i}");
+        let _ = fx.tail_samples();
+        let _ = fx.latency_samples();
+    }
+    ARMED.with(|a| a.set(false));
+    let allocs = ALLOCS.with(|n| n.replace(0));
+    assert_eq!(allocs, 0, "{allocs} allocations in the audio callback");
+    assert!(back.len() >= 4, "{} packs came back", back.len());
+}

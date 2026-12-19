@@ -1,5 +1,5 @@
 import type { Backend } from './backend';
-import type { Id, Relinked, RelinkSearch } from './types';
+import type { DigArgs, Id, Relinked, RelinkSearch } from './types';
 
 /** Command/event transport only. The command mapping does not know about Tauri or the browser. */
 export interface CommandTransport {
@@ -153,6 +153,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     relinkSources: async items => (await invoke<{ relinked: Relinked[] }>('relink_sources', { args: { items } })).relinked,
     relinkSearch: async folder => (await invoke<{ search: RelinkSearch }>('relink_search', { args: { folder } })).search,
     mixAssist: (cmd, args) => invoke('mix_assist', { cmd, args }),
+    compass: (cmd, args) => invoke('compass', { cmd, args }),
     fxChains: () => invoke('fx_chain', { cmd: 'fx_chains', args: {} }),
     fxChainSave: (insert, name, overwrite = false) => invoke('fx_chain', { cmd: 'fx_chain_save', args: { insert, name, overwrite } }),
     fxChainLoad: (insert, name, mode) => invoke('fx_chain', { cmd: 'fx_chain_load', args: { insert, name, mode } }),
@@ -218,6 +219,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     libraryFiles: q => invoke('library_files', { kit: q.kit ?? null, folder: q.folder ?? null }),
     libraryAnalyze: paths => invoke('library_analyze', { paths }),
     librarySimilar: (path, among, n) => invoke('library_similar', { path, among, n: n ?? null }),
+    dig: <T,>(args: DigArgs) => invoke<T>('dig', { args }),
     libraryAddFolder: () => invoke('library_add_folder'),
     libraryRemoveFolder: path => invoke('library_remove_folder', { path }),
     projectNew: demo => invoke('project_new', { demo: demo ?? false }),

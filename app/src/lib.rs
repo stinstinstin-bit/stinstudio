@@ -12,8 +12,10 @@ mod chords_actions;
 mod chords_actions_tests;
 mod cleanup_actions;
 mod cli_shim;
+mod compass_actions;
 mod crash_report;
 mod detach;
+mod dig;
 mod drafts;
 mod fx_chains;
 mod global_maps;
@@ -116,6 +118,8 @@ pub struct App {
     templates: templates::Templates,
     /// The library's loop / one-shot / tempo / key analysis, in the background.
     samples: sample_index::Index,
+    /// Dig, the sound browser: its listing, library and map built from `samples`.
+    dig: dig::State,
     /// Startup progress: the UI's first state reply waits for the last project here.
     pub boot: Arc<boot::Boot>,
 }
@@ -658,6 +662,17 @@ async fn sidechain(
 async fn mix_assist(app: St<'_>, cmd: String, args: Value) -> R<Value> {
     if !mix_assist::COMMANDS.contains(&cmd.as_str()) {
         return Err(format!("not a mix assistant command: {cmd}"));
+    }
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || actions::control(&*a, &cmd, &args, None, None)).await.map_err(es)?
+}
+
+/// Compass (`compass_actions.rs`): templates, the song analysis (rendered and analysed off the
+/// UI thread), laying a blueprint's markers. The undo label rides in `args.label`.
+#[tauri::command]
+async fn compass(app: St<'_>, cmd: String, args: Value) -> R<Value> {
+    if !compass_actions::COMMANDS.contains(&cmd.as_str()) {
+        return Err(format!("not a Compass command: {cmd}"));
     }
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || actions::control(&*a, &cmd, &args, None, None)).await.map_err(es)?
@@ -1579,6 +1594,14 @@ async fn library_similar(app: St<'_>, path: String, among: Vec<String>, n: Optio
     })
     .await
     .map_err(es)
+}
+
+/// Dig, the sound browser: one command, `op` says what (`scan`, `search`, `match`, `map`,
+/// `kit`, `audition`, … see `wave_engine::dig::service`).
+#[tauri::command]
+async fn dig(app: St<'_>, args: Value) -> R<Value> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || dig::run(&a, &args)).await.map_err(es)?
 }
 
 #[tauri::command]
@@ -2831,6 +2854,7 @@ pub fn run(project_arg: Option<&str>) {
             musicxml,
             fx_chain,
             mix_assist,
+            compass,
             flatten_comp,
             export_in_place,
             consolidate_track,
@@ -2882,6 +2906,7 @@ pub fn run(project_arg: Option<&str>) {
             library_files,
             library_analyze,
             library_similar,
+            dig,
             library_add_folder,
             library_remove_folder,
             project_new,
@@ -3098,6 +3123,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         handle: std::sync::OnceLock::new(),
         drafts: drafts::Drafts::new(recovery::default_dir().join("Drafts")),
         samples: sample_index::Index::new(),
+        dig: dig::State::default(),
         templates: templates::Templates::new(wave_engine::engine::scratch_dir().parent().unwrap().join("Templates")),
         recovery: recovery::Recovery::start(recovery::default_dir()),
         open_guard,

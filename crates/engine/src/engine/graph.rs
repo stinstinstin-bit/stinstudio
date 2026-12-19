@@ -433,6 +433,15 @@ fn send_suite(c: &mut Core) {
                     send(c, Cmd::FxData { fx: id, data: k });
                 }
             }
+            // an Expanse in Convolve: a new impulse-response kernel when its shape moved (with
+            // a fresh state only for another response)
+            let old = c.sent_suite.get(&id);
+            let ir = crate::dsp::suite::studio::ir_stamp(kind, &v, &c.project, sr);
+            if ir.is_some() && ir != old.and_then(|o| crate::dsp::suite::studio::ir_stamp(kind, o, &c.project, sr)) {
+                if let Some(k) = crate::dsp::suite::studio::ir_data(kind, &v, old.map(|o| &o[..]), &c.project, sr) {
+                    send(c, Cmd::FxData { fx: id, data: k });
+                }
+            }
             c.sent_suite.insert(id, v);
         }
     }

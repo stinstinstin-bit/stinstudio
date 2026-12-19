@@ -1318,6 +1318,20 @@ export interface SampleKey { /** pitch class, 0 = C */ root: number; minor: bool
 export interface SampleInfo { dur: number; kind: 'loop' | 'oneShot'; tempo?: SampleTempo; key?: SampleKey; feat: number[] }
 /** One file's analysis: `info`, or `error` when it could not be analysed. */
 export interface SampleAnalyzed { path: string; info?: SampleInfo; error?: string }
+/** Dig (the sound browser, engine `dig::service`): a request names its `op`. */
+export interface DigArgs { op: string; [k: string]: unknown }
+/** A Dig role (engine `dig::Role`). */
+export type DigRole = 'kick' | 'snare' | 'clap' | 'hat' | 'openHat' | 'perc' | 'ride' | 'crash' | 'bass' | 'chord' | 'lead' | 'pad' | 'vocal' | 'fx' | 'drums' | 'other';
+/** A library sound as Dig lists it; Match adds `score`, `shift`, `ratio` and `why`. */
+export interface DigSound {
+  path: string; name: string; kind: 'loop' | 'oneShot'; dur: number; role: DigRole; badge: string; tags: string[];
+  key?: string | null; bpm?: number | null; bright?: number | null; attack?: number | null; pitch?: number | null;
+  score?: number; shift?: number; ratio?: number; why?: string[]; dist?: number; adds?: string;
+}
+export interface DigPoint { path: string; x: number; y: number; role: DigRole }
+export interface DigZone { role: DigRole; x: number; y: number; r: number; count: number }
+export interface DigKitSlot { lane: number; name: string; role: DigRole; locked: boolean; sound?: DigSound | null }
+export interface DigLayer { role: DigRole; sound?: DigSound | null }
 /** `library-analysis`: files just analysed, and how many still wait. */
 export interface SampleAnalysisBatch { items: SampleAnalyzed[]; pending: number }
 

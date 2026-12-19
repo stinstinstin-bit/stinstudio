@@ -7,18 +7,42 @@
 //! - [`idx`] holds every row's index, resolved at compile time from its id ([`row`]).
 //! - Song data the engine fills later rides in rows too: `song_drop` (the drop's beat + 1, 0 =
 //!   none, as Build's `SONG_DROP`), `song_key` and `song_scale` (for the key-tuned tail).
-//! - The mode switch has room for **Convolve** at index 4 (a later wave): it is not offered yet,
-//!   so no control does nothing; adding it appends to [`MODES`] and old values stay valid.
+//! - **Convolve** (index 4) came later: appended to [`MODES`], its rows (`conv.*`) appended at the
+//!   table's end with neutral defaults, so older values and presets stay what they were.
 
 use super::super::kit::{knob, logknob, pick, toggle, ParamDef};
 
-pub const MODES: [&str; 4] = ["Space", "Room", "Echo", "Reverse"];
+pub const MODES: [&str; 5] = ["Space", "Room", "Echo", "Reverse", "Convolve"];
 pub const MODE_SPACE: usize = 0;
 pub const MODE_ROOM: usize = 1;
 pub const MODE_ECHO: usize = 2;
 pub const MODE_REVERSE: usize = 3;
-/// Reserved for Convolve (wave 4): impulse responses, Match to Room, Capture to IR.
-pub const MODE_CONVOLVE_RESERVED: usize = 4;
+/// Impulse responses: the factory set ([`IRS`]) or the user's own file.
+pub const MODE_CONVOLVE: usize = 4;
+/// Convolve's impulse responses: the factory set (built from code, `irs.rs`), then the user's file.
+pub const IRS: [&str; 17] = [
+    "Clap Room",
+    "Drum Room",
+    "Small Room",
+    "Concrete Stairwell",
+    "Warehouse",
+    "Vocal Plate",
+    "Bright Plate",
+    "Dark Plate",
+    "Small Hall",
+    "Concert Hall",
+    "Cathedral",
+    "Short Spring",
+    "Long Spring",
+    "Echo Chamber",
+    "80s Digital",
+    "Lo-fi Box",
+    "Your file",
+];
+/// The [`IRS`] entry that plays the user's file (`conv.file`).
+pub const IR_FILE: usize = 16;
+/// The largest source id `conv.file` holds exactly (an `f32`).
+pub const MAX_FILE_ID: f64 = 16_777_216.0;
 
 pub const SHAPES: [&str; 16] = [
     "Echoes",
@@ -155,15 +179,16 @@ pub const fn row(id: &str) -> usize {
 /// Rows in the table.
 pub const COUNT: usize = PARAMS.len();
 /// The value-set size Expanse takes through `swap_data` (`[f32; SLOTS]`).
-pub const SLOTS: usize = 384;
+pub const SLOTS: usize = 400;
 const _: () = assert!(COUNT <= SLOTS);
 
 /// Every mode's eight face controls (row indices), in the doc's order.
-pub const FACES: [[usize; 8]; 4] = [
+pub const FACES: [[usize; 8]; 5] = [
     [idx::SPACE_SHAPE, idx::SPACE_TIME, idx::SPACE_SPREAD, idx::SPACE_DENSITY, idx::SPACE_FB, idx::SPACE_MOTION, idx::DUCK, idx::MIX],
     [idx::ROOM_ALGO, idx::ROOM_SIZE, idx::ROOM_DECAY, idx::PREDELAY, idx::ROOM_CHARACTER, idx::ROOM_TONE, idx::DUCK, idx::MIX],
     [idx::ECHO_VOICE, idx::ECHO_TIME, idx::ECHO_FB, idx::ECHO_LAYOUT, idx::ECHO_TONE, idx::ECHO_WOBBLE, idx::DUCK, idx::MIX],
     [idx::REV_STYLE, idx::REV_LENGTH, idx::REV_SPACE, idx::REV_CURVE, idx::REV_GAP, idx::REV_STUTTER, idx::DUCK, idx::MIX],
+    [idx::CONV_IR, idx::CONV_SIZE, idx::CONV_DECAY, idx::PREDELAY, idx::CONV_TONE, idx::CONV_WIDTH, idx::DUCK, idx::MIX],
 ];
 
 /// Plain-words tooltips for the face controls (the doc's wording), by row index.
@@ -175,7 +200,11 @@ pub fn tooltip(row: usize) -> Option<&'static str> {
         idx::SPACE_MOTION => "how much the tail moves",
         idx::DUCK => "gets out of the way while you play",
         idx::ROOM_CHARACTER => "clean to lively",
-        idx::ROOM_TONE | idx::ECHO_TONE => "dark to bright",
+        idx::ROOM_TONE | idx::ECHO_TONE | idx::CONV_TONE => "dark to bright",
+        idx::CONV_IR => "the space you hear: ours, or your own file",
+        idx::CONV_SIZE => "shrinks or stretches the space",
+        idx::CONV_DECAY => "shortens the tail",
+        idx::CONV_WIDTH => "narrow to extra wide",
         idx::ECHO_FB => "how many repeats",
         idx::ECHO_WOBBLE => "tape drift",
         idx::REV_CURVE => "how it rises",
@@ -585,6 +614,17 @@ pub const PARAMS: &[ParamDef] = &[
     pick("r50.src", "Route 50 source", 0.0, &MOD_SOURCES),
     pick("r50.dst", "Route 50 target", 0.0, &MOD_TARGET_NAMES),
     knob("r50.amt", "Route 50 amount", -100.0, 100.0, 0.0, "%"),
+    // Convolve (appended: older value sets keep their rows)
+    pick("conv.ir", "IR", 2.0, &IRS),
+    knob("conv.size", "Size", 50.0, 200.0, 100.0, "%"),
+    knob("conv.decay", "Decay", 10.0, 100.0, 100.0, "%"),
+    knob("conv.tone", "Tone", -100.0, 100.0, 0.0, "%"),
+    knob("conv.width", "Width", 0.0, 200.0, 100.0, "%"),
+    knob("conv.start", "Trim start", 0.0, 500.0, 0.0, "ms"),
+    knob("conv.end", "Trim end", 5.0, 100.0, 100.0, "%"),
+    toggle("conv.reverse", "Reverse", false),
+    toggle("conv.true", "True stereo", true),
+    knob("conv.file", "Your IR file (source)", 0.0, MAX_FILE_ID, 0.0, ""),
 ];
 
 /// Row ids a mod route can target, in the order of [`MOD_TARGET_NAMES`].
@@ -883,6 +923,16 @@ pub mod idx {
     pub const MACRO2: usize = row("macro2");
     pub const MACRO3: usize = row("macro3");
     pub const MACRO4: usize = row("macro4");
+    pub const CONV_IR: usize = row("conv.ir");
+    pub const CONV_SIZE: usize = row("conv.size");
+    pub const CONV_DECAY: usize = row("conv.decay");
+    pub const CONV_TONE: usize = row("conv.tone");
+    pub const CONV_WIDTH: usize = row("conv.width");
+    pub const CONV_START: usize = row("conv.start");
+    pub const CONV_END: usize = row("conv.end");
+    pub const CONV_REVERSE: usize = row("conv.reverse");
+    pub const CONV_TRUE: usize = row("conv.true");
+    pub const CONV_FILE: usize = row("conv.file");
     /// First of the 16 Echo taps (level, pan per tap).
     pub const ECHO_TAP0: usize = row("echo.t1.lvl");
     /// First of the 50 mod routes (source, target, amount per route).

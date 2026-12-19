@@ -20,7 +20,7 @@ use crate::music;
 use crate::sources::Audio;
 
 /// Bumped whenever the analysis changes what it answers, so cached answers are redone.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 
 /// Shorter than this is always a one-shot.
 const MIN_LOOP_SECONDS: f64 = 1.2;
@@ -95,6 +95,10 @@ pub struct SampleInfo {
     /// Timbre fingerprint ([`FEATURES`] values, raw: the browser normalises them over the
     /// files it compares).
     pub feat: Vec<f32>,
+    /// Dig's sound facts (role, pitch, brightness, attack, loudness, timbre; see
+    /// [`crate::dig::facts`]). Left out by the quick analysis a drop uses.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facts: Option<crate::dig::Facts>,
 }
 
 // ---------------------------------------------------------------- names
@@ -513,7 +517,17 @@ fn classify(mono: &[f32], sr: u32, path: &Path, detail: bool, whole: Option<f64>
     let hits = onsets(&env, fps);
     let onset_rate = if head_dur > 0.0 { hits.len() as f32 / head_dur as f32 } else { 0.0 };
     let feat = if detail { fingerprint(mono, sr, dur, onset_rate, &mut planner) } else { vec![] };
-    let one_shot = |feat: Vec<f32>| SampleInfo { dur, kind: SampleKind::OneShot, tempo: None, key: None, feat };
+    let facts = |kind: SampleKind, tempo: Option<&SampleTempo>, feat: &[f32]| {
+        detail.then(|| crate::dig::facts::measure(mono, sr, &stem, &folder, kind, tempo, feat))
+    };
+    let one_shot = |feat: Vec<f32>| SampleInfo {
+        dur,
+        kind: SampleKind::OneShot,
+        tempo: None,
+        key: None,
+        facts: facts(SampleKind::OneShot, None, &feat),
+        feat,
+    };
 
     if dur < MIN_LOOP_SECONDS || tags.kind == Some(SampleKind::OneShot) {
         return one_shot(feat);
@@ -565,7 +579,8 @@ fn classify(mono: &[f32], sr: u32, path: &Path, detail: bool, whole: Option<f64>
             .filter(|k| k.confidence >= KEY_CONFIDENCE && k.tuning_cents.abs() <= KEY_TUNING_CENTS)
             .map(|k| SampleKey { root: k.root, minor: k.minor, from: Origin::Audio }),
     };
-    SampleInfo { dur, kind: SampleKind::Loop, tempo: Some(tempo), key, feat }
+    let facts = facts(SampleKind::Loop, Some(&tempo), &feat);
+    SampleInfo { dur, kind: SampleKind::Loop, tempo: Some(tempo), key, feat, facts }
 }
 
 /// The tempo a loop of `bpm` plays at in a song of `song` BPM: the loop's own tempo, halved
@@ -604,13 +619,13 @@ pub fn similar(query: usize, pool: &[&SampleInfo], n: usize) -> Vec<(usize, f32)
     let mut mean = [0f32; FEATURES];
     let same: Vec<usize> = (0..pool.len()).filter(|&i| ok(pool[i]) && pool[i].kind == q.kind).collect();
     for &i in &same {
-        for d in 0..FEATURES {
-            mean[d] += pool[i].feat[d] / same.len() as f32;
+        for (m, f) in mean.iter_mut().zip(&pool[i].feat) {
+            *m += f / same.len() as f32;
         }
     }
     for &i in &same {
-        for d in 0..FEATURES {
-            sd[d] += (pool[i].feat[d] - mean[d]).powi(2) / same.len() as f32;
+        for ((v, f), m) in sd.iter_mut().zip(&pool[i].feat).zip(&mean) {
+            *v += (f - m).powi(2) / same.len() as f32;
         }
     }
     let scale: Vec<f32> = sd.iter().zip(WEIGHTS).map(|(v, w)| w / v.sqrt().max(1e-3)).collect();

@@ -88,6 +88,8 @@ struct State {
     last_save: Option<Instant>,
     clock: u64,
     emit: Option<Emit>,
+    /// Analyses finished (and files relinked) so far: Dig rebuilds its library when it moves.
+    done: u64,
 }
 
 pub struct Index {
@@ -196,6 +198,42 @@ impl Index {
         ready
     }
 
+    /// The current answers of `paths` (cached and still matching their files); nothing is
+    /// queued. What Dig builds its library from.
+    pub fn current(&self, paths: &[String]) -> Vec<(String, SampleInfo)> {
+        let stamps: Vec<_> = paths.iter().map(|p| stamp(Path::new(p))).collect();
+        let mut s = self.state.lock();
+        self.load(&mut s);
+        let mut out = Vec::with_capacity(paths.len());
+        for (p, st) in paths.iter().zip(stamps) {
+            let Ok((size, mtime)) = st else { continue };
+            if let Some(info) = s.cache.get(p).filter(|e| e.size == size && e.mtime == mtime).and_then(|e| e.info.clone()) {
+                out.push((p.clone(), info));
+            }
+        }
+        out
+    }
+
+    /// Bumped by every finished analysis and relink.
+    pub fn generation(&self) -> u64 {
+        self.state.lock().done
+    }
+
+    /// A file moved from `from` to `to` (the same content, Dig's index says): its answer moves
+    /// with it, current for the file now at `to`.
+    pub fn relink(&self, from: &str, to: &str) {
+        let Ok((size, mtime)) = stamp(Path::new(to)) else { return };
+        let mut s = self.state.lock();
+        self.load(&mut s);
+        if let Some(mut e) = s.cache.remove(from) {
+            e.size = size;
+            e.mtime = mtime;
+            s.cache.insert(to.to_string(), e);
+            s.dirty = true;
+            s.done += 1;
+        }
+    }
+
     /// The `n` files among `among` (with current answers) that sound most like `path`.
     pub fn similar(&self, path: &str, among: &[String], n: usize) -> Vec<(String, f32)> {
         let paths: Vec<String> = std::iter::once(path.to_string()).chain(among.iter().cloned()).collect();
@@ -301,6 +339,7 @@ fn work(state: &Mutex<State>, analyze: &Analyze, file: Option<&Path>, save_every
             }
             s.dirty = true;
         }
+        s.done += 1;
         s.out.push(Analyzed { path: next, info, error });
         let done = s.queued.is_empty();
         let batch = flush(&mut s, done);
