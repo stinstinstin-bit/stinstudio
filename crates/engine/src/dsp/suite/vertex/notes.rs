@@ -6,6 +6,10 @@
 //! the first key (like the arp); Chord and Strum schedule their notes in a fixed queue. The
 //! full chord and progression engine is Keystone's (another suite plugin); these are the
 //! patch-embedded versions a Vertex preset carries (see the module docs' "Plugging in").
+//!
+//! **Clips** loops one of 12 clips (notes sorted by start) while a key is held, transposed by
+//! the key; the clips come from StinStudio's Piano Roll (a [`ClipBank`] swapped in), with four
+//! factory figures until then.
 
 use super::acid::{degree_semis, semis_degree, Rand};
 use super::arp::ArpOut;
@@ -574,5 +578,260 @@ mod tests {
             offs += 1;
         }
         assert_eq!(offs, 3);
+    }
+}
+
+// ------------------------------------------------------------------ Clips
+
+/// Notes a clip holds.
+pub const CLIP_NOTES: usize = 64;
+/// Clip slots in a bank.
+pub const CLIP_SLOTS: usize = 12;
+
+/// A clip's note: start and length in beats, key offset from the clip's root, velocity.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ClipNote {
+    pub start: f64,
+    pub len: f64,
+    pub key: i8,
+    pub vel: f32,
+}
+
+/// A looped clip (written in StinStudio's Piano Roll; played by the Clips module).
+#[derive(Clone, Copy, Debug)]
+pub struct Clip {
+    pub notes: [ClipNote; CLIP_NOTES],
+    pub n: usize,
+    /// Loop length in beats.
+    pub len: f64,
+}
+
+impl Default for Clip {
+    fn default() -> Self {
+        Clip { notes: [ClipNote::default(); CLIP_NOTES], n: 0, len: 4.0 }
+    }
+}
+
+/// 12 clips (built off the audio thread, swapped in through `swap_data`).
+#[derive(Clone, Debug)]
+pub struct ClipBank {
+    pub clips: [Clip; CLIP_SLOTS],
+}
+
+impl Default for ClipBank {
+    /// The factory clips: house bass and stab figures to start from (slot 1 an off-beat
+    /// bassline, 2 a rolling sixteenth bass, 3 a two-chord stab, 4 a garage skip).
+    fn default() -> Self {
+        let mut b = ClipBank { clips: [Clip::default(); CLIP_SLOTS] };
+        let figs: [&[(f64, f64, i8, f32)]; 4] = [
+            &[(0.5, 0.25, 0, 0.9), (1.5, 0.25, 0, 0.8), (2.5, 0.25, 0, 0.9), (3.25, 0.2, 12, 0.7), (3.5, 0.25, 0, 0.8)],
+            &[
+                (0.0, 0.2, 0, 0.9),
+                (0.25, 0.2, 0, 0.6),
+                (0.5, 0.2, 12, 0.8),
+                (0.75, 0.2, 0, 0.6),
+                (1.0, 0.2, 3, 0.9),
+                (1.25, 0.2, 0, 0.6),
+                (1.5, 0.2, 7, 0.8),
+                (1.75, 0.2, 0, 0.6),
+            ],
+            &[(0.0, 0.3, 0, 0.9), (0.0, 0.3, 3, 0.8), (0.0, 0.3, 7, 0.8), (1.5, 0.3, -2, 0.9), (1.5, 0.3, 2, 0.8), (1.5, 0.3, 5, 0.8)],
+            &[(0.0, 0.4, 0, 0.9), (0.75, 0.2, 0, 0.7), (1.5, 0.3, 7, 0.8), (2.0, 0.4, 0, 0.9), (2.75, 0.2, 3, 0.7), (3.5, 0.3, 5, 0.8)],
+        ];
+        for (k, f) in figs.iter().enumerate() {
+            let c = &mut b.clips[k];
+            for (i, &(start, len, key, vel)) in f.iter().enumerate() {
+                c.notes[i] = ClipNote { start, len, key, vel };
+            }
+            c.n = f.len();
+            c.len = if k == 1 { 2.0 } else { 4.0 };
+        }
+        b
+    }
+}
+
+/// The Clips module: holding a key loops the chosen clip, transposed by the key's distance
+/// from the clip root row; sample-accurate on its own clock (like the arp).
+#[derive(Clone, Debug)]
+pub struct ClipPlayer {
+    held: [u8; MAX_HELD],
+    nheld: usize,
+    t: f64,
+    /// Sounding notes: (key, id, off time).
+    sounding: [(u8, i32, f64); MAX_OUT],
+    ns: usize,
+    /// The loop and the note index next due in it.
+    lap: u64,
+    next: usize,
+    id: i32,
+    pub running: bool,
+}
+
+impl Default for ClipPlayer {
+    fn default() -> Self {
+        ClipPlayer {
+            held: [0; MAX_HELD],
+            nheld: 0,
+            t: 0.0,
+            sounding: [(0, 0, 0.0); MAX_OUT],
+            ns: 0,
+            lap: 0,
+            next: 0,
+            id: -4_000_000,
+            running: false,
+        }
+    }
+}
+
+impl ClipPlayer {
+    pub fn key_down(&mut self, key: u8) {
+        self.key_up(key);
+        if self.nheld < MAX_HELD {
+            self.held[self.nheld] = key;
+            self.nheld += 1;
+        }
+        if !self.running {
+            self.running = true;
+            self.t = 0.0;
+            self.lap = 0;
+            self.next = 0;
+        }
+    }
+
+    pub fn key_up(&mut self, key: u8) {
+        if let Some(i) = self.held[..self.nheld].iter().position(|&h| h == key) {
+            self.held.copy_within(i + 1..self.nheld, i);
+            self.nheld -= 1;
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.nheld = 0;
+    }
+
+    pub fn advance(&mut self, n: u32) {
+        if self.running {
+            self.t += n as f64;
+        }
+    }
+
+    /// The time (samples) of note `i` of lap `lap`.
+    fn at(c: &Clip, lap: u64, i: usize, spb: f64) -> f64 {
+        (lap as f64 * c.len.max(0.25) + c.notes[i].start) * spb
+    }
+
+    pub fn until_next(&self, c: &Clip, spb: f64) -> Option<u32> {
+        if !self.running {
+            return None;
+        }
+        let mut t = f64::INFINITY;
+        if c.n > 0 {
+            t = Self::at(c, self.lap, self.next.min(c.n - 1), spb);
+        }
+        for s in &self.sounding[..self.ns] {
+            t = t.min(s.2);
+        }
+        Some(((t - self.t).ceil().max(1.0)).min(u32::MAX as f64) as u32)
+    }
+
+    pub fn poll(&mut self, c: &Clip, spb: f64) -> Option<ArpOut> {
+        if !self.running {
+            return None;
+        }
+        // offs first
+        if let Some(i) = self.sounding[..self.ns].iter().position(|s| s.2 <= self.t) {
+            let (key, id, _) = self.sounding[i];
+            self.sounding[i] = self.sounding[self.ns - 1];
+            self.ns -= 1;
+            return Some(ArpOut::Off { key, id });
+        }
+        if self.nheld == 0 {
+            if self.ns == 0 {
+                self.running = false;
+            } else {
+                // the phrase ended: what still sounds ends now
+                for s in self.sounding[..self.ns].iter_mut() {
+                    s.2 = self.t;
+                }
+                return self.poll(c, spb);
+            }
+            return None;
+        }
+        if c.n == 0 {
+            return None;
+        }
+        if self.next >= c.n {
+            self.next = 0;
+            self.lap += 1;
+        }
+        let at = Self::at(c, self.lap, self.next, spb);
+        if at > self.t {
+            return None;
+        }
+        let nt = c.notes[self.next];
+        self.next += 1;
+        let held = self.held[self.nheld - 1] as i32;
+        let key = (held + nt.key as i32).clamp(0, 127) as u8;
+        self.id = self.id.wrapping_sub(1).min(-4_000_000);
+        if self.ns < MAX_OUT {
+            self.sounding[self.ns] = (key, self.id, at + (nt.len * spb).max(8.0));
+            self.ns += 1;
+        }
+        Some(ArpOut::On { key, vel: nt.vel.clamp(0.01, 1.0), tuning: 0.0, id: self.id })
+    }
+
+    pub fn stop(&mut self) -> Option<ArpOut> {
+        self.nheld = 0;
+        if self.ns > 0 {
+            self.ns -= 1;
+            let (key, id, _) = self.sounding[self.ns];
+            return Some(ArpOut::Off { key, id });
+        }
+        self.running = false;
+        None
+    }
+}
+
+// ------------------------------------------------------------------ Steps lane generator
+
+/// What [`generate_lane`] writes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LaneGen {
+    /// Random values.
+    Random,
+    /// A rising ramp over the lane's length.
+    Ramp,
+    /// A Euclidean rhythm of `hits` full-scale steps among zeros.
+    Euclid(usize),
+    /// Alternating up and down.
+    Alternate,
+}
+
+/// The Steps lane generator (off the audio thread, like Roll): fills lane `lane`'s first
+/// `length` values in `v` (the parameter values).
+pub fn generate_lane(v: &mut [f32], lane: usize, kind: LaneGen, seed: u32) {
+    let b = pr::lane(lane.min(pr::N_LANES - 1));
+    let len = v[b + pr::ln::LENGTH].round().clamp(1.0, pr::LANE_STEPS as f32) as usize;
+    let mut r = Rand(seed ^ 0x1A2E_0001);
+    for k in 0..len {
+        v[b + pr::ln::VALUES + k] = match kind {
+            LaneGen::Random => (r.unit() * 200.0 - 100.0).round(),
+            LaneGen::Ramp => (-100.0 + 200.0 * k as f32 / (len.max(2) - 1) as f32).round(),
+            LaneGen::Euclid(h) => {
+                let h = h.min(len);
+                if (k * h) % len < h {
+                    100.0
+                } else {
+                    0.0
+                }
+            }
+            LaneGen::Alternate => {
+                if k % 2 == 0 {
+                    100.0
+                } else {
+                    -100.0
+                }
+            }
+        };
     }
 }

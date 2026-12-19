@@ -225,27 +225,25 @@ pub fn factory_multi() -> &'static KeysBank {
 /// Harmonic magnitudes of every frame of every factory table (Spectral mode), analysed once.
 pub fn table_spectra(tables: &[Table]) -> &'static [Vec<[f32; MAX_PARTIALS]>] {
     static S: OnceLock<Vec<Vec<[f32; MAX_PARTIALS]>>> = OnceLock::new();
-    S.get_or_init(|| {
-        const N: usize = 1024;
-        tables
-            .iter()
-            .map(|t| {
-                (0..t.frames())
-                    .map(|f| {
-                        let mut re: Vec<f32> = (0..N).map(|i| t.read_level(f, 0, i as f32 / N as f32)).collect();
-                        let mut im = vec![0f32; N];
-                        fft(&mut re, &mut im);
-                        let mut m = [0f32; MAX_PARTIALS];
-                        for (k, v) in m.iter_mut().enumerate() {
-                            let h = k + 1;
-                            *v = (re[h] * re[h] + im[h] * im[h]).sqrt() * 2.0 / N as f32;
-                        }
-                        m
-                    })
-                    .collect()
-            })
-            .collect()
-    })
+    S.get_or_init(|| tables.iter().map(analyse_table).collect())
+}
+
+/// Harmonic magnitudes of every frame of `t` (off the audio thread).
+pub fn analyse_table(t: &Table) -> Vec<[f32; MAX_PARTIALS]> {
+    const N: usize = 1024;
+    (0..t.frames())
+        .map(|f| {
+            let mut re: Vec<f32> = (0..N).map(|i| t.read_level(f, 0, i as f32 / N as f32)).collect();
+            let mut im = vec![0f32; N];
+            fft(&mut re, &mut im);
+            let mut m = [0f32; MAX_PARTIALS];
+            for (k, v) in m.iter_mut().enumerate() {
+                let h = k + 1;
+                *v = (re[h] * re[h] + im[h] * im[h]).sqrt() * 2.0 / N as f32;
+            }
+            m
+        })
+        .collect()
 }
 
 /// In-place radix-2 FFT (length a power of two). Off the audio thread.
@@ -321,6 +319,9 @@ pub struct ModeEnv<'a> {
     pub spectra: &'a [Vec<[f32; MAX_PARTIALS]>],
     /// The bank Multisample plays until one is loaded.
     pub multi_fallback: Option<&'a KeysBank>,
+    /// The user tables and their spectra (choices after the factory tables).
+    pub user: &'a [Table],
+    pub user_spectra: &'a [Vec<[f32; MAX_PARTIALS]>],
     /// The note: key, velocity, held, its count (a change = a new note), a seed.
     pub key: u8,
     pub vel: f32,
@@ -501,8 +502,11 @@ fn additive_levels(s: &ModeSet, n: usize, a: &mut [f32; MAX_PARTIALS]) {
 
 /// The Spectral mode's harmonic levels: the table's spectrum at the scan position, shifted
 /// (Warp), smeared (control 1) and formant-shifted (control 3).
-fn spectral_levels(s: &ModeSet, n: usize, spectra: &[Vec<[f32; MAX_PARTIALS]>], a: &mut [f32; MAX_PARTIALS]) {
-    let Some(frames) = spectra.get(s.table as usize).or_else(|| spectra.first()) else {
+fn spectral_levels(s: &ModeSet, n: usize, env: &ModeEnv, a: &mut [f32; MAX_PARTIALS]) {
+    let i = s.table as usize;
+    let nf = env.spectra.len();
+    let frames = if i < nf { env.spectra.get(i) } else { env.user_spectra.get(i - nf).or_else(|| env.spectra.last()) };
+    let Some(frames) = frames.filter(|f| !f.is_empty()) else {
         *a = [0.0; MAX_PARTIALS];
         return;
     };
@@ -698,7 +702,7 @@ impl ModeState {
                 };
                 match s.source {
                     0 => {
-                        let tab = &env.tables[(s.table as usize).min(env.tables.len() - 1)];
+                        let tab = super::oscs::pick_table(env.tables, env.user, s.table);
                         gp.speed = f * 2048.0 / sr;
                         self.grains.tick(&gp, &TableSrc(tab))
                     }
@@ -869,7 +873,7 @@ impl ModeState {
                 let n = ((0.45 / inc.max(1e-6)) as usize).clamp(1, MAX_PARTIALS);
                 let mut a = [0f32; MAX_PARTIALS];
                 if set.mode == mode::SPECTRAL {
-                    spectral_levels(set, n, env.spectra, &mut a);
+                    spectral_levels(set, n, env, &mut a);
                     b.noise = set.m[1];
                 } else {
                     additive_levels(set, n, &mut a);
@@ -1064,6 +1068,8 @@ mod tests {
             factory: factory_samples(),
             spectra: table_spectra(t),
             multi_fallback: Some(factory_multi()),
+            user: &[],
+            user_spectra: &[],
             key: 60,
             vel: 0.8,
             held: true,

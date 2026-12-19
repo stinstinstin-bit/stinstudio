@@ -1,14 +1,19 @@
 //! Vertex, StinStudio's flagship synth (design: the project's `stinstudio-suite/vertex.md`).
-//! This is milestone M1: the voice core, the Classic engine, Wavetable / Analog / FM
-//! oscillators with Sub and Noise, the Clean and Analog filter families, envelopes and LFOs,
-//! the 64-slot modulation matrix, the arp, the Main bus and the first factory presets.
+//! Milestones M1 and M2: the voice core and the Classic engine; ten oscillator modes
+//! (Wavetable, Analog, FM, Sample, Multisample, Granular, Spectral, Physical, Additive,
+//! Shape) with Sub and Noise; 46 filter types in nine families; envelopes, LFOs, Steps lanes
+//! and Gesture lanes; the 128-slot modulation matrix; the note modules (Arp, Steps, Acid,
+//! Clips, Chord, Strum) and the Acid voice; Buses A and B, the Main bus and the voice split;
+//! the Table page's engine side; the Rings snapshot; the factory presets.
 //!
 //! # How it runs
 //!
 //! - **One parameter table** ([`params::params`]), the suite's way: the first 8 rows are the
 //!   simple face's 8 big controls (Macros 1–8: Position, Warp, Cutoff, Resonance, Motion,
 //!   Spread, Dirt, Space), wired to the sound through ordinary matrix rows so every patch can
-//!   re-point them. Picks choose modes (engine, oscillator mode, filter family, …).
+//!   re-point them. Picks choose modes (engine, oscillator mode, filter family, …). Every M2
+//!   row comes after M1's rows and defaults to "no change", so M1 patches keep their sound bit
+//!   for bit (the tests fingerprint every M1 preset).
 //! - **Two engines.** *Full* is Vertex's own voice engine ([`voice`]). *Classic* is the
 //!   existing built-in synth, hosted unchanged ([`classic`]): a Synth or Hybrid channel's patch
 //!   played through Vertex renders bit-identically. Switching engines crossfades (the old
@@ -17,30 +22,48 @@
 //!   log-domain for log rows), the matrix is evaluated per voice and every continuous value
 //!   ramps per sample to its new target. A note starting between two steps computes its own
 //!   step at once. Discrete changes (oscillator mode, unison count, table, filter type, noise
-//!   type, …) crossfade over 20 ms inside each voice; a matrix row whose source or destination
+//!   type, bus module, …) crossfade over 20 ms; a matrix row whose source or destination
 //!   changes fades its amount out and back in.
-//! - **Block-size independence.** The voice engine and the arp are exact for any block size
-//!   (control steps fall on absolute sample times). The Main bus reuses the built-in synth's
-//!   effect chain, fed the same pieces of at most 32 samples; the tests check that the whole
-//!   output agrees across block sizes below −90 dBFS.
-//! - **Quality.** Wavetables are mip-mapped (a band-limited level pair crossfaded per half
-//!   octave); Analog waves are read from band-limited single-frame tables (square and pulse
-//!   as saw differences); the jumps and corners at a hard-sync or warp reset get a polyBLEP
-//!   and polyBLAMP; FM, phase warps and hard sync run 2× oversampled at *Quality* and 4× at
-//!   *High* (*Eco*: none). Measured: tables and Analog ≥ 60 dB alias SNR to C7, warps ≥ 55 /
-//!   65 dB at 2× / 4× to C6 (in the band the decimators pass, to 0.4·rate).
-//! - **Safety.** No allocation, lock or I/O in `process`; state is flushed of denormals under
-//!   [`NoDenormals`]; filter feedback goes through a soft limiter; a voice that makes a
-//!   non-finite sample is dropped; the output passes the suite's [`Guard`].
+//! - **Note modules** ([`arp`], [`acid`], [`notes`]) sit between the keys and the voices and
+//!   run on their own sample clocks, so their steps fall on the same samples whatever the block
+//!   size. The **Acid voice** (a voicing switch) reads the shared note convention: a note that
+//!   starts while the last is held slides into it; velocity ≥ 0.85 is an accent.
+//! - **Block-size independence.** The voice engine, the note modules and Buses A/B are exact
+//!   for any block size (control steps fall on absolute sample times). The Main bus reuses the
+//!   built-in synth's effect chain, fed the same pieces of at most 32 samples; the tests check
+//!   that the whole output agrees across block sizes below −90 dBFS.
+//! - **Quality.** Wavetables are mip-mapped; Analog waves come from band-limited tables (the
+//!   acid square too); hard-sync and warp resets get a polyBLEP and polyBLAMP; FM, phase warps
+//!   and hard sync run 2× / 4× oversampled at *Quality* / *High*; Additive and Spectral cut
+//!   every harmonic above 0.45 × the rate. Measured: tables and Analog ≥ 60 dB alias SNR to
+//!   C7, warps ≥ 55 / 65 dB at 2× / 4× to C6, Additive ≥ 60 dB.
+//! - **Safety.** No allocation, lock or I/O in `process` (all mode state, grain pools,
+//!   resonators, bus delays and the reverb tank are built in `prepare`, sized for the rate);
+//!   state is flushed of denormals under [`NoDenormals`]; every feedback path has a soft
+//!   limiter; a voice that makes a non-finite sample is dropped; the output passes the
+//!   suite's [`Guard`]. Samples, banks, user tables, clip and pattern banks arrive as boxes
+//!   through [`Vertex::swap_data`] and the old ones go back to be dropped off the audio thread.
 //!
-//! # Not in M1 (designed for)
+//! # Overlaps (built here as the brief asks, to be shared later)
 //!
-//! The oscillator mode and filter family picks are the enums later waves extend: Sample,
-//! Multisample, Granular, Spectral, Physical, Additive and Shape oscillators, the table
-//! editor, the other filter families, the Acid module and voice, Steps, Clips, Chord, Strum,
-//! Gesture, Buses A/B (M2); MPE, tuning tables, Layers/Morph, audio Input and note output
-//! (M3). The arp here is Vertex's own classic one; the chord and progression engine is
-//! Keystone's.
+//! - The grain engine is `dsp::shared::grain` (owned here, for Grove and Chop's Texture).
+//! - Sample playback is Vertex's own (cubic reads, slices, loops); Chop's voice core and
+//!   `slices.rs` are another lane's and are not shared yet.
+//! - Chord and Strum are patch-embedded versions; Keystone (another plugin) owns the full
+//!   chord engine. Keystone writes slides as overlapping notes and accents as velocity ≥ 0.85,
+//!   exactly what the Acid voice reads.
+//! - Bus modules are Vertex's own light versions; the frequency shifter, ring modulator,
+//!   flanger, rotary, spring and convolver modules are Gyre's and Expanse's engines (not built),
+//!   as is the Suite slot hosting Forge, Expanse and Contour (M3).
+//!
+//! # Not built yet
+//!
+//! M2 leftovers: the ten baked spectral warps (amount steps in spare mip slots); Speak and
+//! Resample on the Table page; Spectral resynthesis of free audio (an STFT of a recording;
+//! Spectral resynthesises tables); Buses in Poly mode; the matrix's audio-rate path; Multisample
+//! layers (the first matching zone plays). M3: MPE, tuning tables, Layers/Morph (Twin Acid uses
+//! two oscillators and both filters for now), audio Input, note output, Sound match, Breed,
+//! Explain, the Suite slot, multi-out.
 //!
 //! # Plugging in
 //!
@@ -51,16 +74,21 @@
 //!   ids [`classic::CLASSIC_PARAM_BASE`]` + index` when a channel runs the Classic engine.
 //! - **Data swap**: [`crate::processor::Instrument`] has no `swap_data`; the host needs one
 //!   (or a typed hook) to call [`Vertex::swap_data`] with a values box, a
-//!   [`classic::ClassicPatch`] or a [`classic::ClassicLayer`]. Until then
-//!   [`Vertex::set_values`] (between blocks) and `set_plugin_param` work.
-//! - **UI**: the face (8 macros and the preset browser with the Start-here tags) and the
-//!   editor pages (oscillators, filters, mod sources, matrix, arp, bus).
-//! - **Song data / migration**: saving a Vertex channel's values by row id, and the "open a
-//!   Synth/Hybrid channel in Vertex" migration that sets Engine = Classic and hands over its
-//!   patch and sample layer (which the engine side already loads as a `KeysBank`).
-//! - **Playlist**: nothing beyond any instrument channel; per-note tuning from pattern notes
-//!   reaches the Full engine (the Classic engine ignores it, as the built-in synth's live
-//!   input does).
+//!   [`classic::ClassicPatch`] / [`classic::ClassicLayer`], a [`modes::VertexSamples`] (the
+//!   loaded sample and multisample bank), a [`table_edit::UserTables`], an [`acid::AcidBank`]
+//!   or a [`notes::ClipBank`]. Until then [`Vertex::set_values`] and `set_plugin_param` work.
+//! - **Song data**: the key and scale rows (`key_root`, `key_scale`) take the song key (the
+//!   Acid module, Chord in key); tempo comes from the process context.
+//! - **Piano Roll**: Clips mode plays a [`notes::ClipBank`] the Piano Roll writes (record,
+//!   automation lanes and MIDI out are the Piano Roll's); **Print** for Acid patterns is
+//!   [`acid::print`] / [`acid::read_notes`] (slide = overlap, accent = velocity ≥ 0.85).
+//! - **UI**: the face (8 macros, Rings from [`Vertex::rings`], the squelch meter from the same
+//!   snapshot) and the editor pages (oscillators, Table page calling [`table_edit`], filters
+//!   with the drawn bands, mod sources and lanes, matrix, note modules with Roll/Mutate,
+//!   buses).
+//! - **Migration**: saving a Vertex channel's values by row id, and the "open a Synth/Hybrid
+//!   channel in Vertex" migration that sets Engine = Classic and hands over its patch and
+//!   sample layer (which the engine side already loads as a `KeysBank`).
 
 pub mod acid;
 pub mod arp;
@@ -73,6 +101,7 @@ pub mod oscs;
 pub mod params;
 pub mod presets;
 pub mod rack;
+pub mod table_edit;
 pub mod voice;
 
 #[cfg(test)]
@@ -93,7 +122,7 @@ use bus::{Bus, BusMods};
 use classic::{Classic, ClassicLayer, ClassicPatch, CLASSIC_PARAM_BASE};
 use filter::FiltCfg;
 use modes::{ModeState, SampleBuf, VertexSamples, MAX_PARTIALS};
-use notes::{ChordPlayer, ChordSet, StepSeq, StepsSet};
+use notes::{ChordPlayer, ChordSet, ClipBank, ClipPlayer, StepSeq, StepsSet};
 use oscs::{OscCfg, Ramp};
 use params::{self as pr, dst, src, COUNT, FADE_VOICES, MAX_VOICES, N_ENV, N_FILT, N_LFO, N_OSC, N_SLOTS};
 use rack::{Rack, RackMods};
@@ -116,6 +145,7 @@ mod nm {
     pub const ACID: u8 = 3;
     pub const CHORD: u8 = 4;
     pub const STRUM: u8 = 5;
+    pub const CLIPS: u8 = 6;
 }
 
 /// The note module the values ask for: the note-module row, or (on its first choice, "Arp")
@@ -124,11 +154,30 @@ fn want_nmode(v: &[f32]) -> u8 {
     match v[pr::VOICE2 + pr::v2::NOTE_MODE].round() as i32 {
         1 => nm::STEPS,
         2 => nm::ACID,
+        3 => nm::CLIPS,
         4 => nm::CHORD,
         5 => nm::STRUM,
         _ if v[pr::ARP + pr::a::MODE] >= 0.5 => nm::ARP,
         _ => nm::DIRECT,
     }
+}
+
+/// What the Rings face draws, published at the end of every block: each oscillator's
+/// position and mode, the held voices (key and level), the global LFOs, the squelch meter
+/// (Acid envelope, accent, accent sweep), the Gesture and Steps lanes. The host hands it to
+/// the UI (a lock-free snapshot is the plugging-in work).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RingsView {
+    pub pos: [f32; N_OSC],
+    pub mode: [u8; N_OSC],
+    pub voices: [(u8, f32); 16],
+    pub nvoices: usize,
+    pub lfo: [f32; N_LFO],
+    pub acid_env: f32,
+    pub accent: f32,
+    pub sweep: f32,
+    pub gesture: f32,
+    pub lanes: [f32; pr::N_LANES],
 }
 
 /// Accent sweep: share of the way to full each accented note charges it.
@@ -193,6 +242,8 @@ pub struct Vertex {
     acid_seq: AcidSeq,
     steps: StepSeq,
     chord: ChordPlayer,
+    clips: ClipPlayer,
+    clip_bank: Box<ClipBank>,
     acid_bank: Option<Box<AcidBank>>,
     /// The note module running.
     nmode: u8,
@@ -215,6 +266,9 @@ pub struct Vertex {
     factory: &'static [SampleBuf],
     spectra: &'static [Vec<[f32; MAX_PARTIALS]>],
     multi_fallback: Option<&'static crate::keys::KeysBank>,
+    /// The user tables (table choices after the factory tables).
+    user: Box<table_edit::UserTables>,
+    rings: RingsView,
     classic: Classic,
     engine: u8,
     /// The engine fading out after a switch, and its level.
@@ -283,6 +337,8 @@ impl Vertex {
             acid_seq: AcidSeq::default(),
             steps: StepSeq::default(),
             chord: ChordPlayer::default(),
+            clips: ClipPlayer::default(),
+            clip_bank: Box::default(),
             acid_bank: None,
             nmode: nm::DIRECT,
             sweep: 0.0,
@@ -299,6 +355,8 @@ impl Vertex {
             factory: &[],
             spectra: &[],
             multi_fallback: None,
+            user: Box::default(),
+            rings: RingsView::default(),
             classic: Classic::new(0x7E47E3),
             engine: ENGINE_FULL,
             old_engine: None,
@@ -348,9 +406,23 @@ impl Vertex {
             return back;
         }
         let data = back?;
+        let data = match data.downcast::<table_edit::UserTables>() {
+            Ok(mut b) => {
+                std::mem::swap(&mut b, &mut self.user);
+                return Some(b);
+            }
+            Err(d) => d,
+        };
         let data = match data.downcast::<VertexSamples>() {
             Ok(mut b) => {
                 std::mem::swap(&mut b, &mut self.samples);
+                return Some(b);
+            }
+            Err(d) => d,
+        };
+        let data = match data.downcast::<ClipBank>() {
+            Ok(mut b) => {
+                std::mem::swap(&mut b, &mut self.clip_bank);
                 return Some(b);
             }
             Err(d) => d,
@@ -380,6 +452,34 @@ impl Vertex {
     /// The newest sounding voice of the Full engine (the squelch meter, tests).
     pub fn lead_voice(&self) -> Option<&Voice> {
         self.voices.iter().filter(|v| v.on && v.fade_step == 0.0).max_by_key(|v| v.age)
+    }
+
+    /// The Rings face's snapshot as of the last block.
+    pub fn rings(&self) -> &RingsView {
+        &self.rings
+    }
+
+    fn publish_rings(&mut self) {
+        let mut r = RingsView::default();
+        for i in 0..N_OSC {
+            r.mode[i] = self.sm[pr::osc(i) + pr::o::MODE] as u8;
+        }
+        if let Some(v) = self.lead_voice() {
+            r.pos = v.pos01;
+            r.acid_env = v.acid_levels().0;
+            r.accent = v.acc;
+        }
+        for v in self.voices.iter().filter(|v| v.on) {
+            if r.nvoices < r.voices.len() {
+                r.voices[r.nvoices] = (v.key, v.level());
+                r.nvoices += 1;
+            }
+        }
+        r.lfo.copy_from_slice(&self.fd.glob[src::LFO1..src::LFO1 + N_LFO]);
+        r.sweep = self.sweep;
+        r.gesture = self.gest_v;
+        r.lanes = self.lane_v;
+        self.rings = r;
     }
 
     /// The Acid voice's accent sweep (0..1; the squelch meter, tests).
@@ -601,7 +701,7 @@ impl Vertex {
         }
         self.fd.glob[src::SWEEP] = self.sweep;
         self.lanes_and_gestures(n);
-        let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables };
+        let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables, user: &self.user.tables };
         let mut newest: Option<(usize, u64)> = None;
         for (i, v) in self.voices.iter_mut().enumerate() {
             if !v.on {
@@ -769,7 +869,7 @@ impl Vertex {
             let overlapping = self.voices.iter().any(|v| v.on && v.held && v.fade_step == 0.0);
             let from = if self.glide_on(overlapping) { self.last_pitch } else { None };
             let i = self.alloc();
-            let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables };
+            let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables, user: &self.user.tables };
             let v = &mut self.voices[i];
             v.start(&fr, key, vel, id, tuning, self.age, seed, from, alt);
             v.last = self.clock;
@@ -794,7 +894,7 @@ impl Vertex {
             }
             Some(i) => {
                 let from = if glide { Some(self.voices[i].pitch()) } else { None };
-                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables };
+                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables, user: &self.user.tables };
                 let v = &mut self.voices[i];
                 v.retrigger(key, vel, id, tuning, from, &fr, seed);
                 v.age = self.age;
@@ -803,7 +903,7 @@ impl Vertex {
             None => {
                 let from = if glide { self.last_pitch } else { None };
                 let i = self.alloc();
-                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables };
+                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables, user: &self.user.tables };
                 let v = &mut self.voices[i];
                 v.start(&fr, key, vel, id, tuning, self.age, seed, from, alt);
                 v.last = self.clock;
@@ -843,7 +943,7 @@ impl Vertex {
                 self.last_pitch = Some(v.goal());
             }
             Some(i) => {
-                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables };
+                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables, user: &self.user.tables };
                 let v = &mut self.voices[i];
                 v.retrigger(key, vel, id, tuning, None, &fr, seed);
                 v.set_accent(acc, true);
@@ -852,7 +952,7 @@ impl Vertex {
             }
             None => {
                 let i = self.alloc();
-                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables };
+                let fr = Frame { p: &self.sm[..], d: &self.fd, tables: self.tables, user: &self.user.tables };
                 let v = &mut self.voices[i];
                 v.start(&fr, key, vel, id, tuning, self.age, seed, None, 0.0);
                 v.set_accent(acc, true);
@@ -978,8 +1078,19 @@ impl Vertex {
                     self.arp_out(o);
                 }
             }
+            nm::CLIPS => {
+                while let Some(o) = self.clips.stop() {
+                    self.arp_out(o);
+                }
+            }
             _ => {}
         }
+    }
+
+    /// The clip playing and the samples per beat.
+    fn clip_now(&self) -> (usize, f64) {
+        let slot = (self.values[pr::CLIPS + pr::cl::SLOT].round() as usize).clamp(1, notes::CLIP_SLOTS) - 1;
+        (slot, 60.0 / self.bpm.clamp(20.0, 999.0) * self.sr as f64)
     }
 
     /// A key into the running note module (or straight to a voice).
@@ -988,6 +1099,7 @@ impl Vertex {
             nm::ARP => self.arp.key_down(key, vel, tuning),
             nm::STEPS => self.steps.key_down(key, vel, tuning),
             nm::ACID => self.acid_seq.key_down(key),
+            nm::CLIPS => self.clips.key_down(key),
             nm::CHORD | nm::STRUM => {
                 let set = ChordSet::from_values(&self.values[..], self.sr, self.nmode == nm::STRUM);
                 self.chord.key_down(&set, key, vel, tuning);
@@ -1001,6 +1113,7 @@ impl Vertex {
             nm::ARP => self.arp.key_up(key),
             nm::STEPS => self.steps.key_up(key),
             nm::ACID => self.acid_seq.key_up(key),
+            nm::CLIPS => self.clips.key_up(key),
             nm::CHORD | nm::STRUM => self.chord.key_up(key),
             _ => self.voice_off(key, id),
         }
@@ -1032,6 +1145,12 @@ impl Vertex {
                     self.arp_out(o);
                 }
             }
+            nm::CLIPS if self.clips.running => {
+                let (slot, spb) = self.clip_now();
+                while let Some(o) = self.clips.poll(&self.clip_bank.clips[slot], spb) {
+                    self.arp_out(o);
+                }
+            }
             _ => {}
         }
     }
@@ -1043,6 +1162,10 @@ impl Vertex {
             nm::STEPS => self.steps.until_next(),
             nm::ACID => self.acid_seq.until_next(),
             nm::CHORD | nm::STRUM => self.chord.until_next(),
+            nm::CLIPS => {
+                let (slot, spb) = self.clip_now();
+                self.clips.until_next(&self.clip_bank.clips[slot], spb)
+            }
             _ => None,
         }
     }
@@ -1052,6 +1175,7 @@ impl Vertex {
         self.steps.advance(n);
         self.acid_seq.advance(n);
         self.chord.advance(n);
+        self.clips.advance(n);
     }
 
     fn module_clear(&mut self) {
@@ -1059,6 +1183,7 @@ impl Vertex {
         self.steps.clear();
         self.acid_seq.clear();
         self.chord.clear();
+        self.clips.clear();
     }
 
     /// A host message for the Full engine.
@@ -1183,8 +1308,14 @@ impl Vertex {
         let mut sr_ = [0f32; TICK];
         let mut scratch = [0f32; 2 * TICK];
         let mut low = [0f32; TICK];
-        let shared =
-            ModeShared { samples: &self.samples, factory: self.factory, spectra: self.spectra, multi_fallback: self.multi_fallback };
+        let shared = ModeShared {
+            samples: &self.samples,
+            factory: self.factory,
+            spectra: self.spectra,
+            multi_fallback: self.multi_fallback,
+            user: &self.user.tables,
+            user_spectra: &self.user.spectra,
+        };
         for (vi, v) in self.voices.iter_mut().enumerate() {
             if v.on {
                 let ext = &mut self.ext[vi * N_OSC..(vi + 1) * N_OSC];
@@ -1264,6 +1395,7 @@ impl Instrument for Vertex {
         self.acid_seq = AcidSeq::default();
         self.steps = StepSeq::default();
         self.chord = ChordPlayer::default();
+        self.clips = ClipPlayer::default();
         self.nmode = want_nmode(&self.sm[..]);
         self.sweep = 0.0;
         self.keys = [Key::default(); 128];
@@ -1384,6 +1516,7 @@ impl Instrument for Vertex {
             self.handle(&m);
             k += 1;
         }
+        self.publish_rings();
         if self.guard.process(&mut l[..n], &mut r[..n]) == kit::GuardResult::Fault {
             for v in self.voices.iter_mut() {
                 v.on = false;

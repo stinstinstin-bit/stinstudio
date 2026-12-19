@@ -1,4 +1,4 @@
-//! Vertex's factory presets (M1: the "Start here" sounds the M1 engine can make).
+//! Vertex's factory presets: the "Start here" sounds (M1's, then M2's) and a few utilities.
 //!
 //! Each preset is a set of overrides on top of the table's defaults (so it starts from Init:
 //! routes 1–10 wire the face, and a preset re-points them or adds routes from 11 on) and
@@ -1816,6 +1816,40 @@ pub const PRESETS: &[VertexPreset] = &[
                 ("amp_sustain", 70.0),
                 ("amp_release", 300.0),
                 ("trim", 9.3),
+            ],
+        },
+        macros: ["Position", "Warp", "Cutoff", "Resonance", "Motion", "Spread", "Dirt", "Space"],
+    },
+    VertexPreset {
+        preset: SuitePreset {
+            name: "Clip Bass",
+            tags: &["Start here", "tech house", "bass", "clips"],
+            start_here: true,
+            values: &[
+                ("note_mode", 3.0),
+                ("clip_slot", 1.0),
+                ("voicing", MONO),
+                ("osca_mode", ANALOG),
+                ("osca_wave", SAW),
+                ("osca_unison", 1.0),
+                ("osca_rand", 0.0),
+                ("sub_on", 1.0),
+                ("sub_level", 45.0),
+                ("f1_family", F_ANALOG),
+                ("f1_model", M_CASCADE),
+                ("cutoff", 45.0),
+                ("resonance", 30.0),
+                ("env1_decay", 160.0),
+                ("m11_src", ENV1),
+                ("m11_dst", F1_CUT),
+                ("m11_amt", 35.0),
+                ("amp_attack", 1.0),
+                ("amp_decay", 250.0),
+                ("amp_sustain", 60.0),
+                ("amp_release", 40.0),
+                ("spread", 0.0),
+                ("space", 8.0),
+                ("trim", 4.3),
             ],
         },
         macros: ["Position", "Warp", "Cutoff", "Resonance", "Motion", "Spread", "Dirt", "Space"],

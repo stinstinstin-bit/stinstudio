@@ -622,3 +622,74 @@ fn loaded_samples_swap_in_on_the_audio_thread() {
     let (l1, _) = render_inst(&mut x, &[(0, note_on(60, 0.8, 2))], 9600, 128, sr);
     assert!(peak(&l1) > 0.05, "the loaded sample plays");
 }
+
+// ------------------------------------------------------------------ clips, rings, user tables
+
+#[test]
+fn clips_loop_the_chosen_clip_and_rings_publish() {
+    let sr = 48_000.0;
+    let v = preset("Clip Bass");
+    let mut x = make(&v, sr);
+    let beat = 60.0 / 128.0 * sr;
+    let mut onsets = vec![];
+    let mut last = 0;
+    run_probe(&mut x, &[(0, note_on(41, 0.8, 1))], (4.0 * beat) as usize, |t, x, _| {
+        let n = x.active_voices();
+        if n > last || x.lead_voice().is_some_and(|v| v.held) && onsets.is_empty() && n > 0 {
+            onsets.push(t);
+        }
+        last = n;
+        if n > 0 {
+            assert!(x.rings().nvoices >= 1);
+        }
+    });
+    // factory clip 1: the first note on the off-beat (half a beat in)
+    assert!(!onsets.is_empty());
+    assert!((onsets[0] as f32 - 0.5 * beat).abs() < 64.0, "first clip note at {} (beat {beat})", onsets[0]);
+}
+
+#[test]
+fn user_tables_swap_in_and_play() {
+    let sr = 48_000.0;
+    let mut v = base();
+    v[idx("osca_table")] = 16.0; // User 1
+    v[idx("osca_unison")] = 1.0;
+    v[idx("cutoff")] = 100.0;
+    let mut x = make(&v, sr);
+    let (l0, _) = render_inst(&mut x, &[(0, note_on(60, 0.8, 1))], 4800, 128, sr);
+    // no user table yet: the last factory table plays
+    assert!(rms(&l0[2400..]) > 1e-3);
+    let t = super::table_edit::from_formula(8, |p, k| if p < 0.5 - 0.4 * k { 1.0 } else { -1.0 });
+    let old = x.swap_data(Box::new(super::table_edit::UserTables::new(vec![t])));
+    assert!(old.is_some());
+    let (l1, _) = render_inst(&mut x, &[(0, note_on(60, 0.8, 2))], 9600, 128, sr);
+    assert!(rms(&l1[4800..]) > 1e-3);
+    assert!(max_diff(&l0[2400..4800], &l1[2400..4800]) > 1e-3, "the user table plays");
+}
+
+#[test]
+fn m2_presets_hold_their_level_at_every_rate() {
+    for name in ["Acid Start", "Grain Halo", "Felt Keys", "Harmonic Stab", "Clean Low Grit", "Chord Shape Stab", "Glass Pluck"] {
+        let v = preset(name);
+        let mut levels = vec![];
+        for sr in RATES {
+            let n = sr as usize;
+            let (l, r) = render_inst(&mut make(&v, sr), &[(0, note_on(48, 0.8, 1)), (n / 2, note_off(48, 1))], n, 256, sr);
+            assert!(all_finite(&l) && all_finite(&r), "{name} at {sr}");
+            levels.push(db(rms(&l)));
+        }
+        let spread = levels.iter().cloned().fold(f32::MIN, f32::max) - levels.iter().cloned().fold(f32::MAX, f32::min);
+        assert!(spread < 1.5, "{name}: levels across rates {levels:?}");
+    }
+}
+
+#[test]
+fn the_lane_generator_writes_euclid_and_ramps() {
+    let mut v = base();
+    super::notes::generate_lane(&mut v, 0, super::notes::LaneGen::Euclid(5), 1);
+    let hits = (0..16).filter(|&k| v[idx(&format!("lane1_v{}", k + 1))] > 50.0).count();
+    assert_eq!(hits, 5);
+    super::notes::generate_lane(&mut v, 1, super::notes::LaneGen::Ramp, 1);
+    assert_eq!(v[idx("lane2_v1")], -100.0);
+    assert_eq!(v[idx("lane2_v16")], 100.0);
+}

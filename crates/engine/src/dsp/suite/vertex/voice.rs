@@ -115,6 +115,7 @@ pub struct Frame<'a> {
     pub p: &'a [f32],
     pub d: &'a FrameData,
     pub tables: &'a [Table],
+    pub user: &'a [Table],
 }
 
 impl std::ops::Deref for Frame<'_> {
@@ -305,6 +306,8 @@ pub struct Voice {
     step_count: u32,
     mset: [ModeSet; N_OSC],
     mix_h: [f32; N_OSC],
+    /// Each oscillator's position (0..1) as of the last control step (the Rings face).
+    pub pos01: [f32; N_OSC],
 }
 
 /// What every voice's M2 oscillators share (the Vertex instance owns it).
@@ -313,6 +316,8 @@ pub struct ModeShared<'a> {
     pub factory: &'a [SampleBuf],
     pub spectra: &'a [Vec<[f32; MAX_PARTIALS]>],
     pub multi_fallback: Option<&'a crate::keys::KeysBank>,
+    pub user: &'a [Table],
+    pub user_spectra: &'a [Vec<[f32; MAX_PARTIALS]>],
 }
 
 impl Default for Voice {
@@ -377,6 +382,7 @@ impl Default for Voice {
             step_count: 0,
             mset: [ModeSet::default(); N_OSC],
             mix_h: [0.0; N_OSC],
+            pos01: [0.0; N_OSC],
         }
     }
 }
@@ -736,10 +742,11 @@ impl Voice {
                 k.gr[u].to(0.0, len, true);
                 k.inc[u].to(inc0, len, true);
             }
-            let tab = &fr.tables[(cfg.table as usize).min(fr.tables.len() - 1)];
+            let tab = super::oscs::pick_table(fr.tables, fr.user, cfg.table);
             let last = (tab.frames() - 1) as f32;
             let pos = (p[b + pr::o::POS] * 0.01 + od(dst::O_POS)).clamp(0.0, 1.0) * last;
             k.pos.to(pos, len, snap);
+            self.pos01[i] = if last > 0.0 { pos / last } else { 0.0 };
             let spread = p[b + pr::o::POS_SPREAD] * 0.01 * last * 0.5;
             for (u, off) in k.pos_off.iter_mut().enumerate().take(MAX_UNISON) {
                 *off = if u < n_uni { unison_shape(cfg.umode, u, n_uni).0 * spread } else { 0.0 };
@@ -940,6 +947,8 @@ impl Voice {
             factory: shared.factory,
             spectra: shared.spectra,
             multi_fallback: shared.multi_fallback,
+            user: shared.user,
+            user_spectra: shared.user_spectra,
             key: self.key,
             vel: self.vel,
             held: self.held,
@@ -960,7 +969,7 @@ impl Voice {
         let (sl, sr_) = (&mut sl[..n], &mut sr_[..n]);
         let mut fin = true;
         for i in 0..n {
-            let env = OscEnv { tables: fr_tables, hb, sine, mods: &self.mods, sr };
+            let env = OscEnv { tables: fr_tables, user: shared.user, hb, sine, mods: &self.mods, sr };
             let mut bus = [[0f32; 2]; 3];
             let mut mods = [0f32; 8];
             for k in 0..N_OSC {

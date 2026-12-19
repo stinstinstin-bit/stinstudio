@@ -415,8 +415,15 @@ pub const fn osc2(i: usize) -> usize {
     OSC2 + i * o2::LEN
 }
 
+/// The Clips module: which of the 12 clips plays.
+pub const CLIPS: usize = OSC2 + N_OSC * o2::LEN;
+pub mod cl {
+    pub const SLOT: usize = 0;
+    pub const LEN: usize = 1;
+}
+
 /// Rows in the table.
-pub const COUNT: usize = OSC2 + N_OSC * o2::LEN;
+pub const COUNT: usize = CLIPS + cl::LEN;
 
 // ------------------------------------------------------------------ choices
 
@@ -434,8 +441,7 @@ pub const LFO_SYNCS: &[&str] = &[
 pub const LFO_SYNC_BEATS: [f32; 18] =
     [0.0, 32.0, 16.0, 8.0, 4.0, 2.0, 1.0, 0.5, 0.25, 0.125, 4.0 / 3.0, 2.0 / 3.0, 1.0 / 3.0, 1.0 / 6.0, 3.0, 1.5, 0.75, 0.375];
 pub const LFO_MODES: &[&str] = &["Global", "Voice", "Retrigger", "One shot"];
-/// Oscillator modes built so far; Sample, Multisample, Granular, Spectral, Physical,
-/// Additive, Shape and Input join this list in later milestones (indices kept stable).
+/// Oscillator modes (indices kept stable; Input joins in M3).
 pub const OSC_MODES: &[&str] =
     &["Wavetable", "Analog", "FM", "Sample", "Multisample", "Granular", "Spectral", "Physical", "Additive", "Shape"];
 pub const UNISON_MODES: &[&str] = &["Linear", "Super", "Stack", "Fifths", "Chord"];
@@ -795,6 +801,15 @@ pub fn dst_names() -> &'static [&'static str] {
 
 /// Wavetable choices for an oscillator (the factory tables; user tables join later).
 pub const TABLES: &[&str] = &FACTORY_NAMES;
+/// Table choices: the factory tables, then the 8 user tables (`table_edit::UserTables`).
+pub fn table_names() -> &'static [&'static str] {
+    static N: OnceLock<&'static [&'static str]> = OnceLock::new();
+    N.get_or_init(|| {
+        let mut v: Vec<String> = FACTORY_NAMES.iter().map(|s| s.to_string()).collect();
+        v.extend((1..=8).map(|i| format!("User {i}")));
+        leak_list(v)
+    })
+}
 
 /// Every row of the table, built once.
 pub fn params() -> &'static [ParamDef] {
@@ -898,7 +913,7 @@ fn build() -> Vec<ParamDef> {
         push(base + o::BLEND, knob(id("blend"), lb("blend"), 0.0, 100.0, 75.0, "%"));
         push(base + o::UMODE, pick(id("umode"), lb("unison mode"), 0.0, UNISON_MODES));
         push(base + o::POS_SPREAD, knob(id("pos_spread"), lb("position spread"), 0.0, 100.0, 0.0, "%"));
-        push(base + o::TABLE, pick(id("table"), lb("table"), 0.0, TABLES));
+        push(base + o::TABLE, pick(id("table"), lb("table"), 0.0, table_names()));
         push(base + o::POS, knob(id("pos"), lb("position"), 0.0, 100.0, 50.0, "%"));
         push(base + o::INTERP, pick(id("interp"), lb("frame interpolation"), 0.0, INTERPS));
         push(base + o::W1, pick(id("warp1"), lb("warp 1"), 0.0, WARPS));
@@ -1167,6 +1182,7 @@ fn build_m2(push: &mut impl FnMut(usize, ParamDef)) {
         push(b + o2::WINDOW, pick(id("window"), lb("grain window"), 0.0, WINDOWS));
         push(b + o2::DIR, pick(id("dir"), lb("grain direction"), 0.0, DIRS));
     }
+    push(CLIPS + cl::SLOT, knob("clip_slot", "Clip", 1.0, 12.0, 1.0, ""));
 }
 
 /// The Init patch's routes for the face (source, scaled by, destination, amount %, polarity):

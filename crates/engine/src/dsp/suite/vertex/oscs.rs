@@ -34,8 +34,7 @@ pub mod mode {
     pub const WAVETABLE: u8 = 0;
     pub const ANALOG: u8 = 1;
     pub const FM: u8 = 2;
-    // reserved for later milestones, in this order: Sample, Multisample, Granular, Spectral,
-    // Physical, Additive, Shape, Input
+    // 3–9 are the M2 modes (`super::modes`); Input (10) is M3
 }
 
 pub mod warp {
@@ -230,6 +229,8 @@ const XFADE_S: f32 = 0.02;
 /// Everything a unit reads per sample that it does not own.
 pub struct OscEnv<'a> {
     pub tables: &'a [Table],
+    /// The user tables (choices after the factory tables).
+    pub user: &'a [Table],
     pub hb: &'a Halfband,
     pub sine: &'a [f32; SINE_N + 1],
     /// Last output sample of each source (Osc A–F, Sub, Noise), −1..1.
@@ -470,7 +471,7 @@ impl Side {
                 Self::out_warps(&cfg, k, out, w1a, w2a, st.p, m)
             }
             _ => {
-                let tab = &env.tables[(cfg.table as usize).min(env.tables.len() - 1)];
+                let tab = pick_table(env.tables, env.user, cfg.table);
                 let before = st.p;
                 st.p = wrap(st.p + di);
                 let p0 = st.p;
@@ -565,6 +566,20 @@ impl Side {
                 (l, r, sub[3][2] * raw_scale)
             }
         }
+    }
+}
+
+/// Table choice `i`: a factory table, or (from the 17th choice on) a user table; a missing user
+/// table plays the last factory table.
+#[inline]
+pub fn pick_table<'a>(factory: &'a [Table], user: &'a [Table], i: u8) -> &'a Table {
+    let i = i as usize;
+    if i < factory.len() {
+        &factory[i]
+    } else if let Some(t) = user.get(i - factory.len()) {
+        t
+    } else {
+        &factory[factory.len() - 1]
     }
 }
 
@@ -673,7 +688,7 @@ pub(super) mod tests {
         let hb = Halfband::new();
         let sine = sine_table();
         let mods = [0f32; 8];
-        let env = OscEnv { tables, hb: &hb, sine, mods: &mods, sr };
+        let env = OscEnv { tables, user: &[], hb: &hb, sine, mods: &mods, sr };
         let mut u = OscUnit::default();
         u.start(cfg, 0.0, 0.0, 1);
         let mut k = OscCtl::default();
