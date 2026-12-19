@@ -28,8 +28,10 @@ assets/
 # bundled by `tauri build`.
 app/resources/keys/*.flac
 app/resources/keys/ATTRIBUTION.txt
-# Synkopa Demo Synth: built by scripts/build-demo-synth.mjs, bundled by `tauri build`.
+# Synkopa Demo Synth: built by scripts/build-demo-synth.mjs, and the free plugins downloaded by
+# scripts/fetch-bundled-plugins.sh (macOS); bundled by `tauri build`.
 app/resources/plugins/*.vst3
+app/resources/plugins/*.clap
 # App-local Windows CRT: staged from Microsoft Visual Studio for NSIS.
 app/resources/msvc/*.dll
 # Linux and Windows: ONNX Runtime, fetched by scripts/fetch-onnxruntime.mjs, bundled by `tauri build`.

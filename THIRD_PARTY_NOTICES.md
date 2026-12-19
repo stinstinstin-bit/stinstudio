@@ -305,3 +305,35 @@ licence) is built into Synkopa; it is © the musetric contributors under the MIT
 (<https://github.com/popelenkow/musetric>), whose terms require this notice: permission is granted,
 free of charge, to deal in it without restriction, provided the copyright and permission notice
 are included; it is provided "as is", without warranty of any kind.
+
+## Free plugins bundled in the macOS app
+
+The macOS app ships these free, open-source VST3 plugins, unmodified, in
+`StinStudio.app/Contents/Resources/plugins`. They are separate programs by their own authors, each under
+its own licence; StinStudio only hosts them. The build downloads each one from the project's own
+release page and checks it against the SHA-256 pinned in `scripts/bundled-plugins.json`.
+
+Source code: the complete corresponding source of each plugin is the project's repository at the
+exact release tag linked below (GPL-3.0 and AGPL-3.0 section 6: the binaries are accompanied by
+this offer of the source at that network location). The licence texts are in those repositories.
+
+* **Dexed** 1.1.1 (`Dexed.vst3`), https://github.com/asb2m10/dexed: licence [GPL-3.0](https://github.com/asb2m10/dexed/blob/v1.1.1/LICENSE), source at tag: <https://github.com/asb2m10/dexed/tree/v1.1.1>.
+* **JC303** 0.13.0 (`JC303.vst3`), https://github.com/midilab/jc303: licence [GPL-3.0](https://github.com/midilab/jc303/blob/v0.13.0/LICENSE), source at tag: <https://github.com/midilab/jc303/tree/v0.13.0>.
+* **OB-Xf** 1.0.3 (`OB-Xf.vst3`), https://surge-synth-team.org/ob-xf/: licence [GPL-3.0](https://github.com/surge-synthesizer/OB-Xf/blob/v1.0.3/LICENSE), source at tag: <https://github.com/surge-synthesizer/OB-Xf/tree/v1.0.3>.
+* **sfizz** 1.2.3 (`sfizz.vst3`), https://sfztools.github.io/sfizz/: licence [BSD-2-Clause](https://github.com/sfztools/sfizz-ui/blob/1.2.3/LICENSE), source at tag: <https://github.com/sfztools/sfizz-ui/tree/1.2.3>.
+* **Fire** 2.0.0 (`Fire.vst3`), https://github.com/jerryuhoo/Fire: licence [AGPL-3.0](https://github.com/jerryuhoo/Fire/blob/v2.0.0/LICENSE.md), source at tag: <https://github.com/jerryuhoo/Fire/tree/v2.0.0>.
+* **Filt-R** 1.3.0 (`FILT-R.vst3`), https://github.com/tiagolr/filtr: licence [AGPL-3.0](https://github.com/tiagolr/filtr/blob/v1.3.0/LICENSE), source at tag: <https://github.com/tiagolr/filtr/tree/v1.3.0>.
+* **Gate-12** 1.3.3 (`GATE-12.vst3`), https://github.com/tiagolr/gate12: licence [GPL-3.0](https://github.com/tiagolr/gate12/blob/v1.3.3/LICENSE), source at tag: <https://github.com/tiagolr/gate12/tree/v1.3.3>.
+* **Time-12** 1.2.3 (`TIME-12.vst3`), https://github.com/tiagolr/time12: licence [GPL-3.0](https://github.com/tiagolr/time12/blob/v1.2.3/LICENSE), source at tag: <https://github.com/tiagolr/time12/tree/v1.2.3>.
+* **ZL Equalizer 2** 1.4.2 (`ZL Equalizer 2.vst3`), https://zl-audio.github.io/plugins/zlequalizer2/: licence [AGPL-3.0 (logos excluded)](https://github.com/ZL-Audio/ZLEqualizer/blob/1.4.2/LICENSE.md), source at tag: <https://github.com/ZL-Audio/ZLEqualizer/tree/1.4.2>.
+* **ZL Compressor** 0.6.0 (`ZL Compressor.vst3`), https://github.com/ZL-Audio/ZLCompressor: licence [AGPL-3.0](https://github.com/ZL-Audio/ZLCompressor/blob/0.6.0/LICENSE.md), source at tag: <https://github.com/ZL-Audio/ZLCompressor/tree/0.6.0>.
+* **ZL Limiter** 0.1.0 (`ZL Limiter.vst3`), https://zl-audio.github.io/plugins/zllimiter/: licence [AGPL-3.0](https://github.com/ZL-Audio/ZLLimiter/blob/0.1.0/LICENSE.md), source at tag: <https://github.com/ZL-Audio/ZLLimiter/tree/0.1.0>.
+* **ZL Splitter** 0.4.0 (`ZL Splitter.vst3`), https://zl-audio.github.io/plugins/zlsplitter/: licence [AGPL-3.0](https://github.com/ZL-Audio/ZLSplitter/blob/0.4.0/LICENSE.md), source at tag: <https://github.com/ZL-Audio/ZLSplitter/tree/0.4.0>.
+* **Dragonfly Reverb** 3.2.10 (`DragonflyHallReverb.vst3`, `DragonflyRoomReverb.vst3`, `DragonflyPlateReverb.vst3`, `DragonflyEarlyReflections.vst3`), https://michaelwillis.github.io/dragonfly-reverb/: licence [GPL-3.0](https://github.com/michaelwillis/dragonfly-reverb/blob/3.2.10/LICENSE), source at tag: <https://github.com/michaelwillis/dragonfly-reverb/tree/3.2.10>.
+* **CHOW Tape Model** 2.11.4 (`CHOWTapeModel.vst3`), https://chowdsp.com/products.html: licence [GPL-3.0](https://github.com/jatinchowdhury18/AnalogTapeModel/blob/v2.11.4/LICENSE), source at tag: <https://github.com/jatinchowdhury18/AnalogTapeModel/tree/v2.11.4>.
+* **master_me** 1.3.1 (`master_me.vst3`), https://github.com/trummerschlunk/master_me: licence [GPL-3.0](https://github.com/trummerschlunk/master_me/blob/1.3.1/LICENSE), source at tag: <https://github.com/trummerschlunk/master_me/tree/1.3.1>.
+* **Dusk Multi-Comp** 1.3.11 (`Multi-Comp.vst3`), https://github.com/dusk-audio/dusk-audio-plugins: licence [GPL-3.0](https://github.com/dusk-audio/dusk-audio-plugins/blob/multi-comp-v1.3.11/LICENSE), source at tag: <https://github.com/dusk-audio/dusk-audio-plugins/tree/multi-comp-v1.3.11>.
+* **Dusk Spectrum Analyzer** 1.0.2 (`Spectrum Analyzer.vst3`), https://github.com/dusk-audio/dusk-audio-plugins: licence [GPL-3.0](https://github.com/dusk-audio/dusk-audio-plugins/blob/spectrum-analyzer-v1.0.2/LICENSE), source at tag: <https://github.com/dusk-audio/dusk-audio-plugins/tree/spectrum-analyzer-v1.0.2>.
+
+ZL Audio's logos are excluded from the AGPL-3.0 grant of ZL Equalizer 2 (see its licence).
+OB-Xf is bundled without the installer's separate factory patches and themes package.

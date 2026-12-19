@@ -15,6 +15,8 @@ on:
       - 'app/src/plugin_folders.rs'
       - 'app/src/plugin_probe.rs'
       - 'scripts/build-demo-synth.mjs'
+      - 'scripts/fetch-bundled-plugins.sh'
+      - 'scripts/bundled-plugins.json'
       - 'scripts/install-loop-sketchpad.py'
       - '.github/actions/sketchpad-runtime/**'
       # a new dependency can link a Homebrew library the runner has and users do not
@@ -147,6 +149,9 @@ jobs:
         run: node scripts/fetch-keys.mjs
       - name: Bundle the release Demo Synth
         run: node scripts/build-demo-synth.mjs
+      # free open-source VST3 plugins (scripts/bundled-plugins.json), checksummed, shipped in the app
+      - name: Bundle the free plugins
+        run: scripts/fetch-bundled-plugins.sh
       # without a tagName tauri-action only builds (nothing is published)
       - uses: tauri-apps/tauri-action@v0
         with:
@@ -170,6 +175,17 @@ jobs:
           codesign -d --entitlements - "$app" 2>/dev/null | grep -q disable-library-validation
           WAVE_SCAN_WORKER=vst3 WAVE_SCAN_MODULE="$RUNNER_TEMP/dexed/Dexed.vst3" "$app/Contents/MacOS/wave-app" > dexed-scan.log
           sed -n 's/^WAVE-SCAN-RESULT //p' dexed-scan.log | tee /dev/stderr | jq -es 'any(.[]; .status == "ok" and (.plugins | length > 0))'
+          # every free plugin from scripts/bundled-plugins.json is inside the app
+          jq -r '.plugins[].bundles[]' scripts/bundled-plugins.json | while IFS= read -r b; do
+            test -d "$app/Contents/Resources/plugins/$b" || { echo "::error::$b is missing from the app"; exit 1; }
+          done
+          ls -l "$app/Contents/Resources/plugins"
+          du -sh "$app/Contents/Resources/plugins"
+          # two of them load from inside the app: an Apple Silicon-only JUCE build and a DPF build
+          for b in "ZL Equalizer 2.vst3" "DragonflyHallReverb.vst3"; do
+            WAVE_SCAN_WORKER=vst3 WAVE_SCAN_MODULE="$PWD/$app/Contents/Resources/plugins/$b" "$app/Contents/MacOS/wave-app" > bundled-scan.log
+            sed -n 's/^WAVE-SCAN-RESULT //p' bundled-scan.log | tee /dev/stderr | jq -es 'any(.[]; .status == "ok" and (.plugins | length > 0))'
+          done
           "$app/Contents/MacOS/wave-app" > smoke.log 2>&1 &
           pid=$!
           sleep 20
