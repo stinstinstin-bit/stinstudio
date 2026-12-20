@@ -817,7 +817,7 @@ fn glue_lifts_quiet_detail_as_the_build_rises() {
 }
 
 #[test]
-fn pump_motion_and_stutter_follow_the_build_and_pass_through_until_their_engines_arrive() {
+fn pump_motion_and_stutter_follow_the_build_change_the_sound_and_leave_after_the_drop() {
     let mut v = bare(with_drop(params::defaults(), DROP));
     v[idx::SWEEP] = 0.0;
     v[idx::GAP] = 0.0;
@@ -848,13 +848,19 @@ fn pump_motion_and_stutter_follow_the_build_and_pass_through_until_their_engines
     assert!(t(DROP - 1.0).stutter.half_time && !t(DROP - 4.5).stutter.half_time);
     assert_eq!(t(DROP + 0.5).stutter, StutterTargets::default());
     assert_eq!(t(DROP + 0.5).pump, PumpTargets::default());
-    // the slots pass the sound through for now
-    let lat = b.latency_samples();
+    // the modules make sound: near the drop the output is far from the input; after the drop
+    // it is the input again (late by Build's latency and the time engine's 2-sample read)
+    let lat = b.latency_samples() + crate::dsp::shared::timefx::LATENCY;
     let input = noise(0.2);
     let start = DROP - 36.0;
     let out = render(&mut b, SR, start, beats_to_frames(40.0, SR), 512, true, &input);
-    let worst = (lat..out.l.len()).map(|i| (out.l[i] - input(i - lat).0).abs()).fold(0f32, f32::max);
-    assert!(worst < 1e-4, "the hook modules change the sound by {worst}");
+    let at = |beat: f64| beats_to_frames(beat - start, SR);
+    let diff = |a: usize, z: usize| (a..z).map(|i| (out.l[i] - input(i - lat).0).abs()).fold(0f32, f32::max);
+    let near = diff(at(DROP - 2.0), at(DROP - 0.05));
+    assert!(near > 0.1, "near the drop Pump, Motion and Stutter change the sound: {near}");
+    let after = diff(at(DROP + 1.5), out.l.len());
+    assert!(after < 1e-3, "after the drop they leave the sound alone: {after}");
+    assert!(out.l.iter().all(|x| x.is_finite()));
 }
 
 #[test]

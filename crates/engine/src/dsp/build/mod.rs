@@ -17,10 +17,10 @@
 //! the next one), or else the end of the loop range.
 //!
 //! Sweep, Space, Air, Roll, Width, Crush, Pitch and Glue are here. Pump, Motion and Stutter
-//! (with tape stop, reverse and the fake drop) are meant to run the suite's shared engines rather
-//! than copies: Pump on Contour's pump engine, Motion on Gyre's, Stutter on Contour's time
-//! engine. Build already works out what each of them should do at every sample and calls its
-//! slot in the chain (`hooks`); until the engines exist the slots pass the sound through. The
+//! (with tape stop, reverse and the fake drop) run the suite's shared engines rather than
+//! copies: Pump on Contour's pump engine, Motion on Gyre's, Stutter on Contour's time engine.
+//! Build works out what each of them should do at every sample and calls its slot in the chain
+//! (`hooks`). The
 //! sound code other plugins can reuse lives in `dsp::shared` (noise, the state-variable filter,
 //! the roll clock, the sweep filter and the pitch shifter).
 //!
@@ -582,9 +582,9 @@ impl Default for Build {
             semis: 0.0,
             low: [0.0; 2],
             keep_a: 0.0,
-            stutter: StutterSlot,
-            pump: PumpSlot,
-            motion: MotionSlot,
+            stutter: StutterSlot::default(),
+            pump: PumpSlot::default(),
+            motion: MotionSlot::default(),
             pt: [PumpTargets::default(); CHUNK],
             pbeat: [0.0; CHUNK],
             glue: Multiband::default(),
@@ -997,9 +997,9 @@ impl Build {
                 let a = if self.crush_amt < 1e-4 { 0.0 } else { self.crush_amt };
                 x = self.crush.tick(x, a);
             }
-            // Stutter, tape stop, fake drop (Contour's time engine, when it arrives)
+            // Stutter, tape stop, fake drop (Contour's time engine)
             if s.stutter_bars > 0.0 || s.tape_beats > 0.0 || s.fake {
-                x = self.stutter.tick(x, &t.stutter, b);
+                x = self.stutter.tick(x, &t.stutter, b, ctx.bpm);
             }
             // Pitch
             if s.pitch > 0.0 {
