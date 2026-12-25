@@ -747,6 +747,7 @@ pub fn cases() -> Vec<Case> {
                         preset: Some(1),
                         layer_b: None,
                         multi: None,
+                        input: None,
                     }),
                 },
             },
