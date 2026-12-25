@@ -567,7 +567,10 @@ mod tests {
         assert!(takes_in("KeyA", Mods::NONE, true, true) && takes_in("Quote", Mods::SHIFT, true, true));
         assert!(!takes_in("KeyA", Mods::NONE, false, true), "typing keyboard off: letters go to the plugin");
         assert!(!takes_in("KeyA", Mods::CTRL, true, true), "Ctrl+A is the plugin's");
-        assert!(takes_in("Digit1", Mods::NONE, true, true) && takes_in("Digit7", Mods::NONE, true, true), "1 to 7 are the scale layout's chord keys");
+        assert!(
+            takes_in("Digit1", Mods::NONE, true, true) && takes_in("Digit7", Mods::NONE, true, true),
+            "1 to 7 are the scale layout's chord keys"
+        );
         assert!(!takes_in("Digit9", Mods::NONE, true, true), "the piano layout's other digits are not notes in the scale layout");
         assert!(!takes_in("Digit1", Mods::NONE, true, false), "piano layout: 1 is not a key");
         assert!(!takes_in("Equal", Mods::NONE, true, true));
