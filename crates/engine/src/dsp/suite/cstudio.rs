@@ -135,6 +135,72 @@ pub struct DataKey {
     root: u8,
     /// Multi's zone map, when it plays one.
     map: String,
+    /// How the map is held ([`DataKey::held`]): Stream mode, Purge's keys, recordings on disk.
+    held: Vec<u64>,
+}
+
+impl DataKey {
+    /// The key with how its map is held: `plan` and how many of its recordings are on disk
+    /// (a recording moving to its stream file rebuilds a map that may stream, to stream it from
+    /// the file; with Stream Off the map already holds what the file holds).
+    pub fn held(mut self, plan: &multi::Plan, on_disk: usize) -> Self {
+        if self.map.is_empty() {
+            return self;
+        }
+        let mode = match plan.stream {
+            crate::model::StreamMode::Auto => 0,
+            crate::model::StreamMode::On => 1,
+            crate::model::StreamMode::Off => 2,
+        };
+        let on_disk = if plan.stream == crate::model::StreamMode::Off { 0 } else { on_disk as u64 };
+        self.held = vec![mode, on_disk];
+        if let Some(k) = &plan.keep {
+            let mut w = [0u64; 2];
+            for (i, _) in k.iter().enumerate().filter(|(_, on)| **on) {
+                w[i / 64] |= 1 << (i % 64);
+            }
+            self.held.extend([1, w[0], w[1]]);
+        }
+        self
+    }
+}
+
+/// The keys channel `c` plays in `p` (what Purge keeps): every note of its patterns (muted ones
+/// too: unmuting one must not wait for a load), an arpeggio's octaves above them, inside its key
+/// range. Every key when a Keystone plays it (Keystone writes its notes as it plays).
+pub fn song_keys(p: &Project, c: &Channel) -> Box<[bool; 128]> {
+    let mut k = Box::new([false; 128]);
+    if p.stin.keystone.contains_key(&c.id) {
+        k.fill(true);
+        return k;
+    }
+    let f = &c.func;
+    let octaves = if f.arp.mode != 0 { f.arp.range.clamp(1, 4) } else { 1 };
+    for n in p.patterns.iter().flat_map(|pt| pt.notes.iter()).filter(|n| n.ch == c.id) {
+        let key = n.p.unwrap_or(c.root);
+        for o in 0..octaves {
+            let x = key as usize + 12 * o as usize;
+            if x <= 127 && (f.key_lo..=f.key_hi).contains(&(x as u8)) {
+                k[x] = true;
+            }
+        }
+    }
+    k
+}
+
+/// How channel `c`'s zone map is held: its Stream mode, and with Purge on the keys of
+/// [`song_keys`] plus `live` (keys played notes asked for since the last purge, bit `k` of word
+/// `k / 64`). `offline`: for a bounce.
+pub fn plan(p: &Project, c: &Channel, live: &[u64; 2], offline: bool) -> multi::Plan {
+    let m = chop_state(c).and_then(|v| v.multi.as_ref());
+    let keep = m.filter(|m| m.purge).map(|_| {
+        let mut k = song_keys(p, c);
+        for (i, on) in k.iter_mut().enumerate() {
+            *on |= live[i / 64] >> (i % 64) & 1 == 1;
+        }
+        k
+    });
+    multi::Plan { stream: m.map_or(crate::model::StreamMode::Auto, |m| m.stream), keep, offline }
 }
 
 fn hosted(mode: usize) -> bool {
@@ -170,6 +236,7 @@ pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
         slices: slices.iter().map(|s| s.to_bits()).collect(),
         root: c.root,
         map,
+        held: Vec::new(),
     })
 }
 
@@ -196,10 +263,24 @@ pub fn build_data_with(
     peak_db: Option<f32>,
     source: &dyn Fn(Id) -> Option<Arc<Audio>>,
 ) -> Option<ChopData> {
+    build_data_held(c, audio, v, bpm, peak_db, &multi::Plan::default(), &|id| source(id).map(multi::Recording::Audio))
+}
+
+/// [`build_data_with`] with a zone map held as `plan` says (Stream mode, Purge), its recordings
+/// decoded or on disk (`source(id)`).
+pub fn build_data_held(
+    c: &Channel,
+    audio: Arc<Audio>,
+    v: &[f32],
+    bpm: f64,
+    peak_db: Option<f32>,
+    plan: &multi::Plan,
+    source: &dyn Fn(Id) -> Option<multi::Recording>,
+) -> Option<ChopData> {
     let ChannelSrc::Sample { sampler, slices, chop, .. } = &c.src else { return Some(ChopData::from_audio(audio)) };
     let mode = kit::choice(v[cp::MODE], cp::MODES.len());
     if let Some(m) = chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_ref()) {
-        return match multi::build(&m.sfz, source) {
+        return match multi::build_with(&m.sfz, plan, source) {
             Ok(Some((bank, info))) => Some(ChopData::from_multi(Some(audio), bank, info)),
             Ok(None) => None,
             Err(_) => Some(ChopData::default()),

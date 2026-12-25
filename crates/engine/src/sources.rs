@@ -229,7 +229,34 @@ pub struct SourceStore {
     parked_bytes: usize,
     /// The parking budget in bytes (0 = [`PARKED_CACHE_BYTES`]; tests shrink it).
     park_cap: usize,
+    /// Sources held as their stream files (Chop Multi recordings, [`Self::hold`]): no decoded
+    /// audio in memory unless something besides a zone map asks for it ([`Self::get`]).
+    held: HashMap<u64, Held>,
+    /// Stream files being written in the background ([`Self::queue_hold`]), and the sources
+    /// already tried (each once).
+    hold_rx: Option<std::sync::mpsc::Receiver<HoldDone>>,
+    hold_tx: Option<std::sync::mpsc::Sender<HoldDone>>,
+    hold_tried: HashSet<u64>,
+    hold_failed: HashSet<u64>,
 }
+
+/// A source held as its stream file. `audio` is decoded the first time anything other than a
+/// zone map asks for the source (a clip, an editor), and kept from then on.
+struct Held {
+    file: Arc<crate::dsp::suite::chop::stream::StreamFile>,
+    path: String,
+    audio: std::sync::OnceLock<Option<Arc<Audio>>>,
+}
+
+impl Held {
+    fn decode(&self) -> Option<Arc<Audio>> {
+        Audio::load_path(&self.path, Path::new(".")).or_else(|_| self.file.to_audio().map_err(|e| e.to_string())).ok().map(Arc::new)
+    }
+}
+
+/// A background stream file: the source, the audio it was written from (its address: the
+/// source must still play that audio to be held), the file it was decoded from, the stream file.
+type HoldDone = (u64, usize, String, Result<crate::dsp::suite::chop::stream::StreamFile, String>);
 
 /// (source id, identity of the audio before stretching, render ratio bits, `Clip::pitch`
 /// bits, warp-map bits)
@@ -417,7 +444,122 @@ impl SourceStore {
             self.structure_stems = None;
         }
         self.stretch.forget_source(id);
+        self.held.remove(&id);
         self.audio.insert(id, a);
+    }
+
+    /// Holds source `id` as its stream file `file` (decoded from `path`): its decoded audio
+    /// leaves memory. Chop's zone maps read the file ([`Self::recording`]); anything else that
+    /// asks for the source decodes it again ([`Self::get`]).
+    pub fn hold(&mut self, id: u64, file: crate::dsp::suite::chop::stream::StreamFile, path: &str) {
+        self.audio.remove(&id);
+        self.held.insert(id, Held { file: Arc::new(file), path: path.to_string(), audio: std::sync::OnceLock::new() });
+    }
+
+    /// Loads source `id` (file `path`) held as its stream file, decoding the file only when no
+    /// stream file for it exists yet. A path that is not a file (a library sample) or a stream
+    /// file that cannot be written loads as decoded audio instead.
+    pub fn load_held(&mut self, id: u64, path: &str) -> Result<(), String> {
+        use crate::dsp::suite::chop::stream;
+        let p = Path::new(path);
+        let key = (!path.starts_with(crate::factory::SCHEME)).then(|| stream::file_key(p)).flatten();
+        let Some(key) = key else {
+            self.insert(id, Arc::new(Audio::load_path(path, Path::new("."))?));
+            return Ok(());
+        };
+        let at = stream::cache_path(key);
+        if let Some(f) = stream::StreamFile::open(&at, Some(key)) {
+            self.hold(id, f, path);
+            return Ok(());
+        }
+        let a = Audio::load_path(path, Path::new("."))?;
+        match stream::StreamFile::write(&at, &a, key) {
+            Ok(f) => self.hold(id, f, path),
+            Err(_) => self.insert(id, Arc::new(a)),
+        }
+        Ok(())
+    }
+
+    /// Writes stream files for sources `(id, decoded audio, file path)` on a background thread;
+    /// [`Self::poll_hold`] holds each once it is written. A source is tried once.
+    pub fn queue_hold(&mut self, todo: Vec<(u64, Arc<Audio>, String)>) {
+        let todo: Vec<_> = todo.into_iter().filter(|(id, _, _)| self.hold_tried.insert(*id)).collect();
+        if todo.is_empty() {
+            return;
+        }
+        let tx = match &self.hold_tx {
+            Some(tx) => tx.clone(),
+            None => {
+                let (tx, rx) = std::sync::mpsc::channel();
+                self.hold_rx = Some(rx);
+                self.hold_tx = Some(tx.clone());
+                tx
+            }
+        };
+        std::thread::spawn(move || {
+            use crate::dsp::suite::chop::stream;
+            // stream files no project used for two months go (they are made again when needed)
+            stream::prune_cache(std::time::Duration::from_secs(60 * 24 * 3600));
+            for (id, a, path) in todo {
+                let r = stream::for_file(Path::new(&path), || Ok(a.clone())).unwrap_or_else(|| Err(format!("{path}: not a file")));
+                if tx.send((id, Arc::as_ptr(&a) as usize, path, r)).is_err() {
+                    return;
+                }
+            }
+        });
+    }
+
+    /// Holds the sources whose stream files the background finished (each only if it still
+    /// plays the audio the file was written from). True if any was held.
+    pub fn poll_hold(&mut self) -> bool {
+        let done: Vec<HoldDone> = match self.hold_rx.as_ref() {
+            Some(rx) => rx.try_iter().collect(),
+            None => return false,
+        };
+        let mut any = false;
+        for (id, from, path, r) in done {
+            let same = self.audio.get(&id).is_some_and(|a| Arc::as_ptr(a) as usize == from);
+            match (same, r) {
+                (true, Ok(f)) => {
+                    self.hold(id, f, &path);
+                    any = true;
+                }
+                _ => {
+                    self.hold_failed.insert(id);
+                }
+            }
+        }
+        any
+    }
+
+    /// Whether source `id` has audio: decoded or held as its stream file.
+    pub fn has(&self, id: u64) -> bool {
+        self.audio.contains_key(&id) || self.held.contains_key(&id)
+    }
+
+    /// Whether source `id` is held as its stream file.
+    pub fn is_held(&self, id: u64) -> bool {
+        self.held.contains_key(&id)
+    }
+
+    /// Whether source `id`'s stream file is being written ([`Self::queue_hold`]).
+    pub fn is_writing(&self, id: u64) -> bool {
+        self.hold_tried.contains(&id) && !self.held.contains_key(&id) && self.audio.contains_key(&id) && !self.hold_failed.contains(&id)
+    }
+
+    /// What a Chop zone map plays for source `id`: its stream file when it is held (never
+    /// decoding it), else its decoded audio.
+    pub fn recording(&self, id: u64) -> Option<crate::dsp::suite::chop::multi::Recording> {
+        use crate::dsp::suite::chop::multi::Recording;
+        match self.held.get(&id) {
+            Some(h) => Some(Recording::Frames(h.file.clone())),
+            None => self.audio.get(&id).cloned().map(Recording::Audio),
+        }
+    }
+
+    /// The stream files of the held sources among `ids` (a bounce's snapshot).
+    pub fn held_files(&self, ids: impl IntoIterator<Item = u64>) -> HashMap<u64, Arc<crate::dsp::suite::chop::stream::StreamFile>> {
+        ids.into_iter().filter_map(|id| self.held.get(&id).map(|h| (id, h.file.clone()))).collect()
     }
 
     /// The source's file did not decode: it goes missing (plays silence) until relinked.
@@ -439,6 +581,7 @@ impl SourceStore {
         }
         self.stretch.forget_source(id);
         self.audio.remove(&id);
+        self.held.remove(&id);
     }
 
     /// The parking budget in bytes.
@@ -553,6 +696,7 @@ impl SourceStore {
     /// unreachable and its room is freed; undoing to them is impossible anyway.
     pub fn gc(&mut self, sources: &HashSet<u64>, clips: &HashSet<u64>) {
         self.audio.retain(|k, _| sources.contains(k));
+        self.held.retain(|k, _| sources.contains(k));
         self.derived.retain(|k, _| sources.contains(&k.0));
         self.analysis.retain(|k, _| sources.contains(&k.0));
         self.content.retain(|k, _| sources.contains(&k.0));
@@ -604,10 +748,14 @@ impl SourceStore {
         self.note_model.as_ref().map(|m| m.name()).unwrap_or("tracker")
     }
     pub fn get(&self, id: u64) -> Option<&Arc<Audio>> {
-        self.audio.get(&id)
+        match self.audio.get(&id) {
+            Some(a) => Some(a),
+            // a held source something besides a zone map asks for: decoded once, kept
+            None => self.held.get(&id).and_then(|h| h.audio.get_or_init(|| h.decode()).as_ref()),
+        }
     }
     pub fn variant(&mut self, id: u64, norm: bool, rev: bool) -> Option<Arc<Audio>> {
-        let base = self.audio.get(&id)?.clone();
+        let base = self.get(id)?.clone();
         if !norm && !rev {
             return Some(base);
         }
@@ -873,7 +1021,7 @@ impl SourceStore {
     /// rendered in. `None` when the sampler does not want one or its audio is missing.
     pub fn sampler_stretch_job(&self, source: u64, s: &crate::model::SamplerState, bpm: f64) -> Option<StretchJob> {
         let (key, lo, hi, ratio, semis) = self.sampler_part(source, s, bpm)?;
-        let base = self.audio.get(&source)?;
+        let base = self.get(source)?;
         let part = Arc::new(Audio::from_stereo(base.content()[lo * 2..hi * 2].to_vec(), base.sr, base.channels));
         Some(StretchJob { key, audio: part, ratio, semis, anchors: vec![], rate: 1.0, fallback_rate: 1.0 })
     }
@@ -884,7 +1032,7 @@ impl SourceStore {
         if !(s.keep_pitch && s.length > 0.0 && s.length.is_finite()) {
             return None;
         }
-        let base = self.audio.get(&source)?;
+        let base = self.get(source)?;
         if base.frames == 0 {
             return None;
         }
