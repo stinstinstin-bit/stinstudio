@@ -4353,3 +4353,12 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .plshelf .sitem.plrow { padding: 5px 10px; }
 .plrow .plvendor { max-width: 45%; font-size: 10px; color: var(--fg5); }
 .plrow .fxart { flex: none; }
+
+/* the trackpad instrument (views/TrackPad.tsx) */
+.dialog.trackpad { width: min(820px, 94vw); }
+.tppad { display: grid; height: 300px; margin: 12px 0 8px; border-radius: 10px; overflow: hidden; touch-action: none; user-select: none; cursor: crosshair;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--blue) 26%, transparent), color-mix(in srgb, var(--blue) 4%, transparent)); border: 1px solid var(--line); }
+.tpcell { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent); font: 500 10px var(--sans); color: var(--fg3); }
+.tpcell.root { background: color-mix(in srgb, var(--blue) 10%, transparent); color: var(--fg2); }
+.tpcell.on { background: color-mix(in srgb, var(--blue) 45%, transparent); color: var(--fg-hi); }
+.tphint { font: 400 11px var(--sans); color: var(--fg3); }
