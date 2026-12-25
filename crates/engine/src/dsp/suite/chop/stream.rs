@@ -52,6 +52,8 @@ const IDLE: Duration = Duration::from_millis(1);
 const GEN_MASK: u32 = 0x00FF_FFFF;
 const FRAME_BITS: u32 = 40;
 const NO_SAMPLE: u32 = u32::MAX;
+/// How far a voice reads past its last told mark before it tells the worker again.
+const ADVANCE: u64 = 256;
 
 /// Bytes one voice's ring takes (made the first time a voice of the map streams on that slot).
 pub const RING_BYTES: u64 = (RING_FRAMES * 2 * 2) as u64;
@@ -128,7 +130,9 @@ impl StreamFile {
             std::fs::create_dir_all(d)?;
         }
         let ch: u16 = if a.channels == 1 { 1 } else { 2 };
-        let tmp = path.with_extension(format!("tmp{}", std::process::id()));
+        // a name of its own: two writers of one file (two sources of one recording) never mix
+        static WRITES: AtomicU64 = AtomicU64::new(0);
+        let tmp = path.with_extension(format!("tmp{}-{}", std::process::id(), WRITES.fetch_add(1, Ordering::Relaxed)));
         {
             let mut w = io::BufWriter::with_capacity(1 << 16, std::fs::File::create(&tmp)?);
             w.write_all(MAGIC)?;
@@ -203,6 +207,72 @@ impl StreamFile {
             at += n;
         }
         Ok(Audio::from_stereo(out, self.sr, self.channels))
+    }
+}
+
+impl StreamFile {
+    /// The frames `[a, e)` as f32 pairs (what [`Self::to_audio`] gives), `f` called per frame.
+    fn each(&self, a: usize, e: usize, mut f: impl FnMut(usize, f32, f32)) {
+        let ch = self.channels as usize;
+        let mut buf = [0i16; CHUNK * 2];
+        let mut at = a;
+        while at < e {
+            let n = (e - at).min(CHUNK);
+            let got = self.read(at, &mut buf[..n * ch]).unwrap_or(0);
+            if got == 0 {
+                return;
+            }
+            for (i, fr) in buf[..got * ch].chunks_exact(ch).enumerate() {
+                f(at + i, fr[0] as f32 / 32767.0, fr[ch - 1] as f32 / 32767.0);
+            }
+            at += got;
+        }
+    }
+
+    /// [min,max] pairs at 100 per second, as `Audio::peaks` holds them, read from the file (a
+    /// held source's overview without decoding it).
+    pub fn peaks(&self) -> Vec<f32> {
+        let per = ((self.sr as f64 / crate::sources::PEAK_RATE) as usize).max(1);
+        let bins = self.frames.div_ceil(per);
+        let mut out = vec![0f32; bins * 2];
+        self.each(0, self.frames, |i, l, r| {
+            let b = i / per * 2;
+            out[b] = out[b].min(l).min(r);
+            out[b + 1] = out[b + 1].max(l).max(r);
+        });
+        out
+    }
+
+    /// `Audio::wave_tile` of the recording, read from the file (only the frames the tile covers).
+    pub fn wave_tile(&self, level: u32, tile: usize) -> Vec<f32> {
+        let level = level.min(crate::sources::MAX_WAVE_LEVEL);
+        let per = ((self.sr as f64 / crate::sources::PEAK_RATE) as usize).max(1);
+        let first = tile.saturating_mul(crate::sources::WAVE_TILE);
+        let mut cols = vec![];
+        for g in first..first.saturating_add(crate::sources::WAVE_TILE) {
+            let a = g.saturating_mul(per) >> level;
+            if a >= self.frames {
+                break;
+            }
+            let e = (g.saturating_add(1).saturating_mul(per) >> level).max(a + 1).min(self.frames);
+            cols.push((a, e));
+        }
+        let mut out = vec![0f32; cols.len() * 2];
+        let (Some(&(a, _)), Some(&(_, e))) = (cols.first(), cols.last()) else { return out };
+        let mut k = 0;
+        self.each(a, e, |i, l, r| {
+            while k + 1 < cols.len() && i >= cols[k].1 {
+                k += 1;
+            }
+            // a column narrower than a frame repeats it: every column the frame lies in
+            let mut j = k;
+            while j < cols.len() && cols[j].0 <= i && i < cols[j].1 {
+                out[j * 2] = out[j * 2].min(l).min(r);
+                out[j * 2 + 1] = out[j * 2 + 1].max(l).max(r);
+                j += 1;
+            }
+        });
+        out
     }
 }
 
@@ -433,6 +503,8 @@ struct Ring {
     start: AtomicU64,
     lo: AtomicU64,
     hi: AtomicU64,
+    /// The voice side's copy of `hi` as it last saw it ready (saves a look each sample).
+    seen: AtomicU64,
     starving: AtomicBool,
 }
 
@@ -445,6 +517,7 @@ impl Ring {
             start: AtomicU64::new(0),
             lo: AtomicU64::new(0),
             hi: AtomicU64::new(0),
+            seen: AtomicU64::new(0),
             starving: AtomicBool::new(false),
         }
     }
@@ -573,6 +646,7 @@ impl Streamer {
         r.sample.store(s, Ordering::Relaxed);
         r.start.store(from, Ordering::Relaxed);
         r.lo.store(from, Ordering::Relaxed);
+        r.seen.store(0, Ordering::Relaxed);
         r.starving.store(false, Ordering::Relaxed);
         r.gen.store(r.gen.load(Ordering::Relaxed).wrapping_add(1) & GEN_MASK, Ordering::Release);
     }
@@ -599,55 +673,81 @@ impl Streamer {
             self.bind_at(slot, s, first);
         }
         let need = ((i + 3) as u64).min(frames);
-        let gen = r.gen.load(Ordering::Relaxed) & GEN_MASK;
-        let ready = |r: &Ring| {
-            let (g, hi) = unpack(r.hi.load(Ordering::Acquire));
-            g == gen && hi >= need
-        };
-        if !ready(r) {
-            if let Some(m) = &self.offline {
-                // offline: fill it now (a bounce never drops out)
-                if let Ok(mut g) = m.lock() {
-                    let (cur, buf) = &mut *g;
-                    while !ready(r) && fill(&self.sh, slot, &mut cur[slot], buf) {}
+        // what this voice already saw arrive needs no new look at the filling side's mark (`seen`
+        // is the voice side's own: a bind clears it, so a mark in it is this binding's)
+        let seen = r.seen.load(Ordering::Relaxed);
+        if seen == 0 || unpack(seen).1 < need {
+            let gen = r.gen.load(Ordering::Relaxed) & GEN_MASK;
+            let ready = |r: &Ring| {
+                let h = r.hi.load(Ordering::Acquire);
+                let (g, hi) = unpack(h);
+                let ok = g == gen && hi >= need;
+                if ok {
+                    r.seen.store(h, Ordering::Relaxed);
+                }
+                ok
+            };
+            if !ready(r) {
+                if let Some(m) = &self.offline {
+                    // offline: fill it now (a bounce never drops out)
+                    if let Ok(mut g) = m.lock() {
+                        let (cur, buf) = &mut *g;
+                        while !ready(r) && fill(&self.sh, slot, &mut cur[slot], buf) {}
+                    }
+                }
+                if !ready(r) {
+                    if !r.starving.swap(true, Ordering::Relaxed) {
+                        self.sh.stats.underruns.fetch_add(1, Ordering::Relaxed);
+                    }
+                    self.advance(r, first, true);
+                    return (0.0, 0.0);
                 }
             }
-            if !ready(r) {
-                if !r.starving.swap(true, Ordering::Relaxed) {
-                    self.sh.stats.underruns.fetch_add(1, Ordering::Relaxed);
-                }
-                self.advance(r, first);
-                return (0.0, 0.0);
+            if r.starving.load(Ordering::Relaxed) {
+                r.starving.store(false, Ordering::Relaxed);
             }
         }
-        r.starving.store(false, Ordering::Relaxed);
         // filled frames: the filling side made the cells before it published them
         let Some(cells) = r.cells.get() else { return (0.0, 0.0) };
         let ch = p.channels as usize;
         let x = (pos - i as f64) as f32;
-        let scale = 1.0 / 32768.0;
-        let tap = |f: usize, c: usize| -> f32 {
-            let v = if (f as u64) < start {
-                p.data[(f + 1) * ch + c]
-            } else if f as u64 >= frames {
-                0
-            } else {
-                cells[(f % RING_FRAMES) * 2 + c].load(Ordering::Relaxed)
+        const S: f32 = 1.0 / 32768.0;
+        const M: usize = RING_FRAMES - 1;
+        let out = if i as u64 > start && need == (i + 3) as u64 {
+            // all four taps in the ring (the usual case)
+            let b = i - 1;
+            let (f0, f1, f2, f3) = ((b & M) * 2, ((b + 1) & M) * 2, ((b + 2) & M) * 2, ((b + 3) & M) * 2);
+            let at = |k: usize| cells[k].load(Ordering::Relaxed) as f32 * S;
+            let l = wave_audio_file::cubic([at(f0), at(f1), at(f2), at(f3)], x);
+            (l, if ch == 2 { wave_audio_file::cubic([at(f0 + 1), at(f1 + 1), at(f2 + 1), at(f3 + 1)], x) } else { l })
+        } else {
+            // near the head's end (taps in RAM) or the recording's end (taps past it are 0)
+            let tap = |k: usize, c: usize| {
+                let f = i - 1 + k;
+                let v = if (f as u64) < start {
+                    p.data[(f + 1) * ch + c]
+                } else if f as u64 >= frames {
+                    0
+                } else {
+                    cells[(f & M) * 2 + c].load(Ordering::Relaxed)
+                };
+                v as f32 * S
             };
-            v as f32 * scale
+            let side = |c: usize| wave_audio_file::cubic([tap(0, c), tap(1, c), tap(2, c), tap(3, c)], x);
+            let l = side(0);
+            (l, if ch == 2 { side(1) } else { l })
         };
-        // frame i - 1 (the lead tap) is never below the head's start: `i` is at or past it
-        let side = |c: usize| wave_audio_file::cubic([tap(i - 1, c), tap(i, c), tap(i + 1, c), tap(i + 2, c)], x);
-        let l = side(0);
-        let out = (l, if ch == 2 { side(1) } else { l });
-        self.advance(r, first);
+        self.advance(r, first, false);
         out
     }
 
-    /// The voice no longer needs frames before `first`: the worker may refill their cells.
+    /// The voice no longer needs frames before `first`: the worker may refill their cells. Told
+    /// every [`ADVANCE`] frames (it fills as far past the mark as the ring holds), or at once
+    /// after an underrun (`now`: it catches up where the voice is).
     #[inline]
-    fn advance(&self, r: &Ring, first: u64) {
-        if first > r.lo.load(Ordering::Relaxed) {
+    fn advance(&self, r: &Ring, first: u64, now: bool) {
+        let lo = r.lo.load(Ordering::Relaxed);
+        if first >= lo + ADVANCE || (now && first > lo) {
             r.lo.store(first, Ordering::Release);
         }
     }
@@ -756,6 +856,11 @@ mod tests {
         }
         let back = f.to_audio().unwrap();
         assert_eq!(back.frames, n);
+        // a held source draws from its file exactly as its decoded audio would
+        assert_eq!(f.peaks(), back.peaks);
+        for (level, tile) in [(0, 0), (3, 0), (6, 1), (10, 0), (10, 9), (2, 50)] {
+            assert_eq!(f.wave_tile(level, tile), back.wave_tile(level, tile), "level {level} tile {tile}");
+        }
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -207,7 +207,7 @@ fn a_2gb_library_plays_32_voices_with_no_underrun_at_ssd_speed() {
     assert!(st.ram < 9 << 20, "RAM holds the heads only: {} bytes", st.ram);
     let mut c = chop(bank, info);
     let blocks = (3.0 * SR) as usize / BLOCK; // 3 s: 1.6 s past the 1.37 s heads
-    let notes = |b: usize| if b == 0 { (0..32).map(|i| on(i as u32, 36 + i as u8, 0.8, i as i32)).collect() } else { vec![] };
+    let notes = |b: usize| if b == 0 { (0..32i32).map(|i| on(i as u32, 36 + i as u8, 0.8, i)).collect() } else { vec![] };
     let (out, _) = run(&mut c, blocks, &notes, 1.0);
     assert_eq!(st.underruns(), 0, "no voice ran dry");
     assert_eq!(st.rings.load(Ordering::Relaxed), 32, "a ring for each streaming voice");
@@ -225,7 +225,7 @@ fn a_slow_disk_gives_counted_silent_underruns_and_never_a_stall() {
     assert_eq!(st.streamed, 8);
     let mut c = chop(bank, info);
     let blocks = (3.0 * SR) as usize / BLOCK;
-    let notes = |b: usize| if b == 0 { (0..8).map(|i| on(i as u32, 36 + i as u8, 0.8, i as i32)).collect() } else { vec![] };
+    let notes = |b: usize| if b == 0 { (0..8i32).map(|i| on(i as u32, 36 + i as u8, 0.8, i)).collect() } else { vec![] };
     let (out, worst) = run(&mut c, blocks, &notes, 0.0);
     assert!(out.iter().all(|x| x.is_finite()));
     assert!(worst < Duration::from_millis(10), "the audio thread never waits for the disk: worst block {worst:?}");
@@ -600,4 +600,59 @@ mod studio {
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(cache);
     }
+}
+
+/// chop.md §9: Multi piano-size, 24 voices, crossfades, release samples, Stream: at most 70 µs a
+/// 128-sample block at 48 kHz on one Apple Silicon core (+25 % here, as §10's bench allows).
+#[test]
+#[ignore = "timing: run with --release"]
+fn multi_24_streamed_voices_fit_the_cpu_budget() {
+    let disks: Vec<Arc<Disk>> = (0..36).map(|i| Arc::new(Disk::new(480_000, 2, i + 1))).collect();
+    let mut t = String::from("<global> ampeg_release=0.3\n");
+    for k in 0..12u32 {
+        let key = 48 + k;
+        // two velocity layers crossfading over the middle, and a release sample
+        t += &format!(
+            "<region> sample=src{} key={key} xfout_lovel=40 xfout_hivel=90\n<region> sample=src{} key={key} xfin_lovel=40 xfin_hivel=90\n\
+             <region> sample=src{} key={key} trigger=release\n",
+            k + 1,
+            k + 13,
+            k + 25
+        );
+    }
+    let time = |mode: StreamMode| {
+        let (bank, info, st) = build(&t, &disks, &plan(mode, false));
+        let mut c = chop(bank, info);
+        let blocks = (4.0 * SR) as usize / BLOCK;
+        let notes = |b: usize| match b {
+            0 => (0..12i32).map(|k| on(k as u32, 48 + k as u8, 0.6, k)).collect(),
+            b if b == blocks - 200 => (0..12i32).map(|k| off(k as u32, 48 + k as u8, k)).collect(),
+            _ => vec![],
+        };
+        let (mut l, mut r) = (vec![0f32; BLOCK], vec![0f32; BLOCK]);
+        let (mut sum, mut n, mut worst) = (Duration::ZERO, 0u32, Duration::ZERO);
+        let t0 = Instant::now();
+        for b in 0..blocks {
+            let evs = notes(b);
+            let at = Instant::now();
+            c.process(&evs, &mut l, &mut r, &CTX);
+            let dt = at.elapsed();
+            if b as f32 * BLOCK as f32 / SR > 1.5 {
+                sum += dt;
+                n += 1;
+                worst = worst.max(dt);
+            }
+            let due = t0 + Duration::from_secs_f64((b + 1) as f64 * BLOCK as f64 / SR as f64);
+            if let Some(w) = due.checked_duration_since(Instant::now()) {
+                std::thread::sleep(w);
+            }
+        }
+        (sum / n.max(1), worst, st)
+    };
+    let (ram, _, _) = time(StreamMode::Off);
+    let (mean, worst, st) = time(StreamMode::On);
+    assert_eq!(st.streamed, 36);
+    eprintln!("24 voices, crossfades, release samples: in RAM {ram:?} a block; streamed {mean:?} (worst {worst:?})");
+    assert_eq!(st.underruns(), 0);
+    assert!(mean <= Duration::from_micros(88), "{mean:?} a block (ceiling 70 µs + 25 %)");
 }

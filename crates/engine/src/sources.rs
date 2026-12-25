@@ -246,6 +246,8 @@ struct Held {
     file: Arc<crate::dsp::suite::chop::stream::StreamFile>,
     path: String,
     audio: std::sync::OnceLock<Option<Arc<Audio>>>,
+    /// Its overview for drawing, read from the file the first time it is asked for.
+    peaks: std::sync::OnceLock<Vec<f32>>,
 }
 
 impl Held {
@@ -444,7 +446,10 @@ impl SourceStore {
             self.structure_stems = None;
         }
         self.stretch.forget_source(id);
+        // new audio (a relink): a zone map's recording may move to a stream file of it again
         self.held.remove(&id);
+        self.hold_tried.remove(&id);
+        self.hold_failed.remove(&id);
         self.audio.insert(id, a);
     }
 
@@ -453,7 +458,10 @@ impl SourceStore {
     /// asks for the source decodes it again ([`Self::get`]).
     pub fn hold(&mut self, id: u64, file: crate::dsp::suite::chop::stream::StreamFile, path: &str) {
         self.audio.remove(&id);
-        self.held.insert(id, Held { file: Arc::new(file), path: path.to_string(), audio: std::sync::OnceLock::new() });
+        self.held.insert(
+            id,
+            Held { file: Arc::new(file), path: path.to_string(), audio: std::sync::OnceLock::new(), peaks: std::sync::OnceLock::new() },
+        );
     }
 
     /// Loads source `id` (file `path`) held as its stream file, decoding the file only when no
@@ -524,7 +532,11 @@ impl SourceStore {
                     self.hold(id, f, &path);
                     any = true;
                 }
-                _ => {
+                // the source plays other audio now (relinked): its own file is written next time
+                (false, _) => {
+                    self.hold_tried.remove(&id);
+                }
+                (true, Err(_)) => {
                     self.hold_failed.insert(id);
                 }
             }
@@ -555,6 +567,21 @@ impl SourceStore {
             Some(h) => Some(Recording::Frames(h.file.clone())),
             None => self.audio.get(&id).cloned().map(Recording::Audio),
         }
+    }
+
+    /// A held source's overview ([min,max] pairs at 100/s), drawn from its stream file without
+    /// decoding it; `None` for a source that is not held (its audio has its peaks).
+    pub fn held_peaks(&self, id: u64) -> Option<Vec<f32>> {
+        let h = self.held.get(&id)?;
+        if let Some(Some(a)) = h.audio.get() {
+            return Some(a.peaks.clone());
+        }
+        Some(h.peaks.get_or_init(|| h.file.peaks()).clone())
+    }
+
+    /// A held source's stream file, while nothing has decoded it (a waveform tile reads it).
+    pub fn held_file(&self, id: u64) -> Option<Arc<crate::dsp::suite::chop::stream::StreamFile>> {
+        self.held.get(&id).filter(|h| h.audio.get().is_none()).map(|h| h.file.clone())
     }
 
     /// The stream files of the held sources among `ids` (a bounce's snapshot).

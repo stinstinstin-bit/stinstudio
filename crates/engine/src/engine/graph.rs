@@ -850,6 +850,7 @@ fn sync_keystone(c: &mut Core) {
 fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::cstudio;
     let bpm = c.project.bpm;
+    refresh_map_sources(c);
     hold_map_sources(c);
     let want: Vec<(Id, Vec<f32>, cstudio::DataKey)> = c
         .project
@@ -859,7 +860,7 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
         .filter_map(|ch| {
             let v = cstudio::values(cstudio::full(ch)?, Some(&c.project));
             let plan = cstudio::plan(&c.project, ch, c.chop_live.get(&ch.id).unwrap_or(&[0; 2]), false);
-            let held = cstudio::multi_sources(ch).into_iter().filter(|id| c.sources.is_held(*id)).count();
+            let held = c.chop_srcs.get(&ch.id).map_or(0, |(_, ids)| ids.iter().filter(|id| c.sources.is_held(**id)).count());
             let k = cstudio::data_key(ch, &v, bpm)?.held(&plan, held);
             Some((ch.id, v, k))
         })
@@ -923,17 +924,31 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
     }
 }
 
+/// The sources each Chop channel's zone map plays (`Core::chop_srcs`), parsed again only when
+/// its map text changed: a sync runs at every edit, a knob drag's too, and a big map's parse
+/// is milliseconds.
+fn refresh_map_sources(c: &mut Core) {
+    use crate::dsp::suite::cstudio;
+    let Core { project, chop_srcs, .. } = c;
+    chop_srcs.retain(|id, _| project.channel(*id).and_then(cstudio::chop_state).and_then(|v| v.multi.as_ref()).is_some());
+    for ch in &project.channels {
+        let Some(m) = cstudio::chop_state(ch).and_then(|v| v.multi.as_ref()) else { continue };
+        if chop_srcs.get(&ch.id).is_some_and(|(text, _)| *text == m.sfz) {
+            continue;
+        }
+        chop_srcs.insert(ch.id, (m.sfz.clone(), cstudio::multi_sources(ch)));
+    }
+}
+
 /// Chop zone maps' recordings leave memory for their stream files (written in the background,
 /// held by `SourceStore::poll_hold`): every source a map names that is decoded, has a file and
 /// is not also a sampler channel's own recording (which the channel plays decoded anyway).
 fn hold_map_sources(c: &mut Core) {
-    use crate::dsp::suite::cstudio;
     let own: HashSet<Id> = c.project.channels.iter().filter_map(Channel::sample_source).collect();
     let todo: Vec<(u64, Arc<Audio>, String)> = c
-        .project
-        .channels
-        .iter()
-        .flat_map(cstudio::multi_sources)
+        .chop_srcs
+        .values()
+        .flat_map(|(_, ids)| ids.iter().copied())
         .filter(|id| !own.contains(id) && !c.sources.is_held(*id))
         .filter_map(|id| {
             let s = c.project.sources.iter().find(|s| s.id == id)?;

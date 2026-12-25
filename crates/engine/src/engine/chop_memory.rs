@@ -32,8 +32,7 @@ impl Engine {
     pub fn chop_memory(&self, chan: Id) -> Option<ChopMemory> {
         let c = self.core.lock();
         let st = c.chop_stats.get(&chan)?;
-        let ch = c.project.channel(chan)?;
-        let ids = crate::dsp::suite::cstudio::multi_sources(ch);
+        let ids = &c.chop_srcs.get(&chan)?.1;
         let on_disk = ids.iter().filter(|id| c.sources.is_held(**id)).count() as u32;
         Some(ChopMemory {
             ram: st.ram_now(),
