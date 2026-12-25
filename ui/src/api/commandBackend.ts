@@ -120,6 +120,8 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     makeUnique: clipIds => invoke('make_unique', { clipIds }),
     clipSample: clipId => invoke('clip_sample', { clipId }),
     autoSample: (chanId, spec) => invoke('auto_sample', { chanId, spec }),
+    chopMemory: chanId => invoke('chop_memory', { chanId }),
+    chopPurge: chanId => invoke('chop_purge', { chanId }),
     exportInPlace: (clipIds, range) => invoke('export_in_place', { clipIds, range: range ?? null }),
     consolidateTrack: (track, fromSongStart) => invoke('consolidate_track', { track, fromSongStart }),
     unfreezeTrack: track => invoke('unfreeze_track', { track }),

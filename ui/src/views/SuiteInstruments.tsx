@@ -15,6 +15,7 @@ import { commit } from '../state/edit';
 import { chanOp } from '../state/pattern';
 import { allocId, S } from '../state/store';
 import { say } from '../state/ui';
+import { ChopMemoryPanel } from './ChopMemory';
 import { SuiteInstPanel, type SuiteInst } from './SuiteInstPanel';
 
 const CHOP = '#f2c14e';
@@ -36,6 +37,11 @@ const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
     return v && chopFull(cat, v) ? t('c.chop.fullNote') : t('c.chop.classicNote');
   },
   compact: c => { const v = chopOf(c); return !v || !chopFull(cat, v); },
+  // Multi playing a zone map: its memory (Stream mode, Purge, what it holds)
+  extra: c => {
+    const v = chopOf(c);
+    return <Show when={v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI}><ChopMemoryPanel c={c} color={CHOP} /></Show>;
+  },
 });
 
 /** "Play in Chop" for a sampler channel without it (Slice mode, its first preset), as a chip. */

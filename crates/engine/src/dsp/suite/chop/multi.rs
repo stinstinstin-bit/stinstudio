@@ -18,8 +18,10 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use super::stream::{self, FrameSource, Stats};
 use crate::keys::{KeysBank, Pcm};
-use crate::sfz::{self, Trigger};
+use crate::model::StreamMode;
+use crate::sfz::{self, LoopMode, Trigger};
 use crate::sources::Audio;
 
 /// Most zones a map may hold.
@@ -87,17 +89,118 @@ pub fn sources(text: &str) -> Result<Vec<u64>, String> {
 
 /// Builds the playable map (off the audio thread): `Ok(None)` while a source it names is not
 /// loaded yet; an error for a map that cannot play (a refused recording: non-finite or louder
-/// than +24 dBFS).
+/// than +24 dBFS). Every recording in RAM (Stream Off, no Purge).
 pub fn build(text: &str, audio: impl Fn(u64) -> Option<Arc<Audio>>) -> Result<Option<(KeysBank, MultiInfo)>, String> {
+    build_with(text, &Plan::default(), |id| audio(id).map(Recording::Audio))
+}
+
+/// Where a recording of a map comes from: decoded audio, or its 16-bit frames on disk (a
+/// project source held as its stream file, see `sources::SourceStore::hold`).
+#[derive(Clone)]
+pub enum Recording {
+    Audio(Arc<Audio>),
+    Frames(Arc<dyn FrameSource>),
+}
+
+impl Recording {
+    /// (frames, channels as held, rate)
+    fn shape(&self) -> (usize, u16, u32) {
+        match self {
+            Recording::Audio(a) => (a.frames, if a.channels == 1 { 1 } else { 2 }, a.sr),
+            Recording::Frames(f) => (f.frames(), f.channels().clamp(1, 2), f.sr()),
+        }
+    }
+}
+
+/// How a map is held: Stream mode, Purge's keys (the keys the song plays: a recording no zone
+/// over them reaches is purged), and whether it plays offline (a bounce: no worker, reads never
+/// drop out).
+#[derive(Clone, Debug)]
+pub struct Plan {
+    pub stream: StreamMode,
+    pub keep: Option<Box<[bool; 128]>>,
+    pub offline: bool,
+}
+
+impl Default for Plan {
+    fn default() -> Self {
+        Plan { stream: StreamMode::Off, keep: None, offline: false }
+    }
+}
+
+/// The frames of `r`'s recording a voice may read before it only reads forward: past each
+/// zone's start, [`stream::HEAD_FRAMES`]; a loop, whole.
+fn head_of(r: &sfz::Region) -> usize {
+    let looped = matches!(r.loop_mode, LoopMode::Continuous | LoopMode::Sustain);
+    let lp = match r.loop_end {
+        Some(le) if looped => le as usize + 1,
+        _ => 0,
+    };
+    // a CC that moves `offset` (`offset_onccN`) may start a note further in
+    let moved: f32 = r.cc_mods.iter().filter(|m| m.target == sfz::Target::Offset).map(|m| 2.0 * m.amount.abs()).sum();
+    (r.offset as usize).saturating_add(moved.ceil() as usize).saturating_add(stream::HEAD_FRAMES).max(lp)
+}
+
+/// [`build`] with Stream mode, Purge and recordings that may be on disk. A recording on disk
+/// streams when the plan streams and it is longer than its head by at least
+/// [`stream::MIN_STREAMED`] frames; one Purge drops holds nothing.
+pub fn build_with(text: &str, plan: &Plan, rec: impl Fn(u64) -> Option<Recording>) -> Result<Option<(KeysBank, MultiInfo)>, String> {
     let inst = parse(text)?;
     let ids = sources(text)?;
-    let mut pcm = Vec::with_capacity(ids.len());
+    let mut recs = Vec::with_capacity(ids.len());
     for &id in &ids {
-        let Some(a) = audio(id) else { return Ok(None) };
-        if a.content().iter().any(|x| !x.is_finite() || x.abs() > 15.85) {
-            return Err(format!("recording {id} has non-finite samples or peaks over +24 dBFS"));
+        let Some(r) = rec(id) else { return Ok(None) };
+        if let Recording::Audio(a) = &r {
+            if a.content().iter().any(|x| !x.is_finite() || x.abs() > 15.85) {
+                return Err(format!("recording {id} has non-finite samples or peaks over +24 dBFS"));
+            }
         }
-        pcm.push(Pcm::from_audio(&a));
+        recs.push(r);
+    }
+    let index = |n: &str| source_of(n).and_then(|id| ids.binary_search(&id).ok());
+    let mut used = vec![plan.keep.is_none(); ids.len()];
+    let mut head = vec![0usize; ids.len()];
+    for r in &inst.regions {
+        let Some(i) = index(&r.sample) else { continue };
+        if let Some(k) = &plan.keep {
+            used[i] |= (r.lokey..=r.hikey.min(127)).any(|key| k[key as usize]);
+        }
+        head[i] = head[i].max(head_of(r));
+    }
+    let bytes = |r: &Recording| {
+        let (f, c, _) = r.shape();
+        f as u64 * c as u64 * 2
+    };
+    let full: u64 = recs.iter().map(bytes).sum();
+    let kept: u64 = recs.iter().zip(&used).filter(|(_, u)| **u).map(|(r, _)| bytes(r)).sum();
+    let streaming = match plan.stream {
+        StreamMode::On => true,
+        StreamMode::Off => false,
+        StreamMode::Auto => kept > stream::AUTO_BYTES,
+    };
+    let mut pcm = Vec::with_capacity(recs.len());
+    let mut files: Vec<Option<Arc<dyn FrameSource>>> = vec![None; recs.len()];
+    let mut start = vec![0u64; recs.len()];
+    let (mut streamed, mut purged, mut disk) = (0u32, 0u32, 0u64);
+    for (i, r) in recs.iter().enumerate() {
+        let (frames, ch, sr) = r.shape();
+        let p = if !used[i] {
+            purged += 1;
+            Pcm::purged(frames, sr, ch)
+        } else {
+            match r {
+                Recording::Audio(a) => Pcm::from_audio(a),
+                Recording::Frames(f) if streaming && head[i] + 2 + stream::MIN_STREAMED <= frames => {
+                    files[i] = Some(f.clone());
+                    start[i] = head[i] as u64 + 2;
+                    streamed += 1;
+                    disk += (frames - head[i]) as u64 * ch as u64 * 2;
+                    Pcm::read_prefix(&**f, head[i]).map_err(|e| format!("recording {}: {e}", ids[i]))?
+                }
+                Recording::Frames(f) => Pcm::read_whole(&**f).map_err(|e| format!("recording {}: {e}", ids[i]))?,
+            }
+        };
+        pcm.push(p);
     }
     let mut info = MultiInfo { zones: inst.regions.len() as u32, ..MultiInfo::default() };
     for r in inst.regions.iter().filter(|r| r.trigger == Trigger::Attack) {
@@ -109,8 +212,22 @@ pub fn build(text: &str, audio: impl Fn(u64) -> Option<Arc<Audio>>) -> Result<Op
     let mut rel: Vec<f32> = inst.regions.iter().filter(|r| r.trigger == Trigger::Attack).map(|r| r.eg.release).collect();
     rel.sort_by(f32::total_cmp);
     info.release = rel.get(rel.len() / 2).copied().unwrap_or(0.0);
-    let mut bank = KeysBank::build(inst, pcm, |n| source_of(n).and_then(|id| ids.binary_search(&id).ok()))?;
+    let mut bank = KeysBank::build(inst, pcm, index)?;
+    // Velocity Morph measures each zone's opening, which is always resident (a streamed
+    // recording keeps its head in RAM: `head_of`); a purged recording measures nothing
     bank.analyze_morph();
+    let stats = Arc::new(Stats {
+        ram: bank.bytes() as u64,
+        disk,
+        full,
+        samples: ids.len() as u32,
+        streamed,
+        purged,
+        zones: info.zones,
+        ..Stats::default()
+    });
+    let streamer = if streamed > 0 { Some(stream::Streamer::new(files, start, stats.clone(), plan.offline)?) } else { None };
+    bank.stream = Some(stream::BankStream { streamer, stats });
     Ok(Some((bank, info)))
 }
 

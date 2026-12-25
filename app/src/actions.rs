@@ -1188,6 +1188,19 @@ pub fn auto_sample(app: &dyn Host, chan: u64, spec: &Value) -> R<Value> {
     serde_json::to_value(s).map_err(|x| x.to_string())
 }
 
+/// What Chop channel `chan`'s zone map holds (`Engine::chop_memory`: RAM, disk, purged,
+/// underruns), or null while it plays no map.
+pub fn chop_memory(app: &dyn Host, chan: u64) -> R<Value> {
+    serde_json::to_value(app.engine().chop_memory(chan)).map_err(|x| x.to_string())
+}
+
+/// Purge again on Chop channel `chan` (`Engine::chop_purge`): its zone map holds what the song's
+/// notes reach again.
+pub fn chop_purge(app: &dyn Host, chan: u64) -> R<Value> {
+    app.engine().chop_purge(chan).map_err(|x| x.to_string())?;
+    Ok(Value::Null)
+}
+
 /// Capture the requested revision before running blocking renderer discovery.
 /// Renders an AI variation of `from..to` of clip `clip` (audio, comp or pattern) and replaces
 /// that range of the clip with it (one undo step). Returns the new audio clip's id.

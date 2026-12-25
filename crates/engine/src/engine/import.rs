@@ -62,7 +62,7 @@ impl Engine {
             c.project
                 .sources
                 .iter()
-                .filter(|s| s.path.starts_with(crate::factory::SCHEME) && c.sources.get(s.id).is_some())
+                .filter(|s| s.path.starts_with(crate::factory::SCHEME) && c.sources.has(s.id))
                 .map(|s| (s.path.clone(), s.id))
                 .collect()
         };
@@ -123,7 +123,7 @@ impl Engine {
                     .iter()
                     .find(|s| s.path == *stored && s.path.starts_with(crate::factory::SCHEME))
                     .map(|s| s.id)
-                    .is_some_and(|id| c.sources.get(id).is_some());
+                    .is_some_and(|id| c.sources.has(id));
                 if !live {
                     missing.push(stored.clone());
                 }
@@ -167,7 +167,7 @@ impl Engine {
                     .iter()
                     .find(|s| s.path == *stored && s.path.starts_with(crate::factory::SCHEME))
                     .map(|s| (s.id, s.dur))
-                    .filter(|(id, _)| c.sources.get(*id).is_some());
+                    .filter(|(id, _)| c.sources.has(*id));
                 let audio = audio.take();
                 let (id, seconds) = match (reuse, audio) {
                     (Some(r), _) => r,
@@ -460,7 +460,7 @@ impl Engine {
     {
         let have: HashSet<String> = {
             let c = self.core.lock();
-            c.project.sources.iter().filter(|s| c.sources.get(s.id).is_some()).map(|s| s.path.clone()).collect()
+            c.project.sources.iter().filter(|s| c.sources.has(s.id)).map(|s| s.path.clone()).collect()
         };
         let mut decoded = vec![];
         let mut seen = HashSet::new();
@@ -487,7 +487,7 @@ impl Engine {
             let mut ids: HashMap<String, Id> = HashMap::new();
             for f in files {
                 let path = crate::factory::lib_path(f);
-                if let Some(s) = c.project.sources.iter().find(|s| s.path == path && c.sources.get(s.id).is_some()) {
+                if let Some(s) = c.project.sources.iter().find(|s| s.path == path && c.sources.has(s.id)) {
                     ids.insert(f.to_string(), s.id);
                 }
             }

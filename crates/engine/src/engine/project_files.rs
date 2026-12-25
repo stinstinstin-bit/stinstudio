@@ -206,12 +206,24 @@ impl Engine {
         }
         let mut errors = HashMap::new();
         let mut store = SourceStore::default();
+        // Chop zone maps' recordings open as their stream files (decoded only to make one):
+        // they never sit in memory whole (a sampler channel's own recording plays decoded)
+        let own: HashSet<Id> = p.channels.iter().filter_map(Channel::sample_source).collect();
+        let held: HashSet<Id> =
+            p.channels.iter().flat_map(crate::dsp::suite::cstudio::multi_sources).filter(|id| !own.contains(id)).collect();
         for s in p.sources.iter_mut() {
             // library paths stay portable; everything else is absolute in memory
             if !s.path.starts_with(crate::factory::SCHEME) {
                 let sp = PathBuf::from(&s.path);
                 let abs = if sp.is_absolute() { sp } else { dir.join(sp) };
                 s.path = abs.display().to_string();
+            }
+            if held.contains(&s.id) {
+                if let Err(e) = store.load_held(s.id, &s.path) {
+                    errors.insert(s.id, e.clone());
+                    warnings.push(e);
+                }
+                continue;
             }
             match Audio::load_path(&s.path, &dir) {
                 Ok(a) => store.insert(s.id, Arc::new(a)),

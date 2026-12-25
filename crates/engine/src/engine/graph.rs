@@ -374,8 +374,15 @@ pub(crate) fn sample_audio(store: &SourceStore, chans: &[Channel]) -> HashMap<Id
             | ChannelSrc::Hybrid { .. }
             | ChannelSrc::Plugin { .. } => None,
         })
-        // Chop Multi's zone maps play more recordings of the project
-        .chain(chans.iter().flat_map(crate::dsp::suite::cstudio::multi_sources).filter_map(|id| store.get(id).map(|a| (id, a.clone()))))
+        // Chop Multi's zone maps play more recordings of the project (one held as its stream
+        // file is read from the file: see `SourceStore::held_files`)
+        .chain(
+            chans
+                .iter()
+                .flat_map(crate::dsp::suite::cstudio::multi_sources)
+                .filter(|id| !store.is_held(*id))
+                .filter_map(|id| store.get(id).map(|a| (id, a.clone()))),
+        )
         .collect()
 }
 
@@ -843,6 +850,8 @@ fn sync_keystone(c: &mut Core) {
 fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::cstudio;
     let bpm = c.project.bpm;
+    refresh_map_sources(c);
+    hold_map_sources(c);
     let want: Vec<(Id, Vec<f32>, cstudio::DataKey)> = c
         .project
         .channels
@@ -850,11 +859,16 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
         .filter(|ch| !ch.frozen)
         .filter_map(|ch| {
             let v = cstudio::values(cstudio::full(ch)?, Some(&c.project));
-            let k = cstudio::data_key(ch, &v, bpm)?;
+            let plan = cstudio::plan(&c.project, ch, c.chop_live.get(&ch.id).unwrap_or(&[0; 2]), false);
+            let held = c.chop_srcs.get(&ch.id).map_or(0, |(_, ids)| ids.iter().filter(|id| c.sources.is_held(**id)).count());
+            let k = cstudio::data_key(ch, &v, bpm)?.held(&plan, held);
             Some((ch.id, v, k))
         })
         .collect();
     let gone: Vec<Id> = c.chop.keys().filter(|id| !want.iter().any(|(w, _, _)| w == *id)).copied().collect();
+    c.chop_stats.retain(|id, _| want.iter().any(|(w, _, _)| w == id));
+    c.chop_live
+        .retain(|id, _| c.project.channel(*id).and_then(cstudio::chop_state).and_then(|v| v.multi.as_ref()).is_some_and(|m| m.purge));
     for id in gone {
         c.chop.remove(&id);
         if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) && !c.grove.contains_key(&id) {
@@ -863,14 +877,21 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
         }
     }
     for (id, v, k) in want {
-        let data = |c: &Core| {
+        let data = |c: &mut Core| {
             let ch = c.project.channel(id)?;
             let src = ch.sample_source()?;
             let audio = c.sources.get(src)?.clone();
             let peak = c.project.sources.iter().find(|s| s.id == src).map(|s| s.peak_db);
-            cstudio::build_data_with(ch, audio, &v, bpm, peak, &|id| c.sources.get(id).cloned())
+            let plan = cstudio::plan(&c.project, ch, c.chop_live.get(&id).unwrap_or(&[0; 2]), false);
+            let d = cstudio::build_data_held(ch, audio, &v, bpm, peak, &plan, &|id| c.sources.recording(id))?;
+            // the map's memory and streaming figures, for Chop's Multi page
+            match d.hosted.as_ref().and_then(|h| h.chans.first()).and_then(|ch| ch.keys.as_ref()).and_then(|b| b.stream_stats()) {
+                Some(st) => c.chop_stats.insert(id, st.clone()),
+                None => c.chop_stats.remove(&id),
+            };
+            Some(d)
         };
-        match c.chop.get(&id) {
+        match c.chop.get(&id).map(|(old_v, old_k)| (*old_v != v, *old_k != k)) {
             None => {
                 // no instance until the recording is loaded (a later sync makes it)
                 let Some(d) = data(c) else { continue };
@@ -878,15 +899,16 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
                 send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
                 c.chop.insert(id, (v, k));
             }
-            Some((old_v, old_k)) => {
-                let (new_v, mut new_k) = (*old_v != v, *old_k != k);
+            Some((new_v, mut new_k)) => {
                 let mut k = k;
                 if new_k {
                     match data(c) {
                         Some(d) => send(c, Cmd::PlugData { chan: id, data: Box::new(d) }),
                         // a recording of a zone map is still loading: a later sync sends it
                         None => {
-                            k = old_k.clone();
+                            if let Some((_, old_k)) = c.chop.get(&id) {
+                                k = old_k.clone();
+                            }
                             new_k = false;
                         }
                     }
@@ -900,6 +922,43 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
             }
         }
     }
+}
+
+/// The sources each Chop channel's zone map plays (`Core::chop_srcs`), parsed again only when
+/// its map text changed: a sync runs at every edit, a knob drag's too, and a big map's parse
+/// is milliseconds.
+fn refresh_map_sources(c: &mut Core) {
+    use crate::dsp::suite::cstudio;
+    let Core { project, chop_srcs, .. } = c;
+    chop_srcs.retain(|id, _| project.channel(*id).and_then(cstudio::chop_state).and_then(|v| v.multi.as_ref()).is_some());
+    for ch in &project.channels {
+        let Some(m) = cstudio::chop_state(ch).and_then(|v| v.multi.as_ref()) else { continue };
+        if chop_srcs.get(&ch.id).is_some_and(|(text, _)| *text == m.sfz) {
+            continue;
+        }
+        chop_srcs.insert(ch.id, (m.sfz.clone(), cstudio::multi_sources(ch)));
+    }
+}
+
+/// Chop zone maps' recordings leave memory for their stream files (written in the background,
+/// held by `SourceStore::poll_hold`): every source a map names that is decoded, has a file and
+/// is not also a sampler channel's own recording (which the channel plays decoded anyway).
+fn hold_map_sources(c: &mut Core) {
+    let own: HashSet<Id> = c.project.channels.iter().filter_map(Channel::sample_source).collect();
+    let todo: Vec<(u64, Arc<Audio>, String)> = c
+        .chop_srcs
+        .values()
+        .flat_map(|(_, ids)| ids.iter().copied())
+        .filter(|id| !own.contains(id) && !c.sources.is_held(*id))
+        .filter_map(|id| {
+            let s = c.project.sources.iter().find(|s| s.id == id)?;
+            if s.path.starts_with(crate::factory::SCHEME) {
+                return None;
+            }
+            Some((id, c.sources.get(id)?.clone(), s.path.clone()))
+        })
+        .collect();
+    c.sources.queue_hold(todo);
 }
 
 /// Brings the audio thread's plugin instruments in line with the project's plugin channels:
