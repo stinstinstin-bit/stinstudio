@@ -736,8 +736,7 @@ fn morph_solver() -> &'static [[f32; MORPH_BANDS]; MORPH_BANDS] {
 
 /// A zone's opening: its six bands' share of the power (dB), and its level (dBFS of the
 /// opening's RMS with the zone's gain). `None` for an opening too short to measure.
-fn opening(p: &Pcm, z: &Zone) -> Option<([f32; MORPH_BANDS], f32)> {
-    use realfft::RealFftPlanner;
+fn opening(p: &Pcm, z: &Zone, planner: &mut realfft::RealFftPlanner<f32>) -> Option<([f32; MORPH_BANDS], f32)> {
     let start = z.offset as usize;
     let len = ((MORPH_OPENING * p.sr as f64) as usize).min((z.end as usize).saturating_sub(start));
     if len < 256 {
@@ -754,7 +753,7 @@ fn opening(p: &Pcm, z: &Zone) -> Option<([f32; MORPH_BANDS], f32)> {
         return None;
     }
     let n = 2048usize.min(len.next_power_of_two() / 2).max(256);
-    let fft = RealFftPlanner::<f32>::new().plan_fft_forward(n);
+    let fft = planner.plan_fft_forward(n);
     let mut inp = fft.make_input_vec();
     let mut out = fft.make_output_vec();
     let mut pow = vec![0f64; n / 2 + 1];
@@ -1089,10 +1088,11 @@ impl KeysBank {
     /// has one), for Velocity Morph. Off the audio thread.
     pub fn analyze_morph(&mut self) {
         let solve = morph_solver();
+        let mut planner = realfft::RealFftPlanner::<f32>::new();
         let open: Vec<Option<([f32; MORPH_BANDS], f32)>> = self
             .zones
             .iter()
-            .map(|z| if z.trigger == Trigger::Attack { opening(&self.samples[z.sample as usize], z) } else { None })
+            .map(|z| if z.trigger == Trigger::Attack { opening(&self.samples[z.sample as usize], z, &mut planner) } else { None })
             .collect();
         let mut morph: Vec<Option<Box<[MorphRun]>>> = Vec::with_capacity(self.zones.len());
         for (zi, z) in self.zones.iter().enumerate() {
@@ -1394,6 +1394,8 @@ pub struct VoiceX {
     /// The cutoff at the note's start (Hz: key and velocity tracking in) and the resonance (dB).
     fc: f32,
     reso: f32,
+    /// The damping `k` (1/Q) the filter runs at, worked out with the cutoff.
+    pub fk: f32,
     /// One-pole states (left low, left high, right low, right high).
     p1: [f32; 4],
     fileg: EgRun,
@@ -1513,9 +1515,10 @@ impl VoiceX {
         if !self.live {
             return;
         }
-        for k in 0..5 {
-            let d = self.to[k] - self.sm[k];
-            self.sm[k] = if d.abs() < 1e-6 { self.to[k] } else { self.sm[k] + d * self.glide };
+        let glide = self.glide;
+        for (s, t) in self.sm.iter_mut().zip(self.to) {
+            let d = t - *s;
+            *s = if d.abs() < 1e-6 { t } else { *s + d * glide };
         }
     }
 

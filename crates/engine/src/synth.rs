@@ -1187,7 +1187,6 @@ impl VoicePool {
                     x.eval(z, &bank.curves, &self.cc, sr);
                 }
                 let (f_glide, f_max) = (1.0 - (-1.0 / (0.001 * sr)).exp(), 0.45 * sr);
-                let mut fk = 0.0f32;
                 for i in start..n {
                     if looping && (z.loop_mode == crate::sfz::LoopMode::Continuous || v.t < v.len) && v.pos >= z.loop_start + z.loop_len {
                         v.pos -= z.loop_len * ((v.pos - z.loop_start) / z.loop_len).floor();
@@ -1271,13 +1270,14 @@ impl VoicePool {
                             if v.t & 15 == 0 || v.fg < 0.0 {
                                 let (fc, k) = x.cutoff();
                                 v.fg_to = (std::f32::consts::PI * fc.clamp(10.0, f_max) / sr).tan();
-                                fk = k;
+                                x.fk = k;
                                 if v.fg < 0.0 {
                                     v.fg = v.fg_to;
                                 }
                             }
                             v.fg += (v.fg_to - v.fg) * f_glide;
-                            (l, y) = x.filter(l, y, v.fg, fk, &mut v.svf);
+                            let (g, k) = (v.fg, x.fk);
+                            (l, y) = x.filter(l, y, g, k, &mut v.svf);
                         }
                         (l, y) = x.eq(l, y);
                         if x.sm[0] != 1.0 {

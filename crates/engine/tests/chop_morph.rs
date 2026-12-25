@@ -697,3 +697,25 @@ fn keys_channels_play_the_new_opcodes_too() {
     let (a, b) = (level(plain), level(&dark));
     assert!((a.0 - b.0).abs() < 3.0 && b.1 < a.1 - 12.0, "{a:?} {b:?}");
 }
+
+#[test]
+fn the_new_sound_does_not_depend_on_the_block_size() {
+    let map = "<region> sample=src1 key=69 fil_type=lpf_2p cutoff=300 resonance=18 fileg_decay=0.3 fileg_depth=3600 \
+               pitcheg_decay=0.1 pitcheg_depth=300 cutoff_oncc74=2400 pan_oncc10=80 loop_mode=loop_continuous loop_start=0 loop_end=95999";
+    let ev = [
+        (5, on(69, 0.8, 1)),
+        (7000, InstMsg::Control { cc: 74, value: 0.8 }),
+        (9001, InstMsg::Control { cc: 10, value: 1.0 }),
+        (20_000, off(69, 1)),
+    ];
+    let render = |bs: usize| {
+        let src: HashMap<u64, Arc<Audio>> = [(1u64, two_tones())].into_iter().collect();
+        let (bank, info) = multi::build(map, |id| src.get(&id).cloned()).unwrap().unwrap();
+        let mut c = chop(&vals(&[]), ChopData::from_multi(None, bank, info));
+        run(&mut c, &ev, 30_000, bs)
+    };
+    let (a, b, c) = (render(128), render(37), render(1000));
+    assert!(a.0.iter().any(|x| x.abs() > 1e-3));
+    assert_eq!(fnv(&a.0, &a.1), fnv(&b.0, &b.1));
+    assert_eq!(fnv(&a.0, &a.1), fnv(&c.0, &c.1));
+}

@@ -2980,6 +2980,7 @@ impl Rt {
                     }
                 }
                 Cmd::MidiSustain(down) => {
+                    self.voices.set_cc(64, if down { 1.0 } else { 0.0 });
                     self.voices.sustain(&self.timeline.chans, down);
                     self.synths.sustain(down);
                     self.plugs.sustain(down);
@@ -2991,6 +2992,7 @@ impl Rt {
                 }
                 Cmd::MidiOff => self.release_keys(),
                 Cmd::MidiMod(v) => {
+                    self.voices.set_cc(1, v);
                     self.synths.set_wheel(v);
                     self.plugs.set_wheel(v);
                 }
