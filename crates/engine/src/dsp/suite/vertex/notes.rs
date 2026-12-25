@@ -506,81 +506,6 @@ impl ChordPlayer {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn set(ctype: usize) -> ChordSet {
-        ChordSet {
-            ctype,
-            voicing: 0,
-            lead: false,
-            in_key: false,
-            root: 0,
-            scale: 2,
-            custom: [0, 7, 12, -25, -25, -25],
-            spread: 0.0,
-            dir: 0,
-            tilt: 0.0,
-            humanize: 0.0,
-            jitter: 0.0,
-        }
-    }
-
-    #[test]
-    fn chords_are_built_by_type_and_in_key() {
-        let (k, n) = chord_keys(&set(0), 60, &[]);
-        assert_eq!(&k[..n], &[60, 64, 67]);
-        let (k, n) = chord_keys(&set(3), 57, &[]);
-        assert_eq!(&k[..n], &[57, 60, 64, 67]);
-        let (k, n) = chord_keys(&set(12), 48, &[]);
-        assert_eq!(&k[..n], &[48, 55, 60]);
-        // in C minor, D gives the diminished triad D F Ab; Eb gives Eb G Bb
-        let s = ChordSet { in_key: true, ..set(0) };
-        assert_eq!(&chord_keys(&s, 62, &[]).0[..3], &[62, 65, 68]);
-        assert_eq!(&chord_keys(&s, 63, &[]).0[..3], &[63, 67, 70]);
-    }
-
-    #[test]
-    fn voice_leading_keeps_upper_notes_close() {
-        let s = ChordSet { lead: true, ..set(0) };
-        let (a, n) = chord_keys(&s, 60, &[]);
-        let (b, m) = chord_keys(&s, 65, &a[..n]);
-        // F major after C major: the upper notes stay within a fifth of where they were
-        let ca = a[1..n].iter().sum::<i32>() as f32 / (n - 1) as f32;
-        let cb = b[1..m].iter().sum::<i32>() as f32 / (m - 1) as f32;
-        assert!((ca - cb).abs() <= 6.0, "{:?} -> {:?}", &a[..n], &b[..m]);
-        assert_eq!(b[0], 65);
-    }
-
-    #[test]
-    fn strum_spreads_notes_in_order() {
-        let mut p = ChordPlayer::default();
-        let s = ChordSet { spread: 300.0, tilt: 0.5, ..set(0) };
-        p.key_down(&s, 60, 0.8, 0.0);
-        let mut ons = vec![];
-        for _ in 0..400 {
-            while let Some(e) = p.poll() {
-                if let ArpOut::On { key, vel, .. } = e {
-                    ons.push((p.t, key, vel));
-                }
-            }
-            p.advance(1);
-        }
-        assert_eq!(ons.iter().map(|o| o.1).collect::<Vec<_>>(), vec![60, 64, 67]);
-        assert_eq!(ons[0].0, 0.0);
-        assert!((ons[2].0 - 300.0).abs() < 1.0);
-        assert!(ons[2].2 > ons[0].2);
-        p.key_up(60);
-        let mut offs = 0;
-        while let Some(e) = p.poll() {
-            assert!(matches!(e, ArpOut::Off { .. }));
-            offs += 1;
-        }
-        assert_eq!(offs, 3);
-    }
-}
-
 // ------------------------------------------------------------------ Clips
 
 /// Notes a clip holds.
@@ -833,5 +758,80 @@ pub fn generate_lane(v: &mut [f32], lane: usize, kind: LaneGen, seed: u32) {
                 }
             }
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn set(ctype: usize) -> ChordSet {
+        ChordSet {
+            ctype,
+            voicing: 0,
+            lead: false,
+            in_key: false,
+            root: 0,
+            scale: 2,
+            custom: [0, 7, 12, -25, -25, -25],
+            spread: 0.0,
+            dir: 0,
+            tilt: 0.0,
+            humanize: 0.0,
+            jitter: 0.0,
+        }
+    }
+
+    #[test]
+    fn chords_are_built_by_type_and_in_key() {
+        let (k, n) = chord_keys(&set(0), 60, &[]);
+        assert_eq!(&k[..n], &[60, 64, 67]);
+        let (k, n) = chord_keys(&set(3), 57, &[]);
+        assert_eq!(&k[..n], &[57, 60, 64, 67]);
+        let (k, n) = chord_keys(&set(12), 48, &[]);
+        assert_eq!(&k[..n], &[48, 55, 60]);
+        // in C minor, D gives the diminished triad D F Ab; Eb gives Eb G Bb
+        let s = ChordSet { in_key: true, ..set(0) };
+        assert_eq!(&chord_keys(&s, 62, &[]).0[..3], &[62, 65, 68]);
+        assert_eq!(&chord_keys(&s, 63, &[]).0[..3], &[63, 67, 70]);
+    }
+
+    #[test]
+    fn voice_leading_keeps_upper_notes_close() {
+        let s = ChordSet { lead: true, ..set(0) };
+        let (a, n) = chord_keys(&s, 60, &[]);
+        let (b, m) = chord_keys(&s, 65, &a[..n]);
+        // F major after C major: the upper notes stay within a fifth of where they were
+        let ca = a[1..n].iter().sum::<i32>() as f32 / (n - 1) as f32;
+        let cb = b[1..m].iter().sum::<i32>() as f32 / (m - 1) as f32;
+        assert!((ca - cb).abs() <= 6.0, "{:?} -> {:?}", &a[..n], &b[..m]);
+        assert_eq!(b[0], 65);
+    }
+
+    #[test]
+    fn strum_spreads_notes_in_order() {
+        let mut p = ChordPlayer::default();
+        let s = ChordSet { spread: 300.0, tilt: 0.5, ..set(0) };
+        p.key_down(&s, 60, 0.8, 0.0);
+        let mut ons = vec![];
+        for _ in 0..400 {
+            while let Some(e) = p.poll() {
+                if let ArpOut::On { key, vel, .. } = e {
+                    ons.push((p.t, key, vel));
+                }
+            }
+            p.advance(1);
+        }
+        assert_eq!(ons.iter().map(|o| o.1).collect::<Vec<_>>(), vec![60, 64, 67]);
+        assert_eq!(ons[0].0, 0.0);
+        assert!((ons[2].0 - 300.0).abs() < 1.0);
+        assert!(ons[2].2 > ons[0].2);
+        p.key_up(60);
+        let mut offs = 0;
+        while let Some(e) = p.poll() {
+            assert!(matches!(e, ArpOut::Off { .. }));
+            offs += 1;
+        }
+        assert_eq!(offs, 3);
     }
 }
