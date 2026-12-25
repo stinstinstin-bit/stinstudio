@@ -311,3 +311,34 @@ fn multi_plays_and_takes_new_maps_without_allocating() {
     );
     assert!(l.iter().all(|x| x.is_finite()));
 }
+
+#[test]
+fn velocity_morph_reaches_the_channel_and_saves_with_the_project() {
+    let e = song();
+    let r = e.auto_sample(SYN, &Spec { lo: 60, hi: 66, step: 6, layers: 3, ..spec() }, &AtomicBool::new(false), &mut |_, _| {}).unwrap();
+    let id = add_sampled(&e, &r);
+    // the Multi's notes between two recorded velocities
+    let mut pt = e.project().patterns[0].clone();
+    for n in pt.notes.iter_mut().filter(|n| n.ch == id) {
+        n.v = 0.55;
+    }
+    e.apply(&[Op::PutPattern { pattern: pt }], false, None).unwrap();
+    solo(&e, id);
+    let plain = render(&e);
+    let mut c = e.project().channel(id).unwrap().clone();
+    if let ChannelSrc::Sample { chop: Some(st), .. } = &mut c.src {
+        st.params.insert("morph".into(), 100.0);
+    }
+    e.apply(&[Op::PutChannel { channel: c, index: None }], false, None).unwrap();
+    let morphed = render(&e);
+    assert!(morphed.iter().all(|x| x.is_finite()));
+    let diff: Vec<f32> = morphed.iter().zip(&plain).map(|(a, b)| a - b).collect();
+    assert!(rms(&diff) > 0.03 * rms(&plain), "Morph changes the notes between layers: {} vs {}", rms(&diff), rms(&plain));
+    let path = temp("morph");
+    e.save(&path).unwrap();
+    e.open(&path).unwrap();
+    let st = cstudio::chop_state(e.project().channel(id).unwrap()).cloned().unwrap();
+    assert_eq!(st.params.get("morph"), Some(&100.0));
+    let again = render(&e);
+    assert!(again.iter().zip(&morphed).all(|(a, b)| (a - b).abs() < 1e-6), "the same sound after save and open");
+}
