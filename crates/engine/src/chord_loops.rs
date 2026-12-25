@@ -545,7 +545,7 @@ fn same_loop(a: &[Vec<usize>], b: &[Vec<usize>]) -> Option<usize> {
                 }
             }
         }
-        (all > 0).then(|| same as f32 / all as f32)
+        (all > 0).then_some(same as f32 / all.max(1) as f32)
     };
     (0..p).filter_map(|r| Some((r, score(r)?))).filter(|&(_, s)| s >= SAME_LOOP).max_by(|x, y| x.1.total_cmp(&y.1)).map(|(r, _)| r)
 }
