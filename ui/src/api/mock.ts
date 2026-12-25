@@ -35,6 +35,7 @@ import { barOf, loops16Of, stripPatternDefaults } from '../lib/pattern';
 import { barAt, barBeatsAt, beatAtBar, compiledSig, type SigPoint } from '../lib/signatures';
 import { compassBlueprintOps, mockCompassAnalysis, mockCompassRead, MOCK_TEMPLATES } from './mockCompass';
 import { landTakes, takeEnd } from '../lib/comp';
+import { mapZones, MODE_MULTI, songKeys } from '../lib/chop';
 import { bpmAt, tempoClock } from '../lib/tempoLane';
 import { dropEmptyTrack, recTarget } from '../lib/recTarget';
 import { newTrack } from '../lib/clipOps';
@@ -58,7 +59,7 @@ import { comparedPairs, fixFx, keyedFrom } from '../lib/mixAssist';
 import type { Collision } from './telemetry';
 import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
-  AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, AudioToMidiResult,
+  AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, ChopMemory, AudioToMidiResult,
   PreviewWave,
   AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
@@ -3313,6 +3314,41 @@ export class MockBackend implements Backend {
       sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: ch.name } }, root: mid,
       name: ch.name + ' (auto-sampled)', color: ch.color, vol: ch.vol, pan: ch.pan, keys: roots.length, takes: sources.length, looped: sources.length,
     };
+  }
+  /** engine chop_memory.rs: what a Chop channel's zone map holds (multi.rs `build_with`): every recording whole in RAM
+   *  unless it streams (Stream On, or Auto over 500 MB: past a 64k-frame head) or Purge drops it (no zone over a key the
+   *  song plays). The mock streams without underruns and holds every map recording on disk but the channel's own. */
+  async chopMemory(chanId: Id): Promise<ChopMemory | null> {
+    const ch = (this.p.channels ?? []).find(c => c.id === chanId);
+    const v = ch && ch.kind === 'sample' ? ch.chop : undefined;
+    if (!ch || ch.kind !== 'sample' || !v?.multi?.sfz.trim() || (v.params.mode ?? 0) !== MODE_MULTI) return null;
+    const zones = mapZones(v.multi.sfz);
+    const ids = [...new Set(zones.map(z => z.src))];
+    const keys = v.multi.purge ? songKeys(this.p.patterns, ch) : null;
+    const HEAD = 65536, RINGS = 128 * 16384 * 4;
+    const rec = ids.map(id => {
+      const s = this.p.sources.find(x => x.id === id);
+      const frames = Math.round((s?.dur ?? 0) * (s?.sr ?? 48000)), chs = s?.ch === 1 ? 1 : 2;
+      const used = !keys || zones.some(z => z.src === id && keys.slice(z.lo, z.hi + 1).some(Boolean));
+      return { frames, chs, used, bytes: frames * chs * 2 };
+    });
+    const full = rec.reduce((a, r) => a + r.bytes, 0), kept = rec.filter(r => r.used).reduce((a, r) => a + r.bytes, 0);
+    const stream = v.multi.stream === 'on' || ((v.multi.stream ?? 'auto') === 'auto' && kept > 500 * 2 ** 20);
+    let ram = 0, disk = 0, streamed = 0;
+    for (const r of rec) {
+      if (!r.used) continue;
+      if (stream && r.frames > HEAD + 2) { streamed++; ram += (HEAD + 3) * r.chs * 2; disk += (r.frames - HEAD) * r.chs * 2; }
+      else ram += (r.frames + 3) * r.chs * 2;
+    }
+    if (streamed) ram += RINGS;
+    await delay(5);
+    return { ram, disk, full, samples: ids.length, streamed, purged: rec.filter(r => !r.used).length, zones: zones.length,
+      underruns: 0, onDisk: ids.filter(id => id !== ch.source).length, writing: 0 };
+  }
+  async chopPurge(chanId: Id): Promise<void> {
+    const ch = (this.p.channels ?? []).find(c => c.id === chanId);
+    if (!ch || ch.kind !== 'sample' || !ch.chop?.multi?.purge) throw new Error('the channel has no Chop zone map with Purge on');
+    await delay(5);
   }
   /** engine.rs `export_in_place`: one audio clip over the selection's span on a new track below it, routed to the master.
    *  The engine's clip also carries the effect tail past the span; the mock renders no effects, so it has none. */

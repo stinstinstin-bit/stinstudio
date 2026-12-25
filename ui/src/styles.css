@@ -1312,6 +1312,8 @@ select option { background: var(--bg4); color: var(--fg); }
 .suite-up { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--control-radius); background: var(--bg3); color: var(--fg3); font: 500 11.5px var(--sans); }
 .suite-up > span { flex: 1; min-width: 0; }
 .suite-mode { justify-content: center; }
+.chop-mem { flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 8px; }
+.chop-mem-line { flex: 1 1 220px; min-width: 0; color: var(--fg3); font: 500 11px var(--sans); font-variant-numeric: tabular-nums; }
 .suite-big { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; justify-items: center; align-items: end; }
 .suite-ctl { display: flex; justify-content: center; min-width: 0; }
 .suite-presets { display: flex; align-items: flex-start; gap: 8px; }
