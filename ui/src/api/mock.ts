@@ -3030,7 +3030,7 @@ export class MockBackend implements Backend {
     if (!c) throw new Error(`no FX chain preset called ${name.trim()}`);
     return c;
   }
-  async mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore', args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore' | 'auto_mix', args: Record<string, unknown>): Promise<Record<string, unknown>> {
     await delay();
     const num = (k: string) => { const v = args[k]; if (typeof v !== 'number' || !isFinite(v)) throw new Error(`\`${k}\` (number) is required`); return v; };
     switch (cmd) {
@@ -3054,6 +3054,8 @@ export class MockBackend implements Backend {
         const pairs = [...(this.p.maskIgnore ?? []), [num('a'), num('b')] as [Id, Id]];
         return await this.applyOps([{ op: 'setMaskIgnore', pairs }], { label: typeof args.label === 'string' ? args.label : undefined });
       }
+      // the mock cannot listen to the song (no audio): auto mix finds nothing to change here
+      case 'auto_mix': return { fixed: [], levelled: [], lowCut: [], revision: null };
     }
   }
 
