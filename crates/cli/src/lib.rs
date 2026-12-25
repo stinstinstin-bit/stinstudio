@@ -612,7 +612,7 @@ fn open_in_session(path: &Path) -> Option<String> {
 /// `stinstudio --project FILE <command>`: load, run, save if it changed.
 fn on_file(files: Option<&dyn Files>, cmd: &str, a: &Args) -> Result<Value, Fail> {
     let files = need_files(files)?;
-    let given = a.get("project").ok_or_else(|| Fail::Usage("--project needs a file: --project song.synkopa".into()))?;
+    let given = a.get("project").ok_or_else(|| Fail::Usage("--project needs a file: --project song.stinstudio".into()))?;
     let path = abs(given);
     if a.has("session") {
         return Err(Fail::Usage("--session talks to a running app and --project works on a file; pick one".into()));
@@ -2585,7 +2585,7 @@ mod tests {
         let f = FakeFiles::default();
         let base = d.join("beat").display().to_string();
         let v = new_file(Some(&f), &args(&["new", &base, "--bpm", "95"])).unwrap();
-        let made = d.join("beat.synkopa");
+        let made = d.join("beat.stinstudio");
         assert_eq!(v["saved"], json!(made.display().to_string()));
         assert_eq!(v["bpm"], 95.0);
         assert_eq!(std::fs::read_to_string(&made).unwrap(), "bpm 95");
