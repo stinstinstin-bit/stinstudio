@@ -186,6 +186,14 @@ impl PlugInst {
         self.push(self.now, InstMsg::Control { cc: CC_MOD_WHEEL, value: v.clamp(0.0, 1.0) });
     }
 
+    /// Any other MIDI controller from the keyboard (0..1): a sampler's `*_onccN` zones, a
+    /// plugin's MIDI-mapped parameters.
+    pub fn set_cc(&mut self, cc: u8, v: f32) {
+        if cc < 128 && v.is_finite() {
+            self.push(self.now, InstMsg::Control { cc, value: v.clamp(0.0, 1.0) });
+        }
+    }
+
     /// Releases every live key, the pedal and the bend.
     pub fn all_notes_off(&mut self) {
         for k in 0..128 {
@@ -369,6 +377,10 @@ impl PlugBank {
 
     pub fn set_wheel(&mut self, v: f32) {
         self.insts.iter_mut().for_each(|s| s.set_wheel(v));
+    }
+
+    pub fn set_cc(&mut self, cc: u8, v: f32) {
+        self.insts.iter_mut().for_each(|s| s.set_cc(cc, v));
     }
 
     pub fn all_notes_off(&mut self) {

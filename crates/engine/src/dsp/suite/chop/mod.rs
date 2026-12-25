@@ -16,7 +16,9 @@
 //!   zones name project sources), played through the engine's multisample voice (`sfz.rs` and
 //!   `keys.rs`, as Keys channels play them) hosted by the Classic engine: crossfades, round
 //!   robin (Forward, or Chop's seeded Random and No repeat), release samples, keyswitches,
-//!   loops. Pitch/Tune, Snap ↔ Swell and Velocity reach the voice; Tone, Era, Level and Pan act
+//!   loops, the SFZ filter, envelopes and live CCs. Pitch/Tune, Snap ↔ Swell, Velocity and
+//!   Velocity Morph (a note between two velocity layers blended toward the louder one by a
+//!   per-note EQ and level measured off the audio thread) reach the voice; Tone, Era, Level and Pan act
 //!   after it. Without a map Multi plays the recording as Classic. [`autosample`] makes maps
 //!   from any instrument channel (the engine renders it offline: `engine/autosample.rs`).
 //! - **Classic** ([`classic`]): the engine's existing sampler hosted unchanged, so a sampler
@@ -76,7 +78,7 @@
 //! # Left to others or later
 //!
 //! Stream, Purge, import/export of files (SFZ, SF2, Decent Sampler), Multi's layer-select axis,
-//! Velocity Morph, the zone editor and parts: a later wave. Pre-verb and the throw's echo are Expanse's; pitch
+//! the zone editor and parts: a later wave. Pre-verb and the throw's echo are Expanse's; pitch
 //! correction and vocal chains Lyric's; drum kits Pulse's; the shared grain engine Grove's; the
 //! roll clock Pulse's (Chop's roll is a private note-level clock); the shared mod matrix and
 //! filter bank Vertex's (Chop has its own single filter, envelopes and LFO).
@@ -674,6 +676,7 @@ impl Instrument for Chop {
                 classic::Classic::multi_knobs(h, &knobs);
             }
             self.classic.vel_amt = self.vals[pr::VEL_AMT] / 100.0;
+            self.classic.morph = self.vals[pr::MORPH] / 100.0;
             self.classic.rr.mode = kit::choice(self.vals[pr::RR_ROW], pr::RR_ORDER.len());
             self.classic.rr.seed = self.vals[pr::SEED] as u32;
         }

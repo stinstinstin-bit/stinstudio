@@ -1899,7 +1899,8 @@ pub enum Cmd {
     MidiOff,
     /// Live MIDI mod wheel (CC 1), 0..1.
     MidiMod(f32),
-    /// Live MIDI controller change on a learned CC number, raw 7-bit value.
+    /// Live MIDI controller change, raw 7-bit value: a learned CC moves its parameter, any
+    /// other goes to the instruments.
     MidiCc {
         cc: u8,
         val: u8,
@@ -2993,7 +2994,17 @@ impl Rt {
                     self.synths.set_wheel(v);
                     self.plugs.set_wheel(v);
                 }
-                Cmd::MidiCc { cc, val } => self.cc_event(cc, val),
+                Cmd::MidiCc { cc, val } => {
+                    // a learned CC moves its parameter; any other reaches the instruments (a
+                    // Chop Multi's or a Keys channel's `*_onccN` zones, a plugin's own CC map)
+                    if self.timeline.ccs.iter().any(|m| m.binding.cc == cc && m.target.is_some()) {
+                        self.cc_event(cc, val);
+                    } else {
+                        let v = val.min(127) as f32 / 127.0;
+                        self.voices.set_cc(cc, v);
+                        self.plugs.set_cc(cc, v);
+                    }
+                }
                 Cmd::CcArm { cc, anchor } => self.cc_arms[cc as usize] = Some(anchor),
                 Cmd::CcManual { cc, value } => {
                     let st = &mut self.cc_state[cc as usize];

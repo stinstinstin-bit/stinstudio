@@ -11,16 +11,22 @@
 //! key crossfades (`xfin_*`/`xfout_*`), `trigger` (attack, release, first, legato),
 //! round robins (`seq_length`/`seq_position`, `lorand`/`hirand`), the amplitude envelope
 //! (`ampeg_*`), `rt_decay`, `offset`, `end`, loops (`loop_mode`, `loop_start`, `loop_end`),
-//! `group`/`off_by`, keyswitches (`sw_lokey`/`sw_hikey`/`sw_last`/`sw_default`), and
-//! `*_onccN` modulation of those opcodes.
+//! `group`/`off_by`, keyswitches (`sw_lokey`/`sw_hikey`/`sw_last`/`sw_default`), the filter
+//! (`fil_type` lpf/hpf/bpf one- and two-pole and brf_2p, `cutoff`, `resonance`, `fil_keytrack`,
+//! `fil_keycenter`, `fil_veltrack`) with its envelope (`fileg_*`, `fileg_depth`,
+//! `fileg_vel2depth`), the pitch envelope (`pitcheg_*`), and `*_onccN` modulation of those
+//! opcodes (with `*_curveccN` and `*_smoothccN`).
 //!
-//! MIDI CCs are not routed into a playing instrument (except the sustain pedal, which the
-//! voice pool handles), so a CC modulation is evaluated once, at load, from the CC's default
-//! value (`set_cc`/`set_hdcc`, or SFZ's defaults). That is how an instrument sounds before
-//! anyone moves a knob, which is what its author tuned. The extended CCs 131 (velocity) and
+//! A CC modulation is applied at load from the CC's default value (`set_cc`/`set_hdcc`, or
+//! SFZ's defaults): that is how an instrument sounds before anyone moves a knob, which is what
+//! its author tuned. Each one is also kept in [`Region::cc_mods`], so a CC that arrives while
+//! the instrument plays moves it: level (`volume`, `amplitude`), `pan`, pitch (`tune`/`pitch`),
+//! `cutoff` and `resonance` move sounding notes (smoothed), the rest (envelope times, `offset`,
+//! `amp_veltrack`) apply to the notes that start after it. The extended CCs 131 (velocity) and
 //! 133 (key) vary per note and are evaluated when the note starts. Regions that only a CC
 //! triggers (`on_loccN`, pedal noises) are left out. Anything else unknown is ignored and
-//! counted in [`Instrument::ignored`].
+//! counted in [`Instrument::ignored`] (so is a filter type the voice does not have, which then
+//! plays as `lpf_2p`, SFZ's default).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -61,6 +67,106 @@ pub enum Target {
     Sustain,
     Release,
     Offset,
+    /// Cents on the filter's cutoff.
+    Cutoff,
+    /// dB on the filter's resonance.
+    Resonance,
+}
+
+impl Target {
+    /// Targets that move a sounding note (the rest apply when a note starts).
+    pub fn live(self) -> bool {
+        matches!(self, Target::Volume | Target::Amplitude | Target::Pan | Target::Tune | Target::Cutoff | Target::Resonance)
+    }
+}
+
+/// A CC modulation kept for the CC's live value: the region was resolved with the CC at its
+/// default (`def` is the curve's value there), and a CC that arrives adds
+/// `amount × (curve(cc) − def)` (amplitude: multiplies by `amount × curve(cc) / 100` in place of
+/// the default's factor).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CcMod {
+    pub target: Target,
+    pub cc: u8,
+    pub amount: f32,
+    pub curve: u16,
+    /// Seconds a live change takes (`*_smoothccN`; 0 = the voice's own minimum).
+    pub smooth: f32,
+    pub def: f32,
+}
+
+/// The filter types the voice plays (`fil_type`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FilType {
+    Lpf1p,
+    Hpf1p,
+    Bpf1p,
+    Lpf2p,
+    Hpf2p,
+    Bpf2p,
+    Brf2p,
+}
+
+impl FilType {
+    pub fn parse(v: &str) -> Option<FilType> {
+        Some(match v {
+            "lpf_1p" => FilType::Lpf1p,
+            "hpf_1p" => FilType::Hpf1p,
+            "bpf_1p" => FilType::Bpf1p,
+            "lpf_2p" => FilType::Lpf2p,
+            "hpf_2p" => FilType::Hpf2p,
+            "bpf_2p" => FilType::Bpf2p,
+            "brf_2p" => FilType::Brf2p,
+            _ => return None,
+        })
+    }
+
+    /// One-pole types ignore `resonance`.
+    pub fn one_pole(self) -> bool {
+        matches!(self, FilType::Lpf1p | FilType::Hpf1p | FilType::Bpf1p)
+    }
+}
+
+/// A region's filter (on when the region sets `cutoff`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Filter {
+    pub kind: FilType,
+    /// Hz (CC modulations at their defaults applied).
+    pub cutoff: f32,
+    /// dB of peak at the cutoff (two-pole types), 0..40.
+    pub resonance: f32,
+    /// Cents per key away from `keycenter`.
+    pub keytrack: f32,
+    pub keycenter: f32,
+    /// Cents at full velocity.
+    pub veltrack: f32,
+}
+
+/// A modulation envelope (`fileg_*` on the cutoff, `pitcheg_*` on the pitch): times in seconds,
+/// `start` and `sustain` 0..1, `depth` cents (plus `vel2depth` cents at full velocity).
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct ModEg {
+    pub delay: f32,
+    pub start: f32,
+    pub attack: f32,
+    pub hold: f32,
+    pub decay: f32,
+    pub sustain: f32,
+    pub release: f32,
+    pub depth: f32,
+    pub vel2depth: f32,
+}
+
+impl ModEg {
+    /// Moves anything.
+    pub fn on(&self) -> bool {
+        self.depth != 0.0 || self.vel2depth != 0.0
+    }
+
+    /// The depth for a note of velocity `vel` (0..127), cents.
+    pub fn depth_at(&self, vel: u8) -> f32 {
+        self.depth + self.vel2depth * vel as f32 / 127.0
+    }
 }
 
 /// A modulation that depends on the note (extended CC 131 velocity or 133 key).
@@ -142,6 +248,13 @@ pub struct Region {
     pub sw_last: Option<u8>,
     pub sw_label: Option<String>,
     pub note_mods: Vec<NoteMod>,
+    /// `amplitude` before its CC modulations (their defaults' factors are in `amplitude`).
+    pub amplitude_free: f32,
+    pub filter: Option<Filter>,
+    pub fileg: ModEg,
+    pub pitcheg: ModEg,
+    /// CC modulations (CCs 0..127) for the CCs' live values.
+    pub cc_mods: Vec<CcMod>,
 }
 
 impl Default for Region {
@@ -182,6 +295,11 @@ impl Default for Region {
             sw_last: None,
             sw_label: None,
             note_mods: vec![],
+            amplitude_free: 1.0,
+            filter: None,
+            fileg: ModEg::default(),
+            pitcheg: ModEg::default(),
+            cc_mods: vec![],
         }
     }
 }
@@ -195,6 +313,8 @@ pub struct Instrument {
     pub sw_default: Option<u8>,
     /// Opcodes this player does not know, with how often each appeared.
     pub ignored: Vec<(String, usize)>,
+    /// The `<curve>`s the CC modulations name, for their live values.
+    pub curves: Curves,
 }
 
 impl Instrument {
@@ -243,14 +363,14 @@ pub fn parse_key(s: &str) -> Option<u8> {
 }
 
 /// ARIA's built-in CC curves 0..6, plus `<curve>` definitions (`curve_index` ≥ 7).
-#[derive(Default)]
-struct Curves {
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Curves {
     custom: HashMap<u16, [f32; 128]>,
 }
 
 impl Curves {
-    /// The curve's value for a CC at `x` (0..1).
-    fn eval(&self, curve: u16, x: f32) -> f32 {
+    /// The curve's value for a CC at `x` (0..1). RT-safe (no allocation).
+    pub fn eval(&self, curve: u16, x: f32) -> f32 {
         let x = x.clamp(0.0, 1.0);
         match curve {
             0 => x,
@@ -608,6 +728,7 @@ fn build(text: &str) -> Result<Instrument, String> {
     let mut ignored: Vec<(String, usize)> = ctx.ignored.into_iter().collect();
     ignored.sort();
     inst.ignored = ignored;
+    inst.curves = ctx.curves;
     Ok(inst)
 }
 
@@ -667,6 +788,8 @@ fn target(name: &str) -> Option<Target> {
         "ampeg_sustain" => Target::Sustain,
         "ampeg_release" => Target::Release,
         "offset" => Target::Offset,
+        "cutoff" => Target::Cutoff,
+        "resonance" => Target::Resonance,
         _ => return None,
     })
 }
@@ -686,7 +809,35 @@ pub fn apply(r: &mut Region, t: Target, x: f32) {
         Target::Sustain => r.eg.sustain = (r.eg.sustain + x / 100.0).clamp(0.0, 1.0),
         Target::Release => r.eg.release = (r.eg.release + x).max(0.0),
         Target::Offset => r.offset = (r.offset as f32 + x).max(0.0) as u64,
+        Target::Cutoff => {
+            if let Some(f) = r.filter.as_mut() {
+                f.cutoff *= (x / 1200.0).exp2();
+            }
+        }
+        Target::Resonance => {
+            if let Some(f) = r.filter.as_mut() {
+                f.resonance = (f.resonance + x).clamp(0.0, 40.0);
+            }
+        }
     }
+}
+
+/// Reads one `fileg_*` / `pitcheg_*` opcode (`name` without its prefix) into `eg`; false when
+/// the voice does not play it.
+fn mod_eg(eg: &mut ModEg, name: &str, x: f32) -> bool {
+    match name {
+        "delay" => eg.delay = x.max(0.0),
+        "start" => eg.start = (x / 100.0).clamp(0.0, 1.0),
+        "attack" => eg.attack = x.max(0.0),
+        "hold" => eg.hold = x.max(0.0),
+        "decay" => eg.decay = x.max(0.0),
+        "sustain" => eg.sustain = (x / 100.0).clamp(0.0, 1.0),
+        "release" => eg.release = x.max(0.0),
+        "depth" => eg.depth = x.clamp(-12_000.0, 12_000.0),
+        "vel2depth" => eg.vel2depth = x.clamp(-12_000.0, 12_000.0),
+        _ => return false,
+    }
+    true
 }
 
 /// The value a note-dependent modulation adds for `key` and `vel` (0..127).
@@ -705,6 +856,11 @@ fn resolve<'a>(ops: impl Iterator<Item = &'a (String, String)>, ctx: &mut Ctx, s
     // CC modulations: target → (cc → (amount, curve)); later levels override earlier ones
     let mut mods: Vec<(Target, u16, f32, u16)> = vec![];
     let mut curves: Vec<(Target, u16, u16)> = vec![];
+    let mut smooths: Vec<(Target, u16, f32)> = vec![];
+    // the filter: on when `cutoff` is set
+    let mut fil_type = FilType::Lpf2p;
+    let mut cutoff: Option<f32> = None;
+    let (mut resonance, mut fil_keytrack, mut fil_keycenter, mut fil_veltrack) = (0.0f32, 0.0f32, 60.0f32, 0.0f32);
     let mut conds: Vec<(u16, Option<f32>, Option<f32>)> = vec![];
     let mut transpose = 0.0;
     // `global_volume`, `master_volume`, `group_volume`: add to the region's `volume`
@@ -797,6 +953,20 @@ fn resolve<'a>(ops: impl Iterator<Item = &'a (String, String)>, ctx: &mut Ctx, s
                     r.velcurve.push((i.min(127), g));
                 }
             }
+            "fil_type" | "filtype" => match FilType::parse(v) {
+                Some(t) => fil_type = t,
+                None => {
+                    fil_type = FilType::Lpf2p;
+                    *ctx.ignored.entry(format!("fil_type={v}")).or_default() += 1;
+                }
+            },
+            "cutoff" => cutoff = f().filter(|c| *c > 0.0),
+            "resonance" => resonance = f().unwrap_or(0.0).clamp(0.0, 40.0),
+            "fil_keytrack" => fil_keytrack = f().unwrap_or(0.0).clamp(-1200.0, 1200.0),
+            "fil_keycenter" => fil_keycenter = key().map_or(60.0, |k| k as f32),
+            "fil_veltrack" => fil_veltrack = f().unwrap_or(0.0).clamp(-9600.0, 9600.0),
+            n if n.starts_with("fileg_") && f().is_some_and(|x| mod_eg(&mut r.fileg, &n["fileg_".len()..], x)) => {}
+            n if n.starts_with("pitcheg_") && f().is_some_and(|x| mod_eg(&mut r.pitcheg, &n["pitcheg_".len()..], x)) => {}
             n if n.starts_with("on_locc") || n.starts_with("on_hicc") => return None,
             n if n.starts_with("locc") || n.starts_with("hicc") => {
                 let lo = n.starts_with("lo");
@@ -833,6 +1003,11 @@ fn resolve<'a>(ops: impl Iterator<Item = &'a (String, String)>, ctx: &mut Ctx, s
                         mods.push((t, cc, f().unwrap_or(0.0), 0));
                         continue;
                     }
+                    if let Some(t) = head.strip_suffix("_smooth").and_then(target) {
+                        smooths.retain(|c| !(c.0 == t && c.1 == cc));
+                        smooths.push((t, cc, f().unwrap_or(0.0).max(0.0) / 1000.0));
+                        continue;
+                    }
                     if head.ends_with("_smooth") || head.ends_with("_step") {
                         continue;
                     }
@@ -856,14 +1031,32 @@ fn resolve<'a>(ops: impl Iterator<Item = &'a (String, String)>, ctx: &mut Ctx, s
     }
     r.tune += transpose * 100.0;
     r.volume += level_volume;
+    r.amplitude_free = r.amplitude;
+    r.filter = cutoff.map(|c| Filter {
+        kind: fil_type,
+        cutoff: c.clamp(1.0, 100_000.0),
+        resonance,
+        keytrack: fil_keytrack,
+        keycenter: fil_keycenter,
+        veltrack: fil_veltrack,
+    });
     for (t, cc, amount, _) in mods {
         let curve = curves.iter().find(|c| c.0 == t && c.1 == cc).map_or(0, |c| c.2);
         if cc == 131 || cc == 133 {
+            if matches!(t, Target::Cutoff | Target::Resonance) {
+                // per-note filter modulation: not played
+                *ctx.ignored.entry(format!("{}_cc{cc}", if t == Target::Cutoff { "cutoff" } else { "resonance" })).or_default() += 1;
+                continue;
+            }
             r.note_mods.push(NoteMod { target: t, cc, amount, curve });
             continue;
         }
         let x = ctx.curves.eval(curve, ctx.cc(cc));
         apply(&mut r, t, amount * x);
+        if cc < 128 && (r.filter.is_some() || !matches!(t, Target::Cutoff | Target::Resonance)) {
+            let smooth = smooths.iter().find(|s| s.0 == t && s.1 == cc).map_or(0.0, |s| s.2);
+            r.cc_mods.push(CcMod { target: t, cc: cc as u8, amount, curve, smooth, def: x });
+        }
     }
     if r.lokey > r.hikey || r.lovel > r.hivel {
         return None;
@@ -1011,10 +1204,66 @@ mod tests {
 
     #[test]
     fn unknown_opcodes_are_counted_not_fatal() {
-        let i = p("<region> sample=a.wav fil_type=lpf_2p cutoff=500 <effect> type=reverb");
+        let i = p("<region> sample=a.wav fil2_type=lpf_2p cutoff2=500 fil_type=lpf_6p cutoff=900 eq1_freq=300 <effect> type=reverb");
         assert_eq!(i.regions.len(), 1);
         let names: Vec<&str> = i.ignored.iter().map(|(n, _)| n.as_str()).collect();
-        assert!(names.contains(&"cutoff") && names.contains(&"fil_type") && names.contains(&"<effect>"), "{names:?}");
+        for n in ["fil2_type", "cutoff2", "fil_type=lpf_6p", "eq1_freq", "<effect>"] {
+            assert!(names.contains(&n), "{n} counted: {names:?}");
+        }
+        assert!(!names.contains(&"cutoff"), "{names:?}");
+        // a filter type the voice lacks plays as SFZ's default
+        assert_eq!(i.regions[0].filter.map(|f| f.kind), Some(FilType::Lpf2p));
+    }
+
+    #[test]
+    fn the_filter_and_its_envelope() {
+        let i = p("<control> set_cc74=64
+             <global> fil_type=hpf_1p
+             <group> fil_veltrack=1200 fil_keytrack=50 fil_keycenter=c3 resonance=6 fileg_attack=0.1 fileg_decay=0.5 fileg_sustain=25
+                     fileg_depth=2400 fileg_vel2depth=-600 fileg_start=10 fileg_release=0.3 fileg_delay=0.02 fileg_hold=0.05
+             <region> sample=a.wav cutoff=1000 cutoff_oncc74=1200 resonance_oncc74=6 cutoff_smoothcc74=20
+             <region> sample=b.wav fil_type=bpf_2p
+             <region> sample=c.wav cutoff=300 fil_type=brf_2p");
+        let (a, b, c) = (&i.regions[0], &i.regions[1], &i.regions[2]);
+        let f = a.filter.unwrap();
+        assert_eq!(f.kind, FilType::Hpf1p);
+        // cutoff_oncc74 at the default 64/127 of 1200 cents
+        let want = 1000.0 * (1200.0 * 64.0 / 127.0 / 1200.0f32).exp2();
+        assert!((f.cutoff - want).abs() < 0.01, "{} vs {want}", f.cutoff);
+        assert!((f.resonance - (6.0 + 6.0 * 64.0 / 127.0)).abs() < 1e-4);
+        assert_eq!((f.keytrack, f.keycenter, f.veltrack), (50.0, 48.0, 1200.0));
+        let e = a.fileg;
+        assert_eq!((e.delay, e.attack, e.hold, e.decay, e.release, e.depth, e.vel2depth), (0.02, 0.1, 0.05, 0.5, 0.3, 2400.0, -600.0));
+        assert!((e.sustain - 0.25).abs() < 1e-6 && (e.start - 0.1).abs() < 1e-6);
+        assert!((e.depth_at(127) - 1800.0).abs() < 1e-3);
+        // no `cutoff`, no filter
+        assert!(b.filter.is_none());
+        assert_eq!(c.filter.map(|f| f.kind), Some(FilType::Brf2p));
+        // both CC modulations are kept for the live CC, with their smoothing
+        let m: Vec<(Target, u8, f32)> = a.cc_mods.iter().map(|m| (m.target, m.cc, m.smooth)).collect();
+        assert_eq!(m, [(Target::Cutoff, 74, 0.02), (Target::Resonance, 74, 0.0)]);
+        assert!((a.cc_mods[0].def - 64.0 / 127.0).abs() < 1e-6);
+        assert!(i.ignored.is_empty(), "{:?}", i.ignored);
+    }
+
+    #[test]
+    fn the_pitch_envelope_and_live_cc_modulations() {
+        let i = p("<region> sample=a.wav pitcheg_attack=0.01 pitcheg_decay=0.2 pitcheg_depth=-1200 pitcheg_sustain=0
+             volume_oncc7=-12 amplitude_oncc1=100 amplitude_curvecc1=4 pan_oncc10=100 pitch_oncc2=200 tune_oncc3=-50
+             ampeg_release_oncc72=2 cutoff_cc131=1200");
+        let r = &i.regions[0];
+        assert_eq!((r.pitcheg.attack, r.pitcheg.decay, r.pitcheg.depth, r.pitcheg.sustain), (0.01, 0.2, -1200.0, 0.0));
+        assert!(r.filter.is_none());
+        let t: Vec<(Target, u8)> = r.cc_mods.iter().map(|m| (m.target, m.cc)).collect();
+        assert_eq!(
+            t,
+            [(Target::Volume, 7), (Target::Amplitude, 1), (Target::Pan, 10), (Target::Tune, 2), (Target::Tune, 3), (Target::Release, 72)]
+        );
+        assert!(t.iter().filter(|x| x.0.live()).count() == 5 && !Target::Release.live());
+        // amplitude_oncc1 at CC 1's default 0: the region is silent until the wheel moves
+        assert_eq!((r.amplitude, r.amplitude_free), (0.0, 1.0));
+        // a per-note filter modulation is not played
+        assert_eq!(i.ignored, vec![("cutoff_cc131".to_string(), 1)]);
     }
 
     #[test]
