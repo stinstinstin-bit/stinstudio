@@ -752,6 +752,23 @@ async fn auto_sample(app: St<'_>, chan_id: u64, spec: Value) -> R<Value> {
 }
 
 #[tauri::command]
+async fn chop_import(app: St<'_>, path: String, preset: Option<usize>) -> R<Value> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || actions::chop_import(&*a, &path, preset)).await.map_err(es)?
+}
+
+#[tauri::command]
+async fn chop_import_presets(path: String) -> R<Value> {
+    tauri::async_runtime::spawn_blocking(move || actions::chop_import_presets(&path)).await.map_err(es)?
+}
+
+#[tauri::command]
+async fn chop_export_sfz(app: St<'_>, chan_id: u64, path: String) -> R<Value> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || actions::chop_export_sfz(&*a, chan_id, &path)).await.map_err(es)?
+}
+
+#[tauri::command]
 async fn make_unique(app: St<'_>, clip_ids: Vec<u64>) -> R<Value> {
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || actions::make_unique(&*a, &clip_ids)).await.map_err(es)?
@@ -2860,6 +2877,9 @@ pub fn run(project_arg: Option<&str>) {
             make_unique,
             clip_sample,
             auto_sample,
+            chop_import,
+            chop_import_presets,
+            chop_export_sfz,
             missing_sources,
             relink_sources,
             relink_search,
