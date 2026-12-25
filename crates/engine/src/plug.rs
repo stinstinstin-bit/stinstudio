@@ -468,6 +468,41 @@ mod tests {
         log.iter().map(|(t, e)| (t + u64::from(e.offset), e.msg)).collect()
     }
 
+    /// The MIDI channels told (note id, channel) and the note ids that arrived.
+    type ChanLog = std::sync::Arc<parking_lot::Mutex<(Vec<(i32, u8)>, Vec<i32>)>>;
+
+    /// Keeps the MIDI channels it is told and the note ids that arrive.
+    struct ChanProbe(ChanLog);
+
+    impl Instrument for ChanProbe {
+        fn prepare(&mut self, _: f32, _: usize) {}
+        fn process(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], _: &ProcessCtx) {
+            for e in events {
+                if let InstMsg::NoteOn { id, .. } = e.msg {
+                    self.0.lock().1.push(id);
+                }
+            }
+            l.fill(0.0);
+            r.fill(0.0);
+        }
+        fn note_channel(&mut self, id: i32, ch: u8) {
+            self.0.lock().0.push((id, ch));
+        }
+    }
+
+    #[test]
+    fn a_live_key_tells_its_midi_channel_before_its_note_arrives() {
+        let got: ChanLog = std::sync::Arc::new(parking_lot::Mutex::new((Vec::new(), Vec::new())));
+        let mut p = PlugInst::new(7, Box::new(ChanProbe(got.clone())), 64);
+        p.key_down_on(60, 0.8, Dest::Track(0), 2);
+        p.key_down(62, 0.8, Dest::Track(0));
+        assert_eq!(got.lock().0.len(), 1, "told before the block, and only for a channel other than 1");
+        p.process(64, &ctx(), 1.0, 1.0, |_, _, _| {});
+        let (told, ids) = got.lock().clone();
+        assert_eq!(ids.len(), 2);
+        assert_eq!(told, vec![(ids[0], 2)], "the channel goes with the note's own id");
+    }
+
     #[test]
     fn notes_arrive_sample_accurate_across_block_boundaries() {
         let (mut p, log) = probe(64);
