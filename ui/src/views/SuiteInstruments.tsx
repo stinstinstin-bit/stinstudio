@@ -12,9 +12,10 @@ import { newSeed, pulseCatalog, pulseOf, pulseOffOp, pulsePresetOp, pulseStyleOp
 import { createSignal } from '../lib/reactive';
 import * as A from '../state/actions';
 import { commit } from '../state/edit';
-import { chanOp } from '../state/pattern';
+import { chanById, channels, chanOp } from '../state/pattern';
+import { chopLoadFolder, chopLoadInstrument, chopSaveSfz, isInstrumentFile, loadsInto } from '../state/chopImport';
 import { allocId, S } from '../state/store';
-import { say } from '../state/ui';
+import { openMenu, say } from '../state/ui';
 import { SuiteInstPanel, type SuiteInst } from './SuiteInstPanel';
 
 const CHOP = '#f2c14e';
@@ -32,7 +33,11 @@ const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
   offLabel: t('c.suite.restore'), offTip: t('c.chop.restoreTip'),
   note: c => {
     const v = chopOf(c);
-    if (v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI) return t('c.chop.multiNote', { from: v.multi?.from ?? '' });
+    if (v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI) {
+      // an import keeps the file's name (a folder's with a slash); auto-sampling the channel's
+      const from = v.multi?.from ?? '', loaded = isInstrumentFile(from) || from.endsWith('/');
+      return t(loaded ? 'c.chop.importNote' : 'c.chop.multiNote', { from: loaded ? from.replace(/\/$/, '') : from });
+    }
     return v && chopFull(cat, v) ? t('c.chop.fullNote') : t('c.chop.classicNote');
   },
   compact: c => { const v = chopOf(c); return !v || !chopFull(cat, v); },
@@ -46,6 +51,30 @@ export function ChopChip(props: { c: Channel }) {
         <button class="chip cwchop" title={t('c.chop.offerTip')}
           onClick={() => { commit([chanOp(withChopOn(cat(), props.c))], t('c.chop.on')); say(t('c.chop.on')); }}>{t('c.chop.use')}</button>
       )}
+    </Show>
+  );
+}
+
+/** "Load instrument…" (beside the sample, with "Play in Chop"): an SFZ, SoundFont or Decent Sampler file or a folder of
+ *  samples into Chop Multi — this channel's zones when its Chop is in Multi mode, else a new channel after it — and
+ *  "Save as SFZ…" for a Chop Multi with zones. */
+export function ChopLoadChip(props: { c: Channel }) {
+  const menu = (e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), at = { x: Math.round(r.left), y: Math.round(r.bottom + 4) };
+    const c = chanById(props.c.id) ?? props.c, v = chopOf(c), into = loadsInto(c);
+    const after = () => { const i = channels().findIndex(x => x.id === c.id); return i < 0 ? undefined : i + 1; };
+    const target = into ? { into: c } : { index: after };
+    openMenu(at.x, at.y, [
+      { t: 'title', label: into ? t('c.ci.intoTitle', { name: c.name }) : t('c.ci.newTitle') },
+      { t: 'item', label: t('c.ci.file'), title: t('c.ci.fileTip'), act: () => void chopLoadInstrument(target, at) },
+      { t: 'item', label: t('c.ci.folder'), title: t('c.ci.folderTip'), act: () => void chopLoadFolder(target) },
+      { t: 'sep' },
+      { t: 'item', label: t('c.ci.save'), title: v && hasMap(v) ? t('c.ci.saveTip') : t('c.ci.saveNone'), disabled: !(v && hasMap(v)), act: () => void chopSaveSfz(c) },
+    ], 160);
+  };
+  return (
+    <Show when={chopCatalog(S.catalog)}>
+      <button class="chip cwchop" title={t('c.ci.chipTip')} aria-haspopup="menu" onClick={menu}>{t('c.ci.chip')}</button>
     </Show>
   );
 }

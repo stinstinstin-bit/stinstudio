@@ -31,6 +31,7 @@ import { KEYS_CATALOG } from '../lib/keysCatalog';
 import { noteName } from '../lib/pitch';
 import { libFileGlyph, libGroupGlyph } from '../ui/menuIcons';
 import { patternItemMenu } from './patternShared';
+import { chopLoadPath, isInstrumentFile, loadsInto, type ChopTarget } from '../state/chopImport';
 import { InstIcon, patternIcon, sampleIcon } from '../ui/instIcons';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { analysisPending, keepInfoFor, requestInfo, sampleInfo } from '../state/sampleInfo';
@@ -704,7 +705,31 @@ const dropIndex = (d: { kind: 'before' | 'after'; channel: Channel }) => () => {
  * Channel Rack they become sampler channels (FL) — a row's edge inserts there, its middle replaces
  * the sample (the other files follow it as new channels); elsewhere they go to the Playlist / the project.
  */
+/** Where a sampler instrument file dropped at `x, y` loads: onto a Chop in Multi mode (its window or rack row), its zones;
+ *  onto a rack row's edge or another channel's row, a new channel there; anywhere else a new channel at the end. */
+function instrumentTarget(x: number, y: number, doc: Document = document): { target: ChopTarget; d: SampleDrop } {
+  const d = fileTarget(x, y, doc);
+  if (d.kind === 'replace' && loadsInto(d.channel)) return { target: { into: d.channel }, d };
+  if (d.kind === 'replace' || d.kind === 'layer') return { target: { index: dropIndex({ kind: 'after', channel: d.channel }) }, d };
+  if (d.kind === 'before' || d.kind === 'after') return { target: { index: dropIndex(d) }, d };
+  return { target: {}, d };
+}
+/** The ghost's label for instrument files dragged to `x, y` (marking the rack row they would land on). */
+function instrumentOver(x: number, y: number, doc: Document = document): string {
+  const { target, d } = instrumentTarget(x, y, doc);
+  if ('row' in d && d.row) markRow(d.row, target.into ? 'replace' : d.kind === 'before' ? 'before' : 'after');
+  else markRow();
+  return target.into ? t('c.ci.dropInto', { name: target.into.name }) : t('c.ci.dropNew');
+}
 function dropFiles(files: SampleFile[], x: number, y: number, alt: boolean, fromLibrary = false, doc: Document = document) {
+  // an SFZ, SoundFont or Decent Sampler file becomes a Chop Multi (one after another when several land)
+  const inst = files.filter(f => isInstrumentFile(f.path));
+  if (inst.length) {
+    const { target } = instrumentTarget(x, y, doc);
+    void (async () => { for (const f of inst) await chopLoadPath(f.path, target, { x, y }); })();
+    files = files.filter(f => !isInstrumentFile(f.path));
+    if (!files.length) return;
+  }
   // a MusicXML score opens the same import dialog a MIDI file does (its part into the channel, or a new pattern)
   const midi = files.find(f => isMidi(f.path) || isScore(f.path)), into = midi && midiTarget(x, y, doc);
   if (midi && into) {
@@ -758,7 +783,8 @@ let osPaths: string[] = [];
 export function osDragOver(x: number, y: number, paths: string[] = [], doc: Document = document): boolean {
   // the files are named when the drag enters the window, not on every move
   if (paths.length) osPaths = paths;
-  const label = osPaths.some(p => isMidi(p) || isScore(p)) ? midiOver(x, y, doc) : sampleOver(x, y, doc);
+  const label = osPaths.some(p => isMidi(p) || isScore(p)) ? midiOver(x, y, doc)
+    : osPaths.length && osPaths.every(isInstrumentFile) ? instrumentOver(x, y, doc) : sampleOver(x, y, doc);
   // the label follows the pointer in the main window only (over a detached panel the marked row says it)
   setU('ghost', label && doc === document ? { x: x + 12, y: y + 8, name: label, color: '#47b8a8' } : null);
   return label != null;

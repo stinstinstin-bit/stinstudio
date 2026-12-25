@@ -10,7 +10,7 @@ export interface CommandTransport {
 /** Behaviors that need a host-specific implementation, not just a request to the engine. */
 export type BackendPlatform = Pick<Backend,
   | 'win' | 'subscribeTelemetry' | 'onOsDrop' | 'setTitle' | 'closeDetached' | 'setDetachedZoom'
-  | 'pickAudioFiles' | 'pickAudioFile' | 'pickFolder' | 'pickMidiFile' | 'pickMidiSave'
+  | 'pickAudioFiles' | 'pickAudioFile' | 'pickFolder' | 'pickMidiFile' | 'pickMidiSave' | 'pickInstrumentFile' | 'pickSfzSave'
   | 'pickMusicXmlFile' | 'pickMusicXmlSave' | 'pickCoverArt' | 'pickStyleFile' | 'pickStyleSave'
   | 'projectOpen' | 'projectSave' | 'projectExportZip' | 'exportAudio' | 'exportStems' | 'exportVideo'
   | 'openAsk' | 'openDiscord' | 'openDocs' | 'openSourceCode' | 'openReleasePage'
@@ -120,6 +120,9 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     makeUnique: clipIds => invoke('make_unique', { clipIds }),
     clipSample: clipId => invoke('clip_sample', { clipId }),
     autoSample: (chanId, spec) => invoke('auto_sample', { chanId, spec }),
+    chopImport: (path, preset) => invoke('chop_import', { path, preset: preset ?? null }),
+    chopImportPresets: path => invoke('chop_import_presets', { path }),
+    chopExportSfz: (chanId, path) => invoke('chop_export_sfz', { chanId, path }),
     exportInPlace: (clipIds, range) => invoke('export_in_place', { clipIds, range: range ?? null }),
     consolidateTrack: (track, fromSongStart) => invoke('consolidate_track', { track, fromSongStart }),
     unfreezeTrack: track => invoke('unfreeze_track', { track }),
