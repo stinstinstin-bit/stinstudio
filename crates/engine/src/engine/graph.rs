@@ -885,13 +885,21 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
             let plan = cstudio::plan(&c.project, ch, c.chop_live.get(&id).unwrap_or(&[0; 2]), false);
             let d = cstudio::build_data_held(ch, audio, &v, bpm, peak, &plan, &|id| c.sources.recording(id))?;
             // the map's memory and streaming figures, for Chop's Multi page
-            match d.hosted.as_ref().and_then(|h| h.chans.first()).and_then(|ch| ch.keys.as_ref()).and_then(|b| b.stream_stats()) {
-                Some(st) => c.chop_stats.insert(id, st.clone()),
-                None => c.chop_stats.remove(&id),
-            };
+            // (every part's map)
+            let stats: Vec<(usize, Arc<crate::dsp::suite::chop::stream::Stats>)> = d
+                .hosted
+                .iter()
+                .flat_map(|h| h.chans.iter().enumerate())
+                .filter_map(|(i, ch)| ch.keys.as_ref().and_then(|b| b.stream_stats()).map(|st| (i, st.clone())))
+                .collect();
+            if stats.is_empty() {
+                c.chop_stats.remove(&id);
+            } else {
+                c.chop_stats.insert(id, stats);
+            }
             Some(d)
         };
-        match c.chop.get(&id).map(|(old_v, old_k)| (*old_v != v, *old_k != k)) {
+        match c.chop.get(&id).map(|(old_v, old_k)| (*old_v != v, *old_k != k, old_k.same_data(&k))) {
             None => {
                 // no instance until the recording is loaded (a later sync makes it)
                 let Some(d) = data(c) else { continue };
@@ -899,9 +907,12 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
                 send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
                 c.chop.insert(id, (v, k));
             }
-            Some((new_v, mut new_k)) => {
+            Some((new_v, mut new_k, same_data)) => {
                 let mut k = k;
-                if new_k {
+                if new_k && same_data {
+                    // Multi's part settings alone: they go over by themselves, the maps play on
+                    send(c, Cmd::PlugData { chan: id, data: k.parts_data() });
+                } else if new_k {
                     match data(c) {
                         Some(d) => send(c, Cmd::PlugData { chan: id, data: Box::new(d) }),
                         // a recording of a zone map is still loading: a later sync sends it
@@ -933,10 +944,12 @@ fn refresh_map_sources(c: &mut Core) {
     chop_srcs.retain(|id, _| project.channel(*id).and_then(cstudio::chop_state).and_then(|v| v.multi.as_ref()).is_some());
     for ch in &project.channels {
         let Some(m) = cstudio::chop_state(ch).and_then(|v| v.multi.as_ref()) else { continue };
-        if chop_srcs.get(&ch.id).is_some_and(|(text, _)| *text == m.sfz) {
+        // every part's map
+        let text: String = crate::dsp::suite::chop::parts::maps(m).collect::<Vec<_>>().join("\u{0}");
+        if chop_srcs.get(&ch.id).is_some_and(|(t, _)| *t == text) {
             continue;
         }
-        chop_srcs.insert(ch.id, (m.sfz.clone(), cstudio::multi_sources(ch)));
+        chop_srcs.insert(ch.id, (text, cstudio::multi_sources(ch)));
     }
 }
 

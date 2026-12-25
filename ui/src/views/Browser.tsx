@@ -23,7 +23,8 @@ import { rangeSelect, toggleSelect } from '../lib/mixer';
 import { patternPreview } from './playlistDraw';
 import { commit } from '../state/edit';
 import { setPreviewWave } from '../state/previewWave';
-import { addSampler, addSamplerFiles, chanById, channels, curPat, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, hybridSampleFile, hybridSampleSource, replaceWithFile, replaceWithSource, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
+import { addSampler, addSamplerFiles, chanById, channels, curPat, importSources, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, hybridSampleFile, hybridSampleSource, replaceWithFile, replaceWithSource, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
+import { chopDropZones, chopZoneTarget } from './ChopZones';
 import { libGroup, STD_KIT } from '../state/library';
 import { browserSources, FACTORY_FILES } from '../lib/factory';
 import { flatten, groupFiles, groupKeys, groupOpen, GHEAD_H, matches, ROW_H, searchTerms, stepIndex, TREE_INDENT, windowRange, type FlatItem, type TreeGroup } from '../lib/libraryView';
@@ -636,6 +637,8 @@ function onListKey(e: KeyboardEvent) {
 }
 
 type SampleDrop =
+  /** onto a Chop Multi's zone map: new zones at the key it was dropped on */
+  | { kind: 'zone'; chanId: Id; part: number; key: number }
   | { kind: 'replace'; channel: Channel; row?: HTMLElement }
   | { kind: 'before' | 'after'; channel: Channel; row: HTMLElement }
   /** onto a Hybrid's window: its sample layer plays the file */
@@ -644,6 +647,8 @@ type SampleDrop =
 
 function fileTarget(x: number, y: number, doc: Document = document): SampleDrop {
   const el = doc.elementFromPoint(x, y) as HTMLElement | null;
+  const zone = chopZoneTarget(el, x);
+  if (zone) return { kind: 'zone', ...zone };
   const w = el?.closest<HTMLElement>('[data-channel-window]'), win = w ? chanById(Number(w.dataset.channelWindow)) : undefined;
   if (win?.kind === 'sample') return { kind: 'replace', channel: win };
   if (win?.kind === 'hybrid') return { kind: 'layer', channel: win };
@@ -691,6 +696,7 @@ function sampleOver(x: number, y: number, doc: Document = document): string | nu
     case 'after': return t('d.br.dropAfter', { name: d.channel.name });
     case 'append': return t('d.br.dropNewCh');
     case 'layer': return t('b.hx.dropLayer', { name: d.channel.name });
+    case 'zone': return t('c.chop.z.dropHere', { key: noteName(d.key) });
     case 'import': return null;
   }
 }
@@ -723,6 +729,10 @@ function dropFiles(files: SampleFile[], x: number, y: number, alt: boolean, from
     return void importAt(files.map(f => f.path), x, y, alt, audio, fromLibrary);
   }
   if (d.kind === 'layer') return void hybridSampleFile(d.channel, audio[0]);
+  if (d.kind === 'zone') {
+    void importSources(audio).then(ids => chopDropZones(d.chanId, d.part, d.key, ids)).catch(e => say(t('b.st.samplerErr', { err: String(e) })));
+    return;
+  }
   if (d.kind === 'replace') {
     const [first, ...rest] = audio;
     void replaceWithFile(d.channel, first).then(() => {
@@ -736,6 +746,7 @@ function dropFiles(files: SampleFile[], x: number, y: number, alt: boolean, from
 /** Drop a project source (Browser ▸ Project ▸ Audio) at a point: a sampler on the rack, else an audio clip in the Playlist. */
 function dropSource(src: Source, x: number, y: number, alt: boolean) {
   const d = fileTarget(x, y);
+  if (d.kind === 'zone') return chopDropZones(d.chanId, d.part, d.key, [src.id]);
   if (d.kind === 'replace') return replaceWithSource(d.channel, src.id);
   if (d.kind === 'layer') return hybridSampleSource(d.channel, src.id);
   if (d.kind === 'before' || d.kind === 'after') return addSampler(src.id, undefined, dropIndex(d)());

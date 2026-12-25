@@ -564,8 +564,9 @@ pub(crate) struct Core {
     /// Sampler channels whose Chop instance the audio thread has, with the value set and the
     /// data key it last got (`graph::sync_chop`).
     chop: HashMap<Id, (Vec<f32>, crate::dsp::suite::cstudio::DataKey)>,
-    /// Chop Multi maps' memory and streaming figures, by channel (Chop's Multi page).
-    chop_stats: HashMap<Id, Arc<crate::dsp::suite::chop::stream::Stats>>,
+    /// Chop Multi maps' memory and streaming figures, by channel: each part's that plays a map,
+    /// with its part's index (Chop's Multi page adds them up).
+    chop_stats: HashMap<Id, Vec<(usize, Arc<crate::dsp::suite::chop::stream::Stats>)>>,
     /// Keys played notes asked for since the last purge, by channel (Purge loads what they reach).
     chop_live: HashMap<Id, [u64; 2]>,
     /// The sources each Chop channel's zone map plays, with the map text they were read from.

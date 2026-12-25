@@ -146,6 +146,12 @@ impl PlugInst {
 
     /// A live key went down; it sounds until [`Self::key_up`] (the plugin applies the pedal).
     pub fn key_down(&mut self, key: u8, vel: f32, dest: Dest) {
+        self.key_down_on(key, vel, dest, 0);
+    }
+
+    /// [`Self::key_down`] from MIDI channel `ch` (0..15), which the instrument is told
+    /// ([`Instrument::note_channel`]) unless Keystone in front of it makes its own notes.
+    pub fn key_down_on(&mut self, key: u8, vel: f32, dest: Dest, ch: u8) {
         let k = key as usize & 127;
         if self.pending.len() + 2 > self.pending.capacity() {
             return;
@@ -158,6 +164,9 @@ impl PlugInst {
         self.live[k] = id;
         self.dest = Some(dest);
         self.route = 1.0;
+        if self.notes.is_none() && ch != 0 {
+            self.inst.note_channel(id, ch & 15);
+        }
         self.push(self.now, InstMsg::NoteOn { key: k as u8, vel: vel.clamp(0.0, 1.0), id, tuning: 0.0 });
     }
 
@@ -469,6 +478,41 @@ mod tests {
     /// Absolute sample time and message of everything delivered.
     fn times(log: &[(u64, InstEvent)]) -> Vec<(u64, InstMsg)> {
         log.iter().map(|(t, e)| (t + u64::from(e.offset), e.msg)).collect()
+    }
+
+    /// The MIDI channels told (note id, channel) and the note ids that arrived.
+    type ChanLog = std::sync::Arc<parking_lot::Mutex<(Vec<(i32, u8)>, Vec<i32>)>>;
+
+    /// Keeps the MIDI channels it is told and the note ids that arrive.
+    struct ChanProbe(ChanLog);
+
+    impl Instrument for ChanProbe {
+        fn prepare(&mut self, _: f32, _: usize) {}
+        fn process(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], _: &ProcessCtx) {
+            for e in events {
+                if let InstMsg::NoteOn { id, .. } = e.msg {
+                    self.0.lock().1.push(id);
+                }
+            }
+            l.fill(0.0);
+            r.fill(0.0);
+        }
+        fn note_channel(&mut self, id: i32, ch: u8) {
+            self.0.lock().0.push((id, ch));
+        }
+    }
+
+    #[test]
+    fn a_live_key_tells_its_midi_channel_before_its_note_arrives() {
+        let got: ChanLog = std::sync::Arc::new(parking_lot::Mutex::new((Vec::new(), Vec::new())));
+        let mut p = PlugInst::new(7, Box::new(ChanProbe(got.clone())), 64);
+        p.key_down_on(60, 0.8, Dest::Track(0), 2);
+        p.key_down(62, 0.8, Dest::Track(0));
+        assert_eq!(got.lock().0.len(), 1, "told before the block, and only for a channel other than 1");
+        p.process(64, &ctx(), 1.0, 1.0, |_, _, _| {});
+        let (told, ids) = got.lock().clone();
+        assert_eq!(ids.len(), 2);
+        assert_eq!(told, vec![(ids[0], 2)], "the channel goes with the note's own id");
     }
 
     #[test]

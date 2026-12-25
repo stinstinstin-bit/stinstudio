@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use super::multi::MultiInfo;
+use super::parts::{BuiltPart, Parts};
 use crate::keys::KeysBank;
 use crate::model::SamplerState;
 use crate::rt::{ChanRt, KeysKnobs, SmpRt};
@@ -114,6 +115,10 @@ pub struct ChopData {
     /// Multi mode's zone map, when the channel has one: `hosted` then plays the map through the
     /// engine's multisample voice ([`super::multi`]).
     pub multi: Option<MultiInfo>,
+    /// Multi's parts: their settings, and each part's map facts (`hosted.chans[i]` plays part
+    /// `i`); empty `part_info` for a single map (part 1 is `multi`).
+    pub parts: Parts,
+    pub part_info: Vec<MultiInfo>,
 }
 
 impl Default for ChopData {
@@ -130,6 +135,8 @@ impl Default for ChopData {
             variant: None,
             hosted: None,
             multi: None,
+            parts: Parts::default(),
+            part_info: Vec::new(),
         }
     }
 }
@@ -219,6 +226,45 @@ impl ChopData {
             audio,
             hosted: Some(Hosted { chans: vec![ch], base: smp, compat_slices: false }),
             multi: Some(info),
+            ..ChopData::default()
+        }
+    }
+
+    /// Multi with parts ([`super::parts::build`]): each part plays through its own hosted
+    /// multisample channel (`chans[i]` is part `i`, empty for a part without zones), mixed
+    /// into Chop's output at the part's level and pan.
+    pub fn from_parts(audio: Option<Arc<Audio>>, built: Vec<BuiltPart>, parts: Parts) -> Self {
+        let smp = SmpRt::new(&SamplerState::default(), None);
+        let mut chans = Vec::with_capacity(built.len());
+        let mut part_info = Vec::with_capacity(built.len());
+        let mut zones = 0;
+        for (i, b) in built.into_iter().enumerate() {
+            let mut ch = hosted_chan(i as crate::model::Id + 1, None, smp, None, 60);
+            ch.kind = VoiceKind::Keys;
+            ch.keys_knobs = KeysKnobs { attack: 0.0, tone: 1.0, width: 1.0, tune: 1.0, noise: 1.0 };
+            let p = parts.p.get(i).copied().unwrap_or_default();
+            ch.gain = parts.target_gain(i);
+            ch.gain0 = ch.gain;
+            ch.pan = p.pan;
+            ch.pan0 = p.pan;
+            let info = match b {
+                Some((bank, info)) => {
+                    ch.keys = Some(Arc::new(bank));
+                    info
+                }
+                None => MultiInfo::default(),
+            };
+            zones += info.zones;
+            chans.push(ch);
+            part_info.push(info);
+        }
+        let first = part_info.first().copied().unwrap_or_default();
+        ChopData {
+            audio,
+            hosted: Some(Hosted { chans, base: smp, compat_slices: false }),
+            multi: Some(MultiInfo { zones, ..first }),
+            parts,
+            part_info,
             ..ChopData::default()
         }
     }

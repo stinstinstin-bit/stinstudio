@@ -42,6 +42,8 @@ export interface SuiteInst {
   compact?: (c: Channel) => boolean;
   /** More on the face, under the mode switch (Pulse's genre browser). */
   extra?: (c: Channel) => JSX.Element;
+  /** The mode's own pages under the face, shown even when it is compact (Chop Multi's parts and zones). */
+  pages?: (c: Channel) => JSX.Element;
 }
 
 /** A row's automation target: the channel's instrument parameter, by row index. */
@@ -130,6 +132,7 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
           </div>
         </Show>
       </Show>
+      {I().pages?.(ch())}
     </div>
   );
 }

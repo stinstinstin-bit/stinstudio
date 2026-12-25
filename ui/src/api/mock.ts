@@ -35,7 +35,7 @@ import { barOf, loops16Of, stripPatternDefaults } from '../lib/pattern';
 import { barAt, barBeatsAt, beatAtBar, compiledSig, type SigPoint } from '../lib/signatures';
 import { compassBlueprintOps, mockCompassAnalysis, mockCompassRead, MOCK_TEMPLATES } from './mockCompass';
 import { landTakes, takeEnd } from '../lib/comp';
-import { mapZones, MODE_MULTI, songKeys } from '../lib/chop';
+import { hasMap, mapZones, MODE_MULTI, partsOf, songKeys } from '../lib/chop';
 import { bpmAt, tempoClock } from '../lib/tempoLane';
 import { dropEmptyTrack, recTarget } from '../lib/recTarget';
 import { newTrack } from '../lib/clipOps';
@@ -3321,15 +3321,25 @@ export class MockBackend implements Backend {
   async chopMemory(chanId: Id): Promise<ChopMemory | null> {
     const ch = (this.p.channels ?? []).find(c => c.id === chanId);
     const v = ch && ch.kind === 'sample' ? ch.chop : undefined;
-    if (!ch || ch.kind !== 'sample' || !v?.multi?.sfz.trim() || (v.params.mode ?? 0) !== MODE_MULTI) return null;
-    const zones = mapZones(v.multi.sfz);
+    if (!ch || ch.kind !== 'sample' || !v?.multi || !hasMap(v) || (v.params.mode ?? 0) !== MODE_MULTI) return null;
+    // every part's zones, Purge's song keys turned into each part's own keys (parts.rs `part_keys`)
+    const song = v.multi.purge ? songKeys(this.p.patterns, ch) : null;
+    const zones: { src: number; lo: number; hi: number; keys: boolean[] | null }[] = [];
+    partsOf(v).forEach(({ set, sfz }) => {
+      let keys: boolean[] | null = null;
+      if (song) {
+        keys = Array<boolean>(128).fill(false);
+        song.forEach((on, k) => { const t = k + set.transpose; if (on && k >= set.lokey && k <= set.hikey && t >= 0 && t <= 127) keys![t] = true; });
+      }
+      for (const z of mapZones(sfz)) zones.push({ ...z, keys });
+    });
     const ids = [...new Set(zones.map(z => z.src))];
-    const keys = v.multi.purge ? songKeys(this.p.patterns, ch) : null;
+    const keys = song;
     const HEAD = 65536, RINGS = 128 * 16384 * 4;
     const rec = ids.map(id => {
       const s = this.p.sources.find(x => x.id === id);
       const frames = Math.round((s?.dur ?? 0) * (s?.sr ?? 48000)), chs = s?.ch === 1 ? 1 : 2;
-      const used = !keys || zones.some(z => z.src === id && keys.slice(z.lo, z.hi + 1).some(Boolean));
+      const used = !keys || zones.some(z => z.src === id && !!z.keys?.slice(z.lo, z.hi + 1).some(Boolean));
       return { frames, chs, used, bytes: frames * chs * 2 };
     });
     const full = rec.reduce((a, r) => a + r.bytes, 0), kept = rec.filter(r => r.used).reduce((a, r) => a + r.bytes, 0);

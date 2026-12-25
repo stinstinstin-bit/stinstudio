@@ -282,6 +282,11 @@ pub trait Instrument: Send {
     fn swap_data(&mut self, data: FxData) -> Option<FxData> {
         Some(data)
     }
+
+    /// The MIDI channel (0..15) a live key's note `id` was played on (a MIDI device), told
+    /// before its note-on arrives; an instrument that picks by channel (Chop's parts) keeps it.
+    /// Notes it is not told about count as channel 1. Audio thread: no allocation.
+    fn note_channel(&mut self, _id: i32, _ch: u8) {}
 }
 
 /// Most parameters a built-in effect can have (Bloom has the most).

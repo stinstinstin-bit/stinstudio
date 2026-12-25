@@ -161,8 +161,9 @@ export interface SynthState {
 export interface VertexState { params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti }
 /** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
  *  auto-sampled from (display only); `stream` Stream mode (none: auto, streaming a map over 500 MB from disk past each
- *  recording's head); `purge` holds only the recordings the song's notes reach (the rest load when a note asks). */
-export interface ChopMulti { sfz: string; from?: string; stream?: ChopStream; purge?: boolean }
+ *  recording's head); `purge` holds only the recordings the song's notes reach (the rest load when a note asks); `part` part 1's
+ *  settings and `parts` parts 2 to 8, each with its own map (multitimbral). Stream and Purge cover every part. */
+export interface ChopMulti { sfz: string; from?: string; stream?: ChopStream; purge?: boolean; part?: ChopPartSet; parts?: ChopPart[] }
 export type ChopStream = 'auto' | 'on' | 'off';
 /** `Backend.chopMemory`: what a Chop channel's zone map holds. Bytes in RAM (whole recordings, streamed ones' heads, the
  *  stream rings), bytes streamed from disk, bytes every recording takes whole; recordings streamed and purged; underruns
@@ -172,6 +173,12 @@ export interface ChopMemory {
   ram: number; disk: number; full: number; samples: number; streamed: number; purged: number; zones: number;
   underruns: number; onDisk: number; writing: number;
 }
+/** How one part of a Chop Multi listens and sounds (`model::ChopPartSet`; absent fields at their defaults): `chan` the
+ *  MIDI channel 1..16 it answers (0 / absent: any), `lokey`..`hikey` the keys that reach it (0..127), `level` dB
+ *  (−60..12), `pan` −1..1, `transpose` semitones (±48), `mute`, `solo`. */
+export interface ChopPartSet { chan?: number; lokey?: number; hikey?: number; level?: number; pan?: number; transpose?: number; mute?: boolean; solo?: boolean }
+/** A part after the first: its settings and its own zone map (SFZ text as `ChopMulti.sfz`; empty without zones). */
+export interface ChopPart extends ChopPartSet { sfz: string }
 /** What `Backend.autoSample` samples: keys `lo..hi` every `step` semitones, `layers` velocity layers, `rr` round robins,
  *  each note held `hold` seconds with up to `tail` seconds of release recorded. */
 export interface AutoSampleSpec { lo: number; hi: number; step: number; layers: number; rr: number; hold: number; tail: number }

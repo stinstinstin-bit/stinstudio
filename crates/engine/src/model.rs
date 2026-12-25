@@ -1660,6 +1660,76 @@ pub struct ChopMulti {
     /// Purge: hold only the recordings the song's notes reach (the rest load when a note asks).
     #[serde(default, skip_serializing_if = "is_false")]
     pub purge: bool,
+    /// Part 1's settings (the part `sfz` is the zone map of); neutral on older projects.
+    #[serde(default, skip_serializing_if = "ChopPartSet::is_neutral")]
+    pub part: ChopPartSet,
+    /// Parts 2 to 8 (multitimbral), each its own zone map; none on older projects.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<ChopPart>,
+}
+
+/// How one part of a Chop Multi listens and sounds: which notes reach it (MIDI channel, key
+/// range), and its level, pan, transpose, mute and solo.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ChopPartSet {
+    /// MIDI channel 1..16 it answers, or 0 for any.
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub chan: u8,
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub lokey: u8,
+    #[serde(default = "key_top", skip_serializing_if = "is_key_top")]
+    pub hikey: u8,
+    /// dB.
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub level: f32,
+    /// −1..1.
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub pan: f32,
+    /// Semitones added to each incoming key.
+    #[serde(default, skip_serializing_if = "is_zero_i8")]
+    pub transpose: i8,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub mute: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub solo: bool,
+}
+
+impl Default for ChopPartSet {
+    fn default() -> Self {
+        ChopPartSet { chan: 0, lokey: 0, hikey: 127, level: 0.0, pan: 0.0, transpose: 0, mute: false, solo: false }
+    }
+}
+
+impl ChopPartSet {
+    pub fn is_neutral(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// A part after the first: its settings and its own zone map (SFZ text as `ChopMulti::sfz`;
+/// empty while it has no zones).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChopPart {
+    #[serde(flatten)]
+    pub set: ChopPartSet,
+    #[serde(default)]
+    pub sfz: String,
+}
+
+fn is_zero_u8(x: &u8) -> bool {
+    *x == 0
+}
+
+fn is_zero_i8(x: &i8) -> bool {
+    *x == 0
+}
+
+fn key_top() -> u8 {
+    127
+}
+
+fn is_key_top(x: &u8) -> bool {
+    *x == 127
 }
 
 /// Chop Multi's Stream mode: Auto streams a map whose recordings come to more than 500 MB as

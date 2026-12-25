@@ -1890,6 +1890,9 @@ pub enum Cmd {
         vel: f32,
         on: bool,
         ins: Option<usize>,
+        /// The MIDI channel (0..15) the device played it on (0 for the computer keyboard): an
+        /// instrument that picks by it (Chop's parts) is told.
+        mch: u8,
     },
     /// Live MIDI sustain pedal.
     MidiSustain(bool),
@@ -2910,7 +2913,7 @@ impl Rt {
                         );
                     }
                 }
-                Cmd::MidiNote { chan, key, vel, on, ins } => {
+                Cmd::MidiNote { chan, key, vel, on, ins, mch } => {
                     let tl = &*self.timeline;
                     if on {
                         if let Some(i) = tl.chans.iter().position(|c| c.id == chan && !c.frozen) {
@@ -2950,7 +2953,7 @@ impl Rt {
                                 }
                             } else if ch.kind == VoiceKind::Plugin {
                                 if let Some(s) = self.plugs.get(chan) {
-                                    s.key_down(key, vel, Dest::Insert(ins));
+                                    s.key_down_on(key, vel, Dest::Insert(ins), mch);
                                 }
                             } else {
                                 self.voices.note_on(ch, i, Dest::Insert(ins), key, vel);

@@ -14,7 +14,13 @@ use crate::rt::SmpRt;
 use crate::synth::{Dest, VoiceKind, VoicePool};
 
 use super::data::Hosted;
-use super::multi::RoundRobin;
+use super::multi::{RoundRobin, RR_FORWARD};
+use super::parts::{Parts, MAX_PARTS};
+
+/// Part level and pan glide to a new setting with this time constant (no click on a mute).
+const PART_GLIDE_S: f32 = 0.02;
+/// Note ids whose MIDI channel the host told before their note-on arrives.
+const NOTE_CHANS: usize = 32;
 
 pub struct Classic {
     pool: Option<Box<VoicePool>>,
@@ -31,6 +37,19 @@ pub struct Classic {
     pub vel_amt: f32,
     /// Multi only: Velocity Morph's amount (0..1) for the notes that start.
     pub morph: f32,
+    /// Multi's parts: their settings (live), each later part's round-robin order (part 1 uses
+    /// `rr`), the forward counts when several parts share the pool's, the level and pan each
+    /// part sounds at now, and which parts and keys each live key started.
+    pub parts: Parts,
+    pub part_rr: [RoundRobin; MAX_PARTS],
+    fwd: [[u32; 128]; MAX_PARTS],
+    part_gain: [f32; MAX_PARTS],
+    part_pan: [f32; MAX_PARTS],
+    live_parts: [u8; 128],
+    live_key: [[u8; MAX_PARTS]; 128],
+    note_chans: [(i32, u8); NOTE_CHANS],
+    note_chans_at: usize,
+    sr: f32,
 }
 
 /// Chop's face on a hosted multisample channel (Multi), set before each block.
@@ -72,6 +91,48 @@ impl Classic {
             rr: RoundRobin::default(),
             vel_amt: 1.0,
             morph: 0.0,
+            parts: Parts::default(),
+            part_rr: [RoundRobin::default(); MAX_PARTS],
+            fwd: [[0; 128]; MAX_PARTS],
+            part_gain: [1.0; MAX_PARTS],
+            part_pan: [0.0; MAX_PARTS],
+            live_parts: [0; 128],
+            live_key: [[0; MAX_PARTS]; 128],
+            note_chans: [(0, 0); NOTE_CHANS],
+            note_chans_at: 0,
+            sr: 48_000.0,
+        }
+    }
+
+    /// The MIDI channel (0..15) of note `id`, told before its note-on arrives (live keys from a
+    /// MIDI device). Notes it was not told about count as channel 1.
+    pub fn note_channel(&mut self, id: i32, ch: u8) {
+        self.note_chans[self.note_chans_at] = (id, ch & 15);
+        self.note_chans_at = (self.note_chans_at + 1) % NOTE_CHANS;
+    }
+
+    fn take_channel(&mut self, id: i32) -> u8 {
+        match self.note_chans.iter_mut().find(|e| e.0 == id && id != 0) {
+            Some(e) => {
+                e.0 = 0;
+                e.1
+            }
+            None => 0,
+        }
+    }
+
+    /// New parts (a new map or new settings): `snap` sets each part's level and pan at once (a
+    /// new map), else they glide there. Fresh round-robin orders on a new map.
+    pub fn set_parts(&mut self, parts: Parts, info: &[super::multi::MultiInfo], snap: bool) {
+        self.parts = parts;
+        if snap {
+            for i in 0..MAX_PARTS {
+                self.part_gain[i] = parts.target_gain(i);
+                self.part_pan[i] = parts.p[i].pan;
+                self.part_rr[i].len = info.get(i).map_or([1; 128], |m| m.rr_len);
+                self.part_rr[i].reset();
+            }
+            self.fwd = [[0; 128]; MAX_PARTS];
         }
     }
 
@@ -81,6 +142,7 @@ impl Classic {
         self.tracks = vec![(vec![0.0; max_block], vec![0.0; max_block])];
         self.click = vec![0.0; max_block];
         self.live_on = [false; 128];
+        self.sr = sr;
     }
 
     pub fn active(&self) -> bool {
@@ -114,7 +176,12 @@ impl Classic {
 
     /// Sets Chop's face on a hosted multisample channel (no effect on a sampler channel).
     pub fn multi_knobs(h: &mut Hosted, k: &MultiKnobs) {
-        let Some(ch) = h.chans.first_mut().filter(|c| c.kind == VoiceKind::Keys) else { return };
+        Self::multi_knobs_at(h, 0, k);
+    }
+
+    /// The same for part `i`'s channel (Multi with parts).
+    pub fn multi_knobs_at(h: &mut Hosted, i: usize, k: &MultiKnobs) {
+        let Some(ch) = h.chans.get_mut(i).filter(|c| c.kind == VoiceKind::Keys) else { return };
         ch.keys_knobs.tune = (k.semis as f64 / 12.0).exp2();
         ch.keys_knobs.attack = k.attack.max(0.0);
         ch.keys_release = k.release;
@@ -122,6 +189,10 @@ impl Classic {
 
     /// One event. `slices`: the note plays the old slice channel (index 1).
     pub fn handle(&mut self, h: &mut Hosted, msg: &InstMsg, slices: bool, o: &Offsets) {
+        let ch = match *msg {
+            InstMsg::NoteOn { id, .. } => self.take_channel(id),
+            _ => 0,
+        };
         let Some(pool) = self.pool.as_mut() else { return };
         match *msg {
             InstMsg::NoteOn { key, vel, id, .. } => {
@@ -130,13 +201,48 @@ impl Classic {
                 let mut vel = vel.clamp(0.0, 1.0);
                 if h.chans[ci].kind == VoiceKind::Keys {
                     // Multi: Velocity scales how much the playing counts (0: every note at full),
-                    // and Chop's round-robin order goes in before the note
+                    // and Chop's round-robin order goes in before the note; each part the note is
+                    // for (MIDI channel, key range, transposed) plays it on its own channel
                     let va = self.vel_amt.clamp(0.0, 1.0);
                     vel = 1.0 - va + va * vel;
-                    if let Some(n) = self.rr.next(key) {
-                        pool.set_round_robin(key, n);
-                    }
                     pool.set_morph(self.morph);
+                    let n_parts = h.chans.len().min(MAX_PARTS).min(self.parts.n.max(1));
+                    let shared = h.chans[..n_parts].iter().filter(|c| c.keys.is_some()).count() > 1;
+                    let mut started = 0u8;
+                    for p in 0..n_parts {
+                        if h.chans[p].keys.is_none() {
+                            continue;
+                        }
+                        let Some(tk) = self.parts.key_for(p, key & 127, ch) else { continue };
+                        if shared {
+                            // the pool counts round robins per key, not per part: each part keeps
+                            // its own count so parts on one key do not step each other's
+                            let n = if self.rr.mode == RR_FORWARD {
+                                let c = &mut self.fwd[p][tk as usize];
+                                let n = *c;
+                                *c = c.wrapping_add(1);
+                                Some(n)
+                            } else if p == 0 {
+                                self.rr.next(tk)
+                            } else {
+                                self.part_rr[p].next(tk)
+                            };
+                            pool.set_round_robin(tk, n.unwrap_or(0));
+                        } else if let Some(n) = if p == 0 { self.rr.next(tk) } else { self.part_rr[p].next(tk) } {
+                            pool.set_round_robin(tk, n);
+                        }
+                        if pool.note_on(&h.chans[p], p, Dest::Track(0), tk, vel) {
+                            started |= 1 << p;
+                            self.live_key[k][p] = tk;
+                        }
+                    }
+                    if started != 0 {
+                        self.live[k] = id;
+                        self.live_on[k] = true;
+                        self.live_chan[k] = 0;
+                        self.live_parts[k] = started;
+                    }
+                    return;
                 } else {
                     let smp = Self::apply(&h.base, o);
                     h.chans[ci].smp = smp;
@@ -151,9 +257,18 @@ impl Classic {
                 let k = key as usize & 127;
                 if self.live_on[k] && self.live[k] == id {
                     self.live_on[k] = false;
+                    let bits = std::mem::take(&mut self.live_parts[k]);
                     if !self.one_shot {
-                        let ci = self.live_chan[k];
-                        pool.note_off(&h.chans, h.chans[ci].id, key & 127);
+                        if h.chans.first().is_some_and(|c| c.kind == VoiceKind::Keys) {
+                            for p in 0..h.chans.len().min(MAX_PARTS) {
+                                if bits & (1 << p) != 0 {
+                                    pool.note_off(&h.chans, h.chans[p].id, self.live_key[k][p]);
+                                }
+                            }
+                        } else {
+                            let ci = self.live_chan[k];
+                            pool.note_off(&h.chans, h.chans[ci].id, key & 127);
+                        }
                     }
                 }
             }
@@ -165,6 +280,7 @@ impl Classic {
                 120 | 123 => {
                     pool.all_notes_off();
                     self.live_on = [false; 128];
+                    self.live_parts = [0; 128];
                 }
                 // every other CC reaches the multisample voice's `*_onccN` modulations (a sampler
                 // channel's voice reads none)
@@ -182,6 +298,7 @@ impl Classic {
             p.all_notes_off();
         }
         self.live_on = [false; 128];
+        self.live_parts = [0; 128];
     }
 
     pub fn silence(&mut self) {
@@ -189,12 +306,30 @@ impl Classic {
             p.clear();
         }
         self.live_on = [false; 128];
+        self.live_parts = [0; 128];
     }
 
     /// Adds `l.len()` samples of the pool.
-    pub fn render(&mut self, h: &Hosted, l: &mut [f32], r: &mut [f32], bpm: f64) {
+    pub fn render(&mut self, h: &mut Hosted, l: &mut [f32], r: &mut [f32], bpm: f64) {
         let Some(pool) = self.pool.as_mut() else { return };
         let n = l.len().min(self.click.len());
+        // Multi's parts: each part's level and pan glide toward their settings across the piece
+        // (exactly still at a neutral part, so a single map plays as before)
+        if h.chans.first().is_some_and(|c| c.kind == VoiceKind::Keys) {
+            let a = (-(n as f32) / (PART_GLIDE_S * self.sr)).exp();
+            for (i, ch) in h.chans.iter_mut().enumerate().take(MAX_PARTS) {
+                let (tg, tp) = (self.parts.target_gain(i), self.parts.p[i].pan);
+                let (g0, p0) = (self.part_gain[i], self.part_pan[i]);
+                let g = if (g0 - tg).abs() < 1e-6 { tg } else { tg + (g0 - tg) * a };
+                let pn = if (p0 - tp).abs() < 1e-6 { tp } else { tp + (p0 - tp) * a };
+                ch.gain0 = g0;
+                ch.gain = g;
+                ch.pan0 = p0;
+                ch.pan = pn;
+                self.part_gain[i] = g;
+                self.part_pan[i] = pn;
+            }
+        }
         let (tl, tr) = &mut self.tracks[0];
         tl[..n].fill(0.0);
         tr[..n].fill(0.0);
