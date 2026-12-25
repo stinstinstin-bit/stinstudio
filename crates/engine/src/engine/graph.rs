@@ -881,7 +881,10 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
             Some((old_v, old_k)) => {
                 let (new_v, mut new_k) = (*old_v != v, *old_k != k);
                 let mut k = k;
-                if new_k {
+                if new_k && old_k.same_data(&k) {
+                    // Multi's part settings alone: they go over by themselves, the maps play on
+                    send(c, Cmd::PlugData { chan: id, data: k.parts_data() });
+                } else if new_k {
                     match data(c) {
                         Some(d) => send(c, Cmd::PlugData { chan: id, data: Box::new(d) }),
                         // a recording of a zone map is still loading: a later sync sends it

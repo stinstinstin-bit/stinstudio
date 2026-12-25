@@ -237,7 +237,7 @@ fn a_map_naming_a_missing_source_is_refused() {
     if let ChannelSrc::Sample { chop, .. } = &mut c.src {
         *chop = Some(ChopState {
             params: [("mode".to_string(), cp::MODE_MULTI as f64)].into_iter().collect(),
-            multi: Some(ChopMulti { sfz: "<region> sample=src987654".into(), from: None }),
+            multi: Some(ChopMulti { sfz: "<region> sample=src987654".into(), ..Default::default() }),
             ..Default::default()
         });
     }
@@ -296,4 +296,69 @@ fn multi_plays_and_takes_new_maps_without_allocating() {
     assert!(back.is_some(), "the old map comes back for the garbage ring");
     assert_eq!(ALLOCS.with(|n| n.get()), 0, "no allocation while playing, picking round robins or taking a new map");
     assert!(l.iter().all(|x| x.is_finite()));
+}
+
+#[test]
+fn parts_play_pick_and_take_new_settings_without_allocating() {
+    use wave_engine::dsp::suite::chop::parts::{self, Parts};
+    use wave_engine::model::{ChopMulti, ChopPart, ChopPartSet};
+    let audio: HashMap<u64, Arc<Audio>> = [(1, tone(220.0, 1.0)), (2, tone(440.0, 1.0)), (3, tone(330.0, 1.0))].into_iter().collect();
+    let m = ChopMulti {
+        sfz: "<region> sample=src1 pitch_keycenter=57 seq_length=2 seq_position=1\n<region> sample=src3 pitch_keycenter=57 seq_length=2 seq_position=2\n".into(),
+        part: ChopPartSet { hikey: 70, level: -3.0, ..Default::default() },
+        parts: vec![
+            ChopPart { set: ChopPartSet { chan: 2, transpose: -12, pan: 0.5, ..Default::default() }, sfz: "<region> sample=src2 pitch_keycenter=69\n".into() },
+            ChopPart { set: ChopPartSet { lokey: 60, solo: false, ..Default::default() }, sfz: "<region> sample=src3 trigger=release\n".into() },
+            ChopPart { set: ChopPartSet::default(), sfz: String::new() },
+        ],
+        ..Default::default()
+    };
+    parts::check(&m).unwrap();
+    let build = || ChopData::from_parts(None, parts::build(&m, |id| audio.get(&id).cloned()).unwrap().unwrap(), Parts::of(&m));
+    let mut v = vec![0f32; cp::COUNT];
+    for (i, d) in cp::params().iter().enumerate() {
+        v[i] = d.def as f32;
+    }
+    v[cp::MODE] = cp::MODE_MULTI as f32;
+    v[cp::RR_ROW] = 1.0;
+    let mut c = Chop::new();
+    c.set_values(&v);
+    let _ = c.set_data(build());
+    c.prepare(SR as f32, 256);
+    // settings boxes and a new map, made off the audio thread
+    let mut settings: Vec<Box<dyn std::any::Any + Send>> = (0..4)
+        .map(|i| {
+            let mut p = Parts::of(&m);
+            p.p[i % 3].mute = i % 2 == 0;
+            p.p[1].solo = i == 3;
+            Box::new(p) as Box<dyn std::any::Any + Send>
+        })
+        .collect();
+    let mut spare = Some(Box::new(build()) as Box<dyn std::any::Any + Send>);
+    let mut back = Vec::with_capacity(8);
+    let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+    let ctx = ProcessCtx { sample_rate: SR as f32, bpm: 120.0, beat: 0.0, playing: true };
+    ARMED.with(|a| a.set(true));
+    for b in 0..240 {
+        let k = 48 + (b % 30) as u8;
+        // a MIDI device's channel told for the note before it arrives
+        Instrument::note_channel(&mut c, b + 1, (b % 3) as u8);
+        let evs = [
+            InstEvent { offset: 3, msg: InstMsg::NoteOn { key: k, vel: 0.7, id: b + 1, tuning: 0.0 } },
+            InstEvent { offset: 200, msg: InstMsg::NoteOff { key: k, id: b + 1 } },
+        ];
+        if b % 50 == 25 {
+            if let Some(s) = settings.pop() {
+                back.push(c.swap_data(s));
+            }
+        }
+        if b == 120 {
+            back.push(c.swap_data(spare.take().unwrap()));
+        }
+        c.process(&evs, &mut l, &mut r, &ctx);
+    }
+    ARMED.with(|a| a.set(false));
+    assert_eq!(ALLOCS.with(|n| n.get()), 0, "no allocation while parts pick, glide, swap settings or take a new map");
+    assert!(back.len() == 5 && back.iter().all(Option::is_some), "every box comes back for the garbage ring");
+    assert!(l.iter().chain(&r).all(|x| x.is_finite()));
 }

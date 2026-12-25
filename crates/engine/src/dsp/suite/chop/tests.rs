@@ -392,7 +392,7 @@ fn every_rate_plays_every_mode() {
 // ------------------------------------------------------------------ Classic: bit-identical
 
 /// The existing sampler driven directly, the way a sampler channel plays it.
-fn direct(d: &ChopData, ci: usize, events: &[(usize, InstMsg)], frames: usize, bs: usize, sr: f32) -> Vec<f32> {
+pub(super) fn direct(d: &ChopData, ci: usize, events: &[(usize, InstMsg)], frames: usize, bs: usize, sr: f32) -> Vec<f32> {
     let h = d.hosted.as_ref().unwrap();
     let mut pool = VoicePool::new(sr);
     let mut tracks = vec![(vec![0f32; bs], vec![0f32; bs])];
@@ -442,7 +442,7 @@ fn direct(d: &ChopData, ci: usize, events: &[(usize, InstMsg)], frames: usize, b
     out
 }
 
-fn classic_events(sr: f32) -> Vec<(usize, InstMsg)> {
+pub(super) fn classic_events(sr: f32) -> Vec<(usize, InstMsg)> {
     let s = |t: f32| (t * sr) as usize;
     vec![
         (s(0.0), note_on(60, 0.8, 1)),

@@ -89,12 +89,15 @@ pub mod lanes;
 pub mod looper;
 pub mod multi;
 pub mod params;
+pub mod parts;
 pub mod presets;
 pub mod read;
 pub mod voice;
 
 #[cfg(test)]
 mod multi_tests;
+#[cfg(test)]
+mod parts_tests;
 #[cfg(test)]
 mod tests;
 
@@ -316,7 +319,16 @@ impl Chop {
                 self.take_multi();
                 Some(d)
             }
-            Err(d) => Some(d),
+            // Multi's part settings alone (level, pan, mute, solo, channel, range, transpose):
+            // the maps keep playing, levels glide
+            Err(d) => match d.downcast::<parts::Parts>() {
+                Ok(p) => {
+                    self.data.parts = *p;
+                    self.classic.set_parts(*p, &self.data.part_info, false);
+                    Some(p)
+                }
+                Err(d) => Some(d),
+            },
         }
     }
 
@@ -330,6 +342,8 @@ impl Chop {
     fn take_multi(&mut self) {
         self.classic.rr.len = self.data.multi.map_or([1; 128], |m| m.rr_len);
         self.classic.rr.reset();
+        let d = &*self.data;
+        self.classic.set_parts(d.parts, &d.part_info, true);
     }
 
     fn stop_own(&mut self) {
@@ -670,12 +684,28 @@ impl Instrument for Chop {
                     mi.release + 1.5 * k
                 },
             };
-            if let Some(h) = self.data.hosted.as_mut() {
+            let d = &mut *self.data;
+            if let Some(h) = d.hosted.as_mut() {
                 classic::Classic::multi_knobs(h, &knobs);
+                // later parts: the same face, each with its own map's typical release
+                for (i, pi) in d.part_info.iter().enumerate().skip(1) {
+                    let release = if knobs.release < 0.0 {
+                        -1.0
+                    } else if k < 0.0 {
+                        (pi.release * (1.0 + 0.8 * k)).max(0.005)
+                    } else {
+                        pi.release + 1.5 * k
+                    };
+                    classic::Classic::multi_knobs_at(h, i, &classic::MultiKnobs { release, ..knobs });
+                }
             }
             self.classic.vel_amt = self.vals[pr::VEL_AMT] / 100.0;
             self.classic.rr.mode = kit::choice(self.vals[pr::RR_ROW], pr::RR_ORDER.len());
             self.classic.rr.seed = self.vals[pr::SEED] as u32;
+            for (i, r) in self.classic.part_rr.iter_mut().enumerate().skip(1) {
+                r.mode = self.classic.rr.mode;
+                r.seed = (self.vals[pr::SEED] as u32).wrapping_add(i as u32 * 0x9E37);
+            }
         }
         // the hosted sampler renders its block in event pieces
         let compat = self.data.hosted.as_ref().is_some_and(|h| h.compat_slices) && self.mode() == pr::MODE_SLICE;
@@ -856,5 +886,10 @@ impl Instrument for Chop {
     /// The host's data hand-over (a values box or a [`ChopData`]), as [`Chop::swap_data`].
     fn swap_data(&mut self, data: FxData) -> Option<FxData> {
         Chop::swap_data(self, data)
+    }
+
+    /// A live key's MIDI channel: Multi's parts pick by it.
+    fn note_channel(&mut self, id: i32, ch: u8) {
+        self.classic.note_channel(id, ch);
     }
 }

@@ -146,6 +146,12 @@ impl PlugInst {
 
     /// A live key went down; it sounds until [`Self::key_up`] (the plugin applies the pedal).
     pub fn key_down(&mut self, key: u8, vel: f32, dest: Dest) {
+        self.key_down_on(key, vel, dest, 0);
+    }
+
+    /// [`Self::key_down`] from MIDI channel `ch` (0..15), which the instrument is told
+    /// ([`Instrument::note_channel`]) unless Keystone in front of it makes its own notes.
+    pub fn key_down_on(&mut self, key: u8, vel: f32, dest: Dest, ch: u8) {
         let k = key as usize & 127;
         if self.pending.len() + 2 > self.pending.capacity() {
             return;
@@ -158,6 +164,9 @@ impl PlugInst {
         self.live[k] = id;
         self.dest = Some(dest);
         self.route = 1.0;
+        if self.notes.is_none() && ch != 0 {
+            self.inst.note_channel(id, ch & 15);
+        }
         self.push(self.now, InstMsg::NoteOn { key: k as u8, vel: vel.clamp(0.0, 1.0), id, tuning: 0.0 });
     }
 
