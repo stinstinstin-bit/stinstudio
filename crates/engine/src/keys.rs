@@ -427,11 +427,16 @@ pub fn release_noise(id: &str) -> bool {
 
 /// Interleaved 16-bit PCM with interpolation padding (one frame before, two after).
 pub struct Pcm {
-    data: Box<[i16]>,
+    pub(crate) data: Box<[i16]>,
     pub frames: usize,
     pub sr: u32,
     /// 1 or 2: a mono recording is stored once and plays on both sides.
     pub channels: u16,
+    /// Frames `data` holds (every frame, unless Chop's Stream mode streams the rest: see
+    /// `dsp::suite::chop::stream`).
+    pub(crate) resident: usize,
+    /// Chop's Purge dropped the recording: it holds no frames.
+    pub(crate) purged: bool,
 }
 
 const PAD_LEAD: usize = 1;
@@ -451,7 +456,13 @@ impl Pcm {
             }
         }
         data.extend(std::iter::repeat_n(0i16, PAD_TRAIL * ch));
-        Self { data: data.into_boxed_slice(), frames: a.frames, sr: a.sr, channels: ch as u16 }
+        Self::from_parts(data.into_boxed_slice(), a.frames, a.frames, a.sr, ch as u16)
+    }
+
+    /// `data`: frames from one before the first, `resident` of them and their taps (see
+    /// [`Self::resident`]).
+    pub(crate) fn from_parts(data: Box<[i16]>, frames: usize, resident: usize, sr: u32, channels: u16) -> Self {
+        Self { data, frames, sr, channels, resident, purged: false }
     }
 
     pub fn bytes(&self) -> usize {
@@ -461,7 +472,7 @@ impl Pcm {
     /// Frame `pos` (fractional), cubic-interpolated, as (left, right). RT-safe.
     #[inline]
     pub fn sample(&self, pos: f64) -> (f32, f32) {
-        if pos < 0.0 || pos >= self.frames as f64 {
+        if pos < 0.0 || pos >= self.resident as f64 {
             return (0.0, 0.0);
         }
         let i = pos as usize;
@@ -533,12 +544,14 @@ pub struct Hit {
 
 pub struct KeysBank {
     zones: Vec<Zone>,
-    samples: Vec<Pcm>,
+    pub(crate) samples: Vec<Pcm>,
     /// Zones whose key range covers each key, attack and release separately.
     attack: Vec<Vec<u16>>,
     release: Vec<Vec<u16>>,
     pub sw_range: Option<(u8, u8)>,
     pub sw_default: Option<u8>,
+    /// Chop Multi's Stream mode and Purge (`dsp::suite::chop::stream`); `None` for every other bank.
+    pub(crate) stream: Option<crate::dsp::suite::chop::stream::BankStream>,
 }
 
 /// The recording, cut to [`MAX_SECONDS`] with a fade so the cut is not heard. A recording
@@ -678,7 +691,7 @@ impl KeysBank {
                 list[k as usize].push(i as u16);
             }
         }
-        Ok(Self { zones, samples, attack, release, sw_range: inst.sw_range, sw_default: inst.sw_default })
+        Ok(Self { zones, samples, attack, release, sw_range: inst.sw_range, sw_default: inst.sw_default, stream: None })
     }
 
     /// One recording played across the whole keyboard, its own pitch at C4: a Hybrid's texture

@@ -1654,6 +1654,29 @@ pub struct ChopMulti {
     /// The channel it was sampled from, if any (display only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<String>,
+    /// Stream mode: play the recordings from disk past their heads (`dsp::suite::chop::stream`).
+    #[serde(default, skip_serializing_if = "StreamMode::is_auto")]
+    pub stream: StreamMode,
+    /// Purge: hold only the recordings the song's notes reach (the rest load when a note asks).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub purge: bool,
+}
+
+/// Chop Multi's Stream mode: Auto streams a map whose recordings come to more than 500 MB as
+/// 16-bit PCM (`stream::AUTO_BYTES`), On streams any map, Off holds every recording in RAM.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StreamMode {
+    #[default]
+    Auto,
+    On,
+    Off,
+}
+
+impl StreamMode {
+    pub fn is_auto(&self) -> bool {
+        *self == StreamMode::Auto
+    }
 }
 
 /// Chop's values on a sampler channel: by row id (`dsp::suite::chop::params`), the same shape

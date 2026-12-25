@@ -604,6 +604,10 @@ impl VoicePool {
         rel: bool,
     ) -> Option<usize> {
         let z = bank.zone(h.zone)?;
+        // Chop Multi's Purge: a purged recording sounds nothing (its key is loaded for next time)
+        if !bank.playable(z, key) {
+            return None;
+        }
         // a group's note silences the voices that are `off_by` it (an open hi-hat by a closed one)
         if z.group != 0 {
             for v in self.voices.iter_mut().filter(|v| v.alive && v.kind == VoiceKind::Keys && v.chan_id == ch.id && v.cut_at == u32::MAX) {
@@ -621,6 +625,8 @@ impl VoicePool {
         v.key = key;
         v.pan = (pan + h.pan).clamp(-1.0, 1.0);
         v.pos = z.offset;
+        // Chop Multi's Stream mode: this slot's ring starts filling past the recording's head
+        bank.bind(i, z);
         v.eg = h.eg;
         // the channel's attack only slows a note's own fade-in (a release noise plays as recorded)
         if !rel {
@@ -1052,7 +1058,7 @@ impl VoicePool {
         for fx in self.res_fx.iter_mut().filter_map(|s| s.effect.as_deref_mut()).filter(|fx| fx.needs_clear()) {
             fx.clear_input();
         }
-        for v in self.voices.iter_mut().filter(|v| v.alive) {
+        for (slot, v) in self.voices.iter_mut().enumerate().filter(|(_, v)| v.alive) {
             let bend = if v.held { bend } else { 1.0 };
             let start = (v.delay as usize).min(n);
             v.delay = v.delay.saturating_sub(n as u32);
@@ -1208,7 +1214,7 @@ impl VoicePool {
                             break;
                         }
                     }
-                    let (mut x, mut y) = p.sample(v.pos);
+                    let (mut x, mut y) = bank.read(z, p, slot, v.pos);
                     v.k_width += (knobs.width - v.k_width) * glide;
                     v.k_noise += (noise_goal - v.k_noise) * glide;
                     if p.channels == 2 {

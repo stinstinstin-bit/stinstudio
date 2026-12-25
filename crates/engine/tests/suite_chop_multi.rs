@@ -237,7 +237,7 @@ fn a_map_naming_a_missing_source_is_refused() {
     if let ChannelSrc::Sample { chop, .. } = &mut c.src {
         *chop = Some(ChopState {
             params: [("mode".to_string(), cp::MODE_MULTI as f64)].into_iter().collect(),
-            multi: Some(ChopMulti { sfz: "<region> sample=src987654".into(), from: None }),
+            multi: Some(ChopMulti { sfz: "<region> sample=src987654".into(), ..Default::default() }),
             ..Default::default()
         });
     }
