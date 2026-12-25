@@ -147,6 +147,11 @@ pub enum Op {
     RemovePattern {
         id: Id,
     },
+    /// Mark patterns as an instrument track's clip notes ([`crate::model::StinProject::clip_patterns`]):
+    /// the pattern lists leave them out. Each must exist.
+    MarkClipPatterns {
+        ids: Vec<Id>,
+    },
     /// Apply a deterministic note transformation to a pattern. Same verb, params, seed
     /// and notes always produce identical notes (seeded splitmix64; default seed 0).
     /// `select` limits which notes the verb touches: the UI's selected note indices, or
@@ -577,6 +582,11 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
         Op::PutTrack { track } => {
             if p.insert(track.insert).is_none() {
                 return Err(OpError::Missing { what: "insert", id: track.insert });
+            }
+            if let Some(ch) = track.instrument {
+                if p.channel(ch).is_none() {
+                    return Err(OpError::Missing { what: "channel", id: ch });
+                }
             }
             bump(p, track.id);
             match p.tracks.iter_mut().find(|x| x.id == track.id) {
@@ -1100,6 +1110,10 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
             p.channels.retain(|c| c.id != *id);
             p.stin.keystone.remove(id);
+            // an instrument track whose instrument goes is an ordinary track again
+            for t in p.tracks.iter_mut().filter(|t| t.instrument == Some(*id)) {
+                t.instrument = None;
+            }
             for pt in p.patterns.iter_mut() {
                 pt.notes.retain(|n| n.ch != *id);
                 pt.channel_loops.remove(id);
@@ -1175,11 +1189,20 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
             d.timeline = true;
         }
+        Op::MarkClipPatterns { ids } => {
+            for id in ids {
+                if !p.patterns.iter().any(|x| x.id == *id) {
+                    return Err(OpError::Missing { what: "pattern", id: *id });
+                }
+            }
+            p.stin.clip_patterns.extend(ids.iter().copied());
+        }
         Op::RemovePattern { id } => {
             if !p.patterns.iter().any(|x| x.id == *id) {
                 return Err(OpError::Missing { what: "pattern", id: *id });
             }
             p.patterns.retain(|x| x.id != *id);
+            p.stin.clip_patterns.remove(id);
             p.clips.retain(|c| !(c.kind == ClipKind::Pat && c.source == *id));
             p.stin.session.slots.retain(|s| !(s.clip.kind == ClipKind::Pat && s.clip.source == *id));
             // a harmony channel outlives its melody as an ordinary channel

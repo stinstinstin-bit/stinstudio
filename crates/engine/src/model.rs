@@ -10,7 +10,7 @@
 //! * `vol` is a **fader position** 0..1, gain = 2·t³ (0.7937 ≈ 0 dB, 1.0 ≈ +6 dB);
 //! * clip `gain` is in **dB**, `pan` is -1..1.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -200,6 +200,11 @@ pub struct Track {
     /// it back. `None` on every other track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consolidated: Option<Consolidated>,
+    /// An instrument track (Ableton style): the channel its note clips play. Its clips are
+    /// patterns of their own ([`StinProject::clip_patterns`]) holding notes for this channel
+    /// only. `None` on an ordinary track.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Id>,
 }
 
 /// What a *Consolidate track* replaced (FL's "Consolidate this track", Ableton's Freeze): the
@@ -236,6 +241,7 @@ impl Track {
             grouped: false,
             collapsed: false,
             consolidated: None,
+            instrument: None,
         }
     }
 }
@@ -3194,6 +3200,10 @@ pub struct StinProject {
     /// purpose stays as it is; a project without one is still written as Synkopa writes it.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub suite: u32,
+    /// Patterns that are an instrument track's clip notes ([`Track::instrument`]): each belongs
+    /// to one clip, and the pattern lists leave them out (the clip is what the person sees).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub clip_patterns: BTreeSet<Id>,
     /// Keystone in front of a channel's instrument, by channel id (`dsp::suite::kstudio`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub keystone: BTreeMap<Id, KeystoneState>,
