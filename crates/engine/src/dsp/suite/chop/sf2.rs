@@ -187,8 +187,11 @@ fn text(b: &[u8]) -> String {
     String::from_utf8_lossy(&b[..end]).trim().to_string()
 }
 
+/// RIFF chunks as (id, body).
+type Chunks<'a> = Vec<(&'a [u8], &'a [u8])>;
+
 /// The chunks of a RIFF list body, as (id, body).
-fn chunks(b: &[u8]) -> Result<Vec<(&[u8], &[u8])>, String> {
+fn chunks(b: &[u8]) -> Result<Chunks<'_>, String> {
     let mut out = vec![];
     let mut at = 0;
     while at + 8 <= b.len() {
@@ -425,8 +428,8 @@ pub fn import(bytes: &[u8], preset: Option<usize>, file: &str) -> Result<Importe
                 sustain,
                 release: seconds(v(G_RELEASE)),
             };
-            if !decoded.contains_key(&si) {
-                decoded.insert(si, one(&sf, si)?);
+            if let std::collections::hash_map::Entry::Vacant(e) = decoded.entry(si) {
+                e.insert(one(&sf, si)?);
             }
             let frames = decoded[&si].0.len() as i64;
             let (start_off, end_off) = (
@@ -518,8 +521,8 @@ pub fn import(bytes: &[u8], preset: Option<usize>, file: &str) -> Result<Importe
         };
         if !samples.iter().any(|s| s.key == key) {
             for &k in &parts {
-                if !decoded.contains_key(&k) {
-                    decoded.insert(k, one(&sf, k)?);
+                if let std::collections::hash_map::Entry::Vacant(e) = decoded.entry(k) {
+                    e.insert(one(&sf, k)?);
                 }
             }
             let data = pcm(&parts, &decoded);

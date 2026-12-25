@@ -196,7 +196,7 @@ pub fn wav_meta(path: &Path) -> Option<WavMeta> {
         f.read_exact(&mut c).ok()?;
         let size = u32::from_le_bytes([c[4], c[5], c[6], c[7]]) as u64;
         if &c[0..4] == b"smpl" {
-            if size < 36 || size > 1 << 20 {
+            if !(36..=1 << 20).contains(&size) {
                 return None;
             }
             let mut b = vec![0u8; size as usize];

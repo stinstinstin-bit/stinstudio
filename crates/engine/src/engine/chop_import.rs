@@ -109,11 +109,14 @@ fn decode(s: &imp::ImportSample) -> Result<Arc<Audio>, String> {
     Ok(Arc::new(a))
 }
 
+/// One recording's decode, filled in by whichever thread takes it.
+type Slot = std::sync::Mutex<Option<Result<Arc<Audio>, String>>>;
+
 /// Decodes every recording on a few threads, in order.
 fn decode_all(samples: &[imp::ImportSample]) -> Result<Vec<Arc<Audio>>, String> {
     let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).clamp(1, 6);
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let out: Vec<std::sync::Mutex<Option<Result<Arc<Audio>, String>>>> = samples.iter().map(|_| std::sync::Mutex::new(None)).collect();
+    let out: Vec<Slot> = samples.iter().map(|_| std::sync::Mutex::new(None)).collect();
     std::thread::scope(|sc| {
         for _ in 0..threads {
             sc.spawn(|| loop {

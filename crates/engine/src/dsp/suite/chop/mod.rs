@@ -18,7 +18,10 @@
 //!   robin (Forward, or Chop's seeded Random and No repeat), release samples, keyswitches,
 //!   loops. Pitch/Tune, Snap ↔ Swell and Velocity reach the voice; Tone, Era, Level and Pan act
 //!   after it. Without a map Multi plays the recording as Classic. [`autosample`] makes maps
-//!   from any instrument channel (the engine renders it offline: `engine/autosample.rs`).
+//!   from any instrument channel (the engine renders it offline: `engine/autosample.rs`);
+//!   [`import`] reads SFZ, SoundFont 2/3 ([`sf2`]) and Decent Sampler ([`dspreset`]) files and
+//!   maps folders by file name ([`folder`]) into maps, and writes a map back out as a portable
+//!   `.sfz` (`engine/chop_import.rs` makes the sources).
 //! - **Classic** ([`classic`]): the engine's existing sampler hosted unchanged, so a sampler
 //!   channel opened in Chop sounds bit-identical (tested); Start, Pitch/Tune, Snap ↔ Swell,
 //!   Trigger (Gate / One-shot), Tone, Era and Level act on it only away from their neutral
@@ -75,7 +78,7 @@
 //!
 //! # Left to others or later
 //!
-//! Stream, Purge, import/export of files (SFZ, SF2, Decent Sampler), Multi's layer-select axis,
+//! Stream, Purge, Multi's layer-select axis,
 //! Velocity Morph, the zone editor and parts: a later wave. Pre-verb and the throw's echo are Expanse's; pitch
 //! correction and vocal chains Lyric's; drum kits Pulse's; the shared grain engine Grove's; the
 //! roll clock Pulse's (Chop's roll is a private note-level clock); the shared mod matrix and
