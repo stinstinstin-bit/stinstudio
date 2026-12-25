@@ -480,7 +480,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
       }
       if (c.kind === 'synth') { const e = synthError(SYNTH_CATALOG, c.synth ?? { preset: null, params: {} }, HYBRID_CATALOG.hybridDests); if (e) fail(e); }
       if (c.kind === 'hybrid') {
-        // the synth's parameters plus the Hybrid's own; the layer plays one of Synkopa Instruments',
+        // the synth's parameters plus the Hybrid's own; the layer plays one of StinStudio Instruments',
         // a built-in texture (`tex:` + id) or a source of the project (ops.rs PutChannel)
         const e = synthError(hybridView(SYNTH_CATALOG, HYBRID_CATALOG), c.hybrid ?? { preset: null, params: {} }); if (e) fail(e);
         const inst = c.hybrid?.instrument ?? 'grand-piano';
@@ -499,7 +499,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
           if (v != null && !(v >= r.min && v <= r.max)) fail(`keys ${name} must be ${r.min}..${r.max} ${unit}`.trimEnd());
         }
         const inst = keysInstrument(c.keys.instrument ?? KEYS_DEFAULT_INSTRUMENT);
-        if (!inst) fail(`Synkopa Instruments has no instrument \`${c.keys.instrument}\``);
+        if (!inst) fail(`StinStudio Instruments has no instrument \`${c.keys.instrument}\``);
         else if (c.keys.articulation != null && !inst.articulations.some(a => a.key === c.keys.articulation)) fail(`${inst.id} has no articulation on key ${c.keys.articulation}`);
       }
       if (c.kind === 'resonator') {

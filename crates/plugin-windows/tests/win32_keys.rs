@@ -88,7 +88,7 @@ fn keys_in_a_plugin_window_go_to_synkopa_or_the_plugin() {
     assert!(!plugin.is_null());
     let (z, a, space) = ((0x5A, 0x2C), (0x41, 0x1E), (0x20, 0x39));
 
-    // typing keyboard off: letters reach the plugin, Space is Synkopa's
+    // typing keyboard off: letters reach the plugin, Space is StinStudio's
     set_typing_keyboard(false);
     assert_eq!(send_key(plugin, z.0, z.1, false, false), vec![WM_KEYDOWN, WM_CHAR], "the plugin types the letter");
     assert_eq!(send_key(plugin, z.0, z.1, true, false), vec![WM_KEYUP]);

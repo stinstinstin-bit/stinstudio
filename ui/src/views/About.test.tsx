@@ -1,4 +1,4 @@
-// Help ▸ About Synkopa: the running version from the backend, its release date from the bundled
+// Help ▸ About StinStudio: the running version from the backend, its release date from the bundled
 // CHANGELOG, the links, Copy version info, and the modal contract (Esc, focus, a press outside).
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -66,7 +66,7 @@ describe('About StinStudio', () => {
     fireEvent.click(screen.getByRole('button', { name: t('a.about.source') }));
     expect(docs).toHaveBeenCalledOnce();
     expect(notes).toHaveBeenCalledWith(MOCK_START);
-    expect(openWindow).toHaveBeenCalledExactlyOnceWith('https://github.com/miskibin/synkopa', '_blank', 'noopener');
+    expect(openWindow).toHaveBeenCalledExactlyOnceWith('https://github.com/stinstinstin-bit/stinstudio', '_blank', 'noopener');
   });
 
   it('says so when the source code page cannot be opened', async () => {

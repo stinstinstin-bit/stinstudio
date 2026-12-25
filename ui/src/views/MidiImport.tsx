@@ -1,5 +1,5 @@
 import { DemoMessage } from '../ui/DownloadSynkopa';
-// "Import MIDI": the parts of a .mid file (track × channel) with what each becomes in Synkopa,
+// "Import MIDI": the parts of a .mid file (track × channel) with what each becomes in StinStudio,
 // chosen with checkboxes; optionally the file's musical time — its tempo and its meter map
 // (one opt-in covers both: the meters arrive as the file's signature points). Imports as one
 // new pattern on the Playlist, or — opened from a channel — one part's notes into that

@@ -1,6 +1,6 @@
 import { DemoMessage } from '../ui/DownloadSynkopa';
-// "Synkopa did not exit cleanly": offered once at start.
-// - A project that closed Synkopa while it was opening is not reopened at start: it is offered
+// "StinStudio did not exit cleanly": offered once at start.
+// - A project that closed StinStudio while it was opening is not reopened at start: it is offered
 //   back here, with its plugins, without them (each slot then offers Load anyway), or later.
 // - The plugins that were loaded when the last session died (one of them may be why). Each gets one
 //   choice: run it in a separate process (the default for the plugin the crash points at), keep it
@@ -40,7 +40,7 @@ export const mergeSuspects = (list: PluginCrashSuspect[]): PluginCrashSuspect[] 
 };
 
 /** The file name of a project path, without its extension. */
-const fileName = (p: string) => p.split(/[\\/]/).pop()?.replace(/\.(synkopa|wave)$/i, '') ?? p;
+const fileName = (p: string) => p.split(/[\\/]/).pop()?.replace(/\.(stinstudio|synkopa|wave)$/i, '') ?? p;
 /** A plugin path short enough for one line: its last three parts (the whole path is the tooltip). */
 export const shortPath = (p: string) => {
   if (p.split(/[\\/]/).length <= 4) return p;
@@ -149,7 +149,7 @@ export function PluginCrash() {
     const ask = '### What were you doing?\n<!-- e.g. reopened a project with one instrument -->\n\n\n### Crash report\n';
     await copyReport(true);
     try {
-      await be().openNewIssue(issueTitle, ask + r, ask + 'Paste the crash report here: Synkopa copied it to the clipboard.\n');
+      await be().openNewIssue(issueTitle, ask + r, ask + 'Paste the crash report here: StinStudio copied it to the clipboard.\n');
       say(t('d.crash.issueOpened'));
     } catch (e) {
       setErr(t('d.crash.issueFailed', { err: e instanceof Error ? e.message : String(e) }));

@@ -1,6 +1,6 @@
 // Regenerates Nebula's sound map (ui/src/data/nebula.json): every factory sound is rendered
 // offline through the engine, measured, ranked against the others and placed on a seeded map.
-// Run it after a factory preset, a Synkopa Instruments instrument or a Resonator preset changes
+// Run it after a factory preset, a StinStudio Instruments instrument or a Resonator preset changes
 // (a test fails until you do):
 //   node scripts/nebula-data.mjs [--kits target/keys-kits] [--clips DIR] [--partial]
 // --kits: the instrument recordings, as `node scripts/keys-kits.mjs` downloads them.

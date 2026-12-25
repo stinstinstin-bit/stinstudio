@@ -301,7 +301,7 @@ function Parts(props: Shared & { sel: string | null; named: () => Record<string,
 function SaveStyle(props: Shared & { done: (name: string) => void }) {
   const [rows, setRows] = createSignal<RoleRow[] | null>(null);
   const [layers, setLayers] = createSignal<Record<string, boolean>>(Object.fromEntries(LAYERS.map(l => [l, true])));
-  const [name, setName] = createSignal(S.path ? S.path.split(/[\\/]/).pop()!.replace(/\.(synkopa|wave)$/i, '') : '');
+  const [name, setName] = createSignal(S.path ? S.path.split(/[\\/]/).pop()!.replace(/\.(stinstudio|synkopa|wave)$/i, '') : '');
   const [busy, setBusy] = createSignal(false);
   const [exists, setExists] = createSignal(false);
   void (async () => {

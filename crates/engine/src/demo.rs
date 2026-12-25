@@ -3,7 +3,7 @@
 //! the small fixed song tests and benchmarks build on (`sketch_project`).
 //!
 //! The demo is a project made in the program itself and kept as `night_tram.json`. To change
-//! it, edit it in Synkopa, save it, and run `python scripts/update-demo.py <file.synkopa>`.
+//! it, edit it in StinStudio, save it, and run `python scripts/update-demo.py <file.synkopa>`.
 
 use crate::catalog::{load_preset, new_fx};
 use crate::model::*;

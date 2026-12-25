@@ -1,6 +1,6 @@
 //! MusicXML in and out (`musicxml_inspect`, `musicxml_import`, `musicxml_export`) and the
 //! Piano Roll's Score view read (`staff_view`): the same
-//! functions answer the running app and `synkopa --project FILE musicxml …`.
+//! functions answer the running app and `stinstudio --project FILE musicxml …`.
 //!
 //! Import makes one pattern with a Keys channel per part and places it on the Playlist, or
 //! puts one part's notes into a channel of a pattern; grace notes come in as short notes on
@@ -153,7 +153,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>, label: Option
             };
             let mut ops = vec![];
             if set_tempo && (!f.tempo.is_empty() || !sigs.is_empty() || m0.fifths != 0 || m0.mode.is_some()) {
-                // the score's key signature: one project key (a signature no Synkopa scale
+                // the score's key signature: one project key (a signature no StinStudio scale
                 // spells keeps its fifths and reads major, like the round trip spells it)
                 ops.push(Op::SetKey { key, scale });
                 if !sigs.is_empty() {
@@ -343,7 +343,7 @@ pub fn export(app: &dyn Host, a: &Value) -> R<Value> {
         .path
         .as_deref()
         .and_then(|s| Path::new(s).file_stem().map(|x| x.to_string_lossy().into_owned()))
-        .unwrap_or_else(|| "Synkopa".into());
+        .unwrap_or_else(|| "StinStudio".into());
     let bytes = musicxml::write(&score, Some(&title), &pat.name, Some(p.bpm));
     if let Some(d) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;

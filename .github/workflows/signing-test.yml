@@ -33,9 +33,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm, cache-dependency-path: ui/pnpm-lock.yaml }
       - run: pnpm --dir ui install --frozen-lockfile
-      - name: Synkopa Keys piano (bundled into the installer)
+      - name: StinStudio Keys piano (bundled into the installer)
         run: node scripts/fetch-keys.mjs
-      - name: Synkopa Demo Synth (VST3 instrument bundled into the installer)
+      - name: StinStudio Demo Synth (VST3 instrument bundled into the installer)
         run: node scripts/build-demo-synth.mjs
       - name: Loop Sketchpad renderers
         uses: ./.github/actions/sketchpad-runtime

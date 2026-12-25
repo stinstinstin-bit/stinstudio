@@ -1,6 +1,6 @@
 [package]
 name = "wave-vst3"
-description = "Synkopa: VST3 effects as wave_engine::Processor insert effects, with crash-proof out-of-process scanning and native editor windows."
+description = "StinStudio: VST3 effects as wave_engine::Processor insert effects, with crash-proof out-of-process scanning and native editor windows."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

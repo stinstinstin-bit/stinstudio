@@ -4,7 +4,7 @@
 // window's header (one undo step per drag, the wheel's bursts, automation capture), and pushes the values back
 // (`pluginHeaderState`) whenever they change, so undo, automation and edits elsewhere show in the header live.
 //
-// Also the gear's flip: the plugin window and Synkopa's settings window for the same channel take turns in one place.
+// Also the gear's flip: the plugin window and StinStudio's settings window for the same channel take turns in one place.
 // The gear hides the plugin's window and opens the settings window where it was; the settings window's Plugin button
 // does the reverse. Closing either closes the channel's window entirely.
 import { createDetachedRoot, createSignal, effect } from '../lib/reactive';
@@ -233,7 +233,7 @@ export function startHeaderSync() {
   });
 }
 
-// ---- the gear's flip between the plugin window and Synkopa's settings window
+// ---- the gear's flip between the plugin window and StinStudio's settings window
 
 const [flipped, setFlipped] = createSignal<ReadonlySet<Id>>(new Set());
 const unflip = (id: Id) => setFlipped(s => { const n = new Set(s); n.delete(id); return n; });
@@ -256,7 +256,7 @@ export function canShowPlugin(id: Id): boolean {
 }
 
 /**
- * The gear in the plugin window's header of channel `id`: Synkopa's settings window (`open`), where the plugin
+ * The gear in the plugin window's header of channel `id`: StinStudio's settings window (`open`), where the plugin
  * window was and as wide, and the plugin window hides. Without a plugin window, just the settings window.
  */
 export async function flipToSettings(id: Id, open: (id: Id) => void) {

@@ -1,6 +1,6 @@
-//! The plugin host process's side of "Run in a separate process": Synkopa's executable,
+//! The plugin host process's side of "Run in a separate process": StinStudio's executable,
 //! started with `WAVE_SCAN_WORKER=plugin-host`, loads one VST3, CLAP or LV2 plugin with the
-//! same format hosts Synkopa uses in-process and serves it to the parent
+//! same format hosts StinStudio uses in-process and serves it to the parent
 //! (`wave_plugin_sandbox::serve_if_requested`).
 
 use std::sync::Once;
@@ -21,7 +21,7 @@ pub fn run_if_requested() {
     #[cfg(windows)]
     {
         use windows_sys::Win32::System::Diagnostics::Debug::{SetErrorMode, SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX};
-        // SAFETY: a process-wide flag. A crashing plugin ends the process at once (Synkopa
+        // SAFETY: a process-wide flag. A crashing plugin ends the process at once (StinStudio
         // reports it) instead of leaving it, and its window, behind Windows' error dialog.
         unsafe {
             SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
@@ -51,7 +51,7 @@ fn with_windows<T>(f: impl FnOnce(&wave_plugin_windows::Service) -> T) -> T {
             use wave_plugin_windows::host_process::allow_foreground;
             let w = wave_plugin_windows::Service::new();
             w.set_settings_handler(std::rc::Rc::new(|id| {
-                // Synkopa brings its own window forward for the settings
+                // StinStudio brings its own window forward for the settings
                 allow_foreground(None);
                 send_event(json!({ "kind": "settings", "id": id }));
             }));
@@ -69,7 +69,7 @@ fn with_windows<T>(f: impl FnOnce(&wave_plugin_windows::Service) -> T) -> T {
             w.set_channel_handler(std::rc::Rc::new(|id, e: &wave_plugin_windows::ChanEvent| {
                 let mut ev = json!({ "kind": "chan", "payload": crate::plugin_header::chan_payload(id, e, None, None) });
                 if let wave_plugin_windows::ChanEvent::InsertMenu { at } = e {
-                    // the list opens in Synkopa's window, which places it from these
+                    // the list opens in StinStudio's window, which places it from these
                     allow_foreground(None);
                     ev["at"] = json!(at);
                     ev["window"] = json!(WINDOWS.with(|c| c.get().and_then(|w| w.window_rect(id))));
@@ -123,7 +123,7 @@ fn open(spec: &OpenSpec, state: Option<&[u8]>) -> Result<Loaded, String> {
             let (p, h) = wave_lv2::instantiate(&spec.cid, state, sr, max_block).map_err(named)?;
             Ok(Loaded { audio: Audio::Effect(p), control: Box::new(Lv2(h)) })
         }
-        (f, inst) => Err(named(format!("Synkopa does not host `{f}` {}", if inst { "instruments" } else { "plugins" }))),
+        (f, inst) => Err(named(format!("StinStudio does not host `{f}` {}", if inst { "instruments" } else { "plugins" }))),
     }
 }
 
@@ -219,7 +219,7 @@ fn ui(ed: &dyn Editor, call: serde_json::Value) -> Result<serde_json::Value, Str
     use serde_json::Value;
     let tag = call["tag"].as_u64().unwrap_or(0);
     let flag = |k: &str| call[k].as_bool().unwrap_or(false);
-    // the typing keyboard is Synkopa's: every call that opens a window brings its state
+    // the typing keyboard is StinStudio's: every call that opens a window brings its state
     let keys = || {
         wave_plugin_windows::set_typing_keyboard(flag("typing"));
         wave_plugin_windows::set_scale_layout(flag("scale"));
@@ -286,7 +286,7 @@ struct Clap(wave_clap::ClapHandle);
 struct Lv2(wave_lv2::Lv2Handle);
 
 // the editor is detached from its window before the plugin goes (as `Service::close_all`
-// does in Synkopa at exit)
+// does in StinStudio at exit)
 impl Drop for Vst3 {
     fn drop(&mut self) {
         if self.0.is_editor_open() {

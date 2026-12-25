@@ -58,7 +58,7 @@ export interface Prefs {
    *  on a mixer insert of its own — the first free one, else a new one after the last, named and
    *  coloured after the channel */
   routeFreeInsert: boolean;
-  /** the keyboard at the bottom of an instrument's window (the Synth, Synkopa Instruments, a Music Box, a
+  /** the keyboard at the bottom of an instrument's window (the Synth, StinStudio Instruments, a Music Box, a
    *  plugin's settings): hidden until the piano button in its title bar shows it, for every such window */
   chanKeys: boolean;
   /** how wide the Mixer's strips are (right-click the Mixer's title bar): compact leaves the

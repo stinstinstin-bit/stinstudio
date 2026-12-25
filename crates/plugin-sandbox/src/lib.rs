@@ -1,10 +1,10 @@
 //! Run one hosted plugin in a separate process, so a plugin that crashes silences its own slot
-//! instead of closing Synkopa.
+//! instead of closing StinStudio.
 //!
 //! # Shape
 //!
 //! ```text
-//! Synkopa (parent)                              plugin host (Synkopa's own exe, WAVE_SCAN_WORKER=plugin-host)
+//! StinStudio (parent)                              plugin host (StinStudio's own exe, WAVE_SCAN_WORKER=plugin-host)
 //! ----------------                              -----------
 //! Host::open(spec) ── spawn ───────────────────> serve_if_requested(open, idle)
 //!   control: JSON lines on stdin/stdout  <────>    main thread: the plugin's UI thread
@@ -20,7 +20,7 @@
 //! dies (any crash, in any of its threads) leaves its slot silent; [`Host::failure`] says why.
 //!
 //! The host exits on its own when the parent goes away (its stdin closes), so a crashed
-//! Synkopa leaves no plugin processes behind.
+//! StinStudio leaves no plugin processes behind.
 
 pub mod block;
 pub mod client;
@@ -35,5 +35,5 @@ pub use client::{
 pub use protocol::OpenSpec;
 pub use server::{post_to_main, requested, send_event, serve_if_requested, Audio, Control, Loaded, OpenFn};
 
-/// The worker tag (`WAVE_SCAN_WORKER=plugin-host`) that makes Synkopa's executable a plugin host.
+/// The worker tag (`WAVE_SCAN_WORKER=plugin-host`) that makes StinStudio's executable a plugin host.
 pub const FORMAT: &str = "plugin-host";

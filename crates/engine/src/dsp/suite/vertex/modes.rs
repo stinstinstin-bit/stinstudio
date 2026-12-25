@@ -29,7 +29,7 @@
 //!   crossfade (control 3) and loop mode (off, forward, ping-pong). Playback reuses the
 //!   engine's sample voice core ideas (cubic reads, key-relative rate); Chop's voice core
 //!   (another suite plugin) is not shared yet.
-//! - **Multisample**: an SFZ or Synkopa Instruments bank (`crate::keys::KeysBank`) picked by
+//! - **Multisample**: an SFZ or StinStudio Instruments bank (`crate::keys::KeysBank`) picked by
 //!   key and velocity with round robin; the first matching zone plays with its loop.
 
 use std::sync::{Arc, OnceLock};
@@ -196,7 +196,7 @@ pub fn factory_samples() -> &'static [SampleBuf] {
 pub struct VertexSamples {
     /// The Sample mode's recording (a one-zone bank, `KeysBank::single`).
     pub sample: Option<Arc<KeysBank>>,
-    /// The Multisample mode's bank (SFZ or a Synkopa Instruments bank).
+    /// The Multisample mode's bank (SFZ or a StinStudio Instruments bank).
     pub multi: Option<Arc<KeysBank>>,
 }
 

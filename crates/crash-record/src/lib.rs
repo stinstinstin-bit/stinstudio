@@ -1,6 +1,6 @@
-//! Which module the code that crashed Synkopa was in, for the next start to name the plugin.
+//! Which module the code that crashed StinStudio was in, for the next start to name the plugin.
 //!
-//! A plugin loaded inside Synkopa that crashes closes Synkopa. The next start knows which
+//! A plugin loaded inside StinStudio that crashes closes StinStudio. The next start knows which
 //! plugins were loaded (the live marker), not which of them crashed. This records where:
 //!
 //! * **Linux**: a handler for the fatal signals writes the faulting address, the thread's
@@ -611,7 +611,7 @@ mod tests {
     fn a_linux_record_names_the_module_of_the_faulting_address_and_the_callers() {
         let text = "pid 42\n--- crash\nsignal 11\npc 7f0000001234\nthread Work Thread 5\n\
             stack 10 7f0000002000 5500000010 7f0000001000 7f0000009999\nmaps\n\
-            550000000000-550000100000 r-xp 00000000 08:01 1 /opt/Synkopa/wave-app\n\
+            550000000000-550000100000 r-xp 00000000 08:01 1 /opt/StinStudio/wave-app\n\
             7f0000000000-7f0000003000 r-xp 00000000 08:01 2 /home/u/.vst3/BBC Symphony Orchestra.vst3/Contents/x86_64-linux/BBC Symphony Orchestra.so\n\
             7f0000003000-7f0000004000 rw-p 00003000 08:01 2 /home/u/.vst3/BBC Symphony Orchestra.vst3/Contents/x86_64-linux/BBC Symphony Orchestra.so\n\
             7f0000009000-7f000000a000 r-xp 00000000 08:01 3 /usr/lib/libc.so.6\n\
@@ -637,7 +637,7 @@ mod tests {
     #[test]
     fn a_windows_record_lists_the_site_and_stack_modules() {
         let text = "pid 9\n--- crash\ncode c0000005\nsite C:\\Program Files\\Common Files\\VST3\\X.vst3\\Contents\\x86_64-win\\X.vst3\n\
-            stackmodule C:\\Windows\\System32\\ntdll.dll\nstackmodule C:\\Program Files\\Synkopa\\Synkopa.exe\n";
+            stackmodule C:\\Windows\\System32\\ntdll.dll\nstackmodule C:\\Program Files\\StinStudio\\StinStudio.exe\n";
         let r = parse(text).unwrap();
         assert_eq!(r.what.as_deref(), Some("access violation"));
         assert!(r.site.unwrap().ends_with("X.vst3"));
@@ -646,7 +646,7 @@ mod tests {
 
     #[test]
     fn a_macos_crash_report_names_the_faulting_threads_modules() {
-        // the shape of the report Synkopa 0.9.56 left when BBC Symphony Orchestra crashed in
+        // the shape of the report StinStudio 0.9.56 left when BBC Symphony Orchestra crashed in
         // its own worker thread (trimmed)
         let ips = r#"{"app_name":"wave-app","timestamp":"2026-12-12 21:04:10.00 +0100","bug_type":"309","os_version":"macOS 27.2.1","name":"wave-app"}
 {
@@ -665,7 +665,7 @@ mod tests {
         threads.push(serde_json::json!({"name":"Work Thread 5","triggered":true,"frames":[
             {"imageIndex":1,"imageOffset":1},{"imageIndex":1,"imageOffset":2},{"imageIndex":2},{"imageIndex":1}]}));
         v["usedImages"] = serde_json::json!([
-            {"path":"/Applications/Synkopa.app/Contents/MacOS/wave-app"},
+            {"path":"/Applications/StinStudio.app/Contents/MacOS/wave-app"},
             {"path":"/Library/Audio/Plug-Ins/VST3/BBC Symphony Orchestra.vst3/Contents/MacOS/BBC Symphony Orchestra"},
             {"path":"/usr/lib/system/libsystem_pthread.dylib"}
         ]);

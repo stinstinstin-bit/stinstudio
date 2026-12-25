@@ -1,5 +1,5 @@
 import { DemoMessage } from '../ui/DownloadSynkopa';
-// Synkopa Instruments: the sampled-instrument player in the channel window. Two views share the panel,
+// StinStudio Instruments: the sampled-instrument player in the channel window. Two views share the panel,
 // as in the library players musicians know (Kontakt's library, Arturia's and Spitfire's tile
 // browsers, FL's preset arrows):
 // - the instrument's face: its artwork, name and character, where its recordings stand (loading,

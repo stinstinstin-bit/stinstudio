@@ -330,7 +330,7 @@ export async function starterCreate(id: StarterId, seed: number): Promise<boolea
   finally { starterRunning = false; }
 }
 /** `withoutPlugins`: the project's plugins stay unloaded, each slot offering Load anyway (a
- *  project that closed Synkopa while it was opening). */
+ *  project that closed StinStudio while it was opening). */
 export async function projectOpen(path?: string, draftId?: string, withoutPlugins = false) {
   if (path && samePath(path, S.path)) return;
   endWheelGestures();
@@ -410,7 +410,7 @@ export async function midiImport(opts: { path?: string; beat?: number; track?: n
 export async function midiExport(pattern?: Id, channel?: Id) {
   const pat = pattern != null ? S.project.patterns.find(p => p.id === pattern) : undefined;
   const chan = channel != null ? S.project.channels?.find(c => c.id === channel) : undefined;
-  const base = ((pat && chan ? `${pat.name} - ${chan.name}` : pat?.name) ??(S.path?.split(/[\\/]/).pop()?.replace(/\.(synkopa|wave)$/i, '') || 'Synkopa')).replace(/[<>:"/\\|?*]+/g, '_');
+  const base = ((pat && chan ? `${pat.name} - ${chan.name}` : pat?.name) ??(S.path?.split(/[\\/]/).pop()?.replace(/\.(stinstudio|synkopa|wave)$/i, '') || 'StinStudio')).replace(/[<>:"/\\|?*]+/g, '_');
   try {
     const out = await be().pickMidiSave(base + '.mid');
     if (!out) return;
@@ -430,7 +430,7 @@ export async function musicxmlImport(opts: { path?: string; beat?: number; track
  *  The engine exports one pattern only (the full-score export comes later). */
 export async function musicxmlExport(pattern: Id) {
   const pat = pattern != null ? S.project.patterns.find(p => p.id === pattern) : undefined;
-  const base = (pat?.name ?? (S.path?.split(/[\\/]/).pop()?.replace(/\.(synkopa|wave)$/i, '') || 'Synkopa')).replace(/[<>:"/\\|?*]+/g, '_');
+  const base = (pat?.name ?? (S.path?.split(/[\\/]/).pop()?.replace(/\.(stinstudio|synkopa|wave)$/i, '') || 'StinStudio')).replace(/[<>:"/\\|?*]+/g, '_');
   try {
     const out = await be().pickMusicXmlSave(base + '.musicxml');
     if (!out) return;
@@ -473,7 +473,7 @@ export async function recoveryTick() {
   try { await enqueue(() => be().recoveryWrite()); } catch (e) { console.warn('[wave] recovery copy:', e); }
 }
 /**
- * Startup: offer back the unsaved projects a Synkopa that crashed or was killed left behind,
+ * Startup: offer back the unsaved projects a StinStudio that crashed or was killed left behind,
  * newest first. "Not now" keeps them for the next start; one restore ends the round.
  * Also runs after a launch that opened a file (Explorer double-click): the question names
  * that project, and its unsaved edits go through the usual Save / Discard / Cancel.
@@ -1267,23 +1267,23 @@ export function addPitchCorrect(insId: Id, ks?: { key: number; scale: number }) 
   say(t('d.pc.added', { name: m ? insName(m) : '' }));
 }
 /**
- * Open an effect. A hosted plugin shows its own window (FL: Synkopa's header with a gear above the plugin's
- * interface); Synkopa's window for it comes up when it has none, or from that gear (`settings`).
+ * Open an effect. A hosted plugin shows its own window (FL: StinStudio's header with a gear above the plugin's
+ * interface); StinStudio's window for it comes up when it has none, or from that gear (`settings`).
  */
 export function openPlug(fxId: Id, settings = false) {
   if (!settings && findFx(fxId)?.f.type === 'plugin') { void showPlugin(fxId, () => openPlugWindow(fxId)); return; }
   openPlugWindow(fxId);
 }
 /**
- * The gear in an effect plugin's own window (FL's wrapper settings): Synkopa's window with the
+ * The gear in an effect plugin's own window (FL's wrapper settings): StinStudio's window with the
  * parameter list takes that window's place. The plugin's window stays above the app, so left
- * open it would hide Synkopa's window; "Show plugin window" there brings it back.
+ * open it would hide StinStudio's window; "Show plugin window" there brings it back.
  */
 export function plugSettings(fxId: Id) {
   openPlugWindow(fxId);
   if (pluginWindowOpen(fxId)) void closePluginWindow(fxId);
 }
-/** Synkopa's own window for an effect (for a plugin: its parameters, under the gear). */
+/** StinStudio's own window for an effect (for a plugin: its parameters, under the gear). */
 function openPlugWindow(fxId: Id) {
   const ex = U.plugs.find(p => p.fxId === fxId);
   if (ex) { plugFront(fxId, true); return; }
@@ -1411,7 +1411,7 @@ const [listening, setListening] = createSignal<Record<number, number>>({});
 /** Progress 0..1 of a running listen on Master `fxId`, or undefined. */
 export const masterListening = (fxId: Id): number | undefined => listening()[fxId];
 /** The Master listens to the whole song as it reaches it and sets every control (the shared
- *  action `synkopa master-listen`): one undo step. Runs in the edit queue like Auto Vocal, so it
+ *  action `stinstudio master-listen`): one undo step. Runs in the edit queue like Auto Vocal, so it
  *  follows the edits before it and the ones after it wait for its result. */
 export async function masterListen(fxId: Id, target?: number) {
   if (listening()[fxId] != null) return;
@@ -1436,7 +1436,7 @@ export function masterListenCancel() { void be().masterListenCancel(); }
 // ---------- auto vocal ----------
 let autoVocalBusy = false;
 /** Analyse an audio clip and put the calibrated vocal chain on its track's insert — the whole
- *  journey on the shared action (`synkopa auto-vocal`): the rider is baked into the audio
+ *  journey on the shared action (`stinstudio auto-vocal`): the rider is baked into the audio
  *  unless the clip was baked before (no live look-ahead delay), same-kind effects are
  *  replaced, others (e.g. an EQ) stay in front. The bake and the chain are two undo steps. */
 export async function autoVocal(clipId: Id, style: 'natural' | 'hard' = 'natural') {

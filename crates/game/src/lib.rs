@@ -1,6 +1,6 @@
 //! GAME (Generative Adaptive MIDI Extractor, openvpi, 2026): a singing note transcriber that
 //! predicts note boundaries and per-note pitch from the waveform, run through ONNX Runtime as
-//! Synkopa's optional note model. It hears what a pitch curve cannot: a new syllable on the same
+//! StinStudio's optional note model. It hears what a pitch curve cannot: a new syllable on the same
 //! pitch is a new note, and a vibrato or scoop is not.
 //!
 //! Inference follows the reference ONNX workflow (`ONNX.md`, `inference/me_infer.py`): 44.1 kHz
@@ -36,7 +36,7 @@ pub const MODEL_SHA256: &str = "00ba0c64115b6b874d9ea4afd3e6cf822abda2a04e525692
 pub const MODEL_BYTES: u64 = 45_676_364;
 pub const LICENSE_URL: &str = "https://github.com/openvpi/GAME/releases/tag/v1.0.0";
 pub const LICENSE_NOTE: &str = "GAME by Team OpenVPI: the code is MIT, the model weights are licensed CC BY-NC-SA 4.0 \
-(non-commercial). Downloading is your decision; without the model Synkopa finds notes with its built-in note tracker.";
+(non-commercial). Downloading is your decision; without the model StinStudio finds notes with its built-in note tracker.";
 /// The archive's folder, and the files the model needs from it.
 const ARCHIVE_DIR: &str = "GAME-1.0.3-small-onnx";
 const FILES: [&str; 6] = ["config.json", "encoder.onnx", "segmenter.onnx", "estimator.onnx", "dur2bd.onnx", "bd2dur.onnx"];

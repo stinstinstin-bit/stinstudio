@@ -85,7 +85,7 @@ pub trait PluginFactory: Send + Sync {
     ) -> Result<Box<dyn crate::processor::Instrument>, String> {
         Err(format!("{} cannot be loaded: this build has no plugin host", plugin.name))
     }
-    /// Prepare everything about these plugins that may be slow and needs no instance (Synkopa's
+    /// Prepare everything about these plugins that may be slow and needs no instance (StinStudio's
     /// safety check of a plugin used for the first time), so the `create` calls the engine
     /// makes under its lock are quick. Called without the engine lock, before an edit or a
     /// project load that adds them; `instrument` per plugin. Default: nothing.
@@ -165,7 +165,7 @@ pub struct StateDto {
     pub can_undo: bool,
     pub can_redo: bool,
     /// What the step Ctrl+Z would take back was called (the UI's drag name, a script's
-    /// `--label`): "Move clips", "synkopa watch: song.rs" — for the Edit menu.
+    /// `--label`): "Move clips", "stinstudio watch: song.rs" — for the Edit menu.
     pub undo_label: Option<String>,
     /// Same for the step Ctrl+Shift+Z would redo.
     pub redo_label: Option<String>,
@@ -585,7 +585,7 @@ pub(crate) struct Core {
     /// `fx_errors`), with the plugin it hosts. A failed one is retried when its plugin changes
     /// or the audio device is rebuilt, not on every edit.
     plugs: HashMap<Id, PluginRef>,
-    /// Synkopa Instruments instruments the app has loaded, by catalog id.
+    /// StinStudio Instruments instruments the app has loaded, by catalog id.
     keys: HashMap<String, Arc<crate::keys::KeysBank>>,
     /// Hybrid sources being built off the audio thread.
     layer_loads: HashSet<String>,
@@ -1474,7 +1474,7 @@ impl Engine {
         true
     }
     /// Replaces the whole project with `project` as one undo step, without stopping the
-    /// transport (`synkopa watch`: a script's result, made on a copy, applied in one go). Audio
+    /// transport (`stinstudio watch`: a script's result, made on a copy, applied in one go). Audio
     /// already loaded for a source of the same id and file is kept; a new source's file is
     /// decoded first, outside the lock (a file that does not decode makes the source missing,
     /// as on open). Hosted plugins of the same class keep their running instance and sound;
@@ -2235,7 +2235,7 @@ impl Engine {
         }
     }
 
-    /// True when a channel of the project plays Synkopa Instruments recordings.
+    /// True when a channel of the project plays StinStudio Instruments recordings.
     pub fn uses_keys(&self) -> bool {
         self.core.lock().project.channels.iter().any(|c| matches!(c.src, ChannelSrc::Keys { .. } | ChannelSrc::Hybrid { .. }))
     }

@@ -37,7 +37,7 @@ import {
   withWindowsInstaller,
 } from './release-tools.mjs';
 
-const STATS_README = `# Synkopa release statistics
+const STATS_README = `# StinStudio release statistics
 
 Written once a day by \`.github/workflows/release-stats.yml\` on \`main\` from GitHub's public
 counters (nothing is collected from the app). Counts are cumulative; a day's change is the
@@ -163,7 +163,7 @@ async function publishWindows(tag, installer, bodyPath) {
       body: JSON.stringify({
         tag_name: tag,
         target_commitish: process.env.GITHUB_SHA,
-        name: `Synkopa ${tag}`,
+        name: `StinStudio ${tag}`,
         body,
         draft: false,
         prerelease: false,

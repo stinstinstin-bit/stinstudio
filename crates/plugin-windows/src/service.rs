@@ -197,7 +197,7 @@ pub struct WindowOptions {
     pub title: String,
     /// Dimmer text after the title (the format and kind: "VST3 instrument").
     pub subtitle: String,
-    /// Requested size of the **plugin's area** (below Synkopa's header). Clamped to the
+    /// Requested size of the **plugin's area** (below StinStudio's header). Clamped to the
     /// service's limits.
     pub size: WindowSize,
     /// Whether the user may drag the frame. `false` gives a fixed-size window
@@ -205,7 +205,7 @@ pub struct WindowOptions {
     /// requires: otherwise the user drags a frame the editor will not follow.
     pub resizable: bool,
     /// The owner's id for this window, handed to the settings handler when the header's
-    /// gear is clicked ([`Service::set_settings_handler`]): in Synkopa the effect or channel id.
+    /// gear is clicked ([`Service::set_settings_handler`]): in StinStudio the effect or channel id.
     pub tag: u64,
 }
 
@@ -442,7 +442,7 @@ impl Service {
         PINNED.with(|h| *h.borrow_mut() = Some(handler));
     }
 
-    /// What a key Synkopa takes from a focused plugin window does (the typing keyboard, Space,
+    /// What a key StinStudio takes from a focused plugin window does (the typing keyboard, Space,
     /// global shortcuts; [`crate::keys`]): called on the UI thread, from inside the message
     /// loop, so it must only hand the key on. Call on the UI thread.
     pub fn set_key_handler(&self, handler: Rc<dyn Fn(&crate::KeyEvent)>) {
@@ -641,7 +641,7 @@ impl Window {
     }
 
     /// The native handle plugins embed into (an `HWND`; an X11 window id on Linux) as an
-    /// integer, for `IPlugView::attached` / LV2's `ui:parent`: the area below Synkopa's header.
+    /// integer, for `IPlugView::attached` / LV2's `ui:parent`: the area below StinStudio's header.
     /// Valid only while the window is open, and only on the UI thread (0 otherwise).
     pub fn native_handle(&self) -> isize {
         if self.live().is_err() {
@@ -780,7 +780,7 @@ pub(crate) struct WindowState {
     pub(crate) ticks: Arc<AtomicU64>,
     pub(crate) min_size: WindowSize,
     pub(crate) tick: std::cell::RefCell<Option<Rc<dyn Fn()>>>,
-    /// Synkopa's header above the plugin, with the button under the pointer.
+    /// StinStudio's header above the plugin, with the button under the pointer.
     pub(crate) header: std::cell::RefCell<Header>,
     pub(crate) tag: u64,
     pub(crate) resizable: bool,

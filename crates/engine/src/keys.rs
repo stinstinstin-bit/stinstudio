@@ -1,4 +1,4 @@
-//! Synkopa Instruments: the sampled instruments behind Channel Rack channels of kind `keys`.
+//! StinStudio Instruments: the sampled instruments behind Channel Rack channels of kind `keys`.
 //!
 //! Each instrument of the [`CATALOG`] is an SFZ mapping (embedded in the program, see
 //! `crates/engine/instruments`) over the recordings of a library kit: the grand piano ships
@@ -58,7 +58,7 @@ pub enum Category {
     Mallets,
 }
 
-/// One instrument Synkopa Instruments can play.
+/// One instrument StinStudio Instruments can play.
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstrumentInfo {

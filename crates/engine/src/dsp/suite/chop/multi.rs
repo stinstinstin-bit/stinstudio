@@ -1,5 +1,5 @@
 //! Multi mode: many recordings mapped across keys and velocities, played through the engine's
-//! multisample voice (the one Synkopa Instruments' Keys channels play), hosted by Chop's
+//! multisample voice (the one StinStudio Instruments' Keys channels play), hosted by Chop's
 //! Classic engine. The map is SFZ text (`sfz.rs` parses it, `keys.rs` builds and picks it), so
 //! everything SFZ gives a Keys channel works here too: key and velocity zones, crossfades
 //! (`xfin_*`/`xfout_*`, equal power or `xf_velcurve=gain`), round robin (`seq_length` /

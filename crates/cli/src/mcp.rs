@@ -1,7 +1,7 @@
-//! `synkopa mcp`: the command line as a Model Context Protocol server on stdin/stdout, so an
-//! agent host (Claude Code, Cursor, VS Code, Codex …) can call Synkopa as tools without a shell.
+//! `stinstudio mcp`: the command line as a Model Context Protocol server on stdin/stdout, so an
+//! agent host (Claude Code, Cursor, VS Code, Codex …) can call StinStudio as tools without a shell.
 //!
-//! Every tool call runs this same executable again as a child (`synkopa <args>`), so a tool does
+//! Every tool call runs this same executable again as a child (`stinstudio <args>`), so a tool does
 //! exactly what the command does, and a command that crashes (a hosted plugin, a model) or prints
 //! to stdout cannot break the protocol stream. Calls run one at a time, in the order received:
 //! two edits of one project file never race. A cancelled call's child is killed.
@@ -44,10 +44,10 @@ const PARSE_ERROR: i64 = -32700;
 const LEGACY_RESOURCE_NOT_FOUND: i64 = -32002;
 
 const INSTRUCTIONS: &str = "\
-Synkopa is a digital audio workstation with the FL Studio workflow: Channel Rack, patterns, piano roll, Playlist, mixer. These tools run its `synkopa` command line and return its JSON.
+StinStudio is a digital audio workstation with the FL Studio workflow: Channel Rack, patterns, piano roll, Playlist, mixer. These tools run its `stinstudio` command line and return its JSON.
 
 Where a call acts:
-- Without `project`: the project open in the running Synkopa app. Every edit is one step in the app's undo history, so the musician can take it back with Ctrl+Z. If the app is not running the call fails and says so.
+- Without `project`: the project open in the running StinStudio app. Every edit is one step in the app's undo history, so the musician can take it back with Ctrl+Z. If the app is not running the call fails and says so.
 - With `project` (absolute path of a .synkopa file): the file is loaded, the command runs, and the file is saved back if it changed. No app, window or audio device is needed. Create a file with synkopa_run [\"new\", \"/abs/song.synkopa\", \"--template\", \"demo\"].
 
 How to work:
@@ -60,7 +60,7 @@ Units: Playlist time in beats (4 = one bar); pattern step and len in sixteenths;
 
 Errors read `CODE: message`. REVISION_CONFLICT: the musician changed the project meanwhile, read it again and decide; do not retry blindly. NEEDS_APP: play, stop, undo, redo and auditions need the running app. FILE_OPEN: that file is open in the app; drop `project` and edit it there. Paths are resolved against this server's working folder: pass absolute paths.";
 
-/// What one tool call runs: `synkopa <args>`, with `stdin` piped in and `temp` written first.
+/// What one tool call runs: `stinstudio <args>`, with `stdin` piped in and `temp` written first.
 #[derive(Debug, PartialEq)]
 struct Invocation {
     args: Vec<String>,
@@ -90,7 +90,7 @@ enum Step {
 }
 
 fn server_info() -> Value {
-    json!({ "name": "synkopa", "title": "Synkopa", "version": env!("CARGO_PKG_VERSION") })
+    json!({ "name": "synkopa", "title": "StinStudio", "version": env!("CARGO_PKG_VERSION") })
 }
 
 fn capabilities() -> Value {
@@ -104,17 +104,17 @@ fn supported_versions() -> Vec<&'static str> {
 fn tools() -> Value {
     let project = json!({
         "type": "string",
-        "description": "Absolute path of a .synkopa project file to work on without the app (loaded, edited, saved back). Omit to act on the project open in the running Synkopa app."
+        "description": "Absolute path of a .synkopa project file to work on without the app (loaded, edited, saved back). Omit to act on the project open in the running StinStudio app."
     });
     let session = json!({
         "type": "string",
-        "description": "Only when several Synkopa apps are open: the id (or its first characters) of the one to use, from synkopa_run [\"sessions\"]."
+        "description": "Only when several StinStudio apps are open: the id (or its first characters) of the one to use, from synkopa_run [\"sessions\"]."
     });
     json!([
         {
             "name": "synkopa_context",
             "title": "Read the project",
-            "description": "Read the Synkopa project: tempo, key, Playlist tracks, mixer inserts with their effects and parameters, patterns, Channel Rack channels, audio sources, markers, plus `revision` and `nextId`. Call this before any edit. Changes nothing.",
+            "description": "Read the StinStudio project: tempo, key, Playlist tracks, mixer inserts with their effects and parameters, patterns, Channel Rack channels, audio sources, markers, plus `revision` and `nextId`. Call this before any edit. Changes nothing.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -127,8 +127,8 @@ fn tools() -> Value {
         },
         {
             "name": "synkopa_run",
-            "title": "Run a synkopa command",
-            "description": "Run one `synkopa` command and return its JSON result. `args` are the words after `synkopa`, one array item each (no shell quoting), e.g. [\"bpm\", \"140\"], [\"pattern\", \"--id\", \"1\", \"--ch\", \"kick\", \"--steps\", \"x... x... x... x...\"], [\"add-fx\", \"--insert\", \"3\", \"--type\", \"reverb\"], [\"render\", \"--out\", \"/abs/mix.wav\"], [\"undo\"]. Covers everything the command line does: channels and instruments, patterns and notes, note generators, effects, routing, sidechain, automation, markers, audio import, stem separation, chord detection, pitch editing, auto vocal, mix assistant, MIDI files, rendering. [\"help\"] returns the full command reference; [\"schema\"] the ops of synkopa_apply; [\"catalog\"] effect types, parameters, presets and instruments. Each edit is one undo step.",
+            "title": "Run a stinstudio command",
+            "description": "Run one `stinstudio` command and return its JSON result. `args` are the words after `stinstudio`, one array item each (no shell quoting), e.g. [\"bpm\", \"140\"], [\"pattern\", \"--id\", \"1\", \"--ch\", \"kick\", \"--steps\", \"x... x... x... x...\"], [\"add-fx\", \"--insert\", \"3\", \"--type\", \"reverb\"], [\"render\", \"--out\", \"/abs/mix.wav\"], [\"undo\"]. Covers everything the command line does: channels and instruments, patterns and notes, note generators, effects, routing, sidechain, automation, markers, audio import, stem separation, chord detection, pitch editing, auto vocal, mix assistant, MIDI files, rendering. [\"help\"] returns the full command reference; [\"schema\"] the ops of synkopa_apply; [\"catalog\"] effect types, parameters, presets and instruments. Each edit is one undo step.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -160,12 +160,12 @@ fn tools() -> Value {
         },
         {
             "name": "synkopa_script",
-            "title": "Run several synkopa commands",
-            "description": "Run several `synkopa` commands in order, one per line, written as on a command line: words separated by spaces, '…' or \"…\" around a word with spaces (no escapes, so JSON goes in '…'). Example lines: \"bpm 128\", \"pattern --id 1 --ch hat --steps 'x.x. x.x. x.x5 x.x9'\", \"render --out /abs/preview.wav\". With `project` the file is loaded once and saved once at the end, and nothing is saved if a line fails. Without it the lines run in the app one by one: lines before a failing one stay applied, each as its own undo step. The result lists each line's reply.",
+            "title": "Run several stinstudio commands",
+            "description": "Run several `stinstudio` commands in order, one per line, written as on a command line: words separated by spaces, '…' or \"…\" around a word with spaces (no escapes, so JSON goes in '…'). Example lines: \"bpm 128\", \"pattern --id 1 --ch hat --steps 'x.x. x.x. x.x5 x.x9'\", \"render --out /abs/preview.wav\". With `project` the file is loaded once and saved once at the end, and nothing is saved if a line fails. Without it the lines run in the app one by one: lines before a failing one stay applied, each as its own undo step. The result lists each line's reply.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "lines": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "One command per item, without the leading `synkopa`." },
+                    "lines": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "One command per item, without the leading `stinstudio`." },
                     "saveAs": { "type": "string", "description": "With `project`: save the result to this file instead, leaving the project file as it was." },
                     "dryRun": { "type": "boolean", "description": "With `project`: run the lines and save nothing." },
                     "project": project,
@@ -182,8 +182,8 @@ fn resources() -> Value {
     json!([{
         "uri": HELP_URI,
         "name": "cli-help",
-        "title": "Synkopa command reference",
-        "description": "Every `synkopa` command with its options: what synkopa_run accepts.",
+        "title": "StinStudio command reference",
+        "description": "Every `stinstudio` command with its options: what synkopa_run accepts.",
         "mimeType": "text/plain"
     }])
 }
@@ -229,8 +229,8 @@ fn tool_result(o: &Outcome) -> Value {
     let mut text = if err.is_empty() { out.to_string() } else { err.to_string() };
     if text.is_empty() {
         text = match o.code {
-            Some(c) => format!("synkopa exited with code {c}"),
-            None => "synkopa was terminated".into(),
+            Some(c) => format!("stinstudio exited with code {c}"),
+            None => "stinstudio was terminated".into(),
         };
     } else if !err.is_empty() && !out.is_empty() {
         text = format!("{text}\n{out}");
@@ -323,7 +323,7 @@ fn plan(tool: &str, args: &Map<String, Value>) -> Result<Invocation, String> {
                 Some("script") if parsed.pos.get(1).map(String::as_str) == Some("-") => {
                     return Err("`script -` reads the terminal's input; pass the lines to synkopa_script instead".into())
                 }
-                Some("synkopa" | "wave") => return Err("leave out the leading `synkopa`: `args` starts with the command, e.g. [\"status\"]".into()),
+                Some("stinstudio" | "synkopa" | "wave") => return Err("leave out the leading `stinstudio`: `args` starts with the command, e.g. [\"status\"]".into()),
                 _ => {}
             }
             argv.extend(words);
@@ -491,9 +491,9 @@ fn drain(mut pipe: impl Read + Send + 'static) -> std::thread::JoinHandle<String
     })
 }
 
-/// `synkopa` as this process was started: the app binary is the command line behind `--cli`.
+/// `stinstudio` as this process was started: the app binary is the command line behind `--cli`.
 fn relaunch() -> Result<Command, String> {
-    let exe = std::env::current_exe().map_err(|e| format!("cannot locate the synkopa executable: {e}"))?;
+    let exe = std::env::current_exe().map_err(|e| format!("cannot locate the stinstudio executable: {e}"))?;
     let mut cmd = Command::new(exe);
     if std::env::args().nth(1).as_deref() == Some("--cli") {
         cmd.arg("--cli");
@@ -617,7 +617,7 @@ pub(super) fn serve() -> ExitCode {
             }
         }
     }
-    // the host is gone: quick calls still answer (`echo … | synkopa mcp`), a long one is stopped
+    // the host is gone: quick calls still answer (`echo … | stinstudio mcp`), a long one is stopped
     drop(queue);
     let deadline = Instant::now() + EOF_GRACE;
     while !worker.is_finished() && Instant::now() < deadline {
@@ -849,11 +849,11 @@ mod tests {
         assert_eq!(refused["isError"], json!(true));
         assert!(refused["content"][0]["text"].as_str().unwrap().contains("REVISION_CONFLICT"));
 
-        let no_app = tool_result(&Outcome { code: Some(2), stdout: String::new(), stderr: "synkopa: Synkopa is not running\n".into() });
+        let no_app = tool_result(&Outcome { code: Some(2), stdout: String::new(), stderr: "synkopa: StinStudio is not running\n".into() });
         assert!(no_app["content"][0]["text"].as_str().unwrap().contains("pass `project`"));
 
         let silent = tool_result(&Outcome { code: None, stdout: String::new(), stderr: String::new() });
-        assert_eq!(silent["content"][0]["text"], json!("synkopa was terminated"));
+        assert_eq!(silent["content"][0]["text"], json!("stinstudio was terminated"));
         let quiet_ok = tool_result(&Outcome { code: Some(0), stdout: String::new(), stderr: String::new() });
         assert_eq!(quiet_ok["content"][0]["text"], json!("ok"));
     }

@@ -380,11 +380,11 @@ export class MockBackend implements Backend {
   private srcMeta = new Map<Id, MockSource>();
   private takeN = 0;
   private kits = [
-    { id: FACTORY_KIT, name: 'Standard library', description: 'Drums, percussion and tonal one-shots that ship with Synkopa', bytes: FACTORY_FILES.reduce((n, f) => n + f.bytes, 0), count: FACTORY_LISTED_FILES.length, installed: true },
-    { id: 'wave-drums', name: 'Synkopa Drums', description: 'Stopy, werble, hi-haty i pętle perkusyjne', bytes: 86e6, count: 240, installed: false },
-    { id: 'wave-keys', name: 'Synkopa Instruments & Pads', description: 'Akordy, pady i tekstury', bytes: 142e6, count: 96, installed: true },
-    { id: 'wave-fx', name: 'Synkopa FX', description: 'Uplightery, impakty, szumy', bytes: 38e6, count: 64, installed: false },
-    // the kits of the downloadable Synkopa Instruments instruments (the grand piano ships with the app)
+    { id: FACTORY_KIT, name: 'Standard library', description: 'Drums, percussion and tonal one-shots that ship with StinStudio', bytes: FACTORY_FILES.reduce((n, f) => n + f.bytes, 0), count: FACTORY_LISTED_FILES.length, installed: true },
+    { id: 'wave-drums', name: 'StinStudio Drums', description: 'Stopy, werble, hi-haty i pętle perkusyjne', bytes: 86e6, count: 240, installed: false },
+    { id: 'wave-keys', name: 'StinStudio Instruments & Pads', description: 'Akordy, pady i tekstury', bytes: 142e6, count: 96, installed: true },
+    { id: 'wave-fx', name: 'StinStudio FX', description: 'Uplightery, impakty, szumy', bytes: 38e6, count: 64, installed: false },
+    // the kits of the downloadable StinStudio Instruments instruments (the grand piano ships with the app)
     ...[...new Map(KEYS_CATALOG.filter(i => !i.bundled).map(i => [i.kit, i])).values()]
       .map(i => ({ id: i.kit, name: i.name, description: i.description, bytes: i.bytes, count: 1, installed: false })),
   ];
@@ -487,16 +487,16 @@ export class MockBackend implements Backend {
       const p = MOCK_LV2[f.plugin.cid];
       if (!p) out[f.id] = `${f.plugin.name} (LV2): the LV2 plugin ${f.plugin.cid} is not installed`;
       else if (p.unsupported) out[f.id] = `${f.plugin.name} (LV2): ${p.name} cannot be used: ${p.unsupported}`;
-      else if (p.crashes && !this.trusted.has(f.plugin.cid) && !this.isolated.has(this.isoKey(f.plugin))) out[f.id] = `${f.plugin.name}: ${UNSAFE_PLUGIN}it crashed in Synkopa's safety check (the test process was killed by signal 11), so it was not loaded: loaded here it would close WAVE. Update the plugin, or load it anyway at your own risk.`;
+      else if (p.crashes && !this.trusted.has(f.plugin.cid) && !this.isolated.has(this.isoKey(f.plugin))) out[f.id] = `${f.plugin.name}: ${UNSAFE_PLUGIN}it crashed in StinStudio's safety check (the test process was killed by signal 11), so it was not loaded: loaded here it would close WAVE. Update the plugin, or load it anyway at your own risk.`;
     }
     // the engine refuses a held plugin before anything else is tried, so its reason wins
-    const heldMsg = (name: string) => `${name}: ${UNSAFE_PLUGIN}not loaded: Synkopa closed while it was opening this project, so it was opened without plugins. Load anyway to try this one.`;
+    const heldMsg = (name: string) => `${name}: ${UNSAFE_PLUGIN}not loaded: StinStudio closed while it was opening this project, so it was opened without plugins. Load anyway to try this one.`;
     // held in a separate process too ("Open without plugins" leaves every saved plugin unloaded)
     for (const c of this.p.channels ?? []) if (c.kind === 'plugin' && this.held.has(this.heldKey(c.id, c.plugin, true))) out[c.id] = heldMsg(c.plugin.name);
     for (const f of this.p.inserts.flatMap(m => m.fx)) if (f.type === 'plugin' && f.plugin && this.held.has(this.heldKey(f.id, f.plugin, false))) out[f.id] = heldMsg(f.plugin.name);
     // a separate process that stopped: the engine reports it on the slot until it is reloaded
     const slots = new Set<Id>([...this.p.inserts.flatMap(m => m.fx).map(f => f.id), ...(this.p.channels ?? []).map(c => c.id)]);
-    for (const [id, name] of this.stopped) if (slots.has(id)) out[id] = `${name}: ${PLUGIN_STOPPED}it crashed (segmentation fault, signal 11) in its separate process. Synkopa kept running; the slot is silent until you reload the plugin.`;
+    for (const [id, name] of this.stopped) if (slots.has(id)) out[id] = `${name}: ${PLUGIN_STOPPED}it crashed (segmentation fault, signal 11) in its separate process. StinStudio kept running; the slot is silent until you reload the plugin.`;
     return out;
   }
   private emit<K extends keyof EventMap>(ev: K, payload: EventMap[K]) {
@@ -1469,7 +1469,7 @@ export class MockBackend implements Backend {
   async noteModelStatus(): Promise<F0ModelStatus> {
     return {
       id: 'game', name: 'GAME singing note model', bytes: 45_676_364, installed: this.noteBackend === 'game', backend: this.noteBackend,
-      licenseNote: 'GAME by Team OpenVPI: the code is MIT, the model weights are licensed CC BY-NC-SA 4.0 (non-commercial). Downloading is your decision; without the model Synkopa finds notes with its built-in note tracker.',
+      licenseNote: 'GAME by Team OpenVPI: the code is MIT, the model weights are licensed CC BY-NC-SA 4.0 (non-commercial). Downloading is your decision; without the model StinStudio finds notes with its built-in note tracker.',
       licenseUrl: 'https://github.com/openvpi/GAME/releases/tag/v1.0.0',
       path: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\Models\\game-small', error: null,
     };
@@ -1985,7 +1985,7 @@ export class MockBackend implements Backend {
   }
 
   /** The engine's `put_pattern_under_clip` (app/src/chords_actions.rs): a pattern from bar beat `start` to at least `end`
-   *  on `channel` (else a new Synkopa Keys piano), its clip on the first free track below the audio, one undo step. */
+   *  on `channel` (else a new StinStudio Keys piano), its clip on the first free track below the audio, one undo step. */
 
   private putPatternUnderClip(
     pl: { clipId: Id; channel: Id | null; name: string; color: string; start: number; end: number; clipLen?: number | null; label: string },
@@ -4195,7 +4195,7 @@ export class MockBackend implements Backend {
     if (!this.dialog()) return { cancelled: true };
     if (this.rec || this.patRec) throw new Error('recording: stop it first');
     if (ifRevision !== this.revision) throw new Error(`${ERR_REVISION_CONFLICT} project changed`);
-    return { path: this.path?.replace(/\.(synkopa|wave)$/i, '.zip') ?? 'Song.zip' };
+    return { path: this.path?.replace(/\.(stinstudio|synkopa|wave)$/i, '.zip') ?? 'Song.zip' };
   }
 
   // ---------- crash recovery (app/src/recovery.rs) ----------
@@ -4247,7 +4247,7 @@ export class MockBackend implements Backend {
     const tail = mockTail(opts);
     // a pattern bounce plays at one constant tempo (the base BPM, like PAT mode)
     const secs = exportSeconds(from, to, this.p.bpm, tail, opts.pattern != null ? undefined : this.p.tempoPoints);
-    const name = (this.path ? this.path.replace(/\.(synkopa|wave)$/i, '') : 'C:\\Users\\michal\\Music\\Song') + (opts.format === 'mp3' ? '.mp3' : opts.format === 'flac' ? '.flac' : '.wav');
+    const name = (this.path ? this.path.replace(/\.(stinstudio|synkopa|wave)$/i, '') : 'C:\\Users\\michal\\Music\\Song') + (opts.format === 'mp3' ? '.mp3' : opts.format === 'flac' ? '.flac' : '.wav');
     // a short offline bounce with the engine's progress reports, so the dialog's readout and cancel work
     if (!(await this.mockBounce(0, 1, name.split(/[\\/]/).pop()!, from, to, 12))) return { cancelled: true };
     this.emit('export-progress', { done: 1, total: 1, name: '', stage: 'done', frac: 1, beat: to, peak: 0, wave: [] });
@@ -4309,7 +4309,7 @@ export class MockBackend implements Backend {
     // a pattern bounce plays at one constant tempo (the base BPM, like PAT mode)
     const secs = exportSeconds(from, to, this.p.bpm, tail, opts.pattern != null ? undefined : this.p.tempoPoints);
     const container = opts.container ?? 'webm';
-    const name = (this.path ? this.path.replace(/\.(synkopa|wave)$/i, '') : 'C:\\Users\\michal\\Music\\Song') + '.' + container;
+    const name = (this.path ? this.path.replace(/\.(stinstudio|synkopa|wave)$/i, '') : 'C:\\Users\\michal\\Music\\Song') + '.' + container;
     if (!(await this.mockBounce(0, 1, name.split(/[\\/]/).pop()!, from, to, 12))) return { cancelled: true };
     const short = name.split(/[\\/]/).pop()!;
     for (let i = 1; i <= 6; i++) {
@@ -4482,7 +4482,7 @@ export class MockBackend implements Backend {
     const ch = (this.p.channels ?? []).find(c => c.id === id);
     return ch?.kind === 'plugin' && !this.fxErrors()[id] ? ch.plugin : undefined;
   }
-  /** Like the engine: a plugin's own window under Synkopa's header (`label`), pinned on top when `pinned`; WAVE Demo Synth has none (plugins.rs `NO_EDITOR`). */
+  /** Like the engine: a plugin's own window under StinStudio's header (`label`), pinned on top when `pinned`; WAVE Demo Synth has none (plugins.rs `NO_EDITOR`). */
   async pluginEditor(fxId: Id, open: boolean, label?: { title: string; subtitle: string }, pinned?: boolean, keysToPlugin?: boolean) {
     const pl = this.hosted(fxId);
     if (!pl) throw new Error(`${fxId} is not a loaded plugin effect or instrument`);
@@ -4514,7 +4514,7 @@ export class MockBackend implements Backend {
   }
   /** Test hook: what the strip in the header of `fxId`'s window shows (undefined: never pushed). */
   editorHeader(fxId: Id) { return this.editorHeaders.get(fxId); }
-  /** Test hook: whether the plugin window is open but hidden (behind Synkopa's settings window). */
+  /** Test hook: whether the plugin window is open but hidden (behind StinStudio's settings window). */
   editorIsHidden(fxId: Id) { return this.editorHidden.has(fxId); }
   /** Test hook: where the plugin window is (logical client coordinates). */
   editorAt(fxId: Id) { return this.editorPos.get(fxId) ?? { x: 300, y: 120 }; }
@@ -4529,8 +4529,8 @@ export class MockBackend implements Backend {
   /** Test hook: the keyboard button in a plugin window's header (toggles, like the real header). */
   pressEditorKeys(fxId: Id) { const on = !this.editorKeys.get(fxId); this.editorKeys.set(fxId, on); this.emit('plugin-keys', { id: fxId, toPlugin: on }); }
   /** Test hook: a key pressed or released in the plugin window `fxId` while it has the focus. Like the
-   *  engine (crates/plugin-windows/src/keys.rs), Synkopa takes only its keys and only while the window's
-   *  keyboard button is off; a taken press is followed by its release. Returns whether Synkopa took it. */
+   *  engine (crates/plugin-windows/src/keys.rs), StinStudio takes only its keys and only while the window's
+   *  keyboard button is off; a taken press is followed by its release. Returns whether StinStudio took it. */
   pluginWindowKey(fxId: Id, code: string, down: boolean, mods: { shift?: boolean; ctrl?: boolean; alt?: boolean } = {}) {
     if (!this.editors.has(fxId)) return false;
     const { shift = false, ctrl = false, alt = false } = mods;
@@ -4573,7 +4573,7 @@ export class MockBackend implements Backend {
   async crashReport() {
     const s = this.crashReportSuspects, o = this.openingCrashPath;
     if (!s.length && !o) return null;
-    const lines = ['- Synkopa 0.0.0-mock (browser)', '- Crash: not recorded (Synkopa did not exit cleanly)'];
+    const lines = ['- StinStudio 0.0.0-mock (browser)', '- Crash: not recorded (StinStudio did not exit cleanly)'];
     if (o) lines.push(`- While opening a project: \`${o.split(/[\\/]/).pop()}\``);
     if (s.length) {
       lines.push('- Plugins loaded at the time:');
@@ -4628,7 +4628,7 @@ export class MockBackend implements Backend {
     if (!['vst3', 'clap', 'lv2'].includes(plugin.format)) throw new Error(`unknown plugin format \`${plugin.format}\` (vst3, clap, lv2)`);
     const key = this.isoKey(plugin);
     // "Separate process instead" on a slot held by "Open without plugins" lifts that slot's
-    // hold alone (trusting nothing): its plugin loads where it cannot close Synkopa
+    // hold alone (trusting nothing): its plugin loads where it cannot close StinStudio
     let released = false;
     if (isolated && 'fxId' in who) {
       const inst = !this.p.inserts.some(m => m.fx.some(f => f.id === who.fxId));
@@ -4806,7 +4806,7 @@ export class MockBackend implements Backend {
   async openSourceCode() {
     try { window.open(REPO_URL, '_blank', 'noopener'); } catch { /* no window */ }
   }
-  async cliStatus() { return { installed: false, command: 'synkopa', path: null, note: t('d.mock.nocli') }; }
+  async cliStatus() { return { installed: false, command: 'stinstudio', path: null, note: t('d.mock.nocli') }; }
 
   async on<K extends keyof EventMap>(ev: K, cb: (p: EventMap[K]) => void) {
     let s = this.listeners.get(ev); if (!s) this.listeners.set(ev, s = new Set());
@@ -4877,7 +4877,7 @@ function strip(s: MockSource): Source {
 }
 void BUILTIN;
 
-/** crates/plugin-windows/src/keys.rs `takes`: the keys Synkopa answers in a focused plugin window. */
+/** crates/plugin-windows/src/keys.rs `takes`: the keys StinStudio answers in a focused plugin window. */
 const MOCK_PIANO_KEYS = new Set(['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period', 'Semicolon', 'Slash',
   'KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI', 'Digit9', 'KeyO', 'Digit0', 'KeyP', 'BracketLeft', 'Equal', 'BracketRight']);
 /** engine `plugin-windows` `SCALE_KEYS`: the song scale layout's note keys (its three letter rows). */

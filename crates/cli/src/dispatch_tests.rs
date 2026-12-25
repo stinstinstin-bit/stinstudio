@@ -1,4 +1,4 @@
-//! The CLI verb layer on its own: every `synkopa` verb builds the JSON request its action
+//! The CLI verb layer on its own: every `stinstudio` verb builds the JSON request its action
 //! answers. A spy `Doc` records what each verb sends, so the marshalling — flag names, id
 //! parsing, defaults, and the usage errors that must not silently skip a flag — is pinned
 //! without an app running.

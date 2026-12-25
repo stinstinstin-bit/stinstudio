@@ -1,7 +1,7 @@
-// Synkopa Instruments: Solo Violin.
+// StinStudio Instruments: Solo Violin.
 // Solo violin from VSCO 2 Community Edition by Versilian Studios, CC0-1.0.
 // https://github.com/sgossner/VSCO-2-CE (440300901d)
-// Mapping by Synkopa: four articulations on keyswitches C0..D#0 (keys 24..27), two
+// Mapping by StinStudio: four articulations on keyswitches C0..D#0 (keys 24..27), two
 // dynamics split at velocity 80, round robins where they were recorded.
 
 <global> sw_lokey=24 sw_hikey=27 sw_default=24 amp_veltrack=60

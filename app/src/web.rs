@@ -147,7 +147,7 @@ impl Session {
         if total > MAX_SESSION_BYTES {
             self.uploaded.fetch_sub(bytes.len() as u64, Ordering::SeqCst);
             return Err(format!(
-                "the browser demo keeps at most {} MB of your files: download Synkopa for bigger projects",
+                "the browser demo keeps at most {} MB of your files: download StinStudio for bigger projects",
                 MAX_SESSION_BYTES >> 20
             ));
         }
@@ -228,7 +228,7 @@ fn connection(stream: TcpStream, live: &AtomicUsize, max: usize) -> R<()> {
     r
 }
 
-/// Loads the Synkopa Instruments banks the song needs, whenever it may need a new one.
+/// Loads the StinStudio Instruments banks the song needs, whenever it may need a new one.
 fn keys_loader(s: Weak<Session>) -> SyncSender<()> {
     let (tx, rx) = mpsc::sync_channel::<()>(1);
     std::thread::spawn(move || {
@@ -595,7 +595,7 @@ fn dispatch(ss: &Session, cmd: &str, a: &Value) -> R<Reply> {
             let _h = heavy(ss)?;
             match crate::harmonize_actions::control(host, cmd, a, None) {
                 Some(r) => return to_json(r?),
-                None => return Err(format!("{cmd} is not available in the browser demo: download Synkopa for it")),
+                None => return Err(format!("{cmd} is not available in the browser demo: download StinStudio for it")),
             }
         }
         "melody_channels" => actions::melody_channels(e, u(a, "clipId")?)?,
@@ -634,7 +634,7 @@ fn dispatch(ss: &Session, cmd: &str, a: &Value) -> R<Reply> {
             "inputChannel": null, "recOffsetMs": 0, "running": true, "actualRate": SR, "actualBuffer": BLOCK,
             "latencyMs": 100, "inputChannels": 0, "error": null, "asioCompiled": false, "unavailableOutput": null,
             "inputUnderruns": 0, "inputOverruns": 0, "inputDriftPpm": 0, "restarts": 0, "inputError": null,
-            "note": "Sound streams from the Synkopa engine on the server. The browser demo has no microphone input."
+            "note": "Sound streams from the StinStudio engine on the server. The browser demo has no microphone input."
         }),
         // the sample library: the server's shared copy of the downloadable kits, read only
         "library_list" => json!({ "kits": crate::library::kits(), "folders": [] }),
@@ -645,7 +645,7 @@ fn dispatch(ss: &Session, cmd: &str, a: &Value) -> R<Reply> {
             Value::Null
         }
         "library_files" => {
-            return to_json(crate::library::kit_files(s(a, "kit").ok_or("only the Synkopa library is available in the browser demo")?)?)
+            return to_json(crate::library::kit_files(s(a, "kit").ok_or("only the StinStudio library is available in the browser demo")?)?)
         }
         "preview_file" => return to_json(e.preview_file(Path::new(&ss.readable(s(a, "path").unwrap_or(""))?)).map_err(es)?),
         "import_audio" => {
@@ -681,7 +681,7 @@ fn dispatch(ss: &Session, cmd: &str, a: &Value) -> R<Reply> {
         }
         c => {
             eprintln!("synkopa-web: refused `{c}`");
-            return Err(format!("{c} is not available in the browser demo: download Synkopa for it"));
+            return Err(format!("{c} is not available in the browser demo: download StinStudio for it"));
         }
     }))
 }
@@ -712,7 +712,7 @@ fn readable_in(roots: &[PathBuf], path: &Path) -> R<PathBuf> {
     if roots.iter().any(|r| p.starts_with(r)) {
         Ok(p)
     } else {
-        Err("only your own files and the Synkopa library can be opened in the browser demo".into())
+        Err("only your own files and the StinStudio library can be opened in the browser demo".into())
     }
 }
 
@@ -729,7 +729,7 @@ fn sanitize(name: &str) -> String {
 /// files). Library sounds (`lib:`) and files that do not exist are fine: nothing is read.
 fn vet_sources(project_file: &Path, roots: &[PathBuf]) -> R<()> {
     let text = std::fs::read_to_string(project_file).map_err(es)?;
-    let doc: Value = serde_json::from_str(&text).map_err(|e| format!("not a Synkopa project: {e}"))?;
+    let doc: Value = serde_json::from_str(&text).map_err(|e| format!("not a StinStudio project: {e}"))?;
     let pj = doc.get("project").unwrap_or(&doc);
     let dir = project_file.parent().unwrap_or(Path::new("."));
     for src in pj.get("sources").and_then(Value::as_array).into_iter().flatten() {

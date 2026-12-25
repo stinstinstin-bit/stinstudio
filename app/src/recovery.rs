@@ -5,11 +5,11 @@
 //! tick with unsaved changes writes this session's snapshot to `<data>/WAVE/Recovery/<session>.synkopa`,
 //! with `<session>.json` naming the project file the changes belong to (none for a project that
 //! was never saved). The snapshot is removed when nothing is unsaved any more (Save), the project
-//! is replaced (New/Open), or Synkopa exits normally; a snapshot that is still there at the next
+//! is replaced (New/Open), or StinStudio exits normally; a snapshot that is still there at the next
 //! start therefore belongs to a session that crashed or was killed, and the UI offers it back:
 //! a named project reopens as that file with the snapshot's changes unsaved.
 //!
-//! Every running Synkopa holds an exclusive lock on its own `<session>.lock` for its
+//! Every running StinStudio holds an exclusive lock on its own `<session>.lock` for its
 //! whole life, so two windows never offer (or delete) each other's copy: a copy is
 //! an orphan only when nobody holds its lock.
 
@@ -116,7 +116,7 @@ impl Recovery {
         Ok(true)
     }
 
-    /// Drops this session's snapshot (the project was saved, replaced, or Synkopa is exiting
+    /// Drops this session's snapshot (the project was saved, replaced, or StinStudio is exiting
     /// after the user answered the unsaved-changes question).
     pub fn clear(&self) {
         let _ = std::fs::remove_file(&self.file);
@@ -159,7 +159,7 @@ impl Recovery {
         out
     }
 
-    /// True when no running Synkopa holds `id`'s lock (or the lock file is gone).
+    /// True when no running StinStudio holds `id`'s lock (or the lock file is gone).
     fn owner_gone(&self, id: &str) -> bool {
         match File::options().write(true).open(self.dir.join(format!("{id}.lock"))) {
             Ok(f) => f.try_lock().is_ok(),

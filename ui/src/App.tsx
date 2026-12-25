@@ -371,7 +371,7 @@ export function App() {
     // failed read leaves it empty and the mappings manager explains how learn works
     void be().globalMidiMaps().then(m => setS('globalMaps', m)).catch(() => {});
 
-    // the gear in a plugin window's header: Synkopa's own window for that plugin channel (in the plugin window's
+    // the gear in a plugin window's header: StinStudio's own window for that plugin channel (in the plugin window's
     // place, which hides until its Plugin button) or effect
     const offSettings = be().on('plugin-settings', ({ id }) => {
       if (chanById(id)) void flipToSettings(id, ch => toggleChannelWindow(ch, true));
@@ -388,7 +388,7 @@ export function App() {
     // the keyboard button in a plugin window's header (FL's typing keyboard priority): remembered per plugin
     const offKeys = be().on('plugin-keys', ({ id, toPlugin }) => reportKeys(id, toPlugin));
     onCleanup(() => void offKeys.then(off => off()));
-    // keys Synkopa took from a focused plugin window: the same handling as in the main window
+    // keys StinStudio took from a focused plugin window: the same handling as in the main window
     // (the typing keyboard plays the selected channel, Space plays / stops, the global shortcuts)
     syncTypingToPlugins();
     const offKey = be().on('plugin-key', k => { const e = pluginKeyEvent(k); if (k.down) onKey(e); else onKeyUp(e); });

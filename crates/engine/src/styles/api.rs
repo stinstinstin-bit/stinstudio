@@ -1,4 +1,4 @@
-//! Styles' verbs, for the app and the `synkopa` CLI (`app/src/styles_actions.rs` only routes here
+//! Styles' verbs, for the app and the `stinstudio` CLI (`app/src/styles_actions.rs` only routes here
 //! and names the folders). Reads never change the project; every edit is one batch, one undo
 //! step, with a label.
 //!

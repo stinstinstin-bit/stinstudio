@@ -112,7 +112,7 @@ pub fn activate_notes(engine: &Engine) -> Result<bool, String> {
 /// Downloads the note model's archive (SHA-256 checked), unpacks its files and removes the
 /// archive.
 pub fn install_notes(progress: impl Fn(u64, u64)) -> Result<(), String> {
-    // one install at a time (the app's button and `synkopa note-model --install` may race): the
+    // one install at a time (the app's button and `stinstudio note-model --install` may race): the
     // second waits, then finds the model installed instead of unpacking over the first
     static INSTALL: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _one = INSTALL.lock().unwrap_or_else(|e| e.into_inner());
@@ -174,8 +174,8 @@ pub(crate) fn reused_is_good(dst: &std::path::Path, sha256: &str, bytes: u64) ->
 }
 
 pub fn fetch(d: &Download, cancel: Option<&AtomicBool>, progress: impl Fn(u64, u64)) -> Result<(), String> {
-    // one install at a time: the app's buttons and `synkopa f0-model --install` /
-    // `synkopa stems --install` stream to the same `.part` files. A second caller waits, then
+    // one install at a time: the app's buttons and `stinstudio f0-model --install` /
+    // `stinstudio stems --install` stream to the same `.part` files. A second caller waits, then
     // finds the model in place.
     static INSTALLING: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _one = INSTALLING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);

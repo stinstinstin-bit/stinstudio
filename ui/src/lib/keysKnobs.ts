@@ -1,4 +1,4 @@
-// Synkopa Instruments knobs: each one's range, knob travel, text and default, shared by the window,
+// StinStudio Instruments knobs: each one's range, knob travel, text and default, shared by the window,
 // automation and the mock so a value means the same everywhere (the engine's
 // crates/engine/src/keys.rs constants and rt.rs `KeysKnobs::set`).
 import { KEYS_ATTACK, KEYS_DYNAMICS, KEYS_NOISE, KEYS_RELEASE, KEYS_TONE, KEYS_TUNE, KEYS_WIDTH, type KeysParam, type KeysState } from '../api/types';

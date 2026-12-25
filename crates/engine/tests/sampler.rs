@@ -573,7 +573,7 @@ fn cut_by_decides_whether_a_channel_cuts_itself() {
 fn a_project_from_before_cut_by_keeps_its_symmetric_choke_groups() {
     let old: SamplerState = serde_json::from_value(serde_json::json!({ "cut": 3 })).unwrap();
     assert_eq!((old.cut, old.cut_by, old.cut_by_group()), (3, None, 3));
-    // and saving it writes no cutBy, so an older Synkopa reads what it always read
+    // and saving it writes no cutBy, so an older StinStudio reads what it always read
     assert!(serde_json::to_value(old).unwrap().get("cutBy").is_none());
     let apart = SamplerState { cut: 1, cut_by: Some(0), ..Default::default() };
     assert_eq!(serde_json::to_value(apart).unwrap()["cutBy"], 0);

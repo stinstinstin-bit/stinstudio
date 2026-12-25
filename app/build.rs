@@ -4,7 +4,7 @@ fn main() {
     if !dist.exists() {
         let _ = std::fs::create_dir_all(dist);
         let _ =
-            std::fs::write(dist.join("index.html"), "<!doctype html><title>Synkopa</title><p>Run <code>pnpm --dir ui build</code>.</p>");
+            std::fs::write(dist.join("index.html"), "<!doctype html><title>StinStudio</title><p>Run <code>pnpm --dir ui build</code>.</p>");
     }
     // macOS: ONNX Runtime's prebuilt static library (stems, pitch) calls `__isPlatformVersionAtLeast`
     // (what `@available` compiles to), which lives in clang's runtime; rustc links without it.

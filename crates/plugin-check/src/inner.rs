@@ -15,7 +15,7 @@ use crate::{check, Args};
 
 const SR: f32 = 48_000.0;
 const BLOCK: usize = 512;
-/// The editor window's tag (what Synkopa's header reports back).
+/// The editor window's tag (what StinStudio's header reports back).
 const TAG: u64 = 1;
 /// How long the UI loop runs between steps that create or destroy an instance.
 const IDLE: Duration = Duration::from_millis(100);
@@ -144,7 +144,7 @@ pub fn run(args: &Args) {
     if let Some((class, handle, live)) = primary {
         editor_checks(args, &class, &handle, &windows, &rx, &lp);
         stage("teardown");
-        // the processor lives while the editor is open, as in Synkopa
+        // the processor lives while the editor is open, as in StinStudio
         drop(live);
         drop(handle);
     }
@@ -370,7 +370,7 @@ fn editor_checks(
     lp: &Rc<PollLoop>,
 ) {
     if !handle.has_editor() {
-        emit(warn("editor", "no editor of its own: Synkopa shows its generic parameter view"));
+        emit(warn("editor", "no editor of its own: StinStudio shows its generic parameter view"));
         emit(warn("screenshot", "no editor to capture"));
         return;
     }

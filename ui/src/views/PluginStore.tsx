@@ -1,6 +1,6 @@
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // Help ▸ Get free plugins…: browse the awesome-free-vst catalog, see how each plugin did in
-// Synkopa's plugin check on this OS, install with one click, open the developer's site or
+// StinStudio's plugin check on this OS, install with one click, open the developer's site or
 // source code. The state (catalog, the one running install) lives in state/pluginStore.ts.
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import type { StorePlugin } from '../api/types';
@@ -22,7 +22,7 @@ function Stars(props: { n: number | null }) {
 }
 const osName = () => OS[STORE.cat?.platform ?? ''] ?? STORE.cat?.platform ?? '';
 
-/** The status dot and its words: what Synkopa's check found on this OS. */
+/** The status dot and its words: what StinStudio's check found on this OS. */
 function status(p: StorePlugin): { cls: string; label: string } {
   if (!p.download) return { cls: 'na', label: t('d.store.st.na', { os: osName() }) };
   if (!p.check) return { cls: 'none', label: p.download.kind === 'archive' ? t('d.store.st.unchecked') : t('d.store.st.manual') };

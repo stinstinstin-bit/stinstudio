@@ -1,6 +1,6 @@
 // FL Studio's quick mute: double right-click and hold, then sweep. FL turns on the Mute tool
 // for as long as the second press is held. A single right-click still deletes what is under
-// it, so FL users start the gesture on empty space. Synkopa keeps every right-click and
+// it, so FL users start the gesture on empty space. StinStudio keeps every right-click and
 // right-drag a delete, and starts the mute sweep only when the second press follows a clean
 // right-click on empty space: nothing deleted, no drag, the same spot, within the double-click
 // time. A right press on a note or clip always deletes, and two quick delete strokes in a row

@@ -3,7 +3,7 @@
 //!   node scripts/nebula-data.mjs [--kits DIR]      (runs this with the UI's Resonator presets)
 //!   cargo run --release -p wave-engine --example nebula_gen -- --kits DIR --resonator FILE --out FILE
 //!       [--clips DIR] [--seed N] [--partial]
-//! `--kits`: the Synkopa Instruments recordings, one folder per kit (as `scripts/keys-kits.mjs`
+//! `--kits`: the StinStudio Instruments recordings, one folder per kit (as `scripts/keys-kits.mjs`
 //! caches them). `--resonator`: `[{name, genre, state}]` with `state` the preset's JSON text.
 //! `--clips`: also write level-matched WAV clips of one phrase on twelve anchors, their nearest
 //! sound and a sound of the same role at median distance, for blind listening.

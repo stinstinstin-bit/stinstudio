@@ -1,5 +1,5 @@
 // A .mid file dropped onto the Piano roll or a Channel Rack row goes into that channel (FL), not
-// into a new pattern with a "Synkopa Piano" channel of its own; anywhere else it still does.
+// into a new pattern with a "StinStudio Piano" channel of its own; anywhere else it still does.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fake = { pickMidiFile: vi.fn(async () => null) };

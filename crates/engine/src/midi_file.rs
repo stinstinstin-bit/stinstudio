@@ -11,7 +11,7 @@ use serde::Serialize;
 
 /// The most notes one import takes (a whole orchestral score is a few tens of thousands).
 pub const MAX_NOTES: usize = 200_000;
-/// Ticks per beat of the files Synkopa writes: a 1/16 step is 240 ticks, a 1/64 triplet is exact.
+/// Ticks per beat of the files StinStudio writes: a 1/16 step is 240 ticks, a 1/64 triplet is exact.
 pub const PPQ: u16 = 960;
 /// The General MIDI drum channel (channel 10, counted from 0).
 pub const DRUM_CHANNEL: u8 = 9;
@@ -502,18 +502,18 @@ pub fn gm_name(program: u8) -> &'static str {
     GM[usize::from(program.min(127))]
 }
 
-/// What an imported part plays in Synkopa.
+/// What an imported part plays in StinStudio.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Instrument {
-    /// Synkopa Instruments, the sampled grand piano.
+    /// StinStudio Instruments, the sampled grand piano.
     Keys,
     /// A factory synth preset.
     Synth { preset: &'static str },
 }
 
-/// The Synkopa instrument closest to a General MIDI program (none = a piano part).
-/// `keys`: Synkopa Instruments is on this computer (otherwise pianos get a synth piano).
+/// The StinStudio instrument closest to a General MIDI program (none = a piano part).
+/// `keys`: StinStudio Instruments is on this computer (otherwise pianos get a synth piano).
 pub fn instrument_for(program: Option<u8>, keys: bool) -> Instrument {
     let p = program.unwrap_or(0);
     let synth = |preset| Instrument::Synth { preset };
@@ -544,7 +544,7 @@ pub fn instrument_for(program: Option<u8>, keys: bool) -> Instrument {
     }
 }
 
-/// The program a Synkopa synth preset category stands for on export (the inverse of
+/// The program a StinStudio synth preset category stands for on export (the inverse of
 /// [`instrument_for`], one program per category).
 pub fn program_for_category(category: &str) -> u8 {
     match category {

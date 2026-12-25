@@ -1,22 +1,22 @@
-//! The plugin safety check: a plugin is tried in a throw-away process before Synkopa first loads
+//! The plugin safety check: a plugin is tried in a throw-away process before StinStudio first loads
 //! it into its own.
 //!
-//! A hosted plugin runs inside Synkopa, so a plugin that crashes takes the whole app (and the
+//! A hosted plugin runs inside StinStudio, so a plugin that crashes takes the whole app (and the
 //! unsaved song) down with it. Most such crashes are not subtle: the plugin dies the first
 //! time it is created, run, asked for its state or freed (Calf Vinyl on Ubuntu 24.04 dies
-//! in lilv's own `lv2bench` too). So the first time a plugin is about to be loaded, Synkopa
+//! in lilv's own `lv2bench` too). So the first time a plugin is about to be loaded, StinStudio
 //! starts itself as a worker (the scan worker's protocol, `wave_plugin_scan::worker`)
 //! that does exactly those things with it -- create, run a test signal (notes, for an
 //! instrument) at several block sizes, save its state, create a second instance from that
 //! state, run it, free both -- and reports back. A worker that crashes or hangs costs
-//! nothing but the worker; the plugin is then not loaded into Synkopa, and its slot says why,
+//! nothing but the worker; the plugin is then not loaded into StinStudio, and its slot says why,
 //! with a way to load it anyway.
 //!
-//! The verdict is kept per plugin in `plugin-safety.json` (Synkopa's data folder) with the
+//! The verdict is kept per plugin in `plugin-safety.json` (StinStudio's data folder) with the
 //! fingerprint (length + modification time) of the plugin's file, so it is checked again
 //! only when the plugin is updated. A plugin that passed, or that the user chose to trust,
 //! loads straight away. This is not a sandbox: a plugin that crashes later (in its editor,
-//! or on one parameter value) still takes Synkopa down; the autosave and recovery cover that.
+//! or on one parameter value) still takes StinStudio down; the autosave and recovery cover that.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -78,14 +78,14 @@ pub enum Verdict {
     Hung,
     /// The user chose to load it anyway.
     Trusted,
-    /// The user chose to load it anyway a moment ago, in Synkopa process `pid`: it becomes
-    /// `Trusted` once it has run for [`PROVISIONAL`]. Still `Trying` when another Synkopa starts
-    /// and that process is gone means Synkopa did not survive it: it is then `Crashed` again,
+    /// The user chose to load it anyway a moment ago, in StinStudio process `pid`: it becomes
+    /// `Trusted` once it has run for [`PROVISIONAL`]. Still `Trying` when another StinStudio starts
+    /// and that process is gone means StinStudio did not survive it: it is then `Crashed` again,
     /// so a recovered project does not crash on it once more.
     Trying { pid: u32 },
 }
 
-/// How long a plugin loaded anyway must keep Synkopa alive before it is trusted for good.
+/// How long a plugin loaded anyway must keep StinStudio alive before it is trusted for good.
 const PROVISIONAL: Duration = Duration::from_secs(20);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -107,7 +107,7 @@ pub struct Safety {
     /// fingerprint): not checked again on every graph rebuild. Not saved: a missing file or
     /// library may be installed before the next start.
     refused: Mutex<HashMap<String, Option<Fingerprint>>>,
-    /// A project opened without its plugins (it closed Synkopa while opening).
+    /// A project opened without its plugins (it closed StinStudio while opening).
     held: Mutex<Hold>,
 }
 
@@ -122,7 +122,7 @@ pub struct Hold {
 }
 
 impl Safety {
-    /// The user's verdicts, checks in a Synkopa worker process.
+    /// The user's verdicts, checks in a StinStudio worker process.
     pub fn load() -> Self {
         Self::with(wave_plugin_scan::data_file(FILE), WorkerSpawn::Auto)
     }
@@ -139,7 +139,7 @@ impl Safety {
             refused: Mutex::new(HashMap::new()),
             held: Mutex::new(Hold::default()),
         };
-        // a plugin loaded anyway that did not see its trial through took Synkopa down with it
+        // a plugin loaded anyway that did not see its trial through took StinStudio down with it
         let died: Vec<(String, Entry)> = s
             .known
             .lock()
@@ -148,14 +148,14 @@ impl Safety {
             .map(|(k, e)| (k.clone(), Entry { fp: e.fp, verdict: Verdict::Crashed { why: DIED_IN_WAVE.into() } }))
             .collect();
         for (k, e) in died {
-            log::warn!("plugin {k}: Synkopa closed while it was being loaded anyway; it is not loaded again");
+            log::warn!("plugin {k}: StinStudio closed while it was being loaded anyway; it is not loaded again");
             s.known.lock().insert(k.clone(), e.clone());
             s.save(&k, &e);
         }
         s
     }
 
-    /// Write `key`'s entry to the file, keeping what other Synkopa processes (another window,
+    /// Write `key`'s entry to the file, keeping what other StinStudio processes (another window,
     /// the CLI) wrote there since this one read it.
     fn save(&self, key: &str, entry: &Entry) {
         let Some(f) = &self.file else { return };
@@ -191,7 +191,7 @@ impl Safety {
     }
 
     /// Lift "Open without plugins" from slot `id` alone, trusting nothing: the plugin runs in
-    /// a separate process ("Separate process instead"), where it cannot close Synkopa. `true`
+    /// a separate process ("Separate process instead"), where it cannot close StinStudio. `true`
     /// when the slot was held.
     pub fn release_hold(&self, id: u64) -> bool {
         self.held.lock().slots.remove(&id).is_some()
@@ -211,7 +211,7 @@ impl Safety {
         }
     }
 
-    /// `Ok` when the plugin may be loaded into Synkopa: it passed (now or before), the user
+    /// `Ok` when the plugin may be loaded into StinStudio: it passed (now or before), the user
     /// trusts it, or it cannot be checked here (no worker; the plugin refused to load in
     /// the check too, which loading it here will say again). `Err` with the sentence its
     /// slot shows, starting with [`UNSAFE`], when it crashed or hung.
@@ -262,7 +262,7 @@ impl Safety {
     }
 
     /// Load it from now on, whatever the check said ("Load anyway"): provisionally, until it
-    /// has kept Synkopa alive for [`PROVISIONAL`] (see [`Verdict::Trying`]).
+    /// has kept StinStudio alive for [`PROVISIONAL`] (see [`Verdict::Trying`]).
     pub fn trust(self: &std::sync::Arc<Self>, id: u64, req: &Request) {
         self.held.lock().slots.remove(&id);
         self.remember(req, Verdict::Trying { pid: std::process::id() });
@@ -277,7 +277,7 @@ impl Safety {
     /// the last session died. One the user loaded anyway after it failed the check is the
     /// likely cause: it is refused again, so reopening the project does not crash once more
     /// (the user can still load it anyway). Plugins that passed the check keep loading: a
-    /// Synkopa killed from the Task Manager says nothing against them. `true` when one was
+    /// StinStudio killed from the Task Manager says nothing against them. `true` when one was
     /// refused.
     pub fn distrust_after_crash(&self, format: &str, cid: &str, path: &str) -> bool {
         let hit: Vec<(String, Entry)> = self
@@ -293,7 +293,7 @@ impl Safety {
             .map(|(k, e)| (k.clone(), Entry { fp: e.fp, verdict: Verdict::Crashed { why: DIED_IN_WAVE.into() } }))
             .collect();
         for (k, e) in &hit {
-            log::warn!("plugin {k}: loaded anyway and live when Synkopa crashed; it is not loaded again");
+            log::warn!("plugin {k}: loaded anyway and live when StinStudio crashed; it is not loaded again");
             self.known.lock().insert(k.clone(), e.clone());
             self.save(k, e);
         }
@@ -306,7 +306,7 @@ impl Safety {
         std::mem::replace(&mut *self.held.lock(), hold)
     }
 
-    /// Synkopa exits normally: every trial this process runs ended well.
+    /// StinStudio exits normally: every trial this process runs ended well.
     pub fn survived_all(&self) {
         let me = std::process::id();
         let mine: Vec<(String, Entry)> = self
@@ -322,7 +322,7 @@ impl Safety {
         }
     }
 
-    /// The trial is over and Synkopa is still here: the plugin is trusted for good.
+    /// The trial is over and StinStudio is still here: the plugin is trusted for good.
     fn survived(&self, req: &Request) {
         if matches!(self.verdict(req), Some(Verdict::Trying { .. })) {
             self.remember(req, Verdict::Trusted);
@@ -388,27 +388,27 @@ fn process_alive(pid: u32) -> bool {
 /// The slot's sentence while the project is open without plugins.
 fn held() -> String {
     format!(
-        "{UNSAFE}not loaded: Synkopa closed while it was opening this project, so it was opened without plugins. \
+        "{UNSAFE}not loaded: StinStudio closed while it was opening this project, so it was opened without plugins. \
          Load anyway to try this one."
     )
 }
 
-/// The reason kept for a plugin that Synkopa did not survive after it was loaded anyway.
+/// The reason kept for a plugin that StinStudio did not survive after it was loaded anyway.
 const DIED_IN_WAVE: &str = "WAVE closed while it was loaded anyway";
 
 fn refusal(v: &Verdict) -> Result<(), String> {
     match v {
         Verdict::Passed | Verdict::Trusted | Verdict::Trying { .. } => Ok(()),
         Verdict::Crashed { why } if why == DIED_IN_WAVE => Err(format!(
-            "{UNSAFE}it crashed Synkopa when it was loaded anyway, so it is not loaded again.              Update the plugin, or load it anyway once more at your own risk."
+            "{UNSAFE}it crashed StinStudio when it was loaded anyway, so it is not loaded again.              Update the plugin, or load it anyway once more at your own risk."
         )),
         Verdict::Crashed { why } => Err(format!(
-            "{UNSAFE}it crashed in Synkopa's safety check ({}), so it was not loaded: loaded here it would close Synkopa. \
+            "{UNSAFE}it crashed in StinStudio's safety check ({}), so it was not loaded: loaded here it would close StinStudio. \
              Update the plugin, or load it anyway at your own risk.",
             how_it_died(why)
         )),
         Verdict::Hung => Err(format!(
-            "{UNSAFE}it did not finish loading within {} s in Synkopa's safety check (it may be waiting for a licence \
+            "{UNSAFE}it did not finish loading within {} s in StinStudio's safety check (it may be waiting for a licence \
              window), so it was not loaded. Load it anyway if you expect it to take that long.",
             TIMEOUT.as_secs()
         )),
@@ -460,7 +460,7 @@ pub fn exercise(req: &Request) -> Result<(), String> {
                     let (i, h) = wave_clap::instantiate_instrument(&req.path, &req.cid, state, SR, BLOCK).map_err(|e| e.to_string())?;
                     Ok((i, Box::new(move || h.get_state().map_err(|e| e.to_string()))))
                 }
-                f => Err(format!("Synkopa does not host `{f}` instruments")),
+                f => Err(format!("StinStudio does not host `{f}` instruments")),
             }
         };
         let (mut a, state_a) = make_inst(None)?;
@@ -486,7 +486,7 @@ pub fn exercise(req: &Request) -> Result<(), String> {
                 let (p, h) = wave_clap::instantiate(&req.path, &req.cid, state, SR, BLOCK).map_err(|e| e.to_string())?;
                 Ok((p, Box::new(move || h.get_state().map_err(|e| e.to_string()))))
             }
-            f => Err(format!("Synkopa does not host `{f}` plugins")),
+            f => Err(format!("StinStudio does not host `{f}` plugins")),
         }
     };
     let (mut a, state_a) = make(None)?;
@@ -600,7 +600,7 @@ mod tests {
         assert!(again.check(&r).is_ok(), "load anyway");
         assert_eq!(again.verdict(&r), Some(Verdict::Trying { pid: std::process::id() }), "on trial until it has run a while");
         let other = Safety::with(Some(file.clone()), child(PASS));
-        assert!(other.check(&r).is_ok(), "another Synkopa starting meanwhile does not end this one's trial");
+        assert!(other.check(&r).is_ok(), "another StinStudio starting meanwhile does not end this one's trial");
         again.survived(&r);
         assert_eq!(Safety::with(Some(file), child(CRASH)).verdict(&r), Some(Verdict::Trusted));
     }
@@ -616,7 +616,7 @@ mod tests {
         assert!(s.check(&r).is_err());
         s.trust(1, &r);
         assert!(s.check(&r).is_ok());
-        // Synkopa dies before the trial ends (a process that has exited stands for it)
+        // StinStudio dies before the trial ends (a process that has exited stands for it)
         let dead = {
             let mut c = std::process::Command::new(std::env::current_exe().unwrap());
             let mut child = c.arg("--list").stdout(std::process::Stdio::null()).spawn().unwrap();
@@ -627,9 +627,9 @@ mod tests {
         s.remember(&r, Verdict::Trying { pid: dead });
         let next = Safety::with(Some(file.clone()), child(PASS));
         let e = next.check(&r).unwrap_err();
-        assert!(e.contains("crashed Synkopa when it was loaded anyway"), "{e}");
+        assert!(e.contains("crashed StinStudio when it was loaded anyway"), "{e}");
         assert!(Safety::with(Some(file.clone()), child(PASS)).check(&r).is_err(), "kept as crashed");
-        // a trial in a Synkopa that then exits normally is trusted
+        // a trial in a StinStudio that then exits normally is trusted
         s.trust(1, &r);
         s.survived_all();
         assert_eq!(Safety::with(Some(file), child(PASS)).verdict(&r), Some(Verdict::Trusted));
@@ -668,7 +668,7 @@ mod tests {
         assert!(s.check_slot(1, &rb).is_ok());
     }
 
-    /// A plugin loaded anyway that survived its trial, then crashed Synkopa later (reopening the
+    /// A plugin loaded anyway that survived its trial, then crashed StinStudio later (reopening the
     /// last project at start): without this every start crashed until the project was deleted.
     #[test]
     fn a_trusted_plugin_live_in_a_crash_is_refused_again_but_one_that_passed_is_not() {
@@ -690,7 +690,7 @@ mod tests {
         assert!(next.distrust_after_crash(&rb.format, &rb.cid, &rb.path));
         assert!(!next.distrust_after_crash(&rg.format, &rg.cid, &rg.path), "a plugin that passed the check is not blamed");
         let e = next.check(&rb).unwrap_err();
-        assert!(e.contains("crashed Synkopa when it was loaded anyway"), "{e}");
+        assert!(e.contains("crashed StinStudio when it was loaded anyway"), "{e}");
         assert!(next.check(&rg).is_ok());
         let after = Safety::with(Some(file), child(PASS));
         assert!(after.check(&rb).is_err(), "kept across starts until loaded anyway again");

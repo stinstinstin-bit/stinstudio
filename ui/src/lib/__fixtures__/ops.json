@@ -26397,7 +26397,7 @@
     },
     {
       "base": "main",
-      "error": "Synkopa Instruments has no instrument `kazoo`",
+      "error": "StinStudio Instruments has no instrument `kazoo`",
       "name": "putChannel refuses an unknown keys instrument",
       "ops": [
         {
@@ -42466,7 +42466,7 @@
     },
     {
       "base": "main",
-      "error": "chord diatonic needs a project key and scale (`synkopa key A minor`)",
+      "error": "chord diatonic needs a project key and scale (`stinstudio key A minor`)",
       "name": "chord diatonic needs a key and scale",
       "ops": [
         {

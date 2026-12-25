@@ -4,7 +4,7 @@
 fn main() -> std::process::ExitCode {
     wave_app::ensure_c_numeric_locale();
     // a plugin running in a process of its own ("Run in a separate process"): serves the
-    // Synkopa that started it and exits
+    // StinStudio that started it and exits
     wave_app::plugin_host::run_if_requested();
     // a plugin safety check (the app re-invokes itself to try a plugin before loading it)
     if wave_app::plugin_probe::run_if_requested() {
@@ -13,7 +13,7 @@ fn main() -> std::process::ExitCode {
     // a VST3 / CLAP scan worker (the app re-invokes itself to read unknown plugins safely)
     wave_plugin_scan::run_worker_if_requested(&[wave_vst3::worker_handler(), wave_clap::worker_handler()]);
     let args: Vec<String> = std::env::args().skip(1).collect();
-    // `Synkopa --cli …` is the `wave` command (see cli_shim): same binary, no window.
+    // `StinStudio --cli …` is the `wave` command (see cli_shim): same binary, no window.
     if args.first().map(String::as_str) == Some("--cli") {
         attach_console();
         return wave_app::cli_main(args[1..].to_vec());

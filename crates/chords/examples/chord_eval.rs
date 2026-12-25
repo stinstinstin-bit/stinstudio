@@ -1,4 +1,4 @@
-//! Chord detection accuracy on progressions played by the Synkopa Keys instruments: a test set
+//! Chord detection accuracy on progressions played by the StinStudio Keys instruments: a test set
 //! with exact labels and no copyright questions, since every note is ours.
 //!
 //!   cargo run --release -p wave-chords --example chord_eval -- <chordnet.onnx> <kits folder> [progressions per instrument] [out folder]

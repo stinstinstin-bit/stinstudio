@@ -105,7 +105,7 @@ pub struct ScanCache<T> {
 }
 
 impl<T: Clone + Serialize + DeserializeOwned> ScanCache<T> {
-    /// Load the cache named `file_name` from Synkopa's data directory.
+    /// Load the cache named `file_name` from StinStudio's data directory.
     ///
     /// Never fails. A missing, unreadable, truncated or version-mismatched file
     /// is an empty cache, which costs one slow scan and nothing else.

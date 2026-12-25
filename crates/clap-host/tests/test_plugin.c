@@ -334,7 +334,7 @@ static const clap_plugin_descriptor_t DESCS[2] = {
         { 1, 2, 2 },
         "org.synkopa.test.gain",
         "Test Gain",
-        "Synkopa Test",
+        "StinStudio Test",
         "", "", "", "1.0.0", "Gain effect",
         FX_FEATURES
     },
@@ -342,7 +342,7 @@ static const clap_plugin_descriptor_t DESCS[2] = {
         { 1, 2, 2 },
         "org.synkopa.test.synth",
         "Test Synth",
-        "Synkopa Test",
+        "StinStudio Test",
         "", "", "", "1.0.0", "Sine synth",
         SYNTH_FEATURES
     }

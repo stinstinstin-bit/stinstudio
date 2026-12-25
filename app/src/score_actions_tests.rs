@@ -1,4 +1,4 @@
-//! MusicXML through the shared actions, as the app and `synkopa --project FILE musicxml …`
+//! MusicXML through the shared actions, as the app and `stinstudio --project FILE musicxml …`
 //! use them: inspect, import (a new pattern with a Keys channel per part, key/meter/tempo
 //! adoption, one part into a channel), export of one pattern, and an import → export round
 //! trip that keeps every note.

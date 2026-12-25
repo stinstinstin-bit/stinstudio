@@ -1,7 +1,7 @@
 //! Curated voicebank downloads and archive unpacking. The list is short and
 //! permissive-only: every entry carries its own licence, which the Library
 //! shows before the download starts, and the credit the bank asks sung
-//! renditions to carry. Banks are never bundled with Synkopa.
+//! renditions to carry. Banks are never bundled with StinStudio.
 
 use std::path::{Path, PathBuf};
 

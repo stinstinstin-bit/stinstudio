@@ -19,7 +19,7 @@ use crate::shm::{self, Region};
 /// How the parent starts a host process.
 #[derive(Clone)]
 pub enum Spawn {
-    /// Synkopa's own executable as its worker (`WAVE_SCAN_WORKER=plugin-host`), found the way
+    /// StinStudio's own executable as its worker (`WAVE_SCAN_WORKER=plugin-host`), found the way
     /// the scan workers are (`wave_plugin_scan::worker::resolve_worker`).
     Auto,
     /// Build the command by hand (tests: the test binary itself).
@@ -224,7 +224,7 @@ impl Host {
         let bell_done = Doorbell::create(&done_name).map_err(|e| format!("{name}: {e}"))?;
 
         let mut cmd = spawn.command().map_err(|e| format!("{name}: {e}"))?;
-        // stderr is inherited: a plugin's own diagnostics land next to Synkopa's log
+        // stderr is inherited: a plugin's own diagnostics land next to StinStudio's log
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
         let mut child = cmd.spawn().map_err(|e| format!("{name}: the plugin process could not start: {e}"))?;
         let life = Arc::new(Life::default());

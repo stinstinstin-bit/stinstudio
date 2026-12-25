@@ -1,6 +1,6 @@
 [package]
 name = "wave-chords"
-description = "Chord recognition (ChordMini through ONNX Runtime) as a Synkopa chord model."
+description = "Chord recognition (ChordMini through ONNX Runtime) as a StinStudio chord model."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

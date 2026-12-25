@@ -1,4 +1,4 @@
-//! Links Synkopa opens in the system browser. Every URL is built here from a fixed host and a
+//! Links StinStudio opens in the system browser. Every URL is built here from a fixed host and a
 //! checked argument, so the UI can never make the app open an arbitrary address.
 
 /// Where "Ask AI" sends a question.
@@ -12,7 +12,7 @@ pub enum AskService {
     Deepwiki,
 }
 
-/// The longest link Synkopa hands to the browser. ChatGPT drops prompts past a short limit
+/// The longest link StinStudio hands to the browser. ChatGPT drops prompts past a short limit
 /// (undocumented), so a longer question goes through the clipboard instead.
 pub const MAX_ASK_URL: usize = 2000;
 
@@ -21,11 +21,11 @@ const CHATGPT_HOME: &str = "https://chatgpt.com/";
 const DEEPWIKI_URL: &str = "https://deepwiki.com/miskibin/synkopa";
 /// The published user guide (Help ▸ User guide). `ui/src/lib/askLink.ts` has the same link.
 pub const DOCS_URL: &str = "https://miskibin.github.io/synkopa/docs/";
-/// The Synkopa community server (Help ▸ Join the Discord). `ui/src/lib/askLink.ts` has the same link.
+/// The StinStudio community server (Help ▸ Join the Discord). `ui/src/lib/askLink.ts` has the same link.
 pub const DISCORD_URL: &str = "https://discord.gg/zHMjE3fCY";
-/// The source repository (Help ▸ About Synkopa ▸ Source code; release pages live under it).
+/// The source repository (Help ▸ About StinStudio ▸ Source code; release pages live under it).
 /// `ui/src/lib/askLink.ts` has the same link.
-pub const REPO_URL: &str = "https://github.com/miskibin/synkopa";
+pub const REPO_URL: &str = "https://github.com/stinstinstin-bit/stinstudio";
 
 /// Percent-encodes everything but RFC 3986 unreserved characters (UTF-8 bytes, upper-case hex).
 /// `ui/src/lib/askLink.ts` encodes the same way, so both sides agree on a link's length.
@@ -59,11 +59,11 @@ pub fn ask_url(service: AskService, prompt: Option<&str>) -> Result<String, Stri
     }
 }
 
-/// The longest new-issue link Synkopa opens: GitHub refuses much longer ones, and a report past
+/// The longest new-issue link StinStudio opens: GitHub refuses much longer ones, and a report past
 /// it goes through the clipboard instead.
 pub const MAX_ISSUE_URL: usize = 7000;
 
-/// GitHub's "new issue" page of Synkopa's repository with `title` and `body` filled in. A body
+/// GitHub's "new issue" page of StinStudio's repository with `title` and `body` filled in. A body
 /// too long for a link is replaced by `fallback` (which asks the user to paste the report).
 pub fn new_issue_url(title: &str, body: &str, fallback: &str) -> String {
     let base = format!("{REPO_URL}/issues/new?title={}&body=", encode_component(title.trim()));
@@ -158,7 +158,7 @@ mod tests {
 
     #[test]
     fn fixed_links_are_https_on_their_own_hosts() {
-        assert_eq!(REPO_URL, "https://github.com/miskibin/synkopa");
+        assert_eq!(REPO_URL, "https://github.com/stinstinstin-bit/stinstudio");
         assert!(DOCS_URL.starts_with("https://miskibin.github.io/synkopa/"));
         assert!(DISCORD_URL.starts_with("https://discord.gg/"));
     }

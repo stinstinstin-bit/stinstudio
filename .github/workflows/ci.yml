@@ -95,7 +95,7 @@ jobs:
       - run: pnpm --dir ui build
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # a real VST3 instrument for crates/vst3-host/tests/instrument.rs
-      - name: Synkopa Demo Synth
+      - name: StinStudio Demo Synth
         run: node scripts/build-demo-synth.mjs --debug
       # under a virtual display: the plugin-window tests open real windows and click them
       - run: xvfb-run -a -s "-screen 0 1600x900x24" cargo test --workspace
@@ -190,7 +190,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # The default-feature tests use the dev protocol. Only the installer embeds ui/dist.
       # Build the real instrument used by crates/vst3-host/tests/instrument.rs.
-      - name: Synkopa Demo Synth
+      - name: StinStudio Demo Synth
         run: node scripts/build-demo-synth.mjs --debug
       - name: Tests
         run: cargo test --workspace
@@ -222,7 +222,7 @@ jobs:
       - run: pnpm --dir ui install --frozen-lockfile
       - run: pnpm --dir ui build
       # Bundle the same instrument that the workspace tests exercise.
-      - name: Synkopa Demo Synth
+      - name: StinStudio Demo Synth
         run: node scripts/build-demo-synth.mjs --debug
       - name: ASIO device recovery tests
         run: cargo test --locked -p wave-audio-io --features asio

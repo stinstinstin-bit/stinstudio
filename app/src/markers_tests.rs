@@ -1,4 +1,4 @@
-//! Playlist markers through the shared action, as the app and `synkopa --project FILE markers …`
+//! Playlist markers through the shared action, as the app and `stinstudio --project FILE markers …`
 //! use it: add (by bar or beat), rename and move by name, loop a section, remove, the summary in
 //! `context`, and the whole command line on a file.
 

@@ -1,4 +1,4 @@
-//! Synkopa Instruments: finds each instrument's recordings (the grand piano ships inside the app,
+//! StinStudio Instruments: finds each instrument's recordings (the grand piano ships inside the app,
 //! the others are downloaded into the sample library) and loads an instrument the first time
 //! a project's Keys channel plays it. An instrument no channel plays any more is dropped, so
 //! browsing instruments does not pile them up in memory.
@@ -118,7 +118,8 @@ fn load_audition_bank(app: &App, id: &str, slot: &mut Option<(&'static str, Arc<
             return Ok(bank.clone());
         }
     }
-    let dir = dir(app, info).ok_or_else(|| format!("{} recordings are unavailable; download them from Synkopa Instruments", info.name))?;
+    let dir =
+        dir(app, info).ok_or_else(|| format!("{} recordings are unavailable; download them from StinStudio Instruments", info.name))?;
     let bank = Arc::new(KeysBank::load_instrument(info, &dir)?);
     *slot = Some((info.id, bank.clone()));
     Ok(bank)
@@ -213,7 +214,7 @@ fn load_now(app: &App, info: &'static InstrumentInfo) {
             set(app, info.id, Phase::Ready, None);
         }
         Err(e) => {
-            log::warn!("Synkopa Instruments {}: {e}", info.id);
+            log::warn!("StinStudio Instruments {}: {e}", info.id);
             set(app, info.id, Phase::Error, Some(e));
         }
     }
@@ -290,7 +291,7 @@ pub fn retry(app: &Arc<App>, id: &str) {
 /// The bounce-refusal wording, shared with the headless host so both front doors say the same thing.
 pub fn missing_msg(info: &InstrumentInfo) -> String {
     format!(
-        "KEYS_MISSING: the project plays Synkopa Instruments {}, but its recordings are not on this computer \
+        "KEYS_MISSING: the project plays StinStudio Instruments {}, but its recordings are not on this computer \
          (download it in the app: the Keys window, or Library → {}); the bounce would be silent",
         info.name, info.kit
     )
@@ -298,12 +299,12 @@ pub fn missing_msg(info: &InstrumentInfo) -> String {
 
 pub fn unknown_msg(id: &str) -> String {
     format!(
-        "KEYS_UNKNOWN: the project plays a Synkopa Instruments instrument `{id}` this version does not have; the bounce would be silent"
+        "KEYS_UNKNOWN: the project plays a StinStudio Instruments instrument `{id}` this version does not have; the bounce would be silent"
     )
 }
 
 pub fn error_msg(info: &InstrumentInfo, e: &str) -> String {
-    format!("KEYS_ERROR: Synkopa Instruments {}: {e}", info.name)
+    format!("KEYS_ERROR: StinStudio Instruments {}: {e}", info.name)
 }
 
 /// The bounce verdict for an instrument's final loader state (wait reads it once `Loading` is over).
@@ -366,7 +367,7 @@ pub fn wait(app: &App) -> R<()> {
             }
             continue;
         }
-        // an instrument this version does not know (a project from a newer Synkopa) would
+        // an instrument this version does not know (a project from a newer StinStudio) would
         // be a silent channel in the file
         let Some(info) = wave_engine::keys::instrument(&id) else {
             return Err(unknown_msg(&id));
@@ -407,7 +408,7 @@ mod tests {
     fn a_failed_load_reports_its_cause() {
         assert_eq!(
             verdict(piano(), Phase::Error, Some("disk full")).unwrap_err(),
-            "KEYS_ERROR: Synkopa Instruments Grand Piano: disk full"
+            "KEYS_ERROR: StinStudio Instruments Grand Piano: disk full"
         );
     }
 

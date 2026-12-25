@@ -1,4 +1,4 @@
-"""Build Synkopa's icons from the logo's geometry.
+"""Build StinStudio's icons from the logo's geometry.
 
 The mark is six bars (the same ones as app/icons/synkopa-logo.svg), so
 the icons are drawn here instead of being resampled from a bitmap: every size
@@ -74,7 +74,7 @@ def app_icon(size: int) -> Image.Image:
 
 
 def project_icon(size: int) -> Image.Image:
-    """A page with a folded corner carrying the mark: a Synkopa project file."""
+    """A page with a folded corner carrying the mark: a StinStudio project file."""
     s = size * SS
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
@@ -97,7 +97,7 @@ def social_preview() -> Image.Image | None:
     draw = ImageDraw.Draw(img)
     draw_mark(draw, w * 0.19, h / 2, h * 0.56)
     x = w * 0.36
-    draw.text((x, h * 0.30), "Synkopa", font=ImageFont.truetype(pair[0], 250), fill=(244, 244, 246, 255))
+    draw.text((x, h * 0.30), "StinStudio", font=ImageFont.truetype(pair[0], 250), fill=(244, 244, 246, 255))
     regular = ImageFont.truetype(pair[1], 62)
     draw.text((x + 8, h * 0.56), "Open-source DAW with an FL Studio workflow", font=regular, fill=(176, 180, 190, 255))
     draw.text((x + 8, h * 0.64), "Windows · Linux · scriptable by AI agents", font=regular, fill=AMBER)

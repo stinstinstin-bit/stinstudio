@@ -1,4 +1,4 @@
-// Help ▸ About Synkopa (#255): the version for a bug report without a trip to Settings.
+// Help ▸ About StinStudio (#255): the version for a bug report without a trip to Settings.
 import { expect, test } from './fixtures';
 
 test('Help ▸ About StinStudio shows the version, copies it for a bug report and closes on Esc', async ({ app, context }) => {

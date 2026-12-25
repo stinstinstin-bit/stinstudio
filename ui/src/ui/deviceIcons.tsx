@@ -1,7 +1,7 @@
 // One icon per device, the same wherever it appears (Settings → Plugins, Add channel, Channel Rack,
 // FX picker, mixer slots). The shape says the role and the drawing says the kind:
-//   - Synkopa's own effects: their coloured artwork (fxArt.ts), as before;
-//   - Synkopa's own instruments: their coloured artwork (instArt.ts) on a round plate;
+//   - StinStudio's own effects: their coloured artwork (fxArt.ts), as before;
+//   - StinStudio's own instruments: their coloured artwork (instArt.ts) on a round plate;
 //   - third-party plugins: a thin outline, round for an instrument and square for an effect,
 //     holding a glyph of the plugin's category (or its initials, Settings → Look → Plugin icons).
 // Samples never use any of these: they stay a bare instrument glyph (instIcons.tsx).

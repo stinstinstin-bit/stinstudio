@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each release of Synkopa (called WAVE up to 0.9.21). The newest version comes first; its section is
+What changed in each release of StinStudio (called WAVE up to 0.9.21). The newest version comes first; its section is
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
@@ -64,8 +64,8 @@ shown in the app after an update and is published as the release notes (see
 
 ### Added
 
-- **Hybrid 2.0.** Layer the synth with your own sample, a Synkopa instrument or one of 24 built-in textures. Play the recording straight or turn it into a cloud of grains, then shape both layers with the XY pad.
-- **Plugin isolation.** Choose **Run in a separate process** for a troublesome plugin to help keep your session running if it crashes. Synkopa remembers the choice on this computer.
+- **Hybrid 2.0.** Layer the synth with your own sample, a StinStudio instrument or one of 24 built-in textures. Play the recording straight or turn it into a cloud of grains, then shape both layers with the XY pad.
+- **Plugin isolation.** Choose **Run in a separate process** for a troublesome plugin to help keep your session running if it crashes. StinStudio remembers the choice on this computer.
 - **Night Tram** is the new demo song, with guitar and rock drums at 91 BPM. Both Night Tram and OBSIDIAN 2093 are under File → Open recent. Help → Guided start walks you through your first beat.
 
 ### Changed
@@ -95,7 +95,7 @@ shown in the app after an update and is published as the release notes (see
 
 ### Changed
 
-- Command line: `--track N` now counts tracks the way the Playlist names them, so `synkopa import loop.wav --track 1` lands on Track 1 (it used to land on Track 2). This applies to `import`, `midi import`, `musicxml import`, `takes`, `comp` and `auto-add`; `--track 0` is now refused. Scripts that passed the old 0-based number need 1 added. `synkopa context` lists each track's `number` next to its `index`; a clip's `track` in project JSON and in `apply` ops still counts from 0.
+- Command line: `--track N` now counts tracks the way the Playlist names them, so `stinstudio import loop.wav --track 1` lands on Track 1 (it used to land on Track 2). This applies to `import`, `midi import`, `musicxml import`, `takes`, `comp` and `auto-add`; `--track 0` is now refused. Scripts that passed the old 0-based number need 1 added. `stinstudio context` lists each track's `number` next to its `index`; a clip's `track` in project JSON and in `apply` ops still counts from 0.
 
 ### Fixed
 
@@ -130,7 +130,7 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
-- Synkopa starts on Windows without requiring the optional ONNX/DirectML libraries at launch; the installer includes the required Visual C++ runtime. Windows ASIO build and installation checks were improved.
+- StinStudio starts on Windows without requiring the optional ONNX/DirectML libraries at launch; the installer includes the required Visual C++ runtime. Windows ASIO build and installation checks were improved.
 - Stop releases held MIDI and computer-keyboard notes without cutting effect tails; a second Stop still silences the sound.
 - Channel header controls no longer shift as volume readouts change length.
 - Improved MusicXML import and export of tuplets, grace notes and pickup measures.
@@ -144,7 +144,7 @@ shown in the app after an update and is published as the release notes (see
 - **Bake sung lyrics.** Add lyrics to notes, install a voicebank from the Library and bake a pattern into a vocal audio clip while keeping the original notes editable.
 - **Smarter track organization.** Track names and colors can follow their musical content, with take classification and improved channel splitting.
 
-- **Plugin windows on macOS.** A VST3 instrument or effect with its own editor now opens it on a Mac too, under Synkopa's header with the channel's LED, PAN, VOL and mixer box, the gear for the parameter list, the pin and the close button. The windows float above Synkopa while it is the active app; pin one to keep it on top of other apps. With the typing piano on, the letter rows, Space and Synkopa's shortcuts keep working while a plugin window is in front (the keyboard button in the header gives every key to the plugin instead).
+- **Plugin windows on macOS.** A VST3 instrument or effect with its own editor now opens it on a Mac too, under StinStudio's header with the channel's LED, PAN, VOL and mixer box, the gear for the parameter list, the pin and the close button. The windows float above StinStudio while it is the active app; pin one to keep it on top of other apps. With the typing piano on, the letter rows, Space and StinStudio's shortcuts keep working while a plugin window is in front (the keyboard button in the header gives every key to the plugin instead).
 
 ### Fixed
 
@@ -155,19 +155,19 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
-- **Synkopa starts on macOS again.** 0.9.51 quit right at launch ("wave-app quit unexpectedly", *Library missing: liblzma.5.dylib*) on Macs without Homebrew's `xz` package. The library is now built into the app, and every Mac release is checked so that it loads only libraries macOS itself provides.
+- **StinStudio starts on macOS again.** 0.9.51 quit right at launch ("wave-app quit unexpectedly", *Library missing: liblzma.5.dylib*) on Macs without Homebrew's `xz` package. The library is now built into the app, and every Mac release is checked so that it loads only libraries macOS itself provides.
 
 ## 0.9.51 — 2026-12-09
 
 ### Added
 
-- **Make your first beat.** The first start opens a guided screen built from Synkopa's real editors: pick Trap or Lo-Fi, click in the drums the checklist asks for (the Channel Rack outlines the steps still to click), write the 808 and a melody in the Piano roll, arrange the song in the Playlist and export it. Every task is checked against the project, so undo or another way of doing it counts; each step has **Fill in for me** and **Skip**. While the guide is open, the melody snaps to the song's key and stays inside the loop; **Full studio** leaves at any time and keeps the project. **Help → Guided start…** reopens it.
-- **Get free plugins.** **Help → Get free plugins…** (also in the effect picker and at the end of the plugin instruments in **+ Channel**) lists free VST3 instruments and effects with a screenshot, license, size, GitHub stars and whether the plugin passed Synkopa's plugin check on your system. **Install** downloads, verifies and installs the plugin and rescans, so it shows up right away; **Update** and **Remove** are there too. CLI: `synkopa store`.
+- **Make your first beat.** The first start opens a guided screen built from StinStudio's real editors: pick Trap or Lo-Fi, click in the drums the checklist asks for (the Channel Rack outlines the steps still to click), write the 808 and a melody in the Piano roll, arrange the song in the Playlist and export it. Every task is checked against the project, so undo or another way of doing it counts; each step has **Fill in for me** and **Skip**. While the guide is open, the melody snaps to the song's key and stays inside the loop; **Full studio** leaves at any time and keeps the project. **Help → Guided start…** reopens it.
+- **Get free plugins.** **Help → Get free plugins…** (also in the effect picker and at the end of the plugin instruments in **+ Channel**) lists free VST3 instruments and effects with a screenshot, license, size, GitHub stars and whether the plugin passed StinStudio's plugin check on your system. **Install** downloads, verifies and installs the plugin and rescans, so it shows up right away; **Update** and **Remove** are there too. CLI: `stinstudio store`.
 - **Clean up recording.** Right-click an audio clip (or use **Clean up…** in the Sample editor) to remove clicks, mains hum and background noise from a home take. It detects what the take needs, shows the noise floor, hum and clicks it found, lets you set the strength and A/B the original against the cleaned version before **Apply**. Speech uses a neural denoiser downloaded once. The take is replaced by a cleaned copy in one undo step; timing does not change.
 - **MusicXML scores.** **File → Import → MusicXML file…** brings in a score from MuseScore, Sibelius or Finale as a pattern with a Keys channel per part (optionally with the score's key, meter and tempo). The Piano roll menu's **Export pattern as MusicXML…** writes a pattern as a piano score, ready to open in notation software.
 - **Project info.** **File → Project info…** sets the song's title, creator and license. Video and MP3 exports carry them as tags, so an upload shows the song's name instead of the file's.
 - **Drag a project into the window to open it.** Drop a shared project ZIP (from **File →
-  Export → Project as ZIP…**) or a `.synkopa` file on Synkopa. A ZIP unpacks into a new folder
+  Export → Project as ZIP…**) or a `.synkopa` file on StinStudio. A ZIP unpacks into a new folder
   beside it and the project opens; nothing existing is overwritten. **File → Open…** takes
   ZIPs too.
 
@@ -177,7 +177,7 @@ shown in the app after an update and is published as the release notes (see
 - **Song Starter sounds better and keeps two genres.** **Trap** is a two-bar loop at 103 BPM in C minor with a layered snare and clap, hat rolls and an 808 that plays at an audible pitch; **Lo-Fi** has swung tape drums, FM electric piano chords and a warm bass. Pop, House and Ambient are gone.
 - **Chords effect: name chords by the capo shape.** With a capo set, **Names → Capo shapes** shows the grip you finger (a Cm with a capo on fret 3 reads Am, "Sounds as Cm").
 - **What's new** has a Discord button.
-- **Replace shows the same short list as + Channel.** Right-click a channel → **Replace** now lists Synth, Synkopa Instruments, Hybrid, Music Box, Resonator, **Browse Samples…** and your plugin instruments with **Get free plugins…**, instead of every sample folder first and the plugins at the very bottom. To swap in a sample, drag it from the browser onto the channel.
+- **Replace shows the same short list as + Channel.** Right-click a channel → **Replace** now lists Synth, StinStudio Instruments, Hybrid, Music Box, Resonator, **Browse Samples…** and your plugin instruments with **Get free plugins…**, instead of every sample folder first and the plugins at the very bottom. To swap in a sample, drag it from the browser onto the channel.
 
 ### Fixed
 
@@ -187,7 +187,7 @@ shown in the app after an update and is published as the release notes (see
 
 ### Added
 
-- **Chords**, a mixer effect for learning to play a song. While the song plays it shows the chord sounding now and the next one with a countdown in beats, each with the keys to press on a piano (root in the left hand, the chord in the right, moving as little as possible) and a guitar chord box. **Simple** shows only major and minor chords; **Capo** changes the guitar shapes to what you finger with a capo. It reads everything its insert plays: songs through the chord model, pattern notes exactly. On the Master it follows the whole song. CLI: `synkopa chords --fx ID`.
+- **Chords**, a mixer effect for learning to play a song. While the song plays it shows the chord sounding now and the next one with a countdown in beats, each with the keys to press on a piano (root in the left hand, the chord in the right, moving as little as possible) and a guitar chord box. **Simple** shows only major and minor chords; **Capo** changes the guitar shapes to what you finger with a capo. It reads everything its insert plays: songs through the chord model, pattern notes exactly. On the Master it follows the whole song. CLI: `stinstudio chords --fx ID`.
 - **Detached windows for a second monitor.** Right-click the title bar of the Channel Rack, Piano roll or Mixer and choose **Detached (own window)** to give it a window of its own, like FL Studio's Detached option. Move it to any screen; it reopens where you left it, also after a restart. The button in its title bar brings it back into the main window.
 - **Resonator**, a new instrument (**+ Channel → Resonator**) that sounds like struck, plucked, bowed or dusted real objects: marimbas, bells, gongs, kalimbas, koto, cello swells, rain on glass. Nothing to download; every note is calculated as it plays.
 - **Video export.** In **File → Export**, choose **Video** to render the song as a WebM or MP4 with spectrum bands, an oscilloscope and a progress line drawn from the mix, optional cover art behind them, in 16:9 1080p or 9:16 for Shorts and TikTok. The first video export downloads ffmpeg once if it is not installed.
@@ -215,11 +215,11 @@ shown in the app after an update and is published as the release notes (see
 - The Browser's **Audio** tab selects several sounds (**Ctrl+click**, **Shift+click**, **Ctrl+A**) and deletes them with **Delete**, together with the clips and sampler channels that play them, in one undo step. Dragging several sounds drops them on the Playlist one track each.
 - **Hear a chord loop.** In **Detect tempo, key and chords…**, click **▶** next to a loop card to play it over and over: the song's own bars, the detected chords on the instrument picked for sending (or a piano), or both, with the sounding chord lit. Switching keeps the loop going; **Esc** stops. Click a single chord to hear it once. Nothing is added to the project until you send it.
 - **Chord loops.** **Detect tempo, key and chords…** now lists the progressions the song repeats, for example the verse and the chorus, as cards. Each card shows the chords, how many times the loop repeats and where it plays. Each chord is the one most repetitions play, so a bar the detector misheard once is outvoted. Loops are read on the song's own bars even when the recording does not line up with the project's grid or its tempo drifts, and start on the key's root chord where they have one. **Send loop to piano roll** writes the loop once, into a pattern whose clip repeats it under the song.
-- **Song sections.** Click **Sections** in the chords part of **Detect tempo, key and chords…** to see the song's intro, verse, chorus, bridge and other sections on the clip's timeline. Click a section to pick its bars. The chord loops are then found on the bars the song really plays and named after their section, for example **Verse** and **Chorus**. Sections use the all-in-one model (about 12 MB), downloaded once; audio not split into stems yet is split first. In the CLI: `synkopa chords --clip ID --structure` and `synkopa structure-model --install`.
+- **Song sections.** Click **Sections** in the chords part of **Detect tempo, key and chords…** to see the song's intro, verse, chorus, bridge and other sections on the clip's timeline. Click a section to pick its bars. The chord loops are then found on the bars the song really plays and named after their section, for example **Verse** and **Chorus**. Sections use the all-in-one model (about 12 MB), downloaded once; audio not split into stems yet is split first. In the CLI: `stinstudio chords --clip ID --structure` and `stinstudio structure-model --install`.
 
 ### Changed
 
-- **AI variations stay in the Generate window, with Replace, and work on patterns.** **Generate variation…** (now also in a pattern clip's menu) renders three variations of the range into the **Variation** tab, listed under the **Original** to compare one by one. **Replace** cuts the clip at the range and puts the chosen variation there as audio on the same track, into the same mixer insert, in one undo step. Variations no longer add takes to a comp, and generating no longer continues in the background after the window closes. CLI: `synkopa variation` now replaces the range directly. Each take comes back at the loudness of the range it replaces, an empty prompt names the part's instrument (from track, clip or channel names, or a bass line by its low energy), and a take where the model dropped the part is rendered again up to twice.
+- **AI variations stay in the Generate window, with Replace, and work on patterns.** **Generate variation…** (now also in a pattern clip's menu) renders three variations of the range into the **Variation** tab, listed under the **Original** to compare one by one. **Replace** cuts the clip at the range and puts the chosen variation there as audio on the same track, into the same mixer insert, in one undo step. Variations no longer add takes to a comp, and generating no longer continues in the background after the window closes. CLI: `stinstudio variation` now replaces the range directly. Each take comes back at the loudness of the range it replaces, an empty prompt names the part's instrument (from track, clip or channel names, or a bass line by its low energy), and a take where the model dropped the part is rendered again up to twice.
 - **Loop Sketchpad** and **Generate variation** are now one **Generate audio** window with two tabs: **New loop** makes takes from a description, **Variation** reworks part of an audio clip as a new take. Model downloads show their size and percentage and can be cancelled. The variation model list says what each model is good for and marks the recommended one (XL Turbo with a GPU, Turbo otherwise).
 - Double-click a comp clip's name bar to open it in the sample editor, as with an audio clip. It shows the take heard where you clicked and has the clip's mute light, pan, volume, mixer insert and fades. **Whole take** plays the shown take over the whole clip, and **Flatten comp** turns the window into the full audio clip editor. Double-clicking the clip's body still shows the take lanes.
 - Picking chords on the chord strip snaps to whole bars (hold **Alt** for beats). You can drag either edge of the pick and **Shift**+click to extend it. A picked part lists its chords with repeats folded instead of every chord.
@@ -238,7 +238,7 @@ shown in the app after an update and is published as the release notes (see
 - Undo after swapping a sample with a middle-click restores the previous sample.
 - Submenus no longer close while you move the mouse diagonally towards them.
 - Opening a project without its plugins lets you insert a fresh copy of the same plugin right away.
-- A project saved after removing a sound that had a looped sampler channel opens again (it was refused as "not a Synkopa project").
+- A project saved after removing a sound that had a looped sampler channel opens again (it was refused as "not a StinStudio project").
 - With **Sections** on, **Send loop to piano roll** makes a pattern exactly as long as the loop, so its repeats stay with the song instead of drifting a bar per pass. A single missed downbeat no longer hides a loop.
 - Reopening **Detect tempo, key and chords…** while the sections analysis of the last opening is still stopping waits for it instead of reporting that one is already running.
 - Stopping a chord loop, or playing another, stops the render of the previous one at once, so the next one starts without a wait.
@@ -259,13 +259,13 @@ shown in the app after an update and is published as the release notes (see
 
 ### Changed
 
-- Individual recordings used by **Synkopa Instruments** now sit in a collapsed **Instrument samples** section. Expand it to browse the recordings or include them in sample searches.
+- Individual recordings used by **StinStudio Instruments** now sit in a collapsed **Instrument samples** section. Expand it to browse the recordings or include them in sample searches.
 
 ### Fixed
 
 - TAP tempo works when an audio clip reaches the end of the Playlist.
 - Resizing the Mixer across the routing-lane threshold keeps the channel strips mounted.
-- MIDI ports used only for notes leave external sequencers running independently when you stop Synkopa. Dense passages reserve space for note releases, and a full MIDI queue retries transport messages.
+- MIDI ports used only for notes leave external sequencers running independently when you stop StinStudio. Dense passages reserve space for note releases, and a full MIDI queue retries transport messages.
 
 ## 0.9.47 — 2026-12-04
 
@@ -312,10 +312,10 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
-- **A project that closes Synkopa while opening is no longer reopened at every start.** The next
+- **A project that closes StinStudio while opening is no longer reopened at every start.** The next
   start offers it back: **Open without plugins** (each plugin waits for **Load anyway**, so you
   can find the one that crashes), **Open with plugins**, or **Not now**.
-- **A plugin you loaded anyway that crashed Synkopa** is not loaded again at the next start: its
+- **A plugin you loaded anyway that crashed StinStudio** is not loaded again at the next start: its
   slot is bypassed and says why.
 - **Unplugging or switching an audio device no longer freezes the app.** A lost output is
   reopened once it settles, a lost microphone stops the recording but playback goes on, and
@@ -334,7 +334,7 @@ shown in the app after an update and is published as the release notes (see
   project currently shadows. Saved with the app's settings, not with the song.
 - **Fine pitch for single notes** in the Piano roll, as in FL Studio. The lane under the notes
   has a third target, **Fine**: drag a note's bar up or down to detune it by up to an octave
-  (10-cent steps, Ctrl for single cents). Synkopa's own instruments play it; a VST3 plugin is
+  (10-cent steps, Ctrl for single cents). StinStudio's own instruments play it; a VST3 plugin is
   sent it as the note's tuning, which not every plugin follows.
 - **Stretch handle in the Piano roll**, as in FL Studio. Select notes and drag the double arrow
   that appears right of them: their starts and lengths scale together. It lands on the grid; Alt places it
@@ -408,7 +408,7 @@ shown in the app after an update and is published as the release notes (see
 - **Play starts at once again.** With a long look-ahead effect in the mix, Play could light up
   while the position stayed put and nothing played for seconds, on every later Play until a
   restart.
-- **A VST3 instrument plays from its own window** before the first note from Synkopa (Vital's
+- **A VST3 instrument plays from its own window** before the first note from StinStudio (Vital's
   on-screen keyboard was silent).
 - **The root-note knob of a plugin or Music Box window sits in the title bar** with pan and
   volume. It was a larger knob that hung below the bar.
@@ -422,7 +422,7 @@ shown in the app after an update and is published as the release notes (see
 
 - **VST3 plugins on Apple Silicon Macs.** Scan the standard or your own VST3 folders from
   File → Settings… → Plugins, play instruments in the Channel Rack and put effects on the
-  mixer. Plugins need an arm64 or Universal build; their parameters use Synkopa's controls
+  mixer. Plugins need an arm64 or Universal build; their parameters use StinStudio's controls
   (the plugins' own editor windows don't open on a Mac yet).
 - **Mapping formulas for MIDI links**, as in FL Studio. The curve button on each row of
   File → <strong>MIDI mappings…</strong> picks **Default, Inverted, Log scale, Inverted log
@@ -440,7 +440,7 @@ shown in the app after an update and is published as the release notes (see
 - **A sample folder lists up to 50,000 files** (was 5,000), so large libraries show in full.
 - **Silent Channel Rack steps**, as in FL Studio: lighting a step no longer plays the channel.
   Note preview (Settings → General) covers the Piano roll, the rack's key lane and presets.
-- **A shorter + Channel menu.** The Synthesizer, Synkopa Instruments, Hybrid and Music Box have
+- **A shorter + Channel menu.** The Synthesizer, StinStudio Instruments, Hybrid and Music Box have
   their own rows, every scanned VST3 instrument is listed directly, and **Browse Samples…**
   opens the Browser's Library.
 - **Automation clips behave like other clips:** right-click off a point deletes the clip,
@@ -489,7 +489,7 @@ shown in the app after an update and is published as the release notes (see
 - **Quick buttons that undo themselves.** **No clicks** is a toggle now, and **Fit to …** names
   the length nearest to the sample (*Fit to 4 bars*), so it always works; click it again for
   the sample's own length.
-- **Functions behind a gear.** The Synth, Synkopa Instruments, the Music Box and a plugin's
+- **Functions behind a gear.** The Synth, StinStudio Instruments, the Music Box and a plugin's
   settings window show Functions from a gear at the left of the title bar instead of a tab bar.
   A plugin's and a Music Box's window has a **Root** knob beside its levels.
 - **The mixer light replaces M / S**: click = off / on; right-click, middle click or Ctrl+click =
@@ -502,14 +502,14 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
-- **No console window flashes** at Windows startup while Synkopa checks for running sessions.
+- **No console window flashes** at Windows startup while StinStudio checks for running sessions.
 
 ## 0.9.43 — 2026-12-02
 
 ### Fixed
 
 - **Updates no longer fail when the connection drops.** If the download of a new version is
-  interrupted, Synkopa waits a moment and continues where it stopped, and **Try again**
+  interrupted, StinStudio waits a moment and continues where it stopped, and **Try again**
   continues too instead of starting over.
 
 ## 0.9.42 — 2026-12-02
@@ -518,7 +518,7 @@ shown in the app after an update and is published as the release notes (see
 
 - **Channel settings like FL Studio, for every channel.** Every channel window, and a plugin's
   own window, has one header with the channel's light (click = mute, right-click = solo), **PAN**,
-  **VOL** and the mixer box. The **gear** in a plugin's window switches to Synkopa's settings in
+  **VOL** and the mixer box. The **gear** in a plugin's window switches to StinStudio's settings in
   the same place; **Plugin** switches back.
 - **Functions for every channel, plugins included:** a key range, **One note at a time** with
   **Glide**, an **Arpeggiator** (up, down, up-down, random), **Repeat notes** (echo), **Swing**
@@ -559,7 +559,7 @@ shown in the app after an update and is published as the release notes (see
 - **More scales for the song key.** Besides Major, Minor and the pentatonics, the key picker
   now offers Harmonic minor and Blues, and under **More scales** Dorian, Phrygian, Phrygian
   dominant, Lydian and Mixolydian. The Piano roll highlights them, scale-aware note tools and
-  Pitch Correct follow them, and `synkopa key A harmonic minor` sets one from the command line.
+  Pitch Correct follow them, and `stinstudio key A harmonic minor` sets one from the command line.
 - **Quick mute by sweeping (FL Studio).** Double right-click empty space in the Piano roll or
   the Playlist, keep the second click held and drag: every note or clip you cross is muted,
   as one undo step. If the first one you cross is muted already, the sweep unmutes instead.
@@ -568,16 +568,16 @@ shown in the app after an update and is published as the release notes (see
 - **Muted notes in the Piano roll.** A muted note stays in the pattern, drawn dark, but does
   not play and is left out of MIDI export. **Alt+M** mutes the selected notes (or unmutes
   them when they are all muted), **Alt+Shift+M** unmutes them.
-- **Help → About Synkopa.** Shows the version you are running, when it was released, your
+- **Help → About StinStudio.** Shows the version you are running, when it was released, your
   system and the licence, with links to the user guide, this version's release notes and the
   source code on GitHub.
   **Copy version info** puts the version, release date and system on the clipboard for a bug
   report.
-- **The key badge notices when the song changes key.** A moment after each edit, Synkopa
+- **The key badge notices when the song changes key.** A moment after each edit, StinStudio
   listens to the melodic notes on the Playlist and the audio clips. When the song clearly
   sounds in another key than the one set (or none is set), a blue arrow appears on the key
   badge; the picker says **Sounds like A minor** with **Use** and **Keep**. Nothing changes
-  until you choose, and a kept key is not suggested again. `synkopa key` prints the same analysis.
+  until you choose, and a kept key is not suggested again. `stinstudio key` prints the same analysis.
 - **Loops that fit the song.** The Library now knows which samples are loops and which are
   one-shots, and a loop's tempo and key — read from the file name (`Drums_124_Am.wav`) or found
   by listening in the background, with results cached until a file changes. Under the search, **Loops** and
@@ -604,7 +604,7 @@ shown in the app after an update and is published as the release notes (see
   **Auto** or **Wrap** (FL Studio's Cut, Leave and Wrap remainder). **Auto**, the new default,
   keeps rendering after the end until the last reverb or delay has died away, then stops on
   the last audible sample, up to 30 seconds; stems each ring out as long as they are audible.
-  `synkopa render --tail auto` does the same from the command line.
+  `stinstudio render --tail auto` does the same from the command line.
 - **Sampler from a clip plays exactly what the clip plays.** **Add as sampler channel** on an
   audio clip, or dragging the clip onto the Channel Rack, makes a sampler of the part of the
   recording the clip plays, with its pitch, stretch, warp markers, reverse, fades, gain and
@@ -669,12 +669,12 @@ shown in the app after an update and is published as the release notes (see
   grid: the audio around it speeds up or slows down to fit, keeping its pitch. Double-click a
   marker to remove it. Fix a rushed snare or a late vocal word without cutting the clip.
 - **Hybrid: a recorded instrument and the synth as one sound.** A new instrument that plays the
-  recordings of a Synkopa Instruments instrument together with the synth's oscillators, through
+  recordings of a StinStudio Instruments instrument together with the synth's oscillators, through
   one filter, one envelope and the synth's effects. 13 presets for bells, keys, plucks, flutes
   and pads, such as Glass Bell, Tape Piano, Kalimba Sky and Lo-Fi Flute; pick another instrument
   in the **Sample layer** strip to keep a sound's shape and change what it is made of. Add it
   from **+ Channel → Hybrid**.
-- **Six new instruments in Synkopa Instruments.** **Flute** (sustain, vibrato and staccato; short
+- **Six new instruments in StinStudio Instruments.** **Flute** (sustain, vibrato and staccato; short
   notes play staccato by themselves), **Kalimba**, **Marimba**, **Glockenspiel**, **Tubular Bells**
   and an **FM Electric Piano**, the glassy digital piano of 80s ballads and R&B. All are free
   recordings in the public domain; download each from its card in the instrument library, where
@@ -716,7 +716,7 @@ shown in the app after an update and is published as the release notes (see
   Concert Harp up to 70 ms, the Grand Piano up to 36 ms and the Flute, Upright Piano, Marimba, Glockenspiel and Vibraphone a
   few milliseconds, because their recordings begin with silence. Every note now starts at its
   attack.
-- The interface scale you chose is applied when Synkopa starts (it stayed at 100%).
+- The interface scale you chose is applied when StinStudio starts (it stayed at 100%).
 - A tempo change that would stretch part of a warped clip too far is refused with a message,
   instead of leaving the clip playing unwarped and impossible to edit.
 - The RMS part of the mixer meters reads correctly while the transport is stopped (playing a
@@ -781,11 +781,11 @@ shown in the app after an update and is published as the release notes (see
 ### Fixed
 
 - **Windows recording with WASAPI.** Capture has more headroom. When the driver reports the
-  timing of dropped input, Synkopa keeps the gap in the take so later audio stays in time
+  timing of dropped input, StinStudio keeps the gap in the take so later audio stays in time
   and softens clicks at its edges. Driver-reported gaps count under **Input dropouts**.
 - A failed project switch preserves saved drafts, and selecting an already open draft
   preserves its undo history.
-- Synkopa refuses a tempo change that would extend an audio clip beyond the Playlist.
+- StinStudio refuses a tempo change that would extend an audio clip beyond the Playlist.
 - The Library arrow keys follow the selected row when the same sample also appears in Recent.
 
 ## 0.9.37 — 2026-11-27
@@ -823,13 +823,13 @@ shown in the app after an update and is published as the release notes (see
 
 - **Share projects with tempo or meter changes only with 0.9.37 or newer.** Opening such a
   project in 0.9.36 or older and saving it there drops the changes. From this version on, a
-  project saved by a newer Synkopa opens with a warning that saving may lose what this version
+  project saved by a newer StinStudio opens with a warning that saving may lose what this version
   does not know.
 
 ### Fixed
 
 - **Linux: the deb and rpm packages install the ALSA library they need.** On a minimal system
-  without it, Synkopa (and the `synkopa` command) did not start: "libasound.so.2: cannot open
+  without it, StinStudio (and the `stinstudio` command) did not start: "libasound.so.2: cannot open
   shared object file".
 
 ## 0.9.36 — 2026-11-26
@@ -848,17 +848,17 @@ shown in the app after an update and is published as the release notes (see
   12-bit drums, VHS, an old 78 and total destruction. Find it in the effect picker under Tone (or
   search "lo-fi", "vinyl", "rc-20").
 
-- **Connect Synkopa to your AI agent as tools.** `synkopa mcp` serves the command line over the
+- **Connect StinStudio to your AI agent as tools.** `stinstudio mcp` serves the command line over the
   Model Context Protocol, so Claude Code, Cursor, VS Code or Codex can read your project, write
   patterns and notes, mix and render without a terminal. Nothing more to install: add a server
-  with the command `synkopa` and the argument `mcp` (Claude Code:
+  with the command `stinstudio` and the argument `mcp` (Claude Code:
   `claude mcp add --scope user synkopa -- synkopa mcp`). Every edit is still one undo step in
   the app. For Claude Code there is also a plugin with a skill that teaches the workflow:
   `/plugin marketplace add miskibin/synkopa`.
 
 ### Changed
 
-- **Main volume is how loud Synkopa plays, not the Master fader.** The knob in the toolbar used
+- **Main volume is how loud StinStudio plays, not the Master fader.** The knob in the toolbar used
   to move the mixer's Master fader. It now works like FL Studio's main volume: it turns the
   song, pattern and sample previews and the metronome up or down on your speakers, and leaves
   the mix alone. Exports, the Master fader and the meters do not change with it. It is
@@ -878,12 +878,12 @@ shown in the app after an update and is published as the release notes (see
   one, vibrato and scoops stay inside their note, and notes end where the singing does — so the
   pitch editor's notes and **Copy notes** into the Piano roll follow the melody as it was sung.
   Without it nothing changes. The chip beside **Copy notes** shows which finder is in use; also
-  `synkopa note-model [--install]`.
+  `stinstudio note-model [--install]`.
 - **Convert to MIDI.** Right-click an audio clip → **Convert to MIDI…** turns its melody into Piano roll
   notes in a new pattern right under it, on a new piano or a channel you pick, as one undo step. The
   preview shows the sung pitch and the notes it will write, and follows the settings as you change them:
   the shortest note kept, timing as sung or on a grid, velocity following the singing or fixed, and a
-  key range that drops octave slips. Pitch edits on the clip are included. Also `synkopa audio-to-midi`.
+  key range that drops octave slips. Pitch edits on the clip are included. Also `stinstudio audio-to-midi`.
 
 - **Master: a richer, hands-on display.** Drag the five blue dots on the balance graph to shape the
   tone EQ, the dashed lines to move the glue's crossovers, and the orange marks to set each band's
@@ -911,20 +911,20 @@ shown in the app after an update and is published as the release notes (see
   against the reference before and after, what each stage is doing while you play, and warns
   when a target would cut the peaks so hard you will hear it. **Level
   match** turns the master down to the mix's loudness, so the power button compares sound, not
-  volume. From the command line: `synkopa master-listen --fx ID [--target 0..4]`.
+  volume. From the command line: `stinstudio master-listen --fx ID [--target 0..4]`.
 - **Downloads work behind a company proxy.** Library kits and models used to fail with
   "invalid peer certificate: UnknownIssuer" on a work computer whose proxy re-signs HTTPS.
-  Synkopa now trusts the Windows certificate store like your browser does, and when that is still
+  StinStudio now trusts the Windows certificate store like your browser does, and when that is still
   not enough, **Settings → General → Network → Ignore certificate errors** skips the check. The
   error message points to it. Downloads are still verified against their checksums.
 
-- **Mix assistant.** While you play, Synkopa listens for mixer tracks that cover each other: both
+- **Mix assistant.** While you play, StinStudio listens for mixer tracks that cover each other: both
   loud in the same frequencies at the same time, bar after bar, like a kick and an 808 at 50 Hz.
   Only then a small amber badge appears on the track that should give way; click it to **Make
   room** or **Ignore this pair**. Nothing changes until you click. Make room adds an ordinary EQ
   whose one dynamic band dips that range only while the other track hits (keyed through the same
   sidechain the Compressor uses), so the 808 keeps its weight between kicks. Switch it off in
-  Settings ▸ Editing. From the command line: `synkopa mix`, `mix fix N`, `mix ignore N`.
+  Settings ▸ Editing. From the command line: `stinstudio mix`, `mix fix N`, `mix ignore N`.
 - **Sidechain for the EQ.** An EQ with dynamic bands can listen to another mixer track (*Sidechain*
   under its graph): each dynamic band then moves only while that track is loud in the band — duck a
   pad's mids under the vocal, or a bass's low end under the kick.
@@ -935,7 +935,7 @@ shown in the app after an update and is published as the release notes (see
   out for good. Setting a loop removes that channel's notes past it (one undo step, nothing
   hidden), and every later write to that channel stops at the loop too; the pattern's
   length and its playlist clips never change because of a loop. From the
-  command line: `synkopa pattern --id 2 --ch shaker --steps "x.x" --loop 3`.
+  command line: `stinstudio pattern --id 2 --ch shaker --steps "x.x" --loop 3`.
 
 ### Changed
 - **A shorter audio clip menu.** Right-clicking an audio clip on the Playlist no longer lists what
@@ -978,7 +978,7 @@ shown in the app after an update and is published as the release notes (see
 - **Channel loops:** MIDI export keeps every note of the last repeat, and Ctrl+Shift+←/→ shifts a
   looped channel within its loop.
 - **Downloads:** a library kit download larger than expected is stopped instead of filling the
-  memory, and two note-model installs at once (the app and `synkopa note-model --install`) no
+  memory, and two note-model installs at once (the app and `stinstudio note-model --install`) no
   longer clash.
 
 ## 0.9.34 — 2026-11-24
@@ -991,9 +991,9 @@ shown in the app after an update and is published as the release notes (see
   start with), click a chord to pick it, then **Send to piano roll**: the chords become a new
   pattern of block chords — root in the bass, each chord in the inversion nearest the one before —
   on a new piano or a channel you choose, placed under the clip. Uses the ChordMini model (17 MB,
-  MIT licence), downloaded the first time. From the command line: `synkopa chords --clip ID
+  MIT licence), downloaded the first time. From the command line: `stinstudio chords --clip ID
   [--to-pattern]`.
-- **Two guitars in Synkopa Instruments:** a **Hollow Body Guitar** (a Gretsch, clean: chords,
+- **Two guitars in StinStudio Instruments:** a **Hollow Body Guitar** (a Gretsch, clean: chords,
   rhythm and lines) and a **Jazz Club Guitar** (a Höfner Club archtop, warm and round). Every
   semitone is recorded, with three dynamics, several takes per note and the soft sound of the hand
   damping the strings. They play like a guitar: each note goes onto one of six strings, a chord
@@ -1013,7 +1013,7 @@ shown in the app after an update and is published as the release notes (see
   alone shortens or extends the loop. With no loop, a right-click still opens the ruler menu.
 
 ### Changed
-- **Synkopa Keys is now Synkopa Instruments**, with a new, larger window. Choosing an instrument
+- **StinStudio Keys is now StinStudio Instruments**, with a new, larger window. Choosing an instrument
   is a library of cards with each instrument's picture, a short description, category filters
   (Pianos, Electric pianos, Guitars, Strings, Mallets) and a Download button on the ones you do not
   have yet. Click through them while playing the keyboard below, or step with the ‹ › arrows on the
@@ -1045,7 +1045,7 @@ shown in the app after an update and is published as the release notes (see
   of numbers, in the Playlist, Piano roll and Pitch editor alike.
 - **Piano roll note properties name their units:** the start is bar, beat and sixteenth (typed with
   colons or dots, like the ruler), and common lengths show as fractions such as 1/8 or 1/12.
-- **Ask ChatGPT** (toolbar, Help, F1 and the command palette) opens ChatGPT directly with a Synkopa
+- **Ask ChatGPT** (toolbar, Help, F1 and the command palette) opens ChatGPT directly with a StinStudio
   starter prompt and your question; a question too long for a link is copied for you to paste.
 - The command palette names the panel in every dock and float command ("Dock Mixer at the bottom").
 - **File → Open demo project** opens the demo, asking first about unsaved changes.
@@ -1056,17 +1056,17 @@ shown in the app after an update and is published as the release notes (see
   instead of drawing over the channels above and below.
 - **The typing keyboard plays the channel selected in the Channel Rack,** also while another
   channel's window is still open.
-- **The `synkopa` command now works in Git Bash on Windows,** the shell coding agents use there;
+- **The `stinstudio` command now works in Git Bash on Windows,** the shell coding agents use there;
   before, only PowerShell and cmd found it.
 - **The Gate and Filter windows open wide enough** for their controls instead of at the generic size.
 - **Each Settings tab starts at the top** instead of where the previous tab was scrolled to.
-- `synkopa --project FILE ... --label TEXT` names the undo step as asked; before, the label was
+- `stinstudio --project FILE ... --label TEXT` names the undo step as asked; before, the label was
   ignored when working on a project file.
 
 ## 0.9.33 — 2026-11-23
 
 ### Added
-- **Synkopa Keys is now a sampled-instrument player, like Kontakt.** Its window has an instrument
+- **StinStudio Keys is now a sampled-instrument player, like Kontakt.** Its window has an instrument
   browser: the Grand Piano that ships with the app, an Upright Piano, three electric pianos
   (Wurlitzer, Yamaha CP80, Pianet), a String Section, a Solo Violin, a Concert Harp and a Vibraphone — each a free
   download of 21–198 MB from its button, open recordings you can use in your music. The grand
@@ -1076,7 +1076,7 @@ shown in the app after an update and is published as the release notes (see
   the keyswitches tinted red on the keyboard, or leave them on **Auto**, which plays fast notes
   spiccato and long ones with the bow. Release has an **Auto** setting that lets each
   instrument ring the way it was recorded (a harp rings out, a damped piano note stops). Slide
-  notes glide every instrument. From the command line: `synkopa channels --keys --instrument
+  notes glide every instrument. From the command line: `stinstudio channels --keys --instrument
   wurlitzer`, `--articulation pizzicato`. The installer grows by about 10 MB.
 - **Gate and Filter effects.** The **Gate** removes noise and bleed between notes and hits:
   a hum under a guitar, the kick in a snare mic, room noise between vocal phrases. Hysteresis and
@@ -1090,7 +1090,7 @@ shown in the app after an update and is published as the release notes (see
   offset) or the level of the sound (auto-wah) moves the cutoff, and so can another track (a kick
   pumping a pad). Drive and a soft clip add character. Its window draws the response as it moves.
   11 and 12 presets. Both are under Dynamics / Repair and Tone / Modulation in the effect picker,
-  and `synkopa add-fx --type gate|filter` adds them from the command line.
+  and `stinstudio add-fx --type gate|filter` adds them from the command line.
 - **Markers on the Playlist, as FL Studio's time markers.** Name the parts of your song (Intro,
   Verse, Hook, Drop) and see them in a strip above the ruler. Press Alt+T to drop a marker where
   the song is (the playhead while it plays) and type its name, or right-click the ruler → Add marker
@@ -1099,7 +1099,7 @@ shown in the app after an update and is published as the release notes (see
   it. Alt+→ / Alt+← (or Alt+Num * / Alt+Num /, as in FL) jump to the next or previous marker, also
   while playing, and Edit → Markers lists them all (the command palette, Ctrl+K, finds them by
   name). Every change is one undo step and markers are saved with the song.
-  `synkopa markers --add Hook --bar 9` and `synkopa markers --loop Hook` do the same from the
+  `stinstudio markers --add Hook --bar 9` and `stinstudio markers --loop Hook` do the same from the
   command line.
 - **Sidechain compression: let the kick duck the bass.** Right-click the kick's mixer strip →
   Sidechain to → Bass, as FL Studio's "Sidechain to this track". The bass's Compressor now listens
@@ -1109,12 +1109,12 @@ shown in the app after an update and is published as the release notes (see
   gain reduction, so you see the pump. The kick insert doesn't even have to be heard: untick Send to →
   Master on it and it still drives the ducking (a "ghost kick"). The maximized mixer shows each sidechain
   as a dashed cable marked SC, and stems keep their ducking. From the command line:
-  `synkopa sidechain --from 1 --to 3`.
+  `stinstudio sidechain --from 1 --to 3`.
 - **Export in place for a time selection.** Draw a loop range on the Playlist ruler and pick File →
   Export loop range in place (or Ctrl+Alt+E with no clip selected): what plays there becomes one
   audio clip, and only that part of the clips is muted; the parts outside keep playing. With clips
   selected, only those are rendered. A bass ducked by the kick stays ducked in the exported audio,
-  even when the kick is not part of the selection. `synkopa export-in-place --from 9 --to 17`.
+  even when the kick is not part of the selection. `stinstudio export-in-place --from 9 --to 17`.
 
 ### Changed
 - **Right-click on a clip's name opens its menu.** Right-clicking the bar with the clip's name
@@ -1127,8 +1127,8 @@ shown in the app after an update and is published as the release notes (see
 ## 0.9.32 — 2026-11-22
 
 ### Fixed
-- **Bouncing in place from the command line now waits for the Synkopa Keys piano.** A
-  `synkopa export-in-place` of a song that plays Synkopa Keys could render while the piano was
+- **Bouncing in place from the command line now waits for the StinStudio Keys piano.** A
+  `stinstudio export-in-place` of a song that plays StinStudio Keys could render while the piano was
   still loading and bounce silence; it now refuses with a clear message until the piano is
   there, exactly like the app's Export in place. Auto vocal, sidechain and the model download
   run through one shared action too, so the button, the session commands and the command line
@@ -1136,8 +1136,8 @@ shown in the app after an update and is published as the release notes (see
   ducking compressor is chosen the same way) and undo steps keep the names the UI gave them.
 - **Zooming the Playlist on Linux no longer flickers.** With Ctrl+wheel on a big song, the view
   could jump sideways or show blank strips (sometimes the whole grid) for a moment on every
-  step. Synkopa now starts Linux's web view without the renderer that caused it. If you want that
-  renderer back, start Synkopa with `WEBKIT_DISABLE_DMABUF_RENDERER=0`.
+  step. StinStudio now starts Linux's web view without the renderer that caused it. If you want that
+  renderer back, start StinStudio with `WEBKIT_DISABLE_DMABUF_RENDERER=0`.
 - On a slower computer, zooming a big song no longer shows the Playlist briefly drawn off its
   place, with an empty strip at its side, before it sharpens.
 
@@ -1148,7 +1148,7 @@ shown in the app after an update and is published as the release notes (see
   rings, so it needs no samples and nothing to install: bass tines ring longest, a harder hit
   sounds brighter, not just louder. Knobs for Ring, Brightness, Body (the wooden box), Mechanical
   (the pin's tick), Spread and Release, all automatable. Pick it from the instrument list, or
-  `synkopa channels --musicbox` from the command line.
+  `stinstudio channels --musicbox` from the command line.
 - **Record knob moves as automation.** Right-click the record button and leave Automation ticked:
   with the song playing, turn a knob or move a fader and the move is written into that control's
   automation clip (made for you if it has none), one undo step per move. It stops writing when you
@@ -1158,7 +1158,7 @@ shown in the app after an update and is published as the release notes (see
 - **Channel groups in the Channel Rack, as FL's filter groups.** Right-click a channel → Group to
   put it in Drums, Bass or a new group; the filter at the rack's top shows every channel, one group or
   the unsorted ones (hidden channels keep playing). Channels added while a group is shown join it, and
-  a group can be renamed or ungrouped from the filter. `synkopa channels --ch Kick --group Drums`
+  a group can be renamed or ungrouped from the filter. `stinstudio channels --ch Kick --group Drums`
   does the same from the command line.
 - **Pan and shift per step in the Channel Rack's graph editor**, as in FL Studio. Next to
   Velocity and Key, Pan places each step left or right, and Shift starts a step a little later
@@ -1176,12 +1176,12 @@ shown in the app after an update and is published as the release notes (see
   arpeggiator (Alt+A, or Tools → Arpeggiate) turns chords into a run of their notes up, down,
   up and down or at random, with the step, note length and octave range you choose; Alt+U opens
   the chop tool with a piece length of your choice. Each is one undo step, and the same tools
-  work from the command line (`synkopa notes chop|glue|arp`).
+  work from the command line (`stinstudio notes chop|glue|arp`).
 - **Slide notes, as in FL Studio.** Turn on Slide in the Piano roll (the glide button next to the
   tools, or S) and the notes you draw become slide notes: they make no sound of their own, they
   bend the notes already playing to their key, and their length is the glide time. An 808 can now
   jump an octave and back in one held note. A slide note is drawn darker, with a triangle at its start; double-click
-  a note to switch Slide on or off. Works on samplers, Synkopa Keys and the Synth; plugin
+  a note to switch Slide on or off. Works on samplers, StinStudio Keys and the Synth; plugin
   instruments ignore slide notes, so the button is greyed out for them.
 
 ### Changed
@@ -1227,7 +1227,7 @@ shown in the app after an update and is published as the release notes (see
   the selection and Shift+click selects a range; drag them onto the Playlist and each lands on its
   own track, from the one you drop on down, all at the same time.
 - **A new project has 30 Playlist tracks**, so there is room to arrange from the start.
-- **Full screen.** F11 (or View → Full screen) fills the whole screen with Synkopa, no taskbar and
+- **Full screen.** F11 (or View → Full screen) fills the whole screen with StinStudio, no taskbar and
   no window frame; F11 again, or the button in the top-right corner, goes back. Settings → Look →
   "Start in full screen" opens the app that way every time.
 
@@ -1250,7 +1250,7 @@ shown in the app after an update and is published as the release notes (see
 ## 0.9.29 — 2026-11-19
 
 ### Added
-- **Synkopa runs on a Mac.** A `.dmg` for Apple Silicon (M1 or later, macOS 13.4 or newer) is part
+- **StinStudio runs on a Mac.** A `.dmg` for Apple Silicon (M1 or later, macOS 13.4 or newer) is part
   of every release from now on, and it updates itself like the Windows and Linux versions. The app
   is not notarized by Apple yet: the first time, open System Settings → Privacy & Security and
   click **Open Anyway**. VST3 plugins are not hosted on macOS yet; the built-in instruments and
@@ -1288,7 +1288,7 @@ shown in the app after an update and is published as the release notes (see
 - **Find a command (Ctrl+K).** Type what you want to do; every menu command is there with its
   shortcut, what you have selected comes first, and a question that is not a command goes to Ask AI.
 - **Pan per note.** The Piano roll's lower lane switches between Velocity and Pan; drag to pan
-  notes left and right, or type it in a note's properties. Plays on sampler, Synth and Synkopa Keys
+  notes left and right, or type it in a note's properties. Plays on sampler, Synth and StinStudio Keys
   channels (not on plugins).
 - **Stereo.** Width (0 % mono … 200 %), Spread to widen even a mono synth or vocal without any
   loss when the song is summed to mono, Bass mono to keep everything under 120 Hz (or your
@@ -1361,7 +1361,7 @@ shown in the app after an update and is published as the release notes (see
   place and with the same length, stretch, pitch, fades and gain; the clip is muted, and one Ctrl+Z
   takes it all back. It runs in the background (about 25 s per minute of audio on a 6-core CPU) with
   progress and Cancel, so you can keep working. The separation model (HTDemucs, 90 MB, MIT licence)
-  is downloaded the first time. Also `synkopa stems --clip ID`.
+  is downloaded the first time. Also `stinstudio stems --clip ID`.
 - **An underrun counter and a CPU meter.** Settings → Audio counts, next to Buffer, every time
   the output ran dry — a buffer rendered too late, or a dropout the driver reports — since a larger
   buffer is the cure; Reset starts a fresh count. Turn on "CPU meter in toolbar" there for FL
@@ -1434,12 +1434,12 @@ shown in the app after an update and is published as the release notes (see
   error, an unplugged interface), pressing Play or playing a pattern shows a notice with the
   reason, **Try again** (reopens the device) and **Audio settings**, instead of silently not
   starting.
-- **Auto vocal from the command line.** `synkopa auto-vocal --clip N` measures a vocal take and puts
+- **Auto vocal from the command line.** `stinstudio auto-vocal --clip N` measures a vocal take and puts
   the tuned chain on its mixer insert in one call — the same chain the app's Auto vocal button
   builds (pitch correction, vocal rider rendered into the audio, compressors, de-esser, reverb,
   limiter), with `--style hard` for rap tuning, `--beat-clip` to take key and level from the
   beat, and `--plan` to only print the proposal. It works without the app open
-  (`synkopa -p song.synkopa …`), so scripts and agents can tune vocals too. `synkopa f0-model --install`
+  (`stinstudio -p song.synkopa …`), so scripts and agents can tune vocals too. `stinstudio f0-model --install`
   downloads the RMVPE pitch model (after printing its licence note) and switches the pitch
   detector to it.
 - **Add a playlist sound to the Channel Rack from its clip.** Dragging a sample into the Playlist
@@ -1455,7 +1455,7 @@ shown in the app after an update and is published as the release notes (see
 - **Less CPU while nothing plays.** Silent tracks and mixer inserts no longer cost anything in
   each audio block: a stopped project uses almost no CPU, and big songs play with more headroom
   (fewer crackles at small buffer sizes).
-- **The loading screen shows the Synkopa logo** above the progress bar.
+- **The loading screen shows the StinStudio logo** above the progress bar.
 
 ### Fixed
 - **Type in value works on pan and EQ Q.** A centred pan (shown "C") and an EQ band's Q accept a
@@ -1501,13 +1501,13 @@ shown in the app after an update and is published as the release notes (see
 - **FL's shortcuts:** Ctrl+D deselects, Ctrl+M switches the metronome, Alt+M mutes the selected
   clips, Ctrl+N saves a new version beside the project (Beat → Beat_2). New project is
   Ctrl+Shift+N. Export in place is in the File menu (Ctrl+Alt+E).
-- **Synkopa remembers where you were:** a saved project reopens on its pattern, channel and start
+- **StinStudio remembers where you were:** a saved project reopens on its pattern, channel and start
   marker, and the Browser keeps its open folders and scroll position.
 
 ### Changed
 - **The autosave never writes over your project.** It used to save a saved project into its own
   file every few minutes, so the version you saved yourself could be lost. Now it keeps a
-  recovery copy of the unsaved changes instead. If Synkopa closes unexpectedly, the next start
+  recovery copy of the unsaved changes instead. If StinStudio closes unexpectedly, the next start
   offers them back as that project, unsaved: save to keep them, or close without saving to keep
   the file as you left it.
 - **A new project's Kick, Clap, Hat and Snare play into mixer inserts 1–4**, named after them,
@@ -1550,7 +1550,7 @@ shown in the app after an update and is published as the release notes (see
   which the sample plays at its own pitch). The root key is lit and named, and the root shows
   above the keyboard. An audio clip's root belongs to its sample (every clip of it shares it),
   is saved with the project, and a sampler channel made from that sample starts on it. The
-  keyboards of Synkopa Keys and plugin channels set their root the same way.
+  keyboards of StinStudio Keys and plugin channels set their root the same way.
 - **A sampler's volume envelope, as in FL Studio.** A sampler's editor has two pages: Sample
   (the waveform, its part, pitch, level and the sample's own fades) and Envelope, the FL
   Channel settings ▸ Volume page. Switch the envelope on and every note gets delay, attack,
@@ -1561,16 +1561,16 @@ shown in the app after an update and is published as the release notes (see
   the release from its note-off: a key let go or the end of a Piano Roll note. Off, the sample
   plays as recorded. A Channel Rack step still has no note-off and holds the sustain.
 - **The first start offers the demo project.** A fresh install asks once whether to open
-  OBSIDIAN 2093 or start empty. It does not ask after an update, or when Synkopa was started by
+  OBSIDIAN 2093 or start empty. It does not ask after an update, or when StinStudio was started by
   opening a project file.
 
 ### Changed
-- **WAVE is now called Synkopa**, with a new logo. Nothing of yours moves: settings, the library,
+- **WAVE is now called StinStudio**, with a new logo. Nothing of yours moves: settings, the library,
   recordings and presets stay where they are, and the update replaces the WAVE install (its
-  shortcuts become Synkopa shortcuts).
+  shortcuts become StinStudio shortcuts).
 - **Projects are saved as `.synkopa`.** Every `.wave` project still opens, by double-click too, and
   keeps its name until you save it under a new one.
-- **The command line is `synkopa`.** The old `wave` command keeps working, so existing scripts
+- **The command line is `stinstudio`.** The old `wave` command keeps working, so existing scripts
   need no change.
 - **The sampler's One-shot / Gate switch is now the Envelope switch.** Envelope off plays the
   sample as recorded, as One-shot did, and no longer applies attack, decay and sustain: those

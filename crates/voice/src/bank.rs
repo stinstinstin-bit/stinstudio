@@ -2,7 +2,7 @@
 //! `dsconfig.yaml` (acoustic model, phoneme/language maps, mel and embedding
 //! parameters), `dsdur/dsconfig.yaml` + `dsvariance/dsconfig.yaml` (duration
 //! and variance model paths), `character.txt` (display name), the ONNX files
-//! and a bundled NSF-HiFiGAN vocoder. Banks are never bundled with Synkopa;
+//! and a bundled NSF-HiFiGAN vocoder. Banks are never bundled with StinStudio;
 //! each one ships its own license text, which the bank manager (M1b) shows
 //! before install.
 
@@ -83,7 +83,11 @@ impl Bank {
         // by the wrong speaker.
         let speakers = root.block("speakers").ok_or("dsconfig.yaml is missing `speakers`")?;
         if speakers.len() != 1 {
-            return Err(format!("voicebank {} declares {} speakers; Synkopa renders single-speaker banks", dir.display(), speakers.len()));
+            return Err(format!(
+                "voicebank {} declares {} speakers; StinStudio renders single-speaker banks",
+                dir.display(),
+                speakers.len()
+            ));
         }
         let hidden_size: usize =
             need(&root, "hidden_size", "dsconfig.yaml")?.trim().parse::<usize>().map_err(|e| fail("hidden_size", e.to_string()))?;
@@ -93,7 +97,7 @@ impl Bank {
             if let Some(list) = cfg.and_then(|c| c.block("speakers")) {
                 if list.len() > 1 {
                     return Err(format!(
-                        "voicebank {}: {pkg} declares {} speakers; Synkopa renders single-speaker banks",
+                        "voicebank {}: {pkg} declares {} speakers; StinStudio renders single-speaker banks",
                         dir.display(),
                         list.len()
                     ));
@@ -227,7 +231,7 @@ fn normalize(p: &Path) -> PathBuf {
 
 /// Resolves a dsconfig-declared path against its config's folder and refuses
 /// anything that walks out of the bank (`..` past the bank root, absolute
-/// paths elsewhere): a hostile or damaged config must not make Synkopa read
+/// paths elsewhere): a hostile or damaged config must not make StinStudio read
 /// models from outside the folder the user installed.
 fn resolve_inside(dir: &Path, base: &str, value: &str) -> Result<PathBuf, String> {
     let escape = || format!("config path {value:?} leaves the bank folder — refusing it");
@@ -261,7 +265,7 @@ fn character_name(dir: &Path) -> Option<String> {
     text.lines().find_map(|l| l.trim().strip_prefix("name=").map(str::to_owned))
 }
 
-/// The subset of a DiffSinger `dsconfig.yaml` Synkopa reads: top-level
+/// The subset of a DiffSinger `dsconfig.yaml` StinStudio reads: top-level
 /// `key: value` scalars and one-level `- item` blocks (speakers). Nested maps
 /// are skipped. A real YAML subset hand-parsed like the kit loader parses SFZ;
 /// anything the models actually need that fails to parse errors loudly in
@@ -285,7 +289,7 @@ fn yaml(path: PathBuf) -> Result<Yaml, String> {
         }
         if let Some((key, value)) = line.split_once(':') {
             if line.starts_with(char::is_whitespace) {
-                continue; // nested map content Synkopa does not read
+                continue; // nested map content StinStudio does not read
             }
             let key = key.trim().to_string();
             match value.trim() {

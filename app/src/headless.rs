@@ -1,4 +1,4 @@
-//! `synkopa --project FILE …`: the CLI's actions run in this process on a project file, with
+//! `stinstudio --project FILE …`: the CLI's actions run in this process on a project file, with
 //! no window, no audio device, no MIDI and no session socket. The same [`actions`] the
 //! running app uses, against an engine of its own.
 
@@ -44,7 +44,7 @@ pub struct Headless {
     /// The pitch model guard: outer `None` = not tried yet; `Some(err)` = tried once, with
     /// `err` saying why it is unusable (inner `None` = usable).
     model: Mutex<Option<Option<String>>>,
-    /// Synkopa Instruments instruments loaded (or that failed to load) so far, by catalog id.
+    /// StinStudio Instruments instruments loaded (or that failed to load) so far, by catalog id.
     keys: Mutex<std::collections::HashMap<&'static str, R<()>>>,
     /// The audition piano previews use (harmonize), loaded once and shared with the engine.
     audition_bank: Mutex<Option<(&'static str, Arc<wave_engine::keys::KeysBank>)>>,
@@ -431,7 +431,7 @@ mod tests {
         let p = d.join("x.wave");
         std::fs::write(&p, "not json").unwrap();
         let e = Files.open(&p).err().unwrap();
-        assert!(e.contains("not a Synkopa project"), "{e}");
+        assert!(e.contains("not a StinStudio project"), "{e}");
         assert!(Files.open(&d.join("missing.wave")).is_err());
         assert!(Files.create("nope").is_err());
         std::fs::remove_dir_all(&d).ok();

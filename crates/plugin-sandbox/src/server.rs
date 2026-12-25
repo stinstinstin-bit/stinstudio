@@ -63,7 +63,7 @@ static MAIN: OnceLock<mpsc::Sender<Msg>> = OnceLock::new();
 static OUT: OnceLock<parking_lot::Mutex<std::fs::File>> = OnceLock::new();
 
 /// In a host process: tell the parent something happened (the user clicked the plugin
-/// window's gear, a key Synkopa takes). The parent's [`crate::Host::set_event_handler`] gets
+/// window's gear, a key StinStudio takes). The parent's [`crate::Host::set_event_handler`] gets
 /// `event`. Returns false outside a host process.
 pub fn send_event(event: serde_json::Value) -> bool {
     let Some(out) = OUT.get() else { return false };

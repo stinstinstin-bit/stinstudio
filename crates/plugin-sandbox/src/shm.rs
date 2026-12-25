@@ -86,7 +86,7 @@ mod imp {
                     return Err(fail(fd));
                 }
                 // tmpfs hands out pages on first touch: a full /dev/shm would be a SIGBUS in
-                // Synkopa then, not an error for the slot now
+                // StinStudio then, not an error for the slot now
                 #[cfg(target_os = "linux")]
                 {
                     let r = libc::posix_fallocate(fd, 0, len as libc::off_t);

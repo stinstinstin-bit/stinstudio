@@ -1,4 +1,4 @@
-//! A test-only VST3 effect shaped like plugins Synkopa's host must cope with (issue #631).
+//! A test-only VST3 effect shaped like plugins StinStudio's host must cope with (issue #631).
 //!
 //! **DPF's shape.** DPF (the framework the NULL JSFX collection is built on), in its default
 //! build with direct access, makes the component its own edit controller: the component
@@ -352,7 +352,7 @@ impl Factory {
 impl IPluginFactoryTrait for Factory {
     unsafe fn getFactoryInfo(&self, info: *mut PFactoryInfo) -> tresult {
         let Some(info) = info.as_mut() else { return kInvalidArgument };
-        copy_cstring("Synkopa Fixtures", &mut info.vendor);
+        copy_cstring("StinStudio Fixtures", &mut info.vendor);
         info.flags = PFactoryInfo_::FactoryFlags_::kUnicode as int32;
         kResultOk
     }
@@ -397,7 +397,7 @@ impl IPluginFactory2Trait for Factory {
         copy_cstring(category, &mut info.category);
         copy_cstring(Self::name(index), &mut info.name);
         copy_cstring(if index != 1 { "Fx" } else { "" }, &mut info.subCategories);
-        copy_cstring("Synkopa Fixtures", &mut info.vendor);
+        copy_cstring("StinStudio Fixtures", &mut info.vendor);
         copy_cstring("1.0.0", &mut info.version);
         copy_cstring("VST 3.7", &mut info.sdkVersion);
         kResultOk
@@ -412,7 +412,7 @@ impl IPluginFactory3Trait for Factory {
         copy_cstring(category, &mut info.category);
         copy_wstring(Self::name(index), &mut info.name);
         copy_cstring(if index != 1 { "Fx" } else { "" }, &mut info.subCategories);
-        copy_wstring("Synkopa Fixtures", &mut info.vendor);
+        copy_wstring("StinStudio Fixtures", &mut info.vendor);
         copy_wstring("1.0.0", &mut info.version);
         copy_wstring("VST 3.7", &mut info.sdkVersion);
         kResultOk

@@ -1,7 +1,7 @@
-// Synkopa Instruments: Kalimba.
+// StinStudio Instruments: Kalimba.
 // Kalimba (Tanzania) from the Versilian Community Sample Library by Versilian Studios, CC0-1.0.
 // https://github.com/sgossner/VCSL (c1ea7bcc3c)
-// Mapping by Synkopa.
+// Mapping by StinStudio.
 // Each note is levelled against its neighbours (scripts/keys-kits.mjs measures the recordings).
 // The instrument is tuned by ear: every tine is brought onto its key.
 

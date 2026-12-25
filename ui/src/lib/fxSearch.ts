@@ -2,7 +2,7 @@
 // ("grossbeat", "pro-q", "rc20"), often misspelt or as it sounds ("grosbit", "melodajn"). Each
 // built-in effect carries the names of the well-known plugins it stands in for, and matching forgives
 // typos and spelling-by-ear, but a real match always wins over a stand-in: typing "fabfilter" lists
-// the FabFilter plugins you own first and Synkopa's EQ after them.
+// the FabFilter plugins you own first and StinStudio's EQ after them.
 import type { BuiltinKind } from '../api/types';
 import { editDistance, fold, typoBudget } from './fuzzy';
 

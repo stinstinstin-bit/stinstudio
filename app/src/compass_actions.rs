@@ -1,4 +1,4 @@
-//! Compass actions, shared by the GUI and the `synkopa` CLI. The verbs live in the engine
+//! Compass actions, shared by the GUI and the `stinstudio` CLI. The verbs live in the engine
 //! (`wave_engine::dsp::suite::compass::api`, where they are tested); this only makes sure the
 //! sampled pianos a render needs are loaded first.
 

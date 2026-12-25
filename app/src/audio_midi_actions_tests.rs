@@ -1,5 +1,5 @@
 //! Convert to MIDI through the shared action (`audio_midi_actions.rs`) on a project file, as
-//! `synkopa audio-to-midi` and the Playlist's dialog run it: a sung-like melody becomes a pattern
+//! `stinstudio audio-to-midi` and the Playlist's dialog run it: a sung-like melody becomes a pattern
 //! under the clip, the preview matches what is written, and bad requests are refused.
 
 use std::path::{Path, PathBuf};

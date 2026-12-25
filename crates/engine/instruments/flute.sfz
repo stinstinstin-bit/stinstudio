@@ -1,7 +1,7 @@
-// Synkopa Instruments: Flute.
+// StinStudio Instruments: Flute.
 // Flute from VSCO 2 Community Edition by Versilian Studios, CC0-1.0.
 // https://github.com/sgossner/VSCO-2-CE (440300901d)
-// Mapping by Synkopa: three articulations on keyswitches C0..D0 (keys 24..26), round robins
+// Mapping by StinStudio: three articulations on keyswitches C0..D0 (keys 24..26), round robins
 // where they were recorded; each note levelled against its neighbours (scripts/keys-kits.mjs
 // measures the recordings).
 

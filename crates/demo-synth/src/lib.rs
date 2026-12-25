@@ -1,6 +1,6 @@
-//! Synkopa Demo Synth: a small polyphonic VST3 instrument that ships with Synkopa.
+//! StinStudio Demo Synth: a small polyphonic VST3 instrument that ships with StinStudio.
 //!
-//! It is what a new user can load from the Channel Rack's plugin list to hear Synkopa host a
+//! It is what a new user can load from the Channel Rack's plugin list to hear StinStudio host a
 //! real VST3 instrument, and the plugin the host's end-to-end tests run against
 //! (`crates/vst3-host/tests/instrument.rs`). The sound is in [`dsp`]; this file is the VST3
 //! glue, after the `vst3` crate's `gain` example: a processor (`IComponent` +
@@ -29,8 +29,8 @@ use vst3::Steinberg::Vst::*;
 use vst3::Steinberg::*;
 use vst3::{uid, Class, ComRef, ComWrapper};
 
-pub const PLUGIN_NAME: &str = "Synkopa Demo Synth";
-pub const VENDOR: &str = "Synkopa";
+pub const PLUGIN_NAME: &str = "StinStudio Demo Synth";
+pub const VENDOR: &str = "StinStudio";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SUBCATEGORIES: &str = "Instrument|Synth";
 
@@ -547,7 +547,7 @@ impl IPluginFactoryTrait for Factory {
     unsafe fn getFactoryInfo(&self, info: *mut PFactoryInfo) -> tresult {
         let Some(info) = info.as_mut() else { return kInvalidArgument };
         copy_cstring(VENDOR, &mut info.vendor);
-        copy_cstring("https://github.com/miskibin/synkopa", &mut info.url);
+        copy_cstring("https://github.com/stinstinstin-bit/stinstudio", &mut info.url);
         copy_cstring("", &mut info.email);
         info.flags = PFactoryInfo_::FactoryFlags_::kUnicode as int32;
         kResultOk

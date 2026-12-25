@@ -3,8 +3,8 @@ import type { MockBackend } from '../api/mock';
 import { syncEngine } from '../test/engine';
 import type { PluginInfo } from '../api/types';
 
-// FL's plugin wrapper: opening an external plugin shows its own window under Synkopa's header; the header's
-// gear (or a plugin without a window) brings Synkopa's window. The header's pin is remembered per plugin.
+// FL's plugin wrapper: opening an external plugin shows its own window under StinStudio's header; the header's
+// gear (or a plugin without a window) brings StinStudio's window. The header's pin is remembered per plugin.
 vi.mock('../ui/Confirm', () => ({ confirmUnsaved: async () => 'discard', confirmRecover: async () => 'later' }));
 const localStorageMap = new Map<string, string>();
 beforeAll(() => {
@@ -44,7 +44,7 @@ const vst3 = (name: string): PluginInfo => ({ format: 'vst3', path: `/vst3/${nam
 const insert = () => store.S.project.inserts.find(m => m.id !== 0)!;
 
 describe('plugin windows (FL wrapper)', () => {
-  it('adding a plugin effect shows its own window under a header naming it and its insert, not Synkopa\'s window', async () => {
+  it('adding a plugin effect shows its own window under a header naming it and its insert, not StinStudio\'s window', async () => {
     const m = insert();
     expect(A.addPlugin(m.id, vst3('Vitalium'))).toBe(true);
     await sync();
@@ -53,7 +53,7 @@ describe('plugin windows (FL wrapper)', () => {
     expect(mock.editorLabel(fx.id)).toEqual({ title: 'Vitalium', subtitle: `VST3 · ${store.insName(m)}` });
     expect(pw.editorOpen(fx.id)).toBe(true);
     expect(ui.U.plugs.some(p => p.fxId === fx.id)).toBe(false);
-    // the gear: Synkopa's window for it takes the plugin window's place (that one stays above
+    // the gear: StinStudio's window for it takes the plugin window's place (that one stays above
     // the app and would hide it); "Show plugin window" brings it back
     A.plugSettings(fx.id); // what App does on the header gear's `plugin-settings`
     await vi.waitFor(() => expect(ui.U.plugs.some(p => p.fxId === fx.id)).toBe(true));
@@ -79,7 +79,7 @@ describe('plugin windows (FL wrapper)', () => {
     await vi.waitFor(() => expect(pw.editorOpen(id)).toBe(false), { timeout: 2000 });
   });
 
-  it('a plugin with no window of its own opens Synkopa\'s window, and is remembered', async () => {
+  it('a plugin with no window of its own opens StinStudio\'s window, and is remembered', async () => {
     const m = insert();
     A.addPlugin(m.id, vst3('WAVE Demo Synth'));
     await sync();
@@ -98,7 +98,7 @@ describe('plugin windows (FL wrapper)', () => {
     await sync();
     const f = store.S.project.inserts.find(x => x.id === m.id)!.fx.at(-1)!;
     await vi.waitFor(() => expect(pw.editorOpen(f.id)).toBe(true));
-    // the instance it belonged to is replaced: the window is gone, and Synkopa notices
+    // the instance it belonged to is replaced: the window is gone, and StinStudio notices
     await mock.pluginIsolation({ fxId: f.id }, true);
     await sync();
     await vi.waitFor(() => expect(pw.editorOpen(f.id)).toBe(false), { timeout: 3000 });
@@ -173,7 +173,7 @@ describe('plugin windows (FL wrapper)', () => {
     await vi.waitFor(() => expect(mock.editorKeysToPlugin(fx.id)).toBe(false));
   });
 
-  it('a focused plugin window hands Synkopa its keys like the engine: typing keys only while typing is on, never with keys to plugin', async () => {
+  it('a focused plugin window hands StinStudio its keys like the engine: typing keys only while typing is on, never with keys to plugin', async () => {
     const m = insert();
     A.addPlugin(m.id, vst3('Vitalium'));
     await sync();

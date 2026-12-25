@@ -1,4 +1,4 @@
-//! Hybrid channels: a Synkopa Instruments recording layered with the synth in one voice (model,
+//! Hybrid channels: a StinStudio Instruments recording layered with the synth in one voice (model,
 //! ops, rendering). The recordings are synthetic tones, as in `keys.rs`.
 
 use std::sync::Arc;
@@ -134,7 +134,7 @@ fn a_new_hybrid_plays_its_instrument_alone_once_it_is_loaded() {
     assert!(rms(&x[2000..40000]) > 0.03, "rms {}", rms(&x[2000..40000]));
     let f = freq(&x[2000..40000]);
     assert!((f - 261.63).abs() < 3.0, "C4 expected, got {f:.1} Hz");
-    // the engine asks for the instrument like it does for a Synkopa Instruments channel
+    // the engine asks for the instrument like it does for a StinStudio Instruments channel
     let e = Engine::new(p, Arc::new(NoPlugins));
     assert_eq!(e.keys_instruments(), [DEFAULT_INSTRUMENT]);
     assert!(e.uses_keys());

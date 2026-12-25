@@ -289,7 +289,7 @@ describe('crash recovery (the autosave)', () => {
   it('offers the copy after a launch that opened a file, naming that project', async () => {
     await crashWithUnsavedWork();
     const opened = 'C:\\Muzyka\\Opened.wave';
-    await A.projectOpen(opened); // the Explorer double-click that started Synkopa
+    await A.projectOpen(opened); // the Explorer double-click that started StinStudio
     recAnswer = 'later';
     await A.offerRecovery();
     expect(recAsked).toBe(1);

@@ -1,5 +1,5 @@
 #![recursion_limit = "512"]
-//! Synkopa desktop app: Tauri commands around the engine, the audio device, the
+//! StinStudio desktop app: Tauri commands around the engine, the audio device, the
 //! sample library, VST3 plugins and the live session the `wave` CLI talks to.
 
 mod actions;
@@ -105,7 +105,7 @@ pub struct App {
     /// Why the installed RMVPE model could not be used, if it could not.
     pub model_error: Mutex<Option<String>>,
     session: Mutex<Option<wave_session::Server>>,
-    /// Synkopa Instruments piano: where it is and whether it is loaded.
+    /// StinStudio Instruments piano: where it is and whether it is loaded.
     pub keys: keys::Keys,
     /// The update found by the last check and its downloaded installer.
     pub updater: updater::State,
@@ -113,7 +113,7 @@ pub struct App {
     pub handle: std::sync::OnceLock<AppHandle>,
     /// Crash-recovery copy of a project that was never saved.
     pub recovery: recovery::Recovery,
-    /// The project being opened, kept on disk until Synkopa survives it (a crash loop guard).
+    /// The project being opened, kept on disk until StinStudio survives it (a crash loop guard).
     pub open_guard: Arc<open_guard::OpenGuard>,
     drafts: drafts::Drafts,
     templates: templates::Templates,
@@ -169,7 +169,7 @@ impl actions::Host for App {
     }
 }
 
-/// `Synkopa --cli …`: the `synkopa` command. Commands go to the running app, or with
+/// `StinStudio --cli …`: the `stinstudio` command. Commands go to the running app, or with
 /// `--project FILE` run here, on the file, with no window and no audio device.
 pub fn cli_main(args: Vec<String>) -> std::process::ExitCode {
     net::init(settings::Settings::load().ignore_cert_errors);
@@ -555,7 +555,7 @@ async fn voice_g2p_install(app: St<'_>, handle: AppHandle) -> R<Value> {
     res
 }
 
-/// "Auto wokal" as one command — the whole journey `synkopa auto-vocal` runs
+/// "Auto wokal" as one command — the whole journey `stinstudio auto-vocal` runs
 /// ([`actions::auto_vocal`]): measure the clip, bake the rider unless already baked or
 /// `noBake`, put the calibrated chain on its insert. `label` names the chain's undo step.
 /// Progress arrives as `auto-vocal` `{clipId, stage}` events ("plan", "bake", "chain").
@@ -635,7 +635,7 @@ async fn trim_clip(app: St<'_>, clip_id: u64) -> R<Value> {
     Ok(json!({ "sourceId": id }))
 }
 
-/// "Sidechain to ▸" as one command — the same action `synkopa sidechain` runs
+/// "Sidechain to ▸" as one command — the same action `stinstudio sidechain` runs
 /// ([`actions::sidechain`]): with `fx_id`, that Compressor listens to `from` (`off`: back to
 /// its own input); with `from`/`to`, the target's first free Compressor is keyed or a ducking
 /// one is added. `label` names the undo step; the engine validates every key.
@@ -1537,13 +1537,13 @@ async fn library_list(app: St<'_>) -> R<Value> {
     Ok(json!({ "kits": library::kits(), "folders": app.settings.lock().folders }))
 }
 
-/// Synkopa Instruments: is the piano on this computer, and is it loaded?
+/// StinStudio Instruments: is the piano on this computer, and is it loaded?
 #[tauri::command]
 async fn keys_status(app: St<'_>) -> R<keys::KeysStatus> {
     Ok(keys::status(&app))
 }
 
-/// Synkopa Instruments: loads a missing or failed instrument again (the Keys window's Retry).
+/// StinStudio Instruments: loads a missing or failed instrument again (the Keys window's Retry).
 #[tauri::command]
 async fn keys_retry(app: St<'_>, id: String) -> R<keys::KeysStatus> {
     keys::retry(app.inner(), &id);
@@ -1729,7 +1729,7 @@ async fn project_open(
         None => handle
             .dialog()
             .file()
-            .add_filter("Synkopa project", &["synkopa", "wave", "zip"])
+            .add_filter("StinStudio project", &["stinstudio", "synkopa", "wave", "zip"])
             .blocking_pick_file()
             .and_then(|p| p.into_path().ok()),
     };
@@ -1807,9 +1807,9 @@ async fn project_save(app: St<'_>, handle: AppHandle, save_as: Option<bool>, ver
         (Some(p), false) => Some(p),
         (cur, _) => {
             // start from the project's own name and folder, not a fixed "Song"
-            let mut dialog = handle.dialog().file().add_filter("Synkopa project", &["synkopa", "wave"]);
+            let mut dialog = handle.dialog().file().add_filter("StinStudio project", &["stinstudio", "synkopa", "wave"]);
             let name = cur.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
-            dialog = dialog.set_file_name(name.unwrap_or_else(|| "Song.synkopa".into()));
+            dialog = dialog.set_file_name(name.unwrap_or_else(|| "Song.stinstudio".into()));
             if let Some(dir) = cur.as_ref().and_then(|p| p.parent()).filter(|d| d.is_dir()) {
                 dialog = dialog.set_directory(dir);
             }
@@ -1818,7 +1818,7 @@ async fn project_save(app: St<'_>, handle: AppHandle, save_as: Option<bool>, ver
     };
     let Some(mut path) = path else { return Ok(json!({ "cancelled": true })) };
     if path.extension().is_none() {
-        path.set_extension("synkopa");
+        path.set_extension("stinstudio");
     }
     let e = app.engine.clone();
     let p2 = path.clone();
@@ -1897,7 +1897,7 @@ async fn template_open(app: St<'_>, name: String, if_revision: Option<u64>) -> R
     Ok(app.engine.state())
 }
 
-/// Unsaved projects left behind by a Synkopa that crashed or was killed, newest first.
+/// Unsaved projects left behind by a StinStudio that crashed or was killed, newest first.
 #[tauri::command]
 async fn recovery_list(app: St<'_>) -> R<Vec<recovery::Orphan>> {
     Ok(app.recovery.orphans())
@@ -2286,9 +2286,9 @@ async fn plugin_add(
     Ok(json!({ "fxId": id, "revision": rev }))
 }
 
-/// Open or close a plugin's own window. `title` / `subtitle`: what Synkopa's header above it
+/// Open or close a plugin's own window. `title` / `subtitle`: what StinStudio's header above it
 /// says (the UI's names, in its language); `pinned`: kept on top of the app; `keys_to_plugin`:
-/// every key goes to the plugin instead of Synkopa answering its keys first. The header's
+/// every key goes to the plugin instead of StinStudio answering its keys first. The header's
 /// gear emits `plugin-settings`, its pin `plugin-pin`, its keyboard button `plugin-keys`.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
@@ -2326,7 +2326,7 @@ fn plugin_typing_keys(app: St<'_>, on: bool, scale: Option<bool>) {
     }
 }
 
-/// "Load anyway": the effect or plugin channel `fx_id` loads although Synkopa's safety check
+/// "Load anyway": the effect or plugin channel `fx_id` loads although StinStudio's safety check
 /// refused it (see `plugin_probe`).
 #[tauri::command]
 async fn plugin_load_anyway(app: St<'_>, fx_id: u64) -> R<()> {
@@ -2382,7 +2382,7 @@ async fn plugin_editor_rect(app: St<'_>, handle: AppHandle, fx_id: u64) -> R<Opt
 
 /// Hide the plugin window of `fx_id` (it stays open) or show it again, first moved to (`x`, `y`)
 /// (the main window's logical client coordinates): the header's gear flips between it and
-/// Synkopa's settings window. Whether the window is open.
+/// StinStudio's settings window. Whether the window is open.
 #[tauri::command]
 async fn plugin_editor_show(app: St<'_>, handle: AppHandle, fx_id: u64, visible: bool, x: Option<f64>, y: Option<f64>) -> R<bool> {
     plugin_header::editor_show(&handle, fx_id, visible, x.zip(y), app.plugins.isolated_host(fx_id))
@@ -2390,7 +2390,7 @@ async fn plugin_editor_show(app: St<'_>, handle: AppHandle, fx_id: u64, visible:
 
 /// The plugins that were loaded when the last session ended without exiting: the UI asks
 /// once at start, and offers to keep them out of future scans.
-/// The project Synkopa closed on while opening it last time (it was not reopened at start), if
+/// The project StinStudio closed on while opening it last time (it was not reopened at start), if
 /// the user has not answered yet: the UI offers it back without its plugins.
 #[tauri::command]
 async fn opening_crash(app: St<'_>) -> R<Option<String>> {
@@ -2422,7 +2422,7 @@ async fn crash_report(app: St<'_>) -> R<Option<String>> {
     }))
 }
 
-/// Opens a new GitHub issue with `title` and `body` filled in (only ever on Synkopa's repository).
+/// Opens a new GitHub issue with `title` and `body` filled in (only ever on StinStudio's repository).
 #[tauri::command]
 async fn open_new_issue(title: String, body: String, fallback: String) -> R<()> {
     links::open_browser(&links::new_issue_url(&title, &body, &fallback))
@@ -2655,7 +2655,7 @@ async fn open_discord() -> R<()> {
     links::open_browser(links::DISCORD_URL)
 }
 
-/// Help ▸ About Synkopa ▸ Source code: opens the GitHub repository in the system browser.
+/// Help ▸ About StinStudio ▸ Source code: opens the GitHub repository in the system browser.
 #[tauri::command]
 async fn open_source_code() -> R<()> {
     links::open_browser(links::REPO_URL)
@@ -2677,7 +2677,7 @@ fn shutdown(h: &AppHandle, app: &App) {
     app.audio.stop();
     // a normal exit: the user already answered the unsaved-changes question
     app.recovery.close();
-    // nothing is suspect when Synkopa left the front door
+    // nothing is suspect when StinStudio left the front door
     app.plugins.clean_exit();
     app.open_guard.clear();
 }
@@ -2702,7 +2702,7 @@ pub fn ensure_c_numeric_locale() {
 pub fn run(project_arg: Option<&str>) {
     // before any plugin loads: a crash in one is named at the next start
     plugins::record_crashes();
-    // plugin windows are X11: keep them above Synkopa's window under Wayland too
+    // plugin windows are X11: keep them above StinStudio's window under Wayland too
     #[cfg(target_os = "linux")]
     plugin_loop::prefer_x11();
     // Choose a WebKitGTK transport before GTK initializes, for responsive input and stable zoom.
@@ -2990,7 +2990,7 @@ pub fn run(project_arg: Option<&str>) {
             open_source_code
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Synkopa");
+        .expect("error while building StinStudio");
     boot.mark("tauri built, entering the event loop");
     tapp.run(|h, ev| {
         if let tauri::RunEvent::Exit = ev {
@@ -3006,16 +3006,16 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     // text parsing must stay in the C locale (see ensure_c_numeric_locale)
     ensure_c_numeric_locale();
     let plugins = plugins::Plugins::new();
-    // the plugins the installer ships (Synkopa Demo Synth): listed without a rescan
+    // the plugins the installer ships (StinStudio Demo Synth): listed without a rescan
     plugins::register_bundled(tapp.path().resource_dir().ok());
     let settings = settings::Settings::load();
     net::init(settings.ignore_cert_errors);
     // reopened on a thread of its own once the window exists (decoding its audio is slow)
-    // ... unless it closed Synkopa while it was opening last time: the UI offers it back then
+    // ... unless it closed StinStudio while it was opening last time: the UI offers it back then
     // (`opening_crash`), without plugins
     let open_guard = open_guard::OpenGuard::load();
     let mut settings = settings;
-    // not reopened at the next start either until it opens and Synkopa survives it (File → Open
+    // not reopened at the next start either until it opens and StinStudio survives it (File → Open
     // remembers it again); it stays in Open recent
     if settings.last_project.as_deref().is_some_and(|p| open_guard.is_crashed(p)) {
         settings.last_project = None;
@@ -3176,7 +3176,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     if let Some(xid) = tapp.get_webview_window("main").and_then(|w| plugin_loop::owner_xid(&w)) {
         plugin_windows.set_owner_window(xid as isize);
     }
-    // the gear in a plugin window's header: Synkopa's own window for that effect or channel
+    // the gear in a plugin window's header: StinStudio's own window for that effect or channel
     let sh = tapp.handle().clone();
     plugin_windows.set_settings_handler(std::rc::Rc::new(move |id| {
         if let Some(w) = sh.get_webview_window("main") {
@@ -3189,7 +3189,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     plugin_windows.set_pinned_handler(std::rc::Rc::new(move |id, pinned| {
         let _ = ph.emit("plugin-pin", json!({ "id": id, "pinned": pinned }));
     }));
-    // keys Synkopa takes from a focused plugin window (the typing keyboard, Space, global
+    // keys StinStudio takes from a focused plugin window (the typing keyboard, Space, global
     // shortcuts): the UI runs them through the main window's key handling
     let kh = tapp.handle().clone();
     plugin_windows.set_key_handler(std::rc::Rc::new(move |k: &wave_plugin_windows::KeyEvent| {

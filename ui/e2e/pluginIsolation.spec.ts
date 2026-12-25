@@ -1,5 +1,5 @@
 // "Separate process": a plugin the safety check refused runs in a process of its own instead of
-// being loaded anyway; a stopped process leaves Synkopa running and its slot offers Reload.
+// being loaded anyway; a stopped process leaves StinStudio running and its slot offers Reload.
 import { engine, expect, pollEngine, test } from './fixtures';
 
 type Mock = { __waveMock: { mockPluginStop(id: number): void } };
@@ -21,7 +21,7 @@ test('a crashing plugin runs in a separate process, stops there, and reloads', a
   await expect(slot).toContainText('crashed a check');
   await slot.click();
   const win = app.locator(`[data-fxwin="${added.id}"]`);
-  await expect(win.getByText(/crashed in Synkopa's safety check/)).toBeVisible();
+  await expect(win.getByText(/crashed in StinStudio's safety check/)).toBeVisible();
   await expect(win.getByRole('button', { name: 'Load anyway' })).toBeVisible();
   const toggle = win.getByRole('button', { name: 'Separate process', exact: true });
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
@@ -32,21 +32,21 @@ test('a crashing plugin runs in a separate process, stops there, and reloads', a
   // its own window opens from there too
   await expect(win.getByRole('button', { name: /Show plugin window|Close plugin window/ })).toBeVisible();
 
-  // its process stops: Synkopa keeps running, the slot says so and offers Reload
+  // its process stops: StinStudio keeps running, the slot says so and offers Reload
   await app.evaluate(id => (window as unknown as Mock).__waveMock.mockPluginStop(id), added.id);
-  await expect(win.getByRole('alert')).toContainText('Synkopa kept running');
+  await expect(win.getByRole('alert')).toContainText('StinStudio kept running');
   await expect(slot).toContainText('stopped · reload in its window');
   await win.getByRole('button', { name: 'Reload' }).click();
   await pollEngine(app, s => s.fxErrors?.[added.id]).toBeUndefined();
   await expect(win.getByRole('button', { name: 'Reload' })).toBeHidden();
 
-  // and back inside Synkopa: refused again, as before
+  // and back inside StinStudio: refused again, as before
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(win.getByRole('button', { name: 'Load anyway' })).toBeVisible();
 });
 
-test('the crash dialog offers a separate process for a plugin that was loaded when Synkopa died', async ({ page }) => {
+test('the crash dialog offers a separate process for a plugin that was loaded when StinStudio died', async ({ page }) => {
   const suspect = { format: 'lv2', cid: 'urn:example:lv2:crashy-vinyl', name: 'Crashy Vinyl', path: '/usr/lib/lv2/crashy.lv2' };
   await page.addInitScript(s => { (window as unknown as { __waveCrashSuspects: unknown[] }).__waveCrashSuspects = [s]; }, suspect);
   await page.goto('/');

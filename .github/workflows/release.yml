@@ -58,7 +58,7 @@ jobs:
             bundles: nsis
           # the oldest Ubuntu LTS still supported: a binary only runs where glibc and libstdc++ are
           # at least as new as the build system's (24.04's need glibc 2.38: Ubuntu 22.04, Debian 12
-          # and the AppImage catalog could not start Synkopa). ONNX Runtime is loaded at run time on
+          # and the AppImage catalog could not start StinStudio). ONNX Runtime is loaded at run time on
           # Linux from Microsoft's build (glibc 2.27), see scripts/fetch-onnxruntime.mjs.
           - os: ubuntu-22.04
             features: ""
@@ -101,9 +101,9 @@ jobs:
         with: { node-version: 22, cache: pnpm, cache-dependency-path: ui/pnpm-lock.yaml }
       - run: pnpm --dir ui install --frozen-lockfile
       # downloads the originals and cuts them to what the app plays (needs cargo, set up above)
-      - name: Synkopa Keys piano (bundled into the installer)
+      - name: StinStudio Keys piano (bundled into the installer)
         run: node scripts/fetch-keys.mjs
-      - name: Synkopa Demo Synth (VST3 instrument bundled into the installer)
+      - name: StinStudio Demo Synth (VST3 instrument bundled into the installer)
         run: node scripts/build-demo-synth.mjs
       - name: Loop Sketchpad renderers (model weights stay optional)
         uses: ./.github/actions/sketchpad-runtime
@@ -160,14 +160,14 @@ jobs:
           cat >> release-body.md <<'TIPS_EOF'
 
           ---
-          Synkopa (formerly WAVE): a fast, FL-Studio-style DAW. Website and audio examples: https://miskibin.github.io/synkopa/
+          StinStudio (formerly WAVE): a fast, FL-Studio-style DAW. Website and audio examples: https://miskibin.github.io/synkopa/
           **Which file to download:** the Windows `-setup.exe`, the macOS `.dmg` or a Linux `.AppImage` / `.deb` / `.rpm`. Files starting with `updater-`, the `.app.tar.gz`, the `.sig` files and `latest.json` are what installed copies download when they update themselves; you do not need them.
-          * The Windows installer is built **with ASIO** (Settings → Audio → ASIO) and includes the Synkopa Keys piano.
+          * The Windows installer is built **with ASIO** (Settings → Audio → ASIO) and includes the StinStudio Keys piano.
           * Windows: there is no `.msi` any more. If you installed it from an `.msi`, uninstall it and install `Synkopa_…_x64-setup.exe` once; updates then arrive by themselves.
           * Linux: `.AppImage` (any distribution), `.deb` (Ubuntu, Debian, Mint) or `.rpm` (Fedora, openSUSE).
           * macOS (Apple Silicon, 13.4 or newer): the `.dmg`. It is not notarized yet: the first time, open it, then System Settings → Privacy & Security → Open Anyway. VST3 plugins need an Apple Silicon or Universal build.
           * The interface is English by default; Polish is in Settings.
-          * The `synkopa` command line works after the first start (open a new terminal): `synkopa status`, `synkopa context` (the old `wave` name still works), see docs/cli.md.
+          * The `stinstudio` command line works after the first start (open a new terminal): `stinstudio status`, `stinstudio context` (the old `wave` name still works), see docs/cli.md.
           * VST3 effects: Add effect → VST3… (the first scan may take a while).
           * [Code signing policy](https://github.com/miskibin/synkopa/blob/main/CODE_SIGNING_POLICY.md)
           TIPS_EOF
@@ -186,7 +186,7 @@ jobs:
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
           tagName: v__VERSION__
-          releaseName: "Synkopa v__VERSION__"
+          releaseName: "StinStudio v__VERSION__"
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false

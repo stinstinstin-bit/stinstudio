@@ -37,7 +37,7 @@ function keyStep(p: PluginParam, shift: boolean): number {
 }
 
 /**
- * A hosted plugin's controls in Synkopa's window: the button for its own window and the grouped
+ * A hosted plugin's controls in StinStudio's window: the button for its own window and the grouped
  * parameter surface (every format: VST3, CLAP, LV2). `id` is the effect's id, or with `instrument`
  * a plugin-instrument channel's (its parameters are automated as `pluginInst` targets, and a plugin
  * that did not load leaves the channel silent rather than passing audio through).

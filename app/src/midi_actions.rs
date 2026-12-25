@@ -1,8 +1,8 @@
 //! Standard MIDI files in and out (`midi_inspect`, `midi_import`, `midi_export`): the same
-//! functions answer the running app and `synkopa --project FILE midi …`.
+//! functions answer the running app and `stinstudio --project FILE midi …`.
 //!
 //! Import makes one pattern with a Channel Rack channel per part (General MIDI drums become
-//! samplers of the standard library, one per drum; other parts the closest Synkopa instrument)
+//! samplers of the standard library, one per drum; other parts the closest StinStudio instrument)
 //! and places it on the Playlist, or puts one part's notes into a channel of a pattern. Export
 //! writes the song (pattern clips as the Playlist plays them) or one pattern as a format 1
 //! file with the tempo, one track per channel.
@@ -397,7 +397,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
             .filter(|t| t.bpm > wave_engine::model::MAX_TEMPO_BPM || t.bpm < wave_engine::model::MIN_TEMPO_BPM)
             .map(|t| {
                 format!(
-                    "the file's tempo of {:.2} BPM, landing at beat {}, is outside Synkopa's 20–300: it imports clamped",
+                    "the file's tempo of {:.2} BPM, landing at beat {}, is outside StinStudio's 20–300: it imports clamped",
                     t.bpm,
                     r4(t.beat + beat)
                 )
@@ -594,7 +594,7 @@ pub fn export(app: &dyn Host, a: &Value) -> R<Value> {
         .path
         .as_deref()
         .and_then(|s| Path::new(s).file_stem().map(|x| x.to_string_lossy().into_owned()))
-        .unwrap_or_else(|| "Synkopa".into());
+        .unwrap_or_else(|| "StinStudio".into());
     // the maps go with the notes: the tempo holds as one event per point (ramps stepped per
     // beat at each interval's effective BPM, the opener first — a constant project writes
     // the single event it always did), the meters one signature meta per point

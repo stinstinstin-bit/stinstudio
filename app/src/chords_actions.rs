@@ -2,7 +2,7 @@
 //! (`crates/chords`), decoded on the project's beats by the engine, and "Send to piano roll":
 //! a new pattern of block chords on a channel, placed on the Playlist under the clip's chords,
 //! one undo step. The same functions answer the app, the session socket and
-//! `synkopa --project FILE chords`.
+//! `stinstudio --project FILE chords`.
 //!
 //! The model is not shipped: it is downloaded on first use (17 MB, MIT, SHA-256 checked) and
 //! loaded into the engine the first time chords are asked for.
@@ -277,7 +277,7 @@ fn audition_range(an: &ChordAnalysis, a: &AuditionArgs) -> R<(f64, f64, Vec<Chor
 
 /// `chords_to_pattern {clipId, from?, to?, loop?, detail?, channel?}`: the clip's chords between
 /// project beats `from..to` (default: the whole clip) as a new pattern of block chords on
-/// `channel` (default: a new Synkopa Keys piano), its clip on the Playlist from the bar the
+/// `channel` (default: a new StinStudio Keys piano), its clip on the Playlist from the bar the
 /// first chord is in, on the first free track below the audio. With `loop` (an index into the
 /// analysis' `loops`): that progression as a pattern of its own length, its clip repeating it
 /// under every full repetition of the stretch it starts. One undo step.
@@ -332,7 +332,7 @@ pub fn to_pattern(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Valu
     Ok(made)
 }
 
-/// Where a converted part goes: a new pattern (on `channel`, else a new Synkopa Keys piano)
+/// Where a converted part goes: a new pattern (on `channel`, else a new StinStudio Keys piano)
 /// from beat `start` (a bar line) to at least `end`, its Playlist clip on the first free track
 /// below the audio clip.
 pub struct PatternPlan<'a> {

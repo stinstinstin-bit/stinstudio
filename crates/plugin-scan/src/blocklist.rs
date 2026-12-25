@@ -30,7 +30,7 @@ use std::path::{Path, PathBuf};
 
 use parking_lot::Mutex;
 
-/// Where Synkopa keeps the small persistent files a scan needs, or `None` when this
+/// Where StinStudio keeps the small persistent files a scan needs, or `None` when this
 /// platform will not say.
 ///
 /// `%LOCALAPPDATA%\WAVE\` on Windows, `$XDG_DATA_HOME`/`~/.local/share/wave`
@@ -47,7 +47,7 @@ pub fn data_dir() -> Option<PathBuf> {
     Some(root?.join("WAVE"))
 }
 
-/// Full path of one of Synkopa's scan side files, or `None` -- see [`data_dir`].
+/// Full path of one of StinStudio's scan side files, or `None` -- see [`data_dir`].
 pub fn data_file(file_name: &str) -> Option<PathBuf> {
     Some(data_dir()?.join(file_name))
 }
@@ -64,7 +64,7 @@ pub struct BlockList {
 }
 
 impl BlockList {
-    /// Load the block list named `file_name` from Synkopa's data directory.
+    /// Load the block list named `file_name` from StinStudio's data directory.
     ///
     /// Never fails: a missing, unreadable or malformed file yields an empty list,
     /// because a broken block list must not stop a DAW from starting.
@@ -177,7 +177,7 @@ impl BlockList {
         let Some(file) = self.file.as_ref() else {
             return;
         };
-        let mut text = String::from("# Plugin modules skipped by Synkopa. Use Retry in Settings → Plugins to scan one again.\n");
+        let mut text = String::from("# Plugin modules skipped by StinStudio. Use Retry in Settings → Plugins to scan one again.\n");
         for (path, reason) in self.blocked.lock().iter() {
             if let Some(reason) = reason {
                 if let Ok(json) = serde_json::to_string(&(path, reason)) {

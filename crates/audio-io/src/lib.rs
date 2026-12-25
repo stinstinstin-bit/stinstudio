@@ -1,4 +1,4 @@
-//! Audio devices for Synkopa.
+//! Audio devices for StinStudio.
 //!
 //! One thread owns the cpal streams (they are not `Send` on every platform);
 //! the app talks to it through [`AudioIo`]. The output callback owns the
@@ -145,7 +145,7 @@ fn pick_host(want: &str) -> (cpal::Host, Option<String>) {
             }
         }
         let note = if want == "asio" && !asio_compiled() {
-            "This Synkopa build has no ASIO host. Using the system audio instead — install a release build with ASIO.".to_string()
+            "This StinStudio build has no ASIO host. Using the system audio instead — install a release build with ASIO.".to_string()
         } else {
             format!("Audio host \"{want}\" is not available here; using {}.", cpal::default_host().id().name())
         };

@@ -1,5 +1,5 @@
 //! Full-song beat, downbeat and functional-section analysis with the eight
-//! Harmonix all-in-one folds and the existing Synkopa HTDemucs separator.
+//! Harmonix all-in-one folds and the existing StinStudio HTDemucs separator.
 
 mod attention;
 mod decode;

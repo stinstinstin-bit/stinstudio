@@ -137,7 +137,7 @@ pub struct Project {
     pub meta: ProjectMeta,
     /// StinStudio's own data (`"stin"` on the wire, see `docs/stinstudio/specs/project-migration.md`):
     /// the Session grid. Older projects have none, and an empty one serializes to nothing, so a
-    /// project that uses no StinStudio feature is written exactly as Synkopa writes it.
+    /// project that uses no StinStudio feature is written exactly as StinStudio writes it.
     #[serde(default, skip_serializing_if = "StinProject::is_empty")]
     pub stin: StinProject,
     /// Next id handed out by [`Project::alloc_id`]. Ids are never reused.
@@ -853,7 +853,7 @@ pub enum ChannelSrc {
         #[serde(default)]
         synth: SynthState,
     },
-    /// Synkopa Instruments: the sampled grand piano (see `crate::keys`).
+    /// StinStudio Instruments: the sampled grand piano (see `crate::keys`).
     Keys {
         #[serde(default)]
         keys: KeysState,
@@ -868,7 +868,7 @@ pub enum ChannelSrc {
         #[serde(default)]
         resonator: ResonatorState,
     },
-    /// Hybrid: a recording of a Synkopa Instruments instrument layered with the synth's
+    /// Hybrid: a recording of a StinStudio Instruments instrument layered with the synth's
     /// oscillators in one voice (see `crate::poly::voice::Layer`).
     Hybrid {
         #[serde(default)]
@@ -1294,7 +1294,7 @@ impl Default for SamplerState {
     }
 }
 
-/// A Synkopa Instruments channel's settings.
+/// A StinStudio Instruments channel's settings.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct KeysState {
     /// Which instrument of `crate::keys::CATALOG` it plays (projects made before there was a
@@ -1664,13 +1664,13 @@ pub type ChopState = VertexState;
 /// a Vertex state (no Layer B).
 pub type GroveState = VertexState;
 
-/// A Hybrid channel's sound: the Synkopa Instruments instrument whose recordings are its sample
+/// A Hybrid channel's sound: the StinStudio Instruments instrument whose recordings are its sample
 /// layer (`crate::keys::CATALOG` id) and the synth patch they play through. The parameters are
 /// the synth's (`fx_catalog().synth`) over the Hybrid's own starting point
 /// (`crate::poly::params::HYBRID_BASE`: the sample layer up, oscillator 1 down).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HybridState {
-    /// What the sample layer plays: a Synkopa Instruments catalog id, or a built-in texture
+    /// What the sample layer plays: a StinStudio Instruments catalog id, or a built-in texture
     /// (`tex:` and its id, see `crate::poly::textures`). Ignored while `sample` is set.
     #[serde(default = "hybrid_instrument")]
     pub instrument: String,
@@ -1837,26 +1837,26 @@ pub struct Note {
     #[serde(default = "one", skip_serializing_if = "is_one")]
     pub v: f32,
     /// Pan of this note, -1 (left) ..= 1 (right), added to its channel's pan (FL's per-note
-    /// panning). Sampler and Synkopa Instruments channels play it; Synth and plugin channels ignore it.
+    /// panning). Sampler and StinStudio Instruments channels play it; Synth and plugin channels ignore it.
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub pan: f32,
     /// Fine pitch of this note in cents, -1200..=1200 (FL's per-note fine pitch): the note
     /// sounds that far off its key for its whole life, on top of pitch bend and slides.
-    /// Sampler, Synkopa Instruments and Synth channels play it; a plugin instrument gets it as
+    /// Sampler, StinStudio Instruments and Synth channels play it; a plugin instrument gets it as
     /// the note-on's tuning, which a plugin may ignore. A slide note's own value is ignored
     /// (the notes it glides keep theirs).
     #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub fine: f32,
     /// A step-sequencer trigger (FL Studio's zero-length step): a note-on without a note-off.
     /// A sampler plays its part to the end (or until a cut group or its own decay stops it),
-    /// whatever its One-shot / Gate mode. Synth and Synkopa Instruments channels hold it for `len`.
+    /// whatever its One-shot / Gate mode. Synth and StinStudio Instruments channels hold it for `len`.
     /// `false` = a held Piano Roll note: a sampler stops at its end, or when the sample runs out.
     /// Legacy notes without this flag follow the channel's One-shot / Gate mode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trig: Option<bool>,
     /// A slide note (FL Studio's): it starts no sound of its own. When it starts, the notes of
     /// its channel that are sounding glide by the distance from the highest of them to this
-    /// note's key, over this note's length, and keep that pitch until they end. Sampler, Synkopa
+    /// note's key, over this note's length, and keep that pitch until they end. Sampler, StinStudio
     /// Keys and Synth channels play it; plugin instruments ignore it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub slide: bool,
@@ -2405,7 +2405,7 @@ pub enum AutoTarget {
         chan_id: Id,
         param: String,
     },
-    /// A Synkopa Instruments channel's knob: `release` or `attack` (ms, logarithmic), `dynamics`,
+    /// A StinStudio Instruments channel's knob: `release` or `attack` (ms, logarithmic), `dynamics`,
     /// `width` or `noise` (%), `tone` (−100..100) or `tune` (cents).
     Keys {
         chan_id: Id,
@@ -3168,7 +3168,7 @@ pub struct Marker {
     pub name: String,
 }
 
-/// StinStudio's own project format, independent of Synkopa's [`PROJECT_VERSION`]: fork
+/// StinStudio's own project format, independent of StinStudio's [`PROJECT_VERSION`]: fork
 /// migrations key off it, never off `version`. 1: the Session grid.
 pub const STIN_FORMAT: u32 = 1;
 
@@ -3191,7 +3191,7 @@ pub struct StinProject {
     /// open upgraded something, so a project with nothing to upgrade is written as before; a
     /// later "Restore original sound" then stays restored. A save here sets it too when the
     /// project holds such an effect ([`Project::mark_suite_aware`]), so one added here on
-    /// purpose stays as it is; a project without one is still written as Synkopa writes it.
+    /// purpose stays as it is; a project without one is still written as StinStudio writes it.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub suite: u32,
     /// Keystone in front of a channel's instrument, by channel id (`dsp::suite::kstudio`).

@@ -231,7 +231,7 @@ impl Engine {
     }
 
     /// Tries every hosted plugin that did not load once more (an effect or a plugin
-    /// instrument with an `fx_errors` entry): after the user chose to load one that Synkopa's
+    /// instrument with an `fx_errors` entry): after the user chose to load one that StinStudio's
     /// safety check refused, or installed what was missing. Running instances are kept.
     pub fn retry_plugins(&self) {
         let mut c = self.core.lock();

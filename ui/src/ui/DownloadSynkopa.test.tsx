@@ -6,15 +6,15 @@ import { settle } from '../test/settle';
 import { DemoMessage } from './DownloadSynkopa';
 
 it('links only the download phrase and preserves the surrounding error as text', () => {
-  const full = 'Demo full; Download Synkopa. <b>Try later or download Synkopa.</b>';
+  const full = 'Demo full; Download StinStudio. <b>Try later or download StinStudio.</b>';
   const [message, setMessage] = createSignal(full);
   const { container } = render(() => <DemoMessage text={message()} />);
   expect(container.textContent).toBe(full);
   expect(container.querySelector('b')).toBeNull();
   const links = [...container.querySelectorAll('a')];
-  expect(links.map(a => a.textContent)).toEqual(['Download Synkopa', 'download Synkopa']);
+  expect(links.map(a => a.textContent)).toEqual(['Download StinStudio', 'download StinStudio']);
   for (const a of links) {
-    expect(a.href).toBe('https://github.com/miskibin/synkopa/releases/latest');
+    expect(a.href).toBe('https://github.com/stinstinstin-bit/stinstudio/releases/latest');
     expect(a.target).toBe('_blank');
     expect(a.rel).toBe('noopener');
   }

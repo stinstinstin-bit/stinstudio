@@ -1,4 +1,4 @@
-// Builds the Synkopa Instruments instrument kits: for every kit below it downloads the recordings it
+// Builds the StinStudio Instruments instrument kits: for every kit below it downloads the recordings it
 // plays (pinned to a commit), records each file's SHA-256 and size in assets-manifest.json,
 // and writes the instrument's SFZ mapping into crates/engine/instruments/. Run it when an
 // instrument is added or changed; the app only reads the results.
@@ -41,7 +41,7 @@ function spans(roots, lo, hi) {
 }
 
 const header = (title, credit, src, notes = []) =>
-  [`// Synkopa Instruments: ${title}.`, `// ${credit}, ${src.license}.`, `// https://github.com/${src.repo} (${src.commit.slice(0, 10)})`, ...notes.map(n => `// ${n}`), ''].join('\n');
+  [`// StinStudio Instruments: ${title}.`, `// ${credit}, ${src.license}.`, `// https://github.com/${src.repo} (${src.commit.slice(0, 10)})`, ...notes.map(n => `// ${n}`), ''].join('\n');
 
 // ------------------------------------------------------------------ the kits
 
@@ -242,7 +242,7 @@ function vcslKit({ kit, id, name, title, description, what, dir, lo, hi, parse, 
       const r = folderRegions({ tree: await repoTree(VCSL, 'vcsl'), dir, lo, hi, parse });
       const after = async cache => ({
         [id]: header(title, `${what} from the Versilian Community Sample Library by Versilian Studios`, VCSL, [
-          'Mapping by Synkopa.',
+          'Mapping by StinStudio.',
           ...(even ? ['Each note is levelled against its neighbours (scripts/keys-kits.mjs measures the recordings).'] : []),
           ...notes,
         ]) + `\n<global> ${global}\n` + r.text(even ? await evened(cache, r.files, even) : undefined),
@@ -367,7 +367,7 @@ const KITS = [
   {
     id: 'salamander-piano',
     name: 'Salamander Grand Piano',
-    description: 'Yamaha C5 grand for Synkopa Instruments: 30 notes x 4 dynamics, 88 key-release noises',
+    description: 'Yamaha C5 grand for StinStudio Instruments: 30 notes x 4 dynamics, 88 key-release noises',
     attribution: 'Salamander Grand Piano V3 by Alexander Holm, licensed CC-BY-3.0. Source: https://github.com/sfzinstruments/SalamanderGrandPiano',
     source: SAL,
     // the mapping is hand-tuned (crates/engine/instruments/grand-piano.sfz): only the files
@@ -382,7 +382,7 @@ const KITS = [
   {
     id: 'e-pianos',
     name: 'Electric Pianos',
-    description: 'Wurlitzer EP200, Yamaha CP80 and Hohner Pianet T for Synkopa Instruments',
+    description: 'Wurlitzer EP200, Yamaha CP80 and Hohner Pianet T for StinStudio Instruments',
     attribution: "Greg Sullivan's E-Pianos (Wurlitzer EP200, Yamaha CP80, Hohner Pianet T) by Greg Sullivan, SFZ mapping by kinwie, licensed CC-BY-3.0. Source: https://github.com/sfzinstruments/GregSullivan.E-Pianos",
     source: GSEP,
     files: async () => {
@@ -418,7 +418,7 @@ const KITS = [
   {
     id: 'upright-piano',
     name: 'Upright Piano',
-    description: 'VSCO 2 upright piano for Synkopa Instruments: C and G of every octave, 3 dynamics, 2 round robins',
+    description: 'VSCO 2 upright piano for StinStudio Instruments: C and G of every octave, 3 dynamics, 2 round robins',
     attribution: 'Upright Nr1 from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.',
     source: VSCO,
     files: () => {
@@ -432,7 +432,7 @@ const KITS = [
       const sp = spans(parsed.map(p => p.k), 21, 108);
       const layers = [['pp', 1, 50], ['mf', 51, 95], ['f', 96, 127]];
       let o = header('Upright Piano', 'Upright Nr1 from VSCO 2 Community Edition by Versilian Studios', VSCO, [
-        'Mapping by Synkopa: three dynamics, two round robins where both were recorded.',
+        'Mapping by StinStudio: three dynamics, two round robins where both were recorded.',
       ]);
       o += '\n<global> ampeg_release=0.35 amp_veltrack=70\n';
       for (const [dyn, lo, hi] of layers) {
@@ -453,7 +453,7 @@ const KITS = [
   {
     id: 'string-section',
     name: 'String Section',
-    description: 'VSCO 2 violin, viola and cello sections for Synkopa Instruments: sustain, tremolo, pizzicato, spiccato',
+    description: 'VSCO 2 violin, viola and cello sections for StinStudio Instruments: sustain, tremolo, pizzicato, spiccato',
     attribution: 'Violin, viola and cello sections from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.',
     source: VSCO,
     files: async () => {
@@ -474,7 +474,7 @@ const KITS = [
       ];
       const files = [];
       let o = header('String Section', 'Violin, viola and cello sections from VSCO 2 Community Edition by Versilian Studios', VSCO, [
-        'Mapping by Synkopa: four articulations on keyswitches C0..D#0 (keys 24..27), each with the',
+        'Mapping by StinStudio: four articulations on keyswitches C0..D#0 (keys 24..27), each with the',
         'cellos low, the violas in the middle and the violins on top (split, not layered: two',
         'sections on one note comb-filter), two dynamics split at velocity 80, round robins where',
         'they were recorded.',
@@ -521,14 +521,14 @@ const KITS = [
   {
     id: 'harp',
     name: 'Concert Harp',
-    description: 'VSCO 2 concert harp for Synkopa Instruments: 23 notes across seven octaves',
+    description: 'VSCO 2 concert harp for StinStudio Instruments: 23 notes across seven octaves',
     attribution: 'Harp from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.',
     source: VSCO,
     files: () => {
       const names = 'KSHarp_A2_mf KSHarp_A4_mf KSHarp_A6_mf KSHarp_B1_mf KSHarp_B3_mf KSHarp_B5_mf KSHarp_B6_mf KSHarp_C3_mf KSHarp_C5_mf KSHarp_D2_mf KSHarp_D4_mf KSHarp_D6_mf KSHarp_D7_f KSHarp_E1_f KSHarp_E3_mf KSHarp_E5_mf KSHarp_F2_mf KSHarp_F4_mf KSHarp_F6_mf KSHarp_F7_f KSHarp_G1_mp KSHarp_G3_mf KSHarp_G5_mf'.split(' ');
       const parsed = names.map(n => ({ n, k: key(/^KSHarp_([A-G]\d)_/.exec(n)[1]) }));
       const files = names.map(n => ({ file: `${n}.wav`, path: `Strings/Harp/${n}.wav` }));
-      let o = header('Concert Harp', 'Harp from VSCO 2 Community Edition by Versilian Studios', VSCO, ['Mapping by Synkopa.']);
+      let o = header('Concert Harp', 'Harp from VSCO 2 Community Edition by Versilian Studios', VSCO, ['Mapping by StinStudio.']);
       o += '\n<global> loop_mode=one_shot amp_veltrack=85 global_volume=18\n<group>\n';
       for (const r of spans(parsed.map(p => p.k), 21, 105)) {
         o += `<region> sample=${parsed.find(p => p.k === r.root).n}.wav lokey=${r.lo} hikey=${r.hi} pitch_keycenter=${r.root}\n`;
@@ -539,7 +539,7 @@ const KITS = [
   {
     id: 'solo-violin',
     name: 'Solo Violin',
-    description: 'VSCO 2 solo violin for Synkopa Instruments: arco with vibrato, tremolo, pizzicato, spiccato',
+    description: 'VSCO 2 solo violin for StinStudio Instruments: arco with vibrato, tremolo, pizzicato, spiccato',
     attribution: 'Solo violin from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.',
     source: VSCO,
     files: async () => {
@@ -553,7 +553,7 @@ const KITS = [
       ];
       const files = [];
       let o = header('Solo Violin', 'Solo violin from VSCO 2 Community Edition by Versilian Studios', VSCO, [
-        'Mapping by Synkopa: four articulations on keyswitches C0..D#0 (keys 24..27), two',
+        'Mapping by StinStudio: four articulations on keyswitches C0..D#0 (keys 24..27), two',
         'dynamics split at velocity 80, round robins where they were recorded.',
       ]);
       o += '\n<global> sw_lokey=24 sw_hikey=27 sw_default=24 amp_veltrack=60\n';
@@ -590,7 +590,7 @@ const KITS = [
   {
     id: 'vibraphone',
     name: 'Vibraphone',
-    description: 'VCSL soft-mallet vibraphone for Synkopa Instruments: 11 notes x 2 dynamics',
+    description: 'VCSL soft-mallet vibraphone for StinStudio Instruments: 11 notes x 2 dynamics',
     attribution: 'Vibraphone from the Versilian Community Sample Library (VCSL) by Versilian Studios LLC, released to the public domain under CC0-1.0.',
     source: VCSL,
     files: () => {
@@ -602,7 +602,7 @@ const KITS = [
         return { n, k: key(note, 72), v: Number(v) };
       });
       const files = names.map(n => ({ file: `${n}.wav`, path: `${dir}/${n}.wav` }));
-      let o = header('Vibraphone', 'Vibraphone from the Versilian Community Sample Library by Versilian Studios', VCSL, ['Mapping by Synkopa.']);
+      let o = header('Vibraphone', 'Vibraphone from the Versilian Community Sample Library by Versilian Studios', VCSL, ['Mapping by StinStudio.']);
       o += '\n<global> ampeg_release=1.8 amp_veltrack=60 global_volume=9.5\n';
       const sp = spans(parsed.map(p => p.k), 48, 91);
       for (const [v, vel] of [[1, 'lovel=1 hivel=80'], [2, 'lovel=81 hivel=127']]) {
@@ -616,7 +616,7 @@ const KITS = [
   {
     id: 'flute',
     name: 'Flute',
-    description: 'VSCO 2 concert flute for Synkopa Instruments: sustain, sustain with vibrato, staccato',
+    description: 'VSCO 2 concert flute for StinStudio Instruments: sustain, sustain with vibrato, staccato',
     attribution: 'Flute from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.',
     source: VSCO,
     files: async () => {
@@ -631,7 +631,7 @@ const KITS = [
       ].map(([dir, sw, label, re, env, level]) => ({ sw, label, env, level, r: folderRegions({ tree, dir: `Woodwinds/Flute/${dir}`, parse: parse(re), lo: 59, hi: 98, prefix: `${dir}-` }) }));
       const after = async cache => {
         let o = header('Flute', 'Flute from VSCO 2 Community Edition by Versilian Studios', VSCO, [
-          'Mapping by Synkopa: three articulations on keyswitches C0..D0 (keys 24..26), round robins',
+          'Mapping by StinStudio: three articulations on keyswitches C0..D0 (keys 24..26), round robins',
           'where they were recorded; each note levelled against its neighbours (scripts/keys-kits.mjs',
           'measures the recordings).',
         ]);
@@ -644,15 +644,15 @@ const KITS = [
   },
   // `glockenspiel` and `marimba` are the Library's one-dynamic kits: these are their own
   vcslKit({
-    kit: 'glockenspiel-keys', id: 'glockenspiel', name: 'Glockenspiel (Synkopa Instruments)', title: 'Glockenspiel', what: 'Glockenspiel',
-    description: 'VCSL glockenspiel for Synkopa Instruments: 7 notes x 3 dynamics',
+    kit: 'glockenspiel-keys', id: 'glockenspiel', name: 'Glockenspiel (StinStudio Instruments)', title: 'Glockenspiel', what: 'Glockenspiel',
+    description: 'VCSL glockenspiel for StinStudio Instruments: 7 notes x 3 dynamics',
     dir: 'Idiophones/Struck Idiophones/Glockenspiel', lo: 77, hi: 108,
     parse: n => { const m = /^glock_(soft|medium|loud)_([A-G]#?\d)_\d+$/.exec(n); return m && { k: key(m[2], GLOCK_C4), v: { soft: 0, medium: 1, loud: 2 }[m[1]] }; },
     global: 'loop_mode=one_shot amp_veltrack=70 global_volume=21', even: { level: 0.4, tune: 5 },
   }),
   vcslKit({
     kit: 'tubular-bells', id: 'tubular-bells', name: 'Tubular Bells', title: 'Tubular Bells', what: 'Tubular Bells',
-    description: 'VCSL tubular bells for Synkopa Instruments: 11 notes x 2 dynamics',
+    description: 'VCSL tubular bells for StinStudio Instruments: 11 notes x 2 dynamics',
     dir: 'Idiophones/Struck Idiophones/Tubular Bells 2', lo: 55, hi: 82,
     parse: n => { const m = /^TB_hit_([A-G]#?\d)_v(\d)_\d$/.exec(n); return m && { k: key(m[1], TB_C4), v: Number(m[2]) }; },
     // a struck tube rings for half a minute: a released key damps it like the pedal
@@ -660,7 +660,7 @@ const KITS = [
   }),
   vcslKit({
     kit: 'kalimba', id: 'kalimba', name: 'Kalimba', title: 'Kalimba', what: 'Kalimba (Tanzania)',
-    description: 'VCSL Tanzanian kalimba for Synkopa Instruments: its 27 tines',
+    description: 'VCSL Tanzanian kalimba for StinStudio Instruments: its 27 tines',
     dir: 'Idiophones/Plucked Idiophones/Kalimba, Tanzania', lo: 43, hi: 100,
     // two notes (D#4, F4) are on two tines each: the first of each plays
     parse: n => { const m = /^MBira3_pluck_Main_([A-G]#?\d)_k(\d+)(alt)?_/.exec(n); return m && !['20', '21'].includes(m[2]) && { k: key(m[1], KAL_C4) }; },
@@ -668,15 +668,15 @@ const KITS = [
     notes: ['The instrument is tuned by ear: every tine is brought onto its key.'],
   }),
   vcslKit({
-    kit: 'marimba-keys', id: 'marimba', name: 'Marimba (Synkopa Instruments)', title: 'Marimba', what: 'Marimba',
-    description: 'VCSL marimba for Synkopa Instruments: 10 notes x 3 dynamics',
+    kit: 'marimba-keys', id: 'marimba', name: 'Marimba (StinStudio Instruments)', title: 'Marimba', what: 'Marimba',
+    description: 'VCSL marimba for StinStudio Instruments: 10 notes x 3 dynamics',
     dir: 'Idiophones/Struck Idiophones/Marimba', lo: 36, hi: 96,
     parse: n => { const m = /^Marimba_hit_Outrigger_([A-G]#?\d)_(soft|med|loud)_\d+$/.exec(n); return m && { k: key(m[1], MAR_C4), v: { soft: 0, med: 1, loud: 2 }[m[2]] }; },
     global: 'loop_mode=one_shot amp_veltrack=70 global_volume=21', even: { level: 0.3, tune: 5 },
   }),
   vcslKit({
     kit: 'fm-piano', id: 'fm-piano', name: 'FM Electric Piano', title: 'FM Electric Piano', what: 'TX81Z FM Piano',
-    description: 'Yamaha TX81Z FM electric piano for Synkopa Instruments: 19 notes x 3 dynamics',
+    description: 'Yamaha TX81Z FM electric piano for StinStudio Instruments: 19 notes x 3 dynamics',
     dir: 'Electrophones/TX81Z/FM Piano', lo: 24, hi: 108,
     parse: n => { const m = /^FMPiano_([A-G]#?\d)_vl(\d)$/.exec(n); return m && { k: key(m[1], FM_C4), v: Number(m[2]) }; },
     global: 'ampeg_release=0.3 amp_veltrack=65 global_volume=11.5',

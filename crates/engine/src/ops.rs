@@ -976,7 +976,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     return Err(OpError::Invalid(format!("keys release must be {}..{} ms", r.0, r.1)));
                 }
                 if crate::keys::instrument(&keys.instrument).is_none() {
-                    return Err(OpError::Invalid(format!("Synkopa Instruments has no instrument `{}`", keys.instrument)));
+                    return Err(OpError::Invalid(format!("StinStudio Instruments has no instrument `{}`", keys.instrument)));
                 }
                 if let Some(a) = keys.articulation {
                     if !crate::keys::articulations(&keys.instrument).iter().any(|x| x.key == a) {
@@ -1250,7 +1250,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                         )));
                     }
                     if harmony == "diatonic" && (p.key.is_none() || p.scale == 0) {
-                        return Err(OpError::Invalid("chord diatonic needs a project key and scale (`synkopa key A minor`)".into()));
+                        return Err(OpError::Invalid("chord diatonic needs a project key and scale (`stinstudio key A minor`)".into()));
                     }
                 }
                 crate::transform::TransformVerb::Progression { ch, bars, template, degrees, .. } => {
@@ -1258,7 +1258,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                         return Err(OpError::Missing { what: "channel", id: *ch });
                     }
                     if p.key.is_none() || p.scale == 0 {
-                        return Err(OpError::Invalid("progression needs a project key and scale (`synkopa key A minor`)".into()));
+                        return Err(OpError::Invalid("progression needs a project key and scale (`stinstudio key A minor`)".into()));
                     }
                     if degrees.is_empty() {
                         if !(1..=MAX_BARS).contains(bars) {

@@ -58,7 +58,7 @@ describe('hosted plugins in the mock', () => {
     await be.pluginSetParam(9001, gain.id, 1);
     expect((await be.pluginParams(9001)).find(p => p.id === gain.id)).toMatchObject({ real: 30, value: 1, display: '30.0 dB' });
     await expect(be.pluginSetParam(9001, gain.id, 2)).rejects.toThrow(/0..1/);
-    // an LV2 plugin with an interface of its own opens it under Synkopa's header, like the engine
+    // an LV2 plugin with an interface of its own opens it under StinStudio's header, like the engine
     await expect(be.pluginEditor(9001, true, { title: 'Amp', subtitle: 'LV2 · Insert 1' })).resolves.toBeUndefined();
     expect(be.editorLabel(9001)).toEqual({ title: 'Amp', subtitle: 'LV2 · Insert 1' });
     await be.pluginEditor(9001, false);

@@ -794,7 +794,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     setSel(next);
     audition(ch().id, hit.midi, 1);
   };
-  // a note's own pan is played by sampler and Synkopa Instruments channels; a synth or plugin channel has the lane on velocity only
+  // a note's own pan is played by sampler and StinStudio Instruments channels; a synth or plugin channel has the lane on velocity only
   const panPlays = () => ch().kind !== 'plugin';
   /** Slide notes bend the built-in instruments; a plugin is never told (as in FL). */
   const slidePlays = () => ch().kind !== 'plugin';

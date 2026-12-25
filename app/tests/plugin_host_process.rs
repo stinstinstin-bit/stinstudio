@@ -1,4 +1,4 @@
-//! Synkopa's own executable as a plugin host (`WAVE_SCAN_WORKER=plugin-host`): the dispatch in
+//! StinStudio's own executable as a plugin host (`WAVE_SCAN_WORKER=plugin-host`): the dispatch in
 //! `main` and the format hosts behind it, with real plugins, against the same plugins loaded
 //! in this process. Isolation must not change a single sample.
 
@@ -241,15 +241,15 @@ fn the_plugins_own_window_opens_in_its_process_and_reports_back() {
     until("the window is on the screen", &|| frames().iter().any(|f| f.1 == host.pid() && f.2));
     let frame = frames().into_iter().find(|f| f.1 == host.pid()).unwrap().0;
     let g = x.get_geometry(frame).unwrap().reply().unwrap();
-    assert!(g.height > wave_plugin_windows::header::HEIGHT as u16, "the plugin's area is below Synkopa's header");
-    // the plugin's interface is embedded in it (a window of the plugin's, under Synkopa's)
+    assert!(g.height > wave_plugin_windows::header::HEIGHT as u16, "the plugin's area is below StinStudio's header");
+    // the plugin's interface is embedded in it (a window of the plugin's, under StinStudio's)
     let depth = |w: u32| -> usize {
         let kids = |w: u32| x.query_tree(w).unwrap().reply().unwrap().children;
         kids(w).into_iter().map(|c| 1 + kids(c).len().min(1)).max().unwrap_or(0)
     };
     until("the plugin embedded its interface", &|| depth(frame) >= 2);
 
-    // where it is, in screen pixels, for the gear's flip to Synkopa's window
+    // where it is, in screen pixels, for the gear's flip to StinStudio's window
     let rect: [i32; 4] = serde_json::from_value(host.ui(json!({ "op": "rect", "tag": tag }), t).unwrap()).unwrap();
     assert_eq!((rect[2], rect[3]), (i32::from(g.width), i32::from(g.height)));
 

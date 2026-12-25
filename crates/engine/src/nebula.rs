@@ -1,7 +1,7 @@
 //! Nebula: what the factory instruments sound like, measured, so a sound can be found by how it
 //! sounds rather than by which instrument it lives in.
 //!
-//! Every playable factory sound (Synth and Hybrid presets, each Synkopa Instruments voice, the
+//! Every playable factory sound (Synth and Hybrid presets, each StinStudio Instruments voice, the
 //! Resonator presets, Music Box) is rendered offline through the real engine — the same path an
 //! audition plays — as a probe: three notes at matched velocity, each held [`PROBE_HOLD`] seconds
 //! and let go. [`analyse`] turns one probe note into [`NoteFeatures`] (log-mel timbre, envelope,
@@ -458,7 +458,7 @@ pub struct Sound {
     pub bass: bool,
     /// Hash of [`definition`] (Resonator: of its preset's state as the UI stores it).
     pub def: u32,
-    /// The Synkopa Instruments instrument whose recordings it plays, if any.
+    /// The StinStudio Instruments instrument whose recordings it plays, if any.
     pub instrument: Option<&'static str>,
 }
 
@@ -488,7 +488,7 @@ fn keys_role(info: &crate::keys::InstrumentInfo) -> &'static str {
     }
 }
 
-/// Every factory sound the engine defines: Synth and Hybrid presets, each Synkopa Instruments
+/// Every factory sound the engine defines: Synth and Hybrid presets, each StinStudio Instruments
 /// voice and the Music Box. The Resonator's presets live in the UI ([`resonator_sound`]).
 pub fn factory_sounds() -> Vec<Sound> {
     let mut out = vec![];

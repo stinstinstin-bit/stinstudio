@@ -1,12 +1,12 @@
-//! A project that takes Synkopa down while it opens must not take it down at every start.
+//! A project that takes StinStudio down while it opens must not take it down at every start.
 //!
 //! Before a project opens (the last project at start, File → Open, a file double-clicked), its
-//! path goes into `<data>/WAVE/opening.json`; the file goes away once Synkopa has survived the
-//! open for [`SURVIVE`], the open failed, or Synkopa exits normally. A file still there at the
-//! next start names the project Synkopa closed on: that start does not reopen it, and the UI
+//! path goes into `<data>/WAVE/opening.json`; the file goes away once StinStudio has survived the
+//! open for [`SURVIVE`], the open failed, or StinStudio exits normally. A file still there at the
+//! next start names the project StinStudio closed on: that start does not reopen it, and the UI
 //! offers it back with its plugins held (`Safety::hold`), so the user can open it, save it, and
 //! load the plugins one by one with Load anyway. (A plugin that crashes on load or on its first
-//! audio block is the usual cause; Synkopa's own check runs each plugin alone, in another
+//! audio block is the usual cause; StinStudio's own check runs each plugin alone, in another
 //! process, and cannot see a crash that only happens with the project's saved state.)
 
 use std::path::PathBuf;
@@ -17,7 +17,7 @@ use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "opening.json";
-/// How long an opened project must keep Synkopa alive before it is cleared.
+/// How long an opened project must keep StinStudio alive before it is cleared.
 const SURVIVE: Duration = Duration::from_secs(20);
 
 #[derive(Serialize, Deserialize)]
@@ -44,7 +44,7 @@ impl OpenGuard {
         let crashed =
             file.as_deref().and_then(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice::<Marker>(&b).ok()).map(|m| m.path);
         if let Some(p) = &crashed {
-            log::warn!("Synkopa closed while opening {p}: it is not reopened at start");
+            log::warn!("StinStudio closed while opening {p}: it is not reopened at start");
         }
         if let Some(f) = &file {
             let _ = std::fs::remove_file(f);
@@ -82,7 +82,7 @@ impl OpenGuard {
         *cur
     }
 
-    /// The open `id` finished: failed (`ok` false, cleared now) or opened (cleared once Synkopa
+    /// The open `id` finished: failed (`ok` false, cleared now) or opened (cleared once StinStudio
     /// has survived it for a while).
     pub fn opened(self: &Arc<Self>, id: u64, ok: bool) {
         if !ok {
@@ -103,7 +103,7 @@ impl OpenGuard {
         }
     }
 
-    /// Synkopa exits normally: nothing it was opening took it down.
+    /// StinStudio exits normally: nothing it was opening took it down.
     pub fn clear(&self) {
         let _cur = self.open_id.lock();
         self.remove_file();

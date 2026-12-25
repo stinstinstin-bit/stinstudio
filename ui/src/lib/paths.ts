@@ -4,7 +4,7 @@
 const WINDOWS_PATH = /^(?:[A-Za-z]:[\\/]|\\\\)/;
 
 /** A project dragged in from the system: a project file, or a shared project ZIP. */
-export const isProjectPath = (p: string) => /\.(synkopa|wave|zip)$/i.test(p);
+export const isProjectPath = (p: string) => /\.(stinstudio|synkopa|wave|zip)$/i.test(p);
 
 /**
  * Whether two absolute paths name the same file. Windows paths ignore case and treat `/`

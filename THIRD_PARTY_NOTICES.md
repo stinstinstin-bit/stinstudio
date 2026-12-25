@@ -1,6 +1,6 @@
 # Third-party notices
 
-Synkopa is licensed AGPL-3.0-only (see [`LICENSE`](LICENSE)). It links or bundles the following components whose licences differ.
+StinStudio is licensed AGPL-3.0-only (see [`LICENSE`](LICENSE)). It links or bundles the following components whose licences differ.
 
 ## LAME (MP3 encoding)
 
@@ -13,13 +13,13 @@ GNU Lesser General Public License, version 2.0 (<https://www.gnu.org/licenses/ol
 The complete LAME source is available at <https://lame.sourceforge.io/> and, in the exact version
 used, in the `mp3lame-sys` crate on crates.io.
 
-LGPL relinking: Synkopa is open source and ships its full source, so you may rebuild the application
+LGPL relinking: StinStudio is open source and ships its full source, so you may rebuild the application
 against a modified LAME (`cargo build` with a patched `mp3lame-sys`). Patents on MP3 have expired.
 This notice is not legal advice; check the licence terms before redistributing a binary.
 
 ## Standard library samples
 
-The standard library that ships inside Synkopa (`crates/engine/library`) is made from
+The standard library that ships inside StinStudio (`crates/engine/library`) is made from
 recordings released to the public domain under
 [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/), except one under the
 [Unlicense](https://unlicense.org/) (listed below):
@@ -264,25 +264,25 @@ from Freesound's public high-quality MP3 previews and stored as Ogg Vorbis (loop
 * `upright-c5-mf.flac`: edited Upright No. 1 from [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE/tree/440300901d) by Versilian Studios (CC0-1.0)
 <!-- factory-credits:end -->
 
-## Salamander Grand Piano (Synkopa Instruments)
+## Salamander Grand Piano (StinStudio Instruments)
 
-The Synkopa Instruments piano plays recordings from the
+The StinStudio Instruments piano plays recordings from the
 [Salamander Grand Piano V3](https://github.com/sfzinstruments/SalamanderGrandPiano) by
 Alexander Holm, licensed [CC-BY-3.0](https://creativecommons.org/licenses/by/3.0/). Installers
 ship 208 of its recordings, modified: each is cut to 9 seconds with a fade-out (the longest a
-note rings in Synkopa) and stored as 16-bit FLAC (see `docs/keys.md`). The in-app download installs
+note rings in StinStudio) and stored as 16-bit FLAC (see `docs/keys.md`). The in-app download installs
 the original files unmodified.
-Music made with Synkopa Instruments contains these recordings: credit them as the licence asks.
+Music made with StinStudio Instruments contains these recordings: credit them as the licence asks.
 
-## Synkopa Instruments instruments downloaded on demand
+## StinStudio Instruments instruments downloaded on demand
 
-These are not in the installer; Synkopa downloads them when you ask, unmodified, and plays them
+These are not in the installer; StinStudio downloads them when you ask, unmodified, and plays them
 through its own SFZ mappings (`crates/engine/instruments`).
 
 * Wurlitzer EP200, Yamaha CP80 and Hohner Pianet T from
   [Greg Sullivan's E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos) by Greg
   Sullivan, SFZ mapping by kinwie, licensed [CC-BY-3.0](https://creativecommons.org/licenses/by/3.0/).
-  Synkopa's mappings are theirs with the sample folder renamed and the level trimmed. Music made
+  StinStudio's mappings are theirs with the sample folder renamed and the level trimmed. Music made
   with them contains these recordings: credit them as the licence asks.
 * Upright Piano, String Section, Solo Violin and Concert Harp from the
   [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the Vibraphone from the
@@ -291,7 +291,7 @@ through its own SFZ mappings (`crates/engine/instruments`).
 * Hollow Body Guitar (a Gretsch Anniversary) and Jazz Club Guitar (a Höfner Club) from
   [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars) by
   Karoryfer Samples, recorded by Brian Wood, released to the public domain under
-  [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Synkopa's mappings follow theirs,
+  [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). StinStudio's mappings follow theirs,
   with one velocity curve across the dynamic layers and each note's level evened out.
 
 ## ChordMini chord recognition (downloaded on demand)
@@ -301,7 +301,7 @@ through its own SFZ mappings (`crates/engine/instruments`).
 musetric project (<https://huggingface.co/musetric/chordmini-onnx>), also MIT. The model is not
 shipped: the app downloads it the first time chords are detected. The export's constant-Q
 transform plan (`crates/chords/src/cqt-plan.bin`: a basis and filter computed with librosa, ISC
-licence) is built into Synkopa; it is © the musetric contributors under the MIT licence
+licence) is built into StinStudio; it is © the musetric contributors under the MIT licence
 (<https://github.com/popelenkow/musetric>), whose terms require this notice: permission is granted,
 free of charge, to deal in it without restriction, provided the copyright and permission notice
 are included; it is provided "as is", without warranty of any kind.

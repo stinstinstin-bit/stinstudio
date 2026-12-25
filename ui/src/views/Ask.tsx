@@ -16,7 +16,7 @@ function currentView(): string {
   return parts.join(', ');
 }
 
-/** Open the browser with the question, or start a Synkopa help chat when none was entered. */
+/** Open the browser with the question, or start a StinStudio help chat when none was entered. */
 export async function askChatGPT(question = t('d.ask.starter')): Promise<boolean> {
   const prompt = askPrompt(question, { version: upd().current || null, view: currentView() });
   const copy = askUrl('chatgpt', prompt) == null;

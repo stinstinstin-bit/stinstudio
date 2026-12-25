@@ -1,4 +1,4 @@
-//! `synkopa-plugin-check`: does a VST3 plugin work in Synkopa?
+//! `synkopa-plugin-check`: does a VST3 plugin work in StinStudio?
 //!
 //! ```text
 //! synkopa-plugin-check <bundle.vst3 | folder> [--class NAME] [--screenshot out.png]
@@ -6,16 +6,16 @@
 //! ```
 //!
 //! Runs the checks in a child process (a crashing or hanging plugin is a result, not a
-//! crash of the checker) with Synkopa's own VST3 host, the same code the app runs:
+//! crash of the checker) with StinStudio's own VST3 host, the same code the app runs:
 //!
-//! 1. `scan`: the bundle's classes, through Synkopa's crash-proof scanner;
+//! 1. `scan`: the bundle's classes, through StinStudio's crash-proof scanner;
 //! 2. `instantiate`: each class (up to `--max-classes`) loads at 48 kHz / 512;
 //! 3. `audio`: an effect processes a test signal, an instrument plays a chord; the output
 //!    must stay finite; silence is reported as a warning;
 //! 4. `rates`: the screenshot class also runs at 44.1 kHz / 64 and 96 kHz / 1024;
 //! 5. `state`: its state saves and loads into a fresh instance with the same parameters;
-//! 6. `editor`: its editor opens in Synkopa's plugin window and stays open;
-//! 7. `screenshot`: that window (Synkopa's header included) is captured to a PNG;
+//! 6. `editor`: its editor opens in StinStudio's plugin window and stays open;
+//! 7. `screenshot`: that window (StinStudio's header included) is captured to a PNG;
 //! 8. `teardown`: everything closes and unloads without crashing.
 //!
 //! The report (stdout, or `--json`) is the record the plugin catalog keeps per OS.
@@ -106,7 +106,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// Synkopa's release version, from the app's manifest.
+/// StinStudio's release version, from the app's manifest.
 fn synkopa_version() -> String {
     let conf: Value = serde_json::from_str(include_str!("../../../app/tauri.conf.json")).unwrap_or_default();
     conf["version"].as_str().unwrap_or("unknown").to_string()

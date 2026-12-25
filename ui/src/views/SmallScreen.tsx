@@ -22,7 +22,7 @@ export function SmallScreen(props: { onOpen: (anyway: boolean, mobile?: boolean)
   const url = () => location.origin + location.pathname;
   const send = async () => {
     if (navigator.share) {
-      try { await navigator.share({ title: 'Synkopa', url: url() }); return; }
+      try { await navigator.share({ title: 'StinStudio', url: url() }); return; }
       catch (e) { if ((e as Error)?.name === 'AbortError') return; /* closed: nothing to say */ }
     }
     try { await navigator.clipboard.writeText(url()); setSent('copied'); }

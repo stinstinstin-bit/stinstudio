@@ -17,7 +17,7 @@ import type { MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
 
 } from './types';
 
-/** A key pressed (`down`) or released in a focused plugin window that Synkopa answers (`KeyboardEvent.code` / `.key`). */
+/** A key pressed (`down`) or released in a focused plugin window that StinStudio answers (`KeyboardEvent.code` / `.key`). */
 export interface PluginKey { id: Id; code: string; key: string; down: boolean; shift: boolean; ctrl: boolean; alt: boolean }
 
 /** `panel`: the drop is on that detached panel's window, `x, y` in its client area (else the main window's). */
@@ -54,13 +54,13 @@ export interface PluginStrip {
 export interface EventMap {
   state: StateDto;
   'project-open-requested': null;
-  /** The gear in a plugin window's header (Synkopa's header above a plugin's own interface): show Synkopa's window for that effect or plugin channel. */
+  /** The gear in a plugin window's header (StinStudio's header above a plugin's own interface): show StinStudio's window for that effect or plugin channel. */
   'plugin-settings': { id: Id };
   /** The pin in a plugin window's header: the user pinned (`pinned`) or unpinned the window on top of the app. */
   'plugin-pin': { id: Id; pinned: boolean };
-  /** The keyboard button in a plugin window's header: every key now goes to the plugin (`toPlugin`), or Synkopa answers its keys first again. */
+  /** The keyboard button in a plugin window's header: every key now goes to the plugin (`toPlugin`), or StinStudio answers its keys first again. */
   'plugin-keys': { id: Id; toPlugin: boolean };
-  /** A key Synkopa took from a focused plugin window (typing keyboard, Space, global shortcuts): handle it as if pressed in the main window. */
+  /** A key StinStudio took from a focused plugin window (typing keyboard, Space, global shortcuts): handle it as if pressed in the main window. */
   'plugin-key': PluginKey;
   /** The strip in a plugin window's header: commit it as project ops (one undo step per gesture). */
   'plugin-chan': PluginChan;
@@ -69,7 +69,7 @@ export interface EventMap {
   'voice-progress': { name: string; done: number; total: number; error?: string };
   /** The background sample analysis finished some files (`libraryAnalyze`). */
   'library-analysis': SampleAnalysisBatch;
-  /** Synkopa Instruments: the piano started loading, is ready, or is not on this computer. */
+  /** StinStudio Instruments: the piano started loading, is ready, or is not on this computer. */
   'keys-status': KeysStatus;
   'model-progress': ModelProgress;
   /** A Plugin Store download moved on, or failed (`error`). */
@@ -185,7 +185,7 @@ export interface Backend {
   structureModelInstall(): Promise<StructureModelStatus>;
   structureCancel(clipId?: Id): Promise<void>;
   /** "Send to piano roll": the clip's chords between project beats `from..to` (default the whole clip) as block chords
-   *  (root in the bass, smooth voice leading) in a new pattern on `channel` (default a new Synkopa Keys piano), placed on
+   *  (root in the bass, smooth voice leading) in a new pattern on `channel` (default a new StinStudio Keys piano), placed on
    *  the Playlist from the bar of the first chord on a free track below the audio. One undo step. */
   /** Hear a chord loop or part (see `ChordAuditionArgs`); `previewStop` stops it. Not an edit. */
   chordsAudition(args: ChordAuditionArgs): Promise<ChordAuditionResult>;
@@ -224,7 +224,7 @@ export interface Backend {
   voiceBankInstall(name: string): Promise<{ name: string; dir: string; licenceNote: string; licenceUrl: string; attribution: string; g2p: string | null }>;
   /** Downloads the g2p pack alone (for an already-installed bank). */
   voiceG2pInstall(): Promise<{ dir: string }>;
-  /** The whole Auto Vocal journey in one command (`synkopa auto-vocal`): measures the clip (key from
+  /** The whole Auto Vocal journey in one command (`stinstudio auto-vocal`): measures the clip (key from
    *  `beatClipId`), bakes the rider unless `noBake` or the source was baked before, and applies the calibrated
    *  chain to the insert — same-kind effects replaced, an EQ in front stays. The bake and the chain are two undo
    *  steps; `label` names the chain's. Progress arrives as `auto-vocal {clipId, stage}` events
@@ -234,13 +234,13 @@ export interface Backend {
     onStage?: (stage: string) => void,
   ): Promise<AutoVocalResult>;
   /** The Master listens to the whole song as it reaches the effect and sets every control
-   *  (`synkopa master-listen`, app/src/actions.rs `master_listen`): one undo step. `target` overrides
+   *  (`stinstudio master-listen`, app/src/actions.rs `master_listen`): one undo step. `target` overrides
    *  the effect's own Target. Progress 0..1 arrives as `master-listen {fxId, progress}` events —
    *  `onProgress` receives them in the mock too. Rejects with "cancelled" after `masterListenCancel`. */
   masterListen(args: { fxId: Id; target?: number; label?: string }, onProgress?: (p: number) => void): Promise<MasterListenResult>;
   /** Stops a running Master listen; it changes nothing. */
   masterListenCancel(): Promise<void>;
-  /** FL's "Sidechain to ▸" and the Compressor window's source menu, as one command (`synkopa sidechain`):
+  /** FL's "Sidechain to ▸" and the Compressor window's source menu, as one command (`stinstudio sidechain`):
    *  with `fxId`, that Compressor listens to `from` (`off`: back to its own input); with `from`/`to`, the
    *  target's first free Compressor is keyed or a ducking one is added (`added`); `off` without `fxId`: every
    *  Compressor on `to` keyed from `from` goes back to its own input. The engine validates every key. */
@@ -453,7 +453,7 @@ export interface Backend {
   setSelectedChannel(id: Id | null): Promise<void>;
   libraryList(): Promise<LibraryList>;
   libraryInstall(id: string): Promise<void>;
-  /** Synkopa Instruments: whether the piano's recordings are on this computer and loaded. */
+  /** StinStudio Instruments: whether the piano's recordings are on this computer and loaded. */
   keysStatus(): Promise<KeysStatus>;
   /** Loads a missing or failed Keys instrument (or a kit's instruments) again. */
   keysRetry(id: string): Promise<KeysStatus>;
@@ -469,7 +469,7 @@ export interface Backend {
   /** A new project: empty (eight tracks, the starter kit in the Channel Rack), or with `demo` the built-in demo project. */
   projectNew(demo?: boolean | 'obsidian'): Promise<StateDto>;
   /** The file dialog when `path` is omitted. */
-  /** `withoutPlugins`: every plugin of the project stays unloaded (its slot offers Load anyway) — a project that closed Synkopa while opening. */
+  /** `withoutPlugins`: every plugin of the project stays unloaded (its slot offers Load anyway) — a project that closed StinStudio while opening. */
   projectOpen(path?: string, ifRevision?: number, draftId?: string, withoutPlugins?: boolean): Promise<OpenResult>;
   /** File → Open recent: projects opened or saved lately, newest first (at most 10). */
   draftList(): Promise<RecentDraft[]>;
@@ -489,7 +489,7 @@ export interface Backend {
   /** Autosave tick: keeps the crash-recovery snapshot of the unsaved changes current, saved project
    *  or not, without touching the project's file (removes it once nothing is unsaved). True when written. */
   recoveryWrite(): Promise<boolean>;
-  /** Unsaved projects left behind by a Synkopa that crashed or was killed, newest first. */
+  /** Unsaved projects left behind by a StinStudio that crashed or was killed, newest first. */
   recoveryList(): Promise<RecoveredProject[]>;
   /** Opens a recovered project with its changes unsaved: as its own file again (Save writes there), or untitled. */
   recoveryRestore(id: string): Promise<{ state: StateDto; warnings: string[] }>;
@@ -533,7 +533,7 @@ export interface Backend {
   storeUninstall(id: string): Promise<StoreCatalog>;
   /** Opens a store plugin's page (or the catalog's, `list`) in the system browser. */
   storeOpen(id: string, which: StoreLink): Promise<void>;
-  /** A plugin's own window (VST3; LV2 with an X11 interface on Linux) under Synkopa's header showing `label`. Rejects with
+  /** A plugin's own window (VST3; LV2 with an X11 interface on Linux) under StinStudio's header showing `label`. Rejects with
    *  `NO_EDITOR: …` when the plugin has no window of its own, and with the reason when none can be shown here. */
   pluginEditor(fxId: Id, open: boolean, label?: { title: string; subtitle: string }, pinned?: boolean, keysToPlugin?: boolean): Promise<void>;
   /** Tell plugin windows whether the typing keyboard is on: its piano keys then play from a focused plugin window too (`plugin-key`). */
@@ -547,7 +547,7 @@ export interface Backend {
   pluginEditorRect(fxId: Id): Promise<{ rect: LogicalRect; view: { w: number; h: number } } | null>;
   /** Hide the plugin window of `fxId` (it stays open) or show it again, first moved to `at` (logical client coordinates). Whether it is open. */
   pluginEditorShow(fxId: Id, visible: boolean, at?: { x: number; y: number }): Promise<boolean>;
-  /** The plugins that were loaded when the last session ended without exiting (usually empty): Synkopa did not leave through the front door, and one of these may be why. */
+  /** The plugins that were loaded when the last session ended without exiting (usually empty): StinStudio did not leave through the front door, and one of these may be why. */
   pluginCrashSuspects(): Promise<PluginCrashSuspect[]>;
   /**
    * The last crash as Markdown for a bug report: how and where it crashed (module, stack), the
@@ -555,15 +555,15 @@ export interface Backend {
    * `null` after a clean exit.
    */
   crashReport(): Promise<string | null>;
-  /** Opens a new GitHub issue on Synkopa's repository with `title` and `body` filled in; `fallback` replaces a body too long for a link. */
+  /** Opens a new GitHub issue on StinStudio's repository with `title` and `body` filled in; `fallback` replaces a body too long for a link. */
   openNewIssue(title: string, body: string, fallback: string): Promise<void>;
-  /** The project Synkopa closed on while opening it last time (it was not reopened at start), until answered; null when none. */
+  /** The project StinStudio closed on while opening it last time (it was not reopened at start), until answered; null when none. */
   openingCrash(): Promise<string | null>;
   /** The offer of `openingCrash` was answered or dismissed. */
   openingCrashDismiss(): Promise<void>;
   /** Keep a plugin's module out of future scans (the follow-up to `pluginCrashSuspects`). */
   pluginBlock(format: string, path: string): Promise<void>;
-  /** Load a plugin Synkopa's safety check refused (its `fxErrors` entry contains `UNSAFE_PLUGIN`), from now on; every slot with it is retried. */
+  /** Load a plugin StinStudio's safety check refused (its `fxErrors` entry contains `UNSAFE_PLUGIN`), from now on; every slot with it is retried. */
   pluginLoadAnyway(fxId: Id): Promise<void>;
   /** "Run in a separate process": whether the plugin runs in a process of its own (a crash or hang there stops only that plugin); with `isolated`, the choice from now on for every use of it on this computer, and every open slot with it reloads at once. Resolves to the choice in effect. Not an edit. */
   pluginIsolation(who: PluginWho, isolated?: boolean): Promise<boolean>;
@@ -580,7 +580,7 @@ export interface Backend {
   updateCheck(): Promise<UpdateInfo | null>;
   /** Downloads the update found by `updateCheck` (progress: `update-progress`) and verifies its signature. Nothing restarts. */
   updateDownload(): Promise<void>;
-  /** Installs the downloaded update and restarts Synkopa (the call does not return then). Rejects on a failure; the old version keeps running. */
+  /** Installs the downloaded update and restarts StinStudio (the call does not return then). Rejects on a failure; the old version keeps running. */
   updateInstall(): Promise<void>;
   updateSetAuto(on: boolean): Promise<void>;
   /** Whether downloads (sample kits, models) skip the HTTPS certificate check: for a company proxy whose root certificate is not installed. Downloads are checksum-verified either way. */
@@ -605,11 +605,11 @@ export interface Backend {
   /** "Ask AI": opens `service` in the system browser (ChatGPT with `prompt` in the link, DeepWiki on the
    *  repository). No ChatGPT prompt opens a new chat; one whose link is past MAX_ASK_URL (lib/askLink) is rejected. */
   openAsk(service: AskService, prompt: string | null): Promise<void>;
-  /** Opens the published Synkopa user guide in the system browser. */
+  /** Opens the published StinStudio user guide in the system browser. */
   openDocs(): Promise<void>;
-  /** Opens the Synkopa Discord server in the system browser. */
+  /** Opens the StinStudio Discord server in the system browser. */
   openDiscord(): Promise<void>;
-  /** Opens Synkopa's source repository on GitHub in the system browser. */
+  /** Opens StinStudio's source repository on GitHub in the system browser. */
   openSourceCode(): Promise<void>;
   on<K extends keyof EventMap>(ev: K, cb: (payload: EventMap[K]) => void): Promise<() => void>;
   /** OS file drag & drop with real paths (Tauri) or file names (mock). */

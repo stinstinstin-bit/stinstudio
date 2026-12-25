@@ -1,6 +1,6 @@
 [package]
 name = "wave-plugin-sandbox"
-description = "Synkopa: run one hosted plugin in a separate process, so a plugin that crashes silences its slot instead of closing Synkopa."
+description = "StinStudio: run one hosted plugin in a separate process, so a plugin that crashes silences its slot instead of closing StinStudio."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

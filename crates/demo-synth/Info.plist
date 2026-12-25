@@ -4,7 +4,7 @@
 <dict>
     <key>CFBundleExecutable</key><string>WAVE Demo Synth</string>
     <key>CFBundleIdentifier</key><string>io.synkopa.demo-synth</string>
-    <key>CFBundleName</key><string>Synkopa Demo Synth</string>
+    <key>CFBundleName</key><string>StinStudio Demo Synth</string>
     <key>CFBundlePackageType</key><string>BNDL</string>
     <key>CFBundleVersion</key><string>1</string>
 </dict>

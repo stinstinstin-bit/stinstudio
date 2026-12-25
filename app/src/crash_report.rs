@@ -1,4 +1,4 @@
-//! The crash report the "Synkopa closed unexpectedly" dialog copies or sends to a new GitHub
+//! The crash report the "StinStudio closed unexpectedly" dialog copies or sends to a new GitHub
 //! issue: what the last session's crash record says (how it crashed, on which thread, in which
 //! module, the modules on that thread's stack), the plugins that were loaded, whether a project
 //! was opening, and this build. The user's home folder is written as `~`, and only the file name
@@ -16,7 +16,7 @@ pub struct Facts<'a> {
     pub arch: &'a str,
     pub record: Option<&'a wave_crash_record::Record>,
     pub suspects: &'a [CrashSuspect],
-    /// The project that closed Synkopa while it was opening.
+    /// The project that closed StinStudio while it was opening.
     pub opening: Option<&'a str>,
     /// The user's home folder, written as `~` wherever a path starts with it.
     pub home: Option<&'a str>,
@@ -35,7 +35,7 @@ pub fn build(f: &Facts) -> Option<String> {
     }
     let home = |p: &str| redact(p, f.home);
     let mut s = String::new();
-    let _ = writeln!(s, "- Synkopa {} ({} {})", f.version, f.os, f.arch);
+    let _ = writeln!(s, "- StinStudio {} ({} {})", f.version, f.os, f.arch);
     match f.record.filter(|r| r.crashed()) {
         Some(r) => {
             let _ = write!(s, "- Crash: {}", r.what.as_deref().unwrap_or("unknown"));
@@ -56,7 +56,7 @@ pub fn build(f: &Facts) -> Option<String> {
                 }
             }
         }
-        None => s.push_str("- Crash: not recorded (Synkopa did not exit cleanly)\n"),
+        None => s.push_str("- Crash: not recorded (StinStudio did not exit cleanly)\n"),
     }
     if let Some(p) = f.opening {
         // either separator: a report reads the same whichever system wrote the path
@@ -149,7 +149,7 @@ mod tests {
             site: Some(r"C:\Windows\System32\ntdll.dll".into()),
             stack: vec![
                 r"D:\Producer\VST2\Analog Lab V\x64\Analog Lab V.vst3".into(),
-                r"C:\Users\Ann\AppData\Local\Synkopa\wave-app.exe".into(),
+                r"C:\Users\Ann\AppData\Local\StinStudio\wave-app.exe".into(),
             ],
         }
     }
@@ -194,7 +194,7 @@ mod tests {
         let s = [suspect()];
         let info = |_: &str| Some((31_539_016, "2022-07-18".to_owned()));
         let text = build(&facts(Some(&r), &s, Some(r"C:\Users\Ann\Music\Song.synkopa"), &info)).unwrap();
-        assert!(text.contains("- Synkopa 0.9.60 (windows x86_64)"), "{text}");
+        assert!(text.contains("- StinStudio 0.9.60 (windows x86_64)"), "{text}");
         assert!(text.contains("- Crash: access violation on thread `audio`"), "{text}");
         assert!(text.contains(r"- Crashed in: `C:\Windows\System32\ntdll.dll`"), "{text}");
         assert!(text.contains(r"  - `D:\Producer\VST2\Analog Lab V\x64\Analog Lab V.vst3`"), "{text}");
@@ -220,7 +220,7 @@ mod tests {
         let none = |_: &str| None;
         let text = build(&facts(Some(&r), &[], Some(r"C:\Users\Ann\Music\Song.synkopa"), &none)).unwrap();
         assert!(!text.contains("Ann"), "{text}");
-        assert!(text.contains(r"`~\AppData\Local\Synkopa\wave-app.exe`"), "{text}");
+        assert!(text.contains(r"`~\AppData\Local\StinStudio\wave-app.exe`"), "{text}");
     }
 
     #[test]
