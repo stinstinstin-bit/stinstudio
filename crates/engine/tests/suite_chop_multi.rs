@@ -257,9 +257,16 @@ fn tone(f: f32, secs: f32) -> Arc<Audio> {
 
 #[test]
 fn multi_plays_and_takes_new_maps_without_allocating() {
-    let audio: HashMap<u64, Arc<Audio>> = [(1, tone(220.0, 1.0)), (2, tone(440.0, 1.0)), (3, tone(330.0, 0.3))].into_iter().collect();
-    let text = "<global> amp_veltrack=0\n<region> sample=src1 hikey=63 pitch_keycenter=57 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=0 loop_end=47999\n\
-                <region> sample=src2 hikey=63 pitch_keycenter=69 seq_length=2 seq_position=2\n<region> sample=src3 lokey=64 trigger=release\n";
+    let audio: HashMap<u64, Arc<Audio>> =
+        [(1, tone(220.0, 1.0)), (2, tone(440.0, 1.0)), (3, tone(330.0, 0.3)), (4, tone(660.0, 1.0))].into_iter().collect();
+    // round robins, a loop and release samples; velocity layers for Morph; the filter with its
+    // envelope, the pitch envelope and live CC modulations of level, pan, pitch and filter
+    let text = "<global> amp_veltrack=0\n<region> sample=src1 hikey=63 pitch_keycenter=57 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=0 loop_end=47999 hivel=80\n\
+                <region> sample=src2 hikey=63 pitch_keycenter=69 seq_length=2 seq_position=2 hivel=80 fil_type=bpf_1p cutoff=900\n\
+                <region> sample=src4 hikey=63 pitch_keycenter=69 lovel=81 fil_type=lpf_2p cutoff=400 resonance=9 fil_veltrack=1200 fil_keytrack=50 \
+                fileg_attack=0.01 fileg_decay=0.2 fileg_depth=2400 pitcheg_decay=0.05 pitcheg_depth=-200 cutoff_oncc74=2400 resonance_oncc71=6 \
+                amplitude_oncc11=100 volume_oncc7=-6 pan_oncc10=50 pitch_oncc1=100 cutoff_smoothcc74=30\n\
+                <region> sample=src3 lokey=64 trigger=release fil_type=hpf_2p cutoff=300\n";
     let build = || {
         let (bank, info) = multi::build(text, |id| audio.get(&id).cloned()).unwrap().unwrap();
         ChopData::from_multi(None, bank, info)
@@ -271,6 +278,7 @@ fn multi_plays_and_takes_new_maps_without_allocating() {
     v[cp::MODE] = cp::MODE_MULTI as f32;
     v[cp::RR_ROW] = 2.0;
     v[cp::SNAP] = 30.0;
+    v[cp::MORPH] = 100.0;
     let mut c = Chop::new();
     c.set_values(&v);
     let _ = c.set_data(build());
@@ -283,8 +291,10 @@ fn multi_plays_and_takes_new_maps_without_allocating() {
     ARMED.with(|a| a.set(true));
     for b in 0..200 {
         let k = 50 + (b % 20) as u8;
+        let cc = [74u8, 71, 11, 7, 10, 1, 121][b as usize % 7];
         let evs = [
-            InstEvent { offset: 3, msg: InstMsg::NoteOn { key: k, vel: 0.7, id: b, tuning: 0.0 } },
+            InstEvent { offset: 3, msg: InstMsg::NoteOn { key: k, vel: 0.2 + 0.79 * ((b * 37) % 100) as f32 / 100.0, id: b, tuning: 0.0 } },
+            InstEvent { offset: 100, msg: InstMsg::Control { cc, value: ((b * 13) % 128) as f32 / 127.0 } },
             InstEvent { offset: 200, msg: InstMsg::NoteOff { key: k, id: b } },
         ];
         if b == 100 {
@@ -294,6 +304,10 @@ fn multi_plays_and_takes_new_maps_without_allocating() {
     }
     ARMED.with(|a| a.set(false));
     assert!(back.is_some(), "the old map comes back for the garbage ring");
-    assert_eq!(ALLOCS.with(|n| n.get()), 0, "no allocation while playing, picking round robins or taking a new map");
+    assert_eq!(
+        ALLOCS.with(|n| n.get()),
+        0,
+        "no allocation while playing, picking round robins, morphing, following CCs or taking a new map"
+    );
     assert!(l.iter().all(|x| x.is_finite()));
 }
