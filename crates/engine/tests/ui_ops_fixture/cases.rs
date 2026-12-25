@@ -813,8 +813,16 @@ pub fn cases() -> Vec<Case> {
     c.push(("main", "removeChannel drops the channel and its notes", vec![Op::RemoveChannel { id: 30 }]));
     c.push(("main", "removeChannel refuses an unknown channel", vec![Op::RemoveChannel { id: 99 }]));
     // instrument tracks (Ableton style): a track that plays a channel, clips with notes of their own
-    c.push(("main", "putTrack makes a track a channel's", vec![Op::PutTrack { track: Track { instrument: Some(30), ..track(2, "Vocal", 2) } }]));
-    c.push(("main", "putTrack refuses an unknown instrument", vec![Op::PutTrack { track: Track { instrument: Some(99), ..track(2, "Vocal", 2) } }]));
+    c.push((
+        "main",
+        "putTrack makes a track a channel's",
+        vec![Op::PutTrack { track: Track { instrument: Some(30), ..track(2, "Vocal", 2) } }],
+    ));
+    c.push((
+        "main",
+        "putTrack refuses an unknown instrument",
+        vec![Op::PutTrack { track: Track { instrument: Some(99), ..track(2, "Vocal", 2) } }],
+    ));
     c.push((
         "main",
         "removeChannel clears the tracks it played",
