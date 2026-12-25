@@ -130,4 +130,14 @@ describe('loading an instrument into Chop', () => {
     expect(await ci.chopSaveSfz(byId(multi)!)).toBe(true);
     expect(ui.U.readout).toContain('6 recordings');
   });
+
+  it('is in the add menu, and Replace offers the same entries', async () => {
+    const { addChannelMenu, chanMenu } = await import('../views/patternShared');
+    addChannelMenu(10, 10);
+    const sub = ui.U.menu!.items.find(i => i.t === 'sub' && i.label === 'Chop') as Extract<MenuItem, { t: 'sub' }>;
+    expect(sub.items.map(i => ('label' in i ? i.label : i.t))).toEqual(['Load instrument (SFZ, SF2, Decent Sampler)…', 'Map a folder of samples…', 'Chop a sample…']);
+    chanMenu(chans()[0], 10, 10, []);
+    const replace = ui.U.menu!.items.find(i => i.t === 'sub' && i.label === 'Replace') as Extract<MenuItem, { t: 'sub' }>;
+    expect(replace.items.some(i => i.t === 'sub' && i.label === 'Chop')).toBe(true);
+  });
 });
