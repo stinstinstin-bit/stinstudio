@@ -24,6 +24,8 @@ use crate::synth::MetronomeSound;
 mod analysis;
 mod autosample;
 pub use autosample::{AutoSample, AUTOSAMPLE_SR};
+mod chop_import;
+pub use chop_import::{ChopExport, ChopImport};
 mod chord_audition;
 mod song_harmony;
 pub use chord_audition::{AuditionMix, AuditionRequest, AuditionSpan};

@@ -85,12 +85,16 @@ pub mod analysis;
 pub mod autosample;
 pub mod classic;
 pub mod data;
+pub mod dspreset;
+pub mod folder;
+pub mod import;
 pub mod lanes;
 pub mod looper;
 pub mod multi;
 pub mod params;
 pub mod presets;
 pub mod read;
+pub mod sf2;
 pub mod voice;
 
 #[cfg(test)]
