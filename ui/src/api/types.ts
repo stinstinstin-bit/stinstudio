@@ -161,7 +161,13 @@ export interface SynthState {
 export interface VertexState { params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti }
 /** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
  *  auto-sampled from (display only). */
-export interface ChopMulti { sfz: string; from?: string }
+export interface ChopMulti { sfz: string; from?: string; part?: ChopPartSet; parts?: ChopPart[] }
+/** How one part of a Chop Multi listens and sounds (`model::ChopPartSet`; absent fields at their defaults): `chan` the
+ *  MIDI channel 1..16 it answers (0 / absent: any), `lokey`..`hikey` the keys that reach it (0..127), `level` dB
+ *  (−60..12), `pan` −1..1, `transpose` semitones (±48), `mute`, `solo`. */
+export interface ChopPartSet { chan?: number; lokey?: number; hikey?: number; level?: number; pan?: number; transpose?: number; mute?: boolean; solo?: boolean }
+/** A part after the first: its settings and its own zone map (SFZ text as `ChopMulti.sfz`; empty without zones). */
+export interface ChopPart extends ChopPartSet { sfz: string }
 /** What `Backend.autoSample` samples: keys `lo..hi` every `step` semitones, `layers` velocity layers, `rr` round robins,
  *  each note held `hold` seconds with up to `tail` seconds of release recorded. */
 export interface AutoSampleSpec { lo: number; hi: number; step: number; layers: number; rr: number; hold: number; tail: number }

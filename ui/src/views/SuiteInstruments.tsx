@@ -4,7 +4,7 @@
 // written as the channel's notes or exported as a .mid file.
 import { For, Show } from 'solid-js';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
-import { chopCatalog, chopFull, chopOf, hasMap, MODE_MULTI, withChop, withChopOn, withChopParam, withChopPreset } from '../lib/chop';
+import { chopCatalog, chopFull, chopOf, hasMap, MODE_MULTI, partsOf, withChop, withChopOn, withChopParam, withChopPreset, zoneCount } from '../lib/chop';
 import { groveCatalog, groveOf, withGrove, withGroveOn, withGroveParam, withGrovePreset } from '../lib/grove';
 import { t, tName } from '../lib/i18n';
 import { keystoneCatalog, keystoneFamilies, keystoneLive, keystoneOf, keystoneOffOp, keystoneStyleOp } from '../lib/keystone';
@@ -15,6 +15,7 @@ import { commit } from '../state/edit';
 import { chanOp } from '../state/pattern';
 import { allocId, S } from '../state/store';
 import { say } from '../state/ui';
+import { ChopParts } from './ChopZones';
 import { SuiteInstPanel, type SuiteInst } from './SuiteInstPanel';
 
 const CHOP = '#f2c14e';
@@ -32,10 +33,17 @@ const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
   offLabel: t('c.suite.restore'), offTip: t('c.chop.restoreTip'),
   note: c => {
     const v = chopOf(c);
-    if (v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI) return t('c.chop.multiNote', { from: v.multi?.from ?? '' });
+    if (v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI) {
+      const n = partsOf(v).length, zones = zoneCount(v);
+      if (v.multi?.from && n === 1) return t('c.chop.multiNote', { from: v.multi.from });
+      return t('c.chop.multiZones', { zones, parts: n });
+    }
+    if (v && (v.params.mode ?? 0) === MODE_MULTI) return t('c.chop.multiEmpty');
     return v && chopFull(cat, v) ? t('c.chop.fullNote') : t('c.chop.classicNote');
   },
   compact: c => { const v = chopOf(c); return !v || !chopFull(cat, v); },
+  // Multi's parts and zone editor, also before there is a map (the first zone makes it)
+  pages: c => <Show when={(chopOf(c)?.params.mode ?? 0) === MODE_MULTI}><ChopParts c={c} /></Show>,
 });
 
 /** "Play in Chop" for a sampler channel without it (Slice mode, its first preset), as a chip. */
