@@ -4348,3 +4348,8 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .cmp-band { position: relative; background: var(--bg4); border-radius: 2px; }
 .cmp-band-bar { position: absolute; left: 1px; right: 1px; background: var(--blue-hi); max-height: 50%; }
 .cmp-steps { margin: 4px 0 0; padding-left: 18px; color: var(--fg3); }
+
+/* Browser · Plugins tab (views/PluginsTab.tsx) */
+.plshelf .sitem.plrow { padding: 5px 10px; }
+.plrow .plvendor { max-width: 45%; font-size: 10px; color: var(--fg5); }
+.plrow .fxart { flex: none; }
