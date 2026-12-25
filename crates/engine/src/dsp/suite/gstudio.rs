@@ -8,8 +8,10 @@
 //! (Morph). Its values go over whole through `Instrument::swap_data` (built off the audio
 //! thread); one automated row through `set_plugin_param(row, normalized)`
 //! (`AutoTarget::PluginInst`). The song's key and scale fill the `song_key` / `song_scale` rows.
-//! Audio in (Grove on another track's audio) runs on an insert ([`crate::model::FxKind::Grove`]),
-//! so a channel lists the Layers and Morph presets.
+//! Audio in plays another mixer insert's audio: on a channel, the insert named by
+//! [`GroveState::input`] (its post-fader output one block late, so no loop forms); on an
+//! insert ([`crate::model::FxKind::Grove`]), the track it sits on. Audio in's presets live on
+//! the insert, so a channel lists the Layers and Morph ones.
 //!
 //! A Synth channel holding a Grove state plays Grove, whatever its synth patch or Vertex state
 //! (they stay untouched, so taking Grove off brings them back); a Pulse state on the same
