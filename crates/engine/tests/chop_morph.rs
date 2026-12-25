@@ -375,10 +375,23 @@ fn layered() -> Vec<(u64, Arc<Audio>)> {
     vec![(1, harmonic(220.0, -14.0, 0.04, 1.0)), (2, harmonic(220.0, -9.0, 0.13, 1.0)), (3, harmonic(220.0, -4.0, 0.4, 1.0))]
 }
 
+/// An auto-sampled map's layout: takes recorded at velocities 42, 85 and 127, each layer
+/// crossfading into the next.
+const CROSSFADED: &str = "<global> amp_veltrack=0
+<group> lokey=40 hikey=80 pitch_keycenter=57
+<region> sample=src1 lovel=1 hivel=85 xfout_lovel=42 xfout_hivel=85
+<region> sample=src2 lovel=42 hivel=127 xfin_lovel=42 xfin_hivel=85 xfout_lovel=85 xfout_hivel=127
+<region> sample=src3 lovel=85 hivel=127 xfin_lovel=85 xfin_hivel=127
+";
+
 /// Level (dB) and centroid (Hz) of key 57 at every velocity.
 fn sweep(morph: f32) -> Vec<(f32, f32)> {
+    sweep_map(LAYERED, morph)
+}
+
+fn sweep_map(map: &str, morph: f32) -> Vec<(f32, f32)> {
     let src: HashMap<u64, Arc<Audio>> = layered().into_iter().collect();
-    let (bank, info) = multi::build(LAYERED, |id| src.get(&id).cloned()).unwrap().unwrap();
+    let (bank, info) = multi::build(map, |id| src.get(&id).cloned()).unwrap().unwrap();
     let d = ChopData::from_multi(None, bank, info);
     let mut c = chop(&vals(&[(cp::MORPH, morph)]), d);
     let mut out = vec![];
@@ -420,6 +433,25 @@ fn velocity_morph_blends_the_layers_smoothly() {
     let half = sweep(50.0);
     let (lo, hi) = (plain[41].0, morph[41].0);
     assert!(half[41].0 > lo + 0.3 * (hi - lo) && half[41].0 < lo + 0.7 * (hi - lo), "{lo} {} {hi}", half[41].0);
+}
+
+#[test]
+fn velocity_morph_plays_an_auto_sampled_maps_crossfades_as_one_layer_blending_up() {
+    let morph = sweep_map(CROSSFADED, 100.0);
+    let plain = sweep_map(CROSSFADED, 0.0);
+    for v in 1..127usize {
+        let (a, b) = (morph[v - 1], morph[v]);
+        assert!((b.0 - a.0).abs() < 1.0, "level step {} dB at velocity {}", b.0 - a.0, v + 1);
+        assert!(b.0 > a.0 - 0.05, "level falls at velocity {}", v + 1);
+        assert!(b.1 > a.1 * 0.98, "centroid falls at velocity {}: {} → {}", v + 1, a.1, b.1);
+    }
+    // the recorded velocities play their takes as recorded, Morph or not
+    for v in [42usize, 85, 127] {
+        assert!((morph[v - 1].0 - plain[v - 1].0).abs() < 0.05, "velocity {v}: {} vs {}", morph[v - 1].0, plain[v - 1].0);
+        assert!((morph[v - 1].1 / plain[v - 1].1 - 1.0).abs() < 0.01, "velocity {v}");
+    }
+    // half way through a crossfade the morphed note is near the louder take's level
+    assert!(morph[83].0 > plain[84].0 - 1.0, "{} vs {}", morph[83].0, plain[84].0);
 }
 
 #[test]
@@ -485,7 +517,7 @@ fn morph_pairs_each_zone_with_the_next_louder_layer_on_its_keys() {
     assert_eq!((p(0, 70), p(1, 70)), (Some(4), Some(4)), "one louder zone for both slots");
     assert_eq!(p(0, 90), None);
     assert_eq!((p(2, 45), p(4, 70), p(5, 50)), (None, None, None), "nothing louder");
-    assert_eq!(p(6, 50), None, "a velocity crossfade is the map's own blend");
+    assert_eq!(p(6, 50), Some(5), "a velocity crossfade morphs into the layer it fades to");
     let r = bank.morph(0, 70).unwrap();
     let opening = |id: u64| rms_db(&src[&id].content()[..(0.2 * SR as f32) as usize * 2]);
     assert!((r.level_db - (opening(5) - opening(1))).abs() < 0.3, "{} vs {}", r.level_db, opening(5) - opening(1));

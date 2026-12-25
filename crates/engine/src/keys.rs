@@ -590,6 +590,8 @@ pub struct Hit {
     /// zero and the voice applies the live one alone), and the first frame played.
     pub amp_base: f32,
     pub offset: f64,
+    /// Velocity Morph: how far (0..1) the note blends toward its zone's louder layer.
+    pub morph: f32,
 }
 
 pub struct KeysBank {
@@ -605,6 +607,8 @@ pub struct KeysBank {
     /// Velocity Morph (Chop Multi): each attack zone's louder neighbour by key, with the EQ and
     /// level that turn it into that neighbour; empty until [`KeysBank::analyze_morph`].
     morph: Vec<Option<Box<[MorphRun]>>>,
+    /// Zones a softer zone's crossfade morphs into.
+    morph_fed: Vec<bool>,
 }
 
 /// Velocity Morph for the keys `lo..=hi` of a zone: the louder layer that follows it there, and
@@ -835,6 +839,37 @@ fn xf(x: u8, (lo, hi): (u8, u8), rising: bool, power: bool) -> f32 {
     }
 }
 
+/// Whether zone `z` answers a note of velocity `v` (1..127), round robin `rr`, random `rand`
+/// and keyswitch `sw`.
+#[inline]
+fn plays(z: &Zone, v: u8, rr: u32, rand: f32, sw: Option<u8>) -> bool {
+    if v < z.lovel || v > z.hivel {
+        return false;
+    }
+    if z.seq_length > 1 && (rr % z.seq_length as u32) + 1 != z.seq_position as u32 {
+        return false;
+    }
+    if rand < z.lorand || (rand >= z.hirand && z.hirand < 1.0) {
+        return false;
+    }
+    !(z.sw_last.is_some() && z.sw_last != sw)
+}
+
+/// The zone fades out by velocity (a crossfade into a louder layer).
+fn crossfades_out(z: &Zone) -> bool {
+    z.xfout_vel.0 < z.xfout_vel.1 && z.xfout_vel.0 < z.hivel
+}
+
+/// The velocities over which Morph takes a zone to its louder layer: its velocity crossfade,
+/// or its whole range.
+fn morph_span(z: &Zone) -> (u8, u8) {
+    if crossfades_out(z) {
+        (z.xfout_vel.0, z.xfout_vel.1)
+    } else {
+        (z.lovel, z.hivel.max(z.lovel + 1))
+    }
+}
+
 impl KeysBank {
     /// Builds a bank from a parsed instrument and its decoded samples (`sample(path)`
     /// returns the index into `samples`).
@@ -928,7 +963,17 @@ impl KeysBank {
                 list[k as usize].push(i as u16);
             }
         }
-        Ok(Self { zones, samples, attack, release, sw_range: inst.sw_range, sw_default: inst.sw_default, curves, morph: vec![] })
+        Ok(Self {
+            zones,
+            samples,
+            attack,
+            release,
+            sw_range: inst.sw_range,
+            sw_default: inst.sw_default,
+            curves,
+            morph: vec![],
+            morph_fed: vec![],
+        })
     }
 
     /// One recording played across the whole keyboard, its own pitch at C4: a Hybrid's texture
@@ -1039,10 +1084,9 @@ impl KeysBank {
     }
 
     /// Measures every attack zone's opening (six bands and its level) and pairs each zone with
-    /// the next louder velocity layer on each key it covers (the same keyswitch; the same round
-    /// robin slot, group and random range where the louder layer has one), for Velocity Morph.
-    /// Zones that crossfade out by velocity are left alone (the map already blends them). Off
-    /// the audio thread.
+    /// the next louder velocity layer on each key it covers (starting higher, ending no lower; the
+    /// same keyswitch; the same round robin slot, group and random range where the louder layer
+    /// has one), for Velocity Morph. Off the audio thread.
     pub fn analyze_morph(&mut self) {
         let solve = morph_solver();
         let open: Vec<Option<([f32; MORPH_BANDS], f32)>> = self
@@ -1052,8 +1096,7 @@ impl KeysBank {
             .collect();
         let mut morph: Vec<Option<Box<[MorphRun]>>> = Vec::with_capacity(self.zones.len());
         for (zi, z) in self.zones.iter().enumerate() {
-            let fades = z.xfout_vel.0 < z.hivel;
-            let Some(mine) = open[zi].filter(|_| z.trigger == Trigger::Attack && z.hivel < 127 && !fades) else {
+            let Some(mine) = open[zi].filter(|_| z.trigger == Trigger::Attack) else {
                 morph.push(None);
                 continue;
             };
@@ -1064,7 +1107,7 @@ impl KeysBank {
                     .filter(|&p| p as usize != zi && open[p as usize].is_some())
                     .filter(|&p| {
                         let o = &self.zones[p as usize];
-                        o.lovel > z.hivel && o.sw_last == z.sw_last
+                        o.lovel > z.lovel && o.hivel >= z.hivel && o.sw_last == z.sw_last
                     })
                     .min_by_key(|&p| {
                         let o = &self.zones[p as usize];
@@ -1089,7 +1132,16 @@ impl KeysBank {
             }
             morph.push((!runs.is_empty()).then(|| runs.into_boxed_slice()));
         }
+        let mut fed = vec![false; self.zones.len()];
+        for (zi, runs) in morph.iter().enumerate() {
+            if crossfades_out(&self.zones[zi]) {
+                for r in runs.iter().flat_map(|r| r.iter()) {
+                    fed[r.partner as usize] = true;
+                }
+            }
+        }
         self.morph = morph;
+        self.morph_fed = fed;
     }
 
     /// True when `key` is a keyswitch of the instrument (it switches, it does not sound).
@@ -1114,12 +1166,17 @@ impl KeysBank {
         held: f32,
         f: impl FnMut(Hit),
     ) {
-        self.pick_cc(trigger, key, vel, rr, rand, sw, dynamics, held, &CcState::default(), f)
+        self.pick_cc(trigger, key, vel, rr, rand, sw, dynamics, held, &CcState::default(), 0.0, f)
     }
 
-    /// [`Self::pick`] with the CCs the voice has been sent: a CC that arrived moves what the
-    /// zones' CC modulations put on a note's start (level, pan, pitch, envelope, `offset`,
-    /// `amp_veltrack`); with none arrived it is exactly `pick`. RT-safe: no allocation.
+    /// [`Self::pick`] with the CCs the voice has been sent and Velocity Morph's amount (0..1).
+    /// A CC that arrived moves what the zones' CC modulations put on a note's start (level, pan,
+    /// pitch, envelope, `offset`, `amp_veltrack`). Morph (on a bank [`Self::analyze_morph`]
+    /// measured) gives each hit how far it blends toward its louder layer ([`Hit::morph`]): over
+    /// a zone's velocity crossfade into that layer, or over its whole velocity range when it has
+    /// none; through a crossfade, at full Morph, the softer zone plays alone up to the louder
+    /// one's full velocity (the louder one takes over there) instead of the two sounding
+    /// together. With no CC arrived and Morph 0 it is exactly `pick`. RT-safe: no allocation.
     #[allow(clippy::too_many_arguments)]
     pub fn pick_cc(
         &self,
@@ -1132,6 +1189,7 @@ impl KeysBank {
         dynamics: f32,
         held: f32,
         cc: &CcState,
+        morph: f32,
         mut f: impl FnMut(Hit),
     ) {
         let list = match trigger {
@@ -1142,16 +1200,7 @@ impl KeysBank {
         let sw = sw.or(self.sw_default);
         for &zi in &list[key as usize & 127] {
             let z = &self.zones[zi as usize];
-            if v < z.lovel || v > z.hivel {
-                continue;
-            }
-            if z.seq_length > 1 && (rr % z.seq_length as u32) + 1 != z.seq_position as u32 {
-                continue;
-            }
-            if rand < z.lorand || (rand >= z.hirand && z.hirand < 1.0) {
-                continue;
-            }
-            if z.sw_last.is_some() && z.sw_last != sw {
+            if !plays(z, v, rr, rand, sw) {
                 continue;
             }
             // a zone whose amplitude CC is at zero by default starts at its own level, and the
@@ -1208,10 +1257,38 @@ impl KeysBank {
                     1.0 - t.abs() + t.abs() * curve
                 }
             };
-            let xg = xf(v, z.xfin_vel, true, z.xf_power)
-                * xf(v, z.xfout_vel, false, z.xf_power)
-                * xf(key, z.xfin_key, true, z.xf_power)
-                * xf(key, z.xfout_key, false, z.xf_power);
+            let mut morph_t = 0.0;
+            let xg = if morph > 0.0 && !self.morph.is_empty() {
+                let mut xin = xf(v, z.xfin_vel, true, z.xf_power);
+                let mut xout = xf(v, z.xfout_vel, false, z.xf_power);
+                let m = morph.min(1.0);
+                if self.morph(zi, key).is_some() {
+                    let (lo, hi) = morph_span(z);
+                    if v > lo {
+                        morph_t = m * ((v.min(hi) - lo) as f32 / (hi - lo) as f32);
+                    }
+                    if crossfades_out(z) && v >= z.xfout_vel.0 {
+                        xout = (1.0 - m) * xout + if v < z.xfout_vel.1 { m } else { 0.0 };
+                    }
+                }
+                // the louder side of a crossfade a softer zone morphs through: it waits for its
+                // full velocity
+                if self.morph_fed.get(zi as usize).copied().unwrap_or(false) && z.xfin_vel.0 < z.xfin_vel.1 && v < z.xfin_vel.1 {
+                    let fed = list[key as usize & 127].iter().any(|&o| {
+                        let oz = &self.zones[o as usize];
+                        o != zi && plays(oz, v, rr, rand, sw) && crossfades_out(oz) && self.morph(o, key).is_some_and(|r| r.partner == zi)
+                    });
+                    if fed {
+                        xin *= 1.0 - m;
+                    }
+                }
+                xin * xout * xf(key, z.xfin_key, true, z.xf_power) * xf(key, z.xfout_key, false, z.xf_power)
+            } else {
+                xf(v, z.xfin_vel, true, z.xf_power)
+                    * xf(v, z.xfout_vel, false, z.xf_power)
+                    * xf(key, z.xfin_key, true, z.xf_power)
+                    * xf(key, z.xfout_key, false, z.xf_power)
+            };
             if xg <= 0.0 {
                 continue;
             }
@@ -1221,7 +1298,7 @@ impl KeysBank {
                 continue;
             }
             let semis = (key as f32 - z.keycenter) * z.keytrack / 100.0 + tune / 100.0;
-            f(Hit { zone: zi, gain, semis, eg, pan, amp_base, offset });
+            f(Hit { zone: zi, gain, semis, eg, pan, amp_base, offset, morph: morph_t });
         }
     }
 }
@@ -1345,9 +1422,9 @@ pub struct VoiceX {
 }
 
 impl VoiceX {
-    /// The extras of a note of zone `z` started by `h` (velocity `vel` 0..1); `morph` 0..1.
+    /// The extras of a note of zone `z` started by `h` (velocity `vel` 0..1).
     #[allow(clippy::too_many_arguments)]
-    pub fn start(bank: &KeysBank, z: &Zone, h: &Hit, key: u8, vel: f32, rel: bool, morph: f32, cc: &CcState, sr: f32) -> VoiceX {
+    pub fn start(bank: &KeysBank, z: &Zone, h: &Hit, key: u8, vel: f32, rel: bool, cc: &CcState, sr: f32) -> VoiceX {
         let mut x = VoiceX {
             amp_base: h.amp_base,
             morph_gain: 1.0,
@@ -1377,17 +1454,16 @@ impl VoiceX {
             x.eval(z, &bank.curves, cc, sr);
             x.sm = x.to;
         }
-        if morph > 0.0 && !rel && z.hivel > z.lovel {
+        if h.morph > 0.0 && !rel {
             if let Some(run) = bank.morph(h.zone, key) {
-                let t = ((v.clamp(z.lovel, z.hivel) - z.lovel) as f32 / (z.hivel - z.lovel) as f32) * morph.min(1.0);
-                if t > 0.0 {
-                    let shift = (h.semis / 12.0).exp2();
-                    for (j, c) in x.eq.iter_mut().enumerate() {
-                        *c = morph_band(j, run.eq[j] * t, shift, sr);
-                    }
-                    x.eq_on = run.eq.iter().any(|g| *g != 0.0);
-                    x.morph_gain = 10f32.powf(run.level_db * t / 20.0);
+                let t = h.morph.min(1.0);
+                // the bands follow the note's transposition (they were measured on the recording)
+                let shift = (h.semis / 12.0).exp2();
+                for (j, c) in x.eq.iter_mut().enumerate() {
+                    *c = morph_band(j, run.eq[j] * t, shift, sr);
                 }
+                x.eq_on = run.eq.iter().any(|g| *g != 0.0);
+                x.morph_gain = 10f32.powf(run.level_db * t / 20.0);
             }
         }
         x.on = x.fil.is_some() || z.pitcheg.on() || x.live || x.eq_on;
@@ -1701,6 +1777,83 @@ mod tests {
             h
         };
         assert!(hold(20) > hold(100));
+    }
+
+    fn tone_mix(parts: &[(f32, f32)], frames: usize) -> Audio {
+        let d = (0..frames)
+            .flat_map(|i| {
+                let y: f32 = parts.iter().map(|&(f, a)| a * (std::f32::consts::TAU * f * i as f32 / 48000.0).sin()).sum();
+                [y, y]
+            })
+            .collect();
+        Audio::from_stereo(d, 48000, 2)
+    }
+
+    #[test]
+    fn morph_plays_one_layer_through_a_crossfade() {
+        let mut b = bank_from(
+            "<global> amp_veltrack=0 key=60
+             <region> sample=a hivel=85 xfout_lovel=42 xfout_hivel=85
+             <region> sample=b lovel=42 xfin_lovel=42 xfin_hivel=85",
+            vec![("a", tone_mix(&[(220.0, 0.1)], 9600)), ("b", tone_mix(&[(220.0, 0.3), (880.0, 0.2)], 9600))],
+        )
+        .unwrap();
+        b.analyze_morph();
+        assert!(b.has_morph());
+        let hits = |vel: u8, morph: f32| {
+            let mut v = vec![];
+            b.pick_cc(Trigger::Attack, 60, vel as f32 / 127.0, 0, 0.3, None, 1.0, 0.0, &CcState::default(), morph, |h| {
+                v.push((h.zone, h.gain, h.morph))
+            });
+            v
+        };
+        // Morph off: both layers in the crossfade, equal power
+        let off = hits(60, 0.0);
+        assert_eq!(off.len(), 2);
+        assert!((off.iter().map(|h| h.1 * h.1).sum::<f32>() - 1.0).abs() < 1e-3);
+        // full Morph: the soft layer alone, at its own level, 18/43 of the way to the loud one
+        let on = hits(60, 1.0);
+        assert_eq!(on.len(), 1);
+        assert_eq!(on[0].0, 0);
+        assert!((on[0].1 - 1.0).abs() < 1e-6 && (on[0].2 - 18.0 / 43.0).abs() < 1e-6, "{on:?}");
+        // the loud layer takes over at its full velocity
+        let top = hits(85, 1.0);
+        assert_eq!(top.iter().map(|h| (h.0, h.2)).collect::<Vec<_>>(), [(1, 0.0)]);
+        // half Morph: halfway between
+        let half = hits(60, 0.5);
+        assert_eq!(half.len(), 2);
+        let a = (60.0f32 - 42.0) / 43.0;
+        assert!((half[0].1 - (0.5 * (1.0 - a).sqrt() + 0.5)).abs() < 1e-5, "{half:?}");
+        assert!((half[1].1 - 0.5 * a.sqrt()).abs() < 1e-5, "{half:?}");
+        // and the same pick without Morph is the plain pick, bit for bit
+        let mut plain = vec![];
+        b.pick(Trigger::Attack, 60, 60.0 / 127.0, 0, 0.3, None, 1.0, 0.0, |h| plain.push((h.zone, h.gain, h.morph)));
+        assert_eq!(plain, off);
+    }
+
+    #[test]
+    fn a_cc_that_arrived_moves_what_a_note_starts_with() {
+        let b = bank_from(
+            "<control> set_cc72=0
+             <region> sample=a key=60 ampeg_release=0.1 ampeg_release_oncc72=2 offset_oncc20=100 amplitude_oncc1=100",
+            vec![("a", tone_mix(&[(220.0, 0.5)], 9600))],
+        )
+        .unwrap();
+        let hit = |cc: &CcState| {
+            let mut h = None;
+            b.pick_cc(Trigger::Attack, 60, 1.0, 0, 0.0, None, 1.0, 0.0, cc, 0.0, |x| h = Some(x));
+            h.unwrap()
+        };
+        let none = hit(&CcState::default());
+        // amplitude_oncc1 at its default 0: the zone still starts (the voice applies the wheel)
+        assert_eq!((none.amp_base, none.eg.release, none.offset), (1.0, 0.1, 0.0));
+        let mut cc = CcState::default();
+        cc.set(72, 1.0);
+        cc.set(20, 0.5);
+        let moved = hit(&cc);
+        assert!((moved.eg.release - 2.1).abs() < 1e-6 && (moved.offset - 50.0).abs() < 1e-6, "{moved:?}");
+        cc.reset();
+        assert_eq!(hit(&cc).eg.release, 0.1);
     }
 
     #[test]

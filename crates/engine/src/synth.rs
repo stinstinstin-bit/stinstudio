@@ -584,8 +584,8 @@ impl VoicePool {
         let sw = self.switch(ch.id).or(ch.keys_sw);
         let rr = self.rr[v.key as usize & 127];
         let (dest, chan, key, pan, vel, string) = (v.dest, v.chan, v.key, v.pan, v.note_vel, v.string);
-        let cc = self.cc;
-        bank.pick_cc(crate::sfz::Trigger::Release, key, vel, rr, rand, sw, ch.keys_dynamics, held, &cc, |h| {
+        let (cc, morph) = (self.cc, self.morph);
+        bank.pick_cc(crate::sfz::Trigger::Release, key, vel, rr, rand, sw, ch.keys_dynamics, held, &cc, morph, |h| {
             if let Some(i) = self.keys_zone(ch, &bank, chan, dest, 0, NoteEnd::Natural, key, vel, 1.0, pan, h, true) {
                 self.voices[i].string = string;
             }
@@ -657,7 +657,7 @@ impl VoicePool {
         v.k_tone = ch.keys_knobs.tone;
         v.k_width = ch.keys_knobs.width;
         v.k_noise = ch.keys_knobs.noise;
-        let x = crate::keys::VoiceX::start(bank, z, &h, key, vel, rel, self.morph, &self.cc, self.sr);
+        let x = crate::keys::VoiceX::start(bank, z, &h, key, vel, rel, &self.cc, self.sr);
         if x.morph_gain != 1.0 {
             self.voices[i].vel *= x.morph_gain;
         }
@@ -902,8 +902,8 @@ impl VoicePool {
                     })
                 });
                 let mut first = None;
-                let cc = self.cc;
-                bank.pick_cc(crate::sfz::Trigger::Attack, key, vel, rr, rand, sw, ch.keys_dynamics, 0.0, &cc, |h| {
+                let (cc, morph) = (self.cc, self.morph);
+                bank.pick_cc(crate::sfz::Trigger::Attack, key, vel, rr, rand, sw, ch.keys_dynamics, 0.0, &cc, morph, |h| {
                     let i = self.keys_zone(ch, &bank, idx, dest, delay, end, key, vel, gain, pan, h, false);
                     if let Some(i) = i {
                         self.voices[i].string = string;
@@ -916,7 +916,7 @@ impl VoicePool {
                 if let Some(s) = end.seconds().filter(|s| *s < LIVE_SECONDS) {
                     if first.is_some() && bank.has_release(key) {
                         let at = delay.saturating_add((s * self.sr) as u32);
-                        bank.pick_cc(crate::sfz::Trigger::Release, key, vel, rr, rand, sw, ch.keys_dynamics, s, &cc, |h| {
+                        bank.pick_cc(crate::sfz::Trigger::Release, key, vel, rr, rand, sw, ch.keys_dynamics, s, &cc, morph, |h| {
                             if let Some(i) = self.keys_zone(ch, &bank, idx, dest, at, NoteEnd::Natural, key, vel, gain, pan, h, true) {
                                 self.voices[i].string = string;
                                 self.voices[i].tune = tune;
