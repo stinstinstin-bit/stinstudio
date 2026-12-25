@@ -4,13 +4,16 @@
 //! everything SFZ gives a Keys channel works here too: key and velocity zones, crossfades
 //! (`xfin_*`/`xfout_*`, equal power or `xf_velcurve=gain`), round robin (`seq_length` /
 //! `seq_position`, `lorand`/`hirand`), release samples (`trigger=release`, `rt_decay`),
-//! keyswitches, groups and `off_by`, loops, the amplitude envelope and velocity curves.
+//! keyswitches, groups and `off_by`, loops, the amplitude envelope and velocity curves, the
+//! filter (`fil_type`, `cutoff`, `resonance`, key and velocity tracking, `fileg_*`), the pitch
+//! envelope (`pitcheg_*`) and `*_onccN` modulations that follow the CCs the channel sends.
 //!
 //! A zone's `sample=` names a project source as `src<id>` ([`sample_name`]); the recordings
 //! come from the project's sources ([`build`], off the audio thread) and are held as 16-bit
 //! PCM. On the audio thread Chop only adds the face: Pitch and Tune (the voice's rate), Snap ↔
-//! Swell (attack and release), Velocity and the round-robin order ([`RoundRobin`]: Forward as
-//! the map says, Random, Random without repeat).
+//! Swell (attack and release), Velocity, the round-robin order ([`RoundRobin`]: Forward as
+//! the map says, Random, Random without repeat) and Velocity Morph, which [`build`] prepares by
+//! measuring every zone's opening ([`KeysBank::analyze_morph`]).
 
 use std::path::Path;
 use std::sync::Arc;
@@ -106,7 +109,8 @@ pub fn build(text: &str, audio: impl Fn(u64) -> Option<Arc<Audio>>) -> Result<Op
     let mut rel: Vec<f32> = inst.regions.iter().filter(|r| r.trigger == Trigger::Attack).map(|r| r.eg.release).collect();
     rel.sort_by(f32::total_cmp);
     info.release = rel.get(rel.len() / 2).copied().unwrap_or(0.0);
-    let bank = KeysBank::build(inst, pcm, |n| source_of(n).and_then(|id| ids.binary_search(&id).ok()))?;
+    let mut bank = KeysBank::build(inst, pcm, |n| source_of(n).and_then(|id| ids.binary_search(&id).ok()))?;
+    bank.analyze_morph();
     Ok(Some((bank, info)))
 }
 

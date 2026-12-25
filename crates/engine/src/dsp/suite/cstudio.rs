@@ -304,13 +304,13 @@ pub fn presets() -> Vec<Preset> {
 /// Each mode's eight big controls (Slice, Multi, Classic, Loop, Vocal), in table rows.
 const FACES: [[usize; 8]; 5] = [
     [cp::START, cp::SLICE_BY_ROW, cp::PITCH, cp::FORMANT, cp::PLAY_ROW, cp::ROLL_ROW, cp::SNAP, cp::ERA_ROW],
-    [cp::PITCH, cp::TUNE, cp::TONE, cp::GAIN, cp::RR_ROW, cp::VEL_AMT, cp::SNAP, cp::ERA_ROW],
+    [cp::PITCH, cp::TUNE, cp::TONE, cp::GAIN, cp::RR_ROW, cp::MORPH, cp::SNAP, cp::ERA_ROW],
     [cp::START, cp::PITCH, cp::TUNE, cp::SNAP, cp::TRIGGER_ROW, cp::TONE, cp::ERA_ROW, cp::GAIN],
     [cp::STRETCH_ROW, cp::LOOP_START_ROW, cp::LOOP_BEATS, cp::KEY_FOLLOW, cp::SRC_KEY_ROW, cp::PITCH, cp::ERA_ROW, cp::GAIN],
     [cp::SLICE_BY_ROW, cp::KEY_FIT, cp::CHARACTER, cp::SPREAD, cp::PITCH_RANGE, cp::FORMANT_RANGE, cp::THROW, cp::DENSITY],
 ];
 
-const TIPS: [(usize, &str); 10] = [
+const TIPS: [(usize, &str); 11] = [
     (cp::START, "Where in the recording each hit starts"),
     (cp::SNAP, "Left: tighter, punchier hits. Right: softer, swelling ones"),
     (cp::ERA_ROW, "The sound of an old sampler"),
@@ -321,6 +321,7 @@ const TIPS: [(usize, &str); 10] = [
     (cp::STRETCH_ROW, "How the loop follows the tempo"),
     (cp::RR_ROW, "Multi: which of a key's recordings plays next"),
     (cp::VEL_AMT, "How much how hard you play counts"),
+    (cp::MORPH, "Multi: notes between two recorded loudnesses turn smoothly into the louder one"),
 ];
 
 pub fn face() -> SuiteFace {

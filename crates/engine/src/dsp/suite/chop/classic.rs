@@ -29,6 +29,8 @@ pub struct Classic {
     /// velocity counts (1: as played). A sampler channel never reads them.
     pub rr: RoundRobin,
     pub vel_amt: f32,
+    /// Multi only: Velocity Morph's amount (0..1) for the notes that start.
+    pub morph: f32,
 }
 
 /// Chop's face on a hosted multisample channel (Multi), set before each block.
@@ -69,6 +71,7 @@ impl Classic {
             one_shot: false,
             rr: RoundRobin::default(),
             vel_amt: 1.0,
+            morph: 0.0,
         }
     }
 
@@ -133,6 +136,7 @@ impl Classic {
                     if let Some(n) = self.rr.next(key) {
                         pool.set_round_robin(key, n);
                     }
+                    pool.set_morph(self.morph);
                 } else {
                     let smp = Self::apply(&h.base, o);
                     h.chans[ci].smp = smp;
@@ -154,12 +158,17 @@ impl Classic {
                 }
             }
             InstMsg::Control { cc, value } => match cc {
-                64 => pool.sustain(&h.chans, value >= 0.5),
+                64 => {
+                    pool.set_cc(cc, value);
+                    pool.sustain(&h.chans, value >= 0.5);
+                }
                 120 | 123 => {
                     pool.all_notes_off();
                     self.live_on = [false; 128];
                 }
-                _ => {}
+                // every other CC reaches the multisample voice's `*_onccN` modulations (a sampler
+                // channel's voice reads none)
+                _ => pool.set_cc(cc, value),
             },
             InstMsg::Bend(v) => {
                 let v = if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.5 };
