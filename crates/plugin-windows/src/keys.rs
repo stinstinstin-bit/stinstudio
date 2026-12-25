@@ -72,9 +72,16 @@ pub const PIANO_KEYS: [&str; 37] = [
 ];
 
 /// The typing keyboard's *song scale* layout's note keys (`ui/src/state/typingKeys.ts`,
-/// `SCALE_ROWS`): the three letter rows, bottom to top. The piano layout's digits and `=` are not
-/// notes there, so they stay with the plugin.
-pub const SCALE_KEYS: [&str; 33] = [
+/// `SCALE_ROWS`, `CHORD_KEYS`): the chord keys 1 to 7, then the three letter rows, bottom to top.
+/// `8`, `9`, `0` and `=` are not notes there, so they stay with the plugin.
+pub const SCALE_KEYS: [&str; 40] = [
+    "Digit1",
+    "Digit2",
+    "Digit3",
+    "Digit4",
+    "Digit5",
+    "Digit6",
+    "Digit7",
     "KeyZ",
     "KeyX",
     "KeyC",
@@ -256,8 +263,10 @@ pub fn code_for_scancode(scan: u32, extended: bool) -> Option<(&'static str, &'s
         };
     }
     Some(match scan {
+        0x02 => ("Digit1", "1"),
         0x03 => ("Digit2", "2"),
         0x04 => ("Digit3", "3"),
+        0x05 => ("Digit4", "4"),
         0x06 => ("Digit5", "5"),
         0x07 => ("Digit6", "6"),
         0x08 => ("Digit7", "7"),
@@ -311,8 +320,10 @@ pub fn code_for_scancode(scan: u32, extended: bool) -> Option<(&'static str, &'s
 /// [`code_for_scancode`]; `None` for the rest.
 pub fn code_for_mac_keycode(code: u16) -> Option<(&'static str, &'static str)> {
     Some(match code {
+        0x12 => ("Digit1", "1"),
         0x13 => ("Digit2", "2"),
         0x14 => ("Digit3", "3"),
+        0x15 => ("Digit4", "4"),
         0x17 => ("Digit5", "5"),
         0x16 => ("Digit6", "6"),
         0x1A => ("Digit7", "7"),
@@ -556,7 +567,9 @@ mod tests {
         assert!(takes_in("KeyA", Mods::NONE, true, true) && takes_in("Quote", Mods::SHIFT, true, true));
         assert!(!takes_in("KeyA", Mods::NONE, false, true), "typing keyboard off: letters go to the plugin");
         assert!(!takes_in("KeyA", Mods::CTRL, true, true), "Ctrl+A is the plugin's");
-        assert!(!takes_in("Digit2", Mods::NONE, true, true), "the piano layout's digits are not notes in the scale layout");
+        assert!(takes_in("Digit1", Mods::NONE, true, true) && takes_in("Digit7", Mods::NONE, true, true), "1 to 7 are the scale layout's chord keys");
+        assert!(!takes_in("Digit9", Mods::NONE, true, true), "the piano layout's other digits are not notes in the scale layout");
+        assert!(!takes_in("Digit1", Mods::NONE, true, false), "piano layout: 1 is not a key");
         assert!(!takes_in("Equal", Mods::NONE, true, true));
         assert!(takes_in("Digit2", Mods::NONE, true, false), "but they are in the piano layout");
     }
