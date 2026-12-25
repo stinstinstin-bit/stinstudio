@@ -92,7 +92,7 @@ fn repeats(notes: &[N]) -> Vec<usize> {
 }
 
 fn rate(numerator: usize, denominator: usize) -> Option<f64> {
-    (denominator > 0).then(|| numerator as f64 / denominator as f64)
+    (denominator > 0).then_some(numerator as f64 / denominator.max(1) as f64)
 }
 
 #[derive(Default)]
