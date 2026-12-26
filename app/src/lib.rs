@@ -619,6 +619,14 @@ async fn pulse_take(app: St<'_>, chan_id: u64) -> R<Option<u64>> {
     tauri::async_runtime::spawn_blocking(move || e.pulse_take(chan_id)).await.map_err(es)?
 }
 
+/// Chop's Scatter (Vocal): the channel's slices placed as a new `bars`-bar pattern by the
+/// Scatter rows, `seed` re-rolling it (one undo step); the pattern's id, or none when no hit landed.
+#[tauri::command]
+async fn chop_scatter(app: St<'_>, chan_id: u64, bars: u32, seed: u32) -> R<Option<u64>> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.chop_scatter(chan_id, bars, seed)).await.map_err(es)?
+}
+
 /// Carve's Match: bands toward what Learn heard on the key input, or toward the saved curve
 /// (one undo step); returns how many bands it placed.
 #[tauri::command]
@@ -2908,6 +2916,7 @@ pub fn run(project_arg: Option<&str>) {
             master_listen_cancel,
             carve_match,
             pulse_take,
+            chop_scatter,
             carve_save_reference,
             carve_sketch,
             lens_view,

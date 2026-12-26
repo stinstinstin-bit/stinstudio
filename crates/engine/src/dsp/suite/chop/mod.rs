@@ -73,7 +73,8 @@
 //!   ([`ChopData::from_sampler`], old slice points included).
 //! - **Song data**: the song key and scale rows (`song_key`, `scale`) and the tempo map's beat
 //!   (`ProcessCtx::beat`) are inputs; Compass section tags and Lyric/Pulse busy windows go into
-//!   [`analysis::Scatter`]; Throw's bus ([`Chop::throw_bus`]) needs routing to an Expanse send.
+//!   [`analysis::Scatter`] (the engine's `chop_scatter` writes it as a pattern); Throw's bus
+//!   ([`Chop::throw_bus`]) plays through Chop's own echo ([`ThrowEcho`]).
 //! - **Pulse**: `impl SampleLayer for LaneSampler` (each method forwards one for one) and
 //!   `Pulse::set_sample_hook(Box::new(lanes))`, with each lane's recording loaded through
 //!   [`lanes::LaneSampler::set_lane`] off the audio thread.
@@ -88,7 +89,7 @@
 //! Multi's Layer-select axis, group conditions (CC range, MIDI channel, key held), loop list
 //! (ping-pong, release loops, counts, crossfades), drawn zone envelopes and interpolation are
 //! played by the hosted voice (`keys_chop`, `sfz::parse_chop`); the Layer knob is row `layer`.
-//! Pre-verb and the throw's echo are Expanse's; pitch
+//! Pre-verb is Expanse's; pitch
 //! correction and vocal chains Lyric's; drum kits Pulse's; the shared grain engine Grove's; the
 //! roll clock Pulse's (Chop's roll is a private note-level clock); the shared mod matrix and
 //! filter bank Vertex's (Chop has its own single filter, envelopes and LFO).
@@ -274,6 +275,8 @@ pub struct Chop {
     cl_r: Vec<f32>,
     throw_l: Vec<f32>,
     throw_r: Vec<f32>,
+    /// Throw's echo: the throw send played back a dotted 8th later, ping-ponged and darkening.
+    echo: ThrowEcho,
     era: Era,
     /// The post stage of each part with its own output, and the frames of the last block
     /// (what [`Instrument::aux_out`] hands over).
@@ -318,6 +321,7 @@ impl Chop {
             cl_r: Vec::new(),
             throw_l: Vec::new(),
             throw_r: Vec::new(),
+            echo: ThrowEcho::default(),
             era: Era::default(),
             outs: [OutPost::default(); parts::MAX_PARTS],
             last_n: 0,
@@ -670,6 +674,7 @@ impl Chop {
         self.stop_own();
         self.classic.silence();
         self.era = Era::default();
+        self.echo.clear();
         self.tone = [[Svf::default(); 2]; 2];
         for o in self.outs.iter_mut() {
             o.tone = [[Svf::default(); 2]; 2];
@@ -695,6 +700,7 @@ impl Instrument for Chop {
         self.cl_r = vec![0.0; self.max_block];
         self.throw_l = vec![0.0; self.max_block];
         self.throw_r = vec![0.0; self.max_block];
+        self.echo.prepare(sr);
         for s in &mut self.sm {
             s.set_time(SMOOTH_MS, sr);
         }
@@ -970,6 +976,8 @@ impl Instrument for Chop {
                 k += 1;
             }
         }
+        // Throw: the send's echo joins the output (the dry hit stays where it is)
+        self.echo.process(&self.throw_l[..n], &self.throw_r[..n], &mut l[..n], &mut r[..n], bpm);
         let mut fault = self.guard.process(l, r) == GuardResult::Fault;
         for (p, o) in self.outs.iter_mut().enumerate() {
             if self.classic.aux_on[p] {
@@ -1008,5 +1016,58 @@ impl Instrument for Chop {
         }
         let (l, r) = self.classic.aux.get(k)?;
         Some((l.get(..n)?, r.get(..n)?))
+    }
+}
+
+/// Throw's echo (Vocal mode): what the throw send carries comes back a dotted 8th later, crossing
+/// sides on each repeat (ping-pong) and darkening as it fades, the way a vocal throw to a delay
+/// sounds. Its buffers are made in `prepare`.
+#[derive(Default)]
+struct ThrowEcho {
+    l: Vec<f32>,
+    r: Vec<f32>,
+    pos: usize,
+    sr: f32,
+    lp: [f32; 2],
+}
+
+impl ThrowEcho {
+    const FEEDBACK: f32 = 0.42;
+    const SECONDS: f32 = 2.5;
+
+    fn prepare(&mut self, sr: f32) {
+        let n = ((Self::SECONDS * sr) as usize).max(16);
+        self.l = vec![0.0; n];
+        self.r = vec![0.0; n];
+        self.pos = 0;
+        self.sr = sr;
+        self.lp = [0.0; 2];
+    }
+
+    fn clear(&mut self) {
+        self.l.fill(0.0);
+        self.r.fill(0.0);
+        self.lp = [0.0; 2];
+    }
+
+    fn process(&mut self, tl: &[f32], tr: &[f32], l: &mut [f32], r: &mut [f32], bpm: f64) {
+        let len = self.l.len();
+        if len == 0 {
+            return;
+        }
+        let delay = ((0.75 * 60.0 / bpm.max(1.0)) as f32 * self.sr).round().clamp(1.0, (len - 1) as f32) as usize;
+        let k = 1.0 - (-std::f32::consts::TAU * 3500.0 / self.sr.max(1.0)).exp();
+        for i in 0..l.len().min(tl.len()) {
+            let at = (self.pos + len - delay) % len;
+            let (dl, dr) = (self.l[at], self.r[at]);
+            self.lp[0] += k * (dr - self.lp[0]);
+            self.lp[1] += k * (dl - self.lp[1]);
+            // ping-pong: each side's repeat feeds the other
+            self.l[self.pos] = crate::dsp::flush(tl[i] + self.lp[0] * Self::FEEDBACK);
+            self.r[self.pos] = crate::dsp::flush(tr[i] + self.lp[1] * Self::FEEDBACK);
+            l[i] += dl;
+            r[i] += dr;
+            self.pos = (self.pos + 1) % len;
+        }
     }
 }

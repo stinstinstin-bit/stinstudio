@@ -719,6 +719,24 @@ fn every_stretch_and_perform_key_plays() {
 // ------------------------------------------------------------------ Vocal mode
 
 #[test]
+fn vocal_throw_echoes_a_dotted_eighth_later() {
+    let sr = 48_000.0;
+    let tail = |amt: f32| {
+        let v = with(&[(pr::MODE, pr::MODE_VOCAL as f32), (pr::THROW, amt), (pr::THROW_ON_ROW, 1.0), (pr::PLAY_ROW, 1.0)]);
+        let mut c = make(&v, vox(48_000), sr);
+        let frames = 96_000;
+        let (l, r) = run(&mut c, &[(0, note_on(36, 1.0, 1)), (4800, note_off(36, 1))], frames, 256, sr, 120.0, &[]);
+        (l, r)
+    };
+    let (dl, _) = tail(0.0);
+    let (wl, wr) = tail(100.0);
+    // at 120 BPM a dotted 8th is 0.375 s: the dry hit is long gone, the echo sounds
+    let echo = 18_000 + 4800;
+    let w = |x: &[f32]| peak(&x[echo..echo + 9600]);
+    assert!(w(&wl).max(w(&wr)) > 3.0 * w(&dl) + 1e-3, "echo {} vs dry {}", w(&wl).max(w(&wr)), w(&dl));
+}
+
+#[test]
 fn vocal_throw_sends_only_the_chosen_hits() {
     let sr = 48_000.0;
     let ev = [(0, note_on(36, 1.0, 1)), (100, note_on(37, 1.0, 2))];

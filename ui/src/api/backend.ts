@@ -244,6 +244,8 @@ export interface Backend {
   masterListenCancel(): Promise<void>;
   /** Pulse's Perform Record (engine `pulse_take`): the pads played since the last take as a new pattern; its id, or null when nothing was recorded. */
   pulseTake(chanId: Id): Promise<Id | null>;
+  /** Chop's Scatter (engine `chop_scatter`, Vocal mode): the slices placed as a new `bars`-bar pattern by the Scatter rows; `seed` re-rolls. Its id, or null when no hit landed. */
+  chopScatter(chanId: Id, bars: number, seed: number): Promise<Id | null>;
   /** Carve's Match (engine `carve_match`): bands toward what Learn heard; how many it placed. Rejects with the reason (nothing learned yet). */
   carveMatch(fxId: Id): Promise<number>;
   /** Carve's Save reference: keeps the key input's learned curve on the effect. */

@@ -5,7 +5,7 @@
 import { For, Show } from 'solid-js';
 import { be } from '../api/backend';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
-import { chopCatalog, chopFull, chopOf, hasMap, isKitMap, kitOf, MODE_MULTI, partsOf, withChop, withChopOn, withChopParam, withChopPreset, zoneCount } from '../lib/chop';
+import { chopCatalog, chopFull, chopOf, hasMap, isKitMap, kitOf, MODE_MULTI, MODE_VOCAL, partsOf, withChop, withChopOn, withChopParam, withChopPreset, zoneCount } from '../lib/chop';
 import { groveCatalog, groveListens, groveOf, groveSources, withGrove, withGroveInput, withGroveOn, withGroveParam, withGrovePreset } from '../lib/grove';
 import { t, tName } from '../lib/i18n';
 import { keystoneCatalog, keystoneFamilies, keystoneLive, keystoneOf, keystoneOffOp, keystoneStyleOp } from '../lib/keystone';
@@ -50,15 +50,44 @@ const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
     if (v && (v.params.mode ?? 0) === MODE_MULTI) return t('c.chop.multiEmpty');
     return v && chopFull(cat, v) ? t('c.chop.fullNote') : t('c.chop.classicNote');
   },
-  compact: c => { const v = chopOf(c); return !v || !chopFull(cat, v); },
+  // Classic shows its face too (a Classic row moved puts Chop's instance in); only Multi waits for a map
+  compact: c => { const v = chopOf(c); return !v || ((v.params.mode ?? 0) === MODE_MULTI && !chopFull(cat, v)); },
   // Multi playing a zone map: its memory (Stream mode, Purge, what it holds)
   extra: c => {
     const v = chopOf(c);
-    return <Show when={v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI}><ChopMemoryPanel c={c} color={CHOP} /></Show>;
+    return <>
+      <Show when={v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI}><ChopMemoryPanel c={c} color={CHOP} /></Show>
+      <Show when={(v?.params.mode ?? 0) === MODE_VOCAL}><ChopScatter c={c} /></Show>
+    </>;
   },
   // Multi's parts and zone editor, also before there is a map (the first zone makes it)
   pages: c => <Show when={(chopOf(c)?.params.mode ?? 0) === MODE_MULTI}><ChopParts c={c} /></Show>,
 });
+
+/** Vocal's Scatter: the slices placed as a new pattern by the Scatter rows (Kind, Density, Pitch and
+ *  Velocity range, the allowed spots, Avoid); Re-roll places them again with a new seed. */
+function ChopScatter(props: { c: Channel }) {
+  const [bars, setBars] = createSignal(4);
+  const [busy, setBusy] = createSignal(false);
+  const go = async (seed: number) => {
+    setBusy(true);
+    try {
+      const id = await be().chopScatter(props.c.id, bars(), seed);
+      say(id == null ? t('c.chop.scatterNone') : t('c.chop.scatterSay', { name: props.c.name, bars: bars() }));
+    } catch (e) { say(t('c.chop.scatterFail', { err: String(e).replace(/^Error: /, '') })); }
+    setBusy(false);
+  };
+  return (
+    <div class="ctlrow" title={t('c.chop.scatterTip')}>
+      <span class="lab">{t('c.chop.scatter')}</span>
+      <select class="sel" aria-label={t('c.chop.scatterBars')} value={String(bars())} onChange={e => setBars(+e.currentTarget.value)}>
+        <For each={[2, 4, 8, 16]}>{n => <option value={String(n)}>{t('c.chop.scatterBarsN', { n })}</option>}</For>
+      </select>
+      <button class="smallbtn" disabled={busy()} onClick={() => void go(1)}>{t('c.chop.scatterGo')}</button>
+      <button class="smallbtn" disabled={busy()} title={t('c.chop.scatterRerollTip')} onClick={() => void go(newSeed())}>{t('c.chop.scatterReroll')}</button>
+    </div>
+  );
+}
 
 /** "Play in Chop" for a sampler channel without it (Slice mode, its first preset), as a chip. */
 export function ChopChip(props: { c: Channel }) {

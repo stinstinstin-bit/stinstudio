@@ -2531,6 +2531,7 @@ export class MockBackend implements Backend {
   }
   async masterListenCancel() { this.listenCancel = true; }
   // the mock runs no audio: nothing learned, no running Lens
+  async chopScatter(_chanId: Id, _bars: number, _seed: number): Promise<Id | null> { throw new Error('the channel\'s recording isn\'t loaded'); }
   async pulseTake(_chanId: Id): Promise<Id | null> { throw new Error('Pulse isn\'t running on this channel'); }
   async carveMatch(_fxId: Id): Promise<number> { throw new Error('Carve isn\'t running: play the song with Learn on first'); }
   async carveSaveReference(_fxId: Id): Promise<void> { throw new Error('Carve isn\'t running: play the song with Learn on first'); }

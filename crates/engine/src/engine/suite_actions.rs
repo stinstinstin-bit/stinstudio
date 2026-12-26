@@ -32,6 +32,94 @@ impl Engine {
         Ok(Some(id))
     }
 
+    /// Chop's Scatter (Vocal): places the channel's slices as a new `bars`-bar pattern, the
+    /// Scatter rows deciding which slices (Kind), how many (Density), where (Off-beats, And of 4,
+    /// 16th pickups, Phrase ends, Phrase ends only; Avoid keeps clear of the other channels' notes
+    /// in the song), and how much pitch and velocity vary. `seed` re-rolls it. One undo step;
+    /// `None` when no hit landed.
+    pub fn chop_scatter(&self, chan: Id, bars: u32, seed: u32) -> Result<Option<Id>, String> {
+        use crate::dsp::suite::chop::analysis::{self, Scatter};
+        use crate::dsp::suite::chop::params as chp;
+        use crate::dsp::suite::cstudio;
+        let bars = bars.clamp(1, 32);
+        let (ch, v, audio, peak, bpm, avoid) = {
+            let c = self.core.lock();
+            let ch = c.project.channel(chan).cloned().ok_or_else(|| format!("no channel {chan}"))?;
+            let st = cstudio::full(&ch).ok_or("this channel does not play Chop")?;
+            let v = cstudio::values(st, Some(&c.project));
+            let src = ch.sample_source().ok_or("this channel has no recording")?;
+            let audio = c.sources.get(src).cloned().ok_or("the channel's recording isn't loaded")?;
+            let peak = c.project.sources.iter().find(|s| s.id == src).map(|s| s.peak_db);
+            // the other channels' notes in the song's first bars: Avoid keeps clear of them
+            let span = f64::from(bars) * 4.0;
+            let mut avoid = vec![];
+            if v[chp::AVOID] >= 0.5 {
+                for clip in c.project.clips.iter().filter(|x| x.kind == ClipKind::Pat && x.start < span && !x.muted) {
+                    let Some(pt) = c.project.patterns.iter().find(|p| p.id == clip.source) else { continue };
+                    for n in pt.notes.iter().filter(|n| n.ch != chan) {
+                        let at = clip.start + f64::from(n.step) / 4.0 - clip.offset;
+                        if at >= clip.start && at < (clip.start + clip.len).min(span) {
+                            avoid.push((at, at + (f64::from(n.len) / 4.0).clamp(0.125, 0.5)));
+                        }
+                    }
+                }
+            }
+            (ch, v, audio, peak, c.project.bpm, avoid)
+        };
+        let mut sv = v.clone();
+        sv[chp::MODE] = chp::MODE_VOCAL as f32;
+        let d = cstudio::build_data(&ch, audio, &sv, bpm, peak);
+        if d.slices.is_empty() {
+            return Err("the recording has no slices to place".into());
+        }
+        let on = |r: usize| v[r] >= 0.5;
+        let s = Scatter {
+            bars,
+            tiles: analysis::kind_tiles(&d, crate::dsp::suite::kit::choice(v[chp::KIND_ROW], chp::KIND.len())),
+            density: (v[chp::DENSITY] / 100.0).clamp(0.0, 1.0),
+            pitch_range: v[chp::PITCH_RANGE].max(0.0),
+            vel_range: (v[chp::VEL_RANGE] / 100.0).clamp(0.0, 1.0),
+            seed,
+            allow: [on(chp::ALLOW_OFF), on(chp::ALLOW_AND4), on(chp::ALLOW_PICKUP), on(chp::ALLOW_ENDS)],
+            phrase_ends_only: on(chp::PHRASE_ENDS),
+            avoid,
+            ..Scatter::default()
+        };
+        let hits = analysis::scatter(&s);
+        if hits.is_empty() {
+            return Ok(None);
+        }
+        let base = i32::from(d.base_key);
+        let notes: Vec<Note> = hits
+            .iter()
+            .map(|h| Note {
+                v: h.vel.clamp(0.0, 1.0),
+                fine: h.cents.clamp(-1200.0, 1200.0),
+                ..Note::new(chan, (h.beat * 4.0) as f32, 1.0, Some((base + h.tile as i32).clamp(0, 127) as u8))
+            })
+            .collect();
+        let pattern = {
+            let mut c = self.core.lock();
+            Pattern {
+                id: c.project.alloc_id(),
+                name: format!("{} scatter", ch.name),
+                color: "#f2c14e".into(),
+                len: f64::from(bars) * 4.0,
+                min_len: f64::from(bars) * 4.0,
+                bar: 4.0,
+                notes,
+                swing: 0.0,
+                channel_loops: Default::default(),
+                channel_rates: Default::default(),
+                channel_loop_modes: Default::default(),
+                cc: Vec::new(),
+            }
+        };
+        let id = pattern.id;
+        self.apply_labeled(&[Op::PutPattern { pattern }], false, None, Some("Chop scatter")).map_err(|e| e.to_string())?;
+        Ok(Some(id))
+    }
+
     fn carve_fx(&self, fx_id: Id) -> Result<(Id, Fx), String> {
         let c = self.core.lock();
         let (m, f) = c.project.find_fx(fx_id).ok_or_else(|| format!("no effect {fx_id}"))?;

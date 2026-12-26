@@ -67,15 +67,20 @@ scene multi
   multi
   covers rr_mode morph
 
-dead kind -- read only by analysis::scatter (chop/analysis.rs:574-644, the Scatter pattern writer), which nothing outside chop/tests.rs calls -- fix: run analysis::scatter from the engine (e.g. a "Scatter" op that prints its hits into the channel's pattern), or drop the Scatter rows
-dead density -- as kind (analysis::scatter only); it is a big control on Vocal's face (cstudio.rs:429) -- fix: as kind
-dead pitch_range -- as kind (analysis::scatter only); a big control on Vocal's face (cstudio.rs:429) -- fix: as kind
-dead vel_range -- as kind (analysis::scatter only) -- fix: as kind
-dead avoid -- as kind (analysis::scatter only) -- fix: as kind
-dead phrase_ends -- as kind (analysis::scatter only) -- fix: as kind
-dead allow_off -- as kind (analysis::scatter only) -- fix: as kind
-dead allow_and4 -- as kind (analysis::scatter only) -- fix: as kind
-dead allow_pickup -- as kind (analysis::scatter only) -- fix: as kind
-dead allow_ends -- as kind (analysis::scatter only) -- fix: as kind
-dead throw -- Throw goes only to the throw bus (chop/voice.rs:425-427, mod.rs:796), read only by Chop::throw_bus (mod.rs:348), which nothing calls (grep); a big control on Vocal's face -- fix: in the engine's Chop channel path mix throw_bus() into an echo send (Expanse) as mod.rs:74 plans
-dead throw_on -- picks which hits feed the throw bus (mod.rs:523-531), which nothing reads -- fix: as throw
+display kind -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+display density -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+display pitch_range -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+display vel_range -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+display avoid -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+display phrase_ends -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+display allow_off -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+display allow_and4 -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+display allow_pickup -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+display allow_ends -- a Scatter row: it shapes the pattern Scatter writes (Engine::chop_scatter, the Scatter button on Vocal), not the sound: tests/suite_pulse_take.rs
+
+scene vocal-throw
+  mode 4                    # Vocal: Throw sends the chosen hits to Chop's echo (a dotted 8th later, ping-pong)
+  set throw 80
+  set throw_on 1            # every hit sends (Word ends sends only the slices that end words)
+  secs 3
+  covers throw throw_on

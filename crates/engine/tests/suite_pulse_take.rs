@@ -175,3 +175,44 @@ fn perform_record_writes_the_pads_played_into_a_new_pattern() {
     stop.store(true, Ordering::Relaxed);
     audio.join().unwrap();
 }
+
+#[test]
+fn chop_scatter_places_the_vocal_slices_as_a_new_pattern_and_rerolls() {
+    use wave_engine::dsp::suite::chop::params as cp;
+    let e = song();
+    // six sung syllables with gaps (Transient slicing finds each)
+    let path = std::env::temp_dir().join(format!("stin-chop-scatter-{}.wav", std::process::id()));
+    let mut data = vec![];
+    for (i, m) in [57.0f32, 60.0, 64.0, 67.0, 62.0, 69.0].iter().enumerate() {
+        let f = 440.0 * 2f32.powf((m - 69.0) / 12.0);
+        let n = 9600 + 2400 * (i % 3);
+        for k in 0..n {
+            let g = (k.min(n - 1 - k) as f32 / 240.0).min(1.0) * (0.3 + 0.1 * i as f32);
+            let y = (std::f32::consts::TAU * f * k as f32 / 48_000.0).sin() * g;
+            data.extend([y, y]);
+        }
+        data.extend(std::iter::repeat_n(0.0, 2 * 4800));
+    }
+    wave_engine::sources::write_wav(&path, &data, 48_000).unwrap();
+    let (ids, _, errs) = e.import_audio(&[path.clone()], None).unwrap();
+    assert!(errs.is_empty());
+    let mut c = Channel::sampler(6000, "Vox", "#f2c14e", ids[0]);
+    if let ChannelSrc::Sample { chop, .. } = &mut c.src {
+        *chop = Some(ChopState {
+            params: [(cp::params()[cp::MODE].id.to_string(), cp::MODE_VOCAL as f64), ("density".to_string(), 80.0)].into_iter().collect(),
+            ..Default::default()
+        });
+    }
+    e.apply(&[Op::PutChannel { channel: c, index: None }], false, None).unwrap();
+    assert!(e.chop_scatter(CH, 4, 1).is_err(), "a Pulse channel has nothing to scatter");
+    let id = e.chop_scatter(6000, 4, 1).unwrap().expect("hits land");
+    let pat = e.project().patterns.iter().find(|p| p.id == id).cloned().unwrap();
+    assert_eq!(pat.len, 16.0);
+    assert!(pat.notes.len() >= 4, "{} hits", pat.notes.len());
+    assert!(pat.notes.iter().all(|n| n.ch == 6000 && n.p.is_some_and(|k| k >= 36)), "each hit plays a slice");
+    let again = e.chop_scatter(6000, 4, 2).unwrap().unwrap();
+    let other = e.project().patterns.iter().find(|p| p.id == again).cloned().unwrap();
+    let at = |p: &Pattern| p.notes.iter().map(|n| (n.step, n.p)).collect::<Vec<_>>();
+    assert_ne!(at(&pat), at(&other), "a new seed re-rolls");
+    let _ = std::fs::remove_file(path);
+}
