@@ -585,7 +585,7 @@ mod tests {
         let mut small = [0xffff_u16; 4];
         write_utf16("StinStudio Studio", &mut small);
         assert_eq!(small[3], 0, "truncation must still leave a NUL");
-        assert_eq!(utf16_to_string(&small), "Syn");
+        assert_eq!(utf16_to_string(&small), "Sti");
         write_utf16("anything", &mut []);
     }
 }
