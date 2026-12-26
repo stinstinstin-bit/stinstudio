@@ -265,6 +265,12 @@ pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
     v
 }
 
+/// The song key for a device that takes it by method (Forge, Contour, Carve), sent again when
+/// the song's key or scale changes; `None` for the others.
+pub fn song_data(kind: FxKind, p: &Project) -> Option<kit::SongData> {
+    matches!(kind, FxKind::Forge | FxKind::Contour | FxKind::Carve).then_some(kit::SongData { key: p.key, scale: p.scale })
+}
+
 /// The song key's row value: 0 = none, 1..12 = C..B.
 fn song_key(p: &Project) -> f32 {
     p.key.map_or(0.0, |k| f32::from(k.min(11)) + 1.0)
@@ -330,6 +336,8 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
         FxKind::Forge => {
             let mut f = forge::Forge::default();
             f.set_song_key(p.key);
+            // Render quality (`os.render`) applies only to an offline render
+            f.set_offline(offline);
             Box::new(f)
         }
         FxKind::Expanse => {
@@ -344,7 +352,11 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
             Box::new(c)
         }
         FxKind::Grip => Box::new(grip::Grip::new()),
-        FxKind::Carve => Box::new(carve::Carve::new()),
+        FxKind::Carve => {
+            let mut c = carve::Carve::new();
+            c.set_root_ratio(carve::root_ratio_for(p.key));
+            Box::new(c)
+        }
         FxKind::Crest => {
             let mut c = crest::Crest::new();
             c.set_offline(offline);

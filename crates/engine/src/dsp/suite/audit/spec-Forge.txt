@@ -2,7 +2,6 @@
 # Mod-route destination indexes (DEST_IDS, params.rs:396): 1 bass.sub, 2 bass.drive, 6 bass.width, 7 mix, 8 in, 9 out.
 # Mod sources (MOD_SOURCES): 1-4 LFO 1-4, 5-6 Follower 1-2, 7-8 Envelope 1-2, 9-12 Macro 1-4, 13 X, 14 Y.
 
-dead os.render -- read only when offline (forge/mod.rs:102-108 factor_of, `offline` from Forge::set_offline mod.rs:364), but studio::create_in's Forge arm (studio.rs:330-333) never calls set_offline (only Crest's does, studio.rs:350), and nothing else in the workspace calls Forge::set_offline, so Forge.offline stays false and Render quality never applies -- fix: in studio.rs create_in Forge arm add `f.set_offline(offline);` before boxing
 
 # Morph: forge/mod.rs:426-441 blends toward morph_b only when a MorphB has arrived through swap_data (mod.rs:815-830).
 # NOTE: no app code ever sends a MorphB (only forge/tests.rs:800 and tests/suite_forge_rt.rs:142), so in the app
@@ -597,3 +596,9 @@ scene classic-patina-wander
   set pat.wear 50
   secs 4
   covers pat.wander
+
+# Render quality applies to an offline render (studio::create_in passes it)
+scene os-render
+  mode 0
+  set bass.drive 100
+  covers os.render

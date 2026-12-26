@@ -82,7 +82,6 @@ scene b1_spectral
   set b1_range -12
   covers b1_density quality
   # quality sets the STFT size and so the latency (spectral.rs:50, mod.rs:1205) and the control period (mod.rs:491)
-dead b1_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 2 ----
 scene b2_static
   mode 0
@@ -114,7 +113,6 @@ scene b2_spectral
   set b2_thr -60
   set b2_range -12
   covers b2_density
-dead b2_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 3 ----
 scene b3_static
   mode 0
@@ -146,7 +144,6 @@ scene b3_spectral
   set b3_thr -60
   set b3_range -12
   covers b3_density
-dead b3_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 4 ----
 scene b4_static
   mode 0
@@ -178,7 +175,6 @@ scene b4_spectral
   set b4_thr -60
   set b4_range -12
   covers b4_density
-dead b4_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 5 ----
 scene b5_static
   mode 0
@@ -210,7 +206,6 @@ scene b5_spectral
   set b5_thr -60
   set b5_range -12
   covers b5_density
-dead b5_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 6 ----
 scene b6_static
   mode 0
@@ -242,7 +237,6 @@ scene b6_spectral
   set b6_thr -60
   set b6_range -12
   covers b6_density
-dead b6_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 7 ----
 scene b7_static
   mode 0
@@ -274,7 +268,6 @@ scene b7_spectral
   set b7_thr -60
   set b7_range -12
   covers b7_density
-dead b7_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 8 ----
 scene b8_static
   mode 0
@@ -306,7 +299,6 @@ scene b8_spectral
   set b8_thr -60
   set b8_range -12
   covers b8_density
-dead b8_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 9 ----
 scene b9_static
   mode 0
@@ -338,7 +330,6 @@ scene b9_spectral
   set b9_thr -60
   set b9_range -12
   covers b9_density
-dead b9_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 10 ----
 scene b10_static
   mode 0
@@ -370,7 +361,6 @@ scene b10_spectral
   set b10_thr -60
   set b10_range -12
   covers b10_density
-dead b10_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 11 ----
 scene b11_static
   mode 0
@@ -402,7 +392,6 @@ scene b11_spectral
   set b11_thr -60
   set b11_range -12
   covers b11_density
-dead b11_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 12 ----
 scene b12_static
   mode 0
@@ -434,7 +423,6 @@ scene b12_spectral
   set b12_thr -60
   set b12_range -12
   covers b12_density
-dead b12_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 13 ----
 scene b13_static
   mode 0
@@ -466,7 +454,6 @@ scene b13_spectral
   set b13_thr -60
   set b13_range -12
   covers b13_density
-dead b13_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 14 ----
 scene b14_static
   mode 0
@@ -498,7 +485,6 @@ scene b14_spectral
   set b14_thr -60
   set b14_range -12
   covers b14_density
-dead b14_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 15 ----
 scene b15_static
   mode 0
@@ -530,7 +516,6 @@ scene b15_spectral
   set b15_thr -60
   set b15_range -12
   covers b15_density
-dead b15_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 16 ----
 scene b16_static
   mode 0
@@ -562,7 +547,6 @@ scene b16_spectral
   set b16_thr -60
   set b16_range -12
   covers b16_density
-dead b16_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 17 ----
 scene b17_static
   mode 0
@@ -594,7 +578,6 @@ scene b17_spectral
   set b17_thr -60
   set b17_range -12
   covers b17_density
-dead b17_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 18 ----
 scene b18_static
   mode 0
@@ -626,7 +609,6 @@ scene b18_spectral
   set b18_thr -60
   set b18_range -12
   covers b18_density
-dead b18_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 19 ----
 scene b19_static
   mode 0
@@ -658,7 +640,6 @@ scene b19_spectral
   set b19_thr -60
   set b19_range -12
   covers b19_density
-dead b19_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 20 ----
 scene b20_static
   mode 0
@@ -690,7 +671,6 @@ scene b20_spectral
   set b20_thr -60
   set b20_range -12
   covers b20_density
-dead b20_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 21 ----
 scene b21_static
   mode 0
@@ -722,7 +702,6 @@ scene b21_spectral
   set b21_thr -60
   set b21_range -12
   covers b21_density
-dead b21_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 22 ----
 scene b22_static
   mode 0
@@ -754,7 +733,6 @@ scene b22_spectral
   set b22_thr -60
   set b22_range -12
   covers b22_density
-dead b22_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 23 ----
 scene b23_static
   mode 0
@@ -786,7 +764,6 @@ scene b23_spectral
   set b23_thr -60
   set b23_range -12
   covers b23_density
-dead b23_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
 # ---- band 24 ----
 scene b24_static
   mode 0
@@ -818,4 +795,173 @@ scene b24_spectral
   set b24_thr -60
   set b24_range -12
   covers b24_density
-dead b24_follow -- only moves freq by root_ratio (bands.rs:404), but Carve::set_root_ratio (mod.rs:404) is called only in carve/tests.rs:797; studio.rs:347 builds Carve without the project key, so root_ratio stays 1 (its only other effect is leaving the Linear kernel, mod.rs:331) -- fix: call set_root_ratio from the project key (vs the root saved when the band was set) in studio::create_in and on key changes
+
+# Follow root: the band moves with the song key (studio::create_in and kit::SongData)
+scene b1_follow
+  mode 0
+  set b1_on 1
+  set b1_gain 12
+  set b1_freq 1000
+  song 7 1
+  covers b1_follow
+scene b2_follow
+  mode 0
+  set b2_on 1
+  set b2_gain 12
+  set b2_freq 1000
+  song 7 1
+  covers b2_follow
+scene b3_follow
+  mode 0
+  set b3_on 1
+  set b3_gain 12
+  set b3_freq 1000
+  song 7 1
+  covers b3_follow
+scene b4_follow
+  mode 0
+  set b4_on 1
+  set b4_gain 12
+  set b4_freq 1000
+  song 7 1
+  covers b4_follow
+scene b5_follow
+  mode 0
+  set b5_on 1
+  set b5_gain 12
+  set b5_freq 1000
+  song 7 1
+  covers b5_follow
+scene b6_follow
+  mode 0
+  set b6_on 1
+  set b6_gain 12
+  set b6_freq 1000
+  song 7 1
+  covers b6_follow
+scene b7_follow
+  mode 0
+  set b7_on 1
+  set b7_gain 12
+  set b7_freq 1000
+  song 7 1
+  covers b7_follow
+scene b8_follow
+  mode 0
+  set b8_on 1
+  set b8_gain 12
+  set b8_freq 1000
+  song 7 1
+  covers b8_follow
+scene b9_follow
+  mode 0
+  set b9_on 1
+  set b9_gain 12
+  set b9_freq 1000
+  song 7 1
+  covers b9_follow
+scene b10_follow
+  mode 0
+  set b10_on 1
+  set b10_gain 12
+  set b10_freq 1000
+  song 7 1
+  covers b10_follow
+scene b11_follow
+  mode 0
+  set b11_on 1
+  set b11_gain 12
+  set b11_freq 1000
+  song 7 1
+  covers b11_follow
+scene b12_follow
+  mode 0
+  set b12_on 1
+  set b12_gain 12
+  set b12_freq 1000
+  song 7 1
+  covers b12_follow
+scene b13_follow
+  mode 0
+  set b13_on 1
+  set b13_gain 12
+  set b13_freq 1000
+  song 7 1
+  covers b13_follow
+scene b14_follow
+  mode 0
+  set b14_on 1
+  set b14_gain 12
+  set b14_freq 1000
+  song 7 1
+  covers b14_follow
+scene b15_follow
+  mode 0
+  set b15_on 1
+  set b15_gain 12
+  set b15_freq 1000
+  song 7 1
+  covers b15_follow
+scene b16_follow
+  mode 0
+  set b16_on 1
+  set b16_gain 12
+  set b16_freq 1000
+  song 7 1
+  covers b16_follow
+scene b17_follow
+  mode 0
+  set b17_on 1
+  set b17_gain 12
+  set b17_freq 1000
+  song 7 1
+  covers b17_follow
+scene b18_follow
+  mode 0
+  set b18_on 1
+  set b18_gain 12
+  set b18_freq 1000
+  song 7 1
+  covers b18_follow
+scene b19_follow
+  mode 0
+  set b19_on 1
+  set b19_gain 12
+  set b19_freq 1000
+  song 7 1
+  covers b19_follow
+scene b20_follow
+  mode 0
+  set b20_on 1
+  set b20_gain 12
+  set b20_freq 1000
+  song 7 1
+  covers b20_follow
+scene b21_follow
+  mode 0
+  set b21_on 1
+  set b21_gain 12
+  set b21_freq 1000
+  song 7 1
+  covers b21_follow
+scene b22_follow
+  mode 0
+  set b22_on 1
+  set b22_gain 12
+  set b22_freq 1000
+  song 7 1
+  covers b22_follow
+scene b23_follow
+  mode 0
+  set b23_on 1
+  set b23_gain 12
+  set b23_freq 1000
+  song 7 1
+  covers b23_follow
+scene b24_follow
+  mode 0
+  set b24_on 1
+  set b24_gain 12
+  set b24_freq 1000
+  song 7 1
+  covers b24_follow

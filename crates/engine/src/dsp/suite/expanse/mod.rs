@@ -608,7 +608,12 @@ impl Expanse {
         let changed = self.first || bpm_changed || discrete_now || fresh || self.view[..] != self.last_view[..];
         // strip
         let strip = idx::IN_LO..=idx::MONO_HZ;
-        if self.first || bpm_changed || self.view[strip.clone()] != self.last_view[strip] {
+        // Duck sits outside the strip rows, so a mod route or automation on it is checked too
+        if self.first
+            || bpm_changed
+            || self.view[strip.clone()] != self.last_view[strip]
+            || self.view[idx::DUCK] != self.last_view[idx::DUCK]
+        {
             self.input.control(&self.view[..], sr);
             self.wet_out.control(&self.view[..], sr);
             self.ducker.control(&self.view[..], sr);

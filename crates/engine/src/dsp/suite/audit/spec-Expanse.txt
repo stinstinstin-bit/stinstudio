@@ -639,3 +639,8 @@ scene route50
   set r50.amt 50
   covers r50.src r50.dst r50.amt
 
+
+# Duck moved by automation (a value swap partway) reaches the ducker (mod.rs re-controls it on a Duck change)
+scene duck_automated
+  later 0.3 set duck 24
+  covers duck_att

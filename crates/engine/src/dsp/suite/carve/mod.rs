@@ -198,6 +198,20 @@ struct Learn {
     on: bool,
 }
 
+/// FOLLOW's ratio for song key `key`: bands are set as if the song were in C, and move to the
+/// key's root by the shorter way (F# and above go down), so a band never moves more than half
+/// an octave.
+pub fn root_ratio_for(key: Option<u8>) -> f32 {
+    match key {
+        Some(k) => {
+            let k = (k % 12) as i32;
+            let st = if k > 6 { k - 12 } else { k };
+            2f32.powf(st as f32 / 12.0)
+        }
+        None => 1.0,
+    }
+}
+
 pub struct Carve {
     v: Box<[f32; SLOTS]>,
     sr: f32,
@@ -1073,6 +1087,13 @@ impl Processor for Carve {
 
     /// A whole value set (`Box<[f32; SLOTS]>`), or a linear-phase `Box<Kernel>`.
     fn swap_data(&mut self, data: FxData) -> Option<FxData> {
+        let data = match data.downcast::<crate::dsp::suite::kit::SongData>() {
+            Ok(s) => {
+                self.set_root_ratio(root_ratio_for(s.key));
+                return Some(s);
+            }
+            Err(d) => d,
+        };
         let data = match data.downcast::<Kernel>() {
             Ok(k) => {
                 if k.sr != self.sr {

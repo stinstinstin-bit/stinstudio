@@ -825,7 +825,13 @@ impl Processor for Forge {
                 // the old snapshot goes back in its own box (no allocation here)
                 self.morph_b.replace(b).map(|o| o as FxData)
             }
-            Err(d) => Some(d),
+            Err(d) => match d.downcast::<kit::SongData>() {
+                Ok(s) => {
+                    self.set_song_key(s.key);
+                    Some(s)
+                }
+                Err(d) => Some(d),
+            },
         }
     }
 

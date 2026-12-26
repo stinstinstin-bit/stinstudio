@@ -119,6 +119,13 @@ impl Engine {
             for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| f.kind.is_suite() && fresh.contains(&f.id)) {
                 c.sent_suite.insert(f.id, crate::dsp::suite::studio::values(f, Some(&c.project)));
             }
+            // a fresh device was built in the song's key
+            c.sent_song.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
+            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| fresh.contains(&f.id)) {
+                if let Some(s) = crate::dsp::suite::studio::song_data(f.kind, &c.project) {
+                    c.sent_song.insert(f.id, s);
+                }
+            }
             send(c, Cmd::Graph(Box::new(graph)));
             send_suite(c);
         } else {
@@ -451,6 +458,19 @@ fn send_suite(c: &mut Core) {
             }
             c.sent_suite.insert(id, v);
         }
+    }
+    // the song key for the devices that take it by method: a running one hears a key change
+    let songs: Vec<(Id, crate::dsp::suite::kit::SongData)> = c
+        .project
+        .inserts
+        .iter()
+        .flat_map(|m| m.fx.iter())
+        .filter_map(|f| crate::dsp::suite::studio::song_data(f.kind, &c.project).map(|s| (f.id, s)))
+        .filter(|(id, s)| c.sent_song.get(id) != Some(s))
+        .collect();
+    for (id, s) in songs {
+        send(c, Cmd::FxData { fx: id, data: Box::new(s) });
+        c.sent_song.insert(id, s);
     }
 }
 
