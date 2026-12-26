@@ -235,7 +235,7 @@ pub fn run_worker_if_requested(handlers: &[WorkerHandler]) {
 /// letting a crash in it turn a good scan into a blocked module. StinStudio never
 /// unloads a module while it runs, so this is not code the app would run
 /// either, except once at quit, after it has saved everything.
-fn leave_now(code: u32) -> ! {
+pub fn leave_now(code: u32) -> ! {
     use std::io::Write;
     let _ = std::io::stdout().flush();
     let _ = std::io::stderr().flush();

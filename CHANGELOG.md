@@ -40,6 +40,7 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
+- **Quitting with Cardinal loaded.** On a Mac, StinStudio no longer crashes as it quits when a song uses Cardinal.
 - **Every suite control does something.** Each knob, switch and choice in the suite's effects and instruments was played through the engine to check that moving it changes the sound, and the ones that changed nothing now work. Build's Pump, Motion and Stutter, Crest's Punch and dragging a single Style part are finished. Grove's Audio in on a channel plays the mixer track you pick.
 - **Pulse.** Each of the 32 lanes can play a recording beside its synth sound (Load… on the lane). Perform's Record writes the pads you played as a new pattern. The Groove choice User plays a groove you Extract from a pattern or a recording. The kick's click follows its pitch.
 - **Vertex.** With Layers on, All controls edits Layer A or Layer B. The panel loads the recording for Loaded sample, wavetables into User 1 to 8, a Scala .scl or .tun file for the Loaded table tuning, and picks the mixer track an oscillator in Input mode plays. The Acid factory bank, MPE (pressure, timbre and per-note bend) and the Suite slots' engines all play.

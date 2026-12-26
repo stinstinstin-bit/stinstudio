@@ -2833,6 +2833,50 @@ fn shutdown(h: &AppHandle, app: &App) {
     // nothing is suspect when StinStudio left the front door
     app.plugins.clean_exit();
     app.open_guard.clear();
+    #[cfg(target_os = "macos")]
+    skip_library_teardown();
+}
+
+/// Ends the process before the static destructors of the plugins still loaded run. Some crash
+/// there (Cardinal), and macOS then says StinStudio quit unexpectedly although everything is
+/// saved and closed. An exit handler and not an `_exit` right here, because an update restarts the
+/// app after [`shutdown`]: handlers run last registered first, so this one precedes every
+/// plugin's. The scan worker leaves the same way (`wave_plugin_scan::worker::leave_now`).
+#[cfg(target_os = "macos")]
+fn skip_library_teardown() {
+    extern "C" fn leave() {
+        wave_plugin_scan::worker::leave_now(0);
+    }
+    // SAFETY: `leave` is a plain C function that lives as long as the process.
+    unsafe {
+        libc::atexit(leave);
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod teardown_tests {
+    /// A plugin whose exit code crashes must not turn a normal quit into a crash.
+    #[test]
+    fn a_plugins_exit_code_does_not_run_at_quit() {
+        const CHILD: &str = "STINSTUDIO_TEARDOWN_TEST_CHILD";
+        if std::env::var_os(CHILD).is_some() {
+            extern "C" fn plugin_teardown() {
+                std::process::abort();
+            }
+            // SAFETY: a plain C function that lives as long as the process.
+            unsafe {
+                libc::atexit(plugin_teardown);
+            }
+            super::skip_library_teardown();
+            std::process::exit(0);
+        }
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "teardown_tests::a_plugins_exit_code_does_not_run_at_quit"])
+            .env(CHILD, "1")
+            .status()
+            .unwrap();
+        assert!(status.success(), "{status}");
+    }
 }
 
 /// Keeps `LC_NUMERIC` in the C locale. `gtk_init` runs `setlocale(LC_ALL, "")`,

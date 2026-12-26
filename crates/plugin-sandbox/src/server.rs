@@ -100,7 +100,8 @@ pub fn serve_if_requested(open: OpenFn, idle: fn() -> Duration) {
         }
     };
     let code = serve(open, idle, out);
-    std::process::exit(code);
+    // without the plugin's static destructors: some crash there (Cardinal)
+    wave_plugin_scan::worker::leave_now(code as u32);
 }
 
 /// The control channel's writing end: the process's original stdout. Fd/handle 1 is pointed
@@ -213,13 +214,13 @@ fn serve(open: OpenFn, idle: fn() -> Duration, out: std::fs::File) -> i32 {
             match lock.read_line(&mut line) {
                 Ok(0) | Err(_) => {
                     // the parent is gone: so is this process, whatever the plugin is doing
-                    std::process::exit(0);
+                    wave_plugin_scan::worker::leave_now(0);
                 }
                 Ok(_) => {}
             }
             if let Some(e) = protocol::parse::<Envelope>(&line) {
                 if tx.send(Msg::Request(e.id, e.req)).is_err() {
-                    std::process::exit(0);
+                    wave_plugin_scan::worker::leave_now(0);
                 }
             }
         }
