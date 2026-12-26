@@ -15,11 +15,12 @@ import { planSplitByChannel } from '../lib/splitPattern';
 import { prefs } from './prefs';
 import { be } from '../api/backend';
 import { keysInstrument } from '../lib/keysCatalog';
-import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project, type LoopMode, type AutoTarget, type AutoSampleSpec } from '../api/types';
+import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project, type LoopMode, type AutoTarget, type AutoSampleSpec, type AutoPoint } from '../api/types';
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { barOf, barsText, burnChannelLoop, loopModeOf, cloneNotes, copyPattern, fitAutoLoops, laneFieldsOf, loops16Of, loopStepsOf, notesText, setChannelLoop, setLaneRate, setLoopMode, stepsOf } from '../lib/pattern';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
+import { withLane } from '../lib/ccLanes';
 import { fitOnScreen, rackFitWidth } from '../lib/rack';
 import { dockKeyAction } from '../lib/layout';
 import { commit, enqueue, resync } from './edit';
@@ -357,6 +358,9 @@ export function routeSelectedChannels(insId: Id, spread: boolean) {
 export const putNotes = (pt: Pattern, notes: Note[]): Op => {
   return { op: 'putPattern', pattern: guidePattern(copyPattern(rawOf(pt), plainNotes(notes))) };
 };
+/** Channel `ch`'s CC `cc` lane of `pt` set to `points` (none: the lane goes), as one pattern write. */
+export const putLane = (pt: Pattern, ch: Id, cc: number, points: AutoPoint[]): Op =>
+  ({ op: 'putPattern', pattern: guidePattern(withLane(copyPattern(rawOf(pt)), ch, cc, points)) });
 /** The guided start's limits on a pattern written from here (state/guide.ts registers them):
  *  its melody keeps to the key and inside the loop, whatever wrote it (notes, bars, lane step
  *  sizes, loops). Notes are adjusted, never dropped, so the editors' note indices stay valid. */

@@ -7,6 +7,7 @@ import { pluralForm, t, type TranslationKey } from './i18n';
 import { freeRound, SNAP_DIVISIONS, SNAP_TRIPLETS } from './snap';
 import { migrateSatParams } from './saturator';
 import { mod } from './format';
+import { ccLanesError, tidyCcLanes } from './ccLanes';
 import { keysRange } from './keysKnobs';
 import { keysInstrument } from './keysCatalog';
 import { HYBRID_MACRO_MAX, KEYS_DEFAULT_INSTRUMENT, KEYS_RELEASE, RATES, SAMPLE_ROOT, SAMPLER, samplerDefault, type ChanFunc, TOTAL_BEATS, type Channel, type Clip, type Id, type LoopMode, type Note, type Op, type Pattern, type Project, type SamplerState, type SigPoint } from '../api/types';
@@ -306,6 +307,9 @@ export function migrateProject(p: Project) {
   // created, 4/4 for everything from before the map) — the mirror of the engine's migrate
   for (const pt of p.patterns) fitAutoLoops(fitLenIn(pt, barOf(pt)));
   if (!p.channels?.length) addStarterKit(p);
+  // controller lanes as the engine keeps them: playable points, known channels and CCs
+  const known = new Set((p.channels ?? []).map(c => c.id));
+  for (const pt of p.patterns) tidyCcLanes(pt, ch => known.has(ch));
   for (const c of p.channels ?? []) if (c.kind === 'sample' && c.sampler) migrateSamplerEnvelope(c.sampler);
   // saturator parameters from before the character saturator
   for (const ins of p.inserts) for (const fx of ins.fx) if (fx.type === 'sat' && migrateSatParams(fx.params)) fx.preset = null;
@@ -424,6 +428,7 @@ export function copyPattern(pt: Pattern, notes = pt.notes.map(n => ({ ...n }))):
   if (pt.channelLoops) copy.channelLoops = { ...pt.channelLoops };
   if (pt.channelRates) copy.channelRates = { ...pt.channelRates };
   if (pt.channelLoopModes) copy.channelLoopModes = { ...pt.channelLoopModes };
+  if (pt.cc) copy.cc = pt.cc.map(l => ({ ...l, points: l.points.map(q => ({ ...q })) }));
   return copy;
 }
 
@@ -448,7 +453,11 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
         const known = new Set(p.channels?.map(c => c.id));
         const bad = pt.notes.find(n => !known.has(n.ch));
         if (bad) fail(`no channel with id ${bad.ch}`);
+        const e = ccLanesError(pt, ch => known.has(ch));
+        if (e) fail(e);
       }
+      // controller lanes sorted, clamped and merged as the engine keeps them (ops.rs `tidy_cc`)
+      tidyCcLanes(pt);
       stripPatternDefaults(pt);
       // the engine fits on the pattern's own bar (model.rs `fit_len`): a 7/8 pattern is 3.5 beats
       fitAutoLoops(fitLenIn(pt, barOf(pt)));
@@ -526,6 +535,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
       p.channels = chans.filter(c => c.id !== op.id);
       for (const pt of p.patterns) {
         pt.notes = pt.notes.filter(n => n.ch !== op.id);
+        if (pt.cc) { pt.cc = pt.cc.filter(l => l.ch !== op.id); if (!pt.cc.length) delete pt.cc; }
         if (pt.channelLoops) { delete pt.channelLoops[op.id]; if (!Object.keys(pt.channelLoops).length) delete pt.channelLoops; }
         if (pt.channelRates) { delete pt.channelRates[op.id]; if (!Object.keys(pt.channelRates).length) delete pt.channelRates; }
         if (pt.channelLoopModes) { delete pt.channelLoopModes[op.id]; if (!Object.keys(pt.channelLoopModes).length) delete pt.channelLoopModes; }
@@ -547,6 +557,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
         p.channels = (p.channels ?? []).filter(c => !gone.has(c.id));
         for (const pt of p.patterns) {
           pt.notes = pt.notes.filter(n => !gone.has(n.ch));
+          if (pt.cc) { pt.cc = pt.cc.filter(l => !gone.has(l.ch)); if (!pt.cc.length) delete pt.cc; }
           // their loops and lane step sizes too: a later write would name a missing channel (ops.rs)
           for (const k of ['channelLoops', 'channelRates', 'channelLoopModes'] as const) {
             const m = pt[k]; if (!m) continue;

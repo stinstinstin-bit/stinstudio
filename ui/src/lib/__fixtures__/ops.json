@@ -26503,6 +26503,1117 @@
     {
       "base": "main",
       "error": null,
+      "name": "putPattern stores controller lanes sorted, merged, without empty ones",
+      "ops": [
+        {
+          "op": "putPattern",
+          "pattern": {
+            "cc": [
+              {
+                "cc": 74,
+                "ch": 30,
+                "points": [
+                  {
+                    "t": 3.0,
+                    "v": 1.0
+                  },
+                  {
+                    "t": 0.0,
+                    "v": 0.25
+                  },
+                  {
+                    "shape": "hold",
+                    "t": 2.0,
+                    "tension": 0.4000000059604645,
+                    "v": 0.5
+                  }
+                ]
+              },
+              {
+                "cc": 1,
+                "ch": 31,
+                "points": []
+              },
+              {
+                "cc": 74,
+                "ch": 30,
+                "points": [
+                  {
+                    "t": 1.0,
+                    "v": 0.75
+                  }
+                ]
+              },
+              {
+                "cc": 11,
+                "ch": 31,
+                "points": [
+                  {
+                    "t": 0.5,
+                    "v": 0.0
+                  }
+                ]
+              }
+            ],
+            "color": "#4f8ef7",
+            "id": 20,
+            "len": 8.0,
+            "minLen": 4.0,
+            "name": "Verse",
+            "notes": [
+              {
+                "ch": 30,
+                "len": 4.0,
+                "step": 0.0,
+                "trig": false
+              }
+            ]
+          }
+        }
+      ],
+      "result": {
+        "automations": [
+          {
+            "color": "#4f8ef7",
+            "id": 50,
+            "name": "Drums vol",
+            "points": [
+              {
+                "t": 0.0,
+                "v": 1.0
+              },
+              {
+                "t": 4.0,
+                "v": 0.5
+              }
+            ],
+            "target": {
+              "id": 1,
+              "kind": "insertVol"
+            }
+          }
+        ],
+        "bpm": 120.0,
+        "channels": [
+          {
+            "color": "#d9678f",
+            "func": {
+              "arp": {
+                "gate": 0.5,
+                "mode": 0,
+                "range": 1,
+                "rate": 6
+              },
+              "echo": {
+                "fade": 0.5,
+                "on": false,
+                "rate": 5,
+                "times": 3
+              },
+              "glide": 0.0,
+              "keyHi": 127,
+              "keyLo": 0,
+              "mono": false,
+              "swing": 0.0
+            },
+            "id": 30,
+            "insert": null,
+            "kind": "sample",
+            "mute": false,
+            "name": "Kick",
+            "pan": 0.0,
+            "root": 60,
+            "sampler": {
+              "attack": 0.0,
+              "attackTension": 0.0,
+              "cut": 0,
+              "cutoff": 20000.0,
+              "decay": 0.0,
+              "decayTension": 0.0,
+              "delay": 0.0,
+              "end": 1.0,
+              "env": false,
+              "fadeInMs": 0.0,
+              "fadeOutMs": 0.0,
+              "filterEnv": {
+                "amount": 0.5,
+                "attack": 0.0,
+                "decay": 300.0,
+                "hold": 0.0,
+                "on": false,
+                "release": 100.0,
+                "sustain": 0.0
+              },
+              "filterLfo": {
+                "amount": 0.5,
+                "delayMs": 0.0,
+                "on": false,
+                "rate": 4,
+                "shape": 0
+              },
+              "filterType": 0,
+              "fine": 0.0,
+              "hold": 0.0,
+              "keepPitch": false,
+              "length": 0.0,
+              "loopEnd": 1.0,
+              "loopMode": 0,
+              "loopStart": 0.0,
+              "loopXfadeMs": 0.0,
+              "norm": false,
+              "panEnv": {
+                "amount": 0.5,
+                "attack": 0.0,
+                "decay": 300.0,
+                "hold": 0.0,
+                "on": false,
+                "release": 100.0,
+                "sustain": 0.0
+              },
+              "panLfo": {
+                "amount": 0.5,
+                "delayMs": 0.0,
+                "on": false,
+                "rate": 4,
+                "shape": 0
+              },
+              "pitchEnv": {
+                "amount": 0.5,
+                "attack": 0.0,
+                "decay": 300.0,
+                "hold": 0.0,
+                "on": false,
+                "release": 100.0,
+                "sustain": 0.0
+              },
+              "pitchLfo": {
+                "amount": 0.5,
+                "delayMs": 0.0,
+                "on": false,
+                "rate": 4,
+                "shape": 0
+              },
+              "polarity": false,
+              "release": 20.0,
+              "releaseTension": 0.0,
+              "res": 0.0,
+              "reverse": false,
+              "semi": 0,
+              "start": 0.0,
+              "sustain": 1.0,
+              "swapStereo": false,
+              "volLfo": {
+                "amount": 0.5,
+                "delayMs": 0.0,
+                "on": false,
+                "rate": 4,
+                "shape": 0
+              }
+            },
+            "solo": false,
+            "source": 10,
+            "vol": 0.7936999797821045
+          },
+          {
+            "color": "#7c8cf8",
+            "func": {
+              "arp": {
+                "gate": 0.5,
+                "mode": 0,
+                "range": 1,
+                "rate": 6
+              },
+              "echo": {
+                "fade": 0.5,
+                "on": false,
+                "rate": 5,
+                "times": 3
+              },
+              "glide": 0.0,
+              "keyHi": 127,
+              "keyLo": 0,
+              "mono": false,
+              "swing": 0.0
+            },
+            "id": 31,
+            "insert": null,
+            "keys": {
+              "attack": 0.0,
+              "dynamics": 100.0,
+              "instrument": "grand-piano",
+              "noise": 100.0,
+              "tone": 0.0,
+              "tune": 0.0,
+              "width": 100.0
+            },
+            "kind": "keys",
+            "mute": false,
+            "name": "Keys",
+            "pan": 0.0,
+            "root": 60,
+            "solo": false,
+            "vol": 0.7936999797821045
+          }
+        ],
+        "clips": [
+          {
+            "fadeIn": 0.0,
+            "fadeOut": 0.0,
+            "gain": 0.0,
+            "id": 40,
+            "kind": "pat",
+            "len": 4.0,
+            "muted": false,
+            "norm": false,
+            "offset": 0.0,
+            "pan": 0.0,
+            "ref": 20,
+            "rev": false,
+            "start": 0.0,
+            "track": 0
+          },
+          {
+            "fadeIn": 0.10000000149011612,
+            "fadeOut": 0.0,
+            "gain": -3.0,
+            "id": 41,
+            "insert": 2,
+            "kind": "audio",
+            "len": 4.0,
+            "muted": false,
+            "norm": false,
+            "offset": 0.0,
+            "pan": 0.0,
+            "ref": 10,
+            "rev": false,
+            "start": 2.0,
+            "track": 1
+          },
+          {
+            "fadeIn": 0.0,
+            "fadeOut": 0.0,
+            "gain": 0.0,
+            "id": 42,
+            "kind": "comp",
+            "len": 4.0,
+            "muted": false,
+            "norm": false,
+            "offset": 0.0,
+            "pan": 0.0,
+            "ref": 60,
+            "rev": false,
+            "start": 8.0,
+            "track": 1
+          },
+          {
+            "fadeIn": 0.0,
+            "fadeOut": 0.0,
+            "gain": 0.0,
+            "id": 43,
+            "kind": "auto",
+            "len": 4.0,
+            "muted": false,
+            "norm": false,
+            "offset": 0.0,
+            "pan": 0.0,
+            "ref": 50,
+            "rev": false,
+            "start": 16.0,
+            "track": 0
+          }
+        ],
+        "comps": [
+          {
+            "id": 60,
+            "name": "Vocal Comp",
+            "regions": [
+              {
+                "from": 0.0,
+                "take": 61,
+                "to": 2.0
+              },
+              {
+                "from": 2.0,
+                "take": 62,
+                "to": 4.0,
+                "xfade": 0.05000000074505806
+              }
+            ],
+            "takes": [
+              {
+                "id": 61,
+                "len": 2.0,
+                "name": "take-a",
+                "offset": 0.0,
+                "ref": 10,
+                "start": 0.0
+              },
+              {
+                "id": 62,
+                "len": 2.0,
+                "name": "take-b",
+                "offset": 0.0,
+                "ref": 11,
+                "start": 2.0
+              }
+            ],
+            "xfade": 0.009999999776482582
+          }
+        ],
+        "inserts": [
+          {
+            "color": "#d5dae2",
+            "fx": [
+              {
+                "bypass": false,
+                "id": 900,
+                "mix": 1.0,
+                "params": {},
+                "preset": null,
+                "type": "limit"
+              }
+            ],
+            "id": 0,
+            "muted": false,
+            "name": "Master",
+            "pan": 0.0,
+            "solo": false,
+            "vol": 0.7936999797821045,
+            "width": 1.0
+          },
+          {
+            "color": "#4f8ef7",
+            "fx": [
+              {
+                "bypass": false,
+                "id": 902,
+                "mix": 1.0,
+                "params": {
+                  "fb": 0.3
+                },
+                "preset": null,
+                "type": "delay"
+              },
+              {
+                "bands": [
+                  {
+                    "f": 100.0,
+                    "g": 3.0,
+                    "on": true,
+                    "place": "stereo",
+                    "q": 1.0,
+                    "slope": 12,
+                    "type": "peak"
+                  },
+                  {
+                    "f": 8000.0,
+                    "g": -2.0,
+                    "on": true,
+                    "place": "stereo",
+                    "q": 1.0,
+                    "slope": 12,
+                    "type": "peak"
+                  }
+                ],
+                "bypass": false,
+                "id": 901,
+                "mix": 1.0,
+                "params": {},
+                "preset": null,
+                "type": "eq"
+              }
+            ],
+            "id": 1,
+            "muted": false,
+            "name": "Drums",
+            "pan": 0.0,
+            "solo": false,
+            "vol": 0.7936999797821045,
+            "width": 1.0
+          },
+          {
+            "color": "#d9678f",
+            "fx": [
+              {
+                "bypass": false,
+                "id": 903,
+                "mix": 1.0,
+                "params": {},
+                "plugin": {
+                  "cid": "2ebf41a7aae34b6f9f39e2ff2d6b0c41",
+                  "format": "vst3",
+                  "name": "Serum",
+                  "path": "C:\\Program Files\\Common Files\\VST3\\Serum.vst3",
+                  "vendor": "Xfer Records"
+                },
+                "preset": null,
+                "type": "plugin"
+              }
+            ],
+            "id": 2,
+            "muted": false,
+            "name": "Vocal",
+            "pan": 0.0,
+            "solo": false,
+            "vol": 0.7936999797821045,
+            "width": 1.0
+          }
+        ],
+        "key": 9,
+        "loop": {
+          "a": 0.0,
+          "b": 8.0
+        },
+        "markers": [
+          {
+            "at": 0.0,
+            "id": 80,
+            "name": "Intro"
+          },
+          {
+            "at": 16.0,
+            "id": 81,
+            "name": "Hook"
+          }
+        ],
+        "nextId": 100,
+        "notebook": {
+          "pages": [
+            {
+              "id": 70,
+              "name": "Verse",
+              "startBar": 1,
+              "text": "[Verse]\nfirst line\n\nsecond line"
+            }
+          ]
+        },
+        "patterns": [
+          {
+            "cc": [
+              {
+                "cc": 74,
+                "ch": 30,
+                "points": [
+                  {
+                    "t": 0.0,
+                    "v": 0.25
+                  },
+                  {
+                    "t": 1.0,
+                    "v": 0.75
+                  },
+                  {
+                    "shape": "hold",
+                    "t": 2.0,
+                    "tension": 0.4000000059604645,
+                    "v": 0.5
+                  },
+                  {
+                    "t": 3.0,
+                    "v": 1.0
+                  }
+                ]
+              },
+              {
+                "cc": 11,
+                "ch": 31,
+                "points": [
+                  {
+                    "t": 0.5,
+                    "v": 0.0
+                  }
+                ]
+              }
+            ],
+            "color": "#4f8ef7",
+            "id": 20,
+            "len": 4.0,
+            "minLen": 4.0,
+            "name": "Verse",
+            "notes": [
+              {
+                "ch": 30,
+                "len": 4.0,
+                "step": 0.0,
+                "trig": false
+              }
+            ]
+          },
+          {
+            "color": "#4f8ef7",
+            "id": 21,
+            "len": 8.0,
+            "minLen": 8.0,
+            "name": "Hook",
+            "notes": []
+          }
+        ],
+        "scale": 2,
+        "sources": [
+          {
+            "ch": 1,
+            "color": "#d9678f",
+            "dur": 2.5,
+            "id": 10,
+            "name": "kick",
+            "path": "C:\\Music\\kick.wav",
+            "peakDb": -3.0,
+            "sr": 44100
+          },
+          {
+            "ch": 1,
+            "color": "#d9678f",
+            "dur": 2.5,
+            "id": 11,
+            "name": "take-a",
+            "path": "C:\\Music\\take-a.wav",
+            "peakDb": -3.0,
+            "sr": 44100
+          }
+        ],
+        "tracks": [
+          {
+            "arm": false,
+            "color": "#4f8ef7",
+            "h": 56.0,
+            "id": 1,
+            "insert": 1,
+            "muted": false,
+            "name": "Drums",
+            "solo": false,
+            "vol": 0.7936999797821045
+          },
+          {
+            "arm": false,
+            "color": "#4f8ef7",
+            "h": 56.0,
+            "id": 2,
+            "insert": 2,
+            "muted": false,
+            "name": "Vocal",
+            "solo": false,
+            "vol": 0.7936999797821045
+          }
+        ],
+        "version": 2
+      }
+    },
+    {
+      "base": "main",
+      "error": "controller lane CC 64: 0..119, not 64 (the pedal is in the notes)",
+      "name": "putPattern refuses a controller lane of the pedal",
+      "ops": [
+        {
+          "op": "putPattern",
+          "pattern": {
+            "cc": [
+              {
+                "cc": 64,
+                "ch": 30,
+                "points": [
+                  {
+                    "t": 0.0,
+                    "v": 1.0
+                  }
+                ]
+              }
+            ],
+            "color": "#4f8ef7",
+            "id": 20,
+            "len": 8.0,
+            "minLen": 4.0,
+            "name": "Verse",
+            "notes": []
+          }
+        }
+      ],
+      "result": null
+    },
+    {
+      "base": "main",
+      "error": "no channel with id 99",
+      "name": "putPattern refuses a controller lane of an unknown channel",
+      "ops": [
+        {
+          "op": "putPattern",
+          "pattern": {
+            "cc": [
+              {
+                "cc": 74,
+                "ch": 99,
+                "points": [
+                  {
+                    "t": 0.0,
+                    "v": 1.0
+                  }
+                ]
+              }
+            ],
+            "color": "#4f8ef7",
+            "id": 20,
+            "len": 8.0,
+            "minLen": 4.0,
+            "name": "Verse",
+            "notes": []
+          }
+        }
+      ],
+      "result": null
+    },
+    {
+      "base": "main",
+      "error": "controller lane points: t within the song (beats), v 0..1",
+      "name": "putPattern refuses a controller lane value past 1",
+      "ops": [
+        {
+          "op": "putPattern",
+          "pattern": {
+            "cc": [
+              {
+                "cc": 74,
+                "ch": 30,
+                "points": [
+                  {
+                    "t": 0.0,
+                    "v": 1.5
+                  }
+                ]
+              }
+            ],
+            "color": "#4f8ef7",
+            "id": 20,
+            "len": 8.0,
+            "minLen": 4.0,
+            "name": "Verse",
+            "notes": []
+          }
+        }
+      ],
+      "result": null
+    },
+    {
+      "base": "main",
+      "error": null,
+      "name": "removeChannel takes its controller lanes",
+      "ops": [
+        {
+          "op": "putPattern",
+          "pattern": {
+            "cc": [
+              {
+                "cc": 74,
+                "ch": 30,
+                "points": [
+                  {
+                    "t": 0.0,
+                    "v": 0.5
+                  }
+                ]
+              },
+              {
+                "cc": 74,
+                "ch": 31,
+                "points": [
+                  {
+                    "t": 0.0,
+                    "v": 0.5
+                  }
+                ]
+              }
+            ],
+            "color": "#4f8ef7",
+            "id": 20,
+            "len": 8.0,
+            "minLen": 4.0,
+            "name": "Verse",
+            "notes": []
+          }
+        },
+        {
+          "id": 30,
+          "op": "removeChannel"
+        }
+      ],
+      "result": {
+        "automations": [
+          {
+            "color": "#4f8ef7",
+            "id": 50,
+            "name": "Drums vol",
+            "points": [
+              {
+                "t": 0.0,
+                "v": 1.0
+              },
+              {
+                "t": 4.0,
+                "v": 0.5
+              }
+            ],
+            "target": {
+              "id": 1,
+              "kind": "insertVol"
+            }
+          }
+        ],
+        "bpm": 120.0,
+        "channels": [
+          {
+            "color": "#7c8cf8",
+            "func": {
+              "arp": {
+                "gate": 0.5,
+                "mode": 0,
+                "range": 1,
+                "rate": 6
+              },
+              "echo": {
+                "fade": 0.5,
+                "on": false,
+                "rate": 5,
+                "times": 3
+              },
+              "glide": 0.0,
+              "keyHi": 127,
+              "keyLo": 0,
+              "mono": false,
+              "swing": 0.0
+            },
+            "id": 31,
+            "insert": null,
+            "keys": {
+              "attack": 0.0,
+              "dynamics": 100.0,
+              "instrument": "grand-piano",
+              "noise": 100.0,
+              "tone": 0.0,
+              "tune": 0.0,
+              "width": 100.0
+            },
+            "kind": "keys",
+            "mute": false,
+            "name": "Keys",
+            "pan": 0.0,
+            "root": 60,
+            "solo": false,
+            "vol": 0.7936999797821045
+          }
+        ],
+        "clips": [
+          {
+            "fadeIn": 0.0,
+            "fadeOut": 0.0,
+            "gain": 0.0,
+            "id": 40,
+            "kind": "pat",
+            "len": 4.0,
+            "muted": false,
+            "norm": false,
+            "offset": 0.0,
+            "pan": 0.0,
+            "ref": 20,
+            "rev": false,
+            "start": 0.0,
+            "track": 0
+          },
+          {
+            "fadeIn": 0.10000000149011612,
+            "fadeOut": 0.0,
+            "gain": -3.0,
+            "id": 41,
+            "insert": 2,
+            "kind": "audio",
+            "len": 4.0,
+            "muted": false,
+            "norm": false,
+            "offset": 0.0,
+            "pan": 0.0,
+            "ref": 10,
+            "rev": false,
+            "start": 2.0,
+            "track": 1
+          },
+          {
+            "fadeIn": 0.0,
+            "fadeOut": 0.0,
+            "gain": 0.0,
+            "id": 42,
+            "kind": "comp",
+            "len": 4.0,
+            "muted": false,
+            "norm": false,
+            "offset": 0.0,
+            "pan": 0.0,
+            "ref": 60,
+            "rev": false,
+            "start": 8.0,
+            "track": 1
+          },
+          {
+            "fadeIn": 0.0,
+            "fadeOut": 0.0,
+            "gain": 0.0,
+            "id": 43,
+            "kind": "auto",
+            "len": 4.0,
+            "muted": false,
+            "norm": false,
+            "offset": 0.0,
+            "pan": 0.0,
+            "ref": 50,
+            "rev": false,
+            "start": 16.0,
+            "track": 0
+          }
+        ],
+        "comps": [
+          {
+            "id": 60,
+            "name": "Vocal Comp",
+            "regions": [
+              {
+                "from": 0.0,
+                "take": 61,
+                "to": 2.0
+              },
+              {
+                "from": 2.0,
+                "take": 62,
+                "to": 4.0,
+                "xfade": 0.05000000074505806
+              }
+            ],
+            "takes": [
+              {
+                "id": 61,
+                "len": 2.0,
+                "name": "take-a",
+                "offset": 0.0,
+                "ref": 10,
+                "start": 0.0
+              },
+              {
+                "id": 62,
+                "len": 2.0,
+                "name": "take-b",
+                "offset": 0.0,
+                "ref": 11,
+                "start": 2.0
+              }
+            ],
+            "xfade": 0.009999999776482582
+          }
+        ],
+        "inserts": [
+          {
+            "color": "#d5dae2",
+            "fx": [
+              {
+                "bypass": false,
+                "id": 900,
+                "mix": 1.0,
+                "params": {},
+                "preset": null,
+                "type": "limit"
+              }
+            ],
+            "id": 0,
+            "muted": false,
+            "name": "Master",
+            "pan": 0.0,
+            "solo": false,
+            "vol": 0.7936999797821045,
+            "width": 1.0
+          },
+          {
+            "color": "#4f8ef7",
+            "fx": [
+              {
+                "bypass": false,
+                "id": 902,
+                "mix": 1.0,
+                "params": {
+                  "fb": 0.3
+                },
+                "preset": null,
+                "type": "delay"
+              },
+              {
+                "bands": [
+                  {
+                    "f": 100.0,
+                    "g": 3.0,
+                    "on": true,
+                    "place": "stereo",
+                    "q": 1.0,
+                    "slope": 12,
+                    "type": "peak"
+                  },
+                  {
+                    "f": 8000.0,
+                    "g": -2.0,
+                    "on": true,
+                    "place": "stereo",
+                    "q": 1.0,
+                    "slope": 12,
+                    "type": "peak"
+                  }
+                ],
+                "bypass": false,
+                "id": 901,
+                "mix": 1.0,
+                "params": {},
+                "preset": null,
+                "type": "eq"
+              }
+            ],
+            "id": 1,
+            "muted": false,
+            "name": "Drums",
+            "pan": 0.0,
+            "solo": false,
+            "vol": 0.7936999797821045,
+            "width": 1.0
+          },
+          {
+            "color": "#d9678f",
+            "fx": [
+              {
+                "bypass": false,
+                "id": 903,
+                "mix": 1.0,
+                "params": {},
+                "plugin": {
+                  "cid": "2ebf41a7aae34b6f9f39e2ff2d6b0c41",
+                  "format": "vst3",
+                  "name": "Serum",
+                  "path": "C:\\Program Files\\Common Files\\VST3\\Serum.vst3",
+                  "vendor": "Xfer Records"
+                },
+                "preset": null,
+                "type": "plugin"
+              }
+            ],
+            "id": 2,
+            "muted": false,
+            "name": "Vocal",
+            "pan": 0.0,
+            "solo": false,
+            "vol": 0.7936999797821045,
+            "width": 1.0
+          }
+        ],
+        "key": 9,
+        "loop": {
+          "a": 0.0,
+          "b": 8.0
+        },
+        "markers": [
+          {
+            "at": 0.0,
+            "id": 80,
+            "name": "Intro"
+          },
+          {
+            "at": 16.0,
+            "id": 81,
+            "name": "Hook"
+          }
+        ],
+        "nextId": 100,
+        "notebook": {
+          "pages": [
+            {
+              "id": 70,
+              "name": "Verse",
+              "startBar": 1,
+              "text": "[Verse]\nfirst line\n\nsecond line"
+            }
+          ]
+        },
+        "patterns": [
+          {
+            "cc": [
+              {
+                "cc": 74,
+                "ch": 31,
+                "points": [
+                  {
+                    "t": 0.0,
+                    "v": 0.5
+                  }
+                ]
+              }
+            ],
+            "color": "#4f8ef7",
+            "id": 20,
+            "len": 4.0,
+            "minLen": 4.0,
+            "name": "Verse",
+            "notes": []
+          },
+          {
+            "color": "#4f8ef7",
+            "id": 21,
+            "len": 8.0,
+            "minLen": 8.0,
+            "name": "Hook",
+            "notes": []
+          }
+        ],
+        "scale": 2,
+        "sources": [
+          {
+            "ch": 1,
+            "color": "#d9678f",
+            "dur": 2.5,
+            "id": 10,
+            "name": "kick",
+            "path": "C:\\Music\\kick.wav",
+            "peakDb": -3.0,
+            "sr": 44100
+          },
+          {
+            "ch": 1,
+            "color": "#d9678f",
+            "dur": 2.5,
+            "id": 11,
+            "name": "take-a",
+            "path": "C:\\Music\\take-a.wav",
+            "peakDb": -3.0,
+            "sr": 44100
+          }
+        ],
+        "tracks": [
+          {
+            "arm": false,
+            "color": "#4f8ef7",
+            "h": 56.0,
+            "id": 1,
+            "insert": 1,
+            "muted": false,
+            "name": "Drums",
+            "solo": false,
+            "vol": 0.7936999797821045
+          },
+          {
+            "arm": false,
+            "color": "#4f8ef7",
+            "h": 56.0,
+            "id": 2,
+            "insert": 2,
+            "muted": false,
+            "name": "Vocal",
+            "solo": false,
+            "vol": 0.7936999797821045
+          }
+        ],
+        "version": 2
+      }
+    },
+    {
+      "base": "main",
+      "error": null,
       "name": "removeChannel drops the channel and its notes",
       "ops": [
         {
