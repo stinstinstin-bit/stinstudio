@@ -1,0 +1,599 @@
+# Forge spec. Mode row: 0 Bass, 1 Drive, 2 Squash, 3 Wear, 4 Tape.
+# Mod-route destination indexes (DEST_IDS, params.rs:396): 1 bass.sub, 2 bass.drive, 6 bass.width, 7 mix, 8 in, 9 out.
+# Mod sources (MOD_SOURCES): 1-4 LFO 1-4, 5-6 Follower 1-2, 7-8 Envelope 1-2, 9-12 Macro 1-4, 13 X, 14 Y.
+
+dead os.render -- read only when offline (forge/mod.rs:102-108 factor_of, `offline` from Forge::set_offline mod.rs:364), but studio::create_in's Forge arm (studio.rs:330-333) never calls set_offline (only Crest's does, studio.rs:350), and nothing else in the workspace calls Forge::set_offline, so Forge.offline stays false and Render quality never applies -- fix: in studio.rs create_in Forge arm add `f.set_offline(offline);` before boxing
+
+# Morph: forge/mod.rs:426-441 blends toward morph_b only when a MorphB has arrived through swap_data (mod.rs:815-830).
+# NOTE: no app code ever sends a MorphB (only forge/tests.rs:800 and tests/suite_forge_rt.rs:142), so in the app
+# Morph has no second state and cannot be heard; the UI/engine needs a way to store snapshot B.
+scene morph
+  mode 0
+  set morph.on 1
+  set morph 50
+  morphb                     # swap_data(MorphB): this box with bass.drive 100, bass.sub -24, out -12
+  covers morph morph.on
+
+# ---------------- Bass
+scene bass-comb-follow
+  mode 0
+  set bass.throat 100
+  set bass.th.mode 1
+  set bass.th.follow 1
+  song 0 0
+  covers bass.th.follow bass.th.oct
+
+scene bass-kick-key
+  mode 0
+  set bass.kick 100
+  set bass.k.src 0
+  input key
+  covers bass.k.thr
+
+# ---------------- Drive (Forge voice)
+scene drive-feedback
+  mode 1
+  set drive.bands 5
+  set drive.feedback 50
+  set drive.b1.fbhz 60
+  set drive.b2.fbhz 300
+  set drive.b3.fbhz 1200
+  set drive.b4.fbhz 4000
+  set drive.b5.fbhz 8000
+  set drive.b6.fbhz 8000
+  song 0 0
+  covers drive.follow
+  covers drive.b1.fb drive.b2.fb drive.b3.fb drive.b4.fb drive.b5.fb drive.b6.fb
+  covers drive.b1.fbhz drive.b2.fbhz drive.b3.fbhz drive.b4.fbhz drive.b5.fbhz drive.b6.fbhz
+
+scene drive-band-squash
+  mode 1
+  set drive.bands 5
+  set drive.squash 50
+  covers drive.b1.squash drive.b2.squash drive.b3.squash drive.b4.squash drive.b5.squash drive.b6.squash
+
+# ---------------- Squash (Forge voice): ratio/range/knee only act for types other than OTT (squash.rs:54-66);
+# auto release only matters under held reduction > 1 dB (detector.rs:197-205)
+scene squash-down-bands
+  mode 2
+  set sq.bands 5
+  set sq.floor -90
+  set sq.b1.type 1
+  set sq.b2.type 1
+  set sq.b3.type 1
+  set sq.b4.type 1
+  set sq.b5.type 1
+  set sq.b6.type 1
+  set sq.b3.thr -60          # band 3 (2.5-5 kHz) never holds 1 dB of reduction at its default threshold
+  set sq.b4.thr -60
+  set sq.b5.thr -60
+  set sq.b6.thr -60
+  covers sq.b1.ratio sq.b1.range sq.b1.knee
+  covers sq.b2.ratio sq.b2.range sq.b2.knee sq.b2.auto
+  covers sq.b3.ratio sq.b3.range sq.b3.knee sq.b3.auto
+  covers sq.b4.ratio sq.b4.range sq.b4.knee sq.b4.auto
+  covers sq.b5.ratio sq.b5.range sq.b5.knee sq.b5.auto
+  covers sq.b6.ratio sq.b6.range sq.b6.knee sq.b6.auto
+
+# key filter frequency is only used with key = "Key filter" (squash.rs:282, 367-370)
+scene squash-key-filter
+  mode 2
+  set sq.bands 5
+  set sq.floor -90
+  set sq.b1.key 3
+  set sq.b2.key 3
+  set sq.b3.key 3
+  set sq.b4.key 3
+  set sq.b5.key 3
+  set sq.b6.key 3
+  input key
+  covers sq.b1.kfreq sq.b2.kfreq sq.b3.kfreq sq.b4.kfreq sq.b5.kfreq sq.b6.kfreq
+
+# ---------------- Wear (Forge voice): every module amount defaults to 0 (wear.rs:240-247)
+scene wear-noise
+  mode 3
+  set wear.noise 100
+  covers wear.ntype wear.ntone wear.nfollow wear.nroute
+
+scene wear-wobble
+  mode 3
+  set wear.wobble 100
+  covers wear.wrate wear.wsync wear.wshape wear.warp wear.flutter wear.wstereo
+
+scene wear-drive
+  mode 3
+  set wear.drive 100
+  covers wear.dshape wear.dlow wear.dhigh
+
+scene wear-digital
+  mode 3
+  set wear.digital 100
+  covers wear.srate wear.bits wear.sputter wear.smooth wear.filters wear.jitter wear.dither
+
+scene wear-wear
+  mode 3
+  set wear.wear 100
+  covers wear.tape
+
+scene wear-drops
+  mode 3
+  set wear.drops 100
+  secs 4
+  covers wear.dstereo
+
+scene wear-tone
+  mode 3
+  set wear.tone 50
+  covers wear.tmode
+
+scene wear-modules
+  mode 3
+  set wear.wobble 50
+  set wear.drive 50
+  set wear.digital 50
+  set wear.wear 50
+  covers wear.mag wear.order
+
+# Wander: each module's drift starts at 0 and gets its first random target only after
+# 1/rate s, 2.3-6.7 s in (wear.rs:65-76, 244), so it needs a longer render.
+scene wear-wander
+  mode 3
+  set wear.wobble 50
+  set wear.drive 50
+  set wear.digital 50
+  set wear.wear 50
+  secs 5
+  covers wear.wander
+
+# ---------------- mod bank sources (each needs a route: modbank.rs:118-124 `any`, 270-285 apply)
+scene mod-lfos
+  mode 0
+  set mod1.src 1
+  set mod1.dst 9
+  set mod1.amt 25
+  set mod2.src 2
+  set mod2.dst 8
+  set mod2.amt 25
+  set mod3.src 3
+  set mod3.dst 1
+  set mod3.amt 25
+  set mod4.src 4
+  set mod4.dst 7
+  set mod4.amt 25
+  covers lfo1.shape lfo1.rate lfo1.sync lfo1.phase
+  covers lfo2.shape lfo2.rate lfo2.sync lfo2.phase
+  covers lfo3.shape lfo3.rate lfo3.sync lfo3.phase
+  covers lfo4.shape lfo4.rate lfo4.sync lfo4.phase
+
+scene mod-followers
+  mode 0
+  set mod1.src 5
+  set mod1.dst 9
+  set mod1.amt 25
+  set mod2.src 6
+  set mod2.dst 8
+  set mod2.amt 25
+  input key
+  covers fol1.src fol1.att fol1.rel fol1.gain
+  covers fol2.src fol2.att fol2.rel fol2.gain
+
+scene mod-envelopes
+  mode 0
+  set mod1.src 7
+  set mod1.dst 9
+  set mod1.amt 25
+  set mod2.src 8
+  set mod2.dst 8
+  set mod2.amt 25
+  set env1.sus 50
+  set env2.sus 50
+  input key
+  covers env1.trig env1.att env1.dec env1.sus env1.rel
+  covers env2.trig env2.att env2.dec env2.sus env2.rel
+
+scene mod-macros-xy
+  mode 0
+  set mod1.src 9
+  set mod1.dst 9
+  set mod1.amt 25
+  set mod2.src 10
+  set mod2.dst 8
+  set mod2.amt 25
+  set mod3.src 11
+  set mod3.dst 1
+  set mod3.amt 25
+  set mod4.src 12
+  set mod4.dst 2
+  set mod4.amt 25
+  set mod5.src 13
+  set mod5.dst 7
+  set mod5.amt -25
+  set mod6.src 14
+  set mod6.dst 6
+  set mod6.amt 25
+  covers macro1 macro2 macro3 macro4 xy.x xy.y
+
+# ---------------- the 50 routes: a route acts only with src, dst and amt all non-zero (modbank.rs:111-118, 243)
+scene route-1
+  mode 0
+  set mod1.src 1
+  set mod1.dst 9
+  set mod1.amt 25
+  covers mod1.src mod1.dst mod1.amt
+scene route-2
+  mode 0
+  set mod2.src 1
+  set mod2.dst 9
+  set mod2.amt 25
+  covers mod2.src mod2.dst mod2.amt
+scene route-3
+  mode 0
+  set mod3.src 1
+  set mod3.dst 9
+  set mod3.amt 25
+  covers mod3.src mod3.dst mod3.amt
+scene route-4
+  mode 0
+  set mod4.src 1
+  set mod4.dst 9
+  set mod4.amt 25
+  covers mod4.src mod4.dst mod4.amt
+scene route-5
+  mode 0
+  set mod5.src 1
+  set mod5.dst 9
+  set mod5.amt 25
+  covers mod5.src mod5.dst mod5.amt
+scene route-6
+  mode 0
+  set mod6.src 1
+  set mod6.dst 9
+  set mod6.amt 25
+  covers mod6.src mod6.dst mod6.amt
+scene route-7
+  mode 0
+  set mod7.src 1
+  set mod7.dst 9
+  set mod7.amt 25
+  covers mod7.src mod7.dst mod7.amt
+scene route-8
+  mode 0
+  set mod8.src 1
+  set mod8.dst 9
+  set mod8.amt 25
+  covers mod8.src mod8.dst mod8.amt
+scene route-9
+  mode 0
+  set mod9.src 1
+  set mod9.dst 9
+  set mod9.amt 25
+  covers mod9.src mod9.dst mod9.amt
+scene route-10
+  mode 0
+  set mod10.src 1
+  set mod10.dst 9
+  set mod10.amt 25
+  covers mod10.src mod10.dst mod10.amt
+scene route-11
+  mode 0
+  set mod11.src 1
+  set mod11.dst 9
+  set mod11.amt 25
+  covers mod11.src mod11.dst mod11.amt
+scene route-12
+  mode 0
+  set mod12.src 1
+  set mod12.dst 9
+  set mod12.amt 25
+  covers mod12.src mod12.dst mod12.amt
+scene route-13
+  mode 0
+  set mod13.src 1
+  set mod13.dst 9
+  set mod13.amt 25
+  covers mod13.src mod13.dst mod13.amt
+scene route-14
+  mode 0
+  set mod14.src 1
+  set mod14.dst 9
+  set mod14.amt 25
+  covers mod14.src mod14.dst mod14.amt
+scene route-15
+  mode 0
+  set mod15.src 1
+  set mod15.dst 9
+  set mod15.amt 25
+  covers mod15.src mod15.dst mod15.amt
+scene route-16
+  mode 0
+  set mod16.src 1
+  set mod16.dst 9
+  set mod16.amt 25
+  covers mod16.src mod16.dst mod16.amt
+scene route-17
+  mode 0
+  set mod17.src 1
+  set mod17.dst 9
+  set mod17.amt 25
+  covers mod17.src mod17.dst mod17.amt
+scene route-18
+  mode 0
+  set mod18.src 1
+  set mod18.dst 9
+  set mod18.amt 25
+  covers mod18.src mod18.dst mod18.amt
+scene route-19
+  mode 0
+  set mod19.src 1
+  set mod19.dst 9
+  set mod19.amt 25
+  covers mod19.src mod19.dst mod19.amt
+scene route-20
+  mode 0
+  set mod20.src 1
+  set mod20.dst 9
+  set mod20.amt 25
+  covers mod20.src mod20.dst mod20.amt
+scene route-21
+  mode 0
+  set mod21.src 1
+  set mod21.dst 9
+  set mod21.amt 25
+  covers mod21.src mod21.dst mod21.amt
+scene route-22
+  mode 0
+  set mod22.src 1
+  set mod22.dst 9
+  set mod22.amt 25
+  covers mod22.src mod22.dst mod22.amt
+scene route-23
+  mode 0
+  set mod23.src 1
+  set mod23.dst 9
+  set mod23.amt 25
+  covers mod23.src mod23.dst mod23.amt
+scene route-24
+  mode 0
+  set mod24.src 1
+  set mod24.dst 9
+  set mod24.amt 25
+  covers mod24.src mod24.dst mod24.amt
+scene route-25
+  mode 0
+  set mod25.src 1
+  set mod25.dst 9
+  set mod25.amt 25
+  covers mod25.src mod25.dst mod25.amt
+scene route-26
+  mode 0
+  set mod26.src 1
+  set mod26.dst 9
+  set mod26.amt 25
+  covers mod26.src mod26.dst mod26.amt
+scene route-27
+  mode 0
+  set mod27.src 1
+  set mod27.dst 9
+  set mod27.amt 25
+  covers mod27.src mod27.dst mod27.amt
+scene route-28
+  mode 0
+  set mod28.src 1
+  set mod28.dst 9
+  set mod28.amt 25
+  covers mod28.src mod28.dst mod28.amt
+scene route-29
+  mode 0
+  set mod29.src 1
+  set mod29.dst 9
+  set mod29.amt 25
+  covers mod29.src mod29.dst mod29.amt
+scene route-30
+  mode 0
+  set mod30.src 1
+  set mod30.dst 9
+  set mod30.amt 25
+  covers mod30.src mod30.dst mod30.amt
+scene route-31
+  mode 0
+  set mod31.src 1
+  set mod31.dst 9
+  set mod31.amt 25
+  covers mod31.src mod31.dst mod31.amt
+scene route-32
+  mode 0
+  set mod32.src 1
+  set mod32.dst 9
+  set mod32.amt 25
+  covers mod32.src mod32.dst mod32.amt
+scene route-33
+  mode 0
+  set mod33.src 1
+  set mod33.dst 9
+  set mod33.amt 25
+  covers mod33.src mod33.dst mod33.amt
+scene route-34
+  mode 0
+  set mod34.src 1
+  set mod34.dst 9
+  set mod34.amt 25
+  covers mod34.src mod34.dst mod34.amt
+scene route-35
+  mode 0
+  set mod35.src 1
+  set mod35.dst 9
+  set mod35.amt 25
+  covers mod35.src mod35.dst mod35.amt
+scene route-36
+  mode 0
+  set mod36.src 1
+  set mod36.dst 9
+  set mod36.amt 25
+  covers mod36.src mod36.dst mod36.amt
+scene route-37
+  mode 0
+  set mod37.src 1
+  set mod37.dst 9
+  set mod37.amt 25
+  covers mod37.src mod37.dst mod37.amt
+scene route-38
+  mode 0
+  set mod38.src 1
+  set mod38.dst 9
+  set mod38.amt 25
+  covers mod38.src mod38.dst mod38.amt
+scene route-39
+  mode 0
+  set mod39.src 1
+  set mod39.dst 9
+  set mod39.amt 25
+  covers mod39.src mod39.dst mod39.amt
+scene route-40
+  mode 0
+  set mod40.src 1
+  set mod40.dst 9
+  set mod40.amt 25
+  covers mod40.src mod40.dst mod40.amt
+scene route-41
+  mode 0
+  set mod41.src 1
+  set mod41.dst 9
+  set mod41.amt 25
+  covers mod41.src mod41.dst mod41.amt
+scene route-42
+  mode 0
+  set mod42.src 1
+  set mod42.dst 9
+  set mod42.amt 25
+  covers mod42.src mod42.dst mod42.amt
+scene route-43
+  mode 0
+  set mod43.src 1
+  set mod43.dst 9
+  set mod43.amt 25
+  covers mod43.src mod43.dst mod43.amt
+scene route-44
+  mode 0
+  set mod44.src 1
+  set mod44.dst 9
+  set mod44.amt 25
+  covers mod44.src mod44.dst mod44.amt
+scene route-45
+  mode 0
+  set mod45.src 1
+  set mod45.dst 9
+  set mod45.amt 25
+  covers mod45.src mod45.dst mod45.amt
+scene route-46
+  mode 0
+  set mod46.src 1
+  set mod46.dst 9
+  set mod46.amt 25
+  covers mod46.src mod46.dst mod46.amt
+scene route-47
+  mode 0
+  set mod47.src 1
+  set mod47.dst 9
+  set mod47.amt 25
+  covers mod47.src mod47.dst mod47.amt
+scene route-48
+  mode 0
+  set mod48.src 1
+  set mod48.dst 9
+  set mod48.amt 25
+  covers mod48.src mod48.dst mod48.amt
+scene route-49
+  mode 0
+  set mod49.src 1
+  set mod49.dst 9
+  set mod49.amt 25
+  covers mod49.src mod49.dst mod49.amt
+scene route-50
+  mode 0
+  set mod50.src 1
+  set mod50.dst 9
+  set mod50.amt 25
+  covers mod50.src mod50.dst mod50.amt
+
+# ---------------- Classic voices: the sat./mb./pat. rows reach the old effects only when the mode's Voice row
+# picks Classic (mod.rs:91-99 kind_of, 403-423 push_classic, 670-684 run)
+scene classic-sat
+  mode 1
+  set drive.voice 1
+  covers sat.style sat.drive sat.punish sat.lowcut sat.tone sat.highcut sat.auto sat.mix sat.out sat.hq
+
+# thump is the low cut's resonance and steep the high cut's slope (saturator.rs:875, 910, 924-930)
+scene classic-sat-cuts
+  mode 1
+  set drive.voice 1
+  set sat.lowcut 100
+  set sat.highcut 5000
+  covers sat.thump sat.steep
+
+scene classic-ott
+  mode 2
+  set sq.voice 1
+  covers mb.depth mb.time mb.up mb.down mb.in mb.out mb.xlo mb.xhi mb.gl mb.gm mb.gh
+  covers mb.dl mb.dm mb.dh mb.ul mb.um mb.uh
+
+scene classic-patina
+  mode 3
+  set wear.voice 1
+  secs 2
+  covers pat.out pat.lowcut pat.highcut pat.tone pat.width
+  covers pat.noise pat.wobble pat.drive pat.digital pat.wear pat.drops
+
+scene classic-patina-noise
+  mode 3
+  set wear.voice 1
+  set pat.noise 100
+  covers pat.ntype pat.ntone pat.nfollow pat.nroute
+
+scene classic-patina-wobble
+  mode 3
+  set wear.voice 1
+  set pat.wobble 100
+  covers pat.wrate pat.flutter pat.wstereo
+
+scene classic-patina-drive
+  mode 3
+  set wear.voice 1
+  set pat.drive 100
+  covers pat.dstyle pat.dlow pat.dhigh
+
+scene classic-patina-digital
+  mode 3
+  set wear.voice 1
+  set pat.digital 100
+  covers pat.srate pat.bits pat.dsmooth
+
+scene classic-patina-wear
+  mode 3
+  set wear.voice 1
+  set pat.wear 100
+  covers pat.tape
+
+scene classic-patina-drops
+  mode 3
+  set wear.voice 1
+  set pat.drops 100
+  secs 4
+  covers pat.dstereo
+
+# Magnitude scales the module amounts and the master section (patina.rs:771-774, 1064-1067, 1308-1309)
+scene classic-patina-magnitude
+  mode 3
+  set wear.voice 1
+  set pat.drive 50
+  set pat.wear 50
+  covers pat.amount
+
+# Patina's wander drifts start at 0 and first move after 1/rate s: 2.7 s for drive, 1.6 s for wear
+# (patina.rs:165-176, 979-987).
+scene classic-patina-wander
+  mode 3
+  set wear.voice 1
+  set pat.drive 50
+  set pat.wear 50
+  secs 4
+  covers pat.wander

@@ -1,0 +1,130 @@
+# Lens passes audio through untouched (mod.rs:1-5), so every row is judged on meters()
+# (mod.rs:536-563) or, where meters never see it, on where its analysis reads it.
+# Meter slots used below: 16 LUFS readout, 17/18 to-target and target, 19 Iris correlation,
+# 21 low side/mid, 23 Health problem bits, 25-28 compare/clash, 30 Tone deviation, 31 view.
+# Health waits: Tone 5 s of music (health.rs:51), Loudness 10 s (health.rs:50), flags 1 s.
+
+scene meters_long
+  secs 12
+  watch meters
+  # lufs -> m16 (mod.rs:547); view -> m31 (mod.rs:562); target -> m17/m18 (loud.rs:257-275)
+  # peak -> Clipping check vs true peak about -1.9 dBTP (health.rs Clipping, ceiling_db mod.rs:256)
+  # iris -> m19 window (stereo.rs:95-99); monohz -> m21 band edge (stereo.rs:101-102)
+  # health/sidelow -> Low end check: beat's low side/mid is about -19 dB against -20 dB (mod.rs:244-248)
+  # loudtol -> Loudness check: integrated about -17 LUFS vs Streaming -14 (mod.rs:252)
+  # tonedb -> Tone check after 5 s (mod.rs:254); prism/eco change the FFT the tone balance reads (mod.rs:205-217, spectrum.rs:339-396) -> m30
+  covers lufs view target peak iris monohz health sidelow loudtol prism eco
+
+# Tone: the worst of mud, harshness or missing sub over the tolerance (health.rs:242-252). On the
+# plain input R's 330 Hz tone puts mud about 12 dB over the style curve, over every tolerance; the wide
+# input (L beat, R kick and broadband noise) has harshness about 7 dB over it, inside the 2-12 dB range.
+scene tone_check
+  secs 12
+  watch meters
+  input wide
+  covers tonedb
+
+scene custom_rows
+  secs 12
+  watch meters
+  set prism 3
+  # FFT size and the bass FFT feed the long-term tone balance (spectrum.rs:305, 327-396) -> m30
+  covers fft bassfft
+
+scene target_custom
+  secs 2
+  watch meters
+  set target 3
+  covers custom
+
+scene target_club
+  secs 2
+  watch meters
+  set target 1
+  covers clublo clubhi
+
+# The key turns on the key analysis (mod.rs:233: compare != 0 or Second = Key), which computes
+# the clash stripes -> m27 (spectrum.rs:533-558); compare also sets Health's kick/bass and
+# reference rules (mod.rs:257-258).
+scene key_analysis
+  secs 3
+  input key
+  watch meters
+  covers compare second
+
+# The clash peak is 1 - D/window, D the smallest dB gap that both spectra are under their own peaks at
+# one band (spectrum.rs:541-557): a key identical to the input gives D = 0, a clash of 1 at every window.
+# A 100 Hz bass against the 55 Hz kick key gives a D inside the 3-24 dB range.
+scene kick_bass_clash
+  secs 3
+  input key
+  input bass
+  set compare 2
+  watch meters
+  covers clashdb
+
+# Ribbon: "Keep" goes on measuring after the transport stops (mod.rs:375-381).
+scene ribbon_stop
+  secs 4
+  watch meters
+  stop 2                     # the transport stops for the last 2 s
+  covers ribbon
+
+# Phase time: a band must stay negatively correlated this long (health.rs Phase, stereo.rs:113-119).
+scene phase_input
+  secs 6
+  watch meters
+  input antiphase
+  covers phases
+
+# Mono loss: bands above Mono below losing more than the threshold in mono, while Phase is quiet.
+scene mono_input
+  secs 4
+  watch meters
+  input wide
+  covers monodb
+
+# Squash: PSR under the threshold; the beat's PSR is about 15 dB, over the row's 12 dB maximum.
+scene squash_input
+  secs 8
+  watch meters
+  input squashed
+  covers squash
+
+# Drop spread: loudest minus quietest drop section, needs two drop sections (loud.rs:248-255).
+scene drop_spread
+  secs 24
+  set target 4
+  watch meters
+  set section 1
+  set drop 1
+  later 12 set section 2
+  later 12 gain -4         # the second drop 4 dB quieter
+  covers droplu
+
+# The master-limiter row: clears the Headroom quiet item (health.rs, QUIET_HEADROOM; m24).
+# studio.rs:255-261 overwrites this row from the project, so a set value never reaches Lens.
+scene master_limited
+  secs 2
+  watch meters
+  # studio::values sets the row from the master chain (a Crest there): moved through the Project
+  covers limited
+
+# Spectrum display only: these shape the display traces, peak hold and spectrogram in
+# SpecReadings (read through Lens::snapshot), never a meter slot.
+display avg -- display-trace averaging time, spectrum.rs:482-485 (used only with Prism Custom, mod.rs:209)
+display avginf -- infinite display-trace average, spectrum.rs:477
+display hold -- display peak-hold time, spectrum.rs:502
+display holdinf -- display peak hold forever, spectrum.rs:503
+display fall -- display peak fall rate, spectrum.rs:507
+display smooth -- display-trace octave smoothing, spectrum.rs:491 (Prism Custom only, mod.rs:209)
+display slope -- display-trace tilt, spectrum.rs:496 (the tone balance and long-term spectrum are slope-free, spectrum.rs:93)
+display main -- which source the main trace and spectrogram show, spectrum.rs:308, 432-459
+display freeze -- holds the display traces and spectrogram, spectrum.rs:430
+display ksys -- K-system offset for the K meter readout ChanReadings.k_level, stats.rs:177
+display levels -- flat or K-weighted RMS readouts (rms_now/max/total), stats.rs:163-166
+display section -- engine-fed song section: per-section loudness in LoudReadings.sections, loud.rs:229-233; reaches meters only through drop spread (covered by droplu's scene)
+display drop -- engine-fed "in a drop" flag: LoudReadings.section_drop and squash counting, loud.rs:235-240; reaches meters only through drop spread (covered by droplu's scene)
+
+dead viewlo -- never read: derive() takes no VIEW_LO (mod.rs:199-276), no other engine file reads it, and the UI has no Lens spectrum face (ui/src/views/fx/LensReadouts.tsx shows meter slots only) -- fix: have the Lens spectrum view read viewlo as its x-axis start (or drop the row until that face exists)
+dead viewhi -- never read: as viewlo, idx::VIEW_HI appears only in params.rs:33/89 -- fix: have the Lens spectrum view read viewhi as its x-axis end (or drop the row until that face exists)

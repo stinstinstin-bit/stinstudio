@@ -1,0 +1,123 @@
+# Grip: conditions for the 46 quiet controls (read from grip/mod.rs, core.rs, models.rs, character.rs, autogain.rs, deess.rs, legacy.rs)
+
+# auto_rel only acts when the model's own release is Plain and Release-to-beat is Off
+# (mod.rs:488). The default model Even already has Auto release (models.rs:102); Glass (0) is Plain.
+scene comp_auto_release
+  mode 0
+  set model 0
+  covers auto_rel
+
+# Freeze holds the auto-gain makeup (autogain.rs:100-103); auto gain is only on in Compress,
+# Upward, Transient (mod.rs:982). Longer render so the unfrozen makeup has time to move.
+scene comp_auto_gain
+  mode 0
+  set auto_gain 1
+  secs 2
+  covers gain_freeze
+
+# Dry level is multiplied by (1 - mix) (mod.rs:977); at the default mix 100 it is silenced.
+scene comp_dry_blend
+  mode 0
+  set mix 50
+  covers dry
+
+# Drive, position and oversampling only act with a character voice on (mod.rs:116-126, 143,
+# character.rs:145). The default model Even has character Off; pick Valve explicitly.
+scene comp_character
+  mode 0
+  set char 2
+  covers drive char_pos os
+
+# Eco caps oversampling at 2x (mod.rs:144); audible only with a voice on and os above 2x.
+scene comp_character_eco
+  mode 0
+  set char 2
+  set os 3
+  covers eco
+
+# The sidechain bell's frequency does nothing at bell gain 0 (flat bank bypassed, mod.rs:565, 766).
+scene comp_sc_bell
+  mode 0
+  set sc_bell_g 12
+  covers sc_bell_f
+
+# Beat trigger's synthetic key (mod.rs:623-637, 762-763).
+scene comp_beat_trigger
+  mode 0
+  set trig 3
+  covers beat_div beat_curve beat_offset beat_len
+
+# Notes trigger: each note opens the key for note_len (mod.rs:611-621).
+scene comp_notes_trigger
+  mode 0
+  set trig 2
+  input notes
+  covers note_len
+
+# "All buttons" is read only by the FET law (core.rs:330, models.rs:211-220): model Spark (3).
+scene comp_spark
+  mode 0
+  set model 3
+  covers spark_all
+
+# Ghost lift scales the lift by the key's hit level (mod.rs:809-814, core.rs:373-375); with
+# no key routed the hit is always 0, so ghost on/off match. Own trigger, key routed for the hit.
+scene upward_ghost
+  mode 1
+  set u.thr -10              # R's -24 dB tone keeps the linked level over -40 dB: nothing is lifted there
+  input key
+  covers u.ghost
+
+# The expander ratio is read only by gate characters Soft (2), Breath (4), Lift (5)
+# (core.rs:397-400); the default character is Hard (1).
+scene gate_soft
+  mode 2
+  set g.char 2
+  covers g.ratio
+
+# Voice detection only weights by the sibilance share when that share is under 0.5
+# (deess.rs:165); noise hats sit above it. A voice with vowels, and a low threshold so it acts.
+scene deess_voice
+  mode 3
+  set ds.thr -60
+  input vocal
+  covers ds.detect
+
+# Speed and focus shape the detector, but with attack and sustain at 0 the gain is 0 whatever
+# they do (core.rs:446-456).
+scene transient_shaping
+  mode 4
+  set t.attack 100
+  set t.sustain 50
+  covers t.speed t.focus
+
+# Clip guard only touches output above -0.9 dBFS (mod.rs:988, clip_guard); the loop peaks below it.
+scene transient_guard
+  mode 4
+  set out 12
+  covers t.guard
+
+# Legacy flavours: the fet/gate/deess rows reach only their own old processor, which runs only
+# when the Legacy row picks it (mod.rs:149, legacy.rs:23-30). Default flavour is Engine Comp.
+scene legacy_fet
+  mode 5
+  set legacy 1
+  covers fet.input fet.output fet.ratio fet.attack fet.release fet.mix
+
+scene legacy_gate
+  mode 5
+  set legacy 2
+  covers gate.thr gate.ratio gate.floor gate.att gate.look gate.mode gate.schp gate.sclp gate.det gate.listen
+
+# The gate detects both sides linked, and R's -24 dB tone keeps it open at -40 dB, so it never
+# closes (gate.rs:261-269, 280-305): at -15 dB it closes after each kick.
+scene legacy_gate_closing
+  mode 5
+  set legacy 2
+  set gate.thr -15
+  covers gate.hyst gate.hold gate.rel
+
+scene legacy_deess
+  mode 5
+  set legacy 3
+  covers deess.thr deess.range deess.freq deess.mode deess.look deess.listen deess.detect

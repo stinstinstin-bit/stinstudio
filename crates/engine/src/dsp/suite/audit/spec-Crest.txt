@@ -1,0 +1,86 @@
+# Crest. At gain 0 the beat (peak about -1.9 dBFS) never reaches the -1 dBTP ceiling, so the
+# limiter's time and link controls have nothing to act on (limit.rs:356-357, 405, 452, 570).
+scene limit_engaged
+  mode 0
+  set gain 12
+  secs 2
+  covers release attack link auto
+
+# Release link only matters once the transient link lets the channels differ (limit.rs:404, 450-453).
+scene limit_unlinked
+  mode 0
+  set gain 12
+  set link 0
+  secs 2
+  covers link_rel
+
+# Noise shaping is used only when dither is on (mod.rs:266-267, dither.run in mod.rs:409).
+scene dither_on
+  mode 0
+  set dither 1
+  covers nshape
+
+# K scale only moves meter 13 (mod.rs:270, 469). Short-term loudness needs about 3 s.
+scene k_meter
+  mode 0
+  secs 4
+  watch meters
+  covers kscale
+
+# Platform preview turns a louder-than-platform master down, but only in a live graph:
+# offline renders skip it (mod.rs:397-398; studio.rs create_in passes offline=true).
+scene platform_preview
+  mode 0
+  set gain 12
+  secs 4
+  online                     # create_in(..., offline=false): offline renders leave the preview out
+  covers platform
+
+# Crossover 3 only exists with 4 bands, and band splits only matter once the clipper clips
+# (input sits under the -0.1 dB ceiling at drive 0).
+scene clip_four_bands
+  mode 1
+  set c.bands 3
+  set c.drive 12
+  covers c.x3
+
+# Master: Target is the leveller's goal (chain.rs:667-668), read only with Leveler on.
+scene master_leveler
+  mode 2
+  set m.leveler 1
+  secs 2
+  covers target
+
+# Master: Tone scales the five EQ gains, which default to 0 dB (mod.rs:214-217).
+scene master_tone
+  mode 2
+  set m.eq1 6
+  set m.eq4 6
+  covers m.tone
+
+# Master: Glue bands are off at threshold 0 dB until Glue is raised (mod.rs:219-229, chain.rs:159);
+# crossovers and ratio only matter while a band compresses.
+scene master_glue
+  mode 2
+  set m.glue 100
+  covers m.xlo m.xhi m.ratio
+
+# Master: Low end scales Low peak control, which defaults to 0 (mod.rs:245); its crossover
+# feeds LowEnd and the image's mono lock (chain.rs:584-587).
+scene master_low
+  mode 2
+  set m.low_ctl 50
+  covers m.low m.low_hz
+
+# Master: the clip threshold is ceiling + 12 dB x (1 - clip) (chain.rs:589), far above the
+# undriven beat; drive the chain and give it a clip amount so Clip and its shape bite.
+scene master_clip
+  mode 2
+  set m.gain 12
+  set m.clip_amt 50
+  covers m.clip m.clip_shape
+
+# Assistant state: written by the whole-song assistant as a record of what it was asked for,
+# never read by derive() (mod.rs:175-272) or playback.
+display m.style_t -- Style target the assistant used, written at assistant.rs:132 (input is AssistOptions.style, assistant.rs:36); shown on the Master deep page. Note: assistant::assist has no caller in the repo yet
+display m.drop -- Drop-aware flag the assistant records, written at assistant.rs:214 (it reads AssistOptions.drop_aware, not this row); not read by derive() or playback. Note: assistant::assist has no caller yet, so the toggle currently reaches nothing
