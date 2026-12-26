@@ -437,8 +437,10 @@ export function resizeZones(doc: SfzDoc, zis: number[], edge: 'lokey' | 'hikey' 
 /** A part's settings with every field at its value (the model's defaults for absent ones). */
 export interface PartSet { chan: number; lokey: number; hikey: number; level: number; pan: number; transpose: number; mute: boolean; solo: boolean
   /** The mixer insert (id) the part plays into on its own output; null: Main. */
-  out: number | null }
-export const PART_DEFAULT: PartSet = { chan: 0, lokey: 0, hikey: 127, level: 0, pan: 0, transpose: 0, mute: false, solo: false, out: null };
+  out: number | null
+  /** This part's zones play at their recordings' level though the Multi's are older (`ChopMulti.unity` off). */
+  unity: boolean }
+export const PART_DEFAULT: PartSet = { chan: 0, lokey: 0, hikey: 127, level: 0, pan: 0, transpose: 0, mute: false, solo: false, out: null, unity: false };
 /** Most parts one Chop holds (chop/parts.rs `MAX_PARTS`). */
 export const MAX_PARTS = 8;
 
@@ -474,9 +476,16 @@ export function withParts(v: ChopState, parts: { set: PartSet; sfz: string }[]):
   return n;
 }
 
+/** Whether part `i`'s zones play at their recordings' level (the whole Multi's `unity`, or the part's own). */
+export const partUnity = (v: ChopState | null, i: number) => !v?.multi || !!v.multi.unity || !!partsOf(v)[i]?.set.unity;
+/** Part `i`'s zone map set to `sfz`: a map new to an empty part of an older Multi plays at its recordings' level (the
+ *  part's own `unity`), as every map made here does, while the Multi's other parts keep theirs. */
+export function withPartSfz(v: ChopState, i: number, sfz: string): ChopState {
+  const ps = partsOf(v), fresh = !partUnity(v, i) && !ps[i]?.sfz.trim() && !!sfz.trim();
+  return withParts(v, ps.map((p, j) => (j === i ? { set: fresh ? { ...p.set, unity: true } : p.set, sfz } : p)));
+}
 /** Part `i`'s zone map set to `doc`. */
-export const withPartMap = (v: ChopState, i: number, doc: SfzDoc) =>
-  withParts(v, partsOf(v).map((p, j) => (j === i ? { ...p, sfz: writeSfz(doc) } : p)));
+export const withPartMap = (v: ChopState, i: number, doc: SfzDoc) => withPartSfz(v, i, writeSfz(doc));
 /** Part `i`'s settings changed by `patch` (kept in range: the engine refuses the rest). */
 export function withPartSet(v: ChopState, i: number, patch: Partial<PartSet>): ChopState {
   const clamp = (s: PartSet): PartSet => {
@@ -484,7 +493,7 @@ export function withPartSet(v: ChopState, i: number, patch: Partial<PartSet>): C
     return {
       chan: Math.max(0, Math.min(16, Math.round(s.chan))), lokey, hikey,
       level: Math.max(-60, Math.min(12, Math.round(s.level * 10) / 10)), pan: Math.max(-1, Math.min(1, Math.round(s.pan * 100) / 100)),
-      transpose: Math.max(-48, Math.min(48, Math.round(s.transpose))), mute: s.mute, solo: s.solo, out: s.out,
+      transpose: Math.max(-48, Math.min(48, Math.round(s.transpose))), mute: s.mute, solo: s.solo, out: s.out, unity: s.unity,
     };
   };
   return withParts(v, partsOf(v).map((p, j) => (j === i ? { ...p, set: clamp({ ...p.set, ...patch }) } : p)));

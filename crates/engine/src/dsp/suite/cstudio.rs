@@ -185,6 +185,9 @@ pub struct DataKey {
     root: u8,
     /// Multi's zone maps (every part's), when it plays them.
     maps: Vec<String>,
+    /// Whether each part's zones play at their recordings' level ([`crate::model::ChopMulti::part_unity`]):
+    /// built into the part's map, so a change rebuilds it.
+    unity: Vec<bool>,
     /// Multi's part settings: a change of these alone goes over as [`Parts`], the maps stay.
     parts: Parts,
     /// How the maps are held ([`DataKey::held`]): Stream mode, Purge's keys, recordings on disk.
@@ -200,6 +203,7 @@ impl DataKey {
             && self.slices == o.slices
             && self.root == o.root
             && self.maps == o.maps
+            && self.unity == o.unity
             && self.held == o.held
     }
 
@@ -290,9 +294,13 @@ fn wants_variant(v: &[f32]) -> bool {
 pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
     let ChannelSrc::Sample { source, sampler, slices, chop } = &c.src else { return None };
     let mode = kit::choice(v[cp::MODE], cp::MODES.len());
-    let (maps, parts) = match chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_deref()) {
-        Some(m) => (parts::maps(m).map(str::to_owned).collect(), Parts::of(m)),
-        None => (Vec::new(), Parts::default()),
+    let (maps, unity, parts) = match chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_deref()) {
+        Some(m) => {
+            let maps: Vec<String> = parts::maps(m).map(str::to_owned).collect();
+            let unity = (0..maps.len()).map(|i| m.part_unity(i)).collect();
+            (maps, unity, Parts::of(m))
+        }
+        None => (Vec::new(), Vec::new(), Parts::default()),
     };
     let mut rows = vec![u64::from(!hosted(mode))];
     if !hosted(mode) {
@@ -308,6 +316,7 @@ pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
         slices: slices.iter().map(|s| s.to_bits()).collect(),
         root: c.root,
         maps,
+        unity,
         parts,
         held: Vec::new(),
     })

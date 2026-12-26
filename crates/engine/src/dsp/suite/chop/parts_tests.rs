@@ -315,6 +315,7 @@ fn fuzzed_part_states_are_refused_or_play_finite() {
                 mute: g.next() % 5 == 0,
                 solo: g.next() % 4 == 0,
                 out: None,
+                unity: g.next() % 3 == 0,
             }
         };
         let n = (round % 10) as usize;

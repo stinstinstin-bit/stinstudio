@@ -1684,6 +1684,14 @@ pub struct ChopMulti {
     pub unity: bool,
 }
 
+impl ChopMulti {
+    /// Whether part `i`'s zones (0 = part 1) play at their recordings' own level: the whole
+    /// Multi's [`ChopMulti::unity`], or that part's own ([`ChopPartSet::unity`]).
+    pub fn part_unity(&self, i: usize) -> bool {
+        self.unity || if i == 0 { self.part.unity } else { self.parts.get(i - 1).is_some_and(|p| p.set.unity) }
+    }
+}
+
 /// How one part of a Chop Multi listens and sounds: which notes reach it (MIDI channel, key
 /// range), its level, pan, transpose, mute and solo, and where it plays (its own output).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1713,11 +1721,16 @@ pub struct ChopPartSet {
     /// channel's own route.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub out: Option<Id>,
+    /// This part's zone map plays at its recordings' own level though the Multi's are older
+    /// ([`ChopMulti::unity`] off): an instrument loaded into one part of an older Multi, whose
+    /// other parts keep sounding as they did. Off on every older part.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unity: bool,
 }
 
 impl Default for ChopPartSet {
     fn default() -> Self {
-        ChopPartSet { chan: 0, lokey: 0, hikey: 127, level: 0.0, pan: 0.0, transpose: 0, mute: false, solo: false, out: None }
+        ChopPartSet { chan: 0, lokey: 0, hikey: 127, level: 0.0, pan: 0.0, transpose: 0, mute: false, solo: false, out: None, unity: false }
     }
 }
 

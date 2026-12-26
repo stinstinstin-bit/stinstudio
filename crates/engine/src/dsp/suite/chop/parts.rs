@@ -260,7 +260,7 @@ pub fn build_held(
         let mine = multi::Plan { keep: plan.keep.as_ref().map(|k| parts.part_keys(i, k)), ..plan.clone() };
         match multi::build_with(t, &mine, rec)? {
             Some(mut b) => {
-                b.0.set_unity(m.unity);
+                b.0.set_unity(m.part_unity(i));
                 out.push(Some(b))
             }
             None => return Ok(None),

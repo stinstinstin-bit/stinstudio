@@ -48,6 +48,12 @@ pub struct ChopImport {
     pub warnings: Vec<String>,
 }
 
+/// The level (dB) an older Chop Multi map (not [`ChopMulti::unity`]) plays its zones at under
+/// their recordings: the multisample voice's fixed headroom, [`crate::synth::KEYS_HEADROOM`].
+fn headroom_db() -> f32 {
+    crate::dsp::gain_to_db(crate::synth::KEYS_HEADROOM)
+}
+
 /// What [`Engine::chop_export_sfz`] wrote.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -349,15 +355,16 @@ impl Engine {
 
     /// Saves channel `chan`'s Chop Multi as `path` (an `.sfz`) and a folder of its recordings
     /// beside it (`<name> Samples`, one WAV per project source at its own rate and channels,
-    /// 32-bit float so nothing is lost): loading that file back gives the same zones and sound.
-    /// Part 1's map ([`Engine::chop_export_part_sfz`] saves another part's).
+    /// 32-bit float so nothing is lost): loading that file back gives the same zones and sound,
+    /// here and in any SFZ player (an older map, which plays under its recordings' level, is
+    /// written with that level in its zones' `volume`, [`headroom_db`]). Part 1's map ([`Engine::chop_export_part_sfz`] saves another part's).
     pub fn chop_export_sfz(&self, chan: Id, path: &Path) -> Result<ChopExport, EngineError> {
         self.chop_export_part_sfz(chan, 0, path)
     }
 
     /// [`Engine::chop_export_sfz`] for part `part` (0 = part 1) of a Multi with parts.
     pub fn chop_export_part_sfz(&self, chan: Id, part: usize, path: &Path) -> Result<ChopExport, EngineError> {
-        let (text, name, recs) = {
+        let (text, name, recs, unity) = {
             let c = self.core.lock();
             let ch = c.project.channel(chan).ok_or_else(|| EngineError::Msg(format!("no channel {chan}")))?;
             let ChannelSrc::Sample { chop: Some(state), .. } = &ch.src else {
@@ -393,9 +400,17 @@ impl Engine {
             } else {
                 ch.name.clone()
             };
-            (text.to_string(), name, recs)
+            let unity = state.multi.as_deref().is_some_and(|m| m.part_unity(part));
+            (text.to_string(), name, recs, unity)
         };
-        let inst = multi::parse(&text).map_err(EngineError::Msg)?;
+        let mut inst = multi::parse(&text).map_err(EngineError::Msg)?;
+        // an older map plays its zones under the voice's headroom: the file says so in its levels,
+        // so another player (and Chop loading it back, at the recordings' level) sounds the same
+        if !unity {
+            for r in &mut inst.regions {
+                r.volume += headroom_db();
+            }
+        }
         let path =
             if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("sfz")) { path.to_path_buf() } else { path.with_extension("sfz") };
         let stem = imp::stem(&path);

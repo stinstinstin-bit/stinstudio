@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addZone, deleteZones, duplicateZones, editZone, moveZones, parseSfz, partsOf, resizeZones, sfzKey, withPartAdded, withPartMap,
-  withPartRemoved, withParts, withPartSet, writeSfz, zoneCount, zonesOf, zoneView, hasMap, PART_DEFAULT,
+  withPartRemoved, withParts, withPartSet, writeSfz, zoneCount, zonesOf, zoneView, hasMap, PART_DEFAULT, partUnity,
 } from './chop';
 
 // what the auto-sampler writes (chop/autosample.rs map_text): a global, a group per key, regions under it
@@ -159,5 +159,23 @@ describe('Chop Multi: parts', () => {
     expect(partsOf(withPartRemoved(st, 0))).toHaveLength(1);
     // a part map only, part 1 empty: still a map to play
     expect(hasMap({ params: {}, multi: { sfz: '', parts: [{ sfz: '<region> sample=src1' }] } })).toBe(true);
+  });
+
+  it('a map new to an empty part of an older Multi plays at its recordings\' level; the older parts keep theirs', () => {
+    // `st` is an older map (no unity): part 1 plays 12 dB under its recordings
+    expect(partUnity(st, 0)).toBe(false);
+    let v = withPartMap(withPartAdded(st), 1, addZone(parseSfz(''), 7, 36, 48, 36));
+    expect([!!v.multi?.unity, v.multi?.part, v.multi?.parts?.[0].unity]).toEqual([false, undefined, true]);
+    expect([partUnity(v, 0), partUnity(v, 1)]).toEqual([false, true]);
+    // editing either part's zones, or a part's settings, changes no part's level
+    v = withPartMap(v, 0, addZone(parseSfz(st.multi.sfz), 8, 60, 72, 60));
+    v = withPartMap(v, 1, addZone(parseSfz(partsOf(v)[1].sfz), 9, 50, 55, 50));
+    v = withPartSet(v, 1, { level: -3 });
+    expect([partUnity(v, 0), partUnity(v, 1), v.multi?.parts?.[0].level]).toEqual([false, true, -3]);
+    // removing part 1 moves part 2 up with its own level
+    expect(withPartRemoved(v, 0).multi?.part).toEqual({ level: -3, unity: true });
+    // a Multi made here: every part at its recordings' level, no part flag needed
+    const made = withPartMap(withPartAdded({ params: { mode: 1 } }), 1, addZone(parseSfz(''), 7, 36, 48, 36));
+    expect([made.multi?.unity, made.multi?.parts?.[0].unity]).toEqual([true, undefined]);
   });
 });

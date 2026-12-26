@@ -451,6 +451,147 @@ fn an_sfz_plays_the_right_sample_for_key_and_velocity_and_exports_identically() 
     assert!(worst < 1e-6, "the exported instrument sounds the same ({worst})");
 }
 
+// ---------------------------------------------------------------- older maps (before build 5)
+
+/// The level an older map (not `ChopMulti::unity`) plays its zones at under their recordings, dB.
+fn headroom_db() -> f32 {
+    wave_engine::dsp::gain_to_db(wave_engine::synth::KEYS_HEADROOM)
+}
+
+fn edit(e: &Engine, f: impl FnOnce(&mut ChopMulti)) {
+    let mut c = e.project().channel(CH).unwrap().clone();
+    if let ChannelSrc::Sample { chop: Some(v), .. } = &mut c.src {
+        f(v.multi.as_deref_mut().unwrap());
+    }
+    e.apply(&[Op::PutChannel { channel: c, index: None }], false, None).unwrap();
+}
+
+fn multi_of(e: &Engine) -> ChopMulti {
+    *cstudio::chop_state(e.project().channel(CH).unwrap()).unwrap().multi.clone().unwrap()
+}
+
+fn worst(a: &[f32], b: &[f32]) -> f32 {
+    assert_eq!(a.len(), b.len());
+    a.iter().zip(b).fold(0f32, |m, (x, y)| m.max((x - y).abs()))
+}
+
+/// The notes the older-map tests play: C3 (low.wav), C4 soft and hard, C5's two round robins.
+const OLD_NOTES: [(u8, f32); 5] = [(48, 0.4), (60, 0.3), (60, 1.0), (72, 1.0), (72, 1.0)];
+
+#[test]
+fn an_older_map_exports_at_the_level_it_plays_and_loads_back_sounding_the_same() {
+    let d = dir("older-export");
+    let file = sfz_set(&d);
+    // the same instrument loaded now (at its recordings' level) and as an older map
+    let e0 = engine();
+    let r0 = e0.chop_import(&file, None).unwrap();
+    assert!(r0.chop.multi.as_deref().unwrap().unity);
+    play(&e0, &r0, &OLD_NOTES);
+    let now = render(&e0);
+    let e = engine();
+    let mut r = e.chop_import(&file, None).unwrap();
+    r.chop.multi.as_deref_mut().unwrap().unity = false;
+    play(&e, &r, &OLD_NOTES);
+    let old = render(&e);
+    for i in 0..OLD_NOTES.len() {
+        let ratio = rms(note(&old, i)) / rms(note(&now, i));
+        assert!((ratio - wave_engine::synth::KEYS_HEADROOM).abs() < 1e-3, "note {i}: the older map plays 12 dB under ({ratio})");
+    }
+    // saved as an SFZ: its zones' levels say the 12 dB, each zone's own level kept on top
+    let x = d.join("older/Older.sfz");
+    std::fs::create_dir_all(x.parent().unwrap()).unwrap();
+    e.chop_export_sfz(CH, &x).unwrap();
+    let first = imp::import_instrument(&file, None).unwrap();
+    let back = imp::import_instrument(&x, None).unwrap();
+    assert_eq!(back.inst.regions.len(), first.inst.regions.len());
+    for (a, b) in first.inst.regions.iter().zip(&back.inst.regions) {
+        assert!((b.volume - (a.volume + headroom_db())).abs() < 1e-4, "{} → {}", a.volume, b.volume);
+        assert_eq!(wave_engine::sfz::Region { sample: a.sample.clone(), volume: a.volume, ..b.clone() }, *a);
+    }
+    // loaded back (a map at its recordings' level, as any player reads it): the older map's sound
+    let e2 = engine();
+    let r2 = e2.chop_import(&x, None).unwrap();
+    assert!(r2.chop.multi.as_deref().unwrap().unity);
+    play(&e2, &r2, &OLD_NOTES);
+    let again = render(&e2);
+    assert!(worst(&again, &old) < 1e-5, "the exported older map sounds as it did ({})", worst(&again, &old));
+    // a map at its recordings' level exports its levels as they are
+    let y = d.join("now/Now.sfz");
+    std::fs::create_dir_all(y.parent().unwrap()).unwrap();
+    e0.chop_export_sfz(CH, &y).unwrap();
+    let same = imp::import_instrument(&y, None).unwrap();
+    for (a, b) in first.inst.regions.iter().zip(&same.inst.regions) {
+        assert_eq!(a.volume, b.volume);
+    }
+}
+
+#[test]
+fn an_instrument_loaded_into_one_part_of_an_older_map_plays_at_file_level_and_the_other_parts_as_before() {
+    let d = dir("older-part");
+    let file = sfz_set(&d);
+    let notes = [(48, 1.0), (60, 1.0)];
+    // reference: the instrument loaded now, at its recordings' level
+    let e0 = engine();
+    let r0 = e0.chop_import(&file, None).unwrap();
+    play(&e0, &r0, &notes);
+    let now = render(&e0);
+    // an older map in two parts: part 1 below C4, part 2 from C4 up (the same zones)
+    let e = engine();
+    let mut r = e.chop_import(&file, None).unwrap();
+    {
+        let m = r.chop.multi.as_deref_mut().unwrap();
+        m.unity = false;
+        m.part.hikey = 59;
+        m.parts = vec![ChopPart { set: ChopPartSet { lokey: 60, ..Default::default() }, sfz: m.sfz.clone() }];
+    }
+    play(&e, &r, &notes);
+    let old = render(&e);
+    for i in 0..2 {
+        let ratio = rms(note(&old, i)) / rms(note(&now, i));
+        assert!((ratio - wave_engine::synth::KEYS_HEADROOM).abs() < 1e-3, "part {}: 12 dB under ({ratio})", i + 1);
+    }
+    // the instrument loaded into part 2 (as the UI does it: the part's zones and its own level, one edit)
+    let r2 = e.chop_import(&file, None).unwrap();
+    let sfz2 = r2.chop.multi.as_deref().unwrap().sfz.clone();
+    edit(&e, |m| {
+        m.parts[0].sfz = sfz2;
+        m.parts[0].set.unity = true;
+    });
+    let loaded = render(&e);
+    assert!(worst(note(&loaded, 0), note(&old, 0)) < 1e-6, "part 1 sounds exactly as it did");
+    assert!(worst(note(&loaded, 1), note(&now, 1)) < 1e-5, "part 2 at its file's level ({})", worst(note(&loaded, 1), note(&now, 1)));
+    // the part's level alone changing rebuilds its map (back under, then undone)
+    edit(&e, |m| m.parts[0].set.unity = false);
+    assert!(worst(note(&render(&e), 1), note(&old, 1)) < 1e-5, "without its own level, part 2 plays as the older parts do");
+    assert!(e.undo());
+    assert!(worst(&render(&e), &loaded) < 1e-6, "undo gives part 2 its file level back");
+    // saved and opened: the same parts and the same sound
+    let before = multi_of(&e);
+    assert!(!before.unity && !before.part.unity && before.parts[0].set.unity);
+    let p = d.join("song.synkopa");
+    e.save(&p).unwrap();
+    e.open(&p).unwrap();
+    assert_eq!(multi_of(&e), before, "each part's level saves with the project");
+    assert!(worst(&render(&e), &loaded) < 1e-6, "the same sound after save and open");
+    // each part saves as it sounds: part 1 (older) with the 12 dB in its levels, part 2 as loaded
+    let x1 = d.join("parts/P1.sfz");
+    let x2 = d.join("parts/P2.sfz");
+    std::fs::create_dir_all(x1.parent().unwrap()).unwrap();
+    e.chop_export_part_sfz(CH, 0, &x1).unwrap();
+    e.chop_export_part_sfz(CH, 1, &x2).unwrap();
+    let first = imp::import_instrument(&file, None).unwrap();
+    let (b1, b2) = (imp::import_instrument(&x1, None).unwrap(), imp::import_instrument(&x2, None).unwrap());
+    for ((a, p1), p2) in first.inst.regions.iter().zip(&b1.inst.regions).zip(&b2.inst.regions) {
+        assert!((p1.volume - (a.volume + headroom_db())).abs() < 1e-4);
+        assert_eq!(p2.volume, a.volume);
+    }
+    // part 1's file loaded back plays part 1's sound
+    let e3 = engine();
+    let r3 = e3.chop_import(&x1, None).unwrap();
+    play(&e3, &r3, &notes);
+    assert!(worst(note(&render(&e3), 0), note(&old, 0)) < 1e-5);
+}
+
 #[test]
 fn malformed_or_empty_instruments_are_refused_and_change_nothing() {
     let d = dir("bad");
