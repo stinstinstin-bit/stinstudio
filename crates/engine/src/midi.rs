@@ -444,6 +444,54 @@ pub fn cc_lanes(ccs: &[RecCc], ch: Id, at: impl Fn(f64) -> Option<f64>) -> Vec<C
         .collect()
 }
 
+/// A controller lane's moves over its beats `[from, to)` as 7-bit MIDI values `(beat, value)`:
+/// the value at `from`, then each change at the lane's own points and on a 1/128-beat grid
+/// between them (as playback sends it to MIDI gear), for a MIDI file. Off the audio thread.
+pub fn cc_lane_events(points: &[AutoPoint], from: f64, to: f64) -> Vec<(f64, u8)> {
+    const GRID: f64 = 1.0 / 128.0;
+    let mut out: Vec<(f64, u8)> = vec![];
+    if points.is_empty() || from.is_nan() || to.is_nan() || to <= from {
+        return out;
+    }
+    let val = |t: f64| (crate::model::points_value_at(points, t).unwrap_or(0.0).clamp(0.0, 1.0) * 127.0).round() as u8;
+    let put = |t: f64, out: &mut Vec<(f64, u8)>| {
+        let v = val(t);
+        if out.last().is_none_or(|l| l.1 != v) {
+            out.push((t, v));
+        }
+    };
+    put(from, &mut out);
+    let mut k = (from / GRID).floor() as i64 + 1;
+    let mut i = points.partition_point(|q| q.t <= from);
+    loop {
+        let tg = k as f64 * GRID;
+        let tp = points.get(i).map_or(f64::INFINITY, |q| q.t);
+        let t = tg.min(tp);
+        if t >= to {
+            break;
+        }
+        if tg <= t {
+            k += 1;
+        }
+        while points.get(i).is_some_and(|q| q.t <= t) {
+            i += 1;
+        }
+        put(t, &mut out);
+    }
+    out
+}
+
+/// The controller moves of a MIDI file's part as lanes of channel `ch`, in the file's beats
+/// (a pattern that starts where the file does), each CC its own lane, thinned as a take's are.
+pub fn file_cc_lanes(ccs: &[crate::midi_file::SmfCc], ch: Id) -> Vec<CcLane> {
+    let mut rec: Vec<RecCc> =
+        ccs.iter().filter(|c| crate::model::cc_lane_ok(c.cc)).map(|c| RecCc { beat: c.beat, cc: c.cc, v: c.value.min(127) }).collect();
+    rec.sort_by(|a, b| a.beat.total_cmp(&b.beat));
+    let mut lanes = cc_lanes(&rec, ch, Some);
+    lanes.truncate(crate::model::CC_LANES_MAX);
+    lanes
+}
+
 /// One pass of a controller's recorded moves: (beat, 0..1) in the order they came.
 type Pass = Vec<(f64, f32)>;
 

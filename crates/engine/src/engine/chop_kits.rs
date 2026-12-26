@@ -34,7 +34,9 @@ pub fn kits_dir() -> PathBuf {
     }
     // the app's cache (next to Chop's stream files), not the Library the browser lists: the
     // recordings are made again whenever they go missing, and a project keeps its own links
-    crate::dsp::suite::chop::stream::cache_dir().parent().map_or_else(|| std::env::temp_dir().join("stinstudio-chop-kits"), |d| d.join("Chop Kits"))
+    crate::dsp::suite::chop::stream::cache_dir()
+        .parent()
+        .map_or_else(|| std::env::temp_dir().join("stinstudio-chop-kits"), |d| d.join("Chop Kits"))
 }
 
 /// Kit `k`'s folder in the cache.

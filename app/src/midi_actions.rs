@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
-use wave_engine::midi_file::{self, Instrument, MidiFile, OutTrack, SmfNote, DRUM_CHANNEL};
+use wave_engine::midi_file::{self, Instrument, MidiFile, OutTrack, SmfCc, SmfNote, TrackMore, DRUM_CHANNEL};
 use wave_engine::{factory, Channel, ChannelSrc, Clip, ClipKind, Id, Insert, Note, Op, Pattern, Project, VOL_UNITY};
 
 use crate::actions::{arg, as_index, need_str, opt_f64, Host, R};
@@ -288,6 +288,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
             }
             let pattern_id = id();
             let mut notes: Vec<Note> = vec![];
+            let mut lanes: Vec<wave_engine::model::CcLane> = vec![];
             let mut channels: Vec<Id> = vec![];
             // "route new channels to a free mixer insert" (Settings → Editing): the routing runs
             // here, in the import's own undo step
@@ -329,6 +330,8 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
                 }
                 ops.push(Op::PutChannel { channel: ch, index: None });
                 channels.push(cid);
+                // the part's controller moves play into its channel as lanes
+                lanes.extend(wave_engine::midi::file_cc_lanes(&part.ccs, cid));
                 for n in &part.notes {
                     notes.push(Note { ch: cid, step: steps(n.start), len: steps(n.len).max(0.01), p: Some(n.key), v: vel(n.vel), trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None, mch: part.channel & 15 });
                 }
@@ -346,7 +349,8 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
             let bar = map.bar_beats_at(beat);
             let len = ((end / bar - 1e-6).ceil().max(1.0) * bar).max(bar);
             // the pattern INHERITS the signature where it lands (creation-time) and keeps it
-            let pattern = Pattern { id: pattern_id, name: stem.clone(), color: "#7c8cf8".into(), len, min_len: bar, bar, notes, swing: 0.0, channel_loops: std::collections::BTreeMap::new(), channel_rates: std::collections::BTreeMap::new(), channel_loop_modes: std::collections::BTreeMap::new(), cc: Vec::new() };
+            lanes.truncate(wave_engine::model::CC_LANES_MAX);
+            let pattern = Pattern { id: pattern_id, name: stem.clone(), color: "#7c8cf8".into(), len, min_len: bar, bar, notes, swing: 0.0, channel_loops: std::collections::BTreeMap::new(), channel_rates: std::collections::BTreeMap::new(), channel_loop_modes: std::collections::BTreeMap::new(), cc: lanes };
             ops.push(Op::PutPattern { pattern: pattern.clone() });
             // the first track with nothing where the pattern goes (else the chosen or first one)
             let free = |t: u32| !p.clips.iter().any(|c| c.track == t && c.start < beat + len && c.start + c.len > beat);
@@ -444,8 +448,22 @@ fn import_into(app: &dyn Host, parts: &[&midi_file::Part], into: &Value, if_revi
         lyric: None,
         mch: mch & 15,
     }));
+    // the parts' controller moves, all for the one channel (a CC is the channel's, whichever
+    // MIDI channel it came on): each written over that CC's lane where it moved
+    let mut moves: Vec<SmfCc> = parts.iter().flat_map(|part| part.ccs.iter().copied()).collect();
+    moves.sort_by(|a, b| a.beat.total_cmp(&b.beat));
+    if replace {
+        pat.cc.retain(|l| l.ch != ch);
+    }
+    for lane in wave_engine::midi::file_cc_lanes(&moves, ch) {
+        match pat.cc.iter_mut().find(|l| l.ch == ch && l.cc == lane.cc) {
+            Some(old) => old.points = wave_engine::midi::overdub_cc(&old.points, lane.points),
+            None if pat.cc.len() < wave_engine::model::CC_LANES_MAX => pat.cc.push(lane),
+            None => {}
+        }
+    }
     let rev = e.apply(&[Op::PutPattern { pattern: pat }], false, if_revision).map_err(|x| x.to_string())?;
-    Ok(json!({ "patternId": pid, "channelIds": [ch], "notes": added, "revision": rev }))
+    Ok(json!({ "patternId": pid, "channelIds": [ch], "notes": added, "controllers": moves.len(), "revision": rev }))
 }
 
 // ---------------------------------------------------------------- export
@@ -498,8 +516,12 @@ fn voice(p: &Project, c: &Channel) -> Voice {
     }
 }
 
+/// A note to export: its channel, the note in song beats, its key (`None`: the channel's own)
+/// and its MIDI channel (`Note::mch`).
+type RawNote = (Id, SmfNote, Option<u8>, u8);
+
 /// The notes a pattern clip plays, in song beats (the pattern repeats over the clip).
-fn clip_notes(c: &Clip, pat: &Pattern, out: &mut Vec<(Id, SmfNote, Option<u8>)>) {
+fn clip_notes(c: &Clip, pat: &Pattern, out: &mut Vec<RawNote>) {
     let plen = pat.len.max(0.25);
     let off = c.offset.rem_euclid(plen);
     let end = c.start + c.len;
@@ -517,7 +539,29 @@ fn clip_notes(c: &Clip, pat: &Pattern, out: &mut Vec<(Id, SmfNote, Option<u8>)>)
                 continue;
             }
             let len = (f64::from(n.len) / 4.0).min(end - at);
-            out.push((n.ch, SmfNote { key: 0, vel: (n.v * 127.0).round().clamp(1.0, 127.0) as u8, start: at, len }, n.p));
+            out.push((n.ch, SmfNote { key: 0, vel: (n.v * 127.0).round().clamp(1.0, 127.0) as u8, start: at, len }, n.p, n.mch & 15));
+        }
+        base += plen;
+    }
+}
+
+/// The controller-lane moves a pattern clip plays, in song beats: `(channel, move)`.
+fn clip_ccs(c: &Clip, pat: &Pattern, out: &mut Vec<(Id, SmfCc)>) {
+    if pat.cc.is_empty() {
+        return;
+    }
+    let plen = pat.len.max(0.25);
+    let off = c.offset.rem_euclid(plen);
+    let end = c.start + c.len;
+    let mut base = c.start - off;
+    while base < end {
+        let (from, to) = ((c.start - base).max(0.0), (end - base).min(plen));
+        if to > from {
+            for l in &pat.cc {
+                for (t, value) in wave_engine::midi::cc_lane_events(&l.points, from, to) {
+                    out.push((l.ch, SmfCc { beat: base + t, cc: l.cc, value }));
+                }
+            }
         }
         base += plen;
     }
@@ -537,7 +581,8 @@ pub fn export(app: &dyn Host, a: &Value) -> R<Value> {
         Some(id) => Some(p.channels.iter().find(|c| c.id == id).ok_or(format!("no channel {id}"))?),
         None => None,
     };
-    let mut raw: Vec<(Id, SmfNote, Option<u8>)> = vec![];
+    let mut raw: Vec<RawNote> = vec![];
+    let mut raw_cc: Vec<(Id, SmfCc)> = vec![];
     // a pattern plays at the base tempo (the map is the song's) and in the meter of the place
     // it first plays: its file starts at its own beat 0, so the song's maps would misplace it
     let mut pattern_maps: Option<FileMaps> = None;
@@ -552,9 +597,11 @@ pub fn export(app: &dyn Host, a: &Value) -> R<Value> {
             let pat = p.patterns.iter().find(|x| x.id == pid).ok_or(format!("no pattern {pid}"))?;
             let clip = Clip { start: 0.0, len: pat.len, offset: 0.0, ..placeholder_clip(pid) };
             clip_notes(&clip, pat, &mut raw);
+            clip_ccs(&clip, pat, &mut raw_cc);
             match only {
                 Some(c) => {
                     raw.retain(|(ch, ..)| *ch == c.id);
+                    raw_cc.retain(|(ch, _)| *ch == c.id);
                     format!("{} · {}", pat.name, c.name)
                 }
                 None => pat.name.clone(),
@@ -564,34 +611,54 @@ pub fn export(app: &dyn Host, a: &Value) -> R<Value> {
             for c in p.clips.iter().filter(|c| c.kind == ClipKind::Pat && !c.muted) {
                 if let Some(pat) = p.patterns.iter().find(|x| x.id == c.source) {
                     clip_notes(c, pat, &mut raw);
+                    clip_ccs(c, pat, &mut raw_cc);
                 }
             }
             "song".to_string()
         }
     };
-    let mut by_ch: BTreeMap<usize, Vec<SmfNote>> = BTreeMap::new();
+    let mut by_ch: BTreeMap<usize, Vec<(SmfNote, u8)>> = BTreeMap::new();
     let order: HashMap<Id, usize> = p.channels.iter().enumerate().map(|(i, c)| (c.id, i)).collect();
     let voices: HashMap<Id, Voice> = p.channels.iter().map(|c| (c.id, voice(&p, c))).collect();
-    for (ch, mut n, key) in raw {
+    for (ch, mut n, key, mch) in raw {
         let (Some(&i), Some(v)) = (order.get(&ch), voices.get(&ch)) else { continue };
         n.key = match v.drum_key {
             Some(k) => k,
             None => key.unwrap_or(p.channels[i].root),
         };
-        by_ch.entry(i).or_default().push(n);
+        by_ch.entry(i).or_default().push((n, mch));
+    }
+    let mut ccs_by: HashMap<usize, Vec<SmfCc>> = HashMap::new();
+    for (ch, c) in raw_cc {
+        if let Some(&i) = order.get(&ch) {
+            ccs_by.entry(i).or_default().push(c);
+        }
     }
     if by_ch.is_empty() {
         return Err(format!("the {what} has no notes to export"));
     }
     let mut melodic = (0u8..16).filter(|c| *c != DRUM_CHANNEL).cycle();
+    let mut more: Vec<TrackMore> = vec![];
     let tracks: Vec<OutTrack> = by_ch
         .into_iter()
         .map(|(i, mut notes)| {
             let c = &p.channels[i];
             let v = &voices[&c.id];
-            notes.sort_by(|a, b| a.start.total_cmp(&b.start).then(a.key.cmp(&b.key)));
-            let channel = if v.drum_key.is_some() { DRUM_CHANNEL } else { melodic.next().unwrap_or(0) };
-            OutTrack { name: c.name.clone(), channel, program: v.program, notes }
+            notes.sort_by(|a, b| a.0.start.total_cmp(&b.0.start).then(a.0.key.cmp(&b.0.key)));
+            // notes that carry their own MIDI channel (a multitimbral Chop's parts pick by it) are
+            // written each on its own; the rest of a melodic channel takes the next free one
+            let own = v.drum_key.is_none() && notes.iter().any(|n| n.1 != 0);
+            let channel = if v.drum_key.is_some() {
+                DRUM_CHANNEL
+            } else if own {
+                notes.iter().map(|n| n.1).min().unwrap_or(0)
+            } else {
+                melodic.next().unwrap_or(0)
+            };
+            let mut ccs = ccs_by.remove(&i).unwrap_or_default();
+            ccs.sort_by(|a, b| a.beat.total_cmp(&b.beat));
+            more.push(TrackMore { note_channels: if own { notes.iter().map(|n| n.1).collect() } else { vec![] }, ccs });
+            OutTrack { name: c.name.clone(), channel, program: v.program, notes: notes.into_iter().map(|n| n.0).collect() }
         })
         .collect();
     let title = app
@@ -605,13 +672,16 @@ pub fn export(app: &dyn Host, a: &Value) -> R<Value> {
     // beat at each interval's effective BPM, the opener first — a constant project writes
     // the single event it always did), the meters one signature meta per point
     let (tempo_events, sig_events) = pattern_maps.unwrap_or_else(|| (p.midi_tempo_events(), p.midi_sig_events()));
-    let bytes = midi_file::write(&tempo_events, &title, &tracks, &sig_events)?;
+    let bytes = midi_file::write_more(&tempo_events, &title, &tracks, &sig_events, &more)?;
     if let Some(d) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
     }
     std::fs::write(&out, bytes).map_err(|e| format!("{}: {e}", out.display()))?;
     let notes: usize = tracks.iter().map(|t| t.notes.len()).sum();
-    Ok(json!({ "out": out.display().to_string(), "what": what, "tracks": tracks.len(), "notes": notes, "bpm": p.bpm }))
+    let controllers: usize = more.iter().map(|m| m.ccs.len()).sum();
+    Ok(
+        json!({ "out": out.display().to_string(), "what": what, "tracks": tracks.len(), "notes": notes, "controllers": controllers, "bpm": p.bpm }),
+    )
 }
 
 fn placeholder_clip(pattern: Id) -> Clip {
