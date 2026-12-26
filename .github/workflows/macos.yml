@@ -56,7 +56,7 @@ jobs:
   build:
     needs: gate
     if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.gate.outputs.need == 'true') }}
-    runs-on: macos-latest
+    runs-on: macos-15
     env:
       # ONNX Runtime's prebuilt library (stems, pitch) is built for macOS 13.4; linking for older fails
       MACOSX_DEPLOYMENT_TARGET: "13.4"
