@@ -93,6 +93,9 @@ export function planSplitByChannel(
       notes: byChannel.get(c.id)!,
       ...laneFieldsOf(pt, c.id),
     };
+    // the channel's controller lanes go with its notes
+    const cc = (pt.cc ?? []).filter(l => l.ch === c.id).map(l => ({ ...l, points: l.points.map(q => ({ ...q })) }));
+    if (cc.length) np.cc = cc;
     made.push(np);
     chanMeta.push({ ch: c, role, color });
     ops.push({ op: 'putPattern', pattern: np });
