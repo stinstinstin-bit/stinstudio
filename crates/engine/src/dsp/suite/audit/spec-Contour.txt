@@ -1,0 +1,226 @@
+# Contour. Lane depths other than Volume default to 0 (params.rs lane rows), so a lane's
+# length/band/smooth/follow and its detail rows do nothing until its depth is up AND the
+# playing pattern draws that lane (data.rs FACTORY: pattern index 0 draws volume, filter, pan,
+# width, noise, liquid; 2 drive; 3 crush; 4 time; 9 pitch). Each lane scene mutes the Volume
+# lane (volume.depth 0) so its gate/duck curves do not mask the lane under test.
+
+scene lane_filter
+  mode 0
+  set volume.depth 0
+  set filter.depth 100
+  covers filter.len filter.band filter.smooth filter.follow filter.type filter.res
+
+scene lane_pan
+  mode 0
+  set volume.depth 0
+  set pan.depth 100
+  covers pan.len pan.band pan.smooth pan.follow
+
+scene lane_width
+  mode 0
+  set volume.depth 0
+  set width.depth 100
+  covers width.len width.band width.smooth width.follow
+
+# Pattern 10 (index 9) Tape stop: DIVE moves only in the last quarter of the bar (beats 3-4).
+scene lane_pitch
+  mode 0
+  set pattern 9
+  set volume.depth 0
+  set pitch.depth 100
+  secs 3
+  covers pitch.len pitch.band pitch.smooth pitch.follow pitch.range pitch.snap
+
+# Pattern 5 (index 4) Garage chop: STUTTER_TIME steps down after half the bar.
+scene lane_time
+  mode 0
+  set pattern 4
+  set volume.depth 0
+  set time.depth 100
+  secs 3
+  covers time.depth time.len time.smooth time.follow
+
+# Pattern 3 (index 2) Talk: TALK_DRIVE.
+scene lane_drive
+  mode 0
+  set pattern 2
+  set volume.depth 0
+  set drive.depth 100
+  covers drive.depth drive.len drive.band drive.smooth drive.follow drive.shape drive.max
+
+scene lane_noise
+  mode 0
+  set volume.depth 0
+  set noise.depth 100
+  covers noise.len noise.band noise.smooth noise.follow noise.type noise.level
+
+# Pattern 4 (index 3) Growl: CRUSH_STEPS is 0 for the first 3 beats, then 0.8.
+scene lane_crush
+  mode 0
+  set pattern 3
+  set volume.depth 0
+  set crush.depth 100
+  secs 3
+  covers crush.depth crush.len crush.band crush.smooth crush.follow crush.bits crush.rate
+
+scene lane_liquid
+  mode 0
+  set volume.depth 0
+  set liquid.depth 100
+  covers liquid.len liquid.band liquid.smooth liquid.follow liquid.type liquid.fb liquid.mix
+
+# Crossovers split only when a lane runs on a band (draw.rs:406); Mid uses both.
+scene banded_volume
+  mode 0
+  set volume.band 2
+  covers xover.lo xover.hi
+
+# Free rate is read only by lanes whose length is "Free Hz" (draw.rs:130-133).
+scene free_hz_volume
+  mode 0
+  set volume.len 1
+  covers draw.hz
+
+# Squash's threshold/ratio/times only with Squash above 0 (draw.rs:430).
+scene squash_on
+  mode 0
+  set squash 100
+  covers squash.thr squash.ratio squash.att squash.rel
+
+# "Follow song swing" swaps the row's swing for the song's (mod.rs:217); the harness's song
+# swing is 0, so it is heard against a row swing.
+scene swing_song
+  mode 0
+  set swing 50
+  covers swing.song
+
+# Audio trigger (clock.rs:207); Listen to = Sidechain needs a key different from the input.
+scene audio_trigger
+  mode 0
+  set trigger 2
+  input key
+  covers det det.thr det.hold det.src
+
+# Detector frequency is used by the Custom detector only (pumpcurve.rs:359).
+scene audio_trigger_custom
+  mode 0
+  set trigger 2
+  set det 4
+  covers det.freq
+
+# MIDI trigger with note-ons every beat: Retrigger restarts (clock.rs:210); Key-held needs held
+# keys, which bare note_ons never add (clock.rs:180-185, 219-222), so it stills the curves. A 3/8 length
+# (1.5 beats) keeps a restart from landing on the curve's own cycle.
+scene midi_retrig
+  mode 0
+  set trigger 1
+  set length 5
+  input notes
+  covers midi.retrig midi.held
+
+# One-shot: a lane stops after one cycle (draw.rs:376); 1/8 length ends inside each beat.
+scene midi_oneshot
+  mode 0
+  set trigger 1
+  set length 2
+  input notes
+  covers midi.oneshot
+
+# Velocity to depth needs a velocity: only note_events carry one (clock.rs:183); note_ons leave it 1.
+scene midi_velocity
+  mode 0
+  set trigger 1
+  note 60 0.5 0 1 0.5        # note_events: key 60, velocity 0.5, every beat, half a beat long
+  covers midi.vel
+
+# Pattern switching by note number (clock.rs:187-195): octave, switch and quantise grid. With only the
+# Volume lane deep, patterns 1 and 2 play the same duck (data.rs:350-352); pattern 4 gates instead.
+scene midi_switch
+  mode 0
+  note 63 1 0.3 2 1          # key 63 = pattern 4 (Growl, a 1/16 gate) at the default octave, from beat 0.3 every 2 beats
+  secs 4
+  covers midi.oct midi.switch midi.quant
+
+# Pump: Low and High at 100 % duck both bands alike, so the crossover only matters when they differ.
+scene pump_split
+  mode 1
+  set pump.low 0
+  covers pump.xover
+
+# Time: slot 1 of both maps is flat (warp_factory.json "Bez zmian" / full volume), so the map
+# controls need moving maps: time slot index 4 (Stutter) and volume slot index 1 (Sidechain 1/4,
+# curved segments for tension). Swing makes Song and Trigger position differ (time.rs:240,
+# ck.t is swung, beat - slot_start is not). secs 4 lets Hold record and loop (time.rs:206-231)
+# and One-shot return to slot 1 after one length (time.rs:200).
+scene time_maps
+  mode 2
+  set time.slot 4
+  set time.vslot 1
+  set swing 50
+  secs 4
+  covers time.length time.hold time.att time.rel time.tmix time.vmix time.tension time.pos time.oneshot time.protect
+
+# Slot change grid: the first slot request lands on beat 0 for every grid value (time.rs:181-190);
+# only a later change can fall on a grid point.
+scene time_slot_change
+  mode 2
+  secs 3
+  set time.slot 0
+  later 1.078 set time.slot 4  # beat 2.3
+  covers time.sync
+
+# Scratch inertia only drives the scratch head (time.rs:248, 154-157).
+scene time_scratch
+  mode 2
+  set time.scratch -50        # speed -1: +50 % is speed 1, normal play, so inertia has nothing to ease (timefx.rs:362)
+  covers time.inertia
+
+# Filter: with Move 0 the LFO adds nothing (filt.rs:213); Eco only thins cutoff updates (filt.rs:207).
+scene filter_lfo
+  mode 3
+  set flt.move 3
+  covers flt.rate flt.shape flt.stereo eco
+
+scene filter_free_rate
+  mode 3
+  set flt.move 3
+  set flt.rate 0
+  covers flt.hz
+
+# Follower times and source need Follow away from 0 (filt.rs:213); Sidechain source needs a key.
+scene filter_follow
+  mode 3
+  set flt.follow 3
+  input key
+  covers flt.eatt flt.erel flt.esrc
+
+# Morph blends the two filters in Parallel routing with the second filter on (filt.rs:229).
+scene filter_parallel
+  mode 3
+  set flt2.on 1
+  set flt.route 1
+  covers flt.morph
+
+# Euclid rotate/steps only with Euclid pulses above 0 (gate.rs:132-135).
+scene gate_euclid
+  mode 4
+  set gate.euclid 5
+  covers gate.rotate gate.count
+
+# Left/right patterns: factory gate pattern 1 has no right-row shift; index 5 shifts it by 1.
+scene gate_lr
+  mode 4
+  set pattern 5
+  covers gate.stereo
+
+display lane -- editor state: picks which lane the editor and Lane page show (params.rs:7), a pick on Draw's face (params.rs:478, served by studio.rs:111-114); DrawSet::from never reads it
+
+
+# the Time lane in one band (draw.rs: the lane's change split by the crossovers)
+scene lane_time_band
+  mode 0
+  set pattern 4
+  set volume.depth 0
+  set time.depth 100
+  secs 3
+  covers time.band

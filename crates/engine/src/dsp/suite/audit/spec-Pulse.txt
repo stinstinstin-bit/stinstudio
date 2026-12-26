@@ -1,0 +1,488 @@
+# Pulse: quiet controls (1052). Plain pass: table defaults (12 lanes with voices, lanes 13-32 Off),
+# an empty groove bank, every lane's trigger key hit once (0.05 s apart, velocities 0.55/0.85), 2 s,
+# every mode (Kit, Kick, Perform). Lane rows are read per hit in Pulse::trigger (pulse/mod.rs:985-1100);
+# the sequencer rows only while the transport plays a bank (compile, mod.rs:665-780, gated by seq at 1601).
+# Voice-specific rows (var, chr, bend, tune, tone) are read by some voices only (voices.rs:318-860), so
+# their scene plays every lane as a Tom, which reads them all.
+
+scene seq-style
+  bank 0                    # the first genre style's groove bank (patterns A-D, chain, accents, fills)
+  set groove 2              # Deep swing: Straight offsets nothing (groove.rs:144, mod.rs:716-721)
+  set swing 60              # the family swing amounts scale Swing (mod.rs:722)
+  set ghosts 60             # ghost level and tone act on ghost hits only (mod.rs:782, 1014-1016)
+  set life 40
+  secs 8
+  note 0.0 0 0.1 0.01        # key 0 triggers no lane: only the sequencer plays
+  covers swing ghosts life seq groove groove_amt groove_timing groove_random groove_vel
+  covers ghost_lvl ghost_tone aw_2 aw_4 aw_6 aw_8 aw_rand
+  covers pattern chain
+
+scene seq-all
+  bankall                   # every lane steps every 16th (accents, ghosts, nudged off-16ths, a fill-only last step)
+  set groove 2
+  set swing 60
+  set fill 1                # Fill every 2 bars plays the fill-only steps (pattern.rs:260)
+  set fill_every 1
+  set l13.family 5          # one lane in the FX family, for its swing amount
+  secs 8
+  covers accent fill groove_quant sw_low sw_snare sw_hat sw_perc sw_fx
+  set l13.voice 6
+  set l14.voice 6
+  set l15.voice 6
+  set l16.voice 6
+  set l17.voice 6
+  set l18.voice 6
+  set l19.voice 6
+  set l20.voice 6
+  set l21.voice 6
+  set l22.voice 6
+  set l23.voice 6
+  set l24.voice 6
+  set l25.voice 6
+  set l26.voice 6
+  set l27.voice 6
+  set l28.voice 6
+  set l29.voice 6
+  set l30.voice 6
+  set l31.voice 6
+  set l32.voice 6
+  note 0.0 0 0.1 0.01        # key 0 triggers no lane: only the sequencer plays
+  covers l1.groove l1.family l2.groove l2.family l3.groove l3.family l4.groove l4.family l5.groove l5.family l6.groove l6.family
+  covers l7.groove l7.family l8.groove l8.family l9.groove l9.family l10.groove l10.family l11.groove l11.family l12.groove l12.family
+  covers l13.groove l13.family l14.groove l14.family l15.groove l15.family l16.groove l16.family l17.groove l17.family l18.groove l18.family
+  covers l19.groove l19.family l20.groove l20.family l21.groove l21.family l22.groove l22.family l23.groove l23.family l24.groove l24.family
+  covers l25.groove l25.family l26.groove l26.family l27.groove l27.family l28.groove l28.family l29.groove l29.family l30.groove l30.family
+  covers l31.groove l31.family l32.groove l32.family
+
+scene seq-fill-every
+  bankall                   # Fill every N bars plays the fill-only steps in the last bar of N, only while Fill is off (pattern.rs:213-221)
+  set fill_every 1
+  secs 8
+  note 0.0 0 0.1 0.01
+  covers fill_every
+
+scene toms-l4
+  secs 3
+  twice 500
+  set l1.voice 6
+  set l2.voice 6
+  set l3.voice 6
+  set l4.voice 6
+  set l5.voice 6
+  set l6.voice 6
+  set l7.voice 6
+  set l8.voice 6
+  set l9.voice 6
+  set l10.voice 6
+  set l11.voice 6
+  set l12.voice 6
+  set l13.voice 6
+  set l14.voice 6
+  set l15.voice 6
+  set l16.voice 6
+  set l17.voice 6
+  set l18.voice 6
+  set l19.voice 6
+  set l20.voice 6
+  set l21.voice 6
+  set l22.voice 6
+  set l23.voice 6
+  set l24.voice 6
+  set l25.voice 6
+  set l26.voice 6
+  set l27.voice 6
+  set l28.voice 6
+  set l29.voice 6
+  set l30.voice 6
+  set l31.voice 6
+  set l32.voice 6
+  set l1.decay 4
+  set l2.decay 4
+  set l3.decay 4
+  set l4.decay 4
+  set l5.decay 4
+  set l6.decay 4
+  set l7.decay 4
+  set l8.decay 4
+  set l9.decay 4
+  set l10.decay 4
+  set l11.decay 4
+  set l12.decay 4
+  set l13.decay 4
+  set l14.decay 4
+  set l15.decay 4
+  set l16.decay 4
+  set l17.decay 4
+  set l18.decay 4
+  set l19.decay 4
+  set l20.decay 4
+  set l21.decay 4
+  set l22.decay 4
+  set l23.decay 4
+  set l24.decay 4
+  set l25.decay 4
+  set l26.decay 4
+  set l27.decay 4
+  set l28.decay 4
+  set l29.decay 4
+  set l30.decay 4
+  set l31.decay 4
+  set l32.decay 4
+  set l4.choke 0             # lane 5 (same choke group) silences lane 4 before anything can cut it
+  set l13.choke 2
+  covers l4.cutby
+
+scene toms
+  secs 3
+  twice 500                 # a second hit per lane, 5 semitones up: glide needs a new pitch (mod.rs:1060) and cut-by a later hit (mod.rs:1005)
+  set l1.decay 4
+  set l2.decay 4
+  set l3.decay 4
+  set l4.decay 4
+  set l5.decay 4
+  set l6.decay 4
+  set l7.decay 4
+  set l8.decay 4
+  set l9.decay 4
+  set l10.decay 4
+  set l11.decay 4
+  set l12.decay 4
+  set l13.decay 4
+  set l14.decay 4
+  set l15.decay 4
+  set l16.decay 4
+  set l17.decay 4
+  set l18.decay 4
+  set l19.decay 4
+  set l20.decay 4
+  set l21.decay 4
+  set l22.decay 4
+  set l23.decay 4
+  set l24.decay 4
+  set l25.decay 4
+  set l26.decay 4
+  set l27.decay 4
+  set l28.decay 4
+  set l29.decay 4
+  set l30.decay 4
+  set l31.decay 4
+  set l32.decay 4
+  set l1.voice 6
+  set l2.voice 6
+  set l3.voice 6
+  set l4.voice 6
+  set l5.voice 6
+  set l6.voice 6
+  set l7.voice 6
+  set l8.voice 6
+  set l9.voice 6
+  set l10.voice 6
+  set l11.voice 6
+  set l12.voice 6
+  set l13.voice 6
+  set l14.voice 6
+  set l15.voice 6
+  set l16.voice 6
+  set l17.voice 6
+  set l18.voice 6
+  set l19.voice 6
+  set l20.voice 6
+  set l21.voice 6
+  set l22.voice 6
+  set l23.voice 6
+  set l24.voice 6
+  set l25.voice 6
+  set l26.voice 6
+  set l27.voice 6
+  set l28.voice 6
+  set l29.voice 6
+  set l30.voice 6
+  set l31.voice 6
+  set l32.voice 6
+  set l13.choke 2            # a second choke group, so the hat lanes' cut-by has someone to cut them
+  covers l1.var l1.tone l1.chr l1.bend l1.glide l2.tune l2.bend l2.glide l3.glide l4.bend l4.glide
+  covers l5.bend l5.cutby l5.glide l6.bend l6.cutby l6.glide l7.cutby l7.glide l8.bend l8.cutby l8.glide l9.bend
+  covers l9.cutby l9.glide l10.chr l10.bend l10.cutby l10.glide l11.cutby l11.glide l12.tune l12.bend l12.cutby l12.glide
+  covers l13.var l13.key l13.tune l13.decay l13.tone l13.chr l13.bend l13.level l13.pan l13.drive l13.filter l13.crush
+  covers l13.trans l13.choke l13.cutby l13.send_a l13.send_b l13.velsens l13.age l13.glide l13.mute l14.var l14.key l14.tune
+  covers l14.decay l14.tone l14.chr l14.bend l14.level l14.pan l14.drive l14.filter l14.crush l14.trans l14.choke l14.cutby
+  covers l14.send_a l14.send_b l14.velsens l14.age l14.glide l14.mute l15.var l15.key l15.tune l15.decay l15.tone l15.chr
+  covers l15.bend l15.level l15.pan l15.drive l15.filter l15.crush l15.trans l15.choke l15.cutby l15.send_a l15.send_b l15.velsens
+  covers l15.age l15.glide l15.mute l16.var l16.key l16.tune l16.decay l16.tone l16.chr l16.bend l16.level l16.pan
+  covers l16.drive l16.filter l16.crush l16.trans l16.choke l16.cutby l16.send_a l16.send_b l16.velsens l16.age l16.glide l16.mute
+  covers l17.var l17.key l17.tune l17.decay l17.tone l17.chr l17.bend l17.level l17.pan l17.drive l17.filter l17.crush
+  covers l17.trans l17.choke l17.cutby l17.send_a l17.send_b l17.velsens l17.age l17.glide l17.mute l18.var l18.key l18.tune
+  covers l18.decay l18.tone l18.chr l18.bend l18.level l18.pan l18.drive l18.filter l18.crush l18.trans l18.choke l18.cutby
+  covers l18.send_a l18.send_b l18.velsens l18.age l18.glide l18.mute l19.var l19.key l19.tune l19.decay l19.tone l19.chr
+  covers l19.bend l19.level l19.pan l19.drive l19.filter l19.crush l19.trans l19.choke l19.cutby l19.send_a l19.send_b l19.velsens
+  covers l19.age l19.glide l19.mute l20.var l20.key l20.tune l20.decay l20.tone l20.chr l20.bend l20.level l20.pan
+  covers l20.drive l20.filter l20.crush l20.trans l20.choke l20.cutby l20.send_a l20.send_b l20.velsens l20.age l20.glide l20.mute
+  covers l21.var l21.key l21.tune l21.decay l21.tone l21.chr l21.bend l21.level l21.pan l21.drive l21.filter l21.crush
+  covers l21.trans l21.choke l21.cutby l21.send_a l21.send_b l21.velsens l21.age l21.glide l21.mute l22.var l22.key l22.tune
+  covers l22.decay l22.tone l22.chr l22.bend l22.level l22.pan l22.drive l22.filter l22.crush l22.trans l22.choke l22.cutby
+  covers l22.send_a l22.send_b l22.velsens l22.age l22.glide l22.mute l23.var l23.key l23.tune l23.decay l23.tone l23.chr
+  covers l23.bend l23.level l23.pan l23.drive l23.filter l23.crush l23.trans l23.choke l23.cutby l23.send_a l23.send_b l23.velsens
+  covers l23.age l23.glide l23.mute l24.var l24.key l24.tune l24.decay l24.tone l24.chr l24.bend l24.level l24.pan
+  covers l24.drive l24.filter l24.crush l24.trans l24.choke l24.cutby l24.send_a l24.send_b l24.velsens l24.age l24.glide l24.mute
+  covers l25.var l25.key l25.tune l25.decay l25.tone l25.chr l25.bend l25.level l25.pan l25.drive l25.filter l25.crush
+  covers l25.trans l25.choke l25.cutby l25.send_a l25.send_b l25.velsens l25.age l25.glide l25.mute l26.var l26.key l26.tune
+  covers l26.decay l26.tone l26.chr l26.bend l26.level l26.pan l26.drive l26.filter l26.crush l26.trans l26.choke l26.cutby
+  covers l26.send_a l26.send_b l26.velsens l26.age l26.glide l26.mute l27.var l27.key l27.tune l27.decay l27.tone l27.chr
+  covers l27.bend l27.level l27.pan l27.drive l27.filter l27.crush l27.trans l27.choke l27.cutby l27.send_a l27.send_b l27.velsens
+  covers l27.age l27.glide l27.mute l28.var l28.key l28.tune l28.decay l28.tone l28.chr l28.bend l28.level l28.pan
+  covers l28.drive l28.filter l28.crush l28.trans l28.choke l28.cutby l28.send_a l28.send_b l28.velsens l28.age l28.glide l28.mute
+  covers l29.var l29.key l29.tune l29.decay l29.tone l29.chr l29.bend l29.level l29.pan l29.drive l29.filter l29.crush
+  covers l29.trans l29.choke l29.cutby l29.send_a l29.send_b l29.velsens l29.age l29.glide l29.mute l30.var l30.key l30.tune
+  covers l30.decay l30.tone l30.chr l30.bend l30.level l30.pan l30.drive l30.filter l30.crush l30.trans l30.choke l30.cutby
+  covers l30.send_a l30.send_b l30.velsens l30.age l30.glide l30.mute l31.var l31.key l31.tune l31.decay l31.tone l31.chr
+  covers l31.bend l31.level l31.pan l31.drive l31.filter l31.crush l31.trans l31.choke l31.cutby l31.send_a l31.send_b l31.velsens
+  covers l31.age l31.glide l31.mute l32.var l32.key l32.tune l32.decay l32.tone l32.chr l32.bend l32.level l32.pan
+  covers l32.drive l32.filter l32.crush l32.trans l32.choke l32.cutby l32.send_a l32.send_b l32.velsens l32.age l32.glide l32.mute
+
+scene keytrack
+  set song_key 2            # C#: a pitched lane follows the key only with a song key (mod.rs:954); every Tom here is one pitch, so a key whose root/fifth it is not
+  set l1.voice 6
+  set l2.voice 6
+  set l3.voice 6
+  set l4.voice 6
+  set l5.voice 6
+  set l6.voice 6
+  set l7.voice 6
+  set l8.voice 6
+  set l9.voice 6
+  set l10.voice 6
+  set l11.voice 6
+  set l12.voice 6
+  set l13.voice 6
+  set l14.voice 6
+  set l15.voice 6
+  set l16.voice 6
+  set l17.voice 6
+  set l18.voice 6
+  set l19.voice 6
+  set l20.voice 6
+  set l21.voice 6
+  set l22.voice 6
+  set l23.voice 6
+  set l24.voice 6
+  set l25.voice 6
+  set l26.voice 6
+  set l27.voice 6
+  set l28.voice 6
+  set l29.voice 6
+  set l30.voice 6
+  set l31.voice 6
+  set l32.voice 6
+  covers l1.keytrack l2.keytrack l3.keytrack l4.keytrack l5.keytrack l6.keytrack l7.keytrack l8.keytrack l9.keytrack l10.keytrack l11.keytrack l12.keytrack
+  covers l13.keytrack l14.keytrack l15.keytrack l16.keytrack l17.keytrack l18.keytrack l19.keytrack l20.keytrack l21.keytrack l22.keytrack l23.keytrack l24.keytrack
+  covers l25.keytrack l26.keytrack l27.keytrack l28.keytrack l29.keytrack l30.keytrack l31.keytrack l32.keytrack
+
+scene layers
+  # layers 2 and 3 are Off by default (mod.rs:994-995): Tom and Log read variant, tune, decay, tone
+  set l1.b_voice 6
+  set l2.b_voice 6
+  set l3.b_voice 6
+  set l4.b_voice 6
+  set l5.b_voice 6
+  set l6.b_voice 6
+  set l7.b_voice 6
+  set l8.b_voice 6
+  set l9.b_voice 6
+  set l10.b_voice 6
+  set l11.b_voice 6
+  set l12.b_voice 6
+  set l13.b_voice 6
+  set l14.b_voice 6
+  set l15.b_voice 6
+  set l16.b_voice 6
+  set l17.b_voice 6
+  set l18.b_voice 6
+  set l19.b_voice 6
+  set l20.b_voice 6
+  set l21.b_voice 6
+  set l22.b_voice 6
+  set l23.b_voice 6
+  set l24.b_voice 6
+  set l25.b_voice 6
+  set l26.b_voice 6
+  set l27.b_voice 6
+  set l28.b_voice 6
+  set l29.b_voice 6
+  set l30.b_voice 6
+  set l31.b_voice 6
+  set l32.b_voice 6
+  set l1.c_voice 16
+  set l2.c_voice 16
+  set l3.c_voice 16
+  set l4.c_voice 16
+  set l5.c_voice 16
+  set l6.c_voice 16
+  set l7.c_voice 16
+  set l8.c_voice 16
+  set l9.c_voice 16
+  set l10.c_voice 16
+  set l11.c_voice 16
+  set l12.c_voice 16
+  set l13.c_voice 16
+  set l14.c_voice 16
+  set l15.c_voice 16
+  set l16.c_voice 16
+  set l17.c_voice 16
+  set l18.c_voice 16
+  set l19.c_voice 16
+  set l20.c_voice 16
+  set l21.c_voice 16
+  set l22.c_voice 16
+  set l23.c_voice 16
+  set l24.c_voice 16
+  set l25.c_voice 16
+  set l26.c_voice 16
+  set l27.c_voice 16
+  set l28.c_voice 16
+  set l29.c_voice 16
+  set l30.c_voice 16
+  set l31.c_voice 16
+  set l32.c_voice 16
+  covers l1.b_var l1.b_tune l1.b_decay l1.b_tone l1.b_level l1.c_var l1.c_tune l1.c_decay l1.c_tone l1.c_level l2.b_var l2.b_tune
+  covers l2.b_decay l2.b_tone l2.b_level l2.c_var l2.c_tune l2.c_decay l2.c_tone l2.c_level l3.b_var l3.b_tune l3.b_decay l3.b_tone
+  covers l3.b_level l3.c_var l3.c_tune l3.c_decay l3.c_tone l3.c_level l4.b_var l4.b_tune l4.b_decay l4.b_tone l4.b_level l4.c_var
+  covers l4.c_tune l4.c_decay l4.c_tone l4.c_level l5.b_var l5.b_tune l5.b_decay l5.b_tone l5.b_level l5.c_var l5.c_tune l5.c_decay
+  covers l5.c_tone l5.c_level l6.b_var l6.b_tune l6.b_decay l6.b_tone l6.b_level l6.c_var l6.c_tune l6.c_decay l6.c_tone l6.c_level
+  covers l7.b_var l7.b_tune l7.b_decay l7.b_tone l7.b_level l7.c_var l7.c_tune l7.c_decay l7.c_tone l7.c_level l8.b_var l8.b_tune
+  covers l8.b_decay l8.b_tone l8.b_level l8.c_var l8.c_tune l8.c_decay l8.c_tone l8.c_level l9.b_var l9.b_tune l9.b_decay l9.b_tone
+  covers l9.b_level l9.c_var l9.c_tune l9.c_decay l9.c_tone l9.c_level l10.b_var l10.b_tune l10.b_decay l10.b_tone l10.b_level l10.c_var
+  covers l10.c_tune l10.c_decay l10.c_tone l10.c_level l11.b_var l11.b_tune l11.b_decay l11.b_tone l11.b_level l11.c_var l11.c_tune l11.c_decay
+  covers l11.c_tone l11.c_level l12.b_var l12.b_tune l12.b_decay l12.b_tone l12.b_level l12.c_var l12.c_tune l12.c_decay l12.c_tone l12.c_level
+  covers l13.b_var l13.b_tune l13.b_decay l13.b_tone l13.b_level l13.c_var l13.c_tune l13.c_decay l13.c_tone l13.c_level l14.b_var l14.b_tune
+  covers l14.b_decay l14.b_tone l14.b_level l14.c_var l14.c_tune l14.c_decay l14.c_tone l14.c_level l15.b_var l15.b_tune l15.b_decay l15.b_tone
+  covers l15.b_level l15.c_var l15.c_tune l15.c_decay l15.c_tone l15.c_level l16.b_var l16.b_tune l16.b_decay l16.b_tone l16.b_level l16.c_var
+  covers l16.c_tune l16.c_decay l16.c_tone l16.c_level l17.b_var l17.b_tune l17.b_decay l17.b_tone l17.b_level l17.c_var l17.c_tune l17.c_decay
+  covers l17.c_tone l17.c_level l18.b_var l18.b_tune l18.b_decay l18.b_tone l18.b_level l18.c_var l18.c_tune l18.c_decay l18.c_tone l18.c_level
+  covers l19.b_var l19.b_tune l19.b_decay l19.b_tone l19.b_level l19.c_var l19.c_tune l19.c_decay l19.c_tone l19.c_level l20.b_var l20.b_tune
+  covers l20.b_decay l20.b_tone l20.b_level l20.c_var l20.c_tune l20.c_decay l20.c_tone l20.c_level l21.b_var l21.b_tune l21.b_decay l21.b_tone
+  covers l21.b_level l21.c_var l21.c_tune l21.c_decay l21.c_tone l21.c_level l22.b_var l22.b_tune l22.b_decay l22.b_tone l22.b_level l22.c_var
+  covers l22.c_tune l22.c_decay l22.c_tone l22.c_level l23.b_var l23.b_tune l23.b_decay l23.b_tone l23.b_level l23.c_var l23.c_tune l23.c_decay
+  covers l23.c_tone l23.c_level l24.b_var l24.b_tune l24.b_decay l24.b_tone l24.b_level l24.c_var l24.c_tune l24.c_decay l24.c_tone l24.c_level
+  covers l25.b_var l25.b_tune l25.b_decay l25.b_tone l25.b_level l25.c_var l25.c_tune l25.c_decay l25.c_tone l25.c_level l26.b_var l26.b_tune
+  covers l26.b_decay l26.b_tone l26.b_level l26.c_var l26.c_tune l26.c_decay l26.c_tone l26.c_level l27.b_var l27.b_tune l27.b_decay l27.b_tone
+  covers l27.b_level l27.c_var l27.c_tune l27.c_decay l27.c_tone l27.c_level l28.b_var l28.b_tune l28.b_decay l28.b_tone l28.b_level l28.c_var
+  covers l28.c_tune l28.c_decay l28.c_tone l28.c_level l29.b_var l29.b_tune l29.b_decay l29.b_tone l29.b_level l29.c_var l29.c_tune l29.c_decay
+  covers l29.c_tone l29.c_level l30.b_var l30.b_tune l30.b_decay l30.b_tone l30.b_level l30.c_var l30.c_tune l30.c_decay l30.c_tone l30.c_level
+  covers l31.b_var l31.b_tune l31.b_decay l31.b_tone l31.b_level l31.c_var l31.c_tune l31.c_decay l31.c_tone l31.c_level l32.b_var l32.b_tune
+  covers l32.b_decay l32.b_tone l32.b_level l32.c_var l32.c_tune l32.c_decay l32.c_tone l32.c_level
+
+scene buses-drive
+  # a lane's output bus only changes the sound when that bus is not a plain 0 dB sum (mod.rs:1302, 1474-1475)
+  set bus1_drive 60
+  set bus2_drive 60
+  set bus3_drive 60
+  set bus4_drive 60
+  set l13.voice 6
+  set l14.voice 6
+  set l15.voice 6
+  set l16.voice 6
+  set l17.voice 6
+  set l18.voice 6
+  set l19.voice 6
+  set l20.voice 6
+  set l21.voice 6
+  set l22.voice 6
+  set l23.voice 6
+  set l24.voice 6
+  set l25.voice 6
+  set l26.voice 6
+  set l27.voice 6
+  set l28.voice 6
+  set l29.voice 6
+  set l30.voice 6
+  set l31.voice 6
+  set l32.voice 6
+  covers l1.bus l2.bus l3.bus l4.bus l5.bus l6.bus l7.bus l8.bus l9.bus l10.bus l11.bus l12.bus
+  covers l13.bus l14.bus l15.bus l16.bus l17.bus l18.bus l19.bus l20.bus l21.bus l22.bus l23.bus l24.bus
+  covers l25.bus l26.bus l27.bus l28.bus l29.bus l30.bus l31.bus l32.bus
+
+scene buses-route
+  set l1.bus 1              # a bus's level and drive only act on lanes routed to it
+  set l2.bus 2
+  set l3.bus 3
+  set l4.bus 4
+  covers bus1_lvl bus2_lvl bus3_lvl bus4_lvl bus1_drive bus2_drive bus3_drive bus4_drive
+
+scene kick-key
+  set song_key 3            # Kick follows key and the click/knock follow only with a song key (mod.rs:570-581)
+  covers key_snap
+
+scene kick-rumble
+  set k.rumble 60           # the rumble's darkness only with a rumble
+  covers k.rumble_tone
+
+scene kick-bass
+  mode 1                    # Kick mode: notes play the 808 bass (mod.rs:861); glide and legato need overlapping notes
+  note 0.0 36 0.7 0.6
+  note 0.4 43 0.7 0.6
+  note 0.9 31 0.6 0.4
+  covers k.glide k.legato
+
+scene lane-samples
+  sample vox                # a recording loaded as every lane's sample layer (pstudio::lane_data, PulseState.samples)
+  set k.sample 60           # the kick lane (lane 1) plays its sample layer only with the kick's Sample layer up
+  covers k.sample l1.s_level l1.s_tune l1.s_start l2.s_level l2.s_tune l2.s_start l3.s_level l3.s_tune l3.s_start l4.s_level l4.s_tune
+  covers l4.s_start l5.s_level l5.s_tune l5.s_start l6.s_level l6.s_tune l6.s_start l7.s_level l7.s_tune l7.s_start l8.s_level l8.s_tune
+  covers l8.s_start l9.s_level l9.s_tune l9.s_start l10.s_level l10.s_tune l10.s_start l11.s_level l11.s_tune l11.s_start l12.s_level l12.s_tune
+  covers l12.s_start l13.s_level l13.s_tune l13.s_start l14.s_level l14.s_tune l14.s_start l15.s_level l15.s_tune l15.s_start l16.s_level l16.s_tune
+  covers l16.s_start l17.s_level l17.s_tune l17.s_start l18.s_level l18.s_tune l18.s_start l19.s_level l19.s_tune l19.s_start l20.s_level l20.s_tune
+  covers l20.s_start l21.s_level l21.s_tune l21.s_start l22.s_level l22.s_tune l22.s_start l23.s_level l23.s_tune l23.s_start l24.s_level l24.s_tune
+  covers l24.s_start l25.s_level l25.s_tune l25.s_start l26.s_level l26.s_tune l26.s_start l27.s_level l27.s_tune l27.s_start l28.s_level l28.s_tune
+  covers l28.s_start l29.s_level l29.s_tune l29.s_start l30.s_level l30.s_tune l30.s_start l31.s_level l31.s_tune l31.s_start l32.s_level l32.s_tune
+  covers l32.s_start
+
+scene kick-track
+  mode 1                    # Kick mode: a note away from the kick's own pitch moves a following click or knock
+  note 0.0 43 0.7 0.6
+  covers k.track_click k.track_knock
+
+scene pump
+  set pump 60               # the release only with Pump up (mod.rs:1476)
+  covers pump_rel
+
+scene drive-shape
+  set drive 60              # the drive shape only with Drive up (mod.rs:1478)
+  covers shape
+
+scene sends
+  set l1.send_a 50
+  set l2.send_a 50
+  set l3.send_a 50
+  set l4.send_a 50
+  set l5.send_a 50
+  set l6.send_a 50
+  set l7.send_a 50
+  set l8.send_a 50
+  set l9.send_a 50
+  set l10.send_a 50
+  set l11.send_a 50
+  set l12.send_a 50
+  set l1.send_b 50
+  set l2.send_b 50
+  set l3.send_b 50
+  set l4.send_b 50
+  set l5.send_b 50
+  set l6.send_b 50
+  set l7.send_b 50
+  set l8.send_b 50
+  set l9.send_b 50
+  set l10.send_b 50
+  set l11.send_b 50
+  set l12.send_b 50
+  # the returns, room and echo hear only what the lanes send (default sends 0, mod.rs:1406-1429)
+  covers ret_a room_decay room_tone ret_b echo_sync echo_fb
+
+scene perform
+  mode 2                    # Perform: a held pad repeats at the repeat rate (mod.rs:905-930)
+  set perf_rate 4           # 1/16
+  note 0.0 36 0.6 1.2
+  cc 0.3 1 0.95             # the mod wheel / pressure sets the repeats' velocity when Pressure is on
+  cc 0.7 1 0.2
+  covers perf_pressure
+
+display perf_rec -- Record keeps the pads played for a take; it changes no sound. Write take to a pattern (Engine::pulse_take) turns it into notes: tests/suite_pulse_take.rs

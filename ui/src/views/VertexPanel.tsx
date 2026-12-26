@@ -5,14 +5,15 @@
 // Classic engine the built-in synth's (or Hybrid's) own editor shows below it in the channel
 // window, because that patch is what plays. A channel without Vertex gets one button to put it on.
 import { createMemo, For, Show } from 'solid-js';
+import { be } from '../api/backend';
 import type { AutoTarget, Channel, ParamDef, VertexCatalog, VertexState } from '../api/types';
 import { createSignal } from '../lib/reactive';
 import { t, tName } from '../lib/i18n';
 import { pFmt, pNorm, pVal } from '../lib/presets';
 import { presetPicks, presetTags } from '../lib/suite';
-import { ENGINE, isFull, macroNames, restoredChannel, vertexCatalog, vertexGroups, vertexOf, vertexValue, withVertexOn, withVertexParam, withVertexPreset } from '../lib/vertex';
+import { ENGINE, isFull, layerState, macroNames, restoredChannel, vertexCatalog, vertexGroups, vertexOf, vertexValue, withVertexLayerParam, withVertex, withVertexOn, withVertexParam, withVertexPreset, type VertexLayer } from '../lib/vertex';
 import { autoTweak, autoWheel, paramMenu, type Tweak } from '../state/automation';
-import { commit } from '../state/edit';
+import { commit, resync } from '../state/edit';
 import { chanById, chanOp } from '../state/pattern';
 import { S } from '../state/store';
 import { openMenu, say } from '../state/ui';
@@ -48,6 +49,11 @@ export function VertexPanel(props: { c: Channel }) {
   const def = (id: string) => cat()?.params.find(d => d.id === id);
   const set = (id: string, x: number, label: string) => commit([chanOp(withVertexParam(ch(), id, x))], label);
   const full = () => isFull(v());
+  // Layers on: All controls edits Layer A or Layer B
+  const [edit, setEdit] = createSignal<VertexLayer>('a');
+  const layered = () => { const d = def('layer_mode'); return !!d && vertexValue(v(), d) > 0; };
+  const layer = (): VertexLayer => (layered() ? edit() : 'a');
+  const setLayer = (id: string, x: number, label: string) => commit([chanOp(withVertexLayerParam(ch(), layer(), id, x))], layer() === 'b' ? t('c.vertex.layerEdit', { label }) : label);
   const [filter, setFilter] = createSignal<string>('Start here');
   const picks = () => {
     const vc = cat(); if (!vc) return [];
@@ -110,7 +116,14 @@ export function VertexPanel(props: { c: Channel }) {
             <button class={['smallbtn advbtn', { on: all() }]} title={t('c.suite.allTip')} onClick={() => setAll(a => !a)}>
               {all() ? t('c.suite.lessControls') : t('c.suite.allControls')}
             </button>
+            <VertexFiles c={ch()} />
             <Show when={all()}>
+              <Show when={layered()}>
+                <div class="ctlrow suite-mode" title={t('c.vertex.layerTip')}>
+                  <Segmented small label={t('c.vertex.layerPick')} options={[t('c.vertex.layerA'), t('c.vertex.layerB')]} value={() => (edit() === 'b' ? 1 : 0)} color={COLOR}
+                    pick={i => setEdit(i === 1 ? 'b' : 'a')} />
+                </div>
+              </Show>
               <div class="suite-all">
                 <For each={groups()}>
                   {g => (
@@ -118,7 +131,7 @@ export function VertexPanel(props: { c: Channel }) {
                       <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
                         onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{groupName(g.group)} · {g.rows.length}</button>
                       <Show when={open()[g.group]}>
-                        <div class="fxsec-b"><For each={g.rows}>{d => <VRow ch={ch} cat={vc()} d={d} set={set} />}</For></div>
+                        <div class="fxsec-b"><For each={g.rows}>{d => <VRow ch={ch} cat={vc()} d={d} set={setLayer} layer={layer} />}</For></div>
                       </Show>
                     </div>
                   )}
@@ -140,11 +153,14 @@ const GROUPS: Record<string, string> = {
 };
 const groupName = (g: string) => (GROUPS[g] ? t(GROUPS[g] as Parameters<typeof t>[0]) : g);
 
-type Ctl = { ch: () => Channel; cat: VertexCatalog; d: ParamDef; set: (id: string, x: number, label: string) => void };
+type Ctl = { ch: () => Channel; cat: VertexCatalog; d: ParamDef; set: (id: string, x: number, label: string) => void; layer?: () => VertexLayer };
+
+/** A row's value on the layer the control edits. */
+const rowValue = (p: Ctl) => vertexValue(layerState(vertexOf(p.ch()) ?? { params: {} }, p.layer?.() ?? 'a'), p.d);
 
 /** A row in "All controls": a choice as buttons or a dropdown, anything else as a knob. */
 function VRow(props: Ctl) {
-  const v = () => vertexValue(vertexOf(props.ch()) ?? { params: {} }, props.d);
+  const v = () => rowValue(props);
   return (
     <Show when={props.d.options} fallback={<VKnob {...props} label={tName(props.d.label)} size="sm" />}>
       {opts => (
@@ -165,9 +181,11 @@ function VRow(props: Ctl) {
 /** A Vertex knob: drag, wheel and reset edit the channel's value (one undo step per gesture); the
  *  menu automates it as the channel's instrument parameter. */
 function VKnob(props: Ctl & { label: string; size: 'sm' | 'lg' }) {
-  const v = () => vertexValue(vertexOf(props.ch()) ?? { params: {} }, props.d);
-  const tg = () => target(props.ch().id, props.cat, props.d.id);
-  const ops = (n: number) => [chanOp(withVertexParam(props.ch(), props.d.id, pVal(props.d, n)))];
+  const v = () => rowValue(props);
+  const lay = () => props.layer?.() ?? 'a';
+  // Layer B's rows are no instrument parameter of their own: they edit, they don't automate
+  const tg = () => (lay() === 'b' ? null : target(props.ch().id, props.cat, props.d.id));
+  const ops = (n: number) => [chanOp(withVertexLayerParam(props.ch(), lay(), props.d.id, pVal(props.d, n)))];
   let g: Tweak | null = null;
   return (
     <Knob key={'vtx' + props.ch().id + props.d.id} label={props.label} size={props.size} color={COLOR}
@@ -179,5 +197,90 @@ function VKnob(props: Ctl & { label: string; size: 'sm' | 'lg' }) {
       onReset={() => props.set(props.d.id, props.d.def, props.label)}
       onMenu={(x, y) => { const a = tg(); if (a) paramMenu(x, y, a, () => props.set(props.d.id, props.d.def, props.label), COLOR, { paramLabel: props.label }); }}
       onWheel={n => autoWheel(tg(), 'vtx' + props.ch().id + props.d.id, props.label, n, ops, { color: COLOR, paramLabel: props.label })} />
+  );
+}
+
+/** Vertex's own files and its input: the recording "Loaded sample" plays, wavetables User 1–8, the
+ *  Loaded table tuning, and (with an oscillator in Input mode) the mixer insert it hears. */
+function VertexFiles(props: { c: Channel }) {
+  const v = (): VertexState => vertexOf(chanById(props.c.id) ?? props.c) ?? { params: {} };
+  const put = (n: VertexState, label: string) => { commit([chanOp(withVertex(chanById(props.c.id) ?? props.c, n))], label); say(label); };
+  const name = (id?: number) => (id == null ? '' : S.project.sources.find(s => s.id === id)?.name ?? t('c.pulse.sampleMissing'));
+  const usesInput = () => ['a', 'b', 'c'].some(o => (v().params[`osc${o}_mode`] ?? 0) === 10);
+  const importOne = async (): Promise<number | null> => {
+    const path = await be().pickAudioFile();
+    if (!path) return null;
+    const r = await be().importAudio({ paths: [path], step: false });
+    const sid = r.sourceIds[0];
+    if (sid != null && !S.project.sources.some(s => s.id === sid)) await resync();
+    if (sid == null || !S.project.sources.some(s => s.id === sid)) throw new Error(r.errors[0]?.error ?? 'the file did not load');
+    return sid;
+  };
+  const fail = (e: unknown) => say(t('c.vertex.fileFail', { err: String(e).replace(/^Error: /, '') }));
+  const loadSample = async () => {
+    try { const id = await importOne(); if (id != null) put({ ...v(), sample: id }, t('c.vertex.sampleSay', { name: name(id) })); } catch (e) { fail(e); }
+  };
+  const [slot, setSlot] = createSignal(0);
+  const loadTable = async () => {
+    try {
+      const id = await importOne();
+      if (id != null) put({ ...v(), tables: { ...(v().tables ?? {}), [String(slot())]: id } }, t('c.vertex.tableSay', { n: slot() + 1, name: name(id) }));
+    } catch (e) { fail(e); }
+  };
+  const clearTable = (k: string) => { const tables = { ...(v().tables ?? {}) }; delete tables[k]; const n: VertexState = { ...v(), tables }; if (!Object.keys(tables).length) delete n.tables; put(n, t('c.vertex.tableOff', { n: +k + 1 })); };
+  const loadTuning = async () => {
+    try {
+      const path = await be().pickTuningFile();
+      if (!path) return;
+      const file = await be().vertexTuning(props.c.id, path);
+      say(t('c.vertex.tuningSay', { name: file ?? '' }));
+    } catch (e) { fail(e); }
+  };
+  const clearTuning = async () => { try { await be().vertexTuning(props.c.id, null); say(t('c.vertex.tuningOff')); } catch (e) { fail(e); } };
+  const setInput = (x: string) => {
+    const id = x === '' ? undefined : +x;
+    const n: VertexState = { ...v() }; if (id == null) delete n.input; else n.input = id;
+    put(n, id == null ? t('c.vertex.inputOff') : t('c.vertex.inputSay', { name: S.project.inserts.find(m => m.id === id)?.name ?? '' }));
+  };
+  const own = () => (chanById(props.c.id) ?? props.c).insert;
+  return (
+    <div class="vertex-files">
+      <div class="ctlrow" title={t('c.vertex.sampleTip')}>
+        <span class="lab">{t('c.vertex.sample')}</span>
+        <span class="pulse-sample-name">{name(v().sample) || t('c.vertex.none')}</span>
+        <button class="smallbtn" onClick={() => void loadSample()}>{v().sample != null ? t('c.pulse.sampleReplace') : t('c.pulse.sampleLoad')}</button>
+        <Show when={v().sample != null}><button class="smallbtn" onClick={() => { const n = { ...v() }; delete n.sample; put(n, t('c.vertex.sampleOff')); }}>{t('c.pulse.sampleClear')}</button></Show>
+      </div>
+      <For each={Object.entries(v().tables ?? {}).sort((a, b) => +a[0] - +b[0])}>
+        {([k, id]) => (
+          <div class="ctlrow pulse-sample">
+            <span class="lab">{t('c.vertex.userTable', { n: +k + 1 })}</span>
+            <span class="pulse-sample-name">{name(id)}</span>
+            <button class="smallbtn" onClick={() => clearTable(k)}>{t('c.pulse.sampleClear')}</button>
+          </div>
+        )}
+      </For>
+      <div class="ctlrow" title={t('c.vertex.tableTip')}>
+        <select class="sel" aria-label={t('c.vertex.tableSlot')} value={String(slot())} onChange={e => setSlot(+e.currentTarget.value)}>
+          <For each={[0, 1, 2, 3, 4, 5, 6, 7]}>{i => <option value={String(i)}>{t('c.vertex.userTable', { n: i + 1 })}</option>}</For>
+        </select>
+        <button class="smallbtn" onClick={() => void loadTable()}>{t('c.vertex.tableLoad')}</button>
+      </div>
+      <div class="ctlrow" title={t('c.vertex.tuningTip')}>
+        <span class="lab">{t('c.vertex.tuning')}</span>
+        <span class="mut">{v().tuning ? t('c.vertex.tuningOn') : t('c.vertex.none')}</span>
+        <button class="smallbtn" onClick={() => void loadTuning()}>{t('c.vertex.tuningLoad')}</button>
+        <Show when={v().tuning}><button class="smallbtn" onClick={() => void clearTuning()}>{t('c.pulse.sampleClear')}</button></Show>
+      </div>
+      <Show when={usesInput()}>
+        <label class="ctlrow" title={t('c.vertex.inputTip')}>
+          <span class="lab">{t('c.grove.input')}</span>
+          <select class="sel" value={String(v().input ?? '')} onChange={e => setInput(e.currentTarget.value)}>
+            <option value="">{t('c.grove.inputNone')}</option>
+            <For each={S.project.inserts.filter(m => m.id !== 0 && m.id !== own())}>{m => <option value={String(m.id)}>{m.name}</option>}</For>
+          </select>
+        </label>
+      </Show>
+    </div>
   );
 }

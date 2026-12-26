@@ -111,6 +111,16 @@ impl<'a> Sidechain<'a> {
 /// thread only moves the box; the one it replaces goes back to be dropped off-thread.
 pub type FxData = Box<dyn std::any::Any + Send>;
 
+/// A question for a running device, asked through [`Processor::swap_data`]: a device that knows
+/// `body`'s type fills it (copy only, into what is already allocated), sets `answered` and
+/// hands the box back; the engine keeps the answer for `fx` (`Engine::probe`). One that does
+/// not know it hands it back unanswered.
+pub struct Probe {
+    pub fx: u64,
+    pub answered: bool,
+    pub body: FxData,
+}
+
 /// A stereo, in-place audio effect.
 ///
 /// Real-time contract for [`Processor::process`]: no allocation, no locks that
@@ -167,6 +177,16 @@ pub trait Processor: Send {
     /// the channels routed to the effect's sidechain insert, before `process`. Effects a note can
     /// trigger (Pump) keep them for the block; the rest ignore them. Audio thread: copy only.
     fn note_ons(&mut self, _offsets: &[u32]) {}
+
+    /// The same block's notes with their keys and velocities, in order: (frame offset, key,
+    /// velocity 0..1; 0 = that key's end). For effects that follow what is played (Forge's
+    /// Note follow and sources, Contour's MIDI trigger, Gyre's key tracking, Lyric's MIDI
+    /// targets). Called right after `note_ons`. Audio thread: copy only.
+    fn note_events(&mut self, _ev: &[(u32, u8, f32)]) {}
+
+    /// A live MIDI controller 0..1: `Some(cc)` (1 = mod wheel, 11 = expression), `None` =
+    /// channel aftertouch. For effects with MIDI modulation sources (Forge). Audio thread.
+    fn midi_ctl(&mut self, _cc: Option<u8>, _value: f32) {}
 
     /// Forget tails and envelopes (transport jump, bypass toggled on).
     fn reset(&mut self) {}
@@ -293,6 +313,12 @@ pub trait Instrument: Send {
     /// before its note-on arrives; an instrument that picks by channel (Chop's parts) keeps it.
     /// Notes it is not told about count as channel 1. Audio thread: no allocation.
     fn note_channel(&mut self, _id: i32, _ch: u8) {}
+
+    /// Expression on MIDI channel `ch` (0..15) from a MIDI device: `kind` 0 is channel pressure
+    /// (0..1), 1 timbre, CC 74 (0..1), 2 pitch bend (−1..1). An MPE instrument gives a member
+    /// channel's notes their own expression; others ignore it (the channel-wide bend and pressure
+    /// still reach them as before). Audio thread: no allocation.
+    fn channel_expr(&mut self, _ch: u8, _kind: u8, _value: f32) {}
 
     /// Extra stereo output `k` (`0..MAX_AUX_OUTS`) of the last [`Instrument::process`] call, as
     /// long as that block: what the instrument kept OUT of its main output for the host to route

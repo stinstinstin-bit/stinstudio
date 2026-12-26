@@ -262,6 +262,7 @@ export async function webBackend(url: string): Promise<Backend> {
     pickInstrumentFile: () => unavailable('Loading sampler instruments'),
     pickSfzSave: () => unavailable('Saving SFZ instruments'),
     pickStyleFile: () => unavailable('Style files'),
+    pickTuningFile: () => unavailable('Tuning files'),
     pickStyleSave: () => unavailable('Style files'),
     pickMidiSave: () => unavailable('MIDI export'),
     pickMusicXmlFile: () => unavailable('MusicXML import'),

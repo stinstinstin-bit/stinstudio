@@ -531,6 +531,26 @@ pub fn analyze(audio: Arc<Audio>, by: &SliceBy, loop_beats: f64) -> ChopData {
     }
 }
 
+/// A one-shot as a drum lane's sample layer plays it: the whole recording as one slice, read
+/// with Tape pitch (no pitch or hit analysis: a lane plays it from its start, resampled).
+pub fn one_shot(audio: Arc<Audio>) -> ChopData {
+    let frames = audio.frames;
+    let mut slices = points_to_slices(&[0], frames, audio.sr);
+    if let Some(l) = slices.last_mut() {
+        l.word_end = true;
+    }
+    let smp = crate::rt::SmpRt::new(&SamplerState::default(), None);
+    let chans = vec![super::data::hosted_chan(1, Some(audio.clone()), smp, None, 60)];
+    ChopData {
+        audio: Some(audio),
+        slices,
+        base_key: 36,
+        root: 60,
+        hosted: Some(Hosted { chans, base: smp, compat_slices: false }),
+        ..ChopData::default()
+    }
+}
+
 /// Re-chop: a print of Chop's own output, sliced again by transient into a new Chop.
 pub fn rechop(print: Arc<Audio>, sens: f32) -> ChopData {
     analyze(print, &SliceBy::Transient(sens), 0.0)
@@ -587,6 +607,48 @@ pub struct Scatter {
     pub locked: Vec<Hit>,
     /// (start beat, end beat, kind).
     pub sections: Vec<(f64, f64, Section)>,
+}
+
+/// The slices Scatter may place for Kind `kind` (an index into [`super::params::KIND`]): All,
+/// Adlibs (mid-length, mid-level), Shouts (the loudest), Breaths (the quietest), Vowels (held,
+/// 0.25–0.8 s), Chops (short), Phrases (long), Ear candy (the shortest). Read from each slice's
+/// length and level against the loudest slice; a kind no slice fits falls back to every slice.
+pub fn kind_tiles(d: &ChopData, kind: usize) -> Vec<usize> {
+    let all: Vec<usize> = (0..d.slices.len()).collect();
+    let Some(a) = d.audio.as_ref() else { return all };
+    let m = mono(a);
+    let sr = a.sr.max(1) as f32;
+    let facts: Vec<(f32, f32)> = d
+        .slices
+        .iter()
+        .map(|s| {
+            let (lo, hi) = (s.start.min(m.len()), s.end.min(m.len()));
+            let x = &m[lo..hi.max(lo)];
+            let rms = (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt();
+            ((hi.saturating_sub(lo)) as f32 / sr, rms)
+        })
+        .collect();
+    let loudest = facts.iter().map(|f| f.1).fold(0.0f32, f32::max).max(1e-9);
+    let rel = |r: f32| 20.0 * (r / loudest).max(1e-9).log10();
+    let fits = |&(dur, rms): &(f32, f32)| -> bool {
+        let db = rel(rms);
+        match kind {
+            1 => (0.15..0.6).contains(&dur) && db > -18.0 && db < -3.0,
+            2 => db >= -3.0,
+            3 => db <= -18.0,
+            4 => (0.25..0.8).contains(&dur) && db > -18.0,
+            5 => dur < 0.25 && db > -18.0,
+            6 => dur >= 0.8,
+            7 => dur < 0.15 && db > -18.0,
+            _ => true,
+        }
+    };
+    let picked: Vec<usize> = facts.iter().enumerate().filter(|(_, f)| fits(f)).map(|(i, _)| i).collect();
+    if picked.is_empty() {
+        all
+    } else {
+        picked
+    }
 }
 
 /// The 16th steps of bar `bar` Scatter may use, given the allowed kinds.

@@ -90,20 +90,30 @@ pub enum Dest {
 /// and the live-note paths; `rt` hands each insert its own after scheduling. A full list drops
 /// the rest of the block's notes.
 pub struct NoteTaps {
-    pub ev: [(Dest, u32); NOTE_TAPS],
+    /// (where, frame offset, key, velocity; 0 = the note's end)
+    pub ev: [(Dest, u32, u8, f32); NOTE_TAPS],
     pub n: usize,
 }
 pub const NOTE_TAPS: usize = 1024;
 impl Default for NoteTaps {
     fn default() -> Self {
-        Self { ev: [(Dest::Click, 0); NOTE_TAPS], n: 0 }
+        Self { ev: [(Dest::Click, 0, 0, 0.0); NOTE_TAPS], n: 0 }
     }
 }
 impl NoteTaps {
     #[inline]
-    pub fn push(&mut self, dest: Dest, delay: u32) {
+    pub fn push(&mut self, dest: Dest, delay: u32, key: u8, vel: f32) {
         if self.n < NOTE_TAPS && dest != Dest::Click {
-            self.ev[self.n] = (dest, delay);
+            self.ev[self.n] = (dest, delay, key, vel.max(1e-3));
+            self.n += 1;
+        }
+    }
+
+    /// A note's end (effects that follow held notes: Forge, Contour, Lyric).
+    #[inline]
+    pub fn push_off(&mut self, dest: Dest, delay: u32, key: u8) {
+        if self.n < NOTE_TAPS && dest != Dest::Click {
+            self.ev[self.n] = (dest, delay, key, 0.0);
             self.n += 1;
         }
     }

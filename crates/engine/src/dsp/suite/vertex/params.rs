@@ -444,7 +444,9 @@ pub mod m3 {
     pub const INPUT_GAIN: usize = 14;
     /// Suite slots 1–3: place, then mix (see `suite_slot`).
     pub const SUITE: usize = 15;
-    pub const LEN: usize = SUITE + 2 * 3;
+    /// Suite slots 1–3: the suite engine each one hosts ([`super::SUITE_ENGINES`]).
+    pub const SUITE_ENGINE: usize = SUITE + 2 * 3;
+    pub const LEN: usize = SUITE_ENGINE + 3;
 }
 
 pub const COUNT: usize = M3 + m3::LEN;
@@ -456,6 +458,8 @@ pub const MPE_ZONES: &[&str] = &["Lower", "Upper"];
 pub const TUNINGS: &[&str] = &["Equal", "Loaded table", "Just", "Pythagorean", "Meantone", "Werckmeister III", "Septimal"];
 pub const LAYER_MODES: &[&str] = &["Single", "Split", "Stack", "Velocity", "Channel", "Morph"];
 pub const SUITE_PLACES: &[&str] = &["Off", "Main", "Bus A", "Bus B"];
+/// What a Suite slot hosts: nothing, or one of the suite's own engines at its default sound.
+pub const SUITE_ENGINES: &[&str] = &["None", "Forge", "Expanse", "Contour", "Gyre"];
 pub const VOICINGS: &[&str] = &["Poly", "Mono", "Legato"];
 pub const GLIDE_MODES: &[&str] = &["Always", "Legato"];
 pub const GLIDE_CURVES: &[&str] = &["Exponential", "Linear"];
@@ -1250,6 +1254,12 @@ fn build_m2(push: &mut impl FnMut(usize, ParamDef)) {
         push(
             b + m3::SUITE + 2 * k + 1,
             knob(leak(format!("suite{}_mix", k + 1)), leak(format!("Suite slot {} mix", k + 1)), 0.0, 100.0, 100.0, "%"),
+        );
+    }
+    for k in 0..3 {
+        push(
+            b + m3::SUITE_ENGINE + k,
+            pick(leak(format!("suite{}_engine", k + 1)), leak(format!("Suite slot {} engine", k + 1)), 0.0, SUITE_ENGINES),
         );
     }
 }

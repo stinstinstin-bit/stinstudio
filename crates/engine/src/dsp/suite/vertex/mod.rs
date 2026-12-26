@@ -279,6 +279,12 @@ pub struct Vertex {
     glfo: [Lfo; N_LFO],
     ctl: Ctl,
     keys: [Key; 128],
+    /// The MIDI channel each recent live note came on (note id, channel), for MPE.
+    chan_of: [(i32, u8); 64],
+    chan_at: usize,
+    /// Expression from a MIDI device waiting for the next block ([`Instrument::channel_expr`]).
+    expr_q: [mpe::ExprEvent; 64],
+    nexpr: usize,
     /// Mono/legato key stack (keys in press order).
     stack: [(u8, f32, i32, f32); 32],
     nstack: usize,
@@ -474,6 +480,10 @@ impl Vertex {
             glfo: [Lfo::new(0x5EED); N_LFO],
             ctl: Ctl { bend: 0.5, ..Ctl::default() },
             keys: [Key::default(); 128],
+            chan_of: [(0, 0); 64],
+            chan_at: 0,
+            expr_q: [mpe::ExprEvent { offset: 0, id: 0, kind: mpe::ExprKind::Pressure, value: 0.0 }; 64],
+            nexpr: 0,
             stack: [(0, 0.0, 0, 0.0); 32],
             nstack: 0,
             last_pitch: None,
@@ -1095,6 +1105,17 @@ impl Vertex {
         }
     }
 
+    fn mpe_on(&self) -> bool {
+        self.values[pr::M3 + pr::m3::MPE] >= 0.5
+    }
+
+    fn queue_expr(&mut self, e: mpe::ExprEvent) {
+        if self.nexpr < self.expr_q.len() {
+            self.expr_q[self.nexpr] = e;
+            self.nexpr += 1;
+        }
+    }
+
     /// Per-note expression (or channel pressure) from [`Vertex::process_expr`].
     fn apply_expr(&mut self, e: &mpe::ExprEvent) {
         let v = if e.value.is_finite() { e.value } else { 0.0 };
@@ -1511,6 +1532,8 @@ impl Vertex {
                     _ => {}
                 }
             }
+            // with MPE on the bend comes per channel (`channel_expr`): the master channel's moves everything
+            InstMsg::Bend(_) if self.mpe_on() => {}
             InstMsg::Bend(v) => self.ctl.bend = if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.5 },
         }
     }
@@ -2083,7 +2106,60 @@ impl Instrument for Vertex {
     }
 
     fn process(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], ctx: &ProcessCtx) {
-        self.process_expr(events, &[], l, r, ctx);
+        let (q, n) = (self.expr_q, self.nexpr);
+        self.nexpr = 0;
+        self.process_expr(events, &q[..n], l, r, ctx);
+    }
+
+    /// The insert the channel listens to: what an oscillator in Input mode plays.
+    fn set_audio_in(&mut self, l: &[f32], r: &[f32]) {
+        self.set_input(l, r);
+    }
+
+    fn note_channel(&mut self, id: i32, ch: u8) {
+        self.chan_of[self.chan_at] = (id, ch & 15);
+        self.chan_at = (self.chan_at + 1) % self.chan_of.len();
+    }
+
+    /// MPE: a member channel's pressure, timbre and bend go to the notes held on it (bend scaled
+    /// by MPE bend range); the master channel's bend moves every note and its pressure is the
+    /// Aftertouch. With MPE off, channel pressure is the Aftertouch.
+    fn channel_expr(&mut self, ch: u8, kind: u8, value: f32) {
+        let v = if value.is_finite() { value } else { 0.0 };
+        let all = |k| mpe::ExprEvent { offset: 0, id: mpe::ALL_NOTES, kind: k, value: v };
+        if !self.mpe_on() {
+            if kind == 0 {
+                self.queue_expr(all(mpe::ExprKind::Pressure));
+            }
+            return;
+        }
+        let m3 = |k: usize| self.values[pr::M3 + k];
+        let upper = m3(pr::m3::MPE_ZONE) >= 0.5;
+        let members = m3(pr::m3::MPE_CHANNELS).round().clamp(1.0, 15.0) as u8;
+        let master = if upper { 15 } else { 0 };
+        let member = if upper { ch < 15 && ch >= 15 - members } else { ch >= 1 && ch <= members };
+        if ch == master {
+            match kind {
+                0 => self.queue_expr(all(mpe::ExprKind::Pressure)),
+                2 => self.ctl.bend = (0.5 + 0.5 * v).clamp(0.0, 1.0),
+                _ => {}
+            }
+            return;
+        }
+        if !member {
+            return;
+        }
+        let k = match kind {
+            0 => mpe::ExprKind::Pressure,
+            1 => mpe::ExprKind::Timbre,
+            _ => mpe::ExprKind::Bend,
+        };
+        for i in 0..self.chan_of.len() {
+            let (id, c) = self.chan_of[i];
+            if c == ch && id != 0 {
+                self.queue_expr(mpe::ExprEvent { offset: 0, id, kind: k, value: v });
+            }
+        }
     }
 
     fn swap_data(&mut self, data: FxData) -> Option<FxData> {

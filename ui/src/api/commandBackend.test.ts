@@ -23,7 +23,7 @@ function client() {
     closeDetached: unexpected, setDetachedZoom: unexpected, pickAudioFiles: unexpected,
     pickAudioFile: unexpected, pickFolder: unexpected, pickMidiFile: unexpected, pickMidiSave: unexpected,
     pickInstrumentFile: unexpected, pickSfzSave: unexpected,
-    pickMusicXmlFile: unexpected, pickMusicXmlSave: unexpected, pickCoverArt: unexpected, pickStyleFile: unexpected, pickStyleSave: unexpected,
+    pickMusicXmlFile: unexpected, pickMusicXmlSave: unexpected, pickCoverArt: unexpected, pickStyleFile: unexpected, pickStyleSave: unexpected, pickTuningFile: unexpected,
     projectOpen: unexpected, projectSave: unexpected, exportAudio: unexpected, exportStems: unexpected,
     exportVideo: unexpected, openAsk: unexpected, openDiscord: unexpected, openDocs: unexpected,
     openSourceCode: unexpected, openReleasePage: unexpected,

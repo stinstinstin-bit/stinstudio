@@ -2,6 +2,17 @@
 //! audio thread, smoothing, and the output guard.
 
 pub use crate::catalog::ParamDef;
+
+/// The song's key and scale for a running device that takes them by method, not by row
+/// (Forge, Contour, Carve): the engine sends it through `swap_data` when either changes, and
+/// the device hands the box back, so nothing is dropped on the audio thread.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SongData {
+    /// 0 = C … 11 = B, `None` = no key set.
+    pub key: Option<u8>,
+    /// `pitch::scale_mask` id.
+    pub scale: u32,
+}
 use crate::processor::FxData;
 
 use super::super::flush;

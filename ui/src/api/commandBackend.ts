@@ -11,7 +11,7 @@ export interface CommandTransport {
 export type BackendPlatform = Pick<Backend,
   | 'win' | 'subscribeTelemetry' | 'onOsDrop' | 'setTitle' | 'closeDetached' | 'setDetachedZoom'
   | 'pickAudioFiles' | 'pickAudioFile' | 'pickFolder' | 'pickMidiFile' | 'pickMidiSave' | 'pickInstrumentFile' | 'pickSfzSave'
-  | 'pickMusicXmlFile' | 'pickMusicXmlSave' | 'pickCoverArt' | 'pickStyleFile' | 'pickStyleSave'
+  | 'pickMusicXmlFile' | 'pickMusicXmlSave' | 'pickCoverArt' | 'pickStyleFile' | 'pickStyleSave' | 'pickTuningFile'
   | 'projectOpen' | 'projectSave' | 'projectExportZip' | 'exportAudio' | 'exportStems' | 'exportVideo'
   | 'openAsk' | 'openDiscord' | 'openDocs' | 'openSourceCode' | 'openReleasePage'
 >;
@@ -129,6 +129,27 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
       }
     },
     masterListenCancel: () => invoke('master_listen_cancel'),
+    carveMatch: fxId => invoke('carve_match', { fxId }),
+    pulseTake: chanId => invoke('pulse_take', { chanId }),
+    pulseExtractGroove: (chanId, from) => invoke('pulse_extract_groove', { chanId, patternId: from.patternId ?? null, sourceId: from.sourceId ?? null }),
+    vertexTuning: (chanId, path) => invoke('vertex_tuning', { chanId, path }),
+    keystoneTeach: (chanId, bars) => invoke('keystone_teach', { chanId, bars }),
+    chopScatter: (chanId, bars, seed) => invoke('chop_scatter', { chanId, bars, seed }),
+    carveSaveReference: fxId => invoke('carve_save_reference', { fxId }),
+    carveSketch: (fxId, points) => invoke('carve_sketch', { fxId, points }),
+    lensView: fxId => invoke('lens_view', { fxId }),
+    crestAssist: async (fxId, onProgress) => {
+      const off = onProgress
+        ? listen<{ fxId?: Id; progress?: number }>('crest-assist', p => {
+            if (p.fxId === fxId && typeof p.progress === 'number') onProgress(p.progress);
+          }).catch(() => null)
+        : null;
+      try {
+        return await invoke('crest_assist', { fxId });
+      } finally {
+        void off?.then(unlisten => unlisten?.(), () => {});
+      }
+    },
     sidechain: a => invoke('sidechain', { fxId: a.fxId ?? null, from: a.from ?? null, to: a.to ?? null, off: a.off ?? null, ifRevision: a.ifRevision ?? null, label: a.label ?? null }),
     trimClip: clipId => invoke('trim_clip', { clipId }),
     makeUnique: clipIds => invoke('make_unique', { clipIds }),

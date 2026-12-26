@@ -109,7 +109,7 @@ pub fn load_preset(v: &mut GroveState, index: usize) -> bool {
     if kit::preset_values(table(), p, &mut x).is_err() {
         return false;
     }
-    *v = GroveState { params: sparse(&x), preset: Some(index as u32), layer_b: None, multi: None, input: v.input };
+    *v = GroveState { params: sparse(&x), preset: Some(index as u32), layer_b: None, multi: None, input: v.input, ..Default::default() };
     true
 }
 
@@ -138,6 +138,8 @@ pub fn face() -> SuiteFace {
         tips: (0..8).map(|i| (t[i].id, gp::tooltip(i))).filter(|(_, s)| !s.is_empty()).collect(),
         presets: channel_presets().iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect(),
         sub: None,
+        // the song's key and scale always come from the song (`values`): no row to set by hand
+        hidden: vec![table()[r(R::SongKey)].id, table()[r(R::SongScale)].id],
     }
 }
 

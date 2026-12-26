@@ -4,10 +4,19 @@ What changed in each release of StinStudio (called WAVE up to 0.9.21). The newes
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
-## Unreleased
+## 0.9.60 — 2026-12-26
 
 ### Added
 
+- **StinStudio.** The app is called StinStudio everywhere it shows a name, with a new pink and blue icon. Songs save as .stinstudio files; older .synkopa songs still open.
+- **A Plugins tab in the Browser.** Every instrument and effect in one list: the StinStudio suite (Vertex, Pulse, Grove, Chop), the built-in instruments, every instrument and effect plugin, and Compass, Dig, Styles and the Trackpad. Click an instrument, or drag it onto the Channel Rack or a Playlist track, and it becomes its own channel ready to play; click or drag an effect onto a channel or mixer strip. Search matches names and makers.
+- **Free plugins inside the app.** Surge XT and Surge XT Effects (with their patches and wavetables), Vaporizer2, Cardinal, Dexed, JC303, OB-Xf, sfizz, Fire, Filt-R, Gate-12, Time-12, the ZL Equalizer, Compressor, Limiter and Splitter, Dragonfly Reverb, CHOW Tape, master_me and Dusk's Multi-Comp and Spectrum Analyzer ship with StinStudio and are in the plugin list on first launch, nothing to install.
+- **Instruments straight on the Playlist, no patterns.** Drag an instrument onto a Playlist track and the track plays it: click to make a note clip, double-click it to write notes in the Piano roll, drag its edge to make it longer. Songs made with patterns play as before.
+- **Session view.** Audio slots open in the sample editor, and clips drag between the Session view and the Playlist both ways.
+- **Chord keys.** With the typing keyboard on in the song-scale layout, keys 1 to 7 play the chords of the song key while the letter rows play the melody.
+- **Trackpad instrument.** Plugins › Tools › Trackpad plays the selected channel from the MacBook trackpad: slide sideways for two octaves of the song's scale, up for brighter, press harder for louder.
+- **Auto mix.** One button in the Mixer listens to the song once, fixes the clashes, clears the low end off everything but the kick and bass, sets a house balance and masters the song.
+- **Compass, Dig and Styles.** Compass reads the song's sections, energy and DJ-readiness over the Playlist, with genre Blueprints, transitions and reference checks. Dig finds sounds that fit the track by role, key, tempo and tone, or by humming them. Styles saves your sound (parts, groove, mix) and applies it to a channel, a new song or a whole song, with 15 factory Styles; new songs from a Style start with the bass ducking under the kick.
 - **Build: a build-up into your drop.** Add Build to a track, a bus or the master, or right-click the ruler and choose Add build here. One BUILD amount rises over the bars you choose and ends exactly at a marker named Drop (or the loop end): the low end clears, reverb and echo grow, a noise riser and a snare roll climb, then the drop hits dry. 19 presets, from Classic Lift to Tape Drop. A band over the ruler shows each build; drag its left edge to change the length.
 - **Forge, Expanse and Lens.** Three StinStudio suite effects share one face: a mode switch, eight big controls, presets with a Start here filter, and All controls for every setting. Forge shapes tone and drive (31 presets), Expanse builds space from rooms, echo and reverse (33 presets), and Lens checks a mix against a loudness target with readouts for peak-to-loudness, correlation, low-end mono and problems (13 presets). Every control can be automated and mapped to MIDI.
 - **Vertex on synth channels.** Play in Vertex on a Synth or Hybrid channel turns it into Vertex, the StinStudio suite synth, with the same face as the suite effects: an Engine switch, eight big controls, 22 presets with Start here, and All controls in groups. Every Vertex control can be automated and mapped to MIDI. Full plays the new engine (slides and the Hybrid recordings are not played there yet); Classic plays the channel's original sound.
@@ -28,6 +37,13 @@ shown in the app after an update and is published as the release notes (see
 - **Expanse Convolve: real spaces from impulse responses.** A fifth mode plays 16 rooms, plates, halls, springs and vintage units of our own, or your own WAV, FLAC or AIFF file (IR file… in the title bar; it is saved with the song). Size, Decay, Pre-delay, Tone and Width on the face, trims, Reverse and True stereo in All controls; it adds no latency and changing an IR lets the old one ring out. 11 new presets, Convolve Start, Clap Room IR, Drum Bus Glue and Lush Vocal Plate among them.
 - **Older projects upgrade on open.** Reverb and Delay become Expanse Classic, and Saturator, Multiband and Patina become Forge Classic, Pump, Warp, Half-Speed and Filter become Contour Classic, Compressor, FET, Gate and De-esser become Grip Legacy, the EQ becomes Carve Legacy, Limiter and Master become Crest Legacy, Chords becomes Keystone Read, Chorus, Phaser and Stereo become Gyre Classic, Pitch Correct, Pitch & Formant, Vocal Leveler, Denoiser and Vocoder become Lyric Legacy, and Bloom becomes Grove Classic. They sound exactly as before, a copy of the file is kept next to it (name.before-suite), and Restore original sound in the effect brings back the old effect with its automation.
 - **Older synth and Hybrid channels open as Vertex Classic.** They sound exactly as before. Switch Engine to Full for the new sound, or Restore original sound to go back to the old synth screen.
+
+### Fixed
+
+- **Every suite control does something.** Each knob, switch and choice in the suite's effects and instruments was played through the engine to check that moving it changes the sound, and the ones that changed nothing now work. Build's Pump, Motion and Stutter, Crest's Punch and dragging a single Style part are finished. Grove's Audio in on a channel plays the mixer track you pick.
+- **Pulse.** Each of the 32 lanes can play a recording beside its synth sound (Load… on the lane). Perform's Record writes the pads you played as a new pattern. The Groove choice User plays a groove you Extract from a pattern or a recording. The kick's click follows its pitch.
+- **Vertex.** With Layers on, All controls edits Layer A or Layer B. The panel loads the recording for Loaded sample, wavetables into User 1 to 8, a Scala .scl or .tun file for the Loaded table tuning, and picks the mixer track an oscillator in Input mode plays. The Acid factory bank, MPE (pressure, timbre and per-note bend) and the Suite slots' engines all play.
+- **Chop and Keystone.** Chop's Vocal mode can Scatter its slices into a new pattern and throws an echo on them, and Chop Classic shows its controls. Keystone's Link follows the other Keystones in the song, and its panel has Teach (play your own part for it to follow) and a 25-key Audition keyboard.
 
 ## 0.9.59 — 2026-12-15
 

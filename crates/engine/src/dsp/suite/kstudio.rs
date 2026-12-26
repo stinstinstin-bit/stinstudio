@@ -11,11 +11,12 @@
 //! "Use as notes" prints it into a pattern ([`pattern_notes`]), which the MIDI export writes out.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use super::keystone::library::{self, Part, GENRES, PARTS};
 use super::keystone::params::{idx, N, TABLE};
 use super::keystone::theory::{self, Key};
-use super::keystone::{Keystone, NoteBuf};
+use super::keystone::{Keystone, LinkBus, NoteBuf};
 use super::kit::{self, ParamDef};
 use crate::model::{Id, KeystoneState, Project};
 use crate::processor::FxData;
@@ -83,8 +84,12 @@ pub struct NoteSlot {
 }
 
 /// A ready slot for Keystone state `s` in project `p` (off the audio thread).
-pub fn slot(s: &KeystoneState, p: &Project) -> Box<NoteSlot> {
+///
+/// `link` is the song's one Link bus: a Leader publishes the chord it plays there, a Follower
+/// plays over it (an Off slot ignores it).
+pub fn slot(s: &KeystoneState, p: &Project, link: &Arc<LinkBus>) -> Box<NoteSlot> {
     let mut ks = Keystone::new();
+    ks.set_link(Some(link.clone()));
     ks.set_values(&values(s));
     ks.set_song_key(song_key(p));
     if let Some(gi) = s.style {
@@ -95,10 +100,16 @@ pub fn slot(s: &KeystoneState, p: &Project) -> Box<NoteSlot> {
 
 /// Instrument `inst` for channel `chan` as an instance, with the channel's Keystone in front of
 /// it when it has one (an offline render's own instances).
-pub fn instance(chan: Id, inst: Box<dyn crate::processor::Instrument>, max_block: usize, p: &Project) -> Box<crate::plug::PlugInst> {
+pub fn instance(
+    chan: Id,
+    inst: Box<dyn crate::processor::Instrument>,
+    max_block: usize,
+    p: &Project,
+    link: &Arc<LinkBus>,
+) -> Box<crate::plug::PlugInst> {
     let mut pi = crate::plug::PlugInst::new(chan, inst, max_block);
     if let Some(s) = state(p, chan) {
-        pi.set_notes(Some(slot(s, p)));
+        pi.set_notes(Some(slot(s, p, link)));
     }
     Box::new(pi)
 }
@@ -117,6 +128,67 @@ pub fn pattern_notes(s: &KeystoneState, p: &Project, chan: Id, bars: u32) -> Vec
     let input = s.style.map(|gi| library::genre_input(gi as usize)).unwrap_or_default();
     let notes = Keystone::print(&values(s), song_key(p), input, bars.clamp(1, 16), p.bpm.clamp(20.0, 999.0), &[]);
     library::to_model_notes(&notes, chan)
+}
+
+/// One bar of the Teach overlay: what channel `chan`'s Keystone plays there, named.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeachBar {
+    /// The chord (or, for a line of single notes, the notes) it plays, as "Am" or "A C E".
+    pub name: String,
+    /// The chord's numeral in the key ("i", "VI", "iv°"), when its root is in the key.
+    pub numeral: Option<String>,
+}
+
+/// The Teach overlay: the key Keystone plays in and its first `bars` bars, each bar's chord and
+/// numeral in that key (the same notes as [`pattern_notes`]).
+pub fn teach(s: &KeystoneState, p: &Project, chan: Id, bars: u32) -> (String, Vec<TeachBar>) {
+    const NAMES: [&str; 12] = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+    let v = values(s);
+    let key = match song_key(p) {
+        Some(k) if v[idx::FOLLOW_KEY] > 0.5 => k,
+        _ => Key::new(v[idx::KEY].round() as u8, v[idx::SCALE].round() as usize),
+    };
+    let minor = key.contains(i32::from(key.root) + 3) && !key.contains(i32::from(key.root) + 4);
+    let key_name = format!("{} {}", NAMES[usize::from(key.root % 12)], if minor { "minor" } else { "major" });
+    let notes = pattern_notes(s, p, chan, bars);
+    let out = (0..bars.clamp(1, 16))
+        .map(|b| {
+            let mut ps: Vec<u8> = notes.iter().filter(|n| (n.step / 16.0).floor() as u32 == b).filter_map(|n| n.p).collect();
+            ps.sort_unstable();
+            ps.dedup();
+            match theory::name_notes(&ps).filter(|_| ps.len() >= 3) {
+                Some((root, q)) => {
+                    let m = q.suffix().starts_with('m') && !q.suffix().starts_with("maj");
+                    let dim = q.suffix().contains("dim");
+                    let (d, exact) = key.degree_of(i32::from(root) + 60);
+                    let numeral = (exact && key.len() == 7).then(|| {
+                        let r = ["I", "II", "III", "IV", "V", "VI", "VII"][d.rem_euclid(7) as usize];
+                        if dim {
+                            format!("{}°", r.to_lowercase())
+                        } else if m {
+                            r.to_lowercase()
+                        } else {
+                            r.to_string()
+                        }
+                    });
+                    TeachBar { name: format!("{}{}", NAMES[usize::from(root % 12)], q.suffix()), numeral }
+                }
+                None => {
+                    let mut pcs: Vec<u8> = ps.iter().map(|p| p % 12).collect();
+                    pcs.dedup();
+                    pcs.truncate(4);
+                    let name = if pcs.is_empty() {
+                        "—".to_string()
+                    } else {
+                        pcs.iter().map(|p| NAMES[usize::from(*p)]).collect::<Vec<_>>().join(" ")
+                    };
+                    TeachBar { name, numeral: None }
+                }
+            }
+        })
+        .collect();
+    (key_name, out)
 }
 
 /// [`pattern_notes`] as new pattern `id` of `bars` bars, named after the style and part.

@@ -1,0 +1,967 @@
+# Carve spec. A band does nothing at its defaults: shape Bell with gain 0 (bands.rs:378 spec_now), and bands 2-24 start off.
+# 'bands_on' is not a band count: it is Split mode's 'Bands work on' (mod.rs:273). A band becomes audible with bN_on 1 AND
+# a nonzero gain (bell), a cut shape, Move Dynamic (bell, range != 0) or Move Spectral.
+
+# ---- globals ----
+scene lin_res_linear_phase
+  mode 0
+  set phase 2
+  covers lin_res
+  # latency = linear::latency_for(res) (linear.rs:36), kernel handed over in studio.rs:370
+scene color_character
+  mode 0
+  set character 1
+  covers color
+  # sat drive = color (mod.rs:282-292), only when character != 0 (mod.rs:619)
+scene parallel_two_dynamic
+  mode 0
+  set b1_move 1
+  set b1_freq 100
+  set b1_thr -40
+  set b1_range -20
+  set b2_on 1
+  set b2_move 1
+  set b2_freq 100
+  set b2_thr -40
+  set b2_range -20
+  covers parallel
+  # series vs summed dynamic bands (mod.rs:549-571, 694-704)
+scene split_peak
+  mode 3
+  set split_type 4
+  covers split_thr
+  # split.rs:92-95
+scene split_transient
+  mode 3
+  set split_type 3
+  covers split_speed
+  # split.rs:61-64, 77-90
+scene split_bands_on
+  mode 3
+  set listen 1
+  set b1_gain 12
+  covers bands_on
+  # pre_split (mod.rs:273, 763): Part A leaves B unprocessed; listen B to hear it (bands and the LR split are LTI, so A alone would not change)
+scene match_learning
+  mode 1
+  input key
+  watch meters
+  covers match_learn
+  # learning feeds meters 28-29 (mod.rs:643, 949-950); no audio path
+display match_amount -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
+display match_smooth -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
+display match_bands -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
+display match_source -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
+display sketch_over -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
+
+# ---- band 1 ----
+scene b1_static
+  mode 0
+  set b1_gain 12
+  set b1_freq 1000
+  covers b1_on b1_freq b1_q b1_place depth
+scene b1_cut
+  mode 0
+  set b1_shape 3
+  set b1_freq 500
+  set b1_slope 24
+  covers b1_slope b1_classic
+scene b1_dynamic
+  mode 0
+  set b1_move 1
+  set b1_freq 100
+  set b1_range -20
+  input beat
+  input key
+  covers b1_thr b1_auto_thr b1_ratio b1_knee b1_att b1_rel b1_auto_rel b1_range b1_source b1_scf
+scene b1_spectral
+  mode 0
+  set b1_move 2
+  set b1_freq 330
+  set b1_thr -60
+  set b1_range -12
+  covers b1_density quality
+  # quality sets the STFT size and so the latency (spectral.rs:50, mod.rs:1205) and the control period (mod.rs:491)
+# ---- band 2 ----
+scene b2_static
+  mode 0
+  set b2_on 1
+  set b2_gain 12
+  set b2_freq 1000
+  covers b2_on b2_freq b2_q b2_place
+scene b2_cut
+  mode 0
+  set b2_on 1
+  set b2_shape 3
+  set b2_freq 500
+  set b2_slope 24
+  covers b2_slope b2_classic
+scene b2_dynamic
+  mode 0
+  set b2_on 1
+  set b2_move 1
+  set b2_freq 100
+  set b2_range -20
+  input beat
+  input key
+  covers b2_thr b2_auto_thr b2_ratio b2_knee b2_att b2_rel b2_auto_rel b2_range b2_source b2_scf
+scene b2_spectral
+  mode 0
+  set b2_on 1
+  set b2_move 2
+  set b2_freq 330
+  set b2_thr -60
+  set b2_range -12
+  covers b2_density
+# ---- band 3 ----
+scene b3_static
+  mode 0
+  set b3_on 1
+  set b3_gain 12
+  set b3_freq 1000
+  covers b3_on b3_freq b3_q b3_place
+scene b3_cut
+  mode 0
+  set b3_on 1
+  set b3_shape 3
+  set b3_freq 500
+  set b3_slope 24
+  covers b3_slope b3_classic
+scene b3_dynamic
+  mode 0
+  set b3_on 1
+  set b3_move 1
+  set b3_freq 100
+  set b3_range -20
+  input beat
+  input key
+  covers b3_thr b3_auto_thr b3_ratio b3_knee b3_att b3_rel b3_auto_rel b3_range b3_source b3_scf
+scene b3_spectral
+  mode 0
+  set b3_on 1
+  set b3_move 2
+  set b3_freq 330
+  set b3_thr -60
+  set b3_range -12
+  covers b3_density
+# ---- band 4 ----
+scene b4_static
+  mode 0
+  set b4_on 1
+  set b4_gain 12
+  set b4_freq 1000
+  covers b4_on b4_freq b4_q b4_place
+scene b4_cut
+  mode 0
+  set b4_on 1
+  set b4_shape 3
+  set b4_freq 500
+  set b4_slope 24
+  covers b4_slope b4_classic
+scene b4_dynamic
+  mode 0
+  set b4_on 1
+  set b4_move 1
+  set b4_freq 100
+  set b4_range -20
+  input beat
+  input key
+  covers b4_thr b4_auto_thr b4_ratio b4_knee b4_att b4_rel b4_auto_rel b4_range b4_source b4_scf
+scene b4_spectral
+  mode 0
+  set b4_on 1
+  set b4_move 2
+  set b4_freq 330
+  set b4_thr -60
+  set b4_range -12
+  covers b4_density
+# ---- band 5 ----
+scene b5_static
+  mode 0
+  set b5_on 1
+  set b5_gain 12
+  set b5_freq 1000
+  covers b5_on b5_freq b5_q b5_place
+scene b5_cut
+  mode 0
+  set b5_on 1
+  set b5_shape 3
+  set b5_freq 500
+  set b5_slope 24
+  covers b5_slope b5_classic
+scene b5_dynamic
+  mode 0
+  set b5_on 1
+  set b5_move 1
+  set b5_freq 100
+  set b5_range -20
+  input beat
+  input key
+  covers b5_thr b5_auto_thr b5_ratio b5_knee b5_att b5_rel b5_auto_rel b5_range b5_source b5_scf
+scene b5_spectral
+  mode 0
+  set b5_on 1
+  set b5_move 2
+  set b5_freq 330
+  set b5_thr -60
+  set b5_range -12
+  covers b5_density
+# ---- band 6 ----
+scene b6_static
+  mode 0
+  set b6_on 1
+  set b6_gain 12
+  set b6_freq 1000
+  covers b6_on b6_freq b6_q b6_place
+scene b6_cut
+  mode 0
+  set b6_on 1
+  set b6_shape 3
+  set b6_freq 500
+  set b6_slope 24
+  covers b6_slope b6_classic
+scene b6_dynamic
+  mode 0
+  set b6_on 1
+  set b6_move 1
+  set b6_freq 100
+  set b6_range -20
+  input beat
+  input key
+  covers b6_thr b6_auto_thr b6_ratio b6_knee b6_att b6_rel b6_auto_rel b6_range b6_source b6_scf
+scene b6_spectral
+  mode 0
+  set b6_on 1
+  set b6_move 2
+  set b6_freq 330
+  set b6_thr -60
+  set b6_range -12
+  covers b6_density
+# ---- band 7 ----
+scene b7_static
+  mode 0
+  set b7_on 1
+  set b7_gain 12
+  set b7_freq 1000
+  covers b7_on b7_freq b7_q b7_place
+scene b7_cut
+  mode 0
+  set b7_on 1
+  set b7_shape 3
+  set b7_freq 500
+  set b7_slope 24
+  covers b7_slope b7_classic
+scene b7_dynamic
+  mode 0
+  set b7_on 1
+  set b7_move 1
+  set b7_freq 100
+  set b7_range -20
+  input beat
+  input key
+  covers b7_thr b7_auto_thr b7_ratio b7_knee b7_att b7_rel b7_auto_rel b7_range b7_source b7_scf
+scene b7_spectral
+  mode 0
+  set b7_on 1
+  set b7_move 2
+  set b7_freq 330
+  set b7_thr -60
+  set b7_range -12
+  covers b7_density
+# ---- band 8 ----
+scene b8_static
+  mode 0
+  set b8_on 1
+  set b8_gain 12
+  set b8_freq 1000
+  covers b8_on b8_freq b8_q b8_place
+scene b8_cut
+  mode 0
+  set b8_on 1
+  set b8_shape 3
+  set b8_freq 500
+  set b8_slope 24
+  covers b8_slope b8_classic
+scene b8_dynamic
+  mode 0
+  set b8_on 1
+  set b8_move 1
+  set b8_freq 100
+  set b8_range -20
+  input beat
+  input key
+  covers b8_thr b8_auto_thr b8_ratio b8_knee b8_att b8_rel b8_auto_rel b8_range b8_source b8_scf
+scene b8_spectral
+  mode 0
+  set b8_on 1
+  set b8_move 2
+  set b8_freq 330
+  set b8_thr -60
+  set b8_range -12
+  covers b8_density
+# ---- band 9 ----
+scene b9_static
+  mode 0
+  set b9_on 1
+  set b9_gain 12
+  set b9_freq 1000
+  covers b9_on b9_freq b9_q b9_place
+scene b9_cut
+  mode 0
+  set b9_on 1
+  set b9_shape 3
+  set b9_freq 500
+  set b9_slope 24
+  covers b9_slope b9_classic
+scene b9_dynamic
+  mode 0
+  set b9_on 1
+  set b9_move 1
+  set b9_freq 100
+  set b9_range -20
+  input beat
+  input key
+  covers b9_thr b9_auto_thr b9_ratio b9_knee b9_att b9_rel b9_auto_rel b9_range b9_source b9_scf
+scene b9_spectral
+  mode 0
+  set b9_on 1
+  set b9_move 2
+  set b9_freq 330
+  set b9_thr -60
+  set b9_range -12
+  covers b9_density
+# ---- band 10 ----
+scene b10_static
+  mode 0
+  set b10_on 1
+  set b10_gain 12
+  set b10_freq 1000
+  covers b10_on b10_freq b10_q b10_place
+scene b10_cut
+  mode 0
+  set b10_on 1
+  set b10_shape 3
+  set b10_freq 500
+  set b10_slope 24
+  covers b10_slope b10_classic
+scene b10_dynamic
+  mode 0
+  set b10_on 1
+  set b10_move 1
+  set b10_freq 100
+  set b10_range -20
+  input beat
+  input key
+  covers b10_thr b10_auto_thr b10_ratio b10_knee b10_att b10_rel b10_auto_rel b10_range b10_source b10_scf
+scene b10_spectral
+  mode 0
+  set b10_on 1
+  set b10_move 2
+  set b10_freq 330
+  set b10_thr -60
+  set b10_range -12
+  covers b10_density
+# ---- band 11 ----
+scene b11_static
+  mode 0
+  set b11_on 1
+  set b11_gain 12
+  set b11_freq 1000
+  covers b11_on b11_freq b11_q b11_place
+scene b11_cut
+  mode 0
+  set b11_on 1
+  set b11_shape 3
+  set b11_freq 500
+  set b11_slope 24
+  covers b11_slope b11_classic
+scene b11_dynamic
+  mode 0
+  set b11_on 1
+  set b11_move 1
+  set b11_freq 100
+  set b11_range -20
+  input beat
+  input key
+  covers b11_thr b11_auto_thr b11_ratio b11_knee b11_att b11_rel b11_auto_rel b11_range b11_source b11_scf
+scene b11_spectral
+  mode 0
+  set b11_on 1
+  set b11_move 2
+  set b11_freq 330
+  set b11_thr -60
+  set b11_range -12
+  covers b11_density
+# ---- band 12 ----
+scene b12_static
+  mode 0
+  set b12_on 1
+  set b12_gain 12
+  set b12_freq 1000
+  covers b12_on b12_freq b12_q b12_place
+scene b12_cut
+  mode 0
+  set b12_on 1
+  set b12_shape 3
+  set b12_freq 500
+  set b12_slope 24
+  covers b12_slope b12_classic
+scene b12_dynamic
+  mode 0
+  set b12_on 1
+  set b12_move 1
+  set b12_freq 100
+  set b12_range -20
+  input beat
+  input key
+  covers b12_thr b12_auto_thr b12_ratio b12_knee b12_att b12_rel b12_auto_rel b12_range b12_source b12_scf
+scene b12_spectral
+  mode 0
+  set b12_on 1
+  set b12_move 2
+  set b12_freq 330
+  set b12_thr -60
+  set b12_range -12
+  covers b12_density
+# ---- band 13 ----
+scene b13_static
+  mode 0
+  set b13_on 1
+  set b13_gain 12
+  set b13_freq 1000
+  covers b13_on b13_freq b13_q b13_place
+scene b13_cut
+  mode 0
+  set b13_on 1
+  set b13_shape 3
+  set b13_freq 500
+  set b13_slope 24
+  covers b13_slope b13_classic
+scene b13_dynamic
+  mode 0
+  set b13_on 1
+  set b13_move 1
+  set b13_freq 100
+  set b13_range -20
+  input beat
+  input key
+  covers b13_thr b13_auto_thr b13_ratio b13_knee b13_att b13_rel b13_auto_rel b13_range b13_source b13_scf
+scene b13_spectral
+  mode 0
+  set b13_on 1
+  set b13_move 2
+  set b13_freq 330
+  set b13_thr -60
+  set b13_range -12
+  covers b13_density
+# ---- band 14 ----
+scene b14_static
+  mode 0
+  set b14_on 1
+  set b14_gain 12
+  set b14_freq 1000
+  covers b14_on b14_freq b14_q b14_place
+scene b14_cut
+  mode 0
+  set b14_on 1
+  set b14_shape 3
+  set b14_freq 500
+  set b14_slope 24
+  covers b14_slope b14_classic
+scene b14_dynamic
+  mode 0
+  set b14_on 1
+  set b14_move 1
+  set b14_freq 100
+  set b14_range -20
+  input beat
+  input key
+  covers b14_thr b14_auto_thr b14_ratio b14_knee b14_att b14_rel b14_auto_rel b14_range b14_source b14_scf
+scene b14_spectral
+  mode 0
+  set b14_on 1
+  set b14_move 2
+  set b14_freq 330
+  set b14_thr -60
+  set b14_range -12
+  covers b14_density
+# ---- band 15 ----
+scene b15_static
+  mode 0
+  set b15_on 1
+  set b15_gain 12
+  set b15_freq 1000
+  covers b15_on b15_freq b15_q b15_place
+scene b15_cut
+  mode 0
+  set b15_on 1
+  set b15_shape 3
+  set b15_freq 500
+  set b15_slope 24
+  covers b15_slope b15_classic
+scene b15_dynamic
+  mode 0
+  set b15_on 1
+  set b15_move 1
+  set b15_freq 100
+  set b15_range -20
+  input beat
+  input key
+  covers b15_thr b15_auto_thr b15_ratio b15_knee b15_att b15_rel b15_auto_rel b15_range b15_source b15_scf
+scene b15_spectral
+  mode 0
+  set b15_on 1
+  set b15_move 2
+  set b15_freq 330
+  set b15_thr -60
+  set b15_range -12
+  covers b15_density
+# ---- band 16 ----
+scene b16_static
+  mode 0
+  set b16_on 1
+  set b16_gain 12
+  set b16_freq 1000
+  covers b16_on b16_freq b16_q b16_place
+scene b16_cut
+  mode 0
+  set b16_on 1
+  set b16_shape 3
+  set b16_freq 500
+  set b16_slope 24
+  covers b16_slope b16_classic
+scene b16_dynamic
+  mode 0
+  set b16_on 1
+  set b16_move 1
+  set b16_freq 100
+  set b16_range -20
+  input beat
+  input key
+  covers b16_thr b16_auto_thr b16_ratio b16_knee b16_att b16_rel b16_auto_rel b16_range b16_source b16_scf
+scene b16_spectral
+  mode 0
+  set b16_on 1
+  set b16_move 2
+  set b16_freq 330
+  set b16_thr -60
+  set b16_range -12
+  covers b16_density
+# ---- band 17 ----
+scene b17_static
+  mode 0
+  set b17_on 1
+  set b17_gain 12
+  set b17_freq 1000
+  covers b17_on b17_freq b17_q b17_place
+scene b17_cut
+  mode 0
+  set b17_on 1
+  set b17_shape 3
+  set b17_freq 500
+  set b17_slope 24
+  covers b17_slope b17_classic
+scene b17_dynamic
+  mode 0
+  set b17_on 1
+  set b17_move 1
+  set b17_freq 100
+  set b17_range -20
+  input beat
+  input key
+  covers b17_thr b17_auto_thr b17_ratio b17_knee b17_att b17_rel b17_auto_rel b17_range b17_source b17_scf
+scene b17_spectral
+  mode 0
+  set b17_on 1
+  set b17_move 2
+  set b17_freq 330
+  set b17_thr -60
+  set b17_range -12
+  covers b17_density
+# ---- band 18 ----
+scene b18_static
+  mode 0
+  set b18_on 1
+  set b18_gain 12
+  set b18_freq 1000
+  covers b18_on b18_freq b18_q b18_place
+scene b18_cut
+  mode 0
+  set b18_on 1
+  set b18_shape 3
+  set b18_freq 500
+  set b18_slope 24
+  covers b18_slope b18_classic
+scene b18_dynamic
+  mode 0
+  set b18_on 1
+  set b18_move 1
+  set b18_freq 100
+  set b18_range -20
+  input beat
+  input key
+  covers b18_thr b18_auto_thr b18_ratio b18_knee b18_att b18_rel b18_auto_rel b18_range b18_source b18_scf
+scene b18_spectral
+  mode 0
+  set b18_on 1
+  set b18_move 2
+  set b18_freq 330
+  set b18_thr -60
+  set b18_range -12
+  covers b18_density
+# ---- band 19 ----
+scene b19_static
+  mode 0
+  set b19_on 1
+  set b19_gain 12
+  set b19_freq 1000
+  covers b19_on b19_freq b19_q b19_place
+scene b19_cut
+  mode 0
+  set b19_on 1
+  set b19_shape 3
+  set b19_freq 500
+  set b19_slope 24
+  covers b19_slope b19_classic
+scene b19_dynamic
+  mode 0
+  set b19_on 1
+  set b19_move 1
+  set b19_freq 100
+  set b19_range -20
+  input beat
+  input key
+  covers b19_thr b19_auto_thr b19_ratio b19_knee b19_att b19_rel b19_auto_rel b19_range b19_source b19_scf
+scene b19_spectral
+  mode 0
+  set b19_on 1
+  set b19_move 2
+  set b19_freq 330
+  set b19_thr -60
+  set b19_range -12
+  covers b19_density
+# ---- band 20 ----
+scene b20_static
+  mode 0
+  set b20_on 1
+  set b20_gain 12
+  set b20_freq 1000
+  covers b20_on b20_freq b20_q b20_place
+scene b20_cut
+  mode 0
+  set b20_on 1
+  set b20_shape 3
+  set b20_freq 500
+  set b20_slope 24
+  covers b20_slope b20_classic
+scene b20_dynamic
+  mode 0
+  set b20_on 1
+  set b20_move 1
+  set b20_freq 100
+  set b20_range -20
+  input beat
+  input key
+  covers b20_thr b20_auto_thr b20_ratio b20_knee b20_att b20_rel b20_auto_rel b20_range b20_source b20_scf
+scene b20_spectral
+  mode 0
+  set b20_on 1
+  set b20_move 2
+  set b20_freq 330
+  set b20_thr -60
+  set b20_range -12
+  covers b20_density
+# ---- band 21 ----
+scene b21_static
+  mode 0
+  set b21_on 1
+  set b21_gain 12
+  set b21_freq 1000
+  covers b21_on b21_freq b21_q b21_place
+scene b21_cut
+  mode 0
+  set b21_on 1
+  set b21_shape 3
+  set b21_freq 500
+  set b21_slope 24
+  covers b21_slope b21_classic
+scene b21_dynamic
+  mode 0
+  set b21_on 1
+  set b21_move 1
+  set b21_freq 100
+  set b21_range -20
+  input beat
+  input key
+  covers b21_thr b21_auto_thr b21_ratio b21_knee b21_att b21_rel b21_auto_rel b21_range b21_source b21_scf
+scene b21_spectral
+  mode 0
+  set b21_on 1
+  set b21_move 2
+  set b21_freq 330
+  set b21_thr -60
+  set b21_range -12
+  covers b21_density
+# ---- band 22 ----
+scene b22_static
+  mode 0
+  set b22_on 1
+  set b22_gain 12
+  set b22_freq 1000
+  covers b22_on b22_freq b22_q b22_place
+scene b22_cut
+  mode 0
+  set b22_on 1
+  set b22_shape 3
+  set b22_freq 500
+  set b22_slope 24
+  covers b22_slope b22_classic
+scene b22_dynamic
+  mode 0
+  set b22_on 1
+  set b22_move 1
+  set b22_freq 100
+  set b22_range -20
+  input beat
+  input key
+  covers b22_thr b22_auto_thr b22_ratio b22_knee b22_att b22_rel b22_auto_rel b22_range b22_source b22_scf
+scene b22_spectral
+  mode 0
+  set b22_on 1
+  set b22_move 2
+  set b22_freq 330
+  set b22_thr -60
+  set b22_range -12
+  covers b22_density
+# ---- band 23 ----
+scene b23_static
+  mode 0
+  set b23_on 1
+  set b23_gain 12
+  set b23_freq 1000
+  covers b23_on b23_freq b23_q b23_place
+scene b23_cut
+  mode 0
+  set b23_on 1
+  set b23_shape 3
+  set b23_freq 500
+  set b23_slope 24
+  covers b23_slope b23_classic
+scene b23_dynamic
+  mode 0
+  set b23_on 1
+  set b23_move 1
+  set b23_freq 100
+  set b23_range -20
+  input beat
+  input key
+  covers b23_thr b23_auto_thr b23_ratio b23_knee b23_att b23_rel b23_auto_rel b23_range b23_source b23_scf
+scene b23_spectral
+  mode 0
+  set b23_on 1
+  set b23_move 2
+  set b23_freq 330
+  set b23_thr -60
+  set b23_range -12
+  covers b23_density
+# ---- band 24 ----
+scene b24_static
+  mode 0
+  set b24_on 1
+  set b24_gain 12
+  set b24_freq 1000
+  covers b24_on b24_freq b24_q b24_place
+scene b24_cut
+  mode 0
+  set b24_on 1
+  set b24_shape 3
+  set b24_freq 500
+  set b24_slope 24
+  covers b24_slope b24_classic
+scene b24_dynamic
+  mode 0
+  set b24_on 1
+  set b24_move 1
+  set b24_freq 100
+  set b24_range -20
+  input beat
+  input key
+  covers b24_thr b24_auto_thr b24_ratio b24_knee b24_att b24_rel b24_auto_rel b24_range b24_source b24_scf
+scene b24_spectral
+  mode 0
+  set b24_on 1
+  set b24_move 2
+  set b24_freq 330
+  set b24_thr -60
+  set b24_range -12
+  covers b24_density
+
+# Follow root: the band moves with the song key (studio::create_in and kit::SongData)
+scene b1_follow
+  mode 0
+  set b1_on 1
+  set b1_gain 12
+  set b1_freq 1000
+  song 7 1
+  covers b1_follow
+scene b2_follow
+  mode 0
+  set b2_on 1
+  set b2_gain 12
+  set b2_freq 1000
+  song 7 1
+  covers b2_follow
+scene b3_follow
+  mode 0
+  set b3_on 1
+  set b3_gain 12
+  set b3_freq 1000
+  song 7 1
+  covers b3_follow
+scene b4_follow
+  mode 0
+  set b4_on 1
+  set b4_gain 12
+  set b4_freq 1000
+  song 7 1
+  covers b4_follow
+scene b5_follow
+  mode 0
+  set b5_on 1
+  set b5_gain 12
+  set b5_freq 1000
+  song 7 1
+  covers b5_follow
+scene b6_follow
+  mode 0
+  set b6_on 1
+  set b6_gain 12
+  set b6_freq 1000
+  song 7 1
+  covers b6_follow
+scene b7_follow
+  mode 0
+  set b7_on 1
+  set b7_gain 12
+  set b7_freq 1000
+  song 7 1
+  covers b7_follow
+scene b8_follow
+  mode 0
+  set b8_on 1
+  set b8_gain 12
+  set b8_freq 1000
+  song 7 1
+  covers b8_follow
+scene b9_follow
+  mode 0
+  set b9_on 1
+  set b9_gain 12
+  set b9_freq 1000
+  song 7 1
+  covers b9_follow
+scene b10_follow
+  mode 0
+  set b10_on 1
+  set b10_gain 12
+  set b10_freq 1000
+  song 7 1
+  covers b10_follow
+scene b11_follow
+  mode 0
+  set b11_on 1
+  set b11_gain 12
+  set b11_freq 1000
+  song 7 1
+  covers b11_follow
+scene b12_follow
+  mode 0
+  set b12_on 1
+  set b12_gain 12
+  set b12_freq 1000
+  song 7 1
+  covers b12_follow
+scene b13_follow
+  mode 0
+  set b13_on 1
+  set b13_gain 12
+  set b13_freq 1000
+  song 7 1
+  covers b13_follow
+scene b14_follow
+  mode 0
+  set b14_on 1
+  set b14_gain 12
+  set b14_freq 1000
+  song 7 1
+  covers b14_follow
+scene b15_follow
+  mode 0
+  set b15_on 1
+  set b15_gain 12
+  set b15_freq 1000
+  song 7 1
+  covers b15_follow
+scene b16_follow
+  mode 0
+  set b16_on 1
+  set b16_gain 12
+  set b16_freq 1000
+  song 7 1
+  covers b16_follow
+scene b17_follow
+  mode 0
+  set b17_on 1
+  set b17_gain 12
+  set b17_freq 1000
+  song 7 1
+  covers b17_follow
+scene b18_follow
+  mode 0
+  set b18_on 1
+  set b18_gain 12
+  set b18_freq 1000
+  song 7 1
+  covers b18_follow
+scene b19_follow
+  mode 0
+  set b19_on 1
+  set b19_gain 12
+  set b19_freq 1000
+  song 7 1
+  covers b19_follow
+scene b20_follow
+  mode 0
+  set b20_on 1
+  set b20_gain 12
+  set b20_freq 1000
+  song 7 1
+  covers b20_follow
+scene b21_follow
+  mode 0
+  set b21_on 1
+  set b21_gain 12
+  set b21_freq 1000
+  song 7 1
+  covers b21_follow
+scene b22_follow
+  mode 0
+  set b22_on 1
+  set b22_gain 12
+  set b22_freq 1000
+  song 7 1
+  covers b22_follow
+scene b23_follow
+  mode 0
+  set b23_on 1
+  set b23_gain 12
+  set b23_freq 1000
+  song 7 1
+  covers b23_follow
+scene b24_follow
+  mode 0
+  set b24_on 1
+  set b24_gain 12
+  set b24_freq 1000
+  song 7 1
+  covers b24_follow

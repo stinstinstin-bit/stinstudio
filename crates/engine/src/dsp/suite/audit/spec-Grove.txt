@@ -1,0 +1,158 @@
+# Grove: quiet controls (199). Mode: 0 Layers, 1 Morph, 2 Audio in.
+# On an insert (studio::create_in) Grove always runs Audio in: studio::values forces mode 2
+# (studio.rs:231-234) and Grove's Processor side is process_fx only (grove/mod.rs:1147-1160, no
+# note_ons). Every voice row (layers a_/b_/c_/d_, amp env, Env 2/3, filter 2 and routing, LFOs, step
+# sequencers, matrix slots, Eco) is read only by the voices (build_ctl, grove/mod.rs:540-670 ->
+# voice.rs), which start only from Instrument::process NoteOn events on a Grove channel. Audio in reads
+# none of them (build_inctl, grove/mod.rs:674-718). So those scenes need the instrument path.
+# Song rows: studio::values overwrites song_key/song_scale from the Project (studio.rs:250-254).
+
+# ================= Audio in (the insert, mode 2)
+scene ai-pump
+  mode 2
+  set pump 60               # curve and rate are read only while Pump > 0 (grove/mod.rs:963)
+  covers pump_curve pump_rate
+
+scene ai-path
+  mode 2
+  set path 1                # Circle; length and depth are read only with a path on (grove/mod.rs:416-443)
+  secs 2
+  covers path_bars path_depth
+
+scene ai-pulse
+  mode 2
+  set ai_pulse_rate 3       # 1/4; Off skips the Pulse entirely (audio_in.rs:221; Field target mod.rs:684)
+  secs 2
+  covers ai_pulse_shape ai_pulse_depth ai_pulse_target
+
+scene ai-resonate-scale
+  mode 2
+  set field_x 100           # toward Resonate
+  set ai_key 1              # C: with Song and no song key Bloom uses no key, so no scale (bloom.rs:248)
+  set ai_voice 2            # Scale voicing: Fifths ignores the scale (bloom.rs:760-764)
+  covers ai_scale
+
+scene ai-song
+  mode 2
+  set field_x 100
+  set ai_voice 2            # ai_key 0 (Song) and ai_scale 0 (Song) read the song rows (audio_in.rs:202-203)
+  song 9 1
+  # song_key/song_scale move through the Project (studio.rs:250-254)
+  covers song_key song_scale
+
+# ================= Instrument (Layers): globals that only voices read
+scene inst-globals
+  mode 0
+  input notes
+  secs 4                    # Step 2 at 1/4 needs 8 beats to reach step 8
+  set f1_env 50             # Env 2 is heard through filter 1's env amount
+  set f2_type 3             # High-pass: filter 2 is Off by default
+  set m1_src 1              # Env 2 -> Tone (slot 1 default source is the mod wheel, never sent)
+  set m2_src 2              # Env 3 -> Level
+  set e3_a 5                # the 2 s default attack outlasts a 0.35 s note, so decay never starts
+  set e3_s 50               # with sustain 100 % the decay has nowhere to go
+  set m2_amt 50
+  set m3_src 3              # LFO 1 -> Pan
+  set m3_dst 7
+  set m3_amt 60
+  set lfo1_retrig 1         # offset only counts on a retriggered or synced LFO (grove/mod.rs:590-603)
+  set m4_src 4              # LFO 2 -> Tone
+  set m4_dst 3
+  set m4_amt 60
+  set lfo2_retrig 1
+  set m5_src 5              # Step 1 -> Pitch
+  set m5_dst 8
+  set m5_amt 50
+  set st1_0 100
+  set st1_1 -100
+  set m6_src 6              # Step 2 -> Field X
+  set m6_dst 1
+  set m6_amt 80
+  set st2_0 100
+  set st2_1 -100
+  set m7_src 7              # Velocity -> Filter 1
+  set m7_dst 4
+  set m7_amt 60
+  set m8_src 8              # Key -> A level
+  set m8_dst 9
+  set m8_amt 60
+  instrument                 # an Instrument (gstudio::create), not an insert: an insert runs Audio in only
+  covers amp_a amp_h amp_d amp_s amp_r e2_a e2_d e2_s e2_r e3_a e3_d e3_s e3_r
+  covers f1_env f2_type f2_cut f2_res f_route
+  covers lfo1_rate lfo1_sync lfo1_shape lfo1_retrig lfo1_offset lfo2_rate lfo2_sync lfo2_shape lfo2_retrig lfo2_offset
+  covers st1_rate st1_glide st1_0 st1_1 st1_2 st1_3 st1_4 st1_5 st1_6 st1_7
+  covers st2_rate st2_glide st2_0 st2_1 st2_2 st2_3 st2_4 st2_5 st2_6 st2_7
+  covers m1_src m1_dst m1_amt m2_src m2_dst m2_amt m3_src m3_dst m3_amt m4_src m4_dst m4_amt
+  covers m5_src m5_dst m5_amt m6_src m6_dst m6_amt m7_src m7_dst m7_amt m8_src m8_dst m8_amt
+
+# ================= Instrument: layer rows. Each kind reads its own rows (voice.rs:365-395, 499-560):
+# Found/Sample: src, play, start, rev, loop; Grains play: g*; Live: exc, mat, decay, bright (Live
+# ignores keytrack, voice.rs:380); Synth: wave, voices, detune.
+scene inst-layers-default     # A Found, B Found, C Synth, D Live (the defaults)
+  mode 0
+  input notes
+  secs 2
+  set f1_cut 2000           # so the Filter 2 and Dry routes sound different from Filter 1
+  instrument                 # an Instrument (gstudio::create), not an insert: an insert runs Audio in only
+  covers a_kind a_src a_play a_level a_pan a_pitch a_fine a_tone a_keytrack a_vel a_start a_rev a_route
+  covers b_kind b_src b_play b_level b_pan b_pitch b_fine b_tone b_keytrack b_vel b_start b_rev b_route
+  covers c_kind c_level c_pan c_pitch c_fine c_tone c_keytrack c_vel c_route c_wave c_voices c_detune
+  covers d_kind d_level d_pan d_pitch d_fine d_tone d_vel d_route d_exc d_mat d_decay d_bright
+
+scene inst-layers-swap1       # A Synth, B Live, C Found, D Found
+  mode 0
+  input notes
+  secs 2
+  set a_kind 2
+  set b_kind 1
+  set c_kind 0
+  set d_kind 0
+  instrument                 # an Instrument (gstudio::create), not an insert: an insert runs Audio in only
+  covers a_wave a_voices a_detune b_exc b_mat b_decay b_bright
+  covers c_src c_play c_start c_rev d_src d_play d_start d_rev d_keytrack
+
+scene inst-layers-swap2       # A Live, B Synth, C Live, D Synth
+  mode 0
+  input notes
+  secs 2
+  set a_kind 1
+  set b_kind 2
+  set c_kind 1
+  set d_kind 2
+  instrument                 # an Instrument (gstudio::create), not an insert: an insert runs Audio in only
+  covers a_exc a_mat a_decay a_bright b_wave b_voices b_detune
+  covers c_exc c_mat c_decay c_bright d_wave d_voices d_detune
+
+scene inst-grains             # every layer Found, playing Grains
+  mode 0
+  input notes
+  secs 2
+  set a_play 1
+  set b_play 1
+  set c_kind 0
+  set c_play 1
+  set d_kind 0
+  set d_play 1
+  set a_gdens 200           # dense enough that Eco's 6-grain cap bites (grove/mod.rs:627)
+  instrument                 # an Instrument (gstudio::create), not an insert: an insert runs Audio in only
+  covers eco
+  covers a_gsize a_gdens a_gspray a_gscan a_gfreeze a_gsteps a_gwin a_gwidth
+  covers b_gsize b_gdens b_gspray b_gscan b_gfreeze b_gsteps b_gwin b_gwidth
+  covers c_gsize c_gdens c_gspray c_gscan c_gfreeze c_gsteps c_gwin c_gwidth
+  covers d_gsize d_gdens d_gspray d_gscan d_gfreeze d_gsteps d_gwin d_gwidth
+
+# Loop applies to held sources only (voice.rs:374) and only once a note outlasts the 4 s source
+# (sampler.rs:80-90). The made held sources are 4 s (found.rs:205-210; a texture can be longer):
+# A Hummed Mm, B Wine Glass, C Bowed Cymbal, D Hummed Mm. Key 67 plays 1.5x, so a 3.2 s note gets there.
+scene inst-loop
+  mode 0
+  input notes
+  instrument
+  secs 4
+  hold 3.2
+  set b_src 18              # Wine Glass
+  set c_kind 0
+  set c_src 17              # Bowed Cymbal
+  set d_kind 0
+  set d_src 23
+  covers a_loop b_loop c_loop d_loop

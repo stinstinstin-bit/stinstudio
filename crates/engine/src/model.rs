@@ -633,6 +633,14 @@ pub struct Fx {
     /// play from its parameters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub original: Option<Box<Fx>>,
+    /// Forge only: Morph's B side, the values stored with "Store B" (row id -> value); Morph
+    /// blends the effect's own values toward it. `None` = nothing stored, Morph has no effect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub morph: Option<BTreeMap<String, f64>>,
+    /// Carve only: the reference curve Match saved ("Save reference"), dB on Carve's fit grid;
+    /// "Match to: Saved curve" matches the track to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub curve: Option<Vec<f32>>,
 }
 
 /// A Master's whole-song listen: the song as it reaches the effect, the decisions taken, and
@@ -1632,6 +1640,14 @@ pub struct PulseState {
     pub kit_seed: u32,
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub groove_seed: u32,
+    /// Each lane's sample layer (lane index 0..32 → project source): the recording the lane's
+    /// sample rows (level, tune, start; the kick's Sample layer) play beside its synth layers.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub samples: BTreeMap<u32, Id>,
+    /// The groove template "User" plays (from Extract): 32 timing offsets (in 16ths) then 32
+    /// velocity factors, one per 16th of two bars.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_groove: Option<Vec<f32>>,
 }
 
 /// A Vertex channel's own values: by row id (`dsp::suite::vertex::params`), the rows it lacks at
@@ -1650,10 +1666,21 @@ pub struct VertexState {
     /// Chop only: Multi mode's zone map (none on a Vertex or Grove state).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub multi: Option<Box<ChopMulti>>,
-    /// Grove only: the mixer insert whose post-fader output Audio in plays on this channel
-    /// (never the master or the channel's own insert); none = silence in Audio in.
+    /// Grove's Audio in, and what Vertex's oscillators in Input mode play: the mixer insert whose
+    /// post-fader output reaches this channel (never the master or the channel's own insert);
+    /// none = silence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input: Option<Id>,
+    /// Vertex only: the project recording "Loaded sample" plays (Sample mode, Granular's source).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample: Option<Id>,
+    /// Vertex only: wavetables User 1–8 (slot 0..8 → project recording, cut into cycles at its pitch).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tables: BTreeMap<u32, Id>,
+    /// Vertex only: "Loaded table" tuning, the cents off equal temperament of MIDI keys 0–127
+    /// (from a Scala .scl or a .tun file).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tuning: Option<Vec<f32>>,
 }
 
 /// Chop's Multi zone map: SFZ text whose zones name project sources as `src<id>`

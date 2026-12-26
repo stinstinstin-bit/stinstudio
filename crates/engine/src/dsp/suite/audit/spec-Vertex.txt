@@ -1,0 +1,1779 @@
+# Vertex: quiet controls (2109 of 2222). Plain pass: vstudio::create_layered with the table defaults (the
+# Init patch: osc A wavetable, filter 1, Main bus, Init routes 1-10 from the face macros), notes 48, 60, 67, 72
+# (velocities 0.5-0.85, held 0.3-0.7 s), 1.5 s, Full and Classic engines. Most of the table is sections that are
+# off or unrouted in Init (oscillators B-F, sub, noise, filter 2, LFOs, mod envelopes, 118 empty matrix slots,
+# note modules, buses, layers), so each scene switches one section on. A row may be listed in more than one
+# scene (an oscillator mode's controls under every mode that might read them): it is alive if any scene proves it.
+
+scene face-warp   # Warp (Macro 2) moves warp 1, which is Off by default
+  set osca_warp1 3
+  covers warp
+
+scene glide   # glide mode and curve only while Glide > 0; Legato glides only overlapping notes (mod.rs:1121), so one note follows a gap
+  note 0.0 48 0.7 0.3
+  note 0.5 60 0.7 0.3
+  note 0.7 67 0.7 0.5
+  set voicing 1
+  set glide 200
+  covers glide_mode glide_curve
+
+scene bend   # the bend range only with a pitch bend
+  bend 0.2 0.95
+  bend 0.7 0.05
+  covers bend_up bend_down
+
+scene quality   # oversampling only for warps and drive
+  set osca_warp1 3
+  set osca_warp1_amt 60
+  set f1_drive 60
+  set bus_drive 50
+  covers quality
+
+scene steal   # stealing only with more notes than voices
+  set voices 2
+  covers steal
+
+scene filter-feedback   # Feedback routing
+  set f2_on 1
+  set filter_route 3
+  covers filter_feedback
+
+scene filter-link   # linking needs filter 2
+  set f2_on 1
+  set f2_cutoff 800
+  covers filter_link
+
+scene macros-9-16   # Macros 9-16 have no route in the Init patch
+  set m11_src 39
+  set m12_src 40
+  set m13_src 41
+  set m14_src 42
+  set m15_src 43
+  set m16_src 44
+  set m17_src 45
+  set m18_src 46
+  set m11_dst 5
+  set m12_dst 3
+  set m13_dst 4
+  set m14_dst 39
+  set m15_dst 41
+  set m16_dst 40
+  set m17_dst 2
+  set m18_dst 6
+  set m11_amt 50
+  set m12_amt 50
+  set m13_amt 50
+  set m14_amt 50
+  set m15_amt 50
+  set m16_amt 50
+  set m17_amt 50
+  set m18_amt 50
+  covers macro9 macro10 macro11 macro12 macro13 macro14 macro15 macro16
+
+scene amp-env   # at 100 % sustain the decay has nowhere to go
+  set amp_sustain 40
+  covers amp_hold amp_decay amp_dcurve
+
+scene mod-envs   # mod envelopes 1-6 only through a matrix route; Env 1 pulls the cutoff down (up is already at the top)
+  set m11_src 1
+  set m12_src 2
+  set m13_src 3
+  set m14_src 4
+  set m15_src 5
+  set m16_src 6
+  set m11_dst 5
+  set m12_dst 3
+  set m13_dst 4
+  set m14_dst 39
+  set m15_dst 41
+  set m16_dst 40
+  set m11_amt -50
+  set m12_amt 50
+  set m13_amt 50
+  set m14_amt 50
+  set m15_amt 50
+  set m16_amt 50
+  set env1_sustain 30
+  set env2_sustain 30
+  set env3_sustain 30
+  set env4_sustain 30
+  set env5_sustain 30
+  set env6_sustain 30
+  covers env1_delay env1_attack env1_hold env1_decay env1_sustain env1_release env1_acurve env1_dcurve env1_rcurve env2_delay
+  covers env2_attack env2_hold env2_decay env2_sustain env2_release env2_acurve env2_dcurve env2_rcurve env3_delay env3_attack
+  covers env3_hold env3_decay env3_sustain env3_release env3_acurve env3_dcurve env3_rcurve env4_delay env4_attack env4_hold
+  covers env4_decay env4_sustain env4_release env4_acurve env4_dcurve env4_rcurve env5_delay env5_attack env5_hold env5_decay
+  covers env5_sustain env5_release env5_acurve env5_dcurve env5_rcurve env6_delay env6_attack env6_hold env6_decay env6_sustain
+  covers env6_release env6_acurve env6_dcurve env6_rcurve
+
+scene lfos   # LFOs only through a matrix route; Square so Smooth acts
+  set m11_src 8
+  set m12_src 9
+  set m13_src 10
+  set m14_src 11
+  set m15_src 12
+  set m16_src 13
+  set m17_src 14
+  set m18_src 15
+  set m19_src 16
+  set m20_src 17
+  set m21_src 18
+  set m22_src 19
+  set m11_dst 5
+  set m12_dst 3
+  set m13_dst 4
+  set m14_dst 39
+  set m15_dst 41
+  set m16_dst 40
+  set m17_dst 2
+  set m18_dst 6
+  set m19_dst 45
+  set m20_dst 46
+  set m21_dst 9
+  set m22_dst 7
+  set m11_amt 40
+  set m12_amt 40
+  set m13_amt 40
+  set m14_amt 40
+  set m15_amt 40
+  set m16_amt 40
+  set m17_amt 40
+  set m18_amt 40
+  set m19_amt 40
+  set m20_amt 40
+  set m21_amt 40
+  set m22_amt 40
+  set lfo1_shape 4
+  set lfo2_shape 4
+  set lfo3_shape 4
+  set lfo4_shape 4
+  set lfo5_shape 4
+  set lfo6_shape 4
+  set lfo7_shape 4
+  set lfo8_shape 4
+  set lfo9_shape 4
+  set lfo10_shape 4
+  set lfo11_shape 4
+  set lfo12_shape 4
+  covers lfo1_shape lfo1_rate lfo1_sync lfo1_mode lfo1_phase lfo1_fade lfo1_smooth lfo2_shape lfo2_rate lfo2_sync
+  covers lfo2_mode lfo2_phase lfo2_fade lfo2_smooth lfo3_shape lfo3_rate lfo3_sync lfo3_mode lfo3_phase lfo3_fade
+  covers lfo3_smooth lfo4_shape lfo4_rate lfo4_sync lfo4_mode lfo4_phase lfo4_fade lfo4_smooth lfo5_shape lfo5_rate
+  covers lfo5_sync lfo5_mode lfo5_phase lfo5_fade lfo5_smooth lfo6_shape lfo6_rate lfo6_sync lfo6_mode lfo6_phase
+  covers lfo6_fade lfo6_smooth lfo7_shape lfo7_rate lfo7_sync lfo7_mode lfo7_phase lfo7_fade lfo7_smooth lfo8_shape
+  covers lfo8_rate lfo8_sync lfo8_mode lfo8_phase lfo8_fade lfo8_smooth lfo9_shape lfo9_rate lfo9_sync lfo9_mode
+  covers lfo9_phase lfo9_fade lfo9_smooth lfo10_shape lfo10_rate lfo10_sync lfo10_mode lfo10_phase lfo10_fade lfo10_smooth
+  covers lfo11_shape lfo11_rate lfo11_sync lfo11_mode lfo11_phase lfo11_fade lfo11_smooth lfo12_shape lfo12_rate lfo12_sync
+  covers lfo12_mode lfo12_phase lfo12_fade lfo12_smooth
+
+scene osca
+  set osca_rand 0
+  covers osca_phase
+
+scene osca-warp   # warp amounts and mixes only with a warp picked
+  set osca_warp1 3
+  set osca_warp1_amt 50
+  set osca_warp2 5
+  set osca_warp2_amt 50
+  covers osca_warp1_amt osca_warp1_mix osca_warp2_amt osca_warp2_mix
+
+scene osca-warp-fm   # the mod source only for the FM/PM/AM/RM warps
+  set osca_warp1 15
+  set osca_warp1_amt 60
+  set sub_on 1
+  set oscb_on 1
+  set oscb_level 0
+  covers osca_mod_src
+
+scene osca-analog   # Analog mode; pulse width on the Pulse wave
+  set osca_mode 1
+  set osca_wave 2
+  set osca_sync 2
+  covers osca_wave osca_pw osca_sync
+
+scene osca-fm   # FM mode
+  set osca_mode 2
+  covers osca_alg osca_fm_fb osca_op1_ratio osca_op2_ratio osca_op3_ratio osca_op4_ratio osca_op1_level osca_op2_level osca_op3_level osca_op4_level
+  covers osca_op1_decay osca_op2_decay osca_op3_decay osca_op4_decay
+
+scene osca-sample   # sample mode reads its mode controls (modes.rs)
+  set osca_mode 3
+  set osca_loop 1
+  covers osca_source osca_slices osca_loop osca_m1 osca_m2 osca_m3
+
+scene osca-multisample   # multisample mode reads its mode controls (modes.rs)
+  set osca_mode 4
+  covers osca_m1 osca_m2 osca_m3
+
+scene osca-granular   # granular mode reads its mode controls (modes.rs)
+  set osca_mode 5
+  covers osca_m1 osca_m2 osca_m3 osca_window osca_dir osca_source
+
+scene osca-spectral   # spectral mode reads its mode controls (modes.rs)
+  set osca_mode 6
+  covers osca_m1 osca_m2 osca_m3 osca_source
+
+scene osca-physical   # physical mode reads its mode controls (modes.rs)
+  set osca_mode 7
+  covers osca_phys_model osca_m1 osca_m2 osca_m3
+
+scene osca-additive   # additive mode reads its mode controls (modes.rs)
+  set osca_mode 8
+  covers osca_spectrum osca_m1 osca_m2 osca_m3
+
+scene osca-shape   # shape mode reads its mode controls (modes.rs)
+  set osca_mode 9
+  covers osca_shape_model osca_m1 osca_m2 osca_m3
+
+scene oscb   # oscillators B-F are off by default; unison 3 for the unison rows, random phase 0 for Phase
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_rand 0
+  covers oscb_on oscb_mode oscb_level oscb_pan oscb_oct oscb_semi oscb_fine oscb_phase oscb_rand oscb_unison
+  covers oscb_detune oscb_width oscb_blend oscb_umode oscb_pos_spread oscb_table oscb_pos oscb_interp oscb_warp1 oscb_warp2
+  covers oscb_drift oscb_route oscb_keytrack
+
+scene oscb-warp   # warp amounts and mixes only with a warp picked
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_warp1 3
+  set oscb_warp1_amt 50
+  set oscb_warp2 5
+  set oscb_warp2_amt 50
+  covers oscb_warp1_amt oscb_warp1_mix oscb_warp2_amt oscb_warp2_mix
+
+scene oscb-warp-fm   # the mod source only for the FM/PM/AM/RM warps
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_warp1 15
+  set oscb_warp1_amt 60
+  set sub_on 1
+  set oscc_on 1
+  set oscc_level 0
+  covers oscb_mod_src
+
+scene oscb-analog   # Analog mode; pulse width on the Pulse wave
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_mode 1
+  set oscb_wave 2
+  set oscb_sync 2
+  covers oscb_wave oscb_pw oscb_sync
+
+scene oscb-fm   # FM mode
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_mode 2
+  covers oscb_alg oscb_fm_fb oscb_op1_ratio oscb_op2_ratio oscb_op3_ratio oscb_op4_ratio oscb_op1_level oscb_op2_level oscb_op3_level oscb_op4_level
+  covers oscb_op1_decay oscb_op2_decay oscb_op3_decay oscb_op4_decay
+
+scene oscb-sample   # sample mode reads its mode controls (modes.rs)
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_mode 3
+  set oscb_loop 1
+  covers oscb_source oscb_slices oscb_loop oscb_m1 oscb_m2 oscb_m3
+
+scene oscb-multisample   # multisample mode reads its mode controls (modes.rs)
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_mode 4
+  covers oscb_m1 oscb_m2 oscb_m3
+
+scene oscb-granular   # granular mode reads its mode controls (modes.rs)
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_mode 5
+  covers oscb_m1 oscb_m2 oscb_m3 oscb_window oscb_dir oscb_source
+
+scene oscb-spectral   # spectral mode reads its mode controls (modes.rs)
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_mode 6
+  covers oscb_m1 oscb_m2 oscb_m3 oscb_source
+
+scene oscb-physical   # physical mode reads its mode controls (modes.rs)
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_mode 7
+  covers oscb_phys_model oscb_m1 oscb_m2 oscb_m3
+
+scene oscb-additive   # additive mode reads its mode controls (modes.rs)
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_mode 8
+  covers oscb_spectrum oscb_m1 oscb_m2 oscb_m3
+
+scene oscb-shape   # shape mode reads its mode controls (modes.rs)
+  set oscb_on 1
+  set oscb_level 60
+  set oscb_unison 3
+  set oscb_mode 9
+  covers oscb_shape_model oscb_m1 oscb_m2 oscb_m3
+
+scene oscc   # oscillators B-F are off by default; unison 3 for the unison rows, random phase 0 for Phase
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_rand 0
+  covers oscc_on oscc_mode oscc_level oscc_pan oscc_oct oscc_semi oscc_fine oscc_phase oscc_rand oscc_unison
+  covers oscc_detune oscc_width oscc_blend oscc_umode oscc_pos_spread oscc_table oscc_pos oscc_interp oscc_warp1 oscc_warp2
+  covers oscc_drift oscc_route oscc_keytrack
+
+scene oscc-warp   # warp amounts and mixes only with a warp picked
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_warp1 3
+  set oscc_warp1_amt 50
+  set oscc_warp2 5
+  set oscc_warp2_amt 50
+  covers oscc_warp1_amt oscc_warp1_mix oscc_warp2_amt oscc_warp2_mix
+
+scene oscc-warp-fm   # the mod source only for the FM/PM/AM/RM warps
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_warp1 15
+  set oscc_warp1_amt 60
+  set sub_on 1
+  set oscb_on 1
+  set oscb_level 0
+  covers oscc_mod_src
+
+scene oscc-analog   # Analog mode; pulse width on the Pulse wave
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_mode 1
+  set oscc_wave 2
+  set oscc_sync 2
+  covers oscc_wave oscc_pw oscc_sync
+
+scene oscc-fm   # FM mode
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_mode 2
+  covers oscc_alg oscc_fm_fb oscc_op1_ratio oscc_op2_ratio oscc_op3_ratio oscc_op4_ratio oscc_op1_level oscc_op2_level oscc_op3_level oscc_op4_level
+  covers oscc_op1_decay oscc_op2_decay oscc_op3_decay oscc_op4_decay
+
+scene oscc-sample   # sample mode reads its mode controls (modes.rs)
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_mode 3
+  set oscc_loop 1
+  covers oscc_source oscc_slices oscc_loop oscc_m1 oscc_m2 oscc_m3
+
+scene oscc-multisample   # multisample mode reads its mode controls (modes.rs)
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_mode 4
+  covers oscc_m1 oscc_m2 oscc_m3
+
+scene oscc-granular   # granular mode reads its mode controls (modes.rs)
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_mode 5
+  covers oscc_m1 oscc_m2 oscc_m3 oscc_window oscc_dir oscc_source
+
+scene oscc-spectral   # spectral mode reads its mode controls (modes.rs)
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_mode 6
+  covers oscc_m1 oscc_m2 oscc_m3 oscc_source
+
+scene oscc-physical   # physical mode reads its mode controls (modes.rs)
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_mode 7
+  covers oscc_phys_model oscc_m1 oscc_m2 oscc_m3
+
+scene oscc-additive   # additive mode reads its mode controls (modes.rs)
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_mode 8
+  covers oscc_spectrum oscc_m1 oscc_m2 oscc_m3
+
+scene oscc-shape   # shape mode reads its mode controls (modes.rs)
+  set oscc_on 1
+  set oscc_level 60
+  set oscc_unison 3
+  set oscc_mode 9
+  covers oscc_shape_model oscc_m1 oscc_m2 oscc_m3
+
+scene oscd   # oscillators B-F are off by default; unison 3 for the unison rows, random phase 0 for Phase
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_rand 0
+  covers oscd_on oscd_mode oscd_level oscd_pan oscd_oct oscd_semi oscd_fine oscd_phase oscd_rand oscd_unison
+  covers oscd_detune oscd_width oscd_blend oscd_umode oscd_pos_spread oscd_table oscd_pos oscd_interp oscd_warp1 oscd_warp2
+  covers oscd_drift oscd_route oscd_keytrack
+
+scene oscd-warp   # warp amounts and mixes only with a warp picked
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_warp1 3
+  set oscd_warp1_amt 50
+  set oscd_warp2 5
+  set oscd_warp2_amt 50
+  covers oscd_warp1_amt oscd_warp1_mix oscd_warp2_amt oscd_warp2_mix
+
+scene oscd-warp-fm   # the mod source only for the FM/PM/AM/RM warps
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_warp1 15
+  set oscd_warp1_amt 60
+  set sub_on 1
+  set oscb_on 1
+  set oscb_level 0
+  covers oscd_mod_src
+
+scene oscd-analog   # Analog mode; pulse width on the Pulse wave
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_mode 1
+  set oscd_wave 2
+  set oscd_sync 2
+  covers oscd_wave oscd_pw oscd_sync
+
+scene oscd-fm   # FM mode
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_mode 2
+  covers oscd_alg oscd_fm_fb oscd_op1_ratio oscd_op2_ratio oscd_op3_ratio oscd_op4_ratio oscd_op1_level oscd_op2_level oscd_op3_level oscd_op4_level
+  covers oscd_op1_decay oscd_op2_decay oscd_op3_decay oscd_op4_decay
+
+scene oscd-sample   # sample mode reads its mode controls (modes.rs)
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_mode 3
+  set oscd_loop 1
+  covers oscd_source oscd_slices oscd_loop oscd_m1 oscd_m2 oscd_m3
+
+scene oscd-multisample   # multisample mode reads its mode controls (modes.rs)
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_mode 4
+  covers oscd_m1 oscd_m2 oscd_m3
+
+scene oscd-granular   # granular mode reads its mode controls (modes.rs)
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_mode 5
+  covers oscd_m1 oscd_m2 oscd_m3 oscd_window oscd_dir oscd_source
+
+scene oscd-spectral   # spectral mode reads its mode controls (modes.rs)
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_mode 6
+  covers oscd_m1 oscd_m2 oscd_m3 oscd_source
+
+scene oscd-physical   # physical mode reads its mode controls (modes.rs)
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_mode 7
+  covers oscd_phys_model oscd_m1 oscd_m2 oscd_m3
+
+scene oscd-additive   # additive mode reads its mode controls (modes.rs)
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_mode 8
+  covers oscd_spectrum oscd_m1 oscd_m2 oscd_m3
+
+scene oscd-shape   # shape mode reads its mode controls (modes.rs)
+  set oscd_on 1
+  set oscd_level 60
+  set oscd_unison 3
+  set oscd_mode 9
+  covers oscd_shape_model oscd_m1 oscd_m2 oscd_m3
+
+scene osce   # oscillators B-F are off by default; unison 3 for the unison rows, random phase 0 for Phase
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_rand 0
+  covers osce_on osce_mode osce_level osce_pan osce_oct osce_semi osce_fine osce_phase osce_rand osce_unison
+  covers osce_detune osce_width osce_blend osce_umode osce_pos_spread osce_table osce_pos osce_interp osce_warp1 osce_warp2
+  covers osce_drift osce_route osce_keytrack
+
+scene osce-warp   # warp amounts and mixes only with a warp picked
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_warp1 3
+  set osce_warp1_amt 50
+  set osce_warp2 5
+  set osce_warp2_amt 50
+  covers osce_warp1_amt osce_warp1_mix osce_warp2_amt osce_warp2_mix
+
+scene osce-warp-fm   # the mod source only for the FM/PM/AM/RM warps
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_warp1 15
+  set osce_warp1_amt 60
+  set sub_on 1
+  set oscb_on 1
+  set oscb_level 0
+  covers osce_mod_src
+
+scene osce-analog   # Analog mode; pulse width on the Pulse wave
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_mode 1
+  set osce_wave 2
+  set osce_sync 2
+  covers osce_wave osce_pw osce_sync
+
+scene osce-fm   # FM mode
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_mode 2
+  covers osce_alg osce_fm_fb osce_op1_ratio osce_op2_ratio osce_op3_ratio osce_op4_ratio osce_op1_level osce_op2_level osce_op3_level osce_op4_level
+  covers osce_op1_decay osce_op2_decay osce_op3_decay osce_op4_decay
+
+scene osce-sample   # sample mode reads its mode controls (modes.rs)
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_mode 3
+  set osce_loop 1
+  covers osce_source osce_slices osce_loop osce_m1 osce_m2 osce_m3
+
+scene osce-multisample   # multisample mode reads its mode controls (modes.rs)
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_mode 4
+  covers osce_m1 osce_m2 osce_m3
+
+scene osce-granular   # granular mode reads its mode controls (modes.rs)
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_mode 5
+  covers osce_m1 osce_m2 osce_m3 osce_window osce_dir osce_source
+
+scene osce-spectral   # spectral mode reads its mode controls (modes.rs)
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_mode 6
+  covers osce_m1 osce_m2 osce_m3 osce_source
+
+scene osce-physical   # physical mode reads its mode controls (modes.rs)
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_mode 7
+  covers osce_phys_model osce_m1 osce_m2 osce_m3
+
+scene osce-additive   # additive mode reads its mode controls (modes.rs)
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_mode 8
+  covers osce_spectrum osce_m1 osce_m2 osce_m3
+
+scene osce-shape   # shape mode reads its mode controls (modes.rs)
+  set osce_on 1
+  set osce_level 60
+  set osce_unison 3
+  set osce_mode 9
+  covers osce_shape_model osce_m1 osce_m2 osce_m3
+
+scene oscf   # oscillators B-F are off by default; unison 3 for the unison rows, random phase 0 for Phase
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_rand 0
+  covers oscf_on oscf_mode oscf_level oscf_pan oscf_oct oscf_semi oscf_fine oscf_phase oscf_rand oscf_unison
+  covers oscf_detune oscf_width oscf_blend oscf_umode oscf_pos_spread oscf_table oscf_pos oscf_interp oscf_warp1 oscf_warp2
+  covers oscf_drift oscf_route oscf_keytrack
+
+scene oscf-warp   # warp amounts and mixes only with a warp picked
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_warp1 3
+  set oscf_warp1_amt 50
+  set oscf_warp2 5
+  set oscf_warp2_amt 50
+  covers oscf_warp1_amt oscf_warp1_mix oscf_warp2_amt oscf_warp2_mix
+
+scene oscf-warp-fm   # the mod source only for the FM/PM/AM/RM warps
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_warp1 15
+  set oscf_warp1_amt 60
+  set sub_on 1
+  set oscb_on 1
+  set oscb_level 0
+  covers oscf_mod_src
+
+scene oscf-analog   # Analog mode; pulse width on the Pulse wave
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_mode 1
+  set oscf_wave 2
+  set oscf_sync 2
+  covers oscf_wave oscf_pw oscf_sync
+
+scene oscf-fm   # FM mode
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_mode 2
+  covers oscf_alg oscf_fm_fb oscf_op1_ratio oscf_op2_ratio oscf_op3_ratio oscf_op4_ratio oscf_op1_level oscf_op2_level oscf_op3_level oscf_op4_level
+  covers oscf_op1_decay oscf_op2_decay oscf_op3_decay oscf_op4_decay
+
+scene oscf-sample   # sample mode reads its mode controls (modes.rs)
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_mode 3
+  set oscf_loop 1
+  covers oscf_source oscf_slices oscf_loop oscf_m1 oscf_m2 oscf_m3
+
+scene oscf-multisample   # multisample mode reads its mode controls (modes.rs)
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_mode 4
+  covers oscf_m1 oscf_m2 oscf_m3
+
+scene oscf-granular   # granular mode reads its mode controls (modes.rs)
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_mode 5
+  covers oscf_m1 oscf_m2 oscf_m3 oscf_window oscf_dir oscf_source
+
+scene oscf-spectral   # spectral mode reads its mode controls (modes.rs)
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_mode 6
+  covers oscf_m1 oscf_m2 oscf_m3 oscf_source
+
+scene oscf-physical   # physical mode reads its mode controls (modes.rs)
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_mode 7
+  covers oscf_phys_model oscf_m1 oscf_m2 oscf_m3
+
+scene oscf-additive   # additive mode reads its mode controls (modes.rs)
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_mode 8
+  covers oscf_spectrum oscf_m1 oscf_m2 oscf_m3
+
+scene oscf-shape   # shape mode reads its mode controls (modes.rs)
+  set oscf_on 1
+  set oscf_level 60
+  set oscf_unison 3
+  set oscf_mode 9
+  covers oscf_shape_model oscf_m1 oscf_m2 oscf_m3
+
+scene sub   # the sub is off by default
+  set sub_on 1
+  covers sub_wave sub_oct sub_level sub_pan sub_route
+
+scene noise   # the noise is off by default
+  set noise_on 1
+  covers noise_type noise_level noise_color noise_pan noise_stereo noise_route
+
+scene f1-clean-peak   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 0
+  set f1_ctype 4
+  covers f1_gain
+
+scene f1-analog   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 1
+  covers f1_model f1_amode
+
+scene f1-acid-scream   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 1
+  set f1_model 4
+  set f1_res 60
+  covers f1_scream
+
+scene f1-morph   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 2
+  covers f1_morph_type f1_x f1_y
+
+scene f1-comb   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 3
+  covers f1_comb_type f1_x f1_y
+
+scene f1-formant   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 4
+  covers f1_formant_type f1_x f1_y
+
+scene f1-character   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 5
+  covers f1_char_type f1_x
+
+scene f1-cluster   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 6
+  covers f1_cluster_type f1_x f1_y
+
+scene f1-eq   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 7
+  covers f1_eq_type f1_gain f1_x
+
+scene f1-drawn   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f1_family 8
+  covers f1_draw1 f1_draw2 f1_draw3 f1_draw4 f1_draw5 f1_draw6 f1_draw7 f1_draw8
+
+scene f2   # filter 2 is off by default; serial routing feeds it
+  set cutoff 60
+  set f2_on 1
+  covers f2_family f2_ctype f2_slope f2_model f2_amode f2_cutoff f2_res f2_drive f2_keytrack f2_mix
+  covers f2_gain f2_scream
+
+scene f2-clean-peak   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 0
+  set f2_ctype 4
+  covers f2_gain
+
+scene f2-analog   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 1
+  covers f2_model f2_amode
+
+scene f2-acid-scream   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 1
+  set f2_model 4
+  set f2_res 60
+  covers f2_scream
+
+scene f2-morph   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 2
+  covers f2_morph_type f2_x f2_y
+
+scene f2-comb   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 3
+  covers f2_comb_type f2_x f2_y
+
+scene f2-formant   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 4
+  covers f2_formant_type f2_x f2_y
+
+scene f2-character   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 5
+  covers f2_char_type f2_x
+
+scene f2-cluster   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 6
+  covers f2_cluster_type f2_x f2_y
+
+scene f2-eq   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 7
+  covers f2_eq_type f2_gain f2_x
+
+scene f2-drawn   # a filter family reads its own rows; Cutoff face at 60 % puts the filter where it is heard
+  set cutoff 60
+  set f2_on 1
+  set f2_family 8
+  covers f2_draw1 f2_draw2 f2_draw3 f2_draw4 f2_draw5 f2_draw6 f2_draw7 f2_draw8
+
+scene bus-chorus   # the chorus type only with Chorus up
+  set bus_chorus 50
+  covers bus_ctype
+
+scene bus-route   # A into B needs both buses in use
+  set busa_send 50
+  set busb_send 50
+  set busa_s1_type 10
+  set busb_s1_type 11
+  covers bus_route
+
+scene arp   # the arp is Off by default
+  secs 2
+  set arp_mode 1
+  covers arp_rate arp_oct arp_gate arp_swing
+
+scene init-routes   # the Init routes 1-10 carry the face macros, at 0 (or 100) here; a bipolar Macro 3 shows only below the top
+  set cutoff 60
+  set position 50
+  set warp 50
+  set motion 50
+  set dirt 50
+  set space 50
+  set osca_warp1 3
+  covers m1_aux m1_dst m1_amt m2_src m2_aux m2_dst m2_amt m2_pol m3_pol m5_src
+  covers m5_dst m5_amt m5_pol m8_aux m8_dst m8_amt m8_pol
+
+scene matrix-11-20   # an empty slot does nothing: LFO 1 on a different destination each
+  set m11_src 8
+  set m11_dst 5
+  set m11_amt 30
+  set m12_src 8
+  set m12_dst 3
+  set m12_amt 30
+  set m13_src 8
+  set m13_dst 4
+  set m13_amt 30
+  set m14_src 8
+  set m14_dst 39
+  set m14_amt 30
+  set m15_src 8
+  set m15_dst 41
+  set m15_amt 30
+  set m16_src 8
+  set m16_dst 40
+  set m16_amt 30
+  set m17_src 8
+  set m17_dst 2
+  set m17_amt 30
+  set m18_src 8
+  set m18_dst 6
+  set m18_amt 30
+  set m19_src 8
+  set m19_dst 45
+  set m19_amt 30
+  set m20_src 8
+  set m20_dst 46
+  set m20_amt 30
+  covers m11_src m11_aux m11_dst m11_amt m11_pol m12_src m12_aux m12_dst m12_amt m12_pol
+  covers m13_src m13_aux m13_dst m13_amt m13_pol m14_src m14_aux m14_dst m14_amt m14_pol
+  covers m15_src m15_aux m15_dst m15_amt m15_pol m16_src m16_aux m16_dst m16_amt m16_pol
+  covers m17_src m17_aux m17_dst m17_amt m17_pol m18_src m18_aux m18_dst m18_amt m18_pol
+  covers m19_src m19_aux m19_dst m19_amt m19_pol m20_src m20_aux m20_dst m20_amt m20_pol
+
+scene matrix-21-30   # an empty slot does nothing: LFO 1 on a different destination each
+  set m21_src 8
+  set m21_dst 5
+  set m21_amt 30
+  set m22_src 8
+  set m22_dst 3
+  set m22_amt 30
+  set m23_src 8
+  set m23_dst 4
+  set m23_amt 30
+  set m24_src 8
+  set m24_dst 39
+  set m24_amt 30
+  set m25_src 8
+  set m25_dst 41
+  set m25_amt 30
+  set m26_src 8
+  set m26_dst 40
+  set m26_amt 30
+  set m27_src 8
+  set m27_dst 2
+  set m27_amt 30
+  set m28_src 8
+  set m28_dst 6
+  set m28_amt 30
+  set m29_src 8
+  set m29_dst 45
+  set m29_amt 30
+  set m30_src 8
+  set m30_dst 46
+  set m30_amt 30
+  covers m21_src m21_aux m21_dst m21_amt m21_pol m22_src m22_aux m22_dst m22_amt m22_pol
+  covers m23_src m23_aux m23_dst m23_amt m23_pol m24_src m24_aux m24_dst m24_amt m24_pol
+  covers m25_src m25_aux m25_dst m25_amt m25_pol m26_src m26_aux m26_dst m26_amt m26_pol
+  covers m27_src m27_aux m27_dst m27_amt m27_pol m28_src m28_aux m28_dst m28_amt m28_pol
+  covers m29_src m29_aux m29_dst m29_amt m29_pol m30_src m30_aux m30_dst m30_amt m30_pol
+
+scene matrix-31-40   # an empty slot does nothing: LFO 1 on a different destination each
+  set m31_src 8
+  set m31_dst 5
+  set m31_amt 30
+  set m32_src 8
+  set m32_dst 3
+  set m32_amt 30
+  set m33_src 8
+  set m33_dst 4
+  set m33_amt 30
+  set m34_src 8
+  set m34_dst 39
+  set m34_amt 30
+  set m35_src 8
+  set m35_dst 41
+  set m35_amt 30
+  set m36_src 8
+  set m36_dst 40
+  set m36_amt 30
+  set m37_src 8
+  set m37_dst 2
+  set m37_amt 30
+  set m38_src 8
+  set m38_dst 6
+  set m38_amt 30
+  set m39_src 8
+  set m39_dst 45
+  set m39_amt 30
+  set m40_src 8
+  set m40_dst 46
+  set m40_amt 30
+  covers m31_src m31_aux m31_dst m31_amt m31_pol m32_src m32_aux m32_dst m32_amt m32_pol
+  covers m33_src m33_aux m33_dst m33_amt m33_pol m34_src m34_aux m34_dst m34_amt m34_pol
+  covers m35_src m35_aux m35_dst m35_amt m35_pol m36_src m36_aux m36_dst m36_amt m36_pol
+  covers m37_src m37_aux m37_dst m37_amt m37_pol m38_src m38_aux m38_dst m38_amt m38_pol
+  covers m39_src m39_aux m39_dst m39_amt m39_pol m40_src m40_aux m40_dst m40_amt m40_pol
+
+scene matrix-41-50   # an empty slot does nothing: LFO 1 on a different destination each
+  set m41_src 8
+  set m41_dst 5
+  set m41_amt 30
+  set m42_src 8
+  set m42_dst 3
+  set m42_amt 30
+  set m43_src 8
+  set m43_dst 4
+  set m43_amt 30
+  set m44_src 8
+  set m44_dst 39
+  set m44_amt 30
+  set m45_src 8
+  set m45_dst 41
+  set m45_amt 30
+  set m46_src 8
+  set m46_dst 40
+  set m46_amt 30
+  set m47_src 8
+  set m47_dst 2
+  set m47_amt 30
+  set m48_src 8
+  set m48_dst 6
+  set m48_amt 30
+  set m49_src 8
+  set m49_dst 45
+  set m49_amt 30
+  set m50_src 8
+  set m50_dst 46
+  set m50_amt 30
+  covers m41_src m41_aux m41_dst m41_amt m41_pol m42_src m42_aux m42_dst m42_amt m42_pol
+  covers m43_src m43_aux m43_dst m43_amt m43_pol m44_src m44_aux m44_dst m44_amt m44_pol
+  covers m45_src m45_aux m45_dst m45_amt m45_pol m46_src m46_aux m46_dst m46_amt m46_pol
+  covers m47_src m47_aux m47_dst m47_amt m47_pol m48_src m48_aux m48_dst m48_amt m48_pol
+  covers m49_src m49_aux m49_dst m49_amt m49_pol m50_src m50_aux m50_dst m50_amt m50_pol
+
+scene matrix-51-60   # an empty slot does nothing: LFO 1 on a different destination each
+  set m51_src 8
+  set m51_dst 5
+  set m51_amt 30
+  set m52_src 8
+  set m52_dst 3
+  set m52_amt 30
+  set m53_src 8
+  set m53_dst 4
+  set m53_amt 30
+  set m54_src 8
+  set m54_dst 39
+  set m54_amt 30
+  set m55_src 8
+  set m55_dst 41
+  set m55_amt 30
+  set m56_src 8
+  set m56_dst 40
+  set m56_amt 30
+  set m57_src 8
+  set m57_dst 2
+  set m57_amt 30
+  set m58_src 8
+  set m58_dst 6
+  set m58_amt 30
+  set m59_src 8
+  set m59_dst 45
+  set m59_amt 30
+  set m60_src 8
+  set m60_dst 46
+  set m60_amt 30
+  covers m51_src m51_aux m51_dst m51_amt m51_pol m52_src m52_aux m52_dst m52_amt m52_pol
+  covers m53_src m53_aux m53_dst m53_amt m53_pol m54_src m54_aux m54_dst m54_amt m54_pol
+  covers m55_src m55_aux m55_dst m55_amt m55_pol m56_src m56_aux m56_dst m56_amt m56_pol
+  covers m57_src m57_aux m57_dst m57_amt m57_pol m58_src m58_aux m58_dst m58_amt m58_pol
+  covers m59_src m59_aux m59_dst m59_amt m59_pol m60_src m60_aux m60_dst m60_amt m60_pol
+
+scene matrix-61-70   # an empty slot does nothing: LFO 1 on a different destination each
+  set m61_src 8
+  set m61_dst 5
+  set m61_amt 30
+  set m62_src 8
+  set m62_dst 3
+  set m62_amt 30
+  set m63_src 8
+  set m63_dst 4
+  set m63_amt 30
+  set m64_src 8
+  set m64_dst 39
+  set m64_amt 30
+  set m65_src 8
+  set m65_dst 41
+  set m65_amt 30
+  set m66_src 8
+  set m66_dst 40
+  set m66_amt 30
+  set m67_src 8
+  set m67_dst 2
+  set m67_amt 30
+  set m68_src 8
+  set m68_dst 6
+  set m68_amt 30
+  set m69_src 8
+  set m69_dst 45
+  set m69_amt 30
+  set m70_src 8
+  set m70_dst 46
+  set m70_amt 30
+  covers m61_src m61_aux m61_dst m61_amt m61_pol m62_src m62_aux m62_dst m62_amt m62_pol
+  covers m63_src m63_aux m63_dst m63_amt m63_pol m64_src m64_aux m64_dst m64_amt m64_pol
+  covers m65_src m65_aux m65_dst m65_amt m65_pol m66_src m66_aux m66_dst m66_amt m66_pol
+  covers m67_src m67_aux m67_dst m67_amt m67_pol m68_src m68_aux m68_dst m68_amt m68_pol
+  covers m69_src m69_aux m69_dst m69_amt m69_pol m70_src m70_aux m70_dst m70_amt m70_pol
+
+scene matrix-71-80   # an empty slot does nothing: LFO 1 on a different destination each
+  set m71_src 8
+  set m71_dst 5
+  set m71_amt 30
+  set m72_src 8
+  set m72_dst 3
+  set m72_amt 30
+  set m73_src 8
+  set m73_dst 4
+  set m73_amt 30
+  set m74_src 8
+  set m74_dst 39
+  set m74_amt 30
+  set m75_src 8
+  set m75_dst 41
+  set m75_amt 30
+  set m76_src 8
+  set m76_dst 40
+  set m76_amt 30
+  set m77_src 8
+  set m77_dst 2
+  set m77_amt 30
+  set m78_src 8
+  set m78_dst 6
+  set m78_amt 30
+  set m79_src 8
+  set m79_dst 45
+  set m79_amt 30
+  set m80_src 8
+  set m80_dst 46
+  set m80_amt 30
+  covers m71_src m71_aux m71_dst m71_amt m71_pol m72_src m72_aux m72_dst m72_amt m72_pol
+  covers m73_src m73_aux m73_dst m73_amt m73_pol m74_src m74_aux m74_dst m74_amt m74_pol
+  covers m75_src m75_aux m75_dst m75_amt m75_pol m76_src m76_aux m76_dst m76_amt m76_pol
+  covers m77_src m77_aux m77_dst m77_amt m77_pol m78_src m78_aux m78_dst m78_amt m78_pol
+  covers m79_src m79_aux m79_dst m79_amt m79_pol m80_src m80_aux m80_dst m80_amt m80_pol
+
+scene matrix-81-90   # an empty slot does nothing: LFO 1 on a different destination each
+  set m81_src 8
+  set m81_dst 5
+  set m81_amt 30
+  set m82_src 8
+  set m82_dst 3
+  set m82_amt 30
+  set m83_src 8
+  set m83_dst 4
+  set m83_amt 30
+  set m84_src 8
+  set m84_dst 39
+  set m84_amt 30
+  set m85_src 8
+  set m85_dst 41
+  set m85_amt 30
+  set m86_src 8
+  set m86_dst 40
+  set m86_amt 30
+  set m87_src 8
+  set m87_dst 2
+  set m87_amt 30
+  set m88_src 8
+  set m88_dst 6
+  set m88_amt 30
+  set m89_src 8
+  set m89_dst 45
+  set m89_amt 30
+  set m90_src 8
+  set m90_dst 46
+  set m90_amt 30
+  covers m81_src m81_aux m81_dst m81_amt m81_pol m82_src m82_aux m82_dst m82_amt m82_pol
+  covers m83_src m83_aux m83_dst m83_amt m83_pol m84_src m84_aux m84_dst m84_amt m84_pol
+  covers m85_src m85_aux m85_dst m85_amt m85_pol m86_src m86_aux m86_dst m86_amt m86_pol
+  covers m87_src m87_aux m87_dst m87_amt m87_pol m88_src m88_aux m88_dst m88_amt m88_pol
+  covers m89_src m89_aux m89_dst m89_amt m89_pol m90_src m90_aux m90_dst m90_amt m90_pol
+
+scene matrix-91-100   # an empty slot does nothing: LFO 1 on a different destination each
+  set m91_src 8
+  set m91_dst 5
+  set m91_amt 30
+  set m92_src 8
+  set m92_dst 3
+  set m92_amt 30
+  set m93_src 8
+  set m93_dst 4
+  set m93_amt 30
+  set m94_src 8
+  set m94_dst 39
+  set m94_amt 30
+  set m95_src 8
+  set m95_dst 41
+  set m95_amt 30
+  set m96_src 8
+  set m96_dst 40
+  set m96_amt 30
+  set m97_src 8
+  set m97_dst 2
+  set m97_amt 30
+  set m98_src 8
+  set m98_dst 6
+  set m98_amt 30
+  set m99_src 8
+  set m99_dst 45
+  set m99_amt 30
+  set m100_src 8
+  set m100_dst 46
+  set m100_amt 30
+  covers m91_src m91_aux m91_dst m91_amt m91_pol m92_src m92_aux m92_dst m92_amt m92_pol
+  covers m93_src m93_aux m93_dst m93_amt m93_pol m94_src m94_aux m94_dst m94_amt m94_pol
+  covers m95_src m95_aux m95_dst m95_amt m95_pol m96_src m96_aux m96_dst m96_amt m96_pol
+  covers m97_src m97_aux m97_dst m97_amt m97_pol m98_src m98_aux m98_dst m98_amt m98_pol
+  covers m99_src m99_aux m99_dst m99_amt m99_pol m100_src m100_aux m100_dst m100_amt m100_pol
+
+scene matrix-101-110   # an empty slot does nothing: LFO 1 on a different destination each
+  set m101_src 8
+  set m101_dst 5
+  set m101_amt 30
+  set m102_src 8
+  set m102_dst 3
+  set m102_amt 30
+  set m103_src 8
+  set m103_dst 4
+  set m103_amt 30
+  set m104_src 8
+  set m104_dst 39
+  set m104_amt 30
+  set m105_src 8
+  set m105_dst 41
+  set m105_amt 30
+  set m106_src 8
+  set m106_dst 40
+  set m106_amt 30
+  set m107_src 8
+  set m107_dst 2
+  set m107_amt 30
+  set m108_src 8
+  set m108_dst 6
+  set m108_amt 30
+  set m109_src 8
+  set m109_dst 45
+  set m109_amt 30
+  set m110_src 8
+  set m110_dst 46
+  set m110_amt 30
+  covers m101_src m101_aux m101_dst m101_amt m101_pol m102_src m102_aux m102_dst m102_amt m102_pol
+  covers m103_src m103_aux m103_dst m103_amt m103_pol m104_src m104_aux m104_dst m104_amt m104_pol
+  covers m105_src m105_aux m105_dst m105_amt m105_pol m106_src m106_aux m106_dst m106_amt m106_pol
+  covers m107_src m107_aux m107_dst m107_amt m107_pol m108_src m108_aux m108_dst m108_amt m108_pol
+  covers m109_src m109_aux m109_dst m109_amt m109_pol m110_src m110_aux m110_dst m110_amt m110_pol
+
+scene matrix-111-120   # an empty slot does nothing: LFO 1 on a different destination each
+  set m111_src 8
+  set m111_dst 5
+  set m111_amt 30
+  set m112_src 8
+  set m112_dst 3
+  set m112_amt 30
+  set m113_src 8
+  set m113_dst 4
+  set m113_amt 30
+  set m114_src 8
+  set m114_dst 39
+  set m114_amt 30
+  set m115_src 8
+  set m115_dst 41
+  set m115_amt 30
+  set m116_src 8
+  set m116_dst 40
+  set m116_amt 30
+  set m117_src 8
+  set m117_dst 2
+  set m117_amt 30
+  set m118_src 8
+  set m118_dst 6
+  set m118_amt 30
+  set m119_src 8
+  set m119_dst 45
+  set m119_amt 30
+  set m120_src 8
+  set m120_dst 46
+  set m120_amt 30
+  covers m111_src m111_aux m111_dst m111_amt m111_pol m112_src m112_aux m112_dst m112_amt m112_pol
+  covers m113_src m113_aux m113_dst m113_amt m113_pol m114_src m114_aux m114_dst m114_amt m114_pol
+  covers m115_src m115_aux m115_dst m115_amt m115_pol m116_src m116_aux m116_dst m116_amt m116_pol
+  covers m117_src m117_aux m117_dst m117_amt m117_pol m118_src m118_aux m118_dst m118_amt m118_pol
+  covers m119_src m119_aux m119_dst m119_amt m119_pol m120_src m120_aux m120_dst m120_amt m120_pol
+
+scene matrix-121-128   # an empty slot does nothing: LFO 1 on a different destination each
+  set m121_src 8
+  set m121_dst 5
+  set m121_amt 30
+  set m122_src 8
+  set m122_dst 3
+  set m122_amt 30
+  set m123_src 8
+  set m123_dst 4
+  set m123_amt 30
+  set m124_src 8
+  set m124_dst 39
+  set m124_amt 30
+  set m125_src 8
+  set m125_dst 41
+  set m125_amt 30
+  set m126_src 8
+  set m126_dst 40
+  set m126_amt 30
+  set m127_src 8
+  set m127_dst 2
+  set m127_amt 30
+  set m128_src 8
+  set m128_dst 6
+  set m128_amt 30
+  covers m121_src m121_aux m121_dst m121_amt m121_pol m122_src m122_aux m122_dst m122_amt m122_pol
+  covers m123_src m123_aux m123_dst m123_amt m123_pol m124_src m124_aux m124_dst m124_amt m124_pol
+  covers m125_src m125_aux m125_dst m125_amt m125_pol m126_src m126_aux m126_dst m126_amt m126_pol
+  covers m127_src m127_aux m127_dst m127_amt m127_pol m128_src m128_aux m128_dst m128_amt m128_pol
+
+scene acid-voice   # the Acid voice is off by default; accents above the accent velocity, slides on overlaps
+  note 0.0 48 0.95 0.5
+  note 0.4 51 0.6 0.5
+  note 0.8 55 0.9 0.5
+  set acid_voice 1
+  set cutoff 60
+  covers acid_accent acid_threshold acid_slide acid_decay acid_accent_decay acid_envmod acid_sweep acid_drain acid_tail acid_muffler
+  covers acid_filter_fm
+
+scene suite-slots   # each Suite slot hosts the engine it picks (vstudio::suite_slots), at its place, mixed in
+  set suite1_engine 1       # Forge
+  set suite1_pos 1          # after the Main bus
+  set suite2_engine 3       # Contour
+  set suite2_pos 1
+  set suite3_engine 2       # Expanse
+  set suite3_pos 1
+  set suite1_mix 70
+  set suite2_mix 70
+  set suite3_mix 70
+  covers suite1_engine suite1_pos suite1_mix suite2_engine suite2_pos suite2_mix suite3_engine suite3_pos suite3_mix
+
+scene osc-input   # Osc A in Input mode plays the insert the channel listens to (VertexState.input, Instrument::set_audio_in)
+  set osca_mode 10
+  audioin
+  covers input_gain
+
+scene mpe   # MPE: a member channel's bend, pressure and timbre go to its own notes (Instrument::channel_expr from the MIDI input)
+  set mpe 1
+  set mpe_channels 3        # lower zone, members 2-4: channel index 3 is one, and is not in the upper zone's
+  notechan 3                # every second note comes from that channel
+  expr 0.3 3 2 0.6          # its bend
+  expr 0.3 3 0 0.9          # its pressure
+  expr 0.3 3 1 0.9          # its timbre
+  covers mpe mpe_zone mpe_channels mpe_bend
+
+scene acid-bank   # Acid pattern 1-16 plays the factory bank's lines (acid::factory_bank, sent in vstudio::create); Chain runs on into the next
+  secs 4.4
+  note 0.0 48 0.8 4.3
+  set note_mode 2
+  set acid_pattern 3
+  covers acid_pattern acid_chain
+
+scene acid-seq   # the Acid note module plays its line while a key is held; 64 steps at 1/32 is 2 bars; with every step on degree 0 the length and scale change nothing, so some steps move
+  secs 4.4
+  note 0.0 48 0.8 4.3
+  set note_mode 2
+  set acid_length 64
+  set acid_rate 6
+  set acid_s2_deg 2
+  set acid_s4_deg 5
+  set acid_s6_deg 3
+  set acid_s40_deg 4
+  covers acid_base acid_length acid_rate acid_swing acid_transpose key_root key_scale acid_s1_deg acid_s1_oct acid_s1_kind acid_s1_acc
+  covers acid_s1_slide acid_s1_gate acid_s1_chance acid_s2_deg acid_s2_oct acid_s2_kind acid_s2_acc acid_s2_slide acid_s2_gate acid_s2_chance
+  covers acid_s3_deg acid_s3_oct acid_s3_kind acid_s3_acc acid_s3_slide acid_s3_gate acid_s3_chance acid_s4_deg acid_s4_oct acid_s4_kind
+  covers acid_s4_acc acid_s4_slide acid_s4_gate acid_s4_chance acid_s5_deg acid_s5_oct acid_s5_kind acid_s5_acc acid_s5_slide acid_s5_gate
+  covers acid_s5_chance acid_s6_deg acid_s6_oct acid_s6_kind acid_s6_acc acid_s6_slide acid_s6_gate acid_s6_chance acid_s7_deg acid_s7_oct
+  covers acid_s7_kind acid_s7_acc acid_s7_slide acid_s7_gate acid_s7_chance acid_s8_deg acid_s8_oct acid_s8_kind acid_s8_acc acid_s8_slide
+  covers acid_s8_gate acid_s8_chance acid_s9_deg acid_s9_oct acid_s9_kind acid_s9_acc acid_s9_slide acid_s9_gate acid_s9_chance acid_s10_deg
+  covers acid_s10_oct acid_s10_kind acid_s10_acc acid_s10_slide acid_s10_gate acid_s10_chance acid_s11_deg acid_s11_oct acid_s11_kind acid_s11_acc
+  covers acid_s11_slide acid_s11_gate acid_s11_chance acid_s12_deg acid_s12_oct acid_s12_kind acid_s12_acc acid_s12_slide acid_s12_gate acid_s12_chance
+  covers acid_s13_deg acid_s13_oct acid_s13_kind acid_s13_acc acid_s13_slide acid_s13_gate acid_s13_chance acid_s14_deg acid_s14_oct acid_s14_kind
+  covers acid_s14_acc acid_s14_slide acid_s14_gate acid_s14_chance acid_s15_deg acid_s15_oct acid_s15_kind acid_s15_acc acid_s15_slide acid_s15_gate
+  covers acid_s15_chance acid_s16_deg acid_s16_oct acid_s16_kind acid_s16_acc acid_s16_slide acid_s16_gate acid_s16_chance acid_s17_deg acid_s17_oct
+  covers acid_s17_kind acid_s17_acc acid_s17_slide acid_s17_gate acid_s17_chance acid_s18_deg acid_s18_oct acid_s18_kind acid_s18_acc acid_s18_slide
+  covers acid_s18_gate acid_s18_chance acid_s19_deg acid_s19_oct acid_s19_kind acid_s19_acc acid_s19_slide acid_s19_gate acid_s19_chance acid_s20_deg
+  covers acid_s20_oct acid_s20_kind acid_s20_acc acid_s20_slide acid_s20_gate acid_s20_chance acid_s21_deg acid_s21_oct acid_s21_kind acid_s21_acc
+  covers acid_s21_slide acid_s21_gate acid_s21_chance acid_s22_deg acid_s22_oct acid_s22_kind acid_s22_acc acid_s22_slide acid_s22_gate acid_s22_chance
+  covers acid_s23_deg acid_s23_oct acid_s23_kind acid_s23_acc acid_s23_slide acid_s23_gate acid_s23_chance acid_s24_deg acid_s24_oct acid_s24_kind
+  covers acid_s24_acc acid_s24_slide acid_s24_gate acid_s24_chance acid_s25_deg acid_s25_oct acid_s25_kind acid_s25_acc acid_s25_slide acid_s25_gate
+  covers acid_s25_chance acid_s26_deg acid_s26_oct acid_s26_kind acid_s26_acc acid_s26_slide acid_s26_gate acid_s26_chance acid_s27_deg acid_s27_oct
+  covers acid_s27_kind acid_s27_acc acid_s27_slide acid_s27_gate acid_s27_chance acid_s28_deg acid_s28_oct acid_s28_kind acid_s28_acc acid_s28_slide
+  covers acid_s28_gate acid_s28_chance acid_s29_deg acid_s29_oct acid_s29_kind acid_s29_acc acid_s29_slide acid_s29_gate acid_s29_chance acid_s30_deg
+  covers acid_s30_oct acid_s30_kind acid_s30_acc acid_s30_slide acid_s30_gate acid_s30_chance acid_s31_deg acid_s31_oct acid_s31_kind acid_s31_acc
+  covers acid_s31_slide acid_s31_gate acid_s31_chance acid_s32_deg acid_s32_oct acid_s32_kind acid_s32_acc acid_s32_slide acid_s32_gate acid_s32_chance
+  covers acid_s33_deg acid_s33_oct acid_s33_kind acid_s33_acc acid_s33_slide acid_s33_gate acid_s33_chance acid_s34_deg acid_s34_oct acid_s34_kind
+  covers acid_s34_acc acid_s34_slide acid_s34_gate acid_s34_chance acid_s35_deg acid_s35_oct acid_s35_kind acid_s35_acc acid_s35_slide acid_s35_gate
+  covers acid_s35_chance acid_s36_deg acid_s36_oct acid_s36_kind acid_s36_acc acid_s36_slide acid_s36_gate acid_s36_chance acid_s37_deg acid_s37_oct
+  covers acid_s37_kind acid_s37_acc acid_s37_slide acid_s37_gate acid_s37_chance acid_s38_deg acid_s38_oct acid_s38_kind acid_s38_acc acid_s38_slide
+  covers acid_s38_gate acid_s38_chance acid_s39_deg acid_s39_oct acid_s39_kind acid_s39_acc acid_s39_slide acid_s39_gate acid_s39_chance acid_s40_deg
+  covers acid_s40_oct acid_s40_kind acid_s40_acc acid_s40_slide acid_s40_gate acid_s40_chance acid_s41_deg acid_s41_oct acid_s41_kind acid_s41_acc
+  covers acid_s41_slide acid_s41_gate acid_s41_chance acid_s42_deg acid_s42_oct acid_s42_kind acid_s42_acc acid_s42_slide acid_s42_gate acid_s42_chance
+  covers acid_s43_deg acid_s43_oct acid_s43_kind acid_s43_acc acid_s43_slide acid_s43_gate acid_s43_chance acid_s44_deg acid_s44_oct acid_s44_kind
+  covers acid_s44_acc acid_s44_slide acid_s44_gate acid_s44_chance acid_s45_deg acid_s45_oct acid_s45_kind acid_s45_acc acid_s45_slide acid_s45_gate
+  covers acid_s45_chance acid_s46_deg acid_s46_oct acid_s46_kind acid_s46_acc acid_s46_slide acid_s46_gate acid_s46_chance acid_s47_deg acid_s47_oct
+  covers acid_s47_kind acid_s47_acc acid_s47_slide acid_s47_gate acid_s47_chance acid_s48_deg acid_s48_oct acid_s48_kind acid_s48_acc acid_s48_slide
+  covers acid_s48_gate acid_s48_chance acid_s49_deg acid_s49_oct acid_s49_kind acid_s49_acc acid_s49_slide acid_s49_gate acid_s49_chance acid_s50_deg
+  covers acid_s50_oct acid_s50_kind acid_s50_acc acid_s50_slide acid_s50_gate acid_s50_chance acid_s51_deg acid_s51_oct acid_s51_kind acid_s51_acc
+  covers acid_s51_slide acid_s51_gate acid_s51_chance acid_s52_deg acid_s52_oct acid_s52_kind acid_s52_acc acid_s52_slide acid_s52_gate acid_s52_chance
+  covers acid_s53_deg acid_s53_oct acid_s53_kind acid_s53_acc acid_s53_slide acid_s53_gate acid_s53_chance acid_s54_deg acid_s54_oct acid_s54_kind
+  covers acid_s54_acc acid_s54_slide acid_s54_gate acid_s54_chance acid_s55_deg acid_s55_oct acid_s55_kind acid_s55_acc acid_s55_slide acid_s55_gate
+  covers acid_s55_chance acid_s56_deg acid_s56_oct acid_s56_kind acid_s56_acc acid_s56_slide acid_s56_gate acid_s56_chance acid_s57_deg acid_s57_oct
+  covers acid_s57_kind acid_s57_acc acid_s57_slide acid_s57_gate acid_s57_chance acid_s58_deg acid_s58_oct acid_s58_kind acid_s58_acc acid_s58_slide
+  covers acid_s58_gate acid_s58_chance acid_s59_deg acid_s59_oct acid_s59_kind acid_s59_acc acid_s59_slide acid_s59_gate acid_s59_chance acid_s60_deg
+  covers acid_s60_oct acid_s60_kind acid_s60_acc acid_s60_slide acid_s60_gate acid_s60_chance acid_s61_deg acid_s61_oct acid_s61_kind acid_s61_acc
+  covers acid_s61_slide acid_s61_gate acid_s61_chance acid_s62_deg acid_s62_oct acid_s62_kind acid_s62_acc acid_s62_slide acid_s62_gate acid_s62_chance
+  covers acid_s63_deg acid_s63_oct acid_s63_kind acid_s63_acc acid_s63_slide acid_s63_gate acid_s63_chance acid_s64_deg acid_s64_oct acid_s64_kind
+  covers acid_s64_acc acid_s64_slide acid_s64_gate acid_s64_chance
+
+scene steps   # the Steps note module replays the held keys; with 16 equal steps the length changes nothing, so some differ
+  secs 2.3
+  note 0.0 48 0.7 2.2
+  note 0.0 55 0.7 2.2
+  set note_mode 1
+  set steps_s2_semi 7
+  set steps_s5_semi 12
+  set steps_s9_semi -5
+  covers steps_length steps_rate steps_swing steps_s1_on steps_s1_semi steps_s1_vel steps_s1_gate steps_s1_chance steps_s2_on steps_s2_semi
+  covers steps_s2_vel steps_s2_gate steps_s2_chance steps_s3_on steps_s3_semi steps_s3_vel steps_s3_gate steps_s3_chance steps_s4_on steps_s4_semi
+  covers steps_s4_vel steps_s4_gate steps_s4_chance steps_s5_on steps_s5_semi steps_s5_vel steps_s5_gate steps_s5_chance steps_s6_on steps_s6_semi
+  covers steps_s6_vel steps_s6_gate steps_s6_chance steps_s7_on steps_s7_semi steps_s7_vel steps_s7_gate steps_s7_chance steps_s8_on steps_s8_semi
+  covers steps_s8_vel steps_s8_gate steps_s8_chance steps_s9_on steps_s9_semi steps_s9_vel steps_s9_gate steps_s9_chance steps_s10_on steps_s10_semi
+  covers steps_s10_vel steps_s10_gate steps_s10_chance steps_s11_on steps_s11_semi steps_s11_vel steps_s11_gate steps_s11_chance steps_s12_on steps_s12_semi
+  covers steps_s12_vel steps_s12_gate steps_s12_chance steps_s13_on steps_s13_semi steps_s13_vel steps_s13_gate steps_s13_chance steps_s14_on steps_s14_semi
+  covers steps_s14_vel steps_s14_gate steps_s14_chance steps_s15_on steps_s15_semi steps_s15_vel steps_s15_gate steps_s15_chance steps_s16_on steps_s16_semi
+  covers steps_s16_vel steps_s16_gate steps_s16_chance
+
+scene lanes   # Steps lanes are matrix sources: routed, with values to step through
+  secs 2.2
+  note 0.0 48 0.7 2.1
+  set m11_src 50
+  set m11_dst 5
+  set m11_amt 50
+  set lane1_v1 100
+  set lane1_v5 -100
+  set lane1_v9 50
+  set lane1_v13 -50
+  set m12_src 51
+  set m12_dst 3
+  set m12_amt 50
+  set lane2_v1 100
+  set lane2_v5 -100
+  set lane2_v9 50
+  set lane2_v13 -50
+  set m13_src 52
+  set m13_dst 4
+  set m13_amt 50
+  set lane3_v1 100
+  set lane3_v5 -100
+  set lane3_v9 50
+  set lane3_v13 -50
+  set m14_src 53
+  set m14_dst 39
+  set m14_amt 50
+  set lane4_v1 100
+  set lane4_v5 -100
+  set lane4_v9 50
+  set lane4_v13 -50
+  set m15_src 54
+  set m15_dst 41
+  set m15_amt 50
+  set lane5_v1 100
+  set lane5_v5 -100
+  set lane5_v9 50
+  set lane5_v13 -50
+  set m16_src 55
+  set m16_dst 40
+  set m16_amt 50
+  set lane6_v1 100
+  set lane6_v5 -100
+  set lane6_v9 50
+  set lane6_v13 -50
+  set m17_src 56
+  set m17_dst 2
+  set m17_amt 50
+  set lane7_v1 100
+  set lane7_v5 -100
+  set lane7_v9 50
+  set lane7_v13 -50
+  set m18_src 57
+  set m18_dst 6
+  set m18_amt 50
+  set lane8_v1 100
+  set lane8_v5 -100
+  set lane8_v9 50
+  set lane8_v13 -50
+  covers lane1_length lane1_rate lane1_smooth lane1_chance lane1_v1 lane1_v2 lane1_v3 lane1_v4 lane1_v5 lane1_v6
+  covers lane1_v7 lane1_v8 lane1_v9 lane1_v10 lane1_v11 lane1_v12 lane1_v13 lane1_v14 lane1_v15 lane1_v16
+  covers lane2_length lane2_rate lane2_smooth lane2_chance lane2_v1 lane2_v2 lane2_v3 lane2_v4 lane2_v5 lane2_v6
+  covers lane2_v7 lane2_v8 lane2_v9 lane2_v10 lane2_v11 lane2_v12 lane2_v13 lane2_v14 lane2_v15 lane2_v16
+  covers lane3_length lane3_rate lane3_smooth lane3_chance lane3_v1 lane3_v2 lane3_v3 lane3_v4 lane3_v5 lane3_v6
+  covers lane3_v7 lane3_v8 lane3_v9 lane3_v10 lane3_v11 lane3_v12 lane3_v13 lane3_v14 lane3_v15 lane3_v16
+  covers lane4_length lane4_rate lane4_smooth lane4_chance lane4_v1 lane4_v2 lane4_v3 lane4_v4 lane4_v5 lane4_v6
+  covers lane4_v7 lane4_v8 lane4_v9 lane4_v10 lane4_v11 lane4_v12 lane4_v13 lane4_v14 lane4_v15 lane4_v16
+  covers lane5_length lane5_rate lane5_smooth lane5_chance lane5_v1 lane5_v2 lane5_v3 lane5_v4 lane5_v5 lane5_v6
+  covers lane5_v7 lane5_v8 lane5_v9 lane5_v10 lane5_v11 lane5_v12 lane5_v13 lane5_v14 lane5_v15 lane5_v16
+  covers lane6_length lane6_rate lane6_smooth lane6_chance lane6_v1 lane6_v2 lane6_v3 lane6_v4 lane6_v5 lane6_v6
+  covers lane6_v7 lane6_v8 lane6_v9 lane6_v10 lane6_v11 lane6_v12 lane6_v13 lane6_v14 lane6_v15 lane6_v16
+  covers lane7_length lane7_rate lane7_smooth lane7_chance lane7_v1 lane7_v2 lane7_v3 lane7_v4 lane7_v5 lane7_v6
+  covers lane7_v7 lane7_v8 lane7_v9 lane7_v10 lane7_v11 lane7_v12 lane7_v13 lane7_v14 lane7_v15 lane7_v16
+  covers lane8_length lane8_rate lane8_smooth lane8_chance lane8_v1 lane8_v2 lane8_v3 lane8_v4 lane8_v5 lane8_v6
+  covers lane8_v7 lane8_v8 lane8_v9 lane8_v10 lane8_v11 lane8_v12 lane8_v13 lane8_v14 lane8_v15 lane8_v16
+
+scene chord   # the Chord note module
+  set note_mode 4
+  covers chord_type chord_voicing chord_in_key
+
+scene chord-lead   # voice leading moves the upper notes toward the last chord: it shows on a jump down (notes.rs:324-336)
+  note 0.0 72 0.7 0.4
+  note 0.5 48 0.7 0.4
+  note 1.0 60 0.7 0.4
+  set note_mode 4
+  covers chord_lead
+
+scene chord-custom   # the custom intervals only for the Custom chord
+  set note_mode 4
+  set chord_type 12
+  covers chord_note1 chord_note2 chord_note3 chord_note4 chord_note5 chord_note6
+
+scene strum   # the Strum note module
+  set note_mode 5
+  covers strum_time strum_dir strum_tilt strum_humanize
+
+scene gesture-1   # a gesture lane is a matrix source, picked by a key from gesture_key (mod.rs:993-1004)
+  secs 2.0
+  note 0.0 24 0.7 0.1
+  note 0.05 48 0.7 1.9
+  note 0.05 60 0.6 1.9
+  set gesture_on 1
+  set m11_src 58
+  set m11_dst 5
+  set m11_amt -60
+  set cutoff 80
+  set gesture1_p1 100
+  set gesture1_p5 -100
+  set gesture1_p9 60
+  set gesture1_p13 -60
+  covers gesture1_p1 gesture1_p2 gesture1_p3 gesture1_p4 gesture1_p5 gesture1_p6 gesture1_p7 gesture1_p8 gesture1_p9 gesture1_p10
+  covers gesture1_p11 gesture1_p12 gesture1_p13 gesture1_p14 gesture1_p15 gesture1_p16 gesture_on gesture_length gesture_key gesture_smooth
+
+scene gesture-2   # a gesture lane is a matrix source, picked by a key from gesture_key (mod.rs:993-1004)
+  secs 2.0
+  note 0.0 25 0.7 0.1
+  note 0.05 48 0.7 1.9
+  note 0.05 60 0.6 1.9
+  set gesture_on 1
+  set m11_src 58
+  set m11_dst 5
+  set m11_amt -60
+  set cutoff 80
+  set gesture2_p1 100
+  set gesture2_p5 -100
+  set gesture2_p9 60
+  set gesture2_p13 -60
+  covers gesture2_p1 gesture2_p2 gesture2_p3 gesture2_p4 gesture2_p5 gesture2_p6 gesture2_p7 gesture2_p8 gesture2_p9 gesture2_p10
+  covers gesture2_p11 gesture2_p12 gesture2_p13 gesture2_p14 gesture2_p15 gesture2_p16
+
+scene gesture-3   # a gesture lane is a matrix source, picked by a key from gesture_key (mod.rs:993-1004)
+  secs 2.0
+  note 0.0 26 0.7 0.1
+  note 0.05 48 0.7 1.9
+  note 0.05 60 0.6 1.9
+  set gesture_on 1
+  set m11_src 58
+  set m11_dst 5
+  set m11_amt -60
+  set cutoff 80
+  set gesture3_p1 100
+  set gesture3_p5 -100
+  set gesture3_p9 60
+  set gesture3_p13 -60
+  covers gesture3_p1 gesture3_p2 gesture3_p3 gesture3_p4 gesture3_p5 gesture3_p6 gesture3_p7 gesture3_p8 gesture3_p9 gesture3_p10
+  covers gesture3_p11 gesture3_p12 gesture3_p13 gesture3_p14 gesture3_p15 gesture3_p16
+
+scene gesture-4   # a gesture lane is a matrix source, picked by a key from gesture_key (mod.rs:993-1004)
+  secs 2.0
+  note 0.0 27 0.7 0.1
+  note 0.05 48 0.7 1.9
+  note 0.05 60 0.6 1.9
+  set gesture_on 1
+  set m11_src 58
+  set m11_dst 5
+  set m11_amt -60
+  set cutoff 80
+  set gesture4_p1 100
+  set gesture4_p5 -100
+  set gesture4_p9 60
+  set gesture4_p13 -60
+  covers gesture4_p1 gesture4_p2 gesture4_p3 gesture4_p4 gesture4_p5 gesture4_p6 gesture4_p7 gesture4_p8 gesture4_p9 gesture4_p10
+  covers gesture4_p11 gesture4_p12 gesture4_p13 gesture4_p14 gesture4_p15 gesture4_p16
+
+scene gesture-5   # a gesture lane is a matrix source, picked by a key from gesture_key (mod.rs:993-1004)
+  secs 2.0
+  note 0.0 28 0.7 0.1
+  note 0.05 48 0.7 1.9
+  note 0.05 60 0.6 1.9
+  set gesture_on 1
+  set m11_src 58
+  set m11_dst 5
+  set m11_amt -60
+  set cutoff 80
+  set gesture5_p1 100
+  set gesture5_p5 -100
+  set gesture5_p9 60
+  set gesture5_p13 -60
+  covers gesture5_p1 gesture5_p2 gesture5_p3 gesture5_p4 gesture5_p5 gesture5_p6 gesture5_p7 gesture5_p8 gesture5_p9 gesture5_p10
+  covers gesture5_p11 gesture5_p12 gesture5_p13 gesture5_p14 gesture5_p15 gesture5_p16
+
+scene gesture-6   # a gesture lane is a matrix source, picked by a key from gesture_key (mod.rs:993-1004)
+  secs 2.0
+  note 0.0 29 0.7 0.1
+  note 0.05 48 0.7 1.9
+  note 0.05 60 0.6 1.9
+  set gesture_on 1
+  set m11_src 58
+  set m11_dst 5
+  set m11_amt -60
+  set cutoff 80
+  set gesture6_p1 100
+  set gesture6_p5 -100
+  set gesture6_p9 60
+  set gesture6_p13 -60
+  covers gesture6_p1 gesture6_p2 gesture6_p3 gesture6_p4 gesture6_p5 gesture6_p6 gesture6_p7 gesture6_p8 gesture6_p9 gesture6_p10
+  covers gesture6_p11 gesture6_p12 gesture6_p13 gesture6_p14 gesture6_p15 gesture6_p16
+
+scene gesture-7   # a gesture lane is a matrix source, picked by a key from gesture_key (mod.rs:993-1004)
+  secs 2.0
+  note 0.0 30 0.7 0.1
+  note 0.05 48 0.7 1.9
+  note 0.05 60 0.6 1.9
+  set gesture_on 1
+  set m11_src 58
+  set m11_dst 5
+  set m11_amt -60
+  set cutoff 80
+  set gesture7_p1 100
+  set gesture7_p5 -100
+  set gesture7_p9 60
+  set gesture7_p13 -60
+  covers gesture7_p1 gesture7_p2 gesture7_p3 gesture7_p4 gesture7_p5 gesture7_p6 gesture7_p7 gesture7_p8 gesture7_p9 gesture7_p10
+  covers gesture7_p11 gesture7_p12 gesture7_p13 gesture7_p14 gesture7_p15 gesture7_p16
+
+scene gesture-8   # a gesture lane is a matrix source, picked by a key from gesture_key (mod.rs:993-1004)
+  secs 2.0
+  note 0.0 31 0.7 0.1
+  note 0.05 48 0.7 1.9
+  note 0.05 60 0.6 1.9
+  set gesture_on 1
+  set m11_src 58
+  set m11_dst 5
+  set m11_amt -60
+  set cutoff 80
+  set gesture8_p1 100
+  set gesture8_p5 -100
+  set gesture8_p9 60
+  set gesture8_p13 -60
+  covers gesture8_p1 gesture8_p2 gesture8_p3 gesture8_p4 gesture8_p5 gesture8_p6 gesture8_p7 gesture8_p8 gesture8_p9 gesture8_p10
+  covers gesture8_p11 gesture8_p12 gesture8_p13 gesture8_p14 gesture8_p15 gesture8_p16
+
+scene busa-shifted   # the same with other modules in the slots: Tilt EQ (slot 6 above) reads no B and no mix
+  set busa_send 60
+  set busa_split 1
+  set busa_s1_type 4
+  set busa_s2_type 5
+  set busa_s3_type 6
+  set busa_s4_type 7
+  set busa_s5_type 8
+  set busa_s6_type 9
+  set busa_s7_type 10
+  set busa_s8_type 11
+  set busa_s9_type 12
+  set busa_s10_type 13
+  covers busa_s1_type busa_s1_a busa_s1_b busa_s1_mix busa_s2_type busa_s2_a busa_s2_b busa_s2_mix busa_s3_type busa_s3_a
+  covers busa_s3_b busa_s3_mix busa_s4_type busa_s4_a busa_s4_b busa_s4_mix busa_s5_type busa_s5_a busa_s5_b busa_s5_mix
+  covers busa_s6_type busa_s6_a busa_s6_b busa_s6_mix busa_s7_type busa_s7_a busa_s7_b busa_s7_mix busa_s8_type busa_s8_a
+  covers busa_s8_b busa_s8_mix busa_s9_type busa_s9_a busa_s9_b busa_s9_mix busa_s10_type busa_s10_a busa_s10_b busa_s10_mix
+
+scene busa   # a bus is silent without a send; each module slot is Off by default
+  set busa_send 60
+  set busa_split 1
+  set busa_s1_type 1
+  set busa_s2_type 2
+  set busa_s3_type 3
+  set busa_s4_type 4
+  set busa_s5_type 5
+  set busa_s6_type 6
+  set busa_s7_type 7
+  set busa_s8_type 8
+  set busa_s9_type 9
+  set busa_s10_type 10
+  covers busa_level busa_split busa_split_hz busa_s1_type busa_s1_a busa_s1_b busa_s1_mix busa_s2_type busa_s2_a busa_s2_b
+  covers busa_s2_mix busa_s3_type busa_s3_a busa_s3_b busa_s3_mix busa_s4_type busa_s4_a busa_s4_b busa_s4_mix busa_s5_type
+  covers busa_s5_a busa_s5_b busa_s5_mix busa_s6_type busa_s6_a busa_s6_b busa_s6_mix busa_s7_type busa_s7_a busa_s7_b
+  covers busa_s7_mix busa_s8_type busa_s8_a busa_s8_b busa_s8_mix busa_s9_type busa_s9_a busa_s9_b busa_s9_mix busa_s10_type
+  covers busa_s10_a busa_s10_b busa_s10_mix
+
+scene busb-shifted   # the same with other modules in the slots: Tilt EQ (slot 6 above) reads no B and no mix
+  set busb_send 60
+  set busb_split 1
+  set busb_s1_type 4
+  set busb_s2_type 5
+  set busb_s3_type 6
+  set busb_s4_type 7
+  set busb_s5_type 8
+  set busb_s6_type 9
+  set busb_s7_type 10
+  set busb_s8_type 11
+  set busb_s9_type 12
+  set busb_s10_type 13
+  covers busb_s1_type busb_s1_a busb_s1_b busb_s1_mix busb_s2_type busb_s2_a busb_s2_b busb_s2_mix busb_s3_type busb_s3_a
+  covers busb_s3_b busb_s3_mix busb_s4_type busb_s4_a busb_s4_b busb_s4_mix busb_s5_type busb_s5_a busb_s5_b busb_s5_mix
+  covers busb_s6_type busb_s6_a busb_s6_b busb_s6_mix busb_s7_type busb_s7_a busb_s7_b busb_s7_mix busb_s8_type busb_s8_a
+  covers busb_s8_b busb_s8_mix busb_s9_type busb_s9_a busb_s9_b busb_s9_mix busb_s10_type busb_s10_a busb_s10_b busb_s10_mix
+
+scene busb   # a bus is silent without a send; each module slot is Off by default
+  set busb_send 60
+  set busb_split 1
+  set busb_s1_type 1
+  set busb_s2_type 2
+  set busb_s3_type 3
+  set busb_s4_type 4
+  set busb_s5_type 5
+  set busb_s6_type 6
+  set busb_s7_type 7
+  set busb_s8_type 8
+  set busb_s9_type 9
+  set busb_s10_type 10
+  covers busb_level busb_split busb_split_hz busb_s1_type busb_s1_a busb_s1_b busb_s1_mix busb_s2_type busb_s2_a busb_s2_b
+  covers busb_s2_mix busb_s3_type busb_s3_a busb_s3_b busb_s3_mix busb_s4_type busb_s4_a busb_s4_b busb_s4_mix busb_s5_type
+  covers busb_s5_a busb_s5_b busb_s5_mix busb_s6_type busb_s6_a busb_s6_b busb_s6_mix busb_s7_type busb_s7_a busb_s7_b
+  covers busb_s7_mix busb_s8_type busb_s8_a busb_s8_b busb_s8_mix busb_s9_type busb_s9_a busb_s9_b busb_s9_mix busb_s10_type
+  covers busb_s10_a busb_s10_b busb_s10_mix
+
+scene voice-split   # the split frequency only with Voice split on
+  set voice_split 1
+  covers voice_split_hz
+
+scene clips   # the Clips note module plays the factory clip of the slot
+  secs 2
+  note 0.0 48 0.8 1.9
+  set note_mode 3
+  covers clip_slot
+
+scene tuning   # the amount of a tuning other than Equal
+  set tuning 2
+  covers tuning_amount
+
+scene layer   # Layers need a Layer B (layered presets: vstudio::layer_values_in)
+  layerb osca_oct 1
+  covers layer_mode
+
+scene layer-split
+  layerb osca_oct 1
+  set layer_mode 1
+  covers layer_split
+
+scene layer-stack
+  layerb osca_oct 1
+  set layer_mode 2
+  covers layer_a_level layer_b_level
+
+scene layer-feed   # Note feed: Stack with a note module (mod.rs:1767)
+  layerb osca_oct 1
+  secs 2
+  set layer_mode 2
+  set arp_mode 1
+  covers layer_note_feed
+
+scene layer-velocity
+  layerb osca_oct 1
+  set layer_mode 3
+  covers layer_velocity
+
+scene layer-channel   # Channel mode splits by the notes' MIDI channel (mod.rs:413)
+  layerb osca_oct 1
+  notechan 2
+  set layer_mode 4
+  covers layer_channel
+
+scene layer-morph
+  layerb osca_oct 1
+  set layer_mode 5
+  covers morph
+

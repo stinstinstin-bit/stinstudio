@@ -56,6 +56,10 @@ import { onVoicePad, padParams, padToVoice, VoiceViz } from './fx/voice';
 import { StereoViz } from './fx/stereo';
 import { AnalyzerViz, LensViz } from './fx/analyzer';
 import { LensReadouts } from './fx/LensReadouts';
+import { LensSpectrum } from './fx/LensSpectrum';
+import { CarveActions } from './fx/CarveActions';
+import { CrestAssist } from './fx/CrestAssist';
+import { LyricEdit } from './fx/LyricEdit';
 import { faceIds, groupName, isSuite, presetPicks, presetTags, rowGroups, suiteFace } from '../lib/suite';
 import { dbOf, fOf, mbGeom, mbHit, MultibandViz } from './fx/multiband';
 import { MasterViz, msBalDb, msFreq, msGeom, msHit, msLvlDb } from './fx/master';
@@ -932,7 +936,8 @@ function SuiteFace(props: { fx: Fx }) {
   const defs = () => paramDefs(S.catalog, props.fx.type);
   const color = () => FXMETA[props.fx.type].color;
   const modeDef = () => { const m = face()?.mode; return m ? defOf(props.fx, m) : undefined; };
-  const big = () => { const f = face(); return f ? faceIds(f, props.fx).map(id => defOf(props.fx, id)).filter((d): d is ParamDef => !!d) : []; };
+  const shown = (id: string) => !face()?.hidden?.includes(id);
+  const big = () => { const f = face(); return f ? faceIds(f, props.fx).filter(shown).map(id => defOf(props.fx, id)).filter((d): d is ParamDef => !!d) : []; };
   const [filter, setFilter] = createSignal<string>('Start here');
   const picks = () => { const f = face(); if (!f) return []; const all = presetList(S.catalog, props.fx.type);
     return presetPicks(f, filter() === 'Start here' ? { startHere: true } : filter() ? { tag: filter() } : {}).filter(i => all[i]).map(i => ({ i, name: all[i].name })); };
@@ -948,7 +953,7 @@ function SuiteFace(props: { fx: Fx }) {
   const all = () => !!advOpen()[props.fx.id];
   const [open, setOpen] = createSignal<Record<string, boolean>>({});
   // an Expanse's file row holds a source id: the title bar's IR file chip sets it
-  const groups = createMemo(() => rowGroups(defs().filter(d => !(props.fx.type === 'expanse' && d.id === 'conv.file'))));
+  const groups = createMemo(() => rowGroups(defs().filter(d => shown(d.id) && !(props.fx.type === 'expanse' && d.id === 'conv.file'))));
   return (
     <div class="suiteface" style={{ '--fxc': color() }}>
       <Show when={props.fx.original}>
@@ -964,7 +969,10 @@ function SuiteFace(props: { fx: Fx }) {
         <MasterHeader fx={{ ...props.fx, params: { target: props.fx.params['c.mst.target'] ?? 1 } }} />
       </Show>
       <Show when={modeDef()}>{p => <div class="ctlrow suite-mode"><ParamChoice fxId={props.fx.id} p={p()} color={color()} hideLabel /></div>}</Show>
-      <Show when={props.fx.type === 'lens'}><LensReadouts fxId={props.fx.id} /></Show>
+      <Show when={props.fx.type === 'lens'}><LensSpectrum fx={props.fx} /><LensReadouts fxId={props.fx.id} /></Show>
+      <Show when={props.fx.type === 'carve'}><CarveActions fx={props.fx} /></Show>
+      <Show when={props.fx.type === 'lyric' && Math.round(props.fx.params.mode ?? 0) === 1}><LyricEdit fx={props.fx} /></Show>
+      <Show when={props.fx.type === 'crest' && Math.round(props.fx.params.mode ?? 0) === 2}><CrestAssist fx={props.fx} /></Show>
       <div class="suite-big">
         <For each={big()}>
           {p => <div class="suite-ctl" title={face()?.tips[p.id] ?? ''}><LayoutItem fx={props.fx} it={suiteItem(p, true)} /></div>}
@@ -990,13 +998,38 @@ function SuiteFace(props: { fx: Fx }) {
                 <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
                   onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{suiteGroupName(props.fx.type, g.group)} · {g.rows.length}</button>
                 <Show when={open()[g.group]}>
-                  <div class="fxsec-b"><For each={g.rows}>{p => <LayoutItem fx={props.fx} it={suiteItem(p, false)} />}</For></div>
+                  <div class="fxsec-b">
+                    <Show when={props.fx.type === 'forge' && g.group === 'morph'}><MorphB fx={props.fx} /></Show>
+                    <For each={g.rows}>{p => <LayoutItem fx={props.fx} it={suiteItem(p, false)} />}</For>
+                  </div>
                 </Show>
               </div>
             )}
           </For>
         </div>
       </Show>
+    </div>
+  );
+}
+
+/** Forge's Morph B side: Store B keeps the current settings as B (Morph then blends from the
+ *  settings you go on to make toward it), Clear B drops it. */
+function MorphB(props: { fx: Fx }) {
+  const stored = () => !!props.fx.morph;
+  const store = () => {
+    const f = findFx(props.fx.id)?.f; if (!f) return;
+    commit([A.fxOp({ ...plain(f), morph: { ...plain(f.params) } })], t('c.fx.morph.storeOp'));
+  };
+  const clear = () => {
+    const f = findFx(props.fx.id)?.f; if (!f) return;
+    const next = { ...plain(f) }; delete next.morph;
+    commit([A.fxOp(next)], t('c.fx.morph.clearOp'));
+  };
+  return (
+    <div class="ctlrow">
+      <button class={['smallbtn', { on: stored() }]} title={t('c.fx.morph.storeTip')} onClick={store}>{t('c.fx.morph.store')}</button>
+      <Show when={stored()}><button class="smallbtn" title={t('c.fx.morph.clearTip')} onClick={clear}>{t('c.fx.morph.clear')}</button></Show>
+      <span class="lab">{stored() ? t('c.fx.morph.has') : t('c.fx.morph.none')}</span>
     </div>
   );
 }

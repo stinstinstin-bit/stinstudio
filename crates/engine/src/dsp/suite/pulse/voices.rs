@@ -597,19 +597,22 @@ impl Src {
         self.x[3] = k.click;
         self.x[4] = k.knock;
         self.x[5] = c;
-        self.x[6] = k.knock_freq.clamp(20.0, 0.45 * sr);
+        // a following click or knock moves with the played pitch (over the kick's own)
+        let follow = if k.ref_hz > 0.0 { (self.f / k.ref_hz).clamp(0.125, 8.0) } else { 1.0 };
+        let knock_mul = if k.track_knock { follow } else { 1.0 };
+        let click_mul = if k.track_click { follow } else { 1.0 };
+        self.x[6] = (k.knock_freq * knock_mul).clamp(20.0, 0.45 * sr);
         self.x[7] = (k.click_type % 12) as f32;
         self.x[8] = (k.click_type / 12) as f32;
         self.x[9] = if k.gate > 0.0 { (k.decay_s * d * (1.0 - 0.9 * k.gate) * sr).max(64.0) } else { f32::MAX };
         self.x[10] = 1.0;
-        self.x[11] = if k.track_knock { 1.0 } else { 0.0 };
         self.a_k = t60(k.decay_s * d, sr);
         self.c = 1.0;
         self.c_k = t60(k.subdecay_s * d, sr);
         self.b = 1.0;
         let click_len = [0.0015, 0.003, 0.006, 0.004, 0.010][(k.click_type / 12).min(4)];
         self.b_k = t60(click_len, sr);
-        let colour = 1000.0 * 2f32.powf((k.click_type % 12) as f32 / 4.0) * 2f32.powf(k.click_tone);
+        let colour = 1000.0 * 2f32.powf((k.click_type % 12) as f32 / 4.0) * 2f32.powf(k.click_tone) * click_mul;
         self.c1 = SvfCoefs::new(colour.min(0.45 * sr), 0.9, sr);
         self.c2 = SvfCoefs::new(self.x[6], 6.0, sr);
         self.mk[0] = t60(k.knock_decay_s, sr);

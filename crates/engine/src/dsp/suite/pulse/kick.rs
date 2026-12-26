@@ -38,7 +38,12 @@ pub struct KickSpec {
     pub knock_decay_s: f32,
     /// Tail gate 0..1 (0 = off).
     pub gate: f32,
+    /// The click's colour follows the played pitch.
+    pub track_click: bool,
+    /// The knock's frequency follows the played pitch.
     pub track_knock: bool,
+    /// The kick's own pitch (Hz): the played pitch over this moves a following click or knock.
+    pub ref_hz: f32,
 }
 
 impl Default for KickSpec {
@@ -59,7 +64,9 @@ impl Default for KickSpec {
             knock_freq: 220.0,
             knock_decay_s: 0.04,
             gate: 0.0,
+            track_click: false,
             track_knock: false,
+            ref_hz: 0.0,
         }
     }
 }

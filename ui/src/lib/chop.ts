@@ -17,7 +17,7 @@ export function stateValue(v: { params: Record<string, number> }, d: ParamDef): 
 }
 
 /** Modes: Slice 0, Multi 1, Classic 2, Loop 3, Vocal 4 (chop/params.rs). */
-export const MODE_CLASSIC = 2, MODE_MULTI = 1;
+export const MODE_CLASSIC = 2, MODE_MULTI = 1, MODE_VOCAL = 4;
 /** Rows Classic reads on top of the sampler (cstudio.rs `CLASSIC_ROWS`). */
 const CLASSIC_ROWS = ['start', 'pitch', 'tune', 'snap', 'trigger', 'tone', 'era', 'gain', 'pan', 'formant'];
 

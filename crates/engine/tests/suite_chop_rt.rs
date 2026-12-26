@@ -219,7 +219,7 @@ fn the_lane_sampler_never_allocates_in_the_audio_callback() {
     let mut ls = LaneSampler::new();
     ls.prepare(SR, 2048);
     for lane in 0..4 {
-        ls.set_lane(lane, Some(data(lane as u32)));
+        ls.set_lane(lane, Some(Box::new(data(lane as u32))));
     }
     let sizes = [16usize, 64, 128, 512, 1000, 2048, 37];
     let mut out = vec![0f32; 2048];

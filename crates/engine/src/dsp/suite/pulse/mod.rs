@@ -136,6 +136,32 @@ pub trait SampleLayer: Send {
     fn choke(&mut self, lane: usize, offset: usize);
     /// Adds the lane's sample sound for this block (mono) into `out`.
     fn render(&mut self, lane: usize, out: &mut [f32]);
+    /// Loads (or with `None` clears) a lane's recording; answers the old one, to drop off the
+    /// audio thread. No allocation.
+    fn set_lane(
+        &mut self,
+        lane: usize,
+        d: Option<Box<crate::dsp::suite::chop::data::ChopData>>,
+    ) -> Option<Box<crate::dsp::suite::chop::data::ChopData>>;
+}
+
+/// The Perform take for a [`crate::processor::Probe`]: Pulse copies its recorded hits in (room for
+/// [`MAX_REC`] made off the audio thread) and starts the next take empty.
+pub struct PulseTake {
+    pub hits: Vec<RecHit>,
+}
+
+impl PulseTake {
+    pub fn request() -> Self {
+        PulseTake { hits: Vec::with_capacity(MAX_REC) }
+    }
+}
+
+/// A lane's sample layer for [`Pulse::swap_data`]: the recording (analysed off the audio thread)
+/// for lane `lane`, or `None` to take it off.
+pub struct LaneSample {
+    pub lane: usize,
+    pub data: Option<Box<crate::dsp::suite::chop::data::ChopData>>,
 }
 
 /// A recorded Perform hit: lane, beat, velocity.
@@ -484,10 +510,32 @@ impl Pulse {
             }
             Err(d) => d,
         };
-        match data.downcast::<UserGroove>() {
+        let data = match data.downcast::<UserGroove>() {
             Ok(mut u) => {
                 std::mem::swap(&mut u, &mut self.user);
-                Some(u)
+                return Some(u);
+            }
+            Err(d) => d,
+        };
+        let data = match data.downcast::<crate::processor::Probe>() {
+            Ok(mut q) => {
+                if let Some(t) = q.body.downcast_mut::<PulseTake>() {
+                    t.hits.clear();
+                    let n = self.nrec.min(t.hits.capacity());
+                    t.hits.extend_from_slice(&self.rec[..n]);
+                    self.nrec = 0;
+                    q.answered = true;
+                }
+                return Some(q);
+            }
+            Err(d) => d,
+        };
+        match data.downcast::<LaneSample>() {
+            Ok(mut s) => {
+                let d = s.data.take();
+                // the old recording goes back in the message, to be dropped off the audio thread
+                s.data = self.hook.as_mut().and_then(|h| h.set_lane(s.lane, d));
+                Some(s)
             }
             Err(d) => Some(d),
         }
@@ -607,7 +655,9 @@ impl Pulse {
             knock_freq: self.kv(k::KNOCKFREQ),
             knock_decay_s: self.kv(k::KNOCKDECAY) * 0.001,
             gate: self.kv(k::GATE) / 100.0,
+            track_click: self.kv(k::TRACK_CLICK) >= 0.5,
             track_knock: self.kv(k::TRACK_KNOCK) >= 0.5,
+            ref_hz: note_hz(self.val(pr::KICK_PITCH)),
         }
     }
 

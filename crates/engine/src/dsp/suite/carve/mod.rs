@@ -198,6 +198,69 @@ struct Learn {
     on: bool,
 }
 
+/// What Match's Learn has heard, copied out of a running Carve (`processor::Probe`).
+#[derive(Clone, Debug, Default)]
+pub struct LearnState {
+    pub acc_src: Vec<f64>,
+    pub acc_ref: Vec<f64>,
+    pub frames_src: u64,
+    pub frames_ref: u64,
+    pub n: usize,
+    pub sr: f32,
+}
+
+impl LearnState {
+    /// A request with room for any learn size (allocated off the audio thread).
+    pub fn request() -> Self {
+        LearnState { acc_src: Vec::with_capacity(1 << 16), acc_ref: Vec::with_capacity(1 << 16), ..Default::default() }
+    }
+
+    /// The source's and the reference's spectra on the fit grid, smoothed by `smooth`
+    /// (0 = 1/3, 1 = 1/6, 2 = 1/12 octave); `None` until both have been heard.
+    pub fn grids(&self, smooth: usize) -> Option<([f32; fit::GRID], [f32; fit::GRID])> {
+        let s = self.src_grid(smooth)?;
+        if self.frames_ref == 0 {
+            return None;
+        }
+        let oct = [1.0 / 3.0, 1.0 / 6.0, 1.0 / 12.0][smooth.min(2)];
+        let r: Vec<f64> = self.acc_ref.iter().map(|x| x / self.frames_ref as f64).collect();
+        Some((s, fit::to_grid(&r, self.sr as f64 / self.n as f64, oct)))
+    }
+
+    /// The source's spectrum alone (Match to a saved curve).
+    pub fn src_grid(&self, smooth: usize) -> Option<[f32; fit::GRID]> {
+        if self.frames_src == 0 || self.n == 0 || self.sr <= 0.0 {
+            return None;
+        }
+        let oct = [1.0 / 3.0, 1.0 / 6.0, 1.0 / 12.0][smooth.min(2)];
+        let s: Vec<f64> = self.acc_src.iter().map(|x| x / self.frames_src as f64).collect();
+        Some(fit::to_grid(&s, self.sr as f64 / self.n as f64, oct))
+    }
+}
+
+/// The bands Match writes for source `s` against reference `r` with Carve's values `v`
+/// (Amount and band count as set).
+pub fn match_fit(s: &[f32; fit::GRID], r: &[f32; fit::GRID], v: &[f32], sr: f32) -> Vec<fit::FitBand> {
+    let t = fit::match_target(s, r, v[idx::MATCH_AMOUNT] / 100.0);
+    let lo = (0..fit::GRID).find(|&i| fit::grid_hz(i) >= 30.0).unwrap_or(0);
+    let hi = (0..fit::GRID).rev().find(|&i| fit::grid_hz(i) <= 18_000.0f32.min(0.45 * sr)).unwrap_or(fit::GRID - 1);
+    fit::fit(&t, v[idx::MATCH_BANDS].round() as usize, lo, hi)
+}
+
+/// FOLLOW's ratio for song key `key`: bands are set as if the song were in C, and move to the
+/// key's root by the shorter way (F# and above go down), so a band never moves more than half
+/// an octave.
+pub fn root_ratio_for(key: Option<u8>) -> f32 {
+    match key {
+        Some(k) => {
+            let k = (k % 12) as i32;
+            let st = if k > 6 { k - 12 } else { k };
+            2f32.powf(st as f32 / 12.0)
+        }
+        None => 1.0,
+    }
+}
+
 pub struct Carve {
     v: Box<[f32; SLOTS]>,
     sr: f32,
@@ -1073,6 +1136,34 @@ impl Processor for Carve {
 
     /// A whole value set (`Box<[f32; SLOTS]>`), or a linear-phase `Box<Kernel>`.
     fn swap_data(&mut self, data: FxData) -> Option<FxData> {
+        // Match asks what Learn has heard so far (copied into the request's own buffers)
+        let data = match data.downcast::<crate::processor::Probe>() {
+            Ok(mut p) => {
+                if let Some(s) = p.body.downcast_mut::<LearnState>() {
+                    let l = &self.learn;
+                    if s.acc_src.capacity() >= l.acc_src.len() && s.acc_ref.capacity() >= l.acc_ref.len() {
+                        s.acc_src.clear();
+                        s.acc_src.extend_from_slice(&l.acc_src);
+                        s.acc_ref.clear();
+                        s.acc_ref.extend_from_slice(&l.acc_ref);
+                        s.frames_src = l.frames_src;
+                        s.frames_ref = l.frames_ref;
+                        s.n = l.n;
+                        s.sr = self.sr;
+                        p.answered = true;
+                    }
+                }
+                return Some(p);
+            }
+            Err(d) => d,
+        };
+        let data = match data.downcast::<crate::dsp::suite::kit::SongData>() {
+            Ok(s) => {
+                self.set_root_ratio(root_ratio_for(s.key));
+                return Some(s);
+            }
+            Err(d) => d,
+        };
         let data = match data.downcast::<Kernel>() {
             Ok(k) => {
                 if k.sr != self.sr {

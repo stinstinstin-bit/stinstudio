@@ -27,10 +27,11 @@ export const chopPartShown = (c: Channel) => Math.max(0, Math.min(partsOf(chopOf
 const mapSources = (v: ChopState | null | undefined): Id[] =>
   v?.multi ? [...new Set(partsOf(v).flatMap(p => [...p.sfz.matchAll(/sample=src(\d+)/g)].map(m => +m[1])))] : [];
 
-/** Whether anything in `p` still plays source `id`: a clip, a take, a sampler channel, a Hybrid, or a Chop zone map. */
+/** Whether anything in `p` still plays source `id`: a clip, a take, a sampler channel, a Hybrid, a Chop zone map or a Pulse lane. */
 export function playsSource(p: Pick<Project, 'clips' | 'channels' | 'comps'>, id: Id): boolean {
   return sourceInUse(p, id) || (p.channels ?? []).some(c =>
-    (c.kind === 'hybrid' && c.hybrid?.sample === id) || (c.kind === 'sample' && mapSources(c.chop).includes(id)));
+    (c.kind === 'hybrid' && c.hybrid?.sample === id) || (c.kind === 'sample' && mapSources(c.chop).includes(id))
+    || (c.kind === 'synth' && Object.values(c.synth.pulse?.samples ?? {}).includes(id)));
 }
 
 /** `removeSource` for the recordings channel `was`'s zone maps played that nothing plays once `next` takes its place

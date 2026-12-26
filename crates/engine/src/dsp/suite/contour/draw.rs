@@ -134,9 +134,6 @@ impl DrawSet {
                 k => Len::Beats(LEN_BEATS[k - 2]),
             };
             s.band[l] = if over == 0 { choice(v[f + LR_BAND], BANDS.len()) } else { over - 1 };
-            if l == L_TIME {
-                s.band[l] = 0;
-            }
             s.smooth_ms[l] = MIN_SMOOTH_MS + 100.0 * (v[f + LR_SMOOTH] / 100.0).max(g_smooth);
             s.follow[l] = v[f + LR_FOLLOW] / 100.0;
         }
@@ -193,6 +190,10 @@ impl Place {
 pub struct Draw {
     sr: f32,
     pub time: TimeFx,
+    /// The Time lane in one band: the input at the Time lane's fixed latency, and the split of
+    /// what the lane changes, so only that band is warped.
+    time_dry: TimeFx,
+    tsplit: [Splitter; 2],
     split: [Splitter; 2],
     split_on: bool,
     split_f: (f32, f32),
@@ -222,6 +223,8 @@ impl Default for Draw {
         Draw {
             sr: 48_000.0,
             time: TimeFx::default(),
+            time_dry: TimeFx::default(),
+            tsplit: [Splitter::default(); 2],
             split: [Splitter::default(); 2],
             split_on: false,
             split_f: (0.0, 0.0),
@@ -267,6 +270,7 @@ impl Draw {
     pub fn prepare(&mut self, sr: f32) {
         self.sr = sr;
         self.time.prepare(sr, TIME_LANE_S);
+        self.time_dry.prepare(sr, TIME_LANE_S);
         self.places = (0..4).map(|_| Place::default()).collect();
         for (i, p) in self.places.iter_mut().enumerate() {
             p.prepare(sr, 0x9E37 + 17 * i as u32);
@@ -281,7 +285,8 @@ impl Draw {
 
     pub fn reset(&mut self) {
         self.time.reset();
-        for s in &mut self.split {
+        self.time_dry.reset();
+        for s in self.split.iter_mut().chain(self.tsplit.iter_mut()) {
             s.reset();
         }
         self.split_on = false;
@@ -306,7 +311,7 @@ impl Draw {
         if self.split_f != (s.xlo, s.xhi) {
             self.split_f = (s.xlo, s.xhi);
             let f = [s.xlo as f64, s.xhi as f64];
-            for sp in &mut self.split {
+            for sp in self.split.iter_mut().chain(self.tsplit.iter_mut()) {
                 sp.set(3, &f, 3, Topology::Complementary, self.sr as f64);
             }
         }
@@ -399,9 +404,20 @@ impl Draw {
         self.frames += 1;
         // Time lane: always runs, so the latency stays constant
         let lb = Self::len_beats(s.len[L_TIME], ck.spb, sr);
-        let ut = 1.0 + (self.u[L_TIME] - 1.0) * self.w[L_TIME][0];
+        // its band: Full warps everything; Low, Mid or High warps that band alone (the rest
+        // passes at the same fixed latency)
+        let tb = s.band[L_TIME].min(3);
+        let ut = 1.0 + (self.u[L_TIME] - 1.0) * self.w[L_TIME][tb];
         let delay = LAT as f64 + (1.0 - ut as f64) * crate::model::WARP_DEPTH * lb / crate::model::WARP_BAR * ck.spb;
         let mut y = self.time.tick(x, delay, false);
+        let dry = self.time_dry.tick(x, LAT as f64, false);
+        if tb > 0 {
+            for c in 0..2 {
+                let mut b = [0.0f64; MAX_BANDS];
+                self.tsplit[c].split((y[c] - dry[c]) as f64, &mut b);
+                y[c] = dry[c] + b[tb - 1] as f32;
+            }
+        }
         // banded lanes
         let banded = (0..10).any(|l| self.w[l][1] > 0.0 || self.w[l][2] > 0.0 || self.w[l][3] > 0.0);
         if banded {

@@ -38,8 +38,23 @@ export function withVertex(c: Channel, v: VertexState | null): Channel {
 export function withVertexParam(c: Channel, id: string, x: number): Channel {
   const v = vertexOf(c);
   if (!v) return c;
-  const next: VertexState = { params: { ...v.params, [id]: x }, ...(v.layerB ? { layerB: v.layerB } : {}) };
-  return withVertex(c, next);
+  const { preset: _was, ...rest } = v;
+  return withVertex(c, { ...rest, params: { ...v.params, [id]: x } });
+}
+
+/** Which layer an edit goes to: A (the channel's own values) or B (Layers and Morph's second layer). */
+export type VertexLayer = 'a' | 'b';
+
+/** The values of layer `l`: Layer B starts as a copy of A until it is edited. */
+export const layerState = (v: VertexState, l: VertexLayer): VertexState => (l === 'b' ? { params: v.layerB ?? v.params } : v);
+
+/** One row set on layer `l` (Layer B made from A's values on its first edit). */
+export function withVertexLayerParam(c: Channel, l: VertexLayer, id: string, x: number): Channel {
+  if (l === 'a') return withVertexParam(c, id, x);
+  const v = vertexOf(c);
+  if (!v) return c;
+  const { preset: _was, ...rest } = v;
+  return withVertex(c, { ...rest, layerB: { ...(v.layerB ?? v.params), [id]: x } });
 }
 
 /** Factory preset `i` on the channel (its overrides on the defaults, as the engine's

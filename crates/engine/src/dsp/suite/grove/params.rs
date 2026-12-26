@@ -252,6 +252,15 @@ pub const COUNT: usize = NG + LAYERS * NL;
 pub const SLOTS: usize = 8;
 
 #[inline]
+/// A row only the voices read (layers, envelopes, the second filter, LFOs, step sequencers,
+/// the matrix, Eco): it plays on a Grove channel, not on an insert (Audio in reads none).
+pub fn voice_only(id: &str) -> bool {
+    let pre = |p: &str| id.starts_with(p);
+    ["a_", "b_", "c_", "d_", "amp_", "e2_", "e3_", "f2_", "lfo1_", "lfo2_", "st1_", "st2_"].iter().any(|p| pre(p))
+        || matches!(id, "f1_env" | "f_route" | "eco")
+        || (id.starts_with('m') && id[1..].split('_').next().is_some_and(|n| n.parse::<u8>().is_ok()) && id.contains('_'))
+}
+
 pub const fn r(x: R) -> usize {
     x as usize
 }

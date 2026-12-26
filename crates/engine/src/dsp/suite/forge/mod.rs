@@ -87,6 +87,9 @@ const SMOOTH_MS: f32 = 20.0;
 /// Morph's second snapshot, for `swap_data`.
 pub struct MorphB(pub Box<[f32; N]>);
 
+/// Drops Morph's second snapshot ("Clear B"), for `swap_data`.
+pub struct MorphClear;
+
 /// The path kind `v` asks for.
 pub fn kind_of(v: &[f32; N]) -> usize {
     let mode = choice(v[MODE], MODES.len());
@@ -825,13 +828,38 @@ impl Processor for Forge {
                 // the old snapshot goes back in its own box (no allocation here)
                 self.morph_b.replace(b).map(|o| o as FxData)
             }
-            Err(d) => Some(d),
+            Err(d) => match d.downcast::<kit::SongData>() {
+                Ok(s) => {
+                    self.set_song_key(s.key);
+                    Some(s)
+                }
+                Err(d) => match d.downcast::<MorphClear>() {
+                    // the old snapshot goes back to be dropped off the audio thread
+                    Ok(_) => self.morph_b.take().map(|o| o as FxData),
+                    Err(d) => Some(d),
+                },
+            },
         }
     }
 
     fn note_ons(&mut self, offsets: &[u32]) {
         if !offsets.is_empty() {
             self.modbank.midi.note_on = true;
+        }
+    }
+
+    fn midi_ctl(&mut self, cc: Option<u8>, value: f32) {
+        self.set_midi(cc, value);
+    }
+
+    fn note_events(&mut self, ev: &[(u32, u8, f32)]) {
+        // the held note for Note follow, the Note and Velocity sources and Note envelopes
+        for &(_, key, vel) in ev {
+            if vel > 0.0 {
+                self.set_note(Some(f32::from(key)), vel);
+            } else if self.modbank.midi.note == Some(f32::from(key)) {
+                self.set_note(None, 0.0);
+            }
         }
     }
 

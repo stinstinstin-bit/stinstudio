@@ -221,6 +221,14 @@ impl PlugInst {
         self.push(self.now, InstMsg::Control { cc: CC_MOD_WHEEL, value: v.clamp(0.0, 1.0) });
     }
 
+    /// A MIDI device's per-channel expression ([`Instrument::channel_expr`]), unless Keystone
+    /// in front makes its own notes.
+    pub fn channel_expr(&mut self, ch: u8, kind: u8, v: f32) {
+        if self.notes.is_none() {
+            self.inst.channel_expr(ch & 15, kind, v);
+        }
+    }
+
     /// Any other MIDI controller from the keyboard (0..1): a sampler's `*_onccN` zones, a
     /// plugin's MIDI-mapped parameters.
     pub fn set_cc(&mut self, cc: u8, v: f32) {
@@ -454,6 +462,10 @@ impl PlugBank {
 
     pub fn set_wheel(&mut self, v: f32) {
         self.insts.iter_mut().for_each(|s| s.set_wheel(v));
+    }
+
+    pub fn channel_expr(&mut self, ch: u8, kind: u8, v: f32) {
+        self.insts.iter_mut().for_each(|s| s.channel_expr(ch, kind, v));
     }
 
     pub fn set_cc(&mut self, cc: u8, v: f32) {

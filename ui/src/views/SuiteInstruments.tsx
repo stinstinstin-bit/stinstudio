@@ -3,20 +3,22 @@
 // (SuiteInstPanel), plus Pulse's genre browser, new-kit and new-groove buttons, and its groove
 // written as the channel's notes or exported as a .mid file.
 import { For, Show } from 'solid-js';
+import { be } from '../api/backend';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
-import { chopCatalog, chopFull, chopOf, hasMap, isKitMap, kitOf, MODE_MULTI, partsOf, withChop, withChopOn, withChopParam, withChopPreset, zoneCount } from '../lib/chop';
+import { chopCatalog, chopFull, chopOf, hasMap, isKitMap, kitOf, MODE_MULTI, MODE_VOCAL, partsOf, withChop, withChopOn, withChopParam, withChopPreset, zoneCount } from '../lib/chop';
 import { groveCatalog, groveListens, groveOf, groveSources, withGrove, withGroveInput, withGroveOn, withGroveParam, withGrovePreset } from '../lib/grove';
 import { t, tName } from '../lib/i18n';
 import { keystoneCatalog, keystoneFamilies, keystoneLive, keystoneOf, keystoneOffOp, keystoneStyleOp } from '../lib/keystone';
-import { newSeed, pulseCatalog, pulseOf, pulseOffOp, pulsePresetOp, pulseStyleOp, styleGroups, withPulseParam } from '../lib/pulse';
+import { newSeed, pulseCatalog, pulseOf, pulseOffOp, pulsePresetOp, pulseSamples, pulseStyleOp, styleGroups, withPulseParam, withPulseSample } from '../lib/pulse';
 import { createSignal } from '../lib/reactive';
 import * as A from '../state/actions';
-import { commit } from '../state/edit';
+import { commit, resync } from '../state/edit';
 import { chanById, channels, chanOp } from '../state/pattern';
 import { chopKitPreset, chopLoadFolder, chopLoadInstrument, chopSaveSfz, isInstrumentFile, kitLoading, loadsInto } from '../state/chopImport';
 import { allocId, S } from '../state/store';
 import { openMenu, say } from '../state/ui';
 import { ChopMemoryPanel } from './ChopMemory';
+import { KeystoneControls } from './KeystoneControls';
 import { ChopParts } from './ChopZones';
 import { SuiteInstPanel, type SuiteInst } from './SuiteInstPanel';
 
@@ -49,15 +51,44 @@ const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
     if (v && (v.params.mode ?? 0) === MODE_MULTI) return t('c.chop.multiEmpty');
     return v && chopFull(cat, v) ? t('c.chop.fullNote') : t('c.chop.classicNote');
   },
-  compact: c => { const v = chopOf(c); return !v || !chopFull(cat, v); },
+  // Classic shows its face too (a Classic row moved puts Chop's instance in); only Multi waits for a map
+  compact: c => { const v = chopOf(c); return !v || ((v.params.mode ?? 0) === MODE_MULTI && !chopFull(cat, v)); },
   // Multi playing a zone map: its memory (Stream mode, Purge, what it holds)
   extra: c => {
     const v = chopOf(c);
-    return <Show when={v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI}><ChopMemoryPanel c={c} color={CHOP} /></Show>;
+    return <>
+      <Show when={v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI}><ChopMemoryPanel c={c} color={CHOP} /></Show>
+      <Show when={(v?.params.mode ?? 0) === MODE_VOCAL}><ChopScatter c={c} /></Show>
+    </>;
   },
   // Multi's parts and zone editor, also before there is a map (the first zone makes it)
   pages: c => <Show when={(chopOf(c)?.params.mode ?? 0) === MODE_MULTI}><ChopParts c={c} /></Show>,
 });
+
+/** Vocal's Scatter: the slices placed as a new pattern by the Scatter rows (Kind, Density, Pitch and
+ *  Velocity range, the allowed spots, Avoid); Re-roll places them again with a new seed. */
+function ChopScatter(props: { c: Channel }) {
+  const [bars, setBars] = createSignal(4);
+  const [busy, setBusy] = createSignal(false);
+  const go = async (seed: number) => {
+    setBusy(true);
+    try {
+      const id = await be().chopScatter(props.c.id, bars(), seed);
+      say(id == null ? t('c.chop.scatterNone') : t('c.chop.scatterSay', { name: props.c.name, bars: bars() }));
+    } catch (e) { say(t('c.chop.scatterFail', { err: String(e).replace(/^Error: /, '') })); }
+    setBusy(false);
+  };
+  return (
+    <div class="ctlrow" title={t('c.chop.scatterTip')}>
+      <span class="lab">{t('c.chop.scatter')}</span>
+      <select class="sel" aria-label={t('c.chop.scatterBars')} value={String(bars())} onChange={e => setBars(+e.currentTarget.value)}>
+        <For each={[2, 4, 8, 16]}>{n => <option value={String(n)}>{t('c.chop.scatterBarsN', { n })}</option>}</For>
+      </select>
+      <button class="smallbtn" disabled={busy()} onClick={() => void go(1)}>{t('c.chop.scatterGo')}</button>
+      <button class="smallbtn" disabled={busy()} title={t('c.chop.scatterRerollTip')} onClick={() => void go(newSeed())}>{t('c.chop.scatterReroll')}</button>
+    </div>
+  );
+}
 
 /** "Play in Chop" for a sampler channel without it (Slice mode, its first preset), as a chip. */
 export function ChopChip(props: { c: Channel }) {
@@ -170,11 +201,124 @@ const pulseInst = (cat: PulseCatalog): SuiteInst => ({
   off: c => [pulseOffOp(c.id)],
   offLabel: t('c.pulse.off'), offTip: t('c.pulse.offTip'),
   note: c => { const v = pulseOf(c); const s = v?.style != null ? cat.styles[v.style] : undefined; return s ? `${s.name} · ${Math.round(s.bpm)} BPM` : t('c.pulse.note'); },
-  extra: c => <Genres c={c} cat={cat} />,
+  extra: c => <><Genres c={c} cat={cat} /><PulseTake c={c} /><PulseGroove c={c} /><PulseSamples c={c} /></>,
 });
 
 export function PulseFace(props: { c: Channel }) {
   return <Show when={pulseCatalog(S.catalog)}>{cat => <SuiteInstPanel c={props.c} inst={pulseInst(cat())} />}</Show>;
+}
+
+/** Perform's Record, made real: with Record on, the pads played while the song plays are kept; this
+ *  writes them as a new pattern (each hit on its lane's trigger key) and starts the next take. */
+function PulseTake(props: { c: Channel }) {
+  const perform = () => (pulseOf(props.c)?.params.mode ?? 0) === 2;
+  const recording = () => (pulseOf(props.c)?.params.perf_rec ?? 0) >= 0.5;
+  const [busy, setBusy] = createSignal(false);
+  const write = async () => {
+    setBusy(true);
+    try {
+      const id = await be().pulseTake(props.c.id);
+      say(id == null ? t('c.pulse.takeEmpty') : t('c.pulse.takeSay', { name: props.c.name }));
+    } catch (e) { say(t('c.pulse.takeFail', { err: String(e).replace(/^Error: /, '') })); }
+    setBusy(false);
+  };
+  return (
+    <Show when={perform()}>
+      <div class="ctlrow">
+        <button class="smallbtn" disabled={busy()} title={t('c.pulse.takeTip')} onClick={() => void write()}>{t('c.pulse.take')}</button>
+        <Show when={!recording()}><span class="mut">{t('c.pulse.takeHint')}</span></Show>
+      </div>
+    </Show>
+  );
+}
+
+/** Extract, made real: a pattern's notes or a recording's hits become the groove template "User"
+ *  (timing and velocity per 16th of two bars), and the Groove choice moves to User. */
+function PulseGroove(props: { c: Channel }) {
+  const has = () => (pulseOf(props.c)?.userGroove?.length ?? 0) === 64;
+  const [from, setFrom] = createSignal('');
+  const pick = () => from() || (S.project.patterns[0] ? `p${S.project.patterns[0].id}` : S.project.sources[0] ? `s${S.project.sources[0].id}` : '');
+  const [busy, setBusy] = createSignal(false);
+  const go = async () => {
+    const f = pick();
+    if (!f) return;
+    setBusy(true);
+    try {
+      const id = +f.slice(1);
+      const n = await be().pulseExtractGroove(props.c.id, f[0] === 'p' ? { patternId: id } : { sourceId: id });
+      say(t('c.pulse.grooveSay', { n }));
+    } catch (e) { say(t('c.pulse.grooveFail', { err: String(e).replace(/^Error: /, '') })); }
+    setBusy(false);
+  };
+  return (
+    <div class="ctlrow" title={t('c.pulse.grooveTip')}>
+      <span class="lab">{t('c.pulse.grooveUser')}</span>
+      <span class="mut">{has() ? t('c.pulse.grooveHas') : t('c.vertex.none')}</span>
+      <select class="sel" aria-label={t('c.pulse.grooveFrom')} value={pick()} onChange={e => setFrom(e.currentTarget.value)}>
+        <For each={S.project.patterns}>{p => <option value={`p${p.id}`}>{t('c.pulse.groovePattern', { name: p.name })}</option>}</For>
+        <For each={S.project.sources}>{s => <option value={`s${s.id}`}>{t('c.pulse.grooveAudio', { name: s.name })}</option>}</For>
+      </select>
+      <button class="smallbtn" disabled={busy() || !pick()} onClick={() => void go()}>{t('c.pulse.grooveExtract')}</button>
+    </div>
+  );
+}
+
+/** Pulse's lanes: 32 (the first kit uses 12, the rest are free for samples). */
+const PULSE_LANES = 32;
+
+/** Each lane's sample layer: a recording that plays beside the lane's synth sound when the lane is hit
+ *  (its level, tune and start are the lane's Sample rows; the kick lane also follows Kick › Sample layer). */
+function PulseSamples(props: { c: Channel }) {
+  const loaded = () => pulseSamples(pulseOf(props.c));
+  const free = () => Array.from({ length: PULSE_LANES }, (_, i) => i).filter(i => !loaded().some(s => s.lane === i));
+  const [pick, setPick] = createSignal(-1);
+  const lane = () => (pick() >= 0 && free().includes(pick()) ? pick() : free()[0] ?? -1);
+  const name = (id: number) => S.project.sources.find(s => s.id === id)?.name ?? t('c.pulse.sampleMissing');
+  const load = async (l: number) => {
+    try {
+      const path = await be().pickAudioFile();
+      if (!path) return;
+      // the lane taking it is the undo step
+      const r = await be().importAudio({ paths: [path], step: false });
+      const sid = r.sourceIds[0];
+      if (sid != null && !S.project.sources.some(s => s.id === sid)) await resync();
+      const src = S.project.sources.find(s => s.id === sid);
+      if (!src) throw new Error(r.errors[0]?.error ?? 'the file did not load');
+      const c = chanById(props.c.id) ?? props.c;
+      const msg = t('c.pulse.sampleSay', { lane: l + 1, name: src.name });
+      commit([chanOp(withPulseSample(c, l, src.id))], msg);
+      say(msg);
+    } catch (e) { say(t('c.pulse.sampleFail', { err: String(e).replace(/^Error: /, '') })); }
+  };
+  const clear = (l: number) => {
+    const c = chanById(props.c.id) ?? props.c;
+    const msg = t('c.pulse.sampleOff', { lane: l + 1 });
+    commit([chanOp(withPulseSample(c, l, null))], msg);
+    say(msg);
+  };
+  return (
+    <div class="pulse-samples">
+      <div class="lab" title={t('c.pulse.samplesTip')}>{t('c.pulse.samples')}</div>
+      <For each={loaded()}>
+        {s => (
+          <div class="ctlrow pulse-sample">
+            <span class="lab">{t('c.pulse.lane', { n: s.lane + 1 })}</span>
+            <span class="pulse-sample-name" title={S.project.sources.find(x => x.id === s.source)?.path ?? ''}>{name(s.source)}</span>
+            <button class="smallbtn" title={t('c.pulse.sampleLoadTip')} onClick={() => void load(s.lane)}>{t('c.pulse.sampleReplace')}</button>
+            <button class="smallbtn" title={t('c.pulse.sampleClearTip')} onClick={() => clear(s.lane)}>{t('c.pulse.sampleClear')}</button>
+          </div>
+        )}
+      </For>
+      <Show when={lane() >= 0}>
+        <div class="ctlrow">
+          <select class="sel" aria-label={t('c.pulse.sampleLane')} value={String(lane())} onChange={e => setPick(+e.currentTarget.value)}>
+            <For each={free()}>{i => <option value={String(i)}>{t('c.pulse.lane', { n: i + 1 })}</option>}</For>
+          </select>
+          <button class="smallbtn" title={t('c.pulse.sampleLoadTip')} onClick={() => void load(lane())}>{t('c.pulse.sampleLoad')}</button>
+        </div>
+      </Show>
+    </div>
+  );
 }
 
 /** The genre browser: a group, then a style (its kit and groove load at once); a new kit or
@@ -292,6 +436,7 @@ export function KeystoneFace(props: { c: Channel }) {
                 <button class="smallbtn" title={t('c.keystone.exportTip')} onClick={() => asNotes(true)}>{t('c.keystone.export')}</button>
               </div>
             </Show>
+            <Show when={v()}><KeystoneControls c={props.c} cat={cat()} /></Show>
           </div>
         );
       }}
