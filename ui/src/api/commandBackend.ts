@@ -130,6 +130,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     },
     masterListenCancel: () => invoke('master_listen_cancel'),
     carveMatch: fxId => invoke('carve_match', { fxId }),
+    pulseTake: chanId => invoke('pulse_take', { chanId }),
     carveSaveReference: fxId => invoke('carve_save_reference', { fxId }),
     carveSketch: (fxId, points) => invoke('carve_sketch', { fxId, points }),
     lensView: fxId => invoke('lens_view', { fxId }),

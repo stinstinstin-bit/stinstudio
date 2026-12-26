@@ -145,6 +145,18 @@ pub trait SampleLayer: Send {
     ) -> Option<Box<crate::dsp::suite::chop::data::ChopData>>;
 }
 
+/// The Perform take for a [`crate::processor::Probe`]: Pulse copies its recorded hits in (room for
+/// [`MAX_REC`] made off the audio thread) and starts the next take empty.
+pub struct PulseTake {
+    pub hits: Vec<RecHit>,
+}
+
+impl PulseTake {
+    pub fn request() -> Self {
+        PulseTake { hits: Vec::with_capacity(MAX_REC) }
+    }
+}
+
 /// A lane's sample layer for [`Pulse::swap_data`]: the recording (analysed off the audio thread)
 /// for lane `lane`, or `None` to take it off.
 pub struct LaneSample {
@@ -502,6 +514,19 @@ impl Pulse {
             Ok(mut u) => {
                 std::mem::swap(&mut u, &mut self.user);
                 return Some(u);
+            }
+            Err(d) => d,
+        };
+        let data = match data.downcast::<crate::processor::Probe>() {
+            Ok(mut q) => {
+                if let Some(t) = q.body.downcast_mut::<PulseTake>() {
+                    t.hits.clear();
+                    let n = self.nrec.min(t.hits.capacity());
+                    t.hits.extend_from_slice(&self.rec[..n]);
+                    self.nrec = 0;
+                    q.answered = true;
+                }
+                return Some(q);
             }
             Err(d) => d,
         };

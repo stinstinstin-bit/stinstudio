@@ -171,11 +171,35 @@ const pulseInst = (cat: PulseCatalog): SuiteInst => ({
   off: c => [pulseOffOp(c.id)],
   offLabel: t('c.pulse.off'), offTip: t('c.pulse.offTip'),
   note: c => { const v = pulseOf(c); const s = v?.style != null ? cat.styles[v.style] : undefined; return s ? `${s.name} · ${Math.round(s.bpm)} BPM` : t('c.pulse.note'); },
-  extra: c => <><Genres c={c} cat={cat} /><PulseSamples c={c} /></>,
+  extra: c => <><Genres c={c} cat={cat} /><PulseTake c={c} /><PulseSamples c={c} /></>,
 });
 
 export function PulseFace(props: { c: Channel }) {
   return <Show when={pulseCatalog(S.catalog)}>{cat => <SuiteInstPanel c={props.c} inst={pulseInst(cat())} />}</Show>;
+}
+
+/** Perform's Record, made real: with Record on, the pads played while the song plays are kept; this
+ *  writes them as a new pattern (each hit on its lane's trigger key) and starts the next take. */
+function PulseTake(props: { c: Channel }) {
+  const perform = () => (pulseOf(props.c)?.params.mode ?? 0) === 2;
+  const recording = () => (pulseOf(props.c)?.params.perf_rec ?? 0) >= 0.5;
+  const [busy, setBusy] = createSignal(false);
+  const write = async () => {
+    setBusy(true);
+    try {
+      const id = await be().pulseTake(props.c.id);
+      say(id == null ? t('c.pulse.takeEmpty') : t('c.pulse.takeSay', { name: props.c.name }));
+    } catch (e) { say(t('c.pulse.takeFail', { err: String(e).replace(/^Error: /, '') })); }
+    setBusy(false);
+  };
+  return (
+    <Show when={perform()}>
+      <div class="ctlrow">
+        <button class="smallbtn" disabled={busy()} title={t('c.pulse.takeTip')} onClick={() => void write()}>{t('c.pulse.take')}</button>
+        <Show when={!recording()}><span class="mut">{t('c.pulse.takeHint')}</span></Show>
+      </div>
+    </Show>
+  );
 }
 
 /** Pulse's lanes: 32 (the first kit uses 12, the rest are free for samples). */

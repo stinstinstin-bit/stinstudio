@@ -214,6 +214,45 @@ pub fn groove_pattern(v: &PulseState, ch: Id, id: Id, var: usize, bars: u32) -> 
     })
 }
 
+/// A Perform take (hits by lane, song beat and velocity) as a new pattern `id`: each hit is a
+/// note on its lane's trigger key, from the bar the first hit fell in, the pattern whole bars
+/// long. `None` without hits.
+pub fn take_pattern(v: &PulseState, ch: Id, id: Id, hits: &[super::pulse::RecHit]) -> Option<Pattern> {
+    let first = hits.iter().map(|h| h.beat).fold(f64::INFINITY, f64::min);
+    if !first.is_finite() {
+        return None;
+    }
+    let x = values(v, None);
+    let start = (first / 4.0).floor() * 4.0;
+    let notes: Vec<Note> = hits
+        .iter()
+        .filter_map(|h| {
+            let li = h.lane as usize;
+            (li < pp::N_LANES).then(|| {
+                let key = x[pp::lane(li, pp::l::KEY)].round().clamp(0.0, 127.0) as u8;
+                let at = ((h.beat - start) * 4.0).max(0.0) as f32;
+                Note { v: h.vel.clamp(0.0, 1.0), ..Note::new(ch, at, 0.25, Some(key)) }
+            })
+        })
+        .collect();
+    let end = hits.iter().map(|h| h.beat).fold(first, f64::max);
+    let bars = (((end - start) / 4.0).floor() + 1.0).clamp(1.0, 64.0);
+    Some(Pattern {
+        id,
+        name: "Pulse take".into(),
+        color: "#f08a4b".into(),
+        len: bars * 4.0,
+        min_len: bars * 4.0,
+        bar: 4.0,
+        notes,
+        swing: 0.0,
+        channel_loops: BTreeMap::new(),
+        channel_rates: BTreeMap::new(),
+        channel_loop_modes: BTreeMap::new(),
+        cc: Vec::new(),
+    })
+}
+
 pub fn presets() -> Vec<Preset> {
     ppre::PRESETS
         .iter()

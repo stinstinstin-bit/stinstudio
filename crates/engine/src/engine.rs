@@ -1179,11 +1179,27 @@ impl Engine {
     /// its answer: the request's body, filled by the device. `None` when no audio is running,
     /// the effect isn't running, or it doesn't know the question.
     pub fn probe(&self, fx: Id, body: crate::processor::FxData, wait: std::time::Duration) -> Option<crate::processor::FxData> {
+        self.probe_with(fx, body, wait, false)
+    }
+
+    /// [`Engine::probe`] for the instrument of channel `chan` (a hosted suite instrument).
+    pub fn probe_inst(&self, chan: Id, body: crate::processor::FxData, wait: std::time::Duration) -> Option<crate::processor::FxData> {
+        self.probe_with(chan, body, wait, true)
+    }
+
+    fn probe_with(
+        &self,
+        fx: Id,
+        body: crate::processor::FxData,
+        wait: std::time::Duration,
+        inst: bool,
+    ) -> Option<crate::processor::FxData> {
         {
             let mut c = self.core.lock();
             c.wires.as_ref()?;
             c.probes.remove(&fx);
-            send(&mut c, Cmd::FxData { fx, data: Box::new(crate::processor::Probe { fx, answered: false, body }) });
+            let data: crate::processor::FxData = Box::new(crate::processor::Probe { fx, answered: false, body });
+            send(&mut c, if inst { Cmd::PlugData { chan: fx, data } } else { Cmd::FxData { fx, data } });
         }
         let until = std::time::Instant::now() + wait;
         loop {

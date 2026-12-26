@@ -485,4 +485,4 @@ scene perform
   cc 0.7 1 0.2
   covers perf_pressure
 
-dead perf_rec -- Record only fills Pulse::rec (mod.rs:938-942); nothing outside pulse/ reads Pulse::recorded() (grep), so a recorded take never reaches a pattern; it is on the Perform face (params.rs FACES[2]) -- fix: after playback the engine drains recorded()/clear_recorded() into the channel's pattern as notes (an op like pulseGroove)
+display perf_rec -- Record keeps the pads played for a take; it changes no sound. Write take to a pattern (Engine::pulse_take) turns it into notes: tests/suite_pulse_take.rs

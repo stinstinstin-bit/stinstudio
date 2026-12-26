@@ -10,6 +10,28 @@ use crate::dsp::suite::studio;
 const ANSWER: std::time::Duration = std::time::Duration::from_millis(500);
 
 impl Engine {
+    /// Pulse's Perform Record: what was played on the pads since the last take, written as a new
+    /// pattern (each hit on its lane's trigger key), one undo step. Answers the pattern, or
+    /// `None` when nothing was recorded.
+    pub fn pulse_take(&self, chan: Id) -> Result<Option<Id>, String> {
+        use crate::dsp::suite::{pstudio, pulse::PulseTake};
+        if self.core.lock().project.channel(chan).and_then(pstudio::full).is_none() {
+            return Err(format!("channel {chan} does not play Pulse"));
+        }
+        let body = self.probe_inst(chan, Box::new(PulseTake::request()), ANSWER).ok_or("Pulse isn't running on this channel")?;
+        let take = body.downcast::<PulseTake>().map_err(|_| "unexpected answer".to_string())?;
+        let pattern = {
+            let mut c = self.core.lock();
+            let v = c.project.channel(chan).and_then(pstudio::full).cloned().ok_or("the channel left Pulse")?;
+            let id = c.project.alloc_id();
+            pstudio::take_pattern(&v, chan, id, &take.hits)
+        };
+        let Some(pattern) = pattern else { return Ok(None) };
+        let id = pattern.id;
+        self.apply_labeled(&[Op::PutPattern { pattern }], false, None, Some("Pulse take")).map_err(|e| e.to_string())?;
+        Ok(Some(id))
+    }
+
     fn carve_fx(&self, fx_id: Id) -> Result<(Id, Fx), String> {
         let c = self.core.lock();
         let (m, f) = c.project.find_fx(fx_id).ok_or_else(|| format!("no effect {fx_id}"))?;

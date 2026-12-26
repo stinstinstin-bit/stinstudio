@@ -611,6 +611,14 @@ async fn master_listen(app: St<'_>, handle: AppHandle, fx_id: u64, target: Optio
     .map_err(es)?
 }
 
+/// Pulse's Perform Record: the pads played since the last take as a new pattern (one undo
+/// step); the pattern's id, or none when nothing was recorded.
+#[tauri::command]
+async fn pulse_take(app: St<'_>, chan_id: u64) -> R<Option<u64>> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.pulse_take(chan_id)).await.map_err(es)?
+}
+
 /// Carve's Match: bands toward what Learn heard on the key input, or toward the saved curve
 /// (one undo step); returns how many bands it placed.
 #[tauri::command]
@@ -2899,6 +2907,7 @@ pub fn run(project_arg: Option<&str>) {
             master_listen,
             master_listen_cancel,
             carve_match,
+            pulse_take,
             carve_save_reference,
             carve_sketch,
             lens_view,

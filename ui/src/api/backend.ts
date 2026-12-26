@@ -242,6 +242,8 @@ export interface Backend {
   masterListen(args: { fxId: Id; target?: number; label?: string }, onProgress?: (p: number) => void): Promise<MasterListenResult>;
   /** Stops a running Master listen; it changes nothing. */
   masterListenCancel(): Promise<void>;
+  /** Pulse's Perform Record (engine `pulse_take`): the pads played since the last take as a new pattern; its id, or null when nothing was recorded. */
+  pulseTake(chanId: Id): Promise<Id | null>;
   /** Carve's Match (engine `carve_match`): bands toward what Learn heard; how many it placed. Rejects with the reason (nothing learned yet). */
   carveMatch(fxId: Id): Promise<number>;
   /** Carve's Save reference: keeps the key input's learned curve on the effect. */
