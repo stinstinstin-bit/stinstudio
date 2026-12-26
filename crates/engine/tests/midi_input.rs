@@ -224,6 +224,7 @@ fn live_keys_play_where_the_song_plays_the_channel_not_through_the_armed_track()
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     }];
     p.clips = vec![Clip {
         warp: Vec::new(),
@@ -284,6 +285,7 @@ fn with_pattern() -> (Project, Id) {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     }];
     (p, 7000)
 }

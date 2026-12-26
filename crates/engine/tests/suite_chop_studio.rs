@@ -112,6 +112,7 @@ fn song(tag: &str) -> (Arc<Engine>, Id) {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     };
     let clip = Clip {
         warp: Vec::new(),

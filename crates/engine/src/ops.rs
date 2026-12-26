@@ -369,6 +369,36 @@ fn check_notes(p: &Project, pt: &Pattern) -> Result<(), OpError> {
     Ok(())
 }
 
+/// A pattern's controller lanes: known channels, a CC that may have a lane, finite points
+/// within the song, bounded counts. Out-of-range values are refused, not clamped, so a broken
+/// script fails loudly.
+fn check_cc_lanes(p: &Project, pt: &Pattern) -> Result<(), OpError> {
+    if pt.cc.len() > crate::model::CC_LANES_MAX {
+        return Err(OpError::Invalid(format!("pattern {}: at most {} controller lanes", pt.id, crate::model::CC_LANES_MAX)));
+    }
+    for l in &pt.cc {
+        if !crate::model::cc_lane_ok(l.cc) {
+            return Err(OpError::Invalid(format!("controller lane CC {}: 0..119, not 64 (the pedal is in the notes)", l.cc)));
+        }
+        if p.channel(l.ch).is_none() {
+            return Err(OpError::Missing { what: "channel", id: l.ch });
+        }
+        if l.points.len() > crate::model::CC_LANE_POINTS_MAX {
+            return Err(OpError::Invalid(format!("controller lane: at most {} points", crate::model::CC_LANE_POINTS_MAX)));
+        }
+        if l.points
+            .iter()
+            .any(|q| !(q.t.is_finite() && (0.0..=TOTAL_BEATS).contains(&q.t) && q.v.is_finite() && (0.0..=1.0).contains(&q.v)))
+        {
+            return Err(OpError::Invalid("controller lane points: t within the song (beats), v 0..1".into()));
+        }
+        if l.points.iter().any(|q| !(q.tension.is_finite() && (-1.0..=1.0).contains(&q.tension))) {
+            return Err(OpError::Invalid("controller lane point tension must be -1..1".into()));
+        }
+    }
+    Ok(())
+}
+
 /// Checks a pattern's per-channel loops (FL Studio 20.1's channel looping): each entry
 /// names a channel, sits inside the pattern, and expands into a bounded number of
 /// scheduled notes.
@@ -857,6 +887,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
             let mut pt = pattern.clone();
             check_notes(p, &pt)?;
+            check_cc_lanes(p, &pt)?;
+            // sorted, clamped and merged as a file load keeps them
+            pt.tidy_cc(|_| true);
             // a pattern keeps the bar length it was created with: the fit rounds to whole
             // bars of that grid, never to the signature where a clip happens to sit now
             if crate::model::legal_bar(pt.bar).is_none() {
@@ -1102,6 +1135,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             p.stin.keystone.remove(id);
             for pt in p.patterns.iter_mut() {
                 pt.notes.retain(|n| n.ch != *id);
+                pt.cc.retain(|l| l.ch != *id);
                 pt.channel_loops.remove(id);
                 pt.channel_rates.remove(id);
                 pt.channel_loop_modes.remove(id);
@@ -1133,6 +1167,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             p.channels.retain(|c| !gone.contains(&c.id));
             for pt in p.patterns.iter_mut() {
                 pt.notes.retain(|n| !gone.contains(&n.ch));
+                pt.cc.retain(|l| !gone.contains(&l.ch));
                 // their loops and lane step sizes too: a later write would name a missing channel
                 pt.channel_loops.retain(|ch, _| !gone.contains(ch));
                 pt.channel_rates.retain(|ch, _| !gone.contains(ch));

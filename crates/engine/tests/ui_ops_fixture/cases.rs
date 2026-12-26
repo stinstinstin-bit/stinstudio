@@ -462,6 +462,7 @@ pub fn cases() -> Vec<Case> {
             pattern: Pattern {
                 channel_rates: std::collections::BTreeMap::from([(31, 3)]),
                 channel_loop_modes: std::collections::BTreeMap::from([(30, LoopMode::Bar), (31, LoopMode::Step)]),
+                cc: Vec::new(),
                 ..pat(
                     20,
                     "Verse",

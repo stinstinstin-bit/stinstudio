@@ -2029,6 +2029,59 @@ pub struct Pattern {
     /// [`Self::channel_loops`] in step on every write; a loop set by hand drops the mode.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", rename = "channelLoopModes", deserialize_with = "id_map")]
     pub channel_loop_modes: BTreeMap<Id, LoopMode>,
+    /// Controller lanes (FL's event editor MIDI CC lanes, Ableton's clip envelopes for MIDI
+    /// Ctrl): the CC moves recorded with a take, or drawn in the Piano roll, each for one
+    /// channel and one CC number. They play into the channel's instrument (a Chop Multi's or
+    /// a Keys channel's `*_onccN` zones, a plugin's MIDI map, MIDI out) wherever the pattern
+    /// plays. They never change the pattern's length (a point past it is kept, not played).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cc: Vec<CcLane>,
+}
+
+/// One channel's moves of one MIDI controller inside a pattern. `points` are in beats from
+/// the pattern start (sorted), values 0..1 (the CC value / 127), each segment shaped as an
+/// automation segment ([`CurveShape`]): a recording keeps a sweep as straight segments and a
+/// jump after a still controller as a `Hold` point. Before the first point and after the last
+/// the value holds.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CcLane {
+    pub ch: Id,
+    /// 0..=127, not 64 (the sustain pedal is recorded into the notes' lengths) nor the
+    /// channel-mode messages 120..=127.
+    pub cc: u8,
+    pub points: Vec<AutoPoint>,
+}
+
+/// Most points one controller lane keeps (a minute of a hand on a knob, after thinning, is a
+/// few hundred).
+pub const CC_LANE_POINTS_MAX: usize = 16_384;
+/// Most controller lanes one pattern holds.
+pub const CC_LANES_MAX: usize = 256;
+
+/// Whether CC `cc` may have a lane ([`CcLane::cc`]).
+pub fn cc_lane_ok(cc: u8) -> bool {
+    cc < 120 && cc != 64
+}
+
+impl CcLane {
+    /// The lane's value at pattern beat `t` (`None` without points).
+    pub fn value_at(&self, t: f64) -> Option<f32> {
+        points_value_at(&self.points, t)
+    }
+
+    /// Made playable from whatever a file holds: finite points in 0..1, sorted by time
+    /// (stable, so a jump's two points keep their order), within the song, at most
+    /// [`CC_LANE_POINTS_MAX`].
+    pub fn tidy(&mut self) {
+        self.points.retain(|p| p.t.is_finite() && p.v.is_finite() && p.tension.is_finite());
+        for p in &mut self.points {
+            p.t = p.t.clamp(0.0, TOTAL_BEATS);
+            p.v = p.v.clamp(0.0, 1.0);
+            p.tension = p.tension.clamp(-1.0, 1.0);
+        }
+        self.points.sort_by(|a, b| a.t.total_cmp(&b.t));
+        self.points.truncate(CC_LANE_POINTS_MAX);
+    }
 }
 
 /// Where an automatic channel loop ends: at the next step, beat or bar after the channel's
@@ -2181,6 +2234,37 @@ impl Pattern {
 
     /// Sets `len` from the notes and `min_len` (whole bars of [`Pattern::bar`]), and
     /// normalises `min_len`.
+    /// Controller lanes made playable ([`CcLane::tidy`]): one lane per channel and CC (a
+    /// repeat joins the first), only channels `known` and CCs [`cc_lane_ok`], no empty lane,
+    /// at most [`CC_LANES_MAX`].
+    pub fn tidy_cc(&mut self, known: impl Fn(Id) -> bool) {
+        if self.cc.is_empty() {
+            return;
+        }
+        let mut out: Vec<CcLane> = Vec::with_capacity(self.cc.len());
+        for mut lane in std::mem::take(&mut self.cc) {
+            if !cc_lane_ok(lane.cc) || !known(lane.ch) {
+                continue;
+            }
+            lane.tidy();
+            match out.iter_mut().find(|x| x.ch == lane.ch && x.cc == lane.cc) {
+                Some(x) => {
+                    x.points.extend(lane.points);
+                    x.tidy();
+                }
+                None => out.push(lane),
+            }
+        }
+        out.retain(|l| !l.points.is_empty());
+        out.truncate(CC_LANES_MAX);
+        self.cc = out;
+    }
+
+    /// The lane of channel `ch`'s CC `cc`, if the pattern has one.
+    pub fn cc_lane(&self, ch: Id, cc: u8) -> Option<&CcLane> {
+        self.cc.iter().find(|l| l.ch == ch && l.cc == cc)
+    }
+
     pub fn fit_len(&mut self) {
         let bar = self.bar_beats();
         let min = if self.min_len.is_finite() { (self.min_len / bar - 1e-6).ceil().max(1.0) * bar } else { bar };
@@ -2804,20 +2888,25 @@ pub struct Automation {
 impl Automation {
     /// Value at `t` beats (each segment shaped by its end point, held at the ends).
     pub fn value_at(&self, t: f64) -> Option<f32> {
-        let p = &self.points;
-        let first = p.first()?;
-        if t <= first.t {
-            return Some(first.v);
-        }
-        let i = p.partition_point(|q| q.t <= t);
-        if i >= p.len() {
-            return Some(p[p.len() - 1].v);
-        }
-        let (a, b) = (p[i - 1], p[i]);
-        let f = (t - a.t) / (b.t - a.t).max(1e-9);
-        let g = curve_at(b.shape, b.tension, f);
-        Some((a.v as f64 + (b.v as f64 - a.v as f64) * g) as f32)
+        points_value_at(&self.points, t)
     }
+}
+
+/// The value of an envelope of `p` (sorted) at `t`: each segment shaped by its end point,
+/// held before the first point and after the last. Automation clips and controller lanes.
+pub fn points_value_at(p: &[AutoPoint], t: f64) -> Option<f32> {
+    let first = p.first()?;
+    if t <= first.t {
+        return Some(first.v);
+    }
+    let i = p.partition_point(|q| q.t <= t);
+    if i >= p.len() {
+        return Some(p[p.len() - 1].v);
+    }
+    let (a, b) = (p[i - 1], p[i]);
+    let f = (t - a.t) / (b.t - a.t).max(1e-9);
+    let g = curve_at(b.shape, b.tension, f);
+    Some((a.v as f64 + (b.v as f64 - a.v as f64) * g) as f32)
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -3650,6 +3739,11 @@ impl Project {
         }
         if self.channels.is_empty() {
             self.add_starter_kit();
+        }
+        // controller lanes as the op keeps them: playable points, known channels and CCs
+        let ids: Vec<Id> = self.channels.iter().map(|c| c.id).collect();
+        for pt in self.patterns.iter_mut() {
+            pt.tidy_cc(|ch| ids.contains(&ch));
         }
         // a stored Resonator out of range would play (playback clamps) but refuse every edit
         for ch in &mut self.channels {

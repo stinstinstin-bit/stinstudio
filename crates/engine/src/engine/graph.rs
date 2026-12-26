@@ -2161,6 +2161,7 @@ mod resonator_route_tests {
             swing: 0.0,
             channel_loops: Default::default(),
             channel_loop_modes: Default::default(),
+            cc: Vec::new(),
             channel_rates: Default::default(),
         }
     }

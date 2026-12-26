@@ -413,6 +413,7 @@ impl Engine {
             channel_loops: Default::default(),
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
+            cc: Vec::new(),
         });
         // Use the ordinary standalone pattern routing, placed on the original song clock.
         // The extra track leaves automation clips' track settings intact.
@@ -766,6 +767,7 @@ mod tests {
                 channel_loops: Default::default(),
                 channel_rates: Default::default(),
                 channel_loop_modes: Default::default(),
+                cc: Vec::new(),
             });
             id
         };

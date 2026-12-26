@@ -83,6 +83,7 @@ fn sample_project(mut p: Project, chan: Id, notes: Vec<Note>, beats: f64) -> Pro
         channel_loops: BTreeMap::new(),
         channel_rates: BTreeMap::new(),
         channel_loop_modes: BTreeMap::new(),
+        cc: Vec::new(),
     });
     let mut p = pattern_project(p, id);
     p.tempo_points.clear();
