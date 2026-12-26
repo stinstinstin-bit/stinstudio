@@ -577,7 +577,9 @@ export function applyOp(p: Project, op: Op): void {
     }
     case 'markClipPatterns': {
       for (const id of op.ids) if (!p.patterns.some(x => x.id === id)) throw new OpError(`no pattern with id ${id}`);
-      const stin = p.stin ?? (p.stin = {});
+      // `stin` is written with `format` 1, as for the Session grid
+      const stin = p.stin ?? (p.stin = { format: 1 });
+      stin.format = 1;
       stin.clipPatterns = [...new Set([...(stin.clipPatterns ?? []), ...op.ids])].sort((a, b) => a - b);
       if (!stin.clipPatterns.length) delete stin.clipPatterns;
       return;
@@ -585,7 +587,7 @@ export function applyOp(p: Project, op: Op): void {
     case 'removePattern':
       if (!p.patterns.some(x => x.id === op.id)) throw new OpError(`no pattern with id ${op.id}`);
       p.patterns = p.patterns.filter(x => x.id !== op.id);
-      if (p.stin?.clipPatterns) { p.stin.clipPatterns = p.stin.clipPatterns.filter(x => x !== op.id); if (!p.stin.clipPatterns.length) delete p.stin.clipPatterns; if (!Object.keys(p.stin).length) delete p.stin; }
+      if (p.stin?.clipPatterns) { p.stin.clipPatterns = p.stin.clipPatterns.filter(x => x !== op.id); if (!p.stin.clipPatterns.length) delete p.stin.clipPatterns; tidySession(p); }
       p.clips = p.clips.filter(c => !(c.kind === 'pat' && c.ref === op.id));
       dropSessionSlots(p, c => c.kind === 'pat' && c.ref === op.id);
       // a harmony channel outlives its melody as an ordinary channel
