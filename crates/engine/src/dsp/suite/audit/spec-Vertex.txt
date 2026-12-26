@@ -1322,7 +1322,7 @@ scene acid-seq   # the Acid note module plays its line while a key is held; 64 s
   set acid_s4_deg 5
   set acid_s6_deg 3
   set acid_s40_deg 4
-  covers acid_length acid_rate acid_swing acid_transpose key_root key_scale acid_s1_deg acid_s1_oct acid_s1_kind acid_s1_acc
+  covers acid_base acid_length acid_rate acid_swing acid_transpose key_root key_scale acid_s1_deg acid_s1_oct acid_s1_kind acid_s1_acc
   covers acid_s1_slide acid_s1_gate acid_s1_chance acid_s2_deg acid_s2_oct acid_s2_kind acid_s2_acc acid_s2_slide acid_s2_gate acid_s2_chance
   covers acid_s3_deg acid_s3_oct acid_s3_kind acid_s3_acc acid_s3_slide acid_s3_gate acid_s3_chance acid_s4_deg acid_s4_oct acid_s4_kind
   covers acid_s4_acc acid_s4_slide acid_s4_gate acid_s4_chance acid_s5_deg acid_s5_oct acid_s5_kind acid_s5_acc acid_s5_slide acid_s5_gate
@@ -1745,7 +1745,6 @@ scene layer-morph
   covers morph
 
 dead input_gain -- read only in Vertex::set_input (vertex/mod.rs:1675-1683); nothing calls set_input (grep) and Vertex does not implement Instrument::set_audio_in, so the Input oscillator mode always hears silence -- fix: implement set_audio_in for Vertex (forward to set_input) and let a Vertex channel name an input insert as GroveState::input does (vstudio::check now refuses one)
-dead acid_base -- cancels out: step_key adds base and then held - base (vertex/acid.rs:137, called at 566 with held - set.base), so the line always lands on the held key -- fix: pass held - 60 (a fixed reference) so the base note sets where the held key's line sits, or drop the row
 dead acid_pattern -- 1-16 play an AcidBank pattern only when one was swapped in (acid.rs:508-516, mod.rs:623-628); nothing outside vertex/ builds an AcidBank (grep; only tests/suite_vertex_rt.rs), so every value plays the panel steps -- fix: send the factory/user AcidBank to the instance in vstudio::create through PlugData
 dead acid_chain -- read only on the bank path (acid.rs:511), which never runs (no AcidBank, see acid_pattern) -- fix: as acid_pattern
 dead mpe -- read nowhere: no code outside params.rs and tests reads m3::MPE (grep) -- fix: wire MPE in plug.rs: when on, turn per-channel bend/pressure/CC74 of member channels into mpe::ExprEvents and call Vertex::process_expr

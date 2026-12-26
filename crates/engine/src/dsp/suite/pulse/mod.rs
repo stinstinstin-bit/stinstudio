@@ -607,7 +607,9 @@ impl Pulse {
             knock_freq: self.kv(k::KNOCKFREQ),
             knock_decay_s: self.kv(k::KNOCKDECAY) * 0.001,
             gate: self.kv(k::GATE) / 100.0,
+            track_click: self.kv(k::TRACK_CLICK) >= 0.5,
             track_knock: self.kv(k::TRACK_KNOCK) >= 0.5,
+            ref_hz: note_hz(self.val(pr::KICK_PITCH)),
         }
     }
 

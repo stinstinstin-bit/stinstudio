@@ -12,11 +12,15 @@
 //! pattern, a printed pattern ([`print`]) and a hand-written line all sound the same.
 //!
 //! The sequencer runs while a key is held, on its own sample clock started by the first key
-//! (like the arp), so its steps fall on the same samples whatever the block size. The held key
-//! transposes the line: holding the base note plays it as written.
+//! (like the arp), so its steps fall on the same samples whatever the block size. The line is
+//! written at its base note; the held key transposes it from C1 ([`HOLD_REF`]): holding C1 plays
+//! it where it is written, so moving the base moves the line's register.
 
 use super::arp::ArpOut;
 use super::params::{self as pr, acid_step, q, ACIDSEQ, ACID_STEPS, ARP_BEATS, SCALE_STEPS};
+
+/// The held key that plays a line where it is written (C1, the base note's default).
+pub const HOLD_REF: i32 = 36;
 
 /// Velocity of an accented step (Keystone's convention: accent = velocity ≥ 0.85).
 pub const ACCENT_VEL: f32 = 1.0;
@@ -563,7 +567,7 @@ impl AcidSeq {
         let holds_on = |s: &Step| next.kind == kind::TIE || (s.slide && next.kind == kind::NOTE);
         if plays {
             let held = self.held[self.nheld - 1] as i32;
-            let key = step_key(&s, set.base, set.root, set.scale, set.transpose, held - set.base);
+            let key = step_key(&s, set.base, set.root, set.scale, set.transpose, held - HOLD_REF);
             self.id = self.id.wrapping_sub(1).min(-1_000_000);
             let id = self.id;
             // a note still sounding (slid or tied into this one) ends just after this one starts
