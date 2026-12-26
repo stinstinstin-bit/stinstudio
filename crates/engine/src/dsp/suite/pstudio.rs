@@ -200,6 +200,7 @@ pub fn face() -> SuiteFace {
         tips: pp::TOOLTIPS.iter().filter_map(|&(id, s)| t.iter().find(|d| d.id == id).map(|d| (d.id, s))).collect(),
         presets: ppre::PRESETS.iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect(),
         sub: None,
+        hidden: Vec::new(),
     }
 }
 

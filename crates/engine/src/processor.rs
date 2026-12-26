@@ -168,6 +168,12 @@ pub trait Processor: Send {
     /// trigger (Pump) keep them for the block; the rest ignore them. Audio thread: copy only.
     fn note_ons(&mut self, _offsets: &[u32]) {}
 
+    /// The same block's notes with their keys and velocities, in order: (frame offset, key,
+    /// velocity 0..1; 0 = that key's end). For effects that follow what is played (Forge's
+    /// Note follow and sources, Contour's MIDI trigger, Gyre's key tracking, Lyric's MIDI
+    /// targets). Called right after `note_ons`. Audio thread: copy only.
+    fn note_events(&mut self, _ev: &[(u32, u8, f32)]) {}
+
     /// Forget tails and envelopes (transport jump, bypass toggled on).
     fn reset(&mut self) {}
 

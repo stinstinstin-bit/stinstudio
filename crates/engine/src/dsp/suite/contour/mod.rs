@@ -543,6 +543,10 @@ impl Processor for Contour {
         self.compat.filter.note_ons(offsets);
     }
 
+    fn note_events(&mut self, ev: &[(u32, u8, f32)]) {
+        Contour::note_events(self, ev);
+    }
+
     fn reset(&mut self) {
         self.clock.reset();
         for e in [Engine::Draw, Engine::Pump, Engine::Time, Engine::Filter, Engine::Gate] {

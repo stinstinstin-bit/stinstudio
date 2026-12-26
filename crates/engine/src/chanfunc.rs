@@ -718,7 +718,7 @@ impl Live {
 
 /// Starts a live note the way a plain live key does.
 fn key_on(o: &mut Out, ch: &ChanRt, idx: usize, dest: Dest, key: u8, vel: f32) {
-    o.voices.taps.push(dest, 0);
+    o.voices.taps.push(dest, 0, key, vel);
     match ch.kind {
         VoiceKind::Synth => {
             if let Some(s) = o.synths.get(ch.id) {

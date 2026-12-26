@@ -1265,6 +1265,8 @@ export interface SuiteFace {
   presets: { tags: string[]; startHere: boolean }[];
   /** Mode `at`'s faces picked by row `row` (one list of row ids per option): Grip's Legacy. */
   sub?: { at: number; row: string; faces: string[][] };
+  /** Rows the panel leaves out: the engine fills them from the song, or they play elsewhere (Grove's voice rows on an insert). */
+  hidden?: string[];
 }
 
 export interface AudioHost { id: string; name: string }

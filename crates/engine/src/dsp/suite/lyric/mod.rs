@@ -316,6 +316,9 @@ pub struct Lyric {
     sr: f32,
     max_block: usize,
     vals: Box<[f32; N]>,
+    /// The keys held on the key insert (`note_events`), bit = MIDI key: the song chord when
+    /// the `song_chord` row is 0.
+    held: u128,
     /// smoothed values (continuous rows glide, the rest jump)
     sm: Box<[f32; N]>,
     sm_k: f32,
@@ -362,6 +365,7 @@ impl Lyric {
         Lyric {
             sr: 48_000.0,
             max_block: 0,
+            held: 0,
             vals,
             sm,
             sm_k: 1.0,
@@ -517,6 +521,16 @@ impl Lyric {
                 self.sm[i] = target;
             }
         }
+        // the chord sounding now: the notes held on the key insert, unless a mask is set
+        if self.sm[idx::SONG_CHORD] < 0.5 && self.held != 0 {
+            let mut m = 0u16;
+            for k in 0..128u32 {
+                if self.held >> k & 1 == 1 {
+                    m |= 1 << (k % 12);
+                }
+            }
+            self.sm[idx::SONG_CHORD] = f32::from(m);
+        }
     }
 
     fn run(&mut self, l: &mut [f32], r: &mut [f32], key: Option<Sidechain<'_>>, ctx: &ProcessCtx) {
@@ -637,6 +651,20 @@ impl Lyric {
 }
 
 impl Processor for Lyric {
+    fn note_events(&mut self, ev: &[(u32, u8, f32)]) {
+        // held MIDI notes for Tune's MIDI targets, the MIDI harmony voices and Talk's carrier
+        for &(_, key, vel) in ev {
+            let bit = 1u128 << (key & 127);
+            if vel > 0.0 {
+                self.held |= bit;
+                self.note_on(key);
+            } else {
+                self.held &= !bit;
+                self.note_off(key);
+            }
+        }
+    }
+
     fn prepare(&mut self, sample_rate: f32, max_block: usize) {
         let _ = table();
         self.sr = sample_rate.max(8000.0);

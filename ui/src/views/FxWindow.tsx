@@ -932,7 +932,8 @@ function SuiteFace(props: { fx: Fx }) {
   const defs = () => paramDefs(S.catalog, props.fx.type);
   const color = () => FXMETA[props.fx.type].color;
   const modeDef = () => { const m = face()?.mode; return m ? defOf(props.fx, m) : undefined; };
-  const big = () => { const f = face(); return f ? faceIds(f, props.fx).map(id => defOf(props.fx, id)).filter((d): d is ParamDef => !!d) : []; };
+  const shown = (id: string) => !face()?.hidden?.includes(id);
+  const big = () => { const f = face(); return f ? faceIds(f, props.fx).filter(shown).map(id => defOf(props.fx, id)).filter((d): d is ParamDef => !!d) : []; };
   const [filter, setFilter] = createSignal<string>('Start here');
   const picks = () => { const f = face(); if (!f) return []; const all = presetList(S.catalog, props.fx.type);
     return presetPicks(f, filter() === 'Start here' ? { startHere: true } : filter() ? { tag: filter() } : {}).filter(i => all[i]).map(i => ({ i, name: all[i].name })); };
@@ -948,7 +949,7 @@ function SuiteFace(props: { fx: Fx }) {
   const all = () => !!advOpen()[props.fx.id];
   const [open, setOpen] = createSignal<Record<string, boolean>>({});
   // an Expanse's file row holds a source id: the title bar's IR file chip sets it
-  const groups = createMemo(() => rowGroups(defs().filter(d => !(props.fx.type === 'expanse' && d.id === 'conv.file'))));
+  const groups = createMemo(() => rowGroups(defs().filter(d => shown(d.id) && !(props.fx.type === 'expanse' && d.id === 'conv.file'))));
   return (
     <div class="suiteface" style={{ '--fxc': color() }}>
       <Show when={props.fx.original}>

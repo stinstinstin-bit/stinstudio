@@ -841,6 +841,17 @@ impl Processor for Forge {
         }
     }
 
+    fn note_events(&mut self, ev: &[(u32, u8, f32)]) {
+        // the held note for Note follow, the Note and Velocity sources and Note envelopes
+        for &(_, key, vel) in ev {
+            if vel > 0.0 {
+                self.set_note(Some(f32::from(key)), vel);
+            } else if self.modbank.midi.note == Some(f32::from(key)) {
+                self.set_note(None, 0.0);
+            }
+        }
+    }
+
     fn reset(&mut self) {
         for s in &mut self.shells {
             s.reset();

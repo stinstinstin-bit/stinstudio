@@ -291,6 +291,7 @@ pub fn face() -> VertexFace {
             tips: big.iter().zip(TIPS).map(|(id, s)| (*id, s)).collect(),
             presets,
             sub: None,
+            hidden: Vec::new(),
         },
         macros: vpre::list().map(|p| p.macros).collect(),
         groups,

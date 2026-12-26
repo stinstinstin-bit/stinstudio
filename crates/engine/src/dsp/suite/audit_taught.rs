@@ -696,3 +696,20 @@ fn audit_taught() {
     }
     println!("TOTAL quiet {} alive {} still-quiet {} dead-by-code {} not-run {}", total.0, total.1, total.2, total.3, total.4);
 }
+
+/// Grove's insert panel hides exactly the rows Audio in never reads: each hidden voice row was
+/// quiet on an insert in the plain audit, and each quiet row its spec plays on a channel is hidden.
+#[test]
+fn grove_insert_hides_only_the_voice_rows() {
+    let quiet: Vec<String> = read("quiet-Grove.txt").lines().map(str::to_string).collect();
+    let t = studio::table(FxKind::Grove).unwrap();
+    for d in t.iter().filter(|d| super::grove::params::voice_only(d.id)) {
+        assert!(quiet.iter().any(|q| q == d.id), "{} is read by Audio in, so it must show on an insert", d.id);
+    }
+    let sp = parse(&read("spec-Grove.txt"));
+    for s in sp.scenes.iter().filter(|s| s.instrument) {
+        for id in &s.covers {
+            assert!(super::grove::params::voice_only(id), "{id} only plays on a channel, so the insert must hide it");
+        }
+    }
+}

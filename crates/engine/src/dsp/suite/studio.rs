@@ -76,6 +76,10 @@ pub struct SuiteFace {
     /// A mode whose face depends on another row (Grip's Legacy: the old effect it runs).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sub: Option<SubFaces>,
+    /// Rows the panel leaves out: the engine fills them (the song's key, scale, drop, chord)
+    /// or they only play elsewhere (Grove's voice rows on an insert, which runs Audio in only).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<&'static str>,
 }
 
 /// The faces of mode `at`, picked by row `row`'s value (one list of row ids per option).
@@ -170,7 +174,21 @@ pub fn face(kind: FxKind) -> Option<SuiteFace> {
         _ => None,
     };
     let presets = suite_presets(kind).iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect();
-    Some(SuiteFace { mode, faces, tips, presets, sub })
+    Some(SuiteFace { mode, faces, tips, presets, sub, hidden: hidden_rows(kind) })
+}
+
+/// The rows an insert's panel leaves out (see [`SuiteFace::hidden`]).
+pub fn hidden_rows(kind: FxKind) -> Vec<&'static str> {
+    let Some(t) = table(kind) else { return Vec::new() };
+    let ids: &[&str] = match kind {
+        FxKind::Expanse => &["song_key", "song_scale", "song_drop"],
+        FxKind::Gyre => &["song_key"],
+        FxKind::Lyric => &["song_key", "song_scale", "song_chord"],
+        FxKind::Lens => &["limited"],
+        FxKind::Grove => &["mode", "song_key", "song_scale"],
+        _ => &[],
+    };
+    t.iter().map(|d| d.id).filter(|id| ids.contains(id) || (kind == FxKind::Grove && grove::params::voice_only(id))).collect()
 }
 
 /// Carve's face tooltips (plain words), by row id.
