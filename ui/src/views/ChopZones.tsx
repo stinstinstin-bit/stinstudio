@@ -8,10 +8,10 @@
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { be } from '../api/backend';
-import type { Channel, ChopState, Id } from '../api/types';
+import { VOL_UNITY, type Channel, type ChopState, type Id } from '../api/types';
 import {
-  addZone, chopOf, deleteZones, duplicateZones, editZone, MAX_PARTS, moveZones, parseSfz, partsOf, resizeZones, withChop, withPartAdded,
-  withPartMap, withPartRemoved, withPartSet, zonesOf, zoneView, type PartSet, type SfzDoc, type ZoneEdit, type ZoneView,
+  addZone, chopOf, defaultLoop, deleteZones, duplicateZones, editZone, MAX_PARTS, moveZones, parseSfz, partsOf, resizeZones, withChop, withPartAdded,
+  withPartMap, withLoops, withPartRemoved, withPartSet, zonesOf, zoneView, type PartSet, type SfzDoc, type ZoneEdit, type ZoneView,
 } from '../lib/chop';
 import { t } from '../lib/i18n';
 import { noteName } from '../lib/pitch';
@@ -20,9 +20,10 @@ import { commit } from '../state/edit';
 import { setShownPart, shownPart } from '../state/chopImport';
 import { chanById, chanOp } from '../state/pattern';
 import { setPreviewWave } from '../state/previewWave';
-import { S } from '../state/store';
+import { allocId, insName, S } from '../state/store';
 import { say, setU } from '../state/ui';
 import { track } from '../ui/drag';
+import { ChopEnvelopes, ChopGroupWhen, ChopLayerBar, ChopLoops, ChopZoneLayer, inLayer, type MoreProps } from './ChopZoneMore';
 
 const KEYS = Array.from({ length: 128 }, (_, k) => k);
 const CHANS = Array.from({ length: 17 }, (_, k) => k);
@@ -79,6 +80,24 @@ export function ChopParts(props: { c: Channel }) {
     pick(parts().length - 1);
     say(t('c.chop.p.added', { n: parts().length }));
   };
+  // a part's own output: Main (the channel's route), an insert, or a new insert made for it (one undo step)
+  const setOut = (i: number, val: string) => {
+    const s = v(); if (!s) return;
+    const what = t('c.chop.p.out');
+    if (val !== 'new') {
+      const out = val === '' ? null : Number(val);
+      if (put(ch(), withPartSet(s, i, { out }), t('c.chop.p.setUndo', { n: i + 1, what }))) {
+        say(out == null ? t('c.chop.p.outMain', { n: i + 1 }) : t('c.chop.p.outTo', { n: i + 1, name: insName(S.project.inserts.find(m => m.id === out)!) }));
+      }
+      return;
+    }
+    const id = allocId(), name = t('c.chop.p.outName', { chan: ch().name, n: i + 1 });
+    commit([
+      { op: 'putInsert', insert: { id, name, color: ch().color, vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] } },
+      chanOp(withChop(ch(), withPartSet(s, i, { out: id }))),
+    ], t('c.chop.p.outNewUndo', { n: i + 1 }));
+    say(t('c.chop.p.outNew', { n: i + 1, name }));
+  };
   const remove = (i: number) => {
     const s = v(); if (!s || parts().length < 2) return;
     put(ch(), withPartRemoved(s, i), t('c.chop.p.removeUndo', { n: i + 1 }));
@@ -117,6 +136,12 @@ export function ChopParts(props: { c: Channel }) {
               {num(i(), 'level', -60, 12, 0.5, t('c.chop.p.level'))}
               {num(i(), 'pan', -100, 100, 1, t('c.chop.p.pan'))}
               {num(i(), 'transpose', -48, 48, 1, t('c.chop.p.transpose'))}
+              <select class="sel chopsel" aria-label={t('c.chop.p.of', { n: i() + 1, what: t('c.chop.p.out') })} title={t('c.chop.p.outTip')}
+                value={p.set.out == null ? '' : String(p.set.out)} onChange={e => setOut(i(), e.currentTarget.value)}>
+                <option value="">{t('c.chop.p.main')}</option>
+                <For each={S.project.inserts}>{m => <option value={String(m.id)}>{insName(m)}</option>}</For>
+                <option value="new">{t('c.chop.p.outNewOpt')}</option>
+              </select>
               <button class={['smallbtn', { on: p.set.mute }]} aria-pressed={p.set.mute ? 'true' : 'false'} title={t('c.chop.p.muteTip')}
                 onClick={() => setPart(i(), { mute: !p.set.mute }, t('c.chop.p.mute'))}>M</button>
               <button class={['smallbtn', { on: p.set.solo }]} aria-pressed={p.set.solo ? 'true' : 'false'} title={t('c.chop.p.soloTip')}
@@ -150,6 +175,13 @@ export function ChopZones(props: { c: Channel; part: number }): JSX.Element {
   let map!: HTMLDivElement;
 
   const save = (f: (d: SfzDoc) => SfzDoc, label: string) => put(ch(), mapEdit(ch(), props.part, f), label);
+  // the layer the map is shown at (zones outside it dimmed), and what the layer, group, loop and envelope sections edit
+  const [view, setView] = createSignal(0);
+  const frames = (zi: number) => {
+    const s = sources().find(x => x.id === zones()[zi]?.source);
+    return s ? Math.max(16, Math.round(s.dur * s.sr)) : 48_000;
+  };
+  const more: MoreProps = { doc, sel: live, save, frames, onSelect: zs => setSel(zs) };
   const audition = (z: ZoneView) => {
     if (z.source == null) return;
     const key = 'src:' + z.source, name = srcName(z.source);
@@ -228,7 +260,15 @@ export function ChopZones(props: { c: Channel; part: number }): JSX.Element {
   );
   const toggle = (label: string, k: 'loop' | 'release', tip: string) => (
     <button class={['smallbtn', { on: !!first()?.[k] }]} aria-pressed={first()?.[k] ? 'true' : 'false'} disabled={!first()} title={tip}
-      onClick={() => set({ [k]: !first()?.[k] }, label)}>{label}</button>
+      onClick={() => {
+        // a loop switched on where the zone has no loop points: one over most of the recording (the loop list edits it)
+        const zs = zonesOf(doc());
+        if (k === 'loop' && !first()?.loop && live().some(zi => zs[zi] && zs[zi].eff.loop_end == null && zs[zi].eff.loopend == null)) {
+          save(d => live().reduce((x, zi) => withLoops(x, zi, [defaultLoop(frames(zi))]), d), t('c.chop.z.setUndo', { what: label }));
+          return;
+        }
+        set({ [k]: !first()?.[k] }, label);
+      }}>{label}</button>
   );
   return (
     <div class="chopzones">
@@ -242,13 +282,14 @@ export function ChopZones(props: { c: Channel; part: number }): JSX.Element {
         <button class="smallbtn" disabled={!live().length} title={t('c.chop.z.dupTip')} onClick={dup}>{t('c.chop.z.dup')}</button>
         <button class="smallbtn" disabled={!live().length} title={t('c.chop.z.delTip')} onClick={del}>{t('c.chop.z.del')}</button>
       </div>
+      <ChopLayerBar {...more} view={view} setView={setView} />
       <div class="chopmap" ref={map} tabindex={0} role="listbox" aria-multiselectable="true" aria-label={t('c.chop.z.map')}
         data-chop-zones={String(props.c.id)} data-chop-part={String(props.part)} onKeyDown={key}
         onPointerDown={e => { if (e.target === map && !e.shiftKey) setSel([]); }}>
         <Show when={!zones().length}><div class="chopempty">{t('c.chop.z.empty')}</div></Show>
         <For each={zones()}>
           {(z, i) => (
-            <div class={['chopzone', { on: live().includes(i()), rel: z.release }]} style={box(z)} role="option"
+            <div class={['chopzone', { on: live().includes(i()), rel: z.release, dim: !inLayer(shown(), i(), view()) }]} style={box(z)} role="option"
               aria-selected={live().includes(i()) ? 'true' : 'false'}
               title={t('c.chop.z.zoneTip', { name: srcName(z.source), lo: noteName(z.lokey), hi: noteName(z.hikey), lv: z.lovel, hv: z.hivel, root: noteName(z.root) })}
               onPointerDown={e => down(e, i(), { kind: 'move' })}>
@@ -295,6 +336,10 @@ export function ChopZones(props: { c: Channel; part: number }): JSX.Element {
             {keyField(t('c.chop.z.xfinHikey'), 'xfinHikey')}
             {keyField(t('c.chop.z.xfoutLokey'), 'xfoutLokey')}
             {keyField(t('c.chop.z.xfoutHikey'), 'xfoutHikey')}
+            <ChopZoneLayer {...more} view={view} />
+            <ChopGroupWhen {...more} />
+            <ChopLoops {...more} />
+            <ChopEnvelopes {...more} />
           </div>
         )}
       </Show>

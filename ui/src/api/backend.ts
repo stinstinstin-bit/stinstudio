@@ -7,7 +7,7 @@ import { listen } from '@tauri-apps/api/event';
 import { createCommandBackend, toF32 } from './commandBackend';
 import type { BeatRange } from '../lib/patLoop';
 import type { MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
-  ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopMemory, SoundFontPreset, PreviewWave,
+  ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, Relinked, RelinkSearch, StaffViewArgs, StaffViewResult,
   KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
   AudioToMidiArgs, AudioToMidiResult, RenderVoiceResult, VoiceBanksResult, ExtractStemsResult, StemId, StemModelStatus, StemsProgress,
@@ -67,6 +67,8 @@ export interface EventMap {
   'library-progress': LibraryProgress;
   /** A voicebank or the g2p pack downloading (`voice_bank_install` / `voice_g2p_install`); `error` set means the install failed. */
   'voice-progress': { name: string; done: number; total: number; error?: string };
+  /** A Chop factory instrument rendering into the kits cache (`chopKitPrepare` / `chopKitLoad`): keys done of `total`. */
+  'chop-kit': { kit: string; done: number; total: number };
   /** The background sample analysis finished some files (`libraryAnalyze`). */
   'library-analysis': SampleAnalysisBatch;
   /** StinStudio Instruments: the piano started loading, is ready, or is not on this computer. */
@@ -273,6 +275,12 @@ export interface Backend {
   chopImport(path: string, preset?: number): Promise<ChopImport>;
   /** A SoundFont file's presets, by bank and program. */
   chopImportPresets(path: string): Promise<SoundFontPreset[]>;
+  /** One of Chop's factory instruments (`kit`: "felt-keys", "choir-ahh") rendered into the kits cache when it is not there
+   *  yet (a few seconds, the first time only); the project does not change. Progress: `chop-kit` events, to `onProgress`. */
+  chopKitPrepare(kit: string, onProgress?: (done: number, total: number) => void): Promise<ChopKitReady>;
+  /** A factory instrument loaded as a Chop Multi, as `chopImport` loads a file (rendered first when not in the cache): its
+   *  recordings become the project's media (no undo step of their own: the channel edit that follows takes them). */
+  chopKitLoad(kit: string, onProgress?: (done: number, total: number) => void): Promise<ChopImport>;
   /** Saves channel `chanId`'s Chop Multi (part `part`'s map, 0 = part 1 when omitted) as `path` (an `.sfz`) with its
    *  recordings in a `<name> Samples` folder beside it. */
   chopExportSfz(chanId: Id, path: string, part?: number): Promise<ChopExport>;

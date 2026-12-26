@@ -32,6 +32,10 @@ export interface SuiteInst {
   withParam: (c: Channel, id: string, x: number) => Channel;
   /** The ops that load preset `i`. */
   preset: (c: Channel, i: number) => Op[];
+  /** A preset that loads in the background (Chop's factory instruments): its job, or null for an ordinary preset. */
+  presetAsync?: (c: Channel, i: number) => Promise<boolean> | null;
+  /** Preset `i` is loading now. */
+  presetBusy?: (i: number) => boolean;
   /** The ops that take the instrument off, and the button's words. */
   off: (c: Channel) => Op[];
   offLabel: string;
@@ -69,6 +73,7 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
       ...tags.map(tag => ({ t: 'item' as const, label: tag, kbd: tag === filter() ? '●' : '', act: () => setFilter(tag) }))], 120 + tags.length * 26);
   };
   const loadPreset = (i: number) => {
+    if (I().presetAsync?.(ch(), i)) return;
     const name = tName(I().cat.presets[i].name);
     commit(I().preset(ch(), i), t('c.inst.preset', { inst: I().name, name }));
     say(t('c.inst.preset', { inst: I().name, name }));
@@ -109,7 +114,10 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
           </button>
           <div class="suite-chips">
             <For each={picks()}>
-              {pr => <button class={['chip', { on: pr.i === v().preset }]} onClick={() => loadPreset(pr.i)}>{tName(pr.name)}</button>}
+              {pr => (
+                <button class={['chip', { on: pr.i === v().preset, busy: !!I().presetBusy?.(pr.i) }]} aria-busy={I().presetBusy?.(pr.i) ? "true" : "false"}
+                  onClick={() => loadPreset(pr.i)}>{tName(pr.name)}{I().presetBusy?.(pr.i) ? '…' : ''}</button>
+              )}
             </For>
           </div>
         </div>

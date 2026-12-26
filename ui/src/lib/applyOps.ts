@@ -12,6 +12,7 @@ import { applyCompOp } from './comp';
 import { forgetInsert, keyError, routingError } from './routing';
 import { applyNotebookOp } from './notebook';
 import { putMarker, removeMarker } from './markers';
+import { chopOf, withChop, withoutPartOut } from './chop';
 import { applyPatternOp, copyPattern, barOf, checkChannelLoops, fitAutoLoops, fitLenIn as fitPatternLenIn, followPatternLength, PatternOpError } from './pattern';
 import { applyTransform } from './transforms';
 import { applyTuneEdit } from './pitch';
@@ -269,6 +270,8 @@ export function applyOp(p: Project, op: Op): void {
       for (const c of p.channels ?? []) { const g = c.kind === 'synth' ? c.synth.grove : undefined; if (g?.input === op.id) delete g.input; }
       // a clip routed there plays through its track again
       for (const c of p.clips) if (c.insert === op.id) delete (c as Partial<Clip>).insert; // the engine omits it (`skip_serializing_if`)
+      // a Chop part with its own output there plays on Main again (ops.rs `drop_part_outs`)
+      if (p.channels) p.channels = p.channels.map(c => { const v = chopOf(c), w = v && withoutPartOut(v, op.id); return v && w !== v ? withChop(c, w) : c; });
       return;
     }
     case 'moveInsert': {

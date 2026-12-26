@@ -83,6 +83,7 @@ fn sample_project(mut p: Project, chan: Id, notes: Vec<Note>, beats: f64) -> Pro
         channel_loops: BTreeMap::new(),
         channel_rates: BTreeMap::new(),
         channel_loop_modes: BTreeMap::new(),
+        cc: Vec::new(),
     });
     let mut p = pattern_project(p, id);
     p.tempo_points.clear();
@@ -227,7 +228,7 @@ impl Engine {
             params: BTreeMap::from([(cp::params()[cp::MODE].id.to_owned(), cp::MODE_MULTI as f64)]),
             preset: None,
             layer_b: None,
-            multi: Some(Box::new(ChopMulti { sfz, from: Some(ch.name.clone()), ..Default::default() })),
+            multi: Some(Box::new(ChopMulti { sfz, from: Some(ch.name.clone()), unity: true, ..Default::default() })),
             input: None,
         };
         crate::dsp::suite::cstudio::check(&chop).map_err(EngineError::Msg)?;

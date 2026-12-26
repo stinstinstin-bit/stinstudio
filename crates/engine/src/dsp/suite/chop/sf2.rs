@@ -582,7 +582,7 @@ pub fn import(bytes: &[u8], preset: Option<usize>, file: &str) -> Result<Importe
     Ok(Imported {
         name,
         format: "SoundFont",
-        inst: sfz::Instrument { regions, sw_range: None, sw_default: None, ignored: vec![], curves: Default::default() },
+        inst: sfz::Instrument { regions, sw_range: None, sw_default: None, ignored: vec![], curves: Default::default(), layer: None },
         samples,
         warnings,
     })

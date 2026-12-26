@@ -175,6 +175,7 @@ pub fn hosted_chan(id: crate::model::Id, audio: Option<Arc<Audio>>, smp: SmpRt, 
         home: 0,
         func: crate::model::ChanFunc::default(),
         frozen: false,
+        outs: [None; crate::processor::MAX_AUX_OUTS],
     }
 }
 
@@ -221,7 +222,7 @@ impl ChopData {
         let mut ch = hosted_chan(1, None, smp, None, 60);
         ch.kind = VoiceKind::Keys;
         ch.keys = Some(Arc::new(bank));
-        ch.keys_knobs = KeysKnobs { attack: 0.0, tone: 1.0, width: 1.0, tune: 1.0, noise: 1.0 };
+        ch.keys_knobs = KeysKnobs { attack: 0.0, tone: 1.0, width: 1.0, tune: 1.0, noise: 1.0, interp: crate::keys_chop::Q_QUALITY };
         ChopData {
             audio,
             hosted: Some(Hosted { chans: vec![ch], base: smp, compat_slices: false }),
@@ -241,7 +242,7 @@ impl ChopData {
         for (i, b) in built.into_iter().enumerate() {
             let mut ch = hosted_chan(i as crate::model::Id + 1, None, smp, None, 60);
             ch.kind = VoiceKind::Keys;
-            ch.keys_knobs = KeysKnobs { attack: 0.0, tone: 1.0, width: 1.0, tune: 1.0, noise: 1.0 };
+            ch.keys_knobs = KeysKnobs { attack: 0.0, tone: 1.0, width: 1.0, tune: 1.0, noise: 1.0, interp: crate::keys_chop::Q_QUALITY };
             let p = parts.p.get(i).copied().unwrap_or_default();
             ch.gain = parts.target_gain(i);
             ch.gain0 = ch.gain;

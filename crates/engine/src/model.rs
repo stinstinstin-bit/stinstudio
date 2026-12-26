@@ -1676,10 +1676,24 @@ pub struct ChopMulti {
     /// Parts 2 to 8 (multitimbral), each its own zone map; none on older projects.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<ChopPart>,
+    /// A zone at volume 0 plays at its recording's own level, as in any SFZ player (every map
+    /// made from build 5 on: loaded, auto-sampled, a factory kit, a new zone map). Older maps
+    /// play 12 dB under it (the multisample voice's headroom, which auto-sampling made up for
+    /// in the map's volume) and keep sounding exactly as they did.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unity: bool,
+}
+
+impl ChopMulti {
+    /// Whether part `i`'s zones (0 = part 1) play at their recordings' own level: the whole
+    /// Multi's [`ChopMulti::unity`], or that part's own ([`ChopPartSet::unity`]).
+    pub fn part_unity(&self, i: usize) -> bool {
+        self.unity || if i == 0 { self.part.unity } else { self.parts.get(i - 1).is_some_and(|p| p.set.unity) }
+    }
 }
 
 /// How one part of a Chop Multi listens and sounds: which notes reach it (MIDI channel, key
-/// range), and its level, pan, transpose, mute and solo.
+/// range), its level, pan, transpose, mute and solo, and where it plays (its own output).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChopPartSet {
     /// MIDI channel 1..16 it answers, or 0 for any.
@@ -1702,11 +1716,21 @@ pub struct ChopPartSet {
     pub mute: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub solo: bool,
+    /// The part's own output: the mixer insert (by id) it plays into, with that insert's effects
+    /// and fader (FL's and Kontakt's multi-outs). `None`: Main, with the rest of the Chop on the
+    /// channel's own route.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub out: Option<Id>,
+    /// This part's zone map plays at its recordings' own level though the Multi's are older
+    /// ([`ChopMulti::unity`] off): an instrument loaded into one part of an older Multi, whose
+    /// other parts keep sounding as they did. Off on every older part.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unity: bool,
 }
 
 impl Default for ChopPartSet {
     fn default() -> Self {
-        ChopPartSet { chan: 0, lokey: 0, hikey: 127, level: 0.0, pan: 0.0, transpose: 0, mute: false, solo: false }
+        ChopPartSet { chan: 0, lokey: 0, hikey: 127, level: 0.0, pan: 0.0, transpose: 0, mute: false, solo: false, out: None, unity: false }
     }
 }
 
@@ -1973,6 +1997,11 @@ pub struct Note {
     /// other channel kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lyric: Option<String>,
+    /// The MIDI channel the note plays on, 0..15 (0 = channel 1, the default): what a MIDI
+    /// device played it on, or a MIDI file's event channel. An instrument that picks by channel
+    /// hears it (Chop Multi's parts); every other one plays the note as before.
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub mch: u8,
 }
 
 fn is_one(v: &f32) -> bool {
@@ -1982,7 +2011,7 @@ fn is_one(v: &f32) -> bool {
 impl Note {
     /// A held note: note-on at `step`, note-off `len` steps later.
     pub fn new(ch: Id, step: f32, len: f32, p: Option<u8>) -> Self {
-        Self { ch, step, len, p, v: 1.0, trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None }
+        Self { ch, step, len, p, v: 1.0, trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None, mch: 0 }
     }
     /// A Channel Rack step: a trigger in one grid cell.
     pub fn trigger(ch: Id, step: f32, p: Option<u8>) -> Self {
@@ -2039,6 +2068,59 @@ pub struct Pattern {
     /// [`Self::channel_loops`] in step on every write; a loop set by hand drops the mode.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", rename = "channelLoopModes", deserialize_with = "id_map")]
     pub channel_loop_modes: BTreeMap<Id, LoopMode>,
+    /// Controller lanes (FL's event editor MIDI CC lanes, Ableton's clip envelopes for MIDI
+    /// Ctrl): the CC moves recorded with a take, or drawn in the Piano roll, each for one
+    /// channel and one CC number. They play into the channel's instrument (a Chop Multi's or
+    /// a Keys channel's `*_onccN` zones, a plugin's MIDI map, MIDI out) wherever the pattern
+    /// plays. They never change the pattern's length (a point past it is kept, not played).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cc: Vec<CcLane>,
+}
+
+/// One channel's moves of one MIDI controller inside a pattern. `points` are in beats from
+/// the pattern start (sorted), values 0..1 (the CC value / 127), each segment shaped as an
+/// automation segment ([`CurveShape`]): a recording keeps a sweep as straight segments and a
+/// jump after a still controller as a `Hold` point. Before the first point and after the last
+/// the value holds.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CcLane {
+    pub ch: Id,
+    /// 0..=127, not 64 (the sustain pedal is recorded into the notes' lengths) nor the
+    /// channel-mode messages 120..=127.
+    pub cc: u8,
+    pub points: Vec<AutoPoint>,
+}
+
+/// Most points one controller lane keeps (a minute of a hand on a knob, after thinning, is a
+/// few hundred).
+pub const CC_LANE_POINTS_MAX: usize = 16_384;
+/// Most controller lanes one pattern holds.
+pub const CC_LANES_MAX: usize = 256;
+
+/// Whether CC `cc` may have a lane ([`CcLane::cc`]).
+pub fn cc_lane_ok(cc: u8) -> bool {
+    cc < 120 && cc != 64
+}
+
+impl CcLane {
+    /// The lane's value at pattern beat `t` (`None` without points).
+    pub fn value_at(&self, t: f64) -> Option<f32> {
+        points_value_at(&self.points, t)
+    }
+
+    /// Made playable from whatever a file holds: finite points in 0..1, sorted by time
+    /// (stable, so a jump's two points keep their order), within the song, at most
+    /// [`CC_LANE_POINTS_MAX`].
+    pub fn tidy(&mut self) {
+        self.points.retain(|p| p.t.is_finite() && p.v.is_finite() && p.tension.is_finite());
+        for p in &mut self.points {
+            p.t = p.t.clamp(0.0, TOTAL_BEATS);
+            p.v = p.v.clamp(0.0, 1.0);
+            p.tension = p.tension.clamp(-1.0, 1.0);
+        }
+        self.points.sort_by(|a, b| a.t.total_cmp(&b.t));
+        self.points.truncate(CC_LANE_POINTS_MAX);
+    }
 }
 
 /// Where an automatic channel loop ends: at the next step, beat or bar after the channel's
@@ -2191,6 +2273,37 @@ impl Pattern {
 
     /// Sets `len` from the notes and `min_len` (whole bars of [`Pattern::bar`]), and
     /// normalises `min_len`.
+    /// Controller lanes made playable ([`CcLane::tidy`]): one lane per channel and CC (a
+    /// repeat joins the first), only channels `known` and CCs [`cc_lane_ok`], no empty lane,
+    /// at most [`CC_LANES_MAX`].
+    pub fn tidy_cc(&mut self, known: impl Fn(Id) -> bool) {
+        if self.cc.is_empty() {
+            return;
+        }
+        let mut out: Vec<CcLane> = Vec::with_capacity(self.cc.len());
+        for mut lane in std::mem::take(&mut self.cc) {
+            if !cc_lane_ok(lane.cc) || !known(lane.ch) {
+                continue;
+            }
+            lane.tidy();
+            match out.iter_mut().find(|x| x.ch == lane.ch && x.cc == lane.cc) {
+                Some(x) => {
+                    x.points.extend(lane.points);
+                    x.tidy();
+                }
+                None => out.push(lane),
+            }
+        }
+        out.retain(|l| !l.points.is_empty());
+        out.truncate(CC_LANES_MAX);
+        self.cc = out;
+    }
+
+    /// The lane of channel `ch`'s CC `cc`, if the pattern has one.
+    pub fn cc_lane(&self, ch: Id, cc: u8) -> Option<&CcLane> {
+        self.cc.iter().find(|l| l.ch == ch && l.cc == cc)
+    }
+
     pub fn fit_len(&mut self) {
         let bar = self.bar_beats();
         let min = if self.min_len.is_finite() { (self.min_len / bar - 1e-6).ceil().max(1.0) * bar } else { bar };
@@ -2814,20 +2927,25 @@ pub struct Automation {
 impl Automation {
     /// Value at `t` beats (each segment shaped by its end point, held at the ends).
     pub fn value_at(&self, t: f64) -> Option<f32> {
-        let p = &self.points;
-        let first = p.first()?;
-        if t <= first.t {
-            return Some(first.v);
-        }
-        let i = p.partition_point(|q| q.t <= t);
-        if i >= p.len() {
-            return Some(p[p.len() - 1].v);
-        }
-        let (a, b) = (p[i - 1], p[i]);
-        let f = (t - a.t) / (b.t - a.t).max(1e-9);
-        let g = curve_at(b.shape, b.tension, f);
-        Some((a.v as f64 + (b.v as f64 - a.v as f64) * g) as f32)
+        points_value_at(&self.points, t)
     }
+}
+
+/// The value of an envelope of `p` (sorted) at `t`: each segment shaped by its end point,
+/// held before the first point and after the last. Automation clips and controller lanes.
+pub fn points_value_at(p: &[AutoPoint], t: f64) -> Option<f32> {
+    let first = p.first()?;
+    if t <= first.t {
+        return Some(first.v);
+    }
+    let i = p.partition_point(|q| q.t <= t);
+    if i >= p.len() {
+        return Some(p[p.len() - 1].v);
+    }
+    let (a, b) = (p[i - 1], p[i]);
+    let f = (t - a.t) / (b.t - a.t).max(1e-9);
+    let g = curve_at(b.shape, b.tension, f);
+    Some((a.v as f64 + (b.v as f64 - a.v as f64) * g) as f32)
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -3669,6 +3787,11 @@ impl Project {
         }
         if self.channels.is_empty() {
             self.add_starter_kit();
+        }
+        // controller lanes as the op keeps them: playable points, known channels and CCs
+        let ids: Vec<Id> = self.channels.iter().map(|c| c.id).collect();
+        for pt in self.patterns.iter_mut() {
+            pt.tidy_cc(|ch| ids.contains(&ch));
         }
         // a stored Resonator out of range would play (playback clamps) but refuse every edit
         for ch in &mut self.channels {

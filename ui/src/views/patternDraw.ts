@@ -4,7 +4,8 @@
 import type { IndexedNote } from './roll/notes';
 import type { RackRows } from '../lib/rack';
 import { shadeBands, shadeUnit } from '../lib/gridShade';
-import type { Channel, Id, Note, Pattern } from '../api/types';
+import type { AutoPoint, Channel, Id, Note, Pattern } from '../api/types';
+import { valueAt } from '../lib/automation';
 import { t } from '../lib/i18n';
 import { mix } from '../lib/color';
 import { BEAT_GAP, edgeX, gridW, inScale, keyOf, loop16Of, noteWidth, stepAt, stepX, panOf, velOf } from '../lib/pattern';
@@ -357,6 +358,56 @@ export function drawRollLane(g: CanvasRenderingContext2D, W: number, H: number, 
 }
 
 /**
+ * The Piano roll's lane on a controller lane (FL's event editor CC lane, Live's clip envelope): the lane's curve over
+ * the pattern (held before its first point and after its last), filled below, with a handle on each point; `hot` is the
+ * point a press would take. Empty, the lane says how to draw one.
+ */
+export function drawCcLane(g: CanvasRenderingContext2D, W: number, H: number, o: {
+  x0: number; pps: number; sx: number; steps: number; points: AutoPoint[]; muted: boolean; name: string; hot: number;
+}) {
+  g.clearRect(0, 0, W, H);
+  const top = 7, bh = H - top - 5, base = top + bh;
+  const endX = Math.min(W, o.x0 + o.steps * o.pps - o.sx);
+  g.fillStyle = T.vizPanel; g.fillRect(0, 0, W, H);
+  g.fillStyle = T.viz; g.fillRect(o.x0, 0, endX - o.x0, H);
+  g.fillStyle = T.vizGrid2;
+  for (const f of [0.25, 0.5, 0.75]) g.fillRect(o.x0, Math.round(top + bh * (1 - f)) + 0.5, endX - o.x0, 1);
+  g.fillStyle = T.vizAxis; g.fillRect(o.x0, top, endX - o.x0, 1); g.fillRect(o.x0, base, endX - o.x0, 1);
+  const col = T.amber, a = o.muted ? 0.45 : 1;
+  const xOf = (t: number) => o.x0 + t * 4 * o.pps - o.sx, yOf = (v: number) => top + bh * (1 - v);
+  g.font = SANS10; g.textBaseline = 'top'; g.textAlign = 'left';
+  if (!o.points.length) {
+    g.fillStyle = T.fg5; g.fillText(t('c.cc.empty', { name: o.name }), o.x0 + 6, top + 4);
+    return;
+  }
+  // the curve, a few px per sample (curved and stepped segments drawn as they play)
+  g.beginPath();
+  const x1 = Math.max(o.x0, 0), x2 = endX;
+  let first = true;
+  for (let x = x1; x <= x2 + 0.5; x += 2) {
+    const v = valueAt(o.points, Math.max(0, (x + o.sx - o.x0) / o.pps / 4)) ?? 0;
+    if (first) { g.moveTo(x, yOf(v)); first = false; } else g.lineTo(x, yOf(v));
+  }
+  g.lineTo(x2, base); g.lineTo(x1, base); g.closePath();
+  g.fillStyle = rgba(col, 0.16 * a); g.fill();
+  g.beginPath(); first = true;
+  for (let x = x1; x <= x2 + 0.5; x += 2) {
+    const v = valueAt(o.points, Math.max(0, (x + o.sx - o.x0) / o.pps / 4)) ?? 0;
+    if (first) { g.moveTo(x, yOf(v)); first = false; } else g.lineTo(x, yOf(v));
+  }
+  g.strokeStyle = rgba(col, 0.9 * a); g.lineWidth = 1.5; g.stroke();
+  // the points (a dense recording draws every one only when they are a few px apart)
+  const dense = o.points.length > 1 && (xOf(o.points[o.points.length - 1].t) - xOf(o.points[0].t)) / o.points.length < 4;
+  o.points.forEach((p, i) => {
+    const x = xOf(p.t);
+    if (x < o.x0 - 4 || x > W + 4 || (dense && i !== o.hot)) return;
+    g.fillStyle = i === o.hot ? T.fgHi : rgba(col, a);
+    g.beginPath(); g.arc(x, yOf(p.v), i === o.hot ? 4 : 3, 0, Math.PI * 2); g.fill();
+  });
+  g.fillStyle = rgba(col, 0.8 * a); g.fillText(o.name, o.x0 + 6, top + 4);
+}
+
+/**
  * The graph editor's key lane: one bar per step of the selected channel, its height the key
  * relative to the channel's root (the middle line), ± `span` semitones. Without spans the channel is a
  * melodic line (edit it in the piano roll) — the lane says so instead.
@@ -552,7 +603,9 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   const unselStroke = rgba('#000000', theme.light ? 0.25 : 0.45);
   const gripFill = rgba(T.onFill, 0.35);
   const textFill = rgba(T.onFill, 0.85);
-  const selVis: { k: number; x: number; y: number; w: number; trig: boolean }[] = [];
+  // a note on another MIDI channel than 1 says which (engine `Note::mch`; Chop Multi's parts pick by it)
+  const label = (n: Note, k: number, w: number) => (n.mch && w > 48 ? noteName(k) + ' · ' + t('b.pr.chShort', { n: n.mch + 1 }) : noteName(k));
+  const selVis: { k: number; x: number; y: number; w: number; trig: boolean; n: Note }[] = [];
   const selRanges = new Map<number, number[]>();
   const flushSel = () => {
     if (!selVis.length) return;
@@ -570,7 +623,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     g.fill();
     if (G.rowH >= 11) {
       g.fillStyle = textFill;
-      for (let i = 0; i < selVis.length; i++) { const s = selVis[i]; if (s.w > 26) g.fillText(noteName(s.k), s.x + 4, s.y + G.rowH / 2 + 0.5); }
+      for (let i = 0; i < selVis.length; i++) { const s = selVis[i]; if (s.w > 26) g.fillText(label(s.n, s.k, s.w), s.x + 4, s.y + G.rowH / 2 + 0.5); }
     }
     selVis.length = 0;
     selRanges.clear();
@@ -594,7 +647,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       g.beginPath(); rr(g, x, y + 0.5, w, G.rowH - 1, 2.5); g.fill();
       g.strokeStyle = sel ? T.fgHi : rgba(o.ch.color, 0.7); g.lineWidth = 1;
       g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();
-      if (w > 26 && G.rowH >= 11) { g.fillStyle = rgba(sel ? T.onFill : T.fgHi, 0.45); g.fillText(noteName(k), x + 4, y + G.rowH / 2 + 0.5); }
+      if (w > 26 && G.rowH >= 11) { g.fillStyle = rgba(sel ? T.onFill : T.fgHi, 0.45); g.fillText(label(n, k, w), x + 4, y + G.rowH / 2 + 0.5); }
       continue;
     }
     if (n.slide) {
@@ -608,12 +661,12 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       const th = G.rowH - 5, tw = Math.min(w - 3, Math.max(5, th * 1.3));
       g.fillStyle = sel ? T.fgHi : mix(o.ch.color, 70, '#ffffff');
       g.beginPath(); g.moveTo(x + 2, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5 - th); g.closePath(); g.fill();
-      if (w > tw + 26 && G.rowH >= 11) { g.fillStyle = sel ? rgba(T.onFill, 0.9) : T.fgHi; g.fillText(noteName(k), x + 5 + tw, y + G.rowH / 2 + 0.5); }
+      if (w > tw + 26 && G.rowH >= 11) { g.fillStyle = sel ? rgba(T.onFill, 0.9) : T.fgHi; g.fillText(label(n, k, w - tw), x + 5 + tw, y + G.rowH / 2 + 0.5); }
       continue;
     }
     if (sel) {
       if (overlapsSel(k, x, x + w)) flushSel();
-      selVis.push({ k, x, y, w, trig: !!n.trig });
+      selVis.push({ k, x, y, w, trig: !!n.trig, n });
       let r = selRanges.get(k);
       if (!r) { r = []; selRanges.set(k, r); }
       r.push(x, x + w);
@@ -626,7 +679,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();
     // resize grip
     if (n.trig || w > 10) { g.fillStyle = gripFill; g.fillRect(x + w - 3, y + 3, 1, G.rowH - 6); }
-    if (w > 26 && G.rowH >= 11) { g.fillStyle = textFill; g.fillText(noteName(k), x + 4, y + G.rowH / 2 + 0.5); }
+    if (w > 26 && G.rowH >= 11) { g.fillStyle = textFill; g.fillText(label(n, k, w), x + 4, y + G.rowH / 2 + 0.5); }
   }
   flushSel();
   if (o.stampGhost) {

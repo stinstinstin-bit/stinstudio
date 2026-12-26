@@ -60,7 +60,10 @@ impl Engine {
                 let on_track = project.tracks.iter().enumerate().any(|(i, t)| {
                     !t.muted && project.clips.iter().any(|c| c.track as usize == i && !c.muted && project.clip_insert(c) == m.id)
                 });
-                let on_channel = project.channels.iter().any(|c| c.insert == Some(m.id) && !c.mute);
+                let on_channel = project
+                    .channels
+                    .iter()
+                    .any(|c| !c.mute && (c.insert == Some(m.id) || crate::dsp::suite::cstudio::part_out_ids(c).any(|id| id == m.id)));
                 on_track || on_channel
             })
             .map(|m| m.id)

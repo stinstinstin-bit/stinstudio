@@ -630,6 +630,7 @@ mod tests {
             channel_loops: Default::default(),
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
+            cc: Vec::new(),
         }];
         let clip: Clip = serde_json::from_value(
             json!({"id":1,"track":0,"start":0.0,"len":32.0,"offset":0.0,"kind":"pat","ref":1,"muted":false,"gain":0.0}),

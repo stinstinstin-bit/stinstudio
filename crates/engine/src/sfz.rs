@@ -50,6 +50,110 @@ pub enum LoopMode {
     Continuous,
     /// Loops while the key is held, then plays on past the loop's end.
     Sustain,
+    /// Chop's release loop (`loop_mode=loop_release`): plays through while the key is held and
+    /// loops once the note is released (the tail rings in it while the release fades).
+    Release,
+}
+
+/// Which way a loop plays (`loop_type`, Chop maps).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum LoopType {
+    #[default]
+    Forward,
+    /// Back and forth (ping-pong).
+    Alternate,
+    Backward,
+}
+
+impl LoopType {
+    pub fn parse(v: &str) -> Option<LoopType> {
+        Some(match v {
+            "forward" => LoopType::Forward,
+            "alternate" | "pingpong" | "ping_pong" => LoopType::Alternate,
+            "backward" => LoopType::Backward,
+            _ => return None,
+        })
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            LoopType::Forward => "forward",
+            LoopType::Alternate => "alternate",
+            LoopType::Backward => "backward",
+        }
+    }
+}
+
+/// One of a zone's loops after the first (`loopN_*`, N 2..4, Chop maps): frames, `end`
+/// inclusive; `count` 0 = endless; `crossfade` seconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LoopSpec {
+    pub mode: LoopMode,
+    pub start: u64,
+    pub end: u64,
+    pub kind: LoopType,
+    pub count: u32,
+    pub crossfade: f32,
+}
+
+/// Most loops a zone plays (the first through the standard opcodes, then `loop2_*`..`loop4_*`).
+pub const MAX_LOOPS: usize = 4;
+
+/// A live note condition on a CC (`loccN`/`hiccN`, `lohdccN`/`hihdccN`, Chop maps): the zone
+/// plays a note only while CC `cc` reads within `lo..=hi` (0..1) when the note starts; `def` is
+/// the CC's value before it arrives.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CcCond {
+    pub cc: u8,
+    pub lo: f32,
+    pub hi: f32,
+    pub def: f32,
+}
+
+/// One point of a drawn (flex) envelope (`egN_timeX`, `egN_levelX`, `egN_shapeX`): seconds
+/// from the point before (the first: from the note's start), level (0..1 for an amplitude
+/// envelope, −1..1 otherwise) and the segment's bend (−1..1, 0 straight).
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct FlexPt {
+    pub time: f32,
+    pub level: f32,
+    pub shape: f32,
+}
+
+/// Most points a drawn envelope holds, and most drawn envelopes per zone.
+pub const MAX_FLEX_POINTS: usize = 32;
+pub const MAX_FLEX: usize = 4;
+
+/// A drawn (flex) envelope of a zone (ARIA's `egN_*`, Chop maps): its points, the point it
+/// holds at while the key is down (`egN_sustain`), and what it moves: the level (`egN_ampeg=1`:
+/// it is the zone's amplitude envelope, in place of `ampeg_*`), pan (`egN_pan`, %), pitch
+/// (`egN_pitch`, cents) and the filter's cutoff (`egN_cutoff`, cents).
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct FlexEg {
+    /// N of `egN_*` (1..=MAX_FLEX).
+    pub n: u8,
+    pub points: Vec<FlexPt>,
+    pub sustain: u8,
+    pub amp: bool,
+    pub pan: f32,
+    pub pitch: f32,
+    pub cutoff: f32,
+}
+
+impl FlexEg {
+    /// It moves anything.
+    pub fn on(&self) -> bool {
+        !self.points.is_empty() && (self.amp || self.pan != 0.0 || self.pitch != 0.0 || self.cutoff != 0.0)
+    }
+}
+
+/// The map's Layer-select axis (Chop maps, `<control> chop_layer_cc=N chop_layer_src=knob|cc`):
+/// zones' `loccN`/`hiccN` ranges on that CC are their layer ranges; `knob`: Chop's Layer knob
+/// drives the CC (incoming CC N is then ignored), else the CC itself (CC 1: the mod wheel).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LayerAxis {
+    pub cc: u8,
+    pub knob: bool,
 }
 
 /// What a CC modulation changes.
@@ -255,6 +359,19 @@ pub struct Region {
     pub pitcheg: ModEg,
     /// CC modulations (CCs 0..127) for the CCs' live values.
     pub cc_mods: Vec<CcMod>,
+    /// Chop maps: live CC conditions (the Layer-select axis and CC-range groups), the MIDI
+    /// channels the zone answers (1..16), the keyswitch that must be held down (`sw_down`),
+    /// loop 1's direction, repeat count (0 endless) and crossfade (seconds), loops 2..4, and the
+    /// drawn envelopes. Other parsers leave them at their defaults.
+    pub cc_conds: Vec<CcCond>,
+    pub lochan: u8,
+    pub hichan: u8,
+    pub sw_down: Option<u8>,
+    pub loop_type: LoopType,
+    pub loop_count: u32,
+    pub loop_crossfade: f32,
+    pub loops: Vec<LoopSpec>,
+    pub flex: Vec<FlexEg>,
 }
 
 impl Default for Region {
@@ -300,6 +417,15 @@ impl Default for Region {
             fileg: ModEg::default(),
             pitcheg: ModEg::default(),
             cc_mods: vec![],
+            cc_conds: vec![],
+            lochan: 1,
+            hichan: 16,
+            sw_down: None,
+            loop_type: LoopType::Forward,
+            loop_count: 0,
+            loop_crossfade: 0.0,
+            loops: vec![],
+            flex: vec![],
         }
     }
 }
@@ -315,6 +441,8 @@ pub struct Instrument {
     pub ignored: Vec<(String, usize)>,
     /// The `<curve>`s the CC modulations name, for their live values.
     pub curves: Curves,
+    /// Chop maps: the Layer-select axis, if the map declares one.
+    pub layer: Option<LayerAxis>,
 }
 
 impl Instrument {
@@ -446,10 +574,33 @@ pub fn load(path: &Path) -> Result<Instrument, String> {
 
 /// Parses SFZ text whose `#include`s resolve against `base`.
 pub fn parse(text: &str, base: &Path) -> Result<Instrument, String> {
+    parse_with(text, base, false)
+}
+
+/// [`load`] with Chop's extensions ([`parse_chop`]).
+pub fn load_chop(path: &Path) -> Result<Instrument, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let base = path.parent().map(Path::to_path_buf).unwrap_or_default();
+    parse_chop(&text, &base)
+}
+
+/// Parses a Chop Multi map: SFZ with the opcodes Chop's voice plays beyond a Keys channel's:
+/// live `loccN`/`hiccN` (and `lohdccN`/`hihdccN`) note conditions in place of the load-time
+/// check (the Layer-select axis, `<control> chop_layer_cc` / `chop_layer_src`, and CC-range
+/// groups), `lochan`/`hichan`, `sw_down`, `loop_type` (forward, alternate = ping-pong,
+/// backward), `loop_count`, `loop_crossfade`, `loop_mode=loop_release`, loops 2..4
+/// (`loopN_mode`, `loopN_start`, `loopN_end`, `loopN_type`, `loopN_count`, `loopN_crossfade`)
+/// and ARIA's drawn envelopes (`egN_timeX`, `egN_levelX`, `egN_shapeX`, `egN_sustain`,
+/// `egN_ampeg`, `egN_pan`, `egN_pitch`, `egN_cutoff`, N 1..4).
+pub fn parse_chop(text: &str, base: &Path) -> Result<Instrument, String> {
+    parse_with(text, base, true)
+}
+
+fn parse_with(text: &str, base: &Path, chop: bool) -> Result<Instrument, String> {
     let mut defines: Vec<(String, String)> = vec![];
     let mut flat = String::new();
     preprocess(text, base, &mut defines, &mut flat, 0)?;
-    build(&flat)
+    build(&flat, chop)
 }
 
 /// Strips comments, expands `#define`d names and inlines `#include`d files.
@@ -633,6 +784,9 @@ struct Ctx {
     cc: HashMap<u16, f32>,
     curves: Curves,
     ignored: HashMap<String, usize>,
+    /// Chop's extensions are read ([`parse_chop`]).
+    chop: bool,
+    layer: Option<LayerAxis>,
 }
 
 impl Ctx {
@@ -650,7 +804,7 @@ impl Ctx {
     }
 }
 
-fn build(text: &str) -> Result<Instrument, String> {
+fn build(text: &str, chop: bool) -> Result<Instrument, String> {
     let mut ctx = Ctx {
         default_path: String::new(),
         note_offset: 0,
@@ -658,6 +812,8 @@ fn build(text: &str) -> Result<Instrument, String> {
         cc: HashMap::new(),
         curves: Curves::default(),
         ignored: HashMap::new(),
+        chop,
+        layer: None,
     };
     let mut inst = Instrument::default();
     let (mut global, mut master, mut group): (Ops, Ops, Ops) = (vec![], vec![], vec![]);
@@ -764,6 +920,7 @@ fn build(text: &str) -> Result<Instrument, String> {
     ignored.sort();
     inst.ignored = ignored;
     inst.curves = ctx.curves;
+    inst.layer = ctx.layer;
     Ok(inst)
 }
 
@@ -793,6 +950,15 @@ fn control(name: &str, value: &str, ctx: &mut Ctx) {
         ctx.cc.insert(n, value.parse::<f32>().unwrap_or(0.0).clamp(0.0, 1.0));
     } else if let Some(n) = name.strip_prefix("set_cc").and_then(|n| n.parse::<u16>().ok()) {
         ctx.cc.insert(n, (value.parse::<f32>().unwrap_or(0.0) / 127.0).clamp(0.0, 1.0));
+    } else if ctx.chop && name == "chop_layer_cc" {
+        if let Ok(n) = value.parse::<u8>() {
+            if n < 128 {
+                ctx.layer = Some(LayerAxis { cc: n, knob: ctx.layer.is_some_and(|l| l.knob) });
+            }
+        }
+    } else if ctx.chop && name == "chop_layer_src" {
+        let knob = value == "knob";
+        ctx.layer = Some(LayerAxis { cc: ctx.layer.map_or(1, |l| l.cc), knob });
     } else if name.starts_with("label_cc") || name == "label_key" || name.starts_with("label_") {
         // names for a player's knobs: nothing to play
     } else {
@@ -875,6 +1041,66 @@ fn mod_eg(eg: &mut ModEg, name: &str, x: f32) -> bool {
     true
 }
 
+/// `loop3_start` → (3, "start") for Chop's loops 2..4.
+fn loop_n(name: &str) -> Option<(usize, &str)> {
+    let rest = name.strip_prefix("loop")?;
+    let (n, field) = rest.split_once('_')?;
+    let n: usize = n.parse().ok()?;
+    (2..=MAX_LOOPS).contains(&n).then_some((n, field))
+}
+
+/// Reads one `egN_*` opcode of a drawn envelope into `flex`; false when it is not one the voice
+/// plays.
+fn flex_op(flex: &mut Vec<FlexEg>, name: &str, v: &str) -> bool {
+    let Some(rest) = name.strip_prefix("eg") else { return false };
+    let Some((n, field)) = rest.split_once('_') else { return false };
+    let Ok(n) = n.parse::<u8>() else { return false };
+    if n == 0 || n as usize > MAX_FLEX {
+        return false;
+    }
+    let Ok(x) = v.parse::<f32>() else { return false };
+    if !x.is_finite() {
+        return false;
+    }
+    let e = match flex.iter().position(|e| e.n == n) {
+        Some(i) => &mut flex[i],
+        None => {
+            flex.push(FlexEg { n, ..FlexEg::default() });
+            flex.last_mut().expect("pushed")
+        }
+    };
+    let point = |e: &mut FlexEg, i: &str| -> Option<usize> {
+        let i: usize = i.parse().ok()?;
+        if i >= MAX_FLEX_POINTS {
+            return None;
+        }
+        if e.points.len() <= i {
+            e.points.resize(i + 1, FlexPt::default());
+        }
+        Some(i)
+    };
+    if let Some(i) = field.strip_prefix("time") {
+        let Some(i) = point(e, i) else { return false };
+        e.points[i].time = x.clamp(0.0, 100.0);
+    } else if let Some(i) = field.strip_prefix("level") {
+        let Some(i) = point(e, i) else { return false };
+        e.points[i].level = x.clamp(-1.0, 1.0);
+    } else if let Some(i) = field.strip_prefix("shape") {
+        let Some(i) = point(e, i) else { return false };
+        e.points[i].shape = x.clamp(-1.0, 1.0);
+    } else {
+        match field {
+            "sustain" => e.sustain = x.clamp(0.0, (MAX_FLEX_POINTS - 1) as f32) as u8,
+            "ampeg" => e.amp = x != 0.0,
+            "pan" => e.pan = x.clamp(-100.0, 100.0),
+            "pitch" => e.pitch = x.clamp(-12_000.0, 12_000.0),
+            "cutoff" => e.cutoff = x.clamp(-12_000.0, 12_000.0),
+            _ => return false,
+        }
+    }
+    true
+}
+
 /// The value a note-dependent modulation adds for `key` and `vel` (0..127).
 pub fn note_mod_value(m: &NoteMod, key: u8, vel: u8) -> f32 {
     let x = if m.cc == 131 { vel as f32 / 127.0 } else { key as f32 / 127.0 };
@@ -901,6 +1127,8 @@ fn resolve<'a>(ops: impl Iterator<Item = &'a (String, String)>, ctx: &mut Ctx, s
     // `global_volume`, `master_volume`, `group_volume`: add to the region's `volume`
     let mut level_volume = 0.0;
     let mut sample_set = false;
+    // Chop's loops 2..4 as read: (mode, start, end, type, count, crossfade)
+    let mut more_loops = [(LoopMode::NoLoop, 0u64, None::<u64>, LoopType::Forward, 0u32, 0f32); MAX_LOOPS - 1];
     for (name, v) in ops {
         let f = || v.parse::<f32>().ok();
         let key = || ctx.key(v);
@@ -968,9 +1196,40 @@ fn resolve<'a>(ops: impl Iterator<Item = &'a (String, String)>, ctx: &mut Ctx, s
                     "one_shot" => LoopMode::OneShot,
                     "loop_continuous" => LoopMode::Continuous,
                     "loop_sustain" => LoopMode::Sustain,
+                    "loop_release" if ctx.chop => LoopMode::Release,
                     _ => LoopMode::NoLoop,
                 }
             }
+            "loop_type" | "looptype" if ctx.chop => match LoopType::parse(v) {
+                Some(t) => r.loop_type = t,
+                None => *ctx.ignored.entry(format!("loop_type={v}")).or_default() += 1,
+            },
+            "loop_count" if ctx.chop => r.loop_count = v.parse().unwrap_or(0),
+            "loop_crossfade" if ctx.chop => r.loop_crossfade = f().unwrap_or(0.0).clamp(0.0, 10.0),
+            "lochan" if ctx.chop => r.lochan = v.parse::<u8>().unwrap_or(1).clamp(1, 16),
+            "hichan" if ctx.chop => r.hichan = v.parse::<u8>().unwrap_or(16).clamp(1, 16),
+            "sw_down" if ctx.chop => r.sw_down = key(),
+            n if ctx.chop && loop_n(n).is_some() => {
+                let (i, field) = loop_n(n).unwrap_or((2, ""));
+                let e = &mut more_loops[i - 2];
+                match field {
+                    "mode" => {
+                        e.0 = match v.as_str() {
+                            "loop_continuous" => LoopMode::Continuous,
+                            "loop_sustain" => LoopMode::Sustain,
+                            "loop_release" => LoopMode::Release,
+                            _ => LoopMode::NoLoop,
+                        }
+                    }
+                    "start" => e.1 = v.parse().unwrap_or(0),
+                    "end" => e.2 = v.parse().ok(),
+                    "type" => e.3 = LoopType::parse(v).unwrap_or_default(),
+                    "count" => e.4 = v.parse().unwrap_or(0),
+                    "crossfade" => e.5 = f().unwrap_or(0.0).clamp(0.0, 10.0),
+                    _ => *ctx.ignored.entry(n.to_string()).or_default() += 1,
+                }
+            }
+            n if ctx.chop && n.starts_with("eg") && flex_op(&mut r.flex, n, v) => {}
             "loop_start" | "loopstart" => r.loop_start = v.parse().unwrap_or(0),
             "loop_end" | "loopend" => r.loop_end = v.parse().ok(),
             "group" => r.group = v.parse().unwrap_or(0),
@@ -1003,10 +1262,11 @@ fn resolve<'a>(ops: impl Iterator<Item = &'a (String, String)>, ctx: &mut Ctx, s
             n if n.starts_with("fileg_") && f().is_some_and(|x| mod_eg(&mut r.fileg, &n["fileg_".len()..], x)) => {}
             n if n.starts_with("pitcheg_") && f().is_some_and(|x| mod_eg(&mut r.pitcheg, &n["pitcheg_".len()..], x)) => {}
             n if n.starts_with("on_locc") || n.starts_with("on_hicc") => return None,
-            n if n.starts_with("locc") || n.starts_with("hicc") => {
+            n if n.starts_with("locc") || n.starts_with("hicc") || (ctx.chop && (n.starts_with("lohdcc") || n.starts_with("hihdcc"))) => {
                 let lo = n.starts_with("lo");
-                if let Ok(c) = n[4..].parse::<u16>() {
-                    let x = f().unwrap_or(0.0) / 127.0;
+                let hd = n[2..].starts_with("hd");
+                if let Ok(c) = n[if hd { 6 } else { 4 }..].parse::<u16>() {
+                    let x = if hd { f().unwrap_or(0.0) } else { f().unwrap_or(0.0) / 127.0 };
                     match conds.iter_mut().find(|c0| c0.0 == c) {
                         Some(e) => {
                             if lo {
@@ -1060,9 +1320,30 @@ fn resolve<'a>(ops: impl Iterator<Item = &'a (String, String)>, ctx: &mut Ctx, s
     }
     for (cc, lo, hi) in conds {
         let x = ctx.cc(cc);
+        if ctx.chop && cc < 128 {
+            // Chop plays the condition live: the note checks the CC when it starts
+            r.cc_conds.push(CcCond { cc: cc as u8, lo: lo.unwrap_or(0.0), hi: hi.unwrap_or(1.0), def: x });
+            continue;
+        }
         if lo.is_some_and(|lo| x < lo - 1e-6) || hi.is_some_and(|hi| x > hi + 1e-6) {
             return None;
         }
+    }
+    r.cc_conds.sort_by_key(|c| c.cc);
+    if r.lochan > r.hichan {
+        return None;
+    }
+    for (mode, start, end, kind, count, crossfade) in more_loops {
+        if let Some(end) = end {
+            if mode != LoopMode::NoLoop && end > start {
+                r.loops.push(LoopSpec { mode, start, end, kind, count, crossfade });
+            }
+        }
+    }
+    r.flex.retain(|e| !e.points.is_empty());
+    r.flex.sort_by_key(|e| e.n);
+    for e in &mut r.flex {
+        e.sustain = e.sustain.min(e.points.len() as u8 - 1);
     }
     r.tune += transpose * 100.0;
     r.volume += level_volume;

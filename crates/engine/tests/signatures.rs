@@ -481,6 +481,7 @@ fn reassigning_a_clip_never_resizes_either_pattern() {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     });
     p.patterns[0].min_len = 5.0;
     p.patterns[0].len = 8.0;

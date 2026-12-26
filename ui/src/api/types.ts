@@ -169,8 +169,9 @@ export interface VertexState {
 /** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
  *  auto-sampled from (display only); `stream` Stream mode (none: auto, streaming a map over 500 MB from disk past each
  *  recording's head); `purge` holds only the recordings the song's notes reach (the rest load when a note asks); `part` part 1's
- *  settings and `parts` parts 2 to 8, each with its own map (multitimbral). Stream and Purge cover every part. */
-export interface ChopMulti { sfz: string; from?: string; stream?: ChopStream; purge?: boolean; part?: ChopPartSet; parts?: ChopPart[] }
+ *  settings and `parts` parts 2 to 8, each with its own map (multitimbral). Stream and Purge cover every part. `unity`: a zone
+ *  at volume 0 plays at its recording's level (every map made from build 5 on); older maps play 12 dB under it. */
+export interface ChopMulti { sfz: string; from?: string; stream?: ChopStream; purge?: boolean; part?: ChopPartSet; parts?: ChopPart[]; unity?: boolean }
 export type ChopStream = 'auto' | 'on' | 'off';
 /** `Backend.chopMemory`: what a Chop channel's zone map holds. Bytes in RAM (whole recordings, streamed ones' heads, the
  *  stream rings), bytes streamed from disk, bytes every recording takes whole; recordings streamed and purged; underruns
@@ -182,8 +183,10 @@ export interface ChopMemory {
 }
 /** How one part of a Chop Multi listens and sounds (`model::ChopPartSet`; absent fields at their defaults): `chan` the
  *  MIDI channel 1..16 it answers (0 / absent: any), `lokey`..`hikey` the keys that reach it (0..127), `level` dB
- *  (−60..12), `pan` −1..1, `transpose` semitones (±48), `mute`, `solo`. */
-export interface ChopPartSet { chan?: number; lokey?: number; hikey?: number; level?: number; pan?: number; transpose?: number; mute?: boolean; solo?: boolean }
+ *  (−60..12), `pan` −1..1, `transpose` semitones (±48), `mute`, `solo`, `out` the mixer insert (by id) the part plays into
+ *  on its own output (absent: Main, with the rest of the Chop), `unity` the part's zones play at their recordings' level
+ *  though the Multi's are older (`ChopMulti.unity` off: an instrument loaded into one part of an older Multi). */
+export interface ChopPartSet { chan?: number; lokey?: number; hikey?: number; level?: number; pan?: number; transpose?: number; mute?: boolean; solo?: boolean; out?: number; unity?: boolean }
 /** A part after the first: its settings and its own zone map (SFZ text as `ChopMulti.sfz`; empty without zones). */
 export interface ChopPart extends ChopPartSet { sfz: string }
 /** What `Backend.autoSample` samples: keys `lo..hi` every `step` semitones, `layers` velocity layers, `rr` round robins,
@@ -203,6 +206,11 @@ export interface ChopImport {
   sourceId: Id; sources: Id[]; chop: ChopState; root: number; name: string; color: string; format: string;
   zones: number; samples: number; warnings: string[];
 }
+/** `Backend.chopKitPrepare`: one of Chop's factory instruments in the kits cache (rendered now, or already there). */
+export interface ChopKitReady { kit: string; name: string; files: number; bytes: number; rendered: boolean }
+/** A Chop preset that plays a factory instrument (`SuiteInstCatalog.kits`): the preset (catalog index), the instrument's id
+ *  (what `chopKitLoad` takes) and name. */
+export interface ChopKitPreset { preset: number; kit: string; name: string }
 /** A SoundFont's preset (`Backend.chopImportPresets`): `index` is what `chopImport` takes. */
 export interface SoundFontPreset { index: number; name: string; bank: number; program: number }
 /** `Backend.chopExportSfz`: the `.sfz` written and the folder of recordings beside it. */
@@ -468,7 +476,10 @@ export type Channel = {
  * from the highest of them to its key, over its length (sampler, Keys and Synth channels; plugins ignore it). */
 /** `lyric`: the syllable this note sings on a Voice channel (`br` = breath, `-` = rest); absent = carry
  * the previous note's vowel. Ignored by every other channel kind. */
-export interface Note { ch: Id; step: number; len: number; p?: number; v?: number; pan?: number; fine?: number; trig?: boolean; slide?: boolean; /** Muted (FL's Mute tool, Alt+M): kept and drawn dimmed, never played; absent = sounding. */ muted?: boolean; lyric?: string }
+export interface Note { ch: Id; step: number; len: number; p?: number; v?: number; pan?: number; fine?: number; trig?: boolean; slide?: boolean; /** Muted (FL's Mute tool, Alt+M): kept and drawn dimmed, never played; absent = sounding. */ muted?: boolean; lyric?: string
+  /** The MIDI channel it plays on, 0..15 (shown 1..16; absent = 0, channel 1): kept from a MIDI device's take and a MIDI
+   *  file's events. An instrument that picks by channel (Chop Multi's parts) hears it (engine `Note::mch`). */
+  mch?: number }
 /** `len` in beats; `swing` 0..1 (absent = 0). Notes at or past `len` are kept but hidden and silent. */
 /**
  * `len` (beats) is derived by the engine: the end of the last note rounded up to a bar, at least
@@ -506,7 +517,13 @@ export interface Pattern { id: Id; name: string; color: string; len: number; min
   /** Channels whose loop follows their notes: it ends at the next step, beat or bar after the last one (FL's loop points; engine `channel_loop_modes`). */
   channelLoopModes?: Record<string, LoopMode>
   /** The pattern's own bar length in beats: the signature where it was created (4/4 default). Kept stable afterwards (engine `Pattern::bar`). */
-  bar?: number }
+  bar?: number
+  /** Controller lanes (engine `Pattern::cc`): recorded or drawn CC moves, one lane per channel and CC; never change the length. */
+  cc?: CcLane[] }
+
+/** One channel's moves of one MIDI controller in a pattern (engine `CcLane`): `points` in beats from the pattern start
+ *  (sorted), values 0..1 (the CC value / 127), each segment shaped like an automation segment. `cc` 0..119, not 64. */
+export interface CcLane { ch: Id; cc: number; points: AutoPoint[] }
 
 export interface Source {
   id: Id; name: string; color: string; path: string;
@@ -1249,8 +1266,8 @@ export interface Catalog {
  *  row, Full's eight big controls, each preset's names for them, and the table's row groups. */
 /** `layerB`: each layered factory preset's Layer B (by preset index), as a saved state holds it. */
 export interface VertexCatalog { params: ParamDef[]; presets: Preset[]; face: VertexFace; layerB?: Record<string, Record<string, number>> }
-/** A suite instrument in the catalog (Chop): its table, presets and face. */
-export interface SuiteInstCatalog { params: ParamDef[]; presets: Preset[]; face: SuiteFace }
+/** A suite instrument in the catalog (Chop): its table, presets and face; Chop's presets that play a factory instrument. */
+export interface SuiteInstCatalog { params: ParamDef[]; presets: Preset[]; face: SuiteFace; kits?: ChopKitPreset[] }
 /** Pulse in the catalog: also its genre styles (by group) and groove variants. */
 export interface PulseCatalog extends SuiteInstCatalog { styles: { name: string; group: string; bpm: number }[]; groups: string[]; variants: string[] }
 export interface VertexFace extends SuiteFace { macros: string[][]; groups: { group: string; from: number; to: number }[] }

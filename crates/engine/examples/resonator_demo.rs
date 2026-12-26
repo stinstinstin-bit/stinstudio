@@ -445,6 +445,7 @@ fn build_project(bpm: f64, beats: f64, notes: Vec<Note>, resonator: ResonatorSta
         channel_loops: BTreeMap::new(),
         channel_rates: BTreeMap::new(),
         channel_loop_modes: BTreeMap::new(),
+        cc: Vec::new(),
     }];
     p.clips = vec![Clip {
         warp: Vec::new(),

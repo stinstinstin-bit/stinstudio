@@ -254,6 +254,30 @@ impl Engine {
     pub(crate) fn refresh_midi(&self, c: &Core) {
         self.midi_fast.chan.store(midi_channel(c).unwrap_or(u64::MAX), Relaxed);
         self.midi_fast.ins.store(armed_insert(c).unwrap_or(usize::MAX), Relaxed);
+        let mut bound = [0u64; 2];
+        for m in midi_cc::active_cc_maps(&c.project, &c.global_cc_maps).iter().filter(|m| m.enabled && m.cc < 128) {
+            bound[(m.cc / 64) as usize] |= 1 << (m.cc % 64);
+        }
+        for (w, b) in self.midi_fast.bound.iter().zip(bound) {
+            w.store(b, Relaxed);
+        }
+    }
+
+    /// While a take records: controller `cc` moved to `value` (0..127) — kept as a move of
+    /// the take's channel unless a learned binding drives a parameter with that CC.
+    fn record_cc(&self, cc: u8, value: u8, gen: u64, song: f64, pat: f64, count: f64) {
+        if cc < 128 && self.midi_fast.bound[(cc / 64) as usize].load(Relaxed) & (1 << (cc % 64)) != 0 {
+            return;
+        }
+        let mut t = self.midi_take.lock();
+        if cc < 128 {
+            t.seen.0[cc as usize] = value.min(127);
+        }
+        let beat = t.beat(song, pat, count);
+        let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
+        if let Some((r, _, _)) = t.rec.as_mut().filter(|_| this_loop) {
+            r.cc(beat, cc, value);
+        }
     }
 
     /// One decoded message from the keyboard. Plays through the audio thread's MIDI ring
@@ -288,12 +312,13 @@ impl Engine {
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
                 if let Some((r, _, _)) = t.rec.as_mut() {
                     if this_loop {
-                        r.note_on(beat, key, vel);
+                        // the note keeps the device's MIDI channel (a Chop Multi's parts pick by it)
+                        r.note_on_from(beat, key, vel, None, mch);
                         t.played = true;
                     }
                 }
             }
-            MidiMsg::NoteOff { key, .. } => {
+            MidiMsg::NoteOff { ch: mch, key } => {
                 let Some(chan) = chan else { return };
                 mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None, mch: 0 });
                 let mut t = self.midi_take.lock();
@@ -301,7 +326,7 @@ impl Engine {
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
                 if let Some((r, _, _)) = t.rec.as_mut() {
                     if this_loop {
-                        r.note_off(beat, key);
+                        r.note_off_from(beat, key, None, mch);
                     }
                 }
             }
@@ -317,9 +342,15 @@ impl Engine {
                 }
             }
             MidiMsg::PitchBend { value, .. } => mf.send(Cmd::MidiBend(MidiMsg::bend_semitones(value))),
-            MidiMsg::ModWheel { value, .. } => mf.send(Cmd::MidiMod(value as f32 / 127.0)),
+            MidiMsg::ModWheel { value, .. } => {
+                mf.send(Cmd::MidiMod(value as f32 / 127.0));
+                self.record_cc(1, value, gen, song, pat, count);
+            }
             MidiMsg::AllNotesOff { .. } => mf.send(Cmd::MidiOff),
-            MidiMsg::Controller { cc, value, .. } => mf.send(Cmd::MidiCc { cc, val: value }),
+            MidiMsg::Controller { cc, value, .. } => {
+                mf.send(Cmd::MidiCc { cc, val: value });
+                self.record_cc(cc, value, gen, song, pat, count);
+            }
         }
     }
 
@@ -389,7 +420,7 @@ impl Engine {
         t.serial = t.serial.wrapping_add(1);
         t.sent = 0;
         // events before the take's start (a count-in) are dropped
-        t.rec = Some((MidiRecorder::new(la), usize::MAX, ch));
+        t.rec = Some((MidiRecorder::new(la).with_prior(&t.seen.0), usize::MAX, ch));
         t.pat = Some(PatLoopRec { id, la, span: lb - la, grow, prev: f64::NEG_INFINITY, laps: 0.0, gen: c.pat_gen });
         Some(grow)
     }
@@ -411,8 +442,8 @@ impl Engine {
             (rec, ch, pl)
         };
         let end = pl.unwrap(pb);
-        let played = rec.finish(end);
-        self.land_pat_take(c, played, &pl, ch);
+        let (played, ccs) = rec.finish_all(end);
+        self.land_pat_take(c, played, &ccs, &pl, ch);
         // a growing loop plays on: it wraps at the pattern's end again from here. Sent after
         // the landed pattern's timeline (same ring), so the audio thread never wraps against
         // the old length; with the controller's generation, so a PatPlay/PatRange still
@@ -437,14 +468,15 @@ impl Engine {
 
     /// Adds a finished pattern take's notes to its pattern as one undo step (nothing played,
     /// or the pattern gone: nothing).
-    fn land_pat_take(&self, c: &mut Core, played: Vec<midi::RecNote>, pl: &PatLoopRec, ch: Id) {
+    fn land_pat_take(&self, c: &mut Core, played: Vec<midi::RecNote>, ccs: &[midi::RecCc], pl: &PatLoopRec, ch: Id) {
         let Some(pat) = c.project.patterns.iter().find(|p| p.id == pl.id) else { return };
         let notes = pat_take_notes(played, pl, ch, c.transport.rec_quantize, &pat.loops_16ths());
-        if notes.is_empty() {
+        if notes.is_empty() && ccs.is_empty() {
             return;
         }
         let mut pat = pat.clone();
         pat.notes.extend(notes);
+        pat_take_ccs(&mut pat, ccs, pl, ch);
         let before = c.project.clone();
         match ops::apply_all(&mut c.project, &[Op::PutPattern { pattern: pat }]) {
             Ok(d) => {
@@ -502,7 +534,7 @@ impl Engine {
             return;
         }
         if let Some(ch) = midi_channel(c) {
-            t.rec = Some((MidiRecorder::new(from), track, ch));
+            t.rec = Some((MidiRecorder::new(from).with_prior(&t.seen.0), track, ch));
         }
     }
 
@@ -521,9 +553,11 @@ impl Engine {
         }) else {
             return;
         };
-        let mut notes = rec.finish(end);
+        let (mut notes, ccs) = rec.finish_all(end);
         midi::quantize(&mut notes, c.transport.rec_quantize);
-        let Some(laid) = midi::layout(&notes, ch, &c.project.sig_map()) else { return };
+        let Some(laid) = midi::layout_cc(&notes, &ccs, ch, &c.project.sig_map()) else { return };
+        // knob moves past the last note keep their bars (deleting notes still shrinks to them)
+        let min_len = if laid.cc.is_empty() { laid.bar } else { laid.len.max(laid.bar) };
         let color = c.project.channel(ch).map(|x| x.color.clone()).unwrap_or_else(|| "#69c3d6".into());
         let n = c.project.patterns.iter().filter(|p| p.name.starts_with("MIDI take")).count() + 1;
         let pid = c.project.alloc_id();
@@ -533,13 +567,14 @@ impl Engine {
             name: format!("MIDI take {n}"),
             color,
             len: laid.len,
-            min_len: laid.bar, // derived from the notes: deleting the last ones shrinks the pattern again
+            min_len, // derived from the notes: deleting the last ones shrinks the pattern again
             bar: laid.bar,
             notes: laid.notes,
             swing: 0.0,
             channel_loops: std::collections::BTreeMap::new(),
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
+            cc: laid.cc,
         };
         let clip = Clip {
             id: cid,
@@ -605,6 +640,43 @@ fn pat_take_notes(
     }
     midi::quantize(&mut played, grid);
     clamp_loops(midi::fold_loop(&played, ch, pl.la, pl.span), loops)
+}
+
+/// A pattern take's controller moves into the pattern's lanes of `ch` (FL's and Live's
+/// automation overdub): each pass over the loop writes where the controller moved, folded back
+/// into the loop range, a later pass over an earlier; a take that extended the pattern keeps
+/// them where they were played, and the pattern keeps the bars they reach.
+fn pat_take_ccs(pat: &mut Pattern, ccs: &[midi::RecCc], pl: &PatLoopRec, ch: Id) {
+    if ccs.is_empty() {
+        return;
+    }
+    let passes: Vec<i64> = if pl.grow || pl.span <= 0.0 {
+        vec![0]
+    } else {
+        let mut v: Vec<i64> = ccs.iter().map(|c| ((c.beat - pl.la) / pl.span).floor() as i64).collect();
+        v.dedup();
+        v
+    };
+    for pass in passes {
+        let at = |b: f64| {
+            if pl.grow || pl.span <= 0.0 {
+                return (b < crate::model::TOTAL_BEATS).then_some(b.max(0.0));
+            }
+            let k = ((b - pl.la) / pl.span).floor() as i64;
+            (k == pass).then(|| pl.la + (b - pl.la).rem_euclid(pl.span))
+        };
+        for lane in midi::cc_lanes(ccs, ch, at) {
+            match pat.cc.iter_mut().find(|l| l.ch == ch && l.cc == lane.cc) {
+                Some(old) => old.points = midi::overdub_cc(&old.points, lane.points),
+                None => pat.cc.push(lane),
+            }
+        }
+    }
+    if pl.grow {
+        let end = pat.cc.iter().filter(|l| l.ch == ch).filter_map(|l| l.points.last()).map(|p| p.t).fold(0.0, f64::max);
+        let bar = pat.bar_beats();
+        pat.min_len = pat.min_len.max(((end / bar - 1e-6).ceil().max(1.0) * bar).min(crate::model::TOTAL_BEATS));
+    }
 }
 
 /// A channel whose loop is set folds what was played into its cell, so the take joins the

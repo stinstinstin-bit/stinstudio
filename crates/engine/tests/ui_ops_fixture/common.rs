@@ -73,6 +73,7 @@ pub fn pat(id: Id, name: &str, len: f64, min_len: f64, notes: Vec<Note>) -> Patt
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     }
 }
 
@@ -202,6 +203,7 @@ pub fn base() -> Project {
                         slide: false,
                         muted: false,
                         lyric: None,
+                        mch: 0,
                     },
                     Note::new(31, 4.0, 4.0, Some(57)),
                     Note::new(31, 8.0, 4.0, Some(60)),

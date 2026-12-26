@@ -204,6 +204,7 @@ impl Engine {
             channel_loops: Default::default(),
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
+            cc: Vec::new(),
         });
         let track = standalone.tracks.len() as u32;
         let tid = standalone.alloc_id();

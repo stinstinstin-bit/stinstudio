@@ -179,6 +179,7 @@ fn unarmed(busy: &[u32], at: f64) -> Project {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     }];
     for (k, &t) in busy.iter().enumerate() {
         p.clips.push(Clip {

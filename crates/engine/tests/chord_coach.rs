@@ -37,6 +37,7 @@ fn engine(ins: Option<usize>, bars: f64) -> (Arc<Engine>, Vec<Id>) {
         channel_loops: Default::default(),
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
+        cc: Vec::new(),
     };
     let clip = Clip {
         warp: Vec::new(),

@@ -127,6 +127,39 @@ describe('loading an instrument into Chop', () => {
     expect(pick.mock.calls[0][0]).toMatch(/part 2\.sfz$/);
   });
 
+  it('plays a part loaded into an older Multi at its file level while the older parts keep theirs', async () => {
+    const id = (await ci.chopImportPath('C:/Libs/Strings.dspreset'))!;
+    await sync();
+    const v0 = byId(id)!.chop!;
+    // an older map (before build 5: no unity) with two parts that both have zones
+    const { unity: _, ...older } = v0.multi!;
+    edit.commit([pat.chanOp({ ...byId(id)!, chop: { ...v0, multi: { ...older, parts: [{ lokey: 72, sfz: v0.multi!.sfz }] } } } as Channel)], 'older');
+    await sync();
+    ci.setShownPart({ [id]: 1 });
+    expect(await ci.chopImportPath('C:/Libs/Pads', { into: byId(id) })).toBe(id);
+    await sync();
+    let m = byId(id)!.chop!.multi!;
+    expect([!!m.unity, !!m.part?.unity, m.parts?.[0].unity, m.parts?.[0].lokey]).toEqual([false, false, true, 72]);
+    expect(m.sfz).toBe(v0.multi!.sfz);
+    // part 1 loaded too: its own flag, part 2's stays
+    ci.setShownPart({ [id]: 0 });
+    expect(await ci.chopImportPath('C:/Libs/Keys.sfz', { into: byId(id) })).toBe(id);
+    await sync();
+    m = byId(id)!.chop!.multi!;
+    expect([!!m.unity, m.part?.unity, m.parts?.[0].unity]).toEqual([false, true, true]);
+    // undone: the older map as it was
+    await A.undo(); await A.undo(); await sync();
+    m = byId(id)!.chop!.multi!;
+    expect([!!m.unity, !!m.part?.unity, !!m.parts?.[0].unity]).toEqual([false, false, false]);
+    // an older map with one part: the whole Multi turns to its recordings' level
+    edit.commit([pat.chanOp({ ...byId(id)!, chop: { ...v0, multi: older } } as Channel)], 'older one');
+    await sync();
+    expect(await ci.chopImportPath('C:/Libs/Pads', { into: byId(id) })).toBe(id);
+    await sync();
+    m = byId(id)!.chop!.multi!;
+    expect([m.unity, !!m.part?.unity]).toEqual([true, false]);
+  });
+
   it('asks which preset of a SoundFont with several, and loads that one', async () => {
     const pending = ci.chopLoadPath('C:/Libs/General.sf2', {}, { x: 10, y: 10 });
     await new Promise(r => setTimeout(r, 30)); settle();

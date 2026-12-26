@@ -207,4 +207,51 @@ describe('Chop parts list', () => {
     await land();
     expect((await engineChop()).multi?.parts).toBeUndefined();
   });
+
+  it('routes a part to its own insert, a new one made for it, and back to Main; a removed insert sends it to Main', async () => {
+    await open();
+    fireEvent.click($$('.chopparts > .chophead .smallbtn').find(b => b.textContent === 'Add part')!);
+    await land();
+    const outSel = () => $$('.chopprow')[1].querySelector<HTMLSelectElement>('select[aria-label="Part 2: Output"]')!;
+    // Main, every insert by name, and a new insert
+    const opts = [...outSel().options].map(o => o.textContent);
+    expect(opts[0]).toBe('Main');
+    expect(opts.at(-1)).toBe('New insert…');
+    expect(opts).toContain('Master');
+    expect(opts.length).toBe(store.S.project.inserts.length + 2);
+    expect(outSel().value).toBe('');
+    // an existing insert
+    const ins = store.S.project.inserts[1].id;
+    fireEvent.change(outSel(), { target: { value: String(ins) } });
+    await land();
+    expect((await engineChop()).multi?.parts?.[0]).toEqual({ out: ins, sfz: '' });
+    expect(outSel().value).toBe(String(ins));
+    // a new insert, named after the channel and the part, in the same undo step as the route
+    const n = (await mock.getState()).project.inserts.length;
+    fireEvent.change(outSel(), { target: { value: 'new' } });
+    await land();
+    const p = (await mock.getState()).project;
+    expect(p.inserts).toHaveLength(n + 1);
+    const made = p.inserts.at(-1)!;
+    expect(made.name).toBe(`${live().name} part 2`);
+    expect((await engineChop()).multi?.parts?.[0].out).toBe(made.id);
+    await A.undo();
+    await land();
+    expect((await mock.getState()).project.inserts).toHaveLength(n);
+    expect((await engineChop()).multi?.parts?.[0].out).toBe(ins);
+    // removing the insert the part plays into sends it back to Main
+    edit.commit([{ op: 'removeInsert', id: ins }], 'test');
+    await land();
+    expect((await engineChop()).multi?.parts?.[0]).toEqual({ sfz: '' });
+    await A.undo();
+    await land();
+    expect((await engineChop()).multi?.parts?.[0].out).toBe(ins);
+    // back to Main: nothing saved for it
+    fireEvent.change(outSel(), { target: { value: '' } });
+    await land();
+    expect((await engineChop()).multi?.parts?.[0]).toEqual({ sfz: '' });
+    // an insert that is not there is refused, as the engine does
+    const bad = { ...live(), chop: { ...live().chop!, multi: { ...live().chop!.multi!, part: { out: 987_654 } } } } as Channel;
+    await expect(mock.applyOps([P.chanOp(bad)])).rejects.toThrow(/no insert with id 987654/);
+  });
 });

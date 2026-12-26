@@ -94,7 +94,8 @@ describe('MIDI files', () => {
     expect(store.S.project.inserts).toEqual(insBefore);
   });
 
-  it('one part goes into a channel, replacing or adding; only one part may', async () => {    const pat = store.S.project.patterns[0], ch = store.S.project.channels![0].id;
+  it('parts go into a channel, replacing or adding, each note on its part\'s MIDI channel', async () => {
+    const pat = store.S.project.patterns[0], ch = store.S.project.channels![0].id;
     const others = pat.notes.filter(n => n.ch !== ch).length;
     await mock.midiImport({ path: FILE, parts: [0], into: { pattern: pat.id, ch, replace: true } });
     await sync();
@@ -104,7 +105,12 @@ describe('MIDI files', () => {
     await mock.midiImport({ path: FILE, parts: [0], into: { pattern: pat.id, ch, replace: false } });
     await sync();
     expect(store.S.project.patterns[0].notes.filter(n => n.ch === ch)).toHaveLength(6);
-    await expect(mock.midiImport({ path: FILE, parts: [0, 1], into: { pattern: pat.id, ch, replace: false } })).rejects.toThrow('exactly one');
+    // several parts land on the channel together, each note on its part's MIDI channel (bass: ch 2, piano: ch 1)
+    const r = await mock.midiImport({ path: FILE, parts: [0, 1], into: { pattern: pat.id, ch, replace: true } });
+    expect(r.notes).toBe(7);
+    const got = (await mock.getState()).project.patterns.find(x => x.id === pat.id)!.notes.filter(n => n.ch === ch);
+    expect(got.filter(n => n.mch === 1)).toHaveLength(3);
+    expect(got.filter(n => n.mch == null)).toHaveLength(4);
     await expect(mock.midiImport({ path: FILE, parts: [] })).rejects.toThrow('no notes');
   });
 

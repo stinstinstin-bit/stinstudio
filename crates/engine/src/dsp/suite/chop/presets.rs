@@ -1,7 +1,9 @@
 //! Chop's factory presets: the design's "Start here" set by style (original settings, none
-//! claims an artist's patch) and an Init for each built mode. Multi's presets (Felt Keys, Choir
-//! Ahh) wait for Multi mode; Dusty Keys plays as Classic with Era. Pre-verb (Tech Shout Drops)
-//! is Expanse's render, so the preset leaves it to the host.
+//! claims an artist's patch) and an Init for each built mode. Multi's presets play a factory
+//! instrument ([`KIT_PRESETS`], [`super::kits`]): Felt Keys, Choir Ahh, and Dusty Keys (Felt Keys
+//! through Era); the app loads the instrument's zone map with the preset's values. Pre-verb (Tech
+//! Shout Drops) is Expanse's render, so the preset leaves it to the host. New presets go at the
+//! end: a saved channel names its preset by index.
 
 use crate::dsp::suite::kit::SuitePreset;
 
@@ -56,7 +58,7 @@ pub static PRESETS: &[SuitePreset] = &[
         true,
         &[("mode", 0.0), ("slice_by", 1.0), ("beat_grid", 5.0), ("roll", 6.0), ("ramp", 60.0), ("vary", 60.0)],
     ),
-    p("Dusty Keys", &["Start here", "classic", "lo-fi"], true, &[("mode", 2.0), ("era", 1.0), ("tone", -20.0)]),
+    p("Dusty Keys", &["Start here", "multi", "lo-fi"], true, &[("mode", 1.0), ("era", 1.0), ("tone", -20.0), ("morph", 100.0)]),
     p("Break Follower", &["Start here", "loop", "breaks"], true, &[("mode", 3.0), ("stretch", 1.0), ("loop_start", 0.0), ("perform", 1.0)]),
     p("Chord Loop In Key", &["Start here", "loop", "melodic house"], true, &[("mode", 3.0), ("stretch", 2.0), ("key_follow", 1.0)]),
     p(
@@ -99,4 +101,15 @@ pub static PRESETS: &[SuitePreset] = &[
     p("Init Classic", &["init"], false, &[("mode", 2.0)]),
     p("Init Loop", &["init"], false, &[("mode", 3.0)]),
     p("Init Vocal", &["init"], false, &[("mode", 4.0)]),
+    p("Felt Keys", &["Start here", "multi", "keys"], true, &[("mode", 1.0), ("morph", 100.0)]),
+    p("Choir Ahh", &["Start here", "multi", "choir"], true, &[("mode", 1.0), ("rr_mode", 2.0), ("snap", 20.0)]),
 ];
+
+/// The presets that play a factory instrument: (preset name, [`super::kits::Kit`] id).
+pub static KIT_PRESETS: &[(&str, &str)] = &[("Felt Keys", "felt-keys"), ("Choir Ahh", "choir-ahh"), ("Dusty Keys", "felt-keys")];
+
+/// The factory instrument preset `index` plays, if it plays one.
+pub fn kit_of(index: usize) -> Option<&'static str> {
+    let name = PRESETS.get(index)?.name;
+    KIT_PRESETS.iter().find(|(p, _)| *p == name).map(|(_, k)| *k)
+}

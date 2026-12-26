@@ -171,6 +171,7 @@ fn song() -> Song {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     };
     let (a, b) = (p.alloc_id(), p.alloc_id());
     p.patterns.push(pat(a, vec![Note::new(synth, 0.0, 8.0, Some(48)), Note::new(lead, 16.0, 4.0, Some(72))]));

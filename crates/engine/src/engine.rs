@@ -28,6 +28,8 @@ pub use autosample::{AutoSample, AUTOSAMPLE_SR};
 pub use chop_memory::ChopMemory;
 mod chop_import;
 pub use chop_import::{ChopExport, ChopImport};
+mod chop_kits;
+pub use chop_kits::{kit_dir, kits_dir, KitReady};
 mod chord_audition;
 mod song_harmony;
 pub use chord_audition::{AuditionMix, AuditionRequest, AuditionSpan};
@@ -627,6 +629,19 @@ struct MidiTake {
     serial: u32,
     /// Finished notes of the pattern take the telemetry has already sent.
     sent: usize,
+    /// Where each controller of the keyboard last stood (255 = not moved yet), for the lanes
+    /// a take makes to start from.
+    seen: CcSeen,
+}
+
+/// The last value of each MIDI controller (255 = never moved).
+#[derive(Clone, Copy)]
+struct CcSeen([u8; 128]);
+
+impl Default for CcSeen {
+    fn default() -> Self {
+        CcSeen([255; 128])
+    }
 }
 
 /// A MIDI take over the pattern loop: its notes are added to pattern `id` (FL's pattern-mode
@@ -701,6 +716,9 @@ struct MidiFast {
     live: AtomicBool,
     chan: std::sync::atomic::AtomicU64,
     ins: std::sync::atomic::AtomicUsize,
+    /// The CCs a learned binding drives (one bit per CC, two words): they move parameters,
+    /// so a take does not record them as controller moves of the instrument.
+    bound: [std::sync::atomic::AtomicU64; 2],
     tx: Mutex<Option<rtrb::Producer<Cmd>>>,
 }
 
@@ -862,6 +880,7 @@ impl Engine {
                 live: AtomicBool::new(false),
                 chan: std::sync::atomic::AtomicU64::new(u64::MAX),
                 ins: std::sync::atomic::AtomicUsize::new(usize::MAX),
+                bound: [std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)],
                 tx: Mutex::new(None),
             },
             midi_take: Mutex::new(MidiTake::default()),

@@ -122,11 +122,13 @@ fn phrase(project: &Project, a: &SoundAudition, cand: Id) -> (SoundMode, Option<
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             }],
             swing: 0.0,
             channel_loops: Default::default(),
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
+            cc: Vec::new(),
         };
         p.id = 0;
         (SoundMode::Note, fallback, Some(p), NOTE_HOLD_BEATS)
@@ -363,6 +365,7 @@ impl Engine {
             channel_loops: Default::default(),
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
+            cc: Vec::new(),
         };
         let mut project = dry_project(project, candidate, id, pattern);
         project.next_id = project.next_id.max(id + 2);
@@ -408,7 +411,20 @@ mod tests {
     use super::*;
 
     fn note(ch: Id, step: f32, p: u8) -> Note {
-        Note { ch, step, len: 2.0, p: Some(p), v: 0.8, trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None }
+        Note {
+            ch,
+            step,
+            len: 2.0,
+            p: Some(p),
+            v: 0.8,
+            trig: Some(false),
+            pan: 0.0,
+            fine: 0.0,
+            slide: false,
+            muted: false,
+            lyric: None,
+            mch: 0,
+        }
     }
 
     /// A project with a Music Box channel playing four notes in a one-bar pattern.
@@ -430,6 +446,7 @@ mod tests {
             channel_loops: Default::default(),
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
+            cc: Vec::new(),
         });
         (Engine::new(project, Arc::new(NoPlugins)), ch, pat)
     }

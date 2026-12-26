@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel, Note } from '../api/types';
 import {
-  applyProps, fitRange, fmtLen, fmtStart, followPage, invertSelection, legato, MAX_STEP, notesOfKey, nudgeNotes, nudgeVelocity, pasteStart,
+  applyProps, noteChannels, setNoteChannel, fitRange, fmtLen, fmtStart, followPage, invertSelection, legato, MAX_STEP, notesOfKey, nudgeNotes, nudgeVelocity, pasteStart,
   parseKey, parseLen, parseStart, panLine, quantizeStarts, readProps, velocityLine, wheelNotches,
   fineLine, fineText, laneStemAt, notesSpan, stretchNotes,
 } from './rollEdit';
@@ -314,5 +314,26 @@ describe('note pan through the properties', () => {
     const out = applyProps(notes, [0], undefined, { pan: -0.5 })!;
     expect(out[0].pan).toBe(-0.5); expect(out[1].pan).toBe(0.4);
     expect('pan' in applyProps(notes, [1], undefined, { pan: 0 })![1]).toBe(false);
+  });
+});
+
+describe('a note\'s MIDI channel (engine Note::mch)', () => {
+  const ns: Note[] = [{ ch: 1, step: 0, len: 4, p: 60 }, { ch: 1, step: 4, len: 4, p: 62, mch: 3 }, { ch: 1, step: 8, len: 4, p: 64 }];
+  it('sets the selected notes\' channel, writes none for channel 1 and keeps every other field', () => {
+    const a = setNoteChannel(ns, [0, 1], 2);
+    expect(a.map(n => n.mch)).toEqual([2, 2, undefined]);
+    expect(a[1]).toEqual({ ch: 1, step: 4, len: 4, p: 62, mch: 2 });
+    const b = setNoteChannel(a, [1], 0);
+    expect('mch' in b[1]).toBe(false);
+    expect(b[2]).toBe(ns[2]);
+    expect(setNoteChannel(ns, [0], 99)[0].mch).toBe(15);
+  });
+  it('reads the channels a selection plays on', () => {
+    expect([...noteChannels(ns, [0, 2])]).toEqual([0]);
+    expect([...noteChannels(ns, [0, 1])].sort()).toEqual([0, 3]);
+  });
+  it('a copy of notes keeps their channel', () => {
+    const copy = ns.map(n => ({ ...n, step: n.step + 16 }));
+    expect(copy[1].mch).toBe(3);
   });
 });

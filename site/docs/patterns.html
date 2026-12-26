@@ -306,6 +306,19 @@
             </tbody>
           </table>
           <p>Synkopa's own instruments (sampler, Synth, Hybrid, Music Box, Synkopa Instruments) always play <strong>Fine</strong>. A VST3 or CLAP instrument is sent it as the note's tuning, which not every plugin follows: if a plugin's notes stay in tune, it ignores note tuning. <strong>Pan</strong> for single notes is not available on a plugin channel, because a plugin mixes its own notes.</p>
+          <h3 id="cc-lanes">Draw and edit controller moves (CC lanes)</h3>
+          <p>The lane switch's last button, <strong>CC</strong>, shows a controller lane instead of the notes' bars: the moves of one MIDI controller (a filter knob, the mod wheel, expression) on this channel in this pattern. They play into the channel's instrument wherever the pattern plays: a Chop instrument's zones that follow that CC, a plugin's MIDI-mapped controls, or the CC itself on a channel routed to hardware.</p>
+          <table class="windows">
+            <thead><tr><th>To</th><th>Do this</th></tr></thead>
+            <tbody>
+              <tr><td>Pick the controller</td><td>Click <strong>CC</strong> and choose one. The channel's existing lanes come first, then the controllers the instrument names (a Chop map's names, like <em>CC 74 · Filter Cutoff</em>), then the common ones; <strong>Other CC</strong> lists all of them</td></tr>
+              <tr><td>Draw moves</td><td>Drag in the lane: the line follows the pointer and replaces what was under it. Points snap to the grid; hold <kbd>Alt</kbd> to draw off it</td></tr>
+              <tr><td>Move a point</td><td>Drag the point: sideways to move it in time (between its neighbours), up or down to change its value (0 to 127)</td></tr>
+              <tr><td>Erase moves</td><td>Right-drag across them</td></tr>
+              <tr><td>Remove the whole lane</td><td>Click <strong>CC</strong> and choose <strong>Delete the … lane</strong></td></tr>
+            </tbody>
+          </table>
+          <p>Each stroke is one undo step. Before its first point and after its last the lane holds its value, and the instrument keeps the last value it got until another move changes it. A lane never makes the pattern longer.</p>
           <h3 id="stretch-notes">Stretch notes in time</h3>
           <p>To make a phrase twice as slow, or squeeze it into half a bar, without redrawing it:</p>
           <ol>

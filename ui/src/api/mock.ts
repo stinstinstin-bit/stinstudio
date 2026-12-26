@@ -59,7 +59,7 @@ import { comparedPairs, fixFx, keyedFrom } from '../lib/mixAssist';
 import type { Collision } from './telemetry';
 import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
-  AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopMemory, SoundFontPreset, AudioToMidiResult,
+  AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, AudioToMidiResult,
   PreviewWave,
   AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
@@ -2675,15 +2675,17 @@ export class MockBackend implements Backend {
     const parts = a.parts.map(i => { const p = f.parts[i]; if (!p) throw new Error(`the file has no part ${i} (it has ${f.parts.length})`); return p; });
     if (!parts.length) throw new Error('no notes to import (choose at least one part with notes)');
     const prev = structuredClone(this.p);
-    const note = (ch: Id, n: number[], key: boolean): Note => ({ ch, step: n[1] * 4, len: n[2] * 4, ...(key ? { p: n[0] } : {}), ...(n[3] !== 127 ? { v: n[3] / 127 } : {}), trig: false });
+    // each note keeps its part's MIDI channel (`mch` 0..15; the parts list it 1..16), as midi_actions.rs does
+    const note = (ch: Id, n: number[], key: boolean, channel: number): Note => ({ ch, step: n[1] * 4, len: n[2] * 4, ...(key ? { p: n[0] } : {}), ...(n[3] !== 127 ? { v: n[3] / 127 } : {}), trig: false, ...(channel > 1 ? { mch: (channel - 1) & 15 } : {}) });
     if (a.into) {
-      if (parts.length !== 1) throw new Error('import into a channel takes exactly one part');
+      // several parts land on the one channel together
       const into = a.into, pat = this.p.patterns.find(x => x.id === into.pattern);
       if (!pat) throw new Error(`no pattern ${into.pattern}`);
-      const notes = [...(into.replace ? pat.notes.filter(n => n.ch !== into.ch) : pat.notes), ...parts[0].raw.map(n => note(into.ch, n, true))];
+      const added = parts.flatMap(p => p.raw.map(n => note(into.ch, n, true, p.channel)));
+      const notes = [...(into.replace ? pat.notes.filter(n => n.ch !== into.ch) : pat.notes), ...added];
       this.p = applyAll(this.p, [{ op: 'putPattern', pattern: { ...structuredClone(pat), notes } }]);
       this.pushUndo(prev); this.changed();
-      return { patternId: pat.id, channelIds: [into.ch], notes: parts[0].raw.length, revision: this.revision };
+      return { patternId: pat.id, channelIds: [into.ch], notes: added.length, revision: this.revision };
     }
     // engine.rs `apply_with_library`: the drum samples become sources, then all of it is one undo step
     const DRUM: Record<number, [string, string]> = { 36: ['kick-808.flac', 'Bass Drum'], 38: ['snare-studio.flac', 'Snare'], 42: ['hat-808-closed.flac', 'Closed Hi-hat'] };
@@ -2715,7 +2717,7 @@ export class MockBackend implements Backend {
       drumCh.set(k, id); channelIds.push(id); made.push(dch);
     }
     for (const p of parts) {
-      if (p.drums) { for (const n of p.raw) notes.push(note(drumCh.get(n[0])!, n, false)); continue; }
+      if (p.drums) { for (const n of p.raw) notes.push(note(drumCh.get(n[0])!, n, false, p.channel)); continue; }
       const id = next++;
       const base = { id, name: p.name, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null };
       const b = p.becomes;
@@ -2724,7 +2726,7 @@ export class MockBackend implements Backend {
         : { ...base, color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, root: 60 };
       ops.push({ op: 'putChannel', channel: ch });
       channelIds.push(id); made.push(ch);
-      for (const n of p.raw) notes.push(note(id, n, true));
+      for (const n of p.raw) notes.push(note(id, n, true, p.channel));
     }
     if (a.routeFree && made.length) {
       // every new channel a mixer insert of its own (FL): the inserts go first, so the whole
@@ -3313,7 +3315,7 @@ export class MockBackend implements Backend {
     this.changed();
     this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
     return {
-      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: ch.name } }, root: mid,
+      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: ch.name, unity: true } }, root: mid,
       name: ch.name + ' (auto-sampled)', color: ch.color, vol: ch.vol, pan: ch.pan, keys: roots.length, takes: sources.length, looped: sources.length,
     };
   }
@@ -3401,9 +3403,66 @@ export class MockBackend implements Backend {
     this.changed();
     this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
     return {
-      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: folder ? file + '/' : file } }, root: 60,
+      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: folder ? file + '/' : file, unity: true } }, root: 60,
       name, color: '#69c3d6', format, zones: sources.length, samples: sources.length,
       warnings: format === 'SoundFont' ? ['filter not played (2 zones)'] : [],
+    };
+  }
+  /** Kits the mock has "rendered" into its cache (engine `chop_kits.rs`: the first use renders, later ones read the cache). */
+  private kitCache = new Set<string>();
+  private static readonly KITS: Record<string, { name: string; roots: number[]; vels: number[]; rr: number; mono: boolean }> = {
+    'felt-keys': { name: 'Felt Keys', roots: [48, 60, 72], vels: [42, 85, 127], rr: 1, mono: true },
+    'choir-ahh': { name: 'Choir Ahh', roots: [52, 64, 76], vels: [64, 127], rr: 4, mono: false },
+  };
+  /** engine `Engine::chop_kit_prepare`: renders a kit into the cache once (progress per key), the project untouched. */
+  async chopKitPrepare(kit: string, onProgress?: (done: number, total: number) => void): Promise<ChopKitReady> {
+    const k = MockBackend.KITS[kit];
+    if (!k) throw new Error(`Chop has no factory instrument \`${kit}\``);
+    const rendered = !this.kitCache.has(kit);
+    const total = k.roots.length;
+    if (rendered) {
+      for (let i = 0; i <= total; i++) { onProgress?.(i, total); await delay(5); }
+      this.kitCache.add(kit);
+    } else onProgress?.(total, total);
+    const files = k.roots.length * k.vels.length * k.rr;
+    return { kit, name: k.name, files, bytes: files * 400_000, rendered };
+  }
+  /** engine `Engine::chop_kit_load`: a kit as a Chop Multi, as `chopImport` answers; its recordings are the project's media
+   *  (a second load reuses the ones the project already has). The mock fakes a small map of the kit's shape. */
+  async chopKitLoad(kit: string, onProgress?: (done: number, total: number) => void): Promise<ChopImport> {
+    const k = MockBackend.KITS[kit];
+    if (!k) throw new Error(`Chop has no factory instrument \`${kit}\``);
+    await this.chopKitPrepare(kit, onProgress);
+    const prev = structuredClone(this.p);
+    const sources: Id[] = [];
+    let sfz = `// Chop Multi loaded from ${k.name} (StinStudio): ${k.roots.length * k.vels.length * k.rr} zones\n`;
+    let main = 0;
+    k.roots.forEach((root, ri) => {
+      const lo = ri === 0 ? 0 : root - 5, hi = ri === k.roots.length - 1 ? 127 : root + 6;
+      k.vels.forEach((v, j) => {
+        for (let r = 0; r < k.rr; r++) {
+          const sname = `${k.name} ${kit}_${root}_v${v}${k.rr > 1 ? `_rr${r + 1}` : ''}`;
+          const path = `Chop Kits/${k.name} v2/${sname}.wav`;
+          const had = this.p.sources.find(s => s.path === path);
+          let id = had?.id;
+          if (id == null) {
+            id = this.p.nextId++;
+            const src: MockSource = { id, name: sname, color: '#69c3d6', path, dur: 2.4, sr: 48000, ch: k.mono ? 1 : 2, peakDb: -6, seed: hash(sname) };
+            this.srcMeta.set(id, src); this.p.sources.push(strip(src));
+          }
+          sources.push(id);
+          if (root === 60 && j === k.vels.length - 1 && r === 0) main = id;
+          const lovel = j === 0 ? 1 : k.vels[j - 1] + 1;
+          sfz += `<region> lokey=${lo} hikey=${hi} lovel=${lovel} hivel=${v} pitch_keycenter=${root}${k.rr > 1 ? ` seq_length=${k.rr} seq_position=${r + 1}` : ''} sample=src${id}\n`;
+        }
+      });
+    });
+    this.redoStack = [];
+    this.changed();
+    this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
+    return {
+      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: k.name, unity: true } }, root: 60,
+      name: k.name, color: '#69c3d6', format: 'StinStudio', zones: sources.length, samples: sources.length, warnings: [],
     };
   }
   async chopImportPresets(path: string): Promise<SoundFontPreset[]> {
