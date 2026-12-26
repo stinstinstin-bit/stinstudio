@@ -26,7 +26,9 @@
 //!   `.sfz` (`engine/chop_import.rs` makes the sources). [`stream`]: Stream mode (big
 //!   recordings play from disk past their heads through per-voice lock-free rings) and Purge
 //!   (only the recordings the song's notes reach are held). [`parts`]: up to eight maps, each a
-//!   part chosen by MIDI channel and key range, edited in the zone editor.
+//!   part chosen by MIDI channel and key range, edited in the zone editor. [`kits`]: the factory
+//!   instruments the Multi presets play (Felt Keys, Choir Ahh), made by the engine itself
+//!   (`engine/chop_kits.rs` renders them once into a cache and loads them as project media).
 //! - **Classic** ([`classic`]): the engine's existing sampler hosted unchanged, so a sampler
 //!   channel opened in Chop sounds bit-identical (tested); Start, Pitch/Tune, Snap ↔ Swell,
 //!   Trigger (Gate / One-shot), Tone, Era and Level act on it only away from their neutral
