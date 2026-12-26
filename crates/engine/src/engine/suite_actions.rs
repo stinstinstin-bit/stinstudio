@@ -95,3 +95,34 @@ impl Engine {
         self.carve_write(ins, f, &bands, over, "Sketch")
     }
 }
+
+/// What Lens's panel draws (`Engine::lens_view`): the spectrum's traces over its band
+/// centres and the K-system meter of each side.
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LensView {
+    /// band centres (Hz)
+    pub freqs: Vec<f32>,
+    /// the main trace, the second trace (−200 when off) and the held peaks, dB
+    pub main: Vec<f32>,
+    pub second: Vec<f32>,
+    pub peak: Vec<f32>,
+    /// K-system level of L and R (RMS now plus the K offset), dB on the K scale
+    pub k: [f32; 2],
+}
+
+impl Engine {
+    /// What the running Lens `fx_id` reads now, for its spectrum and K-meter; `None` when it
+    /// isn't running.
+    pub fn lens_view(&self, fx_id: Id) -> Option<LensView> {
+        let body = self.probe(fx_id, Box::new(None::<crate::dsp::suite::lens::LensSnapshot>), ANSWER)?;
+        let s = (*body.downcast::<Option<crate::dsp::suite::lens::LensSnapshot>>().ok()?)?;
+        Some(LensView {
+            freqs: s.spec.freqs.to_vec(),
+            main: s.spec.main.to_vec(),
+            second: s.spec.second.to_vec(),
+            peak: s.spec.peak.to_vec(),
+            k: [s.chans[0].k_level, s.chans[1].k_level],
+        })
+    }
+}

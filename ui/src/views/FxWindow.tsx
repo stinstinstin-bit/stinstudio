@@ -56,6 +56,8 @@ import { onVoicePad, padParams, padToVoice, VoiceViz } from './fx/voice';
 import { StereoViz } from './fx/stereo';
 import { AnalyzerViz, LensViz } from './fx/analyzer';
 import { LensReadouts } from './fx/LensReadouts';
+import { LensSpectrum } from './fx/LensSpectrum';
+import { CarveActions } from './fx/CarveActions';
 import { faceIds, groupName, isSuite, presetPicks, presetTags, rowGroups, suiteFace } from '../lib/suite';
 import { dbOf, fOf, mbGeom, mbHit, MultibandViz } from './fx/multiband';
 import { MasterViz, msBalDb, msFreq, msGeom, msHit, msLvlDb } from './fx/master';
@@ -965,7 +967,8 @@ function SuiteFace(props: { fx: Fx }) {
         <MasterHeader fx={{ ...props.fx, params: { target: props.fx.params['c.mst.target'] ?? 1 } }} />
       </Show>
       <Show when={modeDef()}>{p => <div class="ctlrow suite-mode"><ParamChoice fxId={props.fx.id} p={p()} color={color()} hideLabel /></div>}</Show>
-      <Show when={props.fx.type === 'lens'}><LensReadouts fxId={props.fx.id} /></Show>
+      <Show when={props.fx.type === 'lens'}><LensSpectrum fx={props.fx} /><LensReadouts fxId={props.fx.id} /></Show>
+      <Show when={props.fx.type === 'carve'}><CarveActions fx={props.fx} /></Show>
       <div class="suite-big">
         <For each={big()}>
           {p => <div class="suite-ctl" title={face()?.tips[p.id] ?? ''}><LayoutItem fx={props.fx} it={suiteItem(p, true)} /></div>}

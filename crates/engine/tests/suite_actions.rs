@@ -1,6 +1,6 @@
 //! Carve's Match and Sketch through the engine: Learn hears the track and its key input while
 //! the song plays, Match writes bands toward the key's sound, Save reference keeps the key's
-//! curve, and Sketch fits bands to a drawn curve.
+//! curve, and Sketch fits bands to a drawn curve. Lens shows its spectrum while it runs.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -31,7 +31,9 @@ fn match_learns_while_playing_then_writes_bands_and_sketch_fits_a_curve() {
     fx.params.insert("match_learn".into(), 1.0);
     fx.key = Some(drums);
     e.apply(&[Op::PutFx { insert_id: bass, fx, index: None }], false, None).unwrap();
+    e.apply(&[Op::PutFx { insert_id: bass, fx: new_fx(7501, FxKind::Lens, bpm), index: None }], false, None).unwrap();
     assert!(e.carve_match(7500).is_err(), "no audio running: nothing learned");
+    assert!(e.lens_view(7501).is_none(), "no audio running: Lens has nothing to show");
 
     let mut rt = e.create_rt(48000.0, 256);
     e.play(0.0);
@@ -45,6 +47,9 @@ fn match_learns_while_playing_then_writes_bands_and_sketch_fits_a_curve() {
         }
     });
     std::thread::sleep(std::time::Duration::from_millis(1500));
+    let lens = e.lens_view(7501).expect("Lens answers while running");
+    assert_eq!(lens.freqs.len(), lens.main.len());
+    assert!(lens.main.iter().any(|&db| db > -100.0), "the spectrum shows the bass");
     let placed = e.carve_match(7500).expect("Match applies");
     assert!(placed > 0, "Match writes bands");
     assert_eq!(bands_on(&carve(&e, 7500)), placed);

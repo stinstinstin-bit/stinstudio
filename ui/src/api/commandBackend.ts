@@ -115,6 +115,10 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
       }
     },
     masterListenCancel: () => invoke('master_listen_cancel'),
+    carveMatch: fxId => invoke('carve_match', { fxId }),
+    carveSaveReference: fxId => invoke('carve_save_reference', { fxId }),
+    carveSketch: (fxId, points) => invoke('carve_sketch', { fxId, points }),
+    lensView: fxId => invoke('lens_view', { fxId }),
     sidechain: a => invoke('sidechain', { fxId: a.fxId ?? null, from: a.from ?? null, to: a.to ?? null, off: a.off ?? null, ifRevision: a.ifRevision ?? null, label: a.label ?? null }),
     trimClip: clipId => invoke('trim_clip', { clipId }),
     makeUnique: clipIds => invoke('make_unique', { clipIds }),

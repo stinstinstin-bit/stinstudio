@@ -1,4 +1,4 @@
-import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, MetronomeSound, ProjectMeta } from './types';
+import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, LensView, MetronomeSound, ProjectMeta } from './types';
 // In-browser fake engine, used when the page is not running inside Tauri.
 // Holds the demo project, applies ops with undo/gestures, plays a fake transport and
 // streams binary telemetry frames (encoded exactly like the real ones).
@@ -2530,6 +2530,16 @@ export class MockBackend implements Backend {
     return { revision, fxId: a.fxId, fx: structuredClone(fx), listen };
   }
   async masterListenCancel() { this.listenCancel = true; }
+  // the mock runs no audio: nothing learned, no running Lens
+  async carveMatch(_fxId: Id): Promise<number> { throw new Error('Carve isn\'t running: play the song with Learn on first'); }
+  async carveSaveReference(_fxId: Id): Promise<void> { throw new Error('Carve isn\'t running: play the song with Learn on first'); }
+  async carveSketch(fxId: Id, points: [number, number][]): Promise<number> {
+    if (points.length < 2) throw new Error('draw a curve across the frequencies first');
+    const f = this.p.inserts.flatMap(m => m.fx).find(x => x.id === fxId);
+    if (!f || f.type !== 'carve') throw new Error(`no Carve ${fxId}`);
+    return Math.min(points.length, 24);
+  }
+  async lensView(_fxId: Id): Promise<LensView | null> { return null; }
   /** The ducking setup a Compressor is added with by "Sidechain to" (the engine's
    *  `actions.rs` DUCK_PARAMS): fast attack, a release that swells back before the next beat. */
   static readonly DUCK_PARAMS: Record<string, number> = { thr: -24, ratio: 6, att: 1, rel: 150, gain: 0, det: 0 };

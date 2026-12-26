@@ -611,6 +611,37 @@ async fn master_listen(app: St<'_>, handle: AppHandle, fx_id: u64, target: Optio
     .map_err(es)?
 }
 
+/// Carve's Match: bands toward what Learn heard on the key input, or toward the saved curve
+/// (one undo step); returns how many bands it placed.
+#[tauri::command]
+async fn carve_match(app: St<'_>, fx_id: u64) -> R<usize> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.carve_match(fx_id)).await.map_err(es)?
+}
+
+/// Carve's Save reference: keeps the key input's learned curve on the effect.
+#[tauri::command]
+async fn carve_save_reference(app: St<'_>, fx_id: u64) -> R<()> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.carve_save_reference(fx_id)).await.map_err(es)?
+}
+
+/// Carve's Sketch: bands fitted to a drawn curve of `[Hz, dB]` points (one undo step).
+#[tauri::command]
+async fn carve_sketch(app: St<'_>, fx_id: u64, points: Vec<[f32; 2]>) -> R<usize> {
+    let e = app.engine.clone();
+    let pts: Vec<(f32, f32)> = points.iter().map(|p| (p[0], p[1])).collect();
+    tauri::async_runtime::spawn_blocking(move || e.carve_sketch(fx_id, &pts)).await.map_err(es)?
+}
+
+/// What a running Lens reads now (spectrum traces, K-meter); null when it isn't running.
+#[tauri::command]
+async fn lens_view(app: St<'_>, fx_id: u64) -> R<Value> {
+    let e = app.engine.clone();
+    let v = tauri::async_runtime::spawn_blocking(move || e.lens_view(fx_id)).await.map_err(es)?;
+    Ok(serde_json::to_value(v).map_err(es)?)
+}
+
 /// Stops a running Master listen (it returns `cancelled` and changes nothing).
 #[tauri::command]
 fn master_listen_cancel() {
@@ -2815,6 +2846,10 @@ pub fn run(project_arg: Option<&str>) {
             auto_vocal,
             master_listen,
             master_listen_cancel,
+            carve_match,
+            carve_save_reference,
+            carve_sketch,
+            lens_view,
             sidechain,
             transport_play,
             transport_stop,

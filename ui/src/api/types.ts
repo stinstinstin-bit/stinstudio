@@ -78,6 +78,8 @@ export interface Fx {
   original?: Fx;
   /** Forge only: Morph's B side stored with Store B (row id -> value). */
   morph?: Record<string, number>;
+  /** Carve only: the reference curve Save reference kept (dB on Carve's fit grid). */
+  curve?: number[];
 }
 
 /** A Master's whole-song listen (crates/engine/src/model.rs `MasterListen`). */
@@ -1260,6 +1262,9 @@ export interface VertexFace extends SuiteFace { macros: string[][]; groups: { gr
 /** A suite effect's face: the row that switches modes (null: one face), each mode's eight big
  *  controls (row ids), tooltips by row id, and per preset (catalog order) its browser tags and
  *  whether it is in "Start here". */
+/** What a running Lens reads now (engine `lens_view`): spectrum traces over the band centres, dB, and each side's K-system level. */
+export interface LensView { freqs: number[]; main: number[]; second: number[]; peak: number[]; k: [number, number] }
+
 export interface SuiteFace {
   mode: string | null;
   faces: string[][];
