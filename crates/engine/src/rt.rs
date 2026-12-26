@@ -1928,6 +1928,8 @@ pub enum Cmd {
     MidiOff,
     /// Live MIDI mod wheel (CC 1), 0..1.
     MidiMod(f32),
+    /// Channel aftertouch 0..1 (live MIDI), for effects that follow it (Forge's source).
+    MidiPressure(f32),
     /// Live MIDI controller change, raw 7-bit value: a learned CC moves its parameter, any
     /// other goes to the instruments.
     MidiCc {
@@ -3037,7 +3039,9 @@ impl Rt {
                     self.voices.set_cc(1, v);
                     self.synths.set_wheel(v);
                     self.plugs.set_wheel(v);
+                    self.fx_midi(Some(1), v);
                 }
+                Cmd::MidiPressure(v) => self.fx_midi(None, v),
                 Cmd::MidiCc { cc, val } => {
                     // a learned CC moves its parameter; any other reaches the instruments (a
                     // Chop Multi's or a Keys channel's `*_onccN` zones, a plugin's own CC map)
@@ -3047,6 +3051,7 @@ impl Rt {
                         let v = val.min(127) as f32 / 127.0;
                         self.voices.set_cc(cc, v);
                         self.plugs.set_cc(cc, v);
+                        self.fx_midi(Some(cc), v);
                     }
                 }
                 Cmd::CcArm { cc, anchor } => self.cc_arms[cc as usize] = Some(anchor),
@@ -3620,6 +3625,18 @@ impl Rt {
     }
 
     /// Every held key is let go (live keys, the pedal): what sounds goes into its release.
+    /// A live MIDI controller to every insert effect (Forge's mod wheel, expression and
+    /// aftertouch sources).
+    fn fx_midi(&mut self, cc: Option<u8>, v: f32) {
+        for ins in self.graph.inserts.iter_mut() {
+            for slot in ins.fx.iter_mut() {
+                if let Some(p) = slot.proc.as_mut() {
+                    p.midi_ctl(cc, v);
+                }
+            }
+        }
+    }
+
     fn release_keys(&mut self) {
         self.live.all_off();
         self.voices.all_notes_off();

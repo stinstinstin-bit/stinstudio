@@ -320,6 +320,7 @@ impl Engine {
             MidiMsg::ModWheel { value, .. } => mf.send(Cmd::MidiMod(value as f32 / 127.0)),
             MidiMsg::AllNotesOff { .. } => mf.send(Cmd::MidiOff),
             MidiMsg::Controller { cc, value, .. } => mf.send(Cmd::MidiCc { cc, val: value }),
+            MidiMsg::Pressure { value, .. } => mf.send(Cmd::MidiPressure(value as f32 / 127.0)),
         }
     }
 

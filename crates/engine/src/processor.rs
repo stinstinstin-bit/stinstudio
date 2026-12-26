@@ -174,6 +174,10 @@ pub trait Processor: Send {
     /// targets). Called right after `note_ons`. Audio thread: copy only.
     fn note_events(&mut self, _ev: &[(u32, u8, f32)]) {}
 
+    /// A live MIDI controller 0..1: `Some(cc)` (1 = mod wheel, 11 = expression), `None` =
+    /// channel aftertouch. For effects with MIDI modulation sources (Forge). Audio thread.
+    fn midi_ctl(&mut self, _cc: Option<u8>, _value: f32) {}
+
     /// Forget tails and envelopes (transport jump, bypass toggled on).
     fn reset(&mut self) {}
 

@@ -841,6 +841,10 @@ impl Processor for Forge {
         }
     }
 
+    fn midi_ctl(&mut self, cc: Option<u8>, value: f32) {
+        self.set_midi(cc, value);
+    }
+
     fn note_events(&mut self, ev: &[(u32, u8, f32)]) {
         // the held note for Note follow, the Note and Velocity sources and Note envelopes
         for &(_, key, vel) in ev {
