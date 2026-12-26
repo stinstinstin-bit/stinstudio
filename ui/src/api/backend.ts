@@ -338,7 +338,7 @@ export interface Backend {
   /** Mix assistant (app/src/mix_assist.rs): `mix_assistant` {on?} → {on}; `masking` {from?, to?, scan?}
    *  → {collisions}; `unmask` {masker, protect, lo, hi, keyDb} → {fxId, insert, revision} (one undo
    *  step); `mask_ignore` {a, b} → {revision}. */
-  mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore', args: Record<string, unknown>): Promise<Record<string, unknown>>;
+  mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore' | 'auto_mix', args: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** Compass (app/src/compass_actions.rs): `compass_templates` → {templates}; `compass_analyze`
    *  {template?, contrast?} → the song analysis (energy per bar, sections, key, notes…); edits
    *  (`compass_blueprint` {template, replace?}, …) are one undo step each and return {revision}. */

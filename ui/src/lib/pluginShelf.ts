@@ -1,0 +1,61 @@
+// The Plugins tab of the Browser: every instrument and effect in one list (the suite's, the
+// built-in ones and the scanned VST3 / CLAP plugins, the bundled Surge XT, Vaporizer2 and
+// Cardinal among them). Pure: what is listed, from the catalog and the last plugin scan; the
+// actions are in state/pluginShelf.ts.
+import type { BuiltinKind, Catalog, PluginInfo, PluginScan } from '../api/types';
+
+/** An instrument the tab lists. `suite` and `builtin` ones are made by `state/pluginShelf`. */
+export type ShelfInst =
+  | { key: string; kind: 'suite'; inst: 'vertex' | 'pulse' | 'grove' | 'chop'; name: string; color: string }
+  | { key: string; kind: 'builtin'; inst: 'synth' | 'hybrid' | 'keys' | 'musicbox' | 'resonator'; name: string; color: string }
+  | { key: string; kind: 'plugin'; plugin: PluginInfo; name: string; color: string };
+
+/** An effect the tab lists: a built-in one (its catalog type) or a scanned plugin. */
+export type ShelfFx =
+  | { key: string; kind: 'builtin'; type: BuiltinKind; name: string }
+  | { key: string; kind: 'plugin'; plugin: PluginInfo; name: string };
+
+/** The suite's panels that are not on a channel or an insert (they open their own window). */
+export type ShelfTool = { key: string; tool: 'compass' | 'dig' | 'styles' | 'trackpad'; name: string };
+
+const SUITE: { inst: 'vertex' | 'pulse' | 'grove' | 'chop'; name: string; color: string; has: (c: Catalog) => boolean }[] = [
+  { inst: 'vertex', name: 'Vertex', color: '#a78bfa', has: c => !!c.vertex },
+  { inst: 'pulse', name: 'Pulse', color: '#f08a4b', has: c => !!c.pulse },
+  { inst: 'grove', name: 'Grove', color: '#8fd16a', has: c => !!c.grove },
+  { inst: 'chop', name: 'Chop', color: '#f2c14e', has: c => !!c.chop },
+];
+const BUILTIN: { inst: 'synth' | 'hybrid' | 'keys' | 'musicbox' | 'resonator'; name: string; color: string; has: (c: Catalog) => boolean }[] = [
+  { inst: 'synth', name: 'Synth', color: '#9b7cf8', has: c => !!c.synth },
+  { inst: 'hybrid', name: 'Hybrid', color: '#7c8cf8', has: c => !!c.synth && !!c.hybrid },
+  { inst: 'keys', name: 'Keys', color: '#e0a44a', has: () => true },
+  { inst: 'musicbox', name: 'Music Box', color: '#cf8e52', has: () => true },
+  { inst: 'resonator', name: 'Resonator', color: '#4ea8c9', has: () => true },
+];
+
+const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+
+/** The instruments: the suite's, the built-in ones, then the scanned plugins by name. */
+export function shelfInstruments(cat: Catalog | null | undefined, scan: PluginScan | null): { suite: ShelfInst[]; builtin: ShelfInst[]; plugins: ShelfInst[] } {
+  const suite: ShelfInst[] = cat ? SUITE.filter(s => s.has(cat)).map(s => ({ key: 'suite:' + s.inst, kind: 'suite', inst: s.inst, name: s.name, color: s.color })) : [];
+  const builtin: ShelfInst[] = cat ? BUILTIN.filter(s => s.has(cat)).map(s => ({ key: 'inst:' + s.inst, kind: 'builtin', inst: s.inst, name: s.name, color: s.color })) : [];
+  const plugins: ShelfInst[] = (scan?.instruments ?? [])
+    .map(p => ({ key: `${p.format}:${p.cid}`, kind: 'plugin' as const, plugin: p, name: p.name, color: '#9b7cf8' }))
+    .sort(byName);
+  return { suite, builtin, plugins };
+}
+
+/** The effects: the built-in ones in `order` (the picker's), then the scanned plugins by name. */
+export function shelfEffects(cat: Catalog | null | undefined, scan: PluginScan | null, order: readonly BuiltinKind[], name: (t: BuiltinKind) => string): { builtin: ShelfFx[]; plugins: ShelfFx[] } {
+  const builtin: ShelfFx[] = cat ? order.filter(t => t !== 'fet' && cat.types[t]).map(t => ({ key: 'fx:' + t, kind: 'builtin', type: t, name: name(t) })) : [];
+  const plugins: ShelfFx[] = (scan?.plugins ?? [])
+    .map(p => ({ key: `${p.format}:${p.cid}`, kind: 'plugin' as const, plugin: p, name: p.name }))
+    .sort(byName);
+  return { builtin, plugins };
+}
+
+/** Whether `name` (or the plugin's vendor) holds every word of `q` (case and accents ignored). */
+export function shelfMatches(q: string, name: string, vendor = ''): boolean {
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const hay = norm(name + ' ' + vendor);
+  return norm(q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}

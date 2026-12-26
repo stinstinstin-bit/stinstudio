@@ -232,6 +232,7 @@ pub const ALL_COMMANDS: &[&str] = &[
     "masking",
     "unmask",
     "mask_ignore",
+    "auto_mix",
     "compass_templates",
     "compass_analyze",
     "compass_blueprint",

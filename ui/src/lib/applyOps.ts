@@ -107,7 +107,7 @@ export function tidySession(p: Project): void {
     if (g.quantize === 'bar') delete g.quantize;
     if (!g.scenes && !g.slots && !g.quantize) delete p.stin!.session;
   }
-  if (p.stin && !p.stin.session && !p.stin.keystone && !p.stin.style) delete p.stin;
+  if (p.stin && !p.stin.session && !p.stin.keystone && !p.stin.style && !p.stin.clipPatterns?.length) delete p.stin;
 }
 
 /** Drops the Session slots `gone` matches (a removed pattern or source). */
@@ -220,12 +220,14 @@ export function applyOp(p: Project, op: Op): void {
     }
     case 'putTrack': {
       if (!p.inserts.some(m => m.id === op.track.insert)) throw new OpError(`no insert with id ${op.track.insert}`);
+      if (op.track.instrument != null && !(p.channels ?? []).some(c => c.id === op.track.instrument)) throw new OpError(`no channel with id ${op.track.instrument}`);
       bump(p, op.track.id);
       const i = p.tracks.findIndex(t => t.id === op.track.id);
       const nt = { ...op.track };
       // the engine's serde leaves out a false `grouped` / `collapsed`
       if (!nt.grouped) delete nt.grouped;
       if (!nt.collapsed) delete nt.collapsed;
+      if (nt.instrument == null) delete nt.instrument;
       if (i >= 0) p.tracks[i] = nt; else p.tracks.push(nt);
       return;
     }
@@ -263,6 +265,8 @@ export function applyOp(p: Project, op: Op): void {
       for (const f of p.inserts.flatMap(m => m.fx)) if (f.key === op.id) delete f.key;
       if (p.maskIgnore) { p.maskIgnore = p.maskIgnore.filter(q => q[0] !== op.id && q[1] !== op.id); if (!p.maskIgnore.length) delete p.maskIgnore; }
       for (const t of p.tracks) if (t.insert === op.id) t.insert = 0;
+      // a Grove listening to it hears nothing again (the engine omits `input`)
+      for (const c of p.channels ?? []) { const g = c.kind === 'synth' ? c.synth.grove : undefined; if (g?.input === op.id) delete g.input; }
       // a clip routed there plays through its track again
       for (const c of p.clips) if (c.insert === op.id) delete (c as Partial<Clip>).insert; // the engine omits it (`skip_serializing_if`)
       return;
@@ -385,6 +389,8 @@ export function applyOp(p: Project, op: Op): void {
         || !(now?.kind === 'plugin' && now.plugin.format === old.plugin.format && now.plugin.cid === old.plugin.cid));
       try { applyPatternOp(p, op, true); } catch (e) { throw new OpError((e as PatternOpError).message); }
       if (drop && id != null) dropPluginInstTargets(p, id);
+      // an instrument track whose instrument goes is an ordinary track again
+      if (op.op === 'removeChannel') for (const t of p.tracks) if (t.instrument === op.id) delete t.instrument;
       return;
     }
     case 'putSource': {
@@ -571,9 +577,19 @@ export function applyOp(p: Project, op: Op): void {
       if (i >= 0) list[i] = a; else list.push(a);
       return;
     }
+    case 'markClipPatterns': {
+      for (const id of op.ids) if (!p.patterns.some(x => x.id === id)) throw new OpError(`no pattern with id ${id}`);
+      // `stin` is written with `format` 1, as for the Session grid
+      const stin = p.stin ?? (p.stin = { format: 1 });
+      stin.format = 1;
+      stin.clipPatterns = [...new Set([...(stin.clipPatterns ?? []), ...op.ids])].sort((a, b) => a - b);
+      if (!stin.clipPatterns.length) delete stin.clipPatterns;
+      return;
+    }
     case 'removePattern':
       if (!p.patterns.some(x => x.id === op.id)) throw new OpError(`no pattern with id ${op.id}`);
       p.patterns = p.patterns.filter(x => x.id !== op.id);
+      if (p.stin?.clipPatterns) { p.stin.clipPatterns = p.stin.clipPatterns.filter(x => x !== op.id); if (!p.stin.clipPatterns.length) delete p.stin.clipPatterns; tidySession(p); }
       p.clips = p.clips.filter(c => !(c.kind === 'pat' && c.ref === op.id));
       dropSessionSlots(p, c => c.kind === 'pat' && c.ref === op.id);
       // a harmony channel outlives its melody as an ordinary channel

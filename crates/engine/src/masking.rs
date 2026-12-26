@@ -147,11 +147,31 @@ struct Lane {
     /// band jumps around, i.e. how transient the track is there.
     mean: [f32; NB],
     dev: [f32; NB],
+    /// Loudness while it sounds (auto mix): the sum of squares and the sample count of the
+    /// hops above [`SOUNDING_DB`], and of the hop being fed.
+    sq: f64,
+    n: u64,
+    hop_sq: f64,
 }
+
+/// A hop quieter than this (RMS, dBFS) is silence, left out of an insert's loudness.
+pub const SOUNDING_DB: f32 = -60.0;
 
 impl Lane {
     fn new() -> Self {
-        Self { buf: vec![0.0; FFT_N], w: 0, fed: 0, hops: 0, short: [-120.0; NB], peak: [-120.0; NB], mean: [-120.0; NB], dev: [0.0; NB] }
+        Self {
+            buf: vec![0.0; FFT_N],
+            w: 0,
+            fed: 0,
+            hops: 0,
+            short: [-120.0; NB],
+            peak: [-120.0; NB],
+            mean: [-120.0; NB],
+            dev: [0.0; NB],
+            sq: 0.0,
+            n: 0,
+            hop_sq: 0.0,
+        }
     }
     fn loudest(&self) -> f32 {
         self.short.iter().copied().fold(-200.0, f32::max)
@@ -320,8 +340,15 @@ impl Detector {
             lane.buf[lane.w] = s;
             lane.w = (lane.w + 1) % FFT_N;
             lane.fed += 1;
+            lane.hop_sq += (s as f64) * (s as f64);
             if lane.fed == HOP {
                 lane.fed = 0;
+                // the hop counts toward the insert's loudness only while it sounds
+                let hop = std::mem::take(&mut lane.hop_sq);
+                if 10.0 * (hop / HOP as f64).max(1e-30).log10() > SOUNDING_DB as f64 {
+                    lane.sq += hop;
+                    lane.n += HOP as u64;
+                }
                 Self::analyse(&mut self.fft, &mut self.raw, lane, HOP as f32 / self.sr);
             }
         }
@@ -414,6 +441,18 @@ impl Detector {
     /// The pairs reported now, worst first. A collision is left out when a more specific one
     /// says the same (the 808 against the kick, not also against the drum bus the kick goes
     /// into): its two inserts feed this one's two, and the ranges overlap.
+    /// Each insert's loudness while it sounds (RMS dBFS of its post-fader signal, its silent
+    /// stretches left out), for the inserts that sounded at all. The master (lane 0) is left out.
+    pub fn levels(&self) -> Vec<(Id, f32)> {
+        self.ids
+            .iter()
+            .zip(&self.lanes)
+            .skip(1)
+            .filter(|(_, l)| l.n > 0)
+            .map(|(&id, l)| (id, (10.0 * (l.sq / l.n as f64).log10()) as f32))
+            .collect()
+    }
+
     pub fn collisions(&self) -> Vec<Collision> {
         let all = self.raw_collisions();
         let lane = |id: Id| self.ids.iter().position(|&x| x == id);

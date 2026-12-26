@@ -14,6 +14,9 @@ export interface Track {
   id: Id; name: string; color: string;
   muted: boolean; solo: boolean; arm: boolean;
   vol: number; h: number; insert: Id;
+  /** An instrument track (Ableton style): the channel its note clips play; each of its clips is a pattern of its own
+   *  (`StinProject.clipPatterns`). Absent on an ordinary track. */
+  instrument?: Id;
   /** Instrument icon id (ui/instIcons INST_ICONS), absent = none. */
   icon?: string | null;
   /** A sub-track of the group above (FL's "Group with above track"): it belongs to the nearest track above
@@ -158,7 +161,11 @@ export interface SynthState {
 /** A Vertex channel's values by row id (`Catalog.vertex.params`; missing rows at their
  *  defaults) and the factory preset they came from (index, display only); `layerB`: Layers and
  *  Morph's second patch, by row id like `params` (none for one layer). */
-export interface VertexState { params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti }
+export interface VertexState {
+  params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti;
+  /** Grove only, in Audio in: the mixer insert whose audio it plays (never the master or the channel's own). */
+  input?: Id;
+}
 /** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
  *  auto-sampled from (display only); `stream` Stream mode (none: auto, streaming a map over 500 MB from disk past each
  *  recording's head); `purge` holds only the recordings the song's notes reach (the rest load when a note asks); `part` part 1's
@@ -1011,7 +1018,11 @@ export interface Project {
 }
 
 /** StinStudio's part of a project. `format` is written as 1 whenever there is data. */
-export interface StinProject { format?: number; session?: SessionGrid; keystone?: Record<string, KeystoneState>; style?: StyleLink }
+export interface StinProject {
+  format?: number; session?: SessionGrid; keystone?: Record<string, KeystoneState>; style?: StyleLink;
+  /** Patterns that are an instrument track's clip notes (sorted ids): the pattern lists leave them out. */
+  clipPatterns?: Id[];
+}
 /** The Style the song was last given (engine `styles::StyleLink`): its name and its macros,
  *  each target resolved to a channel row, an effect row or an insert (the mixer header's knobs). */
 export interface StyleLink { name: string; macros?: LinkedMacro[] }
@@ -1108,6 +1119,7 @@ export type Op =
   | { op: 'putChannel'; channel: Channel; index?: number | null }
   | { op: 'removeChannel'; id: Id }
   | { op: 'removePattern'; id: Id }
+  | { op: 'markClipPatterns'; ids: Id[] }
   | { op: 'putSource'; source: Source }
   | { op: 'removeSource'; id: Id }
   | { op: 'setBpm'; bpm: number }

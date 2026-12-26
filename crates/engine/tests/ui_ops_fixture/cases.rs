@@ -747,6 +747,7 @@ pub fn cases() -> Vec<Case> {
                         preset: Some(1),
                         layer_b: None,
                         multi: None,
+                        input: None,
                     }),
                 },
             },
@@ -758,6 +759,48 @@ pub fn cases() -> Vec<Case> {
         vec![Op::PutChannel { channel: vertex(true), index: None }, Op::PutChannel { channel: vertex(false), index: None }],
     ));
     c.push(("main", "putChannel keeps Vertex on a synth channel", vec![Op::PutChannel { channel: vertex(true), index: None }]));
+    // Grove in Audio in listening to another mixer insert; never its own or the master; the
+    // insert going away leaves it listening to nothing
+    let grove_in = |input: Id, own: Option<Id>| {
+        let mut ch = chan(Channel::new(
+            35,
+            "Texture",
+            "#8fd16a",
+            ChannelSrc::Synth {
+                synth: SynthState {
+                    preset: None,
+                    params: Default::default(),
+                    pulse: None,
+                    vertex: None,
+                    grove: Some(VertexState {
+                        params: [("mode".into(), 2.0)].into_iter().collect(),
+                        preset: None,
+                        layer_b: None,
+                        multi: None,
+                        input: Some(input),
+                    }),
+                },
+            },
+        ));
+        ch.insert = own;
+        ch
+    };
+    c.push((
+        "main",
+        "putChannel has Grove's Audio in listen to another insert",
+        vec![Op::PutChannel { channel: grove_in(2, Some(1)), index: None }],
+    ));
+    c.push((
+        "main",
+        "putChannel refuses Grove listening to its own insert",
+        vec![Op::PutChannel { channel: grove_in(1, Some(1)), index: None }],
+    ));
+    c.push(("main", "putChannel refuses Grove listening to the master", vec![Op::PutChannel { channel: grove_in(0, None), index: None }]));
+    c.push((
+        "main",
+        "removeInsert leaves a Grove that listened to it listening to nothing",
+        vec![Op::PutChannel { channel: grove_in(2, Some(1)), index: None }, Op::RemoveInsert { id: 2 }],
+    ));
     c.push((
         "main",
         "putChannel refuses a keys release out of range",
@@ -812,6 +855,25 @@ pub fn cases() -> Vec<Case> {
     ));
     c.push(("main", "removeChannel drops the channel and its notes", vec![Op::RemoveChannel { id: 30 }]));
     c.push(("main", "removeChannel refuses an unknown channel", vec![Op::RemoveChannel { id: 99 }]));
+    // instrument tracks (Ableton style): a track that plays a channel, clips with notes of their own
+    c.push((
+        "main",
+        "putTrack makes a track a channel's",
+        vec![Op::PutTrack { track: Track { instrument: Some(30), ..track(2, "Vocal", 2) } }],
+    ));
+    c.push((
+        "main",
+        "putTrack refuses an unknown instrument",
+        vec![Op::PutTrack { track: Track { instrument: Some(99), ..track(2, "Vocal", 2) } }],
+    ));
+    c.push((
+        "main",
+        "removeChannel clears the tracks it played",
+        vec![Op::PutTrack { track: Track { instrument: Some(30), ..track(2, "Vocal", 2) } }, Op::RemoveChannel { id: 30 }],
+    ));
+    c.push(("main", "markClipPatterns keeps a pattern out of the lists", vec![Op::MarkClipPatterns { ids: vec![20] }]));
+    c.push(("main", "markClipPatterns refuses an unknown pattern", vec![Op::MarkClipPatterns { ids: vec![99] }]));
+    c.push(("main", "removePattern unmarks a clip's pattern", vec![Op::MarkClipPatterns { ids: vec![20] }, Op::RemovePattern { id: 20 }]));
     // base "serum": a plugin instrument with an automated parameter, a clip playing it and a
     // MIDI binding on another (the class ids are the mock's installed Serum and Vital)
     let serum = |cid: &str, state: Option<&str>| {

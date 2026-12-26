@@ -188,9 +188,21 @@ impl Engine {
     /// that span once): renders the project at 48 kHz and analyses every insert. For the CLI and
     /// the agent API, where no stream is running.
     pub fn masking_scan(&self, from: f64, to: f64, cancel: &AtomicBool) -> Result<Vec<crate::masking::Collision>, EngineError> {
+        self.mix_scan(from, to, cancel).map(|(c, _)| c)
+    }
+
+    /// One offline listen over `from`..`to`: what collides (as [`Self::masking_scan`]) and each
+    /// insert's loudness while it sounds ([`crate::masking::Detector::levels`]).
+    #[allow(clippy::type_complexity)]
+    pub fn mix_scan(
+        &self,
+        from: f64,
+        to: f64,
+        cancel: &AtomicBool,
+    ) -> Result<(Vec<crate::masking::Collision>, Vec<(Id, f32)>), EngineError> {
         let mut d = crate::masking::Detector::new(48000.0);
         self.render_scoped(&|p| p, from, to, RenderTail::Seconds(0.0), 48000, cancel, &mut |_| {}, Some(&mut d))?;
-        Ok(d.collisions())
+        Ok((d.collisions(), d.levels()))
     }
 
     /// What reaches effect `fx_id` over the whole song (`0..song_end`, 2 s of tail): the project

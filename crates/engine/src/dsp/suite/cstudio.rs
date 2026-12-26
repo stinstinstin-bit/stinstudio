@@ -377,6 +377,9 @@ pub fn create(v: &[f32], data: ChopData, sr: f32, max_block: usize) -> Box<dyn I
 
 /// What a saved Chop state may hold: known row ids, finite values.
 pub fn check(v: &ChopState) -> Result<(), String> {
+    if v.input.is_some() {
+        return Err("only Grove's Audio in listens to an insert".into());
+    }
     for (k, x) in &v.params {
         if cp::index_of(k).is_none() {
             return Err(format!("Chop has no parameter `{k}`"));
@@ -477,6 +480,7 @@ pub fn upgrade(c: &mut Channel) -> bool {
                 preset: None,
                 layer_b: None,
                 multi: None,
+                input: None,
             });
             true
         }

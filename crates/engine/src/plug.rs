@@ -52,6 +52,12 @@ pub struct PlugInst {
     /// Keystone in front of the instrument (`dsp::suite::kstudio`): the channel's notes pass
     /// through it on their way in.
     notes: Option<Box<crate::dsp::suite::kstudio::NoteSlot>>,
+    /// The insert this channel listens to (Grove's Audio in on a channel), by id.
+    pub input: Option<Id>,
+    /// This block's input from it (the insert's previous block), and how many frames.
+    al: Vec<f32>,
+    ar: Vec<f32>,
+    got: usize,
 }
 
 impl PlugInst {
@@ -73,6 +79,10 @@ impl PlugInst {
             gain: (0.0, 0.0),
             route: 1.0,
             notes: None,
+            input: None,
+            al: vec![0.0; max_block.max(1)],
+            ar: vec![0.0; max_block.max(1)],
+            got: 0,
         }
     }
 
@@ -272,6 +282,9 @@ impl PlugInst {
             }
             let beat = ctx.beat + done as f64 / f64::from(ctx.sample_rate.max(1.0)) * ctx.bpm / 60.0;
             let c = ProcessCtx { beat, ..*ctx };
+            if done + m <= self.got {
+                self.inst.set_audio_in(&self.al[done..done + m], &self.ar[done..done + m]);
+            }
             let (l, r) = (&mut self.bl[..m], &mut self.br[..m]);
             match self.notes.as_deref_mut() {
                 Some(n) => {
@@ -294,6 +307,7 @@ impl PlugInst {
             done += m;
         }
         self.gain = (gl, gr);
+        self.got = 0;
     }
 }
 
@@ -412,6 +426,12 @@ impl PlugBank {
         track_dirty: &mut [bool],
     ) {
         for s in self.insts.iter_mut() {
+            // the insert it listens to (its last block: channels play before the inserts)
+            if let Some(k) = s.input.and_then(|id| inserts.iter().position(|i| i.id == id)) {
+                let m = n.min(s.al.len());
+                inserts[k].listen(m, &mut s.al, &mut s.ar);
+                s.got = m;
+            }
             let chan = chans.iter().find(|c| c.id == s.chan);
             let (g, pan) = chan.map(|c| (if c.on { c.gain } else { 0.0 }, c.pan)).unwrap_or((0.0, 0.0));
             let (pl, pr) = pan_gains(pan);

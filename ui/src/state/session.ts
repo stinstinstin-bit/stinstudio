@@ -31,6 +31,37 @@ export function toggleSessionView() {
   setU('sessionView', fromMix || !U.sessionView);
 }
 
+/**
+ * While a clip is dragged: the pointer held on a Playlist / Session switch (`data-view-spring`)
+ * flips the view after a moment, so the clip can be dropped on the other one (Tab does the same).
+ */
+let spring: { el: HTMLElement; timer: number } | null = null;
+export function springAt(x: number, y: number) {
+  const el = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-view-spring]') ?? null : null;
+  if (el && spring?.el === el) return;
+  springStop();
+  if (!el) return;
+  const want = el.dataset.viewSpring === 'session';
+  spring = { el, timer: window.setTimeout(() => { spring = null; if (U.sessionView !== want) toggleSessionView(); }, 450) };
+}
+export function springStop() {
+  if (spring) clearTimeout(spring.timer);
+  spring = null;
+}
+
+/** A Playlist clip dropped on an empty Session slot at a client point: a copy of it, with its
+ *  region and sound, fills the slot (one undo step). False when the point is no empty slot. */
+export function clipToSlot(clip: Clip, x: number, y: number): boolean {
+  if (clip.kind !== 'pat' && clip.kind !== 'audio') return false;
+  const cell = cellAt(x, y);
+  if (!cell || slotAt(cell.track, cell.scene) || !S.project.tracks[cell.track]) return false;
+  const copy: Clip = { ...plain(clip), id: allocId(), track: cell.track, start: 0 };
+  delete copy.group;
+  void commit([{ op: 'putSessionSlots', slots: [{ scene: cell.scene, clip: copy }] }], t('d.ses.putSlot'));
+  setPicked(copy.id);
+  return true;
+}
+
 /** The slot picked with a click (Delete removes it); a clip id. */
 const [picked, setPicked] = createSignal<Id | null>(null);
 export { picked, setPicked };

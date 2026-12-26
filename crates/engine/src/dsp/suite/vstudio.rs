@@ -172,6 +172,9 @@ pub fn create_layered(chan: Id, v: &[f32], layer: Option<&[f32]>, sr: f32, max_b
 
 /// What a saved Vertex state may hold: known row ids, finite values.
 pub fn check(v: &VertexState) -> Result<(), String> {
+    if v.input.is_some() {
+        return Err("only Grove's Audio in listens to an insert".into());
+    }
     for (k, x) in v.params.iter().chain(v.layer_b.iter().flatten()) {
         if vp::index_of(k).is_none() {
             return Err(format!("Vertex has no parameter `{k}`"));
@@ -317,8 +320,13 @@ pub fn upgrade(s: &mut SynthState) -> bool {
     if s.vertex.is_some() {
         return false;
     }
-    s.vertex =
-        Some(VertexState { params: BTreeMap::from([(ENGINE.to_owned(), ENGINE_CLASSIC)]), preset: None, layer_b: None, multi: None });
+    s.vertex = Some(VertexState {
+        params: BTreeMap::from([(ENGINE.to_owned(), ENGINE_CLASSIC)]),
+        preset: None,
+        layer_b: None,
+        multi: None,
+        input: None,
+    });
     true
 }
 

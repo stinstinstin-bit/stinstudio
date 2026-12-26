@@ -166,7 +166,35 @@ export function settled(): Promise<void> {
  * accepted the edit (a refusal already resynced and said so). `guard` may watch for a
  * project replacement while the op sits queued: when it turns false the op is dropped —
  * the project it was built for is gone, and the optimistic copy went with it. */
+/**
+ * A Session slot's clip edited like a Playlist clip (the sample editor opened on a slot): a
+ * `putClips` of it becomes a `putSessionSlots` of its slot, which keeps its scene, its track and
+ * a start of 0. Everything else passes through.
+ */
+export function slotEdits(ops: Op[]): Op[] {
+  const slots = S.project.stin?.session?.slots;
+  if (!slots?.length || !ops.some(o => o.op === 'putClips')) return ops;
+  const at = new Map(slots.map(s => [s.clip.id, s] as const));
+  const out: Op[] = [];
+  for (const o of ops) {
+    if (o.op !== 'putClips' || !o.clips.some(c => at.has(c.id))) { out.push(o); continue; }
+    const rest = o.clips.filter(c => !at.has(c.id));
+    if (rest.length) out.push({ ...o, clips: rest });
+    out.push({
+      op: 'putSessionSlots',
+      slots: o.clips.filter(c => at.has(c.id)).map(c => {
+        const s = at.get(c.id)!;
+        const clip: Clip = { ...c, track: s.clip.track, start: 0 };
+        delete clip.group;
+        return { scene: s.scene, clip };
+      }),
+    });
+  }
+  return out;
+}
+
 export function commit(ops: Op[], label: string, options?: { guard: () => boolean; ifRevision: number }): Promise<boolean> {
+  ops = slotEdits(ops);
   if (!ops.length) return Promise.resolve(true);
   endWheelGestures();
   applyLocal(ops);
@@ -205,6 +233,7 @@ function opKey(op: Op): string {
     case 'putNotebook': return 'nb';
     case 'putMarker': return 'mk' + op.marker.id;
     case 'editTune': return 'et' + op.clip;
+    case 'putSessionSlots': return 'ss' + op.slots.map(s => s.clip.id).join(',');
     default: return op.op;
   }
 }
@@ -227,6 +256,7 @@ export class Gesture {
 
   /** Apply locally now; coalesce and send at the next animation frame. */
   update(ops: Op[]) {
+    ops = slotEdits(ops);
     if (this.done || !ops.length) return;
     applyLocal(ops);
     this.changed = true;

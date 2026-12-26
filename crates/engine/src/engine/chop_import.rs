@@ -306,6 +306,7 @@ impl Engine {
             preset: None,
             layer_b: None,
             multi: Some(Box::new(ChopMulti { sfz, from: Some(from.to_string()), ..Default::default() })),
+            input: None,
         };
         if let Err(e) = crate::dsp::suite::cstudio::check(&chop) {
             // nothing of the import stays

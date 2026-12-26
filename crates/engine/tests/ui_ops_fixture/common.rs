@@ -275,6 +275,7 @@ pub fn track(id: Id, name: &str, insert: Id) -> Track {
         grouped: false,
         collapsed: false,
         consolidated: None,
+        instrument: None,
     }
 }
 

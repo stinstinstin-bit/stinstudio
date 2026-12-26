@@ -67,7 +67,7 @@ export function parseLayout(raw: string | null): Partial<UiState> {
     mixMin: v.mixOpen === false || v.mixMin === true ? true : bool(v.mixMin),
     headW: num(v.headW, 120, 600), pickW: num(v.pickW, 140, 800), pickOpen: bool(v.pickOpen),
     // 'project' (Patterns and Audio in one tab, before they were split) opens on Patterns
-    browserTab: v.browserTab === 'project' ? 'patterns' : v.browserTab === 'patterns' || v.browserTab === 'audio' || v.browserTab === 'library' ? v.browserTab : undefined,
+    browserTab: v.browserTab === 'project' ? 'patterns' : v.browserTab === 'patterns' || v.browserTab === 'audio' || v.browserTab === 'library' || v.browserTab === 'plugins' ? v.browserTab : undefined,
     browserSec: parseSec(v.browserSec),
     rackFloat: parseGeo(v.rackFloat), rollFloat: parseGeo(v.rollFloat), rollMax: bool(v.rollMax), rollLaneH: num(v.rollLaneH, 60, 2000),
     mixWin: ((g: Geo | undefined) => g && { ...g, z: 0 })(parseGeo(v.mixFloat)),
