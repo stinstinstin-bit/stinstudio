@@ -585,6 +585,8 @@ pub(crate) struct Core {
     /// Channels whose Pulse instance the audio thread has, with the value set and the groove key
     /// it last got (`graph::sync_pulse`).
     pulse: HashMap<Id, (Vec<f32>, crate::dsp::suite::pstudio::BankKey, Vec<(u32, Id)>)>,
+    /// The song's Keystone Link bus: Leaders publish their chords, Followers play over them.
+    link_bus: Arc<crate::dsp::suite::keystone::LinkBus>,
     /// Grove instances on Synth channels: the values each was last given, and the insert its
     /// Audio in listens to.
     grove: HashMap<Id, (Vec<f32>, Option<Id>)>,
@@ -865,6 +867,7 @@ impl Engine {
                 chop_live: HashMap::new(),
                 chop_srcs: HashMap::new(),
                 pulse: HashMap::new(),
+                link_bus: Default::default(),
                 grove: HashMap::new(),
                 keystone: HashMap::new(),
                 ks_synths: HashMap::new(),

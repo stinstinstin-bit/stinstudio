@@ -896,7 +896,7 @@ fn sync_keystone(c: &mut Core) {
         match c.keystone.get(&id) {
             None => {
                 let Some(s) = c.project.stin.keystone.get(&id) else { continue };
-                let slot = kstudio::slot(s, &c.project);
+                let slot = kstudio::slot(s, &c.project, &c.link_bus);
                 send(c, Cmd::PlugData { chan: id, data: Box::new(SlotData::Attach(slot)) });
                 c.keystone.insert(id, (v, key));
             }

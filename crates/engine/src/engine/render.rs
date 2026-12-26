@@ -509,6 +509,8 @@ impl Engine {
         if !routes.is_empty() {
             let _ = cmd_tx.push(Cmd::ResFx(super::graph::make_resonator_fx(&routes, &[], sr, block)));
         }
+        // the render's own Link bus: a Leader's chords reach its Followers here too
+        let link = Arc::new(crate::dsp::suite::keystone::LinkBus::default());
         for ch in &project.channels {
             // a Chop instance: the render's own, its data worked out here
             if let Some(v) = crate::dsp::suite::cstudio::full(ch) {
@@ -528,7 +530,7 @@ impl Engine {
                     let d =
                         crate::dsp::suite::cstudio::build_data_held(ch, a.clone(), &v, project.bpm, peak, &plan, &rec).unwrap_or_default();
                     let inst = crate::dsp::suite::cstudio::create(&v, d, sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                 }
                 continue;
             }
@@ -537,7 +539,7 @@ impl Engine {
                 if !ch.frozen {
                     let x = crate::dsp::suite::gstudio::values(v, Some(&project));
                     let inst = crate::dsp::suite::gstudio::create(&x, project.bpm, sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                 }
                 continue;
             }
@@ -551,7 +553,7 @@ impl Engine {
                         .filter_map(|(l, s)| takes.get(s).map(|a| (*l as usize, crate::dsp::suite::pstudio::lane_data(a.clone()))))
                         .collect();
                     let inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), loaded, sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                 }
                 continue;
             }
@@ -560,7 +562,7 @@ impl Engine {
                 if !ch.frozen {
                     let (x, layer) = crate::dsp::suite::vstudio::sent(v, &project);
                     let inst = crate::dsp::suite::vstudio::create_layered(ch.id, &x, layer.as_deref(), sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                 }
                 continue;
             }
@@ -568,7 +570,7 @@ impl Engine {
             if let Some(patch) = crate::dsp::suite::kstudio::synth_patch(ch, &project) {
                 if !ch.frozen {
                     let inst = Box::new(crate::dsp::suite::kstudio::SynthInstrument::new(crate::poly::SynthInst::new(ch.id, patch, sr)));
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                 }
                 continue;
             }
@@ -585,7 +587,7 @@ impl Engine {
             if let ChannelSrc::Plugin { plugin } = &ch.src {
                 match self.factory.create_instrument(ch.id, plugin, sr, block, false) {
                     Ok(inst) => {
-                        let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                        let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                     }
                     Err(e) if audition => {
                         return Err(EngineError::Msg(format!("could not audition instrument '{}': {e}", plugin.name)));

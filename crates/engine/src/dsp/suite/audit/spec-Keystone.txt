@@ -133,4 +133,4 @@ scene reshape
 
 dead teach -- read nowhere: no engine code (grep idx::TEACH) and no UI (SuiteInstruments.tsx KeystoneFace shows no rows) -- fix: build the Teach overlay in KeystoneFace reading `teach`, or drop the row
 dead audition -- read nowhere: no engine code (grep idx::AUDITION) and no UI (no Audition piano in KeystoneFace) -- fix: build the Audition piano in KeystoneFace, or drop the row
-dead link -- Leader/Follower only act through Keystone::set_link (keystone/mod.rs:397, 547, 1164), which nothing outside keystone/ calls (kstudio::slot never connects a LinkBus) -- fix: in kstudio::slot share one Arc<LinkBus> per project between the leader channel's slot and its followers' (set_link)
+display link -- Leader and Follower act between two channels: every Keystone of the song shares one Link bus (kstudio::slot); tests/suite_keystone_link.rs

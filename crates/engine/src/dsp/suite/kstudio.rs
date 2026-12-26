@@ -11,11 +11,12 @@
 //! "Use as notes" prints it into a pattern ([`pattern_notes`]), which the MIDI export writes out.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use super::keystone::library::{self, Part, GENRES, PARTS};
 use super::keystone::params::{idx, N, TABLE};
 use super::keystone::theory::{self, Key};
-use super::keystone::{Keystone, NoteBuf};
+use super::keystone::{Keystone, LinkBus, NoteBuf};
 use super::kit::{self, ParamDef};
 use crate::model::{Id, KeystoneState, Project};
 use crate::processor::FxData;
@@ -83,8 +84,12 @@ pub struct NoteSlot {
 }
 
 /// A ready slot for Keystone state `s` in project `p` (off the audio thread).
-pub fn slot(s: &KeystoneState, p: &Project) -> Box<NoteSlot> {
+///
+/// `link` is the song's one Link bus: a Leader publishes the chord it plays there, a Follower
+/// plays over it (an Off slot ignores it).
+pub fn slot(s: &KeystoneState, p: &Project, link: &Arc<LinkBus>) -> Box<NoteSlot> {
     let mut ks = Keystone::new();
+    ks.set_link(Some(link.clone()));
     ks.set_values(&values(s));
     ks.set_song_key(song_key(p));
     if let Some(gi) = s.style {
@@ -95,10 +100,16 @@ pub fn slot(s: &KeystoneState, p: &Project) -> Box<NoteSlot> {
 
 /// Instrument `inst` for channel `chan` as an instance, with the channel's Keystone in front of
 /// it when it has one (an offline render's own instances).
-pub fn instance(chan: Id, inst: Box<dyn crate::processor::Instrument>, max_block: usize, p: &Project) -> Box<crate::plug::PlugInst> {
+pub fn instance(
+    chan: Id,
+    inst: Box<dyn crate::processor::Instrument>,
+    max_block: usize,
+    p: &Project,
+    link: &Arc<LinkBus>,
+) -> Box<crate::plug::PlugInst> {
     let mut pi = crate::plug::PlugInst::new(chan, inst, max_block);
     if let Some(s) = state(p, chan) {
-        pi.set_notes(Some(slot(s, p)));
+        pi.set_notes(Some(slot(s, p, link)));
     }
     Box::new(pi)
 }
