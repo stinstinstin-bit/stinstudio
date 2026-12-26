@@ -2499,7 +2499,7 @@ pub const HOUSE: &[VertexPreset] = &[
             "acid_s15_deg" = 0,
             "acid_s16_kind" = 1,
             "amp_release" = 25,
-            "trim" = 2.2,
+            "trim" = 3.7,
         ]
     ),
     vp!(
