@@ -728,17 +728,38 @@ pub mod build {
     }
 
     pub fn soundfont(name: &str, presets: &[Preset], insts: &[Inst], samples: &[Sample]) -> Vec<u8> {
+        write(name, presets, insts, samples, None)
+    }
+
+    /// An SF3 (MuseScore's compressed SoundFont): each sample's data is the Ogg Vorbis stream
+    /// `ogg[i]` (`Sample::data` unused), its start and end byte offsets in the sample data and
+    /// its loop points relative to the sample.
+    pub fn soundfont3(name: &str, presets: &[Preset], insts: &[Inst], samples: &[Sample], ogg: &[&[u8]]) -> Vec<u8> {
+        write(name, presets, insts, samples, Some(ogg))
+    }
+
+    fn write(name: &str, presets: &[Preset], insts: &[Inst], samples: &[Sample], ogg: Option<&[&[u8]]>) -> Vec<u8> {
         let mut smpl: Vec<u8> = vec![];
         let mut shdr = vec![];
-        for s in samples {
-            let start = (smpl.len() / 2) as u32;
-            for x in &s.data {
-                smpl.extend_from_slice(&x.to_le_bytes());
-            }
-            let end = (smpl.len() / 2) as u32;
-            smpl.extend(std::iter::repeat_n(0u8, 92));
+        for (i, s) in samples.iter().enumerate() {
+            let (start, end, base) = match ogg {
+                Some(o) => {
+                    let start = smpl.len() as u32;
+                    smpl.extend_from_slice(o.get(i).copied().unwrap_or_default());
+                    (start, smpl.len() as u32, 0)
+                }
+                None => {
+                    let start = (smpl.len() / 2) as u32;
+                    for x in &s.data {
+                        smpl.extend_from_slice(&x.to_le_bytes());
+                    }
+                    let end = (smpl.len() / 2) as u32;
+                    smpl.extend(std::iter::repeat_n(0u8, 92));
+                    (start, end, start)
+                }
+            };
             shdr.extend_from_slice(&name20(s.name));
-            for v in [start, end, start + s.loop_start, start + s.loop_end, s.sr] {
+            for v in [start, end, base + s.loop_start, base + s.loop_end, s.sr] {
                 shdr.extend_from_slice(&v.to_le_bytes());
             }
             shdr.push(s.pitch);
@@ -769,7 +790,8 @@ pub mod build {
         }
         inst.extend_from_slice(&name20("EOI"));
         inst.extend_from_slice(&inf[insts.len()].to_le_bytes());
-        let info = list(b"INFO", &[chunk(b"ifil", &[2, 0, 1, 0]), chunk(b"INAM", format!("{name}\0").as_bytes())]);
+        let major = if ogg.is_some() { 3 } else { 2 };
+        let info = list(b"INFO", &[chunk(b"ifil", &[major, 0, 1, 0]), chunk(b"INAM", format!("{name}\0").as_bytes())]);
         let sdta = list(b"sdta", &[chunk(b"smpl", &smpl)]);
         let pdta = list(
             b"pdta",
