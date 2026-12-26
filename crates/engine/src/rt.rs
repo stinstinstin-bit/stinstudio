@@ -5380,7 +5380,7 @@ impl CcSink<'_> {
 /// differs from what was sent last (`sent`, NaN = nothing yet: the value at `p0` goes out
 /// first). `quant`: compare as 7-bit MIDI values (a channel routed out sends no repeats).
 fn lane_moves(l: &CcLaneRt, p0: f64, p1: f64, sent: &mut f32, quant: bool, mut emit: impl FnMut(f64, f32)) {
-    if !(p1 > p0) || l.points.is_empty() {
+    if p1.is_nan() || p0.is_nan() || p1 <= p0 || l.points.is_empty() {
         return;
     }
     let val = |t: f64| {

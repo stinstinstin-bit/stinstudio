@@ -397,7 +397,7 @@ pub fn overdub_cc(old: &[AutoPoint], mut new: Vec<AutoPoint>) -> Vec<AutoPoint> 
 /// `ccs` in the order they came; a move further back in time than [`CC_PASS_BACK`] beats
 /// starts a new pass (a song loop recording wrapped), which overdubs the passes before it.
 pub fn cc_lanes(ccs: &[RecCc], ch: Id, at: impl Fn(f64) -> Option<f64>) -> Vec<CcLane> {
-    let mut by: Vec<(u8, Vec<Vec<(f64, f32)>>)> = Vec::new();
+    let mut by: Vec<(u8, Vec<Pass>)> = Vec::new();
     for c in ccs {
         let Some(t) = at(c.beat).filter(|t| t.is_finite() && *t >= 0.0) else { continue };
         let v = f32::from(c.v) / 127.0;
@@ -428,6 +428,9 @@ pub fn cc_lanes(ccs: &[RecCc], ch: Id, at: impl Fn(f64) -> Option<f64>) -> Vec<C
         .filter(|l| !l.points.is_empty())
         .collect()
 }
+
+/// One pass of a controller's recorded moves: (beat, 0..1) in the order they came.
+type Pass = Vec<(f64, f32)>;
 
 /// How far back (beats) a controller move must land to start a new pass of a loop recording.
 pub const CC_PASS_BACK: f64 = 0.25;
