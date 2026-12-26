@@ -95,6 +95,7 @@ pub mod data;
 pub mod dspreset;
 pub mod folder;
 pub mod import;
+pub mod kits;
 pub mod lanes;
 pub mod looper;
 pub mod multi;

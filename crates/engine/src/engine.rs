@@ -28,6 +28,8 @@ pub use autosample::{AutoSample, AUTOSAMPLE_SR};
 pub use chop_memory::ChopMemory;
 mod chop_import;
 pub use chop_import::{ChopExport, ChopImport};
+mod chop_kits;
+pub use chop_kits::{kit_dir, kits_dir, KitReady};
 mod chord_audition;
 mod song_harmony;
 pub use chord_audition::{AuditionMix, AuditionRequest, AuditionSpan};

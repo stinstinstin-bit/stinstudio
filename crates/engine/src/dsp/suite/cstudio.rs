@@ -452,16 +452,26 @@ pub fn face() -> SuiteFace {
     }
 }
 
-/// Chop in the catalog: its table, presets and face.
+/// A preset that plays a factory instrument: the app loads the instrument (`chop_kit_load`) with
+/// the preset's values.
+#[derive(serde::Serialize)]
+pub struct KitPreset {
+    pub preset: usize,
+    pub kit: &'static str,
+}
+
+/// Chop in the catalog: its table, presets and face, and which presets play a factory instrument.
 #[derive(serde::Serialize)]
 pub struct ChopCatalog {
     pub params: &'static [ParamDef],
     pub presets: Vec<Preset>,
     pub face: SuiteFace,
+    pub kits: Vec<KitPreset>,
 }
 
 pub fn catalog() -> ChopCatalog {
-    ChopCatalog { params: table(), presets: presets(), face: face() }
+    let kits = (0..cpre::PRESETS.len()).filter_map(|i| cpre::kit_of(i).map(|kit| KitPreset { preset: i, kit })).collect();
+    ChopCatalog { params: table(), presets: presets(), face: face(), kits }
 }
 
 // ------------------------------------------------------------------ upgrade of older channels
