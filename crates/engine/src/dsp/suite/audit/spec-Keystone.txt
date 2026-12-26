@@ -1,0 +1,136 @@
+# Keystone: quiet controls (54). Its output notes are compared (InstMsg events), not audio.
+# Plain pass: the default playing (48, 60, 67, 72, held), 2 s, every value of `gen` (Off,
+# Progression, Bass, Melody). Each stage reads its rows only while its on row is on
+# (keystone/mod.rs:577-590 lists them; Scale 740, Arp 876, Strum 1028, Groove 1016/1333, Reshape 994).
+
+scene scale-stage
+  set scale_on 1            # Scale stage off by default (mod.rs:740)
+  set chords_on 0           # Harmony adds its notes only to a single note, with Chords off (mod.rs:811-825)
+  song 2 1                  # D major: Follow song key reads it (mod.rs:434); off = the own key (A, whose minor is C major's notes)
+  note 0.0 61 0.7 0.4       # out-of-key notes for Out-of-key (snap/block/remap)
+  note 0.5 66 0.6 0.4
+  note 1.0 48 0.8 0.4
+  covers scale_on follow_key snap transpose harmony
+
+scene inversion
+  set lead 1                # Voice leading Auto with Movement < 0.5 is Smooth (mod.rs:829-836), which ignores Inversion (mod.rs:788-792)
+  covers inversion
+
+scene zone
+  # Zone split 0 = off; at 64 the notes 67 and 72 are in the zone (mod.rs:848-849); min/max miss every note
+  covers zone_split
+
+scene slot-keys
+  mode 1                    # Progression
+  note 0.0 14 0.7 0.2       # C0..G0 switch slots only with Switch slots by note on (mod.rs:844)
+  note 0.1 48 0.7 1.5
+  secs 3
+  covers slot_by_note
+
+# Each slot's palette plays only while that slot is picked
+scene slot-b
+  mode 1
+  set slot 1
+  secs 3
+  covers slot_b
+scene slot-c
+  mode 1
+  set slot 2
+  secs 3
+  covers slot_c
+scene slot-d
+  mode 1
+  set slot 3
+  secs 3
+  covers slot_d
+scene slot-e
+  mode 1
+  set slot 4
+  secs 3
+  covers slot_e
+scene slot-f
+  mode 1
+  set slot 5
+  secs 3
+  covers slot_f
+scene slot-g
+  mode 1
+  set slot 6
+  secs 3
+  covers slot_g
+scene slot-h
+  mode 1
+  set slot 7
+  secs 3
+  covers slot_h
+
+scene progression-long
+  mode 1                    # passing chord acts on chord changes (plan.rs:246): several bars
+  secs 8
+  covers passing
+
+# Push moves only a chord hit ('X'/'x' steps, Role::Chord) that lands on a chord change (plan.rs:476-490):
+# the play style decides whether there is one
+scene push-play0
+  mode 1
+  set play_style 0
+  secs 8
+  covers push
+scene push-play2
+  mode 1
+  set play_style 2
+  secs 8
+  covers push
+scene push-play4
+  mode 1
+  set play_style 4
+  secs 8
+  covers push
+
+scene bass-long
+  mode 2                    # Slides and Variation shape the bass plan (plan.rs:289, 308)
+  set bass_style 6          # UK bassline has slide flags ('~'); Off-beat house (the default) has none
+  secs 8
+  covers slides variation
+
+scene arp
+  set arp_on 1
+  covers arp_order arp_rate arp_gate arp_octaves arp_ratchet
+
+scene arp-stopped
+  set arp_on 1              # Retrigger restarts the arp only while the transport is stopped (mod.rs:897), on a new chord after a gap
+  stop 0
+  note 0.0 48 0.7 0.4
+  note 0.73 55 0.7 0.6
+  covers arp_retrig
+
+scene arp-variation
+  set arp_on 1              # Variation mutates the arp's order (mod.rs:1558)
+  secs 4
+  covers variation
+
+scene melody-long
+  mode 3                    # and the melody plan (plan.rs:525)
+  secs 8
+  covers variation
+
+scene strum
+  set strum_on 1
+  covers strum_ms strum_dir strum_curve strum_ramp
+
+scene groove
+  mode 2                    # generated grid notes for swing and the template (mod.rs:1330-1350)
+  set groove_on 1
+  set swing 65              # at 50 % swing (and Feel 0) the swing grid moves nothing (mod.rs:1335-1344)
+  set swing_grid 1          # the bass sits on 8ths: the 1/16 grid swings only odd 16ths
+  secs 4
+  covers groove_on swing swing_grid push_ms human_ms human_vel template
+
+scene reshape
+  set reshape_on 1
+  set echo 3                # echo time, pitch and decay act on echoes only (mod.rs:1043)
+  covers reshape_on echo echo_time echo_pitch echo_decay ratchet chance every vel_min vel_max span limit_lo limit_hi flip ornament
+
+dead teach -- read nowhere: no engine code (grep idx::TEACH) and no UI (SuiteInstruments.tsx KeystoneFace shows no rows) -- fix: build the Teach overlay in KeystoneFace reading `teach`, or drop the row
+dead audition -- read nowhere: no engine code (grep idx::AUDITION) and no UI (no Audition piano in KeystoneFace) -- fix: build the Audition piano in KeystoneFace, or drop the row
+dead link -- Leader/Follower only act through Keystone::set_link (keystone/mod.rs:397, 547, 1164), which nothing outside keystone/ calls (kstudio::slot never connects a LinkBus) -- fix: in kstudio::slot share one Arc<LinkBus> per project between the leader channel's slot and its followers' (set_link)

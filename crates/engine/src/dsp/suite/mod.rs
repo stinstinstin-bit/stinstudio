@@ -28,6 +28,8 @@
 )] // DSP index loops over parallel arrays read clearer; `next()` is a sample tick, not an iterator
 
 #[cfg(test)]
+mod audit_inst;
+#[cfg(test)]
 mod audit_taught;
 #[cfg(test)]
 mod audit_tests;
