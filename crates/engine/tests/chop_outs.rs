@@ -482,7 +482,7 @@ fn a_recorded_take_keeps_each_notes_midi_channel_and_plays_its_part() {
     let clip = p.clips.iter().find(|c| c.kind == ClipKind::Pat).expect("the take");
     let pat = p.patterns.iter().find(|x| x.id == clip.source).unwrap();
     let mut got: Vec<(u8, u8, f32)> = pat.notes.iter().map(|n| (n.p.unwrap(), n.mch, n.len)).collect();
-    got.sort_by(|a, b| a.1.cmp(&b.1));
+    got.sort_by_key(|g| g.1);
     assert_eq!(got.iter().map(|g| (g.0, g.1)).collect::<Vec<_>>(), [(60, 0), (60, 1)], "{got:?}");
     assert!(got[1].2 > got[0].2 + 2.0, "each channel's key ends with its own note-off: {got:?}");
     // played back, the channel-2 note plays part 2 on its own insert
