@@ -210,6 +210,6 @@ describe('plugin windows (FL wrapper)', () => {
     mock.pluginWindowKey(fx.id, 'KeyX', true);
     mock.closeEditorWindow(fx.id);
     expect(mock.editorKeysToPlugin(fx.id)).toBeUndefined();
-    await vi.waitFor(() => expect(got).toEqual(['+Space', '-Space', '+KeyZ', '-KeyZ', '+KeyA', '-KeyA', '+KeyQ', '-KeyQ', '+KeyX', '-KeyX']));
+    await vi.waitFor(() => expect(got).toEqual(['+Space', '-Space', '+KeyZ', '-KeyZ', '+Digit2', '-Digit2', '+KeyA', '-KeyA', '+KeyQ', '-KeyQ', '+KeyX', '-KeyX']));
   });
 });

@@ -102,7 +102,7 @@ describe('song scale layout', () => {
     expect(m.isTypingKey({ code: 'Digit9', ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent)).toBe(false);
   });
 
-  it('keys 1 to 7 play the song key's chords, a triad of its thirds, under the letter rows', async () => {
+  it('keys 1 to 7 play the chords of the song key, a triad of its thirds, under the letter rows', async () => {
     songKeyNow = { root: 9, scale: 2, from: 'set' }; // A minor
     const m = await boot({ on: true, base: 60, layout: 'scale' });
     // 1 = Am (A3 C4 E4), 3 = C (C4 E4 G4), 5 = Em (E4 G4 B4), 7 = G (G4 B4 D5)
