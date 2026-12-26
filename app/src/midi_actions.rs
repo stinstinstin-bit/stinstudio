@@ -456,9 +456,10 @@ fn import_into(app: &dyn Host, parts: &[&midi_file::Part], into: &Value, if_revi
         pat.cc.retain(|l| l.ch != ch);
     }
     for lane in wave_engine::midi::file_cc_lanes(&moves, ch) {
+        let n = pat.cc.len();
         match pat.cc.iter_mut().find(|l| l.ch == ch && l.cc == lane.cc) {
             Some(old) => old.points = wave_engine::midi::overdub_cc(&old.points, lane.points),
-            None if pat.cc.len() < wave_engine::model::CC_LANES_MAX => pat.cc.push(lane),
+            None if n < wave_engine::model::CC_LANES_MAX => pat.cc.push(lane),
             None => {}
         }
     }

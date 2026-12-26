@@ -74,7 +74,7 @@ import type { NotationScore, TransformVerb } from '../api/types';
 import { STAMP_INVS, STAMP_TYPES } from './roll/stamp';
 
 /** The lane's height (px): the one it opens with (right-click its top edge to get back to it) and the smallest it gets. */
-const LANE_H = 92, LANE_MIN = 84;
+const LANE_H = 110, LANE_MIN = 108;
 /** Dragging the lane taller leaves the note grid at least this much height. */
 const GRID_MIN = 140;
 /** A lane press takes the nearest stem within LANE_REACH px and holds it until the pointer has moved LANE_HOLD px sideways; then it draws freehand, taking the stems it passes (within LANE_GRAB px at its ends). */

@@ -2467,9 +2467,9 @@ button.chip { color: var(--fg); }
 .laneswitch button.shift.on { background: color-mix(in srgb, var(--amber) 22%, transparent); color: var(--amber); }
 .laneswitch button.fine.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 .laneswitch button.cc.on { background: color-mix(in srgb, var(--amber) 22%, transparent); color: var(--amber); }
-/* the Piano roll's lane: three targets, one compact row each (icon + name), so they fit the lane at its smallest */
+/* the Piano roll's lane: four targets, one 24 px row each (icon + name), so they fit the lane at its smallest (LANE_MIN) */
 .roll .laneswitch { left: 2px; top: 4px; gap: 2px; }
-.roll .laneswitch button { width: 44px; height: 18px; flex-direction: row; gap: 2px; font-size: 10px; letter-spacing: 0; }
+.roll .laneswitch button { width: 44px; height: 24px; flex-direction: row; gap: 2px; font-size: 10px; letter-spacing: 0; }
 /* its top edge is the splitter: drag for a taller lane */
 .lanesplit { flex: none; height: 5px; background: var(--bg3); border-bottom: 1px solid var(--sep); cursor: row-resize; touch-action: none; position: relative; }
 .lanesplit::after { content: ''; position: absolute; left: 50%; top: 1px; width: 28px; height: 2px; margin-left: -14px; border-radius: 1px; background: var(--fg6); }
