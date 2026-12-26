@@ -1667,6 +1667,16 @@ pub struct VertexState {
     /// none = silence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input: Option<Id>,
+    /// Vertex only: the project recording "Loaded sample" plays (Sample mode, Granular's source).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample: Option<Id>,
+    /// Vertex only: wavetables User 1–8 (slot 0..8 → project recording, cut into cycles at its pitch).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tables: BTreeMap<u32, Id>,
+    /// Vertex only: "Loaded table" tuning, the cents off equal temperament of MIDI keys 0–127
+    /// (from a Scala .scl or a .tun file).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tuning: Option<Vec<f32>>,
 }
 
 /// Chop's Multi zone map: SFZ text whose zones name project sources as `src<id>`

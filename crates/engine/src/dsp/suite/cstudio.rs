@@ -548,6 +548,7 @@ pub fn upgrade(c: &mut Channel) -> bool {
                 layer_b: None,
                 multi: None,
                 input: None,
+                ..Default::default()
             });
             true
         }

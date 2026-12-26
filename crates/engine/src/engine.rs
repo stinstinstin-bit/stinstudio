@@ -571,7 +571,7 @@ pub(crate) struct Core {
     synths: HashMap<Id, crate::poly::Patch>,
     /// Channels whose Vertex (Full engine) instance the audio thread has, with the value set it
     /// last got (`graph::sync_vertex`).
-    vertex: HashMap<Id, (crate::dsp::suite::vstudio::Sent, Option<Id>)>,
+    vertex: HashMap<Id, (crate::dsp::suite::vstudio::Sent, Option<Id>, crate::dsp::suite::vstudio::FilesKey)>,
     /// Sampler channels whose Chop instance the audio thread has, with the value set and the
     /// data key it last got (`graph::sync_chop`).
     chop: HashMap<Id, (Vec<f32>, crate::dsp::suite::cstudio::DataKey)>,

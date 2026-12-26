@@ -397,6 +397,14 @@ pub(crate) fn sample_audio(store: &SourceStore, chans: &[Channel]) -> HashMap<Id
                 .filter(|id| !store.is_held(*id))
                 .filter_map(|id| store.get(id).map(|a| (id, a.clone()))),
         )
+        // Vertex's loaded sample and User wavetables
+        .chain(
+            chans
+                .iter()
+                .filter_map(crate::dsp::suite::vstudio::full)
+                .flat_map(|v| v.sample.into_iter().chain(v.tables.values().copied()))
+                .filter_map(|id| store.get(id).map(|a| (id, a.clone()))),
+        )
         // Pulse's lanes play their sample layers' recordings
         .chain(
             chans
@@ -683,13 +691,19 @@ pub(super) fn make_resonator_fx(
 /// arrives there.
 fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::vstudio;
-    let want: Vec<(Id, (vstudio::Sent, Option<Id>))> = c
+    let want: Vec<(Id, (vstudio::Sent, Option<Id>, vstudio::FilesKey))> = c
         .project
         .channels
         .iter()
         .filter(|ch| !ch.frozen)
-        .filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, (vstudio::sent(v, &c.project), v.input))))
+        .filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, (vstudio::sent(v, &c.project), v.input, vstudio::files_key(v)))))
         .collect();
+    let files = |c: &Core, id: Id| -> Vec<crate::processor::FxData> {
+        match c.project.channel(id).and_then(vstudio::full) {
+            Some(v) => vstudio::files_data(v, &|s| c.sources.get(s).cloned()),
+            None => vec![],
+        }
+    };
     let gone: Vec<Id> = c.vertex.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
     for id in gone {
         c.vertex.remove(&id);
@@ -698,20 +712,25 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
             c.keystone.remove(&id); // its Keystone slot goes with it
         }
     }
-    for (id, (v, input)) in want {
-        match c.vertex.get(&id) {
+    for (id, (v, input, fk)) in want {
+        match c.vertex.get(&id).cloned() {
             None => {
                 let mut inst = vstudio::create_layered(id, &v.0, v.1.as_deref(), sr, max_block);
-                for d in vstudio::suite_slots(&v.0, &c.project, sr) {
+                for d in vstudio::suite_slots(&v.0, &c.project, sr).into_iter().chain(files(c, id)) {
                     let _ = inst.swap_data(d);
                 }
                 let mut pi = crate::plug::PlugInst::new(id, inst, max_block);
                 pi.input = input;
                 send(c, Cmd::PlugAdd(Box::new(pi)));
-                c.vertex.insert(id, (v, input));
+                c.vertex.insert(id, (v, input, fk));
             }
-            Some((old, old_in)) if *old != v || *old_in != input => {
-                let (values, layer, moved) = (old.0 != v.0, old.1 != v.1, *old_in != input);
+            Some((old, old_in, old_fk)) if old != v || old_in != input || old_fk != fk => {
+                let (values, layer, moved, refile) = (old.0 != v.0, old.1 != v.1, old_in != input, old_fk != fk);
+                if refile {
+                    for d in files(c, id) {
+                        send(c, Cmd::PlugData { chan: id, data: d });
+                    }
+                }
                 // a Suite slot that picks another engine gets it built here
                 let slots: Vec<(usize, usize)> = (0..crate::dsp::suite::vertex::suite_slot::N_SUITE)
                     .filter(|k| vstudio::suite_engine(&old.0, *k) != vstudio::suite_engine(&v.0, *k))
@@ -730,7 +749,7 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
                 if layer {
                     send(c, Cmd::PlugData { chan: id, data: vstudio::layer_data(v.1.as_deref(), sr, max_block) });
                 }
-                c.vertex.insert(id, (v, input));
+                c.vertex.insert(id, (v, input, fk));
             }
             _ => {}
         }

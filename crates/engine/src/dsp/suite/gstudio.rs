@@ -109,7 +109,7 @@ pub fn load_preset(v: &mut GroveState, index: usize) -> bool {
     if kit::preset_values(table(), p, &mut x).is_err() {
         return false;
     }
-    *v = GroveState { params: sparse(&x), preset: Some(index as u32), layer_b: None, multi: None, input: v.input };
+    *v = GroveState { params: sparse(&x), preset: Some(index as u32), layer_b: None, multi: None, input: v.input, ..Default::default() };
     true
 }
 

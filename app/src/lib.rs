@@ -619,6 +619,14 @@ async fn pulse_take(app: St<'_>, chan_id: u64) -> R<Option<u64>> {
     tauri::async_runtime::spawn_blocking(move || e.pulse_take(chan_id)).await.map_err(es)?
 }
 
+/// Vertex's "Loaded table" tuning from a Scala `.scl` or `.tun` file (`path` none clears it);
+/// one undo step. Answers the file's name.
+#[tauri::command]
+async fn vertex_tuning(app: St<'_>, chan_id: u64, path: Option<String>) -> R<Option<String>> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.vertex_tuning(chan_id, path.as_deref().map(std::path::Path::new))).await.map_err(es)?
+}
+
 /// Keystone's Teach overlay: the key channel `chan_id`'s Keystone plays in and its first bars'
 /// chords with their numerals.
 #[tauri::command]
@@ -2928,6 +2936,7 @@ pub fn run(project_arg: Option<&str>) {
             pulse_take,
             chop_scatter,
             keystone_teach,
+            vertex_tuning,
             carve_save_reference,
             carve_sketch,
             lens_view,

@@ -994,6 +994,16 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             if let Some((synth, layer)) = synth_params {
                 if let Some(v) = &synth.vertex {
                     crate::dsp::suite::vstudio::check(v).map_err(OpError::Invalid)?;
+                    if let Some(id) = v.sample.into_iter().chain(v.tables.values().copied()).find(|s| !p.sources.iter().any(|x| x.id == *s))
+                    {
+                        return Err(OpError::Missing { what: "source", id });
+                    }
+                    if v.tables.keys().any(|k| *k >= 8) {
+                        return Err(OpError::Invalid("Vertex has User wavetables 1 to 8".into()));
+                    }
+                    if v.tuning.as_ref().is_some_and(|t| t.len() != 128 || t.iter().any(|x| !x.is_finite())) {
+                        return Err(OpError::Invalid("Vertex's tuning is 128 finite cents".into()));
+                    }
                     // Vertex's Input oscillator mode plays another insert, as Grove's Audio in does
                     if let Some(id) = v.input {
                         if p.insert(id).is_none() {
@@ -1216,6 +1226,20 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     if hybrid.sample == Some(*id) {
                         hybrid.sample = None;
                     }
+                }
+            }
+            // a Vertex playing it as its loaded sample or a User wavetable lets it go
+            for c in p.channels.iter_mut() {
+                let s = match &mut c.src {
+                    ChannelSrc::Synth { synth } => synth.vertex.as_mut(),
+                    ChannelSrc::Hybrid { hybrid } => hybrid.synth.vertex.as_mut(),
+                    _ => None,
+                };
+                if let Some(v) = s {
+                    if v.sample == Some(*id) {
+                        v.sample = None;
+                    }
+                    v.tables.retain(|_, s| *s != *id);
                 }
             }
             // a Pulse lane playing it loses its sample layer (its synth layers play on)

@@ -567,6 +567,9 @@ impl Engine {
                     for d in crate::dsp::suite::vstudio::suite_slots(&x, &project, sr) {
                         let _ = inst.swap_data(d);
                     }
+                    for d in crate::dsp::suite::vstudio::files_data(v, &|s| takes.get(&s).cloned()) {
+                        let _ = inst.swap_data(d);
+                    }
                     let mut pi = crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link);
                     pi.input = v.input;
                     let _ = cmd_tx.push(Cmd::PlugAdd(pi));

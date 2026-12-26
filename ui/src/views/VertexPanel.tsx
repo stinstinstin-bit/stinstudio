@@ -10,7 +10,7 @@ import { createSignal } from '../lib/reactive';
 import { t, tName } from '../lib/i18n';
 import { pFmt, pNorm, pVal } from '../lib/presets';
 import { presetPicks, presetTags } from '../lib/suite';
-import { ENGINE, isFull, macroNames, restoredChannel, vertexCatalog, vertexGroups, vertexOf, vertexValue, withVertexOn, withVertexParam, withVertexPreset } from '../lib/vertex';
+import { ENGINE, isFull, layerState, macroNames, restoredChannel, vertexCatalog, vertexGroups, vertexOf, vertexValue, withVertexLayerParam, withVertexOn, withVertexParam, withVertexPreset, type VertexLayer } from '../lib/vertex';
 import { autoTweak, autoWheel, paramMenu, type Tweak } from '../state/automation';
 import { commit } from '../state/edit';
 import { chanById, chanOp } from '../state/pattern';
@@ -48,6 +48,11 @@ export function VertexPanel(props: { c: Channel }) {
   const def = (id: string) => cat()?.params.find(d => d.id === id);
   const set = (id: string, x: number, label: string) => commit([chanOp(withVertexParam(ch(), id, x))], label);
   const full = () => isFull(v());
+  // Layers on: All controls edits Layer A or Layer B
+  const [edit, setEdit] = createSignal<VertexLayer>('a');
+  const layered = () => { const d = def('layer_mode'); return !!d && vertexValue(v(), d) > 0; };
+  const layer = (): VertexLayer => (layered() ? edit() : 'a');
+  const setLayer = (id: string, x: number, label: string) => commit([chanOp(withVertexLayerParam(ch(), layer(), id, x))], layer() === 'b' ? t('c.vertex.layerEdit', { label }) : label);
   const [filter, setFilter] = createSignal<string>('Start here');
   const picks = () => {
     const vc = cat(); if (!vc) return [];
@@ -111,6 +116,12 @@ export function VertexPanel(props: { c: Channel }) {
               {all() ? t('c.suite.lessControls') : t('c.suite.allControls')}
             </button>
             <Show when={all()}>
+              <Show when={layered()}>
+                <div class="ctlrow suite-mode" title={t('c.vertex.layerTip')}>
+                  <Segmented small label={t('c.vertex.layerPick')} options={[t('c.vertex.layerA'), t('c.vertex.layerB')]} value={() => (edit() === 'b' ? 1 : 0)} color={COLOR}
+                    pick={i => setEdit(i === 1 ? 'b' : 'a')} />
+                </div>
+              </Show>
               <div class="suite-all">
                 <For each={groups()}>
                   {g => (
@@ -118,7 +129,7 @@ export function VertexPanel(props: { c: Channel }) {
                       <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
                         onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{groupName(g.group)} · {g.rows.length}</button>
                       <Show when={open()[g.group]}>
-                        <div class="fxsec-b"><For each={g.rows}>{d => <VRow ch={ch} cat={vc()} d={d} set={set} />}</For></div>
+                        <div class="fxsec-b"><For each={g.rows}>{d => <VRow ch={ch} cat={vc()} d={d} set={setLayer} layer={layer} />}</For></div>
                       </Show>
                     </div>
                   )}
@@ -140,11 +151,14 @@ const GROUPS: Record<string, string> = {
 };
 const groupName = (g: string) => (GROUPS[g] ? t(GROUPS[g] as Parameters<typeof t>[0]) : g);
 
-type Ctl = { ch: () => Channel; cat: VertexCatalog; d: ParamDef; set: (id: string, x: number, label: string) => void };
+type Ctl = { ch: () => Channel; cat: VertexCatalog; d: ParamDef; set: (id: string, x: number, label: string) => void; layer?: () => VertexLayer };
+
+/** A row's value on the layer the control edits. */
+const rowValue = (p: Ctl) => vertexValue(layerState(vertexOf(p.ch()) ?? { params: {} }, p.layer?.() ?? 'a'), p.d);
 
 /** A row in "All controls": a choice as buttons or a dropdown, anything else as a knob. */
 function VRow(props: Ctl) {
-  const v = () => vertexValue(vertexOf(props.ch()) ?? { params: {} }, props.d);
+  const v = () => rowValue(props);
   return (
     <Show when={props.d.options} fallback={<VKnob {...props} label={tName(props.d.label)} size="sm" />}>
       {opts => (
@@ -165,9 +179,11 @@ function VRow(props: Ctl) {
 /** A Vertex knob: drag, wheel and reset edit the channel's value (one undo step per gesture); the
  *  menu automates it as the channel's instrument parameter. */
 function VKnob(props: Ctl & { label: string; size: 'sm' | 'lg' }) {
-  const v = () => vertexValue(vertexOf(props.ch()) ?? { params: {} }, props.d);
-  const tg = () => target(props.ch().id, props.cat, props.d.id);
-  const ops = (n: number) => [chanOp(withVertexParam(props.ch(), props.d.id, pVal(props.d, n)))];
+  const v = () => rowValue(props);
+  const lay = () => props.layer?.() ?? 'a';
+  // Layer B's rows are no instrument parameter of their own: they edit, they don't automate
+  const tg = () => (lay() === 'b' ? null : target(props.ch().id, props.cat, props.d.id));
+  const ops = (n: number) => [chanOp(withVertexLayerParam(props.ch(), lay(), props.d.id, pVal(props.d, n)))];
   let g: Tweak | null = null;
   return (
     <Knob key={'vtx' + props.ch().id + props.d.id} label={props.label} size={props.size} color={COLOR}

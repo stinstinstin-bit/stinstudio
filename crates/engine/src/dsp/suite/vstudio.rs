@@ -21,6 +21,7 @@
 //! rebuilt): notes sounding at the switch stop, as when a channel's instrument is replaced.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::catalog::{ParamDef, Preset};
 use crate::model::{Channel, ChannelSrc, Id, Project, SynthState, VertexState};
@@ -200,6 +201,57 @@ pub fn suite_slots(v: &[f32], p: &Project, sr: f32) -> Vec<FxData> {
         .collect()
 }
 
+/// What the channel's loaded files are, for telling a running instance when they change.
+pub type FilesKey = (Option<Id>, Vec<(u32, Id)>, Option<Vec<f32>>);
+
+pub fn files_key(v: &VertexState) -> FilesKey {
+    (v.sample, v.tables.iter().map(|(k, s)| (*k, *s)).collect(), v.tuning.clone())
+}
+
+/// The channel's loaded files as the data its instance takes (off the audio thread): the Loaded
+/// sample, User 1–8 wavetables (a slot without a file plays a sine) and the Loaded table
+/// tuning, each only when the state has one. `audio(id)` reads a project recording.
+pub fn files_data(v: &VertexState, audio: &dyn Fn(Id) -> Option<Arc<crate::sources::Audio>>) -> Vec<FxData> {
+    use super::vertex::{modes::VertexSamples, table_edit, tuning::TuningTable};
+    let mut out: Vec<FxData> = vec![];
+    if let Some(a) = v.sample.and_then(audio) {
+        out.push(Box::new(VertexSamples { sample: Some(Arc::new(crate::keys::KeysBank::single(&a, false))), multi: None }));
+    }
+    if !v.tables.is_empty() {
+        let n = v.tables.keys().map(|k| *k as usize + 1).max().unwrap_or(0).min(8);
+        let tables = (0..n)
+            .map(|i| match v.tables.get(&(i as u32)).copied().and_then(audio) {
+                Some(a) => {
+                    let m = super::chop::analysis::mono(&a);
+                    table_edit::from_draw(&table_edit::import(&m, a.sr as f32, table_edit::Import::Pitch))
+                }
+                None => table_edit::from_harmonics(&[vec![1.0]]),
+            })
+            .collect();
+        out.push(Box::new(table_edit::UserTables::new(tables)));
+    }
+    if let Some(c) = v.tuning.as_ref().filter(|c| c.len() == 128) {
+        let mut t = TuningTable::default();
+        for (d, s) in t.cents.iter_mut().zip(c) {
+            *d = if s.is_finite() { s.clamp(-4800.0, 4800.0) } else { 0.0 };
+        }
+        out.push(Box::new(t));
+    }
+    out
+}
+
+/// A tuning file's cents off equal temperament for keys 0–127: Scala `.scl` (on the standard
+/// key mapping: middle C the root, A4 = 440 Hz) or `.tun`.
+pub fn tuning_cents(name: &str, text: &str) -> Result<Vec<f32>, String> {
+    use super::vertex::tuning;
+    let t = if name.to_ascii_lowercase().ends_with(".tun") {
+        tuning::parse_tun(text)?
+    } else {
+        tuning::TuningTable::from_scala(&tuning::parse_scl(text)?, &tuning::KeyMap::default())
+    };
+    Ok(t.cents.to_vec())
+}
+
 /// What a saved Vertex state may hold: known row ids, finite values.
 pub fn check(v: &VertexState) -> Result<(), String> {
     for (k, x) in v.params.iter().chain(v.layer_b.iter().flatten()) {
@@ -354,6 +406,7 @@ pub fn upgrade(s: &mut SynthState) -> bool {
         layer_b: None,
         multi: None,
         input: None,
+        ..Default::default()
     });
     true
 }

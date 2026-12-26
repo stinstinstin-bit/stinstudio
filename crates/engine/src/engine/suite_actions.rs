@@ -120,6 +120,31 @@ impl Engine {
         Ok(Some(id))
     }
 
+    /// Vertex's "Loaded table" tuning: reads a Scala `.scl` or `.tun` file into channel `chan`'s
+    /// Vertex (one undo step); `None` takes it away. Answers the file's name.
+    pub fn vertex_tuning(&self, chan: Id, path: Option<&std::path::Path>) -> Result<Option<String>, String> {
+        use crate::dsp::suite::vstudio;
+        let cents = match path {
+            Some(p) => {
+                let text = std::fs::read_to_string(p).map_err(|e| format!("couldn't read {}: {e}", p.display()))?;
+                let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                Some((vstudio::tuning_cents(&name, &text)?, name))
+            }
+            None => None,
+        };
+        let mut ch = self.core.lock().project.channel(chan).cloned().ok_or_else(|| format!("no channel {chan}"))?;
+        let v = match &mut ch.src {
+            ChannelSrc::Synth { synth } => synth.vertex.as_mut(),
+            ChannelSrc::Hybrid { hybrid } => hybrid.synth.vertex.as_mut(),
+            _ => None,
+        }
+        .ok_or("this channel does not play Vertex")?;
+        v.tuning = cents.as_ref().map(|c| c.0.clone());
+        let label = if cents.is_some() { "Load tuning" } else { "Clear tuning" };
+        self.apply_labeled(&[Op::PutChannel { channel: ch, index: None }], false, None, Some(label)).map_err(|e| e.to_string())?;
+        Ok(cents.map(|c| c.1))
+    }
+
     fn carve_fx(&self, fx_id: Id) -> Result<(Id, Fx), String> {
         let c = self.core.lock();
         let (m, f) = c.project.find_fx(fx_id).ok_or_else(|| format!("no effect {fx_id}"))?;
