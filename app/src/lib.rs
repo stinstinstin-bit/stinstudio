@@ -619,6 +619,16 @@ async fn pulse_take(app: St<'_>, chan_id: u64) -> R<Option<u64>> {
     tauri::async_runtime::spawn_blocking(move || e.pulse_take(chan_id)).await.map_err(es)?
 }
 
+/// Keystone's Teach overlay: the key channel `chan_id`'s Keystone plays in and its first bars'
+/// chords with their numerals.
+#[tauri::command]
+fn keystone_teach(app: St<'_>, chan_id: u64, bars: u32) -> R<serde_json::Value> {
+    let p = app.engine.project();
+    let s = wave_engine::dsp::suite::kstudio::state(&p, chan_id).ok_or("this channel has no Keystone")?;
+    let (key, bars) = wave_engine::dsp::suite::kstudio::teach(s, &p, chan_id, bars);
+    Ok(serde_json::json!({ "key": key, "bars": bars }))
+}
+
 /// Chop's Scatter (Vocal): the channel's slices placed as a new `bars`-bar pattern by the
 /// Scatter rows, `seed` re-rolling it (one undo step); the pattern's id, or none when no hit landed.
 #[tauri::command]
@@ -2917,6 +2927,7 @@ pub fn run(project_arg: Option<&str>) {
             carve_match,
             pulse_take,
             chop_scatter,
+            keystone_teach,
             carve_save_reference,
             carve_sketch,
             lens_view,

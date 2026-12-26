@@ -49,3 +49,16 @@ fn a_follower_plays_over_the_leaders_chords() {
     let back = alone.iter().zip(&unled).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
     assert!(back < 1e-4, "no Leader: the Follower plays as before ({back})");
 }
+
+#[test]
+fn teach_names_the_chords_keystone_plays_in_its_key() {
+    let e = engine();
+    set_link(&e, LEAD, 0.0);
+    let p = e.project();
+    let s = p.stin.keystone.get(&LEAD).cloned().unwrap();
+    let (key, bars) = wave_engine::dsp::suite::kstudio::teach(&s, &p, LEAD, 4);
+    assert!(key.starts_with("A "), "{key}");
+    assert_eq!(bars.len(), 4);
+    assert!(bars.iter().all(|b| !b.name.is_empty() && b.name != "—"), "{bars:?}");
+    assert!(bars.iter().filter(|b| b.numeral.is_some()).count() >= 3, "{bars:?}");
+}

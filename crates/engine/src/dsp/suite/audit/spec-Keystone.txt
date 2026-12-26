@@ -131,6 +131,6 @@ scene reshape
   set echo 3                # echo time, pitch and decay act on echoes only (mod.rs:1043)
   covers reshape_on echo echo_time echo_pitch echo_decay ratchet chance every vel_min vel_max span limit_lo limit_hi flip ornament
 
-dead teach -- read nowhere: no engine code (grep idx::TEACH) and no UI (SuiteInstruments.tsx KeystoneFace shows no rows) -- fix: build the Teach overlay in KeystoneFace reading `teach`, or drop the row
-dead audition -- read nowhere: no engine code (grep idx::AUDITION) and no UI (no Audition piano in KeystoneFace) -- fix: build the Audition piano in KeystoneFace, or drop the row
+display teach -- shows the Teach overlay on Keystone's panel (the key and each bar's chord and numeral, kstudio::teach); no sound
+display audition -- shows the Audition piano on Keystone's panel (keys played through Keystone into the channel); no sound of its own
 display link -- Leader and Follower act between two channels: every Keystone of the song shares one Link bus (kstudio::slot); tests/suite_keystone_link.rs

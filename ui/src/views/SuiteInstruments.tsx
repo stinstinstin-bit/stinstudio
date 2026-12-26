@@ -18,6 +18,7 @@ import { chopKitPreset, chopLoadFolder, chopLoadInstrument, chopSaveSfz, isInstr
 import { allocId, S } from '../state/store';
 import { openMenu, say } from '../state/ui';
 import { ChopMemoryPanel } from './ChopMemory';
+import { KeystoneControls } from './KeystoneControls';
 import { ChopParts } from './ChopZones';
 import { SuiteInstPanel, type SuiteInst } from './SuiteInstPanel';
 
@@ -404,6 +405,7 @@ export function KeystoneFace(props: { c: Channel }) {
                 <button class="smallbtn" title={t('c.keystone.exportTip')} onClick={() => asNotes(true)}>{t('c.keystone.export')}</button>
               </div>
             </Show>
+            <Show when={v()}><KeystoneControls c={props.c} cat={cat()} /></Show>
           </div>
         );
       }}
