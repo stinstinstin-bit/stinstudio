@@ -24,6 +24,7 @@ use crate::synth::MetronomeSound;
 mod analysis;
 mod autosample;
 mod chop_memory;
+mod suite_actions;
 pub use autosample::{AutoSample, AUTOSAMPLE_SR};
 pub use chop_memory::ChopMemory;
 mod chop_import;
@@ -521,6 +522,8 @@ pub(crate) struct Core {
     sent_song: HashMap<Id, crate::dsp::suite::kit::SongData>,
     /// Morph's B side each running Forge last got.
     sent_morph: HashMap<Id, Option<Vec<f32>>>,
+    /// The answers running devices gave to `Engine::probe`, by effect id.
+    probes: HashMap<Id, crate::processor::FxData>,
     /// The Session launch quantization the audio thread has (a change is sent as
     /// `Cmd::LaunchQuantize`; every timeline carries it too).
     sent_launch_q: LaunchQuantize,
@@ -815,6 +818,7 @@ impl Engine {
                 sent_suite: HashMap::new(),
                 sent_song: HashMap::new(),
                 sent_morph: HashMap::new(),
+                probes: HashMap::new(),
                 sent_launch_q: LaunchQuantize::Bar,
                 sent_clip_audio: HashMap::new(),
                 fx_errors: HashMap::new(),
@@ -1152,6 +1156,35 @@ impl Engine {
     /// when a target is not one a global link may address ([`crate::model::is_global_target`])
     /// — like the ops, an error leaves the engine exactly as it was. Nothing is persisted
     /// here: the caller (the app layer) owns the file. Returns the normalized list.
+    /// Asks the running effect `fx` a question (`processor::Probe`) and waits up to `wait` for
+    /// its answer: the request's body, filled by the device. `None` when no audio is running,
+    /// the effect isn't running, or it doesn't know the question.
+    pub fn probe(&self, fx: Id, body: crate::processor::FxData, wait: std::time::Duration) -> Option<crate::processor::FxData> {
+        {
+            let mut c = self.core.lock();
+            c.wires.as_ref()?;
+            c.probes.remove(&fx);
+            send(&mut c, Cmd::FxData { fx, data: Box::new(crate::processor::Probe { fx, answered: false, body }) });
+        }
+        let until = std::time::Instant::now() + wait;
+        loop {
+            {
+                let mut guard = self.core.lock();
+                let c = &mut *guard;
+                if let Some(w) = c.wires.as_mut() {
+                    drain_garbage(w, &mut c.probes);
+                }
+                if let Some(b) = c.probes.remove(&fx) {
+                    return Some(b);
+                }
+            }
+            if std::time::Instant::now() >= until {
+                return None;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+
     pub fn set_global_cc_maps(&self, maps: Vec<MidiMap>) -> Result<Vec<MidiMap>, String> {
         if let Some(m) = maps.iter().find(|m| !crate::model::is_global_target(&m.target)) {
             return Err(format!(
@@ -2335,7 +2368,7 @@ impl Engine {
             let mut guard = self.core.lock();
             let c = &mut *guard;
             let Some(w) = c.wires.as_mut() else { return };
-            while w.garbage.pop().is_ok() {}
+            drain_garbage(w, &mut c.probes);
             let analysis = if c.watch.is_empty() {
                 None
             } else {
@@ -2703,6 +2736,19 @@ fn armed_insert(c: &Core) -> Option<usize> {
     let p = &c.project;
     let t = p.tracks.iter().find(|t| t.arm)?;
     p.inserts.iter().position(|m| m.id == t.insert)
+}
+
+/// Drops what the audio thread handed back, keeping the devices' answers to `Engine::probe`.
+fn drain_garbage(w: &mut Wires, probes: &mut HashMap<Id, crate::processor::FxData>) {
+    while let Ok(g) = w.garbage.pop() {
+        if let crate::rt::Garbage::FxData(d) = g {
+            if let Ok(p) = d.downcast::<crate::processor::Probe>() {
+                if p.answered {
+                    probes.insert(p.fx, p.body);
+                }
+            }
+        }
+    }
 }
 
 fn send(c: &mut Core, cmd: Cmd) {

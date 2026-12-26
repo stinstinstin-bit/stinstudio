@@ -21,6 +21,7 @@ pub fn fx(id: Id, kind: FxKind) -> Fx {
         listen: None,
         original: None,
         morph: None,
+        curve: None,
     }
 }
 

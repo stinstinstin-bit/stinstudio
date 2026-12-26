@@ -111,6 +111,16 @@ impl<'a> Sidechain<'a> {
 /// thread only moves the box; the one it replaces goes back to be dropped off-thread.
 pub type FxData = Box<dyn std::any::Any + Send>;
 
+/// A question for a running device, asked through [`Processor::swap_data`]: a device that knows
+/// `body`'s type fills it (copy only, into what is already allocated), sets `answered` and
+/// hands the box back; the engine keeps the answer for `fx` (`Engine::probe`). One that does
+/// not know it hands it back unanswered.
+pub struct Probe {
+    pub fx: u64,
+    pub answered: bool,
+    pub body: FxData,
+}
+
 /// A stereo, in-place audio effect.
 ///
 /// Real-time contract for [`Processor::process`]: no allocation, no locks that

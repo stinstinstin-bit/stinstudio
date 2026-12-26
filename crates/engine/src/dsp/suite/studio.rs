@@ -986,6 +986,7 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
         listen: old.listen.clone().filter(|_| old.kind == FxKind::Master),
         original: Some(Box::new(original)),
         morph: None,
+        curve: None,
     })
 }
 

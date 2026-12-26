@@ -637,6 +637,10 @@ pub struct Fx {
     /// blends the effect's own values toward it. `None` = nothing stored, Morph has no effect.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub morph: Option<BTreeMap<String, f64>>,
+    /// Carve only: the reference curve Match saved ("Save reference"), dB on Carve's fit grid;
+    /// "Match to: Saved curve" matches the track to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub curve: Option<Vec<f32>>,
 }
 
 /// A Master's whole-song listen: the song as it reaches the effect, the decisions taken, and
