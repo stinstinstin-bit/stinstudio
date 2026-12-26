@@ -411,7 +411,12 @@ fn render(inst: Inst, s: &Scene, vals: &[(String, f64)]) -> (Vec<f32>, bool) {
         }
         Inst::Pulse => {
             let bank = if s.bank_all { bank_all() } else { s.bank.map_or_else(PatternBank::default, genres::groove_bank) };
-            pstudio::create(&v, bank, SR, 512)
+            // a lane sample layer on every lane: the recording `sample` names
+            let lanes = s.sample.as_deref().map_or_else(Vec::new, |k| {
+                let a = recording(k);
+                (0..super::pulse::params::N_LANES).map(|l| (l, pstudio::lane_data(a.clone()))).collect()
+            });
+            pstudio::create(&v, bank, lanes, SR, 512)
         }
         Inst::Chop => {
             let mode = kit::choice(v[super::chop::params::MODE], super::chop::params::MODES.len());

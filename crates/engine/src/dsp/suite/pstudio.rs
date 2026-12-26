@@ -21,12 +21,18 @@ use crate::catalog::{ParamDef, Preset};
 use crate::model::{Channel, Id, Note, Pattern, Project, PulseState};
 use crate::processor::{FxData, Instrument};
 
+use std::sync::Arc;
+
+use crate::sources::Audio;
+
+use super::chop::analysis;
+use super::chop::data::ChopData;
 use super::chop::lanes::LaneSampler;
 use super::kit;
 use super::pulse::genres::{self, STYLES};
 use super::pulse::params::{self as pp, g, COUNT, GLOBAL};
 use super::pulse::pattern::PatternBank;
-use super::pulse::{presets as ppre, Pulse};
+use super::pulse::{presets as ppre, LaneSample, Pulse};
 use super::studio::{PresetTags, SuiteFace};
 use super::vstudio::synth_state;
 
@@ -81,14 +87,34 @@ pub fn bank(v: &PulseState) -> PatternBank {
 }
 
 /// A ready instance (off the audio thread): values and groove in before `prepare`, Chop's voice
-/// core as the lanes' sample layer.
-pub fn create(v: &[f32], bank: PatternBank, sr: f32, max_block: usize) -> Box<dyn Instrument> {
+/// core as the lanes' sample layer, with the lanes' recordings (`samples`, from [`lane_data`]).
+pub fn create(v: &[f32], bank: PatternBank, samples: Vec<(usize, Box<ChopData>)>, sr: f32, max_block: usize) -> Box<dyn Instrument> {
     let mut x = Pulse::new();
     x.set_values(v);
     x.set_bank(bank);
-    x.set_sample_hook(Box::new(LaneSampler::new()));
+    let mut hook = LaneSampler::new();
+    for (lane, d) in samples {
+        hook.set_lane(lane, Some(d));
+    }
+    x.set_sample_hook(Box::new(hook));
     x.prepare(sr, max_block);
     Box::new(x)
+}
+
+/// The lanes' sample sources, lane by lane (what the instance's sample layers should hold).
+pub fn samples_key(v: &PulseState) -> Vec<(u32, Id)> {
+    v.samples.iter().map(|(l, s)| (*l, *s)).collect()
+}
+
+/// A lane's recording as the sample layer plays it: one slice, the whole file. Off the audio
+/// thread.
+pub fn lane_data(audio: Arc<Audio>) -> Box<ChopData> {
+    Box::new(analysis::one_shot(audio))
+}
+
+/// `lane`'s sample layer for [`Pulse::swap_data`] (`None` takes it off).
+pub fn lane_sample(lane: usize, data: Option<Box<ChopData>>) -> FxData {
+    Box::new(LaneSample { lane, data })
 }
 
 /// What a saved Pulse state may hold.
@@ -106,6 +132,9 @@ pub fn check(v: &PulseState) -> Result<(), String> {
     }
     if v.style.is_some_and(|i| i as usize >= STYLES.len()) {
         return Err("Pulse style index out of range".into());
+    }
+    if let Some(l) = v.samples.keys().find(|l| **l as usize >= pp::N_LANES) {
+        return Err(format!("Pulse has no lane {}", l + 1));
     }
     Ok(())
 }
@@ -130,7 +159,7 @@ pub fn load_style(v: &mut PulseState, style: usize, kit_seed: u32, key: Option<u
         return false;
     }
     let x = genres::kit_values(style, kit_seed, key.map(|k| usize::from(k.min(11))));
-    *v = PulseState { params: sparse(&x), preset: None, style: Some(style as u32), kit_seed, groove_seed: 0 };
+    *v = PulseState { params: sparse(&x), preset: None, style: Some(style as u32), kit_seed, groove_seed: 0, ..PulseState::default() };
     true
 }
 

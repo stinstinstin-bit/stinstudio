@@ -916,9 +916,23 @@ fn lane_sampler(sr: f32) -> lanes::LaneSampler {
     let mut ls = lanes::LaneSampler::new();
     ls.prepare(sr, 2048);
     assert!(!ls.has(0));
-    ls.set_lane(0, Some(single(57.0, 1.0, sr as u32, true)));
+    ls.set_lane(0, Some(Box::new(single(57.0, 1.0, sr as u32, true))));
     assert!(ls.has(0) && !ls.has(1));
     ls
+}
+
+#[test]
+fn a_one_shot_lane_plays_as_the_analysed_one_does() {
+    let sr = 48_000.0;
+    let hits = [(1234, false, 0.0), (20_000, false, 12.0), (30_001, true, 0.0)];
+    let a = lanes_render(&mut lane_sampler(sr), &hits, 40_000, 512);
+    let mut ls = lanes::LaneSampler::new();
+    ls.prepare(sr, 2048);
+    let audio = single(57.0, 1.0, sr as u32, true).audio.unwrap();
+    ls.set_lane(0, Some(Box::new(analysis::one_shot(audio))));
+    let b = lanes_render(&mut ls, &hits, 40_000, 512);
+    assert!(peak(&b) > 0.1, "the one-shot lane plays");
+    assert!(max_diff(&a, &b) < 1e-4, "differs by {}", max_diff(&a, &b));
 }
 
 #[test]

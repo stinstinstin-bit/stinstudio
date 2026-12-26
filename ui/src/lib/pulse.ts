@@ -23,6 +23,22 @@ export function withPulseParam(c: Channel, id: string, x: number): Channel {
   return withPulse(c, n);
 }
 
+/** Lane `lane` (0..31) playing project source `id` as its sample layer, or (`null`) not. */
+export function withPulseSample(c: Channel, lane: number, id: number | null): Channel {
+  const v = pulseOf(c);
+  if (!v) return c;
+  const samples = { ...(v.samples ?? {}) };
+  if (id == null) delete samples[String(lane)]; else samples[String(lane)] = id;
+  const n: PulseState = { ...v, samples };
+  if (!Object.keys(samples).length) delete n.samples;
+  return withPulse(c, n);
+}
+
+/** The lanes with a sample layer, in lane order: lane index and source. */
+export function pulseSamples(v: PulseState | null): { lane: number; source: number }[] {
+  return Object.entries(v?.samples ?? {}).map(([l, s]) => ({ lane: +l, source: s })).sort((a, b) => a.lane - b.lane);
+}
+
 /** The op that loads preset `i` (the engine builds its kit and grooves). */
 export const pulsePresetOp = (chanId: number, i: number): Op => ({ op: 'pulseKit', chanId, preset: i });
 

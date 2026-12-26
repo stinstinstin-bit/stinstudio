@@ -136,6 +136,20 @@ pub trait SampleLayer: Send {
     fn choke(&mut self, lane: usize, offset: usize);
     /// Adds the lane's sample sound for this block (mono) into `out`.
     fn render(&mut self, lane: usize, out: &mut [f32]);
+    /// Loads (or with `None` clears) a lane's recording; answers the old one, to drop off the
+    /// audio thread. No allocation.
+    fn set_lane(
+        &mut self,
+        lane: usize,
+        d: Option<Box<crate::dsp::suite::chop::data::ChopData>>,
+    ) -> Option<Box<crate::dsp::suite::chop::data::ChopData>>;
+}
+
+/// A lane's sample layer for [`Pulse::swap_data`]: the recording (analysed off the audio thread)
+/// for lane `lane`, or `None` to take it off.
+pub struct LaneSample {
+    pub lane: usize,
+    pub data: Option<Box<crate::dsp::suite::chop::data::ChopData>>,
 }
 
 /// A recorded Perform hit: lane, beat, velocity.
@@ -484,10 +498,19 @@ impl Pulse {
             }
             Err(d) => d,
         };
-        match data.downcast::<UserGroove>() {
+        let data = match data.downcast::<UserGroove>() {
             Ok(mut u) => {
                 std::mem::swap(&mut u, &mut self.user);
-                Some(u)
+                return Some(u);
+            }
+            Err(d) => d,
+        };
+        match data.downcast::<LaneSample>() {
+            Ok(mut s) => {
+                let d = s.data.take();
+                // the old recording goes back in the message, to be dropped off the audio thread
+                s.data = self.hook.as_mut().and_then(|h| h.set_lane(s.lane, d));
+                Some(s)
             }
             Err(d) => Some(d),
         }

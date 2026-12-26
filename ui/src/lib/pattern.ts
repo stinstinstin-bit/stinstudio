@@ -553,6 +553,16 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
       return true;
     }
     case 'removeSource': {
+      // a Pulse lane playing it loses its sample layer (ops.rs)
+      if ((p.channels ?? []).some(c => c.kind === 'synth' && Object.values(c.synth.pulse?.samples ?? {}).includes(op.id))) {
+        p.channels = (p.channels ?? []).map(c => {
+          if (c.kind !== 'synth' || !c.synth.pulse?.samples || !Object.values(c.synth.pulse.samples).includes(op.id)) return c;
+          const samples = Object.fromEntries(Object.entries(c.synth.pulse.samples).filter(([, s]) => s !== op.id));
+          const pulse = { ...c.synth.pulse, samples };
+          if (!Object.keys(samples).length) delete pulse.samples;
+          return { ...c, synth: { ...c.synth, pulse } };
+        });
+      }
       // a Hybrid playing it goes back to its instrument or texture (ops.rs)
       if ((p.channels ?? []).some(c => c.kind === 'hybrid' && c.hybrid.sample === op.id)) {
         p.channels = (p.channels ?? []).map(c => {

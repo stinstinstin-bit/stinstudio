@@ -1640,6 +1640,10 @@ pub struct PulseState {
     pub kit_seed: u32,
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub groove_seed: u32,
+    /// Each lane's sample layer (lane index 0..32 → project source): the recording the lane's
+    /// sample rows (level, tune, start; the kick's Sample layer) play beside its synth layers.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub samples: BTreeMap<u32, Id>,
 }
 
 /// A Vertex channel's own values: by row id (`dsp::suite::vertex::params`), the rows it lacks at

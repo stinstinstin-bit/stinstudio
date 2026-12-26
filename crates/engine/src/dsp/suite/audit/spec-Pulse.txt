@@ -423,6 +423,19 @@ scene kick-bass
   note 0.9 31 0.6 0.4
   covers k.glide k.legato
 
+scene lane-samples
+  sample vox                # a recording loaded as every lane's sample layer (pstudio::lane_data, PulseState.samples)
+  set k.sample 60           # the kick lane (lane 1) plays its sample layer only with the kick's Sample layer up
+  covers k.sample l1.s_level l1.s_tune l1.s_start l2.s_level l2.s_tune l2.s_start l3.s_level l3.s_tune l3.s_start l4.s_level l4.s_tune
+  covers l4.s_start l5.s_level l5.s_tune l5.s_start l6.s_level l6.s_tune l6.s_start l7.s_level l7.s_tune l7.s_start l8.s_level l8.s_tune
+  covers l8.s_start l9.s_level l9.s_tune l9.s_start l10.s_level l10.s_tune l10.s_start l11.s_level l11.s_tune l11.s_start l12.s_level l12.s_tune
+  covers l12.s_start l13.s_level l13.s_tune l13.s_start l14.s_level l14.s_tune l14.s_start l15.s_level l15.s_tune l15.s_start l16.s_level l16.s_tune
+  covers l16.s_start l17.s_level l17.s_tune l17.s_start l18.s_level l18.s_tune l18.s_start l19.s_level l19.s_tune l19.s_start l20.s_level l20.s_tune
+  covers l20.s_start l21.s_level l21.s_tune l21.s_start l22.s_level l22.s_tune l22.s_start l23.s_level l23.s_tune l23.s_start l24.s_level l24.s_tune
+  covers l24.s_start l25.s_level l25.s_tune l25.s_start l26.s_level l26.s_tune l26.s_start l27.s_level l27.s_tune l27.s_start l28.s_level l28.s_tune
+  covers l28.s_start l29.s_level l29.s_tune l29.s_start l30.s_level l30.s_tune l30.s_start l31.s_level l31.s_tune l31.s_start l32.s_level l32.s_tune
+  covers l32.s_start
+
 scene kick-track
   mode 1                    # Kick mode: a note away from the kick's own pitch moves a following click or knock
   note 0.0 43 0.7 0.6
@@ -473,100 +486,3 @@ scene perform
   covers perf_pressure
 
 dead perf_rec -- Record only fills Pulse::rec (mod.rs:938-942); nothing outside pulse/ reads Pulse::recorded() (grep), so a recorded take never reaches a pattern; it is on the Perform face (params.rs FACES[2]) -- fix: after playback the engine drains recorded()/clear_recorded() into the channel's pattern as notes (an op like pulseGroove)
-dead k.sample -- the kick's sample layer plays only through the lane sample hook (mod.rs:1087-1093, h.has(li)), and LaneSampler::set_lane (chop/lanes.rs:87) has no caller outside chop/tests.rs; PulseState holds no lane recording (model.rs:1631) -- fix: give PulseState per-lane sources and load them with LaneSampler::set_lane in pstudio::create / a PlugData swap
-dead l1.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l1.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l1.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l2.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l2.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l2.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l3.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l3.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l3.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l4.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l4.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l4.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l5.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l5.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l5.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l6.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l6.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l6.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l7.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l7.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l7.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l8.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l8.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l8.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l9.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l9.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l9.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l10.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l10.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l10.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l11.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l11.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l11.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l12.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l12.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l12.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l13.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l13.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l13.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l14.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l14.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l14.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l15.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l15.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l15.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l16.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l16.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l16.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l17.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l17.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l17.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l18.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l18.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l18.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l19.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l19.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l19.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l20.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l20.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l20.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l21.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l21.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l21.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l22.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l22.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l22.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l23.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l23.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l23.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l24.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l24.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l24.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l25.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l25.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l25.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l26.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l26.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l26.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l27.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l27.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l27.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l28.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l28.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l28.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l29.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l29.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l29.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l30.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l30.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l30.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l31.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l31.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l31.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l32.s_level -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l32.s_tune -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample
-dead l32.s_start -- read only with a lane sample loaded (pulse/mod.rs:1087-1093, 1625); nothing loads one (LaneSampler::set_lane has no caller outside chop/tests.rs) -- fix: as k.sample

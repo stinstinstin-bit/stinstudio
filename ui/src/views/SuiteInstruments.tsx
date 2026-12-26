@@ -3,15 +3,16 @@
 // (SuiteInstPanel), plus Pulse's genre browser, new-kit and new-groove buttons, and its groove
 // written as the channel's notes or exported as a .mid file.
 import { For, Show } from 'solid-js';
+import { be } from '../api/backend';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
 import { chopCatalog, chopFull, chopOf, hasMap, isKitMap, kitOf, MODE_MULTI, partsOf, withChop, withChopOn, withChopParam, withChopPreset, zoneCount } from '../lib/chop';
 import { groveCatalog, groveListens, groveOf, groveSources, withGrove, withGroveInput, withGroveOn, withGroveParam, withGrovePreset } from '../lib/grove';
 import { t, tName } from '../lib/i18n';
 import { keystoneCatalog, keystoneFamilies, keystoneLive, keystoneOf, keystoneOffOp, keystoneStyleOp } from '../lib/keystone';
-import { newSeed, pulseCatalog, pulseOf, pulseOffOp, pulsePresetOp, pulseStyleOp, styleGroups, withPulseParam } from '../lib/pulse';
+import { newSeed, pulseCatalog, pulseOf, pulseOffOp, pulsePresetOp, pulseSamples, pulseStyleOp, styleGroups, withPulseParam, withPulseSample } from '../lib/pulse';
 import { createSignal } from '../lib/reactive';
 import * as A from '../state/actions';
-import { commit } from '../state/edit';
+import { commit, resync } from '../state/edit';
 import { chanById, channels, chanOp } from '../state/pattern';
 import { chopKitPreset, chopLoadFolder, chopLoadInstrument, chopSaveSfz, isInstrumentFile, kitLoading, loadsInto } from '../state/chopImport';
 import { allocId, S } from '../state/store';
@@ -170,11 +171,69 @@ const pulseInst = (cat: PulseCatalog): SuiteInst => ({
   off: c => [pulseOffOp(c.id)],
   offLabel: t('c.pulse.off'), offTip: t('c.pulse.offTip'),
   note: c => { const v = pulseOf(c); const s = v?.style != null ? cat.styles[v.style] : undefined; return s ? `${s.name} · ${Math.round(s.bpm)} BPM` : t('c.pulse.note'); },
-  extra: c => <Genres c={c} cat={cat} />,
+  extra: c => <><Genres c={c} cat={cat} /><PulseSamples c={c} /></>,
 });
 
 export function PulseFace(props: { c: Channel }) {
   return <Show when={pulseCatalog(S.catalog)}>{cat => <SuiteInstPanel c={props.c} inst={pulseInst(cat())} />}</Show>;
+}
+
+/** Pulse's lanes: 32 (the first kit uses 12, the rest are free for samples). */
+const PULSE_LANES = 32;
+
+/** Each lane's sample layer: a recording that plays beside the lane's synth sound when the lane is hit
+ *  (its level, tune and start are the lane's Sample rows; the kick lane also follows Kick › Sample layer). */
+function PulseSamples(props: { c: Channel }) {
+  const loaded = () => pulseSamples(pulseOf(props.c));
+  const free = () => Array.from({ length: PULSE_LANES }, (_, i) => i).filter(i => !loaded().some(s => s.lane === i));
+  const [pick, setPick] = createSignal(-1);
+  const lane = () => (pick() >= 0 && free().includes(pick()) ? pick() : free()[0] ?? -1);
+  const name = (id: number) => S.project.sources.find(s => s.id === id)?.name ?? t('c.pulse.sampleMissing');
+  const load = async (l: number) => {
+    try {
+      const path = await be().pickAudioFile();
+      if (!path) return;
+      // the lane taking it is the undo step
+      const r = await be().importAudio({ paths: [path], step: false });
+      const sid = r.sourceIds[0];
+      if (sid != null && !S.project.sources.some(s => s.id === sid)) await resync();
+      const src = S.project.sources.find(s => s.id === sid);
+      if (!src) throw new Error(r.errors[0]?.error ?? 'the file did not load');
+      const c = chanById(props.c.id) ?? props.c;
+      const msg = t('c.pulse.sampleSay', { lane: l + 1, name: src.name });
+      commit([chanOp(withPulseSample(c, l, src.id))], msg);
+      say(msg);
+    } catch (e) { say(t('c.pulse.sampleFail', { err: String(e).replace(/^Error: /, '') })); }
+  };
+  const clear = (l: number) => {
+    const c = chanById(props.c.id) ?? props.c;
+    const msg = t('c.pulse.sampleOff', { lane: l + 1 });
+    commit([chanOp(withPulseSample(c, l, null))], msg);
+    say(msg);
+  };
+  return (
+    <div class="pulse-samples">
+      <div class="lab" title={t('c.pulse.samplesTip')}>{t('c.pulse.samples')}</div>
+      <For each={loaded()}>
+        {s => (
+          <div class="ctlrow pulse-sample">
+            <span class="lab">{t('c.pulse.lane', { n: s.lane + 1 })}</span>
+            <span class="pulse-sample-name" title={S.project.sources.find(x => x.id === s.source)?.path ?? ''}>{name(s.source)}</span>
+            <button class="smallbtn" title={t('c.pulse.sampleLoadTip')} onClick={() => void load(s.lane)}>{t('c.pulse.sampleReplace')}</button>
+            <button class="smallbtn" title={t('c.pulse.sampleClearTip')} onClick={() => clear(s.lane)}>{t('c.pulse.sampleClear')}</button>
+          </div>
+        )}
+      </For>
+      <Show when={lane() >= 0}>
+        <div class="ctlrow">
+          <select class="sel" aria-label={t('c.pulse.sampleLane')} value={String(lane())} onChange={e => setPick(+e.currentTarget.value)}>
+            <For each={free()}>{i => <option value={String(i)}>{t('c.pulse.lane', { n: i + 1 })}</option>}</For>
+          </select>
+          <button class="smallbtn" title={t('c.pulse.sampleLoadTip')} onClick={() => void load(lane())}>{t('c.pulse.sampleLoad')}</button>
+        </div>
+      </Show>
+    </div>
+  );
 }
 
 /** The genre browser: a group, then a style (its kit and groove load at once); a new kit or

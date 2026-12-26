@@ -545,7 +545,12 @@ impl Engine {
             if let Some(v) = crate::dsp::suite::pstudio::full(ch) {
                 if !ch.frozen {
                     let x = crate::dsp::suite::pstudio::values(v, Some(&project));
-                    let inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), sr, block);
+                    let loaded = v
+                        .samples
+                        .iter()
+                        .filter_map(|(l, s)| takes.get(s).map(|a| (*l as usize, crate::dsp::suite::pstudio::lane_data(a.clone()))))
+                        .collect();
+                    let inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), loaded, sr, block);
                     let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }
                 continue;
@@ -1105,9 +1110,11 @@ pub fn unfreeze_ops(p: &Project, track: u32) -> Result<Vec<Op>, String> {
     let mine: Vec<Id> = p.clips.iter().filter(|x| x.track == k32 && x.kind == ClipKind::Audio).map(|x| x.source).collect();
     for sid in mine.iter().copied().collect::<HashSet<Id>>() {
         let elsewhere = p.clips.iter().any(|x| x.track != k32 && x.kind == ClipKind::Audio && x.source == sid)
-            || p.channels
-                .iter()
-                .any(|c| c.sample_source() == Some(sid) || matches!(&c.src, ChannelSrc::Hybrid { hybrid } if hybrid.sample == Some(sid)))
+            || p.channels.iter().any(|c| {
+                c.sample_source() == Some(sid)
+                    || matches!(&c.src, ChannelSrc::Hybrid { hybrid } if hybrid.sample == Some(sid))
+                    || crate::dsp::suite::pstudio::full(c).is_some_and(|v| v.samples.values().any(|s| *s == sid))
+            })
             || p.comps.iter().any(|cp| cp.takes.iter().any(|tk| tk.source == sid));
         if !elsewhere {
             ops.push(Op::RemoveSource { id: sid });

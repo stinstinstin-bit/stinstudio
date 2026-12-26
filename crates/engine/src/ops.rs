@@ -824,6 +824,10 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 return Err(OpError::Invalid(format!("channel {chan_id} is not a Synth channel")));
             };
             let was = synth.pulse.is_some();
+            // the lanes' own recordings stay through a new kit (they are the user's)
+            if let Some(old) = &synth.pulse {
+                v.samples = old.samples.clone();
+            }
             synth.pulse = (preset.is_some() || style.is_some()).then_some(v);
             // Pulse coming on or off moves the channel between the synth and instrument paths
             if was != synth.pulse.is_some() {
@@ -993,6 +997,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 }
                 if let Some(v) = &synth.pulse {
                     crate::dsp::suite::pstudio::check(v).map_err(OpError::Invalid)?;
+                    if let Some(id) = v.samples.values().find(|s| !p.sources.iter().any(|x| x.id == **s)) {
+                        return Err(OpError::Missing { what: "source", id: *id });
+                    }
                 }
                 if let Some(v) = &synth.grove {
                     crate::dsp::suite::gstudio::check(v).map_err(OpError::Invalid)?;
@@ -1197,6 +1204,14 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 if let ChannelSrc::Hybrid { hybrid } = &mut c.src {
                     if hybrid.sample == Some(*id) {
                         hybrid.sample = None;
+                    }
+                }
+            }
+            // a Pulse lane playing it loses its sample layer (its synth layers play on)
+            for c in p.channels.iter_mut() {
+                if let ChannelSrc::Synth { synth } = &mut c.src {
+                    if let Some(v) = synth.pulse.as_mut() {
+                        v.samples.retain(|_, s| *s != *id);
                     }
                 }
             }

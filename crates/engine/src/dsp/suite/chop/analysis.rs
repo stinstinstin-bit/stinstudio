@@ -531,6 +531,26 @@ pub fn analyze(audio: Arc<Audio>, by: &SliceBy, loop_beats: f64) -> ChopData {
     }
 }
 
+/// A one-shot as a drum lane's sample layer plays it: the whole recording as one slice, read
+/// with Tape pitch (no pitch or hit analysis: a lane plays it from its start, resampled).
+pub fn one_shot(audio: Arc<Audio>) -> ChopData {
+    let frames = audio.frames;
+    let mut slices = points_to_slices(&[0], frames, audio.sr);
+    if let Some(l) = slices.last_mut() {
+        l.word_end = true;
+    }
+    let smp = crate::rt::SmpRt::new(&SamplerState::default(), None);
+    let chans = vec![super::data::hosted_chan(1, Some(audio.clone()), smp, None, 60)];
+    ChopData {
+        audio: Some(audio),
+        slices,
+        base_key: 36,
+        root: 60,
+        hosted: Some(Hosted { chans, base: smp, compat_slices: false }),
+        ..ChopData::default()
+    }
+}
+
 /// Re-chop: a print of Chop's own output, sliced again by transient into a new Chop.
 pub fn rechop(print: Arc<Audio>, sens: f32) -> ChopData {
     analyze(print, &SliceBy::Transient(sens), 0.0)
