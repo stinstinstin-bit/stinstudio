@@ -1644,6 +1644,10 @@ pub struct VertexState {
     /// Chop only: Multi mode's zone map (none on a Vertex or Grove state).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub multi: Option<ChopMulti>,
+    /// Grove only: the mixer insert whose post-fader output Audio in plays on this channel
+    /// (never the master or the channel's own insert); none = silence in Audio in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input: Option<Id>,
 }
 
 /// Chop's Multi zone map: SFZ text whose zones name project sources as `src<id>`
