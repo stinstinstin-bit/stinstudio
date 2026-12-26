@@ -381,6 +381,7 @@ fn render_song_with(preset: &str, song: &Song, overrides: &[(&str, f64)]) -> Vec
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     }];
     let pid = p.patterns[0].id;
     let cid = p.alloc_id();

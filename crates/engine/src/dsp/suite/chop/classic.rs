@@ -19,14 +19,21 @@ use super::parts::{Parts, MAX_PARTS};
 
 /// Part level and pan glide to a new setting with this time constant (no click on a mute).
 const PART_GLIDE_S: f32 = 0.02;
-/// Note ids whose MIDI channel the host told before their note-on arrives.
-const NOTE_CHANS: usize = 32;
+/// Note ids whose MIDI channel the host told before their note-on arrives (a block of a dense
+/// pattern on other channels than 1 tells this many at most before the notes start).
+const NOTE_CHANS: usize = 128;
 
 pub struct Classic {
     pool: Option<Box<VoicePool>>,
+    /// The pool's outputs: Main (track 0) and each part's own output (track `1 + i`).
     tracks: Vec<(Vec<f32>, Vec<f32>)>,
     click: Vec<f32>,
-    dirty: [bool; 1],
+    dirty: [bool; 1 + MAX_PARTS],
+    /// Each part's own output for the block being rendered (Multi's parts with their own
+    /// outputs), and whether anything played into it this block.
+    pub aux: Vec<(Vec<f32>, Vec<f32>)>,
+    pub aux_on: [bool; MAX_PARTS],
+    block_n: usize,
     live: [i32; 128],
     live_on: [bool; 128],
     live_chan: [usize; 128],
@@ -50,6 +57,8 @@ pub struct Classic {
     note_chans: [(i32, u8); NOTE_CHANS],
     note_chans_at: usize,
     sr: f32,
+    /// CCs the Layer knob drives (MIDI on them is ignored).
+    layer_ccs: u128,
 }
 
 /// Chop's face on a hosted multisample channel (Multi), set before each block.
@@ -61,6 +70,8 @@ pub struct MultiKnobs {
     pub attack: f32,
     /// Release override in seconds, or below 0 for each zone's own.
     pub release: f32,
+    /// Interpolation (`keys_chop::Q_*`).
+    pub interp: u8,
 }
 
 /// Chop's face offsets for the hosted channel.
@@ -69,6 +80,8 @@ pub struct Offsets {
     pub start: f32,
     pub semis: f32,
     pub snap: f32,
+    /// Interpolation (`keys_chop::Q_*`; `None`: as saved, Quality).
+    pub interp: Option<u8>,
 }
 
 impl Default for Classic {
@@ -83,7 +96,10 @@ impl Classic {
             pool: None,
             tracks: Vec::new(),
             click: Vec::new(),
-            dirty: [false],
+            dirty: [false; 1 + MAX_PARTS],
+            aux: Vec::new(),
+            aux_on: [false; MAX_PARTS],
+            block_n: 0,
             live: [0; 128],
             live_on: [false; 128],
             live_chan: [0; 128],
@@ -101,6 +117,7 @@ impl Classic {
             note_chans: [(0, 0); NOTE_CHANS],
             note_chans_at: 0,
             sr: 48_000.0,
+            layer_ccs: 0,
         }
     }
 
@@ -139,7 +156,9 @@ impl Classic {
     /// Allocates the pool and its buffers (off the audio thread).
     pub fn prepare(&mut self, sr: f32, max_block: usize) {
         self.pool = Some(Box::new(VoicePool::new(sr)));
-        self.tracks = vec![(vec![0.0; max_block], vec![0.0; max_block])];
+        self.tracks = (0..1 + MAX_PARTS).map(|_| (vec![0.0; max_block], vec![0.0; max_block])).collect();
+        self.aux = (0..MAX_PARTS).map(|_| (vec![0.0; max_block], vec![0.0; max_block])).collect();
+        self.aux_on = [false; MAX_PARTS];
         self.click = vec![0.0; max_block];
         self.live_on = [false; 128];
         self.sr = sr;
@@ -152,6 +171,9 @@ impl Classic {
     /// The resolved settings with Chop's offsets (the saved ones exactly when all are zero).
     pub fn apply(base: &SmpRt, o: &Offsets) -> SmpRt {
         let mut s = *base;
+        if let Some(q) = o.interp {
+            s.interp = q;
+        }
         if o.start != 0.0 {
             s.start = base.start + o.start.clamp(0.0, 0.99) * (base.end - base.start);
         }
@@ -185,6 +207,20 @@ impl Classic {
         ch.keys_knobs.tune = (k.semis as f64 / 12.0).exp2();
         ch.keys_knobs.attack = k.attack.max(0.0);
         ch.keys_release = k.release;
+        ch.keys_knobs.interp = k.interp;
+    }
+
+    /// The Layer knob (0..1) on the CCs `mask` names (the maps whose Layer-select axis follows
+    /// the knob): it reaches the voice as those CCs, and MIDI on them is ignored. Once a block.
+    pub fn set_layer(&mut self, mask: u128, x: f32) {
+        self.layer_ccs = mask;
+        let Some(pool) = self.pool.as_mut() else { return };
+        let mut m = mask;
+        while m != 0 {
+            let cc = m.trailing_zeros() as u8;
+            m &= m - 1;
+            pool.set_cc(cc, x);
+        }
     }
 
     /// One event. `slices`: the note plays the old slice channel (index 1).
@@ -206,6 +242,7 @@ impl Classic {
                     let va = self.vel_amt.clamp(0.0, 1.0);
                     vel = 1.0 - va + va * vel;
                     pool.set_morph(self.morph);
+                    pool.set_note_chan(ch);
                     let n_parts = h.chans.len().min(MAX_PARTS).min(self.parts.n.max(1));
                     let shared = h.chans[..n_parts].iter().filter(|c| c.keys.is_some()).count() > 1;
                     let mut started = 0u8;
@@ -231,7 +268,9 @@ impl Classic {
                         } else if let Some(n) = if p == 0 { self.rr.next(tk) } else { self.part_rr[p].next(tk) } {
                             pool.set_round_robin(tk, n);
                         }
-                        if pool.note_on(&h.chans[p], p, Dest::Track(0), tk, vel) {
+                        // a part with its own output plays into it (the pool's track `1 + p`)
+                        let out = if self.parts.p[p].own { 1 + p } else { 0 };
+                        if pool.note_on(&h.chans[p], p, Dest::Track(out), tk, vel) {
                             started |= 1 << p;
                             self.live_key[k][p] = tk;
                         }
@@ -255,6 +294,8 @@ impl Classic {
             }
             InstMsg::NoteOff { key, id } => {
                 let k = key as usize & 127;
+                // a held keyswitch (`sw_down`) lets go whatever the note was
+                pool.key_up(key & 127);
                 if self.live_on[k] && self.live[k] == id {
                     self.live_on[k] = false;
                     let bits = std::mem::take(&mut self.live_parts[k]);
@@ -282,8 +323,10 @@ impl Classic {
                     self.live_on = [false; 128];
                     self.live_parts = [0; 128];
                 }
-                // every other CC reaches the multisample voice's `*_onccN` modulations (a sampler
-                // channel's voice reads none)
+                // the Layer knob holds the CCs it drives
+                c if c < 128 && self.layer_ccs & (1u128 << c) != 0 => {}
+                // every other CC reaches the multisample voice's `*_onccN` modulations and live
+                // conditions (a sampler channel's voice reads none)
                 _ => pool.set_cc(cc, value),
             },
             InstMsg::Bend(v) => {
@@ -309,8 +352,9 @@ impl Classic {
         self.live_parts = [0; 128];
     }
 
-    /// Adds `l.len()` samples of the pool.
-    pub fn render(&mut self, h: &mut Hosted, l: &mut [f32], r: &mut [f32], bpm: f64) {
+    /// Adds `l.len()` samples of the pool, from frame `at` of the block: Main into `l`/`r`, the
+    /// parts with their own outputs into [`Self::aux`].
+    pub fn render(&mut self, h: &mut Hosted, l: &mut [f32], r: &mut [f32], bpm: f64, at: usize) {
         let Some(pool) = self.pool.as_mut() else { return };
         let n = l.len().min(self.click.len());
         // Multi's parts: each part's level and pan glide toward their settings across the piece
@@ -330,15 +374,42 @@ impl Classic {
                 self.part_pan[i] = pn;
             }
         }
+        // Main is always read (exactly as before parts had outputs); an own output only when
+        // a voice played into it
         let (tl, tr) = &mut self.tracks[0];
         tl[..n].fill(0.0);
         tr[..n].fill(0.0);
+        for t in 1..self.tracks.len() {
+            if self.dirty[t] {
+                let (tl, tr) = &mut self.tracks[t];
+                tl[..n].fill(0.0);
+                tr[..n].fill(0.0);
+            }
+        }
+        self.dirty = [false; 1 + MAX_PARTS];
         self.click[..n].fill(0.0);
         pool.render(n, &mut self.tracks, &mut [], &mut self.click[..n], &h.chans, &mut self.dirty, bpm);
         let (tl, tr) = &self.tracks[0];
         for i in 0..n {
             l[i] += tl[i];
             r[i] += tr[i];
+        }
+        let full = self.block_n;
+        for p in 0..MAX_PARTS.min(self.aux.len()) {
+            if !self.dirty[1 + p] || at + n > full {
+                continue;
+            }
+            let (al, ar) = &mut self.aux[p];
+            if !self.aux_on[p] {
+                al[..full].fill(0.0);
+                ar[..full].fill(0.0);
+                self.aux_on[p] = true;
+            }
+            let (tl, tr) = &self.tracks[1 + p];
+            for i in 0..n {
+                al[at + i] += tl[i];
+                ar[at + i] += tr[i];
+            }
         }
     }
 
@@ -347,6 +418,8 @@ impl Classic {
     #[allow(clippy::too_many_arguments)]
     pub fn process(&mut self, h: &mut Hosted, events: &[InstEvent], l: &mut [f32], r: &mut [f32], bpm: f64, slices: bool, o: &Offsets) {
         let n = l.len();
+        self.block_n = n.min(self.click.len());
+        self.aux_on = [false; MAX_PARTS];
         let mut at = 0;
         let mut k = 0;
         while at < n || k < events.len() {
@@ -358,7 +431,7 @@ impl Classic {
                 break;
             }
             let end = events.get(k).map_or(n, |e| (e.offset as usize).min(n));
-            self.render(h, &mut l[at..end], &mut r[at..end], bpm);
+            self.render(h, &mut l[at..end], &mut r[at..end], bpm, at);
             at = end;
         }
     }

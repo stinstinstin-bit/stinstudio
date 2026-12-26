@@ -109,6 +109,44 @@ pub fn drop_source(c: &mut Channel, id: Id) -> bool {
     true
 }
 
+/// The mixer insert (by index in `p`) each part of channel `c`'s Multi plays into when the part
+/// has its own output ([`crate::model::ChopPartSet::out`]), as the host routes Chop's extra
+/// outputs (part `i` is extra output `i`); `None` for a part on Main, one whose insert is gone,
+/// and every channel that plays no Chop instance with parts.
+pub fn part_outs(c: &Channel, p: &Project) -> [Option<u32>; crate::processor::MAX_AUX_OUTS] {
+    let mut o = [None; crate::processor::MAX_AUX_OUTS];
+    let Some(m) = full(c).and_then(|v| v.multi.as_deref()) else { return o };
+    let sets = std::iter::once(&m.part).chain(m.parts.iter().map(|x| &x.set));
+    for (slot, s) in o.iter_mut().zip(sets) {
+        *slot = s.out.and_then(|id| p.inserts.iter().position(|x| x.id == id)).map(|k| k as u32);
+    }
+    o
+}
+
+/// The mixer inserts (by id) channel `c`'s Multi parts play into on their own outputs.
+pub fn part_out_ids(c: &Channel) -> impl Iterator<Item = Id> + '_ {
+    chop_state(c)
+        .and_then(|v| v.multi.as_deref())
+        .into_iter()
+        .flat_map(|m| std::iter::once(&m.part).chain(m.parts.iter().map(|x| &x.set)))
+        .filter_map(|s| s.out)
+}
+
+/// Insert `id` left the mixer: every part of channel `c`'s Multi that played into it plays on
+/// Main again. `true` when one did.
+pub fn drop_part_outs(c: &mut Channel, id: Id) -> bool {
+    let Some(Some(v)) = chop_state_mut(c) else { return false };
+    let Some(m) = v.multi.as_deref_mut() else { return false };
+    let mut hit = false;
+    for s in std::iter::once(&mut m.part).chain(m.parts.iter_mut().map(|x| &mut x.set)) {
+        if s.out == Some(id) {
+            s.out = None;
+            hit = true;
+        }
+    }
+    hit
+}
+
 /// The Chop state of a channel that plays a Chop instance; `None` for every other channel.
 pub fn full(c: &Channel) -> Option<&ChopState> {
     chop_state(c).filter(|v| is_full(v))
@@ -147,6 +185,9 @@ pub struct DataKey {
     root: u8,
     /// Multi's zone maps (every part's), when it plays them.
     maps: Vec<String>,
+    /// Whether each part's zones play at their recordings' level ([`crate::model::ChopMulti::part_unity`]):
+    /// built into the part's map, so a change rebuilds it.
+    unity: Vec<bool>,
     /// Multi's part settings: a change of these alone goes over as [`Parts`], the maps stay.
     parts: Parts,
     /// How the maps are held ([`DataKey::held`]): Stream mode, Purge's keys, recordings on disk.
@@ -162,6 +203,7 @@ impl DataKey {
             && self.slices == o.slices
             && self.root == o.root
             && self.maps == o.maps
+            && self.unity == o.unity
             && self.held == o.held
     }
 
@@ -252,9 +294,13 @@ fn wants_variant(v: &[f32]) -> bool {
 pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
     let ChannelSrc::Sample { source, sampler, slices, chop } = &c.src else { return None };
     let mode = kit::choice(v[cp::MODE], cp::MODES.len());
-    let (maps, parts) = match chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_deref()) {
-        Some(m) => (parts::maps(m).map(str::to_owned).collect(), Parts::of(m)),
-        None => (Vec::new(), Parts::default()),
+    let (maps, unity, parts) = match chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_deref()) {
+        Some(m) => {
+            let maps: Vec<String> = parts::maps(m).map(str::to_owned).collect();
+            let unity = (0..maps.len()).map(|i| m.part_unity(i)).collect();
+            (maps, unity, Parts::of(m))
+        }
+        None => (Vec::new(), Vec::new(), Parts::default()),
     };
     let mut rows = vec![u64::from(!hosted(mode))];
     if !hosted(mode) {
@@ -270,6 +316,7 @@ pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
         slices: slices.iter().map(|s| s.to_bits()).collect(),
         root: c.root,
         maps,
+        unity,
         parts,
         held: Vec::new(),
     })
@@ -423,13 +470,13 @@ pub fn presets() -> Vec<Preset> {
 /// Each mode's eight big controls (Slice, Multi, Classic, Loop, Vocal), in table rows.
 const FACES: [[usize; 8]; 5] = [
     [cp::START, cp::SLICE_BY_ROW, cp::PITCH, cp::FORMANT, cp::PLAY_ROW, cp::ROLL_ROW, cp::SNAP, cp::ERA_ROW],
-    [cp::PITCH, cp::TUNE, cp::TONE, cp::GAIN, cp::RR_ROW, cp::MORPH, cp::SNAP, cp::ERA_ROW],
+    [cp::PITCH, cp::LAYER, cp::TONE, cp::GAIN, cp::RR_ROW, cp::MORPH, cp::SNAP, cp::ERA_ROW],
     [cp::START, cp::PITCH, cp::TUNE, cp::SNAP, cp::TRIGGER_ROW, cp::TONE, cp::ERA_ROW, cp::GAIN],
     [cp::STRETCH_ROW, cp::LOOP_START_ROW, cp::LOOP_BEATS, cp::KEY_FOLLOW, cp::SRC_KEY_ROW, cp::PITCH, cp::ERA_ROW, cp::GAIN],
     [cp::SLICE_BY_ROW, cp::KEY_FIT, cp::CHARACTER, cp::SPREAD, cp::PITCH_RANGE, cp::FORMANT_RANGE, cp::THROW, cp::DENSITY],
 ];
 
-const TIPS: [(usize, &str); 11] = [
+const TIPS: [(usize, &str); 13] = [
     (cp::START, "Where in the recording each hit starts"),
     (cp::SNAP, "Left: tighter, punchier hits. Right: softer, swelling ones"),
     (cp::ERA_ROW, "The sound of an old sampler"),
@@ -441,6 +488,8 @@ const TIPS: [(usize, &str); 11] = [
     (cp::RR_ROW, "Multi: which of a key's recordings plays next"),
     (cp::VEL_AMT, "How much how hard you play counts"),
     (cp::MORPH, "Multi: notes between two recorded loudnesses turn smoothly into the louder one"),
+    (cp::LAYER, "Multi: picks which layer of zones plays, when the map's layers follow this knob"),
+    (cp::INTERP_ROW, "How smoothly recordings are read when played away from their pitch: Eco is lightest, Best is cleanest"),
 ];
 
 pub fn face() -> SuiteFace {
@@ -456,16 +505,33 @@ pub fn face() -> SuiteFace {
     }
 }
 
-/// Chop in the catalog: its table, presets and face.
+/// A preset that plays a factory instrument: the app loads the instrument (`chop_kit_load`) with
+/// the preset's values.
+#[derive(serde::Serialize)]
+pub struct KitPreset {
+    pub preset: usize,
+    pub kit: &'static str,
+    /// The instrument's name (a loaded map's `from`).
+    pub name: &'static str,
+}
+
+/// Chop in the catalog: its table, presets and face, and which presets play a factory instrument.
 #[derive(serde::Serialize)]
 pub struct ChopCatalog {
     pub params: &'static [ParamDef],
     pub presets: Vec<Preset>,
     pub face: SuiteFace,
+    pub kits: Vec<KitPreset>,
 }
 
 pub fn catalog() -> ChopCatalog {
-    ChopCatalog { params: table(), presets: presets(), face: face() }
+    let kits = (0..cpre::PRESETS.len())
+        .filter_map(|i| {
+            let k = super::chop::kits::kit(cpre::kit_of(i)?)?;
+            Some(KitPreset { preset: i, kit: k.id, name: k.name })
+        })
+        .collect();
+    ChopCatalog { params: table(), presets: presets(), face: face(), kits }
 }
 
 // ------------------------------------------------------------------ upgrade of older channels

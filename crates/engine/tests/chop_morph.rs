@@ -175,6 +175,7 @@ fn keys_project(notes: Vec<Note>) -> Project {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     }];
     p.clips = vec![Clip {
         warp: Vec::new(),

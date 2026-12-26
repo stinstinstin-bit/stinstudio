@@ -42,6 +42,13 @@ fn data(text: &str, audio: &HashMap<u64, Arc<Audio>>) -> ChopData {
     ChopData::from_multi(None, bank, info)
 }
 
+/// [`data`] for a map that plays at its recordings' level (`ChopMulti::unity`: auto-sampled).
+fn data_unity(text: &str, audio: &HashMap<u64, Arc<Audio>>) -> ChopData {
+    let (mut bank, info) = multi::build(text, |id| audio.get(&id).cloned()).unwrap().expect("all loaded");
+    bank.set_unity(true);
+    ChopData::from_multi(None, bank, info)
+}
+
 fn chop(v: &[f32], d: ChopData) -> Chop {
     let mut c = Chop::new();
     c.set_values(v);
@@ -307,7 +314,7 @@ fn auto_sampled_pad_loops_without_clicks() {
     let (t, a, looped) = sample_pad(&spec);
     assert_eq!(looped, spec.takes(), "every sustained take loops");
     // held for 6 s: the 1.5 s recording wraps its loop several times
-    let mut c = chop(&vals(&[]), data(&t, &a));
+    let mut c = chop(&vals(&[]), data_unity(&t, &a));
     let n = 6 * SR as usize;
     let (l, r) = run(&mut c, &[(0, note_on(60, 1.0, 1)), (n - 4800, note_off(60, 1))], n, 512);
     assert!(l.iter().chain(&r).all(|x| x.is_finite()));
@@ -336,7 +343,7 @@ fn auto_sampled_velocity_response_and_level_match_the_source() {
     };
     let mut prev = 0.0;
     for v in [10u8, 25, 42, 60, 85, 100, 115, 127] {
-        let mut c = chop(&vals(&[]), data(&t, &a));
+        let mut c = chop(&vals(&[]), data_unity(&t, &a));
         let (l, _) = run(&mut c, &[(0, note_on(60, f32::from(v) / 127.0, 1))], 40000, 256);
         let got = rms(&l[4800..40000]);
         let want = src_rms(v);

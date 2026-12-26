@@ -124,7 +124,8 @@ pub const ALLOW_PICKUP: usize = 68;
 pub const ALLOW_ENDS: usize = 69;
 pub const RR_ROW: usize = 70;
 pub const MORPH: usize = 71;
-pub const COUNT: usize = 72;
+pub const LAYER: usize = 72;
+pub const COUNT: usize = 73;
 
 static PARAMS: [ParamDef; COUNT] = [
     // the face
@@ -201,6 +202,7 @@ static PARAMS: [ParamDef; COUNT] = [
     toggle("allow_ends", "Phrase ends", true),
     pick("rr_mode", "Round robin", 0.0, &RR_ORDER),
     knob("morph", "Velocity Morph", 0.0, 100.0, 0.0, "%"),
+    knob("layer", "Layer", 0.0, 127.0, 0.0, ""),
 ];
 
 pub fn params() -> &'static [ParamDef] {
@@ -212,7 +214,7 @@ pub fn index_of(id: &str) -> Option<usize> {
 }
 
 /// (index, id) for every named index constant, for the tests.
-pub const NAMED: [(usize, &str); 32] = [
+pub const NAMED: [(usize, &str); 33] = [
     (START, "start"),
     (PITCH, "pitch"),
     (FORMANT, "formant"),
@@ -245,4 +247,5 @@ pub const NAMED: [(usize, &str); 32] = [
     (SCALE_ROW, "scale"),
     (RR_ROW, "rr_mode"),
     (MORPH, "morph"),
+    (LAYER, "layer"),
 ];

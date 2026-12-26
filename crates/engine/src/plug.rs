@@ -9,7 +9,7 @@
 //! thread only moves events between fixed-capacity buffers.
 
 use crate::model::Id;
-use crate::processor::{InstEvent, InstMsg, Instrument, ProcessCtx, MAX_INST_EVENTS};
+use crate::processor::{InstEvent, InstMsg, Instrument, ProcessCtx, MAX_AUX_OUTS, MAX_INST_EVENTS};
 use crate::rt::{ChanRt, InsertRt};
 use crate::synth::{pan_gains, Dest};
 
@@ -44,6 +44,9 @@ pub struct PlugInst {
     pedal: bool,
     bl: Vec<f32>,
     br: Vec<f32>,
+    /// An extra output's chunk at the channel's gain ([`Instrument::aux_out`]).
+    xl: Vec<f32>,
+    xr: Vec<f32>,
     /// Output gains as the previous block played them (glide to the new ones).
     gain: (f32, f32),
     /// Level of the route the latest note took on top of the channel's (the fader of a
@@ -76,6 +79,8 @@ impl PlugInst {
             pedal: false,
             bl: vec![0.0; max_block.max(1)],
             br: vec![0.0; max_block.max(1)],
+            xl: vec![0.0; max_block.max(1)],
+            xr: vec![0.0; max_block.max(1)],
             gain: (0.0, 0.0),
             route: 1.0,
             notes: None,
@@ -142,10 +147,21 @@ impl PlugInst {
     /// note's detune in cents (see [`InstMsg::NoteOn`]).
     #[allow(clippy::too_many_arguments)]
     pub fn note(&mut self, delay: u32, len: u32, key: u8, vel: f32, dest: Dest, route: f32, fine: f32) {
+        self.note_ch(delay, len, key, vel, dest, route, fine, 0);
+    }
+
+    /// [`Self::note`] on MIDI channel `mch` (0..15, a pattern note's [`crate::model::Note::mch`]),
+    /// which the instrument is told ([`Instrument::note_channel`]) unless Keystone in front of it
+    /// makes its own notes. Channel 1 (0) is what an untold note counts as anyway.
+    #[allow(clippy::too_many_arguments)]
+    pub fn note_ch(&mut self, delay: u32, len: u32, key: u8, vel: f32, dest: Dest, route: f32, fine: f32, mch: u8) {
         if self.pending.len() + 2 > self.pending.capacity() {
             return;
         }
         let id = self.new_id();
+        if self.notes.is_none() && mch & 15 != 0 {
+            self.inst.note_channel(id, mch & 15);
+        }
         let at = self.now + u64::from(delay);
         self.dest = Some(dest);
         self.route = if route.is_finite() { route.max(0.0) } else { 1.0 };
@@ -213,6 +229,14 @@ impl PlugInst {
         }
     }
 
+    /// A controller move `delay` samples from now (a pattern's controller lane): placed among
+    /// the scheduled notes, so a note starting with it hears it.
+    pub fn cc_at(&mut self, delay: u32, cc: u8, v: f32) {
+        if cc < 128 && v.is_finite() {
+            self.push(self.now + u64::from(delay), InstMsg::Control { cc, value: v.clamp(0.0, 1.0) });
+        }
+    }
+
     /// Releases every live key, the pedal and the bend.
     pub fn all_notes_off(&mut self) {
         for k in 0..128 {
@@ -248,6 +272,18 @@ impl PlugInst {
     /// Renders `n` frames and hands them to `sink`, scaled by the output gains (gliding from
     /// the previous call's).
     pub fn process(&mut self, n: usize, ctx: &ProcessCtx, gl: f32, gr: f32, mut sink: impl FnMut(usize, &[f32], &[f32])) {
+        self.process_outs(n, ctx, gl, gr, |out, o, a, b| {
+            if out == 0 {
+                sink(o, a, b)
+            }
+        });
+    }
+
+    /// [`Self::process`] with the instrument's extra outputs ([`Instrument::aux_out`]) too:
+    /// `sink(out, offset, l, r)` gets the main output as `out` 0 and extra output `k` as
+    /// `out` `k + 1`, each at the same gains (the channel's level, pan and mute reach every
+    /// output, so the outputs together are the channel's mix).
+    pub fn process_outs(&mut self, n: usize, ctx: &ProcessCtx, gl: f32, gr: f32, mut sink: impl FnMut(usize, usize, &[f32], &[f32])) {
         let max = self.bl.len();
         let (gl, gr) = (gl * self.route, gr * self.route);
         let mut done = 0;
@@ -294,15 +330,33 @@ impl PlugInst {
                 None => self.inst.process(&self.batch, l, r, &c),
             }
             let inv = 1.0 / n as f32;
+            let scale = |src: (&[f32], &[f32]), l: &mut [f32], r: &mut [f32]| {
+                for i in 0..m.min(src.0.len()).min(src.1.len()) {
+                    let t = (done + i + 1) as f32 * inv;
+                    let (a, b) = (src.0[i], src.1[i]);
+                    // a misbehaving plugin must not poison the mix
+                    let (a, b) = (if a.is_finite() { a } else { 0.0 }, if b.is_finite() { b } else { 0.0 });
+                    l[i] = a * (g0l + (gl - g0l) * t);
+                    r[i] = b * (g0r + (gr - g0r) * t);
+                }
+            };
             for i in 0..m {
                 let t = (done + i + 1) as f32 * inv;
                 let (a, b) = (l[i], r[i]);
-                // a misbehaving plugin must not poison the mix
                 let (a, b) = (if a.is_finite() { a } else { 0.0 }, if b.is_finite() { b } else { 0.0 });
                 l[i] = a * (g0l + (gl - g0l) * t);
                 r[i] = b * (g0r + (gr - g0r) * t);
             }
-            sink(done, l, r);
+            sink(0, done, l, r);
+            for k in 0..MAX_AUX_OUTS {
+                let Some((a, b)) = self.inst.aux_out(k) else { continue };
+                if a.len() < m || b.len() < m {
+                    continue;
+                }
+                let (xl, xr) = (&mut self.xl[..m], &mut self.xr[..m]);
+                scale((&a[..m], &b[..m]), xl, xr);
+                sink(k + 1, done, xl, xr);
+            }
             self.now = end;
             done += m;
         }
@@ -436,26 +490,41 @@ impl PlugBank {
             let (g, pan) = chan.map(|c| (if c.on { c.gain } else { 0.0 }, c.pan)).unwrap_or((0.0, 0.0));
             let (pl, pr) = pan_gains(pan);
             let dest = s.dest.or_else(|| chan.map(|c| Dest::Insert(c.home)));
-            let out: Option<(&mut [f32], &mut [f32])> = match dest {
-                Some(Dest::Track(t)) => tracks.get_mut(t).map(|(l, r)| {
-                    track_dirty[t] = true;
-                    (&mut l[..], &mut r[..])
-                }),
-                Some(Dest::Insert(k)) => inserts.get_mut(k).map(|i| {
-                    i.dirty = true;
-                    (&mut i.l[..], &mut i.r[..])
-                }),
-                _ => None,
-            };
-            match out {
-                Some((l, r)) => s.process(n, ctx, g * pl, g * pr, |o, a, b| {
-                    for i in 0..a.len() {
-                        l[o + i] += a[i];
-                        r[o + i] += b[i];
-                    }
-                }),
-                None => s.process(n, ctx, 0.0, 0.0, |_, _, _| {}),
+            // the extra outputs' inserts (Chop's parts): one that is not resolved plays where
+            // the main output does
+            let outs = chan.map_or([None; MAX_AUX_OUTS], |c| c.outs);
+            if !matches!(dest, Some(Dest::Track(_)) | Some(Dest::Insert(_))) {
+                s.process_outs(n, ctx, 0.0, 0.0, |_, _, _, _| {});
+                continue;
             }
+            s.process_outs(n, ctx, g * pl, g * pr, |out, o, a, b| {
+                let to = match out.checked_sub(1).and_then(|k| outs.get(k).copied().flatten()) {
+                    Some(k) if (k as usize) < inserts.len() => Dest::Insert(k as usize),
+                    _ => dest.unwrap_or(Dest::Insert(0)),
+                };
+                let (l, r): (&mut [f32], &mut [f32]) = match to {
+                    Dest::Track(t) => match tracks.get_mut(t) {
+                        Some((l, r)) => {
+                            track_dirty[t] = true;
+                            (&mut l[..], &mut r[..])
+                        }
+                        None => return,
+                    },
+                    Dest::Insert(k) => match inserts.get_mut(k) {
+                        Some(i) => {
+                            i.dirty = true;
+                            (&mut i.l[..], &mut i.r[..])
+                        }
+                        None => return,
+                    },
+                    Dest::Click => return,
+                };
+                let m = a.len().min(l.len().saturating_sub(o)).min(r.len().saturating_sub(o));
+                for i in 0..m {
+                    l[o + i] += a[i];
+                    r[o + i] += b[i];
+                }
+            });
         }
     }
 }

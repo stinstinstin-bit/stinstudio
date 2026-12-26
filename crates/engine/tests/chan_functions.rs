@@ -15,7 +15,20 @@ const BLOCK: usize = 256;
 // ------------------------------------------------------------------ the note transform
 
 fn n(beat: f64, len: f64, key: u8, vel: f32) -> NoteRt {
-    NoteRt { beat, len, sampler_trigger: Some(false), chan: 0, key, vel, pan: 0.0, fine: 0.0, slide: false, origin: 0.0, glide: 0.0 }
+    NoteRt {
+        beat,
+        len,
+        sampler_trigger: Some(false),
+        chan: 0,
+        key,
+        vel,
+        pan: 0.0,
+        fine: 0.0,
+        slide: false,
+        origin: 0.0,
+        glide: 0.0,
+        mch: 0,
+    }
 }
 
 fn arp(mode: u8, rate: u8, range: u8, gate: f32) -> ChanFunc {
@@ -213,6 +226,7 @@ fn engine(name: &str, notes: &[N], f: ChanFunc) -> (Arc<Engine>, Id) {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     };
     let clip = Clip {
         warp: Vec::new(),

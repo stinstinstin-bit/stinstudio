@@ -489,6 +489,7 @@ mod studio {
             channel_loops: Default::default(),
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
+            cc: Vec::new(),
         };
         let clip = Clip {
             warp: Vec::new(),

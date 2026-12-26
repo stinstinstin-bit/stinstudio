@@ -81,6 +81,20 @@ describe('planSplitByChannel', () => {
     expect(isInRolePalette('bass', after.tracks[2].color)).toBe(true);
   });
 
+  it('gives each new pattern its channel\'s controller lanes', () => {
+    const beat: Pattern = {
+      id: 1, name: 'Beat', color: '#4f8ef7', len: 4,
+      notes: [{ ch: 10, step: 0, len: 1 }, { ch: 12, step: 8, len: 2 }],
+      cc: [{ ch: 12, cc: 74, points: [{ t: 0, v: 0.25 }, { t: 2, v: 1 }] }, { ch: 10, cc: 1, points: [{ t: 1, v: 0.5 }] }],
+    };
+    const p = makeProject([mkTrack(101, 'Track 1')], [mkChan(10, 'Kick'), mkChan(12, '808 Bass')], [beat], [mkClip(201, 0, 'pat', 1, 0, 4)]);
+    let nextId = 500;
+    const after = applyAll(p, planSplitByChannel(p, beat, () => nextId++)!.ops);
+    const of = (ch: number) => after.patterns.find(x => x.notes.length && x.notes.every(n => n.ch === ch) && x.id !== 1)!;
+    expect(of(12).cc).toEqual([{ ch: 12, cc: 74, points: [{ t: 0, v: 0.25 }, { t: 2, v: 1 }] }]);
+    expect(of(10).cc).toEqual([{ ch: 10, cc: 1, points: [{ t: 1, v: 0.5 }] }]);
+  });
+
   it('reuses completely empty default tracks below without bloating track count', () => {
     const chKick = mkChan(10, 'Kick');
     const chSnare = mkChan(11, 'Snare');

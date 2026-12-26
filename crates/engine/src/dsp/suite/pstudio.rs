@@ -181,6 +181,7 @@ pub fn groove_pattern(v: &PulseState, ch: Id, id: Id, var: usize, bars: u32) -> 
         channel_loops: BTreeMap::new(),
         channel_rates: BTreeMap::new(),
         channel_loop_modes: BTreeMap::new(),
+        cc: Vec::new(),
     })
 }
 

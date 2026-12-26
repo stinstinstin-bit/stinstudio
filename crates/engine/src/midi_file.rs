@@ -39,6 +39,18 @@ pub struct SmfSig {
     pub den: u16,
 }
 
+/// A controller move in a file: CC `cc` to `value` (0..127) at `beat`.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct SmfCc {
+    /// Beats from the start of the file.
+    pub beat: f64,
+    pub cc: u8,
+    pub value: u8,
+}
+
+/// The most controller moves one import takes (a busy hour of a hand on two knobs).
+pub const MAX_CCS: usize = 1 << 20;
+
 /// The notes one MIDI channel plays in one track.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -52,6 +64,10 @@ pub struct Part {
     /// General MIDI program of the channel's first program change.
     pub program: Option<u8>,
     pub notes: Vec<SmfNote>,
+    /// The channel's controller moves in the track, in time order (not the sustain pedal 64,
+    /// whose holds are not notes' lengths here, nor the channel-mode messages 120..=127).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ccs: Vec<SmfCc>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -109,6 +125,7 @@ pub fn parse(bytes: &[u8]) -> Result<MidiFile, String> {
     let mut too_deep = false;
     let mut parts: Vec<Part> = vec![];
     let mut total = 0usize;
+    let mut total_cc = 0usize;
     for (ti, track) in smf.tracks.iter().enumerate() {
         let mut tick = 0u64;
         let mut name: Option<String> = None;
@@ -118,6 +135,7 @@ pub fn parse(bytes: &[u8]) -> Result<MidiFile, String> {
         // its note-off ends the oldest one first, as synthesizers do
         let mut open: HashMap<(u8, u8), Vec<(u64, u8)>> = HashMap::new();
         let mut notes: HashMap<u8, Vec<SmfNote>> = HashMap::new();
+        let mut ccs: HashMap<u8, Vec<SmfCc>> = HashMap::new();
         let close = |notes: &mut HashMap<u8, Vec<SmfNote>>, ch: u8, key: u8, on: (u64, u8), off: u64| {
             notes.entry(ch).or_default().push(SmfNote { key, vel: on.1, start: beats(on.0), len: beats(off.max(on.0 + 1) - on.0) });
         };
@@ -145,6 +163,16 @@ pub fn parse(bytes: &[u8]) -> Result<MidiFile, String> {
                         }
                         MidiMessage::ProgramChange { program: p } => {
                             program.entry(ch).or_insert(p.as_int());
+                        }
+                        MidiMessage::Controller { controller, value } if crate::model::cc_lane_ok(controller.as_int()) => {
+                            total_cc += 1;
+                            if total_cc <= MAX_CCS {
+                                ccs.entry(ch).or_default().push(SmfCc {
+                                    beat: beats(tick),
+                                    cc: controller.as_int(),
+                                    value: value.as_int(),
+                                });
+                            }
                         }
                         _ => {}
                     }
@@ -185,7 +213,10 @@ pub fn parse(bytes: &[u8]) -> Result<MidiFile, String> {
                 (Some(n), true) => format!("{n} · {fallback}"),
                 (None, _) => instrument.clone().filter(|_| !several).unwrap_or(fallback),
             };
-            parts.push(Part { track: ti, channel: ch, name, program: prog, notes: list });
+            // a channel's controller moves go with its notes (moves on a channel without notes have
+            // nothing to play into)
+            let cc = ccs.remove(&ch).unwrap_or_default();
+            parts.push(Part { track: ti, channel: ch, name, program: prog, notes: list, ccs: cc });
         }
     }
     tempos.sort_by_key(|t| t.0);
@@ -273,6 +304,27 @@ pub struct OutTrack {
     pub notes: Vec<SmfNote>,
 }
 
+/// What a track writes beyond [`OutTrack`]: each note's own MIDI channel (as many as its
+/// notes, in their order; empty: every note on the track's channel) and its controller moves
+/// (on the track's channel).
+#[derive(Clone, Debug, Default)]
+pub struct TrackMore {
+    pub note_channels: Vec<u8>,
+    pub ccs: Vec<SmfCc>,
+}
+
+/// [`write`] with each track's [`TrackMore`] (`more[i]` for `tracks[i]`; missing ones write
+/// as [`write`] does).
+pub fn write_more(
+    tempo_events: &[(f64, f64)],
+    title: &str,
+    tracks: &[OutTrack],
+    sigs: &[(f64, u8, u8)],
+    more: &[TrackMore],
+) -> Result<Vec<u8>, String> {
+    write_inner(tempo_events, title, tracks, sigs, more)
+}
+
 /// A format 1 file: a tempo track (the tempo events, then the signatures), then one track
 /// per part. `tempo_events` are `(beat, bpm)` in play order — the caller serializes the
 /// project's map (holds once, ramps stepped per beat at each interval's effective BPM,
@@ -281,6 +333,16 @@ pub struct OutTrack {
 /// changes (den the unit's denominator: 4/4 is `(0, 4, 4)`); an empty list, or one not
 /// starting at beat 0, writes the 4/4 opener at tick 0 first.
 pub fn write(tempo_events: &[(f64, f64)], title: &str, tracks: &[OutTrack], sigs: &[(f64, u8, u8)]) -> Result<Vec<u8>, String> {
+    write_inner(tempo_events, title, tracks, sigs, &[])
+}
+
+fn write_inner(
+    tempo_events: &[(f64, f64)],
+    title: &str,
+    tracks: &[OutTrack],
+    sigs: &[(f64, u8, u8)],
+    more: &[TrackMore],
+) -> Result<Vec<u8>, String> {
     let mut smf = Smf::new(Header::new(Format::Parallel, Timing::Metrical(u15::new(PPQ))));
     let mut head: Vec<TrackEvent> = vec![];
     let names: Vec<Vec<u8>> = std::iter::once(title).chain(tracks.iter().map(|t| t.name.as_str())).map(|s| s.as_bytes().to_vec()).collect();
@@ -327,12 +389,24 @@ pub fn write(tempo_events: &[(f64, f64)], title: &str, tracks: &[OutTrack], sigs
         // (tick, order, event): note-offs sort before note-ons at the same tick, so a repeated
         // key is not cut by its own previous note
         let mut evs: Vec<(u64, u8, TrackEventKind)> = vec![];
-        for n in &t.notes {
+        let extra = more.get(k);
+        let own = extra.map(|m| m.note_channels.as_slice()).filter(|c| c.len() == t.notes.len());
+        for (j, n) in t.notes.iter().enumerate() {
             let a = to_tick(n.start);
             let b = to_tick(n.start + n.len).max(a + 1);
             let key = u7::new(n.key.min(127));
-            evs.push((a, 1, TrackEventKind::Midi { channel: ch, message: MidiMessage::NoteOn { key, vel: u7::new(n.vel.clamp(1, 127)) } }));
-            evs.push((b, 0, TrackEventKind::Midi { channel: ch, message: MidiMessage::NoteOff { key, vel: u7::new(64) } }));
+            let nch = own.map_or(ch, |c| u4::new(c[j].min(15)));
+            evs.push((
+                a,
+                2,
+                TrackEventKind::Midi { channel: nch, message: MidiMessage::NoteOn { key, vel: u7::new(n.vel.clamp(1, 127)) } },
+            ));
+            evs.push((b, 0, TrackEventKind::Midi { channel: nch, message: MidiMessage::NoteOff { key, vel: u7::new(64) } }));
+        }
+        // a controller move goes before a note that starts with it (the note hears it)
+        for c in extra.map(|m| m.ccs.as_slice()).unwrap_or_default() {
+            let message = MidiMessage::Controller { controller: u7::new(c.cc.min(127)), value: u7::new(c.value.min(127)) };
+            evs.push((to_tick(c.beat), 1, TrackEventKind::Midi { channel: ch, message }));
         }
         evs.sort_by_key(|e| (e.0, e.1));
         let mut out: Vec<TrackEvent> = vec![meta(0, MetaMessage::TrackName(&names[k + 1]))];
@@ -658,6 +732,62 @@ mod tests {
 
     fn n(key: u8, start: f64, len: f64, vel: u8) -> SmfNote {
         SmfNote { key, vel, start, len }
+    }
+
+    #[test]
+    fn notes_keep_their_own_channels_and_controller_moves_round_trip() {
+        // one track: notes on MIDI channels 1, 2 and 3 (a multitimbral instrument), CC 1 and CC 74
+        let tracks = vec![OutTrack {
+            name: "Chop".into(),
+            channel: 0,
+            program: None,
+            notes: vec![n(48, 0.0, 1.0, 100), n(72, 1.0, 1.0, 90), n(60, 2.0, 1.0, 80)],
+        }];
+        let more = vec![TrackMore {
+            note_channels: vec![0, 1, 2],
+            ccs: vec![
+                SmfCc { beat: 0.0, cc: 1, value: 10 },
+                SmfCc { beat: 1.0, cc: 1, value: 100 },
+                SmfCc { beat: 1.5, cc: 74, value: 64 },
+                // a pedal and a channel-mode message are not lanes
+                SmfCc { beat: 2.0, cc: 64, value: 127 },
+                SmfCc { beat: 2.0, cc: 121, value: 0 },
+            ],
+        }];
+        let f = parse(&write_more(&[(0.0, 120.0)], "T", &tracks, &[], &more).unwrap()).unwrap();
+        let by: Vec<(u8, Vec<u8>)> = f.parts.iter().map(|p| (p.channel, p.notes.iter().map(|x| x.key).collect())).collect();
+        assert_eq!(by, [(0, vec![48]), (1, vec![72]), (2, vec![60])], "each note on its own channel");
+        let ccs: Vec<(f64, u8, u8)> = f.parts[0].ccs.iter().map(|c| (c.beat, c.cc, c.value)).collect();
+        assert_eq!(ccs, [(0.0, 1, 10), (1.0, 1, 100), (1.5, 74, 64)], "the track's channel carries the moves");
+        // without the extras a file writes as before
+        assert_eq!(write_more(&[(0.0, 120.0)], "T", &tracks, &[], &[]).unwrap(), write(&[(0.0, 120.0)], "T", &tracks, &[]).unwrap());
+    }
+
+    #[test]
+    fn a_lane_writes_its_moves_and_a_file_reads_back_into_the_same_lane() {
+        use crate::model::{AutoPoint, CurveShape};
+        // a ramp 0 → 1 over a beat, held, then a jump down at beat 3
+        let pts = vec![
+            AutoPoint::at(0.0, 0.0),
+            AutoPoint::at(1.0, 1.0),
+            AutoPoint::at(3.0, 1.0),
+            AutoPoint { t: 3.0, v: 0.25, tension: 0.0, shape: CurveShape::Hold },
+        ];
+        let ev = crate::midi::cc_lane_events(&pts, 0.0, 4.0);
+        assert_eq!(ev.first(), Some(&(0.0, 0)));
+        assert!(ev.windows(2).all(|w| w[0].0 < w[1].0 && w[0].1 != w[1].1), "only changes, in time order");
+        assert_eq!(ev.last(), Some(&(3.0, 32)), "the jump at beat 3 lands on 0.25");
+        assert!(ev.len() >= 100, "the ramp steps through the 7-bit values: {}", ev.len());
+        let moves: Vec<SmfCc> = ev.iter().map(|&(beat, value)| SmfCc { beat, cc: 74, value }).collect();
+        let lanes = crate::midi::file_cc_lanes(&moves, 7);
+        assert_eq!(lanes.len(), 1);
+        assert_eq!((lanes[0].ch, lanes[0].cc), (7, 74));
+        for t in [0.0, 0.5, 1.0, 2.0, 2.9, 3.5] {
+            let a = crate::model::points_value_at(&pts, t).unwrap();
+            let b = lanes[0].value_at(t).unwrap();
+            assert!((a - b).abs() < 0.02, "beat {t}: {a} vs {b}");
+        }
+        assert!(lanes[0].points.len() < ev.len() / 4, "thinned as a take is: {} points", lanes[0].points.len());
     }
 
     #[test]

@@ -172,6 +172,7 @@ fn project(instrument: &str, p: &Prog) -> Project {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     }];
     pr.clips = vec![Clip {
         warp: Vec::new(),

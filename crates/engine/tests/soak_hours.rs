@@ -51,6 +51,7 @@ fn project_with(clean: bool, rich: bool) -> Project {
         channel_loops: Default::default(),
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
+        cc: Vec::new(),
     }];
     p.clips = (0..4)
         .map(|k| Clip {

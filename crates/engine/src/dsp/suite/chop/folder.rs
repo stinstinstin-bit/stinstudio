@@ -497,7 +497,7 @@ pub fn import(dir: &Path) -> Result<Imported, String> {
     Ok(Imported {
         name,
         format: "Folder",
-        inst: sfz::Instrument { regions, sw_range: None, sw_default: None, ignored: vec![], curves: Default::default() },
+        inst: sfz::Instrument { regions, sw_range: None, sw_default: None, ignored: vec![], curves: Default::default(), layer: None },
         samples,
         warnings,
     })

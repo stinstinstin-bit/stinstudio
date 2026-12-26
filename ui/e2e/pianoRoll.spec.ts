@@ -334,10 +334,10 @@ test('Piano roll lane: a press takes one note, Fine detunes it, the splitter res
   // the lane's top edge drags it taller; the height is kept with the layout; right-click = the default
   const split = (await roll.locator('.lanesplit').boundingBox())!;
   await drag(app, { x: split.x + split.width / 2, y: split.y + 2 }, { x: split.x + split.width / 2, y: split.y - 98 });
-  await expect.poll(async () => Math.round((await roll.locator('.lanerow').boundingBox())!.height)).toBe(192);
-  await expect.poll(() => app.evaluate(() => JSON.parse(localStorage.getItem('wave.layout') ?? '{}').rollLaneH)).toBe(192);
+  await expect.poll(async () => Math.round((await roll.locator('.lanerow').boundingBox())!.height)).toBe(210);
+  await expect.poll(() => app.evaluate(() => JSON.parse(localStorage.getItem('wave.layout') ?? '{}').rollLaneH)).toBe(210);
   await roll.locator('.lanesplit').click({ button: 'right' });
-  await expect.poll(async () => Math.round((await roll.locator('.lanerow').boundingBox())!.height)).toBe(92);
+  await expect.poll(async () => Math.round((await roll.locator('.lanerow').boundingBox())!.height)).toBe(110);
 });
 
 test('Piano roll: the stretch handle scales the selected notes in time, on the grid', async ({ app }) => {

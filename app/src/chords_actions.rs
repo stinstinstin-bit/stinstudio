@@ -181,6 +181,7 @@ pub fn chord_notes(segs: &[ChordSegment], start: f64, ch: u64) -> Vec<Note> {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             });
         }
         prev = Some(keys[1..].to_vec());
@@ -405,6 +406,7 @@ pub fn put_pattern_under_clip(e: &Engine, plan: &PatternPlan, if_revision: Optio
                     channel_loops: std::collections::BTreeMap::new(),
                     channel_rates: std::collections::BTreeMap::new(),
                     channel_loop_modes: std::collections::BTreeMap::new(),
+                    cc: Vec::new(),
                 },
             });
             let ntracks = p.tracks.len() as u32;

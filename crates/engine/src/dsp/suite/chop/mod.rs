@@ -26,7 +26,9 @@
 //!   `.sfz` (`engine/chop_import.rs` makes the sources). [`stream`]: Stream mode (big
 //!   recordings play from disk past their heads through per-voice lock-free rings) and Purge
 //!   (only the recordings the song's notes reach are held). [`parts`]: up to eight maps, each a
-//!   part chosen by MIDI channel and key range, edited in the zone editor.
+//!   part chosen by MIDI channel and key range, edited in the zone editor. [`kits`]: the factory
+//!   instruments the Multi presets play (Felt Keys, Choir Ahh), made by the engine itself
+//!   (`engine/chop_kits.rs` renders them once into a cache and loads them as project media).
 //! - **Classic** ([`classic`]): the engine's existing sampler hosted unchanged, so a sampler
 //!   channel opened in Chop sounds bit-identical (tested); Start, Pitch/Tune, Snap ↔ Swell,
 //!   Trigger (Gate / One-shot), Tone, Era and Level act on it only away from their neutral
@@ -83,7 +85,10 @@
 //!
 //! # Left to others or later
 //!
-//! Multi's layer-select axis: a later wave. Pre-verb and the throw's echo are Expanse's; pitch
+//! Multi's Layer-select axis, group conditions (CC range, MIDI channel, key held), loop list
+//! (ping-pong, release loops, counts, crossfades), drawn zone envelopes and interpolation are
+//! played by the hosted voice (`keys_chop`, `sfz::parse_chop`); the Layer knob is row `layer`.
+//! Pre-verb and the throw's echo are Expanse's; pitch
 //! correction and vocal chains Lyric's; drum kits Pulse's; the shared grain engine Grove's; the
 //! roll clock Pulse's (Chop's roll is a private note-level clock); the shared mod matrix and
 //! filter bank Vertex's (Chop has its own single filter, envelopes and LFO).
@@ -95,6 +100,7 @@ pub mod data;
 pub mod dspreset;
 pub mod folder;
 pub mod import;
+pub mod kits;
 pub mod lanes;
 pub mod looper;
 pub mod multi;
@@ -214,6 +220,41 @@ impl Era {
     }
 }
 
+/// The post stage (Tone, Era) of one of Multi's parts with its own output: the same face as
+/// Main's, with its own filter and converter state.
+#[derive(Clone, Copy, Debug, Default)]
+struct OutPost {
+    tone: [[Svf; 2]; 2],
+    era: Era,
+    guard: Guard,
+}
+
+/// Tone at one sample: the low- or high-pass blended in as the knob leaves centre.
+#[derive(Clone, Copy)]
+struct ToneAt {
+    lp: SvfCoefs,
+    hp: SvfCoefs,
+    moving: bool,
+    low: bool,
+    w: f32,
+}
+
+impl ToneAt {
+    #[inline]
+    fn tick(&self, st: &mut [[Svf; 2]; 2], y: &mut [f32; 2]) {
+        for (ch, x) in y.iter_mut().enumerate() {
+            let (lp, _, _) = st[0][ch].tick(&self.lp, *x);
+            let (_, _, hp) = st[1][ch].tick(&self.hp, *x);
+            if self.moving {
+                // blended in over the first 5 % of travel: the open filters are not quite
+                // transparent near Nyquist, so a hard switch would step
+                let f = if self.low { lp } else { hp };
+                *x += (f - *x) * self.w;
+            }
+        }
+    }
+}
+
 pub struct Chop {
     vals: Box<[f32; COUNT]>,
     data: Box<ChopData>,
@@ -234,6 +275,10 @@ pub struct Chop {
     throw_l: Vec<f32>,
     throw_r: Vec<f32>,
     era: Era,
+    /// The post stage of each part with its own output, and the frames of the last block
+    /// (what [`Instrument::aux_out`] hands over).
+    outs: [OutPost; parts::MAX_PARTS],
+    last_n: usize,
     /// Tone's low-pass ([0]) and high-pass ([1]) per channel, always running (at their open
     /// cutoffs while Tone is centred) so a move off centre starts from a warm state.
     tone: [[Svf; 2]; 2],
@@ -274,6 +319,8 @@ impl Chop {
             throw_l: Vec::new(),
             throw_r: Vec::new(),
             era: Era::default(),
+            outs: [OutPost::default(); parts::MAX_PARTS],
+            last_n: 0,
             tone: [[Svf::default(); 2]; 2],
             tone_open: [SvfCoefs::default(); 2],
             guard: Guard::default(),
@@ -445,6 +492,7 @@ impl Chop {
             start: self.vals[pr::START] / 100.0,
             semis: self.vals[pr::PITCH] + self.vals[pr::TUNE] / 100.0,
             snap: self.vals[pr::SNAP] / 100.0,
+            interp: Some(kit::choice(self.vals[pr::INTERP_ROW], pr::INTERP.len()) as u8),
         }
     }
 
@@ -623,6 +671,10 @@ impl Chop {
         self.classic.silence();
         self.era = Era::default();
         self.tone = [[Svf::default(); 2]; 2];
+        for o in self.outs.iter_mut() {
+            o.tone = [[Svf::default(); 2]; 2];
+            o.era = Era::default();
+        }
         self.snap_smoothers();
     }
 }
@@ -637,6 +689,8 @@ impl Instrument for Chop {
         self.looper = Some(Box::new(looper::Looper::new(sr)));
         self.classic.prepare(sr, self.max_block);
         self.sinc = Some(Box::new(read::Sinc::new()));
+        // the hosted voices' Eco/Best reads share one table: made here, off the audio thread
+        let _ = crate::keys_chop::sinc();
         self.cl_l = vec![0.0; self.max_block];
         self.cl_r = vec![0.0; self.max_block];
         self.throw_l = vec![0.0; self.max_block];
@@ -651,6 +705,7 @@ impl Instrument for Chop {
         self.eg_step = [0.0; 3];
         self.era = Era::default();
         self.tone = [[Svf::default(); 2]; 2];
+        self.outs = [OutPost::default(); parts::MAX_PARTS];
         self.prepared = true;
     }
 
@@ -659,9 +714,13 @@ impl Instrument for Chop {
         let n = l.len().min(r.len());
         l.fill(0.0);
         r.fill(0.0);
+        // a part's own output holds only what this block puts there
+        self.classic.aux_on = [false; parts::MAX_PARTS];
+        self.last_n = 0;
         if !self.prepared || n == 0 || n > self.max_block {
             return;
         }
+        self.last_n = n;
         let sr = self.sr;
         let bpm = if ctx.bpm.is_finite() && ctx.bpm > 1.0 { ctx.bpm } else { 120.0 };
         let beat0 = if ctx.playing && ctx.beat.is_finite() { ctx.beat } else { self.free_beat };
@@ -695,6 +754,7 @@ impl Instrument for Chop {
                 } else {
                     mi.release + 1.5 * k
                 },
+                interp: kit::choice(self.vals[pr::INTERP_ROW], pr::INTERP.len()) as u8,
             };
             let d = &mut *self.data;
             if let Some(h) = d.hosted.as_mut() {
@@ -711,6 +771,14 @@ impl Instrument for Chop {
                     classic::Classic::multi_knobs_at(h, i, &classic::MultiKnobs { release, ..knobs });
                 }
             }
+            // the Layer knob drives the Layer-select axis of every map that follows it
+            let mut layer = 0u128;
+            for m in std::iter::once(&mi).chain(self.data.part_info.iter().skip(1)) {
+                if let Some(a) = m.layer.filter(|a| a.knob) {
+                    layer |= 1u128 << (a.cc & 127);
+                }
+            }
+            self.classic.set_layer(layer, self.vals[pr::LAYER] / 127.0);
             self.classic.vel_amt = self.vals[pr::VEL_AMT] / 100.0;
             self.classic.morph = self.vals[pr::MORPH] / 100.0;
             self.classic.rr.mode = kit::choice(self.vals[pr::RR_ROW], pr::RR_ORDER.len());
@@ -753,6 +821,7 @@ impl Instrument for Chop {
             lp.envp = voice::shaped_env(&v[..], None, v[pr::SNAP] / 100.0, sr).0;
         }
         let vocal = self.mode() == pr::MODE_VOCAL;
+        let any_out = self.classic.aux_on.iter().any(|&x| x);
         let mut k = 0;
         for i in 0..n {
             let beat = beat0 + i as f64 * dbeat;
@@ -811,8 +880,9 @@ impl Instrument for Chop {
                     }
                 }
             }
+            let g_classic = self.eg[E_CLASSIC];
             if classic_on {
-                let g = self.eg[E_CLASSIC];
+                let g = g_classic;
                 if g == 1.0 {
                     y[0] += self.cl_l[i];
                     y[1] += self.cl_r[i];
@@ -848,27 +918,44 @@ impl Instrument for Chop {
                     (self.tone_open[0], c)
                 }
             };
-            for (ch, x) in y.iter_mut().enumerate() {
-                let (lp, _, _) = self.tone[0][ch].tick(&c_lp, *x);
-                let (_, _, hp) = self.tone[1][ch].tick(&c_hp, *x);
-                if moving {
-                    // blended in over the first 5 % of travel: the open filters are not quite
-                    // transparent near Nyquist, so a hard switch would step
-                    let w = (tone.abs() * 0.2).min(1.0);
-                    let f = if low { lp } else { hp };
-                    *x += (f - *x) * w;
-                }
-            }
+            let tat = ToneAt { lp: c_lp, hp: c_hp, moving, low, w: (tone.abs() * 0.2).min(1.0) };
+            tat.tick(&mut self.tone, &mut y);
             y = self.era.tick(y, era_t, sr);
             let gs = &self.sm[pr::GAIN];
             let ps = &self.sm[pr::PAN];
-            if !(gs.value() == 0.0 && ps.value() == 0.0) {
+            let face = !(gs.value() == 0.0 && ps.value() == 0.0);
+            let (fl, fr) = if face {
                 let g = db_to_gain(gs.value());
                 let (pl, pr_) = crate::synth::pan_gains(ps.value() / 100.0);
-                y[0] *= g * pl;
-                y[1] *= g * pr_;
+                (g * pl, g * pr_)
+            } else {
+                (1.0, 1.0)
+            };
+            if face {
+                y[0] *= fl;
+                y[1] *= fr;
+                let g = db_to_gain(gs.value());
                 th[0] *= g;
                 th[1] *= g;
+            }
+            // Multi's parts with their own outputs: the same engine fade and face, each with
+            // its own Tone and Era state
+            if any_out {
+                for (p, o) in self.outs.iter_mut().enumerate() {
+                    if !self.classic.aux_on[p] {
+                        continue;
+                    }
+                    let (al, ar) = &mut self.classic.aux[p];
+                    let mut x = [al[i] * g_classic, ar[i] * g_classic];
+                    tat.tick(&mut o.tone, &mut x);
+                    x = o.era.tick(x, era_t, sr);
+                    if face {
+                        x[0] *= fl;
+                        x[1] *= fr;
+                    }
+                    al[i] = x[0];
+                    ar[i] = x[1];
+                }
             }
             l[i] = y[0];
             r[i] = y[1];
@@ -883,7 +970,14 @@ impl Instrument for Chop {
                 k += 1;
             }
         }
-        if self.guard.process(l, r) == GuardResult::Fault {
+        let mut fault = self.guard.process(l, r) == GuardResult::Fault;
+        for (p, o) in self.outs.iter_mut().enumerate() {
+            if self.classic.aux_on[p] {
+                let (al, ar) = &mut self.classic.aux[p];
+                fault |= o.guard.process(&mut al[..n], &mut ar[..n]) == GuardResult::Fault;
+            }
+        }
+        if fault {
             self.reset_all();
         }
         let (tl, tr) = (&mut self.throw_l[..n], &mut self.throw_r[..n]);
@@ -904,5 +998,15 @@ impl Instrument for Chop {
     /// A live key's MIDI channel: Multi's parts pick by it.
     fn note_channel(&mut self, id: i32, ch: u8) {
         self.classic.note_channel(id, ch);
+    }
+
+    /// Part `k`'s own output (Multi's parts with their own outputs), when it played this block.
+    fn aux_out(&self, k: usize) -> Option<(&[f32], &[f32])> {
+        let n = self.last_n;
+        if n == 0 || !self.classic.aux_on.get(k).copied().unwrap_or(false) {
+            return None;
+        }
+        let (l, r) = self.classic.aux.get(k)?;
+        Some((l.get(..n)?, r.get(..n)?))
     }
 }

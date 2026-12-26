@@ -11,6 +11,7 @@ export const LANE_ICONS = {
   key: 'M6 4v16 M12 4v16 M18 4v16 M4 4h16v16H4z',
   shift: 'M4 12h12 M12 7l5 5-5 5 M4 6v12',
   fine: 'M4 12h16 M8 8l4-4 4 4 M8 16l4 4 4-4',
+  cc: 'M3 18c4 0 4-12 9-12s5 12 9 12 M12 6v0',
 };
 
 /**

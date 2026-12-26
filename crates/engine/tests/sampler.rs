@@ -55,6 +55,7 @@ fn engine(name: &str, set: impl Fn(&mut SamplerState), notes: &[(f32, f32, Optio
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     };
     let clip = Clip {
         warp: Vec::new(),
@@ -712,6 +713,7 @@ fn a_new_project_does_not_inherit_audio_from_the_previous_one() {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     };
     let clip = Clip {
         warp: Vec::new(),

@@ -989,6 +989,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .rollprops .rpf { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; padding-left: 8px; font: 500 11px var(--sans); color: var(--fg3); }
 .rollprops .rpf small { display: block; color: var(--fg4); font-size: 10px; }
 .rollprops .rpf input { min-width: 0; font: 500 11px var(--mono); border-color: var(--line3); }
+.rollprops .rpf select { min-width: 0; font: 500 11px var(--mono); }
 .rollprops .rpf input:focus { border-color: var(--blue); }
 /* FL's note properties: a head, a row of knobs with the Slide switch, the fields, Reset / Accept */
 .rollprops .rphead { display: flex; align-items: center; gap: 6px; padding-right: 2px; }
@@ -1324,13 +1325,14 @@ select option { background: var(--bg4); color: var(--fg); }
 .suite-filter { flex: none; display: inline-flex; align-items: center; gap: 4px; }
 .suite-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; max-height: 64px; overflow-y: auto; }
 .suite-chips .chip.on { color: var(--fg-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fxc, var(--blue)) 60%, transparent); }
+.suite-chips .chip.busy { opacity: 0.7; cursor: progress; }
 /* Chop Multi: the parts list above the zone editor (keys across, velocity up) and the selected zone's fields */
 .chopparts { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--sep); padding: 8px; }
 .chophead { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .chophead .lab { font: 600 11px var(--sans); color: var(--fg-hi); }
 .chophead .mut { flex: 1; min-width: 0; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chopplist { display: flex; flex-direction: column; gap: 2px; max-height: 196px; overflow-y: auto; }
-.chopprow { display: grid; grid-template-columns: minmax(84px, 1.4fr) 64px 52px 52px 48px 48px 44px 22px 22px 22px; gap: 3px; align-items: center; padding: 1px 2px; border-radius: 4px; }
+.chopprow { display: grid; grid-template-columns: minmax(84px, 1.4fr) 64px 52px 52px 48px 48px 44px minmax(72px, 1fr) 22px 22px 22px; gap: 3px; align-items: center; padding: 1px 2px; border-radius: 4px; }
 .chopprow.on { background: color-mix(in srgb, var(--fxc, var(--blue)) 14%, transparent); }
 .chopprow .smallbtn { padding: 0; min-width: 0; }
 .chopprow .smallbtn.on, .chopfields .smallbtn.on { background: color-mix(in srgb, var(--fxc, var(--blue)) 40%, var(--tone2)); color: var(--fg-hi); }
@@ -1363,7 +1365,39 @@ select option { background: var(--bg4); color: var(--fg); }
 .chopfield { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 10px; }
 .chopfield > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chopfield.wide { grid-column: span 2; }
-.chopsub { grid-column: 1 / -1; font: 600 10px var(--sans); color: var(--fg-hi); }
+.chopsub { grid-column: 1 / -1; font: 600 10px var(--sans); color: var(--fg-hi); display: flex; align-items: center; gap: 6px; }
+.chopsub .mut { font-weight: 400; }
+.chopsubbtn { padding: 0 6px; }
+.chopzone.dim { opacity: 0.25; }
+.choplayer { flex-wrap: wrap; }
+.chopinline { display: flex; align-items: center; gap: 4px; font-size: 10px; min-width: 0; }
+.chopinline.grow { flex: 1; }
+.chopinline.grow input[type="range"] { flex: 1; min-width: 60px; }
+.choplayer .chopsel { width: auto; }
+.chopcc { width: 44px; }
+.choploop { grid-column: 1 / -1; display: grid; grid-template-columns: 40px repeat(6, minmax(0, 1fr)) 22px; gap: 3px 6px; align-items: end; }
+.choploop > .mut { font-size: 10px; align-self: center; }
+.chopenvtabs { display: inline-flex; gap: 2px; }
+.chopenvtabs .smallbtn.has { text-decoration: underline; }
+.chopenvwrap { grid-column: 1 / -1; }
+.chopenv { display: flex; flex-direction: column; gap: 2px; }
+.chopenvsvg { width: 100%; height: 90px; background: var(--bg0); border: 1px solid var(--line); border-radius: 4px; outline: none; cursor: crosshair; }
+.chopenvsvg:focus-visible { border-color: var(--blue); }
+.chopenvline { fill: none; stroke: var(--fxc, var(--blue)); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.chopenvmid { stroke: var(--sep); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.choplayerstrip { position: relative; grid-column: 1 / -1; height: 14px; border-radius: 3px; background: var(--bg2); margin: 2px 0 4px; }
+.choplayerrange { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: color-mix(in srgb, var(--fxc, var(--blue)) 45%, transparent); cursor: grab; }
+.choplayerend { position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; background: var(--fxc, var(--blue)); }
+.choplayerend.lo { left: -3px; border-radius: 3px 0 0 3px; }
+.choplayerend.hi { right: -3px; border-radius: 0 3px 3px 0; }
+.choplayerview { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--fg-hi); pointer-events: none; }
+.chopenvseg { fill: none; stroke: transparent; stroke-width: 10; vector-effect: non-scaling-stroke; cursor: ns-resize; pointer-events: stroke; }
+.chopenvseg:hover { stroke: color-mix(in srgb, var(--fxc, var(--blue)) 25%, transparent); }
+.chopenvpt { fill: var(--bg0); stroke: var(--fxc, var(--blue)); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: grab; }
+.chopenvpt.on { fill: var(--fxc, var(--blue)); }
+.chopenvpt.sus { stroke: var(--fg-hi); }
+.chopenvbar { display: flex; align-items: center; gap: 6px; font-size: 10px; }
+.chopenvbar .mut { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suiteface > .advbtn { align-self: flex-end; }
 .suite-all { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
 .suite-all .fxsec-b { flex-wrap: wrap; }
@@ -2436,7 +2470,8 @@ button.chip { color: var(--fg); }
 .laneswitch button.key.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 .laneswitch button.shift.on { background: color-mix(in srgb, var(--amber) 22%, transparent); color: var(--amber); }
 .laneswitch button.fine.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
-/* the Piano roll's lane: three targets, one compact row each (icon + name), so they fit the lane at its smallest */
+.laneswitch button.cc.on { background: color-mix(in srgb, var(--amber) 22%, transparent); color: var(--amber); }
+/* the Piano roll's lane: four targets, one 24 px row each (icon + name), so they fit the lane at its smallest (LANE_MIN) */
 .roll .laneswitch { left: 2px; top: 4px; gap: 2px; }
 .roll .laneswitch button { width: 44px; height: 24px; flex-direction: row; gap: 2px; font-size: 10px; letter-spacing: 0; }
 /* its top edge is the splitter: drag for a taller lane */
