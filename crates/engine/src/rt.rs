@@ -480,6 +480,9 @@ pub struct InsertRt {
     pub is_key: bool,
     /// `post_l`/`post_r` are needed this block.
     want_post: bool,
+    /// A channel listens to this insert (Grove's Audio in on a channel): keep `post_l`/`post_r`
+    /// next block too. Set by [`InsertRt::listen`] each block, cleared once read.
+    audio_in: bool,
     /// Nothing in the project can feed this insert (its only sources are muted clips and
     /// frozen channels, see `Timeline::unfed`): once input and output have both been silent
     /// for [`UNFED_HOLD_S`], effects that report no tail (hosted plugins) may be parked too.
@@ -548,9 +551,25 @@ impl InsertRt {
             post_r: vec![0.0; max_block],
             is_key: false,
             want_post: false,
+            audio_in: false,
             unfed: false,
             quiet_out: 0,
         }
+    }
+
+    /// The last block's post-fader output into `l`/`r` (silence when the insert was idle or did
+    /// not keep it), for a channel listening to it, which hears it one block late: channels
+    /// play before the inserts. Asks for it to be kept next block too. Audio thread: copies.
+    pub(crate) fn listen(&mut self, n: usize, l: &mut [f32], r: &mut [f32]) {
+        let n = n.min(l.len()).min(r.len()).min(self.post_l.len()).min(self.post_r.len());
+        if self.idle || !self.want_post {
+            l[..n].fill(0.0);
+            r[..n].fill(0.0);
+        } else {
+            l[..n].copy_from_slice(&self.post_l[..n]);
+            r[..n].copy_from_slice(&self.post_r[..n]);
+        }
+        self.audio_in = true;
     }
 
     /// Its strip EQ's settings (built on: no fade-in when the graph is rebuilt).
@@ -1947,6 +1966,12 @@ pub enum Cmd {
         chan: Id,
         data: crate::processor::FxData,
     },
+    /// The insert an instrument channel's instance listens to (Grove's Audio in on a channel),
+    /// or none.
+    PlugInput {
+        chan: Id,
+        insert: Option<Id>,
+    },
     /// StinStudio Session view: launch the slot holding clip `clip` at the next quantize point
     /// (at once while the transport has just started). Ids cross the ring, never indices.
     Launch {
@@ -3073,6 +3098,11 @@ impl Rt {
                 Cmd::PlugData { chan, data } => {
                     if let Some(old) = self.plugs.swap_data(chan, data) {
                         self.trash(Garbage::FxData(old));
+                    }
+                }
+                Cmd::PlugInput { chan, insert } => {
+                    if let Some(p) = self.plugs.get(chan) {
+                        p.input = insert;
                     }
                 }
                 Cmd::SynthAdd(s) => {
@@ -4288,7 +4318,8 @@ impl Rt {
             // the mix assistant hears what plays (song or pattern loop), not live auditions
             let listen = ctx.playing && !self.mask_taps.is_empty() && self.shared.assist.load(Relaxed);
             for ins in g.inserts.iter_mut() {
-                ins.want_post = !ins.sends.is_empty() || ins.is_key || listen;
+                ins.want_post = !ins.sends.is_empty() || ins.is_key || listen || ins.audio_in;
+                ins.audio_in = false;
             }
             // level by level (`crate::routing`): an insert runs once everything sending into it
             // (and every insert it takes a sidechain from) has; the inserts of one level are

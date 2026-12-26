@@ -78,7 +78,7 @@ impl Engine {
     /// end of the clip's region; without it the whole clip plays as the playlist would.
     pub fn preview_clip(&self, clip_id: Id, from: Option<f64>) -> Result<(), EngineError> {
         let mut c = self.core.lock();
-        let clip = c.project.clips.iter().find(|x| x.id == clip_id).cloned().ok_or(EngineError::Msg("no such clip".into()))?;
+        let clip = c.project.any_clip(clip_id).cloned().ok_or(EngineError::Msg("no such clip".into()))?;
         let bpm = c.project.bpm;
         // a time-stretch that is not rendered yet previews the source at its own speed
         let ready = if from.is_none() && clip.needs_stretch() {
@@ -126,7 +126,7 @@ impl Engine {
     /// speed — the clip's time-stretch does not apply. Not an edit.
     pub fn preview_clip_key(&self, clip_id: Id, key: u8, vel: f32) -> Result<(), EngineError> {
         let mut c = self.core.lock();
-        let clip = c.project.clips.iter().find(|x| x.id == clip_id).cloned().ok_or(EngineError::Msg("no such clip".into()))?;
+        let clip = c.project.any_clip(clip_id).cloned().ok_or(EngineError::Msg("no such clip".into()))?;
         if clip.kind != crate::model::ClipKind::Audio {
             return Err(EngineError::Msg("not an audio clip".into()));
         }

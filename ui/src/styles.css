@@ -2468,6 +2468,9 @@ button.chip { color: var(--fg); }
 .mvcables { height: 22px; margin-left: 10px; transition: background .12s, transform .08s; }
 .mvcables:active { transform: scale(.96); }
 .mvcables.on { background: var(--on-bg); color: var(--blue-hi); }
+.mvauto, .mvab { height: 22px; margin-left: 8px; }
+.mvauto.on { background: var(--on-bg); color: var(--blue-hi); }
+.mvab[aria-pressed="true"] { background: var(--on-bg); color: var(--blue-hi); }
 /* fader scale, quieter: short marks beside the slot; only 0 dB is a full line */
 .fader .tick { left: 15px; right: auto; width: 4px; background: color-mix(in srgb, var(--fg6) 45%, transparent); }
 .fader .tick.u { left: 5px; width: 14px; background: var(--fg6); }
@@ -4348,3 +4351,8 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .cmp-band { position: relative; background: var(--bg4); border-radius: 2px; }
 .cmp-band-bar { position: absolute; left: 1px; right: 1px; background: var(--blue-hi); max-height: 50%; }
 .cmp-steps { margin: 4px 0 0; padding-left: 18px; color: var(--fg3); }
+
+/* Browser · Plugins tab (views/PluginsTab.tsx) */
+.plshelf .sitem.plrow { padding: 5px 10px; }
+.plrow .plvendor { max-width: 45%; font-size: 10px; color: var(--fg5); }
+.plrow .fxart { flex: none; }

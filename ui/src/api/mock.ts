@@ -3030,7 +3030,7 @@ export class MockBackend implements Backend {
     if (!c) throw new Error(`no FX chain preset called ${name.trim()}`);
     return c;
   }
-  async mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore', args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore' | 'auto_mix', args: Record<string, unknown>): Promise<Record<string, unknown>> {
     await delay();
     const num = (k: string) => { const v = args[k]; if (typeof v !== 'number' || !isFinite(v)) throw new Error(`\`${k}\` (number) is required`); return v; };
     switch (cmd) {
@@ -3054,6 +3054,8 @@ export class MockBackend implements Backend {
         const pairs = [...(this.p.maskIgnore ?? []), [num('a'), num('b')] as [Id, Id]];
         return await this.applyOps([{ op: 'setMaskIgnore', pairs }], { label: typeof args.label === 'string' ? args.label : undefined });
       }
+      // the mock cannot listen to the song (no audio): auto mix finds nothing to change here
+      case 'auto_mix': return { fixed: [], levelled: [], lowCut: [], revision: null };
     }
   }
 
@@ -4880,8 +4882,8 @@ void BUILTIN;
 /** crates/plugin-windows/src/keys.rs `takes`: the keys StinStudio answers in a focused plugin window. */
 const MOCK_PIANO_KEYS = new Set(['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period', 'Semicolon', 'Slash',
   'KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI', 'Digit9', 'KeyO', 'Digit0', 'KeyP', 'BracketLeft', 'Equal', 'BracketRight']);
-/** engine `plugin-windows` `SCALE_KEYS`: the song scale layout's note keys (its three letter rows). */
-const MOCK_SCALE_KEYS = new Set(['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash',
+/** engine `plugin-windows` `SCALE_KEYS`: the song scale layout's note keys (its three letter rows, then the chord keys 1 to 7). */
+const MOCK_SCALE_KEYS = new Set(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash',
   'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote',
   'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight']);
 function mockTakesKey(code: string, shift: boolean, ctrl: boolean, alt: boolean, typing: boolean, scale = false): boolean {

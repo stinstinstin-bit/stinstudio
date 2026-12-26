@@ -200,6 +200,10 @@ pub struct Grove {
     k_lim: f32,
     guard: Guard,
     tmp: [Vec<f32>; 4],
+    /// Audio in on a channel: the insert it listens to, this block (`set_channel_input`), and
+    /// how many frames of it arrived.
+    chan_in: [Vec<f32>; 2],
+    chan_in_n: usize,
     bpm: f64,
 }
 
@@ -261,6 +265,8 @@ impl Grove {
             k_lim: 0.0,
             guard: Guard::default(),
             tmp: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
+            chan_in: [Vec::new(), Vec::new()],
+            chan_in_n: 0,
             bpm: 120.0,
         }
     }
@@ -284,6 +290,8 @@ impl Grove {
         self.chorus.prepare(sr);
         self.ain.prepare(sr, self.max_block, v[r(R::AiShimmer)] / 100.0);
         self.tmp = [vec![0.0; self.max_block], vec![0.0; self.max_block], vec![0.0; self.max_block], vec![0.0; self.max_block]];
+        self.chan_in = [vec![0.0; self.max_block], vec![0.0; self.max_block]];
+        self.chan_in_n = 0;
         self.k_sm = 1.0 - (-(CTL as f32) / (SMOOTH_MS * 0.001 * sr)).exp();
         self.k_lim = 1.0 - (-1.0 / (LIM_REL_S * sr)).exp();
         self.prepared = true;
@@ -791,6 +799,15 @@ impl Grove {
         }
     }
 
+    /// Audio in on a channel: the next [`Grove::process_inst`] call's input (the post-fader output
+    /// of the insert the channel listens to), as many frames as that call renders. Copies only.
+    pub fn set_channel_input(&mut self, l: &[f32], r: &[f32]) {
+        let n = l.len().min(r.len()).min(self.chan_in[0].len()).min(self.chan_in[1].len());
+        self.chan_in[0][..n].copy_from_slice(&l[..n]);
+        self.chan_in[1][..n].copy_from_slice(&r[..n]);
+        self.chan_in_n = n;
+    }
+
     /// The instrument side: renders `l.len()` frames into `l`/`r`.
     pub fn process_inst(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], ctx: &ProcessCtx) {
         let _nd = NoDenormals::new();
@@ -810,6 +827,25 @@ impl Grove {
             }
         }
         let xf = 1.0 / (XF_S * self.sr);
+        // Audio in on a channel: the input (zeros past what arrived, silence with no source),
+        // and Bloom's Classic engine run over it in whole blocks, as on an insert
+        let n = n.min(self.max_block);
+        let want_classic = choice(self.values[r_(R::AiEngine)], 2) == 1;
+        let listening = audio_in || self.inst_g < 1.0;
+        if listening {
+            let got = self.chan_in_n.min(n);
+            let [il, ir, cl, cr] = &mut self.tmp;
+            il[..got].copy_from_slice(&self.chan_in[0][..got]);
+            ir[..got].copy_from_slice(&self.chan_in[1][..got]);
+            il[got..n].fill(0.0);
+            ir[got..n].fill(0.0);
+            if want_classic || self.eng_g > 0.0 {
+                cl[..n].copy_from_slice(&il[..n]);
+                cr[..n].copy_from_slice(&ir[..n]);
+                self.ain.classic.process(&mut cl[..n], &mut cr[..n], ctx);
+            }
+        }
+        self.chan_in_n = 0;
         let mut ev = 0;
         let mut i = 0;
         while i < n {
@@ -846,14 +882,28 @@ impl Grove {
             drop(held);
             let b = self.beat_at(ctx, i);
             let sub = ProcessCtx { sample_rate: self.sr, bpm: self.bpm, beat: b, playing: ctx.playing };
-            if audio_in || self.inst_g < 1.0 {
-                // Audio in on a channel: its input is the sidechain feed (not wired yet): silence
+            if listening {
+                // Audio in on a channel: the insert it listens to through the Shared corners,
+                // crossfaded with the Classic engine's output by the engine choice
                 let mut wl = [0.0f32; CTL];
                 let mut wr = [0.0f32; CTL];
+                wl[..m].copy_from_slice(&self.tmp[0][i..end]);
+                wr[..m].copy_from_slice(&self.tmp[1][i..end]);
                 let (tl, tr) = thru.split_at_mut(1);
                 let ic = self.inctl;
                 let beat = ctx.playing.then_some(b);
                 self.ain.process(&ic, &mut wl[..m], &mut wr[..m], &mut tl[0][..m], &mut tr[0][..m], beat, self.bpm);
+                if want_classic || self.eng_g > 0.0 {
+                    for k in 0..m {
+                        self.eng_g = if want_classic { (self.eng_g + xf).min(1.0) } else { (self.eng_g - xf).max(0.0) };
+                        let a = (self.eng_g * std::f32::consts::FRAC_PI_2).sin();
+                        let c = (self.eng_g * std::f32::consts::FRAC_PI_2).cos();
+                        wl[k] = wl[k] * c + self.tmp[2][i + k] * a;
+                        wr[k] = wr[k] * c + self.tmp[3][i + k] * a;
+                        tl[0][k] *= c;
+                        tr[0][k] *= c;
+                    }
+                }
                 for k in 0..m {
                     self.inst_g = if audio_in { (self.inst_g - xf).max(0.0) } else { (self.inst_g + xf).min(1.0) };
                     let g = self.inst_g;
@@ -1085,6 +1135,9 @@ impl Instrument for Grove {
     }
     fn process(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], ctx: &ProcessCtx) {
         self.process_inst(events, l, r, ctx);
+    }
+    fn set_audio_in(&mut self, l: &[f32], r: &[f32]) {
+        self.set_channel_input(l, r);
     }
     fn set_plugin_param(&mut self, param_id: u32, normalized: f32) {
         Grove::set_plugin_param(self, param_id, normalized);

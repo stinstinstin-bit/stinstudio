@@ -9,6 +9,11 @@
 //!   through the standard sidechain (`Fx::key`, the same route a ducking Compressor takes). Only
 //!   on request; one undo step.
 //! * `mask_ignore` — `{a, b}`: stop reporting the pair (stored in the project, undoable).
+//! * `auto_mix` — one offline listen over the song, then, as one undo step: every collision it
+//!   finds fixed as `unmask` fixes it (the bass ducks under the kick), the low end cleared off
+//!   everything but the kick and the bass (the track's own strip EQ high-pass, raised, never
+//!   lowered) and the faders set to a house balance against the kick. The Master assistant
+//!   (`master_listen`) runs after it, from the app.
 
 use std::sync::atomic::AtomicBool;
 
@@ -20,7 +25,7 @@ use crate::actions::{arg, need_u64, opt_f64, Host};
 
 type R<T> = Result<T, String>;
 
-pub const COMMANDS: &[&str] = &["mix_assistant", "masking", "unmask", "mask_ignore"];
+pub const COMMANDS: &[&str] = &["mix_assistant", "masking", "unmask", "mask_ignore", "auto_mix"];
 
 pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, label: Option<&str>) -> Option<R<Value>> {
     if !COMMANDS.contains(&cmd) {
@@ -43,8 +48,27 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
             let (x, y) = (need_u64(a, "a")?, need_u64(a, "b")?);
             ignore(e, x, y, if_revision, label)
         })(),
+        "auto_mix" => auto_mix(e, if_revision, label),
         _ => unreachable!(),
     })
+}
+
+/// The auto mix: one listen, then one undo step (see the module notes).
+pub fn auto_mix(e: &Engine, if_revision: Option<u64>, label: Option<&str>) -> R<Value> {
+    let p = e.project();
+    let (from, to) = Engine::export_range(&p, false);
+    if to <= from {
+        return Err("The song is empty: there is nothing to mix yet".into());
+    }
+    let (found, levels) = e.mix_scan(from, to, &AtomicBool::new(false)).map_err(|er| er.to_string())?;
+    let (ops, mut report) = wave_engine::automix::auto_mix_ops(&p, &found, &levels);
+    if ops.is_empty() {
+        report["revision"] = json!(null);
+        return Ok(report);
+    }
+    let rev = e.apply_labeled(&ops, false, if_revision, label).map_err(|er| er.to_string())?;
+    report["revision"] = json!(rev);
+    Ok(report)
 }
 
 fn masking(app: &dyn Host, a: &Value) -> R<Value> {

@@ -716,14 +716,14 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
 /// plugin, Vertex or Pulse took its place in the same sync.
 fn sync_grove(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::gstudio;
-    let want: Vec<(Id, Vec<f32>)> = c
+    let want: Vec<(Id, Vec<f32>, Option<Id>)> = c
         .project
         .channels
         .iter()
         .filter(|ch| !ch.frozen)
-        .filter_map(|ch| gstudio::full(ch).map(|v| (ch.id, gstudio::values(v, Some(&c.project)))))
+        .filter_map(|ch| gstudio::full(ch).map(|v| (ch.id, gstudio::values(v, Some(&c.project)), v.input)))
         .collect();
-    let gone: Vec<Id> = c.grove.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
+    let gone: Vec<Id> = c.grove.keys().filter(|id| !want.iter().any(|(w, _, _)| w == *id)).copied().collect();
     for id in gone {
         c.grove.remove(&id);
         if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) {
@@ -732,16 +732,24 @@ fn sync_grove(c: &mut Core, sr: f32, max_block: usize) {
         }
     }
     let bpm = c.project.bpm;
-    for (id, v) in want {
+    for (id, v, input) in want {
         match c.grove.get(&id) {
             None => {
                 let inst = gstudio::create(&v, bpm, sr, max_block);
-                send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
-                c.grove.insert(id, v);
+                let mut pi = crate::plug::PlugInst::new(id, inst, max_block);
+                pi.input = input;
+                send(c, Cmd::PlugAdd(Box::new(pi)));
+                c.grove.insert(id, (v, input));
             }
-            Some(old) if *old != v => {
-                send(c, Cmd::PlugData { chan: id, data: gstudio::values_data(&v) });
-                c.grove.insert(id, v);
+            Some((old, old_in)) if *old != v || *old_in != input => {
+                let (values_changed, input_changed) = (*old != v, *old_in != input);
+                if values_changed {
+                    send(c, Cmd::PlugData { chan: id, data: gstudio::values_data(&v) });
+                }
+                if input_changed {
+                    send(c, Cmd::PlugInput { chan: id, insert: input });
+                }
+                c.grove.insert(id, (v, input));
             }
             _ => {}
         }

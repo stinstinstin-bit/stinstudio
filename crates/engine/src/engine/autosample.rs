@@ -228,6 +228,7 @@ impl Engine {
             preset: None,
             layer_b: None,
             multi: Some(ChopMulti { sfz, from: Some(ch.name.clone()) }),
+            input: None,
         };
         crate::dsp::suite::cstudio::check(&chop).map_err(EngineError::Msg)?;
         // not a step of its own: the channel added next is, and takes the sources with it

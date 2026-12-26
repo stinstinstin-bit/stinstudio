@@ -1644,6 +1644,10 @@ pub struct VertexState {
     /// Chop only: Multi mode's zone map (none on a Vertex or Grove state).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub multi: Option<ChopMulti>,
+    /// Grove only: the mixer insert whose post-fader output Audio in plays on this channel
+    /// (never the master or the channel's own insert); none = silence in Audio in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input: Option<Id>,
 }
 
 /// Chop's Multi zone map: SFZ text whose zones name project sources as `src<id>`
@@ -3430,6 +3434,11 @@ pub fn merge_regions(sorted: Vec<CompRegion>) -> Vec<CompRegion> {
 }
 
 impl Project {
+    /// A clip by id: on the Playlist, else in a Session slot (ids are unique across both).
+    pub fn any_clip(&self, id: Id) -> Option<&Clip> {
+        self.clips.iter().find(|x| x.id == id).or_else(|| self.stin.session.slots.iter().map(|s| &s.clip).find(|x| x.id == id))
+    }
+
     pub fn alloc_id(&mut self) -> Id {
         let id = self.next_id;
         self.next_id += 1;

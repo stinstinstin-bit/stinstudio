@@ -170,7 +170,25 @@ pub fn register_bundled(resource_dir: Option<std::path::PathBuf>) {
             .unwrap_or_default(),
     };
     for dir in dirs {
-        wave_vst3::add_bundled_dir(dir.join("plugins"));
+        let plugins = dir.join("plugins");
+        point_bundled_data(&plugins);
+        wave_vst3::add_bundled_dir(plugins);
+    }
+}
+
+/// Bundled plugins whose factory sounds sit beside them in `plugins/`, and the variable each
+/// reads to find them (scripts/bundled-plugins.json `data`). Surge XT otherwise looks only in
+/// /Library/Application Support/Surge XT, which the app never installs: without this it opens
+/// with no patches or wavetables. A folder the person set themselves is kept.
+const BUNDLED_DATA: &[(&str, &str)] = &[("Surge XT Data", "SURGE_DATA_HOME")];
+
+fn point_bundled_data(plugins: &std::path::Path) {
+    for (folder, var) in BUNDLED_DATA {
+        let data = plugins.join(folder);
+        if data.is_dir() && std::env::var_os(var).is_none() {
+            // before any plugin loads; plugin hosts started later inherit it
+            std::env::set_var(var, &data);
+        }
     }
 }
 

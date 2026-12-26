@@ -2,6 +2,7 @@
 //! `wave-engine` — everything StinStudio does with sound, independent of any window or device.
 
 pub mod audio_midi;
+pub mod automix;
 pub mod autovocal;
 pub mod catalog;
 pub mod chanfunc;

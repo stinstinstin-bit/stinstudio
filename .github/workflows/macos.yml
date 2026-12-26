@@ -176,13 +176,25 @@ jobs:
           WAVE_SCAN_WORKER=vst3 WAVE_SCAN_MODULE="$RUNNER_TEMP/dexed/Dexed.vst3" "$app/Contents/MacOS/wave-app" > dexed-scan.log
           sed -n 's/^WAVE-SCAN-RESULT //p' dexed-scan.log | tee /dev/stderr | jq -es 'any(.[]; .status == "ok" and (.plugins | length > 0))'
           # every free plugin from scripts/bundled-plugins.json is inside the app
-          jq -r '.plugins[].bundles[]' scripts/bundled-plugins.json | while IFS= read -r b; do
+          jq -r '.plugins[] | (.subdir // "") as $s | .bundles[] | if $s == "" then . else $s + "/" + . end' scripts/bundled-plugins.json | while IFS= read -r b; do
             test -d "$app/Contents/Resources/plugins/$b" || { echo "::error::$b is missing from the app"; exit 1; }
+          done
+          jq -r '.plugins[].data[]?.to' scripts/bundled-plugins.json | while IFS= read -r d; do
+            test -n "$(ls -A "$app/Contents/Resources/plugins/$d")" || { echo "::error::$d (factory sounds) is missing from the app"; exit 1; }
+          done
+          # the synths' own sounds are where each looks for them
+          test -n "$(ls -A "$app/Contents/Resources/plugins/Surge XT Data/patches_factory")"
+          test -n "$(ls -A "$app/Contents/Resources/plugins/Surge XT Data/wavetables")"
+          test -n "$(ls -A "$app/Contents/Resources/plugins/Vaporizer2/Presets")"
+          for b in Cardinal CardinalSynth CardinalFX; do
+            test -d "$app/Contents/Resources/plugins/$b.vst3/Contents/Resources/PluginManifests"
+            codesign --verify "$app/Contents/Resources/plugins/$b.vst3"
           done
           ls -l "$app/Contents/Resources/plugins"
           du -sh "$app/Contents/Resources/plugins"
-          # two of them load from inside the app: an Apple Silicon-only JUCE build and a DPF build
-          for b in "ZL Equalizer 2.vst3" "DragonflyHallReverb.vst3"; do
+          # they load from inside the app: an Apple Silicon-only JUCE build, a DPF build
+          # and the big three: Surge XT, Vaporizer2 (PACE-signed) and Cardinal (signed again with its resources)
+          for b in "ZL Equalizer 2.vst3" "DragonflyHallReverb.vst3" "Surge XT.vst3" "Surge XT Effects.vst3" "Vaporizer2/VASTvaporizer2.vst3" "Cardinal.vst3" "CardinalFX.vst3"; do
             WAVE_SCAN_WORKER=vst3 WAVE_SCAN_MODULE="$PWD/$app/Contents/Resources/plugins/$b" "$app/Contents/MacOS/wave-app" > bundled-scan.log
             sed -n 's/^WAVE-SCAN-RESULT //p' bundled-scan.log | tee /dev/stderr | jq -es 'any(.[]; .status == "ok" and (.plugins | length > 0))'
           done

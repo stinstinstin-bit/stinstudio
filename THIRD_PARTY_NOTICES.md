@@ -334,6 +334,12 @@ this offer of the source at that network location). The licence texts are in tho
 * **master_me** 1.3.1 (`master_me.vst3`), https://github.com/trummerschlunk/master_me: licence [GPL-3.0](https://github.com/trummerschlunk/master_me/blob/1.3.1/LICENSE), source at tag: <https://github.com/trummerschlunk/master_me/tree/1.3.1>.
 * **Dusk Multi-Comp** 1.3.11 (`Multi-Comp.vst3`), https://github.com/dusk-audio/dusk-audio-plugins: licence [GPL-3.0](https://github.com/dusk-audio/dusk-audio-plugins/blob/multi-comp-v1.3.11/LICENSE), source at tag: <https://github.com/dusk-audio/dusk-audio-plugins/tree/multi-comp-v1.3.11>.
 * **Dusk Spectrum Analyzer** 1.0.2 (`Spectrum Analyzer.vst3`), https://github.com/dusk-audio/dusk-audio-plugins: licence [GPL-3.0](https://github.com/dusk-audio/dusk-audio-plugins/blob/spectrum-analyzer-v1.0.2/LICENSE), source at tag: <https://github.com/dusk-audio/dusk-audio-plugins/tree/spectrum-analyzer-v1.0.2>.
+* **Surge XT** 1.4.0 (`Surge XT.vst3`, `Surge XT Effects.vst3`, factory patches and wavetables in `Surge XT Data`), https://surge-synthesizer.github.io: licence [GPL-3.0](https://github.com/surge-synthesizer/surge/blob/v1.4.0/LICENSE), source at tag: <https://github.com/surge-synthesizer/surge/tree/v1.4.0>.
+* **Vaporizer2** 3.5.0 (`Vaporizer2/VASTvaporizer2.vst3`, factory presets, wavetables and noises beside it), https://www.vast-dynamics.com: licence [GPL-3.0](https://github.com/VASTDynamics/Vaporizer2/blob/v3.5.0/LICENSE), source at tag: <https://github.com/VASTDynamics/Vaporizer2/tree/v3.5.0>.
+* **Cardinal** 26.02 (`Cardinal.vst3`, `CardinalSynth.vst3`, `CardinalFX.vst3`), https://cardinal.kx.studio: licence [GPL-3.0-or-later](https://github.com/DISTRHO/Cardinal/blob/26.02/LICENSE), source at tag: <https://github.com/DISTRHO/Cardinal/tree/26.02>. Some module panels carry their own artwork licences, listed in its [docs/LICENSES.md](https://github.com/DISTRHO/Cardinal/blob/26.02/docs/LICENSES.md).
 
 ZL Audio's logos are excluded from the AGPL-3.0 grant of ZL Equalizer 2 (see its licence).
 OB-Xf is bundled without the installer's separate factory patches and themes package.
+Cardinal's module resources, which its installer puts in /Library/Application Support/Cardinal, are
+copied unmodified into each Cardinal bundle's Contents/Resources (where Cardinal looks first), and the
+bundles are then signed again ad hoc; the plugin code itself is unchanged.

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Free, open-source VST3 plugins shipped inside the macOS app (Contents/Resources/plugins). scripts/fetch-bundled-plugins.sh downloads each archive from the project's own release page, checks the sha256, and copies only the listed .vst3 bundles. Only VST3 is copied: the app scans its bundled folder for VST3 (crates/vst3-host add_bundled_dir), not CLAP.",
+  "about": "Free, open-source VST3 plugins shipped inside the macOS app (Contents/Resources/plugins). scripts/fetch-bundled-plugins.sh downloads each archive from the project's own release page, checks the sha256, and copies only the listed .vst3 bundles (into `subdir` when set), plus a plugin's factory sounds where it reads them: `data` folders (from → to, under plugins/) and `bundle_resources` (copied into each bundle's Contents/Resources). Only VST3 is copied: the app scans its bundled folder for VST3 (crates/vst3-host add_bundled_dir), not CLAP.",
   "plugins": [
     {
       "name": "Dexed", "version": "1.1.1", "kind": "instrument", "arch": "universal",
@@ -140,6 +140,43 @@
       "archive": "zip", "bundles": ["Spectrum Analyzer.vst3"], "paths_in_archive": ["VST3/Spectrum Analyzer.vst3"],
       "license": "GPL-3.0", "license_url": "https://github.com/dusk-audio/dusk-audio-plugins/blob/spectrum-analyzer-v1.0.2/LICENSE",
       "source_url": "https://github.com/dusk-audio/dusk-audio-plugins/tree/spectrum-analyzer-v1.0.2", "homepage": "https://github.com/dusk-audio/dusk-audio-plugins"
+    },
+    {
+      "name": "Surge XT", "version": "1.4.0", "kind": "instrument", "arch": "universal",
+      "url": "https://github.com/surge-synthesizer/surge/releases/download/v1.4.0/surge-xt-macOS-1.4.0.dmg",
+      "sha256": "b6271862412ec1b6bd618d43f51fdab2a3acaec289334f810d0ef33bbf78db0a",
+      "archive": "dmg", "bundles": ["Surge XT.vst3", "Surge XT Effects.vst3"],
+      "paths_in_archive": ["<installer>.pkg > Surge_XT_VST3.pkg/Payload/Surge XT.vst3", "<installer>.pkg > Surge_XT_FXVST3.pkg/Payload/Surge XT Effects.vst3"],
+      "data": [{ "from": "Surge_XT_Resources.pkg/Payload", "to": "Surge XT Data" }],
+      "license": "GPL-3.0", "license_url": "https://github.com/surge-synthesizer/surge/blob/v1.4.0/LICENSE",
+      "source_url": "https://github.com/surge-synthesizer/surge/tree/v1.4.0", "homepage": "https://surge-synthesizer.github.io",
+      "note": "The synth plus Surge XT Effects. Its factory patches, wavetables and skins (which its installer puts in /Library/Application Support/Surge XT) ship in plugins/Surge XT Data; the app points SURGE_DATA_HOME there (app/src/plugins.rs)."
+    },
+    {
+      "name": "Vaporizer2", "version": "3.5.0", "kind": "instrument", "arch": "universal",
+      "url": "https://github.com/VASTDynamics/Vaporizer2/releases/download/v3.5.0/Vaporizer2_installer_OSX64_3.5.0.zip",
+      "sha256": "26817c1ad039b5a30d6259094f130831c4dee62ffc7c886ae1fc45441b625aa7",
+      "archive": "zip", "subdir": "Vaporizer2", "bundles": ["VASTvaporizer2.vst3"],
+      "paths_in_archive": ["Vaporizer2_installer_OSX64/Vaporizer2OSX64_3.5.0.pkg > VST3_(Universal_Binary).pkg/Payload/VASTvaporizer2.vst3"],
+      "data": [
+        { "from": "Presets.pkg/Payload/Presets", "to": "Vaporizer2/Presets" },
+        { "from": "Wavetables.pkg/Payload/Tables", "to": "Vaporizer2/Tables" },
+        { "from": "Noises.pkg/Payload/Noises", "to": "Vaporizer2/Noises" }
+      ],
+      "license": "GPL-3.0", "license_url": "https://github.com/VASTDynamics/Vaporizer2/blob/v3.5.0/LICENSE",
+      "source_url": "https://github.com/VASTDynamics/Vaporizer2/tree/v3.5.0", "homepage": "https://www.vast-dynamics.com",
+      "note": "Wavetable synth. Without /Applications/Vaporizer2 it reads its factory presets, wavetables and noises from the folder its bundle sits in, so they ship beside it in plugins/Vaporizer2. The bundle carries a PACE signature and is copied unchanged."
+    },
+    {
+      "name": "Cardinal", "version": "26.02", "kind": "instrument", "arch": "universal",
+      "url": "https://github.com/DISTRHO/Cardinal/releases/download/26.02/Cardinal-macOS-universal-26.02.pkg",
+      "sha256": "5f62f020aab3987aea4bf7bfde4caf09b4c41ab555f485c0e7ebf46944bdb415",
+      "archive": "pkg", "bundles": ["Cardinal.vst3", "CardinalSynth.vst3", "CardinalFX.vst3"],
+      "paths_in_archive": ["dpf-cardinal-vst3bundles.pkg/Payload/<name>.vst3"],
+      "bundle_resources": "dpf-cardinal-resources.pkg/Payload",
+      "license": "GPL-3.0-or-later", "license_url": "https://github.com/DISTRHO/Cardinal/blob/26.02/LICENSE",
+      "source_url": "https://github.com/DISTRHO/Cardinal/tree/26.02", "homepage": "https://cardinal.kx.studio",
+      "note": "Modular rack: Cardinal (instrument with audio in), CardinalSynth and CardinalFX. Its modules' resources (which its installer puts in /Library/Application Support/Cardinal) are copied into each bundle's Contents/Resources, where it looks first, and each bundle is signed again ad hoc. Some module panels carry their own artwork licenses (docs/LICENSES.md in its source); all ship unmodified."
     }
   ]
 }

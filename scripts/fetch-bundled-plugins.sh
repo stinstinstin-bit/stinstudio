@@ -29,9 +29,26 @@ trap cleanup EXIT
 mkdir -p "$dest"
 count=$(jq '.plugins | length' "$manifest")
 
-# The first directory named "$2" under "$1" (bundles are not searched inside).
+# A directory named "$2" under "$1" (bundles are not searched inside): the first with Apple
+# Silicon code when an installer carries more than one build of it (Intel-only and universal).
 find_bundle() {
-  find "$1" -type d -name "$2" -prune -print -quit
+  local first="" b bin
+  while IFS= read -r -d '' b; do
+    [ -n "$first" ] || first="$b"
+    bin=$(find "$b/Contents/MacOS" -maxdepth 1 -type f -print -quit 2>/dev/null || true)
+    if [ -n "$bin" ] && case " $(lipo -archs "$bin" 2>/dev/null) " in *" arm64 "*) true ;; *) false ;; esac; then
+      echo "$b"; return
+    fi
+  done < <(find "$1" -type d -name "$2" -prune -print0)
+  [ -z "$first" ] || echo "$first"
+}
+
+# The folder "$1" (a path such as Some.pkg/Payload/Presets) in the places searched.
+find_data() {
+  local s
+  for s in "${search[@]}"; do
+    if [ -d "$s/$1" ]; then echo "$s/$1"; return; fi
+  done
 }
 
 # Expands installer packages (payloads only; their scripts are never run) and adds them to the
@@ -58,6 +75,9 @@ for ((i = 0; i < count; i++)); do
   kind=$(jq -r ".plugins[$i].archive" "$manifest")
   echo "== $name ($kind)"
 
+  sub=$(jq -r ".plugins[$i].subdir // empty" "$manifest")
+  target="$dest${sub:+/$sub}"
+  mkdir -p "$target"
   dir="$work/$i"
   mkdir -p "$dir/unpacked"
   file="$dir/download.$kind"
@@ -103,10 +123,37 @@ for ((i = 0; i < count; i++)); do
       *" arm64 "*) ;;
       *) echo "::error::$name: $bundle has no Apple Silicon code ($archs)"; exit 1 ;;
     esac
-    rm -rf "${dest:?}/$bundle"
-    ditto "$found" "$dest/$bundle"
-    echo "   $bundle ($archs, $(du -sh "$dest/$bundle" | cut -f1))"
+    rm -rf "${target:?}/$bundle"
+    ditto "$found" "$target/$bundle"
+    # resources the plugin reads from inside its own bundle but its installer puts elsewhere
+    # (Cardinal: /Library/Application Support/Cardinal); the bundle is signed again (ad hoc)
+    # so its seal covers them
+    res=$(jq -r ".plugins[$i].bundle_resources // empty" "$manifest")
+    if [ -n "$res" ]; then
+      from=$(find_data "$res")
+      [ -n "$from" ] || { echo "::error::$name: $res not found in $url"; exit 1; }
+      mkdir -p "$target/$bundle/Contents/Resources"
+      ditto "$from" "$target/$bundle/Contents/Resources"
+      codesign --force --sign - "$target/$bundle"
+    fi
+    echo "   $bundle ($archs, $(du -sh "$target/$bundle" | cut -f1))"
   done < <(jq -r ".plugins[$i].bundles[]" "$manifest")
+
+  # factory sounds the installer puts outside the bundle (patches, wavetables, presets), copied
+  # where the plugin finds them from inside the app (see `data` in the manifest)
+  while IFS=$'\t' read -r from to; do
+    found=$(find_data "$from")
+    if [ -z "$found" ] && [ "$expanded" = 0 ]; then expand_pkgs; found=$(find_data "$from"); fi
+    if [ -z "$found" ]; then
+      echo "::error::$name: $from not found in $url"
+      for s in "${search[@]}"; do find "$s" -maxdepth 3 -type d | head -40; done
+      exit 1
+    fi
+    rm -rf "${dest:?}/$to"
+    mkdir -p "$(dirname "$dest/$to")"
+    ditto "$found" "$dest/$to"
+    echo "   $to ($(find "$dest/$to" -type f | wc -l | tr -d ' ') files, $(du -sh "$dest/$to" | cut -f1))"
+  done < <(jq -r ".plugins[$i].data[]? | [.from, .to] | @tsv" "$manifest")
 
   if [ -n "$mounted" ]; then
     hdiutil detach -quiet "$mounted"
@@ -116,4 +163,4 @@ for ((i = 0; i < count; i++)); do
 done
 
 echo "Bundled plugins in $dest:"
-du -sh "$dest"/*.vst3
+du -sh "$dest"/*
