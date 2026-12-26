@@ -81,7 +81,9 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
   const off = () => { commit(I().off(ch()), I().offLabel); say(I().offLabel); };
   const [all, setAll] = createSignal(false);
   const [open, setOpen] = createSignal<Record<string, boolean>>({});
-  const groups = createMemo(() => rowGroups(I().cat.params));
+  // rows the engine sets itself (a song's key and scale) are left out
+  const shown = (id: string) => !I().cat.face.hidden?.includes(id);
+  const groups = createMemo(() => rowGroups(I().cat.params.filter(d => shown(d.id))).filter(g => g.rows.length));
   const modeDef = () => (I().cat.face.mode ? def(I().cat.face.mode!) : undefined);
   const ids = () => faceIds(I().cat.face, { id: 0, type: 'eq', bypass: false, params: Object.fromEntries(I().cat.params.map(d => [d.id, stateValue(v(), d)])) });
   const compact = () => !!I().compact?.(ch());
@@ -102,7 +104,7 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
       <Show when={!compact()}>
         {I().extra?.(ch())}
         <div class="suite-big">
-          <For each={ids()}>
+          <For each={ids().filter(shown)}>
             {id => <Show when={def(id)}>{d => (
               <div class="suite-ctl" title={I().cat.face.tips[id] ?? ''}><Row ch={ch} inst={I()} d={d()} set={set} big /></div>
             )}</Show>}

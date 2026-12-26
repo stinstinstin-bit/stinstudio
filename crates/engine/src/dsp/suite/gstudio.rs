@@ -138,7 +138,8 @@ pub fn face() -> SuiteFace {
         tips: (0..8).map(|i| (t[i].id, gp::tooltip(i))).filter(|(_, s)| !s.is_empty()).collect(),
         presets: channel_presets().iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect(),
         sub: None,
-        hidden: Vec::new(),
+        // the song's key and scale always come from the song (`values`): no row to set by hand
+        hidden: vec![table()[r(R::SongKey)].id, table()[r(R::SongScale)].id],
     }
 }
 
