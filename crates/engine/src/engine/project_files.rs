@@ -409,9 +409,20 @@ fn copy_no_replace(src: &Path, dir: &Path) -> Result<PathBuf, String> {
     let stem = src.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let ext = src.extension().map(|s| format!(".{}", s.to_string_lossy())).unwrap_or_default();
     let mut src_f = std::fs::File::open(src).map_err(|e| e.to_string())?;
+    // a recording that is already a link to a read-only original (a Chop factory kit's, from its
+    // cache) is linked again rather than copied, where the disk allows: a kit is about 100 MB
+    let linked = shared_file(&src_f);
     for k in 1..10_000 {
         let name = if k == 1 { format!("{stem}{ext}") } else { format!("{stem} ({k}){ext}") };
         let p = dir.join(name);
+        if linked {
+            match std::fs::hard_link(src, &p) {
+                Ok(()) => return Ok(p),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                // another disk, or a file system without links: copied below
+                Err(_) => {}
+            }
+        }
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&p) {
             Ok(mut dst) => {
                 if let Err(e) = std::io::copy(&mut src_f, &mut dst) {
@@ -428,6 +439,20 @@ fn copy_no_replace(src: &Path, dir: &Path) -> Result<PathBuf, String> {
         }
     }
     Err("no free name for the recording".into())
+}
+
+/// Whether `f` has more than one name on disk (a hard link, as a Chop kit's recordings are).
+fn shared_file(f: &std::fs::File) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        f.metadata().is_ok_and(|m| m.nlink() > 1)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = f;
+        false
+    }
 }
 
 /// The copy of a project file kept when its effects open upgraded to the suite:

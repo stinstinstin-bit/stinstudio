@@ -3442,7 +3442,7 @@ export class MockBackend implements Backend {
       k.vels.forEach((v, j) => {
         for (let r = 0; r < k.rr; r++) {
           const sname = `${k.name} ${kit}_${root}_v${v}${k.rr > 1 ? `_rr${r + 1}` : ''}`;
-          const path = `Chop Kits/${k.name} v1/${sname}.wav`;
+          const path = `Chop Kits/${k.name} v2/${sname}.wav`;
           const had = this.p.sources.find(s => s.path === path);
           let id = had?.id;
           if (id == null) {

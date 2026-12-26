@@ -2,9 +2,10 @@
 //! way into a project.
 //!
 //! A kit is rendered once, on first use, into the kits cache ([`kits_dir`]: `Chop Kits/<Kit> vN/`
-//! in the sample library, a portable `.sfz` and 16-bit WAVs; a few seconds on all cores, with
+//! in the app's cache folder, out of the sample browser's way; a portable `.sfz` and 16-bit WAVs; a few seconds on all cores, with
 //! progress) and then loads like any SFZ instrument ([`Engine::chop_kit_load`]): its recordings
-//! are linked (or copied) into the project's own media folder, so a project that plays a kit
+//! are hard-linked (copied where the disk cannot link) into the project's own media folder, and
+//! linked again when an unsaved project is saved, so a project that plays a kit
 //! carries its recordings with it, saves, archives and opens on another computer exactly as an
 //! auto-sampled channel does, and Chop streams them from disk like an imported library. As with
 //! an import, the new sources join the channel edit that follows as one undo step.
@@ -26,12 +27,14 @@ use crate::dsp::suite::chop::import::{self as imp, SampleData};
 use crate::dsp::suite::chop::kits::{self, Kit, SR};
 
 /// Where rendered kits are kept: `WAVE_CHOP_KITS` when set (tests), else `Chop Kits` in the
-/// sample library.
+/// app's cache folder (`~/Library/Caches/StinStudio/Chop Kits` on a Mac).
 pub fn kits_dir() -> PathBuf {
     if let Some(d) = std::env::var_os("WAVE_CHOP_KITS") {
         return PathBuf::from(d);
     }
-    crate::factory::library_dir().join("Chop Kits")
+    // the app's cache (next to Chop's stream files), not the Library the browser lists: the
+    // recordings are made again whenever they go missing, and a project keeps its own links
+    crate::dsp::suite::chop::stream::cache_dir().parent().map_or_else(|| std::env::temp_dir().join("stinstudio-chop-kits"), |d| d.join("Chop Kits"))
 }
 
 /// Kit `k`'s folder in the cache.
