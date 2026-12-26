@@ -639,7 +639,7 @@ async fn carve_sketch(app: St<'_>, fx_id: u64, points: Vec<[f32; 2]>) -> R<usize
 async fn lens_view(app: St<'_>, fx_id: u64) -> R<Value> {
     let e = app.engine.clone();
     let v = tauri::async_runtime::spawn_blocking(move || e.lens_view(fx_id)).await.map_err(es)?;
-    Ok(serde_json::to_value(v).map_err(es)?)
+    serde_json::to_value(v).map_err(es)
 }
 
 /// Crest's own Master assistant (engine `crest_assist`): renders what reaches Crest, sets its
@@ -659,7 +659,7 @@ async fn crest_assist(app: St<'_>, handle: AppHandle, fx_id: u64) -> R<Value> {
         };
         let got = e.crest_assist(fx_id, &actions::MASTER_LISTEN_CANCEL, &mut progress);
         actions::MASTER_LISTEN_CANCEL.store(false, std::sync::atomic::Ordering::Relaxed);
-        Ok(serde_json::to_value(got?).map_err(es)?)
+        serde_json::to_value(got?).map_err(es)
     })
     .await
     .map_err(es)?

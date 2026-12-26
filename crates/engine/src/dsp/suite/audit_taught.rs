@@ -407,7 +407,7 @@ fn build(kind: FxKind, fx: &Fx, p: &Project, offline: bool, notes: bool) -> Dev 
             c.set_scale(p.key.map(|k| (k, crate::pitch::scale_mask(p.scale))));
             Dev::Contour(c)
         }
-        FxKind::Lyric => Dev::Lyric(Box::new(lyric::Lyric::new())),
+        FxKind::Lyric => Dev::Lyric(Box::default()),
         _ => panic!("{kind:?} takes no pitched notes here"),
     };
     let pr = d.p();
