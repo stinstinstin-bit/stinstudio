@@ -1,4 +1,4 @@
-//! `synkopa` — the command line: the project open in a running Synkopa app, or (with `--project`,
+//! `stinstudio` — the command line: the project open in a running StinStudio app, or (with `--project`,
 //! given a [`Files`] provider by the app binary) a project file with no app running.
 //!
 //! stdout is only the JSON result; diagnostics go to stderr.
@@ -13,14 +13,14 @@ use wave_session as ws;
 mod mcp;
 mod watch;
 
-const HELP: &str = r#"synkopa — edit, render and inspect Synkopa projects
+const HELP: &str = r#"stinstudio — edit, render and inspect StinStudio projects
 docs: https://github.com/miskibin/synkopa/blob/main/docs/cli.md
 
 USAGE
-  synkopa <command> [options]              the project open in the running app (--session ID if several are open)
-  synkopa -p song.synkopa <command> [options]  a project file, no app needed: load, run, save back if it changed
+  stinstudio <command> [options]              the project open in the running app (--session ID if several are open)
+  stinstudio -p song.stinstudio <command> [options]  a project file, no app needed: load, run, save back if it changed
                                            [--save-as FILE] [--dry-run: save nothing] [--force: even if the app has it open]
-  synkopa new song.synkopa [--template empty|sketch|demo|obsidian] [--bpm N]   create a project file
+  stinstudio new song.stinstudio [--template empty|sketch|demo|obsidian] [--bpm N]   create a project file
 
 FOR SCRIPTS AND AGENTS
   stdout is one JSON value, messages go to stderr. Exit: 0 ok, 1 usage, 2 app not running/unreachable,
@@ -36,7 +36,7 @@ FOR SCRIPTS AND AGENTS
 
 SCRIPTS
   script FILE|-                            one command per line ('…'/"…" quote, # comments, a leading
-                                           `synkopa` is ignored); stops at the first failing line. With -p:
+                                           `stinstudio` is ignored); stops at the first failing line. With -p:
                                            one load and one save, nothing written if a line fails
   watch FILE [--render OUT.wav] [--once] [--force]
                                            live coding: the script FILE describes the song. On every save
@@ -48,10 +48,10 @@ SCRIPTS
 
 AGENT HOSTS  (Claude Code, Cursor, VS Code, Codex …)
   mcp                                      serve these commands as Model Context Protocol tools on
-                                           stdin/stdout (the host starts it: command `synkopa`, argument `mcp`)
+                                           stdin/stdout (the host starts it: command `stinstudio`, argument `mcp`)
 
 READ
-  sessions                                 list running Synkopa apps
+  sessions                                 list running StinStudio apps
   status                                   transport, revision, file, audio device
   context [--full]                         project summary (--full: every clip, note and parameter)
   catalog                                  effect types, parameters and presets
@@ -141,7 +141,7 @@ SESSION VIEW  (clip launcher: one column per Playlist track, one row per scene; 
 PATTERNS & CHANNELS  (steps: x = on, 1-9 = velocity 10-90 %, . = off; spaces and | are ignored)
   channels                                 Channel Rack: ids, instrument/sample, volume, pan, insert
   channels --add kick-808|snare|marimba…   add a sampler of a standard-library sample (--sample SOURCE_ID: of a project source)
-  channels --keys [--instrument ID]        add Synkopa Instruments (default the grand piano; instruments in `catalog`)
+  channels --keys [--instrument ID]        add StinStudio Instruments (default the grand piano; instruments in `catalog`)
   channels --ch C --instrument ID          switch a Keys or Hybrid channel's instrument; --articulation NAME picks one (Keys)
   channels --musicbox                      add the Music Box, the modeled tine instrument
   channels --resonator                     add Resonator, the physical-modeling instrument
@@ -151,7 +151,7 @@ PATTERNS & CHANNELS  (steps: x = on, 1-9 = velocity 10-90 %, . = off; spaces and
                                            recording) with the synth ("" = the grand piano alone; --instrument ID: an
                                            instrument or texture; presets and textures in `catalog`)
   channels --ch C --sample SOURCE|none     a Hybrid's sample layer plays a source of the project (your own recording)
-  channels --ch C --param ID --value V     one knob of a synth (ids in `catalog`), of Synkopa Instruments (release ms, 0 = the
+  channels --ch C --param ID --value V     one knob of a synth (ids in `catalog`), of StinStudio Instruments (release ms, 0 = the
                                            instrument's; dynamics %)
                                            or of the Music Box (ring, brightness, body, mechanical, spread %; release ms)
                                            or of Resonator (exciter 0..3; hardness, grit, sustain, material, structure, position,
@@ -308,12 +308,12 @@ PLUGINS  (VST3 everywhere, LV2 on Linux)
                                            LV2: --cid is the plugin URI)
   plugin-params --fx ID [--query TEXT]     parameters of a plugin instance: an effect, or a plugin channel by its id (LV2: real range and unit too)
   plugin-set --fx ID --id PARAM --value 0..1
-  plugin-load-anyway --fx ID               load a plugin Synkopa's safety check refused (it crashed or hung
+  plugin-load-anyway --fx ID               load a plugin StinStudio's safety check refused (it crashed or hung
                                            when tried in a separate process); from now on, every project
   plugin-isolate --fx ID | --format F --cid C [--path P]
                                            run a plugin in a separate process from now on (on this computer):
                                            a crash or hang stops only that plugin; its open slots reload now
-  plugin-in-process --fx ID | ...          run it inside Synkopa again; with --status either one only reports
+  plugin-in-process --fx ID | ...          run it inside StinStudio again; with --status either one only reports
   plugin-reload --fx ID                    a new instance of a slot's plugin from its latest state
                                            (after its separate process stopped)
   vst3 [--rescan] | vst3-add | vst3-params | vst3-set    the same, VST3 only (older names)
@@ -345,7 +345,7 @@ NOTES  (deterministic transforms and generators for a pattern's notes)
 "#;
 
 /// Opens and creates project files in this process: what `--project` and `new` need.
-/// The app binary provides it; the standalone `synkopa` binary only talks to a running app.
+/// The app binary provides it; the standalone `stinstudio` binary only talks to a running app.
 pub trait Files {
     /// Loads a project file; the warnings name audio that could not be loaded.
     fn open(&self, path: &Path) -> Result<(Box<dyn Doc>, Vec<String>), String>;
@@ -523,7 +523,7 @@ pub fn run_cli_with(raw: Vec<String>, files: Option<&dyn Files>) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(Fail::Usage(m)) => {
-            eprintln!("synkopa: {m}\n(run `synkopa help`)");
+            eprintln!("synkopa: {m}\n(run `stinstudio help`)");
             ExitCode::from(1)
         }
         Err(Fail::Conn(m)) => {
@@ -562,7 +562,7 @@ pub fn execute(raw: Vec<String>, files: Option<&dyn Files>) -> Result<Value, Str
 fn need_files(files: Option<&dyn Files>) -> Result<&dyn Files, Fail> {
     files.ok_or_else(|| {
         Fail::Usage(
-            "this `synkopa` binary only talks to a running app; project files need the `synkopa` the Synkopa app installs (it runs `Synkopa --cli`)"
+            "this `stinstudio` binary only talks to a running app; project files need the `stinstudio` the StinStudio app installs (it runs `StinStudio --cli`)"
                 .into(),
         )
     })
@@ -593,7 +593,7 @@ fn not_open_in_app(path: &Path, a: &Args) -> Result<(), Fail> {
     }
     match open_in_session(path) {
         Some(id) => Err(Fail::App(format!(
-            "FILE_OPEN: {} is open in Synkopa (session {id}). Edit it there (drop --project; the edit joins the app's undo history), close it in the app first, or add --force (the app overwrites the file on its next save)",
+            "FILE_OPEN: {} is open in StinStudio (session {id}). Edit it there (drop --project; the edit joins the app's undo history), close it in the app first, or add --force (the app overwrites the file on its next save)",
             path.display(),
         ))),
         None => Ok(()),
@@ -609,10 +609,10 @@ fn open_in_session(path: &Path) -> Option<String> {
     })
 }
 
-/// `synkopa --project FILE <command>`: load, run, save if it changed.
+/// `stinstudio --project FILE <command>`: load, run, save if it changed.
 fn on_file(files: Option<&dyn Files>, cmd: &str, a: &Args) -> Result<Value, Fail> {
     let files = need_files(files)?;
-    let given = a.get("project").ok_or_else(|| Fail::Usage("--project needs a file: --project song.synkopa".into()))?;
+    let given = a.get("project").ok_or_else(|| Fail::Usage("--project needs a file: --project song.stinstudio".into()))?;
     let path = abs(given);
     if a.has("session") {
         return Err(Fail::Usage("--session talks to a running app and --project works on a file; pick one".into()));
@@ -621,7 +621,7 @@ fn on_file(files: Option<&dyn Files>, cmd: &str, a: &Args) -> Result<Value, Fail
         return Err(Fail::Usage("--save-as needs a file".into()));
     }
     if !path.is_file() {
-        return Err(Fail::Usage(format!("{given} does not exist (create it with `synkopa new {given}`)")));
+        return Err(Fail::Usage(format!("{given} does not exist (create it with `stinstudio new {given}`)")));
     }
     let (doc, warnings) = files.open(&path).map_err(|e| Fail::App(format!("OPEN_FAILED: {e}")))?;
     for w in &warnings {
@@ -652,14 +652,14 @@ fn on_file(files: Option<&dyn Files>, cmd: &str, a: &Args) -> Result<Value, Fail
     Ok(out)
 }
 
-/// `synkopa new FILE [--template empty|sketch|demo|obsidian] [--bpm N] [--force]`
+/// `stinstudio new FILE [--template empty|sketch|demo|obsidian] [--bpm N] [--force]`
 fn new_file(files: Option<&dyn Files>, a: &Args) -> Result<Value, Fail> {
     let u = Fail::Usage;
     let files = need_files(files)?;
     let raw = a.pos.get(1).ok_or_else(|| u("new <FILE> [--template empty|sketch|demo|obsidian] [--bpm N]".into()))?;
     let mut path = abs(raw);
     if path.extension().is_none() {
-        path.set_extension("synkopa");
+        path.set_extension("stinstudio");
     }
     if path.exists() && !a.has("force") {
         return Err(Fail::App(format!("EXISTS: {} already exists (--force replaces it)", path.display())));
@@ -675,7 +675,7 @@ fn new_file(files: Option<&dyn Files>, a: &Args) -> Result<Value, Fail> {
     // `--force` here only means "replace an existing file": a project the app has open is never replaced
     // behind its back (its next save would write the old project over the new one)
     if let Some(id) = open_in_session(&path) {
-        return Err(Fail::App(format!("FILE_OPEN: {} is open in Synkopa (session {id}); close it in the app first", path.display())));
+        return Err(Fail::App(format!("FILE_OPEN: {} is open in StinStudio (session {id}); close it in the app first", path.display())));
     }
     doc.save(&path).map_err(|e| Fail::App(format!("SAVE_FAILED: {}: {e}", path.display())))?;
     let ctx = doc.call("context", &json!({}), None).map_err(|e| Fail::App(app_error(e)))?;
@@ -698,12 +698,14 @@ fn session(a: &Args) -> Result<ws::Endpoint, Fail> {
     let all = ws::sessions();
     match a.get("session") {
         Some(id) => {
-            all.into_iter().find(|e| e.session_id.starts_with(id)).ok_or_else(|| Fail::Conn(format!("no running Synkopa session {id}")))
+            all.into_iter().find(|e| e.session_id.starts_with(id)).ok_or_else(|| Fail::Conn(format!("no running StinStudio session {id}")))
         }
         None => match all.len() {
-            0 => Err(Fail::Conn("Synkopa is not running (start the app, or work on a file: synkopa --project song.synkopa …)".into())),
+            0 => {
+                Err(Fail::Conn("StinStudio is not running (start the app, or work on a file: stinstudio --project song.synkopa …)".into()))
+            }
             1 => Ok(all.into_iter().next().unwrap()),
-            n => Err(Fail::Conn(format!("{n} Synkopa apps are open; pick one with --session ID (see `synkopa sessions`)"))),
+            n => Err(Fail::Conn(format!("{n} StinStudio apps are open; pick one with --session ID (see `stinstudio sessions`)"))),
         },
     }
 }
@@ -737,7 +739,7 @@ fn send(cx: &Cx, a: &Args, command: &str, args: Value) -> Result<Value, Fail> {
     }
     let ep = session(a)?;
     let label = a.get("label").map(str::to_owned).or_else(|| default_label.map(str::to_owned));
-    let rep = ws::call(&ep, command, args, rev, label).map_err(|e| Fail::Conn(format!("could not reach Synkopa: {e}")))?;
+    let rep = ws::call(&ep, command, args, rev, label).map_err(|e| Fail::Conn(format!("could not reach StinStudio: {e}")))?;
     if rep.ok {
         let mut d = rep.data;
         if let Value::Object(m) = &mut d {
@@ -802,7 +804,7 @@ fn split_line(line: &str) -> Result<Vec<String>, String> {
 /// Options of the whole invocation, not of one script line.
 const OUTER_ONLY: &[&str] = &["project", "session", "save-as", "dry-run", "force", "pretty"];
 
-/// `synkopa [--project FILE] script FILE|-`: one command per line, stops at the first failure.
+/// `stinstudio [--project FILE] script FILE|-`: one command per line, stops at the first failure.
 fn script(cx: &Cx, a: &Args) -> Result<Value, Fail> {
     let u = Fail::Usage;
     let src = a.pos.get(1).ok_or_else(|| u("script <FILE> (or - for stdin)".into()))?;
@@ -827,7 +829,7 @@ fn run_lines(cx: &Cx, a: &Args, text: &str) -> Result<Vec<Value>, Fail> {
             continue;
         }
         let mut words = split_line(t).map_err(|e| u(format!("line {n}: {e}")))?;
-        if matches!(words.first().map(String::as_str), Some("synkopa" | "wave")) {
+        if matches!(words.first().map(String::as_str), Some("stinstudio" | "synkopa" | "wave")) {
             words.remove(0);
         }
         let mut la = Args::parse(words);
@@ -836,12 +838,12 @@ fn run_lines(cx: &Cx, a: &Args, text: &str) -> Result<Vec<Value>, Fail> {
             return Err(u(format!("line {n}: `{cmd}` cannot run inside a script")));
         }
         if let Some((k, _)) = la.opts.iter().find(|(k, _)| OUTER_ONLY.contains(&k.as_str())) {
-            return Err(u(format!("line {n}: --{k} belongs to the whole script: `synkopa --{k} … script FILE`")));
+            return Err(u(format!("line {n}: --{k} belongs to the whole script: `stinstudio --{k} … script FILE`")));
         }
         // on a file, where the project is written is decided once, after the script: a copy made here would be dropped
         if cx.doc.is_some() && cmd == "save" && la.has("path") {
             return Err(u(format!(
-                "line {n}: `save --path` cannot write a copy from a script; use `synkopa --project … --save-as FILE script …`"
+                "line {n}: `save --path` cannot write a copy from a script; use `stinstudio --project … --save-as FILE script …`"
             )));
         }
         if let Some(s) = a.get("session") {
@@ -1100,7 +1102,7 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
                         .ok_or_else(|| u("session quantize <none|sixteenth|eighth|quarter|half|bar|twoBars|fourBars>".into()))?;
                     send(cx, a, "session_quantize", json!({ "quantize": q }))
                 }
-                _ => Err(u("session launch|launch-scene|stop|stop-all|back|quantize (see `synkopa help`)".into())),
+                _ => Err(u("session launch|launch-scene|stop|stop-all|back|quantize (see `stinstudio help`)".into())),
             }
         }
         "markers" => {
@@ -1727,7 +1729,9 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
                 .pos
                 .get(1)
                 .filter(|n| !n.starts_with('-'))
-                .ok_or_else(|| u("--install needs a bank's name: `synkopa voice-bank --install Chiaki` (see `synkopa voice-bank`)".into()))?
+                .ok_or_else(|| {
+                    u("--install needs a bank's name: `stinstudio voice-bank --install Chiaki` (see `stinstudio voice-bank`)".into())
+                })?
                 .to_string();
             eprintln!("downloading voicebank {name} (~430 MB) — its licence note is in the reply and its full terms ride in the bank");
             send(cx, a, "voice_bank_install", json!({ "bank": name }))
@@ -1773,7 +1777,7 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
     }
 }
 
-/// `synkopa mix [fix N | ignore N | on | off]`: the mix assistant.
+/// `stinstudio mix [fix N | ignore N | on | off]`: the mix assistant.
 fn mix(cx: &Cx, a: &Args) -> Result<Value, Fail> {
     let u = Fail::Usage;
     let list = || {
@@ -1790,9 +1794,9 @@ fn mix(cx: &Cx, a: &Args) -> Result<Value, Fail> {
     };
     let pick = |verb: &str| -> Result<Value, Fail> {
         let n: usize =
-            a.pos.get(2).and_then(|x| x.parse().ok()).ok_or_else(|| u(format!("mix {verb} N (N = a number from `synkopa mix`)")))?;
+            a.pos.get(2).and_then(|x| x.parse().ok()).ok_or_else(|| u(format!("mix {verb} N (N = a number from `stinstudio mix`)")))?;
         let found = list()?;
-        found["collisions"].get(n).cloned().ok_or_else(|| u(format!("no collision {n}: `synkopa mix` lists them from 0")))
+        found["collisions"].get(n).cloned().ok_or_else(|| u(format!("no collision {n}: `stinstudio mix` lists them from 0")))
     };
     match a.pos.get(1).map(String::as_str) {
         None | Some("list") => list(),
@@ -1810,7 +1814,7 @@ fn mix(cx: &Cx, a: &Args) -> Result<Value, Fail> {
     }
 }
 
-/// `synkopa fxchain list|save|load|rename|delete`: FX chain presets in the user's library.
+/// `stinstudio fxchain list|save|load|rename|delete`: FX chain presets in the user's library.
 fn fxchain(cx: &Cx, a: &Args) -> Result<Value, Fail> {
     let u = Fail::Usage;
     let name = || a.pos.get(2).cloned().ok_or_else(|| u("fxchain save|load|rename|delete NAME (quote a name with spaces)".into()));
@@ -1830,11 +1834,11 @@ fn fxchain(cx: &Cx, a: &Args) -> Result<Value, Fail> {
             send(cx, a, "fx_chain_rename", json!({ "name": name()?, "to": to }))
         }
         Some("delete") => send(cx, a, "fx_chain_delete", json!({ "name": name()? })),
-        _ => Err(u("fxchain list|save|load|rename|delete (see `synkopa help`)".into())),
+        _ => Err(u("fxchain list|save|load|rename|delete (see `stinstudio help`)".into())),
     }
 }
 
-/// `synkopa midi inspect|import|export`: standard MIDI files.
+/// `stinstudio midi inspect|import|export`: standard MIDI files.
 fn midi(cx: &Cx, a: &Args) -> Result<Value, Fail> {
     let u = Fail::Usage;
     let abs = |p: &str| std::fs::canonicalize(p).map(|x| x.display().to_string()).unwrap_or_else(|_| p.to_string());
@@ -1871,7 +1875,7 @@ fn midi(cx: &Cx, a: &Args) -> Result<Value, Fail> {
             }
             send(cx, a, "midi_export", args)
         }
-        _ => Err(u("midi inspect|import|export (see `synkopa help`)".into())),
+        _ => Err(u("midi inspect|import|export (see `stinstudio help`)".into())),
     }
 }
 
@@ -1908,11 +1912,11 @@ fn musicxml(cx: &Cx, a: &Args) -> Result<Value, Fail> {
                 .ok_or_else(|| u("musicxml export needs --pattern P (the full-score export comes later)".into()))?;
             send(cx, a, "musicxml_export", json!({ "out": out, "pattern": pat as u64 }))
         }
-        _ => Err(u("musicxml inspect|import|export (see `synkopa help`)".into())),
+        _ => Err(u("musicxml inspect|import|export (see `stinstudio help`)".into())),
     }
 }
 
-/// `synkopa pitch inspect|compare|suggest|edit|render`: the pitch editor for scripts and agents.
+/// `stinstudio pitch inspect|compare|suggest|edit|render`: the pitch editor for scripts and agents.
 fn pitch(cx: &Cx, a: &Args) -> Result<Value, Fail> {
     let u = Fail::Usage;
     let verb = a.pos.get(1).map(String::as_str).ok_or_else(|| u("pitch inspect|compare|suggest|edit|render --clip ID …".into()))?;
@@ -2009,7 +2013,7 @@ fn key_args(a: &Args) -> Result<(&'static str, Value), Fail> {
     Ok(("apply", json!({"ops": [{"op": "setKey", "key": key_id, "scale": scale.unwrap_or(1)}]})))
 }
 
-/// `synkopa bake-voice --clip ID [--bank NAME] [--language CODE]`: the request `render_voice` answers.
+/// `stinstudio bake-voice --clip ID [--bank NAME] [--language CODE]`: the request `render_voice` answers.
 fn bake_voice_args(a: &Args) -> Result<(&'static str, Value), Fail> {
     let u = Fail::Usage;
     let clip: u64 =
@@ -2261,7 +2265,7 @@ mod tests {
         assert_eq!(spy.last.borrow().as_ref().unwrap().1["label"], json!("Fix timing"));
     }
 
-    /// Keeps the tests away from Synkopa apps really running on this machine.
+    /// Keeps the tests away from StinStudio apps really running on this machine.
     fn isolate() -> PathBuf {
         static ONCE: Once = Once::new();
         let root = std::env::temp_dir().join(format!("wave-cli-tests-{}", std::process::id()));
@@ -2515,7 +2519,7 @@ mod tests {
         let d = dir("missing");
         let missing = d.join("nope.wave").display().to_string();
         match file(&FakeFiles::default(), &["context", "--project", &missing]) {
-            Err(Fail::Usage(m)) => assert!(m.contains("synkopa new"), "{m}"),
+            Err(Fail::Usage(m)) => assert!(m.contains("stinstudio new"), "{m}"),
             other => panic!("{other:?}"),
         }
         let p = project(&d);
@@ -2581,7 +2585,7 @@ mod tests {
         let f = FakeFiles::default();
         let base = d.join("beat").display().to_string();
         let v = new_file(Some(&f), &args(&["new", &base, "--bpm", "95"])).unwrap();
-        let made = d.join("beat.synkopa");
+        let made = d.join("beat.stinstudio");
         assert_eq!(v["saved"], json!(made.display().to_string()));
         assert_eq!(v["bpm"], 95.0);
         assert_eq!(std::fs::read_to_string(&made).unwrap(), "bpm 95");

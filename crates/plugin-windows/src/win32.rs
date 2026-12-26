@@ -8,7 +8,7 @@
 //! to every window of the thread, ours and the plugin's child alike.
 //!
 //! # Layout
-//! A top-level window whose caption is removed (`WM_NCCALCSIZE`) so Synkopa's header is the
+//! A top-level window whose caption is removed (`WM_NCCALCSIZE`) so StinStudio's header is the
 //! title bar: `WM_NCHITTEST` answers `HTCAPTION` over it (Windows moves, snaps and
 //! double-click-maximises as with any caption) and `HTCLIENT` over its buttons. Below the
 //! header a child "host" window fills the rest: the plugin's editor is attached to that
@@ -50,7 +50,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use crate::header::{self, Canvas, Part};
 use crate::service::{Button, PressAction, WindowError, WindowEvent, WindowId, WindowOptions, WindowSize, WindowState, PUMP_INTERVAL_MS};
 
-/// Window class names, unique to Synkopa so they cannot collide with a plugin's own.
+/// Window class names, unique to StinStudio so they cannot collide with a plugin's own.
 const CLASS_NAME: &str = "WavePluginWindow";
 const HOST_CLASS_NAME: &str = "WavePluginHost";
 
@@ -546,7 +546,7 @@ fn key_down(vk: u16) -> bool {
 }
 
 /// A key message about to be dispatched: decide it ([`crate::keys`]) and swallow it
-/// (`WM_NULL`) when Synkopa takes it.
+/// (`WM_NULL`) when StinStudio takes it.
 ///
 /// # Safety
 /// `msg` is the message `GetMessageW` / `PeekMessageW(PM_REMOVE)` is returning on this thread.

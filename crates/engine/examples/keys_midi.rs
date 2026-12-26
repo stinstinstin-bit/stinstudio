@@ -1,4 +1,4 @@
-//! Renders a MIDI file on a Synkopa Instruments instrument (all parts merged on one channel).
+//! Renders a MIDI file on a StinStudio Instruments instrument (all parts merged on one channel).
 //!   cargo run --release -p wave-engine --example keys_midi -- <kit folder | file.sfz> <instrument> <file.mid> <out.wav> [tempo scale] [articulation key]
 use std::path::Path;
 use std::sync::Arc;

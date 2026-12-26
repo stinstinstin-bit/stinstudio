@@ -1,4 +1,4 @@
-//! Mix assistant actions (`wave_engine::masking`), shared by the GUI and the `synkopa` CLI:
+//! Mix assistant actions (`wave_engine::masking`), shared by the GUI and the `stinstudio` CLI:
 //!
 //! * `mix_assistant` — `{on?}`: read or switch the live detector (the app's setting).
 //! * `masking` — what collides. In the app: what the detector heard while playing. On a project

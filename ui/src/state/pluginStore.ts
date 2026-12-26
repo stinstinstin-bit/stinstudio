@@ -1,6 +1,6 @@
 // Plugin Store (Help ▸ Get free plugins…, and the effect picker's plugin list): the
 // awesome-free-vst catalog for this computer, one install at a time (it runs on while the
-// dialog is closed), and what each plugin did in Synkopa's plugin check here.
+// dialog is closed), and what each plugin did in StinStudio's plugin check here.
 import { createStore } from '../lib/reactive';
 import { be } from '../api/backend';
 import type { StoreCatalog, StoreLink, StorePlugin } from '../api/types';

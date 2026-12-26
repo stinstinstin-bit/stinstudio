@@ -72,7 +72,7 @@
 //! - Song-long history and the Ribbon (records by song beat, overdub layers, merging past a
 //!   cap, selection recalculation), Scan song, section colours from markers (the engine fills
 //!   the section and drop rows today), PDF/SVG/PNG/CSV/JSON/text reports, file analysis and
-//!   normalise on a worker, `synkopa lens`, the reference loader (`mix_reference.rs`), playing
+//!   normalise on a worker, `stinstudio lens`, the reference loader (`mix_reference.rs`), playing
 //!   the reference level-matched (`engine/preview.rs`, from [`compare::CompareReadings::match_db`]).
 //! - Other tracks' spectra and groups (per-track taps), the Mix assistant's masking pairs for
 //!   Clash beyond kick/bass (`masking.rs`), the voice-present indicator (`rider.rs`

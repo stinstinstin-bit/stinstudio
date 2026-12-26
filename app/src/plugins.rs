@@ -157,16 +157,16 @@ pub struct ScanRetry {
     pub path: std::path::PathBuf,
 }
 
-/// Tells the VST3 scan where the plugins that ship with Synkopa are (`plugins/` among the app's
-/// resources: Synkopa Demo Synth). `resource_dir`: the app's, when a Tauri app runs; otherwise
-/// (the CLI on a file) next to the executable, or the Linux packages' `/usr/lib/Synkopa`.
+/// Tells the VST3 scan where the plugins that ship with StinStudio are (`plugins/` among the app's
+/// resources: StinStudio Demo Synth). `resource_dir`: the app's, when a Tauri app runs; otherwise
+/// (the CLI on a file) next to the executable, or the Linux packages' `/usr/lib/StinStudio`.
 pub fn register_bundled(resource_dir: Option<std::path::PathBuf>) {
     let dirs: Vec<std::path::PathBuf> = match resource_dir {
         Some(dir) => vec![dir],
         None => std::env::current_exe()
             .ok()
             .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
-            .map(|dir| vec![dir.clone(), dir.join("..").join("lib").join("Synkopa")])
+            .map(|dir| vec![dir.clone(), dir.join("..").join("lib").join("StinStudio")])
             .unwrap_or_default(),
     };
     for dir in dirs {
@@ -192,7 +192,7 @@ fn point_bundled_data(plugins: &std::path::Path) {
     }
 }
 
-/// The error of a plugin that has no window of its own (Synkopa Demo Synth): the UI matches its
+/// The error of a plugin that has no window of its own (StinStudio Demo Synth): the UI matches its
 /// prefix (`wave_engine::errors::ERR_NO_EDITOR`, pinned by `src/ui_prefixes_tests.rs`).
 pub const NO_EDITOR: &str = "NO_EDITOR: this plugin has no window of its own; its parameters are listed below";
 
@@ -224,9 +224,9 @@ pub struct Plugins {
     /// Plugins still live when the last session ended: the suspects of a crash (a session
     /// that exits normally leaves the marker file empty).
     crash_suspects: Mutex<Vec<CrashSuspect>>,
-    /// The safety check every plugin passes before it is first loaded into Synkopa.
+    /// The safety check every plugin passes before it is first loaded into StinStudio.
     safety: Arc<crate::plugin_probe::Safety>,
-    /// Where the live marker file is (`None`: nowhere â€” a machine without Synkopa's data
+    /// Where the live marker file is (`None`: nowhere â€” a machine without StinStudio's data
     /// folder, and every test).
     marker: Option<std::path::PathBuf>,
     /// Which plugins run in a process of their own.
@@ -243,7 +243,7 @@ pub struct Plugins {
     reported: Mutex<std::collections::HashSet<Id>>,
 }
 
-/// A plugin to ask the user about: it was loaded when Synkopa last died without exiting.
+/// A plugin to ask the user about: it was loaded when StinStudio last died without exiting.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CrashSuspect {
@@ -369,7 +369,7 @@ impl PluginFactory for Factory {
                     .map_err(|e| format!("{} (CLAP): {e}", p.name))?;
                 (proc, Handle::Clap(h))
             }
-            other => return Err(format!("{}: Synkopa does not host `{other}` plugins", p.name)),
+            other => return Err(format!("{}: StinStudio does not host `{other}` plugins", p.name)),
         };
         if live {
             self.0.handles.lock().insert(fx_id, handle);
@@ -476,7 +476,7 @@ impl PluginFactory for Factory {
             .filter(|(id, _)| reported.insert(*id))
             .map(|(id, msg)| {
                 log::warn!("plugin {id} stopped: {msg}");
-                (id, format!("{msg} in its separate process. Synkopa kept running; the slot is silent until you reload the plugin."))
+                (id, format!("{msg} in its separate process. StinStudio kept running; the slot is silent until you reload the plugin."))
             })
             .collect()
     }
@@ -602,7 +602,7 @@ impl Plugins {
 
     /// `None` when `p` runs in-process; otherwise loads it in a plugin host process of its own
     /// (an instrument when `instrument`). No in-process safety check is needed (a crash there
-    /// cannot close Synkopa), and a plugin that cannot start there is an error for its slot,
+    /// cannot close StinStudio), and a plugin that cannot start there is an error for its slot,
     /// never a quiet fallback to loading it in-process.
     fn open_isolated(
         &self,
@@ -650,7 +650,7 @@ impl Plugins {
     }
 
     /// A plugin loaded for real: it goes into the live marker, so a crash while it is
-    /// loaded points here the next time Synkopa starts.
+    /// loaded points here the next time StinStudio starts.
     fn live_loaded(&self, id: Id, p: &PluginRef) {
         let path = match p.format.as_str() {
             PluginRef::VST3 | PluginRef::CLAP => self.resolved_path(p),
@@ -689,8 +689,8 @@ impl Plugins {
         self.crash_suspects.lock().clear();
     }
 
-    /// Synkopa is exiting normally: the live marker is emptied (the plugins still loaded are not
-    /// crash suspects at the next start), and a plugin loaded anyway that Synkopa survived is
+    /// StinStudio is exiting normally: the live marker is emptied (the plugins still loaded are not
+    /// crash suspects at the next start), and a plugin loaded anyway that StinStudio survived is
     /// trusted for good even when its trial had not run out.
     pub fn clean_exit(&self) {
         self.clear_crash_suspects();
@@ -707,7 +707,7 @@ impl Plugins {
             PluginRef::VST3 => wave_vst3::block_module(path),
             PluginRef::CLAP => wave_clap::block_module(path),
             PluginRef::LV2 => {
-                let file = wave_plugin_scan::data_file("lv2-blocklist.txt").ok_or("Synkopa has no data folder for the block list")?;
+                let file = wave_plugin_scan::data_file("lv2-blocklist.txt").ok_or("StinStudio has no data folder for the block list")?;
                 wave_plugin_scan::BlockList::with_file(file).block(path);
             }
             _ => return Err("Unknown plugin format.".into()),
@@ -721,7 +721,7 @@ impl Plugins {
     }
 
     /// The safety check for `p` (cached; the first time, the plugin is tried in a worker
-    /// process): `Err` when loading it would likely bring Synkopa down, or `Ok(resolved_path)`
+    /// process): `Err` when loading it would likely bring StinStudio down, or `Ok(resolved_path)`
     /// so the caller instantiates the exact module path that passed the check.
     fn safe(&self, id: Id, p: &PluginRef, instrument: bool) -> Result<String, String> {
         let req = self.request(p, instrument);
@@ -944,7 +944,7 @@ impl Plugins {
 
     /// The plugin's window in its own process: opened or closed there, its header's clicks
     /// brought back as the same events an in-process window sends. Never on the UI thread:
-    /// a stuck host must not hold up Synkopa's window.
+    /// a stuck host must not hold up StinStudio's window.
     fn isolated_editor(
         host: &wave_plugin_sandbox::Host,
         app: &tauri::AppHandle,
@@ -965,7 +965,7 @@ impl Plugins {
             "op": "open", "tag": fx, "title": label.title, "subtitle": label.subtitle, "pinned": pinned,
             "keysToPlugin": keys_to_plugin,
             "typing": wave_plugin_windows::keys::typing_keyboard(), "scale": wave_plugin_windows::keys::scale_layout(),
-            // X11 keeps it above Synkopa's window without tying the processes together; on
+            // X11 keeps it above StinStudio's window without tying the processes together; on
             // Windows an owner in another process would (see `host_process`)
             "owner": if cfg!(target_os = "linux") { owner } else { None },
         });
@@ -973,7 +973,7 @@ impl Plugins {
         host.ui(call, crate::plugins::WINDOW_OPEN_TIMEOUT).map(|_| ())
     }
 
-    /// Open (or bring forward) or close the plugin's own window, under Synkopa's header showing
+    /// Open (or bring forward) or close the plugin's own window, under StinStudio's header showing
     /// `label`, pinned on top of the app when `pinned`. On Windows and macOS, `keys_to_plugin` sets
     /// keyboard priority for a new editor. This waits for the UI thread to handle the window.
     pub fn editor(
@@ -1132,7 +1132,7 @@ mod tests {
         );
         assert_eq!(started.load(Ordering::SeqCst), 1);
         held(plugins.open_isolated(2, &inst, true, 48_000.0, 256, true));
-        assert!(plugins.safety.verdict(&plugins.request(&inst, true)).is_none(), "not trusted to load in Synkopa");
+        assert!(plugins.safety.verdict(&plugins.request(&inst, true)).is_none(), "not trusted to load in StinStudio");
         // "Load anyway" lifts the hold too
         plugins.trust(2, &inst, true);
         assert!(matches!(plugins.open_isolated(2, &inst, true, 48_000.0, 256, true), Some(Err(_))));
@@ -1242,7 +1242,7 @@ mod tests {
 
     /// The plugin a crash record points at comes first with its cause: the one the crashing
     /// instruction was in, else the nearest on the crashing thread's stack; none for a crash
-    /// in Synkopa's own code.
+    /// in StinStudio's own code.
     #[test]
     fn the_crash_record_names_the_plugin_that_crashed() {
         let suspect = |name: &str, path: &str| CrashSuspect {
@@ -1280,9 +1280,9 @@ mod tests {
         blame(&record(Some("/usr/lib/system/libsystem_malloc.dylib"), &["/usr/lib/libc++.1.dylib", bbc]), &mut s);
         assert_eq!((s[0].name.as_str(), s[0].cause.as_ref().map(|c| c.certain)), ("BBC Symphony Orchestra", Some(false)));
 
-        // in Synkopa's own code, or no crash recorded: nobody is blamed
+        // in StinStudio's own code, or no crash recorded: nobody is blamed
         for r in [
-            record(Some("/Applications/Synkopa.app/Contents/MacOS/wave-app"), &[]),
+            record(Some("/Applications/StinStudio.app/Contents/MacOS/wave-app"), &[]),
             wave_crash_record::Record { what: None, ..record(Some(bbc), &[]) },
         ] {
             let mut s = loaded.clone();
@@ -1444,9 +1444,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// "Run in a separate process" end to end with a real LV2 plugin hosted by Synkopa's own
+    /// "Run in a separate process" end to end with a real LV2 plugin hosted by StinStudio's own
     /// executable: the slot sounds as it does in-process (live parameter, offline render), a
-    /// host that dies is reported on its slot once and leaves Synkopa running, and a reload
+    /// host that dies is reported on its slot once and leaves StinStudio running, and a reload
     /// brings the slot back with the settings it had.
     #[cfg(all(target_os = "linux", not(miri)))]
     #[test]
@@ -1587,7 +1587,7 @@ mod tests {
         e.set_silence_skip(true);
 
         // the choice changes back and forth with the settings made since (no save in between):
-        // into Synkopa with the gain the separate process had, and out again with a new one
+        // into StinStudio with the gain the separate process had, and out again with a new one
         let level = |e: &Engine| rms(&e.render(0.0, 1.0, 0.0, 48_000).unwrap()) / dry;
         plugins.set_isolated(&amp, false).unwrap();
         e.reload_plugin(7000).unwrap();

@@ -89,7 +89,7 @@ describe('Convert to MIDI dialog', () => {
 
   it('lets Enter follow the desktop download instead of triggering Convert', async () => {
     vi.spyOn(mock, 'audioToMidi').mockRejectedValue(
-      new Error('audio_to_midi is not available in the browser demo: download Synkopa for it'),
+      new Error('audio_to_midi is not available in the browser demo: download StinStudio for it'),
     );
     await open();
     const link = () => document.querySelector<HTMLAnchorElement>('[data-a2m-error] a');

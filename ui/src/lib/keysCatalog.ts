@@ -1,4 +1,4 @@
-// The Synkopa Instruments instrument catalog as the engine has it (crates/engine/src/keys.rs CATALOG),
+// The StinStudio Instruments instrument catalog as the engine has it (crates/engine/src/keys.rs CATALOG),
 // read from the fixture the engine's test writes: the mock lists it and op validation checks
 // instruments and articulations against it, so both stay in step with the engine.
 import catalog from './__fixtures__/keys-catalog.json';

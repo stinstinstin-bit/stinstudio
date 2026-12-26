@@ -42,7 +42,7 @@ const PARAM_RING_CAPACITY: usize = 512;
 const EVENT_CAPACITY: usize = 2048;
 const MAX_PORTS: usize = 64;
 
-/// One parameter of a hosted CLAP plugin, matching Synkopa's `plugin_params` shape.
+/// One parameter of a hosted CLAP plugin, matching StinStudio's `plugin_params` shape.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ParamInfo {
@@ -1678,8 +1678,8 @@ fn create_core(
         let host = Box::into_raw(Box::new(clap_host {
             clap_version: CLAP_VERSION,
             host_data: host_state.cast(),
-            name: c"Synkopa".as_ptr(),
-            vendor: c"Synkopa".as_ptr(),
+            name: c"StinStudio".as_ptr(),
+            vendor: c"StinStudio".as_ptr(),
             url: c"https://synkopa.org".as_ptr(),
             version: c"0.4.0".as_ptr(),
             get_extension: Some(host_get_extension),
@@ -1856,7 +1856,7 @@ fn query_audio_ports(
 }
 
 /// An effect's sidechain input among its input ports (channels, flags): the first port after
-/// port 0 (the one Synkopa feeds the insert) that is not flagged main. CLAP's audio-ports
+/// port 0 (the one StinStudio feeds the insert) that is not flagged main. CLAP's audio-ports
 /// extension: "only one port of each direction may be main"; the others are auxiliary, a
 /// sidechain being the common case.
 fn sidechain_port(inputs: &[(usize, u32)]) -> Option<usize> {

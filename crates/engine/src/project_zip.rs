@@ -82,7 +82,8 @@ const MAX_ENTRIES: usize = 100_000;
 const MAX_UNPACKED: u64 = 64 << 30;
 
 fn is_project_file(path: &Path) -> bool {
-    path.extension().is_some_and(|e| e.eq_ignore_ascii_case("synkopa") || e.eq_ignore_ascii_case("wave"))
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("stinstudio") || e.eq_ignore_ascii_case("synkopa") || e.eq_ignore_ascii_case("wave"))
 }
 
 /// What [`extract`] made: the folder it created (the caller's to remove if the project then fails
@@ -120,7 +121,7 @@ pub fn extract(archive: &Path) -> Result<Unpacked, String> {
         return Err(fail(&"the archive unpacks to more than 64 GiB"));
     }
     let project = match found.len() {
-        0 => return Err(fail(&"it holds no Synkopa project (.synkopa)")),
+        0 => return Err(fail(&"it holds no StinStudio project (.synkopa)")),
         1 => found.remove(0),
         _ => return Err(fail(&"it holds several projects; unzip it yourself and open the one you want")),
     };
@@ -293,7 +294,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         type Files<'a> = &'a [(&'a str, &'a [u8])];
         let cases: [(&str, Files, &str); 4] = [
-            ("pack.zip", &[("kick.wav", b"x")], "no Synkopa project"),
+            ("pack.zip", &[("kick.wav", b"x")], "no StinStudio project"),
             ("two.zip", &[("a.synkopa", b"{}"), ("b.synkopa", b"{}")], "several projects"),
             ("slip.zip", &[("../evil.synkopa", b"{}")], "unsafe path"),
             ("nested.zip", &[("a.synkopa", b"{}"), ("Other/b.synkopa", b"{}")], "several projects"),

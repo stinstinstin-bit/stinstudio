@@ -368,7 +368,7 @@ describe('Browser middle-click loads into the open sampler (FL)', () => {
   });
 });
 
-describe('Synkopa Instruments instruments', () => {
+describe('StinStudio Instruments instruments', () => {
   const keysChan = () => P.channels().find(c => c.kind === 'keys') as Extract<ReturnType<typeof P.channels>[number], { kind: 'keys' }>;
   it('switches the instrument, renames a channel still named after it and drops the old articulation', async () => {
     P.addKeys();

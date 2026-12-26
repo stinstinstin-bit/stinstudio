@@ -36,7 +36,7 @@ pub fn screen_rect(rect: (i32, i32, i32, i32)) -> Result<Shot, String> {
 }
 
 /// The editor area is (nearly) one flat colour: the editor drew nothing. The area leaves out
-/// Synkopa's header (the top quarter, always drawn) and the window frame (8 px at the sides
+/// StinStudio's header (the top quarter, always drawn) and the window frame (8 px at the sides
 /// and the bottom); 92 % of one colour counts as flat, so a stray cursor or a hairline does
 /// not hide a blank editor.
 pub fn is_uniform(img: &RgbaImage) -> bool {

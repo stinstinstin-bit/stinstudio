@@ -243,7 +243,7 @@ function XyPad(props: { ctx: Ctx; ch: () => HyCh }) {
 // ------------------------------------------------------------------ the sound source
 
 /**
- * What the sample layer plays: one of Synkopa Instruments (a kit that is not on this computer
+ * What the sample layer plays: one of StinStudio Instruments (a kit that is not on this computer
  * downloads from here; until then only the synth sounds), a built-in texture, or the user's own
  * recording (a file picked here or dropped from the Browser onto the window, or audio already in
  * the project).

@@ -1,4 +1,4 @@
-//! Styles actions, shared by the GUI and the `synkopa` CLI. The verbs live in the engine
+//! Styles actions, shared by the GUI and the `stinstudio` CLI. The verbs live in the engine
 //! (`wave_engine::styles::api`, where they are tested); this names the folders (your Styles,
 //! and the FX chain presets that load as one-part Styles) and makes sure what an apply plays is
 //! loaded first.

@@ -131,7 +131,7 @@ function openWindow(id: PaneId): boolean {
   // a window left over from before a reload of the main window: start it over
   doc.open(); doc.write('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'); doc.close();
   const base = doc.createElement('base'); base.href = document.baseURI; doc.head.appendChild(base);
-  doc.title = panes.name(id) + ' — Synkopa';
+  doc.title = panes.name(id) + ' — StinStudio';
   const stopLook = mirrorLook(doc);
   const app = doc.createElement('div');
   app.className = 'app detached-app';

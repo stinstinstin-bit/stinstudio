@@ -1,4 +1,4 @@
-//! `synkopa pattern --loop`: the per-channel loop (FL Studio 20.1's channel looping)
+//! `stinstudio pattern --loop`: the per-channel loop (FL Studio 20.1's channel looping)
 //! through the shared action — set (which trims that channel's notes from the loop step
 //! on), clear, display, and the undo step.
 
@@ -229,7 +229,7 @@ fn a_stamp_past_an_automatic_loop_grows_it() {
 
 #[test]
 fn notes_take_a_lyric_for_the_voice_bake() {
-    // `synkopa pattern --notes` is a scripting route to the voice bake: the syllable
+    // `stinstudio pattern --notes` is a scripting route to the voice bake: the syllable
     // travels onto the note (empty or null carries), and the engine's op limits hold
     let h = host();
     let (pid, ch) = (pattern_id(&h), hat(&h));

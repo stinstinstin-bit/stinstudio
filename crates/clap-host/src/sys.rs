@@ -1,6 +1,6 @@
 //! Minimal, exact C ABI declarations for CLAP 1.2.x.
 //!
-//! Only the core and extensions Synkopa uses are declared here, following the
+//! Only the core and extensions StinStudio uses are declared here, following the
 //! official CLAP C headers (`clap/clap.h`, MIT licensed specification).
 
 #![allow(non_camel_case_types, non_upper_case_globals, dead_code)]

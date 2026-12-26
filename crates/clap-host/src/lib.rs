@@ -1,4 +1,4 @@
-//! `wave-clap` -- CLAP plugins for the Synkopa engine: stereo insert effects and
+//! `wave-clap` -- CLAP plugins for the StinStudio engine: stereo insert effects and
 //! Channel Rack instruments across Linux, macOS, and Windows.
 //!
 //! Mirrors `wave-vst3`:

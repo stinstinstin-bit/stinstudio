@@ -1,6 +1,6 @@
-// Help ▸ About Synkopa: what the dialog shows and the text "Copy version info" puts on the clipboard.
+// Help ▸ About StinStudio: what the dialog shows and the text "Copy version info" puts on the clipboard.
 
-/** The licence Synkopa ships under (Cargo.toml `license`, the repository's LICENSE file). */
+/** The licence StinStudio ships under (Cargo.toml `license`, the repository's LICENSE file). */
 export const LICENSE_NAME = 'GNU AGPL-3.0';
 
 /** The operating system from the webview's user agent (WebView2, WebKit on macOS, WebKitGTK); null when unknown. */

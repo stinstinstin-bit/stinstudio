@@ -50,6 +50,6 @@ export function mockStoreCatalog(installed: ReadonlyMap<string, string>, offline
     fetched: Math.floor(Date.now() / 1000) - 3600,
     offline,
     platform: 'windows-x64',
-    folder: 'C:\\Users\\you\\AppData\\Local\\Programs\\Common\\VST3\\Synkopa Store',
+    folder: 'C:\\Users\\you\\AppData\\Local\\Programs\\Common\\VST3\\StinStudio Store',
   };
 }

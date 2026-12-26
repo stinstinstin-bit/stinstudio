@@ -1,6 +1,6 @@
 [package]
 name = "wave-game"
-description = "GAME (openvpi) sung-note segmentation through ONNX Runtime as a Synkopa note model."
+description = "GAME (openvpi) sung-note segmentation through ONNX Runtime as a StinStudio note model."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

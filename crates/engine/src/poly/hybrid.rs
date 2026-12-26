@@ -1,4 +1,4 @@
-//! The Hybrid instrument (Channel Rack channels of kind `hybrid`): a sample layer (a Synkopa
+//! The Hybrid instrument (Channel Rack channels of kind `hybrid`): a sample layer (a StinStudio
 //! Instruments instrument, a built-in texture or the user's own recording) and the synth's
 //! oscillators in one voice. The layer goes through the synth's filter and envelope with the
 //! oscillators (Hybrid 1's routing) or takes its own path: its filter, envelope and pan, played
@@ -22,7 +22,7 @@ pub const CATEGORIES: &[&str] = &["Keys", "Pads", "Plucks & Bells", "Textures", 
 pub struct Preset {
     pub name: &'static str,
     pub category: &'static str,
-    /// What the sample layer plays: a Synkopa Instruments instrument ([`crate::keys::CATALOG`]
+    /// What the sample layer plays: a StinStudio Instruments instrument ([`crate::keys::CATALOG`]
     /// id) or a built-in texture (`tex:` id).
     pub instrument: &'static str,
     /// What Macro 1..4 do, in a word or two.

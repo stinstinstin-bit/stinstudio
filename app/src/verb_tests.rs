@@ -1,5 +1,5 @@
 //! The edit and sampling verbs through the shared action on a project file, as the app's
-//! session commands and `synkopa --project` both run them: the zip export, the sampler made
+//! session commands and `stinstudio --project` both run them: the zip export, the sampler made
 //! from a clip, FX parameters and presets, the plugin refusals, the comping flow and the
 //! Tune-to-Reference switches. Error paths assert the exact named refusal a caller matches on.
 
@@ -176,7 +176,7 @@ fn note_audition_plays_a_channel_and_refuses_an_unknown_one() {
     let e = control(&h, "note_audition", &json!({}), None, None).unwrap_err();
     assert_eq!(e, "`ch` is required", "{e}");
     let e = control(&h, "note_audition", &json!({ "ch": "zzz" }), None, None).unwrap_err();
-    assert_eq!(e, "no channel named `zzz` (see `synkopa channels`)", "{e}");
+    assert_eq!(e, "no channel named `zzz` (see `stinstudio channels`)", "{e}");
 }
 
 // ---------------------------------------------------------------- clip → sampler
@@ -432,7 +432,7 @@ fn a_channel_from_an_imported_source_and_its_refusal() {
     assert_eq!(*source, src);
     assert_eq!(ch.name, "take", "the channel is named after the source");
     let e = control(&h, "channels", &json!({ "sample": 4242 }), None, None).unwrap_err();
-    assert_eq!(e, "no source 4242 (see `synkopa context`)", "{e}");
+    assert_eq!(e, "no source 4242 (see `stinstudio context`)", "{e}");
 }
 
 #[test]
@@ -444,7 +444,7 @@ fn synth_channels_come_from_the_factory_presets_or_the_blank_patch() {
     assert_eq!(ch.name, "Synth");
     assert!(matches!(ch.src, wave_engine::ChannelSrc::Synth { .. }));
     let e = control(&h, "channels", &json!({ "synth": "no-such-patch" }), None, None).unwrap_err();
-    assert_eq!(e, "no synth preset `no-such-patch` (see `synkopa catalog`)", "{e}");
+    assert_eq!(e, "no synth preset `no-such-patch` (see `stinstudio catalog`)", "{e}");
 }
 
 #[test]
@@ -506,7 +506,7 @@ fn a_synth_preset_is_loaded_or_named_in_the_refusal() {
     let h = Headless::new(Project::empty());
     let id = control(&h, "channels", &json!({ "synth": "" }), None, None).unwrap()["added"].as_u64().unwrap();
     let e = control(&h, "channels", &json!({ "ch": id, "preset": "no-such-patch" }), None, None).unwrap_err();
-    assert_eq!(e, "no synth preset `no-such-patch` (see `synkopa catalog`)", "{e}");
+    assert_eq!(e, "no synth preset `no-such-patch` (see `stinstudio catalog`)", "{e}");
     // a preset on a sampler channel is refused: it is not a synth
     let d = tmp("ch-preset");
     let src = {
@@ -530,7 +530,7 @@ fn one_synth_knob_clamps_and_an_unknown_one_is_named() {
     assert!(synth.params["noise_level"] <= 100.0, "clamped into the parameter's range");
     assert_eq!(synth.preset, None, "a turned knob leaves the factory patch");
     let e = control(&h, "channels", &json!({ "ch": id, "param": "zzz", "value": 1 }), None, None).unwrap_err();
-    assert!(e.starts_with("the synth has no parameter `zzz` (see `synkopa catalog`)"), "{e}");
+    assert!(e.starts_with("the synth has no parameter `zzz` (see `stinstudio catalog`)"), "{e}");
     // `value` is required with `param`
     let e = control(&h, "channels", &json!({ "ch": id, "param": "noise_level" }), None, None).unwrap_err();
     assert_eq!(e, "`value` is required", "{e}");
@@ -545,7 +545,7 @@ fn a_hybrid_takes_the_synth_knobs_and_the_sample_layers() {
     let wave_engine::ChannelSrc::Hybrid { hybrid } = &c.src else { panic!("not a Hybrid") };
     assert_eq!(hybrid.synth.params["smp_level"], json!(80.0));
     let e = control(&h, "channels", &json!({ "ch": id, "param": "zzz", "value": 1 }), None, None).unwrap_err();
-    assert!(e.starts_with("the Hybrid has no parameter `zzz` (see `synkopa catalog`)"), "{e}");
+    assert!(e.starts_with("the Hybrid has no parameter `zzz` (see `stinstudio catalog`)"), "{e}");
 }
 
 #[test]
@@ -557,7 +557,7 @@ fn keys_knobs_clamp_and_zero_release_gives_the_instruments_own() {
     let wave_engine::ChannelSrc::Keys { keys } = &c.src else { panic!("not Keys") };
     assert_eq!(keys.release, None, "0 = the instrument's own release");
     let e = control(&h, "channels", &json!({ "ch": id, "param": "reverb", "value": 1 }), None, None).unwrap_err();
-    assert!(e.starts_with("Synkopa Instruments has no parameter `reverb` ("), "{e}");
+    assert!(e.starts_with("StinStudio Instruments has no parameter `reverb` ("), "{e}");
 }
 
 #[test]
@@ -597,7 +597,7 @@ fn a_channel_is_removed_by_its_id_and_an_unknown_one_is_named() {
     assert_eq!(h.engine().project().channels.len(), n - 1);
     assert!(h.engine().project().channel(id).is_none());
     let e = control(&h, "channels", &json!({ "remove": 4242 }), None, None).unwrap_err();
-    assert_eq!(e, "no channel 4242 (see `synkopa channels`)", "{e}");
+    assert_eq!(e, "no channel 4242 (see `stinstudio channels`)", "{e}");
 }
 
 // ---------------------------------------------------------------- the pattern verb
@@ -851,7 +851,7 @@ fn a_channel_over_the_clip_can_become_the_reference() {
 fn an_unknown_command_is_refused_with_the_catalog_hint() {
     let h = Headless::new(Project::empty());
     let e = control(&h, "zzz", &json!({}), None, None).unwrap_err();
-    assert_eq!(e, "UNKNOWN_COMMAND: `zzz` (see `synkopa catalog`)", "{e}");
+    assert_eq!(e, "UNKNOWN_COMMAND: `zzz` (see `stinstudio catalog`)", "{e}");
 }
 
 #[test]

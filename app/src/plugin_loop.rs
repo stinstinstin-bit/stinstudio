@@ -1,7 +1,7 @@
 //! Linux: GTK's glib main loop, lent to plugin windows and plugins.
 //!
 //! Tauri runs GTK's main loop on the main thread. Installed as
-//! `wave_plugin_windows::event_loop` there, it reads Synkopa's X11 connection for the plugin
+//! `wave_plugin_windows::event_loop` there, it reads StinStudio's X11 connection for the plugin
 //! windows and serves the file descriptors and timers VST3 plugins register through
 //! `Linux::IRunLoop` (JUCE- and DPF-built plugins depend on it). Every callback runs on the
 //! main thread, where VST3 wants all non-audio plugin work.
@@ -65,10 +65,10 @@ pub fn install() {
     wave_plugin_windows::event_loop::install(Rc::new(GlibLoop::default()));
 }
 
-/// Whether Synkopa should run its GTK window through XWayland. Plugin interfaces on Linux are X11
+/// Whether StinStudio should run its GTK window through XWayland. Plugin interfaces on Linux are X11
 /// windows (VST3 `X11EmbedWindowID`, LV2 `X11UI`), and an X11 window can only stay above the
 /// app's window (`WM_TRANSIENT_FOR`) when that window is an X11 window too: under a native
-/// Wayland window every click on Synkopa sends the plugin windows behind it. Bitwig, REAPER and
+/// Wayland window every click on StinStudio sends the plugin windows behind it. Bitwig, REAPER and
 /// Ardour run as X11 clients for the same reason. `WAVE_WAYLAND=1`, or a `GDK_BACKEND` the
 /// user set, keeps their choice.
 pub fn wants_x11(gdk_backend: Option<&str>, wave_wayland: Option<&str>, wayland_display: Option<&str>, display: Option<&str>) -> bool {
@@ -103,7 +103,7 @@ const FORCE_DMABUF: &str = "WEBKIT_FORCE_DMABUF_RENDERER";
 const DISABLE_COMPOSITING: &str = "WEBKIT_DISABLE_COMPOSITING_MODE";
 const AUTO_SHM: &str = "SYNKOPA_AUTO_WEBKIT_SHM";
 const RENDERER_OVERRIDES: [&str; 4] = [DISABLE_DMABUF, FORCE_SHM, FORCE_DMABUF, DISABLE_COMPOSITING];
-/// What Synkopa sets for shared-memory transport: always as a pair, so NVIDIA keeps compositing
+/// What StinStudio sets for shared-memory transport: always as a pair, so NVIDIA keeps compositing
 /// on every WebKitGTK build (see [`FORCE_DMABUF`]).
 const AUTO_SHM_VARS: [&str; 2] = [FORCE_SHM, FORCE_DMABUF];
 

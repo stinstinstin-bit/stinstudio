@@ -1,6 +1,6 @@
 name: macOS
 
-# Builds Synkopa on macOS (Apple Silicon) and uploads the .dmg as a workflow artifact.
+# Builds StinStudio on macOS (Apple Silicon) and uploads the .dmg as a workflow artifact.
 on:
   push:
     branches: [macos-build]
@@ -145,7 +145,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm, cache-dependency-path: ui/pnpm-lock.yaml }
       - run: pnpm --dir ui install --frozen-lockfile
-      - name: Synkopa Keys piano (bundled into the installer)
+      - name: StinStudio Keys piano (bundled into the installer)
         run: node scripts/fetch-keys.mjs
       - name: Bundle the release Demo Synth
         run: node scripts/build-demo-synth.mjs
@@ -169,7 +169,7 @@ jobs:
           bundled="$app/Contents/Resources/plugins/WAVE Demo Synth.vst3"
           test -d "$bundled"
           WAVE_SCAN_WORKER=vst3 WAVE_SCAN_MODULE="$PWD/$bundled" "$app/Contents/MacOS/wave-app" > scan.log
-          sed -n 's/^WAVE-SCAN-RESULT //p' scan.log | jq -es 'any(.[]; .status == "ok" and any(.plugins[]; .name == "Synkopa Demo Synth"))'
+          sed -n 's/^WAVE-SCAN-RESULT //p' scan.log | jq -es 'any(.[]; .status == "ok" and any(.plugins[]; .name == "StinStudio Demo Synth"))'
           # a vendor-signed plugin loads in the signed app too (the hardened runtime's library
           # validation would refuse it without app/Entitlements.plist)
           codesign -d --entitlements - "$app" 2>/dev/null | grep -q disable-library-validation

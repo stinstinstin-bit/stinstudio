@@ -20,7 +20,7 @@
 //! * [`reference`]: a draft Style from Compass's analysis of a reference (Recreate's last step).
 //! * [`file`]: `.stinstyle` files (JSON, optional audio; restricted audio travels as a
 //!   fingerprint only).
-//! * [`api`]: the verbs for the app and the `synkopa` CLI.
+//! * [`api`]: the verbs for the app and the `stinstudio` CLI.
 //!
 //! Nothing here runs on the audio thread: a Style lands as ordinary ops, and instruments and
 //! chains swap through the engine's own paths, as preset loads do.

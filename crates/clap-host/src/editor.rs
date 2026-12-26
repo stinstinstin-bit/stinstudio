@@ -1,4 +1,4 @@
-//! Embedding a CLAP plugin's GUI (`clap.gui`) in a native Synkopa window.
+//! Embedding a CLAP plugin's GUI (`clap.gui`) in a native StinStudio window.
 //!
 //! Runs exclusively on the UI thread, using `wave-plugin-windows` (`HWND` on
 //! Windows, `X11` window ID on Linux, `NSView` on macOS).
@@ -71,7 +71,7 @@ pub(crate) struct EditorSession {
 }
 
 impl EditorSession {
-    /// Open the plugin's GUI inside a new native Synkopa window. UI thread only.
+    /// Open the plugin's GUI inside a new native StinStudio window. UI thread only.
     pub(crate) unsafe fn open(
         plugin: *const clap_plugin,
         gui: *const clap_plugin_gui,

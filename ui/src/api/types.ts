@@ -216,7 +216,7 @@ export type GroveState = VertexState;
 export interface PulseState { params: Record<string, number>; preset?: number; style?: number; kitSeed?: number; grooveSeed?: number }
 /**
  * A Hybrid channel's sound: the synth patch plus a sample layer. `instrument` is what the layer
- * plays: a Synkopa Instruments catalog id (`KeysInstrument.id`) or a built-in texture
+ * plays: a StinStudio Instruments catalog id (`KeysInstrument.id`) or a built-in texture
  * (`tex:` + `HybridTexture.id`, rendered by the engine, always available). `sample`, when set,
  * overrides it: a project source (the user's own recording, root key C4); removing that source
  * clears it. `macros`: the names of Macro 1..4 (a preset's or the user's; absent or empty =
@@ -230,7 +230,7 @@ export const HYBRID_TEX = 'tex:';
 /** Most characters in a Hybrid macro name (ops.rs). */
 export const HYBRID_MACRO_MAX = 24;
 /**
- * Synkopa Instruments (sampled instruments, crates/engine/src/keys.rs): `instrument` = a catalog id
+ * StinStudio Instruments (sampled instruments, crates/engine/src/keys.rs): `instrument` = a catalog id
  * (`KeysInstrument.id`; absent in old projects = the grand piano); `release` = how long a note
  * rings after its key is let go, in ms — absent = each region's own time, as the instrument was
  * mapped; `dynamics` 0..100 % = how much the velocity changes the level (the timbre always
@@ -416,7 +416,7 @@ export const samplerDefault = (): SamplerState => ({
   attackTension: 0, decayTension: 0, releaseTension: 0, cut: 0, fadeInMs: 0, fadeOutMs: 0,
 });
 /**
- * What a channel plays: a sample of a project source (the sampler), the built-in synth, Synkopa Instruments, or a hosted
+ * What a channel plays: a sample of a project source (the sampler), the built-in synth, StinStudio Instruments, or a hosted
  * VST3 instrument (`plugin`; its sound, parameters and editor are the plugin's, `state` is saved with the project).
  */
 export type ChannelSrc =
@@ -460,9 +460,9 @@ export type Channel = {
  * `v` velocity 0..1 (absent = 1).
  */
 /** `trig` is true for a step trigger, false for a held note, absent on legacy notes. */
-/** `pan`: the note's own pan, -1..1, added to its channel's (absent = 0). Sampler and Synkopa Instruments channels play it. */
+/** `pan`: the note's own pan, -1..1, added to its channel's (absent = 0). Sampler and StinStudio Instruments channels play it. */
 /** `fine`: the note's fine pitch in cents, -1200..1200 (absent = 0): it sounds that far off its key for its whole
- * life, on top of pitch bend and slides. Sampler, Synkopa Instruments and Synth channels play it; a plugin gets it
+ * life, on top of pitch bend and slides. Sampler, StinStudio Instruments and Synth channels play it; a plugin gets it
  * as the note-on's tuning, which it may ignore. A slide note's own `fine` is ignored. */
 /** `slide`: an FL slide note. It starts no sound; the channel's sounding notes glide by the distance
  * from the highest of them to its key, over its length (sampler, Keys and Synth channels; plugins ignore it). */
@@ -651,7 +651,7 @@ export interface StorePlugin {
   screenshot: { url: string; width: number; height: number } | null;
   /** `archive`: one-click install; `installer` / `page`: installed from the developer's download. Null: not for this OS. */
   download: { kind: 'archive' | 'installer' | 'page'; size: number | null } | null;
-  /** Synkopa's plugin check on this OS; null: not checked yet. `problems` are "check: detail". */
+  /** StinStudio's plugin check on this OS; null: not checked yet. `problems` are "check: detail". */
   check: { status: 'works' | 'issues' | 'fails' | string; synkopa: string | null; date: string | null; problems: string[] } | null;
   /** The version the store installed here. */
   installed: string | null;
@@ -811,7 +811,7 @@ export interface RenderVoiceResult {
 }
 /** `chords_to_pattern`: the new pattern (and channel, when `newChannel`) and its Playlist clip. */
 /** `chords_audition`: hear a loop (`loop`, its first full repetition) or `from..to` of the clip: the song's own audio
- *  (`song`), the chords as block chords on `channel` (`chords`; null = a Synkopa Keys piano not added to the project), or
+ *  (`song`), the chords as block chords on `channel` (`chords`; null = a StinStudio Keys piano not added to the project), or
  *  `both`, looped until `previewStop` (or once with `once`). Changing only `mix` while it loops keeps its position.
  *  Nothing in the project changes. */
 export type ChordAuditionMix = 'song' | 'chords' | 'both';
@@ -929,7 +929,7 @@ export type AutoTarget =
   | { kind: 'chanPan'; id: Id }
   /** A synth or Hybrid channel's parameter (`Catalog.synth` id; a Hybrid's also `Catalog.hybrid.sections`'). */
   | { kind: 'synth'; chanId: Id; param: string }
-  /** A Synkopa Instruments channel's release (ms, log) or dynamics (%). */
+  /** A StinStudio Instruments channel's release (ms, log) or dynamics (%). */
   | { kind: 'keys'; chanId: Id; param: KeysParam }
   /** A Music Box channel's knob: ring/brightness/body/mechanical/spread (%) or release (ms, log). */
   | { kind: 'musicBox'; chanId: Id; param: 'ring' | 'brightness' | 'body' | 'mechanical' | 'spread' | 'release' }
@@ -1479,7 +1479,7 @@ export interface RecentDraft { id: string; savedMs: number; details: { bpm: numb
 /** A user template (`File → New from template`): a named snapshot of a whole project. */
 export interface ProjectTemplate { name: string; savedMs: number; bpm: number | null; tracks: number | null }
 export interface RecentProject { path: string; name: string; dir: string; exists: boolean }
-/** An unsaved project a Synkopa that crashed or was killed left behind (`recovery_list`). */
+/** An unsaved project a StinStudio that crashed or was killed left behind (`recovery_list`). */
 /** `project`: the file the unsaved changes belong to (absent: a project that was never saved). */
 export interface RecoveredProject { id: string; savedMs: number; project?: string }
 
@@ -1501,7 +1501,7 @@ export interface RelinkSearch {
   /** The search stopped at its limit before seeing the whole folder. */
   truncated: boolean;
 }
-/** What an imported MIDI part becomes: GM drums (one library sampler per drum), Synkopa Instruments or a synth preset. */
+/** What an imported MIDI part becomes: GM drums (one library sampler per drum), StinStudio Instruments or a synth preset. */
 export type MidiBecomes =
   | { kind: 'drums'; drums: { key: number; name: string; notes: number }[] }
   | { kind: 'keys' }
@@ -1610,7 +1610,7 @@ export interface PluginScan {
   unavailable: Partial<Record<PluginFormat, string>>;
   problems?: PluginScanProblem[];
 }
-/** A plugin that was loaded when the last session ended without exiting: one of these may be why Synkopa died. */
+/** A plugin that was loaded when the last session ended without exiting: one of these may be why StinStudio died. */
 /** Where the last crash happened, when its record points at this plugin (it is listed first then). `certain`: the crashing code was the plugin's; else the plugin was on the crashing thread's stack. */
 export interface CrashCause { certain: boolean; what: string; thread?: string }
 export interface PluginCrashSuspect { format: string; cid: string; name: string; path: string; cause?: CrashCause }
@@ -1629,9 +1629,9 @@ export interface PluginParam {
 
 export interface CliStatus { installed: boolean; command: string; path: string | null; note?: string | null }
 
-/** Marks an `fxErrors` entry of a plugin Synkopa's safety check refused (it crashed or hung in a worker process): the UI offers "Load anyway". */
+/** Marks an `fxErrors` entry of a plugin StinStudio's safety check refused (it crashed or hung in a worker process): the UI offers "Load anyway". */
 export const UNSAFE_PLUGIN = 'UNSAFE_PLUGIN: ';
-/** Marks an `fxErrors` entry of a plugin whose separate process stopped (it crashed or hung there; Synkopa kept running): the UI offers "Reload". */
+/** Marks an `fxErrors` entry of a plugin whose separate process stopped (it crashed or hung there; StinStudio kept running): the UI offers "Reload". */
 export const PLUGIN_STOPPED = 'PLUGIN_STOPPED: ';
 /** An `fxErrors` sentence without `marker`, or null when it does not carry it. */
 function marked(err: string | undefined, marker: string): string | null {

@@ -85,7 +85,7 @@ test('Instrument samples stay behind one disclosure, including after a kit is in
   const upright = browser.locator('.kit').filter({ hasText: 'Upright Piano' });
   await expect(section).toHaveAttribute('aria-expanded', 'false');
   await browser.getByRole('button', { name: 'More sounds to download' }).click();
-  await expect(browser.getByText('Synkopa Drums', { exact: true })).toBeVisible();
+  await expect(browser.getByText('StinStudio Drums', { exact: true })).toBeVisible();
   await expect(upright).toHaveCount(0);
 
   await section.click();

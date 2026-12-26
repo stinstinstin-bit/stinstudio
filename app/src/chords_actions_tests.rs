@@ -1,4 +1,4 @@
-//! Chords through the shared actions (`chords_actions.rs`) on a project file, as `synkopa chords`
+//! Chords through the shared actions (`chords_actions.rs`) on a project file, as `stinstudio chords`
 //! and the tempo and key dialog run them. Without the model only the refusals are testable;
 //! `WAVE_CHORDS_MODEL=chordnet.onnx cargo test -p wave-app --release chords -- --ignored` runs
 //! the whole journey with the real network.

@@ -594,7 +594,7 @@ const pluginChannel = (id: Id, p: PluginInfo): Channel => ({
 });
 
 /**
- * What a channel can play, for "add" and "replace": a synth preset, Synkopa Instruments, a sampler of a source (`root`: the
+ * What a channel can play, for "add" and "replace": a synth preset, StinStudio Instruments, a sampler of a source (`root`: the
  * file's own pitch, if known), or a scanned VST3 instrument.
  */
 export type InstrumentPick =
@@ -725,7 +725,7 @@ export async function expanseIrFile(fxId: Id) {
     if (src) say(t('c.expanse.irFile') + ' ' + src.name);
   } catch (e) { say(t('c.expanse.irErr', { err: String(e) })); }
 }
-/** A Hybrid's sample layer plays a Synkopa Instruments instrument or a texture (`tex:` + id)
+/** A Hybrid's sample layer plays a StinStudio Instruments instrument or a texture (`tex:` + id)
  *  again: the user's own recording, if any, gives way. */
 export function hybridInstrument(c: Channel, instrument: string) {
   const live = chanById(c.id) ?? c;
@@ -820,7 +820,7 @@ export function addPlugin(p: PluginInfo) {
   selectChannel(c.id);
   say(t('b.st.pluginSay', { name: p.name }));
 }
-/** A new Synkopa Instruments channel: the sampled grand piano. */
+/** A new StinStudio Instruments channel: the sampled grand piano. */
 export function addKeys() {
   const c = { ...keysChannel(allocId()), color: freshColor('piano') };
   commit(addChannelOps([c]), t('b.st.addKeys'));
@@ -838,7 +838,7 @@ export function setKeysInstrument(id: Id, instrument: string) {
   if (c?.kind !== 'keys' || !inst) return;
   const was = c.keys.instrument ?? KEYS_DEFAULT_INSTRUMENT;
   if (was === instrument) return;
-  const named = c.name === 'Synkopa Keys' || c.name === keysInstrument(was)?.name;
+  const named = c.name === 'StinStudio Keys' || c.name === keysInstrument(was)?.name;
   // the sound-shaping knobs stay (browsing instruments keeps the channel's tone); the release and
   // the articulation were the old instrument's
   const keys = { ...c.keys, instrument };

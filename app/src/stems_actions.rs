@@ -1,7 +1,7 @@
 //! "Extract stems" (FL Studio's *Extract stems from sample*): an audio clip split into drums,
 //! bass, other and vocals by HTDemucs (`crates/stems`), each stem a new track right below the
 //! clip, the clip muted, one undo step. The same function answers the app's dialog (with
-//! progress and cancel), the session socket and `synkopa --project FILE stems`.
+//! progress and cancel), the session socket and `stinstudio --project FILE stems`.
 //!
 //! The separation runs off the engine lock: the region is copied out first
 //! ([`wave_engine::Engine::stem_region`]), the stems stream to WAV files in the project's media
@@ -118,7 +118,7 @@ pub fn extract(
     let model = wave_stems::model_path();
     if !model.is_file() {
         return Err(format!(
-            "{ERR_NO_STEM_MODEL} the stem separation model is not installed ({} MB download; `synkopa stems --install` or the Extract stems dialog)",
+            "{ERR_NO_STEM_MODEL} the stem separation model is not installed ({} MB download; `stinstudio stems --install` or the Extract stems dialog)",
             (wave_stems::MODEL_BYTES as f64 / 1e6).round()
         ));
     }

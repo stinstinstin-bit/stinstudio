@@ -4,7 +4,7 @@ import { createCommandBackend, type BackendPlatform } from './commandBackend';
 import type { ExportResult, OpenResult, SaveResult } from './types';
 
 /**
- * The browser demo's backend: the real Synkopa engine on a server (`synkopa-web`, app/src/web.rs),
+ * The browser demo's backend: the real StinStudio engine on a server (`synkopa-web`, app/src/web.rs),
  * one engine per visitor, over a WebSocket. Commands and events are the desktop ones; the
  * engine's audio arrives as 48 kHz PCM and plays through an AudioWorklet with a small jitter buffer.
  * File dialogs become the browser's own file picker and downloads.
@@ -81,7 +81,7 @@ class Player {
 
 // App.tsx sets the title to the project basename, an optional dirty marker and the app name.
 export function downloadStem(title: string): string {
-  return title.replace(/(?: •)? — (?:StinStudio|Synkopa)$/, '')
+  return title.replace(/(?: •)? — (?:StinStudio|StinStudio)$/, '')
     .replace(/\.(?:synkopa|zip)$/i, '')
     .replace(/[^\p{L}\p{M}\p{N}_ —.-]+/gu, '')
     .trim().replace(/[. ]+$/, '') || 'Song';
@@ -115,7 +115,7 @@ async function base64(f: File): Promise<string> {
   return url.slice(url.indexOf(',') + 1);
 }
 
-const unavailable = (what: string) => Promise.reject(new Error(`${what} is not available in the browser demo: download Synkopa for it`));
+const unavailable = (what: string) => Promise.reject(new Error(`${what} is not available in the browser demo: download StinStudio for it`));
 
 /** Where the engine server is: the build's `VITE_ENGINE_URL` (a path on this site, or a ws(s) URL).
  *  `?engine=ws://…` picks another one in development builds only: on the public demo a shared
@@ -193,7 +193,7 @@ export async function webBackend(url: string): Promise<Backend> {
   };
   const closed = new Promise<never>((_, rej) => {
     ws.onclose = () => {
-      const e = new Error('the connection to the Synkopa engine was lost: reload the page to start again');
+      const e = new Error('the connection to the StinStudio engine was lost: reload the page to start again');
       pending.forEach(p => p.err(e)); pending.clear();
       emit('engine-lost', null);
       rej(e);
@@ -206,15 +206,15 @@ export async function webBackend(url: string): Promise<Backend> {
     (listeners.get('ready') ?? listeners.set('ready', new Set()).get('ready')!).add(() => { offReady(); res(); });
     (listeners.get('busy') ?? listeners.set('busy', new Set()).get('busy')!).add(n => {
       offReady();
-      rej(new Error(`The browser demo is full right now (${n} people are using it). Try again in a few minutes, or download Synkopa.`));
+      rej(new Error(`The browser demo is full right now (${n} people are using it). Try again in a few minutes, or download StinStudio.`));
     });
-    ws.onerror = () => rej(new Error(`cannot reach the Synkopa engine at ${url}`));
+    ws.onerror = () => rej(new Error(`cannot reach the StinStudio engine at ${url}`));
     closed.catch(rej);
   });
 
   const run = webJobs();
   const invoke = <T>(command: string, args?: Record<string, unknown>): Promise<T> => run<T>(command, () => {
-    if (ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error('the connection to the Synkopa engine was lost: reload the page'));
+    if (ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error('the connection to the StinStudio engine was lost: reload the page'));
     trackCommand(command, args);
     const id = next++;
     return new Promise<T>((ok, err) => {

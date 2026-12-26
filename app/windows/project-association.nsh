@@ -5,9 +5,9 @@ Var SynkopaKeepAssociation
 Var WaveOldStartMenu
 Var WaveOldDesktop
 
-; Synkopa was called WAVE up to 0.9.21. The installer keys the install folder, the uninstall
+; StinStudio was called WAVE up to 0.9.21. The installer keys the install folder, the uninstall
 ; entry and the shortcuts on the product name, so without this an update would leave WAVE
-; installed beside Synkopa.
+; installed beside StinStudio.
 !define WAVE_OLD_UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\WAVE"
 
 ; Both project extensions (`.synkopa`, and `.wave` from before the rename) share one class,

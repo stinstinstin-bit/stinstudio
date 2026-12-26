@@ -1,6 +1,6 @@
-//! Synkopa's header above a plugin's own interface (FL Studio's wrapper bar): the window's name,
+//! StinStudio's header above a plugin's own interface (FL Studio's wrapper bar): the window's name,
 //! the app's strip for it (an instrument channel's LED, pan, volume and mixer box; an effect's
-//! mix knob; [`Strip`]), a gear that opens Synkopa's settings for the plugin, and a close
+//! mix knob; [`Strip`]), a gear that opens StinStudio's settings for the plugin, and a close
 //! button. The OS frame is off; the header is the title bar (drag it to move the window).
 //!
 //! Drawn in software into a `0x00RRGGBB` pixel buffer, identical on every platform: Win32
@@ -17,7 +17,7 @@ const BUTTON_W: f32 = 38.0;
 const TEXT_PX: f32 = 13.0;
 const PAD: f32 = 12.0;
 
-// Synkopa's dark theme (ui/src/styles.css)
+// StinStudio's dark theme (ui/src/styles.css)
 const BG: u32 = 0x171b21; // --bg5
 const RULE: u32 = 0x0a0c0f; // --bg0
 const FG: u32 = 0xd5dae2; // --fg
@@ -62,12 +62,12 @@ const BOX_PX: f32 = 12.0;
 pub enum Part {
     /// Moves the window.
     Drag,
-    /// Opens Synkopa's settings for this plugin.
+    /// Opens StinStudio's settings for this plugin.
     Settings,
     /// Pins the window on top of the app's (a plugin the user tweaks while the
     /// arrangement plays stays in sight).
     Pin,
-    /// Sends every key to the plugin instead of letting Synkopa answer its keys first
+    /// Sends every key to the plugin instead of letting StinStudio answer its keys first
     /// (FL Studio's "Typing keyboard priority"; [`crate::keys`]). Lit while on.
     Keys,
     Close,

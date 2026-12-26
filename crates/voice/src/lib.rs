@@ -1,4 +1,4 @@
-//! Singing-voice synthesis for Synkopa's Voice channels (issue #512): typed
+//! Singing-voice synthesis for StinStudio's Voice channels (issue #512): typed
 //! lyrics on piano-roll notes render offline into a vocal waveform through a
 //! DiffSinger voicebank (acoustic + variance + duration ONNX models and a
 //! bundled vocoder), all via ONNX Runtime.

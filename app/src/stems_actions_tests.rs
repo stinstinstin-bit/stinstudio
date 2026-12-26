@@ -1,5 +1,5 @@
 //! "Extract stems" through the shared action (`stems_actions.rs`) on a project file, as
-//! `synkopa stems` and the app's dialog run it. Without the model only the refusals are testable;
+//! `stinstudio stems` and the app's dialog run it. Without the model only the refusals are testable;
 //! `WAVE_STEMS_MODEL=htdemucs.onnx cargo test -p wave-app --release stems -- --ignored` runs the
 //! whole journey with the real network.
 

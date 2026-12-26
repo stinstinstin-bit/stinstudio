@@ -1,7 +1,7 @@
 //! The Harmonize action (issue #570): chord progression alternatives under a melody, and
 //! their audition. The plan is read-only; applying it is the UI's ordinary op batch (a new
 //! channel plus the melody pattern's notes), so the app layer only answers questions.
-//! The same functions answer the app, the session socket and `synkopa --project FILE harmonize-plan`.
+//! The same functions answer the app, the session socket and `stinstudio --project FILE harmonize-plan`.
 //! Auto chords (`harmonize_song`) does the same for what the Playlist plays between two beats.
 
 use serde::Deserialize;

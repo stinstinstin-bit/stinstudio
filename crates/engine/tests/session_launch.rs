@@ -294,7 +294,7 @@ fn a_launch_lands_on_the_bar_through_a_tempo_ramp() {
             let (same, _) = click_project(kind, true, true);
             let want = render(&same, block, frames, true, |_, _| {});
             assert_eq!(&got[..bar3 as usize - 10], &want[..bar3 as usize - 10], "block {block}: differs from the playlist clip");
-            // Synkopa reads an audio clip inside a tempo ramp at the rate of the segment's start
+            // StinStudio reads an audio clip inside a tempo ramp at the rate of the segment's start
             // (clipmix): with segments of 2048 frames and more the playlist clip's one-sample
             // click falls between frames and is lost. The pattern path integrates the map.
             if kind == Click::Audio && block >= 2048 {

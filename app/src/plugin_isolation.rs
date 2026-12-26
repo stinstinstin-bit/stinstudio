@@ -1,5 +1,5 @@
 //! Which plugins run in a separate process ("Run in a separate process"): a choice per plugin
-//! on this machine, kept in `plugin-isolation.json` in Synkopa's data folder.
+//! on this machine, kept in `plugin-isolation.json` in StinStudio's data folder.
 //!
 //! It belongs to the machine, not the project: whether a plugin crashes depends on its build
 //! and the system it runs on, and a project opened elsewhere should not start a process there
@@ -51,7 +51,7 @@ impl Isolation {
         self.set.lock().get(&key(format, cid, path)).copied().unwrap_or(false)
     }
 
-    /// Remember the choice, keeping what another Synkopa process (the CLI, another window)
+    /// Remember the choice, keeping what another StinStudio process (the CLI, another window)
     /// wrote to the file since this one read it.
     pub fn set(&self, format: &str, cid: &str, path: &str, isolated: bool) -> Result<(), String> {
         let k = key(format, cid, path);

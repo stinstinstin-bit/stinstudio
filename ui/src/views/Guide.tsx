@@ -69,7 +69,7 @@ export function GuidePicker() {
     <div class="guide gpick" role="dialog" aria-label={t('g.pick.title')}>
       <main class="gpickbody">
         <section class="gstart">
-          <div class="gbrand"><img alt="" src="/favicon.png" width="30" height="30" />Synkopa</div>
+          <div class="gbrand"><img alt="" src="/favicon.png" width="30" height="30" />StinStudio</div>
           <h1>{t('g.pick.title')}</h1>
           <p class="gsub">{t('g.pick.sub')}</p>
           <div class="gchoices">

@@ -21,7 +21,7 @@ pub const MIDI_OUT_ALL: u64 = u64::MAX;
 
 /// One MIDI message leaving the engine (issue #477). The audio thread pushes these into a
 /// lock-free ring; the MIDI-out thread sends each one no earlier than `due`, so gear hears
-/// the same sub-block timing the audio does. `chan` is the Synkopa channel id whose route
+/// the same sub-block timing the audio does. `chan` is the StinStudio channel id whose route
 /// carries the bytes, or [`MIDI_OUT_ALL`] for transport messages. `len` is the real byte
 /// count of `bytes` (3, or 3 with trailing zeros for a two-byte message like `FA`).
 #[derive(Clone, Copy, Debug, PartialEq)]

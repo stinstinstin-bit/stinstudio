@@ -1,5 +1,5 @@
 //! Export in place through the shared action: the bounce asks the host to wait for the
-//! Synkopa Keys piano first (a silent bounce is worse than a refused one — the app's
+//! StinStudio Keys piano first (a silent bounce is worse than a refused one — the app's
 //! command makes the same wait), and a piano-free project still bounces.
 
 use std::path::PathBuf;
@@ -85,7 +85,7 @@ fn the_bounce_asks_the_host_to_wait_for_the_piano() {
 fn a_project_that_plays_the_piano_goes_through_keys_wait() {
     let d = tmp("keys");
     let (h, clip) = with_a_clip(&d);
-    // the project now plays Synkopa Keys: the front-door wait decides
+    // the project now plays StinStudio Keys: the front-door wait decides
     let ctx = control(&h, "context", &json!({}), None, None).unwrap();
     let ch = ctx["nextId"].as_u64().unwrap();
     control(

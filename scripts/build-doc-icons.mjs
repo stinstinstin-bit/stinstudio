@@ -20,7 +20,7 @@ for (const [id, glyph] of [['sample', faRecordVinyl], ['synth', faWaveSquare]]) 
   symbols.push(`  <symbol id="${id}" viewBox="0 0 ${width} ${height}"><path fill="currentColor" d="${[].concat(path).join(' ')}"/></symbol>`);
 }
 const piano = instruments.match(/^const PIANO = '([^']+)';/m)?.[1];
-if (!piano) throw new Error('Missing Synkopa Instruments glyph');
+if (!piano) throw new Error('Missing StinStudio Instruments glyph');
 symbols.push(`  <symbol id="piano" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="${piano}"/></symbol>`);
 
 await writeFile(new URL('../site/docs/images/plugin-icons.svg', import.meta.url), [

@@ -307,7 +307,7 @@ test.describe('Mixer', () => {
     const added = ins(1)(await engine(app)).fx[n0];
     expect(added.type).toBe('plugin');
 
-    // a plugin shows its own window; the gear in that window's header opens Synkopa's, with the grouped knobs
+    // a plugin shows its own window; the gear in that window's header opens StinStudio's, with the grouped knobs
     await app.evaluate(id => (window as unknown as { __waveMock: { pressEditorSettings(id: number): void } }).__waveMock.pressEditorSettings(id), added.id);
     const slider = app.locator(`[data-fxwin="${added.id}"]`).getByRole('slider', { name: 'Drive' });
     await expect(slider).toBeVisible();

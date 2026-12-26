@@ -1,6 +1,6 @@
 //! The X11 backend (Linux; XWayland under Wayland).
 //!
-//! Synkopa opens its **own** connection to the X server (`x11rb`, pure Rust: no libX11 at
+//! StinStudio opens its **own** connection to the X server (`x11rb`, pure Rust: no libX11 at
 //! build or run time, and no process-wide Xlib error handler to fight the plugins over),
 //! creates the windows there, and reads the connection from the UI thread's installed event
 //! loop ([`crate::event_loop`]): a watch on its socket plus a 16 ms tick, which also runs the
@@ -9,7 +9,7 @@
 //!
 //! # Layout
 //! A top-level *frame* without WM decorations (`_MOTIF_WM_HINTS`), holding:
-//! - a *header* child (Synkopa's title bar). Pressing on its free part hands the move to the
+//! - a *header* child (StinStudio's title bar). Pressing on its free part hands the move to the
 //!   window manager (`_NET_WM_MOVERESIZE`, so snapping and multi-monitor moves behave
 //!   natively);
 //! - an *embed* child below it, the plugin's parent (VST3 `X11EmbedWindowID`, LV2
@@ -414,7 +414,7 @@ fn make_window(
     // marks the frame as the window the user drags: yabridge looks for this role up the embed
     // child's ancestors to find which window's moves to follow
     let _ = x.change_property8(PropMode::REPLACE, frame, a.WM_WINDOW_ROLE, AtomEnum::STRING, b"plugin-editor");
-    // no WM decorations: Synkopa's header is the title bar (flags = decorations, decorations = none)
+    // no WM decorations: StinStudio's header is the title bar (flags = decorations, decorations = none)
     let _ = x.change_property32(PropMode::REPLACE, frame, a._MOTIF_WM_HINTS, a._MOTIF_WM_HINTS, &[2, 0, 0, 0, 0]);
     if owner > 0 {
         // above the app window and minimised with it (an X11 session's GTK window only)

@@ -1,4 +1,4 @@
-"""Install the optional local renderer for Synkopa. Requires Python 3, Git, CMake and a C++ compiler."""
+"""Install the optional local renderer for StinStudio. Requires Python 3, Git, CMake and a C++ compiler."""
 import argparse
 import hashlib
 import os
@@ -109,7 +109,7 @@ def install(gpu):
         if gpu:
             gpu_name = name.replace("ace-synth", "ace-synth-gpu")
             (work / gpu_name).replace(root / gpu_name)
-    print("Ready. Open Library → Loop Sketchpad in Synkopa.")
+    print("Ready. Open Library → Loop Sketchpad in StinStudio.")
 
 
 if __name__ == "__main__":

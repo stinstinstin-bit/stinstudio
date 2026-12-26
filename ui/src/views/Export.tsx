@@ -147,7 +147,7 @@ function ExportDialog() {
   // an automatic tail's length is known only once rendered: the summary shows the length without it, "+ tail"
   const seconds = () => exportSeconds(range().from, range().to, S.project.bpm, 0, patId() != null ? undefined : S.project.tempoPoints);
   const bytes = () => exportBytes(seconds(), RATES[rateI()], enc()) * (stems() ? nFiles() : 1);
-  const songName = () => (S.path ? baseName(S.path).replace(/\.(synkopa|wave)$/i, '') : 'Song') + '.' + fmt();
+  const songName = () => (S.path ? baseName(S.path).replace(/\.(stinstudio|synkopa|wave)$/i, '') : 'Song') + '.' + fmt();
 
   // ---- progress
   const [busy, setBusy] = createSignal(false);

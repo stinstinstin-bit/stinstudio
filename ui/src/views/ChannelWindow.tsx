@@ -1,6 +1,6 @@
 import { AudibilityLight } from '../ui/AudibilityLight';
 // Channel settings window (FL "Channel settings"): click a Channel Rack name to see what makes
-// the sound — the synth, Synkopa Instruments or a hosted VST3 instrument (its editor and parameters) — plus level,
+// the sound — the synth, StinStudio Instruments or a hosted VST3 instrument (its editor and parameters) — plus level,
 // pan, root key, mixer routing and a keyboard to play it.
 import { Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
@@ -60,7 +60,7 @@ export function chanHeardInsert(c: Channel): Id | null {
 }
 
 /**
- * The gear in the header of an instrument with an interface of its own (the Synth, Synkopa Instruments,
+ * The gear in the header of an instrument with an interface of its own (the Synth, StinStudio Instruments,
  * a Music Box, a plugin), FL's wrench: the channel's Functions in the window's body, and the instrument
  * again on a second click. A dot on it says something there changes how the notes play. The Sampler has
  * pages of its own, so Functions is one of its tabs.
@@ -86,7 +86,7 @@ export function chanWin() {
 
 /**
  * Open the channel's window, or close it when it is already showing that channel. A plugin instrument shows its
- * own window instead (FL), and a second click closes that; Synkopa's window comes from its header's gear
+ * own window instead (FL), and a second click closes that; StinStudio's window comes from its header's gear
  * (`settings`), or when the plugin has no window of its own.
  */
 export function toggleChannelWindow(id: Id, settings = false) {
@@ -215,7 +215,7 @@ function Body(props: { w: Win; c: Channel }) {
             <PianoKeys player={{ ch: c().id }} lo={c().kind === 'musicbox' ? 48 : 36} hi={c().kind === 'musicbox' ? 108 : 96} root={c().root} range={funcRange(c())}
               onRoot={key => { commit([chanOp(live(), { root: key })], t('b.cw.rootCh')); say(t('b.pk.rootSay', { name: c().name, note: noteName(key) })); }} />
           }>
-            {/* Synkopa Instruments plays every key at its own pitch (no root): the keyboard shows the instrument's range and keyswitches */}
+            {/* StinStudio Instruments plays every key at its own pitch (no root): the keyboard shows the instrument's range and keyswitches */}
             <PianoKeys player={{ ch: c().id }} lo={21} hi={108} range={funcRange(c()) ?? keysKeyboard(c() as Extract<Channel, { kind: 'keys' }>).range}
               switches={keysKeyboard(c() as Extract<Channel, { kind: 'keys' }>).switches} />
           </Show>

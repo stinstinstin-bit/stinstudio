@@ -1,6 +1,6 @@
 //! StinStudio project data (`docs/stinstudio/specs/project-migration.md`, the Session part of
 //! `session-view.md`): a project without StinStudio data loads and saves byte for byte as the
-//! Synkopa writer saved it (golden files written by the code before `Project::stin` existed),
+//! StinStudio writer saved it (golden files written by the code before `Project::stin` existed),
 //! and Session data round-trips through the file, written only when present.
 
 use std::sync::Arc;
@@ -59,12 +59,12 @@ fn a_project_without_session_data_loads_and_saves_unchanged() {
             text.clone()
         } else {
             // its sampler channels would open in Chop's Classic (the suite upgrade), so the file
-            // carries the suite mark and nothing else of StinStudio's; the rest is Synkopa's own
+            // carries the suite mark and nothing else of StinStudio's; the rest is StinStudio's own
             let mut doc: serde_json::Value = serde_json::from_str(&text).unwrap();
             let stin = doc["project"].as_object_mut().unwrap().remove("stin").expect("the suite mark");
             assert_eq!(stin, serde_json::json!({ "format": 1, "suite": SUITE_UPGRADE }), "{name}: only the suite mark");
             let golden: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixtures.join(golden)).unwrap()).unwrap();
-            assert!(doc == golden, "{name}: saved differently from the Synkopa writer (tests/fixtures/{golden})");
+            assert!(doc == golden, "{name}: saved differently from the StinStudio writer (tests/fixtures/{golden})");
             text.clone()
         };
         assert!(text == want, "{name}: saved differently");

@@ -741,7 +741,7 @@ function dropFiles(files: SampleFile[], x: number, y: number, alt: boolean, from
   // a MusicXML score opens the same import dialog a MIDI file does (its part into the channel, or a new pattern)
   const midi = files.find(f => isMidi(f.path) || isScore(f.path)), into = midi && midiTarget(x, y, doc);
   if (midi && into) {
-    // into the channel under the pointer, not a new "Synkopa Piano" channel; audio dropped with it
+    // into the channel under the pointer, not a new "StinStudio Piano" channel; audio dropped with it
     // goes where audio goes
     void (isScore(midi.path) ? A.musicxmlImport : A.midiImport)({ path: midi.path, into: { pattern: into.pattern, ch: into.ch.id } });
     files = files.filter(f => !isMidi(f.path) && !isScore(f.path));

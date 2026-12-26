@@ -1,7 +1,7 @@
 //! Everything the GUI and the CLI can ask for, implemented once.
 //!
 //! The actions run against a [`Host`]: the running app (`App`), or a project file opened
-//! by `synkopa --project FILE` with no window and no audio device (`headless::Headless`).
+//! by `stinstudio --project FILE` with no window and no audio device (`headless::Headless`).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -49,7 +49,7 @@ pub fn prepare_project_file(path: &Path) -> R<Prepared> {
     }
 }
 
-/// The Session view's commands (`control`, the browser demo and the CLI's `synkopa session …`):
+/// The Session view's commands (`control`, the browser demo and the CLI's `stinstudio session …`):
 /// launching, stopping and Back to Arrangement are not edits and not undo steps (like Play);
 /// the launch quantization is saved with the song, so it is the `setLaunchQuantize` op.
 /// `None` for a command that is not one of them.
@@ -112,7 +112,7 @@ pub trait Host {
     fn model_error(&self) -> Option<String>;
     /// After an install attempt: remember why the model still cannot be used, or clear it.
     fn set_model_error(&self, _e: Option<String>) {}
-    /// Before an offline bounce: the Synkopa Instruments piano the project plays is loaded.
+    /// Before an offline bounce: the StinStudio Instruments piano the project plays is loaded.
     fn wait_keys(&self) -> R<()>;
     fn audition_keys(&self, id: &str) -> R<Arc<wave_engine::keys::KeysBank>> {
         Err(format!("Keys instrument {id} is unavailable"))
@@ -121,7 +121,7 @@ pub trait Host {
     fn ensure_pitch_model(&self) {}
     /// Before VST3 parameter access: the project's plugins run as live instances.
     fn ensure_live_plugins(&self) {}
-    /// The Synkopa Instruments piano recordings are on this computer (an import gives piano parts to it).
+    /// The StinStudio Instruments piano recordings are on this computer (an import gives piano parts to it).
     fn keys_installed(&self) -> bool {
         false
     }
@@ -310,9 +310,9 @@ pub const ALL_COMMANDS: &[&str] = &[
 
 fn live_only_error(cmd: &str) -> String {
     let why = match cmd {
-        "undo" | "redo" => "a project file has no undo history (each `synkopa --project` call starts fresh; edit with `apply` and keep the file under version control, or use --dry-run / --save-as to try an edit)",
+        "undo" | "redo" => "a project file has no undo history (each `stinstudio --project` call starts fresh; edit with `apply` and keep the file under version control, or use --dry-run / --save-as to try an edit)",
         "open" => "pass the file with --project instead",
-        _ => "it plays through the audio device; render with `synkopa --project FILE render --out x.wav` to listen",
+        _ => "it plays through the audio device; render with `stinstudio --project FILE render --out x.wav` to listen",
     };
     format!("NEEDS_APP: `{cmd}` needs the running app: {why}")
 }
@@ -536,7 +536,7 @@ fn chain_ops(e: &Engine, insert: u64, plan: &wave_engine::autovocal::AutoVocalPl
     (ops, ids)
 }
 
-/// "Auto Vocal" as one action — the whole journey the app's button and `synkopa auto-vocal`
+/// "Auto Vocal" as one action — the whole journey the app's button and `stinstudio auto-vocal`
 /// share: measure the clip (the beat clip joins the key analysis), bake the Vocal Leveler into
 /// the audio unless it is already there or `no_bake`, and put the calibrated chain on the
 /// clip's insert (same-kind effects are replaced, an EQ in front stays). The bake and the
@@ -616,7 +616,7 @@ pub fn auto_vocal(
 pub static MASTER_LISTEN_CANCEL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The Master's "listen to the whole song" as one action — the effect window's button, the
-/// automatic first listen when a Master is added, and `synkopa master-listen` share it: render
+/// automatic first listen when a Master is added, and `stinstudio master-listen` share it: render
 /// what reaches the effect over the whole song, measure, set every control
 /// (`wave_engine::mastering`), and store the report on the effect. One undo step (`label`,
 /// default "Master: listen"). `target` overrides the effect's own Target. The apply is guarded on
@@ -661,7 +661,7 @@ pub fn master_listen(
     Ok(json!({ "revision": e.revision(), "fxId": fx_id, "fx": fx, "listen": got.report }))
 }
 
-/// The RMVPE model download as one action, the button and `synkopa f0-model-install` share:
+/// The RMVPE model download as one action, the button and `stinstudio f0-model-install` share:
 /// install (SHA-256 checked inside `models::install`), activate, and remember why the model
 /// still cannot be used. `progress` reports (done, total) for front doors that show a bar.
 pub fn f0_model_install(app: &dyn Host, progress: &dyn Fn(u64, u64)) -> Result<crate::models::ModelStatus, String> {
@@ -1108,7 +1108,7 @@ pub(crate) fn voice_span_notes(
 }
 
 /// FL's *Export in place*: the selected clips rendered to one audio clip on a new track below
-/// them (originals muted, one undo step). A bounce waits for the Synkopa Keys piano first; a
+/// them (originals muted, one undo step). A bounce waits for the StinStudio Keys piano first; a
 /// cancelled bounce comes back as the error [`wave_engine::errors::ERR_CANCELLED`].
 pub fn export_in_place(
     app: &dyn Host,
@@ -1288,7 +1288,7 @@ fn hosted_plugin(app: &dyn Host, id: u64) -> R<(PluginRef, bool)> {
 }
 
 /// "Load anyway": the effect or plugin channel `id` (and every other use of the same plugin)
-/// loads although Synkopa's safety check refused it, from now on. Not an edit (no undo step).
+/// loads although StinStudio's safety check refused it, from now on. Not an edit (no undo step).
 pub fn plugin_load_anyway(app: &dyn Host, id: u64) -> R<()> {
     let (plugin, instrument) = hosted_plugin(app, id)?;
     app.plugins().trust(id, &plugin, instrument);
@@ -1329,7 +1329,7 @@ pub fn plugin_isolation(app: &dyn Host, who: PluginWho, isolated: Option<bool>) 
     let plugins = app.plugins();
     let was = plugins.is_isolated(&plugin);
     // "Separate process instead" on a slot held by "Open without plugins": the user's go-ahead
-    // to load that slot's plugin where it cannot close Synkopa (not in Synkopa itself)
+    // to load that slot's plugin where it cannot close StinStudio (not in StinStudio itself)
     let released = isolated == Some(true) && slot.is_some_and(|id| plugins.release_hold(id));
     let Some(want) = isolated.filter(|w| *w != was) else {
         if let (true, Some(id)) = (released, slot) {
@@ -1815,7 +1815,7 @@ impl Bounce {
     }
 }
 
-/// Offline bounce shared by the GUI export dialog and `synkopa render`. `progress` hears what it is
+/// Offline bounce shared by the GUI export dialog and `stinstudio render`. `progress` hears what it is
 /// doing (throttled while rendering). `cover`: an image an MP3 carries as its front cover.
 #[allow(clippy::too_many_arguments)]
 pub fn render_to_file(
@@ -1959,7 +1959,7 @@ fn read_cover(path: &Path) -> R<wave_video::render::CoverArt> {
     Ok(wave_video::render::CoverArt { rgba: rgba.into_raw(), width, height })
 }
 
-/// Offline visualizer video, shared by the GUI export dialog and `synkopa render --video`: bounce
+/// Offline visualizer video, shared by the GUI export dialog and `stinstudio render --video`: bounce
 /// the mix, analyze it into per-frame spectrum bands and waveform, draw every frame, and pipe
 /// frames + soundtrack into ffmpeg — the one on the PATH, else a one-time download into
 /// `<data>/Tools` (progress reports that as the `download` stage). No project state changes.
@@ -2094,7 +2094,7 @@ pub fn safe_file_stem(name: &str) -> String {
 /// version is never overwritten; `taken` says whether a path exists.
 pub fn next_version_path(current: &Path, taken: impl Fn(&Path) -> bool) -> PathBuf {
     let stem = current.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Song".into());
-    let ext = current.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_else(|| "synkopa".into());
+    let ext = current.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_else(|| "stinstudio".into());
     // a trailing `_<number>` is the version; anything else (also `Beat_final`) starts at 2
     let (base, from) = match stem.rsplit_once('_') {
         Some((b, n)) if !b.is_empty() && !n.is_empty() && n.len() <= 6 && n.bytes().all(|c| c.is_ascii_digit()) => {
@@ -2410,9 +2410,9 @@ pub fn schema() -> Value {
     json!({
         "automation": "an automation plays through a clip of kind `auto` whose `ref` is the automation id; points t = beats from the automation start, v = 0..1 normalised (log params normalised logarithmically); optional per point, for the segment ending there: tension -1..1 (0 = straight) and shape curve|double|hold|stairs (stairs: tension sets 2..16 steps). While the app records with its Automation filter on, control tweaks during playback send these same putAutomation ops (touch: until release; Latch holds until stop); a manual tweak on an automated control while playing overrides its envelope until the transport stops",
         "units": "time in beats (quarter notes); pattern len in beats (a bar = the pattern's own grid: the signature where it was created, 4/4 by default; derived from the notes, at least minLen), note step/len in sixteenths, note v (velocity) 0..1, swing 0..1; fades in seconds; vol = fader 0..1 (0.7937 = 0 dB); clip gain in dB; pan -1..1",
-        "patterns": "channels are global (Channel Rack rows, `synkopa channels`); a pattern note plays channel `ch`; trig = true for a step trigger without sampler note-off; p = MIDI key (absent = the channel's root, the key at which a sampler plays its file unpitched); swing delays notes on odd 16ths by swing × ½ step; the pattern length is derived: the end of the last note rounded up to a bar, at least `minLen` beats (a `len` you send is ignored); when it grows, clips that show exactly one whole pass (offset 0) follow, but stop at the next clip on their track; when it shrinks, clips that showed only the pattern are cut back to its new end. The Playlist keeps a pattern clip within one pass of its pattern (len <= pattern len - offset) when its edge is dragged. Easier: `synkopa pattern --id N --ch C --steps \"x...x...x...x...\"`",
+        "patterns": "channels are global (Channel Rack rows, `stinstudio channels`); a pattern note plays channel `ch`; trig = true for a step trigger without sampler note-off; p = MIDI key (absent = the channel's root, the key at which a sampler plays its file unpitched); swing delays notes on odd 16ths by swing × ½ step; the pattern length is derived: the end of the last note rounded up to a bar, at least `minLen` beats (a `len` you send is ignored); when it grows, clips that show exactly one whole pass (offset 0) follow, but stop at the next clip on their track; when it shrinks, clips that showed only the pattern are cut back to its new end. The Playlist keeps a pattern clip within one pass of its pattern (len <= pattern len - offset) when its edge is dragged. Easier: `stinstudio pattern --id N --ch C --steps \"x...x...x...x...\"`",
         "ids": "take new ids from context.nextId and count up",
-        "routing": "an insert's output goes to the master (`master`: true, the default) and/or, post-fader, to other inserts through `sends` [{to, gain 0..2 linear}] (a bus, a shared reverb). `master` false = only where it sends. Loops and sends to itself or to the master (id 0) are refused. Easier: `synkopa route --from 3 --to 1 [--gain 0.5] [--only true]`, `synkopa unroute --from 3 --to 1`",
+        "routing": "an insert's output goes to the master (`master`: true, the default) and/or, post-fader, to other inserts through `sends` [{to, gain 0..2 linear}] (a bus, a shared reverb). `master` false = only where it sends. Loops and sends to itself or to the master (id 0) are refused. Easier: `stinstudio route --from 3 --to 1 [--gain 0.5] [--only true]`, `stinstudio unroute --from 3 --to 1`",
         "stretch": "audio clips only: `stretch` 0.25..4 = how many times longer the clip plays its audio (2 = half speed); `offset` and `len` are beats of the stretched audio, so stretching a clip from s0 to s1 multiplies its len and offset by s1/s0. Pitch is kept (rendered in the background; the clip plays resampled until it is ready, see state `stretching`) unless `resample` is true (speed and pitch change together, like a turntable)",
         "ops": {
             "putClips": {"clips": [{"id": 0, "track": 0, "start": 0, "len": 4, "offset": 0, "kind": "pat|audio|auto|comp", "ref": "pattern, source, automation or comp id", "muted": false, "gain": 0, "fadeIn": 0, "fadeOut": 0, "pan": 0, "norm": false, "rev": false, "polarity": false, "swapStereo": false, "stretch": 1, "resample": false, "group": "optional clip group id (from nextId): clips sharing it are selected, moved, copied and deleted together; a group of one is dropped"}]},
@@ -2425,7 +2425,7 @@ pub fn schema() -> Value {
             "removeFx": {"fxId": 0},
             "moveFx": {"fxId": 0, "to": 0},
             "putPattern": {"pattern": {"id": 0, "name": "", "color": "#4f8ef7", "minLen": 4, "swing": 0, "channelLoops": "optional: {channel id: loop length in the channel's own steps} — the channel's steps 0..n repeat to fill the pattern (notes from step n on are ignored)", "channelLoopModes": "optional: {channel id: step | beat | bar} — the loop follows the channel's notes, ending at the next step, beat or bar after the last one (FL's loop points)", "channelRates": "optional: {channel id: lane step size in steps per beat, 2 (1/8) | 3 (1/8 triplet) | 6 (1/16 triplet) | 8 (1/32); 1/16 is the default, left out} — notes stay in 16ths, the rate sets the Channel Rack grid and the loop's unit", "notes": [{"ch": "channel id", "step": 0, "len": 1, "p": 36, "v": 1, "fine": "optional: fine pitch in cents, -1200..1200"}]}},
-            "putChannel": {"channel": {"id": 0, "name": "Kick", "color": "#4f8ef7", "kind": "sample|synth|keys|musicbox|resonator|hybrid", "hybrid": "kind hybrid, optional: {instrument (Synkopa Instruments catalog id whose recordings are the sample layer, default grand-piano), preset (factory preset name, display only), params (the synth's parameter ids plus the layer's: smp_level 0..200 %, smp_coarse st, smp_fine cents, smp_start ms)}", "resonator": "kind resonator, optional: {preset, exciter (0..3), hardness, grit, sustain, material, structure, position, brightness, decay (0.08..10 s), dynamics, motion, motionTarget (0..2), life, ensemble, space}", "source": "source id (kind sample)", "sampler": "kind sample, optional: {start, end (0..1 of the file), reverse, norm, semi, fine, env (volume envelope on), delay, attack, hold, decay, release, fadeInMs, fadeOutMs (ms), sustain (0..1), attackTension, decayTension, releaseTension (-1..1), cut (0 = none, 1..8: a note of this channel stops the channels whose cutBy is this group), cutBy (0..8, absent = the same as cut: the group whose notes stop this channel)}", "slices": "kind sample, optional: slice mode, increasing fractions of the file in 0..1 where each slice starts (at most 128); key root plays slice 1, root+1 slice 2, ...; a slice plays to the next at the file's pitch and cuts the one sounding; omit or [] = off", "keys": "kind keys, optional: {instrument (catalog id, default grand-piano), release (ms; absent = the instrument's own), dynamics (0..100 %), articulation (keyswitch key of the instrument's articulations; absent = its default), attack (0..2000 ms), tone (-100..100), width (0..150 %), tune (-100..100 cents), noise (0..100 %)}", "vol": 0.7937, "pan": 0, "mute": false, "solo": false, "insert": "insert id or null (= the clip's track)", "root": 60, "group": "Channel Rack filter group, optional (absent = unsorted)"}, "index": null},
+            "putChannel": {"channel": {"id": 0, "name": "Kick", "color": "#4f8ef7", "kind": "sample|synth|keys|musicbox|resonator|hybrid", "hybrid": "kind hybrid, optional: {instrument (StinStudio Instruments catalog id whose recordings are the sample layer, default grand-piano), preset (factory preset name, display only), params (the synth's parameter ids plus the layer's: smp_level 0..200 %, smp_coarse st, smp_fine cents, smp_start ms)}", "resonator": "kind resonator, optional: {preset, exciter (0..3), hardness, grit, sustain, material, structure, position, brightness, decay (0.08..10 s), dynamics, motion, motionTarget (0..2), life, ensemble, space}", "source": "source id (kind sample)", "sampler": "kind sample, optional: {start, end (0..1 of the file), reverse, norm, semi, fine, env (volume envelope on), delay, attack, hold, decay, release, fadeInMs, fadeOutMs (ms), sustain (0..1), attackTension, decayTension, releaseTension (-1..1), cut (0 = none, 1..8: a note of this channel stops the channels whose cutBy is this group), cutBy (0..8, absent = the same as cut: the group whose notes stop this channel)}", "slices": "kind sample, optional: slice mode, increasing fractions of the file in 0..1 where each slice starts (at most 128); key root plays slice 1, root+1 slice 2, ...; a slice plays to the next at the file's pitch and cuts the one sounding; omit or [] = off", "keys": "kind keys, optional: {instrument (catalog id, default grand-piano), release (ms; absent = the instrument's own), dynamics (0..100 %), articulation (keyswitch key of the instrument's articulations; absent = its default), attack (0..2000 ms), tone (-100..100), width (0..150 %), tune (-100..100 cents), noise (0..100 %)}", "vol": 0.7937, "pan": 0, "mute": false, "solo": false, "insert": "insert id or null (= the clip's track)", "root": 60, "group": "Channel Rack filter group, optional (absent = unsorted)"}, "index": null},
             "removeChannel": {"id": 0},
             "removePattern": {"id": 0},
             "putSource": {"source": "rename/recolour an existing source"},
@@ -2439,16 +2439,16 @@ pub fn schema() -> Value {
             "setKey": {"key": 2, "scale": 1},
             "putComp": {"comp": {"id": 0, "name": "Comp 1", "xfade": 0.01, "takes": [{"id": 0, "name": "Take 1", "ref": "source id", "start": 0, "len": 8, "offset": 0}], "regions": [{"take": 0, "from": 0, "to": 4, "xfade": 0.02}]}},
             "removeComp": {"id": 0},
-            "editTune": {"clip": 412, "edit": {"base": "segmentation fingerprint from `synkopa pitch inspect` (optional; refused as STALE_NOTES when the notes changed)", "init": "[[start, end], …] seconds: the analysis' notes, used only when the clip has no notes of its own yet (`pitch edit` adds it)", "notes": [{"i": 3, "shift": -20, "shiftBy": 0, "drift": 0.2, "formant": 0, "gain": 0, "speed": 60}], "reset": [5], "split": [{"i": 7, "at": 12.35}], "merge": [9], "clear": false, "erasePencil": [[1.0, 1.5]], "pencil": [[2.0, 64.0], [2.02, 64.1]]}},
+            "editTune": {"clip": 412, "edit": {"base": "segmentation fingerprint from `stinstudio pitch inspect` (optional; refused as STALE_NOTES when the notes changed)", "init": "[[start, end], …] seconds: the analysis' notes, used only when the clip has no notes of its own yet (`pitch edit` adds it)", "notes": [{"i": 3, "shift": -20, "shiftBy": 0, "drift": 0.2, "formant": 0, "gain": 0, "speed": 60}], "reset": [5], "split": [{"i": 7, "at": 12.35}], "merge": [9], "clear": false, "erasePencil": [[1.0, 1.5]], "pencil": [[2.0, 64.0], [2.02, 64.1]]}},
             "putNotebook": {"notebook": {"pages": [{"id": 0, "name": "Zwrotka 1", "startBar": 1, "text": "[Zwrotka]\nfirst bar\n\nthird bar"}]}},
             "putMarker": {"marker": {"id": 0, "at": 32, "name": "Hook"}},
             "removeMarker": {"id": 0},
         },
-        "markers": "Playlist time markers (labels only, never played): `at` in beats on the song timeline (0..2048), name up to 80 characters, at most 256; kept sorted by `at`. putMarker adds, moves or renames (by id), removeMarker deletes. A marker's section runs to the next marker (the last one: to the song end). Easier: `synkopa markers --add Hook --bar 9`, `synkopa markers --loop Hook`",
-        "notebook": "lyrics notebook (text only, never played): pages in tab order; each line of `text` is one bar counted from `startBar` (1-based, a bar is the signature's length at that bar), an empty line is a bar of rest, a line wrapped in [brackets] is a header and takes no bar. putNotebook replaces all pages; the full text is in `synkopa context --full`",
-        "comps": "take lanes: a clip of kind `comp` plays comp `ref`; takes/regions are in comp beats (comp beat = clip.offset + timeline beat − clip.start); regions sorted, non-overlapping, gaps are silent; xfade in seconds (equal-power crossfade centred on each region start, default 0.01). Easier: `synkopa takes --track N`, `synkopa comp --track N --set '[{\"take\":ID,\"from\":B,\"to\":B}]'` (timeline beats)",
-        "maskIgnore": "pairs of inserts the mix assistant does not report as masking each other (`synkopa mix ignore N`); setMaskIgnore replaces them (sorted within a pair, no repeats, not the master). The fix (`synkopa mix fix N`) is an EQ whose dynamic band is keyed (`fx.key`) from the protected insert: with a sidechain, every dynamic band of an EQ follows the key in its band instead of its own signal",
-        "pitchEdits": "editTune changes only a clip's pitch edits (the pitch editor's notes): indices name the notes as `synkopa pitch inspect` lists them (before this op), whatever order the parts are in; they apply as clear, reset, notes, split, merge, erasePencil, pencil. shift/formant in cents (within 2400), drift 0..1, gain -24..12 dB, speed 0..1000 ms (null = the reference's, else immediate). Easier: `synkopa pitch edit`",
+        "markers": "Playlist time markers (labels only, never played): `at` in beats on the song timeline (0..2048), name up to 80 characters, at most 256; kept sorted by `at`. putMarker adds, moves or renames (by id), removeMarker deletes. A marker's section runs to the next marker (the last one: to the song end). Easier: `stinstudio markers --add Hook --bar 9`, `stinstudio markers --loop Hook`",
+        "notebook": "lyrics notebook (text only, never played): pages in tab order; each line of `text` is one bar counted from `startBar` (1-based, a bar is the signature's length at that bar), an empty line is a bar of rest, a line wrapped in [brackets] is a header and takes no bar. putNotebook replaces all pages; the full text is in `stinstudio context --full`",
+        "comps": "take lanes: a clip of kind `comp` plays comp `ref`; takes/regions are in comp beats (comp beat = clip.offset + timeline beat − clip.start); regions sorted, non-overlapping, gaps are silent; xfade in seconds (equal-power crossfade centred on each region start, default 0.01). Easier: `stinstudio takes --track N`, `stinstudio comp --track N --set '[{\"take\":ID,\"from\":B,\"to\":B}]'` (timeline beats)",
+        "maskIgnore": "pairs of inserts the mix assistant does not report as masking each other (`stinstudio mix ignore N`); setMaskIgnore replaces them (sorted within a pair, no repeats, not the master). The fix (`stinstudio mix fix N`) is an EQ whose dynamic band is keyed (`fx.key`) from the protected insert: with a sidechain, every dynamic band of an EQ follows the key in its band instead of its own signal",
+        "pitchEdits": "editTune changes only a clip's pitch edits (the pitch editor's notes): indices name the notes as `stinstudio pitch inspect` lists them (before this op), whatever order the parts are in; they apply as clear, reset, notes, split, merge, erasePencil, pencil. shift/formant in cents (within 2400), drift 0..1, gain -24..12 dB, speed 0..1000 ms (null = the reference's, else immediate). Easier: `stinstudio pitch edit`",
         "example": [{"op": "setBpm", "bpm": 140}, {"op": "removeClips", "ids": [3]}],
     })
 }
@@ -2517,7 +2517,7 @@ pub fn relink(app: &dyn Host, a: &Value) -> R<Value> {
 
 // ---------------------------------------------------------------- channels & patterns
 
-/// Synkopa Instruments instruments, for `synkopa catalog`.
+/// StinStudio Instruments instruments, for `stinstudio catalog`.
 fn keys_catalog() -> Value {
     json!(wave_engine::keys::CATALOG
         .iter()
@@ -2533,15 +2533,15 @@ fn keys_catalog() -> Value {
         .collect::<Vec<_>>())
 }
 
-/// A Synkopa Instruments instrument by catalog id or name (any case).
+/// A StinStudio Instruments instrument by catalog id or name (any case).
 fn keys_instrument(s: &str) -> R<&'static wave_engine::keys::InstrumentInfo> {
     wave_engine::keys::CATALOG.iter().find(|i| i.id.eq_ignore_ascii_case(s) || i.name.eq_ignore_ascii_case(s)).ok_or_else(|| {
         let ids: Vec<&str> = wave_engine::keys::CATALOG.iter().map(|i| i.id).collect();
-        format!("Synkopa Instruments has no instrument `{s}` ({})", ids.join(", "))
+        format!("StinStudio Instruments has no instrument `{s}` ({})", ids.join(", "))
     })
 }
 
-/// What a Hybrid's sample layer plays, from a CLI name: a Synkopa Instruments instrument or a
+/// What a Hybrid's sample layer plays, from a CLI name: a StinStudio Instruments instrument or a
 /// built-in texture (by id, `tex:` id or name), as stored in `HybridState::instrument`.
 fn hybrid_source(s: &str) -> R<String> {
     use wave_engine::poly::textures::{PREFIX, TEXTURES};
@@ -2669,10 +2669,10 @@ fn bar_beat(p: &wave_engine::Project, bar: f64) -> f64 {
 /// A marker by id, or by name (case-insensitive; the first one when names repeat).
 fn find_marker<'a>(p: &'a wave_engine::Project, v: &Value) -> R<&'a wave_engine::Marker> {
     if let Some(id) = as_index(v) {
-        return p.marker(id).ok_or(format!("no marker {id} (see `synkopa markers`)"));
+        return p.marker(id).ok_or(format!("no marker {id} (see `stinstudio markers`)"));
     }
     let s = v.as_str().ok_or("a marker is named by its id or its name")?.trim().to_lowercase();
-    p.markers.iter().find(|m| m.name.to_lowercase() == s).ok_or(format!("no marker named `{s}` (see `synkopa markers`)"))
+    p.markers.iter().find(|m| m.name.to_lowercase() == s).ok_or(format!("no marker named `{s}` (see `stinstudio markers`)"))
 }
 
 /// `at` in beats, or `bar` (1-based, may be fractional: 9.5 = half a bar into bar 9).
@@ -2736,10 +2736,10 @@ pub fn markers(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> 
 /// A channel by id, by name (case-insensitive) or by built-in instrument name.
 fn find_channel<'a>(p: &'a wave_engine::Project, v: &Value) -> R<&'a wave_engine::Channel> {
     if let Some(id) = as_index(v) {
-        return p.channel(id).ok_or(format!("no channel {id} (see `synkopa channels`)"));
+        return p.channel(id).ok_or(format!("no channel {id} (see `stinstudio channels`)"));
     }
     let s = v.as_str().ok_or("`ch` is a channel id or name")?.to_lowercase();
-    p.channels.iter().find(|c| c.name.to_lowercase() == s).ok_or(format!("no channel named `{s}` (see `synkopa channels`)"))
+    p.channels.iter().find(|c| c.name.to_lowercase() == s).ok_or(format!("no channel named `{s}` (see `stinstudio channels`)"))
 }
 
 /// The channel `v` names as this command has edited it so far: one command can set several
@@ -2782,7 +2782,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
     }
     // `--sample N` alone adds a Sampler; with `--ch` it sets a Hybrid's sample layer (below)
     if let Some(src) = arg(a, "sample").filter(|_| arg(a, "ch").is_none()).and_then(as_index) {
-        let s = p.sources.iter().find(|s| s.id == src).ok_or(format!("no source {src} (see `synkopa context`)"))?;
+        let s = p.sources.iter().find(|s| s.id == src).ok_or(format!("no source {src} (see `stinstudio context`)"))?;
         let id = p.next_id + ops.len() as u64;
         let ch = Channel::sampler(id, &s.name, &s.color, src);
         added = Some(id);
@@ -2794,7 +2794,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
         let synth = if name.is_empty() {
             wave_engine::SynthState::default()
         } else {
-            wave_engine::poly::preset_state(name).ok_or(format!("no synth preset `{name}` (see `synkopa catalog`)"))?
+            wave_engine::poly::preset_state(name).ok_or(format!("no synth preset `{name}` (see `stinstudio catalog`)"))?
         };
         let bass = wave_engine::poly::presets::all().iter().any(|x| x.name == name && matches!(x.category, "808" | "Bas"));
         let label = if name.is_empty() { "Synth".to_string() } else { name.to_string() };
@@ -2815,7 +2815,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
             .ok_or(format!(
                 "no scanned VST3 instrument `{want}`{}",
                 if r.instruments.is_empty() {
-                    " (none is scanned: run `synkopa plugin_scan --rescan`)".to_string()
+                    " (none is scanned: run `stinstudio plugin_scan --rescan`)".to_string()
                 } else {
                     format!("; installed: {}", r.instruments.iter().map(|i| i.name.as_str()).collect::<Vec<_>>().join(", "))
                 }
@@ -2834,7 +2834,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
         ops.push(Op::PutChannel { channel: ch, index: None });
     }
     if arg(a, "keys").and_then(Value::as_bool).unwrap_or(false) {
-        // a Synkopa Instruments channel: the grand piano, or the instrument `--instrument` names
+        // a StinStudio Instruments channel: the grand piano, or the instrument `--instrument` names
         let id = p.next_id + ops.len() as u64;
         let mut keys = wave_engine::KeysState::default();
         let mut name = wave_engine::keys::instrument(&keys.instrument).map_or("Grand Piano", |i| i.name);
@@ -2860,7 +2860,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                 hybrid.synth.preset = None;
             }
         } else {
-            let ChannelSrc::Keys { keys } = &mut c.src else { return Err(format!("channel `{}` is not Synkopa Instruments", c.name)) };
+            let ChannelSrc::Keys { keys } = &mut c.src else { return Err(format!("channel `{}` is not StinStudio Instruments", c.name)) };
             if let Some(i) = arg(a, "instrument").and_then(Value::as_str) {
                 let info = keys_instrument(i)?;
                 if keys.instrument != info.id {
@@ -2900,12 +2900,12 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                 p.sources
                     .iter()
                     .find(|x| x.name.eq_ignore_ascii_case(s) || x.id.to_string() == *s)
-                    .ok_or_else(|| format!("no source `{s}` (see `synkopa sources`)"))?
+                    .ok_or_else(|| format!("no source `{s}` (see `stinstudio sources`)"))?
                     .id,
             ),
             Value::Number(n) => {
                 let id = n.as_u64().ok_or("`sample` is a source id")?;
-                p.sources.iter().find(|x| x.id == id).ok_or(format!("no source {id} (see `synkopa sources`)"))?;
+                p.sources.iter().find(|x| x.id == id).ok_or(format!("no source {id} (see `stinstudio sources`)"))?;
                 Some(id)
             }
             _ => return Err("`sample` is a source id or name".into()),
@@ -2926,7 +2926,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
         let mut hybrid = if name.is_empty() {
             wave_engine::HybridState::default()
         } else {
-            wave_engine::poly::hybrid::preset_state(name).ok_or(format!("no Hybrid preset `{name}` (see `synkopa catalog`)"))?
+            wave_engine::poly::hybrid::preset_state(name).ok_or(format!("no Hybrid preset `{name}` (see `stinstudio catalog`)"))?
         };
         if let Some(i) = arg(a, "instrument").and_then(Value::as_str) {
             hybrid.instrument = hybrid_source(i)?;
@@ -2956,12 +2956,12 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
         let mut c = edited_channel(&p, &ops, v)?;
         c.src = match c.src {
             ChannelSrc::Synth { .. } => ChannelSrc::Synth {
-                synth: wave_engine::poly::preset_state(name).ok_or(format!("no synth preset `{name}` (see `synkopa catalog`)"))?,
+                synth: wave_engine::poly::preset_state(name).ok_or(format!("no synth preset `{name}` (see `stinstudio catalog`)"))?,
             },
             // a Hybrid preset brings its instrument, unless the same call names one
             ChannelSrc::Hybrid { .. } => {
                 let mut hybrid =
-                    wave_engine::poly::hybrid::preset_state(name).ok_or(format!("no Hybrid preset `{name}` (see `synkopa catalog`)"))?;
+                    wave_engine::poly::hybrid::preset_state(name).ok_or(format!("no Hybrid preset `{name}` (see `stinstudio catalog`)"))?;
                 if let Some(i) = arg(a, "instrument").and_then(Value::as_str) {
                     hybrid.instrument = hybrid_source(i)?;
                     hybrid.synth.preset = None;
@@ -2983,20 +2983,20 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
             ChannelSrc::Synth { synth } => {
                 let i = wave_engine::poly::params::index_of(param)
                     .filter(|i| !wave_engine::poly::params::is_layer(*i))
-                    .ok_or(format!("the synth has no parameter `{param}` (see `synkopa catalog`)"))?;
+                    .ok_or(format!("the synth has no parameter `{param}` (see `stinstudio catalog`)"))?;
                 synth.params.insert(param.to_string(), wave_engine::poly::params::clamp(i, value) as f64);
                 synth.preset = None;
             }
             ChannelSrc::Hybrid { hybrid } => {
                 // the synth's parameters and the sample layer's (smp_level, smp_coarse, ...)
                 let i = wave_engine::poly::params::index_of(param)
-                    .ok_or(format!("the Hybrid has no parameter `{param}` (see `synkopa catalog`)"))?;
+                    .ok_or(format!("the Hybrid has no parameter `{param}` (see `stinstudio catalog`)"))?;
                 hybrid.synth.params.insert(param.to_string(), wave_engine::poly::params::clamp(i, value) as f64);
                 hybrid.synth.preset = None;
             }
             ChannelSrc::Plugin { plugin } => {
                 return Err(format!(
-                    "`{}` is a plugin instrument: list its parameters with `synkopa plugin_params --fxId {}` and set one with `synkopa plugin_set_param`",
+                    "`{}` is a plugin instrument: list its parameters with `stinstudio plugin_params --fxId {}` and set one with `stinstudio plugin_set_param`",
                     plugin.name, c.id
                 ))
             }
@@ -3012,7 +3012,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                 "noise" => keys.noise = (value as f32).clamp(wave_engine::keys::NOISE.0, wave_engine::keys::NOISE.1),
                 _ => {
                     return Err(format!(
-                        "Synkopa Instruments has no parameter `{param}` (release and attack in ms, 0 = the instrument's; dynamics, width and noise in %; tone −100..100; tune in cents)"
+                        "StinStudio Instruments has no parameter `{param}` (release and attack in ms, 0 = the instrument's; dynamics, width and noise in %; tone −100..100; tune in cents)"
                     ))
                 }
             },
@@ -3245,7 +3245,7 @@ fn pattern_json(p: &wave_engine::Project, pt: &wave_engine::Pattern) -> Value {
     json!({ "id": pt.id, "name": pt.name, "color": pt.color, "bars": pt.len / bar, "lenBeats": pt.len, "minBars": pt.min_len / bar, "swing": (pt.swing * 100.0).round(), "rows": rows })
 }
 
-/// `synkopa pattern`: show a pattern as step strings, or edit it (one undo step).
+/// `stinstudio pattern`: show a pattern as step strings, or edit it (one undo step).
 pub fn pattern(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
     use wave_engine::{Note, Pattern};
     let e = app.engine();
@@ -3373,12 +3373,12 @@ pub fn pattern(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> 
     // must see the length the pattern will actually have (the engine derives it the same way)
     pt.fit_len();
     let pre_loop_len = pt.len;
-    // `synkopa notes stamp` lands here: one chord written through the existing note op
+    // `stinstudio notes stamp` lands here: one chord written through the existing note op
     let mut stamped: Option<Value> = stamp.map(|st| -> Result<Value, String> {
         let ch = find_channel(&p, arg(a, "ch").ok_or("--ch (channel id or name) is required with --stamp")?)?.id;
         let step = opt_f64(st, "step").ok_or("stamp needs `step` (16ths)")? as f32;
         let root = arg(st, "root").and_then(as_index).filter(|r| *r <= 127).ok_or("stamp needs `root` (a MIDI key 0..127, or a note name)")? as u8;
-        let ty = st.get("type").and_then(Value::as_str).ok_or("stamp needs `type` (a chord id like min7 — see `synkopa schema`)")?;
+        let ty = st.get("type").and_then(Value::as_str).ok_or("stamp needs `type` (a chord id like min7 — see `stinstudio schema`)")?;
         let inv = arg(st, "inv").and_then(as_index).unwrap_or(0);
         let len = opt_f64(st, "len").unwrap_or(4.0) as f32;
         if !(step.is_finite() && step >= 0.0 && len.is_finite() && len > 0.0) {
@@ -4023,7 +4023,7 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
             plugin_set_param(app, need_u64(a, "fxId")?, need_u64(a, "id")? as u32, opt_f64(a, "value").ok_or("`value` is required")?)?;
             Ok(json!({}))
         }
-        other => Err(format!("UNKNOWN_COMMAND: `{other}` (see `synkopa catalog`)")),
+        other => Err(format!("UNKNOWN_COMMAND: `{other}` (see `stinstudio catalog`)")),
     }
 }
 

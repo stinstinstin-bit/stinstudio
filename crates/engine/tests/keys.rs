@@ -1,4 +1,4 @@
-//! Synkopa Instruments: sampled SFZ instruments as Channel Rack channels (model, ops, rendering).
+//! StinStudio Instruments: sampled SFZ instruments as Channel Rack channels (model, ops, rendering).
 
 use std::sync::Arc;
 
@@ -64,7 +64,7 @@ fn project(notes: Vec<Note>, keys: KeysState) -> Project {
     let mut p = Project::empty();
     p.inserts[0].fx.clear();
     p.channels.push(Channel {
-        name: "Synkopa Instruments".into(),
+        name: "StinStudio Instruments".into(),
         src: ChannelSrc::Keys { keys },
         root: 60,
         ..Channel::new(CH, "", "#4f8ef7", ChannelSrc::Keys { keys: Default::default() })

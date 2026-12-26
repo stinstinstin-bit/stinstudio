@@ -3,7 +3,7 @@
 //! does (`plugin-chan`); the UI commits it as project ops (one undo step per gesture) and pushes
 //! the values back (`plugin_header_state`), so automation, undo and edits elsewhere show live.
 //!
-//! Also the gear's flip between the plugin's window and Synkopa's settings window for the same
+//! Also the gear's flip between the plugin's window and StinStudio's settings window for the same
 //! channel: the UI hides the plugin's window and opens its own where it was
 //! (`plugin_editor_rect`, `plugin_editor_show`), and the reverse.
 //!
@@ -182,7 +182,7 @@ pub fn host_events(app: AppHandle) -> wave_plugin_sandbox::EventHandler {
 }
 
 /// The insert list's place for a click in another process's window: `at` (the box) and
-/// `window` there are screen pixels, as in Synkopa's own windows.
+/// `window` there are screen pixels, as in StinStudio's own windows.
 fn host_insert_menu(payload: &mut Value, e: &Value, main: Option<MainArea>) {
     let rect = |v: &Value| -> Option<[i32; 4]> { serde_json::from_value(v.clone()).ok() };
     let Some(m) = main else { return };

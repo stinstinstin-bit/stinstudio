@@ -566,7 +566,7 @@ pub fn render_with(sessions: &Sessions, bank: &Bank, g2p: &G2pEn, notes: &[Voice
             })
             .collect();
         if !unexpected.is_empty() {
-            return Err(format!("acoustic model needs inputs Synkopa cannot provide: {}", unexpected.join(", ")));
+            return Err(format!("acoustic model needs inputs StinStudio cannot provide: {}", unexpected.join(", ")));
         }
         let out = acoustic.run(feeds).map_err(|e| format!("acoustic model failed: {e}"))?;
         let mel = take_f32(&out, 0, "acoustic model")?;

@@ -11,7 +11,7 @@ import {
 } from '../../../scripts/release-tools.mjs';
 
 const BASE = 'https://github.com/miskibin/synkopa/releases/download/v0.9.41/';
-const SHARED = ['Synkopa_0.9.41_x64-setup.exe', 'Synkopa_0.9.41_amd64.AppImage', 'Synkopa_0.9.41_amd64.deb', 'Synkopa-0.9.41-1.x86_64.rpm'];
+const SHARED = ['Synkopa_0.9.41_x64-setup.exe', 'Synkopa_0.9.41_amd64.AppImage', 'Synkopa_0.9.41_amd64.deb', 'StinStudio-0.9.41-1.x86_64.rpm'];
 const manifest = {
   version: '0.9.41',
   platforms: {
@@ -40,7 +40,7 @@ describe('updater manifest', () => {
     const names = [...SHARED, ...SHARED.map(n => 'updater-' + n), 'Synkopa_aarch64.app.tar.gz', 'latest.json'];
     const out = rewriteManifest(manifest, names);
     expect(out.platforms['windows-x86_64'].url).toBe(BASE + 'updater-Synkopa_0.9.41_x64-setup.exe');
-    expect(out.platforms['linux-x86_64-rpm'].url).toBe(BASE + 'updater-Synkopa-0.9.41-1.x86_64.rpm');
+    expect(out.platforms['linux-x86_64-rpm'].url).toBe(BASE + 'updater-StinStudio-0.9.41-1.x86_64.rpm');
     expect(out.platforms['linux-x86_64'].signature).toBe('s2');
     // the macOS archive is updater-only already
     expect(out.platforms['darwin-aarch64'].url).toBe(BASE + 'Synkopa_aarch64.app.tar.gz');

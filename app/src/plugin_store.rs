@@ -1,12 +1,12 @@
 //! Plugin Store: free VST3 plugins from the awesome-free-vst catalog, installed with one click.
 //!
 //! The catalog (<https://github.com/miskibin/awesome-free-vst>) pins every installable archive
-//! to a URL, a size and a SHA-256, and records how each plugin did in Synkopa's plugin check per
-//! OS. Synkopa reads it, caches it for a day (and keeps the copy for offline use), and installs an
-//! archive into the per-user VST3 folder, under `Synkopa Store/<id>/`, which the plugin scan
+//! to a URL, a size and a SHA-256, and records how each plugin did in StinStudio's plugin check per
+//! OS. StinStudio reads it, caches it for a day (and keeps the copy for offline use), and installs an
+//! archive into the per-user VST3 folder, under `StinStudio Store/<id>/`, which the plugin scan
 //! already covers. Only what the store installed is ever removed by it.
 //!
-//! Installing: download to a work folder in Synkopa's data folder, outside every folder the
+//! Installing: download to a work folder in StinStudio's data folder, outside every folder the
 //! plugin scan reads (checked against the catalog's size and checksum), unpack with every path
 //! kept inside it, move the listed `.vst3` bundles into a fresh folder, then swap that folder into
 //! place and record it. A failure at any step, recording included, leaves the previous install as
@@ -39,7 +39,7 @@ const MAX_CATALOG: u64 = 8 << 20;
 const MAX_ARCHIVE: u64 = 1 << 30;
 const MAX_UNPACKED: u64 = 4 << 30;
 /// The folder under the per-user VST3 folder that holds what the store installed.
-pub const STORE_DIR: &str = "Synkopa Store";
+pub const STORE_DIR: &str = "StinStudio Store";
 /// What [`install`] returns when its `cancel` flag was raised.
 pub const CANCELLED: &str = "install cancelled";
 
@@ -151,7 +151,7 @@ pub struct StorePlugin {
     pub screenshot: Option<Screenshot>,
     /// How it installs on this computer; `None`: not available for this OS.
     pub download: Option<StoreDownload>,
-    /// Synkopa's plugin check on this OS; `None`: not checked yet.
+    /// StinStudio's plugin check on this OS; `None`: not checked yet.
     pub check: Option<StoreCheck>,
     /// The version the store installed here, when it did and the files are still there.
     pub installed: Option<String>,
@@ -205,7 +205,7 @@ pub fn platforms() -> &'static [&'static str] {
     }
 }
 
-/// The per-user VST3 folder's `Synkopa Store` folder (a standard scan location).
+/// The per-user VST3 folder's `StinStudio Store` folder (a standard scan location).
 pub fn store_root() -> Option<PathBuf> {
     let base = if cfg!(windows) {
         PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Programs").join("Common").join("VST3")
@@ -408,7 +408,7 @@ fn load_installed() -> Installed {
 }
 
 fn save_installed(list: &Installed) -> Result<(), String> {
-    let f = installed_file().ok_or("no folder for Synkopa's plugin data")?;
+    let f = installed_file().ok_or("no folder for StinStudio's plugin data")?;
     if let Some(dir) = f.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
@@ -420,10 +420,10 @@ fn save_installed(list: &Installed) -> Result<(), String> {
 /// One store change at a time: the GUI's buttons and the CLI write the same folders.
 static BUSY: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// Where installs are unpacked and removals wait to be deleted: Synkopa's data folder, which
+/// Where installs are unpacked and removals wait to be deleted: StinStudio's data folder, which
 /// no plugin scan reads.
 fn work_dir() -> Result<PathBuf, String> {
-    let dir = wave_plugin_scan::data_file("store-work").ok_or("no folder for Synkopa's plugin data")?;
+    let dir = wave_plugin_scan::data_file("store-work").ok_or("no folder for StinStudio's plugin data")?;
     std::fs::create_dir_all(dir.join("trash")).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     Ok(dir)
 }
@@ -447,7 +447,7 @@ fn hold() -> Result<Held, String> {
     match file.try_lock() {
         Ok(()) => {}
         Err(std::fs::TryLockError::WouldBlock) => {
-            return Err("another Synkopa is installing or removing a plugin: try again when it is done".into())
+            return Err("another StinStudio is installing or removing a plugin: try again when it is done".into())
         }
         Err(std::fs::TryLockError::Error(e)) => return Err(format!("cannot lock the store: {e}")),
     }
@@ -593,7 +593,7 @@ pub fn install(id: &str, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> Re
 }
 
 fn in_use(name: &str, e: std::io::Error) -> String {
-    format!("{name} is in use ({e}): remove it from the project, or restart Synkopa, and try again")
+    format!("{name} is in use ({e}): remove it from the project, or restart StinStudio, and try again")
 }
 
 /// Removes a plugin the store installed (and nothing else), then returns the new view.

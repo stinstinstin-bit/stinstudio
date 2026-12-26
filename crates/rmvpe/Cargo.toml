@@ -1,6 +1,6 @@
 [package]
 name = "wave-rmvpe"
-description = "RMVPE vocal pitch estimation (ONNX Runtime) as a Synkopa pitch detector."
+description = "RMVPE vocal pitch estimation (ONNX Runtime) as a StinStudio pitch detector."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

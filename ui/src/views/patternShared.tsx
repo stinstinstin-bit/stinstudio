@@ -336,7 +336,7 @@ function pluginItems(pick: (p: InstrumentPick) => void): MenuItem[] {
   return items;
 }
 
-/** The instruments a channel can play, the same list for "+ Channel" and Replace: Synkopa's own
+/** The instruments a channel can play, the same list for "+ Channel" and Replace: StinStudio's own
  *  instruments, the sample browser (drop a sample on a channel to replace it), then the plugins. */
 /** Nebula opened from a menu: the control that had the focus when the menu opened gets it back when
  *  Nebula closes (the menu item that opened it is gone by then). Call it while building the menu. */
@@ -352,7 +352,7 @@ function stockInstrumentItems(pick: (p: InstrumentPick) => void, find?: () => vo
   if (find) stock.push({ t: 'item', label: t('d.neb.menu'), glyph: APP_GLYPH.findSound, title: t('d.neb.menuTip'), act: find }, { t: 'sep' });
   const synth = presetItems('synth', pick);
   if (synth.length) stock.push({ t: 'sub', label: t('b.pe.menuSynth'), device: { t: 'inst', kind: 'synth' }, items: synth });
-  stock.push({ t: 'item', label: 'Synkopa Instruments', device: { t: 'inst', kind: 'keys' }, act: () => pick({ kind: 'keys' }) });
+  stock.push({ t: 'item', label: 'StinStudio Instruments', device: { t: 'inst', kind: 'keys' }, act: () => pick({ kind: 'keys' }) });
   const hybrid = presetItems('hybrid', pick);
   if (hybrid.length) stock.push({ t: 'sub', label: 'Hybrid', device: { t: 'inst', kind: 'hybrid' }, items: hybrid });
   stock.push(

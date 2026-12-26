@@ -1,5 +1,5 @@
 // Linux/Windows: stage Microsoft's CPU runtime in app/resources/ort for the installer.
-// Synkopa loads it at run time (`ort` `load-dynamic`) instead of linking the prebuilt `ort`
+// StinStudio loads it at run time (`ort` `load-dynamic`) instead of linking the prebuilt `ort`
 // downloads. This keeps the Linux glibc floor at 2.27 and the Windows app independent
 // of DirectML and the ONNX C++ runtime at launch. Both use the same verified NuGet package.
 //   node scripts/fetch-onnxruntime.mjs

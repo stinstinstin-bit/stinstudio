@@ -7,7 +7,7 @@
 //! resizes a window or a menu is open (a timer in the default mode alone stops then).
 //!
 //! # Layout
-//! A borderless window (Synkopa's header is the title bar) whose content view holds the
+//! A borderless window (StinStudio's header is the title bar) whose content view holds the
 //! header view on top and, below it, a flipped "embed" view the plugin's `NSView` is attached
 //! to, so the plugin's view sits at the top-left like on the other platforms and can never
 //! paint over the header. Dragging the header moves the window through AppKit's own move loop
@@ -22,13 +22,13 @@
 //! windows: top-left origin on the primary screen, points times the backing scale.
 //!
 //! # Stacking
-//! Like Logic's and Live's plugin windows: floating above the app's windows while Synkopa is
+//! Like Logic's and Live's plugin windows: floating above the app's windows while StinStudio is
 //! the active app and hidden while another app is (`hidesOnDeactivate`). Pinned, a window stays
-//! visible (and on top) when Synkopa is not active either -- the Windows backend's `TOPMOST`.
+//! visible (and on top) when StinStudio is not active either -- the Windows backend's `TOPMOST`.
 //!
 //! # Keys
 //! The window's `sendEvent:` sees every key before the plugin's view does, and asks
-//! [`crate::keys`] whether Synkopa takes it (Command counts as Ctrl, as in the app's UI). Command
+//! [`crate::keys`] whether StinStudio takes it (Command counts as Ctrl, as in the app's UI). Command
 //! shortcuts the app's menu has are answered by the menu before any window sees them.
 
 use std::cell::{Cell, RefCell};
@@ -105,7 +105,7 @@ fn guard<T: Default>(what: &str, f: impl FnOnce() -> T) -> T {
 }
 
 // ---------------------------------------------------------------------------
-// Classes. Their names are Synkopa's: a plugin cannot register the same ones.
+// Classes. Their names are StinStudio's: a plugin cannot register the same ones.
 // ---------------------------------------------------------------------------
 
 define_class!(
@@ -462,9 +462,9 @@ pub(crate) fn refresh_header(handle: isize, f: &dyn Fn(&WindowState)) {
 }
 
 /// Pinned: stays visible (and floating) while another app is active. Unpinned: floats over
-/// Synkopa's windows only while Synkopa is the active app.
-/// In a plugin host process ([`crate::host_process`]) Synkopa is another app: unpinned, the
-/// window is an ordinary one (Synkopa's can cover it) and never hides with the host.
+/// StinStudio's windows only while StinStudio is the active app.
+/// In a plugin host process ([`crate::host_process`]) StinStudio is another app: unpinned, the
+/// window is an ordinary one (StinStudio's can cover it) and never hides with the host.
 pub(crate) fn set_always_on_top(handle: isize, pinned: bool) {
     let Some(m) = mac(handle) else { return };
     m.state.set_pinned_state(pinned);
@@ -704,7 +704,7 @@ fn wheel(view: &HeaderView, event: &NSEvent) {
     }
 }
 
-/// A key event about to reach the window: `true` when Synkopa takes it ([`crate::keys`]).
+/// A key event about to reach the window: `true` when StinStudio takes it ([`crate::keys`]).
 fn route_key(handle: isize, event: &NSEvent) -> bool {
     let down = match event.r#type() {
         NSEventType::KeyDown => true,

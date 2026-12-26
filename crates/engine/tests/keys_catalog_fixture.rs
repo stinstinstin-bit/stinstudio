@@ -1,4 +1,4 @@
-//! The browser mock lists Synkopa Instruments instruments like the engine: this test writes the
+//! The browser mock lists StinStudio Instruments instruments like the engine: this test writes the
 //! catalog (with each instrument's articulations) to `ui/src/lib/__fixtures__/keys-catalog.json`,
 //! which the mock's `keysStatus` and the UI's op validation read. A catalog change the
 //! fixture has not caught up with fails CI. `WAVE_WRITE_FIXTURES=1 cargo test -p wave-engine

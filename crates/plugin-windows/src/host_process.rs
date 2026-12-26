@@ -1,23 +1,23 @@
-//! Plugin windows in a process of their own (Synkopa's plugin host, "Run in a separate
+//! Plugin windows in a process of their own (StinStudio's plugin host, "Run in a separate
 //! process"): no Tauri loop runs there, so the host turns the platform's loop itself.
 //!
 //! [`prepare`] once on the main thread before any window exists, then [`pump`] often (every
 //! few milliseconds while a window is open). Windows made in such a process are not owned by
-//! Synkopa's main window: a window in another process would tie the two processes' input
-//! together on Windows, so a stuck plugin could freeze Synkopa. Unpinned, such a window can
-//! therefore go behind Synkopa's; pinned, it stays on top of every app.
+//! StinStudio's main window: a window in another process would tie the two processes' input
+//! together on Windows, so a stuck plugin could freeze StinStudio. Unpinned, such a window can
+//! therefore go behind StinStudio's; pinned, it stays on top of every app.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static DETACHED: AtomicBool = AtomicBool::new(false);
 
-/// Whether this process hosts plugin windows apart from Synkopa's ([`prepare`] ran).
+/// Whether this process hosts plugin windows apart from StinStudio's ([`prepare`] ran).
 pub fn detached() -> bool {
     DETACHED.load(Ordering::Relaxed)
 }
 
 /// Make this process able to show plugin windows on its own. Main thread, before any window.
-/// Windows: per-monitor DPI awareness, as Tauri sets it for Synkopa. macOS: an `NSApplication`
+/// Windows: per-monitor DPI awareness, as Tauri sets it for StinStudio. macOS: an `NSApplication`
 /// that shows no Dock icon or menu bar but whose windows take the keyboard when clicked.
 pub fn prepare() {
     DETACHED.store(true, Ordering::Relaxed);

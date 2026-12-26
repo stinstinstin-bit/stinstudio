@@ -24,11 +24,11 @@ describe('engineUrlFrom', () => {
 
 describe('web download names', () => {
   it.each([
-    ['Żółć - take 2.synkopa • — Synkopa', 'Żółć - take 2'],
-    ['Lato — noc.ZIP — Synkopa', 'Lato — noc'],
-    ['Song.synkopa — Synkopa', 'Song'],
-    ['ビート.v2 — Synkopa', 'ビート.v2'],
-    ['...?.zip — Synkopa', 'Song'],
+    ['Żółć - take 2.synkopa • — StinStudio', 'Żółć - take 2'],
+    ['Lato — noc.ZIP — StinStudio', 'Lato — noc'],
+    ['Song.synkopa — StinStudio', 'Song'],
+    ['ビート.v2 — StinStudio', 'ビート.v2'],
+    ['...?.zip — StinStudio', 'Song'],
   ])('uses the project name from %s only once', async (title, stem) => {
     const { downloadStem } = await import('./webBackend');
     expect(downloadStem(title)).toBe(stem);

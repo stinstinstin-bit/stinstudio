@@ -100,7 +100,7 @@ export const baseText = () => noteName(typingBase()) + '–' + noteName(typingBa
 /** Plugin windows follow the typing keyboard: its keys play from a focused plugin window too (`plugin-key`). */
 export function syncTypingToPlugins() { be().pluginTypingKeys(typingOn(), typingLayout() === 'scale').catch(() => {}); }
 
-/** A key Synkopa took from a focused plugin window, as the main window's key handlers read it
+/** A key StinStudio took from a focused plugin window, as the main window's key handlers read it
  *  (not dispatched: no target, so no text field claims it). */
 export function pluginKeyEvent(k: { code: string; key: string; down: boolean; shift: boolean; ctrl: boolean; alt: boolean }): KeyboardEvent {
   return {

@@ -87,7 +87,7 @@ mod mac {
         }
         println!("ticks: {} in {:?} after the first 400 ms", window.pump_ticks(), started.elapsed());
         assert!(window.pump_ticks() >= 5, "the tick runs from the app's loop ({} ticks)", window.pump_ticks());
-        assert_eq!(probe::hides_with_app(TAG), Some(true), "unpinned: floats over Synkopa only while it is active");
+        assert_eq!(probe::hides_with_app(TAG), Some(true), "unpinned: floats over StinStudio only while it is active");
         let (x, y, w, h) = windows.window_rect(TAG).expect("on screen");
         let scale = f64::from(w) / 400.0;
         assert!(scale >= 1.0, "physical width {w}");
@@ -145,7 +145,7 @@ mod mac {
             "the list is placed at the box: {at:?} around the click at ({cx}, {cy})"
         );
         windows.set_strip(TAG, None).unwrap();
-        // the gear: Synkopa's settings for this plugin
+        // the gear: StinStudio's settings for this plugin
         click(part_x(500, Part::Settings), hy);
         assert_eq!(*settings.borrow(), vec![TAG]);
         // the pin: stays visible when another app is active, and the app hears it
@@ -155,12 +155,12 @@ mod mac {
         window.set_pinned(false).unwrap();
         assert_eq!(probe::hides_with_app(TAG), Some(true));
 
-        // keys: with the typing keyboard on, Z plays in Synkopa; 8 is the plugin's
+        // keys: with the typing keyboard on, Z plays in StinStudio; 8 is the plugin's
         set_typing_keyboard(true);
         assert!(probe::key(TAG, 0x06, "z", true) && probe::key(TAG, 0x06, "z", false));
         assert!(probe::key(TAG, 0x1C, "8", true) && probe::key(TAG, 0x1C, "8", false));
         let seen: Vec<(&str, bool)> = keys.borrow().iter().map(|e| (e.code, e.down)).collect();
-        assert_eq!(seen, vec![("KeyZ", true), ("KeyZ", false)], "only the piano key is Synkopa's");
+        assert_eq!(seen, vec![("KeyZ", true), ("KeyZ", false)], "only the piano key is StinStudio's");
         assert!(keys.borrow().iter().all(|e| e.tag == TAG));
         set_typing_keyboard(false);
 

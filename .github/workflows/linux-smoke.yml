@@ -1,7 +1,7 @@
 name: Linux smoke test
 
 # Installs the Linux packages of a published release on clean systems and checks that the app
-# really starts: the window appears, the audio engine opens an ALSA device, the `synkopa` command
+# really starts: the window appears, the audio engine opens an ALSA device, the `stinstudio` command
 # line talks to the running app and bounces audio. Run by hand (Actions → Linux smoke test).
 
 on:
@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir pkg && cd pkg
           # the installers people download, not their updater- copies (the same files)
-          gh release download ${{ inputs.tag }} --repo "$GITHUB_REPOSITORY" -p 'Synkopa*.deb' -p 'Synkopa*.rpm' -p 'Synkopa*.AppImage'
+          gh release download ${{ inputs.tag }} --repo "$GITHUB_REPOSITORY" -p 'StinStudio*.deb' -p 'StinStudio*.rpm' -p 'StinStudio*.AppImage'
           ls -la
       - uses: actions/upload-artifact@v4
         with: { name: packages, path: pkg, retention-days: 3 }

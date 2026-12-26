@@ -1,6 +1,6 @@
 [package]
 name = "wave-clap"
-description = "Synkopa: CLAP effects and instruments as wave_engine::Processor / Instrument, with crash-proof out-of-process scanning and native editor windows."
+description = "StinStudio: CLAP effects and instruments as wave_engine::Processor / Instrument, with crash-proof out-of-process scanning and native editor windows."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

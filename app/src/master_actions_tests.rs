@@ -1,4 +1,4 @@
-//! The Master's whole-song listen through the same action the app and `synkopa master-listen`
+//! The Master's whole-song listen through the same action the app and `stinstudio master-listen`
 //! answer: a project file with a song on the master, the effect added, listened to and set —
 //! in one step, with its report — plus the refusals.
 

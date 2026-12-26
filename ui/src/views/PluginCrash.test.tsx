@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// "Synkopa closed unexpectedly": the plugin the crash points at heads the dialog with a choice of
+// "StinStudio closed unexpectedly": the plugin the crash points at heads the dialog with a choice of
 // separate process (its default), keep or block; the other plugins that were loaded fold away. The
 // choices apply together with the answer to the project, a failed one keeps the dialog up with its
 // error, and Not now applies nothing and opens nothing.
@@ -123,7 +123,7 @@ describe('crash dialog', () => {
   });
 });
 
-describe('a project that closed Synkopa while it was opening', () => {
+describe('a project that closed StinStudio while it was opening', () => {
   it('with no suspect, Open without plugins is the main answer and holds every plugin', async () => {
     const s = await show([], SONG);
     expect(dlg()!.textContent).toContain('Song');

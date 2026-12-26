@@ -1,6 +1,6 @@
 [package]
 name = "wave-perf"
-description = "Synkopa performance harness: synthetic long-project fixtures and engine benchmarks (measurement only)."
+description = "StinStudio performance harness: synthetic long-project fixtures and engine benchmarks (measurement only)."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

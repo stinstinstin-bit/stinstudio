@@ -1,9 +1,9 @@
-//! MIDI out (issue #477): the device layer behind Synkopa's MIDI output. The engine's
+//! MIDI out (issue #477): the device layer behind StinStudio's MIDI output. The engine's
 //! audio thread only pushes timestamped bytes into a ring and its drain thread paces them;
 //! this crate receives one message at a time already due, routes it to the right port, and
 //! owns every port it opens (one watcher thread, never the audio thread).
 //!
-//! Routing is two orthogonal things, like every serious DAW ships it: a *route* (a Synkopa
+//! Routing is two orthogonal things, like every serious DAW ships it: a *route* (a StinStudio
 //! channel id → a port by its exact name; a similarly named device never inherits a route)
 //! carries the channel's notes, and a per-port *clock* switch carries the transport
 //! (`FA`/`FB`/`F8`/`F2`). A stop flush (`FC` + all-notes-off) reaches every open port.
@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// The `chan` of a message that reaches every open port (transport start/stop/position and
-/// the stop flush). Anything else is a Synkopa channel id routed by name.
+/// the stop flush). Anything else is a StinStudio channel id routed by name.
 pub const ALL_PORTS: u64 = u64::MAX;
 
 /// One detected output port.
@@ -36,7 +36,7 @@ pub trait OutPort: Send {
     fn send(&mut self, bytes: &[u8]) -> Result<(), String>;
 }
 
-/// A message already due: where it goes (a Synkopa channel id or [`ALL_PORTS`]) and the
+/// A message already due: where it goes (a StinStudio channel id or [`ALL_PORTS`]) and the
 /// bytes to speak.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OutMsg {
@@ -50,7 +50,7 @@ struct Live {
     port: Box<dyn OutPort>,
     /// Whether transport sync goes out here.
     clock: bool,
-    /// Notes this port heard on and has not heard off, by Synkopa channel: released by the
+    /// Notes this port heard on and has not heard off, by StinStudio channel: released by the
     /// stop flush, when the channel's route moves, and on reconnect (CC 123 + sustain off
     /// go out first anyway).
     owned: Vec<(u64, u8, u8)>,
@@ -137,7 +137,7 @@ impl MidiOutManager {
                 let name = self.routes.lock().iter().find(|(id, _)| *id == chan).map(|(_, n)| n.clone());
                 let Some(name) = name else { return };
                 if let Some(live) = inner.ports.iter_mut().find(|l| l.name == name) {
-                    // the book: note-ons the port holds (by Synkopa channel), dropped by
+                    // the book: note-ons the port holds (by StinStudio channel), dropped by
                     // their note-offs
                     if msg.bytes[0] & 0xF0 == 0x90 {
                         live.owned.push((msg.chan, msg.bytes[0] & 0x0F, msg.bytes[1]));
@@ -264,9 +264,9 @@ impl OutBackend for MidirOutBackend {
     }
 
     fn connect(&self, id: &str) -> Result<Box<dyn OutPort>, String> {
-        let out = midir::MidiOutput::new("Synkopa").map_err(|e| e.to_string())?;
+        let out = midir::MidiOutput::new("StinStudio").map_err(|e| e.to_string())?;
         let port = out.find_port_by_id(id).ok_or("the port is gone")?;
-        let conn = out.connect(&port, "Synkopa out").map_err(|e| e.to_string())?;
+        let conn = out.connect(&port, "StinStudio out").map_err(|e| e.to_string())?;
         Ok(Box::new(MidirPort(conn)))
     }
 }

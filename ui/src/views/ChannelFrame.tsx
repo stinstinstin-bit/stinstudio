@@ -1,5 +1,5 @@
 // The one window shell of everything that makes a sound: a Sampler, a Playlist clip, the Synth,
-// Synkopa Instruments, a Music Box and a plugin's settings. The title bar is the same in all of them
+// StinStudio Instruments, a Music Box and a plugin's settings. The title bar is the same in all of them
 // (FL's channel settings strip): an optional lead button, the icon, the name and what it is, the strip
 // (light, pan, volume, pitch, mixer box), then the window's own buttons, Preview and Close. The body is
 // whatever the kind draws. A change here changes every one of these windows.

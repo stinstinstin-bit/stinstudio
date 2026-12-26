@@ -30,7 +30,7 @@ export function openLocateSurface(target: AutoTarget): void {
       showInsert(target.id); // opens the mixer when hidden, selects the strip, scrolls it into view
       break;
     case 'fx': case 'plugin':
-      // Synkopa's window holds the controls (a native plugin window shows none) — the gear's
+      // StinStudio's window holds the controls (a native plugin window shows none) — the gear's
       // "settings" swap, then untuck and raise so the pulse is actually visible. A parameter
       // under a collapsed Advanced section is not mounted: expand the sections first.
       expandFxSections(target.fxId);

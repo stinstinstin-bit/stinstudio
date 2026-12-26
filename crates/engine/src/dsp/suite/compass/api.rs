@@ -1,4 +1,4 @@
-//! Compass's verbs, for the app and the `synkopa` CLI (`app/src/compass_actions.rs` only routes
+//! Compass's verbs, for the app and the `stinstudio` CLI (`app/src/compass_actions.rs` only routes
 //! here). Reads never change the project; every edit is one batch, one undo step, with a label.
 //!
 //! * `compass_templates`: the Blueprint templates.

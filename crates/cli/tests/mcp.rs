@@ -1,4 +1,4 @@
-//! `synkopa mcp` as a host runs it: the real binary, JSON-RPC lines on stdin, replies on stdout.
+//! `stinstudio mcp` as a host runs it: the real binary, JSON-RPC lines on stdin, replies on stdout.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 
 /// Sends `requests` to a fresh server and returns its replies, in the order written.
 fn talk(requests: &[Value]) -> Vec<Value> {
-    // no Synkopa app of this machine may answer: the tests need the "not running" path
+    // no StinStudio app of this machine may answer: the tests need the "not running" path
     let sessions = std::env::temp_dir().join(format!("synkopa-mcp-it-{}", std::process::id()));
     std::fs::create_dir_all(&sessions).unwrap();
     let mut child = Command::new(env!("CARGO_BIN_EXE_synkopa"))

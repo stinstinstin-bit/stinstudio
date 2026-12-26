@@ -901,7 +901,7 @@ pub enum TargetRt {
         chan: Id,
         param_id: u32,
     },
-    /// Synkopa Instruments channel (index into `Timeline::chans`): release time, dynamics.
+    /// StinStudio Instruments channel (index into `Timeline::chans`): release time, dynamics.
     KeysRelease(usize),
     KeysDynamics(usize),
     KeysKnob(usize, KeysKnob),
@@ -1370,7 +1370,7 @@ pub const ENV_PITCH_ST: f32 = 24.0;
 pub const LFO_CUTOFF_ST: f32 = 48.0;
 pub const LFO_PITCH_ST: f32 = 12.0;
 
-/// A Synkopa Instruments knob an automation drives (besides release and dynamics).
+/// A StinStudio Instruments knob an automation drives (besides release and dynamics).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeysKnob {
     Attack,
@@ -1522,7 +1522,7 @@ pub struct ChanRt {
     /// Slice mode: where each slice starts (fractions of the file, increasing), see
     /// `ChannelSrc::Sample::slices`. `None` = the sampler plays its region by pitch.
     pub slices: Option<Arc<[f32]>>,
-    /// Synkopa Instruments channels: the piano (`None` until it is loaded: the channel is silent),
+    /// StinStudio Instruments channels: the piano (`None` until it is loaded: the channel is silent),
     /// the release time in seconds and the velocity → level amount 0..1.
     pub keys: Option<Arc<crate::keys::KeysBank>>,
     pub keys_release: f32,
@@ -4014,7 +4014,7 @@ impl Rt {
                 // start gate only.
                 let was_started = self.clock_started;
                 // nothing leaves during a muted pre-roll: the transport is not audibly
-                // running yet, and gear would hear its start before Synkopa's
+                // running yet, and gear would hear its start before StinStudio's
                 if !was_started && b0 >= self.clock_from && self.preroll == 0 && self.mout_flush_pending.is_none() {
                     // a start that waited (pending flush, or a preroll that jumped the
                     // downbeat) RESUMES from the current playback interval: song position

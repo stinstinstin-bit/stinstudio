@@ -20,7 +20,7 @@ async function destination(app: Page, act: () => Promise<void>): Promise<URL> {
   }
 }
 
-test('the toolbar, Help menu and F1 each open ChatGPT with a Synkopa starter prompt', async ({ app }) => {
+test('the toolbar, Help menu and F1 each open ChatGPT with a StinStudio starter prompt', async ({ app }) => {
   await app.setViewportSize({ width: 1366, height: 768 });
   const fromToolbar = await destination(app, () => app.getByRole('button', { name: 'Ask ChatGPT', exact: true }).click());
   await app.getByRole('menuitem', { name: 'Help', exact: true }).click();
@@ -29,7 +29,7 @@ test('the toolbar, Help menu and F1 each open ChatGPT with a Synkopa starter pro
 
   for (const url of [fromToolbar, fromHelp, fromF1]) {
     const prompt = url.searchParams.get('q');
-    expect(prompt).toContain('I use Synkopa ');
+    expect(prompt).toContain('I use StinStudio ');
     expect(prompt).toContain('https://miskibin.github.io/synkopa/docs/');
     expect(prompt).toContain('Read the official user guide and relevant linked pages before answering.');
     expect(prompt).toContain('Start by asking what I’m trying to do.');
@@ -37,7 +37,7 @@ test('the toolbar, Help menu and F1 each open ChatGPT with a Synkopa starter pro
 });
 
 test('the Help menu opens the published user guide', async ({ app, context }) => {
-  await context.route('https://miskibin.github.io/synkopa/docs/**', route => route.fulfill({ body: 'Synkopa user guide' }));
+  await context.route('https://miskibin.github.io/synkopa/docs/**', route => route.fulfill({ body: 'StinStudio user guide' }));
   await app.getByRole('menuitem', { name: 'Help', exact: true }).click();
   const tabOpened = context.waitForEvent('page');
   await app.getByRole('menuitem', { name: 'User guide', exact: true }).click();
@@ -59,7 +59,7 @@ test('a question in the command palette goes straight to ChatGPT', async ({ app 
   const url = await destination(app, () => input.press('Enter'));
 
   const prompt = url.searchParams.get('q');
-  expect(prompt).toContain('Open in Synkopa right now: Playlist.');
+  expect(prompt).toContain('Open in StinStudio right now: Playlist.');
   expect(prompt?.endsWith(`Question: ${question}`)).toBe(true);
 });
 

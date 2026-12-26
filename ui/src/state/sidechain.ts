@@ -1,7 +1,7 @@
 // Sidechain compression: a Compressor whose detector listens to another insert (`Fx.key`), so a
 // kick ducks the bass. Two ways in, as in FL Studio and Ableton: from the Compressor window (pick
 // the source) and from the source's mixer strip ("Sidechain to ▸ Bass"). One action serves every
-// door (`synkopa sidechain`, the app's command, the mock): the engine keys the target's
+// door (`stinstudio sidechain`, the app's command, the mock): the engine keys the target's
 // Compressor or adds one set up for ducking, and validates every key (`ops::validate_key`); this
 // module is the menus, the greyed-out reasons and what the readout says.
 //

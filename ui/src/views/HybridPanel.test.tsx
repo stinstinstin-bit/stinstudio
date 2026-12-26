@@ -139,7 +139,7 @@ describe('Hybrid window', () => {
 
   it('links to the desktop download when the demo cannot list sampled instruments', async () => {
     const keysStatus = vi.spyOn(mock, 'keysStatus').mockRejectedValue(
-      new Error('keys_status is not available in the browser demo: download Synkopa for it'),
+      new Error('keys_status is not available in the browser demo: download StinStudio for it'),
     );
     try {
       await open();
@@ -147,8 +147,8 @@ describe('Hybrid window', () => {
       fireEvent.click($('[data-src-tab="inst"]'));
       settle();
       const link = $<HTMLAnchorElement>('.hyb-hint a');
-      expect(link.textContent).toBe('download Synkopa');
-      expect(link.href).toBe('https://github.com/miskibin/synkopa/releases/latest');
+      expect(link.textContent).toBe('download StinStudio');
+      expect(link.href).toBe('https://github.com/stinstinstin-bit/stinstudio/releases/latest');
     } finally { keysStatus.mockRestore(); }
   });
 

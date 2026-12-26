@@ -259,7 +259,7 @@ fn a_routed_channel_emits_notes_and_renders_silence() {
     assert!(heard < 1e-4, "the routed channel renders silence locally: {heard}");
     let got = events.lock().unwrap().clone();
     let on = got.iter().find(|(_, _, b)| b[0] & 0xF0 == 0x90).unwrap();
-    assert_eq!(on.1, id, "the event names the Synkopa channel so the app can route it");
+    assert_eq!(on.1, id, "the event names the StinStudio channel so the app can route it");
     assert_eq!(on.2, [0x90 | 2, 60, 127], "note-on, MIDI channel 3, root key, full velocity");
     let off_at = got.iter().position(|(_, _, b)| b[0] & 0xF0 == 0x80).expect("the note-off leaves");
     assert_eq!(got[off_at].2, [0x80 | 2, 60, 0]);

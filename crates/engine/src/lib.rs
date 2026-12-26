@@ -1,5 +1,5 @@
 #![recursion_limit = "256"]
-//! `wave-engine` — everything Synkopa does with sound, independent of any window or device.
+//! `wave-engine` — everything StinStudio does with sound, independent of any window or device.
 
 pub mod audio_midi;
 pub mod automix;

@@ -1,11 +1,11 @@
-// Coloured flat artwork of Synkopa's own instruments (viewBox 0 0 100 100, no background), in the
+// Coloured flat artwork of StinStudio's own instruments (viewBox 0 0 100 100, no background), in the
 // style of the effect artwork in fxArt.ts. Rendered via innerHTML by DeviceIcon inside a round
 // plate (a round plate means "instrument"), so keep them static markup without ids.
 
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" width="100%" height="100%">${body}</svg>`;
 const K = '#1E1E24';
 
-/** Synkopa's built-in instruments, as the Channel Rack's "Add channel" menu offers them. */
+/** StinStudio's built-in instruments, as the Channel Rack's "Add channel" menu offers them. */
 export type BuiltinInstrument = 'synth' | 'hybrid' | 'keys' | 'musicbox' | 'resonator';
 
 export const INST_ART: Record<BuiltinInstrument, string> = {

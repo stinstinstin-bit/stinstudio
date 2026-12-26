@@ -1,4 +1,4 @@
-//! Convert to MIDI (Playlist audio clip menu, `synkopa audio-to-midi`): the melody of an audio
+//! Convert to MIDI (Playlist audio clip menu, `stinstudio audio-to-midi`): the melody of an audio
 //! clip as a new pattern under it, on a new piano channel or one the musician picks — in one undo
 //! step. `preview: true` answers the same notes without changing the project, so the dialog
 //! shows exactly what Convert will write.

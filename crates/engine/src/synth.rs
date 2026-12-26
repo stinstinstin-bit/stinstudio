@@ -56,7 +56,7 @@ pub enum VoiceKind {
     /// The sample of the voice's channel, pitched by the note and shaped by the channel's
     /// sampler settings (part of the file, direction, fades, volume envelope).
     Sample,
-    /// Synkopa Instruments: a region of the channel's instrument (see `crate::keys`), picked by key,
+    /// StinStudio Instruments: a region of the channel's instrument (see `crate::keys`), picked by key,
     /// velocity and round robin; it rings for the note's length under its envelope, then
     /// releases over the region's (or the channel's) release time.
     Keys,
@@ -306,7 +306,7 @@ impl Voice {
     }
 }
 
-/// Output level of Synkopa Instruments against its recordings (−12 dB). The Salamander bank is
+/// Output level of StinStudio Instruments against its recordings (−12 dB). The Salamander bank is
 /// levelled hot: one full-velocity note peaks at +1 dBFS, ten keys at +10.5 dBFS. With this
 /// headroom a loud note sits near −11 dBFS and a ten-note chord near −1.8 dBFS, so chords sum
 /// linearly instead of being squashed by a limiter (which made them pump and change tone).

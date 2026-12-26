@@ -48,7 +48,7 @@ jobs:
         with:
           path: target/keys-src
           key: keys-src-${{ hashFiles('assets-manifest.json') }}
-      - name: Synkopa Keys piano
+      - name: StinStudio Keys piano
         run: node scripts/fetch-keys.mjs
       - name: Deploy
         env:

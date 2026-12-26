@@ -1,4 +1,4 @@
-//! Real VST3 editors on macOS, end to end: each plugin's `NSView` editor attached under Synkopa's
+//! Real VST3 editors on macOS, end to end: each plugin's `NSView` editor attached under StinStudio's
 //! header in a native window, pumped by a real `NSApplication` loop, drawn (checked in a
 //! screenshot of the window), and a user's mouse turning one of its knobs until a parameter
 //! reaches the plugin. CI runs it with JUCE's Dexed and DISTRHO's Nekobi (two GUI toolkits).

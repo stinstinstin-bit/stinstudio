@@ -83,7 +83,7 @@ function ExportVideoDialog() {
   };
 
   const size = () => portrait() ? (small() ? [720, 1280] : [1080, 1920]) : (small() ? [1280, 720] : [1920, 1080]);
-  const vName = () => (S.path ? baseName(S.path).replace(/\.(synkopa|wave)$/i, '') : 'Song') + '.' + container();
+  const vName = () => (S.path ? baseName(S.path).replace(/\.(stinstudio|synkopa|wave)$/i, '') : 'Song') + '.' + container();
   const pickCover = async () => { const p = await be().pickCoverArt(); if (p) { setCover(p); remember(); } };
   const coverName = () => cover().split(/[\\/]/).pop() ?? '';
   const range = () => exportRange(S.project, useLoop(), patId());

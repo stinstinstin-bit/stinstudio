@@ -1,6 +1,6 @@
 [package]
 name = "wave-plugin-check"
-description = "Synkopa: checks that a VST3 bundle scans, loads, processes audio, keeps its state and opens its editor in Synkopa's host, and screenshots the editor."
+description = "StinStudio: checks that a VST3 bundle scans, loads, processes audio, keeps its state and opens its editor in StinStudio's host, and screenshots the editor."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

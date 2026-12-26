@@ -1,5 +1,5 @@
 //! Note transforms: the deterministic muscle behind the piano roll's Tools strip and
-//! `synkopa notes`. Every verb is a pure function over a pattern's notes — same inputs and
+//! `stinstudio notes`. Every verb is a pure function over a pattern's notes — same inputs and
 //! seed, byte-identical notes — so a run is reproducible and the tests can assert exact
 //! results. [`SplitMix64`] is the whole randomness story: no deps, ten lines, stable.
 
@@ -80,7 +80,7 @@ pub enum LfoShape {
 }
 
 /// What an `Lfo` writes on each note. `pan` and `fine` only sound on sampler and
-/// Synkopa Instruments channels; synth and plugin channels ignore them.
+/// StinStudio Instruments channels; synth and plugin channels ignore them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LfoLane {

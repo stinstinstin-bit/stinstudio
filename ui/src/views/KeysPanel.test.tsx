@@ -1,4 +1,4 @@
-// The Synkopa Instruments window: its library of instrument cards (pick, keyboard, Esc back to the
+// The StinStudio Instruments window: its library of instrument cards (pick, keyboard, Esc back to the
 // instrument), the instrument face's arrows, and knobs the instrument has nothing for.
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,7 +40,7 @@ async function open() {
 const cards = () => [...document.querySelectorAll<HTMLElement>('.kcard')];
 const cardNamed = (name: string) => cards().find(c => c.querySelector('.nm')?.textContent === name)!;
 
-describe('Synkopa Instruments window', () => {
+describe('StinStudio Instruments window', () => {
   it('names a new channel after its instrument, not the product', () => {
     expect(keysChan().name).toBe('Grand Piano');
   });

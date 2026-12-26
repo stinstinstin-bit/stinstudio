@@ -580,12 +580,12 @@ mod tests {
         assert!(c_string_to_string(&broken).starts_with('A'));
 
         let mut buffer = [0_u16; 128];
-        write_utf16("Synkopa", &mut buffer);
-        assert_eq!(utf16_to_string(&buffer), "Synkopa");
+        write_utf16("StinStudio", &mut buffer);
+        assert_eq!(utf16_to_string(&buffer), "StinStudio");
         let mut small = [0xffff_u16; 4];
-        write_utf16("Synkopa Studio", &mut small);
+        write_utf16("StinStudio Studio", &mut small);
         assert_eq!(small[3], 0, "truncation must still leave a NUL");
-        assert_eq!(utf16_to_string(&small), "Syn");
+        assert_eq!(utf16_to_string(&small), "Sti");
         write_utf16("anything", &mut []);
     }
 }

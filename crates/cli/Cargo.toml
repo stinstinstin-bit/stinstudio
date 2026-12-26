@@ -1,6 +1,6 @@
 [package]
 name = "wave-cli"
-description = "`synkopa` — drive the open Synkopa project from a terminal or an agent."
+description = "`stinstudio` — drive the open StinStudio project from a terminal or an agent."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

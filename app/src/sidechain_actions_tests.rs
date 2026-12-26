@@ -1,4 +1,4 @@
-//! Sidechain compression through the shared action, as the app and `synkopa sidechain …` use it:
+//! Sidechain compression through the shared action, as the app and `stinstudio sidechain …` use it:
 //! the mixer's "Sidechain to ▸" (key the target's Compressor, else add one set up for ducking),
 //! pointing one Compressor at an insert, turning it off, and the refusals.
 

@@ -7,8 +7,8 @@
 //! in its wrapper (lit = on) lets the plugin have them first instead, for plugins with text fields
 //! or keys of their own.
 //!
-//! Synkopa does the same. While a plugin window has the focus and its header's keyboard button is
-//! off (the default), the keys Synkopa uses are **taken** from the plugin and reported to the app
+//! StinStudio does the same. While a plugin window has the focus and its header's keyboard button is
+//! off (the default), the keys StinStudio uses are **taken** from the plugin and reported to the app
 //! ([`Service::set_key_handler`](crate::Service::set_key_handler)), which runs them through the
 //! main window's key handling: the typing keyboard's piano keys and octave keys (only while the
 //! typing keyboard is on, [`set_typing_keyboard`]), Space (play / stop) and a few global shortcuts
@@ -133,7 +133,7 @@ impl Mods {
     pub const CTRL: Mods = Mods { shift: false, ctrl: true, alt: false, meta: false };
 }
 
-/// Whether Synkopa answers `code` pressed with `mods` in a plugin window (FL: the host first),
+/// Whether StinStudio answers `code` pressed with `mods` in a plugin window (FL: the host first),
 /// `typing` = the typing keyboard is on.
 ///
 /// The set is deliberately small: what a musician expects to work wherever the focus is.
@@ -226,7 +226,7 @@ impl Router {
             };
         }
         if held.is_some() {
-            // auto-repeat of a key Synkopa has: the app ignores repeats, the plugin must not see them
+            // auto-repeat of a key StinStudio has: the app ignores repeats, the plugin must not see them
             return Verdict::Take(None);
         }
         // A repeated key we didn't take may belong to the plugin, even if the routing mode
@@ -400,7 +400,7 @@ pub fn typing_keyboard() -> bool {
 }
 
 /// Whether the window tagged `tag` (open now or later) sends every key to its plugin
-/// (`true`) or lets Synkopa answer its keys first. Any thread; the header follows at its
+/// (`true`) or lets StinStudio answer its keys first. Any thread; the header follows at its
 /// next paint.
 pub fn set_keys_to_plugin(tag: u64, on: bool) {
     let mut set = TO_PLUGIN.lock();
@@ -442,7 +442,7 @@ fn report(event: &KeyEvent) {
 }
 
 /// A native key event in the window tagged `tag` (UI thread, called by backends): `true` =
-/// swallow it, Synkopa has it.
+/// swallow it, StinStudio has it.
 #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub(crate) fn on_key(tag: u64, code: &'static str, key: &'static str, down: bool, repeat: bool, mods: Mods) -> bool {
     let verdict = ROUTER.with(|r| r.borrow_mut().on_key(tag, code, key, down, repeat, mods, typing_keyboard(), keys_to_plugin(tag)));
@@ -587,7 +587,7 @@ mod tests {
         assert_eq!(code_for_scancode(0x49, true), Some(("PageUp", "PageUp")));
         assert_eq!(code_for_scancode(0x49, false), None, "numpad 9 without E0 is not Page Up");
         assert_eq!(code_for_scancode(0x1E, false), Some(("KeyA", "a")));
-        assert_eq!(code_for_scancode(0x2A, false), None, "Shift is not a key Synkopa answers");
+        assert_eq!(code_for_scancode(0x2A, false), None, "Shift is not a key StinStudio answers");
         for code in SCALE_KEYS {
             assert!((0..0x80).any(|s| code_for_scancode(s, false).is_some_and(|(c, _)| c == code)), "{code} has a scancode");
         }
@@ -607,7 +607,7 @@ mod tests {
         assert_eq!(code_for_mac_keycode(0x06), Some(("KeyZ", "z")), "kVK_ANSI_Z");
         assert_eq!(code_for_mac_keycode(0x31), Some(("Space", " ")));
         assert_eq!(code_for_mac_keycode(0x74), Some(("PageUp", "PageUp")));
-        assert_eq!(code_for_mac_keycode(0x38), None, "Shift is not a key Synkopa answers");
+        assert_eq!(code_for_mac_keycode(0x38), None, "Shift is not a key StinStudio answers");
         assert_eq!(code_for_mac_keycode(0x1C), None, "8 is not a piano key");
     }
 

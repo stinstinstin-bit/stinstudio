@@ -1,6 +1,6 @@
 [package]
 name = "wave-crash-record"
-description = "Synkopa: which module the code that crashed Synkopa was in, read at the next start."
+description = "StinStudio: which module the code that crashed StinStudio was in, read at the next start."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

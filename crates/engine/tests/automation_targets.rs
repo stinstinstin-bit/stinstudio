@@ -1,4 +1,4 @@
-//! Automation of Channel Rack channels, synth and Synkopa Instruments parameters, and audio clips.
+//! Automation of Channel Rack channels, synth and StinStudio Instruments parameters, and audio clips.
 
 use std::sync::Arc;
 
