@@ -162,3 +162,14 @@ export function releaseAll() {
   for (const h of held.values()) for (const key of h.keys) be().typingNote({ ch: h.ch, key, on: false }).catch(() => {});
   held.clear(); syncHeld();
 }
+
+/** The MIDI key of scale degree `d` (0 = the root, 7 = the root an octave up in a 7-note scale)
+ *  of the song scale, counted from the base octave: what the trackpad instrument plays. */
+export function scaleKeyAt(d: number): number {
+  const sc = typingScale(), st = steps(sc.scale), n = st.length;
+  let k = typingBase() + sc.root + 12 * Math.floor(d / n) + st[((d % n) + n) % n];
+  while (k > 127) k -= 12;
+  return Math.max(0, k);
+}
+/** How many notes the song scale has in an octave (7 for major and minor, 5 for a pentatonic). */
+export const scaleSize = () => steps(typingScale().scale).length;

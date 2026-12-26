@@ -28,6 +28,7 @@ import { FX_ORDER, FxTile } from '../ui/icons';
 import { InstIcon } from '../ui/instIcons';
 import { toggleChannelWindow } from './ChannelWindow';
 import { openStyles } from './Styles';
+import { openTrackpad } from '../state/trackpad';
 
 // ---------------------------------------------------------------- instruments
 
@@ -165,9 +166,10 @@ export function PluginsTab() {
     { key: 'tool:compass', tool: 'compass', name: 'Compass' },
     { key: 'tool:dig', tool: 'dig', name: 'Dig' },
     { key: 'tool:styles', tool: 'styles', name: 'Styles' },
+    { key: 'tool:trackpad', tool: 'trackpad', name: 'Trackpad' },
   ];
   const keep = <T extends { name: string; plugin?: { vendor: string } }>(xs: T[]) => xs.filter(x => shelfMatches(q(), x.name, x.plugin?.vendor));
-  const runTool = (x: ShelfTool) => { if (x.tool === 'compass') toggleCompass(true); else if (x.tool === 'dig') void openDig(); else openStyles(); };
+  const runTool = (x: ShelfTool) => { if (x.tool === 'compass') toggleCompass(true); else if (x.tool === 'dig') void openDig(); else if (x.tool === 'trackpad') openTrackpad(); else openStyles(); };
 
   const InstRow = (p: { it: ShelfInst }) => (
     <div class="sitem plrow" title={p.it.kind === 'suite' && p.it.inst === 'chop' ? t('d.br.pl.chopTip') : t('d.br.pl.instTip')}
