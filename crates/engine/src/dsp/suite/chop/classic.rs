@@ -50,6 +50,8 @@ pub struct Classic {
     note_chans: [(i32, u8); NOTE_CHANS],
     note_chans_at: usize,
     sr: f32,
+    /// CCs the Layer knob drives (MIDI on them is ignored).
+    layer_ccs: u128,
 }
 
 /// Chop's face on a hosted multisample channel (Multi), set before each block.
@@ -61,6 +63,8 @@ pub struct MultiKnobs {
     pub attack: f32,
     /// Release override in seconds, or below 0 for each zone's own.
     pub release: f32,
+    /// Interpolation (`keys_chop::Q_*`).
+    pub interp: u8,
 }
 
 /// Chop's face offsets for the hosted channel.
@@ -101,6 +105,7 @@ impl Classic {
             note_chans: [(0, 0); NOTE_CHANS],
             note_chans_at: 0,
             sr: 48_000.0,
+            layer_ccs: 0,
         }
     }
 
@@ -185,6 +190,20 @@ impl Classic {
         ch.keys_knobs.tune = (k.semis as f64 / 12.0).exp2();
         ch.keys_knobs.attack = k.attack.max(0.0);
         ch.keys_release = k.release;
+        ch.keys_knobs.interp = k.interp;
+    }
+
+    /// The Layer knob (0..1) on the CCs `mask` names (the maps whose Layer-select axis follows
+    /// the knob): it reaches the voice as those CCs, and MIDI on them is ignored. Once a block.
+    pub fn set_layer(&mut self, mask: u128, x: f32) {
+        self.layer_ccs = mask;
+        let Some(pool) = self.pool.as_mut() else { return };
+        let mut m = mask;
+        while m != 0 {
+            let cc = m.trailing_zeros() as u8;
+            m &= m - 1;
+            pool.set_cc(cc, x);
+        }
     }
 
     /// One event. `slices`: the note plays the old slice channel (index 1).
@@ -206,6 +225,7 @@ impl Classic {
                     let va = self.vel_amt.clamp(0.0, 1.0);
                     vel = 1.0 - va + va * vel;
                     pool.set_morph(self.morph);
+                    pool.set_note_chan(ch);
                     let n_parts = h.chans.len().min(MAX_PARTS).min(self.parts.n.max(1));
                     let shared = h.chans[..n_parts].iter().filter(|c| c.keys.is_some()).count() > 1;
                     let mut started = 0u8;
@@ -255,6 +275,8 @@ impl Classic {
             }
             InstMsg::NoteOff { key, id } => {
                 let k = key as usize & 127;
+                // a held keyswitch (`sw_down`) lets go whatever the note was
+                pool.key_up(key & 127);
                 if self.live_on[k] && self.live[k] == id {
                     self.live_on[k] = false;
                     let bits = std::mem::take(&mut self.live_parts[k]);
@@ -282,8 +304,10 @@ impl Classic {
                     self.live_on = [false; 128];
                     self.live_parts = [0; 128];
                 }
-                // every other CC reaches the multisample voice's `*_onccN` modulations (a sampler
-                // channel's voice reads none)
+                // the Layer knob holds the CCs it drives
+                c if c < 128 && self.layer_ccs & (1u128 << c) != 0 => {}
+                // every other CC reaches the multisample voice's `*_onccN` modulations and live
+                // conditions (a sampler channel's voice reads none)
                 _ => pool.set_cc(cc, value),
             },
             InstMsg::Bend(v) => {

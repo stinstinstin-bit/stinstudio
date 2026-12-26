@@ -47,17 +47,19 @@ pub struct MultiInfo {
     /// The map's typical release (seconds, the median of its zones'), which Snap ↔ Swell scales.
     pub release: f32,
     pub zones: u32,
+    /// The map's Layer-select axis (its CC, and whether Chop's Layer knob drives it).
+    pub layer: Option<sfz::LayerAxis>,
 }
 
 impl Default for MultiInfo {
     fn default() -> Self {
-        MultiInfo { rr_len: [1; 128], release: 0.0, zones: 0 }
+        MultiInfo { rr_len: [1; 128], release: 0.0, zones: 0, layer: None }
     }
 }
 
 /// The map parsed and checked: every zone names a project source, within the limits.
 pub fn parse(text: &str) -> Result<sfz::Instrument, String> {
-    let inst = sfz::parse(text, Path::new(""))?;
+    let inst = sfz::parse_chop(text, Path::new(""))?;
     if inst.regions.is_empty() {
         return Err("the zone map has no zones".into());
     }
@@ -131,11 +133,15 @@ impl Default for Plan {
 /// The frames of `r`'s recording a voice may read before it only reads forward: past each
 /// zone's start, [`stream::HEAD_FRAMES`]; a loop, whole.
 fn head_of(r: &sfz::Region) -> usize {
-    let looped = matches!(r.loop_mode, LoopMode::Continuous | LoopMode::Sustain);
-    let lp = match r.loop_end {
+    let looped = matches!(r.loop_mode, LoopMode::Continuous | LoopMode::Sustain | LoopMode::Release);
+    let mut lp = match r.loop_end {
         Some(le) if looped => le as usize + 1,
         _ => 0,
     };
+    // every loop of the list plays back and forth over its frames (ping-pong, crossfades)
+    for l in &r.loops {
+        lp = lp.max(l.end as usize + 1);
+    }
     // a CC that moves `offset` (`offset_onccN`) may start a note further in
     let moved: f32 = r.cc_mods.iter().filter(|m| m.target == sfz::Target::Offset).map(|m| 2.0 * m.amount.abs()).sum();
     (r.offset as usize).saturating_add(moved.ceil() as usize).saturating_add(stream::HEAD_FRAMES).max(lp)
@@ -202,7 +208,7 @@ pub fn build_with(text: &str, plan: &Plan, rec: impl Fn(u64) -> Option<Recording
         };
         pcm.push(p);
     }
-    let mut info = MultiInfo { zones: inst.regions.len() as u32, ..MultiInfo::default() };
+    let mut info = MultiInfo { zones: inst.regions.len() as u32, layer: inst.layer, ..MultiInfo::default() };
     for r in inst.regions.iter().filter(|r| r.trigger == Trigger::Attack) {
         for k in r.lokey..=r.hikey.min(127) {
             let s = &mut info.rr_len[k as usize];

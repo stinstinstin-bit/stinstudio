@@ -1437,6 +1437,9 @@ pub struct KeysKnobs {
     pub tune: f64,
     /// Gain of the key-release noises.
     pub noise: f32,
+    /// How the recordings are read (`keys_chop::Q_*`): Quality (cubic) on every Keys channel;
+    /// Chop Multi's Interpolation row sets it.
+    pub interp: u8,
 }
 
 impl Default for KeysKnobs {
@@ -1453,6 +1456,7 @@ impl KeysKnobs {
             width: k.width / 100.0,
             tune: 2f64.powf(k.tune as f64 / 1200.0),
             noise: k.noise / 100.0,
+            interp: crate::keys_chop::Q_QUALITY,
         }
     }
 
