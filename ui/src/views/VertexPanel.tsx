@@ -227,7 +227,7 @@ function VertexFiles(props: { c: Channel }) {
       if (id != null) put({ ...v(), tables: { ...(v().tables ?? {}), [String(slot())]: id } }, t('c.vertex.tableSay', { n: slot() + 1, name: name(id) }));
     } catch (e) { fail(e); }
   };
-  const clearTable = (k: string) => { const tables = { ...(v().tables ?? {}) }; delete tables[k]; const n = { ...v(), tables }; if (!Object.keys(tables).length) delete n.tables; put(n, t('c.vertex.tableOff', { n: +k + 1 })); };
+  const clearTable = (k: string) => { const tables = { ...(v().tables ?? {}) }; delete tables[k]; const n: VertexState = { ...v(), tables }; if (!Object.keys(tables).length) delete n.tables; put(n, t('c.vertex.tableOff', { n: +k + 1 })); };
   const loadTuning = async () => {
     try {
       const path = await be().pickTuningFile();
