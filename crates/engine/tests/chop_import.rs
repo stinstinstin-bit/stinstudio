@@ -322,7 +322,7 @@ fn a_soundfont_preset_plays_in_the_studio_saves_opens_and_undoes_as_one_step() {
     assert_eq!((r.name.as_str(), r.format.as_str(), r.zones, r.samples), ("Keys", "SoundFont", 2, 2));
     assert_eq!(r.sources.len(), 2);
     assert_eq!(r.chop.params.get(cp::params()[cp::MODE].id).copied(), Some(cp::MODE_MULTI as f64));
-    assert_eq!(r.chop.multi.as_ref().unwrap().from.as_deref(), Some("Test.sf2"));
+    assert_eq!(r.chop.multi.as_deref().unwrap().from.as_deref(), Some("Test.sf2"));
     // the PCM became WAVs of the project's media
     for id in &r.sources {
         let s = e.project().sources.iter().find(|s| s.id == *id).unwrap().clone();
@@ -609,7 +609,7 @@ fn a_folder_maps_by_note_velocity_and_round_robin_tokens() {
     // through the studio: a folder import plays its right file
     let e = engine();
     let r = e.chop_import(&d, None).unwrap();
-    assert_eq!(r.chop.multi.as_ref().unwrap().from.as_deref(), Some(format!("{}/", d.file_name().unwrap().to_string_lossy()).as_str()));
+    assert_eq!(r.chop.multi.as_deref().unwrap().from.as_deref(), Some(format!("{}/", d.file_name().unwrap().to_string_lossy()).as_str()));
     play(&e, &r, &[(67, 1.0), (60, 0.2)]);
     let out = render(&e);
     assert!(cents(freq(note(&out, 0)), f64::from(hz(67.0))).abs() < 3.0);

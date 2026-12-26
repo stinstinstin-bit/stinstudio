@@ -1643,7 +1643,7 @@ pub struct VertexState {
     pub layer_b: Option<BTreeMap<String, f64>>,
     /// Chop only: Multi mode's zone map (none on a Vertex or Grove state).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub multi: Option<ChopMulti>,
+    pub multi: Option<Box<ChopMulti>>,
 }
 
 /// Chop's Multi zone map: SFZ text whose zones name project sources as `src<id>`

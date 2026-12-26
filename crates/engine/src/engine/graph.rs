@@ -868,7 +868,7 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
     let gone: Vec<Id> = c.chop.keys().filter(|id| !want.iter().any(|(w, _, _)| w == *id)).copied().collect();
     c.chop_stats.retain(|id, _| want.iter().any(|(w, _, _)| w == id));
     c.chop_live
-        .retain(|id, _| c.project.channel(*id).and_then(cstudio::chop_state).and_then(|v| v.multi.as_ref()).is_some_and(|m| m.purge));
+        .retain(|id, _| c.project.channel(*id).and_then(cstudio::chop_state).and_then(|v| v.multi.as_deref()).is_some_and(|m| m.purge));
     for id in gone {
         c.chop.remove(&id);
         if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) && !c.pulse.contains_key(&id) && !c.grove.contains_key(&id) {
@@ -941,9 +941,9 @@ fn sync_chop(c: &mut Core, sr: f32, max_block: usize) {
 fn refresh_map_sources(c: &mut Core) {
     use crate::dsp::suite::cstudio;
     let Core { project, chop_srcs, .. } = c;
-    chop_srcs.retain(|id, _| project.channel(*id).and_then(cstudio::chop_state).and_then(|v| v.multi.as_ref()).is_some());
+    chop_srcs.retain(|id, _| project.channel(*id).and_then(cstudio::chop_state).and_then(|v| v.multi.as_deref()).is_some());
     for ch in &project.channels {
-        let Some(m) = cstudio::chop_state(ch).and_then(|v| v.multi.as_ref()) else { continue };
+        let Some(m) = cstudio::chop_state(ch).and_then(|v| v.multi.as_deref()) else { continue };
         // every part's map
         let text: String = crate::dsp::suite::chop::parts::maps(m).collect::<Vec<_>>().join("\u{0}");
         if chop_srcs.get(&ch.id).is_some_and(|(t, _)| *t == text) {

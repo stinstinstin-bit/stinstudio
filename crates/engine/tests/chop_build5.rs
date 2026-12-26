@@ -145,7 +145,7 @@ fn edit(e: &Engine, f: impl FnOnce(&mut ChopState)) {
 }
 
 fn multi_of(e: &Engine) -> ChopMulti {
-    cstudio::chop_state(e.project().channel(CH).unwrap()).unwrap().multi.clone().unwrap()
+    *cstudio::chop_state(e.project().channel(CH).unwrap()).unwrap().multi.clone().unwrap()
 }
 
 fn render(e: &Engine) -> Vec<f32> {
@@ -326,7 +326,7 @@ fn an_import_goes_to_stream_files_and_streams_exactly_as_ram_with_velocity_morph
     let mem = e.chop_memory(CH).unwrap();
     assert_eq!((mem.samples, mem.on_disk, mem.writing), (4, 3, 0), "{mem:?}");
     let ram = render(&e);
-    edit(&e, |v| v.multi.as_mut().unwrap().stream = StreamMode::On);
+    edit(&e, |v| v.multi.as_deref_mut().unwrap().stream = StreamMode::On);
     let streamed = render(&e);
     assert!(same(&streamed, &ram), "Stream On plays exactly what RAM plays");
     assert!(until(&mut rt, || e.chop_memory(CH).is_some_and(|m| m.streamed > 0)));
@@ -337,7 +337,7 @@ fn an_import_goes_to_stream_files_and_streams_exactly_as_ram_with_velocity_morph
         v.params.insert("morph".into(), 100.0);
     });
     let morph_streamed = render(&e);
-    edit(&e, |v| v.multi.as_mut().unwrap().stream = StreamMode::Off);
+    edit(&e, |v| v.multi.as_deref_mut().unwrap().stream = StreamMode::Off);
     let morph_ram = render(&e);
     assert!(same(&morph_streamed, &morph_ram), "Morph on a streamed map sounds as on the RAM map");
     assert!(close(note(&morph_ram, 1), note(&ram, 1)) > 1e-3, "Morph changes the note between layers");
@@ -349,7 +349,7 @@ fn an_import_goes_to_stream_files_and_streams_exactly_as_ram_with_velocity_morph
     assert!(same(&render(&e), &streamed));
     edit(&e, |v| {
         v.params.insert("morph".into(), 100.0);
-        let m = v.multi.as_mut().unwrap();
+        let m = v.multi.as_deref_mut().unwrap();
         (m.stream, m.purge) = (StreamMode::On, true);
     });
     let out = render(&e);
@@ -384,7 +384,7 @@ fn zone_edits_and_parts_sound_save_open_undo_and_purge_each_parts_keys() {
     assert!(rms(note(&first, 0)) > 0.01 && rms(note(&first, 1)) < 1e-5);
     // a zone editor edit: C5's zone stretched over G5 (one undo step)
     edit(&e, |v| {
-        let m = v.multi.as_mut().unwrap();
+        let m = v.multi.as_deref_mut().unwrap();
         m.sfz = m.sfz.replace("lokey=67 hikey=90", "lokey=67 hikey=95");
     });
     let stretched = render(&e);
@@ -393,7 +393,7 @@ fn zone_edits_and_parts_sound_save_open_undo_and_purge_each_parts_keys() {
     assert!(same(&render(&e), &first), "undo takes the edit back");
     // part 2: its own map, two octaves down on keys 84 and up (G5 plays its C5 zone at G3)
     edit(&e, |v| {
-        let m = v.multi.as_mut().unwrap();
+        let m = v.multi.as_deref_mut().unwrap();
         m.parts = vec![ChopPart { set: ChopPartSet { lokey: 84, transpose: -24, ..Default::default() }, sfz: map3(&ids) }];
         m.part.hikey = 83;
     });
@@ -401,14 +401,14 @@ fn zone_edits_and_parts_sound_save_open_undo_and_purge_each_parts_keys() {
     assert!(close(note(&two, 0), note(&first, 0)) < 1e-6, "part 1 plays C4 as before");
     assert!(cents(freq(note(&two, 1)), f64::from(hz(67.0))).abs() < 15.0, "part 2 plays G5 as G3 from its C5 zone");
     // a part setting alone (mute): the maps play on, part 2 goes quiet
-    edit(&e, |v| v.multi.as_mut().unwrap().parts[0].set.mute = true);
+    edit(&e, |v| v.multi.as_deref_mut().unwrap().parts[0].set.mute = true);
     let muted = render(&e);
     assert!(rms(note(&muted, 1)) < 1e-5 && close(note(&muted, 0), note(&first, 0)) < 1e-6);
     assert!(e.undo());
     assert!(close(&render(&e), &two) < 1e-6, "undo unmutes it");
     // Stream and Purge cover both parts: part 1 keeps C4's zone, part 2 its transposed G3 (the C5 zone)
     edit(&e, |v| {
-        let m = v.multi.as_mut().unwrap();
+        let m = v.multi.as_deref_mut().unwrap();
         (m.stream, m.purge) = (StreamMode::On, true);
     });
     let purged = render(&e);
@@ -462,7 +462,7 @@ fn the_filter_and_pitch_envelope_opcodes_sound_through_the_studio_and_reopen() {
         sources: vec![src],
         chop: ChopState {
             params: [(cp::params()[cp::MODE].id.to_string(), cp::MODE_MULTI as f64)].into_iter().collect(),
-            multi: Some(ChopMulti { sfz: sfz(""), ..Default::default() }),
+            multi: Some(Box::new(ChopMulti { sfz: sfz(""), ..Default::default() })),
             ..Default::default()
         },
         root: 60,
@@ -475,7 +475,7 @@ fn the_filter_and_pitch_envelope_opcodes_sound_through_the_studio_and_reopen() {
     };
     play(&e, &r, &[(60, 1.0)]);
     let open = render(&e);
-    let set = |ops: &str| edit(&e, |v| v.multi.as_mut().unwrap().sfz = sfz(ops));
+    let set = |ops: &str| edit(&e, |v| v.multi.as_deref_mut().unwrap().sfz = sfz(ops));
     set("cutoff=400 fil_type=lpf_2p");
     let dark = render(&e);
     let high = |x: &[f32]| {

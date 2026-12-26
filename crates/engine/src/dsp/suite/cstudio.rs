@@ -79,12 +79,12 @@ pub fn is_full(v: &ChopState) -> bool {
 /// Multi with a zone map (in any part) plays the maps (Multi without one plays the recording as
 /// Classic).
 fn plays_map(v: &ChopState, mode: usize) -> bool {
-    mode == cp::MODE_MULTI && v.multi.as_ref().is_some_and(parts::has_zones)
+    mode == cp::MODE_MULTI && v.multi.as_deref().is_some_and(parts::has_zones)
 }
 
 /// The project sources channel `c`'s zone maps play, every part's (none without a map).
 pub fn multi_sources(c: &Channel) -> Vec<Id> {
-    chop_state(c).and_then(|v| v.multi.as_ref()).map(parts::sources).unwrap_or_default()
+    chop_state(c).and_then(|v| v.multi.as_deref()).map(parts::sources).unwrap_or_default()
 }
 
 /// A source left the project: a zone map that plays it goes. A single map takes the Multi with
@@ -95,7 +95,7 @@ pub fn drop_source(c: &mut Channel, id: Id) -> bool {
         return false;
     }
     let Some(Some(v)) = chop_state_mut(c) else { return false };
-    let Some(m) = v.multi.as_mut() else { return false };
+    let Some(m) = v.multi.as_deref_mut() else { return false };
     let plays = |t: &str| !t.trim().is_empty() && super::chop::multi::sources(t).is_ok_and(|s| s.contains(&id));
     if m.parts.is_empty() {
         return v.multi.take().is_some();
@@ -226,7 +226,7 @@ pub fn song_keys(p: &Project, c: &Channel) -> Box<[bool; 128]> {
 /// [`song_keys`] plus `live` (keys played notes asked for since the last purge, bit `k` of word
 /// `k / 64`). `offline`: for a bounce.
 pub fn plan(p: &Project, c: &Channel, live: &[u64; 2], offline: bool) -> multi::Plan {
-    let m = chop_state(c).and_then(|v| v.multi.as_ref());
+    let m = chop_state(c).and_then(|v| v.multi.as_deref());
     let keep = m.filter(|m| m.purge).map(|_| {
         let mut k = song_keys(p, c);
         for (i, on) in k.iter_mut().enumerate() {
@@ -252,7 +252,7 @@ fn wants_variant(v: &[f32]) -> bool {
 pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
     let ChannelSrc::Sample { source, sampler, slices, chop } = &c.src else { return None };
     let mode = kit::choice(v[cp::MODE], cp::MODES.len());
-    let (maps, parts) = match chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_ref()) {
+    let (maps, parts) = match chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_deref()) {
         Some(m) => (parts::maps(m).map(str::to_owned).collect(), Parts::of(m)),
         None => (Vec::new(), Parts::default()),
     };
@@ -314,7 +314,7 @@ pub fn build_data_held(
 ) -> Option<ChopData> {
     let ChannelSrc::Sample { sampler, slices, chop, .. } = &c.src else { return Some(ChopData::from_audio(audio)) };
     let mode = kit::choice(v[cp::MODE], cp::MODES.len());
-    if let Some(m) = chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_ref()) {
+    if let Some(m) = chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_deref()) {
         return match parts::build_held(m, plan, source) {
             Ok(Some(built)) => Some(ChopData::from_parts(Some(audio), built, Parts::of(m))),
             Ok(None) => None,

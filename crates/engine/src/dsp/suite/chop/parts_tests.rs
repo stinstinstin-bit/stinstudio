@@ -378,7 +378,7 @@ fn the_studio_sends_settings_alone_and_drops_a_gone_source_per_part() {
     if let ChannelSrc::Sample { chop, .. } = &mut c.src {
         *chop = Some(ChopState {
             params: [("mode".to_string(), pr::MODE_MULTI as f64)].into_iter().collect(),
-            multi: Some(m.clone()),
+            multi: Some(Box::new(m.clone())),
             ..Default::default()
         });
     }
@@ -387,7 +387,7 @@ fn the_studio_sends_settings_alone_and_drops_a_gone_source_per_part() {
     assert_eq!(cstudio::multi_sources(&c), vec![1, 3]);
     let edit = |c: &mut Channel, f: &dyn Fn(&mut ChopMulti)| {
         if let Some(Some(s)) = cstudio::chop_state_mut(c) {
-            f(s.multi.as_mut().unwrap());
+            f(s.multi.as_deref_mut().unwrap());
         }
     };
     let mut c2 = c.clone();
@@ -401,7 +401,7 @@ fn the_studio_sends_settings_alone_and_drops_a_gone_source_per_part() {
     assert!(!cstudio::data_key(&c3, &v, 120.0).unwrap().same_data(&k0), "a map change rebuilds");
     // a source that leaves takes only the part that plays it
     assert!(cstudio::drop_source(&mut c, 3));
-    let s = cstudio::chop_state(&c).unwrap().multi.as_ref().unwrap();
+    let s = cstudio::chop_state(&c).unwrap().multi.as_deref().unwrap();
     assert!(s.parts[0].sfz.is_empty() && s.parts[0].set.chan == 2 && !s.sfz.is_empty());
     cstudio::check(cstudio::chop_state(&c).unwrap()).unwrap();
     // saved and loaded: an older Multi (no part fields) is one neutral part; a new one keeps them

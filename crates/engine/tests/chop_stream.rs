@@ -472,7 +472,7 @@ mod studio {
         if let ChannelSrc::Sample { chop, .. } = &mut c.src {
             *chop = Some(ChopState {
                 params: [("mode".to_string(), cp::MODE_MULTI as f64)].into_iter().collect(),
-                multi: Some(ChopMulti { sfz, ..Default::default() }),
+                multi: Some(Box::new(ChopMulti { sfz, ..Default::default() })),
                 ..Default::default()
             });
         }
@@ -525,7 +525,7 @@ mod studio {
     fn set_map(e: &Engine, id: Id, stream: StreamMode, purge: bool) {
         let mut c = e.project().channel(id).unwrap().clone();
         if let ChannelSrc::Sample { chop: Some(v), .. } = &mut c.src {
-            let m = v.multi.as_mut().unwrap();
+            let m = v.multi.as_deref_mut().unwrap();
             (m.stream, m.purge) = (stream, purge);
         }
         e.apply(&[Op::PutChannel { channel: c, index: None }], false, None).unwrap();

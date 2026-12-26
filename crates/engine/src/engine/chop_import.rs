@@ -305,7 +305,7 @@ impl Engine {
             params: BTreeMap::from([(cp::params()[cp::MODE].id.to_owned(), cp::MODE_MULTI as f64)]),
             preset: None,
             layer_b: None,
-            multi: Some(ChopMulti { sfz, from: Some(from.to_string()), ..Default::default() }),
+            multi: Some(Box::new(ChopMulti { sfz, from: Some(from.to_string()), ..Default::default() })),
         };
         if let Err(e) = crate::dsp::suite::cstudio::check(&chop) {
             // nothing of the import stays
@@ -362,7 +362,8 @@ impl Engine {
             let ChannelSrc::Sample { chop: Some(state), .. } = &ch.src else {
                 return Err(EngineError::Msg("the channel has no Chop".into()));
             };
-            let map = state.multi.as_ref().and_then(|m| crate::dsp::suite::chop::parts::maps(m).nth(part)).filter(|t| !t.trim().is_empty());
+            let map =
+                state.multi.as_deref().and_then(|m| crate::dsp::suite::chop::parts::maps(m).nth(part)).filter(|t| !t.trim().is_empty());
             let Some(text) = map else {
                 return Err(EngineError::Msg(if part == 0 {
                     "Chop has no Multi zone map to save".into()
@@ -386,7 +387,7 @@ impl Engine {
                 let n = c.project.sources.iter().find(|s| s.id == id).map_or_else(|| format!("Sample {id}"), |s| s.name.clone());
                 recs.push((id, n, src));
             }
-            let name = if state.multi.as_ref().is_some_and(|m| !m.parts.is_empty()) {
+            let name = if state.multi.as_deref().is_some_and(|m| !m.parts.is_empty()) {
                 format!("{} part {}", ch.name, part + 1)
             } else {
                 ch.name.clone()

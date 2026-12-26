@@ -69,7 +69,7 @@ impl Engine {
             .project
             .channel(chan)
             .and_then(crate::dsp::suite::cstudio::chop_state)
-            .and_then(|v| v.multi.as_ref())
+            .and_then(|v| v.multi.as_deref())
             .is_some_and(|m| m.purge);
         if !on {
             return Err(EngineError::Msg("the channel has no Chop zone map with Purge on".into()));
@@ -87,7 +87,7 @@ pub(crate) fn take_wanted(c: &mut Core) -> bool {
     let mut again = false;
     let ids: Vec<Id> = c.chop_stats.keys().copied().collect();
     for id in ids {
-        let Some(m) = c.project.channel(id).and_then(crate::dsp::suite::cstudio::chop_state).and_then(|v| v.multi.as_ref()) else {
+        let Some(m) = c.project.channel(id).and_then(crate::dsp::suite::cstudio::chop_state).and_then(|v| v.multi.as_deref()) else {
             continue;
         };
         let (on, parts) = (m.purge, Parts::of(m));

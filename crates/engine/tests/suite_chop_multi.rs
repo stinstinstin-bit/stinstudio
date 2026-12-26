@@ -176,7 +176,7 @@ fn a_synth_auto_samples_into_a_chop_multi_that_sounds_like_it() {
     assert_eq!(r.takes, 10);
     assert_eq!(r.looped, 10, "a held synth note loops in its sustain");
     assert_eq!(e.project().sources.len(), sources_before + 10, "the takes are project media");
-    let m = r.chop.multi.as_ref().unwrap();
+    let m = r.chop.multi.as_deref().unwrap();
     assert_eq!(multi::sources(&m.sfz).unwrap().len(), 10);
     let id = add_sampled(&e, &r);
     let c = e.project().channel(id).unwrap().clone();
@@ -237,7 +237,7 @@ fn a_map_naming_a_missing_source_is_refused() {
     if let ChannelSrc::Sample { chop, .. } = &mut c.src {
         *chop = Some(ChopState {
             params: [("mode".to_string(), cp::MODE_MULTI as f64)].into_iter().collect(),
-            multi: Some(ChopMulti { sfz: "<region> sample=src987654".into(), ..Default::default() }),
+            multi: Some(Box::new(ChopMulti { sfz: "<region> sample=src987654".into(), ..Default::default() })),
             ..Default::default()
         });
     }
