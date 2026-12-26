@@ -511,6 +511,13 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
         if (!c.plugin.cid?.trim() || !c.plugin.path?.trim()) fail("a plugin instrument needs the plugin's path and class id");
       }
       if (c.insert != null && !p.inserts.some(m => m.id === c.insert)) fail(`no insert with id ${c.insert}`);
+      // Grove's Audio in listens to another mixer insert (ops.rs PutChannel); nothing else does
+      if ((c.kind === 'synth' && c.synth?.vertex?.input != null) || (c.kind === 'sample' && c.chop?.input != null)) fail("only Grove's Audio in listens to an insert");
+      const gin = c.kind === 'synth' ? c.synth?.grove?.input : undefined;
+      if (gin != null) {
+        if (!p.inserts.some(m => m.id === gin)) fail(`no insert with id ${gin}`);
+        if (gin === 0 || c.insert === gin) fail("Grove's Audio in listens to another mixer insert: not the master, not its own");
+      }
       const chans = p.channels ?? (p.channels = []);
       bump(p, c.id);
       const i = chans.findIndex(x => x.id === c.id);

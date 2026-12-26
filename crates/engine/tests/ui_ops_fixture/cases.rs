@@ -747,6 +747,7 @@ pub fn cases() -> Vec<Case> {
                         preset: Some(1),
                         layer_b: None,
                         multi: None,
+                        input: None,
                     }),
                 },
             },
@@ -758,6 +759,48 @@ pub fn cases() -> Vec<Case> {
         vec![Op::PutChannel { channel: vertex(true), index: None }, Op::PutChannel { channel: vertex(false), index: None }],
     ));
     c.push(("main", "putChannel keeps Vertex on a synth channel", vec![Op::PutChannel { channel: vertex(true), index: None }]));
+    // Grove in Audio in listening to another mixer insert; never its own or the master; the
+    // insert going away leaves it listening to nothing
+    let grove_in = |input: Id, own: Option<Id>| {
+        let mut ch = chan(Channel::new(
+            35,
+            "Texture",
+            "#8fd16a",
+            ChannelSrc::Synth {
+                synth: SynthState {
+                    preset: None,
+                    params: Default::default(),
+                    pulse: None,
+                    vertex: None,
+                    grove: Some(VertexState {
+                        params: [("mode".into(), 2.0)].into_iter().collect(),
+                        preset: None,
+                        layer_b: None,
+                        multi: None,
+                        input: Some(input),
+                    }),
+                },
+            },
+        ));
+        ch.insert = own;
+        ch
+    };
+    c.push((
+        "main",
+        "putChannel has Grove's Audio in listen to another insert",
+        vec![Op::PutChannel { channel: grove_in(2, Some(1)), index: None }],
+    ));
+    c.push((
+        "main",
+        "putChannel refuses Grove listening to its own insert",
+        vec![Op::PutChannel { channel: grove_in(1, Some(1)), index: None }],
+    ));
+    c.push(("main", "putChannel refuses Grove listening to the master", vec![Op::PutChannel { channel: grove_in(0, None), index: None }]));
+    c.push((
+        "main",
+        "removeInsert leaves a Grove that listened to it listening to nothing",
+        vec![Op::PutChannel { channel: grove_in(2, Some(1)), index: None }, Op::RemoveInsert { id: 2 }],
+    ));
     c.push((
         "main",
         "putChannel refuses a keys release out of range",

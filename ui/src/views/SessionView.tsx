@@ -8,9 +8,11 @@ import { createSignal } from '../lib/reactive';
 import { SESSION_TRACKS_MAX, type Id, type LaunchQuantize, type Scene } from '../api/types';
 import { t } from '../lib/i18n';
 import * as SV from '../state/session';
-import { openMenu, openRename, setU } from '../state/ui';
+import { openMenu, openRename, setU, U } from '../state/ui';
+import { dropSlotClipAt } from './Playlist';
 import { S, srcOf } from '../state/store';
 import { openPattern } from '../state/pattern';
+import { openSampleEditor } from '../state/actions';
 import { track as trackPointer } from '../ui/drag';
 
 const QUANTIZE_LABEL = (q: LaunchQuantize): string => ({
@@ -51,17 +53,29 @@ function sceneMenu(e: MouseEvent, sc: Scene, i: number) {
   ]);
 }
 
-/** A filled slot: a press picks it, a drag moves it to an empty slot (Ctrl / Cmd: copies it). */
+/**
+ * A filled slot: a press picks it, a drag moves it to an empty slot (Ctrl / Cmd: copies it). Held
+ * on the Playlist switch (or with Tab) the Playlist comes back, and the drop puts a copy of the
+ * clip there.
+ */
 function slotDown(e: PointerEvent, clipId: Id, name: string, color: string) {
   if (e.button !== 0) return;
   SV.setPicked(clipId);
   const sx = e.clientX, sy = e.clientY; let drag = false;
   trackPointer(ev => {
     if (!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) drag = true;
-    if (drag) setU('ghost', { x: ev.clientX + 12, y: ev.clientY + 8, name, color });
+    if (!drag) return;
+    SV.springAt(ev.clientX, ev.clientY);
+    setU('ghost', { x: ev.clientX + 12, y: ev.clientY + 8, name, color });
   }, ev => {
+    SV.springStop();
     setU('ghost', null);
     if (!drag || ev.type !== 'pointerup') return;
+    if (!U.sessionView) {
+      const slot = SV.slots().find(s => s.clip.id === clipId);
+      if (slot) dropSlotClipAt(slot.clip, ev.clientX, ev.clientY, ev.altKey);
+      return;
+    }
     const c = SV.cellAt(ev.clientX, ev.clientY);
     if (c) SV.moveSlot(clipId, c.track, c.scene, ev.ctrlKey || ev.metaKey);
   }, 'grabbing');
@@ -77,10 +91,12 @@ function Slot(props: { track: number; scene: Scene }): JSX.Element {
       const st = () => SV.trackState(props.track);
       const playing = () => st().clip === s().clip.id;
       const queued = () => st().queued && pending().get(props.track) === s().clip.id && !playing();
+      // a pattern opens in the Piano roll, audio in the sample editor (its edits stay this slot's)
       const open = () => {
         const c = s().clip;
         setU('cur', { kind: c.kind, ref: c.ref, clipId: null });
         if (c.kind === 'pat') openPattern(c.ref, true);
+        else if (c.kind === 'audio') openSampleEditor({ kind: 'clip', id: c.id });
       };
       return (
         <div class={['sesslot filled', { playing: playing(), queued: queued(), picked: SV.picked() === s().clip.id }]} style={{ '--c': color() }}
@@ -109,6 +125,7 @@ export function SessionView(): JSX.Element {
           title={t('d.ses.backTip')} onClick={backToArrangement}>{t('d.ses.back')}</button>
         <div style={{ flex: 1 }} />
         <button class="smallbtn" data-ses-addscene onClick={() => SV.addScene()}>{t('d.ses.addScene')}</button>
+        <button class="smallbtn" data-view-spring="playlist" title={t('d.ses.toPlaylistTip')} onClick={() => SV.toggleSessionView()}>{t('d.ses.toPlaylist')}</button>
       </div>
       <div class="sesscroll">
         <div class="sesgrid" style={{ 'grid-template-columns': cols() }}>

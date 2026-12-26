@@ -65,7 +65,8 @@ export function SampleEditor() {
 function EditorTarget(props: { target: SampleTarget }) {
   const id = props.target.id;
   if (props.target.kind === 'clip') {
-    const any = () => S.project.clips.find(c => c.id === id);
+    // a Playlist clip, or a Session slot's (its edits go to the slot: state/edit `slotEdits`)
+    const any = () => S.project.clips.find(c => c.id === id) ?? S.project.stin?.session?.slots?.find(s => s.clip.id === id)?.clip;
     const clip = () => { const c = any(); return c?.kind === 'audio' ? c : undefined; };
     const source = () => {
       const ref = clip()?.ref;

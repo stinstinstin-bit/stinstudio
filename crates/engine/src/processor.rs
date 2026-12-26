@@ -276,6 +276,12 @@ pub trait Instrument: Send {
     /// Unknown ids are ignored.
     fn set_plugin_param(&mut self, _param_id: u32, _normalized: f32) {}
 
+    /// Audio in for the next [`Instrument::process`] call: `l.len()` frames, as many as that call
+    /// renders, of the insert the channel listens to (Grove's Audio in on a channel). Called on
+    /// the audio thread right before `process`, and only on a channel that listens to an insert.
+    /// Instruments that take no audio ignore it.
+    fn set_audio_in(&mut self, _l: &[f32], _r: &[f32]) {}
+
     /// Takes variable-size data built off the audio thread (a built-in instrument's whole value
     /// set, see [`FxData`]); returns what it replaced, or `data` itself when it is not for this
     /// instrument, to be dropped off the audio thread. Move only: no allocation, no lock.

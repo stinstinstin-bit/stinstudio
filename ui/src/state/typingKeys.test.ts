@@ -98,8 +98,33 @@ describe('song scale layout', () => {
     for (const c of ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight']) {
       expect(aMinor.has(press(m, c)! % 12), c).toBe(true);
     }
-    // the piano layout's black-key digits are not notes here
-    expect(m.isTypingKey({ code: 'Digit2', ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent)).toBe(false);
+    // the piano layout's other digits are not notes here (1 to 7 are the chord keys)
+    expect(m.isTypingKey({ code: 'Digit9', ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent)).toBe(false);
+  });
+
+  it('keys 1 to 7 play the chords of the song key, a triad of its thirds, under the letter rows', async () => {
+    songKeyNow = { root: 9, scale: 2, from: 'set' }; // A minor
+    const m = await boot({ on: true, base: 60, layout: 'scale' });
+    // 1 = Am (A3 C4 E4), 3 = C (C4 E4 G4), 5 = Em (E4 G4 B4), 7 = G (G4 B4 D5)
+    expect(m.chordFor('Digit1')).toEqual([57, 60, 64]);
+    expect(m.chordFor('Digit3')).toEqual([60, 64, 67]);
+    expect(m.chordFor('Digit5')).toEqual([64, 67, 71]);
+    expect(m.chordFor('Digit7')).toEqual([67, 71, 74]);
+    notes.length = 0;
+    const e = { code: 'Digit4', key: '', shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, repeat: false, preventDefault() {}, stopPropagation() {} } as unknown as KeyboardEvent;
+    expect(m.typingDown(e, () => 3)).toBe(true);
+    expect(m.typingHeld()).toEqual([62, 65, 69]); // Dm
+    m.typingUp(e);
+    expect(notes.filter(n => n.on).map(n => n.key)).toEqual([62, 65, 69]);
+    expect(notes.filter(n => !n.on).map(n => n.key)).toEqual([62, 65, 69]);
+    expect(m.typingHeld()).toEqual([]);
+  });
+
+  it('the piano layout has no chord keys (its digits are black keys)', async () => {
+    songKeyNow = { root: 0, scale: 1, from: 'set' };
+    const m = await boot({ on: true, base: 60, layout: 'piano' });
+    expect(m.chordFor('Digit2')).toBeNull();
+    expect(press(m, 'Digit2')).toBe(73);
   });
 
   it('follows the song key as it changes, pentatonics and modes included', async () => {

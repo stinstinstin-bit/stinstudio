@@ -265,6 +265,8 @@ export function applyOp(p: Project, op: Op): void {
       for (const f of p.inserts.flatMap(m => m.fx)) if (f.key === op.id) delete f.key;
       if (p.maskIgnore) { p.maskIgnore = p.maskIgnore.filter(q => q[0] !== op.id && q[1] !== op.id); if (!p.maskIgnore.length) delete p.maskIgnore; }
       for (const t of p.tracks) if (t.insert === op.id) t.insert = 0;
+      // a Grove listening to it hears nothing again (the engine omits `input`)
+      for (const c of p.channels ?? []) { const g = c.kind === 'synth' ? c.synth.grove : undefined; if (g?.input === op.id) delete g.input; }
       // a clip routed there plays through its track again
       for (const c of p.clips) if (c.insert === op.id) delete (c as Partial<Clip>).insert; // the engine omits it (`skip_serializing_if`)
       return;

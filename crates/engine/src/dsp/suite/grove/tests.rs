@@ -689,3 +689,43 @@ fn grove_cpu() {
     render_fx(&mut g, &x, &x, 128, sr);
     eprintln!("Audio in: {:.1} % of one core", 100.0 * t.elapsed().as_secs_f32() / secs);
 }
+
+#[test]
+fn audio_in_on_a_channel_plays_the_insert_it_listens_to() {
+    let sr = SR;
+    let mut v = audio_in_values();
+    // Through only: the input as it is
+    v[r(R::FieldX)] = 100.0;
+    v[r(R::FieldY)] = 0.0;
+    let x = noise(5, sr as usize, 0.5);
+    let bs = 256;
+    let mut g = grove(&v[..], sr, bs);
+    let ctx = ProcessCtx { sample_rate: sr, bpm: 120.0, beat: 0.0, playing: false };
+    let (mut l, mut rr) = (vec![0.0f32; x.len()], vec![0.0f32; x.len()]);
+    for at in (0..x.len()).step_by(bs) {
+        let end = (at + bs).min(x.len());
+        Instrument::set_audio_in(&mut g, &x[at..end], &x[at..end]);
+        Instrument::process(&mut g, &[], &mut l[at..end], &mut rr[at..end], &ctx);
+    }
+    assert!(max_diff(&l, &x) < 1e-4, "Through hears the insert: {}", db(max_diff(&l, &x)));
+    // a Shared corner (Grains) makes sound of its own from it
+    v[r(R::FieldX)] = 0.0;
+    v[r(R::FieldY)] = 100.0;
+    let mut g = grove(&v[..], sr, bs);
+    let mut out = vec![0.0f32; x.len()];
+    let mut o2 = vec![0.0f32; x.len()];
+    for at in (0..x.len()).step_by(bs) {
+        let end = (at + bs).min(x.len());
+        Instrument::set_audio_in(&mut g, &x[at..end], &x[at..end]);
+        Instrument::process(&mut g, &[], &mut out[at..end], &mut o2[at..end], &ctx);
+    }
+    assert!(rms(&out[x.len() / 2..]) > 1e-3, "the wet corners play the insert's sound");
+    assert!(out.iter().all(|s| s.is_finite()));
+    // no source: Audio in on a channel is silent
+    let mut g = grove(&audio_in_values()[..], sr, bs);
+    let (mut l, mut rr) = (vec![1.0f32; 4096], vec![1.0f32; 4096]);
+    for at in (0..4096).step_by(bs) {
+        Instrument::process(&mut g, &[], &mut l[at..at + bs], &mut rr[at..at + bs], &ctx);
+    }
+    assert!(l.iter().chain(&rr).all(|s| s.abs() < 1e-6), "no source, no sound");
+}

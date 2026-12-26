@@ -27,7 +27,7 @@ import { allocId, anyTrackSolo, arrVersion, clipSrcLen, insName, onArrangementCh
 import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
 import { closeMenu, openGradient, openMenu, openRename, revealReq, say, setU, U, type MenuItem } from '../state/ui';
-import { dropOnSession, overridden } from '../state/session';
+import { clipToSlot, dropOnSession, overridden, springAt, springStop } from '../state/session';
 import { growClipPattern, isClipPattern, ownCopies, trackInstrument } from '../lib/instrumentTracks';
 import { newNoteClip, openNoteClip } from '../state/instrumentTracks';
 import { toggleChannelWindow } from './ChannelWindow';
@@ -122,6 +122,17 @@ export function dropClipAt(clientX: number, clientY: number, kind: Clip['kind'],
   if (!p.inside || p.track < 0) return false;
   const len = srcLenBeats(kind, ref), start = clamp(snapFloor(p.beat, unit(alt)), 0, TOTAL - Math.min(len, TOTAL));
   const nc: Clip = { ...newClip(allocId(), p.track, start, Math.min(len, TOTAL - start), kind, ref), ...(kind === 'audio' ? sharedSound(S.project.clips, ref) : {}) };
+  commit([{ op: 'putClips', clips: [nc] }], tl('a.pl.insertClip'));
+  setU('sel', [nc.id]);
+  return true;
+}
+
+/** A Session slot's clip dragged onto the Playlist: a copy of it (its region and sound) lands at the point. */
+export function dropSlotClipAt(clip: Clip, clientX: number, clientY: number, alt: boolean): boolean {
+  const p = gridPoint(clientX, clientY);
+  if (!p.inside || p.track < 0) return false;
+  const start = clamp(snapFloor(p.beat, unit(alt)), 0, TOTAL - Math.min(clip.len, TOTAL));
+  const nc: Clip = { ...plain(clip), id: allocId(), track: p.track, start, len: Math.min(clip.len, TOTAL - start) };
   commit([{ op: 'putClips', clips: [nc] }], tl('a.pl.insertClip'));
   setU('sel', [nc.id]);
   return true;
@@ -1089,8 +1100,17 @@ export function Playlist() {
     const toRack = !clone && clip.kind === 'audio';
     const overRack = (ev: PointerEvent) => toRack && !!U.rackWin && !!document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.rackbody');
     const putBack = () => { if (lastD !== 0 || lastDt !== 0) g.update([{ op: 'putClips', clips: orig }]); lastD = 0; lastDt = 0; lastButted = false; };
+    // held on the Session switch (or Tab), the view flips: the drop then copies the clip into a slot
+    const toSession = clip.kind === 'pat' || clip.kind === 'audio';
     trackEdge(ev => {
       if (!moved && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 3) return;
+      if (toSession) springAt(ev.clientX, ev.clientY);
+      if (moved && toSession && U.sessionView) {
+        putBack();
+        setU('ghost', { x: ev.clientX + 12, y: ev.clientY + 8, name: srcOf(clip)?.name ?? '', color: S.project.tracks[clip.track]?.color ?? 'var(--fg5)' });
+        say(tl('a.pl.dropSession'));
+        return;
+      }
       if (moved && overRack(ev)) {
         // over the rack the clip stays where it was: the drop adds a channel, it moves nothing
         putBack();
@@ -1127,6 +1147,14 @@ export function Playlist() {
       say((clone ? tl('a.pl.copyPrefix') : '') + (src ? src.name : '') + ' → ' + fmtPos(o.start + d, sigShown()) + ' · ' + (S.project.tracks[o.track + dt]?.name ?? '')
         + (butted ? ' · ' + tl('a.pl.butted') : ''));
     }, ev => {
+      springStop();
+      if (moved && toSession && U.sessionView) {
+        setU('ghost', null);
+        putBack();
+        g.end();
+        if (ev.type === 'pointerup' && !clipToSlot(clip, ev.clientX, ev.clientY)) say(tl('a.pl.sessionMiss'));
+        return;
+      }
       if (moved && overRack(ev)) {
         putBack();
         g.end();

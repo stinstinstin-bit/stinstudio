@@ -2468,6 +2468,9 @@ button.chip { color: var(--fg); }
 .mvcables { height: 22px; margin-left: 10px; transition: background .12s, transform .08s; }
 .mvcables:active { transform: scale(.96); }
 .mvcables.on { background: var(--on-bg); color: var(--blue-hi); }
+.mvauto, .mvab { height: 22px; margin-left: 8px; }
+.mvauto.on { background: var(--on-bg); color: var(--blue-hi); }
+.mvab[aria-pressed="true"] { background: var(--on-bg); color: var(--blue-hi); }
 /* fader scale, quieter: short marks beside the slot; only 0 dB is a full line */
 .fader .tick { left: 15px; right: auto; width: 4px; background: color-mix(in srgb, var(--fg6) 45%, transparent); }
 .fader .tick.u { left: 5px; width: 14px; background: var(--fg6); }

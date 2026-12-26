@@ -677,6 +677,14 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     f.key = None;
                 }
             }
+            // ...and a Grove channel's Audio in listening to it hears nothing
+            for c in &mut p.channels {
+                if let ChannelSrc::Synth { synth } = &mut c.src {
+                    if let Some(g) = synth.grove.as_mut().filter(|g| g.input == Some(*id)) {
+                        g.input = None;
+                    }
+                }
+            }
             // ...and the mix assistant forgets the pairs it was in
             p.mask_ignore.retain(|q| q[0] != *id && q[1] != *id);
             for t in &mut p.tracks {
@@ -951,6 +959,16 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 }
                 if let Some(v) = &synth.grove {
                     crate::dsp::suite::gstudio::check(v).map_err(OpError::Invalid)?;
+                    if let Some(id) = v.input {
+                        if p.insert(id).is_none() {
+                            return Err(OpError::Missing { what: "insert", id });
+                        }
+                        if id == 0 || c.insert == Some(id) {
+                            return Err(OpError::Invalid(
+                                "Grove's Audio in listens to another mixer insert: not the master, not its own".into(),
+                            ));
+                        }
+                    }
                 }
                 for (k, v) in &synth.params {
                     match crate::poly::params::index_of(k) {

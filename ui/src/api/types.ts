@@ -161,7 +161,11 @@ export interface SynthState {
 /** A Vertex channel's values by row id (`Catalog.vertex.params`; missing rows at their
  *  defaults) and the factory preset they came from (index, display only); `layerB`: Layers and
  *  Morph's second patch, by row id like `params` (none for one layer). */
-export interface VertexState { params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti }
+export interface VertexState {
+  params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti;
+  /** Grove only, in Audio in: the mixer insert whose audio it plays (never the master or the channel's own). */
+  input?: Id;
+}
 /** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
  *  auto-sampled from (display only). */
 export interface ChopMulti { sfz: string; from?: string }
