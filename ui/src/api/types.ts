@@ -196,6 +196,11 @@ export interface ChopImport {
   sourceId: Id; sources: Id[]; chop: ChopState; root: number; name: string; color: string; format: string;
   zones: number; samples: number; warnings: string[];
 }
+/** `Backend.chopKitPrepare`: one of Chop's factory instruments in the kits cache (rendered now, or already there). */
+export interface ChopKitReady { kit: string; name: string; files: number; bytes: number; rendered: boolean }
+/** A Chop preset that plays a factory instrument (`SuiteInstCatalog.kits`): the preset (catalog index), the instrument's id
+ *  (what `chopKitLoad` takes) and name. */
+export interface ChopKitPreset { preset: number; kit: string; name: string }
 /** A SoundFont's preset (`Backend.chopImportPresets`): `index` is what `chopImport` takes. */
 export interface SoundFontPreset { index: number; name: string; bank: number; program: number }
 /** `Backend.chopExportSfz`: the `.sfz` written and the folder of recordings beside it. */
@@ -1237,8 +1242,8 @@ export interface Catalog {
  *  row, Full's eight big controls, each preset's names for them, and the table's row groups. */
 /** `layerB`: each layered factory preset's Layer B (by preset index), as a saved state holds it. */
 export interface VertexCatalog { params: ParamDef[]; presets: Preset[]; face: VertexFace; layerB?: Record<string, Record<string, number>> }
-/** A suite instrument in the catalog (Chop): its table, presets and face. */
-export interface SuiteInstCatalog { params: ParamDef[]; presets: Preset[]; face: SuiteFace }
+/** A suite instrument in the catalog (Chop): its table, presets and face; Chop's presets that play a factory instrument. */
+export interface SuiteInstCatalog { params: ParamDef[]; presets: Preset[]; face: SuiteFace; kits?: ChopKitPreset[] }
 /** Pulse in the catalog: also its genre styles (by group) and groove variants. */
 export interface PulseCatalog extends SuiteInstCatalog { styles: { name: string; group: string; bpm: number }[]; groups: string[]; variants: string[] }
 export interface VertexFace extends SuiteFace { macros: string[][]; groups: { group: string; from: number; to: number }[] }

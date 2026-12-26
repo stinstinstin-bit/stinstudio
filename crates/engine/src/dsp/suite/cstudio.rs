@@ -458,6 +458,8 @@ pub fn face() -> SuiteFace {
 pub struct KitPreset {
     pub preset: usize,
     pub kit: &'static str,
+    /// The instrument's name (a loaded map's `from`).
+    pub name: &'static str,
 }
 
 /// Chop in the catalog: its table, presets and face, and which presets play a factory instrument.
@@ -470,7 +472,12 @@ pub struct ChopCatalog {
 }
 
 pub fn catalog() -> ChopCatalog {
-    let kits = (0..cpre::PRESETS.len()).filter_map(|i| cpre::kit_of(i).map(|kit| KitPreset { preset: i, kit })).collect();
+    let kits = (0..cpre::PRESETS.len())
+        .filter_map(|i| {
+            let k = super::chop::kits::kit(cpre::kit_of(i)?)?;
+            Some(KitPreset { preset: i, kit: k.id, name: k.name })
+        })
+        .collect();
     ChopCatalog { params: table(), presets: presets(), face: face(), kits }
 }
 

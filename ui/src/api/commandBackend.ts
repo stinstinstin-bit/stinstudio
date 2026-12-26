@@ -29,6 +29,20 @@ export const toF32 = (r: unknown): Float32Array => {
 
 /** Use the same command map and event handling for every real engine client. */
 export function createCommandBackend({ invoke, listen }: CommandTransport, platform: BackendPlatform): Backend {
+  /** Runs a Chop kit command, passing its `chop-kit` progress events for `kit` to `onProgress` (best-effort, like Auto
+   *  Vocal's stages: a failed listen() never masks the command's result). */
+  const withKitProgress = async <T>(kit: string, onProgress: ((done: number, total: number) => void) | undefined, run: () => Promise<T>): Promise<T> => {
+    const off = onProgress
+      ? listen<{ kit?: string; done?: number; total?: number }>('chop-kit', p => {
+          if (p.kit === kit && typeof p.done === 'number' && typeof p.total === 'number') onProgress(p.done, p.total);
+        }).catch(() => null)
+      : null;
+    try {
+      return await run();
+    } finally {
+      void off?.then(unlisten => unlisten?.(), () => {});
+    }
+  };
   // A cancel covers the most recent download in this client only.
   let variationDownloadStart = 0, variationDownloadCancelled = 0;
   return {
@@ -124,6 +138,8 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     chopPurge: chanId => invoke('chop_purge', { chanId }),
     chopImport: (path, preset) => invoke('chop_import', { path, preset: preset ?? null }),
     chopImportPresets: path => invoke('chop_import_presets', { path }),
+    chopKitPrepare: (kit, onProgress) => withKitProgress(kit, onProgress, () => invoke('chop_kit_prepare', { kit })),
+    chopKitLoad: (kit, onProgress) => withKitProgress(kit, onProgress, () => invoke('chop_kit_load', { kit })),
     chopExportSfz: (chanId, path, part) => invoke('chop_export_sfz', { chanId, path, part: part ?? null }),
     exportInPlace: (clipIds, range) => invoke('export_in_place', { clipIds, range: range ?? null }),
     consolidateTrack: (track, fromSongStart) => invoke('consolidate_track', { track, fromSongStart }),
