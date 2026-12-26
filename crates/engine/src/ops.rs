@@ -994,6 +994,17 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             if let Some((synth, layer)) = synth_params {
                 if let Some(v) = &synth.vertex {
                     crate::dsp::suite::vstudio::check(v).map_err(OpError::Invalid)?;
+                    // Vertex's Input oscillator mode plays another insert, as Grove's Audio in does
+                    if let Some(id) = v.input {
+                        if p.insert(id).is_none() {
+                            return Err(OpError::Missing { what: "insert", id });
+                        }
+                        if id == 0 || c.insert == Some(id) {
+                            return Err(OpError::Invalid(
+                                "Vertex's input listens to another mixer insert: not the master, not its own".into(),
+                            ));
+                        }
+                    }
                 }
                 if let Some(v) = &synth.pulse {
                     crate::dsp::suite::pstudio::check(v).map_err(OpError::Invalid)?;

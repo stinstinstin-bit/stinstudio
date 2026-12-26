@@ -1968,6 +1968,13 @@ pub enum Cmd {
     MidiMod(f32),
     /// Channel aftertouch 0..1 (live MIDI), for effects that follow it (Forge's source).
     MidiPressure(f32),
+    /// A MIDI device's per-channel expression (channel 0..15; kind 0 pressure, 1 timbre, 2 bend),
+    /// for MPE instruments ([`crate::processor::Instrument::channel_expr`]).
+    MidiExpr {
+        ch: u8,
+        kind: u8,
+        value: f32,
+    },
     /// Live MIDI controller change, raw 7-bit value: a learned CC moves its parameter, any
     /// other goes to the instruments.
     MidiCc {
@@ -3153,6 +3160,7 @@ impl Rt {
                     self.fx_midi(Some(1), v);
                 }
                 Cmd::MidiPressure(v) => self.fx_midi(None, v),
+                Cmd::MidiExpr { ch, kind, value } => self.plugs.channel_expr(ch, kind, value),
                 Cmd::MidiCc { cc, val } => {
                     // a learned CC moves its parameter; any other reaches the instruments (a
                     // Chop Multi's or a Keys channel's `*_onccN` zones, a plugin's own CC map)

@@ -92,8 +92,20 @@ pub fn factory_bank() -> AcidBank {
         for (k, s) in p.steps.iter_mut().take(len as usize).enumerate() {
             let x = next();
             s.deg = DEGS[((next() * 8.0) as usize).min(7)];
-            s.oct = if x < 0.12 { 1 } else if x > 0.94 { -1 } else { 0 };
-            s.kind = if k > 0 && next() < 0.14 { kind::REST } else if k > 0 && next() < 0.08 { kind::TIE } else { kind::NOTE };
+            s.oct = if x < 0.12 {
+                1
+            } else if x > 0.94 {
+                -1
+            } else {
+                0
+            };
+            s.kind = if k > 0 && next() < 0.14 {
+                kind::REST
+            } else if k > 0 && next() < 0.08 {
+                kind::TIE
+            } else {
+                kind::NOTE
+            };
             s.acc = k % 4 == 0 && next() < 0.6 || next() < 0.15;
             s.slide = next() < 0.2;
             s.gate = [50u8, 60, 75, 40][((next() * 4.0) as usize).min(3)];

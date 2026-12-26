@@ -127,6 +127,8 @@ struct Scene {
     multi: bool,
     /// every second note comes from this MIDI channel (Instrument::note_channel, as plug.rs:178 tells it)
     note_chan: Option<u8>,
+    /// a MIDI device's per-channel expression (time s, channel, kind, value): Instrument::channel_expr
+    expr: Vec<(f32, u8, u8, f32)>,
     needs: Vec<String>,
     covers: Vec<String>,
 }
@@ -183,6 +185,7 @@ fn parse(text: &str) -> Spec {
                     "bankall" => s.bank_all = true,
                     "multi" => s.multi = true,
                     "notechan" => s.note_chan = Some(num(rest[0]) as u8),
+                    "expr" => s.expr.push((num(rest[0]) as f32, num(rest[1]) as u8, num(rest[2]) as u8, num(rest[3]) as f32)),
                     "needs" => s.needs.push(rest.join(" ")),
                     "covers" => s.covers.extend(rest.iter().map(|x| x.to_string())),
                     _ => panic!("unknown spec line: {line}"),
@@ -456,6 +459,12 @@ fn render(inst: Inst, s: &Scene, vals: &[(String, f64)]) -> (Vec<f32>, bool) {
         let beat = at as f64 / SR as f64 * BPM / 60.0;
         if s.audio_in {
             ins.set_audio_in(&input[at..end], &input[at..end]);
+        }
+        for &(t, ch, kind, v) in &s.expr {
+            let f = (t * SR) as usize;
+            if f >= at && f < end {
+                ins.channel_expr(ch, kind, v);
+            }
         }
         ins.process(&buf, &mut l[at..end], &mut r[at..end], &ProcessCtx { sample_rate: SR, bpm: BPM, beat, playing: playing(at) });
         at = end;

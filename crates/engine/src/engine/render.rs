@@ -539,7 +539,9 @@ impl Engine {
                 if !ch.frozen {
                     let x = crate::dsp::suite::gstudio::values(v, Some(&project));
                     let inst = crate::dsp::suite::gstudio::create(&x, project.bpm, sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
+                    let mut pi = crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link);
+                    pi.input = v.input;
+                    let _ = cmd_tx.push(Cmd::PlugAdd(pi));
                 }
                 continue;
             }
@@ -562,7 +564,9 @@ impl Engine {
                 if !ch.frozen {
                     let (x, layer) = crate::dsp::suite::vstudio::sent(v, &project);
                     let inst = crate::dsp::suite::vstudio::create_layered(ch.id, &x, layer.as_deref(), sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
+                    let mut pi = crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link);
+                    pi.input = v.input;
+                    let _ = cmd_tx.push(Cmd::PlugAdd(pi));
                 }
                 continue;
             }

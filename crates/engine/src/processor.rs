@@ -314,6 +314,12 @@ pub trait Instrument: Send {
     /// Notes it is not told about count as channel 1. Audio thread: no allocation.
     fn note_channel(&mut self, _id: i32, _ch: u8) {}
 
+    /// Expression on MIDI channel `ch` (0..15) from a MIDI device: `kind` 0 is channel pressure
+    /// (0..1), 1 timbre, CC 74 (0..1), 2 pitch bend (−1..1). An MPE instrument gives a member
+    /// channel's notes their own expression; others ignore it (the channel-wide bend and pressure
+    /// still reach them as before). Audio thread: no allocation.
+    fn channel_expr(&mut self, _ch: u8, _kind: u8, _value: f32) {}
+
     /// Extra stereo output `k` (`0..MAX_AUX_OUTS`) of the last [`Instrument::process`] call, as
     /// long as that block: what the instrument kept OUT of its main output for the host to route
     /// elsewhere (Chop's parts with their own outputs, each on a mixer insert). `None` when it

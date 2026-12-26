@@ -683,12 +683,12 @@ pub(super) fn make_resonator_fx(
 /// arrives there.
 fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::vstudio;
-    let want: Vec<(Id, vstudio::Sent)> = c
+    let want: Vec<(Id, (vstudio::Sent, Option<Id>))> = c
         .project
         .channels
         .iter()
         .filter(|ch| !ch.frozen)
-        .filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, vstudio::sent(v, &c.project))))
+        .filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, (vstudio::sent(v, &c.project), v.input))))
         .collect();
     let gone: Vec<Id> = c.vertex.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
     for id in gone {
@@ -698,22 +698,27 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
             c.keystone.remove(&id); // its Keystone slot goes with it
         }
     }
-    for (id, v) in want {
+    for (id, (v, input)) in want {
         match c.vertex.get(&id) {
             None => {
                 let inst = vstudio::create_layered(id, &v.0, v.1.as_deref(), sr, max_block);
-                send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
-                c.vertex.insert(id, v);
+                let mut pi = crate::plug::PlugInst::new(id, inst, max_block);
+                pi.input = input;
+                send(c, Cmd::PlugAdd(Box::new(pi)));
+                c.vertex.insert(id, (v, input));
             }
-            Some(old) if *old != v => {
-                let (values, layer) = (old.0 != v.0, old.1 != v.1);
+            Some((old, old_in)) if *old != v || *old_in != input => {
+                let (values, layer, moved) = (old.0 != v.0, old.1 != v.1, *old_in != input);
+                if moved {
+                    send(c, Cmd::PlugInput { chan: id, insert: input });
+                }
                 if values {
                     send(c, Cmd::PlugData { chan: id, data: vstudio::values_data(&v.0) });
                 }
                 if layer {
                     send(c, Cmd::PlugData { chan: id, data: vstudio::layer_data(v.1.as_deref(), sr, max_block) });
                 }
-                c.vertex.insert(id, v);
+                c.vertex.insert(id, (v, input));
             }
             _ => {}
         }

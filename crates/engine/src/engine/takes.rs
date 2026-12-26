@@ -341,17 +341,26 @@ impl Engine {
                     }
                 }
             }
-            MidiMsg::PitchBend { value, .. } => mf.send(Cmd::MidiBend(MidiMsg::bend_semitones(value))),
+            MidiMsg::PitchBend { ch, value } => {
+                mf.send(Cmd::MidiBend(MidiMsg::bend_semitones(value)));
+                mf.send(Cmd::MidiExpr { ch, kind: 2, value: (f32::from(value) / 8192.0).clamp(-1.0, 1.0) });
+            }
             MidiMsg::ModWheel { value, .. } => {
                 mf.send(Cmd::MidiMod(value as f32 / 127.0));
                 self.record_cc(1, value, gen, song, pat, count);
             }
             MidiMsg::AllNotesOff { .. } => mf.send(Cmd::MidiOff),
-            MidiMsg::Controller { cc, value, .. } => {
+            MidiMsg::Controller { ch, cc, value } => {
+                if cc == 74 {
+                    mf.send(Cmd::MidiExpr { ch, kind: 1, value: f32::from(value) / 127.0 });
+                }
                 mf.send(Cmd::MidiCc { cc, val: value });
                 self.record_cc(cc, value, gen, song, pat, count);
             }
-            MidiMsg::Pressure { value, .. } => mf.send(Cmd::MidiPressure(value as f32 / 127.0)),
+            MidiMsg::Pressure { ch, value } => {
+                mf.send(Cmd::MidiPressure(value as f32 / 127.0));
+                mf.send(Cmd::MidiExpr { ch, kind: 0, value: f32::from(value) / 127.0 });
+            }
         }
     }
 
