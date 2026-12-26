@@ -94,11 +94,16 @@ pub enum MidiMsg {
         cc: u8,
         value: u8,
     },
+    /// Channel aftertouch (pressure), 0..=127.
+    Pressure {
+        ch: u8,
+        value: u8,
+    },
 }
 
 impl MidiMsg {
     /// Decodes one raw MIDI message. A note-on with velocity 0 is a note-off. Anything
-    /// else (system messages, aftertouch, truncated data) is `None`. CC 1/64/120/123 keep
+    /// else (system messages, poly aftertouch, truncated data) is `None`. CC 1/64/120/123 keep
     /// their fixed meanings; every other controller decodes as [`MidiMsg::Controller`].
     pub fn parse(b: &[u8]) -> Option<Self> {
         let status = *b.first()?;
@@ -127,6 +132,7 @@ impl MidiMsg {
                 (cc, v) => Some(Self::Controller { ch, cc, value: v }),
             },
             0xE0 => Some(Self::PitchBend { ch, value: (((d2? as i16) << 7) | d1 as i16) - 8192 }),
+            0xD0 => Some(Self::Pressure { ch, value: d1 }),
             _ => None,
         }
     }
@@ -694,6 +700,11 @@ mod tests {
         assert_eq!(MidiMsg::parse(&[0xB0, 64, 64]), Some(MidiMsg::Sustain { ch: 0, down: true }));
         assert_eq!(MidiMsg::parse(&[0xB2, 64, 63]), Some(MidiMsg::Sustain { ch: 2, down: false }));
         assert_eq!(MidiMsg::parse(&[0xB0, 64, 0]), Some(MidiMsg::Sustain { ch: 0, down: false }));
+    }
+
+    #[test]
+    fn parses_channel_aftertouch() {
+        assert_eq!(MidiMsg::parse(&[0xD3, 100]), Some(MidiMsg::Pressure { ch: 3, value: 100 }));
     }
 
     #[test]

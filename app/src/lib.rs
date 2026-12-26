@@ -611,6 +611,102 @@ async fn master_listen(app: St<'_>, handle: AppHandle, fx_id: u64, target: Optio
     .map_err(es)?
 }
 
+/// Pulse's Perform Record: the pads played since the last take as a new pattern (one undo
+/// step); the pattern's id, or none when nothing was recorded.
+#[tauri::command]
+async fn pulse_take(app: St<'_>, chan_id: u64) -> R<Option<u64>> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.pulse_take(chan_id)).await.map_err(es)?
+}
+
+/// Pulse's Extract: pattern `pattern_id`'s notes, or recording `source_id`'s hits, become the
+/// channel's User groove (one undo step); how many hits it read.
+#[tauri::command]
+async fn pulse_extract_groove(app: St<'_>, chan_id: u64, pattern_id: Option<u64>, source_id: Option<u64>) -> R<usize> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.pulse_extract_groove(chan_id, pattern_id, source_id)).await.map_err(es)?
+}
+
+/// Vertex's "Loaded table" tuning from a Scala `.scl` or `.tun` file (`path` none clears it);
+/// one undo step. Answers the file's name.
+#[tauri::command]
+async fn vertex_tuning(app: St<'_>, chan_id: u64, path: Option<String>) -> R<Option<String>> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.vertex_tuning(chan_id, path.as_deref().map(std::path::Path::new))).await.map_err(es)?
+}
+
+/// Keystone's Teach overlay: the key channel `chan_id`'s Keystone plays in and its first bars'
+/// chords with their numerals.
+#[tauri::command]
+fn keystone_teach(app: St<'_>, chan_id: u64, bars: u32) -> R<serde_json::Value> {
+    let p = app.engine.project();
+    let s = wave_engine::dsp::suite::kstudio::state(&p, chan_id).ok_or("this channel has no Keystone")?;
+    let (key, bars) = wave_engine::dsp::suite::kstudio::teach(s, &p, chan_id, bars);
+    Ok(serde_json::json!({ "key": key, "bars": bars }))
+}
+
+/// Chop's Scatter (Vocal): the channel's slices placed as a new `bars`-bar pattern by the
+/// Scatter rows, `seed` re-rolling it (one undo step); the pattern's id, or none when no hit landed.
+#[tauri::command]
+async fn chop_scatter(app: St<'_>, chan_id: u64, bars: u32, seed: u32) -> R<Option<u64>> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.chop_scatter(chan_id, bars, seed)).await.map_err(es)?
+}
+
+/// Carve's Match: bands toward what Learn heard on the key input, or toward the saved curve
+/// (one undo step); returns how many bands it placed.
+#[tauri::command]
+async fn carve_match(app: St<'_>, fx_id: u64) -> R<usize> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.carve_match(fx_id)).await.map_err(es)?
+}
+
+/// Carve's Save reference: keeps the key input's learned curve on the effect.
+#[tauri::command]
+async fn carve_save_reference(app: St<'_>, fx_id: u64) -> R<()> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.carve_save_reference(fx_id)).await.map_err(es)?
+}
+
+/// Carve's Sketch: bands fitted to a drawn curve of `[Hz, dB]` points (one undo step).
+#[tauri::command]
+async fn carve_sketch(app: St<'_>, fx_id: u64, points: Vec<[f32; 2]>) -> R<usize> {
+    let e = app.engine.clone();
+    let pts: Vec<(f32, f32)> = points.iter().map(|p| (p[0], p[1])).collect();
+    tauri::async_runtime::spawn_blocking(move || e.carve_sketch(fx_id, &pts)).await.map_err(es)?
+}
+
+/// What a running Lens reads now (spectrum traces, K-meter); null when it isn't running.
+#[tauri::command]
+async fn lens_view(app: St<'_>, fx_id: u64) -> R<Value> {
+    let e = app.engine.clone();
+    let v = tauri::async_runtime::spawn_blocking(move || e.lens_view(fx_id)).await.map_err(es)?;
+    serde_json::to_value(v).map_err(es)
+}
+
+/// Crest's own Master assistant (engine `crest_assist`): renders what reaches Crest, sets its
+/// Master chain and drive for the Target (one undo step). Progress arrives as `crest-assist`
+/// `{fxId, progress}` events; `master_listen_cancel` stops it.
+#[tauri::command]
+async fn crest_assist(app: St<'_>, handle: AppHandle, fx_id: u64) -> R<Value> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        actions::MASTER_LISTEN_CANCEL.store(false, std::sync::atomic::Ordering::Relaxed);
+        let mut last = -1.0f32;
+        let mut progress = |p: f32| {
+            if p - last >= 0.02 || p >= 1.0 {
+                last = p;
+                let _ = handle.emit("crest-assist", json!({ "fxId": fx_id, "progress": p }));
+            }
+        };
+        let got = e.crest_assist(fx_id, &actions::MASTER_LISTEN_CANCEL, &mut progress);
+        actions::MASTER_LISTEN_CANCEL.store(false, std::sync::atomic::Ordering::Relaxed);
+        serde_json::to_value(got?).map_err(es)
+    })
+    .await
+    .map_err(es)?
+}
+
 /// Stops a running Master listen (it returns `cancelled` and changes nothing).
 #[tauri::command]
 fn master_listen_cancel() {
@@ -2844,6 +2940,16 @@ pub fn run(project_arg: Option<&str>) {
             auto_vocal,
             master_listen,
             master_listen_cancel,
+            carve_match,
+            pulse_take,
+            pulse_extract_groove,
+            chop_scatter,
+            keystone_teach,
+            vertex_tuning,
+            carve_save_reference,
+            carve_sketch,
+            lens_view,
+            crest_assist,
             sidechain,
             transport_play,
             transport_stop,

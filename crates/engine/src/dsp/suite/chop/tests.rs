@@ -719,6 +719,24 @@ fn every_stretch_and_perform_key_plays() {
 // ------------------------------------------------------------------ Vocal mode
 
 #[test]
+fn vocal_throw_echoes_a_dotted_eighth_later() {
+    let sr = 48_000.0;
+    let tail = |amt: f32| {
+        let v = with(&[(pr::MODE, pr::MODE_VOCAL as f32), (pr::THROW, amt), (pr::THROW_ON_ROW, 1.0), (pr::PLAY_ROW, 1.0)]);
+        let mut c = make(&v, vox(48_000), sr);
+        let frames = 96_000;
+        let (l, r) = run(&mut c, &[(0, note_on(36, 1.0, 1)), (4800, note_off(36, 1))], frames, 256, sr, 120.0, &[]);
+        (l, r)
+    };
+    let (dl, _) = tail(0.0);
+    let (wl, wr) = tail(100.0);
+    // at 120 BPM a dotted 8th is 0.375 s: the dry hit is long gone, the echo sounds
+    let echo = 18_000 + 4800;
+    let w = |x: &[f32]| peak(&x[echo..echo + 9600]);
+    assert!(w(&wl).max(w(&wr)) > 3.0 * w(&dl) + 1e-3, "echo {} vs dry {}", w(&wl).max(w(&wr)), w(&dl));
+}
+
+#[test]
 fn vocal_throw_sends_only_the_chosen_hits() {
     let sr = 48_000.0;
     let ev = [(0, note_on(36, 1.0, 1)), (100, note_on(37, 1.0, 2))];
@@ -916,9 +934,23 @@ fn lane_sampler(sr: f32) -> lanes::LaneSampler {
     let mut ls = lanes::LaneSampler::new();
     ls.prepare(sr, 2048);
     assert!(!ls.has(0));
-    ls.set_lane(0, Some(single(57.0, 1.0, sr as u32, true)));
+    ls.set_lane(0, Some(Box::new(single(57.0, 1.0, sr as u32, true))));
     assert!(ls.has(0) && !ls.has(1));
     ls
+}
+
+#[test]
+fn a_one_shot_lane_plays_as_the_analysed_one_does() {
+    let sr = 48_000.0;
+    let hits = [(1234, false, 0.0), (20_000, false, 12.0), (30_001, true, 0.0)];
+    let a = lanes_render(&mut lane_sampler(sr), &hits, 40_000, 512);
+    let mut ls = lanes::LaneSampler::new();
+    ls.prepare(sr, 2048);
+    let audio = single(57.0, 1.0, sr as u32, true).audio.unwrap();
+    ls.set_lane(0, Some(Box::new(analysis::one_shot(audio))));
+    let b = lanes_render(&mut ls, &hits, 40_000, 512);
+    assert!(peak(&b) > 0.1, "the one-shot lane plays");
+    assert!(max_diff(&a, &b) < 1e-4, "differs by {}", max_diff(&a, &b));
 }
 
 #[test]

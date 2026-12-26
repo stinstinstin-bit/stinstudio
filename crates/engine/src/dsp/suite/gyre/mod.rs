@@ -324,6 +324,8 @@ pub struct Gyre {
     k_env_down: f32,
     drawn: [f32; DRAWN_POINTS],
     note: bool,
+    /// The last played note's key (`note_events`), over the `midi_note` row when set.
+    played: Option<u8>,
     // band router
     split: [Splitter; 2],
     split_g: Smooth,
@@ -401,6 +403,7 @@ impl Gyre {
             k_env_down: 1.0,
             drawn,
             note: false,
+            played: None,
             split: [Splitter::default(); 2],
             split_g: Smooth::default(),
             split_cold: true,
@@ -521,7 +524,7 @@ impl Gyre {
             snap: false,
             discrete_ok: false,
             key_hz: if key == 0 { None } else { Some(note_hz(59.0 + key as f32)) },
-            midi_hz: note_hz(v[idx::MIDI_NOTE].round()),
+            midi_hz: note_hz(self.played.map_or(v[idx::MIDI_NOTE].round(), f32::from)),
         }
     }
 
@@ -1027,6 +1030,13 @@ impl Processor for Gyre {
     fn note_ons(&mut self, offsets: &[u32]) {
         if !offsets.is_empty() {
             self.note = true;
+        }
+    }
+
+    fn note_events(&mut self, ev: &[(u32, u8, f32)]) {
+        // key tracking follows the last note played
+        if let Some(&(_, key, _)) = ev.iter().rev().find(|e| e.2 > 0.0) {
+            self.played = Some(key);
         }
     }
 

@@ -6,7 +6,7 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { createCommandBackend, toF32 } from './commandBackend';
 import type { BeatRange } from '../lib/patLoop';
-import type { MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
+import type { CrestAssisted, LensView, MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
   ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, Relinked, RelinkSearch, StaffViewArgs, StaffViewResult,
   KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
@@ -242,6 +242,26 @@ export interface Backend {
   masterListen(args: { fxId: Id; target?: number; label?: string }, onProgress?: (p: number) => void): Promise<MasterListenResult>;
   /** Stops a running Master listen; it changes nothing. */
   masterListenCancel(): Promise<void>;
+  /** Pulse's Perform Record (engine `pulse_take`): the pads played since the last take as a new pattern; its id, or null when nothing was recorded. */
+  pulseTake(chanId: Id): Promise<Id | null>;
+  /** Pulse's Extract: a pattern's notes or a recording's hits become the User groove (one undo step); the hits read. */
+  pulseExtractGroove(chanId: Id, from: { patternId?: Id; sourceId?: Id }): Promise<number>;
+  /** Keystone's Teach overlay (engine `keystone_teach`): the key channel `chanId`'s Keystone plays in and its first `bars` bars' chords with their numerals. */
+  keystoneTeach(chanId: Id, bars: number): Promise<{ key: string; bars: { name: string; numeral?: string | null }[] }>;
+  /** Chop's Scatter (engine `chop_scatter`, Vocal mode): the slices placed as a new `bars`-bar pattern by the Scatter rows; `seed` re-rolls. Its id, or null when no hit landed. */
+  chopScatter(chanId: Id, bars: number, seed: number): Promise<Id | null>;
+  /** Carve's Match (engine `carve_match`): bands toward what Learn heard; how many it placed. Rejects with the reason (nothing learned yet). */
+  carveMatch(fxId: Id): Promise<number>;
+  /** Vertex's Loaded table tuning from a `.scl` or `.tun` file (null clears it); one undo step. Its file name, or null when cleared. */
+  vertexTuning(chanId: Id, path: string | null): Promise<string | null>;
+  /** Carve's Save reference: keeps the key input's learned curve on the effect. */
+  carveSaveReference(fxId: Id): Promise<void>;
+  /** Carve's Sketch: bands fitted to a drawn curve of [Hz, dB] points; how many it placed. */
+  carveSketch(fxId: Id, points: [number, number][]): Promise<number>;
+  /** What a running Lens reads now (spectrum traces, K-meter), or null when it isn't running. */
+  lensView(fxId: Id): Promise<LensView | null>;
+  /** Crest's own Master assistant (engine `crest_assist`): progress 0..1 through `onProgress`; `masterListenCancel` stops it. */
+  crestAssist(fxId: Id, onProgress?: (p: number) => void): Promise<CrestAssisted>;
   /** FL's "Sidechain to ▸" and the Compressor window's source menu, as one command (`stinstudio sidechain`):
    *  with `fxId`, that Compressor listens to `from` (`off`: back to its own input); with `from`/`to`, the
    *  target's first free Compressor is keyed or a ducking one is added (`added`); `off` without `fxId`: every
@@ -360,6 +380,8 @@ export interface Backend {
   style(cmd: StyleCmd, args: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** Native "open" dialog for a .stinstyle file; null when cancelled. */
   pickStyleFile(): Promise<string | null>;
+  /** A tuning file for Vertex's Loaded table: Scala `.scl` or `.tun`. */
+  pickTuningFile(): Promise<string | null>;
   /** Native "save" dialog for a .stinstyle file, suggesting `name`; null when cancelled. */
   pickStyleSave(name: string): Promise<string | null>;
   /** FX chain presets in the user's library, by name, and the folder they are kept in. */
@@ -767,6 +789,10 @@ export function tauriBackend(): Backend {
     },
     async pickMusicXmlFile() {
       const r = await invoke<string | string[] | null>('plugin:dialog|open', { options: { multiple: false, directory: false, filters: [{ name: 'MusicXML', extensions: ['musicxml', 'xml'] }] } });
+      return r == null ? null : Array.isArray(r) ? r[0] ?? null : r;
+    },
+    async pickTuningFile() {
+      const r = await invoke<string | string[] | null>('plugin:dialog|open', { options: { multiple: false, directory: false, filters: [{ name: 'Tuning', extensions: ['scl', 'tun'] }] } });
       return r == null ? null : Array.isArray(r) ? r[0] ?? null : r;
     },
     async pickStyleFile() {

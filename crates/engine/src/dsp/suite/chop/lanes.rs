@@ -20,7 +20,7 @@ use super::voice::{Live, NoteSet, Pool, Set};
 use crate::dsp::suite::kit;
 
 /// Lanes one sampler can hold.
-pub const MAX_LANES: usize = 16;
+pub const MAX_LANES: usize = crate::dsp::suite::pulse::params::N_LANES;
 /// Hits and chokes one lane can queue for one block.
 pub const MAX_PENDING: usize = 64;
 /// Choke fade.
@@ -83,14 +83,14 @@ impl LaneSampler {
     }
 
     /// Loads (or with `None` clears) a lane's recording; returns the old one to drop off the
-    /// audio thread. Between blocks or off the audio thread; the lane's voices stop.
-    pub fn set_lane(&mut self, lane: usize, d: Option<ChopData>) -> Option<Box<ChopData>> {
+    /// audio thread. Between blocks or off the audio thread (no allocation); the lane's voices stop.
+    pub fn set_lane(&mut self, lane: usize, d: Option<Box<ChopData>>) -> Option<Box<ChopData>> {
         let l = self.lanes.get_mut(lane)?;
         if let Some(p) = l.pool.as_mut() {
             p.kill_all();
         }
         l.n = 0;
-        std::mem::replace(&mut l.data, d.map(Box::new))
+        std::mem::replace(&mut l.data, d)
     }
 
     /// Sizes every lane's voices for `sample_rate` (the only allocation).
@@ -203,5 +203,8 @@ impl super::super::pulse::SampleLayer for LaneSampler {
     }
     fn render(&mut self, lane: usize, out: &mut [f32]) {
         LaneSampler::render(self, lane, out);
+    }
+    fn set_lane(&mut self, lane: usize, d: Option<Box<ChopData>>) -> Option<Box<ChopData>> {
+        LaneSampler::set_lane(self, lane, d)
     }
 }

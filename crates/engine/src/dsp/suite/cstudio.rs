@@ -501,6 +501,7 @@ pub fn face() -> SuiteFace {
         tips: TIPS.iter().map(|&(r, s)| (t[r].id, s)).collect(),
         presets: cpre::PRESETS.iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect(),
         sub: None,
+        hidden: Vec::new(),
     }
 }
 
@@ -547,6 +548,7 @@ pub fn upgrade(c: &mut Channel) -> bool {
                 layer_b: None,
                 multi: None,
                 input: None,
+                ..Default::default()
             });
             true
         }

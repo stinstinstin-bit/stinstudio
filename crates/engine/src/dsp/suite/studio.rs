@@ -76,6 +76,10 @@ pub struct SuiteFace {
     /// A mode whose face depends on another row (Grip's Legacy: the old effect it runs).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sub: Option<SubFaces>,
+    /// Rows the panel leaves out: the engine fills them (the song's key, scale, drop, chord)
+    /// or they only play elsewhere (Grove's voice rows on an insert, which runs Audio in only).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<&'static str>,
 }
 
 /// The faces of mode `at`, picked by row `row`'s value (one list of row ids per option).
@@ -170,7 +174,34 @@ pub fn face(kind: FxKind) -> Option<SuiteFace> {
         _ => None,
     };
     let presets = suite_presets(kind).iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect();
-    Some(SuiteFace { mode, faces, tips, presets, sub })
+    Some(SuiteFace { mode, faces, tips, presets, sub, hidden: hidden_rows(kind) })
+}
+
+/// The rows an insert's panel leaves out (see [`SuiteFace::hidden`]).
+pub fn hidden_rows(kind: FxKind) -> Vec<&'static str> {
+    let Some(t) = table(kind) else { return Vec::new() };
+    let ids: &[&str] = match kind {
+        FxKind::Expanse => &["song_key", "song_scale", "song_drop"],
+        FxKind::Gyre => &["song_key"],
+        // Edit's work happens in the clip pitch editor its panel opens (no second editor)
+        FxKind::Lyric => &[
+            "song_key",
+            "song_scale",
+            "song_chord",
+            "edit.tool",
+            "edit.tidy",
+            "edit.drift",
+            "edit.wobble",
+            "edit.even",
+            "edit.snap",
+            "edit.ref",
+            "edit.ab",
+        ],
+        FxKind::Lens => &["limited"],
+        FxKind::Grove => &["mode", "song_key", "song_scale"],
+        _ => &[],
+    };
+    t.iter().map(|d| d.id).filter(|id| ids.contains(id) || (kind == FxKind::Grove && grove::params::voice_only(id))).collect()
 }
 
 /// Carve's face tooltips (plain words), by row id.
@@ -265,6 +296,37 @@ pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
     v
 }
 
+/// Forge's Morph B side as a value set (`Some(None)`: a Forge with nothing stored; `None`:
+/// not a Forge). The stored rows over the defaults, filled from the song like the A side.
+pub fn morph_values(fx: &Fx, p: &Project) -> Option<Option<Vec<f32>>> {
+    if fx.kind != FxKind::Forge {
+        return None;
+    }
+    Some(fx.morph.as_ref().map(|m| {
+        let b = Fx { params: m.clone(), morph: None, original: None, ..fx.clone() };
+        values(&b, Some(p))
+    }))
+}
+
+/// What hands Forge its Morph B side (`swap_data`): the snapshot, or the clear.
+pub fn morph_data(b: Option<&[f32]>) -> FxData {
+    match b {
+        Some(v) => {
+            let mut arr = Box::new([0.0f32; forge::params::N]);
+            let n = v.len().min(forge::params::N);
+            arr[..n].copy_from_slice(&v[..n]);
+            Box::new(forge::MorphB(arr))
+        }
+        None => Box::new(forge::MorphClear),
+    }
+}
+
+/// The song key for a device that takes it by method (Forge, Contour, Carve), sent again when
+/// the song's key or scale changes; `None` for the others.
+pub fn song_data(kind: FxKind, p: &Project) -> Option<kit::SongData> {
+    matches!(kind, FxKind::Forge | FxKind::Contour | FxKind::Carve).then_some(kit::SongData { key: p.key, scale: p.scale })
+}
+
 /// The song key's row value: 0 = none, 1..12 = C..B.
 fn song_key(p: &Project) -> f32 {
     p.key.map_or(0.0, |k| f32::from(k.min(11)) + 1.0)
@@ -330,6 +392,8 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
         FxKind::Forge => {
             let mut f = forge::Forge::default();
             f.set_song_key(p.key);
+            // Render quality (`os.render`) applies only to an offline render
+            f.set_offline(offline);
             Box::new(f)
         }
         FxKind::Expanse => {
@@ -344,7 +408,11 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
             Box::new(c)
         }
         FxKind::Grip => Box::new(grip::Grip::new()),
-        FxKind::Carve => Box::new(carve::Carve::new()),
+        FxKind::Carve => {
+            let mut c = carve::Carve::new();
+            c.set_root_ratio(carve::root_ratio_for(p.key));
+            Box::new(c)
+        }
         FxKind::Crest => {
             let mut c = crest::Crest::new();
             c.set_offline(offline);
@@ -377,6 +445,10 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
     // a Contour on its Classic Warp voice: Warp's maps, as the engine hands them to a Warp
     if let Some(m) = fx.maps.as_ref().filter(|_| fx.kind == FxKind::Contour) {
         let _ = pr.swap_data(Box::new(m.clone()));
+    }
+    // a Forge with Morph's B side stored
+    if let Some(Some(b)) = morph_values(fx, p) {
+        let _ = pr.swap_data(morph_data(Some(&b)));
     }
     Some(pr)
 }
@@ -926,6 +998,8 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
         // Crest's Legacy Master keeps what the Master's last listen decided
         listen: old.listen.clone().filter(|_| old.kind == FxKind::Master),
         original: Some(Box::new(original)),
+        morph: None,
+        curve: None,
     })
 }
 

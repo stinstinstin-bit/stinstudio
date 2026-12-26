@@ -778,6 +778,7 @@ pub fn cases() -> Vec<Case> {
                         layer_b: None,
                         multi: None,
                         input: None,
+                        ..Default::default()
                     }),
                 },
             },
@@ -808,6 +809,7 @@ pub fn cases() -> Vec<Case> {
                         layer_b: None,
                         multi: None,
                         input: Some(input),
+                        ..Default::default()
                     }),
                 },
             },

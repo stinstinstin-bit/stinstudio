@@ -12,11 +12,15 @@
 //! pattern, a printed pattern ([`print`]) and a hand-written line all sound the same.
 //!
 //! The sequencer runs while a key is held, on its own sample clock started by the first key
-//! (like the arp), so its steps fall on the same samples whatever the block size. The held key
-//! transposes the line: holding the base note plays it as written.
+//! (like the arp), so its steps fall on the same samples whatever the block size. The line is
+//! written at its base note; the held key transposes it from C1 ([`HOLD_REF`]): holding C1 plays
+//! it where it is written, so moving the base moves the line's register.
 
 use super::arp::ArpOut;
 use super::params::{self as pr, acid_step, q, ACIDSEQ, ACID_STEPS, ARP_BEATS, SCALE_STEPS};
+
+/// The held key that plays a line where it is written (C1, the base note's default).
+pub const HOLD_REF: i32 = 36;
 
 /// Velocity of an accented step (Keystone's convention: accent = velocity ≥ 0.85).
 pub const ACCENT_VEL: f32 = 1.0;
@@ -67,6 +71,49 @@ impl Default for Pattern {
 #[derive(Clone, Debug, Default)]
 pub struct AcidBank {
     pub patterns: [Pattern; 16],
+}
+
+/// The factory bank: sixteen 303 lines in the song key's scale (Acid pattern 1–16 plays one, Acid
+/// chain runs on through the next ones). Each is 16 steps of roots, fifths and octave jumps with
+/// accents, slides and rests, made from a fixed seed so a song always hears the same lines.
+pub fn factory_bank() -> AcidBank {
+    let mut patterns = [Pattern::default(); 16];
+    for (i, p) in patterns.iter_mut().enumerate() {
+        let mut r = 0x2545_F491u32.wrapping_mul(i as u32 + 1) | 1;
+        let mut next = move || {
+            r ^= r << 13;
+            r ^= r >> 17;
+            r ^= r << 5;
+            (r >> 8) as f32 / (1u32 << 24) as f32
+        };
+        // the line's palette: mostly the root, then the 3rd, 5th and 7th degrees
+        const DEGS: [i8; 8] = [0, 0, 0, 0, 2, 4, 6, 7];
+        let len = [16u8, 16, 16, 8, 16, 16, 12, 16][i % 8];
+        for (k, s) in p.steps.iter_mut().take(len as usize).enumerate() {
+            let x = next();
+            s.deg = DEGS[((next() * 8.0) as usize).min(7)];
+            s.oct = if x < 0.12 {
+                1
+            } else if x > 0.94 {
+                -1
+            } else {
+                0
+            };
+            s.kind = if k > 0 && next() < 0.14 {
+                kind::REST
+            } else if k > 0 && next() < 0.08 {
+                kind::TIE
+            } else {
+                kind::NOTE
+            };
+            s.acc = k % 4 == 0 && next() < 0.6 || next() < 0.15;
+            s.slide = next() < 0.2;
+            s.gate = [50u8, 60, 75, 40][((next() * 4.0) as usize).min(3)];
+            s.chance = 100;
+        }
+        p.len = len;
+    }
+    AcidBank { patterns }
 }
 
 /// Step `i` of the panel pattern, read from the parameter values.
@@ -563,7 +610,7 @@ impl AcidSeq {
         let holds_on = |s: &Step| next.kind == kind::TIE || (s.slide && next.kind == kind::NOTE);
         if plays {
             let held = self.held[self.nheld - 1] as i32;
-            let key = step_key(&s, set.base, set.root, set.scale, set.transpose, held - set.base);
+            let key = step_key(&s, set.base, set.root, set.scale, set.transpose, held - HOLD_REF);
             self.id = self.id.wrapping_sub(1).min(-1_000_000);
             let id = self.id;
             // a note still sounding (slid or tied into this one) ends just after this one starts

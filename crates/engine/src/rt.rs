@@ -663,6 +663,9 @@ pub struct Graph {
     /// Per insert index: the frame offsets of this block's note-ons on channels routed to it
     /// (capacity `pump::MAX_NOTE_ONS`, only for inserts something listens to).
     pub note_ons: Vec<Vec<u32>>,
+    /// Per insert index: this block's notes with their keys and velocities (velocity 0 = a
+    /// note's end), for effects that follow what is played (`Processor::note_events`).
+    pub note_evs: Vec<Vec<(u32, u8, f32)>>,
 }
 
 /// One sidechain source's buffers for the current block (`Graph::keys`): the insert's
@@ -727,6 +730,7 @@ impl Graph {
             depth,
             keys: vec![],
             note_ons: vec![],
+            note_evs: vec![],
         }
     }
 
@@ -737,6 +741,9 @@ impl Graph {
             (0..self.inserts.len()).map(|k| if sources.contains(&k) { KeyBuf::new(max_block) } else { KeyBuf::default() }).collect();
         self.note_ons = (0..self.inserts.len())
             .map(|k| if sources.contains(&k) { Vec::with_capacity(crate::dsp::pump::MAX_NOTE_ONS) } else { vec![] })
+            .collect();
+        self.note_evs = (0..self.inserts.len())
+            .map(|k| if sources.contains(&k) { Vec::with_capacity(2 * crate::dsp::pump::MAX_NOTE_ONS) } else { vec![] })
             .collect();
         for &k in sources {
             if let Some(ins) = self.inserts.get_mut(k) {
@@ -1959,6 +1966,15 @@ pub enum Cmd {
     MidiOff,
     /// Live MIDI mod wheel (CC 1), 0..1.
     MidiMod(f32),
+    /// Channel aftertouch 0..1 (live MIDI), for effects that follow it (Forge's source).
+    MidiPressure(f32),
+    /// A MIDI device's per-channel expression (channel 0..15; kind 0 pressure, 1 timbre, 2 bend),
+    /// for MPE instruments ([`crate::processor::Instrument::channel_expr`]).
+    MidiExpr {
+        ch: u8,
+        kind: u8,
+        value: f32,
+    },
     /// Live MIDI controller change, raw 7-bit value: a learned CC moves its parameter, any
     /// other goes to the instruments.
     MidiCc {
@@ -3082,7 +3098,7 @@ impl Rt {
                                     return;
                                 }
                             }
-                            self.voices.taps.push(Dest::Insert(ins), 0);
+                            self.voices.taps.push(Dest::Insert(ins), 0, key, vel);
                             if ch.kind == VoiceKind::Synth {
                                 if let Some(s) = self.synths.get(chan) {
                                     s.key_down(key, vel, Dest::Insert(ins));
@@ -3102,6 +3118,13 @@ impl Rt {
                                 mout(&mut self.midi_out_tx, self.block_t0, self.sr, 0, chan, crate::midi::MidiOutEv::note_off(och, key));
                                 return;
                             }
+                            // the key's end, where its note-on went, for effects following held notes
+                            let to = if self.pat_play.is_some() {
+                                ch.insert.unwrap_or(0)
+                            } else {
+                                ch.insert.or(ch.heard).or(ins).unwrap_or(ch.home)
+                            };
+                            self.voices.taps.push_off(Dest::Insert(to), 0, key);
                         }
                         if self.live.owns(chan) {
                             let mut o = crate::chanfunc::Out {
@@ -3134,7 +3157,10 @@ impl Rt {
                     self.voices.set_cc(1, v);
                     self.synths.set_wheel(v);
                     self.plugs.set_wheel(v);
+                    self.fx_midi(Some(1), v);
                 }
+                Cmd::MidiPressure(v) => self.fx_midi(None, v),
+                Cmd::MidiExpr { ch, kind, value } => self.plugs.channel_expr(ch, kind, value),
                 Cmd::MidiCc { cc, val } => {
                     // a learned CC moves its parameter; any other reaches the instruments (a
                     // Chop Multi's or a Keys channel's `*_onccN` zones, a plugin's own CC map)
@@ -3144,6 +3170,7 @@ impl Rt {
                         let v = val.min(127) as f32 / 127.0;
                         self.voices.set_cc(cc, v);
                         self.plugs.set_cc(cc, v);
+                        self.fx_midi(Some(cc), v);
                     }
                 }
                 Cmd::CcArm { cc, anchor } => self.cc_arms[cc as usize] = Some(anchor),
@@ -3744,6 +3771,18 @@ impl Rt {
     }
 
     /// Every held key is let go (live keys, the pedal): what sounds goes into its release.
+    /// A live MIDI controller to every insert effect (Forge's mod wheel, expression and
+    /// aftertouch sources).
+    fn fx_midi(&mut self, cc: Option<u8>, v: f32) {
+        for ins in self.graph.inserts.iter_mut() {
+            for slot in ins.fx.iter_mut() {
+                if let Some(p) = slot.proc.as_mut() {
+                    p.midi_ctl(cc, v);
+                }
+            }
+        }
+    }
+
     fn release_keys(&mut self) {
         self.live.all_off();
         self.voices.all_notes_off();
@@ -4435,9 +4474,12 @@ impl Rt {
             for v in g.note_ons.iter_mut() {
                 v.clear();
             }
+            for v in g.note_evs.iter_mut() {
+                v.clear();
+            }
             let mut keep = 0;
             for e in 0..taps.n {
-                let (dest, off) = taps.ev[e];
+                let (dest, off, key, vel) = taps.ev[e];
                 if (off as usize) < n {
                     // a muted track's notes do not play, so they trigger nothing either
                     let k = match dest {
@@ -4445,14 +4487,21 @@ impl Rt {
                         Dest::Track(t) => g.tracks.get(t).filter(|t| t.on).map(|t| t.insert),
                         Dest::Click => None,
                     };
-                    if let Some(v) = k.and_then(|k| g.note_ons.get_mut(k)) {
-                        // a chord is one onset; the list is capped (allocated off the audio thread)
-                        if v.len() < v.capacity() && !v.contains(&off) {
-                            v.push(off);
+                    if vel > 0.0 {
+                        if let Some(v) = k.and_then(|k| g.note_ons.get_mut(k)) {
+                            // a chord is one onset; the list is capped (allocated off the audio thread)
+                            if v.len() < v.capacity() && !v.contains(&off) {
+                                v.push(off);
+                            }
+                        }
+                    }
+                    if let Some(v) = k.and_then(|k| g.note_evs.get_mut(k)) {
+                        if v.len() < v.capacity() {
+                            v.push((off, key, vel));
                         }
                     }
                 } else {
-                    taps.ev[keep] = (dest, off - n as u32);
+                    taps.ev[keep] = (dest, off - n as u32, key, vel);
                     keep += 1;
                 }
             }
@@ -4463,6 +4512,7 @@ impl Rt {
                 for slot in ins.fx.iter_mut() {
                     if let (Some(k), Some(p)) = (slot.key, slot.proc.as_mut()) {
                         p.note_ons(g.note_ons.get(k).map(|v| &v[..]).unwrap_or(&[]));
+                        p.note_events(g.note_evs.get(k).map(|v| &v[..]).unwrap_or(&[]));
                     }
                 }
             }
@@ -5163,7 +5213,10 @@ pub(crate) fn play(
     if ch.frozen || !crate::chanfunc::in_range(&ch.func, key) {
         return;
     }
-    voices.taps.push(dest, delay);
+    voices.taps.push(dest, delay, key, vel);
+    if let Some(s) = end.seconds() {
+        voices.taps.push_off(dest, delay.saturating_add((s.max(0.0) * sr) as u32), key);
+    }
     // mono: the new note stops what the channel sounds (a synth or plugin channel's pattern
     // notes are cut short when the timeline is built: see `chanfunc::apply`)
     if ch.func.mono && matches!(ch.kind, VoiceKind::Sample | VoiceKind::Keys | VoiceKind::MusicBox | VoiceKind::Resonator) {

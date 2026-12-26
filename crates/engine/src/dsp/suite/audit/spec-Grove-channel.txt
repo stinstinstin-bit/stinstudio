@@ -1,0 +1,44 @@
+# Grove on a channel (gstudio::create, the instrument path): the rows quiet there in the plain pass
+# (Layers and Morph, 4 notes) that spec-Grove.txt's `instrument` scenes did not already prove on this
+# same path. Audio in on a channel plays the insert named by GroveState::input, handed over through
+# Instrument::set_audio_in (grove/mod.rs:1139 -> set_channel_input 804); `audioin` feeds a drum loop
+# there, as the engine does one block late.
+
+scene ch-audio-in
+  mode 2                    # Audio in reads only build_inctl's rows (grove/mod.rs:674-718)
+  audioin
+  covers ai_engine ai_gain ai_mix ai_gsize ai_gdens ai_gspray ai_gsteps ai_gdir ai_freeze ai_key ai_voice ai_decay ai_bright ai_inharm ai_shimmer ai_pulse_rate ai_level grain_steps
+
+scene ch-ai-pulse
+  mode 2
+  audioin
+  set ai_pulse_rate 3       # Off skips the Pulse (audio_in.rs:221)
+  secs 2
+  covers ai_pulse_shape ai_pulse_depth ai_pulse_target
+
+scene ch-ai-scale-song
+  mode 2
+  audioin
+  set field_x 100           # toward Resonate
+  set ai_voice 2            # Scale voicing (Fifths ignores the scale)
+  set ai_key 1              # ai_scale is read with a key; song_key/song_scale with ai_key/ai_scale at Song
+  covers ai_scale
+
+scene ch-ai-song
+  mode 2
+  audioin
+  set field_x 100
+  set ai_voice 2            # ai_key 0 and ai_scale 0 (Song) read the song rows (audio_in.rs:202-203)
+  set song_key 10           # the song scale only counts with a song key
+  covers song_key song_scale
+
+scene ch-pump
+  mode 0                    # the channel's own voices: curve and rate only while Pump > 0 (grove/mod.rs:963)
+  set pump 60
+  covers pump_curve pump_rate
+
+scene ch-path
+  mode 0
+  set path 1                # Circle: length and depth only with a path (grove/mod.rs:416-443)
+  secs 2
+  covers path_bars path_depth

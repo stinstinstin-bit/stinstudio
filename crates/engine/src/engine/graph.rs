@@ -119,6 +119,20 @@ impl Engine {
             for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| f.kind.is_suite() && fresh.contains(&f.id)) {
                 c.sent_suite.insert(f.id, crate::dsp::suite::studio::values(f, Some(&c.project)));
             }
+            // a fresh Forge was built with its Morph B side
+            c.sent_morph.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
+            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| fresh.contains(&f.id)) {
+                if let Some(b) = crate::dsp::suite::studio::morph_values(f, &c.project) {
+                    c.sent_morph.insert(f.id, b);
+                }
+            }
+            // a fresh device was built in the song's key
+            c.sent_song.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
+            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| fresh.contains(&f.id)) {
+                if let Some(s) = crate::dsp::suite::studio::song_data(f.kind, &c.project) {
+                    c.sent_song.insert(f.id, s);
+                }
+            }
             send(c, Cmd::Graph(Box::new(graph)));
             send_suite(c);
         } else {
@@ -383,6 +397,22 @@ pub(crate) fn sample_audio(store: &SourceStore, chans: &[Channel]) -> HashMap<Id
                 .filter(|id| !store.is_held(*id))
                 .filter_map(|id| store.get(id).map(|a| (id, a.clone()))),
         )
+        // Vertex's loaded sample and User wavetables
+        .chain(
+            chans
+                .iter()
+                .filter_map(crate::dsp::suite::vstudio::full)
+                .flat_map(|v| v.sample.into_iter().chain(v.tables.values().copied()))
+                .filter_map(|id| store.get(id).map(|a| (id, a.clone()))),
+        )
+        // Pulse's lanes play their sample layers' recordings
+        .chain(
+            chans
+                .iter()
+                .filter_map(crate::dsp::suite::pstudio::full)
+                .flat_map(|v| v.samples.values().copied())
+                .filter_map(|id| store.get(id).map(|a| (id, a.clone()))),
+        )
         .collect()
 }
 
@@ -451,6 +481,32 @@ fn send_suite(c: &mut Core) {
             }
             c.sent_suite.insert(id, v);
         }
+    }
+    // the song key for the devices that take it by method: a running one hears a key change
+    let songs: Vec<(Id, crate::dsp::suite::kit::SongData)> = c
+        .project
+        .inserts
+        .iter()
+        .flat_map(|m| m.fx.iter())
+        .filter_map(|f| crate::dsp::suite::studio::song_data(f.kind, &c.project).map(|s| (f.id, s)))
+        .filter(|(id, s)| c.sent_song.get(id) != Some(s))
+        .collect();
+    for (id, s) in songs {
+        send(c, Cmd::FxData { fx: id, data: Box::new(s) });
+        c.sent_song.insert(id, s);
+    }
+    // Forge's Morph B side, stored or cleared
+    let morphs: Vec<(Id, Option<Vec<f32>>)> = c
+        .project
+        .inserts
+        .iter()
+        .flat_map(|m| m.fx.iter())
+        .filter_map(|f| crate::dsp::suite::studio::morph_values(f, &c.project).map(|b| (f.id, b)))
+        .filter(|(id, b)| c.sent_morph.get(id) != Some(b))
+        .collect();
+    for (id, b) in morphs {
+        send(c, Cmd::FxData { fx: id, data: crate::dsp::suite::studio::morph_data(b.as_deref()) });
+        c.sent_morph.insert(id, b);
     }
 }
 
@@ -635,13 +691,19 @@ pub(super) fn make_resonator_fx(
 /// arrives there.
 fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::vstudio;
-    let want: Vec<(Id, vstudio::Sent)> = c
+    let want: Vec<(Id, (vstudio::Sent, Option<Id>, vstudio::FilesKey))> = c
         .project
         .channels
         .iter()
         .filter(|ch| !ch.frozen)
-        .filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, vstudio::sent(v, &c.project))))
+        .filter_map(|ch| vstudio::full(ch).map(|v| (ch.id, (vstudio::sent(v, &c.project), v.input, vstudio::files_key(v)))))
         .collect();
+    let files = |c: &Core, id: Id| -> Vec<crate::processor::FxData> {
+        match c.project.channel(id).and_then(vstudio::full) {
+            Some(v) => vstudio::files_data(v, &|s| c.sources.get(s).cloned()),
+            None => vec![],
+        }
+    };
     let gone: Vec<Id> = c.vertex.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
     for id in gone {
         c.vertex.remove(&id);
@@ -650,22 +712,44 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
             c.keystone.remove(&id); // its Keystone slot goes with it
         }
     }
-    for (id, v) in want {
-        match c.vertex.get(&id) {
+    for (id, (v, input, fk)) in want {
+        match c.vertex.get(&id).cloned() {
             None => {
-                let inst = vstudio::create_layered(id, &v.0, v.1.as_deref(), sr, max_block);
-                send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
-                c.vertex.insert(id, v);
+                let mut inst = vstudio::create_layered(id, &v.0, v.1.as_deref(), sr, max_block);
+                for d in vstudio::suite_slots(&v.0, &c.project, sr).into_iter().chain(files(c, id)) {
+                    let _ = inst.swap_data(d);
+                }
+                let mut pi = crate::plug::PlugInst::new(id, inst, max_block);
+                pi.input = input;
+                send(c, Cmd::PlugAdd(Box::new(pi)));
+                c.vertex.insert(id, (v, input, fk));
             }
-            Some(old) if *old != v => {
-                let (values, layer) = (old.0 != v.0, old.1 != v.1);
+            Some((old, old_in, old_fk)) if old != v || old_in != input || old_fk != fk => {
+                let (values, layer, moved, refile) = (old.0 != v.0, old.1 != v.1, old_in != input, old_fk != fk);
+                if refile {
+                    for d in files(c, id) {
+                        send(c, Cmd::PlugData { chan: id, data: d });
+                    }
+                }
+                // a Suite slot that picks another engine gets it built here
+                let slots: Vec<(usize, usize)> = (0..crate::dsp::suite::vertex::suite_slot::N_SUITE)
+                    .filter(|k| vstudio::suite_engine(&old.0, *k) != vstudio::suite_engine(&v.0, *k))
+                    .map(|k| (k, vstudio::suite_engine(&v.0, k)))
+                    .collect();
+                for (k, e) in slots {
+                    let d = vstudio::suite_slot_data(k, e, &c.project, sr);
+                    send(c, Cmd::PlugData { chan: id, data: d });
+                }
+                if moved {
+                    send(c, Cmd::PlugInput { chan: id, insert: input });
+                }
                 if values {
                     send(c, Cmd::PlugData { chan: id, data: vstudio::values_data(&v.0) });
                 }
                 if layer {
                     send(c, Cmd::PlugData { chan: id, data: vstudio::layer_data(v.1.as_deref(), sr, max_block) });
                 }
-                c.vertex.insert(id, v);
+                c.vertex.insert(id, (v, input, fk));
             }
             _ => {}
         }
@@ -678,14 +762,22 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
 /// instance, unless a hosted plugin or Vertex took its place in the same sync.
 fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::pstudio;
-    let want: Vec<(Id, Vec<f32>, pstudio::BankKey)> = c
+    // a lane's recording counts as sent once it is loaded (one not yet in the store is sent later)
+    let samples = |c: &Core, v: &crate::model::PulseState| -> Vec<(u32, Id)> {
+        pstudio::samples_key(v).into_iter().filter(|(_, s)| c.sources.get(*s).is_some()).collect()
+    };
+    let want: Vec<(Id, Vec<f32>, pstudio::BankKey, Vec<(u32, Id)>, Option<Vec<f32>>)> = c
         .project
         .channels
         .iter()
         .filter(|ch| !ch.frozen)
-        .filter_map(|ch| pstudio::full(ch).map(|v| (ch.id, pstudio::values(v, Some(&c.project)), pstudio::bank_key(v))))
+        .filter_map(|ch| {
+            pstudio::full(ch)
+                .map(|v| (ch.id, pstudio::values(v, Some(&c.project)), pstudio::bank_key(v), samples(c, v), v.user_groove.clone()))
+        })
         .collect();
-    let gone: Vec<Id> = c.pulse.keys().filter(|id| !want.iter().any(|(w, _, _)| w == *id)).copied().collect();
+    let lane_data = |c: &Core, s: Id| c.sources.get(s).cloned().map(pstudio::lane_data);
+    let gone: Vec<Id> = c.pulse.keys().filter(|id| !want.iter().any(|(w, ..)| w == *id)).copied().collect();
     for id in gone {
         c.pulse.remove(&id);
         if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) {
@@ -693,24 +785,46 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
             c.keystone.remove(&id); // its Keystone slot goes with it
         }
     }
-    for (id, v, k) in want {
+    for (id, v, k, s, ug) in want {
         let bank = |c: &Core| c.project.channel(id).and_then(pstudio::full).map(pstudio::bank).unwrap_or_default();
         match c.pulse.get(&id) {
             None => {
-                let inst = pstudio::create(&v, bank(c), sr, max_block);
+                let loaded = s.iter().filter_map(|(l, src)| lane_data(c, *src).map(|d| (*l as usize, d))).collect();
+                let mut inst = pstudio::create(&v, bank(c), loaded, sr, max_block);
+                if let Some(p) = c.project.channel(id).and_then(pstudio::full) {
+                    let _ = inst.swap_data(pstudio::user_groove(p));
+                }
                 send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
-                c.pulse.insert(id, (v, k));
+                c.pulse.insert(id, (v, k, s, ug));
             }
-            Some((old_v, old_k)) => {
-                let (new_v, new_k) = (*old_v != v, *old_k != k);
+            Some((old_v, old_k, old_s, old_ug)) => {
+                let (new_v, new_k, new_s, new_ug) = (*old_v != v, *old_k != k, *old_s != s, *old_ug != ug);
+                // each lane whose recording changed or went
+                let lanes: Vec<(u32, Option<Id>)> = if new_s {
+                    let mut l: Vec<(u32, Option<Id>)> = s.iter().filter(|x| !old_s.contains(x)).map(|(l, src)| (*l, Some(*src))).collect();
+                    l.extend(old_s.iter().filter(|(ol, _)| !s.iter().any(|(nl, _)| nl == ol)).map(|(ol, _)| (*ol, None)));
+                    l
+                } else {
+                    vec![]
+                };
                 if new_k {
                     send(c, Cmd::PlugData { chan: id, data: Box::new(bank(c)) });
+                }
+                if new_ug {
+                    let d = c.project.channel(id).and_then(pstudio::full).map(pstudio::user_groove);
+                    if let Some(d) = d {
+                        send(c, Cmd::PlugData { chan: id, data: d });
+                    }
                 }
                 if new_v {
                     send(c, Cmd::PlugData { chan: id, data: pstudio::values_data(&v) });
                 }
-                if new_v || new_k {
-                    c.pulse.insert(id, (v, k));
+                for (l, src) in lanes {
+                    let d = src.and_then(|x| lane_data(c, x));
+                    send(c, Cmd::PlugData { chan: id, data: pstudio::lane_sample(l as usize, d) });
+                }
+                if new_v || new_k || new_s || new_ug {
+                    c.pulse.insert(id, (v, k, s, ug));
                 }
             }
         }
@@ -830,7 +944,7 @@ fn sync_keystone(c: &mut Core) {
         match c.keystone.get(&id) {
             None => {
                 let Some(s) = c.project.stin.keystone.get(&id) else { continue };
-                let slot = kstudio::slot(s, &c.project);
+                let slot = kstudio::slot(s, &c.project, &c.link_bus);
                 send(c, Cmd::PlugData { chan: id, data: Box::new(SlotData::Attach(slot)) });
                 c.keystone.insert(id, (v, key));
             }

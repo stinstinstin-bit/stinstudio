@@ -509,6 +509,8 @@ impl Engine {
         if !routes.is_empty() {
             let _ = cmd_tx.push(Cmd::ResFx(super::graph::make_resonator_fx(&routes, &[], sr, block)));
         }
+        // the render's own Link bus: a Leader's chords reach its Followers here too
+        let link = Arc::new(crate::dsp::suite::keystone::LinkBus::default());
         for ch in &project.channels {
             // a Chop instance: the render's own, its data worked out here
             if let Some(v) = crate::dsp::suite::cstudio::full(ch) {
@@ -528,7 +530,7 @@ impl Engine {
                     let d =
                         crate::dsp::suite::cstudio::build_data_held(ch, a.clone(), &v, project.bpm, peak, &plan, &rec).unwrap_or_default();
                     let inst = crate::dsp::suite::cstudio::create(&v, d, sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                 }
                 continue;
             }
@@ -537,7 +539,9 @@ impl Engine {
                 if !ch.frozen {
                     let x = crate::dsp::suite::gstudio::values(v, Some(&project));
                     let inst = crate::dsp::suite::gstudio::create(&x, project.bpm, sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let mut pi = crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link);
+                    pi.input = v.input;
+                    let _ = cmd_tx.push(Cmd::PlugAdd(pi));
                 }
                 continue;
             }
@@ -545,8 +549,14 @@ impl Engine {
             if let Some(v) = crate::dsp::suite::pstudio::full(ch) {
                 if !ch.frozen {
                     let x = crate::dsp::suite::pstudio::values(v, Some(&project));
-                    let inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let loaded = v
+                        .samples
+                        .iter()
+                        .filter_map(|(l, s)| takes.get(s).map(|a| (*l as usize, crate::dsp::suite::pstudio::lane_data(a.clone()))))
+                        .collect();
+                    let mut inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), loaded, sr, block);
+                    let _ = inst.swap_data(crate::dsp::suite::pstudio::user_groove(v));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                 }
                 continue;
             }
@@ -554,8 +564,16 @@ impl Engine {
             if let Some(v) = crate::dsp::suite::vstudio::full(ch) {
                 if !ch.frozen {
                     let (x, layer) = crate::dsp::suite::vstudio::sent(v, &project);
-                    let inst = crate::dsp::suite::vstudio::create_layered(ch.id, &x, layer.as_deref(), sr, block);
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let mut inst = crate::dsp::suite::vstudio::create_layered(ch.id, &x, layer.as_deref(), sr, block);
+                    for d in crate::dsp::suite::vstudio::suite_slots(&x, &project, sr) {
+                        let _ = inst.swap_data(d);
+                    }
+                    for d in crate::dsp::suite::vstudio::files_data(v, &|s| takes.get(&s).cloned()) {
+                        let _ = inst.swap_data(d);
+                    }
+                    let mut pi = crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link);
+                    pi.input = v.input;
+                    let _ = cmd_tx.push(Cmd::PlugAdd(pi));
                 }
                 continue;
             }
@@ -563,7 +581,7 @@ impl Engine {
             if let Some(patch) = crate::dsp::suite::kstudio::synth_patch(ch, &project) {
                 if !ch.frozen {
                     let inst = Box::new(crate::dsp::suite::kstudio::SynthInstrument::new(crate::poly::SynthInst::new(ch.id, patch, sr)));
-                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                    let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                 }
                 continue;
             }
@@ -580,7 +598,7 @@ impl Engine {
             if let ChannelSrc::Plugin { plugin } = &ch.src {
                 match self.factory.create_instrument(ch.id, plugin, sr, block, false) {
                     Ok(inst) => {
-                        let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
+                        let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                     }
                     Err(e) if audition => {
                         return Err(EngineError::Msg(format!("could not audition instrument '{}': {e}", plugin.name)));
@@ -1105,9 +1123,11 @@ pub fn unfreeze_ops(p: &Project, track: u32) -> Result<Vec<Op>, String> {
     let mine: Vec<Id> = p.clips.iter().filter(|x| x.track == k32 && x.kind == ClipKind::Audio).map(|x| x.source).collect();
     for sid in mine.iter().copied().collect::<HashSet<Id>>() {
         let elsewhere = p.clips.iter().any(|x| x.track != k32 && x.kind == ClipKind::Audio && x.source == sid)
-            || p.channels
-                .iter()
-                .any(|c| c.sample_source() == Some(sid) || matches!(&c.src, ChannelSrc::Hybrid { hybrid } if hybrid.sample == Some(sid)))
+            || p.channels.iter().any(|c| {
+                c.sample_source() == Some(sid)
+                    || matches!(&c.src, ChannelSrc::Hybrid { hybrid } if hybrid.sample == Some(sid))
+                    || crate::dsp::suite::pstudio::full(c).is_some_and(|v| v.samples.values().any(|s| *s == sid))
+            })
             || p.comps.iter().any(|cp| cp.takes.iter().any(|tk| tk.source == sid));
         if !elsewhere {
             ops.push(Op::RemoveSource { id: sid });

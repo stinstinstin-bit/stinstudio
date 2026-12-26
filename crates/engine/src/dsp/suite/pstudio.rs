@@ -21,12 +21,18 @@ use crate::catalog::{ParamDef, Preset};
 use crate::model::{Channel, Id, Note, Pattern, Project, PulseState};
 use crate::processor::{FxData, Instrument};
 
+use std::sync::Arc;
+
+use crate::sources::Audio;
+
+use super::chop::analysis;
+use super::chop::data::ChopData;
 use super::chop::lanes::LaneSampler;
 use super::kit;
 use super::pulse::genres::{self, STYLES};
 use super::pulse::params::{self as pp, g, COUNT, GLOBAL};
 use super::pulse::pattern::PatternBank;
-use super::pulse::{presets as ppre, Pulse};
+use super::pulse::{presets as ppre, LaneSample, Pulse};
 use super::studio::{PresetTags, SuiteFace};
 use super::vstudio::synth_state;
 
@@ -81,14 +87,52 @@ pub fn bank(v: &PulseState) -> PatternBank {
 }
 
 /// A ready instance (off the audio thread): values and groove in before `prepare`, Chop's voice
-/// core as the lanes' sample layer.
-pub fn create(v: &[f32], bank: PatternBank, sr: f32, max_block: usize) -> Box<dyn Instrument> {
+/// core as the lanes' sample layer, with the lanes' recordings (`samples`, from [`lane_data`]).
+pub fn create(v: &[f32], bank: PatternBank, samples: Vec<(usize, Box<ChopData>)>, sr: f32, max_block: usize) -> Box<dyn Instrument> {
     let mut x = Pulse::new();
     x.set_values(v);
     x.set_bank(bank);
-    x.set_sample_hook(Box::new(LaneSampler::new()));
+    let mut hook = LaneSampler::new();
+    for (lane, d) in samples {
+        hook.set_lane(lane, Some(d));
+    }
+    x.set_sample_hook(Box::new(hook));
     x.prepare(sr, max_block);
     Box::new(x)
+}
+
+/// The channel's User groove as the data [`Pulse::swap_data`] takes (a straight one without).
+pub fn user_groove(v: &PulseState) -> FxData {
+    let mut u = super::pulse::groove::UserGroove::default();
+    if let Some(g) = v.user_groove.as_ref().filter(|g| g.len() == 64) {
+        for i in 0..32 {
+            u.timing[i] = if g[i].is_finite() { g[i].clamp(-0.5, 0.5) } else { 0.0 };
+            u.vel[i] = if g[32 + i].is_finite() { g[32 + i].clamp(0.0, 1.0) } else { 1.0 };
+        }
+    }
+    Box::new(u)
+}
+
+/// Extract: the groove of played onsets `(beat, velocity)` as a state's `user_groove`.
+pub fn extract_groove(onsets: &[(f64, f32)]) -> Vec<f32> {
+    let u = super::pulse::groove::extract(onsets);
+    u.timing.iter().chain(u.vel.iter()).copied().collect()
+}
+
+/// The lanes' sample sources, lane by lane (what the instance's sample layers should hold).
+pub fn samples_key(v: &PulseState) -> Vec<(u32, Id)> {
+    v.samples.iter().map(|(l, s)| (*l, *s)).collect()
+}
+
+/// A lane's recording as the sample layer plays it: one slice, the whole file. Off the audio
+/// thread.
+pub fn lane_data(audio: Arc<Audio>) -> Box<ChopData> {
+    Box::new(analysis::one_shot(audio))
+}
+
+/// `lane`'s sample layer for [`Pulse::swap_data`] (`None` takes it off).
+pub fn lane_sample(lane: usize, data: Option<Box<ChopData>>) -> FxData {
+    Box::new(LaneSample { lane, data })
 }
 
 /// What a saved Pulse state may hold.
@@ -106,6 +150,12 @@ pub fn check(v: &PulseState) -> Result<(), String> {
     }
     if v.style.is_some_and(|i| i as usize >= STYLES.len()) {
         return Err("Pulse style index out of range".into());
+    }
+    if v.user_groove.as_ref().is_some_and(|g| g.len() != 64 || g.iter().any(|x| !x.is_finite())) {
+        return Err("Pulse's User groove is 64 finite numbers".into());
+    }
+    if let Some(l) = v.samples.keys().find(|l| **l as usize >= pp::N_LANES) {
+        return Err(format!("Pulse has no lane {}", l + 1));
     }
     Ok(())
 }
@@ -130,7 +180,7 @@ pub fn load_style(v: &mut PulseState, style: usize, kit_seed: u32, key: Option<u
         return false;
     }
     let x = genres::kit_values(style, kit_seed, key.map(|k| usize::from(k.min(11))));
-    *v = PulseState { params: sparse(&x), preset: None, style: Some(style as u32), kit_seed, groove_seed: 0 };
+    *v = PulseState { params: sparse(&x), preset: None, style: Some(style as u32), kit_seed, groove_seed: 0, ..PulseState::default() };
     true
 }
 
@@ -185,6 +235,45 @@ pub fn groove_pattern(v: &PulseState, ch: Id, id: Id, var: usize, bars: u32) -> 
     })
 }
 
+/// A Perform take (hits by lane, song beat and velocity) as a new pattern `id`: each hit is a
+/// note on its lane's trigger key, from the bar the first hit fell in, the pattern whole bars
+/// long. `None` without hits.
+pub fn take_pattern(v: &PulseState, ch: Id, id: Id, hits: &[super::pulse::RecHit]) -> Option<Pattern> {
+    let first = hits.iter().map(|h| h.beat).fold(f64::INFINITY, f64::min);
+    if !first.is_finite() {
+        return None;
+    }
+    let x = values(v, None);
+    let start = (first / 4.0).floor() * 4.0;
+    let notes: Vec<Note> = hits
+        .iter()
+        .filter_map(|h| {
+            let li = h.lane as usize;
+            (li < pp::N_LANES).then(|| {
+                let key = x[pp::lane(li, pp::l::KEY)].round().clamp(0.0, 127.0) as u8;
+                let at = ((h.beat - start) * 4.0).max(0.0) as f32;
+                Note { v: h.vel.clamp(0.0, 1.0), ..Note::new(ch, at, 0.25, Some(key)) }
+            })
+        })
+        .collect();
+    let end = hits.iter().map(|h| h.beat).fold(first, f64::max);
+    let bars = (((end - start) / 4.0).floor() + 1.0).clamp(1.0, 64.0);
+    Some(Pattern {
+        id,
+        name: "Pulse take".into(),
+        color: "#f08a4b".into(),
+        len: bars * 4.0,
+        min_len: bars * 4.0,
+        bar: 4.0,
+        notes,
+        swing: 0.0,
+        channel_loops: BTreeMap::new(),
+        channel_rates: BTreeMap::new(),
+        channel_loop_modes: BTreeMap::new(),
+        cc: Vec::new(),
+    })
+}
+
 pub fn presets() -> Vec<Preset> {
     ppre::PRESETS
         .iter()
@@ -201,6 +290,7 @@ pub fn face() -> SuiteFace {
         tips: pp::TOOLTIPS.iter().filter_map(|&(id, s)| t.iter().find(|d| d.id == id).map(|d| (d.id, s))).collect(),
         presets: ppre::PRESETS.iter().map(|p| PresetTags { tags: p.tags, start_here: p.start_here }).collect(),
         sub: None,
+        hidden: Vec::new(),
     }
 }
 

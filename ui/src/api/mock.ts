@@ -1,4 +1,4 @@
-import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, MetronomeSound, ProjectMeta } from './types';
+import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, CrestAssisted, LensView, MetronomeSound, ProjectMeta } from './types';
 // In-browser fake engine, used when the page is not running inside Tauri.
 // Holds the demo project, applies ops with undo/gestures, plays a fake transport and
 // streams binary telemetry frames (encoded exactly like the real ones).
@@ -2530,6 +2530,21 @@ export class MockBackend implements Backend {
     return { revision, fxId: a.fxId, fx: structuredClone(fx), listen };
   }
   async masterListenCancel() { this.listenCancel = true; }
+  // the mock runs no audio: nothing learned, no running Lens
+  async chopScatter(_chanId: Id, _bars: number, _seed: number): Promise<Id | null> { throw new Error('the channel\'s recording isn\'t loaded'); }
+  async keystoneTeach(_chanId: Id, bars: number) { return { key: 'A minor', bars: Array.from({ length: bars }, (_, i) => ({ name: ['Am', 'F', 'C', 'G'][i % 4], numeral: ['i', 'VI', 'III', 'VII'][i % 4] })) }; }
+  async pulseExtractGroove(_chanId: Id, _from: { patternId?: Id; sourceId?: Id }): Promise<number> { throw new Error('Pulse isn\'t running on this channel'); }
+  async pulseTake(_chanId: Id): Promise<Id | null> { throw new Error('Pulse isn\'t running on this channel'); }
+  async carveMatch(_fxId: Id): Promise<number> { throw new Error('Carve isn\'t running: play the song with Learn on first'); }
+  async carveSaveReference(_fxId: Id): Promise<void> { throw new Error('Carve isn\'t running: play the song with Learn on first'); }
+  async carveSketch(fxId: Id, points: [number, number][]): Promise<number> {
+    if (points.length < 2) throw new Error('draw a curve across the frequencies first');
+    const f = this.p.inserts.flatMap(m => m.fx).find(x => x.id === fxId);
+    if (!f || f.type !== 'carve') throw new Error(`no Carve ${fxId}`);
+    return Math.min(points.length, 24);
+  }
+  async lensView(_fxId: Id): Promise<LensView | null> { return null; }
+  async crestAssist(_fxId: Id): Promise<CrestAssisted> { throw new Error('the web demo plays no audio, so the assistant has nothing to listen to'); }
   /** The ducking setup a Compressor is added with by "Sidechain to" (the engine's
    *  `actions.rs` DUCK_PARAMS): fast attack, a release that swells back before the next beat. */
   static readonly DUCK_PARAMS: Record<string, number> = { thr: -24, ratio: 6, att: 1, rel: 150, gain: 0, det: 0 };
@@ -3197,6 +3212,8 @@ export class MockBackend implements Backend {
   async pickMidiSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
   async pickMusicXmlFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Sketch.musicxml' : null; }
   async pickMusicXmlSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
+  async pickTuningFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Just.scl' : null; }
+  async vertexTuning(_chanId: Id, path: string | null) { return path ? path.replace(/^.*[\\/]/, '') : null; }
   async pickStyleFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Shared.stinstyle' : null; }
   async pickStyleSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
 

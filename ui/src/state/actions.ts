@@ -1433,6 +1433,27 @@ export async function masterListen(fxId: Id, target?: number) {
 }
 export function masterListenCancel() { void be().masterListenCancel(); }
 
+const [crestExplain, setCrestExplain] = createSignal<Record<number, string[]>>({});
+/** What Crest's Master assistant explained last time, per effect (this session). */
+export const crestAssistNotes = (fxId: Id): string[] | undefined => crestExplain()[fxId];
+/** Crest's own Master assistant, with the Master listen's progress and Stop. */
+export async function crestAssist(fxId: Id) {
+  if (listening()[fxId] != null) return;
+  setListening(m => ({ ...m, [fxId]: 0 }));
+  try {
+    const r = await enqueue(() => be().crestAssist(fxId, p => setListening(m => (m[fxId] == null ? m : { ...m, [fxId]: p }))));
+    await resync();
+    setCrestExplain(m => ({ ...m, [fxId]: r.explain }));
+    say(t('c.crest.done', { lufs: r.lufs.toFixed(1), tp: r.truePeakDb.toFixed(1) }));
+  } catch (e) {
+    const m = String((e as Error)?.message ?? e);
+    say(/cancel/i.test(m) ? t('c.ms.cancelled') : t('c.ms.failed', { e: m }));
+    void resync();
+  } finally {
+    setListening(m => { const n = { ...m }; delete n[fxId]; return n; });
+  }
+}
+
 // ---------- auto vocal ----------
 let autoVocalBusy = false;
 /** Analyse an audio clip and put the calibrated vocal chain on its track's insert — the whole

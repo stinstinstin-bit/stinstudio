@@ -76,6 +76,10 @@ export interface Fx {
   /** A suite device (Forge, Expanse) an older effect opened in: that effect as it was, for
    *  "Restore original sound" (op `restoreFx`). */
   original?: Fx;
+  /** Forge only: Morph's B side stored with Store B (row id -> value). */
+  morph?: Record<string, number>;
+  /** Carve only: the reference curve Save reference kept (dB on Carve's fit grid). */
+  curve?: number[];
 }
 
 /** A Master's whole-song listen (crates/engine/src/model.rs `MasterListen`). */
@@ -163,8 +167,14 @@ export interface SynthState {
  *  Morph's second patch, by row id like `params` (none for one layer). */
 export interface VertexState {
   params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti;
-  /** Grove only, in Audio in: the mixer insert whose audio it plays (never the master or the channel's own). */
+  /** Grove's Audio in, and Vertex's Input oscillator mode: the mixer insert whose audio it plays (never the master or the channel's own). */
   input?: Id;
+  /** Vertex: the project recording "Loaded sample" plays. */
+  sample?: Id;
+  /** Vertex: wavetables User 1–8 (slot index "0".."7" → project recording). */
+  tables?: Record<string, Id>;
+  /** Vertex: the Loaded table tuning, 128 cents off equal temperament. */
+  tuning?: number[];
 }
 /** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
  *  auto-sampled from (display only); `stream` Stream mode (none: auto, streaming a map over 500 MB from disk past each
@@ -221,7 +231,10 @@ export type ChopState = VertexState;
 export type GroveState = VertexState;
 /** Pulse on a Synth channel: values by row id (away from the defaults), the preset or genre style
  *  they came from, and the seeds of a generated kit and groove (absent: curated). */
-export interface PulseState { params: Record<string, number>; preset?: number; style?: number; kitSeed?: number; grooveSeed?: number }
+/** `samples`: each lane's sample layer (lane index 0..31 → project source), played beside its synth layers. */
+export interface PulseState { params: Record<string, number>; preset?: number; style?: number; kitSeed?: number; grooveSeed?: number; samples?: Record<string, Id>;
+  /** The groove template "User" plays (from Extract): 32 timing offsets in 16ths, then 32 velocity factors. */
+  userGroove?: number[] }
 /**
  * A Hybrid channel's sound: the synth patch plus a sample layer. `instrument` is what the layer
  * plays: a StinStudio Instruments catalog id (`KeysInstrument.id`) or a built-in texture
@@ -1275,6 +1288,12 @@ export interface VertexFace extends SuiteFace { macros: string[][]; groups: { gr
 /** A suite effect's face: the row that switches modes (null: one face), each mode's eight big
  *  controls (row ids), tooltips by row id, and per preset (catalog order) its browser tags and
  *  whether it is in "Start here". */
+/** What a running Lens reads now (engine `lens_view`): spectrum traces over the band centres, dB, and each side's K-system level. */
+/** What Crest's Master assistant did (engine `crest_assist`). */
+export interface CrestAssisted { explain: string[]; lufs: number; truePeakDb: number }
+
+export interface LensView { freqs: number[]; main: number[]; second: number[]; peak: number[]; k: [number, number] }
+
 export interface SuiteFace {
   mode: string | null;
   faces: string[][];
@@ -1282,6 +1301,8 @@ export interface SuiteFace {
   presets: { tags: string[]; startHere: boolean }[];
   /** Mode `at`'s faces picked by row `row` (one list of row ids per option): Grip's Legacy. */
   sub?: { at: number; row: string; faces: string[][] };
+  /** Rows the panel leaves out: the engine fills them from the song, or they play elsewhere (Grove's voice rows on an insert). */
+  hidden?: string[];
 }
 
 export interface AudioHost { id: string; name: string }

@@ -501,6 +501,17 @@ impl Processor for Lens {
     }
 
     fn swap_data(&mut self, data: FxData) -> Option<FxData> {
+        // the panel's spectrum and meters ask for what Lens reads now
+        let data = match data.downcast::<crate::processor::Probe>() {
+            Ok(mut p) => {
+                if let Some(s) = p.body.downcast_mut::<Option<LensSnapshot>>() {
+                    *s = Some(self.snapshot());
+                    p.answered = true;
+                }
+                return Some(p);
+            }
+            Err(d) => d,
+        };
         let (changed, back) = kit::swap_values::<N>(&mut self.v, data);
         if changed {
             kit::sanitize(&TABLE, &mut self.v[..]);

@@ -1,0 +1,165 @@
+# Gyre: conditions for the 50 quiet controls (read from gyre/mod.rs, chorus.rs, flange.rs, phase.rs, rotary.rs, tremolo.rs, shift.rs, width.rs)
+
+# The division only sets the rate with LFO sync on Tempo (mod.rs:514, 537-538).
+scene trem_tempo_sync
+  mode 4
+  set lfo.sync 1
+  covers lfo.div
+
+# Retrigger: Bar restarts the free LFO on a bar line (mod.rs:544, 801), first bar at 1.875 s;
+# Note restarts it on note-ons (mod.rs:805-809, 1027). Free (unsynced) LFO, render past a bar.
+scene trem_retrigger
+  mode 4
+  input notes
+  secs 4
+  covers lfo.retrig
+
+# Rhythm steps are read only by Phase's Rhythm move (mod.rs:549, 557-561); one step lasts one
+# LFO cycle, so sync to 1/16 to hear all eight steps inside the render.
+scene phase_rhythm
+  mode 2
+  set phase.move 1
+  set lfo.sync 1
+  set lfo.div 2
+  secs 2
+  covers rhythm.steps rhythm.s1 rhythm.s2 rhythm.s3 rhythm.s4 rhythm.s5 rhythm.s6 rhythm.s7 rhythm.s8
+
+# Safe-bass crossover only with Safe bass on and Act on = All (mod.rs:589-595, 616).
+scene chorus_safe_bass
+  mode 0
+  set safe_bass 1
+  covers safe_hz
+
+# The band crossovers are used only when Act on is not All (mod.rs:612-618); Mids uses both.
+scene chorus_band_mids
+  mode 0
+  set band 2
+  covers band.lo band.hi
+
+# Duck source and release only with Duck above 0 (mod.rs:583-585, 771-775); Key needs a key.
+scene chorus_duck
+  mode 0
+  set duck 100
+  input key
+  covers duck.src duck.release
+
+# Song key only feeds key tracking (mod.rs:515-523, 141-146): Shift with Key = Song key.
+# Note studio::values overwrites this row from the project's key (studio.rs:243).
+scene shift_song_key
+  mode 5
+  set shift.key 1
+  # song_key moves through the Project (studio.rs:243 refills the row)
+  covers song_key
+
+# MIDI-note tracking: the note sets the carrier, times the carrier octave (shift.rs:317-320).
+# Nothing in the engine writes this row (only read at mod.rs:524; note_ons at mod.rs:1027 carries
+# no pitch), so in the app it only moves when the user turns it.
+scene shift_midi_track
+  mode 5
+  set shift.key 2
+  covers midi_note shift.octave
+
+# Chorus Multi style: voices panned by Spread (chorus.rs:252, 268-276).
+scene chorus_multi
+  mode 0
+  set chorus.style 5
+  covers chorus.spread
+
+# Dimension style: the four buttons set its rate and swing (chorus.rs:100-107, 202-220).
+scene chorus_dimension
+  mode 0
+  set chorus.style 4
+  covers chorus.dim1 chorus.dim2 chorus.dim3 chorus.dim4
+
+# Doubler style: character, detune and focus band (chorus.rs:168-200).
+scene chorus_doubler
+  mode 0
+  set chorus.style 3
+  covers chorus.char chorus.detune chorus.focus_lo chorus.focus_hi
+
+# Flange Multi-voice: voice count and spacing (flange.rs:121-127).
+scene flange_multi
+  mode 1
+  set flange.style 4
+  covers flange.voices flange.spacing
+
+# Comb octave only with key tracking on (flange.rs:219-223); MIDI note works without a song key.
+scene flange_midi_key
+  mode 1
+  set flange.key 2
+  covers flange.octave
+
+# Colour tilts the feedback path; with Feedback 0 it has nothing to act on (phase.rs:109-112).
+scene phase_feedback
+  mode 2
+  set phase.fb 60
+  covers phase.colour
+
+# Fast rotor speeds only at Speed = Fast (rotary.rs:164-168); the start snaps to the target.
+scene rotary_fast
+  mode 3
+  set rot.speed 1
+  covers rot.horn_fast rot.drum_fast
+
+# Accel is the time constant of a speed change (rotary.rs:186-192), but the first control tick
+# snaps the rotors to the target speed (rotary.rs:157-162, mod.rs:642), so a fixed speed never ramps.
+scene rotary_accel
+  mode 3
+  set rot.speed 0
+  secs 2
+  later 0.5 set rot.speed 1
+  covers rot.accel
+
+# Brake time is the spin-down time of Speed = Brake (rotary.rs:186-188); started on Brake the
+# rotors snap to 0, so it only shows when switching to Brake while spinning.
+scene rotary_brake
+  mode 3
+  set rot.speed 1
+  secs 2
+  later 0.5 set rot.speed 2
+  covers rot.brake
+
+# Harmonic tremolo's band split (tremolo.rs:48-55, 74-82).
+scene trem_harmonic
+  mode 4
+  set trem.type 2
+  covers trem.xover
+
+# Pan law only in Autopan (tremolo.rs:68-73).
+scene trem_autopan
+  mode 4
+  set trem.type 1
+  covers trem.law
+
+# Ring type: the carrier waveform (shift.rs:357).
+scene shift_ring
+  mode 5
+  set shift.type 1
+  covers shift.carrier
+
+# Echo type: delay line, feedback filters and mono in (shift.rs:347, 358-366, 321-336).
+# Low/high cut sit inside the feedback path, so feedback is raised in the base.
+scene shift_echo
+  mode 5
+  set shift.type 2
+  set shift.fb 60
+  covers shift.fb shift.delay shift.lowcut shift.highcut shift.monoin shift.sync
+
+# Echo division only with Echo sync on (shift.rs:323-325).
+scene shift_echo_sync
+  mode 5
+  set shift.type 2
+  set shift.sync 1
+  covers shift.div
+
+# Spread method only blends taps when Spread is above 0 (width.rs:500-509).
+scene width_spread
+  mode 6
+  set width.spread 50
+  covers width.method
+
+# Haas time, side and amount (Safe Haas uses all three, width.rs:513-523).
+scene width_haas_safe
+  mode 6
+  set width.haas 1
+  covers width.haas_ms width.haas_side width.haas_mix

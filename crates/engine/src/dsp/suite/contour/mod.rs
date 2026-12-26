@@ -522,6 +522,13 @@ impl Processor for Contour {
             return back;
         }
         let data = back?;
+        let data = match data.downcast::<crate::dsp::suite::kit::SongData>() {
+            Ok(s) => {
+                self.set_scale(s.key.map(|k| (k, crate::pitch::scale_mask(s.scale))));
+                return Some(s);
+            }
+            Err(d) => d,
+        };
         match data.downcast::<Patterns>() {
             Ok(p) => Some(std::mem::replace(&mut self.pats, p) as FxData),
             Err(other) => self.compat.warp.swap_data(other),
@@ -534,6 +541,10 @@ impl Processor for Contour {
         self.compat.warp.note_ons(offsets);
         self.compat.half.note_ons(offsets);
         self.compat.filter.note_ons(offsets);
+    }
+
+    fn note_events(&mut self, ev: &[(u32, u8, f32)]) {
+        Contour::note_events(self, ev);
     }
 
     fn reset(&mut self) {

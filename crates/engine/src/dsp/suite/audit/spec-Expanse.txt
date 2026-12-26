@@ -1,0 +1,646 @@
+# Expanse spec. Harness facts that gate most of this list:
+# - R carries a steady 330 Hz sine at 0.06 (-24 dB): any gate/trigger/arm level below -24 dB never closes or re-arms on the beat input.
+# - Echo time is synced by default (echo.sync 8), Echo layout is Single (taps unused), all loop filters Off.
+# - studio::values (studio.rs:239-241) overwrites song_key/song_scale/song_drop from the Project, so the fx param never reaches the engine.
+# - Mod rows do nothing without a live route (src != Off and amt != 0, modbank.rs:89-94).
+
+# ---- strip ----
+scene cuts_on
+  set in_lo 300
+  set in_hi 4000
+  set wet_lo 300
+  covers in_lo_slope in_hi_slope wet_slope
+
+scene freeze_on
+  set freeze 1
+  covers freeze_mode freeze_fade
+
+scene duck_dry
+  set duck 24
+  covers duck_src duck_att duck_rel
+
+scene duck_lows
+  set duck 24
+  set duck_band 1
+  covers duck_xover
+
+scene duck_synced
+  set duck 24
+  set duck_src 2
+  covers duck_curve duck_rate
+
+# threshold above the R sine's -24 dB so the gate can close between hits (strip.rs:459)
+scene tail_gate
+  set gate 1
+  set gate_thr -20
+  covers gate_thr gate_hold gate_rel
+
+scene wet_eq_bands
+  set weq1.gain 12
+  set weq2.gain 12
+  set weq3.gain 12
+  set weq4.gain 12
+  set weq5.gain 12
+  set weq6.gain 12
+  covers weq1.freq weq1.ch weq2.freq weq2.q weq2.ch weq3.freq weq3.q weq3.ch weq4.freq weq4.q weq4.ch weq5.freq weq5.q weq5.ch weq6.freq weq6.ch
+
+scene bass_mono
+  set mono 1
+  covers mono_hz
+
+scene throw_only
+  set throw_mode 1
+  covers throw
+
+scene song_drop
+  set at_drop 1
+  secs 2
+  drop 1                     # a marker named Drop at beat 1 (catalog::is_drop_marker); song_drop moves through it
+  covers at_drop drop_dry song_drop
+
+scene song_key_tail
+  song 0 0
+  set space.key 100
+  # song_key/song_scale move through the Project (studio.rs:239-240 overwrite both rows)
+  covers song_key song_scale
+
+display mix_lock -- preset-load behaviour only: read in swap_data when a new value set arrives (mod.rs:1058-1066) and by the preset loader (studio.rs:735); never read on the audio path
+
+# ---- Space (mode 0) ----
+# Into the tank pushes the taps past 1 s; Out only + 2 s makes each tap time audible
+scene space_taps
+  mode 0
+  set space.tap1.lvl 100
+  set space.tap2.lvl 100
+  set space.tap3.lvl 100
+  set space.tap4.lvl 100
+  set space.tap_dest 1
+  secs 2
+  covers space.tap1.div space.tap2.div space.tap3.div space.tap4.div space.tap4.lvl space.tap_dest
+
+scene space_shimmer
+  mode 0
+  set space.shim 60
+  secs 2
+  covers space.shim_int
+
+# key-tuned tail is off without a song key (space.rs:428)
+scene space_key
+  mode 0
+  song 0 0
+  covers space.key
+
+scene space_pump
+  mode 0
+  set space.pump 100
+  secs 2
+  covers space.pump_rate
+
+# ---- Room (mode 1) ----
+# crossover only matters once low decay differs from mid (room.rs:387-390)
+scene room_bass
+  mode 1
+  set room.bass 2.5
+  covers room.bass_x
+
+scene room_spring
+  mode 1
+  set room.algo 4
+  covers room.spring
+
+# Gated algorithm's gate opens at -36 dB on the engine input (room.rs:526); the R sine keeps it open, so cut it (and the kick) away
+scene room_gated
+  mode 1
+  set room.algo 7
+  set in_lo 2000
+  set in_lo_slope 3
+  secs 2
+  covers room.gate_hold
+
+scene room_beats
+  mode 1
+  set room.decay_unit 1
+  covers room.decay_beats
+
+# ---- Echo (mode 2) ----
+scene echo_free
+  mode 2
+  set echo.sync 0
+  covers echo.time
+
+scene echo_dual
+  mode 2
+  set echo.layout 1
+  covers echo.ratio
+
+# keep/glide only act while the time moves (echo.rs:102-130): free time, LFO 1 on Echo Time
+scene echo_moving_time
+  mode 2
+  set echo.sync 0
+  set r1.src 1
+  set r1.dst 13
+  set r1.amt 50
+  set lfo1.rate 4
+  covers echo.keep echo.glide
+
+scene echo_loop_filters
+  mode 2
+  set echo.f1.type 4
+  set echo.f2.type 4
+  set echo.f3.type 4
+  set echo.f4.type 4
+  set echo.f5.type 4
+  set echo.f6.type 4
+  secs 2
+  covers echo.f1.freq echo.f1.res echo.f2.freq echo.f2.res echo.f3.freq echo.f3.res echo.f4.freq echo.f4.res echo.f5.freq echo.f5.res echo.f6.freq echo.f6.res echo.f_route
+
+# taps 9-16 sit past 1 s on the 1/16 grid (tap 16 = 1.875 s at 128 BPM)
+scene echo_multitap
+  mode 2
+  set echo.layout 3
+  set echo.t1.lvl 50
+  set echo.t2.lvl 50
+  set echo.t3.lvl 50
+  set echo.t4.lvl 50
+  set echo.t5.lvl 50
+  set echo.t6.lvl 50
+  set echo.t7.lvl 50
+  set echo.t8.lvl 50
+  set echo.t9.lvl 50
+  set echo.t10.lvl 50
+  set echo.t11.lvl 50
+  set echo.t12.lvl 50
+  set echo.t13.lvl 50
+  set echo.t14.lvl 50
+  set echo.t15.lvl 50
+  set echo.t16.lvl 50
+  secs 3
+  covers echo.tap_div echo.t1.lvl echo.t1.pan echo.t2.lvl echo.t2.pan echo.t3.lvl echo.t3.pan echo.t4.lvl echo.t4.pan echo.t5.lvl echo.t5.pan echo.t6.lvl echo.t6.pan echo.t7.lvl echo.t7.pan echo.t8.lvl echo.t8.pan echo.t9.lvl echo.t9.pan echo.t10.lvl echo.t10.pan echo.t11.lvl echo.t11.pan echo.t12.lvl echo.t12.pan echo.t13.lvl echo.t13.pan echo.t14.lvl echo.t14.pan echo.t15.lvl echo.t15.pan echo.t16.lvl echo.t16.pan
+
+# ---- Reverse (mode 3) ----
+scene reverse_stutter
+  mode 3
+  set rev.length 2
+  set rev.stutter 60
+  secs 3
+  covers rev.stutter_div
+
+# ---- Convolve (mode 4) ----
+scene convolve_file
+  mode 4
+  set conv.ir 16
+  irfile                     # the project holds source 1, a short WAV impulse response
+  set conv.file 1
+  covers conv.file
+
+# ---- Mod bank: every source needs a live route (Mix target = 23, Width = 26) ----
+scene lfo1
+  set r1.src 1
+  set r1.dst 23
+  set r1.amt 50
+  set lfo1.phase 90   # 0 and 360 are the same phase, so the base sits off both ends
+  covers lfo1.shape lfo1.rate lfo1.sync lfo1.phase
+
+scene lfo2
+  set r1.src 2
+  set r1.dst 23
+  set r1.amt 50
+  set lfo2.phase 90   # 0 and 360 are the same phase, so the base sits off both ends
+  covers lfo2.shape lfo2.rate lfo2.sync lfo2.phase
+
+scene lfo3
+  set r1.src 3
+  set r1.dst 23
+  set r1.amt 50
+  set lfo3.phase 90   # 0 and 360 are the same phase, so the base sits off both ends
+  covers lfo3.shape lfo3.rate lfo3.sync lfo3.phase
+
+scene lfo4
+  set r1.src 4
+  set r1.dst 23
+  set r1.amt 50
+  set lfo4.phase 90   # 0 and 360 are the same phase, so the base sits off both ends
+  covers lfo4.shape lfo4.rate lfo4.sync lfo4.phase
+
+scene follower1
+  set r1.src 5
+  set r1.dst 23
+  set r1.amt 40
+  covers fol1.src fol1.att fol1.rel fol1.gain
+
+scene follower2
+  set r1.src 6
+  set r1.dst 23
+  set r1.amt 40
+  covers fol2.src fol2.att fol2.rel fol2.gain
+
+# Transient trigger re-arms only below half the threshold; the R sine (-24 dB) blocks the -24 dB default (modbank.rs:150-158)
+scene envelope1
+  set r1.src 7
+  set r1.dst 23
+  set r1.amt 50
+  set env1.thr -6
+  secs 2
+  covers env1.trig env1.att env1.hold env1.dec env1.thr
+
+# Transient trigger re-arms only below half the threshold; the R sine (-24 dB) blocks the -24 dB default (modbank.rs:150-158)
+scene envelope2
+  set r1.src 8
+  set r1.dst 23
+  set r1.amt 50
+  set env2.thr -6
+  secs 2
+  covers env2.trig env2.att env2.hold env2.dec env2.thr
+
+scene xy_x
+  set r1.src 9
+  set r1.dst 23
+  set r1.amt 50
+  covers xy.x
+
+scene xy_y
+  set r1.src 10
+  set r1.dst 23
+  set r1.amt 50
+  covers xy.y
+
+scene macro1
+  set r1.src 11
+  set r1.dst 23
+  set r1.amt 50
+  covers macro1
+
+scene macro2
+  set r1.src 12
+  set r1.dst 23
+  set r1.amt 50
+  covers macro2
+
+scene macro3
+  set r1.src 13
+  set r1.dst 23
+  set r1.amt 50
+  covers macro3
+
+scene macro4
+  set r1.src 14
+  set r1.dst 23
+  set r1.amt 50
+  covers macro4
+
+# one route per scene so 50 routes on Mix never clamp each other; Macro 1 at 50 drives it
+scene route1
+  set macro1 50
+  set r1.src 11
+  set r1.dst 23
+  set r1.amt 50
+  covers r1.src r1.dst r1.amt
+
+scene route2
+  set macro1 50
+  set r2.src 11
+  set r2.dst 23
+  set r2.amt 50
+  covers r2.src r2.dst r2.amt
+
+scene route3
+  set macro1 50
+  set r3.src 11
+  set r3.dst 23
+  set r3.amt 50
+  covers r3.src r3.dst r3.amt
+
+scene route4
+  set macro1 50
+  set r4.src 11
+  set r4.dst 23
+  set r4.amt 50
+  covers r4.src r4.dst r4.amt
+
+scene route5
+  set macro1 50
+  set r5.src 11
+  set r5.dst 23
+  set r5.amt 50
+  covers r5.src r5.dst r5.amt
+
+scene route6
+  set macro1 50
+  set r6.src 11
+  set r6.dst 23
+  set r6.amt 50
+  covers r6.src r6.dst r6.amt
+
+scene route7
+  set macro1 50
+  set r7.src 11
+  set r7.dst 23
+  set r7.amt 50
+  covers r7.src r7.dst r7.amt
+
+scene route8
+  set macro1 50
+  set r8.src 11
+  set r8.dst 23
+  set r8.amt 50
+  covers r8.src r8.dst r8.amt
+
+scene route9
+  set macro1 50
+  set r9.src 11
+  set r9.dst 23
+  set r9.amt 50
+  covers r9.src r9.dst r9.amt
+
+scene route10
+  set macro1 50
+  set r10.src 11
+  set r10.dst 23
+  set r10.amt 50
+  covers r10.src r10.dst r10.amt
+
+scene route11
+  set macro1 50
+  set r11.src 11
+  set r11.dst 23
+  set r11.amt 50
+  covers r11.src r11.dst r11.amt
+
+scene route12
+  set macro1 50
+  set r12.src 11
+  set r12.dst 23
+  set r12.amt 50
+  covers r12.src r12.dst r12.amt
+
+scene route13
+  set macro1 50
+  set r13.src 11
+  set r13.dst 23
+  set r13.amt 50
+  covers r13.src r13.dst r13.amt
+
+scene route14
+  set macro1 50
+  set r14.src 11
+  set r14.dst 23
+  set r14.amt 50
+  covers r14.src r14.dst r14.amt
+
+scene route15
+  set macro1 50
+  set r15.src 11
+  set r15.dst 23
+  set r15.amt 50
+  covers r15.src r15.dst r15.amt
+
+scene route16
+  set macro1 50
+  set r16.src 11
+  set r16.dst 23
+  set r16.amt 50
+  covers r16.src r16.dst r16.amt
+
+scene route17
+  set macro1 50
+  set r17.src 11
+  set r17.dst 23
+  set r17.amt 50
+  covers r17.src r17.dst r17.amt
+
+scene route18
+  set macro1 50
+  set r18.src 11
+  set r18.dst 23
+  set r18.amt 50
+  covers r18.src r18.dst r18.amt
+
+scene route19
+  set macro1 50
+  set r19.src 11
+  set r19.dst 23
+  set r19.amt 50
+  covers r19.src r19.dst r19.amt
+
+scene route20
+  set macro1 50
+  set r20.src 11
+  set r20.dst 23
+  set r20.amt 50
+  covers r20.src r20.dst r20.amt
+
+scene route21
+  set macro1 50
+  set r21.src 11
+  set r21.dst 23
+  set r21.amt 50
+  covers r21.src r21.dst r21.amt
+
+scene route22
+  set macro1 50
+  set r22.src 11
+  set r22.dst 23
+  set r22.amt 50
+  covers r22.src r22.dst r22.amt
+
+scene route23
+  set macro1 50
+  set r23.src 11
+  set r23.dst 23
+  set r23.amt 50
+  covers r23.src r23.dst r23.amt
+
+scene route24
+  set macro1 50
+  set r24.src 11
+  set r24.dst 23
+  set r24.amt 50
+  covers r24.src r24.dst r24.amt
+
+scene route25
+  set macro1 50
+  set r25.src 11
+  set r25.dst 23
+  set r25.amt 50
+  covers r25.src r25.dst r25.amt
+
+scene route26
+  set macro1 50
+  set r26.src 11
+  set r26.dst 23
+  set r26.amt 50
+  covers r26.src r26.dst r26.amt
+
+scene route27
+  set macro1 50
+  set r27.src 11
+  set r27.dst 23
+  set r27.amt 50
+  covers r27.src r27.dst r27.amt
+
+scene route28
+  set macro1 50
+  set r28.src 11
+  set r28.dst 23
+  set r28.amt 50
+  covers r28.src r28.dst r28.amt
+
+scene route29
+  set macro1 50
+  set r29.src 11
+  set r29.dst 23
+  set r29.amt 50
+  covers r29.src r29.dst r29.amt
+
+scene route30
+  set macro1 50
+  set r30.src 11
+  set r30.dst 23
+  set r30.amt 50
+  covers r30.src r30.dst r30.amt
+
+scene route31
+  set macro1 50
+  set r31.src 11
+  set r31.dst 23
+  set r31.amt 50
+  covers r31.src r31.dst r31.amt
+
+scene route32
+  set macro1 50
+  set r32.src 11
+  set r32.dst 23
+  set r32.amt 50
+  covers r32.src r32.dst r32.amt
+
+scene route33
+  set macro1 50
+  set r33.src 11
+  set r33.dst 23
+  set r33.amt 50
+  covers r33.src r33.dst r33.amt
+
+scene route34
+  set macro1 50
+  set r34.src 11
+  set r34.dst 23
+  set r34.amt 50
+  covers r34.src r34.dst r34.amt
+
+scene route35
+  set macro1 50
+  set r35.src 11
+  set r35.dst 23
+  set r35.amt 50
+  covers r35.src r35.dst r35.amt
+
+scene route36
+  set macro1 50
+  set r36.src 11
+  set r36.dst 23
+  set r36.amt 50
+  covers r36.src r36.dst r36.amt
+
+scene route37
+  set macro1 50
+  set r37.src 11
+  set r37.dst 23
+  set r37.amt 50
+  covers r37.src r37.dst r37.amt
+
+scene route38
+  set macro1 50
+  set r38.src 11
+  set r38.dst 23
+  set r38.amt 50
+  covers r38.src r38.dst r38.amt
+
+scene route39
+  set macro1 50
+  set r39.src 11
+  set r39.dst 23
+  set r39.amt 50
+  covers r39.src r39.dst r39.amt
+
+scene route40
+  set macro1 50
+  set r40.src 11
+  set r40.dst 23
+  set r40.amt 50
+  covers r40.src r40.dst r40.amt
+
+scene route41
+  set macro1 50
+  set r41.src 11
+  set r41.dst 23
+  set r41.amt 50
+  covers r41.src r41.dst r41.amt
+
+scene route42
+  set macro1 50
+  set r42.src 11
+  set r42.dst 23
+  set r42.amt 50
+  covers r42.src r42.dst r42.amt
+
+scene route43
+  set macro1 50
+  set r43.src 11
+  set r43.dst 23
+  set r43.amt 50
+  covers r43.src r43.dst r43.amt
+
+scene route44
+  set macro1 50
+  set r44.src 11
+  set r44.dst 23
+  set r44.amt 50
+  covers r44.src r44.dst r44.amt
+
+scene route45
+  set macro1 50
+  set r45.src 11
+  set r45.dst 23
+  set r45.amt 50
+  covers r45.src r45.dst r45.amt
+
+scene route46
+  set macro1 50
+  set r46.src 11
+  set r46.dst 23
+  set r46.amt 50
+  covers r46.src r46.dst r46.amt
+
+scene route47
+  set macro1 50
+  set r47.src 11
+  set r47.dst 23
+  set r47.amt 50
+  covers r47.src r47.dst r47.amt
+
+scene route48
+  set macro1 50
+  set r48.src 11
+  set r48.dst 23
+  set r48.amt 50
+  covers r48.src r48.dst r48.amt
+
+scene route49
+  set macro1 50
+  set r49.src 11
+  set r49.dst 23
+  set r49.amt 50
+  covers r49.src r49.dst r49.amt
+
+scene route50
+  set macro1 50
+  set r50.src 11
+  set r50.dst 23
+  set r50.amt 50
+  covers r50.src r50.dst r50.amt
+
+
+# Duck moved by automation (a value swap partway) reaches the ducker (mod.rs re-controls it on a Duck change)
+scene duck_automated
+  later 0.3 set duck 24
+  covers duck_att

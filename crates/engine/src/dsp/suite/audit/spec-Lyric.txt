@@ -1,0 +1,225 @@
+# Lyric: quiet controls (125). Mode values: 0 Tune, 1 Edit, 2 Voice, 3 Level, 4 Clean, 5 Talk, 6 Legacy.
+# Song rows: studio::values overwrites song_key/song_scale from the Project (studio.rs:245-248), so a
+# `set` on them is lost; they move only through the `song` line.
+# MIDI: Lyric takes pitched notes only through its inherent Lyric::note_on/note_off (mod.rs:413-423).
+# It has no Processor::note_ons, and nothing in the engine calls Lyric::note_on (rt.rs routes no notes
+# to it). So in the app the MIDI paths (tune.notes, harmony MIDI type, harm.latch, Talk MIDI carrier)
+# can't be reached yet.
+
+# ---------------- Tune (mode 0)
+scene tune-song-follow
+  mode 0
+  input vocal
+  song 9 1
+  # song_key/song_scale move through the Project (studio.rs:245-248)
+  covers song_key song_scale
+
+scene tune-chord-follow
+  mode 0
+  set tune.key 1
+  set tune.scale 2
+  set song_chord 145        # C E G
+  set tune.chord 100
+  input vocal
+  secs 2
+  covers tune.chord song_chord
+
+scene tune-keep-in-key
+  mode 0
+  set tune.key 1
+  set tune.scale 2
+  set tune.transpose 3      # Keep in key only decides where a transpose lands (tune.rs:392)
+  input vocal
+  covers tune.keep
+
+scene tune-midi-targets
+  mode 0
+  input vocal
+  input notes
+  note 57 1 0 0 999          # Lyric::note_on: 57 and 64 held throughout
+  note 64 1 0 0 999
+  covers tune.notes
+
+scene tune-held-note
+  mode 0
+  set tune.key 1
+  set tune.scale 2
+  input vocal
+  secs 2
+  input held
+  covers tune.humanize tune.mv.depth
+
+scene tune-make-vibrato
+  mode 0
+  set tune.key 1
+  set tune.scale 2
+  set tune.mv.depth 100
+  input vocal
+  secs 3
+  input held
+  covers tune.mv.rate tune.mv.delay tune.mv.onset tune.mv.shape
+
+# ---------------- Edit (mode 1)
+scene edit-ab
+  mode 1
+  input vocal
+  edit                       # an EditRender (the take tidied, 6 dB down) through swap_data
+  covers edit.ab
+
+display edit.tool -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.tidy -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.drift -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.wobble -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.even -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.snap -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.ref -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+
+# ---------------- Voice (mode 2): the harmony stack is muted while voice.harmony is 0 (voice.rs:407,414)
+scene voice-harmony-stack
+  mode 2
+  set voice.harmony 100
+  set voice.pitch 3         # Link formant only adds the lead's shift (voice.rs:477)
+  set h3.on 1
+  set h4.on 1
+  set tune.key 1
+  set tune.scale 2
+  input vocal
+  secs 2
+  covers voice.spread voice.loose voice.link
+  covers h1.on h1.type h1.interval h1.formant h1.pan h1.level h1.solo
+  covers h2.on h2.type h2.interval h2.formant h2.pan h2.level h2.solo
+  covers h3.on h3.type h3.interval h3.formant h3.pan h3.level h3.solo
+  covers h4.on h4.type h4.interval h4.formant h4.pan h4.level h4.solo
+  covers harm.attack harm.release harm.lowcut harm.highcut harm.gate harm.width
+
+scene voice-midi-latch
+  mode 2
+  set voice.harmony 100
+  set h1.type 3
+  input vocal
+  input notes
+  note 57 1 0 0 1            # held for a beat, released while the vocal sings on
+  note 64 1 0 0 1
+  secs 1.5
+  covers harm.latch
+
+# ---------------- Level (mode 3)
+scene level-manual-target
+  mode 3
+  set level.auto 0          # with Auto on, target/floor/gate come from the rider's estimate (rider.rs:357-379,431)
+  input vocal
+  secs 2
+  covers level.target level.phrase level.floor level.gate
+
+# Sensitivity moves the rider's word gate between -40 and -80 dB (level.rs:139, rider.rs:383): only a
+# level between those, here the breaths in the gaps, is heard as a word or as silence.
+scene level-sens-breaths
+  mode 3
+  set level.auto 0
+  input breaths
+  secs 3
+  covers level.sens
+
+scene level-music
+  mode 3
+  input vocal
+  input key
+  secs 6
+  later 0 keygain -18        # the key at about -20 dBFS, then -6 dBFS after 2.5 s
+  later 2.5 keygain 0
+  covers level.music
+
+# ---------------- Clean (mode 4)
+scene clean-hum-base
+  mode 4
+  set clean.hum 100         # the hum base is used only with Hum > 0 (clean.rs:625,639)
+  covers clean.humbase
+
+# A breath: a flat frame, 3x over the learned floor and 13 dB under the voice (clean.rs:546-553). The floor
+# only falls toward what the gap holds, so each gap is silent first, then breathes (about -50 dBFS, white).
+scene clean-breaths
+  mode 4
+  input breaths
+  secs 3
+  covers clean.breaths
+
+# ---------------- Talk (mode 5)
+scene talk-bits
+  mode 5
+  set talk.engine 2         # the step is Bits' sample-and-hold (talk.rs:282,297)
+  input vocal
+  covers talk.step
+
+scene talk-flesh
+  mode 5
+  set talk.engine 4         # the nasal filters run on Flesh only (talk.rs:363-368)
+  input vocal
+  covers talk.nasal
+
+# ---------------- Throw (any mode but Legacy; Edit with no render is transparent)
+scene throw-on
+  mode 1
+  set throw.send 100        # the throw runs only with a send (throw.rs:121-129)
+  input vocal
+  secs 2
+  covers throw.style throw.duck throw.fb
+
+# ---------------- Legacy (mode 6): each flavour's rows reach only that flavour's old effect (legacy.rs:57-68)
+scene legacy-tune-scale
+  mode 6
+  set legacy 0
+  set ltune.scale 1         # the key does nothing on the default Chromatic scale
+  input vocal
+  covers ltune.key
+
+scene legacy-tune-held
+  mode 6
+  set legacy 0
+  set ltune.scale 1
+  input vocal
+  secs 2
+  input held
+  covers ltune.humanize
+
+scene legacy-voice
+  mode 6
+  set legacy 1
+  input vocal
+  covers lvoice.mode lvoice.pitch lvoice.formant lvoice.drive lvoice.out
+
+scene legacy-voice-link
+  mode 6
+  set legacy 1
+  set lvoice.pitch 5        # Link makes the formant follow a pitch shift; none at 0 st
+  input vocal
+  covers lvoice.link
+
+scene legacy-leveler
+  mode 6
+  set legacy 2
+  input vocal
+  secs 2
+  covers lrider.amount lrider.up lrider.down lrider.speed lrider.auto lrider.look lrider.out
+
+scene legacy-leveler-manual
+  mode 6
+  set legacy 2
+  set lrider.auto 0         # target, floor, gate and phrase only count with Auto target off (rider.rs:357-379,431)
+  input vocal
+  secs 2
+  covers lrider.phrase lrider.target lrider.floor lrider.gate
+
+scene legacy-denoise
+  mode 6
+  set legacy 3
+  secs 2
+  covers ldenoise.reduction ldenoise.sens ldenoise.smooth ldenoise.learn ldenoise.listen
+
+scene legacy-vocoder
+  mode 6
+  set legacy 4              # beat as modulator: its hats give the V/UV detector consonants
+  covers lvocoder.engine lvocoder.source lvocoder.wave lvocoder.note lvocoder.oct lvocoder.bands
+  covers lvocoder.scale lvocoder.slope lvocoder.formant lvocoder.bw lvocoder.depth lvocoder.tilt
+  covers lvocoder.attack lvocoder.release lvocoder.det lvocoder.hold lvocoder.enhance lvocoder.drive
+  covers lvocoder.unvoiced lvocoder.uvsens lvocoder.uvspd lvocoder.hf lvocoder.traces lvocoder.freeze
+  covers lvocoder.width lvocoder.gate lvocoder.level lvocoder.punch lvocoder.mix lvocoder.out
