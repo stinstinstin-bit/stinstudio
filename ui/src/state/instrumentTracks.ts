@@ -38,6 +38,32 @@ export function putInstrumentOnTrack(made: Channel, ti: number, then: Op[] = [])
   return made.id;
 }
 
+/**
+ * Channel `chId` (already in the song: Chop's, made from a file) becomes the instrument of track
+ * `ti` (a new track past the last one): as `putInstrumentOnTrack`, one mixer track for both.
+ */
+export function adoptOnTrack(chId: Id, ti: number) {
+  const p = rawOf(S.project);
+  const ch = p.channels?.find(c => c.id === chId);
+  if (!ch) return;
+  const ops: Op[] = [];
+  let track = p.tracks[ti];
+  if (!track) {
+    track = newTrack(allocId(), p.tracks.length);
+    ti = p.tracks.length;
+  }
+  let insert = ch.insert || track.insert;
+  if (!insert) {
+    const plan = routeNewChannels(p, [ch], allocId);
+    ops.push(...plan.inserts.map(m => ({ op: 'putInsert', insert: m }) as Op));
+    insert = plan.ids[0];
+  }
+  if (ch.insert !== insert) ops.push(chanOp(plain(ch), { insert }));
+  ops.push({ op: 'putTrack', track: asInstrumentTrack(plain(track), ch, insert) });
+  void commit(ops, t('a.it.putUndo', { name: ch.name }));
+  say(t('a.it.putSay', { name: ch.name }));
+}
+
 /** An empty note clip on instrument track `ti` at `start` (one bar); with `open`, its notes open in the Piano roll. */
 export function newNoteClip(ti: number, start: number, open = true) {
   const ch = trackInstrument(S.project, ti);

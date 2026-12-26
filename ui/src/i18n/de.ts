@@ -3611,6 +3611,7 @@ export const de: Record<keyof typeof en, string> = {
   "d.br.pl.fxTip": "Klick: auf den gewählten Kanal (oder die Mixer-Spur) · auf einen Kanal oder eine Mixer-Spur ziehen",
   "d.br.pl.toolTip": "Öffnet sich in einem eigenen Fenster",
   "d.br.pl.chopNeeds": "Chop spielt ein Sample: eines aus der Bibliothek auf das Channel Rack ziehen, dann Chop anklicken oder auf diese Zeile ziehen",
+  "d.br.pl.chopHow": "Chop: was soll er spielen?",
   "d.br.pl.chopOn": "Chop auf {name}",
   "d.br.pl.addUndo": "{name} hinzufügen",
   "d.br.pl.addSay": "{name} als eigener Kanal hinzugefügt",
