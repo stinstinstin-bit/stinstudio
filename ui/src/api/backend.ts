@@ -250,6 +250,8 @@ export interface Backend {
   chopScatter(chanId: Id, bars: number, seed: number): Promise<Id | null>;
   /** Carve's Match (engine `carve_match`): bands toward what Learn heard; how many it placed. Rejects with the reason (nothing learned yet). */
   carveMatch(fxId: Id): Promise<number>;
+  /** Vertex's Loaded table tuning from a `.scl` or `.tun` file (null clears it); one undo step. Its file name, or null when cleared. */
+  vertexTuning(chanId: Id, path: string | null): Promise<string | null>;
   /** Carve's Save reference: keeps the key input's learned curve on the effect. */
   carveSaveReference(fxId: Id): Promise<void>;
   /** Carve's Sketch: bands fitted to a drawn curve of [Hz, dB] points; how many it placed. */
@@ -376,6 +378,8 @@ export interface Backend {
   style(cmd: StyleCmd, args: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** Native "open" dialog for a .stinstyle file; null when cancelled. */
   pickStyleFile(): Promise<string | null>;
+  /** A tuning file for Vertex's Loaded table: Scala `.scl` or `.tun`. */
+  pickTuningFile(): Promise<string | null>;
   /** Native "save" dialog for a .stinstyle file, suggesting `name`; null when cancelled. */
   pickStyleSave(name: string): Promise<string | null>;
   /** FX chain presets in the user's library, by name, and the folder they are kept in. */
@@ -783,6 +787,10 @@ export function tauriBackend(): Backend {
     },
     async pickMusicXmlFile() {
       const r = await invoke<string | string[] | null>('plugin:dialog|open', { options: { multiple: false, directory: false, filters: [{ name: 'MusicXML', extensions: ['musicxml', 'xml'] }] } });
+      return r == null ? null : Array.isArray(r) ? r[0] ?? null : r;
+    },
+    async pickTuningFile() {
+      const r = await invoke<string | string[] | null>('plugin:dialog|open', { options: { multiple: false, directory: false, filters: [{ name: 'Tuning', extensions: ['scl', 'tun'] }] } });
       return r == null ? null : Array.isArray(r) ? r[0] ?? null : r;
     },
     async pickStyleFile() {

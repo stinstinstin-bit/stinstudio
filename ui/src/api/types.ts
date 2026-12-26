@@ -167,8 +167,14 @@ export interface SynthState {
  *  Morph's second patch, by row id like `params` (none for one layer). */
 export interface VertexState {
   params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti;
-  /** Grove only, in Audio in: the mixer insert whose audio it plays (never the master or the channel's own). */
+  /** Grove's Audio in, and Vertex's Input oscillator mode: the mixer insert whose audio it plays (never the master or the channel's own). */
   input?: Id;
+  /** Vertex: the project recording "Loaded sample" plays. */
+  sample?: Id;
+  /** Vertex: wavetables User 1–8 (slot index "0".."7" → project recording). */
+  tables?: Record<string, Id>;
+  /** Vertex: the Loaded table tuning, 128 cents off equal temperament. */
+  tuning?: number[];
 }
 /** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
  *  auto-sampled from (display only); `stream` Stream mode (none: auto, streaming a map over 500 MB from disk past each

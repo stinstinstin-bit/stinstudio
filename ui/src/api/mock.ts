@@ -3211,6 +3211,8 @@ export class MockBackend implements Backend {
   async pickMidiSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
   async pickMusicXmlFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Sketch.musicxml' : null; }
   async pickMusicXmlSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
+  async pickTuningFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Just.scl' : null; }
+  async vertexTuning(_chanId: Id, path: string | null) { return path ? path.replace(/^.*[\\/]/, '') : null; }
   async pickStyleFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Shared.stinstyle' : null; }
   async pickStyleSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
 
