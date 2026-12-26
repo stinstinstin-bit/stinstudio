@@ -422,7 +422,7 @@ mod tests {
                     assert!(wi > 0.99, "at the start it is the other side's frame: {wi}");
                 }
             }
-            assert!(back && pos >= 99.0 && pos <= 199.0, "{pos}");
+            assert!(back && (99.0..=199.0).contains(&pos), "{pos}");
             pos -= 1.0;
         }
         assert!(seen >= 3 * 20, "every pass crossfades: {seen}");
