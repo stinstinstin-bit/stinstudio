@@ -137,10 +137,21 @@ impl PlugInst {
     /// note's detune in cents (see [`InstMsg::NoteOn`]).
     #[allow(clippy::too_many_arguments)]
     pub fn note(&mut self, delay: u32, len: u32, key: u8, vel: f32, dest: Dest, route: f32, fine: f32) {
+        self.note_ch(delay, len, key, vel, dest, route, fine, 0);
+    }
+
+    /// [`Self::note`] on MIDI channel `mch` (0..15, a pattern note's [`crate::model::Note::mch`]),
+    /// which the instrument is told ([`Instrument::note_channel`]) unless Keystone in front of it
+    /// makes its own notes. Channel 1 (0) is what an untold note counts as anyway.
+    #[allow(clippy::too_many_arguments)]
+    pub fn note_ch(&mut self, delay: u32, len: u32, key: u8, vel: f32, dest: Dest, route: f32, fine: f32, mch: u8) {
         if self.pending.len() + 2 > self.pending.capacity() {
             return;
         }
         let id = self.new_id();
+        if self.notes.is_none() && mch & 15 != 0 {
+            self.inst.note_channel(id, mch & 15);
+        }
         let at = self.now + u64::from(delay);
         self.dest = Some(dest);
         self.route = if route.is_finite() { route.max(0.0) } else { 1.0 };

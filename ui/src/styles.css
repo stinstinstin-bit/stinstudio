@@ -989,6 +989,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .rollprops .rpf { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; padding-left: 8px; font: 500 11px var(--sans); color: var(--fg3); }
 .rollprops .rpf small { display: block; color: var(--fg4); font-size: 10px; }
 .rollprops .rpf input { min-width: 0; font: 500 11px var(--mono); border-color: var(--line3); }
+.rollprops .rpf select { min-width: 0; font: 500 11px var(--mono); }
 .rollprops .rpf input:focus { border-color: var(--blue); }
 /* FL's note properties: a head, a row of knobs with the Slide switch, the fields, Reset / Accept */
 .rollprops .rphead { display: flex; align-items: center; gap: 6px; padding-right: 2px; }

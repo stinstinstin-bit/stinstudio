@@ -2199,6 +2199,11 @@ export const ru: Record<keyof typeof en, string> = {
 
   "b.pr.pKeyTip": "Название ноты (C5, F#3, Bb2) или номер MIDI 0–127",
   "b.pr.pMixed": "смешано",
+  "b.pr.pChan": "MIDI-канал",
+  "b.pr.pChanTip": "MIDI-канал, на котором играют ноты (записи с MIDI-клавиатуры и MIDI-файлы сохраняют свой). Партии Chop Multi выбирают по нему; другие инструменты играют любой канал одинаково",
+  "b.pr.pChanUndo": "MIDI-канал ноты",
+  "b.pr.pChanSet": "{x} на MIDI-канале {n}",
+  "b.pr.chShort": "к. {n}",
   "b.pr.pFoot": "регуляторы действуют сразу · Enter: применить · Esc: отменить и закрыть",
   "b.pr.pPan": "Панорама",
   "b.pr.pBadStart": "Введите позицию, например 2:3:1 или 2:3.",

@@ -1257,6 +1257,7 @@ fn build_patterns(
                         slide: n.slide,
                         origin: 0.0,
                         glide: 0.0,
+                        mch: n.mch & 15,
                     })
                 })
                 .collect();

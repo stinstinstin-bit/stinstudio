@@ -148,6 +148,8 @@ pub struct RecNote {
     /// The channel it was played on when that is not the take's (the computer keyboard
     /// plays the selected channel); `None` = the take's channel.
     pub ch: Option<Id>,
+    /// The MIDI channel the device played it on, 0..15 (the computer keyboard: 0, channel 1).
+    pub mch: u8,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -156,6 +158,7 @@ struct Open {
     vel: u8,
     start: f64,
     ch: Option<Id>,
+    mch: u8,
     /// Key released while the pedal was down: ends when the pedal comes up.
     sustained: bool,
 }
@@ -187,7 +190,7 @@ impl MidiRecorder {
 
     /// The notes still held (a key down, or let go under the pedal), each ending where it starts.
     pub fn held(&self) -> impl Iterator<Item = RecNote> + '_ {
-        self.open.iter().map(|o| RecNote { key: o.key, vel: o.vel, start: o.start, end: o.start, ch: o.ch })
+        self.open.iter().map(|o| RecNote { key: o.key, vel: o.vel, start: o.start, end: o.start, ch: o.ch, mch: o.mch })
     }
 
     pub fn note_on(&mut self, beat: f64, key: u8, vel: u8) {
@@ -196,12 +199,18 @@ impl MidiRecorder {
 
     /// A note played on channel `ch` (`None` = the take's channel).
     pub fn note_on_ch(&mut self, beat: f64, key: u8, vel: u8, ch: Option<Id>) {
+        self.note_on_from(beat, key, vel, ch, 0);
+    }
+
+    /// [`Self::note_on_ch`] from MIDI channel `mch` (0..15) of the device: the note keeps it.
+    pub fn note_on_from(&mut self, beat: f64, key: u8, vel: u8, ch: Option<Id>, mch: u8) {
         if beat < self.from {
             return;
         }
-        // the same key struck again ends its previous note first
-        self.close(beat, key, ch);
-        self.open.push(Open { key, vel, start: beat, ch, sustained: false });
+        let mch = mch & 15;
+        // the same key struck again (on the same MIDI channel) ends its previous note first
+        self.close(beat, key, ch, mch);
+        self.open.push(Open { key, vel, start: beat, ch, mch, sustained: false });
     }
 
     pub fn note_off(&mut self, beat: f64, key: u8) {
@@ -209,30 +218,36 @@ impl MidiRecorder {
     }
 
     pub fn note_off_ch(&mut self, beat: f64, key: u8, ch: Option<Id>) {
+        self.note_off_from(beat, key, ch, 0);
+    }
+
+    /// A key let go on MIDI channel `mch`: ends that channel's note of the key.
+    pub fn note_off_from(&mut self, beat: f64, key: u8, ch: Option<Id>, mch: u8) {
+        let mch = mch & 15;
         if self.pedal {
-            if let Some(o) = self.open.iter_mut().find(|o| o.key == key && o.ch == ch && !o.sustained) {
+            if let Some(o) = self.open.iter_mut().find(|o| o.key == key && o.ch == ch && o.mch == mch && !o.sustained) {
                 o.sustained = true;
             }
         } else {
-            self.close(beat, key, ch);
+            self.close(beat, key, ch, mch);
         }
     }
 
     pub fn sustain(&mut self, beat: f64, down: bool) {
         self.pedal = down;
         if !down {
-            let ending: Vec<(u8, Option<Id>)> = self.open.iter().filter(|o| o.sustained).map(|o| (o.key, o.ch)).collect();
-            for (k, ch) in ending {
-                self.close(beat, k, ch);
+            let ending: Vec<(u8, Option<Id>, u8)> = self.open.iter().filter(|o| o.sustained).map(|o| (o.key, o.ch, o.mch)).collect();
+            for (k, ch, mch) in ending {
+                self.close(beat, k, ch, mch);
             }
         }
     }
 
-    /// Closes the open note of `key` on `ch`.
-    fn close(&mut self, beat: f64, key: u8, ch: Option<Id>) {
-        if let Some(i) = self.open.iter().position(|o| o.key == key && o.ch == ch) {
+    /// Closes the open note of `key` on `ch` and MIDI channel `mch`.
+    fn close(&mut self, beat: f64, key: u8, ch: Option<Id>, mch: u8) {
+        if let Some(i) = self.open.iter().position(|o| o.key == key && o.ch == ch && o.mch == mch) {
             let o = self.open.remove(i);
-            self.done.push(RecNote { key: o.key, vel: o.vel, start: o.start, end: beat.max(o.start), ch: o.ch });
+            self.done.push(RecNote { key: o.key, vel: o.vel, start: o.start, end: beat.max(o.start), ch: o.ch, mch: o.mch });
         }
     }
 
@@ -240,7 +255,7 @@ impl MidiRecorder {
     /// start order.
     pub fn finish(mut self, beat: f64) -> Vec<RecNote> {
         for o in std::mem::take(&mut self.open) {
-            self.done.push(RecNote { key: o.key, vel: o.vel, start: o.start, end: beat.max(o.start), ch: o.ch });
+            self.done.push(RecNote { key: o.key, vel: o.vel, start: o.start, end: beat.max(o.start), ch: o.ch, mch: o.mch });
         }
         self.done.sort_by(|a, b| a.start.total_cmp(&b.start).then(a.key.cmp(&b.key)));
         self.done
@@ -300,6 +315,7 @@ pub fn layout(notes: &[RecNote], ch: Id, sig: &crate::model::SigMap) -> Option<R
             slide: false,
             muted: false,
             lyric: None,
+            mch: n.mch,
         })
         .collect();
     Some(RecordedClip { start, len, bar, notes })
@@ -346,6 +362,7 @@ fn pattern_note(n: &RecNote, ch: Id, at: f64, len: f64) -> Note {
         slide: false,
         muted: false,
         lyric: None,
+        mch: n.mch,
     }
 }
 
@@ -355,14 +372,14 @@ mod tests {
     #[test]
     fn input_quantize_moves_starts_to_the_grid_and_keeps_lengths() {
         let mut n = vec![
-            RecNote { key: 60, vel: 100, start: 1.1, end: 1.6, ch: None },
-            RecNote { key: 62, vel: 100, start: 2.13, end: 2.2, ch: Some(9) },
+            RecNote { key: 60, vel: 100, start: 1.1, end: 1.6, ch: None, mch: 0 },
+            RecNote { key: 62, vel: 100, start: 2.13, end: 2.2, ch: Some(9), mch: 0 },
         ];
         quantize(&mut n, 0.25);
         assert!((n[0].start - 1.0).abs() < 1e-9 && (n[0].end - 1.5).abs() < 1e-9);
         assert!((n[1].start - 2.25).abs() < 1e-9 && (n[1].end - 2.32).abs() < 1e-9);
         // off: as played
-        let mut m = vec![RecNote { key: 60, vel: 100, start: 1.1, end: 1.6, ch: None }];
+        let mut m = vec![RecNote { key: 60, vel: 100, start: 1.1, end: 1.6, ch: None, mch: 0 }];
         quantize(&mut m, 0.0);
         assert_eq!(m[0].start, 1.1);
         // a note on another channel keeps it in the pattern
@@ -372,7 +389,7 @@ mod tests {
 
     #[test]
     fn notes_played_over_a_looping_pattern_fold_back_into_it() {
-        let rn = |start: f64, end: f64| RecNote { key: 60, vel: 127, start, end, ch: None };
+        let rn = |start: f64, end: f64| RecNote { key: 60, vel: 127, start, end, ch: None, mch: 0 };
         // a 4-beat loop from beat 0: beat 5.5 (second pass) is beat 1.5 of the pattern; a note
         // held over the wrap keeps its length; one longer than the loop is cut to it
         let n = fold_loop(&[rn(1.0, 2.0), rn(5.5, 6.0), rn(3.5, 4.5), rn(0.0, 9.0)], 7, 0.0, 4.0);
@@ -448,7 +465,7 @@ mod tests {
         let mut r = MidiRecorder::new(0.0);
         r.note_on(1.0, 60, 100);
         r.note_off(1.5, 60);
-        assert_eq!(r.finish(4.0), vec![RecNote { key: 60, vel: 100, start: 1.0, end: 1.5, ch: None }]);
+        assert_eq!(r.finish(4.0), vec![RecNote { key: 60, vel: 100, start: 1.0, end: 1.5, ch: None, mch: 0 }]);
     }
 
     #[test]
@@ -456,7 +473,7 @@ mod tests {
         let mut r = MidiRecorder::new(0.0);
         r.note_on(2.0, 64, 90);
         let n = r.finish(3.25);
-        assert_eq!(n, vec![RecNote { key: 64, vel: 90, start: 2.0, end: 3.25, ch: None }]);
+        assert_eq!(n, vec![RecNote { key: 64, vel: 90, start: 2.0, end: 3.25, ch: None, mch: 0 }]);
     }
 
     #[test]
@@ -478,8 +495,8 @@ mod tests {
         r.note_off(1.75, 62);
         r.sustain(3.0, false);
         let n = r.finish(8.0);
-        assert_eq!(n[0], RecNote { key: 60, vel: 100, start: 0.5, end: 3.0, ch: None });
-        assert_eq!(n[1], RecNote { key: 62, vel: 100, start: 1.5, end: 3.0, ch: None });
+        assert_eq!(n[0], RecNote { key: 60, vel: 100, start: 0.5, end: 3.0, ch: None, mch: 0 });
+        assert_eq!(n[1], RecNote { key: 62, vel: 100, start: 1.5, end: 3.0, ch: None, mch: 0 });
     }
 
     #[test]
@@ -491,7 +508,7 @@ mod tests {
         let n = r.finish(4.0);
         assert_eq!(n.len(), 2);
         assert_eq!(n[0].end, 1.0);
-        assert_eq!(n[1], RecNote { key: 60, vel: 80, start: 1.0, end: 1.5, ch: None });
+        assert_eq!(n[1], RecNote { key: 60, vel: 80, start: 1.0, end: 1.5, ch: None, mch: 0 });
     }
 
     #[test]
@@ -504,9 +521,34 @@ mod tests {
     }
 
     #[test]
+    fn a_take_keeps_each_notes_midi_channel_and_one_key_on_two_channels_is_two_notes() {
+        let mut r = MidiRecorder::new(0.0);
+        r.note_on_from(1.0, 60, 100, None, 2);
+        r.note_on_from(1.5, 60, 90, None, 0);
+        r.note_off_from(2.0, 60, None, 0);
+        r.note_off_from(3.0, 60, None, 2);
+        let n = r.finish(4.0);
+        assert_eq!(n.iter().map(|x| (x.mch, x.start, x.end)).collect::<Vec<_>>(), [(2, 1.0, 3.0), (0, 1.5, 2.0)]);
+        // into a song take, a pattern loop and a growing pattern alike
+        let c = layout(&n, 7, &crate::model::SigMap::constant()).unwrap();
+        assert_eq!(c.notes.iter().map(|x| x.mch).collect::<Vec<_>>(), [2, 0]);
+        assert_eq!(fold_loop(&n, 7, 0.0, 4.0).iter().map(|x| x.mch).collect::<Vec<_>>(), [2, 0]);
+        assert_eq!(place(&n, 7).iter().map(|x| x.mch).collect::<Vec<_>>(), [2, 0]);
+        // the pedal holds each channel's key apart too
+        let mut r = MidiRecorder::new(0.0);
+        r.sustain(0.0, true);
+        r.note_on_from(1.0, 62, 100, None, 4);
+        r.note_off_from(1.5, 62, None, 4);
+        r.sustain(2.5, false);
+        assert_eq!(r.finish(4.0), vec![RecNote { key: 62, vel: 100, start: 1.0, end: 2.5, ch: None, mch: 4 }]);
+    }
+
+    #[test]
     fn layout_snaps_to_bars_and_converts_to_steps() {
-        let notes =
-            [RecNote { key: 60, vel: 127, start: 4.5, end: 5.0, ch: None }, RecNote { key: 64, vel: 64, start: 5.0, end: 6.25, ch: None }];
+        let notes = [
+            RecNote { key: 60, vel: 127, start: 4.5, end: 5.0, ch: None, mch: 0 },
+            RecNote { key: 64, vel: 64, start: 5.0, end: 6.25, ch: None, mch: 0 },
+        ];
         let c = layout(&notes, 7, &crate::model::SigMap::constant()).unwrap();
         assert_eq!(c.start, 4.0);
         assert_eq!(c.len, 4.0); // up to 6.25 → 2.25 beats in → one bar
@@ -524,7 +566,8 @@ mod tests {
                 fine: 0.0,
                 slide: false,
                 muted: false,
-                lyric: None
+                lyric: None,
+                mch: 0,
             }
         );
         assert_eq!(c.notes[1].step, 4.0);
@@ -534,8 +577,10 @@ mod tests {
 
     #[test]
     fn layout_spans_extra_bars_and_enforces_min_length() {
-        let notes =
-            [RecNote { key: 60, vel: 100, start: 3.9, end: 3.9, ch: None }, RecNote { key: 62, vel: 100, start: 8.0, end: 9.5, ch: None }];
+        let notes = [
+            RecNote { key: 60, vel: 100, start: 3.9, end: 3.9, ch: None, mch: 0 },
+            RecNote { key: 62, vel: 100, start: 8.0, end: 9.5, ch: None, mch: 0 },
+        ];
         let c = layout(&notes, 1, &crate::model::SigMap::constant()).unwrap();
         assert_eq!(c.start, 0.0);
         assert_eq!(c.len, 12.0);

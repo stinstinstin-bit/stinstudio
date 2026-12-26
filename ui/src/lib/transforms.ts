@@ -278,11 +278,12 @@ function arpeggiateNotes(notes: Note[], roots: { id: number; root: number }[], m
     const len = f(r * gt);
     for (let i = 0, t = start; t < f(end - f(1e-4)); i++, t = f(start + f(i * r))) {
       const [p, j] = mode === 'random' ? cycle[rng.below(cycle.length)] : cycle[i % cycle.length];
-      const v = from[j].v ?? 1, pan = from[j].pan ?? 0;
+      const v = from[j].v ?? 1, pan = from[j].pan ?? 0, mch = from[j].mch ?? 0;
       // the first slice sings the group's syllable; the rest carry it
       // (engine transform.rs arpeggiate)
       const lyric = i === 0 ? syllable : undefined;
-      out.push({ ch: first.ch, step: t, len: Math.min(len, f(end - t)), p, ...(v !== 1 ? { v } : {}), trig: false, ...(pan ? { pan } : {}), ...(lyric ? { lyric } : {}) });
+      // each slice on its key's note's MIDI channel
+      out.push({ ch: first.ch, step: t, len: Math.min(len, f(end - t)), p, ...(v !== 1 ? { v } : {}), trig: false, ...(pan ? { pan } : {}), ...(lyric ? { lyric } : {}), ...(mch ? { mch } : {}) });
     }
     up = [];
   }
@@ -370,7 +371,8 @@ export function applyTransform(notes: Note[], verb: TransformVerb, seed: number,
           // and against tones added earlier in this run
           const sounding = (x: Note) => x.step === n.step && (x.p ?? roots.find(r => r.id === x.ch)?.root) === p;
           if (!target.some(sounding) && !notes.some(sounding)) {
-            target.push({ ch: n.ch, step: n.step, len: n.len ?? 1, p, v: vel, trig: false });
+            // the chord's tones on the root's MIDI channel
+            target.push({ ch: n.ch, step: n.step, len: n.len ?? 1, p, v: vel, trig: false, ...(n.mch ? { mch: n.mch } : {}) });
           }
         }
       }

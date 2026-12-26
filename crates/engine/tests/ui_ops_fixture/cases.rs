@@ -996,6 +996,30 @@ pub fn cases() -> Vec<Case> {
             },
         ],
     ));
+    // a note's MIDI channel: kept by a put, by the chord's added tones (the root's) and by the
+    // arpeggio's slices (each its key's note's)
+    let tagged = pat(
+        40,
+        "Tagged",
+        4.0,
+        4.0,
+        vec![Note { mch: 2, ..Note::new(31, 0.0, 4.0, Some(60)) }, Note { mch: 5, ..Note::new(31, 8.0, 4.0, Some(62)) }],
+    );
+    c.push(("main", "putPattern keeps each note's MIDI channel", vec![Op::PutPattern { pattern: tagged.clone() }]));
+    c.push((
+        "main",
+        "chord and arpeggiate keep the notes' MIDI channels",
+        vec![
+            Op::PutPattern { pattern: tagged },
+            Op::TransformNotes { pattern: 40, verb: TransformVerb::Chord { harmony: "maj".into() }, seed: None, select: None },
+            Op::TransformNotes {
+                pattern: 40,
+                verb: TransformVerb::Arpeggiate { mode: "up".into(), rate: 1.0, gate: 0.5, octaves: 1 },
+                seed: None,
+                select: None,
+            },
+        ],
+    ));
     c.push((
         "main",
         "lfo bakes the oscillator into velocities (and into note pan)",

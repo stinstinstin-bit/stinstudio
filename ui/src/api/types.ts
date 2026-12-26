@@ -462,7 +462,10 @@ export type Channel = {
  * from the highest of them to its key, over its length (sampler, Keys and Synth channels; plugins ignore it). */
 /** `lyric`: the syllable this note sings on a Voice channel (`br` = breath, `-` = rest); absent = carry
  * the previous note's vowel. Ignored by every other channel kind. */
-export interface Note { ch: Id; step: number; len: number; p?: number; v?: number; pan?: number; fine?: number; trig?: boolean; slide?: boolean; /** Muted (FL's Mute tool, Alt+M): kept and drawn dimmed, never played; absent = sounding. */ muted?: boolean; lyric?: string }
+export interface Note { ch: Id; step: number; len: number; p?: number; v?: number; pan?: number; fine?: number; trig?: boolean; slide?: boolean; /** Muted (FL's Mute tool, Alt+M): kept and drawn dimmed, never played; absent = sounding. */ muted?: boolean; lyric?: string
+  /** The MIDI channel it plays on, 0..15 (shown 1..16; absent = 0, channel 1): kept from a MIDI device's take and a MIDI
+   *  file's events. An instrument that picks by channel (Chop Multi's parts) hears it (engine `Note::mch`). */
+  mch?: number }
 /** `len` in beats; `swing` 0..1 (absent = 0). Notes at or past `len` are kept but hidden and silent. */
 /**
  * `len` (beats) is derived by the engine: the end of the last note rounded up to a bar, at least

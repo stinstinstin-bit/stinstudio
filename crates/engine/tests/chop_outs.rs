@@ -4,6 +4,9 @@
 //! the route saves, opens and undoes, a removed insert sends its part back to Main, a missing
 //! insert is refused, delay compensation holds with a look-ahead effect on a part's insert, a
 //! song bounce and an export-in-place hear it, and the audio callback never allocates for it.
+//! Notes carry their MIDI channel (`Note::mch`): a pattern's notes pick Chop's parts by it in
+//! playback and in a bounce, a recorded take keeps the device's channel, and it saves, opens
+//! and undoes.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -14,6 +17,7 @@ use std::sync::Arc;
 use wave_engine::dsp::suite::chop::parts::{self, Parts};
 use wave_engine::dsp::suite::chop::{params as cp, Chop, ChopData};
 use wave_engine::dsp::suite::cstudio;
+use wave_engine::midi::MidiMsg;
 use wave_engine::plug::PlugInst;
 use wave_engine::processor::{ProcessCtx, MAX_AUX_OUTS};
 use wave_engine::sources::Audio;
@@ -167,6 +171,10 @@ fn clip() -> Clip {
 /// The import on a channel routed to its own insert, its map split into two parts (part 1 the
 /// low zone, part 2 the high one), playing the pattern.
 fn song(d: &Path) -> Arc<Engine> {
+    song_with(d, pattern())
+}
+
+fn song_with(d: &Path, pat: Pattern) -> Arc<Engine> {
     let e = engine();
     let r = e.chop_import(&sfz(d), None).unwrap();
     let mut c = Channel::sampler(CH, &r.name, &r.color, r.source_id);
@@ -183,7 +191,7 @@ fn song(d: &Path) -> Arc<Engine> {
         *chop = Some(v);
     }
     e.apply(
-        &[Op::PutChannel { channel: c, index: None }, Op::PutPattern { pattern: pattern() }, Op::PutClips { clips: vec![clip()] }],
+        &[Op::PutChannel { channel: c, index: None }, Op::PutPattern { pattern: pat }, Op::PutClips { clips: vec![clip()] }],
         false,
         None,
     )
@@ -379,4 +387,107 @@ fn own_outputs_render_and_route_without_allocating() {
     assert!(seen[0] > 0.01, "Main plays part 1 (and the parts on Main)");
     assert!(seen[2] > 0.01 && seen[4] > 0.01, "parts 2 and 4 play on their own outputs");
     assert!(seen[3] > 0.01, "part 3 played on its own output after the flip");
+}
+
+// ------------------------------------------------------------------- notes' MIDI channels
+
+/// Both parts take every key; part 1 answers MIDI channel 1, part 2 channel 2 (on its own
+/// insert, so each note's part shows on its stem). Two notes on one key: channel 1, then 2.
+fn by_channel(d: &Path) -> Arc<Engine> {
+    let mut pat = pattern();
+    pat.notes = vec![Note::new(CH, 0.0, 4.0, Some(60)), Note { mch: 1, ..Note::new(CH, 8.0, 4.0, Some(60)) }];
+    let e = song_with(d, pat);
+    let mut c = e.project().channel(CH).unwrap().clone();
+    if let ChannelSrc::Sample { chop: Some(v), .. } = &mut c.src {
+        let m = v.multi.as_deref_mut().unwrap();
+        let wide = |t: &str| t.replace("lokey=36 hikey=54", "lokey=0 hikey=127").replace("lokey=67 hikey=90", "lokey=0 hikey=127");
+        m.sfz = wide(&m.sfz);
+        m.part.chan = 1;
+        m.parts[0].sfz = wide(&m.parts[0].sfz);
+        m.parts[0].set.chan = 2;
+        m.parts[0].set.out = Some(PART_INS);
+    }
+    e.apply(&[Op::PutChannel { channel: c, index: None }], false, None).unwrap();
+    e
+}
+
+#[test]
+fn pattern_notes_pick_chops_parts_by_their_midi_channel_in_playback_and_bounces() {
+    let d = dir("mch");
+    let e = by_channel(&d);
+    let (own, main) = (stem(&e, PART_INS), stem(&e, MAIN_INS));
+    assert!(rms(note(&main, 0)) > 0.01 && rms(note(&main, 1)) < 1e-6, "channel 1's note plays part 1 only");
+    assert!(rms(note(&own, 1)) > 0.01 && rms(note(&own, 0)) < 1e-6, "channel 2's note plays part 2 only");
+    // the song bounce hears both, each from its part
+    let all = mix(&e);
+    assert!(close(note(&all, 0), note(&main, 0)) < 1e-5 && close(note(&all, 1), note(&own, 1)) < 1e-5);
+    // the channel is saved with the note (and not written for channel 1), opens and undoes
+    let p = d.join("song.synkopa");
+    e.save(&p).unwrap();
+    let text = std::fs::read_to_string(&p).unwrap_or_default();
+    if !text.is_empty() {
+        assert_eq!(text.matches("\"mch\"").count(), 1, "only the channel-2 note writes its channel");
+    }
+    e.open(&p).unwrap();
+    let pat = e.project().patterns.iter().find(|x| x.id == 8200).unwrap().clone();
+    assert_eq!(pat.notes.iter().map(|n| n.mch).collect::<Vec<_>>(), [0, 1]);
+    assert!(close(&stem(&e, PART_INS), &own) < 1e-6, "and plays the same after opening");
+    // an edit of the note's channel is one undo step: back on channel 1 it plays part 1
+    let mut q = pat.clone();
+    q.notes[1].mch = 0;
+    e.apply(&[Op::PutPattern { pattern: q }], false, None).unwrap();
+    assert!(rms(note(&stem(&e, MAIN_INS), 1)) > 0.01 && rms(&stem(&e, PART_INS)) < 1e-6);
+    assert!(e.undo());
+    assert!(close(&stem(&e, PART_INS), &own) < 1e-6);
+    // an old project's note (no `mch`) is channel 1
+    let old: Note = serde_json::from_str(r#"{"ch":1,"step":0,"len":4,"p":60}"#).unwrap();
+    assert_eq!(old.mch, 0);
+    assert!(!serde_json::to_string(&old).unwrap().contains("mch"));
+    // the channel costs a note nothing in size (it sits in padding)
+    assert!(std::mem::size_of::<Note>() <= 64, "{}: the channel sits in the padding", std::mem::size_of::<Note>());
+}
+
+#[test]
+fn a_recorded_take_keeps_each_notes_midi_channel_and_plays_its_part() {
+    let d = dir("rec");
+    let mut pat = pattern();
+    pat.notes.clear();
+    let e = by_channel(&d);
+    e.apply(&[Op::PutPattern { pattern: pat }, Op::RemoveClips { ids: vec![8201] }], false, None).unwrap();
+    let mut t = e.project().tracks[0].clone();
+    t.arm = true;
+    e.apply(&[Op::PutTrack { track: t }], false, None).unwrap();
+    let bpm = e.project().bpm;
+    let mut rt = e.create_rt(48_000.0, 256);
+    let run = |rt: &mut Rt, beats: f64| {
+        let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+        for _ in 0..((beats * 60.0 / bpm * 48_000.0) as usize).div_ceil(256) {
+            rt.process(&mut l, &mut r, None);
+        }
+    };
+    e.midi_configure(Some(CH), true);
+    e.set_transport(None, Some(false), Some(true), None);
+    e.play(0.0);
+    run(&mut rt, 0.5);
+    e.midi_event(MidiMsg::NoteOn { ch: 0, key: 60, vel: 100 });
+    // the same key on channel 2 while channel 1's is held: a note of its own
+    e.midi_event(MidiMsg::NoteOn { ch: 1, key: 60, vel: 100 });
+    run(&mut rt, 0.5);
+    e.midi_event(MidiMsg::NoteOff { ch: 0, key: 60 });
+    run(&mut rt, 1.0);
+    e.midi_event(MidiMsg::NoteOff { ch: 1, key: 60 });
+    run(&mut rt, 0.5);
+    let _ = e.stop();
+    let p = e.project();
+    let clip = p.clips.iter().find(|c| c.kind == ClipKind::Pat).expect("the take");
+    let pat = p.patterns.iter().find(|x| x.id == clip.source).unwrap();
+    let mut got: Vec<(u8, u8, f32)> = pat.notes.iter().map(|n| (n.p.unwrap(), n.mch, n.len)).collect();
+    got.sort_by(|a, b| a.1.cmp(&b.1));
+    assert_eq!(got.iter().map(|g| (g.0, g.1)).collect::<Vec<_>>(), [(60, 0), (60, 1)], "{got:?}");
+    assert!(got[1].2 > got[0].2 + 2.0, "each channel's key ends with its own note-off: {got:?}");
+    // played back, the channel-2 note plays part 2 on its own insert
+    let at = clip.start;
+    let own = e.render_stem(PART_INS, at, at + 4.0, 0.5, 48000, &AtomicBool::new(false)).unwrap();
+    let main = e.render_stem(MAIN_INS, at, at + 4.0, 0.5, 48000, &AtomicBool::new(false)).unwrap();
+    assert!(rms(&own) > 0.005 && rms(&main) > 0.005, "each part plays its channel's note ({} / {})", rms(&own), rms(&main));
 }

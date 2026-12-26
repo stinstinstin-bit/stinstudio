@@ -227,7 +227,8 @@ impl InsertRouter {
 }
 
 /// `midi_import {path, parts?, setTempo?, beat?, track?}` → a new pattern on the Playlist;
-/// `midi_import {path, parts: [i], into: {pattern, ch, replace?}}` → that part's notes in a channel.
+/// `midi_import {path, parts, into: {pattern, ch, replace?}}` → those parts' notes in one channel,
+/// each note on its part's MIDI channel (`Note::mch`).
 pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
     let e = app.engine();
     let path = need_str(a, "path")?;
@@ -310,7 +311,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
             for part in &parts {
                 if part.channel == DRUM_CHANNEL {
                     for n in &part.notes {
-                        notes.push(Note { ch: drum_ch[&n.key], step: steps(n.start), len: steps(n.len).max(0.01), p: None, v: vel(n.vel), trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None });
+                        notes.push(Note { ch: drum_ch[&n.key], step: steps(n.start), len: steps(n.len).max(0.01), p: None, v: vel(n.vel), trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None, mch: part.channel & 15 });
                     }
                     continue;
                 }
@@ -329,7 +330,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
                 ops.push(Op::PutChannel { channel: ch, index: None });
                 channels.push(cid);
                 for n in &part.notes {
-                    notes.push(Note { ch: cid, step: steps(n.start), len: steps(n.len).max(0.01), p: Some(n.key), v: vel(n.vel), trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None });
+                    notes.push(Note { ch: cid, step: steps(n.start), len: steps(n.len).max(0.01), p: Some(n.key), v: vel(n.vel), trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None, mch: part.channel & 15 });
                 }
             }
             let end = parts.iter().flat_map(|p| &p.notes).map(|n| n.start + n.len).fold(0.0, f64::max);
@@ -412,7 +413,11 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
 
 fn import_into(app: &dyn Host, parts: &[&midi_file::Part], into: &Value, if_revision: Option<u64>) -> R<Value> {
     let e = app.engine();
-    let [part] = parts else { return Err("import into a channel takes exactly one part".into()) };
+    // several parts land on the one channel, each note on its part's MIDI channel (a Chop
+    // Multi's parts pick by it)
+    if parts.is_empty() {
+        return Err("no notes to import (choose at least one part with notes)".into());
+    }
     let p = e.project();
     let pid = arg(into, "pattern").and_then(as_index).ok_or("`into.pattern` is required")?;
     let ch = arg(into, "ch").and_then(as_index).ok_or("`into.ch` is required")?;
@@ -424,8 +429,8 @@ fn import_into(app: &dyn Host, parts: &[&midi_file::Part], into: &Value, if_revi
     if replace {
         pat.notes.retain(|n| n.ch != ch);
     }
-    let added = part.notes.len();
-    pat.notes.extend(part.notes.iter().map(|n| Note {
+    let added: usize = parts.iter().map(|p| p.notes.len()).sum();
+    pat.notes.extend(parts.iter().flat_map(|part| part.notes.iter().map(move |n| (part.channel, n))).map(|(mch, n)| Note {
         pan: 0.0,
         fine: 0.0,
         ch,
@@ -437,6 +442,7 @@ fn import_into(app: &dyn Host, parts: &[&midi_file::Part], into: &Value, if_revi
         slide: false,
         muted: false,
         lyric: None,
+        mch: mch & 15,
     }));
     let rev = e.apply(&[Op::PutPattern { pattern: pat }], false, if_revision).map_err(|x| x.to_string())?;
     Ok(json!({ "patternId": pid, "channelIds": [ch], "notes": added, "revision": rev }))

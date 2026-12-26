@@ -2675,15 +2675,17 @@ export class MockBackend implements Backend {
     const parts = a.parts.map(i => { const p = f.parts[i]; if (!p) throw new Error(`the file has no part ${i} (it has ${f.parts.length})`); return p; });
     if (!parts.length) throw new Error('no notes to import (choose at least one part with notes)');
     const prev = structuredClone(this.p);
-    const note = (ch: Id, n: number[], key: boolean): Note => ({ ch, step: n[1] * 4, len: n[2] * 4, ...(key ? { p: n[0] } : {}), ...(n[3] !== 127 ? { v: n[3] / 127 } : {}), trig: false });
+    // each note keeps its part's MIDI channel (`mch` 0..15; the parts list it 1..16), as midi_actions.rs does
+    const note = (ch: Id, n: number[], key: boolean, channel: number): Note => ({ ch, step: n[1] * 4, len: n[2] * 4, ...(key ? { p: n[0] } : {}), ...(n[3] !== 127 ? { v: n[3] / 127 } : {}), trig: false, ...(channel > 1 ? { mch: (channel - 1) & 15 } : {}) });
     if (a.into) {
-      if (parts.length !== 1) throw new Error('import into a channel takes exactly one part');
+      // several parts land on the one channel together
       const into = a.into, pat = this.p.patterns.find(x => x.id === into.pattern);
       if (!pat) throw new Error(`no pattern ${into.pattern}`);
-      const notes = [...(into.replace ? pat.notes.filter(n => n.ch !== into.ch) : pat.notes), ...parts[0].raw.map(n => note(into.ch, n, true))];
+      const added = parts.flatMap(p => p.raw.map(n => note(into.ch, n, true, p.channel)));
+      const notes = [...(into.replace ? pat.notes.filter(n => n.ch !== into.ch) : pat.notes), ...added];
       this.p = applyAll(this.p, [{ op: 'putPattern', pattern: { ...structuredClone(pat), notes } }]);
       this.pushUndo(prev); this.changed();
-      return { patternId: pat.id, channelIds: [into.ch], notes: parts[0].raw.length, revision: this.revision };
+      return { patternId: pat.id, channelIds: [into.ch], notes: added.length, revision: this.revision };
     }
     // engine.rs `apply_with_library`: the drum samples become sources, then all of it is one undo step
     const DRUM: Record<number, [string, string]> = { 36: ['kick-808.flac', 'Bass Drum'], 38: ['snare-studio.flac', 'Snare'], 42: ['hat-808-closed.flac', 'Closed Hi-hat'] };
@@ -2715,7 +2717,7 @@ export class MockBackend implements Backend {
       drumCh.set(k, id); channelIds.push(id); made.push(dch);
     }
     for (const p of parts) {
-      if (p.drums) { for (const n of p.raw) notes.push(note(drumCh.get(n[0])!, n, false)); continue; }
+      if (p.drums) { for (const n of p.raw) notes.push(note(drumCh.get(n[0])!, n, false, p.channel)); continue; }
       const id = next++;
       const base = { id, name: p.name, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null };
       const b = p.becomes;
@@ -2724,7 +2726,7 @@ export class MockBackend implements Backend {
         : { ...base, color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, root: 60 };
       ops.push({ op: 'putChannel', channel: ch });
       channelIds.push(id); made.push(ch);
-      for (const n of p.raw) notes.push(note(id, n, true));
+      for (const n of p.raw) notes.push(note(id, n, true, p.channel));
     }
     if (a.routeFree && made.length) {
       // every new channel a mixer insert of its own (FL): the inserts go first, so the whole

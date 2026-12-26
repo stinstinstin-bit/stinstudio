@@ -1968,6 +1968,11 @@ pub struct Note {
     /// other channel kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lyric: Option<String>,
+    /// The MIDI channel the note plays on, 0..15 (0 = channel 1, the default): what a MIDI
+    /// device played it on, or a MIDI file's event channel. An instrument that picks by channel
+    /// hears it (Chop Multi's parts); every other one plays the note as before.
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub mch: u8,
 }
 
 fn is_one(v: &f32) -> bool {
@@ -1977,7 +1982,7 @@ fn is_one(v: &f32) -> bool {
 impl Note {
     /// A held note: note-on at `step`, note-off `len` steps later.
     pub fn new(ch: Id, step: f32, len: f32, p: Option<u8>) -> Self {
-        Self { ch, step, len, p, v: 1.0, trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None }
+        Self { ch, step, len, p, v: 1.0, trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None, mch: 0 }
     }
     /// A Channel Rack step: a trigger in one grid cell.
     pub fn trigger(ch: Id, step: f32, p: Option<u8>) -> Self {

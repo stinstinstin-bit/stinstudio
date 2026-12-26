@@ -181,6 +181,7 @@ pub fn chord_notes(segs: &[ChordSegment], start: f64, ch: u64) -> Vec<Note> {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             });
         }
         prev = Some(keys[1..].to_vec());

@@ -2140,6 +2140,7 @@ mod transform_tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
             Note {
                 ch: 1001,
@@ -2153,6 +2154,7 @@ mod transform_tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
             Note {
                 ch: 1001,
@@ -2166,6 +2168,7 @@ mod transform_tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
         ];
         p
@@ -2506,6 +2509,7 @@ mod transform_tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         });
         // range select pinned to ch 1001, steps 4..9: E4 → Em, C4 → C; the C# (out of
         // scale) is outside the range and the drum hit is on another channel — both stay
@@ -2553,6 +2557,7 @@ mod transform_tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         });
         crate::ops::apply_all(
             &mut p,

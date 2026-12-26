@@ -552,7 +552,9 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
   const unselStroke = rgba('#000000', theme.light ? 0.25 : 0.45);
   const gripFill = rgba(T.onFill, 0.35);
   const textFill = rgba(T.onFill, 0.85);
-  const selVis: { k: number; x: number; y: number; w: number; trig: boolean }[] = [];
+  // a note on another MIDI channel than 1 says which (engine `Note::mch`; Chop Multi's parts pick by it)
+  const label = (n: Note, k: number, w: number) => (n.mch && w > 48 ? noteName(k) + ' · ' + t('b.pr.chShort', { n: n.mch + 1 }) : noteName(k));
+  const selVis: { k: number; x: number; y: number; w: number; trig: boolean; n: Note }[] = [];
   const selRanges = new Map<number, number[]>();
   const flushSel = () => {
     if (!selVis.length) return;
@@ -570,7 +572,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     g.fill();
     if (G.rowH >= 11) {
       g.fillStyle = textFill;
-      for (let i = 0; i < selVis.length; i++) { const s = selVis[i]; if (s.w > 26) g.fillText(noteName(s.k), s.x + 4, s.y + G.rowH / 2 + 0.5); }
+      for (let i = 0; i < selVis.length; i++) { const s = selVis[i]; if (s.w > 26) g.fillText(label(s.n, s.k, s.w), s.x + 4, s.y + G.rowH / 2 + 0.5); }
     }
     selVis.length = 0;
     selRanges.clear();
@@ -594,7 +596,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       g.beginPath(); rr(g, x, y + 0.5, w, G.rowH - 1, 2.5); g.fill();
       g.strokeStyle = sel ? T.fgHi : rgba(o.ch.color, 0.7); g.lineWidth = 1;
       g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();
-      if (w > 26 && G.rowH >= 11) { g.fillStyle = rgba(sel ? T.onFill : T.fgHi, 0.45); g.fillText(noteName(k), x + 4, y + G.rowH / 2 + 0.5); }
+      if (w > 26 && G.rowH >= 11) { g.fillStyle = rgba(sel ? T.onFill : T.fgHi, 0.45); g.fillText(label(n, k, w), x + 4, y + G.rowH / 2 + 0.5); }
       continue;
     }
     if (n.slide) {
@@ -608,12 +610,12 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       const th = G.rowH - 5, tw = Math.min(w - 3, Math.max(5, th * 1.3));
       g.fillStyle = sel ? T.fgHi : mix(o.ch.color, 70, '#ffffff');
       g.beginPath(); g.moveTo(x + 2, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5 - th); g.closePath(); g.fill();
-      if (w > tw + 26 && G.rowH >= 11) { g.fillStyle = sel ? rgba(T.onFill, 0.9) : T.fgHi; g.fillText(noteName(k), x + 5 + tw, y + G.rowH / 2 + 0.5); }
+      if (w > tw + 26 && G.rowH >= 11) { g.fillStyle = sel ? rgba(T.onFill, 0.9) : T.fgHi; g.fillText(label(n, k, w - tw), x + 5 + tw, y + G.rowH / 2 + 0.5); }
       continue;
     }
     if (sel) {
       if (overlapsSel(k, x, x + w)) flushSel();
-      selVis.push({ k, x, y, w, trig: !!n.trig });
+      selVis.push({ k, x, y, w, trig: !!n.trig, n });
       let r = selRanges.get(k);
       if (!r) { r = []; selRanges.set(k, r); }
       r.push(x, x + w);
@@ -626,7 +628,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();
     // resize grip
     if (n.trig || w > 10) { g.fillStyle = gripFill; g.fillRect(x + w - 3, y + 3, 1, G.rowH - 6); }
-    if (w > 26 && G.rowH >= 11) { g.fillStyle = textFill; g.fillText(noteName(k), x + 4, y + G.rowH / 2 + 0.5); }
+    if (w > 26 && G.rowH >= 11) { g.fillStyle = textFill; g.fillText(label(n, k, w), x + 4, y + G.rowH / 2 + 0.5); }
   }
   flushSel();
   if (o.stampGhost) {

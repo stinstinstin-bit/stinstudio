@@ -205,6 +205,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>, label: Option
                         fine: 0.0,
                         slide: false,
                         muted: false,
+                        mch: 0,
                     });
                 }
             }
@@ -309,6 +310,7 @@ fn import_into(app: &dyn Host, f: &MusicXmlFile, picks: &[usize], into: &Value, 
                 trig: Some(false),
                 slide: false,
                 muted: false,
+                mch: 0,
             }));
             Ok(vec![Op::PutPattern { pattern: pat }])
         })

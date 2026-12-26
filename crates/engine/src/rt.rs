@@ -994,6 +994,9 @@ pub struct NoteRt {
     /// A mono channel's glide (see [`crate::model::ChanFunc::glide`]): a slide note made of a
     /// legato note glides over this many seconds instead of over `len`. 0 = over `len`.
     pub glide: f32,
+    /// The note's MIDI channel 0..15 ([`crate::model::Note::mch`]): an instrument that picks by
+    /// it (Chop Multi's parts) is told.
+    pub mch: u8,
 }
 
 impl NoteRt {
@@ -2913,6 +2916,7 @@ impl Rt {
                             1.0,
                             0.0,
                             0.0,
+                            0,
                             self.sr,
                         );
                     }
@@ -3504,6 +3508,7 @@ impl Rt {
                         1.0,
                         nt.pan,
                         nt.fine,
+                        nt.mch,
                         self.sr,
                     );
                 }
@@ -4811,6 +4816,7 @@ impl ClipSched<'_> {
                                     gain,
                                     nt.pan,
                                     nt.fine,
+                                    nt.mch,
                                     self.sr,
                                 );
                                 self.voices.res_onset = None;
@@ -4960,6 +4966,7 @@ pub(crate) fn play(
     gain: f32,
     pan: f32,
     fine: f32,
+    mch: u8,
     sr: f32,
 ) {
     if ch.frozen || !crate::chanfunc::in_range(&ch.func, key) {
@@ -4979,7 +4986,7 @@ pub(crate) fn play(
         // the level on top goes to the instance's output, not into the velocity (a plugin's
         // velocity changes its timbre)
         if let Some(s) = plugs.get(ch.id) {
-            s.note(delay, (end.seconds().unwrap_or_default().max(0.0) * sr) as u32, key, vel, dest, gain, fine);
+            s.note_ch(delay, (end.seconds().unwrap_or_default().max(0.0) * sr) as u32, key, vel, dest, gain, fine, mch);
         }
     } else {
         voices.note(ch, idx, dest, delay, end, key, vel, gain, pan, fine);

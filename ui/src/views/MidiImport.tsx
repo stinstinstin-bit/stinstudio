@@ -67,8 +67,9 @@ const into = () => U.midiWin?.into ?? null;
     }).catch(e => { if (id === req) setErr(String(e)); });
   });
 
+  // into a channel too, several parts may land on it together, each note on its part's MIDI channel (a Chop
+  // Multi's parts pick by it)
   const toggle = (p: MidiPart) => setPicked(s => {
-    if (into()) return new Set([p.index]);
     const n = new Set(s); if (n.has(p.index)) n.delete(p.index); else n.add(p.index); return n;
   });
   const becomes = (p: MidiPart) => {
@@ -165,12 +166,12 @@ const into = () => U.midiWin?.into ?? null;
                   barsText(Math.ceil(f().end / 4)), t('d.midi.parts', { n: f().parts.length }),
                 ].join(' · ')}</div>
                 <For each={f().warnings}>{w => <div class="note warn">{w}</div>}</For>
-                <ul class="midilist" role={into() ? 'radiogroup' : 'group'}>
+                <ul class="midilist" role="group">
                   <For each={f().parts}>
                     {p => (
                       <li class={{ off: !picked().has(p.index), empty: !p.notes }}>
                         <label class="row">
-                          <input type={into() ? 'radio' : 'checkbox'} name="midipart" checked={picked().has(p.index)} disabled={!p.notes || busy()} onChange={() => toggle(p)} />
+                          <input type="checkbox" name="midipart" checked={picked().has(p.index)} disabled={!p.notes || busy()} onChange={() => toggle(p)} />
                           <span class="midiname" title={p.name}>{p.name}</span>
                           <span class="tag9" title={t('d.midi.chTip')}>{'CH ' + p.channel}</span>
                           <span class="note midigm" title={p.gmName}>{p.gmName}</span>
