@@ -7,7 +7,9 @@
 // The *song scale* layout (FL's scale layouts): every key plays a note of the song key's scale,
 // so nothing outside it can sound. Each letter row is a run of the scale from its root: Z X C V…
 // from the root in the base octave, A S D F… an octave up, Q W E R… two octaves up. With no song
-// key it plays C major and says so.
+// key it plays C major and says so. Its number row is the chord keys: 1 to 7 play the chords of
+// the scale's degrees (a triad stacked in the scale's thirds: in A minor 1 = Am, 3 = C, 5 = Em),
+// below the base octave, so a hand on the digits plays chords while the other plays the letters.
 import { createSignal } from '../lib/reactive';
 import { be } from '../api/backend';
 import type { Id } from '../api/types';
@@ -27,6 +29,9 @@ const SCALE_ROWS = [
   ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'],
 ];
 const SCALE_POS = new Map<string, [number, number]>(SCALE_ROWS.flatMap((row, r) => row.map((c, i) => [c, [r, i]] as const)));
+/** The song scale layout's chord keys: 1 to 7 play the chords of the scale's degrees. */
+const CHORD_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'];
+const CHORD_DEG = new Map(CHORD_KEYS.map((c, i) => [c, i] as const));
 const KEY = 'wave.typingKeys';
 
 export type TypingLayout = 'piano' | 'scale';
@@ -73,13 +78,22 @@ export function keyFor(code: string): number | null {
   while (k > 127) k -= 12;
   return k;
 }
+/** The MIDI keys a chord key plays in the song scale layout (degree 1 to 7, a triad of the scale's
+ *  thirds rooted an octave under the base), or null when it is not a chord key there. */
+export function chordFor(code: string): number[] | null {
+  if (typingLayout() !== 'scale') return null;
+  const deg = CHORD_DEG.get(code); if (deg == null) return null;
+  const sc = typingScale(), st = steps(sc.scale), n = st.length;
+  const at = (d: number) => typingBase() - 12 + sc.root + 12 * Math.floor(d / n) + st[d % n];
+  return [deg, deg + 2, deg + 4].map(at).map(k => Math.max(0, Math.min(127, k)));
+}
 /** The notes the bottom and top rows start on, for the toolbar's tooltip and label. */
 export const typingZ = () => keyFor('KeyZ') ?? typingBase();
 export const typingQ = () => keyFor('KeyQ') ?? typingBase() + 12;
 /** "the song scale (A minor)" / "C major (no song key yet)" for the status line. */
 export const scaleText = () => { const sc = typingScale(); return sc.known ? keyName(sc) : t('b.tk.noKey'); };
-const held = new Map<string, { ch: Id; key: number }>();
-const syncHeld = () => setHeld([...held.values()].map(h => h.key));
+const held = new Map<string, { ch: Id; keys: number[] }>();
+const syncHeld = () => setHeld([...held.values()].flatMap(h => h.keys));
 
 export const baseText = () => noteName(typingBase()) + '–' + noteName(typingBase() + 31);
 
@@ -116,7 +130,7 @@ export function shiftOctave(d: number) {
 
 /** True when the key is a piano key in typing mode (then shortcuts must leave it alone). */
 export function isTypingKey(e: KeyboardEvent): boolean {
-  const note = typingLayout() === 'scale' ? SCALE_POS.has(e.code) : OFFSET.has(e.code);
+  const note = typingLayout() === 'scale' ? SCALE_POS.has(e.code) || CHORD_DEG.has(e.code) : OFFSET.has(e.code);
   return typingOn() && !e.ctrlKey && !e.metaKey && !e.altKey && (note || e.code === 'PageUp' || e.code === 'PageDown');
 }
 
@@ -128,19 +142,24 @@ export function typingDown(e: KeyboardEvent, target: () => Id | null): boolean {
   if (e.repeat || held.has(e.code)) return true;
   const ch = target();
   if (ch == null) { say(t('b.tk.noCh')); return true; }
-  const key = keyFor(e.code)!;
-  held.set(e.code, { ch, key }); syncHeld();
-  be().typingNote({ ch, key, vel: e.shiftKey ? 1 : 0.8, on: true }).catch(err => console.warn(err));
+  const keys = chordFor(e.code) ?? [keyFor(e.code)!];
+  held.set(e.code, { ch, keys }); syncHeld();
+  for (const key of keys) be().typingNote({ ch, key, vel: e.shiftKey ? 1 : 0.8, on: true }).catch(err => console.warn(err));
   return true;
+}
+/** Notes off: a key held by another typing key (a chord sharing a note) keeps sounding. */
+function release(h: { ch: Id; keys: number[] }) {
+  const still = new Set([...held.values()].filter(o => o.ch === h.ch).flatMap(o => o.keys));
+  for (const key of h.keys) if (!still.has(key)) be().typingNote({ ch: h.ch, key, on: false }).catch(err => console.warn(err));
 }
 export function typingUp(e: KeyboardEvent) {
   const h = held.get(e.code); if (!h) return;
   held.delete(e.code); syncHeld();
-  be().typingNote({ ch: h.ch, key: h.key, on: false }).catch(err => console.warn(err));
+  release(h);
 }
 /** Window lost focus / mode off: no key stays stuck. */
 export function releaseAll() {
-  for (const h of held.values()) be().typingNote({ ch: h.ch, key: h.key, on: false }).catch(() => {});
+  for (const h of held.values()) for (const key of h.keys) be().typingNote({ ch: h.ch, key, on: false }).catch(() => {});
   held.clear(); syncHeld();
 }
 

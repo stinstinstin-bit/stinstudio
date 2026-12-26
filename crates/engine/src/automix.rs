@@ -1,0 +1,209 @@
+//! Auto mix (the mix assistant's one button, `auto_mix` in the app): from one offline listen
+//! (`Engine::mix_scan`: what collides and how loud each insert is while it sounds), the ops
+//! that fix every collision as the assistant's own fix does (the bass ducks under the kick),
+//! clear the low end off everything but the kick and the bass (the track's strip EQ high-pass,
+//! raised, never lowered) and set the faders to a house balance against the kick. No new
+//! effect kind: the assistant's keyed EQ, the strip EQ and the fader.
+
+use serde_json::{json, Value};
+
+use crate::masking::{fix_fx, keyed_from, Collision};
+use crate::{Op, Project};
+
+/// What a mixer track plays, read from its name (the Channel Rack and Styles name them so).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Role {
+    Kick,
+    Bass,
+    Snare,
+    Top,
+    Chords,
+    Lead,
+    Fx,
+    Other,
+}
+
+pub fn role_of(name: &str) -> Role {
+    let n = name.to_lowercase();
+    let has = |w: &[&str]| w.iter().any(|x| n.contains(x));
+    if has(&["kick", "bd"]) && !has(&["bus"]) {
+        Role::Kick
+    } else if has(&["bass", "808", "sub", "reese", "wob"]) {
+        Role::Bass
+    } else if has(&["snare", "clap", "rim"]) {
+        Role::Snare
+    } else if has(&["hat", "hh", "shaker", "perc", "top", "ride", "cymbal", "crash", "conga", "bongo", "tamb"]) {
+        Role::Top
+    } else if has(&["pad", "chord", "key", "piano", "organ", "stab", "rhodes"]) {
+        Role::Chords
+    } else if has(&["lead", "pluck", "arp", "vocal", "vox", "synth", "melody"]) {
+        Role::Lead
+    } else if has(&["fx", "riser", "sweep", "impact", "noise", "uplifter", "downlifter"]) {
+        Role::Fx
+    } else {
+        Role::Other
+    }
+}
+
+impl Role {
+    /// Loudness while it sounds, dB against the kick: a house balance (kick and bass on top,
+    /// the snare just under, the tops well back).
+    fn target_db(self) -> f32 {
+        match self {
+            Role::Kick => 0.0,
+            Role::Bass => -3.0,
+            Role::Snare => -4.0,
+            Role::Lead => -6.0,
+            Role::Other => -8.0,
+            Role::Chords => -9.0,
+            Role::Top => -11.0,
+            Role::Fx => -13.0,
+        }
+    }
+    /// The high-pass that clears its low end, Hz (`None`: the kick and the bass keep theirs).
+    fn low_cut(self) -> Option<f32> {
+        match self {
+            Role::Kick | Role::Bass => None,
+            Role::Top => Some(250.0),
+            Role::Fx => Some(150.0),
+            _ => Some(100.0),
+        }
+    }
+}
+
+/// The largest fader move auto mix makes, dB either way.
+const MAX_MOVE_DB: f32 = 9.0;
+
+/// The ops auto mix makes from one listen: `collisions` fixed, low ends cut, faders levelled
+/// (`levels`: each insert's loudness while it sounds). Pure, so the musical choices are tested.
+pub fn auto_mix_ops(p: &Project, collisions: &[Collision], levels: &[(u64, f32)]) -> (Vec<Op>, Value) {
+    use crate::model::fader_gain;
+    let mut ops = Vec::new();
+    let mut fixed = Vec::new();
+    let mut next = p.next_id;
+    let mut done: Vec<(u64, u64)> = Vec::new();
+    for c in collisions {
+        let (Some(m), Some(k)) = (p.insert(c.masker), p.insert(c.protect)) else { continue };
+        if keyed_from(m, c.protect) || keyed_from(k, c.masker) || done.contains(&(c.masker, c.protect)) {
+            continue;
+        }
+        done.push((c.masker, c.protect));
+        let fx = fix_fx(next, c);
+        next += 1;
+        ops.push(Op::PutFx { insert_id: c.masker, fx, index: None });
+        fixed.push(json!({ "masker": m.name, "protect": k.name }));
+    }
+    // a bus (an insert others send into) is levelled through what feeds it, not itself
+    let bus = |id: u64| p.inserts.iter().any(|m| m.id != id && m.sends.iter().any(|s| s.to == id));
+    let level = |id: u64| levels.iter().find(|(i, _)| *i == id).map(|(_, l)| *l);
+    let reference = p
+        .inserts
+        .iter()
+        .filter(|m| m.id != 0 && !bus(m.id))
+        .filter_map(|m| level(m.id).map(|l| (role_of(&m.name), l)))
+        .find(|(r, _)| *r == Role::Kick)
+        .or_else(|| {
+            p.inserts
+                .iter()
+                .filter(|m| m.id != 0 && !bus(m.id))
+                .filter_map(|m| level(m.id).map(|l| (role_of(&m.name), l)))
+                .max_by(|a, b| a.1.total_cmp(&b.1))
+        });
+    let mut moved = Vec::new();
+    let mut cut = Vec::new();
+    for m in p.inserts.iter().filter(|m| m.id != 0 && !bus(m.id)) {
+        let role = role_of(&m.name);
+        let mut n = m.clone();
+        if let (Some((rr, rl)), Some(l)) = (reference, level(m.id)) {
+            let want = (role.target_db() - rr.target_db()) - (l - rl);
+            let want = want.clamp(-MAX_MOVE_DB, MAX_MOVE_DB);
+            if want.abs() >= 0.5 {
+                // the fader law is 2·t³: a gain of g dB moves t by 10^(g/60)
+                let t = (m.vol * 10f32.powf(want / 60.0)).clamp(0.0, 1.0);
+                let got = 20.0 * (fader_gain(t) / fader_gain(m.vol).max(1e-9)).log10();
+                n.vol = t;
+                moved.push(json!({ "name": m.name, "db": (got * 10.0).round() / 10.0 }));
+            }
+        }
+        if let Some(hz) = role.low_cut() {
+            // a strip EQ switched off was switched off on purpose: left alone
+            if n.eq.on && n.eq.hp < hz {
+                n.eq.hp = hz;
+                cut.push(json!({ "name": m.name, "hz": hz }));
+            }
+        }
+        if n != *m {
+            ops.push(Op::PutInsert { insert: n });
+        }
+    }
+    (ops, json!({ "fixed": fixed, "levelled": moved, "lowCut": cut }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Engine;
+
+    #[test]
+    fn auto_mix_ducks_the_bass_clears_low_ends_and_balances_against_the_kick() {
+        let e = Engine::new(crate::demo::obsidian_project(), std::sync::Arc::new(crate::NoPlugins));
+        let p = e.project();
+        let id = |n: &str| p.inserts.iter().find(|m| m.name == n).unwrap().id;
+        let (kick, b808) = (id("Kick"), id("808"));
+        let c = Collision { masker: b808, protect: kick, lo: 44.5, hi: 56.1, center: 50.0, overlap: 0.6, key_db: -12.7 };
+        // the 808 as loud as the kick: it comes down 3 dB; the kick stays where it is
+        let (ops, rep) = auto_mix_ops(&p, &[c.clone(), c.clone()], &[(kick, -10.0), (b808, -10.0)]);
+        assert_eq!(rep["fixed"].as_array().unwrap().len(), 1, "one fix per pair");
+        let put = |want: u64| {
+            ops.iter().find_map(|o| match o {
+                Op::PutInsert { insert } if insert.id == want => Some(insert.clone()),
+                _ => None,
+            })
+        };
+        let m = put(b808).expect("the 808 moves");
+        let db = 20.0 * (crate::model::fader_gain(m.vol) / crate::model::fader_gain(p.insert(b808).unwrap().vol)).log10();
+        assert!((db + 3.0).abs() < 0.05, "{db}");
+        assert_eq!(m.eq.hp, p.insert(b808).unwrap().eq.hp, "the 808 keeps its low end");
+        assert!(put(kick).is_none_or(|k| k.vol == p.insert(kick).unwrap().vol && k.eq.hp == p.insert(kick).unwrap().eq.hp));
+        // everything else that is not a bus has its low end cleared
+        for m in p.inserts.iter().filter(|m| m.id != 0 && ![kick, b808].contains(&m.id) && m.eq.on) {
+            let bus = p.inserts.iter().any(|o| o.sends.iter().any(|s| s.to == m.id));
+            if !bus && role_of(&m.name).low_cut().is_some_and(|hz| m.eq.hp < hz) {
+                assert!(put(m.id).is_some_and(|n| n.eq.hp >= 100.0), "{} is cut", m.name);
+            }
+        }
+        // one undo step; a second run fixes nothing twice
+        let n = e.project().insert(b808).unwrap().fx.len();
+        e.apply_labeled(&ops, false, None, Some("Auto mix")).unwrap();
+        assert_eq!(e.project().insert(b808).unwrap().fx.len(), n + 1);
+        let (again, rep) = auto_mix_ops(&e.project(), &[c], &[]);
+        assert!(rep["fixed"].as_array().unwrap().is_empty());
+        assert!(again.iter().all(|o| !matches!(o, Op::PutFx { .. })));
+        assert!(e.undo());
+        assert_eq!(e.project().insert(b808).unwrap().fx.len(), n);
+    }
+
+    #[test]
+    fn one_listen_hears_how_loud_each_track_plays() {
+        let e = Engine::new(crate::demo::obsidian_project(), std::sync::Arc::new(crate::NoPlugins));
+        let p = e.project();
+        let kick = p.inserts.iter().find(|m| m.name == "Kick").unwrap().id;
+        let (from, to) = Engine::export_range(&p, false);
+        let (_, levels) = e.mix_scan(from, to, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+        let l = levels.iter().find(|(id, _)| *id == kick).map(|(_, l)| *l).unwrap_or_else(|| {
+            panic!("the kick sounds: {levels:?} {:?}", p.inserts.iter().map(|m| (m.id, m.name.clone())).collect::<Vec<_>>())
+        });
+        assert!(l > crate::masking::SOUNDING_DB && l < 6.0, "{l}");
+        assert!(levels.iter().all(|(id, _)| *id != 0), "the master is not a track");
+    }
+
+    #[test]
+    fn roles_come_from_the_track_names() {
+        assert_eq!(role_of("Kick 909"), Role::Kick);
+        assert_eq!(role_of("808"), Role::Bass);
+        assert_eq!(role_of("Open Hat"), Role::Top);
+        assert_eq!(role_of("Chords"), Role::Chords);
+        assert_eq!(role_of("Lead Pluck"), Role::Lead);
+        assert_eq!(role_of("Drum Bus"), Role::Other);
+    }
+}

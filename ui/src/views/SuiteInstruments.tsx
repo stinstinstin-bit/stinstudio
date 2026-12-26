@@ -5,7 +5,7 @@
 import { For, Show } from 'solid-js';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
 import { chopCatalog, chopFull, chopOf, hasMap, MODE_MULTI, withChop, withChopOn, withChopParam, withChopPreset } from '../lib/chop';
-import { groveCatalog, groveOf, withGrove, withGroveOn, withGroveParam, withGrovePreset } from '../lib/grove';
+import { groveCatalog, groveListens, groveOf, groveSources, withGrove, withGroveInput, withGroveOn, withGroveParam, withGrovePreset } from '../lib/grove';
 import { t, tName } from '../lib/i18n';
 import { keystoneCatalog, keystoneFamilies, keystoneLive, keystoneOf, keystoneOffOp, keystoneStyleOp } from '../lib/keystone';
 import { newSeed, pulseCatalog, pulseOf, pulseOffOp, pulsePresetOp, pulseStyleOp, styleGroups, withPulseParam } from '../lib/pulse';
@@ -76,7 +76,30 @@ const groveInst = (cat: SuiteInstCatalog): SuiteInst => ({
   off: c => [chanOp(withGrove(c, null))],
   offLabel: t('c.grove.off'), offTip: t('c.grove.offTip'),
   note: () => t('c.grove.note'),
+  extra: c => <GroveInput c={c} />,
 });
+
+/** In Audio in: the mixer track whose audio Grove plays (any but the master and this channel's own). */
+function GroveInput(props: { c: Channel }) {
+  const set = (v: string) => {
+    const id = v === '' ? null : +v;
+    const name = S.project.inserts.find(m => m.id === id)?.name ?? '';
+    commit([chanOp(withGroveInput(props.c, id))], id == null ? t('c.grove.inputOff') : t('c.grove.inputSay', { name }));
+    say(id == null ? t('c.grove.inputOff') : t('c.grove.inputSay', { name }));
+  };
+  return (
+    <Show when={groveListens(props.c)}>
+      <label class="ctlrow" title={t('c.grove.inputTip')}>
+        <span class="lab">{t('c.grove.input')}</span>
+        <select class="sel" value={String(groveOf(props.c)?.input ?? '')} onChange={e => set(e.currentTarget.value)}>
+          <option value="">{t('c.grove.inputNone')}</option>
+          <For each={groveSources(S.project.inserts, props.c)}>{m => <option value={String(m.id)}>{m.name}</option>}</For>
+        </select>
+      </label>
+      <Show when={groveOf(props.c)?.input == null}><div class="mut">{t('c.grove.inputHint')}</div></Show>
+    </Show>
+  );
+}
 
 export function GroveFace(props: { c: Channel }) {
   return <Show when={groveCatalog(S.catalog)}>{cat => <SuiteInstPanel c={props.c} inst={groveInst(cat())} />}</Show>;
