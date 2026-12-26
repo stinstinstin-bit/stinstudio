@@ -129,6 +129,7 @@ fn song(state: Option<&str>, notes: &[(f32, f32, u8)], beats: f64) -> (Project, 
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     }];
     let cid = p.alloc_id();
     p.clips = vec![Clip {

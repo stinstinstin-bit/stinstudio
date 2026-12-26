@@ -141,6 +141,7 @@ fn strings() -> (Project, Id) {
         channel_loops: Default::default(),
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
+        cc: Vec::new(),
     }];
     (p, ch)
 }

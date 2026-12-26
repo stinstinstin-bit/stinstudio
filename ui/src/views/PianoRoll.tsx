@@ -33,7 +33,7 @@ import {
   parseKey, parseLen, parseStart, quantizeStarts, readProps, wheelNotches,
 } from '../lib/rollEdit';
 import { commit, Gesture, wheelEdit } from '../state/edit';
-import { audition, chanKindLabel, channels, closeRoll, curPat, moveNotesToNewPattern, patFrom, patLoopOf, patMode, patPlayhead, putNotes, rollFront, selChan,
+import { audition, chanKindLabel, channels, closeRoll, curPat, moveNotesToNewPattern, patFrom, patLoopOf, patMode, patPlayhead, putLane, putNotes, rollFront, selChan,
   selectChannel, setPatLoop, setPatStart, toggleRollMax,
 } from '../state/pattern';
 import { projectEq } from '../lib/projectEq';
@@ -55,7 +55,8 @@ import { noteClip, setNoteClip } from '../state/noteClipboard';
 import { addFrameTask, fitCanvas, fonts, Layer } from '../ui/frameLoop';
 import { dprOf, winOf } from '../ui/surfaces';
 import { Icon } from '../ui/icons';
-import { drawRecNotes, drawRollLane, drawRoll, rollX, rollY, type RollGeo, type RollLaneMode } from './patternDraw';
+import { drawCcLane, drawRecNotes, drawRollLane, drawRoll, rollX, rollY, type RollGeo, type RollLaneMode } from './patternDraw';
+import { ccChoices, ccLabels, ccLaneOk, ccName, ccText, erasePoints, laneOf, lanesOf, laneValue as laneValueAt, movePoint, pointNear, strokeLane } from '../lib/ccLanes';
 import { rollNotes } from './roll/notes';
 import { noteEndNear, onNoteEdge } from './roll/edge';
 import { patGeom, PatternChip, useSize } from './patternShared';
@@ -160,8 +161,12 @@ function Roll(props: { z: number; docked?: boolean }) {
   const laneSize = useSize(() => laneWrap);
   // grid + lane together stay the same height whether the lane shows or not, so this does not flip back and forth
   const [laneOn, setLaneOn] = createSignal(true);
-  /** What the lane under the grid edits (FL's event editor target): the notes' velocity, their own pan or their fine pitch. */
-  const [laneMode, setLaneMode] = createSignal<RollLaneMode>('vel');
+  /** What the lane under the grid edits (FL's event editor target): the notes' velocity, their own pan or their fine pitch,
+   *  or one of the channel's controller lanes (`laneCc`: its CC number). */
+  const [laneMode, setLaneMode] = createSignal<RollLaneMode | 'cc'>('vel');
+  const [laneCc, setLaneCc] = createSignal(74);
+  /** The controller lane's point a press would take (hover), -1 for none. */
+  const [ccHot, setCcHot] = createSignal(-1);
   /** Height the grid and the lane share. */
   const laneRoom = () => size().h + (laneOn() ? laneSize().h : 0);
   effect(() => { const h = size().h; if (h > 0) setLaneOn(!scoreMode() && h + (untrack(laneOn) ? untrack(laneSize).h : 0) >= LANE_SHOW_AT); });
@@ -404,7 +409,12 @@ function Roll(props: { z: number; docked?: boolean }) {
     const g = laneCv.getContext('2d')!, dpr = dprOf(laneCv);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const G = geo();
-    drawRollLane(g, w, h, { x0: KW, pps: G.pps, sx: G.sx, steps: G.steps, notes: roll().lane, sel: sel(), muted: ch().mute, mode: lane() }); // a slide note has no level or pan of its own
+    const m = lane();
+    if (m === 'cc') {
+      drawCcLane(g, w, h, { x0: KW, pps: G.pps, sx: G.sx, steps: G.steps, points: ccPoints(), muted: ch().mute, name: ccName(laneCc(), ccNames()), hot: ccHot() });
+      return;
+    }
+    drawRollLane(g, w, h, { x0: KW, pps: G.pps, sx: G.sx, steps: G.steps, notes: roll().lane, sel: sel(), muted: ch().mute, mode: m }); // a slide note has no level or pan of its own
   };
   let rafMain = 0, rafVel = 0;
   effect(() => {
@@ -416,7 +426,7 @@ function Roll(props: { z: number; docked?: boolean }) {
   // the ghost belongs to the stamp tool: gone the moment another tool is picked
   effect(() => { if (rollTool() !== 'stamp') setStampGhost(null); });
   effect(() => {
-    roll(); sel(); lane(); laneSize(); view(); size(); ch(); pt().len; themeVersion();
+    roll(); sel(); lane(); laneSize(); view(); size(); ch(); pt().len; themeVersion(); laneCc(); ccHot(); patternDataVersion();
     if (U.mixView || scoreMode()) return; // the velocity lane is a Piano Roll surface
     if (!rafVel) rafVel = requestAnimationFrame(() => { rafVel = 0; untrack(drawVel); });
   });
@@ -808,16 +818,85 @@ function Roll(props: { z: number; docked?: boolean }) {
     say(t(on ? 'b.pr.slideOn' : 'b.pr.slideOff'));
   };
   // fine pitch plays on every built-in instrument; a VST3 plugin is sent it as the note's tuning and may or may not follow
-  const lane = (): RollLaneMode => { const m = laneMode(); return m === 'pan' && !panPlays() ? 'vel' : m; };
+  const lane = (): RollLaneMode | 'cc' => { const m = laneMode(); return m === 'pan' && !panPlays() ? 'vel' : m; };
+  // ---- controller lanes (FL's event editor CC lanes): the pattern's recorded or drawn moves of one CC of this channel
+  /** The names the channel's instrument gives its CCs (a Chop map's `label_ccN`). */
+  const ccNames = createMemo(() => ccLabels(rawOf(ch())));
+  const ccPoints = () => { patternDataVersion(); return laneOf(rawOf(pt()), ch().id, laneCc())?.points ?? []; };
+  const ccLaneName = () => ccName(laneCc(), ccNames());
+  const pickCc = (cc: number) => batch(() => { setLaneCc(cc); setLaneMode('cc'); setCcHot(-1); });
+  /** The lane picker: the channel's lanes, the instrument's named CCs and the common ones, every other CC, deleting the shown lane. */
+  const ccMenu = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect(), id = ch().id, names = ccNames(), have = lanesOf(rawOf(pt()), id);
+    const item = (cc: number) => ({ t: 'item' as const, label: ccName(cc, names), checked: lane() === 'cc' && laneCc() === cc, title: have.includes(cc) ? t('c.cc.has') : undefined, act: () => pickCc(cc) });
+    const others = [];
+    for (let a = 0; a < 120; a += 16) {
+      const ccs = Array.from({ length: 16 }, (_, k) => a + k).filter(ccLaneOk);
+      others.push({ t: 'sub' as const, label: t('c.cc.range', { a, b: Math.min(119, a + 15) }), items: ccs.map(item) });
+    }
+    const shown = lane() === 'cc' && have.includes(laneCc());
+    openMenu(r.right + 4, r.top, [
+      { t: 'title', label: t('c.cc.menu'), detail: ch().name },
+      ...ccChoices(have, names).map(item),
+      { t: 'sub', label: t('c.cc.other'), items: others },
+      ...(shown ? [{ t: 'sep' as const }, { t: 'item' as const, label: t('c.cc.delete', { name: ccLaneName() }), danger: true,
+        act: () => commit([putLane(pt(), id, laneCc(), [])], t('c.cc.deleteGest')) }] : []),
+    ], 360);
+  };
+  const ccGeo = (r: DOMRect) => ({ top: 7, bh: r.height - 12 });
+  const ccAt = (ev: PointerEvent, r: DOMRect) => {
+    const G = geo(), { top, bh } = ccGeo(r);
+    return { t: Math.max(0, (ev.clientX - r.left - KW + G.sx) / G.pps / 4), v: clamp(1 - (ev.clientY - r.top - top) / bh, 0, 1) };
+  };
+  /** The point under the pointer: within LANE_REACH px in time and 12 px in height. */
+  const ccHit = (points: { t: number; v: number }[], q: { t: number; v: number }, r: DOMRect) => {
+    const i = pointNear(points, q.t, LANE_REACH / geo().pps / 4);
+    return i >= 0 && Math.abs(points[i].v - q.v) * ccGeo(r).bh <= 12 ? i : -1;
+  };
+  /** A press in the controller lane: on a point, drag it (time and value); elsewhere, draw freehand (snapped to the grid,
+   *  Alt for none); the right button erases the points it passes. One undo step per stroke. */
+  const ccLaneDown = (e: PointerEvent) => {
+    e.preventDefault();
+    const r = laneCv.getBoundingClientRect(), id = ch().id, cc = laneCc(), name = ccLaneName();
+    const orig = ccPoints(), p0 = ccAt(e, r), hit = ccHit(orig, p0, r);
+    const snapOf = (ev: PointerEvent) => (ev.altKey ? 0 : snapNow() / 4);
+    const g = new Gesture(t('c.cc.gest', { name }));
+    let pts = orig, prev = p0;
+    const apply = (ev: PointerEvent) => {
+      const q = ccAt(ev, r), snap = snapOf(ev);
+      if (e.button === 2) {
+        const reach = LANE_GRAB / geo().pps / 4;
+        pts = erasePoints(pts, Math.min(prev.t, q.t) - reach, Math.max(prev.t, q.t) + reach);
+        say(ch().name + ' · ' + name + ' · ' + t('c.cc.erase'));
+      } else if (hit >= 0) {
+        pts = movePoint(orig, hit, snap > 0 ? Math.round(q.t / snap) * snap : q.t, q.v);
+        say(ch().name + ' · ' + name + ' ' + ccText(q.v));
+      } else {
+        pts = strokeLane(pts, prev, q, snap);
+        say(ch().name + ' · ' + name + ' ' + ccText(q.v));
+      }
+      prev = q;
+      g.update([putLane(pt(), id, cc, pts)]);
+    };
+    apply(e);
+    track(apply, () => g.end(), e.button === 2 ? 'crosshair' : hit >= 0 ? 'grabbing' : 'crosshair');
+  };
+  const ccLaneHover = (e: PointerEvent) => {
+    const r = laneCv.getBoundingClientRect(), q = ccAt(e, r), pts = ccPoints(), i = ccHit(pts, q, r);
+    setCcHot(i);
+    const v = i >= 0 ? pts[i].v : laneValueAt(pts, q.t);
+    say(ch().name + ' · ' + ccLaneName() + (v == null ? ' — ' + t('c.cc.draw') : ' ' + ccText(v)));
+  };
   const laneValue = (mode: RollLaneMode, v: number, fineUnit = 10) => (mode === 'pan' ? panText(Math.abs(v * 2 - 1) < 0.05 ? 0 : v * 2 - 1)
     : mode === 'fine' ? fineText(Math.abs(v - 0.5) < 0.015 ? 0 : Math.round((v * 2 - 1) * 1200 / fineUnit) * fineUnit) : Math.round(v * 100) + '%');
   const laneDown = (e: PointerEvent) => {
     if (pan(e, false)) { dragging = true; return; } // middle-drag: scroll time, as on the grid
     if (e.button !== 0 && e.button !== 2) return;
+    if (lane() === 'cc') return ccLaneDown(e);
     e.preventDefault();
     const r = laneCv.getBoundingClientRect();
     const at = (ev: PointerEvent) => { const G = geo(); return { step: (ev.clientX - r.left - KW + G.sx) / G.pps, v: clamp(1 - (ev.clientY - r.top - 6) / (r.height - 9), 0, 1) }; };
-    const mode = lane(), name = mode === 'pan' ? 'pan' : mode === 'fine' ? t('b.pr.laneFineName') : 'velocity';
+    const mode = lane() as RollLaneMode, name = mode === 'pan' ? 'pan' : mode === 'fine' ? t('b.pr.laneFineName') : 'velocity';
     const g = new Gesture(mode === 'pan' ? 'Pan' : mode === 'fine' ? t('b.pr.laneFineGest') : 'Velocity');
     // FL: the left button draws freehand (every note the stroke passes, also on a fast drag), the right
     // one a straight ramp from where it went down. With a selection, only the selected notes.
@@ -841,12 +920,13 @@ function Roll(props: { z: number; docked?: boolean }) {
   };
   const laneHover = (e: PointerEvent) => {
     if (e.buttons) return;
+    if (lane() === 'cc') return ccLaneHover(e);
     const r = laneCv.getBoundingClientRect(), G = geo(), step = (e.clientX - r.left - KW + G.sx) / G.pps;
     // what a press here would take: the nearest stem, and every note that starts with it
     const stem = laneStemAt(notesRaw(), ch().id, sel(), step, LANE_REACH / G.pps);
     if (Number.isNaN(stem)) return;
     const at = chanNotes().filter(x => !x.n.slide && x.n.step === stem && (!sel().size || sel().has(x.i))).sort((a, b) => keyOf(b.n, ch()) - keyOf(a.n, ch()));
-    const mode = lane(), val = (n: Note) => (mode === 'pan' ? panText(n.pan ?? 0) : mode === 'fine' ? fineText(fineOf(n)) : Math.round(velOf(n) * 100) + '%');
+    const mode = lane() as RollLaneMode, val = (n: Note) => (mode === 'pan' ? panText(n.pan ?? 0) : mode === 'fine' ? fineText(fineOf(n)) : Math.round(velOf(n) * 100) + '%');
     say(at.slice(0, 6).map(x => noteName(keyOf(x.n, ch())) + ' ' + val(x.n)).join(' · ') + (at.length > 6 ? ' …' : '')
       + (at.length > 1 ? ' — ' + t(sel().size ? 'b.pr.laneSelOnly' : 'b.pr.laneAll') : ''));
   };
@@ -1411,11 +1491,13 @@ function Roll(props: { z: number; docked?: boolean }) {
       <div class="lanerow" style={{ height: laneH() + 'px', display: laneOn() ? undefined : 'none' }}>
         <div ref={laneWrap} class="lanecv">
           <canvas ref={laneCv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'touch-action': 'none', cursor: 'ns-resize' }}
-            onPointerDown={laneDown} onPointerMove={laneHover} onContextMenu={e => e.preventDefault()} />
-<LaneSwitch label={t('b.pr.laneTarget')} value={lane()} onPick={(id, el) => { setLaneMode(id); backToRoll(el); }} items={[
+            onPointerDown={laneDown} onPointerMove={laneHover} onPointerLeave={() => setCcHot(-1)} onContextMenu={e => e.preventDefault()} />
+<LaneSwitch label={t('b.pr.laneTarget')} value={lane()} onPick={(id, el) => { if (id === 'cc') ccMenu(el); else { setLaneMode(id); backToRoll(el); } }} items={[
             { id: 'vel', cls: 'vel', label: t('b.pr.laneVel'), icon: LANE_ICONS.vel, tip: t('b.pr.laneVelTip') },
             { id: 'pan', cls: 'pan', label: t('b.pr.lanePan'), icon: LANE_ICONS.pan, tip: t(panPlays() ? 'b.pr.lanePanTip' : 'b.pr.lanePanOff'), disabled: !panPlays() },
             { id: 'fine', cls: 'fine', label: t('b.pr.laneFine'), icon: LANE_ICONS.fine, tip: t(ch().kind === 'plugin' ? 'b.pr.laneFinePlug' : 'b.pr.laneFineTip') },
+            { id: 'cc', cls: 'cc', label: lane() === 'cc' ? String(laneCc()) : t('c.cc.short'), icon: LANE_ICONS.cc,
+              tip: lane() === 'cc' ? t('c.cc.onTip', { name: ccLaneName() }) : t('c.cc.tip') },
           ]} />
         </div>
       </div>

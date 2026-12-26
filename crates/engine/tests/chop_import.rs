@@ -264,6 +264,7 @@ fn play(e: &Engine, r: &ChopImport, notes: &[(u8, f32)]) -> Id {
         channel_loops: Default::default(),
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
+        cc: Vec::new(),
     };
     let clip = Clip {
         warp: Vec::new(),

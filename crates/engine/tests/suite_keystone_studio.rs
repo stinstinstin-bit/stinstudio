@@ -180,6 +180,7 @@ fn a_synth_channel_sounds_the_same_after_keystone_comes_off() {
         channel_loops: Default::default(),
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
+        cc: Vec::new(),
     }];
     let e = Engine::new(p, Arc::new(NoPlugins));
     e.apply(&[Op::PutClips { clips: vec![pat_clip(8401, 8400)] }], false, None).unwrap();

@@ -77,6 +77,7 @@ fn pattern(id: Id, notes: Vec<Note>) -> Pattern {
         channel_loops: std::collections::BTreeMap::new(),
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
+        cc: Vec::new(),
     }
 }
 

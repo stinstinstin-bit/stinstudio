@@ -461,6 +461,7 @@ fn a_map_with_layers_loops_and_envelopes_saves_reopens_and_undoes() {
         channel_loops: Default::default(),
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
+        cc: Vec::new(),
     };
     let clip = Clip {
         warp: Vec::new(),

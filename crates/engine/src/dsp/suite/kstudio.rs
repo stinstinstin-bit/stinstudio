@@ -138,6 +138,7 @@ pub fn pattern(s: &KeystoneState, p: &Project, chan: Id, id: Id, bars: u32) -> c
         channel_loops: BTreeMap::new(),
         channel_rates: BTreeMap::new(),
         channel_loop_modes: BTreeMap::new(),
+        cc: Vec::new(),
     }
 }
 

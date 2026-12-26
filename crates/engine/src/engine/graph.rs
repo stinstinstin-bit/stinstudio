@@ -1311,7 +1311,18 @@ fn build_patterns(
             // in time order: the audio thread resolves the slides of one block in this order, and
             // a later slide must build on an earlier one (stable, so notes at one time keep theirs)
             notes.sort_by(|a, b| a.beat.total_cmp(&b.beat));
-            PatRt { id: pt.id, len: pt.len, bar: pt.bar_beats(), notes, tail, home: pat_home(pt.id) }
+            // controller lanes of the channels that play (a frozen channel plays none); the slot is
+            // given across every pattern below (`build_timeline`)
+            let ccs = pt
+                .cc
+                .iter()
+                .filter(|l| crate::model::cc_lane_ok(l.cc) && !l.points.is_empty())
+                .filter_map(|l| {
+                    let ci = p.channels.iter().position(|c| c.id == l.ch)?;
+                    (!chans[ci].frozen).then(|| crate::rt::CcLaneRt { chan: ci, cc: l.cc, slot: usize::MAX, points: l.points.clone() })
+                })
+                .collect();
+            PatRt { id: pt.id, len: pt.len, bar: pt.bar_beats(), notes, tail, home: pat_home(pt.id), ccs }
         })
         .collect();
     (chans, pats)
@@ -1599,7 +1610,19 @@ pub(crate) fn build_timeline(
     // seconds convert to comp beats through the map (anchored at the comp's own beat 0)
     let comps: HashMap<Id, Arc<crate::comp::CompRt>> =
         p.comps.iter().map(|cp| (cp.id, Arc::new(crate::comp::build(cp, &p.tempo_map(), audition.get(&cp.id).copied(), takes)))).collect();
-    let (chans, pats) = build_patterns(p, takes, keys, stretched);
+    let (chans, mut pats) = build_patterns(p, takes, keys, stretched);
+    // one slot per (channel, CC) any pattern's lane plays: what was sent last is kept per slot
+    let mut cc_slots: Vec<(Id, u8, usize)> = pats.iter().flat_map(|pt| pt.ccs.iter().map(|l| (chans[l.chan].id, l.cc, l.chan))).collect();
+    cc_slots.sort_unstable();
+    cc_slots.dedup();
+    cc_slots.truncate(crate::rt::CC_SLOTS_MAX);
+    for l in pats.iter_mut().flat_map(|pt| pt.ccs.iter_mut()) {
+        let key = (chans[l.chan].id, l.cc);
+        l.slot = cc_slots.binary_search_by(|&(i, c, _)| (i, c).cmp(&key)).unwrap_or(usize::MAX);
+    }
+    for pt in pats.iter_mut() {
+        pt.ccs.retain(|l| l.slot != usize::MAX);
+    }
     // automation envelopes whose target still exists and that no manual tweak overrode
     // (clips referencing a skipped one drop out below: their `auto_idx` entry is missing)
     let mut autos = vec![];
@@ -1709,6 +1732,7 @@ pub(crate) fn build_timeline(
         autos,
         drives,
         ccs,
+        cc_slots,
         loop_range: p.loop_range.map(|l| (l.a, l.b)),
         song_end: p.song_end(),
         slots,
@@ -2175,6 +2199,7 @@ mod resonator_route_tests {
             swing: 0.0,
             channel_loops: Default::default(),
             channel_loop_modes: Default::default(),
+            cc: Vec::new(),
             channel_rates: Default::default(),
         }
     }

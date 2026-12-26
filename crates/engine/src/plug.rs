@@ -229,6 +229,14 @@ impl PlugInst {
         }
     }
 
+    /// A controller move `delay` samples from now (a pattern's controller lane): placed among
+    /// the scheduled notes, so a note starting with it hears it.
+    pub fn cc_at(&mut self, delay: u32, cc: u8, v: f32) {
+        if cc < 128 && v.is_finite() {
+            self.push(self.now + u64::from(delay), InstMsg::Control { cc, value: v.clamp(0.0, 1.0) });
+        }
+    }
+
     /// Releases every live key, the pedal and the bend.
     pub fn all_notes_off(&mut self) {
         for k in 0..128 {

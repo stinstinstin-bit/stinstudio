@@ -510,7 +510,13 @@ export interface Pattern { id: Id; name: string; color: string; len: number; min
   /** Channels whose loop follows their notes: it ends at the next step, beat or bar after the last one (FL's loop points; engine `channel_loop_modes`). */
   channelLoopModes?: Record<string, LoopMode>
   /** The pattern's own bar length in beats: the signature where it was created (4/4 default). Kept stable afterwards (engine `Pattern::bar`). */
-  bar?: number }
+  bar?: number
+  /** Controller lanes (engine `Pattern::cc`): recorded or drawn CC moves, one lane per channel and CC; never change the length. */
+  cc?: CcLane[] }
+
+/** One channel's moves of one MIDI controller in a pattern (engine `CcLane`): `points` in beats from the pattern start
+ *  (sorted), values 0..1 (the CC value / 127), each segment shaped like an automation segment. `cc` 0..119, not 64. */
+export interface CcLane { ch: Id; cc: number; points: AutoPoint[] }
 
 export interface Source {
   id: Id; name: string; color: string; path: string;

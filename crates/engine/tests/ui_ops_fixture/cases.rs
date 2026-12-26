@@ -462,6 +462,7 @@ pub fn cases() -> Vec<Case> {
             pattern: Pattern {
                 channel_rates: std::collections::BTreeMap::from([(31, 3)]),
                 channel_loop_modes: std::collections::BTreeMap::from([(30, LoopMode::Bar), (31, LoopMode::Step)]),
+                cc: Vec::new(),
                 ..pat(
                     20,
                     "Verse",
@@ -881,6 +882,61 @@ pub fn cases() -> Vec<Case> {
             )),
             index: None,
         }],
+    ));
+    // controller lanes (a pattern's recorded or drawn CC moves): sorted, clamped and merged as stored
+    let p = |t: f64, v: f32| AutoPoint::at(t, v);
+    c.push((
+        "main",
+        "putPattern stores controller lanes sorted, merged, without empty ones",
+        vec![Op::PutPattern {
+            pattern: Pattern {
+                cc: vec![
+                    CcLane {
+                        ch: 30,
+                        cc: 74,
+                        points: vec![p(3.0, 1.0), p(0.0, 0.25), AutoPoint { t: 2.0, v: 0.5, tension: 0.4, shape: CurveShape::Hold }],
+                    },
+                    CcLane { ch: 31, cc: 1, points: vec![] },
+                    CcLane { ch: 30, cc: 74, points: vec![p(1.0, 0.75)] },
+                    CcLane { ch: 31, cc: 11, points: vec![p(0.5, 0.0)] },
+                ],
+                ..pat(20, "Verse", 8.0, 4.0, vec![Note::new(30, 0.0, 4.0, None)])
+            },
+        }],
+    ));
+    c.push((
+        "main",
+        "putPattern refuses a controller lane of the pedal",
+        vec![Op::PutPattern {
+            pattern: Pattern { cc: vec![CcLane { ch: 30, cc: 64, points: vec![p(0.0, 1.0)] }], ..pat(20, "Verse", 8.0, 4.0, vec![]) },
+        }],
+    ));
+    c.push((
+        "main",
+        "putPattern refuses a controller lane of an unknown channel",
+        vec![Op::PutPattern {
+            pattern: Pattern { cc: vec![CcLane { ch: 99, cc: 74, points: vec![p(0.0, 1.0)] }], ..pat(20, "Verse", 8.0, 4.0, vec![]) },
+        }],
+    ));
+    c.push((
+        "main",
+        "putPattern refuses a controller lane value past 1",
+        vec![Op::PutPattern {
+            pattern: Pattern { cc: vec![CcLane { ch: 30, cc: 74, points: vec![p(0.0, 1.5)] }], ..pat(20, "Verse", 8.0, 4.0, vec![]) },
+        }],
+    ));
+    c.push((
+        "main",
+        "removeChannel takes its controller lanes",
+        vec![
+            Op::PutPattern {
+                pattern: Pattern {
+                    cc: vec![CcLane { ch: 30, cc: 74, points: vec![p(0.0, 0.5)] }, CcLane { ch: 31, cc: 74, points: vec![p(0.0, 0.5)] }],
+                    ..pat(20, "Verse", 8.0, 4.0, vec![])
+                },
+            },
+            Op::RemoveChannel { id: 30 },
+        ],
     ));
     c.push(("main", "removeChannel drops the channel and its notes", vec![Op::RemoveChannel { id: 30 }]));
     c.push(("main", "removeChannel refuses an unknown channel", vec![Op::RemoveChannel { id: 99 }]));

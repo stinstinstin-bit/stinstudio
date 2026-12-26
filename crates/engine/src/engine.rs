@@ -701,6 +701,9 @@ struct MidiFast {
     live: AtomicBool,
     chan: std::sync::atomic::AtomicU64,
     ins: std::sync::atomic::AtomicUsize,
+    /// The CCs a learned binding drives (one bit per CC, two words): they move parameters,
+    /// so a take does not record them as controller moves of the instrument.
+    bound: [std::sync::atomic::AtomicU64; 2],
     tx: Mutex<Option<rtrb::Producer<Cmd>>>,
 }
 
@@ -862,6 +865,7 @@ impl Engine {
                 live: AtomicBool::new(false),
                 chan: std::sync::atomic::AtomicU64::new(u64::MAX),
                 ins: std::sync::atomic::AtomicUsize::new(usize::MAX),
+                bound: [std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)],
                 tx: Mutex::new(None),
             },
             midi_take: Mutex::new(MidiTake::default()),

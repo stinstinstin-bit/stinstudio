@@ -356,6 +356,9 @@
             <li>Optional: turn on <strong>1 BAR</strong> for a one-bar count-in.</li>
             <li>Click <strong>Record</strong>, press <kbd>Space</kbd>, play, and press <kbd>Space</kbd> to stop.<span class="result">A new pattern clip appears on the Playlist. Double-click it to see the notes.</span></li>
           </ol>
+          <h3 id="record-cc">Record knob moves</h3>
+          <p>Anything you turn on the controller while recording is kept with the take too: knobs, faders and the mod wheel, on the channel you play (a knob linked to a parameter with <a href="#midi-learn">MIDI learn</a> moves that parameter instead and is not kept here). The moves become a controller lane of that channel in the take's pattern; open the Piano roll and click <strong>CC</strong> to see and edit them (see <a href="patterns.html#cc-lanes">controller lanes</a>). They play back into the instrument as you heard them, and exports and bounces play them the same way: a bounce that starts later starts with the knob where it was.</p>
+          <p>A take of only knob moves is a take too: in SONG it becomes a pattern clip with no notes. In PAT with a loop range, each pass replaces the moves only where you turned the knob, so you can fix one sweep without touching the rest.</p>
           <h3>If nothing was recorded</h3>
           <ul>
             <li>Check that <strong>Record</strong> was lit and <strong>Notes</strong> was ticked.</li>

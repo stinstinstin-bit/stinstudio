@@ -4,7 +4,7 @@
 //! hardware. The device layer (`wave-midi-in`) parses bytes with [`MidiMsg::parse`] and hands
 //! the result to `Engine::midi_event`; the engine feeds a [`MidiRecorder`] while recording.
 
-use crate::model::{Id, Note};
+use crate::model::{AutoPoint, CcLane, CurveShape, Id, Note};
 
 /// Steps (1/16 notes) per beat: the pattern/piano-roll grid unit.
 pub const STEPS_PER_BEAT: f64 = 4.0;
@@ -44,6 +44,10 @@ impl MidiOutEv {
     /// `F2` song position pointer at `spp` sixteenths (14-bit, little end first).
     pub fn song_position(spp: u16) -> [u8; 3] {
         [0xF2, (spp & 0x7F) as u8, ((spp >> 7) & 0x7F) as u8]
+    }
+    /// `0xBn` control change: CC `cc` to `value` (0..127) on MIDI channel `n` (0..15).
+    pub fn control(n: u8, cc: u8, value: u8) -> [u8; 3] {
+        [0xB0 | (n & 15), cc & 127, value.min(127)]
     }
     /// `0xBn` all-notes-off (CC 123) on MIDI channel `n` (0..15).
     pub fn all_notes_off(n: u8) -> [u8; 3] {
@@ -172,7 +176,21 @@ pub struct MidiRecorder {
     open: Vec<Open>,
     done: Vec<RecNote>,
     pedal: bool,
+    /// Controller moves, in the order they came.
+    ccs: Vec<RecCc>,
 }
+
+/// One controller move of a take: CC `cc` went to `v` (0..127) at `beat`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RecCc {
+    pub beat: f64,
+    pub cc: u8,
+    pub v: u8,
+}
+
+/// Most controller moves one take keeps (an hour of a hand on two knobs at a busy rate); a
+/// move past it is dropped (the notes still record).
+pub const REC_CC_MAX: usize = 1 << 20;
 
 impl MidiRecorder {
     pub fn new(from: f64) -> Self {
@@ -233,6 +251,20 @@ impl MidiRecorder {
         }
     }
 
+    /// A controller moved (`value` 0..127). The ones a controller lane may hold
+    /// ([`crate::model::cc_lane_ok`]) are kept; the pedal goes through [`Self::sustain`].
+    pub fn cc(&mut self, beat: f64, cc: u8, value: u8) {
+        if beat < self.from || !crate::model::cc_lane_ok(cc) || self.ccs.len() >= REC_CC_MAX {
+            return;
+        }
+        self.ccs.push(RecCc { beat, cc, v: value.min(127) });
+    }
+
+    /// The controller moves so far.
+    pub fn ccs(&self) -> &[RecCc] {
+        &self.ccs
+    }
+
     pub fn sustain(&mut self, beat: f64, down: bool) {
         self.pedal = down;
         if !down {
@@ -253,14 +285,170 @@ impl MidiRecorder {
 
     /// Ends the take at `beat`: every note still held stops there. Returns the notes in
     /// start order.
-    pub fn finish(mut self, beat: f64) -> Vec<RecNote> {
+    pub fn finish(self, beat: f64) -> Vec<RecNote> {
+        self.finish_all(beat).0
+    }
+
+    /// [`Self::finish`], with the controller moves (in time order).
+    pub fn finish_all(mut self, beat: f64) -> (Vec<RecNote>, Vec<RecCc>) {
         for o in std::mem::take(&mut self.open) {
             self.done.push(RecNote { key: o.key, vel: o.vel, start: o.start, end: beat.max(o.start), ch: o.ch, mch: o.mch });
         }
         self.done.sort_by(|a, b| a.start.total_cmp(&b.start).then(a.key.cmp(&b.key)));
-        self.done
+        // in the order they came: a song loop recording's passes go back in time, and each
+        // pass overdubs the one before ([`cc_lanes`])
+        let mut ccs = self.ccs;
+        ccs.retain(|c| c.beat.is_finite());
+        (self.done, ccs)
     }
 }
+
+/// Moves further apart than this (beats) are a controller standing still between them: the
+/// later one is a jump ([`CurveShape::Hold`]), not the end of a slow sweep from the earlier.
+pub const CC_RUN_GAP: f64 = 0.125;
+/// How far (in value, 0..1) a thinned lane may stray from what was played: half a MIDI step.
+pub const CC_THIN_TOL: f32 = 0.5 / 127.0;
+
+/// Controller values played (beat, 0..1; in time order) as controller lane points, thinned to
+/// what it takes to keep within [`CC_THIN_TOL`] of them: a sweep becomes a few straight
+/// segments, a still stretch none, a jump after one a `Hold` point (FL and Live thin recorded
+/// automation the same way). Two moves on one beat keep the later.
+pub fn cc_points(ev: &[(f64, f32)]) -> Vec<AutoPoint> {
+    let mut raw: Vec<(f64, f32)> = Vec::with_capacity(ev.len());
+    for &(t, v) in ev.iter().filter(|e| e.0.is_finite() && e.1.is_finite()) {
+        let v = v.clamp(0.0, 1.0);
+        match raw.last_mut() {
+            Some(last) if (t - last.0).abs() < 1e-9 => last.1 = v,
+            _ => raw.push((t, v)),
+        }
+    }
+    let mut out: Vec<AutoPoint> = Vec::new();
+    let mut i = 0;
+    while i < raw.len() {
+        // one run: moves no further apart than the gap
+        let mut j = i + 1;
+        while j < raw.len() && raw[j].0 - raw[j - 1].0 <= CC_RUN_GAP {
+            j += 1;
+        }
+        let run = &raw[i..j];
+        let first = out.len();
+        for k in thin(run) {
+            out.push(AutoPoint::at(run[k].0, run[k].1));
+        }
+        // a run after a still stretch: held until it, then a jump (not a slow ramp)
+        if first > 0 {
+            if let Some(p) = out.get_mut(first) {
+                p.shape = CurveShape::Hold;
+            }
+        }
+        i = j;
+    }
+    out.truncate(crate::model::CC_LANE_POINTS_MAX);
+    out
+}
+
+/// The indices of `run` a straight-line approximation keeps (Ramer–Douglas–Peucker on the
+/// value: a point stays when the line between its neighbours misses it by more than the
+/// tolerance). Always the first and the last.
+fn thin(run: &[(f64, f32)]) -> Vec<usize> {
+    if run.len() <= 2 {
+        return (0..run.len()).collect();
+    }
+    let mut keep = vec![false; run.len()];
+    keep[0] = true;
+    keep[run.len() - 1] = true;
+    let mut stack = vec![(0usize, run.len() - 1)];
+    while let Some((a, b)) = stack.pop() {
+        if b <= a + 1 {
+            continue;
+        }
+        let (ta, va, tb, vb) = (run[a].0, f64::from(run[a].1), run[b].0, f64::from(run[b].1));
+        let (mut worst, mut at) = (0f64, a);
+        for (k, &(t, v)) in run.iter().enumerate().take(b).skip(a + 1) {
+            let line = if tb > ta { va + (vb - va) * (t - ta) / (tb - ta) } else { va };
+            let d = (f64::from(v) - line).abs();
+            if d > worst {
+                (worst, at) = (d, k);
+            }
+        }
+        if worst > f64::from(CC_THIN_TOL) {
+            keep[at] = true;
+            stack.push((a, at));
+            stack.push((at, b));
+        }
+    }
+    (0..run.len()).filter(|&k| keep[k]).collect()
+}
+
+/// Writes recorded points `new` (from their first to their last beat) over the lane's `old`
+/// points: what the lane held there goes, what it held around it stays. The new stretch
+/// starts with a jump from the old value and ends with one back to it (an overdub touches only
+/// where the controller moved, as Live's and FL's automation overdub).
+pub fn overdub_cc(old: &[AutoPoint], mut new: Vec<AutoPoint>) -> Vec<AutoPoint> {
+    let (Some(a), Some(b)) = (new.first().map(|p| p.t), new.last().map(|p| p.t)) else { return old.to_vec() };
+    let mut out: Vec<AutoPoint> = old.iter().copied().filter(|p| p.t < a).collect();
+    if let (Some(last), Some(v)) = (out.last().copied(), crate::model::points_value_at(old, a)) {
+        // the old curve up to the stretch, held there, then the jump to what was played
+        let t = (a - 1e-6).max(last.t);
+        if t > last.t {
+            out.push(AutoPoint { t, v, tension: 0.0, shape: CurveShape::Curve });
+        }
+        new[0].shape = CurveShape::Hold;
+    }
+    out.extend(new);
+    let after: Vec<AutoPoint> = old.iter().copied().filter(|p| p.t > b).collect();
+    if let Some(back) = after.first().and(crate::model::points_value_at(old, b)) {
+        // back to the old value just after the stretch (held, then the jump)
+        let t = (b + 1e-6).min(after[0].t);
+        out.push(AutoPoint { t, v: back, tension: 0.0, shape: CurveShape::Hold });
+    }
+    out.extend(after);
+    out.truncate(crate::model::CC_LANE_POINTS_MAX);
+    out
+}
+
+/// The take's controller moves as lanes of channel `ch`, each CC its own, at the beat `at`
+/// gives each move (`None` drops it): pattern beats.
+/// `ccs` in the order they came; a move further back in time than [`CC_PASS_BACK`] beats
+/// starts a new pass (a song loop recording wrapped), which overdubs the passes before it.
+pub fn cc_lanes(ccs: &[RecCc], ch: Id, at: impl Fn(f64) -> Option<f64>) -> Vec<CcLane> {
+    let mut by: Vec<(u8, Vec<Pass>)> = Vec::new();
+    for c in ccs {
+        let Some(t) = at(c.beat).filter(|t| t.is_finite() && *t >= 0.0) else { continue };
+        let v = f32::from(c.v) / 127.0;
+        let passes = match by.iter_mut().find(|(cc, _)| *cc == c.cc) {
+            Some((_, p)) => p,
+            None => {
+                by.push((c.cc, vec![vec![]]));
+                &mut by.last_mut().unwrap().1
+            }
+        };
+        let cur = passes.last_mut().unwrap();
+        match cur.last().map(|e| e.0) {
+            Some(prev) if t < prev - CC_PASS_BACK => passes.push(vec![(t, v)]),
+            // a position read a moment before the last one: no step back
+            Some(prev) => cur.push((t.max(prev), v)),
+            None => cur.push((t, v)),
+        }
+    }
+    by.sort_by_key(|(cc, _)| *cc);
+    by.into_iter()
+        .map(|(cc, passes)| {
+            let mut points: Vec<AutoPoint> = vec![];
+            for p in passes {
+                points = if points.is_empty() { cc_points(&p) } else { overdub_cc(&points, cc_points(&p)) };
+            }
+            CcLane { ch, cc, points }
+        })
+        .filter(|l| !l.points.is_empty())
+        .collect()
+}
+
+/// One pass of a controller's recorded moves: (beat, 0..1) in the order they came.
+type Pass = Vec<(f64, f32)>;
+
+/// How far back (beats) a controller move must land to start a new pass of a loop recording.
+pub const CC_PASS_BACK: f64 = 0.25;
 
 /// Input quantize (FL: notes recorded with the snap on Step / Beat): each note's start moves
 /// to the nearest multiple of `grid` beats, its length kept. `grid` ≤ 0 leaves them as played.
@@ -285,6 +473,8 @@ pub struct RecordedClip {
     /// The bar length the pattern keeps: the signature where the take starts.
     pub bar: f64,
     pub notes: Vec<Note>,
+    /// The take's controller lanes (beats from the clip start).
+    pub cc: Vec<CcLane>,
 }
 
 /// Places `notes` (absolute beats) into a pattern for channel `ch`: the clip starts on the
@@ -293,8 +483,14 @@ pub struct RecordedClip {
 /// like any pattern created at a place. Note positions are in steps from the clip start,
 /// velocity is linear gain.
 pub fn layout(notes: &[RecNote], ch: Id, sig: &crate::model::SigMap) -> Option<RecordedClip> {
-    let first = notes.iter().map(|n| n.start).fold(f64::INFINITY, f64::min);
-    let last = notes.iter().map(|n| n.end).fold(f64::NEG_INFINITY, f64::max);
+    layout_cc(notes, &[], ch, sig)
+}
+
+/// [`layout`] with the take's controller moves: the clip also covers them (a take of knob
+/// moves alone is a clip too), and they become the pattern's controller lanes of `ch`.
+pub fn layout_cc(notes: &[RecNote], ccs: &[RecCc], ch: Id, sig: &crate::model::SigMap) -> Option<RecordedClip> {
+    let first = notes.iter().map(|n| n.start).chain(ccs.iter().map(|c| c.beat)).fold(f64::INFINITY, f64::min);
+    let last = notes.iter().map(|n| n.end).chain(ccs.iter().map(|c| c.beat)).fold(f64::NEG_INFINITY, f64::max);
     if !first.is_finite() || !last.is_finite() {
         return None;
     }
@@ -318,7 +514,8 @@ pub fn layout(notes: &[RecNote], ch: Id, sig: &crate::model::SigMap) -> Option<R
             mch: n.mch,
         })
         .collect();
-    Some(RecordedClip { start, len, bar, notes })
+    let cc = cc_lanes(ccs, ch, |b| Some(b - start));
+    Some(RecordedClip { start, len, bar, notes, cc })
 }
 
 /// Notes played over a looping pattern, their beats counted on from the loop's first pass
@@ -458,6 +655,56 @@ mod tests {
     fn velocity_maps_to_unit_gain() {
         assert_eq!(MidiMsg::vel_gain(127), 1.0);
         assert!((MidiMsg::vel_gain(64) - 0.5039).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_recorded_sweep_thins_to_a_few_points_within_half_a_step() {
+        // a knob turned from 0 to 127 over a beat, then left, then jumped down two beats later
+        let mut r = MidiRecorder::new(0.0);
+        for k in 0..=127u8 {
+            r.cc(1.0 + f64::from(k) / 127.0, 74, k);
+        }
+        r.cc(4.0, 74, 20);
+        r.cc(4.0, 74, 10); // two on one beat: the later
+        r.cc(1.5, 64, 127); // the pedal is the notes' business
+        r.cc(1.5, 121, 0); // and channel-mode messages are not moves
+        let (_, ccs) = r.finish_all(8.0);
+        assert_eq!(ccs.len(), 130);
+        let lanes = cc_lanes(&ccs, 3, Some);
+        assert_eq!(lanes.len(), 1);
+        let l = &lanes[0];
+        assert_eq!((l.ch, l.cc), (3, 74));
+        assert!(l.points.len() <= 4, "a straight sweep is a straight segment: {:?}", l.points);
+        for k in 0..=127u8 {
+            let v = l.value_at(1.0 + f64::from(k) / 127.0).unwrap();
+            assert!((v - f32::from(k) / 127.0).abs() <= CC_THIN_TOL + 1e-6, "step {k}: {v}");
+        }
+        // still between: the full value holds until the jump, which lands at once
+        assert!((l.value_at(3.9).unwrap() - 1.0).abs() < 1e-6);
+        assert!((l.value_at(4.0).unwrap() - 10.0 / 127.0).abs() < 1e-6);
+        assert_eq!(l.points.last().unwrap().shape, CurveShape::Hold);
+    }
+
+    #[test]
+    fn an_overdub_replaces_only_where_the_controller_moved() {
+        let old = vec![AutoPoint::at(0.0, 0.2), AutoPoint::at(8.0, 0.6)];
+        let new = cc_points(&[(2.0, 1.0), (2.05, 0.9), (2.1, 0.8)]);
+        let out = overdub_cc(&old, new);
+        let v = |t: f64| crate::model::points_value_at(&out, t).unwrap();
+        assert!((v(1.0) - 0.25).abs() < 1e-6, "before: the old ramp");
+        assert!((v(1.99) - (0.2 + 0.4 * 1.99 / 8.0)).abs() < 1e-3, "up to the stretch: {}", v(1.99));
+        assert!((v(2.0) - 1.0).abs() < 1e-6 && (v(2.1) - 0.8).abs() < 1e-6);
+        assert!((v(2.2) - (0.2 + 0.4 * 2.2 / 8.0)).abs() < 1e-3, "back on the old ramp after it: {}", v(2.2));
+        assert!((v(8.0) - 0.6).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_take_of_knob_moves_alone_is_a_clip() {
+        let ccs = [RecCc { beat: 5.0, cc: 1, v: 64 }, RecCc { beat: 6.0, cc: 1, v: 127 }];
+        let laid = layout_cc(&[], &ccs, 4, &crate::model::SigMap::constant()).unwrap();
+        assert_eq!((laid.start, laid.len), (4.0, 4.0));
+        assert!(laid.notes.is_empty());
+        assert_eq!(laid.cc[0].points[0].t, 1.0);
     }
 
     #[test]
