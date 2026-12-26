@@ -53,6 +53,19 @@ export function withChopPreset(cat: SuiteInstCatalog, c: Channel, i: number): Ch
   return withChop(c, { params, preset: i, ...keepMap(chopOf(c)) });
 }
 
+/** The factory instrument preset `i` plays (Felt Keys, Choir Ahh, Dusty Keys), if it plays one (`SuiteInstCatalog.kits`). */
+export const kitOf = (cat: SuiteInstCatalog, i: number) => cat.kits?.find(k => k.preset === i) ?? null;
+
+/** Whether a Chop state's zone map is a factory instrument's (`multi.from` its name). */
+export const isKitMap = (cat: SuiteInstCatalog, v: ChopState | null | undefined) => !!v?.multi?.from && !!cat.kits?.some(k => k.name === v.multi!.from);
+
+/** Factory preset `i` with its instrument: the preset's values, the instrument's map (`multi` as `chopKitLoad` answered it,
+ *  one part); the channel's own recording stays. */
+export function withChopKitPreset(cat: SuiteInstCatalog, c: Channel, i: number, multi: ChopMulti): Channel {
+  const v = chopOf(withChopPreset(cat, c, i));
+  return v ? withChop(c, { params: v.params, preset: i, multi }) : c;
+}
+
 /** Chop put on a sampler channel that has none: Slice mode, the first preset. */
 export const withChopOn = (cat: SuiteInstCatalog, c: Channel) => withChopPreset(cat, c, 0);
 

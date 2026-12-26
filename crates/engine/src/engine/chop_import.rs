@@ -245,7 +245,7 @@ impl Engine {
         self.chop_add(read, &from_label(path))
     }
 
-    fn chop_add(&self, read: Imported, from: &str) -> Result<ChopImport, EngineError> {
+    pub(super) fn chop_add(&self, read: Imported, from: &str) -> Result<ChopImport, EngineError> {
         read.check().map_err(EngineError::Msg)?;
         // a map too long to keep is refused before anything is written
         let longest = imp::write_map(&read.inst, "", |_| Some(sample_name(u64::from(u32::MAX))));

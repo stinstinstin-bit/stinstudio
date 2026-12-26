@@ -1321,6 +1321,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .suite-filter { flex: none; display: inline-flex; align-items: center; gap: 4px; }
 .suite-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; max-height: 64px; overflow-y: auto; }
 .suite-chips .chip.on { color: var(--fg-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fxc, var(--blue)) 60%, transparent); }
+.suite-chips .chip.busy { opacity: 0.7; cursor: progress; }
 /* Chop Multi: the parts list above the zone editor (keys across, velocity up) and the selected zone's fields */
 .chopparts { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--sep); padding: 8px; }
 .chophead { display: flex; align-items: center; gap: 6px; min-width: 0; }

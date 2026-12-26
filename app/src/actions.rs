@@ -1211,6 +1211,25 @@ pub fn chop_import(app: &dyn Host, path: &str, preset: Option<usize>) -> R<Value
     serde_json::to_value(s).map_err(|x| x.to_string())
 }
 
+/// Renders Chop's factory instrument `kit` ("felt-keys", "choir-ahh") into the kits cache if it
+/// is not there yet (`Engine::chop_kit_prepare`); the project does not change. `progress(done,
+/// total)` counts keys.
+pub fn chop_kit_prepare(kit: &str, progress: &mut dyn FnMut(usize, usize)) -> R<Value> {
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let s = Engine::chop_kit_prepare(kit, &never, progress).map_err(|x| x.to_string())?;
+    serde_json::to_value(s).map_err(|x| x.to_string())
+}
+
+/// Loads Chop's factory instrument `kit` as a Chop Multi (`Engine::chop_kit_load`; rendered first
+/// when it is not in the cache): its recordings join the project's media and come back with the
+/// Chop state, as `chop_import` answers; the GUI puts the preset's values and the map on the
+/// channel as the undo step that takes them.
+pub fn chop_kit_load(app: &dyn Host, kit: &str, progress: &mut dyn FnMut(usize, usize)) -> R<Value> {
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let s = app.engine().chop_kit_load(kit, &never, progress).map_err(|x| x.to_string())?;
+    serde_json::to_value(s).map_err(|x| x.to_string())
+}
+
 /// The presets of a SoundFont file, by bank and program (`Engine::chop_import_presets`).
 pub fn chop_import_presets(path: &str) -> R<Value> {
     let s = Engine::chop_import_presets(Path::new(path)).map_err(|x| x.to_string())?;

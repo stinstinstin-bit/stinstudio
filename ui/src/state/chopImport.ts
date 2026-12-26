@@ -6,10 +6,10 @@
 // recordings.
 import { be } from '../api/backend';
 import type { Channel, ChopState, Id, Op, Project, SoundFontPreset } from '../api/types';
-import { chopCatalog, chopOf, MODE_MULTI, partsOf, withChopOn, withParts } from '../lib/chop';
+import { chopCatalog, chopOf, kitOf, MODE_MULTI, partsOf, withChopKitPreset, withChopOn, withParts } from '../lib/chop';
 import { nextRoleColor } from '../lib/color';
 import { baseName } from '../lib/format';
-import { t } from '../lib/i18n';
+import { t, tName } from '../lib/i18n';
 import { createSignal } from '../lib/reactive';
 import { guessIcon } from '../ui/instIcons';
 import { commit, enqueue, resync } from './edit';
@@ -107,6 +107,42 @@ export async function chopImportPath(path: string, target: ChopTarget = {}, pres
     void resync();
   }
   return null;
+}
+
+/** The factory instrument loading now (its kit id), for the preset chips. */
+export const [kitLoading, setKitLoading] = createSignal<string | null>(null);
+
+/** A "Start here" preset that plays a factory instrument (Felt Keys, Choir Ahh, Dusty Keys) on Chop channel `c`: the instrument
+ *  rendered into the kits cache the first time (progress in the readout; edits go on meanwhile), loaded, and the preset's values
+ *  with its zone map put on the channel as one undo step with its recordings (the old map's recordings nothing else plays leave
+ *  in the same step). False when nothing changed (the reason is said). */
+export async function chopKitPreset(c: Channel, i: number): Promise<boolean> {
+  const cat = chopCatalog(S.catalog), k = cat ? kitOf(cat, i) : null;
+  if (!cat || !k) return false;
+  if (kitLoading()) { say(t('c.chop.kitWait')); return false; }
+  const name = tName(cat.presets[i]?.name ?? k.name);
+  setKitLoading(k.kit);
+  try {
+    say(t('c.chop.kitBusy', { name }));
+    // the first use renders the instrument: outside the edit queue, so the song stays editable
+    await be().chopKitPrepare(k.kit, (done, total) => say(t('c.chop.kitMaking', { name, pct: Math.round((100 * done) / Math.max(1, total)) })));
+    const r = await enqueue(() => be().chopKitLoad(k.kit));
+    // the recordings arrived with the engine's state; the edit below is the undo step that takes them
+    await resync();
+    if (!S.project.sources.some(s => s.id === r.sourceId) || !r.chop.multi) throw new Error('the recordings are missing');
+    const now = chanById(c.id);
+    if (!now || now.kind !== 'sample') throw new Error('the channel is gone');
+    const next = withChopKitPreset(cat, now, i, r.chop.multi);
+    if (!await commit([chanOp(next), ...droppedMapSources(now, next)], t('c.inst.preset', { inst: 'Chop', name }))) return false;
+    say(t('c.chop.kitDone', { name, zones: r.zones }));
+    return true;
+  } catch (e) {
+    say(t('c.chop.kitFail', { name, err: String(e) }));
+    void resync();
+    return false;
+  } finally {
+    setKitLoading(null);
+  }
 }
 
 /** A SoundFont's presets as a menu: flat when few, else by bank and in runs of 16 programs. */

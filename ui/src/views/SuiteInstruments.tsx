@@ -4,7 +4,7 @@
 // written as the channel's notes or exported as a .mid file.
 import { For, Show } from 'solid-js';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
-import { chopCatalog, chopFull, chopOf, hasMap, MODE_MULTI, partsOf, withChop, withChopOn, withChopParam, withChopPreset, zoneCount } from '../lib/chop';
+import { chopCatalog, chopFull, chopOf, hasMap, isKitMap, kitOf, MODE_MULTI, partsOf, withChop, withChopOn, withChopParam, withChopPreset, zoneCount } from '../lib/chop';
 import { groveCatalog, groveListens, groveOf, groveSources, withGrove, withGroveInput, withGroveOn, withGroveParam, withGrovePreset } from '../lib/grove';
 import { t, tName } from '../lib/i18n';
 import { keystoneCatalog, keystoneFamilies, keystoneLive, keystoneOf, keystoneOffOp, keystoneStyleOp } from '../lib/keystone';
@@ -13,7 +13,7 @@ import { createSignal } from '../lib/reactive';
 import * as A from '../state/actions';
 import { commit } from '../state/edit';
 import { chanById, channels, chanOp } from '../state/pattern';
-import { chopLoadFolder, chopLoadInstrument, chopSaveSfz, isInstrumentFile, loadsInto } from '../state/chopImport';
+import { chopKitPreset, chopLoadFolder, chopLoadInstrument, chopSaveSfz, isInstrumentFile, kitLoading, loadsInto } from '../state/chopImport';
 import { allocId, S } from '../state/store';
 import { openMenu, say } from '../state/ui';
 import { ChopMemoryPanel } from './ChopMemory';
@@ -31,12 +31,16 @@ const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
   state: chopOf,
   withParam: withChopParam,
   preset: (c, i) => [chanOp(withChopPreset(cat, c, i))],
+  // Felt Keys, Choir Ahh, Dusty Keys: the factory instrument loads with the preset
+  presetAsync: (c, i) => (kitOf(cat, i) ? chopKitPreset(c, i) : null),
+  presetBusy: i => { const k = kitOf(cat, i); return !!k && kitLoading() === k.kit; },
   off: c => [chanOp(withChop(c, null))],
   offLabel: t('c.suite.restore'), offTip: t('c.chop.restoreTip'),
   note: c => {
     const v = chopOf(c);
     if (v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI) {
       const n = partsOf(v).length, zones = zoneCount(v);
+      if (n === 1 && isKitMap(cat, v)) return t('c.chop.kitNote', { from: tName(v.multi?.from ?? '') });
       // an import keeps the file's name (a folder's with a slash); auto-sampling the channel's
       const from = v.multi?.from ?? '', loaded = isInstrumentFile(from) || from.endsWith('/');
       if (from && n === 1) return t(loaded ? 'c.chop.importNote' : 'c.chop.multiNote', { from: loaded ? from.replace(/\/$/, '') : from });

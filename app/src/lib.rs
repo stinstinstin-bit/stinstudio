@@ -768,6 +768,35 @@ async fn chop_import(app: St<'_>, path: String, preset: Option<usize>) -> R<Valu
     tauri::async_runtime::spawn_blocking(move || actions::chop_import(&*a, &path, preset)).await.map_err(es)?
 }
 
+/// Chop's factory instrument `kit` rendered into the kits cache when it is not there yet
+/// ([`actions::chop_kit_prepare`]); progress streams as `chop-kit {kit, done, total}` events.
+#[tauri::command]
+async fn chop_kit_prepare(handle: AppHandle, kit: String) -> R<Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let id = kit.clone();
+        actions::chop_kit_prepare(&kit, &mut |done, total| {
+            let _ = handle.emit("chop-kit", json!({ "kit": id, "done": done, "total": total }));
+        })
+    })
+    .await
+    .map_err(es)?
+}
+
+/// Chop's factory instrument `kit` loaded as a Chop Multi ([`actions::chop_kit_load`]), rendered
+/// first when needed (the same `chop-kit` events).
+#[tauri::command]
+async fn chop_kit_load(app: St<'_>, handle: AppHandle, kit: String) -> R<Value> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let id = kit.clone();
+        actions::chop_kit_load(&*a, &kit, &mut |done, total| {
+            let _ = handle.emit("chop-kit", json!({ "kit": id, "done": done, "total": total }));
+        })
+    })
+    .await
+    .map_err(es)?
+}
+
 #[tauri::command]
 async fn chop_import_presets(path: String) -> R<Value> {
     tauri::async_runtime::spawn_blocking(move || actions::chop_import_presets(&path)).await.map_err(es)?
@@ -2891,6 +2920,8 @@ pub fn run(project_arg: Option<&str>) {
             chop_memory,
             chop_purge,
             chop_import,
+            chop_kit_prepare,
+            chop_kit_load,
             chop_import_presets,
             chop_export_sfz,
             missing_sources,
