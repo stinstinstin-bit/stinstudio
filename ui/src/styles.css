@@ -4208,7 +4208,7 @@ button.chip { color: var(--fg); }
 .toolbar .clockbox .bpm:not(:hover):not(:focus) { color: var(--fg-hi); }
 .mixer .strip .fxn:not(.off):not(:hover) { color: var(--fg3); }
 .mixer .audibility-light.on:not(.solo) > span, .lane .audibility-light.on:not(.solo) > span { box-shadow: none; }
-.toolbar :is(.cmdbtn, .monbtn, .metrobtn, .typkb) > svg { transform: scale(1.12); }
+.toolbar :is(.cmdbtn, .vrecbtn, .monbtn, .metrobtn, .typkb) > svg { transform: scale(1.12); }
 
 /* Studio feedback stays on the control, never on a scrollable canvas or meter. */
 :is(.toolbar .tbtn, .iconbtn, .smallbtn, .btabs > button, .seg.tools > button, button.chip):enabled:active {
@@ -4454,3 +4454,40 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .tpcell.root { background: color-mix(in srgb, var(--blue) 10%, transparent); color: var(--fg2); }
 .tpcell.on { background: color-mix(in srgb, var(--blue) 45%, transparent); color: var(--fg-hi); }
 .tphint { font: 400 11px var(--sans); color: var(--fg3); }
+
+/* Vertex's main screen (VertexDeck) */
+.vdeck { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vd-top { display: flex; align-items: center; gap: 8px; }
+.vd-gap { flex: 1; }
+.vd-main { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.vd-mods { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; }
+.vdeck .syn-card { display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg1); }
+.vdeck .vd-wave { height: 96px; }
+.vdeck .vd-osc .vd-wave { height: 142px; }
+.vdeck .vd-mods .syn-plot { height: 60px; }
+.vdeck .syn-kwrap { padding: 0; }
+.vdeck .syn-sel { min-width: 0; flex: 1 1 0; max-width: none; }
+.vd-top .syn-sel { flex: 0 0 110px; }
+.vd-pow { height: 22px; padding: 0 9px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg0); color: var(--fg3); font: 700 11px var(--sans); white-space: nowrap; cursor: pointer; }
+.vd-pow.on { background: color-mix(in srgb, var(--sec, #a78bfa) 26%, transparent); border-color: var(--sec, #a78bfa); color: var(--fg-hi); }
+.vd-pickrow { display: flex; align-items: center; gap: 5px; min-height: 22px; min-width: 0; }
+.vd-pickrow:empty { display: none; }
+.vd-knobs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px 0; justify-items: center; }
+.vd-flt .vd-knobs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vd-knobs.vd-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.vd-fx .vd-knobs { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+.vd-fx.dim { opacity: .55; }
+.vd-tune { padding-top: 6px; border-top: 1px solid var(--sep); }
+.vd-osc .vd-tune { margin-top: auto; }
+.vd-head { display: flex; align-items: center; gap: 6px; }
+.vd-preset { flex: 0 1 240px; min-width: 0; }
+.vd-mixer { display: grid; grid-template-columns: 58px minmax(0, 1fr) 48px; align-items: center; gap: 4px 6px; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--sep); }
+.vd-srcs { display: flex; flex-wrap: wrap; gap: 3px; }
+.vd-src { height: 20px; padding: 0 6px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--mc) 45%, transparent); background: transparent; color: var(--fg2); font: 700 10px var(--sans); white-space: nowrap; cursor: grab; }
+.vd-src:hover, .vd-src.on { background: color-mix(in srgb, var(--mc) 24%, transparent); color: var(--fg-hi); }
+.vd-src.active { cursor: grabbing; box-shadow: 0 0 0 2px color-mix(in srgb, var(--mc) 50%, transparent); }
+.vd-macros { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg1); }
+.vd-macro { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+.vd-matrix { max-height: 460px; overflow: auto; }
+.vd-mrow { display: grid; grid-template-columns: 28px 1fr 60px 1.2fr 1fr 100px 26px; align-items: center; gap: 6px; }
+.vd-mhead { color: var(--fg3); font: 600 11px var(--sans); }

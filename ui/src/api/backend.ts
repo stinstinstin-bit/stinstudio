@@ -6,7 +6,7 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { createCommandBackend, toF32 } from './commandBackend';
 import type { BeatRange } from '../lib/patLoop';
-import type { CrestAssisted, LensView, MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
+import type { VertexView, CrestAssisted, LensView, MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
   ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, Relinked, RelinkSearch, StaffViewArgs, StaffViewResult,
   KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
@@ -253,6 +253,8 @@ export interface Backend {
   /** Carve's Match (engine `carve_match`): bands toward what Learn heard; how many it placed. Rejects with the reason (nothing learned yet). */
   carveMatch(fxId: Id): Promise<number>;
   /** Vertex's Loaded table tuning from a `.scl` or `.tun` file (null clears it); one undo step. Its file name, or null when cleared. */
+  /** The waveforms and filter curves of channel `chanId`'s Vertex (`layerB`: its Layer B's), as the engine plays them. */
+  vertexView(chanId: Id, layerB: boolean): Promise<VertexView>;
   vertexTuning(chanId: Id, path: string | null): Promise<string | null>;
   /** Carve's Save reference: keeps the key input's learned curve on the effect. */
   carveSaveReference(fxId: Id): Promise<void>;

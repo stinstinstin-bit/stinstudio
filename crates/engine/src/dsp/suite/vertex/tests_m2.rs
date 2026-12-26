@@ -79,7 +79,10 @@ const M1_SOUND: &[(&str, u64)] = &[
     ("Sine Sub", 0x767a117a148b8815),
 ];
 
+// The fingerprints were taken on Linux: another system's maths library rounds the last bits of a
+// sine or a power differently, so the exact comparison means something there only.
 #[test]
+#[cfg_attr(not(target_os = "linux"), ignore = "bit-exact fingerprints of the Linux maths library")]
 fn m1_presets_keep_their_sound_bit_for_bit() {
     let mut bad = vec![];
     for &(name, want) in M1_SOUND {

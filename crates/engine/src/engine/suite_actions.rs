@@ -182,6 +182,23 @@ impl Engine {
         Ok(cents.map(|c| c.1))
     }
 
+    /// What channel `chan`'s Vertex draws: its oscillators' waveforms and its filters' curves
+    /// (`layer_b`: Layer B's). Renders a synth of its own: call it off the audio and UI threads.
+    pub fn vertex_view(&self, chan: Id, layer_b: bool) -> Result<crate::dsp::suite::vertex_view::VertexView, String> {
+        use crate::dsp::suite::{vertex_view, vstudio};
+        let (state, values, audio) = {
+            let c = self.core.lock();
+            let ch = c.project.channel(chan).ok_or_else(|| format!("no channel {chan}"))?;
+            let v = vstudio::full(ch).ok_or("this channel does not play Vertex")?.clone();
+            let layer = if layer_b { vstudio::layer_values_in(&v, Some(&c.project)) } else { None };
+            let values = layer.unwrap_or_else(|| vstudio::values_in(&v, &c.project));
+            let audio: std::collections::HashMap<Id, _> =
+                v.sample.iter().chain(v.tables.values()).filter_map(|id| Some((*id, c.sources.get(*id).cloned()?))).collect();
+            (v, values, audio)
+        };
+        Ok(vertex_view::view(&values, &state, &|id| audio.get(&id).cloned()))
+    }
+
     fn carve_fx(&self, fx_id: Id) -> Result<(Id, Fx), String> {
         let c = self.core.lock();
         let (m, f) = c.project.find_fx(fx_id).ok_or_else(|| format!("no effect {fx_id}"))?;

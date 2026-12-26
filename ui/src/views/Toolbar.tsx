@@ -17,6 +17,7 @@ import { lang, t, type TranslationKey } from '../lib/i18n';
 import { scaleText, setTypingLayout, setTypingOn, typingBase, typingLayout, typingOn, typingQ, typingZ } from '../state/typingKeys';
 import { noteName } from '../lib/pitch';
 import { prefs, setPref, UI_SCALES } from '../state/prefs';
+import { vocalMenu } from '../state/vocalRec';
 import { tempoLaneMenuItem } from '../state/tempoLaneView';
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
@@ -228,6 +229,12 @@ export function Toolbar() {
       { t: 'item', label: t('a.tb.recTyping'), kbd: 'Ctrl+T', title: t('a.tb.typOff'), checked: typingOn(), act: () => setTypingOn(!typingOn()) },
     ]);
   };
+  // one click to an armed, tuned, heard microphone (state/vocalRec.ts)
+  const vocalsMenu = (e: MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    openMenu(r.left, r.bottom + 4, vocalMenu());
+  };
   // FL: right-click on the typing keyboard switch chooses its layout
   const typingMenu = (e: MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
@@ -379,6 +386,9 @@ export function Toolbar() {
         {/* the transport's switches, under the pattern: plain icons, lit when on */}
         <div class="tbc tbtoggles">
           <ChipBoundary name={t('d.ui.pn.transport')}>
+            <button title={t('d.vrec.btn')} aria-label={t('d.vrec.title')} class="tsw vrecbtn" onClick={vocalsMenu} onContextMenu={vocalsMenu}>
+              <Icon d="M12 3q3 0 3 3v5q0 3-3 3t-3-3V6q0-3 3-3Z M6 11a6 6 0 0 0 12 0 M12 17v4 M9 21h6" size={13} sw={1.9} />
+            </button>
             <button title={t('a.tb.monTip')} class={['tsw monbtn', { on: T().monitor }]} aria-pressed={T().monitor ? 'true' : 'false'} onClick={A.toggleMonitor}>
               <Icon d="M3 16v-4a9 9 0 0 1 18 0v4 M3 14h3q2 0 2 2v3q0 2-2 2H5q-2 0-2-2z M21 14h-3q-2 0-2 2v3q0 2 2 2h1q2 0 2-2z" size={13} sw={1.9} />
             </button>
@@ -622,6 +632,7 @@ function MenuBar() {
       // the transport toggles the toolbar hides first on a narrow window
       { t: 'item', label: t('a.mn.metro'), kbd: 'Ctrl+M', checked: S.transport.metro, act: () => void A.setTransportFlag('metro', !S.transport.metro) },
       { t: 'item', label: t('a.mn.countIn'), checked: S.transport.countIn, act: () => void A.setTransportFlag('countIn', !S.transport.countIn) },
+      { t: 'sub', label: t('d.vrec.title'), items: vocalMenu().slice(1) },
       { t: 'item', label: t('a.mn.monitor'), checked: S.transport.monitor, act: A.toggleMonitor },
       { t: 'item', label: t('a.mn.typing'), checked: typingOn(), act: () => setTypingOn(!typingOn()) },
       { t: 'sep' },

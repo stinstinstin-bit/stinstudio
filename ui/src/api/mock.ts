@@ -16,6 +16,8 @@ import { mockDig } from './mockDig';
 import { delayMs, loopGain } from '../lib/delay';
 import { loopPos, loopSpan, type BeatRange } from '../lib/patLoop';
 import { patTakeNotes, type PlayedNote } from '../lib/patTake';
+import { isFull, layerState, vertexCatalog, vertexOf, vertexValue } from '../lib/vertex';
+import type { VertexView } from './types';
 import type { Backend, CompassCmd, EventMap, OsDropEvent, PluginChan, PluginStrip, StyleCmd } from './backend';
 import { MOCK_START_HERE, mockApplyOps, mockMacroOps, mockMapping, mockRoles, mockSlots, type MockStyle } from './mockStyles';
 import { encodeFrame, SCOPE_LEN, SPEC_BANDS, type EncFx } from './telemetry';
@@ -3213,6 +3215,22 @@ export class MockBackend implements Backend {
   async pickMusicXmlFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Sketch.musicxml' : null; }
   async pickMusicXmlSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
   async pickTuningFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Just.scl' : null; }
+  /** The shape of the engine's answer without its synth: a saw that brightens with the position, and a plain low pass. */
+  async vertexView(chanId: Id, layerB: boolean): Promise<VertexView> {
+    await delay(5);
+    const c = (this.p.channels ?? []).find(x => x.id === chanId), v = c && vertexOf(c);
+    if (!v || !isFull(v)) throw new Error('this channel does not play Vertex');
+    const s = layerState(v, layerB ? 'b' : 'a'), cat = vertexCatalog(await this.fxCatalog())!;
+    const at = (id: string) => { const d = cat.params.find(p => p.id === id); return d ? vertexValue(s, d) : 0; };
+    const saw = (n: number, h: number) => Array.from({ length: n }, (_, i) => { let y = 0; for (let k = 1; k <= h; k++) y += Math.sin(2 * Math.PI * k * i / n) / k; return y / 1.86; });
+    const oscs = ['a', 'b', 'c', 'd', 'e', 'f'].map(o => {
+      if (!at(`osc${o}_on`)) return { on: false, wave: [], frames: [], pos: 0 };
+      const pos = at(`osc${o}_pos`) / 100;
+      return { on: true, wave: saw(128, 1 + Math.round(pos * 15)), frames: at(`osc${o}_mode`) === 0 ? Array.from({ length: 16 }, (_, f) => saw(64, 1 + f)) : [], pos };
+    });
+    const filters = [1, 2].map(n => (at(`f${n}_on`) ? Array.from({ length: 96 }, (_, i) => -10 * Math.log10(1 + (20 * 1000 ** (i / 95) / at(`f${n}_cutoff`)) ** 4)) : []));
+    return { oscs, filters };
+  }
   async vertexTuning(_chanId: Id, path: string | null) { return path ? path.replace(/^.*[\\/]/, '') : null; }
   async pickStyleFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Shared.stinstyle' : null; }
   async pickStyleSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }

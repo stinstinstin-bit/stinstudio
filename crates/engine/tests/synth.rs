@@ -404,7 +404,12 @@ fn the_ui_mock_catalog_is_current() {
         std::fs::write(&path, &want).unwrap();
     }
     let have = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
-    assert!(have == want, "ui/src/api/synthCatalog.ts is stale: run WAVE_UPDATE_UI=1 cargo test -p wave-engine --test synth");
+    // a rounded-off zero keeps its sign, and macOS and Linux round it off from different sides
+    let zeros = |s: &str| s.replace("-0.0,", "0.0,").replace("-0.0\n", "0.0\n");
+    assert!(
+        zeros(&have) == zeros(&want),
+        "ui/src/api/synthCatalog.ts is stale: run WAVE_UPDATE_UI=1 cargo test -p wave-engine --test synth"
+    );
 }
 
 /// Mean power of `l`/`r` over `[a, b)` seconds.

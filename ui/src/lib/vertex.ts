@@ -1,6 +1,7 @@
 // Vertex, the suite synth, on a Synth or Hybrid channel (`SynthState.vertex`; the engine side is
 // crates/engine/src/dsp/suite/vstudio.rs): its values, presets, Engine switch and "Restore
 // original sound".
+import { untrack } from 'solid-js';
 import type { Catalog, Channel, ParamDef, SynthState, VertexCatalog, VertexState } from '../api/types';
 
 /** The row that picks the engine: 0 Full, 1 Classic. */
@@ -82,3 +83,70 @@ export function macroNames(cat: VertexCatalog, v: VertexState): string[] {
 
 /** The rows of every group "All controls" shows, in table order. */
 export const vertexGroups = (cat: VertexCatalog) => cat.face.groups.map(g => ({ group: g.group, rows: cat.params.slice(g.from, g.to) }));
+
+/** Several rows set on layer `l` as one edit. */
+export const withVertexLayerParams = (c: Channel, l: VertexLayer, rows: Record<string, number>): Channel =>
+  Object.entries(rows).reduce((n, [id, x]) => withVertexLayerParam(n, l, id, x), c);
+
+/** Matrix destinations whose name is not the row's label. */
+const DST_NAMES: Record<string, string> = {
+  tune: 'Pitch', pan: 'Pan', bus_drive: 'Bus drive', bus_dim: 'Bus dimension', bus_chorus: 'Bus chorus', bus_delay: 'Bus delay', bus_reverb: 'Bus reverb', bus_width: 'Width',
+};
+
+interface VertexIndex { rows: Map<string, ParamDef>; at: Map<string, number>; dst: Map<string, number | null>; slots: { n: number; src: ParamDef; dst: ParamDef; amt: ParamDef }[] }
+const indexes = new WeakMap<VertexCatalog, VertexIndex>();
+/** The table's 2,225 rows by id, and its matrix slots: made once per catalog (every knob asks). */
+export function vertexIndex(cat: VertexCatalog): VertexIndex {
+  let x = indexes.get(cat);
+  if (!x) {
+    // untracked: the catalog does not change, and the knob that asks first must not watch all of it
+    const list = untrack(() => cat.params.map(d => ({ ...d })));
+    const rows = new Map(list.map(d => [d.id, d])), slots: VertexIndex['slots'] = [];
+    for (let n = 1; rows.has(`m${n}_src`); n++) slots.push({ n, src: rows.get(`m${n}_src`)!, dst: rows.get(`m${n}_dst`)!, amt: rows.get(`m${n}_amt`)! });
+    x = { rows, at: new Map(list.map((d, i) => [d.id, i])), dst: new Map(), slots };
+    indexes.set(cat, x);
+  }
+  return x;
+}
+
+/** The matrix destination that moves row `id` (its choice number), or null when none does. */
+export function vertexDst(cat: VertexCatalog, id: string): number | null {
+  const x = vertexIndex(cat), had = x.dst.get(id);
+  if (had !== undefined) return had;
+  const names = x.rows.get('m1_dst')?.options, d = x.rows.get(id);
+  if (!names || !d) return null;
+  const osc = /^(osc[a-f])_(semi|warp[12]_amt|fm_fb)$/.exec(id);
+  const name = osc ? `Osc ${osc[1][3].toUpperCase()} ${{ semi: 'pitch', warp1_amt: 'warp 1', warp2_amt: 'warp 2', fm_fb: 'feedback' }[osc[2]]}` : DST_NAMES[id] ?? d.label;
+  const i = names.indexOf(name), dst = i > 0 ? i : null;
+  x.dst.set(id, dst);
+  return dst;
+}
+
+export interface VertexRoute { slot: number; src: number; dst: number; amt: number }
+
+/** How many matrix slots the table has. */
+export const vertexSlots = (cat: VertexCatalog) => vertexIndex(cat).slots.length;
+
+/** Every matrix slot in use (a source and a destination picked). */
+export function vertexRoutes(cat: VertexCatalog, v: VertexState): VertexRoute[] {
+  const out: VertexRoute[] = [];
+  for (const s of vertexIndex(cat).slots) {
+    const src = vertexValue(v, s.src), dst = src > 0 ? vertexValue(v, s.dst) : 0;
+    if (dst > 0) out.push({ slot: s.n, src, dst, amt: vertexValue(v, s.amt) });
+  }
+  return out;
+}
+
+/** The rows that route source `src` to destination `dst`: the slot that already does (25 % more), else
+ *  the first free one at 25 %. Null when all the slots are taken. */
+export function routeRows(cat: VertexCatalog, v: VertexState, src: number, dst: number): Record<string, number> | null {
+  const used = vertexRoutes(cat, v), had = used.find(r => r.src === src && r.dst === dst);
+  if (had) return { [`m${had.slot}_amt`]: Math.min(100, had.amt + 25) };
+  const n = vertexSlots(cat);
+  for (let slot = 1; slot <= n; slot++) {
+    if (used.some(r => r.slot === slot)) continue;
+    // a slot's leftovers (its scaler and polarity) go with its old route
+    return { [`m${slot}_src`]: src, [`m${slot}_dst`]: dst, [`m${slot}_amt`]: 25, [`m${slot}_aux`]: 0, [`m${slot}_pol`]: 0 };
+  }
+  return null;
+}

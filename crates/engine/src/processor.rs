@@ -220,6 +220,13 @@ pub trait Processor: Send {
         keyed
     }
 
+    /// True when this processor, as it is set now, belongs in the singer's headphones although
+    /// it delays its input (Lyric's Live tuner): low-latency monitoring keeps it running and
+    /// skips every other effect with latency. Called on the audio thread: no allocation.
+    fn monitors_live(&self) -> bool {
+        false
+    }
+
     /// Called once when the chain has been silent for longer than every tail and is
     /// about to be skipped: bring the state to what the tail would have left (zeros,
     /// settled envelopes and smoothers). Defaults to `reset`.

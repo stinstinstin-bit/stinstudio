@@ -1,0 +1,127 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockBackend } from '../api/mock';
+import { syncEngine } from '../test/engine';
+
+// "Record vocals": one click gives an armed, tuned, monitored track of its own.
+vi.mock('../ui/Confirm', () => ({ confirmUnsaved: async () => 'discard', confirmRecover: async () => 'later' }));
+const noop = () => {};
+beforeAll(() => {
+  const doc = { addEventListener: noop, removeEventListener: noop };
+  vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop, innerWidth: 1600, innerHeight: 900, setTimeout, document: doc });
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('requestAnimationFrame', (cb: () => void) => setTimeout(cb, 0));
+});
+
+let mock: MockBackend;
+let store: typeof import('./store');
+let edit: typeof import('./edit');
+let A: typeof import('./actions');
+let V: typeof import('./vocalRec');
+const sync = () => syncEngine(mock, store, edit);
+
+beforeEach(async () => {
+  vi.resetModules();
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: noop, removeItem: noop });
+  mock = (await (await import('../api/backend')).getBackend()) as MockBackend;
+  edit = await import('./edit');
+  store = await import('./store');
+  A = await import('./actions');
+  V = await import('./vocalRec');
+  store.setS('catalog', await mock.fxCatalog());
+  await mock.on('state', edit.onStateEvent);
+  await mock.projectOpen();
+  await sync();
+});
+afterEach(() => { mock.dispose(); });
+
+const armed = () => store.S.project.tracks.filter(t => t.arm);
+const insertOf = (id: number) => store.S.project.inserts.find(m => m.id === id)!;
+
+/** Disarms every track, so that the set-up has to make one. */
+async function disarm() {
+  const i = store.S.project.tracks.findIndex(t => t.arm);
+  if (i >= 0) A.armTrack(i);
+  await sync();
+  expect(armed()).toHaveLength(0);
+}
+
+describe('Record vocals', () => {
+  it("puts the sound in front of the effects of a new song's own armed Vocal track", async () => {
+    const vocal = armed()[0], fx = insertOf(vocal.insert).fx.map(f => f.id), tracks = store.S.project.tracks.length;
+    expect(fx.length).toBeGreaterThan(0);
+    await V.recordVocals('Rage Lead');
+    await sync();
+    expect(armed().map(t => t.id)).toEqual([vocal.id]);
+    expect(store.S.project.tracks).toHaveLength(tracks);
+    const now = insertOf(vocal.insert).fx;
+    expect(now[0].type).toBe('lyric');
+    expect(now.slice(1).map(f => f.id)).toEqual(fx);
+  });
+
+  it('arms one new track with live autotune on its own mixer track, Record and monitoring on', async () => {
+    await disarm();
+    const before = JSON.parse(JSON.stringify(store.S.project));
+    await V.recordVocals('Rage Lead');
+    await sync();
+    expect(armed()).toHaveLength(1);
+    const track = armed()[0], ins = insertOf(track.insert);
+    expect(ins.id).not.toBe(0);
+    expect(store.S.project.tracks.filter(t => t.insert === ins.id)).toHaveLength(1);
+    expect((store.S.project.channels ?? []).some(c => c.insert === ins.id)).toBe(false);
+    const lyric = ins.fx.find(f => f.type === 'lyric')!;
+    expect(lyric.params['tune.detect']).toBe(1); // the detector monitoring lets through
+    expect(lyric.params['tune.speed']).toBe(0);
+    expect(ins.eq?.hp).toBe(90);
+    expect(store.S.transport).toMatchObject({ rec: true, recAudio: true, monitor: true, playing: false });
+    // nothing that was in the song is touched, and one undo takes all of it back
+    expect(store.S.project.clips).toEqual(before.clips);
+    await A.undo();
+    await sync();
+    expect(store.S.project.tracks).toEqual(before.tracks);
+    expect(store.S.project.inserts).toEqual(before.inserts);
+  });
+
+  it('another sound before recording changes that track instead of adding one', async () => {
+    await disarm();
+    await V.recordVocals('Rage Lead');
+    await sync();
+    const id = armed()[0].id, tracks = store.S.project.tracks.length;
+    await V.recordVocals(null);
+    await sync();
+    expect(armed().map(t => t.id)).toEqual([id]);
+    expect(store.S.project.tracks).toHaveLength(tracks);
+    expect(insertOf(armed()[0].insert).fx.map(f => f.type)).toEqual(['fet']);
+    await V.recordVocals('Dark Flow');
+    await sync();
+    expect(insertOf(armed()[0].insert).fx.map(f => f.type)).toEqual(['lyric', 'fet']);
+  });
+
+  it('a track with a take keeps its sound: the next one gets its own track', async () => {
+    await disarm();
+    await V.recordVocals('Rage Lead');
+    await sync();
+    const first = armed()[0], at = store.S.project.tracks.findIndex(t => t.id === first.id);
+    const clip = { ...JSON.parse(JSON.stringify(store.S.project.clips[0])), id: store.allocId(), track: at };
+    await edit.commit([{ op: 'putClips', clips: [clip] }], 'take');
+    await sync();
+    await V.recordVocals('Rage Ad-lib');
+    await sync();
+    expect(armed()).toHaveLength(1);
+    expect(armed()[0].id).not.toBe(first.id);
+    expect(armed()[0].insert).not.toBe(first.insert);
+    expect(armed()[0].name).not.toBe(first.name);
+    expect(insertOf(first.insert).fx.some(f => f.type === 'lyric')).toBe(true);
+  });
+
+  it('stops a playing song first, so Record does not punch in', async () => {
+    await A.play(0);
+    await V.recordVocals('Dark Flow');
+    await sync();
+    expect(store.S.transport.playing).toBe(false);
+  });
+
+  it('offers only sounds the engine has', () => {
+    const items = V.vocalMenu().filter(i => i.t === 'item');
+    expect(items).toHaveLength(V.VOCAL_SOUNDS.length + 2);
+  });
+});

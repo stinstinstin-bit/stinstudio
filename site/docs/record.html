@@ -113,10 +113,18 @@
             <dd>The computer handles audio in small chunks. The buffer is the size of one chunk, in samples. A smaller buffer means less delay but more work for the computer; too small and playback crackles.</dd>
           </dl>
 
+          <h3>The quick way: record vocals with autotune</h3>
+          <ol>
+            <li>Put headphones on, so the microphone does not pick up the speakers.</li>
+            <li>Click the microphone button in the toolbar and pick a sound: <strong>Rage Lead</strong>, <strong>Melodic Rap Lead</strong>, <strong>Dark Flow</strong> or <strong>Rage Ad-lib</strong>, or <strong>No autotune</strong>. The first time, macOS asks to use the microphone: allow it.</li>
+            <li>Press <kbd>Space</kbd> and perform. Press <kbd>Space</kbd> again to stop.</li>
+          </ol>
+          <p>Synkopa puts the autotune on the armed track when it is still empty (a new song has a <strong>Vocal</strong> track ready). Otherwise it adds a <strong>Vocals</strong> track with a low cut, a compressor and the autotune, and arms it. Then it turns Record and monitoring on. You hear the sound live, and the take is saved clean, so you can change it later on the track's mixer insert. For ad-libs, click the button again and pick another sound: they get a track of their own. Set the song's key in the toolbar first, so the autotune picks notes that fit the beat.</p>
+
           <h3>Choose one way to hear yourself</h3>
           <ul>
             <li><strong>Through your interface.</strong> Many interfaces have a direct-monitor knob or switch. You hear yourself with no delay, but without Synkopa's effects. Leave Synkopa's monitoring off, or you hear a second, late copy of your voice.</li>
-            <li><strong>Through Synkopa.</strong> Click the headphones button in the toolbar, or choose <strong>View → Monitor input</strong>. Your voice plays through the track you record on, with the effects on its mixer insert. Effects that add delay (Vocal Leveler, Pitch Correct, Denoiser, Limiter, De-esser) are skipped while you monitor. The recording itself is always your clean input.</li>
+            <li><strong>Through Synkopa.</strong> Click the headphones button in the toolbar, or choose <strong>View → Monitor input</strong>. Your voice plays through the track you record on, with the effects on its mixer insert. Effects that add delay (Vocal Leveler, Pitch Correct, Denoiser, Limiter, De-esser) are skipped while you monitor. Lyric's autotune is the exception: in <strong>Tune</strong> with <strong>Detector</strong> set to <strong>Live</strong> you hear it as you perform, about 15 ms late. The recording itself is always your clean input.</li>
           </ul>
           <p>If your voice sounds late when monitoring through Synkopa, choose a smaller <strong>Buffer</strong> in <strong>Settings → Audio</strong>: 128 or 256 samples works for most recording. If you then hear clicks, or the <strong>Underruns</strong> or <strong>Input dropouts</strong> count rises, go one size up. Switch back to a larger buffer for mixing.</p>
           <p>On Windows with WASAPI, <strong>Input dropouts</strong> also includes gaps reported by the capture driver. When the driver provides usable timing, Synkopa keeps the gap in the take so the rest stays in time, and fades its edges to soften clicks. If you hear a missing part when you play the take back, record that part again.</p>

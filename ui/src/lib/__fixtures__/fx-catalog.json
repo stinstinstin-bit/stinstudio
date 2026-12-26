@@ -3879,6 +3879,37 @@
         }
       },
       {
+        "name": "Rage Vocal Grit",
+        "params": {
+          "drive.drive": 45.0,
+          "drive.dynamics": 20.0,
+          "drive.shape": 28.0,
+          "drive.tone": 20.0,
+          "mix": 45.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "Mosh Vocal",
+        "params": {
+          "drive.drive": 55.0,
+          "drive.shape": 36.0,
+          "drive.tone": 10.0,
+          "mix": 35.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "Dusty Tape Verse",
+        "params": {
+          "drive.drive": 40.0,
+          "drive.shape": 8.0,
+          "drive.tone": -15.0,
+          "mix": 70.0,
+          "mode": 1.0
+        }
+      },
+      {
         "name": "Bassline Wobble",
         "params": {
           "bass.drive": 50.0,
@@ -5434,6 +5465,127 @@
           "tune.flex": 35.0,
           "tune.humanize": 40.0,
           "tune.speed": 45.0
+        }
+      },
+      {
+        "name": "Rage Lead",
+        "params": {
+          "throw.duck": 14.0,
+          "throw.fb": 30.0,
+          "throw.send": 12.0,
+          "throw.style": 1.0,
+          "tune.flavour": 1.0,
+          "tune.flex": 0.0,
+          "tune.formant": -1.0,
+          "tune.speed": 0.0,
+          "tune.vibrato": -100.0
+        }
+      },
+      {
+        "name": "Melodic Rap Lead",
+        "params": {
+          "throw.duck": 10.0,
+          "throw.send": 14.0,
+          "throw.style": 3.0,
+          "tune.flex": 10.0,
+          "tune.humanize": 10.0,
+          "tune.speed": 8.0
+        }
+      },
+      {
+        "name": "Dark Flow",
+        "params": {
+          "throw.send": 12.0,
+          "throw.style": 2.0,
+          "tune.flex": 5.0,
+          "tune.formant": -3.0,
+          "tune.speed": 4.0
+        }
+      },
+      {
+        "name": "Rage Ad-lib",
+        "params": {
+          "throw.duck": 8.0,
+          "throw.fb": 50.0,
+          "throw.send": 35.0,
+          "throw.style": 1.0,
+          "tune.flavour": 1.0,
+          "tune.flex": 0.0,
+          "tune.formant": 3.0,
+          "tune.speed": 0.0
+        }
+      },
+      {
+        "name": "Alien Ad-lib",
+        "params": {
+          "mode": 2.0,
+          "out": -3.0,
+          "throw.fb": 45.0,
+          "throw.send": 28.0,
+          "throw.style": 0.0,
+          "voice.drive": 8.0,
+          "voice.formant": -3.0,
+          "voice.pitch": 5.0,
+          "voice.style": 1.0
+        }
+      },
+      {
+        "name": "Demon Hook",
+        "params": {
+          "mode": 2.0,
+          "out": -4.0,
+          "throw.send": 18.0,
+          "throw.style": 4.0,
+          "voice.drive": 12.0,
+          "voice.formant": -5.0,
+          "voice.pitch": -7.0
+        }
+      },
+      {
+        "name": "Deep Double",
+        "params": {
+          "mode": 2.0,
+          "out": -3.0,
+          "voice.drive": 6.0,
+          "voice.formant": -3.0,
+          "voice.pitch": -12.0
+        }
+      },
+      {
+        "name": "Rage Stack",
+        "params": {
+          "h1.formant": -2.0,
+          "h1.interval": -12.0,
+          "h1.level": -6.0,
+          "h1.type": 1.0,
+          "h2.interval": 12.0,
+          "h2.level": -11.0,
+          "h2.type": 1.0,
+          "mode": 2.0,
+          "out": -2.0,
+          "voice.drive": 5.0,
+          "voice.harmony": 65.0,
+          "voice.loose": 15.0,
+          "voice.spread": 85.0,
+          "voice.style": 1.0
+        }
+      },
+      {
+        "name": "Wide Hook Doubles",
+        "params": {
+          "h1.formant": -1.0,
+          "h1.interval": 0.0,
+          "h1.pan": -80.0,
+          "h1.type": 1.0,
+          "h2.formant": 1.0,
+          "h2.interval": 0.0,
+          "h2.level": -4.0,
+          "h2.pan": 80.0,
+          "h2.type": 1.0,
+          "mode": 2.0,
+          "voice.harmony": 60.0,
+          "voice.loose": 45.0,
+          "voice.spread": 100.0
         }
       }
     ],
@@ -8047,6 +8199,27 @@
         {
           "startHere": true,
           "tags": [
+            "Rap",
+            "vocals"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Rap",
+            "vocals"
+          ]
+        },
+        {
+          "startHere": false,
+          "tags": [
+            "Rap",
+            "vocals"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
             "Bassline",
             "bass"
           ]
@@ -9391,6 +9564,84 @@
             "Start here",
             "afro house",
             "tune"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune",
+            "ad-lib"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "voice",
+            "ad-lib"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "voice"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "voice",
+            "double"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "voice",
+            "harmony"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "voice",
+            "harmony",
+            "double"
           ]
         }
       ],

@@ -56,6 +56,7 @@ pub fn is_uniform(img: &RgbaImage) -> bool {
 }
 
 /// BGRA/BGRX rows (what both platforms hand back) to RGBA, opaque.
+#[cfg_attr(target_os = "macos", allow(dead_code))] // no screen capture there yet
 fn from_bgrx(w: u32, h: u32, stride: usize, data: &[u8]) -> Result<RgbaImage, String> {
     let mut out = Vec::with_capacity((w * h * 4) as usize);
     for row in 0..h as usize {

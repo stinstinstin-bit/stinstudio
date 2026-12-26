@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- macOS shows this when it asks to let the app use the microphone; without it the system
+       refuses the input (or ends the app) and takes are silent -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>To record your voice and instruments, and to let you hear yourself while you do.</string>
+</dict>
+</plist>

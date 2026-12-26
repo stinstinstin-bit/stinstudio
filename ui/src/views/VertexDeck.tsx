@@ -1,0 +1,327 @@
+// Vertex's main screen: three oscillators at a time with their live waveforms, the filters with
+// their measured curves, envelopes, LFOs and macros on one page, and the matrix and effects on
+// theirs. The waveforms and filter curves come from the engine (`vertexView`): it renders the patch,
+// so the picture is right in every oscillator mode and filter type. Envelopes and LFOs are drags:
+// their tab dropped on a knob routes them to it.
+import { createMemo, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { be } from '../api/backend';
+import type { Channel, VertexCatalog, VertexState, VertexView } from '../api/types';
+import { createSignal, effect, onCleanup } from '../lib/reactive';
+import { t, tName } from '../lib/i18n';
+import { vertexIndex, vertexRoutes, vertexSlots, vertexValue, withVertexLayerParams, type VertexLayer, type VertexRoute } from '../lib/vertex';
+import { commit } from '../state/edit';
+import { chanOp } from '../state/pattern';
+import { say } from '../state/ui';
+import { rgba, T } from '../ui/theme';
+import { dragMod, layerOf, setDragMod, VKnob, VSelect } from './VertexControls';
+import { C_ENV, C_FLT, C_FX, C_LFO, C_OSC, grid, Plot } from './SynthPanel';
+
+type G = CanvasRenderingContext2D;
+type Set = (id: string, x: number, label: string) => void;
+interface Ctx { ch: () => Channel; cat: VertexCatalog; set: Set; layer: () => VertexLayer; v: (id: string) => number; view: () => VertexView | null; names: () => string[]; state: () => VertexState; routes: () => VertexRoute[] }
+
+const OSCS = ['a', 'b', 'c', 'd', 'e', 'f'];
+/** What each oscillator mode is played with: its choice, and the knobs that act in it (row, name). */
+const MODES: { pick?: string; knobs: [string, string][]; warps?: boolean }[] = [
+  { pick: 'table', knobs: [['pos', 'WT pos'], ['pos_spread', 'Spread']], warps: true },
+  { pick: 'wave', knobs: [['pw', 'Width'], ['sync', 'Sync']], warps: true },
+  { pick: 'alg', knobs: [['fm_fb', 'Feedback'], ['op2_level', 'Op 2'], ['op2_ratio', 'Ratio 2']], warps: true },
+  { pick: 'source', knobs: [['pos', 'Start'], ['m1', 'Slice'], ['m2', 'Loop'], ['m3', 'X-fade']] },
+  { knobs: [] },
+  { pick: 'source', knobs: [['pos', 'Scan'], ['m1', 'Density'], ['m2', 'Size'], ['m3', 'Spray'], ['warp1_amt', 'Pitch']] },
+  { pick: 'table', knobs: [['pos', 'Scan'], ['m1', 'Smear'], ['m2', 'Noise'], ['m3', 'Formant'], ['warp1_amt', 'Shift']] },
+  { pick: 'phys_model', knobs: [['pos', 'Strike'], ['m1', 'Decay'], ['m2', 'Structure'], ['m3', 'Hardness'], ['warp1_amt', 'Bright']] },
+  { pick: 'spectrum', knobs: [['pos', 'Bright'], ['m1', 'Tilt'], ['m2', 'Place'], ['m3', 'Stretch'], ['warp1_amt', 'Odd/even']] },
+  { pick: 'shape_model', knobs: [['pos', 'Shape'], ['warp1_amt', 'Character']] },
+  { knobs: [['pos', 'Ring'], ['warp1_amt', 'Drive'], ['m1', 'Width']] },
+];
+/** The type row of each filter family. */
+const FAMILY = ['ctype', 'model', 'morph_type', 'comb_type', 'formant_type', 'char_type', 'cluster_type', 'eq_type', null];
+const SRC = { env1: 1, amp: 7, lfo1: 8, macro1: 31 };
+
+/** The engine's drawing of the channel, asked for again after each change: one request at a time,
+ *  the last state always drawn. */
+export function vertexViewOf(chanId: () => number, layer: () => VertexLayer, state: () => unknown) {
+  const [view, setView] = createSignal<VertexView | null>(null);
+  let timer: ReturnType<typeof setTimeout> | undefined, busy = false, again = false, gone = false;
+  const ask = async () => {
+    if (busy) { again = true; return; }
+    busy = true; again = false;
+    const id = chanId(), l = layer();
+    try {
+      const r = await be().vertexView(id, l === 'b');
+      if (!gone && id === chanId() && l === layer()) setView(r);
+    } catch { /* the channel left Vertex meanwhile: nothing to draw */ }
+    busy = false;
+    if (again && !gone) void ask();
+  };
+  effect(() => { state(); chanId(); layer(); clearTimeout(timer); timer = setTimeout(() => void ask(), 40); });
+  onCleanup(() => { gone = true; clearTimeout(timer); });
+  return view;
+}
+
+function glow(g: G, color: string, width = 2) { g.strokeStyle = color; g.lineWidth = width; g.shadowColor = rgba(color, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0; }
+
+/** The wavetable as a stack in depth, the frame at the position lit, and the wave being played. */
+export function drawOsc(g: G, w: number, h: number, wave: number[], frames: number[][], pos: number, table3d: boolean) {
+  grid(g, w, h, 8, 4);
+  if (!wave.length) return;
+  if (table3d && frames.length > 1) {
+    const n = frames.length, dx = w * 0.2, dy = h * 0.42, fw = w - dx - 12, amp = h * 0.17, lit = Math.round(pos * (n - 1));
+    const line = (f: number) => {
+      const k = f / (n - 1), x0 = 6 + dx * k, y0 = h - 10 - amp - dy * k, fr = frames[f];
+      g.beginPath();
+      for (let i = 0; i <= fr.length; i++) { const x = x0 + fw * i / fr.length, y = y0 - fr[i % fr.length] * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    };
+    for (let f = n - 1; f >= 0; f--) { line(f); g.strokeStyle = rgba(C_OSC, 0.22 + 0.2 * (1 - f / n)); g.lineWidth = 1; g.stroke(); }
+    line(lit); glow(g, C_OSC);
+    return;
+  }
+  const mid = h / 2, amp = h / 2 - 8;
+  g.beginPath();
+  for (let i = 0; i <= wave.length; i++) { const x = w * i / wave.length, y = mid - wave[i % wave.length] * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  glow(g, C_OSC);
+  g.lineTo(w, mid); g.lineTo(0, mid); g.closePath(); g.fillStyle = rgba(C_OSC, 0.14); g.fill();
+}
+
+/** Filter curves in dB over 20 Hz – 20 kHz: the one shown lit, the other faint. */
+export function drawCurves(g: G, w: number, h: number, curves: number[][], shown: number) {
+  grid(g, w, h, 8, 4);
+  const top = 24, bot = -48, y = (db: number) => (top - Math.max(bot, Math.min(top, db))) / (top - bot) * h;
+  g.font = '10px monospace'; g.fillStyle = T.vizLabel;
+  for (const f of [100, 1000, 10000]) g.fillText(f >= 1000 ? f / 1000 + 'k' : String(f), Math.log(f / 20) / Math.log(1000) * w + 3, h - 4);
+  for (const k of [1 - shown, shown]) {
+    const c = curves[k]; if (!c?.length) continue;
+    g.beginPath();
+    c.forEach((db, i) => { const x = w * i / (c.length - 1); i ? g.lineTo(x, y(db)) : g.moveTo(x, y(db)); });
+    if (k !== shown) { g.strokeStyle = rgba(C_FLT, 0.3); g.lineWidth = 1; g.stroke(); continue; }
+    glow(g, C_FLT);
+    g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = rgba(C_FLT, 0.14); g.fill();
+  }
+}
+
+/** A curved segment's progress at `t` (0..1): curve −1..1, 0 straight. */
+const bend = (t: number, c: number) => (Math.abs(c) < 0.01 ? t : (1 - Math.exp(-c * 5 * t)) / (1 - Math.exp(-c * 5)));
+
+function drawEnv(g: G, w: number, h: number, at: (row: string) => number) {
+  grid(g, w, h, 8, 4);
+  const lw = (ms: number) => Math.log10(1 + ms), s = at('sustain') / 100;
+  const parts: [number, number, number, number][] = [
+    [lw(at('delay')), 0, 0, 0], [lw(at('attack')), 0, 1, at('acurve') / 100], [lw(at('hold')), 1, 1, 0],
+    [lw(at('decay')), 1, s, at('dcurve') / 100], [1.4, s, s, 0], [lw(at('release')), s, 0, at('rcurve') / 100]];
+  const sx = (w - 8) / parts.reduce((n, p) => n + p[0], 0), y = (v: number) => h - 6 - v * (h - 14);
+  let x = 4;
+  const dots: [number, number][] = [];
+  g.beginPath(); g.moveTo(x, y(0));
+  for (const [len, a, b, c] of parts) {
+    if (len <= 0) continue;
+    for (let i = 1; i <= 24; i++) g.lineTo(x + len * sx * i / 24, y(a + (b - a) * bend(i / 24, c)));
+    x += len * sx; dots.push([x, y(b)]);
+  }
+  glow(g, C_ENV);
+  g.closePath(); g.fillStyle = rgba(C_ENV, 0.14); g.fill();
+  g.fillStyle = C_ENV;
+  for (const [px, py] of dots) { g.beginPath(); g.arc(px, py, 3, 0, Math.PI * 2); g.fill(); }
+}
+
+/** Two cycles of an LFO shape (the random ones as an example of their kind). */
+function drawLfoShape(g: G, w: number, h: number, shape: number, phase: number) {
+  grid(g, w, h, 8, 2);
+  const rnd = [0.6, -0.3, 0.9, -0.7, 0.2, -0.9, 0.5, 0.1], mid = h / 2, amp = h / 2 - 8;
+  g.beginPath();
+  for (let i = 0; i <= w; i++) {
+    const p = i / w * 2 + phase / 360, x = p % 1, seg = p * 3, n = Math.floor(seg), f = seg - n, sm = f * f * (3 - 2 * f), a = rnd[n % 8], b = rnd[(n + 1) % 8];
+    const y = shape === 0 ? Math.sin(Math.PI * 2 * x) : shape === 1 ? 1 - 4 * Math.abs(((x + 0.25) % 1) - 0.5) : shape === 2 ? 2 * x - 1 : shape === 3 ? 1 - 2 * x : shape === 4 ? (x < 0.5 ? 1 : -1) : shape === 5 ? a : a + (b - a) * sm;
+    i ? g.lineTo(i, mid - y * amp) : g.moveTo(i, mid - y * amp);
+  }
+  glow(g, C_LFO);
+}
+
+const knob = (c: Ctx, id: string, label: string, color: string) => {
+  const d = vertexIndex(c.cat).rows.get(id);
+  return d ? <VKnob ch={c.ch} cat={c.cat} d={d} label={tName(label)} size="sm" set={c.set} layer={c.layer} color={color} state={c.state} routes={c.routes} /> : null;
+};
+const select = (c: Ctx, id: string) => {
+  const d = vertexIndex(c.cat).rows.get(id);
+  return d ? <VSelect class="syn-sel" ch={c.ch} cat={c.cat} d={d} set={c.set} layer={c.layer} state={c.state} /> : null;
+};
+
+/** A section's power button, named by the section. */
+function Power(props: { c: Ctx; id: string; label: string; turnOn?: () => void }) {
+  const on = () => props.c.v(props.id) > 0.5;
+  return <button class={['vd-pow', { on: on() }]} aria-pressed={on() ? 'true' : 'false'} title={t('c.vertex.power', { name: props.label })} onClick={() => (!on() && props.turnOn ? props.turnOn() : props.c.set(props.id, on() ? 0 : 1, props.label))}>{props.label}</button>;
+}
+
+/** A modulation source: a tab (or a macro's handle) that can be dragged onto a knob. */
+function Source(props: { src: number; label: string; color: string; on?: boolean; pick?: () => void }) {
+  return (
+    <button class={['vd-src', { on: !!props.on, active: dragMod() === props.src }]} style={{ '--mc': props.color }} draggable="true" title={t('b.sp.modDragTip')} data-src={props.src}
+      onClick={() => props.pick?.()}
+      onDragStart={e => { setDragMod(props.src); e.dataTransfer?.setData('text/plain', props.label); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'link'; }}
+      onDragEnd={() => setDragMod(null)}>{props.label}</button>
+  );
+}
+
+function Osc(props: { c: Ctx; k: number }) {
+  const c = props.c, id = (r: string) => `osc${OSCS[props.k]}_${r}`, name = () => `Osc ${OSCS[props.k].toUpperCase()}`;
+  const mode = () => MODES[c.v(id('mode'))] ?? MODES[0];
+  const on = () => c.v(id('on')) > 0.5;
+  // an oscillator switched on is heard: B to F rest at level 0
+  const turnOn = () => commit([chanOp(withVertexLayerParams(c.ch(), c.layer(), { [id('on')]: 1, ...(c.v(id('level')) > 0 ? {} : { [id('level')]: 75 }) }))], name());
+  const [flat, setFlat] = createSignal(false);
+  const seen = () => c.view()?.oscs[props.k];
+  const has3d = () => (seen()?.frames.length ?? 0) > 1;
+  return (
+    <section class={['syn-card vd-osc', { dim: !on() }]} aria-label={name()} style={{ '--sec': C_OSC }}>
+      <div class="syn-chd"><Power c={c} id={id('on')} label={name()} turnOn={turnOn} />{select(c, id('mode'))}</div>
+      <div class="vd-pickrow">
+        <Show when={mode().pick} keyed fallback={<span class="mut">{tName(vertexIndex(c.cat).rows.get(id('mode'))?.options?.[c.v(id('mode'))] ?? '')}</span>}>{p => select(c, id(p))}</Show>
+        <Show when={has3d()}><button class="smallbtn" title={t('c.vertex.view3dTip')} onClick={() => setFlat(f => !f)}>{flat() ? '3D' : '2D'}</button></Show>
+      </div>
+      <Plot class="vd-wave" title={on() ? t('c.vertex.waveTip') : t('c.vertex.waveOff')} deps={() => [seen(), flat()]}
+        draw={(g, w, h) => { const o = seen(); drawOsc(g, w, h, o?.wave ?? [], o?.frames ?? [], o?.pos ?? 0, !flat()); }} />
+      <div class="vd-knobs">
+        <For each={mode().knobs}>{([r, l]) => knob(c, id(r), l, C_OSC)}</For>
+        {knob(c, id('unison'), 'Unison', C_OSC)}{knob(c, id('detune'), 'Detune', C_OSC)}{knob(c, id('blend'), 'Blend', C_OSC)}
+        {knob(c, id('phase'), 'Phase', C_OSC)}{knob(c, id('rand'), 'Rand', C_OSC)}
+        <Show when={mode().warps}>{knob(c, id('warp1_amt'), 'Warp 1', C_OSC)}{knob(c, id('warp2_amt'), 'Warp 2', C_OSC)}</Show>
+      </div>
+      <Show when={mode().warps}>
+        <div class="vd-pickrow">{select(c, id('warp1'))}{select(c, id('warp2'))}</div>
+      </Show>
+      <div class="vd-knobs vd-tune">
+        {knob(c, id('oct'), 'Oct', C_OSC)}{knob(c, id('semi'), 'Semi', C_OSC)}{knob(c, id('fine'), 'Fine', C_OSC)}{knob(c, id('pan'), 'Pan', C_OSC)}{knob(c, id('level'), 'Level', C_OSC)}
+      </div>
+      <div class="vd-pickrow">{select(c, id('route'))}</div>
+    </section>
+  );
+}
+
+function Filters(props: { c: Ctx }) {
+  const c = props.c, [n, setN] = createSignal(0), id = (r: string) => `f${n() + 1}_${r}`;
+  const type = () => FAMILY[c.v(id('family'))] ?? null;
+  return (
+    <section class={['syn-card vd-flt', { dim: c.v(id('on')) < 0.5 }]} aria-label={tName('Filter')} style={{ '--sec': C_FLT }}>
+      <div class="syn-chd">
+        <Show when={n() + 1} keyed>{k => <Power c={c} id={`f${k}_on`} label={`Filter ${k}`} />}</Show>
+        <div class="syn-mini-tabs"><For each={[0, 1]}>{k => <button class={{ on: n() === k }} aria-label={`Filter ${k + 1}`} onClick={() => setN(k)}>{k + 1}</button>}</For></div>
+      </div>
+      <Show when={n() + 1} keyed>{k => <>
+        <div class="vd-pickrow">{select(c, `f${k}_family`)}<Show when={type()} keyed>{r => select(c, `f${k}_${r}`)}</Show></div>
+        <div class="vd-pickrow"><Show when={c.v(`f${k}_family`) === 0}>{select(c, `f${k}_slope`)}</Show><Show when={c.v(`f${k}_family`) === 1}>{select(c, `f${k}_amode`)}</Show></div>
+        <Plot class="vd-wave" title={t('c.vertex.curveTip')} deps={() => [c.view(), n()]} draw={(g, w, h) => drawCurves(g, w, h, c.view()?.filters ?? [], n())} />
+        <div class="vd-knobs">
+          {knob(c, `f${k}_cutoff`, 'Cutoff', C_FLT)}{knob(c, `f${k}_res`, 'Res', C_FLT)}{knob(c, `f${k}_drive`, 'Drive', C_FLT)}
+          {knob(c, `f${k}_mix`, 'Mix', C_FLT)}{knob(c, `f${k}_pan`, 'Pan', C_FLT)}{knob(c, `f${k}_keytrack`, 'Key', C_FLT)}
+        </div>
+      </>}</Show>
+      <div class="vd-pickrow">{select(c, 'filter_route')}</div>
+      <div class="vd-mixer">
+        <Power c={c} id="sub_on" label="Sub" />{select(c, 'sub_wave')}{knob(c, 'sub_level', 'Level', C_OSC)}
+        <Power c={c} id="noise_on" label="Noise" />{select(c, 'noise_type')}{knob(c, 'noise_level', 'Level', C_OSC)}
+      </div>
+    </section>
+  );
+}
+
+function Mods(props: { c: Ctx }) {
+  const c = props.c, [env, setEnv] = createSignal('amp'), [lfo, setLfo] = createSignal(1);
+  const envs = ['amp', 'env1', 'env2', 'env3', 'env4', 'env5', 'env6'];
+  const ROWS = ['delay', 'attack', 'hold', 'decay', 'sustain', 'release', 'acurve', 'dcurve', 'rcurve'];
+  return (
+    <div class="vd-mods">
+      <section class="syn-card" aria-label={tName('Envelope')} style={{ '--sec': C_ENV }}>
+        <div class="vd-srcs"><For each={envs}>{(e, i) => <Source src={i() ? SRC.env1 + i() - 1 : SRC.amp} label={i() ? `Env ${i()}` : 'Amp'} color={C_ENV} on={env() === e} pick={() => setEnv(e)} />}</For></div>
+        <Plot title={tName('Envelope')} deps={() => [env(), ...ROWS.map(r => c.v(`${env()}_${r}`))]} draw={(g, w, h) => drawEnv(g, w, h, r => c.v(`${env()}_${r}`))} />
+        <Show when={env()} keyed>{e => <div class="vd-knobs vd-6">
+          {knob(c, `${e}_delay`, 'Delay', C_ENV)}{knob(c, `${e}_attack`, 'Attack', C_ENV)}{knob(c, `${e}_hold`, 'Hold', C_ENV)}
+          {knob(c, `${e}_decay`, 'Decay', C_ENV)}{knob(c, `${e}_sustain`, 'Sustain', C_ENV)}{knob(c, `${e}_release`, 'Release', C_ENV)}
+        </div>}</Show>
+      </section>
+      <section class="syn-card" aria-label="LFO" style={{ '--sec': C_LFO }}>
+        <div class="vd-srcs"><For each={Array.from({ length: 12 }, (_, i) => i + 1)}>{n => <Source src={SRC.lfo1 + n - 1} label={`LFO ${n}`} color={C_LFO} on={lfo() === n} pick={() => setLfo(n)} />}</For></div>
+        <Plot title="LFO" deps={() => [c.v(`lfo${lfo()}_shape`), c.v(`lfo${lfo()}_phase`)]} draw={(g, w, h) => drawLfoShape(g, w, h, c.v(`lfo${lfo()}_shape`), c.v(`lfo${lfo()}_phase`))} />
+        <Show when={lfo()} keyed>{n => <>
+          <div class="vd-pickrow">{select(c, `lfo${n}_shape`)}{select(c, `lfo${n}_sync`)}{select(c, `lfo${n}_mode`)}</div>
+          <div class="vd-knobs vd-6">{knob(c, `lfo${n}_rate`, 'Rate', C_LFO)}{knob(c, `lfo${n}_phase`, 'Phase', C_LFO)}{knob(c, `lfo${n}_fade`, 'Rise', C_LFO)}{knob(c, `lfo${n}_smooth`, 'Smooth', C_LFO)}</div>
+        </>}</Show>
+      </section>
+    </div>
+  );
+}
+
+function Matrix(props: { c: Ctx }) {
+  const c = props.c, routes = createMemo(() => c.routes().map(r => r.slot)), max = vertexSlots(c.cat);
+  const [extra, setExtra] = createSignal<number[]>([]);
+  const slots = () => [...new Set([...routes(), ...extra()])].sort((a, b) => a - b);
+  const add = () => { for (let n = 1; n <= max; n++) if (!slots().includes(n)) { setExtra(x => [...x, n]); return; } say(t('b.sp.modFull')); };
+  const drop = (n: number) => {
+    setExtra(x => x.filter(k => k !== n));
+    commit([chanOp(withVertexLayerParams(c.ch(), c.layer(), { [`m${n}_src`]: 0, [`m${n}_dst`]: 0, [`m${n}_amt`]: 0, [`m${n}_aux`]: 0, [`m${n}_pol`]: 0 }))], t('c.vertex.routeOff', { n }));
+  };
+  return (
+    <div class="syn-card vd-matrix" style={{ '--sec': C_LFO }}>
+      <div class="vd-mrow vd-mhead"><span>#</span><span>{tName('Source')}</span><span>{tName('Amount')}</span><span>{tName('Destination')}</span><span>{tName('Scaled by')}</span><span>{tName('Polarity')}</span><span /></div>
+      <For each={slots()}>{n => (
+        <div class="vd-mrow"><span>{n}</span>{select(c, `m${n}_src`)}{knob(c, `m${n}_amt`, '', C_LFO)}{select(c, `m${n}_dst`)}{select(c, `m${n}_aux`)}{select(c, `m${n}_pol`)}
+          <button class="smallbtn" title={t('c.vertex.routeOff', { n })} aria-label={t('c.vertex.routeOff', { n })} onClick={() => drop(n)}>×</button></div>
+      )}</For>
+      <button class="smallbtn" onClick={add}>{t('c.vertex.routeAdd')}</button>
+    </div>
+  );
+}
+
+function Effects(props: { c: Ctx }) {
+  const c = props.c;
+  const box = (name: string, body: JSX.Element) => <section class="syn-card" aria-label={name} style={{ '--sec': C_FX }}><div class="syn-chd"><b>{tName(name)}</b></div><div class="vd-knobs">{body}</div></section>;
+  return (
+    <>
+      <div class="vd-pickrow"><Power c={c} id="bus_on" label="Effects" /></div>
+      <div class={['syn-grid fx vd-fx', { dim: c.v('bus_on') < 0.5 }]}>
+        {box('Drive', <>{knob(c, 'bus_drive', 'Drive', C_FX)}{knob(c, 'bus_dim', 'Dimension', C_FX)}</>)}
+        {box('Chorus', <>{knob(c, 'bus_chorus', 'Mix', C_FX)}{select(c, 'bus_ctype')}</>)}
+        {box('Delay', <>{knob(c, 'bus_delay', 'Mix', C_FX)}{knob(c, 'bus_dfb', 'Feedback', C_FX)}{select(c, 'bus_dtime')}</>)}
+        {box('Reverb', <>{knob(c, 'bus_reverb', 'Mix', C_FX)}{knob(c, 'bus_rsize', 'Decay', C_FX)}{knob(c, 'bus_rtone', 'Tone', C_FX)}</>)}
+        {box('Output', <>{knob(c, 'bus_air', 'Air', C_FX)}{knob(c, 'bus_width', 'Width', C_FX)}{knob(c, 'trim', 'Trim', C_FX)}</>)}
+      </div>
+    </>
+  );
+}
+
+export function VertexDeck(props: { ch: () => Channel; cat: VertexCatalog; set: Set; layer: () => VertexLayer; names: () => string[] }) {
+  const by = vertexIndex(props.cat).rows;
+  const state = createMemo(() => layerOf(props));
+  const v = (id: string) => { const d = by.get(id); return d ? vertexValue(state(), d) : 0; };
+  const view = vertexViewOf(() => props.ch().id, () => props.layer(), () => JSON.stringify(state()));
+  const routes = createMemo(() => vertexRoutes(props.cat, state()));
+  const c: Ctx = { ch: props.ch, cat: props.cat, set: (id, x, l) => props.set(id, x, l), layer: () => props.layer(), v, view, names: () => props.names(), state, routes };
+  const [tab, setTab] = createSignal<'osc' | 'mtx' | 'fx'>('osc');
+  const [bank, setBank] = createSignal(0);
+  const TABS = [['osc', 'OSC'], ['mtx', 'MATRIX'], ['fx', 'FX']] as const;
+  return (
+    <div class={['vdeck', { 'syn-dragging': dragMod() != null }]}>
+      <div class="vd-top">
+        <div class="syn-tabs" role="tablist"><For each={TABS}>{([k, l]) => <button role="tab" aria-selected={tab() === k ? 'true' : 'false'} class={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For></div>
+        <Show when={tab() === 'osc'}>
+          <div class="syn-mini-tabs" title={t('c.vertex.bankTip')}><For each={['A B C', 'D E F']}>{(l, i) => <button class={{ on: bank() === i() }} onClick={() => setBank(i())}>{l}</button>}</For></div>
+        </Show>
+        <span class="vd-gap" />
+        {select(c, 'voicing')}{knob(c, 'voices', 'Voices', C_OSC)}{knob(c, 'glide', 'Glide', C_OSC)}
+      </div>
+      <Show when={tab() === 'osc'}>
+        <div class="vd-main"><For each={bank() ? [3, 4, 5] : [0, 1, 2]}>{k => <Osc c={c} k={k} />}</For><Filters c={c} /></div>
+        <Mods c={c} />
+      </Show>
+      <Show when={tab() === 'mtx'}><Matrix c={c} /></Show>
+      <Show when={tab() === 'fx'}><Effects c={c} /></Show>
+      <div class="vd-macros">
+        <For each={props.cat.face.faces[0] ?? []}>{(id, i) => (
+          <div class="vd-macro" title={props.cat.face.tips[id] ?? ''}>
+            <Source src={SRC.macro1 + i()} label={`M${i() + 1}`} color={C_LFO} />{knob(c, id, props.names()[i()] ?? by.get(id)?.label ?? '', C_LFO)}
+          </div>
+        )}</For>
+      </div>
+    </div>
+  );
+}

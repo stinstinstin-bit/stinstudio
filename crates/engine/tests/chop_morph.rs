@@ -233,6 +233,7 @@ fn keys_hash(map: &str) -> u64 {
 /// Hashes of the renders made by the build before Velocity Morph and the sound opcodes (Linux
 /// x86-64; other platforms' maths libraries round differently, so only the same-platform check
 /// is exact).
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 const BEFORE: [(&str, u64); 4] = [
     ("multi plain", 14694624215313710698),
     ("multi face", 7297391322368182408),

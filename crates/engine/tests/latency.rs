@@ -136,6 +136,81 @@ fn monitoring_skips_look_ahead_on_its_own_insert_and_playback_stays_aligned() {
     assert!((peak - 0.8).abs() < 0.02, "the two clips do not line up (peak {peak})");
 }
 
+/// Lyric in Tune: the Live detector, or the Studio one.
+fn lyric(id: Id, bpm: f64, live: bool) -> Fx {
+    let mut f = new_fx(id, FxKind::Lyric, bpm);
+    f.params.insert("mode".into(), 0.0);
+    f.params.insert("tune.detect".into(), if live { 1.0 } else { 0.0 });
+    f.params.insert("tune.speed".into(), 0.0);
+    f
+}
+
+/// What the singer hears of a held, flat A3 (214 Hz) through Lyric on the armed track.
+fn heard_through_lyric(live: bool) -> Vec<f32> {
+    let mut p = armed();
+    let bpm = p.bpm;
+    add_fx(&mut p, 0, lyric(7000, bpm, live));
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.set_transport(None, None, None, Some(true));
+    e.play(0.0);
+    // a few harmonics, as a voice has
+    let voice = |f: usize| {
+        let t = f as f32 / SR as f32 * std::f32::consts::TAU * 214.0;
+        0.2 * t.sin() + 0.1 * (2.0 * t).sin() + 0.06 * (3.0 * t).sin()
+    };
+    run(&mut rt, &mut 0, 2 * SR as usize, &voice)
+}
+
+/// Goertzel power of `x` at `hz`.
+fn power(x: &[f32], hz: f32) -> f32 {
+    let w = std::f32::consts::TAU * hz / SR as f32;
+    let (re, im) = x.iter().enumerate().fold((0f64, 0f64), |(re, im), (i, v)| {
+        let (s, c) = ((w as f64) * i as f64).sin_cos();
+        (re + *v as f64 * c, im + *v as f64 * s)
+    });
+    ((re * re + im * im) / (x.len() * x.len()) as f64) as f32
+}
+
+#[test]
+fn a_live_tuner_is_heard_while_monitoring_and_a_studio_one_is_skipped() {
+    // the song has no key: the nearest semitone to 214 Hz is A3, 220 Hz
+    let half = SR as usize;
+    let live = heard_through_lyric(true);
+    let (tuned, sung) = (power(&live[half..], 220.0), power(&live[half..], 214.0));
+    assert!(tuned > 10.0 * sung, "Live tuning is not in the headphones: 220 Hz {tuned}, 214 Hz {sung}");
+    let studio = heard_through_lyric(false);
+    let (tuned, sung) = (power(&studio[half..], 220.0), power(&studio[half..], 214.0));
+    assert!(sung > 10.0 * tuned, "the Studio detector's delay must stay out of the headphones");
+}
+
+#[test]
+fn a_live_tuner_delays_the_voice_by_its_own_latency_and_playback_stays_aligned() {
+    let mut p = armed();
+    let bpm = p.bpm;
+    add_fx(&mut p, 0, lyric(7000, bpm, true));
+    // the whole mix waits for the Rider on another track; the singer does not
+    let own = wave_engine::engine::playback_latency(&p, SR as f32);
+    assert!(own > 0 && own < SR as usize / 40, "the Live tuner adds {own} samples");
+    add_fx(&mut p, 1, rider(7001, bpm));
+    let pdc = rider_latency(&p);
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    burst(&e, 0, 1.0, "live");
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.set_transport(None, None, None, Some(true));
+    e.play(0.0);
+    let hit = 3000;
+    let mut at = 0;
+    let out = run(&mut rt, &mut at, frames(1.0, bpm) + pdc + 4000, &|f| if (hit..hit + 200).contains(&f) { 0.9 } else { 0.0 });
+    let heard = onset(&out, 0.1).expect("the voice is not heard");
+    assert!(heard >= hit && heard <= hit + own + 64, "the voice comes {} samples late, the tuner adds {own}", heard - hit);
+    // the track's own clip still sounds where every other track's does
+    let beat1 = frames(1.0, bpm) + pdc;
+    let from = hit + 5000;
+    let first = onset(&out[from..], 0.1).map(|i| i + from).expect("the clip is not heard");
+    assert!(first.abs_diff(beat1) <= 64, "the clip comes at {first}, want {beat1}");
+}
+
 #[test]
 fn the_click_lines_up_with_the_music_under_a_long_latency() {
     // metronome only, with and without a Rider on another track: the click train is the

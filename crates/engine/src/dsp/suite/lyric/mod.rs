@@ -801,6 +801,11 @@ impl Processor for Lyric {
         }
     }
 
+    /// Tune with the Live detector: the tuned voice is what a rapper performs to.
+    fn monitors_live(&self) -> bool {
+        unit_of(&self.vals) == MODE_TUNE && choice(self.vals[idx::DETECT], 2) == 1
+    }
+
     fn runs_in_silence(&self, keyed: bool) -> bool {
         match self.unit {
             MODE_EDIT => self.edit.render.is_some(),

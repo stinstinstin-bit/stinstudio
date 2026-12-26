@@ -57,4 +57,5 @@ pub mod pstudio;
 pub mod pulse;
 pub mod studio;
 pub mod vertex;
+pub mod vertex_view;
 pub mod vstudio;

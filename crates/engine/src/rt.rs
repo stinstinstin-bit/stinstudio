@@ -369,6 +369,12 @@ pub struct FxSlot {
 }
 
 impl FxSlot {
+    /// Whether low-latency monitoring runs this slot: it adds no delay, or its processor is made
+    /// for live use ([`Processor::monitors_live`]). Bypassed or not, so that the flip declicks.
+    fn runs_monitored(&self) -> bool {
+        self.dly_l.is_empty() || self.proc.as_ref().is_some_and(|p| p.monitors_live())
+    }
+
     /// `latency` in samples (allocates; call off the audio thread).
     pub fn new(
         id: Id,
@@ -457,7 +463,8 @@ pub struct InsertRt {
     /// known zeros and `gate` can skip its silence scan.
     pub(crate) dirty: bool,
     /// Low-latency monitoring: this insert carries the live input of the armed track. Its
-    /// effects with latency are skipped, its PDC delay runs *before* the chain (on the
+    /// effects with latency are skipped (but for those made for live use, see
+    /// [`Processor::monitors_live`]), its PDC delay runs *before* the chain (on the
     /// playback only, see `Graph::mon`) and the live input goes through undelayed.
     low_lat: bool,
     /// Routing (see `crate::routing`): processed after every insert sending into it.
@@ -781,6 +788,23 @@ impl Ring {
         for v in x {
             let w = self.w;
             *v = std::mem::replace(&mut self.buf[w], *v);
+            self.w = if w + 1 == n { 0 } else { w + 1 };
+        }
+    }
+    /// Like [`Ring::run`], `skip` frames earlier than the line's full length (at most all of it).
+    fn run_early(&mut self, x: &mut [f32], skip: usize) {
+        let n = self.buf.len();
+        if n == 0 {
+            return;
+        }
+        let skip = skip.min(n);
+        for v in x {
+            let w = self.w;
+            let dry = *v;
+            if skip < n {
+                *v = self.buf[(w + skip) % n];
+            }
+            self.buf[w] = dry;
             self.w = if w + 1 == n { 0 } else { w + 1 };
         }
     }
@@ -4452,8 +4476,10 @@ impl Rt {
             // input joins after the delay, scaled and muted by its track like the playback
             let ins = &mut g.inserts[k];
             ins.dirty = true;
-            g.mon.0.run(&mut ins.l[..n]);
-            g.mon.1.run(&mut ins.r[..n]);
+            // less what the chain itself still delays it by (a live tuner)
+            let live: usize = ins.fx.iter().filter(|s| s.runs_monitored()).map(|s| s.dly_l.len()).sum();
+            g.mon.0.run_early(&mut ins.l[..n], live);
+            g.mon.1.run_early(&mut ins.r[..n], live);
             if let (Some(t), Some((il, ir))) = (g.monitor_track.and_then(|t| g.tracks.get(t)).filter(|t| t.on), input) {
                 for i in 0..n.min(il.len()) {
                     ins.l[i] += il[i] * t.gain;
@@ -5616,7 +5642,7 @@ fn gate(ins: &mut InsertRt, n: usize, enabled: bool, playing: bool, watch: &[Id]
     let follows = |s: &FxSlot| {
         !s.bypass
             && s.mix > 0.0005
-            && (!low_lat || s.dly_l.is_empty())
+            && (!low_lat || s.runs_monitored())
             && s.proc.as_ref().is_some_and(|p| p.runs_in_silence(s.key.is_some()))
     };
     if playing && !settled && ins.fx.iter().any(follows) {
@@ -5639,7 +5665,7 @@ fn gate(ins: &mut InsertRt, n: usize, enabled: bool, playing: bool, watch: &[Id]
                 // so a fade that cannot advance must not hold the chain awake either.
                 let delayed = !s.dly_l.is_empty();
                 let fading = (s.fade > 0.0 && s.proc.is_some()) || (s.dly_fade > 0.0 && delayed);
-                if fading && (!ins.low_lat || !delayed) {
+                if fading && (!ins.low_lat || s.runs_monitored()) {
                     return Gate::Run;
                 }
                 continue;
@@ -5683,7 +5709,7 @@ fn run_chain(ins: &mut InsertRt, n: usize, ctx: &ProcessCtx, watch: &[Id], taps:
     let declick = 1.0 / (0.005 * ctx.sample_rate);
     for slot in ins.fx.iter_mut() {
         let delayed = !slot.dly_l.is_empty();
-        if low_lat && delayed {
+        if low_lat && !slot.runs_monitored() {
             continue; // low-latency monitoring: look-ahead effects are bypassed
         }
         let w = watch.iter().position(|&id| id == slot.id);

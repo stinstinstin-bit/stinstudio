@@ -1,26 +1,24 @@
 // Vertex, the suite synth, on a Synth or Hybrid channel's page (the engine side is
 // dsp/suite/vstudio.rs). The shared suite face's layout: the Engine switch as the mode row,
-// "Restore original sound", and on the Full engine the eight big controls (named by the preset),
-// the presets with their "Start here" set, and "All controls" in the table's groups. On the
+// "Restore original sound", and on the Full engine the presets with their "Start here" set, the main
+// screen (VertexDeck: waveforms, filters, modulation, matrix, effects, macros), and "All controls" in the table's groups. On the
 // Classic engine the built-in synth's (or Hybrid's) own editor shows below it in the channel
 // window, because that patch is what plays. A channel without Vertex gets one button to put it on.
 import { createMemo, For, Show } from 'solid-js';
 import { be } from '../api/backend';
-import type { AutoTarget, Channel, ParamDef, VertexCatalog, VertexState } from '../api/types';
+import type { Channel, VertexState } from '../api/types';
 import { createSignal } from '../lib/reactive';
 import { t, tName } from '../lib/i18n';
-import { pFmt, pNorm, pVal } from '../lib/presets';
 import { presetPicks, presetTags } from '../lib/suite';
-import { ENGINE, isFull, layerState, macroNames, restoredChannel, vertexCatalog, vertexGroups, vertexOf, vertexValue, withVertexLayerParam, withVertex, withVertexOn, withVertexParam, withVertexPreset, type VertexLayer } from '../lib/vertex';
-import { autoTweak, autoWheel, paramMenu, type Tweak } from '../state/automation';
+import { ENGINE, isFull, macroNames, restoredChannel, vertexCatalog, vertexGroups, vertexIndex, vertexOf, vertexValue, withVertexLayerParam, withVertex, withVertexOn, withVertexParam, withVertexPreset, type VertexLayer } from '../lib/vertex';
 import { commit, resync } from '../state/edit';
 import { chanById, chanOp } from '../state/pattern';
 import { S } from '../state/store';
 import { openMenu, say } from '../state/ui';
 import { DropdownArrow } from '../ui/icons';
-import { Knob, Segmented } from '../ui/Knob';
-
-const COLOR = '#a78bfa';
+import { Segmented } from '../ui/Knob';
+import { COLOR, VRow } from './VertexControls';
+import { VertexDeck } from './VertexDeck';
 
 /** "Play in Vertex" for a Synth or Hybrid channel without it (its Full engine, Init preset), as a
  * title-bar chip, so the window keeps the built-in synth's proportions. */
@@ -36,17 +34,11 @@ export function VertexChip(props: { c: Channel }) {
   );
 }
 
-/** A Vertex row's automation target: the channel's instrument parameter, by row index. */
-const target = (chanId: number, cat: VertexCatalog, id: string): AutoTarget | null => {
-  const i = cat.params.findIndex(d => d.id === id);
-  return i < 0 ? null : { kind: 'pluginInst', chanId, paramId: i };
-};
-
 export function VertexPanel(props: { c: Channel }) {
   const cat = () => vertexCatalog(S.catalog);
   const ch = () => chanById(props.c.id) ?? props.c;
   const v = (): VertexState => vertexOf(ch()) ?? { params: {} };
-  const def = (id: string) => cat()?.params.find(d => d.id === id);
+  const def = (id: string) => { const vc = cat(); return vc ? vertexIndex(vc).rows.get(id) : undefined; };
   const set = (id: string, x: number, label: string) => commit([chanOp(withVertexParam(ch(), id, x))], label);
   const full = () => isFull(v());
   // Layers on: All controls edits Layer A or Layer B
@@ -73,57 +65,59 @@ export function VertexPanel(props: { c: Channel }) {
     commit([chanOp(withVertexPreset(vc, ch(), i))], t('c.vertex.preset', { name: tName(vc.presets[i].name) }));
     say(t('c.vertex.preset', { name: tName(vc.presets[i].name) }));
   };
+  /** The preset shown: the one loaded, or -1 once it was edited. */
+  const shown = () => v().preset ?? -1;
+  const last = createMemo<number>(was => v().preset ?? was ?? 0);
+  const step = (by: number) => {
+    const list = picks(); if (!list.length) return;
+    const at = list.findIndex(p => p.i === last());
+    loadPreset(list[at < 0 ? (by > 0 ? 0 : list.length - 1) : (at + by + list.length) % list.length].i);
+  };
   const restore = () => { commit([chanOp(restoredChannel(ch()))], t('c.vertex.restored')); say(t('c.vertex.restored')); };
   const [all, setAll] = createSignal(false);
   const [open, setOpen] = createSignal<Record<string, boolean>>({});
-  const groups = createMemo(() => { const vc = cat(); return vc ? vertexGroups(vc) : []; });
+  const groups = createMemo(() => { const vc = cat(); return vc && all() ? vertexGroups(vc) : []; });
   const names = () => { const vc = cat(); return vc ? macroNames(vc, v()) : []; };
   const engineDef = () => def(ENGINE);
   return (
     <Show when={cat()}>
       {vc => (
         <div class="suiteface vertexface" style={{ '--fxc': COLOR }}>
-          <div class="suite-up" role="note">
-            <span><b>Vertex</b> · {full() ? t('c.vertex.fullNote') : t('c.vertex.classicNote')}</span>
-            <button class="smallbtn" title={t('c.vertex.restoreTip')} onClick={restore}>{t('c.suite.restore')}</button>
-          </div>
-          <Show when={engineDef()}>
-            {d => (
-              <div class="ctlrow suite-mode">
-                <Segmented options={(d().options ?? []).map(o => tName(o))} value={() => vertexValue(v(), d())} color={COLOR} title={t('c.vertex.engineTip')}
-                  pick={i => { set(ENGINE, i, tName(d().label)); say(t('c.vertex.engineSay', { name: tName(d().options?.[i] ?? '') })); }} />
-              </div>
-            )}
-          </Show>
-          <Show when={full()}>
-            <div class="suite-big">
-              <For each={vc().face.faces[0] ?? []}>
-                {(id, i) => <Show when={def(id)}>{d => (
-                  <div class="suite-ctl" title={vc().face.tips[id] ?? ''}><VKnob ch={ch} cat={vc()} d={d()} label={names()[i()] ?? tName(d().label)} size="lg" set={set} /></div>
-                )}</Show>}
-              </For>
-            </div>
-            <div class="suite-presets">
+          <div class="vd-head">
+            <b title={full() ? t('c.vertex.fullNote') : t('c.vertex.classicNote')}>Vertex</b>
+            <Show when={full()}>
               <button class="smallbtn suite-filter" title={t('c.suite.filterTip')} onClick={tagMenu}>
                 {filter() === 'Start here' ? t('c.suite.startHere') : filter() || t('c.suite.allPresets')}<DropdownArrow />
               </button>
-              <div class="suite-chips">
-                <For each={picks()}>
-                  {pr => <button class={['chip', { on: pr.i === v().preset }]} onClick={() => loadPreset(pr.i)}>{tName(pr.name)}</button>}
-                </For>
+              <button class="smallbtn" title={t('c.vertex.prev')} aria-label={t('c.vertex.prev')} onClick={() => step(-1)}>‹</button>
+              <select class="sel vd-preset" aria-label={t('c.suite.presets')} value={String(shown())} onChange={e => { const i = +e.currentTarget.value; if (i >= 0) loadPreset(i); }}>
+                <Show when={!picks().some(p => p.i === v().preset)}><option value={String(shown())}>{v().preset != null ? tName(vc().presets[v().preset!]?.name ?? '') : t('c.vertex.edited')}</option></Show>
+                <For each={picks()}>{p => <option value={String(p.i)}>{tName(p.name)}</option>}</For>
+              </select>
+              <button class="smallbtn" title={t('c.vertex.next')} aria-label={t('c.vertex.next')} onClick={() => step(1)}>›</button>
+            </Show>
+            <span class="vd-gap" />
+            <Show when={engineDef()}>
+              {d => (
+                <Segmented small options={(d().options ?? []).map(o => tName(o))} value={() => vertexValue(v(), d())} color={COLOR} title={t('c.vertex.engineTip')}
+                  pick={i => { set(ENGINE, i, tName(d().label)); say(t('c.vertex.engineSay', { name: tName(d().options?.[i] ?? '') })); }} />
+              )}
+            </Show>
+            <button class="smallbtn" title={t('c.vertex.restoreTip')} onClick={restore}>{t('c.suite.restore')}</button>
+          </div>
+          <Show when={full()}>
+            <Show when={layered()}>
+              <div class="ctlrow suite-mode" title={t('c.vertex.layerTip')}>
+                <Segmented small label={t('c.vertex.layerPick')} options={[t('c.vertex.layerA'), t('c.vertex.layerB')]} value={() => (edit() === 'b' ? 1 : 0)} color={COLOR}
+                  pick={i => setEdit(i === 1 ? 'b' : 'a')} />
               </div>
-            </div>
+            </Show>
+            <VertexDeck ch={ch} cat={vc()} set={setLayer} layer={layer} names={names} />
             <button class={['smallbtn advbtn', { on: all() }]} title={t('c.suite.allTip')} onClick={() => setAll(a => !a)}>
               {all() ? t('c.suite.lessControls') : t('c.suite.allControls')}
             </button>
             <VertexFiles c={ch()} />
             <Show when={all()}>
-              <Show when={layered()}>
-                <div class="ctlrow suite-mode" title={t('c.vertex.layerTip')}>
-                  <Segmented small label={t('c.vertex.layerPick')} options={[t('c.vertex.layerA'), t('c.vertex.layerB')]} value={() => (edit() === 'b' ? 1 : 0)} color={COLOR}
-                    pick={i => setEdit(i === 1 ? 'b' : 'a')} />
-                </div>
-              </Show>
               <div class="suite-all">
                 <For each={groups()}>
                   {g => (
@@ -152,53 +146,6 @@ const GROUPS: Record<string, string> = {
   gesture: 'c.vertex.g.gesture', buses: 'c.vertex.g.buses', filter2: 'c.vertex.g.filter2', osc2: 'c.vertex.g.osc2', clips: 'c.vertex.g.clips', m3: 'c.vertex.g.m3',
 };
 const groupName = (g: string) => (GROUPS[g] ? t(GROUPS[g] as Parameters<typeof t>[0]) : g);
-
-type Ctl = { ch: () => Channel; cat: VertexCatalog; d: ParamDef; set: (id: string, x: number, label: string) => void; layer?: () => VertexLayer };
-
-/** A row's value on the layer the control edits. */
-const rowValue = (p: Ctl) => vertexValue(layerState(vertexOf(p.ch()) ?? { params: {} }, p.layer?.() ?? 'a'), p.d);
-
-/** A row in "All controls": a choice as buttons or a dropdown, anything else as a knob. */
-function VRow(props: Ctl) {
-  const v = () => rowValue(props);
-  return (
-    <Show when={props.d.options} fallback={<VKnob {...props} label={tName(props.d.label)} size="sm" />}>
-      {opts => (
-        <Show when={opts().length <= 4} fallback={
-          <label class="ctlrow vertex-dd"><span class="lab">{tName(props.d.label)}</span>
-            <select class="sel" value={String(v())} onChange={e => props.set(props.d.id, +e.currentTarget.value, tName(props.d.label))}>
-              <For each={opts()}>{(o, i) => <option value={String(i())}>{tName(o)}</option>}</For>
-            </select>
-          </label>}>
-          <Segmented small label={tName(props.d.label)} options={opts().map(o => tName(o))} value={v} color={COLOR}
-            pick={i => props.set(props.d.id, i, tName(props.d.label))} />
-        </Show>
-      )}
-    </Show>
-  );
-}
-
-/** A Vertex knob: drag, wheel and reset edit the channel's value (one undo step per gesture); the
- *  menu automates it as the channel's instrument parameter. */
-function VKnob(props: Ctl & { label: string; size: 'sm' | 'lg' }) {
-  const v = () => rowValue(props);
-  const lay = () => props.layer?.() ?? 'a';
-  // Layer B's rows are no instrument parameter of their own: they edit, they don't automate
-  const tg = () => (lay() === 'b' ? null : target(props.ch().id, props.cat, props.d.id));
-  const ops = (n: number) => [chanOp(withVertexLayerParam(props.ch(), lay(), props.d.id, pVal(props.d, n)))];
-  let g: Tweak | null = null;
-  return (
-    <Knob key={'vtx' + props.ch().id + props.d.id} label={props.label} size={props.size} color={COLOR}
-      t={() => pNorm(props.d, v())} text={() => pFmt(props.d, v())}
-      zero={() => (props.d.min < 0 && props.d.max > 0 && !props.d.log ? pNorm(props.d, 0) : 0)}
-      onStart={() => { g = autoTweak(tg(), props.label, ops, { color: COLOR, paramLabel: props.label }); }}
-      onChange={n => { g?.move(n); say(props.label + ' ' + pFmt(props.d, pVal(props.d, n))); }}
-      onEnd={() => { g?.end(); g = null; }}
-      onReset={() => props.set(props.d.id, props.d.def, props.label)}
-      onMenu={(x, y) => { const a = tg(); if (a) paramMenu(x, y, a, () => props.set(props.d.id, props.d.def, props.label), COLOR, { paramLabel: props.label }); }}
-      onWheel={n => autoWheel(tg(), 'vtx' + props.ch().id + props.d.id, props.label, n, ops, { color: COLOR, paramLabel: props.label })} />
-  );
-}
 
 /** Vertex's own files and its input: the recording "Loaded sample" plays, wavetables User 1–8, the
  *  Loaded table tuning, and (with an oscillator in Input mode) the mixer insert it hears. */

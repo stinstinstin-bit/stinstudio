@@ -287,6 +287,12 @@ function GeneralSection() {
       </div>
       <SettingsHeading icon="edit" label={t('d.set.sec.edit')} />
       <div class="form">
+        <Row label={t('d.set.shortcuts')} desc={t('d.set.shortcuts.tip')}>
+          <select class="sel setchoice" aria-label={t('d.set.shortcuts')} value={prefs().shortcuts} onChange={e => setPref('shortcuts', e.currentTarget.value === 'live' ? 'live' : 'fl')}>
+            <option value="fl">FL Studio</option>
+            <option value="live">Ableton Live</option>
+          </select>
+        </Row>
         <Row label={t('d.set.audition')} desc={t('d.set.audition.tip')}><OnOff label={t('d.set.audition')} on={() => prefs().noteAudition} set={v => setPref('noteAudition', v)} /></Row>
         <Row label={t('d.set.dblRoll')} desc={t('d.set.dblRoll.tip')}><OnOff label={t('d.set.dblRoll')} on={() => prefs().dblPatternRoll} set={v => setPref('dblPatternRoll', v)} /></Row>
         <Row label={t('d.set.mixAssist')} desc={t('d.set.mixAssist.tip')}><OnOff label={t('d.set.mixAssist')} on={() => prefs().mixAssistant} set={v => setPref('mixAssistant', v)} /></Row>

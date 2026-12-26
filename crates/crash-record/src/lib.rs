@@ -577,7 +577,7 @@ mod macos {
                 (m.len() < 16 << 20 && t.elapsed().map_or(true, |age| age < week)).then(|| (t, e.path()))
             })
             .collect();
-        found.sort_by(|a, b| b.0.cmp(&a.0));
+        found.sort_by_key(|x| std::cmp::Reverse(x.0));
         found.into_iter().take(50).find_map(|(_, p)| parse_ips(&std::fs::read_to_string(p).ok()?).filter(|r| r.pid == pid))
     }
 }

@@ -165,6 +165,15 @@ export interface SynthState {
 /** A Vertex channel's values by row id (`Catalog.vertex.params`; missing rows at their
  *  defaults) and the factory preset they came from (index, display only); `layerB`: Layers and
  *  Morph's second patch, by row id like `params` (none for one layer). */
+/** What Vertex's screen draws, measured by the engine on the patch at rest. */
+export interface VertexView {
+  /** Six oscillators: one waveform (peak 1; empty while off), its wavetable's frames (none in modes
+   *  that play no table) and where in the table it is (0..1). */
+  oscs: { on: boolean; wave: number[]; frames: number[][]; pos: number }[];
+  /** Filter 1's and 2's gain in dB, evenly spaced on a log axis from 20 Hz to 20 kHz; empty while off. */
+  filters: number[][];
+}
+
 export interface VertexState {
   params: Record<string, number>; preset?: number; layerB?: Record<string, number>; multi?: ChopMulti;
   /** Grove's Audio in, and Vertex's Input oscillator mode: the mixer insert whose audio it plays (never the master or the channel's own). */

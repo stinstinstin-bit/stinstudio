@@ -43,7 +43,10 @@ const M2_SOUND: &[(&str, u64)] = &[
     ("Clip Bass", 0xf118122f6a18efb2),
 ];
 
+// The fingerprints were taken on Linux: another system's maths library rounds the last bits of a
+// sine or a power differently, so the exact comparison means something there only.
 #[test]
+#[cfg_attr(not(target_os = "linux"), ignore = "bit-exact fingerprints of the Linux maths library")]
 fn m2_presets_keep_their_sound_bit_for_bit() {
     let mut bad = vec![];
     for &(name, want) in M2_SOUND {

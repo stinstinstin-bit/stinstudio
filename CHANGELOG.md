@@ -8,6 +8,8 @@ shown in the app after an update and is published as the release notes (see
 
 ### Added
 
+- **Vertex shows its sound.** The synth has a new main screen: three oscillators with their wavetables in 3D and the wave they play, the filter's real curve, envelopes, LFOs and macros on one page, with the matrix and effects a click away. Drag an envelope, LFO or macro onto a knob to modulate it.
+- **Ableton Live shortcuts.** Settings → Shortcuts → Ableton Live makes Ctrl/Cmd+D duplicate, +E split, +J consolidate, +U quantize and +T add a track, with 0 and M as in Live.
 - **StinStudio.** The app is called StinStudio everywhere it shows a name, with a new pink and blue icon. Songs save as .stinstudio files; older .synkopa songs still open.
 - **A Plugins tab in the Browser.** Every instrument and effect in one list: the StinStudio suite (Vertex, Pulse, Grove, Chop), the built-in instruments, every instrument and effect plugin, and Compass, Dig, Styles and the Trackpad. Click an instrument, or drag it onto the Channel Rack or a Playlist track, and it becomes its own channel ready to play; click or drag an effect onto a channel or mixer strip. Search matches names and makers.
 - **Free plugins inside the app.** Surge XT and Surge XT Effects (with their patches and wavetables), Vaporizer2, Cardinal, Dexed, JC303, OB-Xf, sfizz, Fire, Filt-R, Gate-12, Time-12, the ZL Equalizer, Compressor, Limiter and Splitter, Dragonfly Reverb, CHOW Tape, master_me and Dusk's Multi-Comp and Spectrum Analyzer ship with StinStudio and are in the plugin list on first launch, nothing to install.
@@ -20,6 +22,8 @@ shown in the app after an update and is published as the release notes (see
 - **Build: a build-up into your drop.** Add Build to a track, a bus or the master, or right-click the ruler and choose Add build here. One BUILD amount rises over the bars you choose and ends exactly at a marker named Drop (or the loop end): the low end clears, reverb and echo grow, a noise riser and a snare roll climb, then the drop hits dry. 19 presets, from Classic Lift to Tape Drop. A band over the ruler shows each build; drag its left edge to change the length.
 - **Forge, Expanse and Lens.** Three StinStudio suite effects share one face: a mode switch, eight big controls, presets with a Start here filter, and All controls for every setting. Forge shapes tone and drive (31 presets), Expanse builds space from rooms, echo and reverse (33 presets), and Lens checks a mix against a loudness target with readouts for peak-to-loudness, correlation, low-end mono and problems (13 presets). Every control can be automated and mapped to MIDI.
 - **Vertex on synth channels.** Play in Vertex on a Synth or Hybrid channel turns it into Vertex, the StinStudio suite synth, with the same face as the suite effects: an Engine switch, eight big controls, 22 presets with Start here, and All controls in groups. Every Vertex control can be automated and mapped to MIDI. Full plays the new engine (slides and the Hybrid recordings are not played there yet); Classic plays the channel's original sound.
+- **Record vocals in one click.** The microphone button in the toolbar sets up a vocal track with autotune: pick Rage Lead, Melodic Rap Lead, Dark Flow, Rage Ad-lib or No autotune, press Space and perform. You hear the autotune live in your headphones, and the take is saved clean, so you can change the sound later.
+- **Rap vocal presets.** Lyric has nine for hard-tuned rap: Rage Lead, Melodic Rap Lead, Dark Flow, Rage Ad-lib, Alien Ad-lib, Demon Hook, Deep Double, Rage Stack and Wide Hook Doubles. Forge adds Rage Vocal Grit, Mosh Vocal and Dusty Tape Verse.
 
 ### Changed
 
@@ -40,6 +44,9 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
+- **The microphone on a Mac.** The app now asks macOS for the microphone; before, it had no permission to record from it.
+- **Autotune while you monitor.** Lyric's Tune mode with the Live detector is now heard while you record; it used to be skipped with the other effects that add delay.
+- **Forge with many bands.** Packing every crossover at the top of the range can no longer stop the sound.
 - **Quitting with Cardinal loaded.** On a Mac, StinStudio no longer crashes as it quits when a song uses Cardinal.
 - **Every suite control does something.** Each knob, switch and choice in the suite's effects and instruments was played through the engine to check that moving it changes the sound, and the ones that changed nothing now work. Build's Pump, Motion and Stutter, Crest's Punch and dragging a single Style part are finished. Grove's Audio in on a channel plays the mixer track you pick.
 - **Pulse.** Each of the 32 lanes can play a recording beside its synth sound (Load… on the lane). Perform's Record writes the pads you played as a new pattern. The Groove choice User plays a groove you Extract from a pattern or a recording. The kick's click follows its pitch.

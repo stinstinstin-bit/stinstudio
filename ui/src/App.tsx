@@ -22,6 +22,7 @@ import { openSampleSearch, osDragEnd, osDragOver, osDrop } from './views/Browser
 import { FxWindow } from './views/FxWindow';
 import { MixerWindow, MixView, moveInsertBy } from './views/Mixer';
 import { hideMixer, leaveMixView, mixFront, toggleMixer } from './state/mixView';
+import { liveKeyDown } from './state/liveKeys';
 import { sessionKey, toggleSessionView } from './state/session';
 import { detachedWindows } from './state/detach';
 import { WindowBoundary } from './ui/PanelBoundary';
@@ -402,6 +403,7 @@ export function App() {
     onCleanup(() => void offClose?.then(off => off?.()));
     // the keyboard works the same in a detached panel window (ui/surfaces.ts)
     const offInput = [
+      listenAll('keydown', liveKeyDown, true),
       listenAll('keydown', onKey),
       listenAll('pointerdown', reclaimFocus, true),
       listenAll('keyup', onKeyUp),

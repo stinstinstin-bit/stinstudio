@@ -183,6 +183,25 @@ pub static PRESETS: &[SuitePreset] = &[
         false,
         &[("mode", 1.0), ("drive.shape", WARM_TUBE), ("drive.drive", 45.0), ("drive.tone", 15.0), ("mix", 55.0)],
     ),
+    // ---- Rap vocals
+    p(
+        "Rage Vocal Grit",
+        &["Rap", "vocals"],
+        true,
+        &[("mode", 1.0), ("drive.shape", CLIP), ("drive.drive", 45.0), ("drive.tone", 20.0), ("drive.dynamics", 20.0), ("mix", 45.0)],
+    ),
+    p(
+        "Mosh Vocal",
+        &["Rap", "vocals"],
+        false,
+        &[("mode", 1.0), ("drive.shape", FUZZ), ("drive.drive", 55.0), ("drive.tone", 10.0), ("mix", 35.0)],
+    ),
+    p(
+        "Dusty Tape Verse",
+        &["Rap", "vocals"],
+        false,
+        &[("mode", 1.0), ("drive.shape", CASSETTE), ("drive.drive", 40.0), ("drive.tone", -15.0), ("mix", 70.0)],
+    ),
     // ---- Bassline
     p(
         "Bassline Wobble",

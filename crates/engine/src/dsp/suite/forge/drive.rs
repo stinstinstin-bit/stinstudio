@@ -126,7 +126,9 @@ pub fn crossovers(v: &[f32; N], first: usize, bands: usize, sr: f32, out: &mut [
     let top = (0.45 * sr as f64).min(20_000.0);
     let mut lo = 15.0f64;
     for (k, o) in out.iter_mut().enumerate().take(bands.saturating_sub(1)) {
-        let f = (v[first + k] as f64).clamp(lo * 1.26, top / 1.26f64.powi((bands - 2 - k) as i32 + 1));
+        // not `clamp`: with every band packed against the top the two limits meet, and rounding can
+        // leave the lower one a hair above the upper one, which `clamp` panics on
+        let f = (v[first + k] as f64).max(lo * 1.26).min(top / 1.26f64.powi((bands - 2 - k) as i32 + 1));
         *o = f;
         lo = f;
     }
