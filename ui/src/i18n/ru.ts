@@ -3615,6 +3615,7 @@ export const ru: Record<keyof typeof en, string> = {
   "d.br.pl.fxTip": "Щелчок: на выбранный канал (или дорожку микшера) · перетащите на канал или дорожку микшера",
   "d.br.pl.toolTip": "Открывается в отдельном окне",
   "d.br.pl.chopNeeds": "Chop играет сэмпл: перетащите его из Библиотеки на Channel Rack, затем щёлкните Chop или перетащите его на эту строку",
+  "d.br.pl.chopHow": "Chop: что ему играть?",
   "d.br.pl.chopOn": "Chop на {name}",
   "d.br.pl.addUndo": "Добавить {name}",
   "d.br.pl.addSay": "{name} добавлен отдельным каналом",

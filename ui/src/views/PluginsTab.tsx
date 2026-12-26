@@ -23,13 +23,14 @@ import { commit } from '../state/edit';
 import { addChannelOps, chanById, chanOp, channels, pickedChannel, selectChannel } from '../state/pattern';
 import { ensurePluginScan, pluginScan, runPluginScan } from '../state/pluginScan';
 import { allocId, rawOf, S } from '../state/store';
-import { say, setU, U } from '../state/ui';
+import { openMenu, say, setU, U } from '../state/ui';
 import { track } from '../ui/drag';
 import { FX_ORDER, FxTile } from '../ui/icons';
 import { InstIcon } from '../ui/instIcons';
 import { toggleChannelWindow } from './ChannelWindow';
 import { gridPoint } from './Playlist';
-import { putInstrumentOnTrack } from '../state/instrumentTracks';
+import { adoptOnTrack, putInstrumentOnTrack } from '../state/instrumentTracks';
+import { chopBy, chopMenuItems, type ChopHow } from '../state/chopImport';
 import { openStyles } from './Styles';
 import { openTrackpad } from '../state/trackpad';
 
@@ -52,19 +53,28 @@ function instChannel(it: ShelfInst, id: Id): { c: Channel; then: Op[] } | null {
   return null;
 }
 
-/** Chop plays a sampler channel: it goes on `c` (or the selected channel) when that is one. */
-function putChop(c: Channel | undefined) {
+/**
+ * Chop plays a sampler channel: it goes on `c` when that is one. Otherwise a menu at `at` asks what
+ * to play (an instrument file, a folder of samples, one sample) and makes a Chop channel of it
+ * (rack place `index`). `then`: what to do with the channel (put it on a Playlist track).
+ */
+function putChop(c: Channel | undefined, at: { x: number; y: number }, then?: (id: Id) => void, index?: number) {
   const cat = chopCatalog(S.catalog);
   if (!cat) return;
   if (c?.kind !== 'sample') {
-    setU('browserTab', 'library');
-    say(t('d.br.pl.chopNeeds'));
+    const go = (how: ChopHow) => void chopBy(how, { index: () => index }, at).then(id => {
+      if (id == null) return;
+      toggleChannelWindow(id);
+      then?.(id);
+    });
+    openMenu(at.x, at.y, [{ t: 'title', label: t('d.br.pl.chopHow') }, ...chopMenuItems(go)], 4 * 28);
     return;
   }
   if (!chopOf(c)) commit([chanOp(withChopOn(cat, c))], t('c.chop.on'));
   selectChannel(c.id);
   toggleChannelWindow(c.id);
   say(t('d.br.pl.chopOn', { name: c.name }));
+  then?.(c.id);
 }
 
 /** Adds `it` as a channel of its own (at rack place `index`), selects it and opens its window. */
@@ -103,17 +113,24 @@ function instrumentOnTrack(it: ShelfInst, ti: number) {
 function dropInstrument(it: ShelfInst, x: number, y: number) {
   if (inBrowser(x, y)) return;
   const at = rackRowAt(x, y);
-  if (it.kind === 'suite' && it.inst === 'chop') return putChop(at?.ch);
   if (!at && !U.sessionView) {
     const g = gridPoint(x, y);
-    if (g.inside) return instrumentOnTrack(it, g.track >= 0 ? g.track : S.project.tracks.length);
+    if (g.inside) {
+      const ti = g.track >= 0 ? g.track : S.project.tracks.length;
+      if (it.kind === 'suite' && it.inst === 'chop') return putChop(undefined, { x, y }, id => adoptOnTrack(id, ti));
+      return instrumentOnTrack(it, ti);
+    }
+  }
+  if (it.kind === 'suite' && it.inst === 'chop') {
+    const k = at ? channels().findIndex(c => c.id === at.ch.id) : -1;
+    return putChop(at?.ch, { x, y }, undefined, k < 0 ? undefined : at!.before ? k : k + 1);
   }
   const k = at ? channels().findIndex(c => c.id === at.ch.id) : -1;
   addShelfInstrument(it, k < 0 ? undefined : at!.before ? k : k + 1);
 }
 
-function clickInstrument(it: ShelfInst) {
-  if (it.kind === 'suite' && it.inst === 'chop') return putChop(chanById(U.selCh));
+function clickInstrument(it: ShelfInst, at: { x: number; y: number }) {
+  if (it.kind === 'suite' && it.inst === 'chop') return putChop(chanById(U.selCh), at);
   addShelfInstrument(it);
 }
 
@@ -190,7 +207,7 @@ export function PluginsTab() {
 
   const InstRow = (p: { it: ShelfInst }) => (
     <div class="sitem plrow" title={p.it.kind === 'suite' && p.it.inst === 'chop' ? t('d.br.pl.chopTip') : t('d.br.pl.instTip')}
-      onPointerDown={e => press(e, p.it.name, p.it.color, () => clickInstrument(p.it), (x, y) => dropInstrument(p.it, x, y))}>
+      onPointerDown={e => press(e, p.it.name, p.it.color, () => clickInstrument(p.it, { x: e.clientX, y: e.clientY }), (x, y) => dropInstrument(p.it, x, y))}>
       <div class="row" style={{ gap: '8px' }}>
         <span class="picon" style={{ color: p.it.color }}><InstIcon id={p.it.kind === 'builtin' && p.it.inst === 'keys' ? 'piano' : 'synth'} size={12} /></span>
         <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)' }}>{p.it.name}</span>
