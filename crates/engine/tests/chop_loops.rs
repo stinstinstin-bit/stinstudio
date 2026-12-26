@@ -533,3 +533,35 @@ fn a_map_with_layers_loops_and_envelopes_saves_reopens_and_undoes() {
     let undone = render(&e);
     assert!(undone.iter().zip(&edited).all(|(a, b)| (a - b).abs() < 1e-6), "undo puts the map back");
 }
+
+#[test]
+fn a_soundfont_loop_until_release_imports_as_a_sustain_loop_and_plays_past_its_end() {
+    use wave_engine::dsp::suite::chop::sf2::{self, build as b};
+    // 1 kHz up to frame 24000 (the loop is inside it), 3 kHz after
+    let data: Vec<i16> = (0..48_000)
+        .map(|i| {
+            let f = if i < 24_000 { 1000.0 } else { 3000.0 };
+            (16_000.0 * (std::f32::consts::TAU * f * i as f32 / SR as f32).sin()) as i16
+        })
+        .collect();
+    let samples = vec![b::Sample { name: "S", data, loop_start: 4000, loop_end: 10000, sr: SR, pitch: 60, correction: 0, link: 0, kind: 1 }];
+    // sampleModes 3 (loop while held, then on to the end), a long release (timecents: 1200 = 2 s)
+    let insts = vec![b::Inst { name: "I", zones: vec![vec![(54, 3), (38, 1200), (53, 0)]] }];
+    let presets = vec![b::Preset { name: "P", program: 0, bank: 0, zones: vec![vec![(41, 0)]] }];
+    let bytes = b::soundfont("F", &presets, &insts, &samples);
+    let imp = sf2::import(&bytes, None, "f").unwrap();
+    assert_eq!(imp.inst.regions[0].loop_mode, sfz::LoopMode::Sustain);
+    let text = write_map(&imp.inst, "t", |_| Some("src1".into()));
+    assert!(text.contains("loop_mode=loop_sustain"), "{text}");
+    let pcm: Vec<f32> = match &imp.samples[0].data {
+        wave_engine::dsp::suite::chop::import::SampleData::Pcm { data, .. } => data.clone(),
+        _ => panic!("pcm"),
+    };
+    let audio: HashMap<u64, Arc<Audio>> = [(1, rec(pcm.len(), |i| pcm[i]))].into_iter().collect();
+    let mut c = chop(&text, &audio, &values(&[]));
+    let x = run(&mut c, &[(0, on(60, 1)), (24_000, off(60, 1))], 72_000);
+    let held = &x[16_000..24_000];
+    assert!(power(held, 1000.0) > 100.0 * power(held, 3000.0), "held: in the loop");
+    let tail = &x[45_000..61_000];
+    assert!(power(tail, 3000.0) > 100.0 * power(tail, 1000.0), "released: on past the loop's end");
+}
