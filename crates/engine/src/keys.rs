@@ -637,6 +637,10 @@ pub struct KeysBank {
     morph_fed: Vec<bool>,
     /// Chop Multi's Stream mode and Purge (`dsp::suite::chop::stream`); `None` for every other bank.
     pub(crate) stream: Option<crate::dsp::suite::chop::stream::BankStream>,
+    /// A zone at volume 0 plays at its recording's own level (Chop Multi maps made from build 5
+    /// on, [`crate::model::ChopMulti::unity`]); otherwise under the voice's fixed headroom
+    /// ([`crate::synth::KEYS_HEADROOM`]), as Keys channels and older Chop maps always have.
+    unity: bool,
 }
 
 /// Velocity Morph for the keys `lo..=hi` of a zone: the louder layer that follows it there, and
@@ -649,6 +653,51 @@ pub struct MorphRun {
     pub partner: u16,
     pub eq: [f32; MORPH_BANDS],
     pub level_db: f32,
+    /// What the EQ at `t` × `eq` does to this zone's own level (dB of its opening's power), at
+    /// `t` = 0, ¼, ½, ¾ and 1: taken off so the morphed note is as loud as `level_db` says.
+    pub eq_net: [f32; MORPH_NET],
+}
+
+/// Points of [`MorphRun::eq_net`] (`t` = 0 to 1 in quarters).
+pub const MORPH_NET: usize = 5;
+
+impl MorphRun {
+    /// The level (linear) a note `t` (0..1) of the way to the louder layer starts at: the
+    /// layers' level difference that far along, less what the EQ adds there. RT-safe.
+    pub fn gain(&self, t: f32) -> f32 {
+        let t = t.clamp(0.0, 1.0);
+        let x = t * (MORPH_NET - 1) as f32;
+        let i = (x as usize).min(MORPH_NET - 2);
+        let f = x - i as f32;
+        let net = self.eq_net[i] + (self.eq_net[i + 1] - self.eq_net[i]) * f;
+        10f32.powf((self.level_db * t - net) / 20.0)
+    }
+}
+
+/// What the morph EQ `eq` at `t` does to the power of `opening` (a zone's mono opening, at
+/// `sr`, its own pitch), in dB: the opening run through the EQ. Off the audio thread.
+fn morph_eq_net(eq: &[f32; MORPH_BANDS], t: f32, opening: &[f32], sr: f32) -> f32 {
+    if t <= 0.0 || opening.is_empty() {
+        return 0.0;
+    }
+    let mut x = opening.to_vec();
+    for (j, g) in eq.iter().enumerate() {
+        let [b0, b1, b2, a1, a2] = morph_band(j, g * t, 1.0, sr);
+        let (mut z1, mut z2) = (0f64, 0f64);
+        for v in x.iter_mut() {
+            let i = f64::from(*v);
+            let y = f64::from(b0) * i + z1;
+            z1 = f64::from(b1) * i - f64::from(a1) * y + z2;
+            z2 = f64::from(b2) * i - f64::from(a2) * y;
+            *v = y as f32;
+        }
+    }
+    let p = |a: &[f32]| a.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>();
+    let (before, after) = (p(opening), p(&x));
+    if before <= 1e-30 || after <= 1e-30 {
+        return 0.0;
+    }
+    (10.0 * (after / before).log10()) as f32
 }
 
 /// Velocity Morph's bands: edges of the six measured bands (Hz) and the EQ that moves them: a
@@ -762,6 +811,23 @@ fn morph_solver() -> &'static [[f32; MORPH_BANDS]; MORPH_BANDS] {
     })
 }
 
+/// A zone's opening as mono samples ([`MORPH_OPENING`] long at most); `None` when too short.
+fn opening_mono(p: &Pcm, z: &Zone) -> Option<Vec<f32>> {
+    let start = z.offset as usize;
+    let len = ((MORPH_OPENING * p.sr as f64) as usize).min((z.end as usize).saturating_sub(start));
+    if len < 256 {
+        return None;
+    }
+    Some(
+        (start..start + len)
+            .map(|i| {
+                let (l, r) = p.sample(i as f64);
+                0.5 * (l + r)
+            })
+            .collect(),
+    )
+}
+
 /// A zone's opening: its six bands' share of the power (dB), and its level (dBFS of the
 /// opening's RMS with the zone's gain). `None` for an opening too short to measure.
 fn opening(p: &Pcm, z: &Zone, planner: &mut realfft::RealFftPlanner<f32>) -> Option<([f32; MORPH_BANDS], f32)> {
@@ -770,12 +836,7 @@ fn opening(p: &Pcm, z: &Zone, planner: &mut realfft::RealFftPlanner<f32>) -> Opt
     if len < 256 {
         return None;
     }
-    let mono: Vec<f32> = (start..start + len)
-        .map(|i| {
-            let (l, r) = p.sample(i as f64);
-            0.5 * (l + r)
-        })
-        .collect();
+    let mono = opening_mono(p, z)?;
     let rms = (mono.iter().map(|x| (*x as f64).powi(2)).sum::<f64>() / len as f64).sqrt();
     if rms < 1e-7 {
         return None;
@@ -1024,6 +1085,7 @@ impl KeysBank {
             morph: vec![],
             morph_fed: vec![],
             stream: None,
+            unity: false,
         })
     }
 
@@ -1136,6 +1198,17 @@ impl KeysBank {
         self.morph.get(zone as usize)?.as_deref()?.iter().find(|r| (r.lo..=r.hi).contains(&key))
     }
 
+    /// Whether a zone at volume 0 plays at its recording's level ([`KeysBank::unity`]).
+    pub fn unity(&self) -> bool {
+        self.unity
+    }
+
+    /// Plays the zones at their recordings' level (a Chop Multi map that says so) instead of
+    /// under the voice's headroom. Off the audio thread.
+    pub fn set_unity(&mut self, on: bool) {
+        self.unity = on;
+    }
+
     /// True when [`Self::analyze_morph`] found layers to blend.
     pub fn has_morph(&self) -> bool {
         self.morph.iter().any(Option::is_some)
@@ -1187,7 +1260,20 @@ impl KeysBank {
                 let eq: [f32; MORPH_BANDS] = std::array::from_fn(|j| {
                     (0..MORPH_BANDS).map(|b| solve[j][b] * want[b]).sum::<f32>().clamp(-MORPH_MAX_DB, MORPH_MAX_DB)
                 });
-                runs.push(MorphRun { lo: k, hi: k, partner: p, eq, level_db: (their_level - mine.1).clamp(-MORPH_MAX_DB, MORPH_MAX_DB) });
+                // the EQ moves the bands' shares, and with them the zone's own level (more so where
+                // a band of the softer take is nearly empty): what it adds is taken off again
+                let pcm = &self.samples[z.sample as usize];
+                let own = opening_mono(pcm, z).unwrap_or_default();
+                let eq_net: [f32; MORPH_NET] =
+                    std::array::from_fn(|i| morph_eq_net(&eq, i as f32 / (MORPH_NET - 1) as f32, &own, pcm.sr as f32));
+                runs.push(MorphRun {
+                    lo: k,
+                    hi: k,
+                    partner: p,
+                    eq,
+                    level_db: (their_level - mine.1).clamp(-MORPH_MAX_DB, MORPH_MAX_DB),
+                    eq_net,
+                });
             }
             morph.push((!runs.is_empty()).then(|| runs.into_boxed_slice()));
         }
@@ -1538,7 +1624,7 @@ impl VoiceX {
                     *c = morph_band(j, run.eq[j] * t, shift, sr);
                 }
                 x.eq_on = run.eq.iter().any(|g| *g != 0.0);
-                x.morph_gain = 10f32.powf(run.level_db * t / 20.0);
+                x.morph_gain = run.gain(t);
             }
         }
         if let Some(l) = &z.loops {

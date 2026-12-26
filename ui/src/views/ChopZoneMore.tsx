@@ -195,7 +195,7 @@ export function ChopLoops(props: MoreProps): JSX.Element {
             {numIn(t('c.chop.l.start'), () => l.start, 0, top(), 1, x => setOne(i(), { start: x }))}
             {numIn(t('c.chop.l.end'), () => l.end, 1, top(), 1, x => setOne(i(), { end: x }))}
             {numIn(t('c.chop.l.count'), () => l.count, 0, 999, 1, x => setOne(i(), { count: x }))}
-            {numIn(t('c.chop.l.xfade'), () => l.xfadeMs, 0, 1000, 0.5, x => setOne(i(), { xfadeMs: x }), () => l.kind !== 'forward')}
+            {numIn(t('c.chop.l.xfade'), () => l.xfadeMs, 0, 1000, 0.5, x => setOne(i(), { xfadeMs: x }), () => l.kind === 'alternate')}
             <button class="smallbtn" aria-label={t('c.chop.l.remove', { n: i() + 1 })} title={t('c.chop.l.remove', { n: i() + 1 })}
               onClick={() => put(loops().filter((_, j) => j !== i()))}>×</button>
           </div>

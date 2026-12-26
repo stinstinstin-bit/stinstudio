@@ -703,7 +703,9 @@ impl VoicePool {
         let rate = bank.pcm(z).sr as f64 / self.sr as f64 * 2f64.powf(h.semis as f64 / 12.0);
         // a one-shot region plays to its end whatever the note's length
         let end = if z.loop_mode == crate::sfz::LoopMode::OneShot { NoteEnd::Natural } else { end };
-        let i = self.trigger(VoiceKind::Keys, dest, idx, ch.id, delay, end, h.gain * gain * KEYS_HEADROOM, rate);
+        // a Chop map made to play at its recordings' level skips the voice's fixed headroom
+        let head = if bank.unity() { 1.0 } else { KEYS_HEADROOM };
+        let i = self.trigger(VoiceKind::Keys, dest, idx, ch.id, delay, end, h.gain * gain * head, rate);
         let v = &mut self.voices[i];
         v.zone = h.zone;
         v.key = key;
@@ -1338,8 +1340,9 @@ impl VoicePool {
                     let cents = if extra { x.tick(z, sr, v.t >= v.len) } else { 0.0 };
                     let (mut l, mut y) =
                         if q == crate::keys_chop::Q_QUALITY { bank.read(z, p, vi, v.pos) } else { bank.read_q(z, p, vi, v.pos, q) };
-                    if let Some((p2, wo, wi)) = zloops.and_then(|ls| x.lp.xfade(ls, v.pos)) {
-                        // the loop's crossfade: its end blends into the frames before its start
+                    if let Some((p2, wo, wi)) = zloops.and_then(|ls| x.lp.xfade(ls, v.pos, v.back)) {
+                        // the loop's crossfade: its end blends into the frames before its start (a
+                        // backward loop's start into the frames past its end)
                         let (l2, y2) = bank.read_q(z, p, vi, p2, q);
                         (l, y) = (l * wo + l2 * wi, y * wo + y2 * wi);
                     }

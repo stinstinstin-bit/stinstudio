@@ -169,8 +169,9 @@ export interface VertexState {
 /** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
  *  auto-sampled from (display only); `stream` Stream mode (none: auto, streaming a map over 500 MB from disk past each
  *  recording's head); `purge` holds only the recordings the song's notes reach (the rest load when a note asks); `part` part 1's
- *  settings and `parts` parts 2 to 8, each with its own map (multitimbral). Stream and Purge cover every part. */
-export interface ChopMulti { sfz: string; from?: string; stream?: ChopStream; purge?: boolean; part?: ChopPartSet; parts?: ChopPart[] }
+ *  settings and `parts` parts 2 to 8, each with its own map (multitimbral). Stream and Purge cover every part. `unity`: a zone
+ *  at volume 0 plays at its recording's level (every map made from build 5 on); older maps play 12 dB under it. */
+export interface ChopMulti { sfz: string; from?: string; stream?: ChopStream; purge?: boolean; part?: ChopPartSet; parts?: ChopPart[]; unity?: boolean }
 export type ChopStream = 'auto' | 'on' | 'off';
 /** `Backend.chopMemory`: what a Chop channel's zone map holds. Bytes in RAM (whole recordings, streamed ones' heads, the
  *  stream rings), bytes streamed from disk, bytes every recording takes whole; recordings streamed and purged; underruns

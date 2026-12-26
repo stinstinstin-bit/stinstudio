@@ -64,7 +64,13 @@ pub fn loops_of(r: &sfz::Region, sr: u32, end: f64) -> Option<Box<[ZLoop]>> {
         if e - s < 2.0 {
             return;
         }
-        let xf = if kind == LoopType::Forward { (xf_s as f64 * sr as f64).min(s).min((e - s) * 0.5).max(0.0).floor() } else { 0.0 };
+        // a forward loop's end blends into the frames before its start; a backward loop's start
+        // (read backwards) into the frames past its end; a ping-pong loop turns without a jump
+        let xf = match kind {
+            LoopType::Forward => (xf_s as f64 * sr as f64).min(s).min((e - s) * 0.5).max(0.0).floor(),
+            LoopType::Backward => (xf_s as f64 * sr as f64).min(end - e).min((e - s) * 0.5).max(0.0).floor(),
+            _ => 0.0,
+        };
         out.push(ZLoop { start: s, end: e, play, kind, count, xf });
     };
     if first_looping {
@@ -145,11 +151,16 @@ impl LoopRun {
                     }
                 }
             }
+        } else if l.kind == LoopType::Backward && l.xf > 0.0 && self.xf == 0 && *pos < l.start + l.xf && *pos >= l.start {
+            // decided as the crossfade starts (as a forward loop's), so a release inside it cannot step
+            self.xf = if l.active(released) && (l.count == 0 || self.n.saturating_add(1) < l.count) { 1 } else { 2 };
         } else if *pos < l.start {
             match l.kind {
                 LoopType::Backward => {
                     self.n = self.n.saturating_add(1);
-                    if l.active(released) && (l.count == 0 || self.n < l.count) {
+                    let wrap = if l.xf > 0.0 { self.xf == 1 } else { l.active(released) && (l.count == 0 || self.n < l.count) };
+                    self.xf = 0;
+                    if wrap {
                         *pos += hi - l.start;
                     } else {
                         // done: on past the loop's end
@@ -168,17 +179,23 @@ impl LoopRun {
         }
     }
 
-    /// The crossfade at `pos`: the frame to blend in (a loop length back) and the weights of the
-    /// two (equal power), or `None` outside a crossfade.
+    /// The crossfade at `pos` (`back`: the voice reads backwards): the frame to blend in (a
+    /// loop's length away, where the read point lands after the wrap) and the weights of the two
+    /// (equal power), or `None` outside a crossfade.
     #[inline]
-    pub fn xfade(&self, loops: &[ZLoop], pos: f64) -> Option<(f64, f32, f32)> {
+    pub fn xfade(&self, loops: &[ZLoop], pos: f64, back: bool) -> Option<(f64, f32, f32)> {
         let l = loops.get(self.li as usize)?;
-        if self.xf != 1 || l.xf <= 0.0 || pos < l.end - l.xf || pos >= l.end {
+        if self.xf != 1 || l.xf <= 0.0 {
             return None;
         }
-        let t = ((pos - (l.end - l.xf)) / l.xf) as f32;
+        let t = match (l.kind, back) {
+            (LoopType::Forward, false) if pos >= l.end - l.xf && pos < l.end => ((pos - (l.end - l.xf)) / l.xf) as f32,
+            (LoopType::Backward, true) if pos >= l.start && pos < l.start + l.xf => ((l.start + l.xf - pos) / l.xf) as f32,
+            _ => return None,
+        };
         let a = t * std::f32::consts::FRAC_PI_2;
-        Some((pos - l.len(), a.cos(), a.sin()))
+        let other = if back { pos + (l.end - 1.0 - l.start) } else { pos - l.len() };
+        Some((other, a.cos(), a.sin()))
     }
 }
 
@@ -385,6 +402,42 @@ mod tests {
             pos += 1.0;
         }
         assert!((400.0..=500.0).contains(&pos), "released: rings in the release loop ({pos})");
+    }
+
+    #[test]
+    fn a_backward_loop_crossfades_into_its_wrap() {
+        // frames 100..200 read backwards; 20 frames of crossfade before the start, blending in
+        // the frames past the end the read point lands on after the wrap
+        let loops = [lp(100.0, 200.0, LoopMode::Continuous, LoopType::Backward, 0, 20.0)];
+        let (mut pos, mut back) = (150.0, true);
+        let mut run = LoopRun::start(&loops, pos);
+        let mut seen = 0;
+        for _ in 0..400 {
+            run.step(&loops, &mut pos, &mut back, false);
+            if let Some((other, wo, wi)) = run.xfade(&loops, pos, back) {
+                seen += 1;
+                assert!((wo * wo + wi * wi - 1.0).abs() < 1e-5, "equal power");
+                assert!((other - (pos + 99.0)).abs() < 1e-9 && other < 220.0);
+                if pos < 100.5 {
+                    assert!(wi > 0.99, "at the start it is the other side's frame: {wi}");
+                }
+            }
+            assert!(back && pos >= 99.0 && pos <= 199.0, "{pos}");
+            pos -= 1.0;
+        }
+        assert!(seen >= 3 * 20, "every pass crossfades: {seen}");
+        // a counted backward loop: its last pass plays no crossfade and goes on forwards
+        let loops = [lp(100.0, 200.0, LoopMode::Continuous, LoopType::Backward, 2, 20.0)];
+        let (mut pos, mut back) = (199.0, true);
+        let mut run = LoopRun::start(&loops, pos);
+        let mut fades = 0;
+        for _ in 0..300 {
+            run.step(&loops, &mut pos, &mut back, false);
+            fades += usize::from(run.xfade(&loops, pos, back).is_some());
+            pos += if back { -1.0 } else { 1.0 };
+        }
+        assert!(!back && pos > 200.0, "done: on past the loop");
+        assert_eq!(fades, 20, "one wrap, one crossfade");
     }
 
     #[test]

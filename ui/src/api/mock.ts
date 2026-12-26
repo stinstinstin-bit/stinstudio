@@ -3315,7 +3315,7 @@ export class MockBackend implements Backend {
     this.changed();
     this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
     return {
-      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: ch.name } }, root: mid,
+      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: ch.name, unity: true } }, root: mid,
       name: ch.name + ' (auto-sampled)', color: ch.color, vol: ch.vol, pan: ch.pan, keys: roots.length, takes: sources.length, looped: sources.length,
     };
   }
@@ -3403,7 +3403,7 @@ export class MockBackend implements Backend {
     this.changed();
     this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
     return {
-      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: folder ? file + '/' : file } }, root: 60,
+      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: folder ? file + '/' : file, unity: true } }, root: 60,
       name, color: '#69c3d6', format, zones: sources.length, samples: sources.length,
       warnings: format === 'SoundFont' ? ['filter not played (2 zones)'] : [],
     };
@@ -3461,7 +3461,7 @@ export class MockBackend implements Backend {
     this.changed();
     this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
     return {
-      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: k.name } }, root: 60,
+      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: k.name, unity: true } }, root: 60,
       name: k.name, color: '#69c3d6', format: 'StinStudio', zones: sources.length, samples: sources.length, warnings: [],
     };
   }

@@ -47,7 +47,7 @@ pub struct Kit {
 pub const FELT_KEYS: Kit = Kit {
     id: "felt-keys",
     name: "Felt Keys",
-    version: 1,
+    version: 2,
     spec: Spec { lo: 24, hi: 96, step: 3, layers: 3, rr: 1, hold: 9.0, tail: 0.5 },
     mono: true,
 };
@@ -55,7 +55,7 @@ pub const FELT_KEYS: Kit = Kit {
 pub const CHOIR_AHH: Kit = Kit {
     id: "choir-ahh",
     name: "Choir Ahh",
-    version: 1,
+    version: 2,
     spec: Spec { lo: 40, hi: 85, step: 3, layers: 2, rr: 4, hold: 2.4, tail: 0.0 },
     mono: false,
 };

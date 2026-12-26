@@ -1676,6 +1676,12 @@ pub struct ChopMulti {
     /// Parts 2 to 8 (multitimbral), each its own zone map; none on older projects.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<ChopPart>,
+    /// A zone at volume 0 plays at its recording's own level, as in any SFZ player (every map
+    /// made from build 5 on: loaded, auto-sampled, a factory kit, a new zone map). Older maps
+    /// play 12 dB under it (the multisample voice's headroom, which auto-sampling made up for
+    /// in the map's volume) and keep sounding exactly as they did.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unity: bool,
 }
 
 /// How one part of a Chop Multi listens and sounds: which notes reach it (MIDI channel, key

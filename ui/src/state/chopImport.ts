@@ -90,6 +90,10 @@ export async function chopImportPath(path: string, target: ChopTarget = {}, pres
       const had = !!v.multi;
       let chop: ChopState = withParts(v, partsOf(v).map((p, i) => (i === part ? { ...p, sfz } : p)));
       if (chop.multi && (part === 0 || !had)) chop = { ...chop, multi: { ...chop.multi, from: r.chop.multi?.from } };
+      // the loaded map plays at its recordings' level; an older map's other parts keep theirs (12 dB under)
+      if (chop.multi && r.chop.multi?.unity && !chop.multi.unity && partsOf(chop).every((p, i) => i === part || !p.sfz.trim())) {
+        chop = { ...chop, multi: { ...chop.multi, unity: true } };
+      }
       const next = { ...into, chop } as Channel;
       id = await commit([chanOp(next), ...droppedMapSources(into, next)], t('c.ci.undo')) ? into.id : null;
     } else {

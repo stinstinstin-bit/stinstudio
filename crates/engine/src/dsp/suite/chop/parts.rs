@@ -259,7 +259,10 @@ pub fn build_held(
         }
         let mine = multi::Plan { keep: plan.keep.as_ref().map(|k| parts.part_keys(i, k)), ..plan.clone() };
         match multi::build_with(t, &mine, rec)? {
-            Some(b) => out.push(Some(b)),
+            Some(mut b) => {
+                b.0.set_unity(m.unity);
+                out.push(Some(b))
+            }
             None => return Ok(None),
         }
     }

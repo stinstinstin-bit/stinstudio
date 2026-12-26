@@ -228,7 +228,7 @@ impl Engine {
             params: BTreeMap::from([(cp::params()[cp::MODE].id.to_owned(), cp::MODE_MULTI as f64)]),
             preset: None,
             layer_b: None,
-            multi: Some(Box::new(ChopMulti { sfz, from: Some(ch.name.clone()), ..Default::default() })),
+            multi: Some(Box::new(ChopMulti { sfz, from: Some(ch.name.clone()), unity: true, ..Default::default() })),
             input: None,
         };
         crate::dsp::suite::cstudio::check(&chop).map_err(EngineError::Msg)?;

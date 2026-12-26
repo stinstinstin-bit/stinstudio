@@ -464,6 +464,8 @@ export function withParts(v: ChopState, parts: { set: PartSet; sfz: string }[]):
   // Stream mode and Purge are the whole Multi's (every part's)
   if (v.multi?.stream && v.multi.stream !== 'auto') multi.stream = v.multi.stream;
   if (v.multi?.purge) multi.purge = true;
+  // a map made here plays at its recordings' level; an older one keeps its own (12 dB under)
+  if (v.multi?.unity || !v.multi) multi.unity = true;
   const ps = savedSet(first.set);
   if (Object.keys(ps).length) multi.part = ps;
   if (more.length) multi.parts = more.map(p => ({ ...savedSet(p.set), sfz: p.sfz }));

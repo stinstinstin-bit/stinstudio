@@ -20,13 +20,11 @@
 //!   velocity plays its own take exactly); below the softest layer the level follows the
 //!   source's own velocity law, measured from the probe (`(v / v0)^k`).
 //! - **Level:** all takes are scaled by one factor (peaks at −1 dBFS for the 16-bit voice) and
-//!   the zones' volume undoes it, so the Multi plays as loud as the source did.
+//!   the zones' volume undoes it, so the Multi plays as loud as the source did (the map plays at
+//!   its recordings' level, [`crate::model::ChopMulti::unity`], as any SFZ player would).
 
 use super::multi::sample_name;
 
-/// The multisample voice's fixed headroom (`synth::KEYS_HEADROOM`): the zones' volume makes up
-/// for it.
-const VOICE_GAIN: f32 = crate::synth::KEYS_HEADROOM;
 /// Where the takes' loudest peak lands.
 const PEAK: f32 = 0.891;
 
@@ -348,7 +346,8 @@ fn alike(a: &Take, b: &Take, sr: u32) -> bool {
 
 /// The map as SFZ text: key zones around each sampled key, velocity layers crossfading from
 /// one recorded velocity to the next, round robins, loops, releases; `k` the velocity law
-/// below the softest layer, `norm` the factor the takes were scaled by.
+/// below the softest layer, `norm` the factor the takes were scaled by. The map is for a Multi
+/// that plays at its recordings' level ([`crate::model::ChopMulti::unity`]).
 pub fn map_text(spec: &Spec, placed: &[Placed], k: f32, norm: f32, sr: u32) -> String {
     use std::fmt::Write;
     let vels = spec.velocities();
@@ -356,7 +355,7 @@ pub fn map_text(spec: &Spec, placed: &[Placed], k: f32, norm: f32, sr: u32) -> S
     let mut roots: Vec<u8> = placed.iter().map(|p| p.root).collect();
     roots.sort_unstable();
     roots.dedup();
-    let volume = -20.0 * (norm * VOICE_GAIN).log10();
+    let volume = -20.0 * norm.log10();
     let mut s = String::new();
     let _ = writeln!(s, "// Chop Multi, auto-sampled: {} keys, {} layers, {} round robins", roots.len(), vels.len(), spec.rr);
     let _ = writeln!(s, "<global> amp_veltrack=0 volume={volume:.3}");
