@@ -6,6 +6,7 @@ import { t } from '../lib/i18n';
 import { autoSnap, SNAP_DIVISIONS, SNAP_TRIPLETS, snapName } from '../lib/snap';
 import * as A from '../state/actions';
 import { compassOpen, toggleCompass } from '../state/compass';
+import { toggleSessionView } from '../state/session';
 import { isMobile } from '../state/mobile';
 import { setU, U } from '../state/ui';
 import { ChipSelect, SnapChip, ToolSeg } from '../ui/EditorBar';
@@ -31,6 +32,8 @@ export function PlaylistTools() {
       {/* Compass: sections, energy and DJ checks docked over the Playlist */}
       <button class={['chip', 'cmp-chip', { on: compassOpen() }]} aria-pressed={compassOpen() ? 'true' : 'false'} title={t('c.compass.tip')}
         onClick={() => toggleCompass()}>{t('c.compass.title')}</button>
+      {/* the Session view (Tab); a clip dragged and held here switches to it, to drop into a slot */}
+      <button class="chip" data-view-spring="session" title={t('a.pl.toSessionTip')} onClick={() => toggleSessionView()}>{t('a.pl.toSession')}</button>
       </Show>
     </div>
   );
