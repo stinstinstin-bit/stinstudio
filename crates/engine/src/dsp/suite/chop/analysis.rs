@@ -527,7 +527,7 @@ pub fn analyze(audio: Arc<Audio>, by: &SliceBy, loop_beats: f64) -> ChopData {
         loop_beats,
         variant: None,
         hosted: Some(Hosted { chans, base: smp, compat_slices: false }),
-        multi: None,
+        ..ChopData::default()
     }
 }
 

@@ -22,6 +22,7 @@ function client() {
     subscribeTelemetry: unexpected, onOsDrop: unexpected, setTitle: unexpected,
     closeDetached: unexpected, setDetachedZoom: unexpected, pickAudioFiles: unexpected,
     pickAudioFile: unexpected, pickFolder: unexpected, pickMidiFile: unexpected, pickMidiSave: unexpected,
+    pickInstrumentFile: unexpected, pickSfzSave: unexpected,
     pickMusicXmlFile: unexpected, pickMusicXmlSave: unexpected, pickCoverArt: unexpected, pickStyleFile: unexpected, pickStyleSave: unexpected,
     projectOpen: unexpected, projectSave: unexpected, exportAudio: unexpected, exportStems: unexpected,
     exportVideo: unexpected, openAsk: unexpected, openDiscord: unexpected, openDocs: unexpected,

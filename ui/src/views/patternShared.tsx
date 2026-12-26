@@ -25,6 +25,7 @@ import { pluginDevice } from '../ui/deviceIcons';
 import { midiExport, midiImport, musicxmlImport } from '../state/actions';
 import { canAutoSample } from '../lib/chop';
 import { openAutoSample } from './AutoSampleDialog';
+import { chopBy, chopMenuItems, type ChopHow } from '../state/chopImport';
 
 /** Size of an element, tracked. */
 export function useSize(el: () => HTMLElement | undefined) {
@@ -137,7 +138,7 @@ export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuI
       setChannel(c, { frozen: undefined }, t('b.pe.unfreeze'));
       say(t('b.pe.unfrozeSay', { name: c.name }));
     } } as MenuItem] : []),
-    { t: 'sub', label: t('b.pe.replace'), items: instrumentItems(p => replaceChannel(c, p), findFrom(opener => void openNebula(c.id, opener))) },
+    { t: 'sub', label: t('b.pe.replace'), items: instrumentItems(p => replaceChannel(c, p), findFrom(opener => void openNebula(c.id, opener)), how => void chopBy(how, { replace: c }, { x, y })) },
     ...clipboardItems,
     { t: 'sep' },
     { t: 'chips', label: t('b.pe.fillEvery'), options: fills.map(({ step }) => String(step)), active: -1,
@@ -344,8 +345,9 @@ function findFrom(open: (opener: HTMLElement | null) => void): () => void {
   const opener = a && a !== document.body ? a : null;
   return () => open(opener?.isConnected ? opener : null);
 }
-/** `find`: opens Nebula for this menu (to add a channel, or to replace one). */
-function stockInstrumentItems(pick: (p: InstrumentPick) => void, find?: () => void): MenuItem[] {
+/** `find`: opens Nebula for this menu (to add a channel, or to replace one); `chop`: makes a Chop channel (an instrument
+ *  file, a folder of samples or one sample) where this menu adds or replaces one. */
+function stockInstrumentItems(pick: (p: InstrumentPick) => void, find?: () => void, chop?: (how: ChopHow) => void): MenuItem[] {
   const stock: MenuItem[] = [];
   if (find) stock.push({ t: 'item', label: t('d.neb.menu'), glyph: APP_GLYPH.findSound, title: t('d.neb.menuTip'), act: find }, { t: 'sep' });
   const synth = presetItems('synth', pick);
@@ -356,6 +358,7 @@ function stockInstrumentItems(pick: (p: InstrumentPick) => void, find?: () => vo
   stock.push(
     { t: 'item', label: t('b.pe.menuMusicBoxShort'), device: { t: 'inst', kind: 'musicbox' }, act: () => pick({ kind: 'musicbox' }) },
     { t: 'item', label: t('b.pe.menuResonatorShort'), device: { t: 'inst', kind: 'resonator' }, act: () => pick({ kind: 'resonator' }) },
+    ...(chop ? [{ t: 'sub', label: t('c.ci.menu'), items: chopMenuItems(chop) } as MenuItem] : []),
     { t: 'sep' },
     { t: 'item', label: t('b.pe.menuBrowseSamples'), glyph: APP_GLYPH.open, act: () => setU({ pickOpen: true, browserTab: 'library' }) },
     { t: 'sep' },
@@ -363,9 +366,9 @@ function stockInstrumentItems(pick: (p: InstrumentPick) => void, find?: () => vo
   );
   return stock;
 }
-function instrumentItems(pick: (p: InstrumentPick) => void, find?: () => void): MenuItem[] {
+function instrumentItems(pick: (p: InstrumentPick) => void, find?: () => void, chop?: (how: ChopHow) => void): MenuItem[] {
   ensurePluginScan();
-  return [...stockInstrumentItems(pick, find), ...pluginItems(pick)];
+  return [...stockInstrumentItems(pick, find, chop), ...pluginItems(pick)];
 }
 
 export function addChannelMenu(x: number, y: number) {
@@ -380,7 +383,9 @@ export function addChannelMenu(x: number, y: number) {
     // Open the instrument immediately so it can be played and edited.
     if (U.selCh != null && U.selCh !== before) toggleChannelWindow(U.selCh);
   };
-  const stock = stockInstrumentItems(add, findFrom(opener => void openNebula(undefined, opener)));
+  // a Chop channel opens like any new channel once its instrument has loaded
+  const chop = (how: ChopHow) => void chopBy(how, {}, { x, y }).then(id => { if (id != null) toggleChannelWindow(id); });
+  const stock = stockInstrumentItems(add, findFrom(opener => void openNebula(undefined, opener)), chop);
   openMenu(x, y, [...stock, ...pluginItems(add)], 0);
   const menu = U.menu;
   if (!pluginScan()) {

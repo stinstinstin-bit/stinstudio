@@ -27,6 +27,7 @@ use crate::sources::Audio;
 
 use super::chop::analysis::{self, SliceBy};
 use super::chop::multi;
+use super::chop::parts::{self, Parts};
 use super::chop::{params as cp, presets as cpre, Chop, ChopData};
 use super::kit;
 use super::studio::{PresetTags, SuiteFace};
@@ -75,26 +76,37 @@ pub fn is_full(v: &ChopState) -> bool {
         || CLASSIC_ROWS.iter().any(|&r| f64::from(value(v, r)) != table()[r].def)
 }
 
-/// Multi with a zone map plays the map (Multi without one plays the recording as Classic).
+/// Multi with a zone map (in any part) plays the maps (Multi without one plays the recording as
+/// Classic).
 fn plays_map(v: &ChopState, mode: usize) -> bool {
-    mode == cp::MODE_MULTI && v.multi.as_ref().is_some_and(|m| !m.sfz.trim().is_empty())
+    mode == cp::MODE_MULTI && v.multi.as_deref().is_some_and(parts::has_zones)
 }
 
-/// The project sources channel `c`'s zone map plays (none without a map).
+/// The project sources channel `c`'s zone maps play, every part's (none without a map).
 pub fn multi_sources(c: &Channel) -> Vec<Id> {
-    chop_state(c).and_then(|v| v.multi.as_ref()).and_then(|m| multi::sources(&m.sfz).ok()).unwrap_or_default()
+    chop_state(c).and_then(|v| v.multi.as_deref()).map(parts::sources).unwrap_or_default()
 }
 
-/// A source left the project: a zone map that plays it goes (the channel plays its own
-/// recording again). `true` when one went.
+/// A source left the project: a zone map that plays it goes. A single map takes the Multi with
+/// it (the channel plays its own recording again); with parts, that part keeps its settings and
+/// has no zones. `true` when one went.
 pub fn drop_source(c: &mut Channel, id: Id) -> bool {
     if !multi_sources(c).contains(&id) {
         return false;
     }
-    match chop_state_mut(c) {
-        Some(Some(v)) => v.multi.take().is_some(),
-        _ => false,
+    let Some(Some(v)) = chop_state_mut(c) else { return false };
+    let Some(m) = v.multi.as_deref_mut() else { return false };
+    let plays = |t: &str| !t.trim().is_empty() && super::chop::multi::sources(t).is_ok_and(|s| s.contains(&id));
+    if m.parts.is_empty() {
+        return v.multi.take().is_some();
     }
+    if plays(&m.sfz) {
+        m.sfz.clear();
+    }
+    for p in m.parts.iter_mut().filter(|p| plays(&p.sfz)) {
+        p.sfz.clear();
+    }
+    true
 }
 
 /// The Chop state of a channel that plays a Chop instance; `None` for every other channel.
@@ -133,8 +145,96 @@ pub struct DataKey {
     sampler: String,
     slices: Vec<u32>,
     root: u8,
-    /// Multi's zone map, when it plays one.
-    map: String,
+    /// Multi's zone maps (every part's), when it plays them.
+    maps: Vec<String>,
+    /// Multi's part settings: a change of these alone goes over as [`Parts`], the maps stay.
+    parts: Parts,
+    /// How the maps are held ([`DataKey::held`]): Stream mode, Purge's keys, recordings on disk.
+    held: Vec<u64>,
+}
+
+impl DataKey {
+    /// The same data apart from Multi's part settings (those alone changed).
+    pub fn same_data(&self, o: &DataKey) -> bool {
+        self.source == o.source
+            && self.rows == o.rows
+            && self.sampler == o.sampler
+            && self.slices == o.slices
+            && self.root == o.root
+            && self.maps == o.maps
+            && self.held == o.held
+    }
+
+    /// The part settings as the box [`Chop::swap_data`] takes. Off the audio thread.
+    pub fn parts_data(&self) -> FxData {
+        Box::new(self.parts)
+    }
+
+    /// The key with how its maps are held: `plan` and how many of their recordings are on disk
+    /// (a recording moving to its stream file rebuilds a map that may stream, to stream it from
+    /// the file; with Stream Off the map already holds what the file holds).
+    pub fn held(mut self, plan: &multi::Plan, on_disk: usize) -> Self {
+        if self.maps.iter().all(|m| m.trim().is_empty()) {
+            return self;
+        }
+        let mode = match plan.stream {
+            crate::model::StreamMode::Auto => 0,
+            crate::model::StreamMode::On => 1,
+            crate::model::StreamMode::Off => 2,
+        };
+        let on_disk = if plan.stream == crate::model::StreamMode::Off { 0 } else { on_disk as u64 };
+        self.held = vec![mode, on_disk];
+        if let Some(k) = &plan.keep {
+            let mut w = [0u64; 2];
+            for (i, _) in k.iter().enumerate().filter(|(_, on)| **on) {
+                w[i / 64] |= 1 << (i % 64);
+            }
+            self.held.extend([1, w[0], w[1]]);
+            // each part keeps the keys the song's reach through its key range and transpose
+            for q in &self.parts.p[..self.parts.n] {
+                self.held.extend([q.lokey as u64, q.hikey as u64, q.transpose as i64 as u64]);
+            }
+        }
+        self
+    }
+}
+
+/// The keys channel `c` plays in `p` (what Purge keeps): every note of its patterns (muted ones
+/// too: unmuting one must not wait for a load), an arpeggio's octaves above them, inside its key
+/// range. Every key when a Keystone plays it (Keystone writes its notes as it plays).
+pub fn song_keys(p: &Project, c: &Channel) -> Box<[bool; 128]> {
+    let mut k = Box::new([false; 128]);
+    if p.stin.keystone.contains_key(&c.id) {
+        k.fill(true);
+        return k;
+    }
+    let f = &c.func;
+    let octaves = if f.arp.mode != 0 { f.arp.range.clamp(1, 4) } else { 1 };
+    for n in p.patterns.iter().flat_map(|pt| pt.notes.iter()).filter(|n| n.ch == c.id) {
+        let key = n.p.unwrap_or(c.root);
+        for o in 0..octaves {
+            let x = key as usize + 12 * o as usize;
+            if x <= 127 && (f.key_lo..=f.key_hi).contains(&(x as u8)) {
+                k[x] = true;
+            }
+        }
+    }
+    k
+}
+
+/// How channel `c`'s zone map is held: its Stream mode, and with Purge on the keys of
+/// [`song_keys`] plus `live` (keys played notes asked for since the last purge, bit `k` of word
+/// `k / 64`). `offline`: for a bounce.
+pub fn plan(p: &Project, c: &Channel, live: &[u64; 2], offline: bool) -> multi::Plan {
+    let m = chop_state(c).and_then(|v| v.multi.as_deref());
+    let keep = m.filter(|m| m.purge).map(|_| {
+        let mut k = song_keys(p, c);
+        for (i, on) in k.iter_mut().enumerate() {
+            *on |= live[i / 64] >> (i % 64) & 1 == 1;
+        }
+        k
+    });
+    multi::Plan { stream: m.map_or(crate::model::StreamMode::Auto, |m| m.stream), keep, offline }
 }
 
 fn hosted(mode: usize) -> bool {
@@ -152,9 +252,9 @@ fn wants_variant(v: &[f32]) -> bool {
 pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
     let ChannelSrc::Sample { source, sampler, slices, chop } = &c.src else { return None };
     let mode = kit::choice(v[cp::MODE], cp::MODES.len());
-    let map = match chop {
-        Some(st) if plays_map(st, mode) => st.multi.as_ref().map(|m| m.sfz.clone()).unwrap_or_default(),
-        _ => String::new(),
+    let (maps, parts) = match chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_deref()) {
+        Some(m) => (parts::maps(m).map(str::to_owned).collect(), Parts::of(m)),
+        None => (Vec::new(), Parts::default()),
     };
     let mut rows = vec![u64::from(!hosted(mode))];
     if !hosted(mode) {
@@ -169,7 +269,9 @@ pub fn data_key(c: &Channel, v: &[f32], bpm: f64) -> Option<DataKey> {
         sampler: if hosted(mode) { format!("{sampler:?}") } else { String::new() },
         slices: slices.iter().map(|s| s.to_bits()).collect(),
         root: c.root,
-        map,
+        maps,
+        parts,
+        held: Vec::new(),
     })
 }
 
@@ -196,11 +298,25 @@ pub fn build_data_with(
     peak_db: Option<f32>,
     source: &dyn Fn(Id) -> Option<Arc<Audio>>,
 ) -> Option<ChopData> {
+    build_data_held(c, audio, v, bpm, peak_db, &multi::Plan::default(), &|id| source(id).map(multi::Recording::Audio))
+}
+
+/// [`build_data_with`] with a zone map held as `plan` says (Stream mode, Purge), its recordings
+/// decoded or on disk (`source(id)`).
+pub fn build_data_held(
+    c: &Channel,
+    audio: Arc<Audio>,
+    v: &[f32],
+    bpm: f64,
+    peak_db: Option<f32>,
+    plan: &multi::Plan,
+    source: &dyn Fn(Id) -> Option<multi::Recording>,
+) -> Option<ChopData> {
     let ChannelSrc::Sample { sampler, slices, chop, .. } = &c.src else { return Some(ChopData::from_audio(audio)) };
     let mode = kit::choice(v[cp::MODE], cp::MODES.len());
-    if let Some(m) = chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_ref()) {
-        return match multi::build(&m.sfz, source) {
-            Ok(Some((bank, info))) => Some(ChopData::from_multi(Some(audio), bank, info)),
+    if let Some(m) = chop.as_ref().filter(|st| plays_map(st, mode)).and_then(|st| st.multi.as_deref()) {
+        return match parts::build_held(m, plan, source) {
+            Ok(Some(built)) => Some(ChopData::from_parts(Some(audio), built, Parts::of(m))),
             Ok(None) => None,
             Err(_) => Some(ChopData::default()),
         };
@@ -276,10 +392,10 @@ pub fn check(v: &ChopState) -> Result<(), String> {
         return Err("Chop preset index out of range".into());
     }
     if let Some(m) = &v.multi {
-        if m.sfz.len() > MAX_MAP_BYTES {
+        if parts::maps(m).map(str::len).sum::<usize>() > MAX_MAP_BYTES {
             return Err("Chop's zone map is too long".into());
         }
-        multi::sources(&m.sfz).map_err(|e| format!("Chop's zone map: {e}"))?;
+        parts::check(m).map_err(|e| format!("Chop's zone map: {e}"))?;
     }
     Ok(())
 }
@@ -307,13 +423,13 @@ pub fn presets() -> Vec<Preset> {
 /// Each mode's eight big controls (Slice, Multi, Classic, Loop, Vocal), in table rows.
 const FACES: [[usize; 8]; 5] = [
     [cp::START, cp::SLICE_BY_ROW, cp::PITCH, cp::FORMANT, cp::PLAY_ROW, cp::ROLL_ROW, cp::SNAP, cp::ERA_ROW],
-    [cp::PITCH, cp::TUNE, cp::TONE, cp::GAIN, cp::RR_ROW, cp::VEL_AMT, cp::SNAP, cp::ERA_ROW],
+    [cp::PITCH, cp::TUNE, cp::TONE, cp::GAIN, cp::RR_ROW, cp::MORPH, cp::SNAP, cp::ERA_ROW],
     [cp::START, cp::PITCH, cp::TUNE, cp::SNAP, cp::TRIGGER_ROW, cp::TONE, cp::ERA_ROW, cp::GAIN],
     [cp::STRETCH_ROW, cp::LOOP_START_ROW, cp::LOOP_BEATS, cp::KEY_FOLLOW, cp::SRC_KEY_ROW, cp::PITCH, cp::ERA_ROW, cp::GAIN],
     [cp::SLICE_BY_ROW, cp::KEY_FIT, cp::CHARACTER, cp::SPREAD, cp::PITCH_RANGE, cp::FORMANT_RANGE, cp::THROW, cp::DENSITY],
 ];
 
-const TIPS: [(usize, &str); 10] = [
+const TIPS: [(usize, &str); 11] = [
     (cp::START, "Where in the recording each hit starts"),
     (cp::SNAP, "Left: tighter, punchier hits. Right: softer, swelling ones"),
     (cp::ERA_ROW, "The sound of an old sampler"),
@@ -324,6 +440,7 @@ const TIPS: [(usize, &str); 10] = [
     (cp::STRETCH_ROW, "How the loop follows the tempo"),
     (cp::RR_ROW, "Multi: which of a key's recordings plays next"),
     (cp::VEL_AMT, "How much how hard you play counts"),
+    (cp::MORPH, "Multi: notes between two recorded loudnesses turn smoothly into the louder one"),
 ];
 
 pub fn face() -> SuiteFace {

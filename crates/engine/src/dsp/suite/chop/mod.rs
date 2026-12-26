@@ -16,9 +16,17 @@
 //!   zones name project sources), played through the engine's multisample voice (`sfz.rs` and
 //!   `keys.rs`, as Keys channels play them) hosted by the Classic engine: crossfades, round
 //!   robin (Forward, or Chop's seeded Random and No repeat), release samples, keyswitches,
-//!   loops. Pitch/Tune, Snap ↔ Swell and Velocity reach the voice; Tone, Era, Level and Pan act
+//!   loops, the SFZ filter, envelopes and live CCs. Pitch/Tune, Snap ↔ Swell, Velocity and
+//!   Velocity Morph (a note between two velocity layers blended toward the louder one by a
+//!   per-note EQ and level measured off the audio thread) reach the voice; Tone, Era, Level and Pan act
 //!   after it. Without a map Multi plays the recording as Classic. [`autosample`] makes maps
-//!   from any instrument channel (the engine renders it offline: `engine/autosample.rs`).
+//!   from any instrument channel (the engine renders it offline: `engine/autosample.rs`);
+//!   [`import`] reads SFZ, SoundFont 2/3 ([`sf2`]) and Decent Sampler ([`dspreset`]) files and
+//!   maps folders by file name ([`folder`]) into maps, and writes a map back out as a portable
+//!   `.sfz` (`engine/chop_import.rs` makes the sources). [`stream`]: Stream mode (big
+//!   recordings play from disk past their heads through per-voice lock-free rings) and Purge
+//!   (only the recordings the song's notes reach are held). [`parts`]: up to eight maps, each a
+//!   part chosen by MIDI channel and key range, edited in the zone editor.
 //! - **Classic** ([`classic`]): the engine's existing sampler hosted unchanged, so a sampler
 //!   channel opened in Chop sounds bit-identical (tested); Start, Pitch/Tune, Snap ↔ Swell,
 //!   Trigger (Gate / One-shot), Tone, Era and Level act on it only away from their neutral
@@ -75,8 +83,7 @@
 //!
 //! # Left to others or later
 //!
-//! Stream, Purge, import/export of files (SFZ, SF2, Decent Sampler), Multi's layer-select axis,
-//! Velocity Morph, the zone editor and parts: a later wave. Pre-verb and the throw's echo are Expanse's; pitch
+//! Multi's layer-select axis: a later wave. Pre-verb and the throw's echo are Expanse's; pitch
 //! correction and vocal chains Lyric's; drum kits Pulse's; the shared grain engine Grove's; the
 //! roll clock Pulse's (Chop's roll is a private note-level clock); the shared mod matrix and
 //! filter bank Vertex's (Chop has its own single filter, envelopes and LFO).
@@ -85,16 +92,24 @@ pub mod analysis;
 pub mod autosample;
 pub mod classic;
 pub mod data;
+pub mod dspreset;
+pub mod folder;
+pub mod import;
 pub mod lanes;
 pub mod looper;
 pub mod multi;
 pub mod params;
+pub mod parts;
 pub mod presets;
 pub mod read;
+pub mod sf2;
+pub mod stream;
 pub mod voice;
 
 #[cfg(test)]
 mod multi_tests;
+#[cfg(test)]
+mod parts_tests;
 #[cfg(test)]
 mod tests;
 
@@ -316,7 +331,16 @@ impl Chop {
                 self.take_multi();
                 Some(d)
             }
-            Err(d) => Some(d),
+            // Multi's part settings alone (level, pan, mute, solo, channel, range, transpose):
+            // the maps keep playing, levels glide
+            Err(d) => match d.downcast::<parts::Parts>() {
+                Ok(p) => {
+                    self.data.parts = *p;
+                    self.classic.set_parts(*p, &self.data.part_info, false);
+                    Some(p)
+                }
+                Err(d) => Some(d),
+            },
         }
     }
 
@@ -330,6 +354,8 @@ impl Chop {
     fn take_multi(&mut self) {
         self.classic.rr.len = self.data.multi.map_or([1; 128], |m| m.rr_len);
         self.classic.rr.reset();
+        let d = &*self.data;
+        self.classic.set_parts(d.parts, &d.part_info, true);
     }
 
     fn stop_own(&mut self) {
@@ -670,12 +696,29 @@ impl Instrument for Chop {
                     mi.release + 1.5 * k
                 },
             };
-            if let Some(h) = self.data.hosted.as_mut() {
+            let d = &mut *self.data;
+            if let Some(h) = d.hosted.as_mut() {
                 classic::Classic::multi_knobs(h, &knobs);
+                // later parts: the same face, each with its own map's typical release
+                for (i, pi) in d.part_info.iter().enumerate().skip(1) {
+                    let release = if knobs.release < 0.0 {
+                        -1.0
+                    } else if k < 0.0 {
+                        (pi.release * (1.0 + 0.8 * k)).max(0.005)
+                    } else {
+                        pi.release + 1.5 * k
+                    };
+                    classic::Classic::multi_knobs_at(h, i, &classic::MultiKnobs { release, ..knobs });
+                }
             }
             self.classic.vel_amt = self.vals[pr::VEL_AMT] / 100.0;
+            self.classic.morph = self.vals[pr::MORPH] / 100.0;
             self.classic.rr.mode = kit::choice(self.vals[pr::RR_ROW], pr::RR_ORDER.len());
             self.classic.rr.seed = self.vals[pr::SEED] as u32;
+            for (i, r) in self.classic.part_rr.iter_mut().enumerate().skip(1) {
+                r.mode = self.classic.rr.mode;
+                r.seed = (self.vals[pr::SEED] as u32).wrapping_add(i as u32 * 0x9E37);
+            }
         }
         // the hosted sampler renders its block in event pieces
         let compat = self.data.hosted.as_ref().is_some_and(|h| h.compat_slices) && self.mode() == pr::MODE_SLICE;
@@ -856,5 +899,10 @@ impl Instrument for Chop {
     /// The host's data hand-over (a values box or a [`ChopData`]), as [`Chop::swap_data`].
     fn swap_data(&mut self, data: FxData) -> Option<FxData> {
         Chop::swap_data(self, data)
+    }
+
+    /// A live key's MIDI channel: Multi's parts pick by it.
+    fn note_channel(&mut self, id: i32, ch: u8) {
+        self.classic.note_channel(id, ch);
     }
 }

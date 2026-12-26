@@ -126,6 +126,7 @@ fn changes() -> Vec<(u32, f32)> {
         ("cutoff", 0.3),
         ("ramp", 0.9),
         ("glide", 0.5),
+        ("morph", 1.0),
     ] {
         out.push((row(id) as u32, v));
     }

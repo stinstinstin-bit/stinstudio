@@ -342,7 +342,7 @@ impl Engine {
         if cancel.load(Relaxed) {
             return Err(EngineError::Cancelled);
         }
-        let (project, mut store_snapshot, stretches, takes, keys, mut smp_ready, smp_jobs) = {
+        let (project, mut store_snapshot, stretches, takes, keys, mut smp_ready, smp_jobs, held) = {
             let mut guard = self.core.lock();
             let c = &mut *guard;
             let (project, piano) = project(c)?;
@@ -393,7 +393,9 @@ impl Engine {
             if let Some((id, bank)) = piano {
                 keys.insert(id, bank);
             }
-            (project, map, stretches, audio, keys, smp_ready, smp_jobs)
+            // Chop zone maps' recordings held as stream files: the bounce reads the files
+            let held = c.sources.held_files(project.channels.iter().flat_map(crate::dsp::suite::cstudio::multi_sources));
+            (project, map, stretches, audio, keys, smp_ready, smp_jobs, held)
         };
         // time-stretches nobody played yet are rendered here, without holding the project
         let mut rendered: HashMap<crate::sources::StretchKey, (Arc<Audio>, f64)> = HashMap::new();
@@ -511,9 +513,17 @@ impl Engine {
                 if let (false, Some(a)) = (ch.frozen, takes.get(&src)) {
                     let v = crate::dsp::suite::cstudio::values(v, Some(&project));
                     let peak = project.sources.iter().find(|s| s.id == src).map(|s| s.peak_db);
+                    // the song plays only its own keys: Purge keeps them; offline, streams never drop out
+                    let plan = crate::dsp::suite::cstudio::plan(&project, ch, &[0; 2], true);
+                    let rec = |id| {
+                        use crate::dsp::suite::chop::multi::Recording;
+                        match held.get(&id) {
+                            Some(f) => Some(Recording::Frames(f.clone())),
+                            None => takes.get(&id).cloned().map(Recording::Audio),
+                        }
+                    };
                     let d =
-                        crate::dsp::suite::cstudio::build_data_with(ch, a.clone(), &v, project.bpm, peak, &|id| takes.get(&id).cloned())
-                            .unwrap_or_default();
+                        crate::dsp::suite::cstudio::build_data_held(ch, a.clone(), &v, project.bpm, peak, &plan, &rec).unwrap_or_default();
                     let inst = crate::dsp::suite::cstudio::create(&v, d, sr, block);
                     let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project)));
                 }

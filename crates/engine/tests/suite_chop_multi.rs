@@ -176,7 +176,7 @@ fn a_synth_auto_samples_into_a_chop_multi_that_sounds_like_it() {
     assert_eq!(r.takes, 10);
     assert_eq!(r.looped, 10, "a held synth note loops in its sustain");
     assert_eq!(e.project().sources.len(), sources_before + 10, "the takes are project media");
-    let m = r.chop.multi.as_ref().unwrap();
+    let m = r.chop.multi.as_deref().unwrap();
     assert_eq!(multi::sources(&m.sfz).unwrap().len(), 10);
     let id = add_sampled(&e, &r);
     let c = e.project().channel(id).unwrap().clone();
@@ -237,7 +237,7 @@ fn a_map_naming_a_missing_source_is_refused() {
     if let ChannelSrc::Sample { chop, .. } = &mut c.src {
         *chop = Some(ChopState {
             params: [("mode".to_string(), cp::MODE_MULTI as f64)].into_iter().collect(),
-            multi: Some(ChopMulti { sfz: "<region> sample=src987654".into(), from: None }),
+            multi: Some(Box::new(ChopMulti { sfz: "<region> sample=src987654".into(), ..Default::default() })),
             ..Default::default()
         });
     }
@@ -257,9 +257,16 @@ fn tone(f: f32, secs: f32) -> Arc<Audio> {
 
 #[test]
 fn multi_plays_and_takes_new_maps_without_allocating() {
-    let audio: HashMap<u64, Arc<Audio>> = [(1, tone(220.0, 1.0)), (2, tone(440.0, 1.0)), (3, tone(330.0, 0.3))].into_iter().collect();
-    let text = "<global> amp_veltrack=0\n<region> sample=src1 hikey=63 pitch_keycenter=57 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=0 loop_end=47999\n\
-                <region> sample=src2 hikey=63 pitch_keycenter=69 seq_length=2 seq_position=2\n<region> sample=src3 lokey=64 trigger=release\n";
+    let audio: HashMap<u64, Arc<Audio>> =
+        [(1, tone(220.0, 1.0)), (2, tone(440.0, 1.0)), (3, tone(330.0, 0.3)), (4, tone(660.0, 1.0))].into_iter().collect();
+    // round robins, a loop and release samples; velocity layers for Morph; the filter with its
+    // envelope, the pitch envelope and live CC modulations of level, pan, pitch and filter
+    let text = "<global> amp_veltrack=0\n<region> sample=src1 hikey=63 pitch_keycenter=57 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=0 loop_end=47999 hivel=80\n\
+                <region> sample=src2 hikey=63 pitch_keycenter=69 seq_length=2 seq_position=2 hivel=80 fil_type=bpf_1p cutoff=900\n\
+                <region> sample=src4 hikey=63 pitch_keycenter=69 lovel=81 fil_type=lpf_2p cutoff=400 resonance=9 fil_veltrack=1200 fil_keytrack=50 \
+                fileg_attack=0.01 fileg_decay=0.2 fileg_depth=2400 pitcheg_decay=0.05 pitcheg_depth=-200 cutoff_oncc74=2400 resonance_oncc71=6 \
+                amplitude_oncc11=100 volume_oncc7=-6 pan_oncc10=50 pitch_oncc1=100 cutoff_smoothcc74=30\n\
+                <region> sample=src3 lokey=64 trigger=release fil_type=hpf_2p cutoff=300\n";
     let build = || {
         let (bank, info) = multi::build(text, |id| audio.get(&id).cloned()).unwrap().unwrap();
         ChopData::from_multi(None, bank, info)
@@ -271,6 +278,7 @@ fn multi_plays_and_takes_new_maps_without_allocating() {
     v[cp::MODE] = cp::MODE_MULTI as f32;
     v[cp::RR_ROW] = 2.0;
     v[cp::SNAP] = 30.0;
+    v[cp::MORPH] = 100.0;
     let mut c = Chop::new();
     c.set_values(&v);
     let _ = c.set_data(build());
@@ -283,8 +291,10 @@ fn multi_plays_and_takes_new_maps_without_allocating() {
     ARMED.with(|a| a.set(true));
     for b in 0..200 {
         let k = 50 + (b % 20) as u8;
+        let cc = [74u8, 71, 11, 7, 10, 1, 121][b as usize % 7];
         let evs = [
-            InstEvent { offset: 3, msg: InstMsg::NoteOn { key: k, vel: 0.7, id: b, tuning: 0.0 } },
+            InstEvent { offset: 3, msg: InstMsg::NoteOn { key: k, vel: 0.2 + 0.79 * ((b * 37) % 100) as f32 / 100.0, id: b, tuning: 0.0 } },
+            InstEvent { offset: 100, msg: InstMsg::Control { cc, value: ((b * 13) % 128) as f32 / 127.0 } },
             InstEvent { offset: 200, msg: InstMsg::NoteOff { key: k, id: b } },
         ];
         if b == 100 {
@@ -294,6 +304,106 @@ fn multi_plays_and_takes_new_maps_without_allocating() {
     }
     ARMED.with(|a| a.set(false));
     assert!(back.is_some(), "the old map comes back for the garbage ring");
-    assert_eq!(ALLOCS.with(|n| n.get()), 0, "no allocation while playing, picking round robins or taking a new map");
+    assert_eq!(
+        ALLOCS.with(|n| n.get()),
+        0,
+        "no allocation while playing, picking round robins, morphing, following CCs or taking a new map"
+    );
     assert!(l.iter().all(|x| x.is_finite()));
+}
+
+#[test]
+fn velocity_morph_reaches_the_channel_and_saves_with_the_project() {
+    let e = song();
+    let r = e.auto_sample(SYN, &Spec { lo: 60, hi: 66, step: 6, layers: 3, ..spec() }, &AtomicBool::new(false), &mut |_, _| {}).unwrap();
+    let id = add_sampled(&e, &r);
+    // the Multi's notes between two recorded velocities
+    let mut pt = e.project().patterns[0].clone();
+    for n in pt.notes.iter_mut().filter(|n| n.ch == id) {
+        n.v = 0.55;
+    }
+    e.apply(&[Op::PutPattern { pattern: pt }], false, None).unwrap();
+    solo(&e, id);
+    let plain = render(&e);
+    let mut c = e.project().channel(id).unwrap().clone();
+    if let ChannelSrc::Sample { chop: Some(st), .. } = &mut c.src {
+        st.params.insert("morph".into(), 100.0);
+    }
+    e.apply(&[Op::PutChannel { channel: c, index: None }], false, None).unwrap();
+    let morphed = render(&e);
+    assert!(morphed.iter().all(|x| x.is_finite()));
+    let diff: Vec<f32> = morphed.iter().zip(&plain).map(|(a, b)| a - b).collect();
+    assert!(rms(&diff) > 0.03 * rms(&plain), "Morph changes the notes between layers: {} vs {}", rms(&diff), rms(&plain));
+    let path = temp("morph");
+    e.save(&path).unwrap();
+    e.open(&path).unwrap();
+    let st = cstudio::chop_state(e.project().channel(id).unwrap()).cloned().unwrap();
+    assert_eq!(st.params.get("morph"), Some(&100.0));
+    let again = render(&e);
+    assert!(again.iter().zip(&morphed).all(|(a, b)| (a - b).abs() < 1e-6), "the same sound after save and open");
+}
+
+#[test]
+fn parts_play_pick_and_take_new_settings_without_allocating() {
+    use wave_engine::dsp::suite::chop::parts::{self, Parts};
+    use wave_engine::model::{ChopMulti, ChopPart, ChopPartSet};
+    let audio: HashMap<u64, Arc<Audio>> = [(1, tone(220.0, 1.0)), (2, tone(440.0, 1.0)), (3, tone(330.0, 1.0))].into_iter().collect();
+    let m = ChopMulti {
+        sfz: "<region> sample=src1 pitch_keycenter=57 seq_length=2 seq_position=1\n<region> sample=src3 pitch_keycenter=57 seq_length=2 seq_position=2\n".into(),
+        part: ChopPartSet { hikey: 70, level: -3.0, ..Default::default() },
+        parts: vec![
+            ChopPart { set: ChopPartSet { chan: 2, transpose: -12, pan: 0.5, ..Default::default() }, sfz: "<region> sample=src2 pitch_keycenter=69\n".into() },
+            ChopPart { set: ChopPartSet { lokey: 60, solo: false, ..Default::default() }, sfz: "<region> sample=src3 trigger=release\n".into() },
+            ChopPart { set: ChopPartSet::default(), sfz: String::new() },
+        ],
+        ..Default::default()
+    };
+    parts::check(&m).unwrap();
+    let build = || ChopData::from_parts(None, parts::build(&m, |id| audio.get(&id).cloned()).unwrap().unwrap(), Parts::of(&m));
+    let mut v = vec![0f32; cp::COUNT];
+    for (i, d) in cp::params().iter().enumerate() {
+        v[i] = d.def as f32;
+    }
+    v[cp::MODE] = cp::MODE_MULTI as f32;
+    v[cp::RR_ROW] = 1.0;
+    let mut c = Chop::new();
+    c.set_values(&v);
+    let _ = c.set_data(build());
+    c.prepare(SR as f32, 256);
+    // settings boxes and a new map, made off the audio thread
+    let mut settings: Vec<Box<dyn std::any::Any + Send>> = (0..4)
+        .map(|i| {
+            let mut p = Parts::of(&m);
+            p.p[i % 3].mute = i % 2 == 0;
+            p.p[1].solo = i == 3;
+            Box::new(p) as Box<dyn std::any::Any + Send>
+        })
+        .collect();
+    let mut spare = Some(Box::new(build()) as Box<dyn std::any::Any + Send>);
+    let mut back = Vec::with_capacity(8);
+    let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+    let ctx = ProcessCtx { sample_rate: SR as f32, bpm: 120.0, beat: 0.0, playing: true };
+    ARMED.with(|a| a.set(true));
+    for b in 0..240 {
+        let k = 48 + (b % 30) as u8;
+        // a MIDI device's channel told for the note before it arrives
+        Instrument::note_channel(&mut c, b + 1, (b % 3) as u8);
+        let evs = [
+            InstEvent { offset: 3, msg: InstMsg::NoteOn { key: k, vel: 0.7, id: b + 1, tuning: 0.0 } },
+            InstEvent { offset: 200, msg: InstMsg::NoteOff { key: k, id: b + 1 } },
+        ];
+        if b % 50 == 25 {
+            if let Some(s) = settings.pop() {
+                back.push(c.swap_data(s));
+            }
+        }
+        if b == 120 {
+            back.push(c.swap_data(spare.take().unwrap()));
+        }
+        c.process(&evs, &mut l, &mut r, &ctx);
+    }
+    ARMED.with(|a| a.set(false));
+    assert_eq!(ALLOCS.with(|n| n.get()), 0, "no allocation while parts pick, glide, swap settings or take a new map");
+    assert!(back.len() == 5 && back.iter().all(Option::is_some), "every box comes back for the garbage ring");
+    assert!(l.iter().chain(&r).all(|x| x.is_finite()));
 }

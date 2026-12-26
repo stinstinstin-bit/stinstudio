@@ -335,6 +335,12 @@ pub struct VoicePool {
     /// The parameters the next Resonator note starts from instead of its channel's current ones
     /// (a sequenced note's automation at its own beat). Taken by that note.
     pub res_onset: Option<crate::resonator::Params>,
+    /// Keys: the MIDI CCs the pool has been sent (live MIDI, or the host instrument's CC
+    /// events), Velocity Morph's amount (Chop Multi sets it; 0 elsewhere), and each voice's SFZ
+    /// extras (filter, envelopes, live CC, Morph EQ), slot for slot with `voices`.
+    cc: crate::keys::CcState,
+    morph: f32,
+    kx: Vec<crate::keys::VoiceX>,
 }
 
 /// A live note's length: it lasts until its key comes up.
@@ -423,7 +429,25 @@ impl VoicePool {
             res_seq: 0,
             res_fx: Vec::new(),
             res_onset: None,
+            cc: crate::keys::CcState::default(),
+            morph: 0.0,
+            kx: vec![crate::keys::VoiceX::default(); MAX_VOICES],
         }
+    }
+
+    /// A MIDI CC (0..1) for the Keys voices: zones with `*_onccN` modulations follow it, playing
+    /// notes too. CC 121 (reset all controllers) puts every CC back to the instruments' defaults.
+    pub fn set_cc(&mut self, cc: u8, value: f32) {
+        if cc == 121 {
+            self.cc.reset();
+        } else {
+            self.cc.set(cc, value);
+        }
+    }
+
+    /// Velocity Morph's amount, 0..1, for the notes that start from now (Chop Multi).
+    pub fn set_morph(&mut self, morph: f32) {
+        self.morph = if morph.is_finite() { morph.clamp(0.0, 1.0) } else { 0.0 };
     }
 
     /// Keeps the tails of routes that stay (matched by bus id, so a bus that only moved to
@@ -560,7 +584,8 @@ impl VoicePool {
         let sw = self.switch(ch.id).or(ch.keys_sw);
         let rr = self.rr[v.key as usize & 127];
         let (dest, chan, key, pan, vel, string) = (v.dest, v.chan, v.key, v.pan, v.note_vel, v.string);
-        bank.pick(crate::sfz::Trigger::Release, key, vel, rr, rand, sw, ch.keys_dynamics, held, |h| {
+        let (cc, morph) = (self.cc, self.morph);
+        bank.pick_cc(crate::sfz::Trigger::Release, key, vel, rr, rand, sw, ch.keys_dynamics, held, &cc, morph, |h| {
             if let Some(i) = self.keys_zone(ch, &bank, chan, dest, 0, NoteEnd::Natural, key, vel, 1.0, pan, h, true) {
                 self.voices[i].string = string;
             }
@@ -604,6 +629,10 @@ impl VoicePool {
         rel: bool,
     ) -> Option<usize> {
         let z = bank.zone(h.zone)?;
+        // Chop Multi's Purge: a purged recording sounds nothing (its key is loaded for next time)
+        if !bank.playable(z, key) {
+            return None;
+        }
         // a group's note silences the voices that are `off_by` it (an open hi-hat by a closed one)
         if z.group != 0 {
             for v in self.voices.iter_mut().filter(|v| v.alive && v.kind == VoiceKind::Keys && v.chan_id == ch.id && v.cut_at == u32::MAX) {
@@ -620,7 +649,9 @@ impl VoicePool {
         v.zone = h.zone;
         v.key = key;
         v.pan = (pan + h.pan).clamp(-1.0, 1.0);
-        v.pos = z.offset;
+        v.pos = h.offset;
+        // Chop Multi's Stream mode: this slot's ring starts filling past the recording's head
+        bank.bind(i, z);
         v.eg = h.eg;
         // the channel's attack only slows a note's own fade-in (a release noise plays as recorded)
         if !rel {
@@ -632,6 +663,11 @@ impl VoicePool {
         v.k_tone = ch.keys_knobs.tone;
         v.k_width = ch.keys_knobs.width;
         v.k_noise = ch.keys_knobs.noise;
+        let x = crate::keys::VoiceX::start(bank, z, &h, key, vel, rel, &self.cc, self.sr);
+        if x.morph_gain != 1.0 {
+            self.voices[i].vel *= x.morph_gain;
+        }
+        self.kx[i] = x;
         Some(i)
     }
 
@@ -872,7 +908,8 @@ impl VoicePool {
                     })
                 });
                 let mut first = None;
-                bank.pick(crate::sfz::Trigger::Attack, key, vel, rr, rand, sw, ch.keys_dynamics, 0.0, |h| {
+                let (cc, morph) = (self.cc, self.morph);
+                bank.pick_cc(crate::sfz::Trigger::Attack, key, vel, rr, rand, sw, ch.keys_dynamics, 0.0, &cc, morph, |h| {
                     let i = self.keys_zone(ch, &bank, idx, dest, delay, end, key, vel, gain, pan, h, false);
                     if let Some(i) = i {
                         self.voices[i].string = string;
@@ -885,7 +922,7 @@ impl VoicePool {
                 if let Some(s) = end.seconds().filter(|s| *s < LIVE_SECONDS) {
                     if first.is_some() && bank.has_release(key) {
                         let at = delay.saturating_add((s * self.sr) as u32);
-                        bank.pick(crate::sfz::Trigger::Release, key, vel, rr, rand, sw, ch.keys_dynamics, s, |h| {
+                        bank.pick_cc(crate::sfz::Trigger::Release, key, vel, rr, rand, sw, ch.keys_dynamics, s, &cc, morph, |h| {
                             if let Some(i) = self.keys_zone(ch, &bank, idx, dest, at, NoteEnd::Natural, key, vel, gain, pan, h, true) {
                                 self.voices[i].string = string;
                                 self.voices[i].tune = tune;
@@ -1028,6 +1065,7 @@ impl VoicePool {
             alive: true,
             ..Voice::dead()
         };
+        self.kx[idx].on = false;
         idx
     }
 
@@ -1052,7 +1090,7 @@ impl VoicePool {
         for fx in self.res_fx.iter_mut().filter_map(|s| s.effect.as_deref_mut()).filter(|fx| fx.needs_clear()) {
             fx.clear_input();
         }
-        for v in self.voices.iter_mut().filter(|v| v.alive) {
+        for (vi, v) in self.voices.iter_mut().enumerate().filter(|(_, v)| v.alive) {
             let bend = if v.held { bend } else { 1.0 };
             let start = (v.delay as usize).min(n);
             v.delay = v.delay.saturating_sub(n as u32);
@@ -1148,6 +1186,13 @@ impl VoicePool {
                 let noise_goal = if v.rel { knobs.noise } else { 1.0 };
                 let flat = (knobs.tone - 1.0).abs() < 1e-6 && (v.k_tone - 1.0).abs() < 1e-6;
                 let rate = v.rate * knobs.tune;
+                // the zone's filter, envelopes, live CCs and Morph EQ (none: exactly as before)
+                let x = &mut self.kx[vi];
+                let extra = x.on;
+                if extra {
+                    x.eval(z, &bank.curves, &self.cc, sr);
+                }
+                let (f_glide, f_max) = (1.0 - (-1.0 / (0.001 * sr)).exp(), 0.45 * sr);
                 for i in start..n {
                     if looping && (z.loop_mode == crate::sfz::LoopMode::Continuous || v.t < v.len) && v.pos >= z.loop_start + z.loop_len {
                         v.pos -= z.loop_len * ((v.pos - z.loop_start) / z.loop_len).floor();
@@ -1208,27 +1253,59 @@ impl VoicePool {
                             break;
                         }
                     }
-                    let (mut x, mut y) = p.sample(v.pos);
+                    let cents = if extra { x.tick(z, sr, v.t >= v.len) } else { 0.0 };
+                    let (mut l, mut y) = bank.read(z, p, vi, v.pos);
                     v.k_width += (knobs.width - v.k_width) * glide;
                     v.k_noise += (noise_goal - v.k_noise) * glide;
                     if p.channels == 2 {
-                        let (m, sd) = ((x + y) * 0.5, (x - y) * 0.5 * v.k_width);
-                        (x, y) = (m + sd, m - sd);
+                        let (m, sd) = ((l + y) * 0.5, (l - y) * 0.5 * v.k_width);
+                        (l, y) = (m + sd, m - sd);
                     }
                     if !flat {
                         v.k_tone += (knobs.tone - v.k_tone) * glide;
-                        v.tlp.0 += tone_a * (x - v.tlp.0);
+                        v.tlp.0 += tone_a * (l - v.tlp.0);
                         v.tlp.1 += tone_a * (y - v.tlp.1);
-                        x = v.tlp.0 + v.k_tone * (x - v.tlp.0);
+                        l = v.tlp.0 + v.k_tone * (l - v.tlp.0);
                         y = v.tlp.1 + v.k_tone * (y - v.tlp.1);
                     }
-                    let a = v.lvl * v.env * v.k_noise;
-                    let (gl, gr) = side(i);
-                    out_l[i] += x * gl * a;
+                    let mut a = v.lvl * v.env * v.k_noise;
+                    let (mut gl, mut gr) = side(i);
+                    if extra {
+                        if x.has_filter() {
+                            // the cutoff (envelope, live CC) is worked out every 16 samples; `g` glides to it
+                            if v.t & 15 == 0 || v.fg < 0.0 {
+                                let (fc, k) = x.cutoff();
+                                v.fg_to = (std::f32::consts::PI * fc.clamp(10.0, f_max) / sr).tan();
+                                x.fk = k;
+                                if v.fg < 0.0 {
+                                    v.fg = v.fg_to;
+                                }
+                            }
+                            v.fg += (v.fg_to - v.fg) * f_glide;
+                            let (g, k) = (v.fg, x.fk);
+                            (l, y) = x.filter(l, y, g, k, &mut v.svf);
+                        }
+                        (l, y) = x.eq(l, y);
+                        if x.sm[0] != 1.0 {
+                            a *= x.sm[0];
+                        }
+                        if x.sm[1] != 0.0 {
+                            // a live pan CC moves the note from where it sits
+                            let at = i as f32 * inv_n;
+                            let (pl, pr) = pan_gains((pan0 + (pan - pan0) * at + x.sm[1]).clamp(-1.0, 1.0));
+                            let gg = g0 + (g - g0) * at;
+                            (gl, gr) = (gg * pl, gg * pr);
+                        }
+                    }
+                    out_l[i] += l * gl * a;
                     if stereo {
                         out_r[i] += y * gr * a;
                     }
-                    v.pos += rate * bend as f64 * v.slide_tick();
+                    if cents != 0.0 {
+                        v.pos += rate * bend as f64 * v.slide_tick() * (cents as f64 / 1200.0).exp2();
+                    } else {
+                        v.pos += rate * bend as f64 * v.slide_tick();
+                    }
                     v.t += 1;
                 }
                 continue;

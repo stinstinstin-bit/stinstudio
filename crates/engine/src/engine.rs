@@ -23,7 +23,11 @@ use crate::synth::MetronomeSound;
 
 mod analysis;
 mod autosample;
+mod chop_memory;
 pub use autosample::{AutoSample, AUTOSAMPLE_SR};
+pub use chop_memory::ChopMemory;
+mod chop_import;
+pub use chop_import::{ChopExport, ChopImport};
 mod chord_audition;
 mod song_harmony;
 pub use chord_audition::{AuditionMix, AuditionRequest, AuditionSpan};
@@ -562,6 +566,13 @@ pub(crate) struct Core {
     /// Sampler channels whose Chop instance the audio thread has, with the value set and the
     /// data key it last got (`graph::sync_chop`).
     chop: HashMap<Id, (Vec<f32>, crate::dsp::suite::cstudio::DataKey)>,
+    /// Chop Multi maps' memory and streaming figures, by channel: each part's that plays a map,
+    /// with its part's index (Chop's Multi page adds them up).
+    chop_stats: HashMap<Id, Vec<(usize, Arc<crate::dsp::suite::chop::stream::Stats>)>>,
+    /// Keys played notes asked for since the last purge, by channel (Purge loads what they reach).
+    chop_live: HashMap<Id, [u64; 2]>,
+    /// The sources each Chop channel's zone map plays, with the map text they were read from.
+    chop_srcs: HashMap<Id, (String, Vec<Id>)>,
     /// Channels whose Pulse instance the audio thread has, with the value set and the groove key
     /// it last got (`graph::sync_pulse`).
     pulse: HashMap<Id, (Vec<f32>, crate::dsp::suite::pstudio::BankKey)>,
@@ -822,6 +833,9 @@ impl Engine {
                 synths: HashMap::new(),
                 vertex: HashMap::new(),
                 chop: HashMap::new(),
+                chop_stats: HashMap::new(),
+                chop_live: HashMap::new(),
+                chop_srcs: HashMap::new(),
                 pulse: HashMap::new(),
                 grove: HashMap::new(),
                 keystone: HashMap::new(),
@@ -1489,8 +1503,7 @@ impl Engine {
             return Err(EngineError::Msg("the project has no master insert".into()));
         }
         self.vet_project(&project);
-        let have =
-            |c: &Core, s: &Source| c.sources.get(s.id).is_some() && c.project.sources.iter().any(|o| o.id == s.id && o.path == s.path);
+        let have = |c: &Core, s: &Source| c.sources.has(s.id) && c.project.sources.iter().any(|o| o.id == s.id && o.path == s.path);
         let todo: Vec<(Id, String)> = {
             let c = self.core.lock();
             project.sources.iter().filter(|s| !have(&c, s)).map(|s| (s.id, s.path.clone())).collect()
@@ -1988,13 +2001,23 @@ impl Engine {
     /// Waveform detail of a source finer than its 100/s overview (`Audio::wave_tile`): one tile
     /// of [min,max] pairs at `level`. Computed after the lock is let go.
     pub fn source_wave_tile(&self, id: Id, norm: bool, rev: bool, level: u32, tile: usize) -> Option<Vec<f32>> {
-        let a = self.core.lock().sources.variant(id, norm, rev)?;
+        let mut c = self.core.lock();
+        // a Chop zone map's recording held on disk is drawn from its stream file, not decoded
+        if let Some(f) = (!norm && !rev).then(|| c.sources.held_file(id)).flatten() {
+            drop(c);
+            return Some(f.wave_tile(level, tile));
+        }
+        let a = c.sources.variant(id, norm, rev)?;
+        drop(c);
         Some(a.wave_tile(level, tile))
     }
 
     /// [min,max] pairs at 100/s for drawing.
     pub fn source_peaks(&self, id: Id, norm: bool, rev: bool) -> Option<Vec<f32>> {
         let mut c = self.core.lock();
+        if let Some(p) = (!norm && !rev).then(|| c.sources.held_peaks(id)).flatten() {
+            return Some(p);
+        }
         c.sources.variant(id, norm, rev).map(|a| a.peaks.clone())
     }
 
@@ -2280,6 +2303,10 @@ impl Engine {
             if c.sources.poll_stretch() {
                 self.sync(&mut c, Dirty { timeline: true, ..Default::default() });
                 self.changed(c);
+            } else if c.sources.poll_hold() | chop_memory::take_wanted(&mut c) {
+                // Chop zone maps: recordings moved to their stream files, or Purge loads what a
+                // played note asked for
+                self.sync(&mut c, Dirty::default());
             }
         }
         // what a MIDI controller moved lands in the project (the knob on screen follows)
@@ -2561,7 +2588,7 @@ fn missing_sources(c: &Core) -> HashMap<Id, String> {
     c.project
         .sources
         .iter()
-        .filter(|s| c.sources.get(s.id).is_none())
+        .filter(|s| !c.sources.has(s.id))
         .map(|s| (s.id, c.source_errors.get(&s.id).cloned().unwrap_or_else(|| format!("{}: not loaded", s.path))))
         .collect()
 }

@@ -167,8 +167,25 @@ export interface VertexState {
   input?: Id;
 }
 /** Chop's Multi zone map (Chop only): SFZ text whose zones name project sources as `src<id>`; `from` the channel it was
- *  auto-sampled from (display only). */
-export interface ChopMulti { sfz: string; from?: string }
+ *  auto-sampled from (display only); `stream` Stream mode (none: auto, streaming a map over 500 MB from disk past each
+ *  recording's head); `purge` holds only the recordings the song's notes reach (the rest load when a note asks); `part` part 1's
+ *  settings and `parts` parts 2 to 8, each with its own map (multitimbral). Stream and Purge cover every part. */
+export interface ChopMulti { sfz: string; from?: string; stream?: ChopStream; purge?: boolean; part?: ChopPartSet; parts?: ChopPart[] }
+export type ChopStream = 'auto' | 'on' | 'off';
+/** `Backend.chopMemory`: what a Chop channel's zone map holds. Bytes in RAM (whole recordings, streamed ones' heads, the
+ *  stream rings), bytes streamed from disk, bytes every recording takes whole; recordings streamed and purged; underruns
+ *  (a voice reached audio the disk had not delivered and played silence); recordings held as their stream files and
+ *  still being written. */
+export interface ChopMemory {
+  ram: number; disk: number; full: number; samples: number; streamed: number; purged: number; zones: number;
+  underruns: number; onDisk: number; writing: number;
+}
+/** How one part of a Chop Multi listens and sounds (`model::ChopPartSet`; absent fields at their defaults): `chan` the
+ *  MIDI channel 1..16 it answers (0 / absent: any), `lokey`..`hikey` the keys that reach it (0..127), `level` dB
+ *  (−60..12), `pan` −1..1, `transpose` semitones (±48), `mute`, `solo`. */
+export interface ChopPartSet { chan?: number; lokey?: number; hikey?: number; level?: number; pan?: number; transpose?: number; mute?: boolean; solo?: boolean }
+/** A part after the first: its settings and its own zone map (SFZ text as `ChopMulti.sfz`; empty without zones). */
+export interface ChopPart extends ChopPartSet { sfz: string }
 /** What `Backend.autoSample` samples: keys `lo..hi` every `step` semitones, `layers` velocity layers, `rr` round robins,
  *  each note held `hold` seconds with up to `tail` seconds of release recorded. */
 export interface AutoSampleSpec { lo: number; hi: number; step: number; layers: number; rr: number; hold: number; tail: number }
@@ -178,6 +195,18 @@ export interface AutoSample {
   sourceId: Id; sources: Id[]; chop: ChopState; root: number; name: string; color: string; vol: number; pan: number;
   keys: number; takes: number; looped: number;
 }
+/** `Backend.chopImport`: an instrument file (SFZ, SoundFont, Decent Sampler) or a folder of recordings read into a Chop Multi:
+ *  the recordings as new sources (no undo step of their own: the channel edit that follows takes them), the Chop state (Multi,
+ *  its zone map; `multi.from` the file's name, or the folder's with a trailing `/`), `root` the key `sourceId` sounds at its
+ *  pitch, the format read, and what could not be carried over (`warnings`, one line each). */
+export interface ChopImport {
+  sourceId: Id; sources: Id[]; chop: ChopState; root: number; name: string; color: string; format: string;
+  zones: number; samples: number; warnings: string[];
+}
+/** A SoundFont's preset (`Backend.chopImportPresets`): `index` is what `chopImport` takes. */
+export interface SoundFontPreset { index: number; name: string; bank: number; program: number }
+/** `Backend.chopExportSfz`: the `.sfz` written and the folder of recordings beside it. */
+export interface ChopExport { path: string; folder: string; zones: number; samples: number }
 /** Chop, the suite sampler, on a sampler channel: values by row id (`dsp::suite::cstudio`). */
 export type ChopState = VertexState;
 /** Grove on a Synth channel: values by row id (`dsp::suite::gstudio`). */

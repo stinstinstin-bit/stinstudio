@@ -583,7 +583,8 @@ const resonatorChannel = (id: Id): Channel => ({
   vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60,
 });
 /** `root`: the key at which the file plays at its own pitch (a library file may know it). */
-const samplerChannel = (id: Id, s: { id: Id; name: string; color: string }, root: number = SAMPLE_ROOT): Channel => ({ id, name: s.name, color: s.color, kind: 'sample', source: s.id, sampler: samplerDefault(), vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root });
+/** A sampler channel playing source `s` (`root`: the file's own pitch, if known), not added. */
+export const samplerChannel = (id: Id, s: { id: Id; name: string; color: string }, root: number = SAMPLE_ROOT): Channel => ({ id, name: s.name, color: s.color, kind: 'sample', source: s.id, sampler: samplerDefault(), vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root });
 
 /** A channel hosting a scanned VST3 or CLAP instrument, from its default sound (no saved state yet). */
 const pluginChannel = (id: Id, p: PluginInfo): Channel => ({
@@ -656,7 +657,7 @@ export function replaceChannel(c: Channel, pick: InstrumentPick) {
 /** An audio file to make a sampler of: a library file (which may know its root key) or a path dropped from disk. */
 export type SampleFile = Pick<LibFile, 'path'> & Partial<LibFile>;
 /** Imports files and waits until their sources are in the store (the import's state event may still be in flight). */
-async function importSources(files: SampleFile[]): Promise<Id[]> {
+export async function importSources(files: SampleFile[]): Promise<Id[]> {
   const r = await be().importAudio({ paths: files.map(f => f.path), step: false }); // the channel made from them is the undo step
   for (let k = 0; k < 50 && !r.sourceIds.every(id => S.project.sources.some(s => s.id === id)); k++) await new Promise(res => setTimeout(res, 20));
   if (r.sourceIds.length) for (const f of files) if (!r.errors.some(e => e.path === f.path)) rememberSample(f);
