@@ -215,4 +215,12 @@ scene gate_lr
 
 display lane -- editor state: picks which lane the editor and Lane page show (params.rs:7), a pick on Draw's face (params.rs:478, served by studio.rs:111-114); DrawSet::from never reads it
 
-dead time.band -- read at draw.rs:136 then always overwritten to Full at draw.rs:137-138, and the Time lane's weight is read only for band 0 (draw.rs:402) -- fix: drop the time.band row from the table and face (the Time lane is full band by design), or let draw.rs run the Time lane in its chosen band
+
+# the Time lane in one band (draw.rs: the lane's change split by the crossovers)
+scene lane_time_band
+  mode 0
+  set pattern 4
+  set volume.depth 0
+  set time.depth 100
+  secs 3
+  covers time.band

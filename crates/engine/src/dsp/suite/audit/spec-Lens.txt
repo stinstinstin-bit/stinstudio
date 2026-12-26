@@ -126,5 +126,5 @@ display levels -- flat or K-weighted RMS readouts (rms_now/max/total), stats.rs:
 display section -- engine-fed song section: per-section loudness in LoudReadings.sections, loud.rs:229-233; reaches meters only through drop spread (covered by droplu's scene)
 display drop -- engine-fed "in a drop" flag: LoudReadings.section_drop and squash counting, loud.rs:235-240; reaches meters only through drop spread (covered by droplu's scene)
 
-dead viewlo -- never read: derive() takes no VIEW_LO (mod.rs:199-276), no other engine file reads it, and the UI has no Lens spectrum face (ui/src/views/fx/LensReadouts.tsx shows meter slots only) -- fix: have the Lens spectrum view read viewlo as its x-axis start (or drop the row until that face exists)
-dead viewhi -- never read: as viewlo, idx::VIEW_HI appears only in params.rs:33/89 -- fix: have the Lens spectrum view read viewhi as its x-axis end (or drop the row until that face exists)
+display viewlo -- the frequency range of Lens's spectrum view (ui/src/views/fx/LensSpectrum.tsx)
+display viewhi -- the frequency range of Lens's spectrum view (ui/src/views/fx/LensSpectrum.tsx)

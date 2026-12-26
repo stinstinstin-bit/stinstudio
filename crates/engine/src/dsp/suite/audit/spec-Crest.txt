@@ -82,5 +82,5 @@ scene master_clip
 
 # Assistant state: written by the whole-song assistant as a record of what it was asked for,
 # never read by derive() (mod.rs:175-272) or playback.
-display m.style_t -- Style target the assistant used, written at assistant.rs:132 (input is AssistOptions.style, assistant.rs:36); shown on the Master deep page. Note: assistant::assist has no caller in the repo yet
-display m.drop -- Drop-aware flag the assistant records, written at assistant.rs:214 (it reads AssistOptions.drop_aware, not this row); not read by derive() or playback. Note: assistant::assist has no caller yet, so the toggle currently reaches nothing
+display m.style_t -- read by Crest's Master assistant (engine/suite_actions.rs crest_assist), tested in tests/suite_actions.rs
+display m.drop -- read by Crest's Master assistant (engine/suite_actions.rs crest_assist), tested in tests/suite_actions.rs

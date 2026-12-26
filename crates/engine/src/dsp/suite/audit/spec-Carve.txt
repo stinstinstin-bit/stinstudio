@@ -48,11 +48,11 @@ scene match_learning
   watch meters
   covers match_learn
   # learning feeds meters 28-29 (mod.rs:643, 949-950); no audio path
-dead match_amount -- read only in Carve::match_bands (mod.rs:448), which nothing calls outside carve/tests.rs:667 (no app/ui caller) -- fix: add the Match 'apply' action that runs Carve::match_bands off-thread and fit::write_bands into the insert's values
-dead match_smooth -- read only in Carve::learned (mod.rs:437), used only by match_bands, never called outside tests -- fix: same Match apply action (match_bands + fit::write_bands)
-dead match_bands -- read only in Carve::match_bands (mod.rs:451), never called outside carve/tests.rs:667 -- fix: same Match apply action (match_bands + fit::write_bands)
-dead match_source -- idx::MATCH_SOURCE (params.rs:110) is never read anywhere in the repo -- fix: read it in learned()/match_bands to use a saved reference curve (handed over by swap_data) instead of the key spectrum when 1
-dead sketch_over -- idx::SKETCH_OVER (params.rs:111) is never read; Sketch's fit::sketch_target/write_bands (fit.rs:94, 282) have no app caller either -- fix: wire the Sketch apply action and, when sketch_over=1, add the fitted bands to the free slots instead of replacing
+display match_amount -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
+display match_smooth -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
+display match_bands -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
+display match_source -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
+display sketch_over -- read by Carve's Match and Sketch actions (engine/suite_actions.rs carve_match / carve_sketch), tested in tests/suite_actions.rs
 
 # ---- band 1 ----
 scene b1_static
