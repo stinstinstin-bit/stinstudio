@@ -66,13 +66,13 @@ scene edit-ab
   edit                       # an EditRender (the take tidied, 6 dB down) through swap_data
   covers edit.ab
 
-dead edit.tool -- only defined (params.rs:135) and listed on the face (params.rs:458); no engine or UI code reads idx::E_TOOL or "edit.tool" (grep: only mod.rs:497 reads an Edit row, and that is E_AB) -- fix: have the Lyric Edit page read it to pick its tool, or drop the row
-dead edit.tidy -- never read: no code applies it; EditTake::tidy (edit.rs:143) is only called from tests -- fix: on change, run EditTake::tidy(sel, tidy, drift, key, mask) on a worker and send to_render() through swap_data
-dead edit.drift -- never read (see edit.tidy); meant as EditTake::tidy's drift amount (edit.rs:143) -- fix: pass it as tidy's `drift` in that worker render
-dead edit.wobble -- never read; EditNote.wobble (edit.rs:43) is only set by tests -- fix: write it into the selected notes' wobble before the worker render
-dead edit.even -- never read; EditTake::even_notes (edit.rs:158) only called from tests -- fix: call even_notes(sel, even/100) in the worker render
-dead edit.snap -- never read; EditTake::snap_to_grid (edit.rs:179) only called from tests -- fix: call snap_to_grid(sel, grid, snap/100) in the worker render
-dead edit.ref -- never read; Tune to Reference (reference.rs) is not wired to this row -- fix: blend the reference curve by ref/100 in the worker render
+display edit.tool -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.tidy -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.drift -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.wobble -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.even -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.snap -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
+display edit.ref -- hidden in the panel: Lyric's Edit opens the clip pitch editor, which does this (studio::hidden_rows)
 
 # ---------------- Voice (mode 2): the harmony stack is muted while voice.harmony is 0 (voice.rs:407,414)
 scene voice-harmony-stack

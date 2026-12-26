@@ -695,6 +695,7 @@ fn audit_taught() {
         total.4 += skip.len();
     }
     println!("TOTAL quiet {} alive {} still-quiet {} dead-by-code {} not-run {}", total.0, total.1, total.2, total.3, total.4);
+    assert_eq!((total.2, total.3, total.4), (0, 0, 0), "every suite control changes the sound under its condition");
 }
 
 /// Grove's insert panel hides exactly the rows Audio in never reads: each hidden voice row was

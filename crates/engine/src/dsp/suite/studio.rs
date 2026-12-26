@@ -183,7 +183,20 @@ pub fn hidden_rows(kind: FxKind) -> Vec<&'static str> {
     let ids: &[&str] = match kind {
         FxKind::Expanse => &["song_key", "song_scale", "song_drop"],
         FxKind::Gyre => &["song_key"],
-        FxKind::Lyric => &["song_key", "song_scale", "song_chord"],
+        // Edit's work happens in the clip pitch editor its panel opens (no second editor)
+        FxKind::Lyric => &[
+            "song_key",
+            "song_scale",
+            "song_chord",
+            "edit.tool",
+            "edit.tidy",
+            "edit.drift",
+            "edit.wobble",
+            "edit.even",
+            "edit.snap",
+            "edit.ref",
+            "edit.ab",
+        ],
         FxKind::Lens => &["limited"],
         FxKind::Grove => &["mode", "song_key", "song_scale"],
         _ => &[],
