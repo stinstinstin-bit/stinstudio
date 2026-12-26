@@ -38,6 +38,7 @@ import { canSend, sendsOf, toMaster } from '../lib/routing';
 import { drivesKey, pct, removeSend, routeSummary, sendBlock, sendGainOp, sendTo, setToMaster } from '../state/routing';
 import { listening, sidechainItems, sidechainSources, unkey } from '../state/sidechain';
 import { collisionText, fixCollision, ignoreCollision, maskedBy } from '../state/mixAssist';
+import { autoMix, autoMixAB, autoMixBusy, autoMixToggle } from '../state/autoMix';
 import { keyedEffects } from '../lib/mixAssist';
 import { MIX_STRIPS, prefs, setPref, type MixStrip } from '../state/prefs';
 import { setPaneMenuExtra } from '../state/docking';
@@ -1171,6 +1172,19 @@ function MixHead() {
           onPointerDown={e => e.stopPropagation()} onClick={() => { const on = !prefs().mixRouting; setPref('mixRouting', on); say(tr(on ? 'c.mv.cablesOn' : 'c.mv.cablesOff')); }}>
           {tr('c.mv.cables')}
         </button>
+      </Show>
+      {/* auto mix and master: the mix assistant's fixes, low cuts and levels, then the Master assistant; Before / After compares */}
+      <button class={['chip mvauto', { on: autoMixBusy() }]} title={tr('c.am.tip')} aria-label={tr('c.am.tip')} disabled={autoMixBusy()}
+        onPointerDown={e => e.stopPropagation()} onClick={() => void autoMix()}>
+        {tr(autoMixBusy() ? 'c.am.busy' : 'c.am.btn')}
+      </button>
+      <Show when={autoMixAB()}>
+        {side => (
+          <button class="chip mvab" title={tr('c.am.abTip')} aria-pressed={side() === 'before' ? 'true' : 'false'}
+            onPointerDown={e => e.stopPropagation()} onClick={() => void autoMixToggle()}>
+            {tr(side() === 'after' ? 'c.am.showBefore' : 'c.am.showAfter')}
+          </button>
+        )}
       </Show>
       {/* the song's Style macros (Styles): one chip each, drag to move every part they map */}
       <StyleMacroChips />
