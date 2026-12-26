@@ -260,6 +260,7 @@ fn strength_runs_from_suggest_to_full() {
 fn every_factory_style_applies_and_renders_finite_in_key_and_in_tempo() {
     let built = factory::check_all();
     assert_eq!(built.len(), 15);
+    let mut ducked = 0;
     for (name, s) in built {
         let s = s.unwrap_or_else(|e| panic!("{name}: {e}"));
         assert!(!s.name.chars().any(|c| c == '\''), "named by style");
@@ -273,6 +274,17 @@ fn every_factory_style_applies_and_renders_finite_in_key_and_in_tempo() {
         assert!(!p.markers.is_empty(), "{name}: the Blueprint is laid out");
         assert_eq!(p.stin.style.as_ref().map(|l| l.macros.len()), Some(8), "{name}: the macros reach the song");
         assert!(p.loop_range.is_some(), "{name}: an 8-bar loop to start on");
+        // the bass gives way to the kick (the mix assistant's keyed fix), where they are apart
+        let ins_of = |role: &str| {
+            let names: Vec<&str> = s.parts.iter().filter(|x| x.role.id() == role).map(|x| x.name.as_str()).collect();
+            p.channels.iter().find(|c| names.contains(&c.name.as_str())).and_then(|c| c.insert)
+        };
+        if let (Some(kick), Some(bass)) = (ins_of("kick").or_else(|| ins_of("drums")), ins_of("bass")) {
+            if kick != bass {
+                assert!(wave_engine::masking::keyed_from(p.insert(bass).unwrap(), kick), "{name}: the bass ducks under the kick");
+                ducked += 1;
+            }
+        }
         // the Keystone parts follow the song key: their notes are in its scale
         let mask = pitch::scale_mask(p.scale);
         let root = p.key.unwrap();
@@ -292,6 +304,7 @@ fn every_factory_style_applies_and_renders_finite_in_key_and_in_tempo() {
         assert!(a.iter().all(|x| x.is_finite()), "{name}: finite");
         assert!(rms(&a) > 1e-3, "{name}: a groove, a bass and chords at the press of one button ({})", rms(&a));
     }
+    assert!(ducked >= 10, "most factory Styles have a kick and a bass apart: {ducked} ducked");
 }
 
 #[test]

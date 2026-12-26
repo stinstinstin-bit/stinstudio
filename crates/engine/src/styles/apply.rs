@@ -776,6 +776,7 @@ pub fn new_song(style: &Style, finder: &dyn SoundFinder) -> Result<(Project, Rep
     put_song(&mut k.w, style, true);
     let mut next_insert = 0usize;
     let mut names: Vec<String> = Vec::new();
+    let (mut kick, mut drums, mut bass) = (None, None, None);
     for part in &style.parts {
         match part.role {
             Role::Master => k.put_insert_part(part, 0),
@@ -787,6 +788,13 @@ pub fn new_song(style: &Style, finder: &dyn SoundFinder) -> Result<(Project, Rep
                 let ch = add_channel(&mut k, part, &mut next_insert);
                 names.push(k.w.channel(ch).map(|c| c.name.clone()).unwrap_or_default());
                 k.put_part(style, part, ch);
+                let ins = k.w.channel(ch).and_then(|c| c.insert);
+                match part.role {
+                    Role::Kick => kick = kick.or(ins),
+                    Role::Drums => drums = drums.or(ins),
+                    Role::Bass => bass = bass.or(ins),
+                    _ => {}
+                }
             }
         }
     }
@@ -799,6 +807,8 @@ pub fn new_song(style: &Style, finder: &dyn SoundFinder) -> Result<(Project, Rep
     if let Some(m) = &style.mix {
         k.put_mix(m);
     }
+    // the kick part, or the drum kit that plays it (the fix listens to the kick's band only)
+    duck_bass_under_kick(&mut k.w, kick.or(drums), bass);
     k.w.stin.style = k.link(style);
     let bar = k.w.sig_map().bar_beats_at(0.0);
     k.w.loop_range = Some(LoopRange { a: 0.0, b: 8.0 * bar });
@@ -810,6 +820,28 @@ pub fn new_song(style: &Style, finder: &dyn SoundFinder) -> Result<(Project, Rep
         crate::ops::apply_all(&mut out, &ops).map_err(|e| e.to_string())?;
     }
     Ok((out, k.report))
+}
+
+/// The bass of a new song gives way to its kick: the mix assistant's own fix (`masking::fix_fx`,
+/// an EQ whose dynamic band dips the bass's low end each time the kick hits, keyed from it), put
+/// before anyone has listened, on the band a kick and a bass share. Nothing when they play
+/// through one insert or the bass already ducks for the kick.
+fn duck_bass_under_kick(p: &mut Project, kick: Option<Id>, bass: Option<Id>) {
+    let (Some(kick), Some(bass)) = (kick, bass) else { return };
+    if kick == bass || kick == 0 || bass == 0 {
+        return;
+    }
+    let Some(m) = p.insert(bass) else { return };
+    if crate::masking::keyed_from(m, kick) || p.insert(kick).is_some_and(|k| crate::masking::keyed_from(k, bass)) {
+        return;
+    }
+    let c = crate::masking::Collision { masker: bass, protect: kick, lo: 40.0, hi: 100.0, center: 60.0, overlap: 0.6, key_db: -12.0 };
+    let id = p.next_id;
+    p.next_id += 1;
+    let fx = crate::masking::fix_fx(id, &c);
+    if let Some(m) = p.inserts.iter_mut().find(|m| m.id == bass) {
+        m.fx.push(fx);
+    }
 }
 
 // ------------------------------------------------------------------ Style macros live
