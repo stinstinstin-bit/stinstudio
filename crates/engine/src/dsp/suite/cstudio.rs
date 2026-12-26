@@ -109,6 +109,44 @@ pub fn drop_source(c: &mut Channel, id: Id) -> bool {
     true
 }
 
+/// The mixer insert (by index in `p`) each part of channel `c`'s Multi plays into when the part
+/// has its own output ([`crate::model::ChopPartSet::out`]), as the host routes Chop's extra
+/// outputs (part `i` is extra output `i`); `None` for a part on Main, one whose insert is gone,
+/// and every channel that plays no Chop instance with parts.
+pub fn part_outs(c: &Channel, p: &Project) -> [Option<u32>; crate::processor::MAX_AUX_OUTS] {
+    let mut o = [None; crate::processor::MAX_AUX_OUTS];
+    let Some(m) = full(c).and_then(|v| v.multi.as_deref()) else { return o };
+    let sets = std::iter::once(&m.part).chain(m.parts.iter().map(|x| &x.set));
+    for (slot, s) in o.iter_mut().zip(sets) {
+        *slot = s.out.and_then(|id| p.inserts.iter().position(|x| x.id == id)).map(|k| k as u32);
+    }
+    o
+}
+
+/// The mixer inserts (by id) channel `c`'s Multi parts play into on their own outputs.
+pub fn part_out_ids(c: &Channel) -> impl Iterator<Item = Id> + '_ {
+    chop_state(c)
+        .and_then(|v| v.multi.as_deref())
+        .into_iter()
+        .flat_map(|m| std::iter::once(&m.part).chain(m.parts.iter().map(|x| &x.set)))
+        .filter_map(|s| s.out)
+}
+
+/// Insert `id` left the mixer: every part of channel `c`'s Multi that played into it plays on
+/// Main again. `true` when one did.
+pub fn drop_part_outs(c: &mut Channel, id: Id) -> bool {
+    let Some(Some(v)) = chop_state_mut(c) else { return false };
+    let Some(m) = v.multi.as_deref_mut() else { return false };
+    let mut hit = false;
+    for s in std::iter::once(&mut m.part).chain(m.parts.iter_mut().map(|x| &mut x.set)) {
+        if s.out == Some(id) {
+            s.out = None;
+            hit = true;
+        }
+    }
+    hit
+}
+
 /// The Chop state of a channel that plays a Chop instance; `None` for every other channel.
 pub fn full(c: &Channel) -> Option<&ChopState> {
     chop_state(c).filter(|v| is_full(v))

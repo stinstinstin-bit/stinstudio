@@ -175,8 +175,9 @@ export interface ChopMemory {
 }
 /** How one part of a Chop Multi listens and sounds (`model::ChopPartSet`; absent fields at their defaults): `chan` the
  *  MIDI channel 1..16 it answers (0 / absent: any), `lokey`..`hikey` the keys that reach it (0..127), `level` dB
- *  (−60..12), `pan` −1..1, `transpose` semitones (±48), `mute`, `solo`. */
-export interface ChopPartSet { chan?: number; lokey?: number; hikey?: number; level?: number; pan?: number; transpose?: number; mute?: boolean; solo?: boolean }
+ *  (−60..12), `pan` −1..1, `transpose` semitones (±48), `mute`, `solo`, `out` the mixer insert (by id) the part plays into
+ *  on its own output (absent: Main, with the rest of the Chop). */
+export interface ChopPartSet { chan?: number; lokey?: number; hikey?: number; level?: number; pan?: number; transpose?: number; mute?: boolean; solo?: boolean; out?: number }
 /** A part after the first: its settings and its own zone map (SFZ text as `ChopMulti.sfz`; empty without zones). */
 export interface ChopPart extends ChopPartSet { sfz: string }
 /** What `Backend.autoSample` samples: keys `lo..hi` every `step` semitones, `layers` velocity layers, `rr` round robins,

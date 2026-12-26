@@ -1225,6 +1225,7 @@ fn build_patterns(
                 home: insert.or(heard).unwrap_or(0),
                 func: c.func,
                 frozen: c.frozen,
+                outs: crate::dsp::suite::cstudio::part_outs(c, p),
             }
         })
         .collect();
@@ -1823,6 +1824,10 @@ pub(crate) fn unfed_inserts(p: &Project) -> Vec<bool> {
     // a channel that is not frozen can be played live or auditioned: into its own insert, else
     // the tracks its patterns are on; one in no pattern goes wherever the keyboard points
     for c in p.channels.iter().filter(|c| !c.frozen) {
+        // a Chop part's own output feeds its insert
+        for id in crate::dsp::suite::cstudio::part_out_ids(c) {
+            feed(idx(id));
+        }
         if let Some(i) = c.insert.and_then(idx) {
             feed(Some(i));
             continue;

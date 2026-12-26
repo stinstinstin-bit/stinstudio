@@ -16,6 +16,7 @@ import { SYNTH_CATALOG } from '../api/synthCatalog';
 import { HYBRID_CATALOG } from '../api/hybridCatalog';
 import { hybridTexture, hybridView, synthError } from './synth';
 import { resonatorError } from './resonator';
+import { chopOf, partOuts } from './chop';
 
 /** Beats per bar (4/4). */
 export const BAR = 4;
@@ -511,6 +512,8 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
         if (!c.plugin.cid?.trim() || !c.plugin.path?.trim()) fail("a plugin instrument needs the plugin's path and class id");
       }
       if (c.insert != null && !p.inserts.some(m => m.id === c.insert)) fail(`no insert with id ${c.insert}`);
+      // a Chop part's own output names a mixer insert (ops.rs PutChannel)
+      for (const id of partOuts(chopOf(c))) if (!p.inserts.some(m => m.id === id)) fail(`no insert with id ${id}`);
       const chans = p.channels ?? (p.channels = []);
       bump(p, c.id);
       const i = chans.findIndex(x => x.id === c.id);

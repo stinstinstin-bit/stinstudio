@@ -654,6 +654,35 @@ pub fn cases() -> Vec<Case> {
         "putChannel refuses an unknown insert",
         vec![Op::PutChannel { channel: Channel { insert: Some(9), ..chan(Channel::sampler(33, "Kick", "#d9678f", 10)) }, index: None }],
     ));
+    // a Chop part with its own output: it names a mixer insert, and goes back to Main with it
+    let chop_out = |out: Id| {
+        chan(Channel::new(
+            33,
+            "Chop",
+            "#d9678f",
+            ChannelSrc::Sample {
+                source: 10,
+                sampler: SamplerState::default(),
+                slices: vec![],
+                chop: Some(ChopState {
+                    multi: Some(Box::new(ChopMulti {
+                        sfz: String::new(),
+                        part: ChopPartSet { level: -3.0, ..Default::default() },
+                        parts: vec![ChopPart { set: ChopPartSet { out: Some(out), ..Default::default() }, sfz: String::new() }],
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+            },
+        ))
+    };
+    c.push(("main", "putChannel routes a Chop part to its own insert", vec![Op::PutChannel { channel: chop_out(2), index: None }]));
+    c.push(("main", "putChannel refuses a Chop part on an unknown insert", vec![Op::PutChannel { channel: chop_out(9), index: None }]));
+    c.push((
+        "main",
+        "removeInsert sends a Chop part on it back to Main",
+        vec![Op::PutChannel { channel: chop_out(2), index: None }, Op::RemoveInsert { id: 2 }],
+    ));
     c.push((
         "main",
         "putChannel refuses a broken sampler range",

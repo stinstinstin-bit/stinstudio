@@ -1326,7 +1326,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .chophead .lab { font: 600 11px var(--sans); color: var(--fg-hi); }
 .chophead .mut { flex: 1; min-width: 0; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chopplist { display: flex; flex-direction: column; gap: 2px; max-height: 196px; overflow-y: auto; }
-.chopprow { display: grid; grid-template-columns: minmax(84px, 1.4fr) 64px 52px 52px 48px 48px 44px 22px 22px 22px; gap: 3px; align-items: center; padding: 1px 2px; border-radius: 4px; }
+.chopprow { display: grid; grid-template-columns: minmax(84px, 1.4fr) 64px 52px 52px 48px 48px 44px minmax(72px, 1fr) 22px 22px 22px; gap: 3px; align-items: center; padding: 1px 2px; border-radius: 4px; }
 .chopprow.on { background: color-mix(in srgb, var(--fxc, var(--blue)) 14%, transparent); }
 .chopprow .smallbtn { padding: 0; min-width: 0; }
 .chopprow .smallbtn.on, .chopfields .smallbtn.on { background: color-mix(in srgb, var(--fxc, var(--blue)) 40%, var(--tone2)); color: var(--fg-hi); }

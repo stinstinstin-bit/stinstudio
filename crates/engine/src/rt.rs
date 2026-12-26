@@ -1551,6 +1551,10 @@ pub struct ChanRt {
     /// Frozen by *Consolidate track* ([`crate::model::Channel::frozen`]): the channel plays no
     /// notes — pattern, live or audition — and a plugin instrument has no instance at all.
     pub frozen: bool,
+    /// The mixer insert (by index) each extra output of the channel's instrument plays into
+    /// ([`crate::processor::Instrument::aux_out`]: Chop's parts with their own outputs); `None`
+    /// plays it where the main output plays.
+    pub outs: [Option<u32>; crate::processor::MAX_AUX_OUTS],
 }
 
 pub struct Timeline {

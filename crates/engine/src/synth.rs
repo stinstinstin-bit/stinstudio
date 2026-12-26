@@ -1779,6 +1779,7 @@ mod resonator_pool_tests {
             home: 0,
             func: crate::model::ChanFunc::default(),
             frozen: false,
+            outs: [None; crate::processor::MAX_AUX_OUTS],
         }
     }
 

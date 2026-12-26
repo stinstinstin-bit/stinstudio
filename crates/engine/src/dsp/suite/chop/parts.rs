@@ -4,8 +4,10 @@
 //! (`ChopMulti::sfz`), so an older project is one neutral part and plays exactly as before.
 //!
 //! Each part plays through its own hosted multisample channel ([`super::data::Hosted`]'s
-//! `chans[i]` is part `i`); parts mix into Chop's output (the engine has no instrument
-//! multi-out to give each its own). The settings ([`Parts`], plain data) reach the audio
+//! `chans[i]` is part `i`); parts mix into Chop's output, or a part with its own output
+//! ([`ChopPartSet::out`]) plays into Chop's extra output `i`
+//! ([`crate::processor::Instrument::aux_out`]), which the host routes to that part's mixer
+//! insert (`rt::ChanRt::outs`). The settings ([`Parts`], plain data) reach the audio
 //! thread with the data, or alone through [`super::Chop::swap_data`] when only they change,
 //! so a level or mute move never rebuilds a map.
 
@@ -18,6 +20,8 @@ use crate::sources::Audio;
 
 /// Most parts one Chop holds.
 pub const MAX_PARTS: usize = 8;
+// part `i` with its own output plays into the instrument's extra output `i`
+const _: () = assert!(MAX_PARTS <= crate::processor::MAX_AUX_OUTS);
 /// Level range of a part (dB).
 pub const LEVEL_MIN: f32 = -60.0;
 pub const LEVEL_MAX: f32 = 12.0;
@@ -37,11 +41,13 @@ pub struct Part {
     pub transpose: i8,
     pub mute: bool,
     pub solo: bool,
+    /// The part plays into its own output (extra output `i` for part `i`), not Main.
+    pub own: bool,
 }
 
 impl Default for Part {
     fn default() -> Self {
-        Part { chan: 0, lokey: 0, hikey: 127, gain: 1.0, pan: 0.0, transpose: 0, mute: false, solo: false }
+        Part { chan: 0, lokey: 0, hikey: 127, gain: 1.0, pan: 0.0, transpose: 0, mute: false, solo: false, own: false }
     }
 }
 
@@ -57,6 +63,7 @@ impl Part {
             transpose: s.transpose.clamp(-TRANSPOSE_MAX, TRANSPOSE_MAX),
             mute: s.mute,
             solo: s.solo,
+            own: s.out.is_some(),
         }
     }
 }

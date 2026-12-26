@@ -8,7 +8,7 @@
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { be } from '../api/backend';
-import type { Channel, ChopState, Id } from '../api/types';
+import { VOL_UNITY, type Channel, type ChopState, type Id } from '../api/types';
 import {
   addZone, chopOf, deleteZones, duplicateZones, editZone, MAX_PARTS, moveZones, parseSfz, partsOf, resizeZones, withChop, withPartAdded,
   withPartMap, withPartRemoved, withPartSet, zonesOf, zoneView, type PartSet, type SfzDoc, type ZoneEdit, type ZoneView,
@@ -20,7 +20,7 @@ import { commit } from '../state/edit';
 import { setShownPart, shownPart } from '../state/chopImport';
 import { chanById, chanOp } from '../state/pattern';
 import { setPreviewWave } from '../state/previewWave';
-import { S } from '../state/store';
+import { allocId, insName, S } from '../state/store';
 import { say, setU } from '../state/ui';
 import { track } from '../ui/drag';
 
@@ -79,6 +79,24 @@ export function ChopParts(props: { c: Channel }) {
     pick(parts().length - 1);
     say(t('c.chop.p.added', { n: parts().length }));
   };
+  // a part's own output: Main (the channel's route), an insert, or a new insert made for it (one undo step)
+  const setOut = (i: number, val: string) => {
+    const s = v(); if (!s) return;
+    const what = t('c.chop.p.out');
+    if (val !== 'new') {
+      const out = val === '' ? null : Number(val);
+      if (put(ch(), withPartSet(s, i, { out }), t('c.chop.p.setUndo', { n: i + 1, what }))) {
+        say(out == null ? t('c.chop.p.outMain', { n: i + 1 }) : t('c.chop.p.outTo', { n: i + 1, name: insName(S.project.inserts.find(m => m.id === out)!) }));
+      }
+      return;
+    }
+    const id = allocId(), name = t('c.chop.p.outName', { chan: ch().name, n: i + 1 });
+    commit([
+      { op: 'putInsert', insert: { id, name, color: ch().color, vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] } },
+      chanOp(withChop(ch(), withPartSet(s, i, { out: id }))),
+    ], t('c.chop.p.outNewUndo', { n: i + 1 }));
+    say(t('c.chop.p.outNew', { n: i + 1, name }));
+  };
   const remove = (i: number) => {
     const s = v(); if (!s || parts().length < 2) return;
     put(ch(), withPartRemoved(s, i), t('c.chop.p.removeUndo', { n: i + 1 }));
@@ -117,6 +135,12 @@ export function ChopParts(props: { c: Channel }) {
               {num(i(), 'level', -60, 12, 0.5, t('c.chop.p.level'))}
               {num(i(), 'pan', -100, 100, 1, t('c.chop.p.pan'))}
               {num(i(), 'transpose', -48, 48, 1, t('c.chop.p.transpose'))}
+              <select class="sel chopsel" aria-label={t('c.chop.p.of', { n: i() + 1, what: t('c.chop.p.out') })} title={t('c.chop.p.outTip')}
+                value={p.set.out == null ? '' : String(p.set.out)} onChange={e => setOut(i(), e.currentTarget.value)}>
+                <option value="">{t('c.chop.p.main')}</option>
+                <For each={S.project.inserts}>{m => <option value={String(m.id)}>{insName(m)}</option>}</For>
+                <option value="new">{t('c.chop.p.outNewOpt')}</option>
+              </select>
               <button class={['smallbtn', { on: p.set.mute }]} aria-pressed={p.set.mute ? 'true' : 'false'} title={t('c.chop.p.muteTip')}
                 onClick={() => setPart(i(), { mute: !p.set.mute }, t('c.chop.p.mute'))}>M</button>
               <button class={['smallbtn', { on: p.set.solo }]} aria-pressed={p.set.solo ? 'true' : 'false'} title={t('c.chop.p.soloTip')}

@@ -287,7 +287,18 @@ pub trait Instrument: Send {
     /// before its note-on arrives; an instrument that picks by channel (Chop's parts) keeps it.
     /// Notes it is not told about count as channel 1. Audio thread: no allocation.
     fn note_channel(&mut self, _id: i32, _ch: u8) {}
+
+    /// Extra stereo output `k` (`0..MAX_AUX_OUTS`) of the last [`Instrument::process`] call, as
+    /// long as that block: what the instrument kept OUT of its main output for the host to route
+    /// elsewhere (Chop's parts with their own outputs, each on a mixer insert). `None` when it
+    /// played nothing there this block. Audio thread: no allocation.
+    fn aux_out(&self, _k: usize) -> Option<(&[f32], &[f32])> {
+        None
+    }
 }
+
+/// Most extra outputs ([`Instrument::aux_out`]) an instrument has besides its main one.
+pub const MAX_AUX_OUTS: usize = 8;
 
 /// Most parameters a built-in effect can have (Bloom has the most).
 pub const MAX_PARAMS: usize = 96;

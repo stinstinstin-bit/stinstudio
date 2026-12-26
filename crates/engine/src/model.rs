@@ -1669,7 +1669,7 @@ pub struct ChopMulti {
 }
 
 /// How one part of a Chop Multi listens and sounds: which notes reach it (MIDI channel, key
-/// range), and its level, pan, transpose, mute and solo.
+/// range), its level, pan, transpose, mute and solo, and where it plays (its own output).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChopPartSet {
     /// MIDI channel 1..16 it answers, or 0 for any.
@@ -1692,11 +1692,16 @@ pub struct ChopPartSet {
     pub mute: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub solo: bool,
+    /// The part's own output: the mixer insert (by id) it plays into, with that insert's effects
+    /// and fader (FL's and Kontakt's multi-outs). `None`: Main, with the rest of the Chop on the
+    /// channel's own route.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub out: Option<Id>,
 }
 
 impl Default for ChopPartSet {
     fn default() -> Self {
-        ChopPartSet { chan: 0, lokey: 0, hikey: 127, level: 0.0, pan: 0.0, transpose: 0, mute: false, solo: false }
+        ChopPartSet { chan: 0, lokey: 0, hikey: 127, level: 0.0, pan: 0.0, transpose: 0, mute: false, solo: false, out: None }
     }
 }
 

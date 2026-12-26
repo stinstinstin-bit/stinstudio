@@ -680,6 +680,10 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     c.insert = None;
                 }
             }
+            // a Chop part with its own output there plays on Main again
+            for c in &mut p.channels {
+                crate::dsp::suite::cstudio::drop_part_outs(c, *id);
+            }
             d.mixer = true;
             d.timeline = true;
         }
@@ -1039,6 +1043,12 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 }
             }
             if let Some(ins) = c.insert {
+                if p.insert(ins).is_none() {
+                    return Err(OpError::Missing { what: "insert", id: ins });
+                }
+            }
+            // a Chop part's own output names a mixer insert
+            for ins in crate::dsp::suite::cstudio::part_out_ids(c) {
                 if p.insert(ins).is_none() {
                     return Err(OpError::Missing { what: "insert", id: ins });
                 }
