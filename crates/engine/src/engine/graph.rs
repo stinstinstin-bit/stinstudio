@@ -691,7 +691,8 @@ pub(super) fn make_resonator_fx(
 /// arrives there.
 fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     use crate::dsp::suite::vstudio;
-    let want: Vec<(Id, (vstudio::Sent, Option<Id>, vstudio::FilesKey))> = c
+    type Want = (Id, (vstudio::Sent, Option<Id>, vstudio::FilesKey));
+    let want: Vec<Want> = c
         .project
         .channels
         .iter()
@@ -766,7 +767,8 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
     let samples = |c: &Core, v: &crate::model::PulseState| -> Vec<(u32, Id)> {
         pstudio::samples_key(v).into_iter().filter(|(_, s)| c.sources.get(*s).is_some()).collect()
     };
-    let want: Vec<(Id, Vec<f32>, pstudio::BankKey, Vec<(u32, Id)>, Option<Vec<f32>>)> = c
+    type Want = (Id, Vec<f32>, pstudio::BankKey, Vec<(u32, Id)>, Option<Vec<f32>>);
+    let want: Vec<Want> = c
         .project
         .channels
         .iter()

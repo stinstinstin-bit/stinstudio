@@ -104,7 +104,7 @@ fn a_recording_on_a_lane_plays_with_its_sample_rows_and_goes_with_its_source() {
         })
         .collect();
     wave_engine::sources::write_wav(&path, &tone, 48_000).unwrap();
-    let (ids, _, errs) = e.import_audio(&[path.clone()], None).unwrap();
+    let (ids, _, errs) = e.import_audio(std::slice::from_ref(&path), None).unwrap();
     assert!(errs.is_empty());
     put_pulse(&e, |v| {
         v.samples.insert(lane as u32, ids[0]);
@@ -194,7 +194,7 @@ fn chop_scatter_places_the_vocal_slices_as_a_new_pattern_and_rerolls() {
         data.extend(std::iter::repeat_n(0.0, 2 * 4800));
     }
     wave_engine::sources::write_wav(&path, &data, 48_000).unwrap();
-    let (ids, _, errs) = e.import_audio(&[path.clone()], None).unwrap();
+    let (ids, _, errs) = e.import_audio(std::slice::from_ref(&path), None).unwrap();
     assert!(errs.is_empty());
     let mut c = Channel::sampler(6000, "Vox", "#f2c14e", ids[0]);
     if let ChannelSrc::Sample { chop, .. } = &mut c.src {

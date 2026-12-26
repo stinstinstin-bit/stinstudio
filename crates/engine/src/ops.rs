@@ -28,6 +28,8 @@ fn major_scale_id() -> u32 {
     1
 }
 
+// an edit message, never on the audio thread: its size costs nothing worth boxing every channel for
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Op {

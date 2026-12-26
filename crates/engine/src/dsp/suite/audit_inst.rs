@@ -541,7 +541,8 @@ fn audit_inst_plain() {
     let t0 = std::time::Instant::now();
     let insts: Vec<Inst> = INSTS.iter().copied().filter(|i| only().is_none_or(|o| o.split(',').any(|x| x == i.name()))).collect();
     // the base render of each instrument in each value of its mode row
-    let bases: Mutex<BTreeMap<(Inst, usize), (Vec<f32>, bool)>> = Mutex::new(BTreeMap::new());
+    type Bases = Mutex<BTreeMap<(Inst, usize), (Vec<f32>, bool)>>;
+    let bases: Bases = Mutex::new(BTreeMap::new());
     let bjobs: Vec<(Inst, usize)> = insts.iter().flat_map(|&i| (0..i.mode().1.len()).map(move |m| (i, m))).collect();
     let plain = Scene::default();
     par(&bjobs, |&(i, m)| {
@@ -621,7 +622,8 @@ fn audit_inst_taught() {
         specs.insert(i, sp);
     }
     let alive: Mutex<BTreeMap<(Inst, String), bool>> = Mutex::new(BTreeMap::new());
-    let bases: Mutex<BTreeMap<(Inst, String), Arc<(Vec<f32>, bool)>>> = Mutex::new(BTreeMap::new());
+    type Bases = Mutex<BTreeMap<(Inst, String), Arc<(Vec<f32>, bool)>>>;
+    let bases: Bases = Mutex::new(BTreeMap::new());
     // `mode <v>` sets the instrument's mode row (Vertex `engine`, Keystone `gen`)
     let base_vals = |i: Inst, s: &Scene| {
         let mut b: Vec<(String, f64)> = Vec::new();

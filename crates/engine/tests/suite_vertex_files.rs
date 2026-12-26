@@ -93,7 +93,7 @@ fn recording(e: &Engine, tag: &str) -> Id {
         })
         .collect();
     wave_engine::sources::write_wav(&path, &data, 48_000).unwrap();
-    let (ids, _, errs) = e.import_audio(&[path.clone()], None).unwrap();
+    let (ids, _, errs) = e.import_audio(std::slice::from_ref(&path), None).unwrap();
     assert!(errs.is_empty());
     let _ = std::fs::remove_file(path);
     ids[0]
