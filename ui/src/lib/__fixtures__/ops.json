@@ -28401,6 +28401,12 @@
             "sr": 44100
           }
         ],
+        "stin": {
+          "clipPatterns": [
+            20
+          ],
+          "format": 1
+        },
         "tracks": [
           {
             "arm": false,

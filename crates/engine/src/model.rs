@@ -3260,7 +3260,7 @@ fn write_stin_format<S: serde::Serializer>(_: &u32, s: S) -> Result<S::Ok, S::Er
 impl StinProject {
     /// Nothing of StinStudio's to write (the format number alone is no data).
     pub fn is_empty(&self) -> bool {
-        self.session.is_empty() && self.suite == 0 && self.keystone.is_empty() && self.style.is_none()
+        self.session.is_empty() && self.suite == 0 && self.keystone.is_empty() && self.style.is_none() && self.clip_patterns.is_empty()
     }
 }
 
@@ -3879,5 +3879,21 @@ impl Project {
     /// The empty project with track n sent to mixer insert n (tests and benchmarks).
     pub fn routed() -> Self {
         crate::demo::routed_project()
+    }
+}
+
+#[cfg(test)]
+mod instrument_track_tests {
+    use super::*;
+
+    #[test]
+    fn a_saved_song_keeps_its_instrument_tracks_and_clip_notes() {
+        let mut p = Project::empty();
+        p.tracks[0].instrument = Some(7);
+        p.stin.clip_patterns.insert(42);
+        let back: Project = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert_eq!(back.tracks[0].instrument, Some(7));
+        assert!(back.stin.clip_patterns.contains(&42), "the clip's own notes stay out of the pattern lists after a reload");
+        assert!(!p.stin.is_empty());
     }
 }

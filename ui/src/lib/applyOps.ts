@@ -107,7 +107,7 @@ export function tidySession(p: Project): void {
     if (g.quantize === 'bar') delete g.quantize;
     if (!g.scenes && !g.slots && !g.quantize) delete p.stin!.session;
   }
-  if (p.stin && !p.stin.session && !p.stin.keystone && !p.stin.style) delete p.stin;
+  if (p.stin && !p.stin.session && !p.stin.keystone && !p.stin.style && !p.stin.clipPatterns?.length) delete p.stin;
 }
 
 /** Drops the Session slots `gone` matches (a removed pattern or source). */
@@ -585,7 +585,7 @@ export function applyOp(p: Project, op: Op): void {
     case 'removePattern':
       if (!p.patterns.some(x => x.id === op.id)) throw new OpError(`no pattern with id ${op.id}`);
       p.patterns = p.patterns.filter(x => x.id !== op.id);
-      if (p.stin?.clipPatterns) { p.stin.clipPatterns = p.stin.clipPatterns.filter(x => x !== op.id); if (!p.stin.clipPatterns.length) delete p.stin.clipPatterns; }
+      if (p.stin?.clipPatterns) { p.stin.clipPatterns = p.stin.clipPatterns.filter(x => x !== op.id); if (!p.stin.clipPatterns.length) delete p.stin.clipPatterns; if (!Object.keys(p.stin).length) delete p.stin; }
       p.clips = p.clips.filter(c => !(c.kind === 'pat' && c.ref === op.id));
       dropSessionSlots(p, c => c.kind === 'pat' && c.ref === op.id);
       // a harmony channel outlives its melody as an ordinary channel
