@@ -558,9 +558,8 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
         p.channels = (p.channels ?? []).map(c => {
           if (c.kind !== 'synth' || !c.synth.pulse?.samples || !Object.values(c.synth.pulse.samples).includes(op.id)) return c;
           const samples = Object.fromEntries(Object.entries(c.synth.pulse.samples).filter(([, s]) => s !== op.id));
-          const pulse = { ...c.synth.pulse, samples };
-          if (!Object.keys(samples).length) delete pulse.samples;
-          return { ...c, synth: { ...c.synth, pulse } };
+          const { samples: _was, ...rest } = c.synth.pulse;
+          return { ...c, synth: { ...c.synth, pulse: Object.keys(samples).length ? { ...rest, samples } : rest } };
         });
       }
       // a Hybrid playing it goes back to its instrument or texture (ops.rs)
