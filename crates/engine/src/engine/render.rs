@@ -563,7 +563,10 @@ impl Engine {
             if let Some(v) = crate::dsp::suite::vstudio::full(ch) {
                 if !ch.frozen {
                     let (x, layer) = crate::dsp::suite::vstudio::sent(v, &project);
-                    let inst = crate::dsp::suite::vstudio::create_layered(ch.id, &x, layer.as_deref(), sr, block);
+                    let mut inst = crate::dsp::suite::vstudio::create_layered(ch.id, &x, layer.as_deref(), sr, block);
+                    for d in crate::dsp::suite::vstudio::suite_slots(&x, &project, sr) {
+                        let _ = inst.swap_data(d);
+                    }
                     let mut pi = crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link);
                     pi.input = v.input;
                     let _ = cmd_tx.push(Cmd::PlugAdd(pi));

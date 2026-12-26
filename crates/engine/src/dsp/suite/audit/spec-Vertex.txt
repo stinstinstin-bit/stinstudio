@@ -1312,6 +1312,18 @@ scene acid-voice   # the Acid voice is off by default; accents above the accent 
   covers acid_accent acid_threshold acid_slide acid_decay acid_accent_decay acid_envmod acid_sweep acid_drain acid_tail acid_muffler
   covers acid_filter_fm
 
+scene suite-slots   # each Suite slot hosts the engine it picks (vstudio::suite_slots), at its place, mixed in
+  set suite1_engine 1       # Forge
+  set suite1_pos 1          # after the Main bus
+  set suite2_engine 3       # Contour
+  set suite2_pos 1
+  set suite3_engine 2       # Expanse
+  set suite3_pos 1
+  set suite1_mix 70
+  set suite2_mix 70
+  set suite3_mix 70
+  covers suite1_engine suite1_pos suite1_mix suite2_engine suite2_pos suite2_mix suite3_engine suite3_pos suite3_mix
+
 scene osc-input   # Osc A in Input mode plays the insert the channel listens to (VertexState.input, Instrument::set_audio_in)
   set osca_mode 10
   audioin
@@ -1765,9 +1777,3 @@ scene layer-morph
   set layer_mode 5
   covers morph
 
-dead suite1_pos -- a slot plays only an engine handed over as SuiteSlotData (suite_slot.rs:34, mod.rs:590), which nothing outside vertex/ builds (grep), and no row picks which engine -- fix: add a per-slot engine pick row and build that Processor in vstudio, sent through Cmd::PlugData
-dead suite1_mix -- as suite1_pos (no engine ever reaches the slot) -- fix: as suite1_pos
-dead suite2_pos -- a slot plays only an engine handed over as SuiteSlotData (suite_slot.rs:34, mod.rs:590), which nothing outside vertex/ builds (grep), and no row picks which engine -- fix: add a per-slot engine pick row and build that Processor in vstudio, sent through Cmd::PlugData
-dead suite2_mix -- as suite2_pos (no engine ever reaches the slot) -- fix: as suite1_pos
-dead suite3_pos -- a slot plays only an engine handed over as SuiteSlotData (suite_slot.rs:34, mod.rs:590), which nothing outside vertex/ builds (grep), and no row picks which engine -- fix: add a per-slot engine pick row and build that Processor in vstudio, sent through Cmd::PlugData
-dead suite3_mix -- as suite3_pos (no engine ever reaches the slot) -- fix: as suite1_pos

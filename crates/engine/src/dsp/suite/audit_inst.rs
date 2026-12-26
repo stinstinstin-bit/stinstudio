@@ -410,7 +410,12 @@ fn render(inst: Inst, s: &Scene, vals: &[(String, f64)]) -> (Vec<f32>, bool) {
     let mut ins = match inst {
         Inst::Vertex => {
             let b = s.layer.then(|| values(inst, s, &s.layer_b));
-            vstudio::create_layered(1, &v, b.as_deref(), SR, 512)
+            let mut x = vstudio::create_layered(1, &v, b.as_deref(), SR, 512);
+            // the Suite slots' engines, as the engine hands them over (vstudio::suite_slots)
+            for d in vstudio::suite_slots(&v, &crate::model::Project::routed(), SR) {
+                let _ = x.swap_data(d);
+            }
+            x
         }
         Inst::Pulse => {
             let bank = if s.bank_all { bank_all() } else { s.bank.map_or_else(PatternBank::default, genres::groove_bank) };

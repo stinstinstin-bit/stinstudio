@@ -701,7 +701,10 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     for (id, (v, input)) in want {
         match c.vertex.get(&id) {
             None => {
-                let inst = vstudio::create_layered(id, &v.0, v.1.as_deref(), sr, max_block);
+                let mut inst = vstudio::create_layered(id, &v.0, v.1.as_deref(), sr, max_block);
+                for d in vstudio::suite_slots(&v.0, &c.project, sr) {
+                    let _ = inst.swap_data(d);
+                }
                 let mut pi = crate::plug::PlugInst::new(id, inst, max_block);
                 pi.input = input;
                 send(c, Cmd::PlugAdd(Box::new(pi)));
@@ -709,6 +712,15 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
             }
             Some((old, old_in)) if *old != v || *old_in != input => {
                 let (values, layer, moved) = (old.0 != v.0, old.1 != v.1, *old_in != input);
+                // a Suite slot that picks another engine gets it built here
+                let slots: Vec<(usize, usize)> = (0..crate::dsp::suite::vertex::suite_slot::N_SUITE)
+                    .filter(|k| vstudio::suite_engine(&old.0, *k) != vstudio::suite_engine(&v.0, *k))
+                    .map(|k| (k, vstudio::suite_engine(&v.0, k)))
+                    .collect();
+                for (k, e) in slots {
+                    let d = vstudio::suite_slot_data(k, e, &c.project, sr);
+                    send(c, Cmd::PlugData { chan: id, data: d });
+                }
                 if moved {
                     send(c, Cmd::PlugInput { chan: id, insert: input });
                 }

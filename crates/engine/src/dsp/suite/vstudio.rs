@@ -172,6 +172,34 @@ pub fn create_layered(chan: Id, v: &[f32], layer: Option<&[f32]>, sr: f32, max_b
     Box::new(x)
 }
 
+/// The engine Suite slot `k` (0–2) of values `v` hosts (an index into `SUITE_ENGINES`).
+pub fn suite_engine(v: &[f32], k: usize) -> usize {
+    v.get(vp::M3 + vp::m3::SUITE_ENGINE + k).map_or(0, |x| kit::choice(*x, vp::SUITE_ENGINES.len()))
+}
+
+/// Suite slot `k`'s engine `engine` built and prepared (off the audio thread) at its default
+/// sound in song `p`, as the data [`Vertex::swap_data`] takes; engine 0 empties the slot.
+pub fn suite_slot_data(k: usize, engine: usize, p: &Project, sr: f32) -> FxData {
+    use crate::model::FxKind;
+    let kind = match engine {
+        1 => Some(FxKind::Forge),
+        2 => Some(FxKind::Expanse),
+        3 => Some(FxKind::Contour),
+        4 => Some(FxKind::Gyre),
+        _ => None,
+    };
+    let engine = kind.and_then(|kind| super::studio::create(&crate::catalog::new_fx(0, kind, p.bpm), p, sr, super::vertex::TICK));
+    Box::new(super::vertex::suite_slot::SuiteSlotData { slot: k, engine })
+}
+
+/// Every Suite slot of `v` that hosts an engine, as data for a new instance.
+pub fn suite_slots(v: &[f32], p: &Project, sr: f32) -> Vec<FxData> {
+    (0..super::vertex::suite_slot::N_SUITE)
+        .filter(|k| suite_engine(v, *k) > 0)
+        .map(|k| suite_slot_data(k, suite_engine(v, k), p, sr))
+        .collect()
+}
+
 /// What a saved Vertex state may hold: known row ids, finite values.
 pub fn check(v: &VertexState) -> Result<(), String> {
     for (k, x) in v.params.iter().chain(v.layer_b.iter().flatten()) {
