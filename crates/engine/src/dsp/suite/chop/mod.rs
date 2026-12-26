@@ -83,7 +83,10 @@
 //!
 //! # Left to others or later
 //!
-//! Multi's layer-select axis: a later wave. Pre-verb and the throw's echo are Expanse's; pitch
+//! Multi's Layer-select axis, group conditions (CC range, MIDI channel, key held), loop list
+//! (ping-pong, release loops, counts, crossfades), drawn zone envelopes and interpolation are
+//! played by the hosted voice (`keys_chop`, `sfz::parse_chop`); the Layer knob is row `layer`.
+//! Pre-verb and the throw's echo are Expanse's; pitch
 //! correction and vocal chains Lyric's; drum kits Pulse's; the shared grain engine Grove's; the
 //! roll clock Pulse's (Chop's roll is a private note-level clock); the shared mod matrix and
 //! filter bank Vertex's (Chop has its own single filter, envelopes and LFO).
@@ -445,6 +448,7 @@ impl Chop {
             start: self.vals[pr::START] / 100.0,
             semis: self.vals[pr::PITCH] + self.vals[pr::TUNE] / 100.0,
             snap: self.vals[pr::SNAP] / 100.0,
+            interp: Some(kit::choice(self.vals[pr::INTERP_ROW], pr::INTERP.len()) as u8),
         }
     }
 
@@ -637,6 +641,8 @@ impl Instrument for Chop {
         self.looper = Some(Box::new(looper::Looper::new(sr)));
         self.classic.prepare(sr, self.max_block);
         self.sinc = Some(Box::new(read::Sinc::new()));
+        // the hosted voices' Eco/Best reads share one table: made here, off the audio thread
+        let _ = crate::keys_chop::sinc();
         self.cl_l = vec![0.0; self.max_block];
         self.cl_r = vec![0.0; self.max_block];
         self.throw_l = vec![0.0; self.max_block];
@@ -695,6 +701,7 @@ impl Instrument for Chop {
                 } else {
                     mi.release + 1.5 * k
                 },
+                interp: kit::choice(self.vals[pr::INTERP_ROW], pr::INTERP.len()) as u8,
             };
             let d = &mut *self.data;
             if let Some(h) = d.hosted.as_mut() {
@@ -711,6 +718,14 @@ impl Instrument for Chop {
                     classic::Classic::multi_knobs_at(h, i, &classic::MultiKnobs { release, ..knobs });
                 }
             }
+            // the Layer knob drives the Layer-select axis of every map that follows it
+            let mut layer = 0u128;
+            for m in std::iter::once(&mi).chain(self.data.part_info.iter().skip(1)) {
+                if let Some(a) = m.layer.filter(|a| a.knob) {
+                    layer |= 1u128 << (a.cc & 127);
+                }
+            }
+            self.classic.set_layer(layer, self.vals[pr::LAYER] / 127.0);
             self.classic.vel_amt = self.vals[pr::VEL_AMT] / 100.0;
             self.classic.morph = self.vals[pr::MORPH] / 100.0;
             self.classic.rr.mode = kit::choice(self.vals[pr::RR_ROW], pr::RR_ORDER.len());

@@ -1088,6 +1088,9 @@ pub struct SmpRt {
     /// Polarity inverted, left and right swapped.
     pub invert: bool,
     pub swap: bool,
+    /// How the recording is read (`keys_chop::Q_*`): Quality (cubic) on every sampler channel;
+    /// Chop's Interpolation row sets it in Classic mode.
+    pub interp: u8,
     /// The filter: 0 off, 1 low pass, 2 band pass, 3 high pass; cutoff in Hz and the
     /// state-variable filter's damping `k` (1/Q: √2 at no resonance).
     pub filter: u8,
@@ -1310,6 +1313,7 @@ impl SmpRt {
             loop_xfade: s.loop_xfade_ms.clamp(0.0, SamplerState::LOOP_XFADE_MS.1) as f64 / 1000.0,
             invert: s.polarity,
             swap: s.swap_stereo,
+            interp: crate::keys_chop::Q_QUALITY,
             filter: if s.filter_type <= 3 { s.filter_type } else { 0 },
             cutoff: s.cutoff.clamp(SamplerState::CUTOFF_HZ.0, SamplerState::CUTOFF_HZ.1),
             damping: std::f32::consts::SQRT_2 - (std::f32::consts::SQRT_2 - MIN_DAMPING) * s.res.clamp(0.0, 1.0),
@@ -1456,6 +1460,9 @@ pub struct KeysKnobs {
     pub tune: f64,
     /// Gain of the key-release noises.
     pub noise: f32,
+    /// How the recordings are read (`keys_chop::Q_*`): Quality (cubic) on every Keys channel;
+    /// Chop Multi's Interpolation row sets it.
+    pub interp: u8,
 }
 
 impl Default for KeysKnobs {
@@ -1472,6 +1479,7 @@ impl KeysKnobs {
             width: k.width / 100.0,
             tune: 2f64.powf(k.tune as f64 / 1200.0),
             noise: k.noise / 100.0,
+            interp: crate::keys_chop::Q_QUALITY,
         }
     }
 

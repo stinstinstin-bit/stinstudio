@@ -15,6 +15,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::keys_chop::{FlexRun, LoopRun, ZFlex, ZLoop};
 use crate::sfz::{self, CcMod, Eg, LoopMode, ModEg, NoteMod, Target, Trigger};
 use crate::sources::Audio;
 
@@ -539,6 +540,16 @@ pub struct Zone {
     /// CC modulations for the CCs' live values, and the CCs they read (a bit per CC).
     pub cc_mods: Box<[CcMod]>,
     pub cc_mask: u128,
+    /// Chop maps (`sfz::parse_chop`; neutral on every other bank): live CC conditions (the
+    /// Layer-select axis, CC-range groups), the MIDI channels it answers (1..16), the keyswitch
+    /// that must be held, the loop list (`None`: the single loop above, as Keys channels loop)
+    /// and the drawn envelopes.
+    pub cc_conds: Box<[sfz::CcCond]>,
+    pub lochan: u8,
+    pub hichan: u8,
+    pub sw_down: Option<u8>,
+    pub loops: Option<Box<[ZLoop]>>,
+    pub flex: Box<[ZFlex]>,
 }
 
 impl Zone {
@@ -555,11 +566,15 @@ impl Zone {
 pub struct CcState {
     pub v: [f32; 128],
     pub set: u128,
+    /// The note's MIDI channel (0..15) and the keyswitch keys held down (Chop maps' `lochan`/
+    /// `hichan` and `sw_down`; a Keys channel's map has neither).
+    pub chan: u8,
+    pub down: u128,
 }
 
 impl Default for CcState {
     fn default() -> Self {
-        CcState { v: [0.0; 128], set: 0 }
+        CcState { v: [0.0; 128], set: 0, chan: 0, down: 0 }
     }
 }
 
@@ -851,11 +866,24 @@ fn xf(x: u8, (lo, hi): (u8, u8), rising: bool, power: bool) -> f32 {
     }
 }
 
-/// Whether zone `z` answers a note of velocity `v` (1..127), round robin `rr`, random `rand`
-/// and keyswitch `sw`.
+/// Whether zone `z` answers a note of velocity `v` (1..127), round robin `rr`, random `rand`,
+/// keyswitch `sw` and the playing context `cc` (live CC conditions, MIDI channel, held keys).
 #[inline]
-fn plays(z: &Zone, v: u8, rr: u32, rand: f32, sw: Option<u8>) -> bool {
+fn plays(z: &Zone, v: u8, rr: u32, rand: f32, sw: Option<u8>, cc: &CcState) -> bool {
     if v < z.lovel || v > z.hivel {
+        return false;
+    }
+    for c in z.cc_conds.iter() {
+        let x = if cc.live(c.cc) { cc.v[c.cc as usize] } else { c.def };
+        if x < c.lo - 1e-6 || x > c.hi + 1e-6 {
+            return false;
+        }
+    }
+    let chan = cc.chan.min(15) + 1;
+    if chan < z.lochan || chan > z.hichan {
+        return false;
+    }
+    if z.sw_down.is_some_and(|k| cc.down & (1u128 << (k & 127)) == 0) {
         return false;
     }
     if z.seq_length > 1 && (rr % z.seq_length as u32) + 1 != z.seq_position as u32 {
@@ -895,6 +923,8 @@ impl KeysBank {
             let end = r.end.map_or(frames, |e| (e as f64 + 1.0).min(frames));
             let offset = (r.offset as f64).min(end);
             let looping = matches!(r.loop_mode, LoopMode::Continuous | LoopMode::Sustain);
+            let loops = crate::keys_chop::loops_of(&r, p.sr, end);
+            let flex = crate::keys_chop::flex_of(&r);
             let (loop_start, loop_len) = match r.loop_end {
                 Some(le) if looping => {
                     let le = (le as f64 + 1.0).min(end);
@@ -959,11 +989,19 @@ impl KeysBank {
                 pitcheg: r.pitcheg,
                 cc_mask: r.cc_mods.iter().fold(0u128, |b, m| b | 1u128 << (m.cc & 127)),
                 cc_mods: r.cc_mods.into_boxed_slice(),
+                cc_conds: r.cc_conds.into_boxed_slice(),
+                lochan: r.lochan,
+                hichan: r.hichan,
+                sw_down: r.sw_down,
+                loops,
+                flex,
             });
         }
         if zones.is_empty() {
             return Err("none of the instrument's samples could be found".into());
         }
+        // Best's sinc table, made here off the audio thread
+        let _ = crate::keys_chop::sinc();
         if zones.len() > u16::MAX as usize {
             return Err("the instrument has too many regions".into());
         }
@@ -1003,7 +1041,14 @@ impl KeysBank {
             loop_end: if looped && frames > 1 { Some(frames as u64 - 1) } else { None },
             ..Default::default()
         };
-        let inst = sfz::Instrument { regions: vec![region], sw_range: None, sw_default: None, ignored: vec![], curves: Default::default() };
+        let inst = sfz::Instrument {
+            regions: vec![region],
+            sw_range: None,
+            sw_default: None,
+            ignored: vec![],
+            curves: Default::default(),
+            layer: None,
+        };
         Self::build(inst, vec![pcm], |_| Some(0)).expect("one region over one recording")
     }
 
@@ -1214,7 +1259,7 @@ impl KeysBank {
         let sw = sw.or(self.sw_default);
         for &zi in &list[key as usize & 127] {
             let z = &self.zones[zi as usize];
-            if !plays(z, v, rr, rand, sw) {
+            if !plays(z, v, rr, rand, sw, cc) {
                 continue;
             }
             // a zone whose amplitude CC is at zero by default starts at its own level, and the
@@ -1290,7 +1335,10 @@ impl KeysBank {
                 if self.morph_fed.get(zi as usize).copied().unwrap_or(false) && z.xfin_vel.0 < z.xfin_vel.1 && v < z.xfin_vel.1 {
                     let fed = list[key as usize & 127].iter().any(|&o| {
                         let oz = &self.zones[o as usize];
-                        o != zi && plays(oz, v, rr, rand, sw) && crossfades_out(oz) && self.morph(o, key).is_some_and(|r| r.partner == zi)
+                        o != zi
+                            && plays(oz, v, rr, rand, sw, cc)
+                            && crossfades_out(oz)
+                            && self.morph(o, key).is_some_and(|r| r.partner == zi)
                     });
                     if fed {
                         xin *= 1.0 - m;
@@ -1435,6 +1483,17 @@ pub struct VoiceX {
     eqs: [[f32; 4]; MORPH_BANDS],
     /// Morph's level factor, for the voice's gain.
     pub morph_gain: f32,
+    /// Chop maps: the voice's place in its zone's loop list ([`LoopRun`]), and its drawn
+    /// envelopes' runs with what they put on pan (−1..1), pitch (cents, inside `tick`'s result)
+    /// and the cutoff (cents) now, and the amplitude envelope's level.
+    pub lp: LoopRun,
+    pub loops_on: bool,
+    flex: [FlexRun; sfz::MAX_FLEX],
+    nflex: u8,
+    pub flex_amp: bool,
+    pub amp_lvl: f32,
+    pub flex_pan: f32,
+    flex_cut: f32,
 }
 
 impl VoiceX {
@@ -1482,8 +1541,23 @@ impl VoiceX {
                 x.morph_gain = 10f32.powf(run.level_db * t / 20.0);
             }
         }
-        x.on = x.fil.is_some() || z.pitcheg.on() || x.live || x.eq_on;
+        if let Some(l) = &z.loops {
+            x.lp = LoopRun::start(l, h.offset);
+            x.loops_on = true;
+        }
+        for (r, e) in x.flex.iter_mut().zip(z.flex.iter()) {
+            *r = FlexRun::start(e);
+        }
+        x.nflex = z.flex.len().min(sfz::MAX_FLEX) as u8;
+        x.flex_amp = z.flex.first().is_some_and(|e| e.amp);
+        x.amp_lvl = x.flex.first().map_or(0.0, |r| r.lvl);
+        x.on = x.fil.is_some() || z.pitcheg.on() || x.live || x.eq_on || x.nflex > 0;
         x
+    }
+
+    /// The drawn amplitude envelope has played to its end after the release.
+    pub fn flex_done(&self) -> bool {
+        self.flex_amp && self.flex[0].done
     }
 
     /// The live CC goals from the CCs now (once per block).
@@ -1548,6 +1622,20 @@ impl VoiceX {
         if self.pitch_depth != 0.0 {
             c += self.pitcheg.tick(&z.pitcheg, sr, released) * self.pitch_depth;
         }
+        if self.nflex > 0 {
+            let (mut pan, mut cut) = (0f32, 0f32);
+            for (r, e) in self.flex.iter_mut().zip(z.flex.iter()).take(self.nflex as usize) {
+                let l = r.tick(e, sr, released);
+                if e.amp {
+                    self.amp_lvl = l;
+                }
+                pan += l * e.pan / 100.0;
+                c += l * e.pitch;
+                cut += l * e.cutoff;
+            }
+            self.flex_pan = pan;
+            self.flex_cut = cut;
+        }
         c
     }
 
@@ -1558,7 +1646,7 @@ impl VoiceX {
     /// The filter's cutoff now (Hz, before the voice's limits) and its damping `k` (1/Q).
     #[inline]
     pub fn cutoff(&self) -> (f32, f32) {
-        let c = self.sm[3] + self.feg * self.fil_depth;
+        let c = self.sm[3] + self.feg * self.fil_depth + self.flex_cut;
         let q = 10f32.powf((self.reso + self.sm[4]).clamp(0.0, 40.0) / 20.0);
         (self.fc * (c / 1200.0).exp2(), 1.0 / q)
     }

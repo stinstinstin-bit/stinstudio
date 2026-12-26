@@ -741,6 +741,75 @@ impl Streamer {
         out
     }
 
+    /// [`Self::read`] read with Eco (linear, `q` 0) or Best (8-point sinc, `q` 2): the same ring,
+    /// with the taps those need (the sinc's three frames back and four ahead). Audio thread.
+    pub fn read_taps(&self, slot: usize, s: u32, p: &Pcm, pos: f64, q: u8) -> (f32, f32) {
+        let Some(r) = self.sh.rings.get(slot) else { return (0.0, 0.0) };
+        let Some(&start) = self.sh.start.get(s as usize) else { return (0.0, 0.0) };
+        let i = pos as usize;
+        let frames = p.frames as u64;
+        let (lead, trail) = if q == crate::keys_chop::Q_ECO { (0usize, 2usize) } else { (3, 5) };
+        let first = (i as u64).saturating_sub(lead as u64).max(start);
+        if r.sample.load(Ordering::Relaxed) != s {
+            self.bind_at(slot, s, first);
+        }
+        let need = ((i + trail) as u64).min(frames);
+        let gen = r.gen.load(Ordering::Relaxed) & GEN_MASK;
+        let ready = |r: &Ring| {
+            let (g, hi) = unpack(r.hi.load(Ordering::Acquire));
+            g == gen && hi >= need
+        };
+        if !ready(r) {
+            if let Some(m) = &self.offline {
+                if let Ok(mut g) = m.lock() {
+                    let (cur, buf) = &mut *g;
+                    while !ready(r) && fill(&self.sh, slot, &mut cur[slot], buf) {}
+                }
+            }
+            if !ready(r) {
+                if !r.starving.swap(true, Ordering::Relaxed) {
+                    self.sh.stats.underruns.fetch_add(1, Ordering::Relaxed);
+                }
+                self.advance(r, first, true);
+                return (0.0, 0.0);
+            }
+        }
+        if r.starving.load(Ordering::Relaxed) {
+            r.starving.store(false, Ordering::Relaxed);
+        }
+        let Some(cells) = r.cells.get() else { return (0.0, 0.0) };
+        let ch = p.channels as usize;
+        const S: f32 = 1.0 / 32768.0;
+        const M: usize = RING_FRAMES - 1;
+        let tap = |f: i64, c: usize| -> f32 {
+            if f < 0 || f as u64 >= frames {
+                return 0.0;
+            }
+            let f = f as usize;
+            let v = if (f as u64) < start {
+                p.data.get((f + 1) * ch + c).copied().unwrap_or(0)
+            } else {
+                cells[(f & M) * 2 + c].load(Ordering::Relaxed)
+            };
+            v as f32 * S
+        };
+        let x = (pos - i as f64) as f32;
+        let i = i as i64;
+        let side = |c: usize| -> f32 {
+            if q == crate::keys_chop::Q_ECO {
+                let (a, b) = (tap(i, c), tap(i + 1, c));
+                a + (b - a) * x
+            } else {
+                let w = crate::keys_chop::sinc().row(x);
+                w.iter().enumerate().map(|(k, wk)| wk * tap(i - 3 + k as i64, c)).sum()
+            }
+        };
+        let l = side(0);
+        let out = (l, if ch == 2 { side(1) } else { l });
+        self.advance(r, first, false);
+        out
+    }
+
     /// The voice no longer needs frames before `first`: the worker may refill their cells. Told
     /// every [`ADVANCE`] frames (it fills as far past the mark as the ring holds), or at once
     /// after an underrun (`now`: it catches up where the voice is).
@@ -787,6 +856,20 @@ impl KeysBank {
                 st.bind(slot, z.sample);
             }
         }
+    }
+
+    /// [`Self::read`] with interpolation `q` (`keys_chop::Q_*`). Audio thread.
+    #[inline]
+    pub fn read_q(&self, z: &Zone, p: &Pcm, slot: usize, pos: f64, q: u8) -> (f32, f32) {
+        if q == crate::keys_chop::Q_QUALITY {
+            return self.read(z, p, slot, pos);
+        }
+        if pos >= p.resident as f64 && pos < p.frames as f64 {
+            if let Some(st) = self.stream.as_ref().and_then(|s| s.streamer.as_ref()) {
+                return st.read_taps(slot, z.sample, p, pos, q);
+            }
+        }
+        p.sample_q(pos, q)
     }
 
     /// Frame `pos` of zone `z`'s recording `p` for the voice on slot `slot`: from RAM, or past a

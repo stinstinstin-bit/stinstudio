@@ -335,7 +335,7 @@ pub fn parse(text: &str, base: &Path) -> Result<Imported, String> {
     Ok(Imported {
         name: String::new(),
         format: "Decent Sampler",
-        inst: sfz::Instrument { regions, sw_range: None, sw_default: None, ignored: vec![], curves: Default::default() },
+        inst: sfz::Instrument { regions, sw_range: None, sw_default: None, ignored: vec![], curves: Default::default(), layer: None },
         samples,
         warnings,
     })

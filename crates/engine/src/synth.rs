@@ -445,6 +445,17 @@ impl VoicePool {
         }
     }
 
+    /// The MIDI channel (0..15) of the Keys notes that start from now: Chop maps' zones answer
+    /// only their `lochan`..`hichan` (a Keys channel's zones answer every channel).
+    pub fn set_note_chan(&mut self, ch: u8) {
+        self.cc.chan = ch & 15;
+    }
+
+    /// A key came up: a keyswitch held down (`sw_down` zones) lets go.
+    pub fn key_up(&mut self, key: u8) {
+        self.cc.down &= !(1u128 << (key & 127));
+    }
+
     /// Velocity Morph's amount, 0..1, for the notes that start from now (Chop Multi).
     pub fn set_morph(&mut self, morph: f32) {
         self.morph = if morph.is_finite() { morph.clamp(0.0, 1.0) } else { 0.0 };
@@ -488,6 +499,7 @@ impl VoicePool {
         self.bend = 1.0;
         self.rr = [0; 128];
         self.switches = [(NO_ID, 0); 16];
+        self.cc.down = 0;
         // the notes it was told about are gone with their voices
         self.taps.n = 0;
         self.res_seq = 0;
@@ -648,6 +660,7 @@ impl VoicePool {
         let v = &mut self.voices[i];
         v.zone = h.zone;
         v.key = key;
+        v.back = false;
         v.pan = (pan + h.pan).clamp(-1.0, 1.0);
         v.pos = h.offset;
         // Chop Multi's Stream mode: this slot's ring starts filling past the recording's head
@@ -680,6 +693,7 @@ impl VoicePool {
     pub fn all_notes_off(&mut self) {
         self.pedal = false;
         self.bend = 1.0;
+        self.cc.down = 0;
         self.release_where(|v| v.held);
     }
 
@@ -852,8 +866,10 @@ impl VoicePool {
             VoiceKind::Keys => {
                 let bank = ch.keys.clone()?;
                 if bank.is_switch(key) {
-                    // a keyswitch picks the articulation; it does not sound
+                    // a keyswitch picks the articulation; it does not sound (Chop maps' `sw_down`
+                    // zones play while it is held)
                     self.set_switch(ch.id, key);
+                    self.cc.down |= 1u128 << (key & 127);
                     return None;
                 }
                 // the same key struck again: the string's previous note is damped, and the
@@ -1193,11 +1209,20 @@ impl VoicePool {
                     x.eval(z, &bank.curves, &self.cc, sr);
                 }
                 let (f_glide, f_max) = (1.0 - (-1.0 / (0.001 * sr)).exp(), 0.45 * sr);
+                // Chop maps: the loop list, drawn envelopes and interpolation (a Keys channel's
+                // zones have none of them, and Quality is the cubic read it always had)
+                let zloops = z.loops.as_deref();
+                let q = knobs.interp;
                 for i in start..n {
-                    if looping && (z.loop_mode == crate::sfz::LoopMode::Continuous || v.t < v.len) && v.pos >= z.loop_start + z.loop_len {
+                    if let Some(ls) = zloops {
+                        x.lp.step(ls, &mut v.pos, &mut v.back, v.t >= v.len);
+                    } else if looping
+                        && (z.loop_mode == crate::sfz::LoopMode::Continuous || v.t < v.len)
+                        && v.pos >= z.loop_start + z.loop_len
+                    {
                         v.pos -= z.loop_len * ((v.pos - z.loop_start) / z.loop_len).floor();
                     }
-                    if v.pos >= z.end {
+                    if v.pos >= z.end || v.pos < 0.0 {
                         v.alive = false;
                         break;
                     }
@@ -1208,11 +1233,18 @@ impl VoicePool {
                             break;
                         }
                     } else if v.t >= v.len {
-                        v.env *= coef;
-                        if v.env < 1e-4 {
+                        // a drawn amplitude envelope plays its own release; past its end (or with
+                        // none after its sustain point) the release fades as any note's
+                        if !(x.flex_amp && !x.flex_done()) {
+                            v.env *= coef;
+                        }
+                        if v.env < 1e-4 || (x.flex_done() && x.amp_lvl.abs() < 1e-4) {
                             v.alive = false;
                             break;
                         }
+                    } else if x.flex_amp {
+                        // a drawn amplitude envelope stands in for the ADSR (its level is `amp_lvl`)
+                        v.lvl = 1.0;
                     } else {
                         // the envelope advances while the note is held; a release starts from its level
                         match v.stage {
@@ -1254,7 +1286,13 @@ impl VoicePool {
                         }
                     }
                     let cents = if extra { x.tick(z, sr, v.t >= v.len) } else { 0.0 };
-                    let (mut l, mut y) = bank.read(z, p, vi, v.pos);
+                    let (mut l, mut y) =
+                        if q == crate::keys_chop::Q_QUALITY { bank.read(z, p, vi, v.pos) } else { bank.read_q(z, p, vi, v.pos, q) };
+                    if let Some((p2, wo, wi)) = zloops.and_then(|ls| x.lp.xfade(ls, v.pos)) {
+                        // the loop's crossfade: its end blends into the frames before its start
+                        let (l2, y2) = bank.read_q(z, p, vi, p2, q);
+                        (l, y) = (l * wo + l2 * wi, y * wo + y2 * wi);
+                    }
                     v.k_width += (knobs.width - v.k_width) * glide;
                     v.k_noise += (noise_goal - v.k_noise) * glide;
                     if p.channels == 2 {
@@ -1269,6 +1307,9 @@ impl VoicePool {
                         y = v.tlp.1 + v.k_tone * (y - v.tlp.1);
                     }
                     let mut a = v.lvl * v.env * v.k_noise;
+                    if x.flex_amp {
+                        a *= x.amp_lvl.max(0.0);
+                    }
                     let (mut gl, mut gr) = side(i);
                     if extra {
                         if x.has_filter() {
@@ -1289,10 +1330,11 @@ impl VoicePool {
                         if x.sm[0] != 1.0 {
                             a *= x.sm[0];
                         }
-                        if x.sm[1] != 0.0 {
-                            // a live pan CC moves the note from where it sits
+                        let dp = x.sm[1] + x.flex_pan;
+                        if dp != 0.0 {
+                            // a live pan CC (or a drawn pan envelope) moves the note from where it sits
                             let at = i as f32 * inv_n;
-                            let (pl, pr) = pan_gains((pan0 + (pan - pan0) * at + x.sm[1]).clamp(-1.0, 1.0));
+                            let (pl, pr) = pan_gains((pan0 + (pan - pan0) * at + dp).clamp(-1.0, 1.0));
                             let gg = g0 + (g - g0) * at;
                             (gl, gr) = (gg * pl, gg * pr);
                         }
@@ -1301,10 +1343,15 @@ impl VoicePool {
                     if stereo {
                         out_r[i] += y * gr * a;
                     }
-                    if cents != 0.0 {
-                        v.pos += rate * bend as f64 * v.slide_tick() * (cents as f64 / 1200.0).exp2();
+                    let step = if cents != 0.0 {
+                        rate * bend as f64 * v.slide_tick() * (cents as f64 / 1200.0).exp2()
                     } else {
-                        v.pos += rate * bend as f64 * v.slide_tick();
+                        rate * bend as f64 * v.slide_tick()
+                    };
+                    if v.back {
+                        v.pos -= step;
+                    } else {
+                        v.pos += step;
                     }
                     v.t += 1;
                 }
@@ -1534,13 +1581,22 @@ impl VoicePool {
                     fade *= edge_start.min(fade_start);
                     let note_end = if stops { ((v.len - v.t) as f32 * note_edge).min(1.0) } else { 1.0 };
                     fade *= edge_end.min(fade_end).min(note_end);
-                    let (mut x, mut y) = a.sample(v.pos);
+                    // Chop Classic's Interpolation (Quality: the cubic read every sampler channel has)
+                    let read = |p: f64| {
+                        if m.interp == crate::keys_chop::Q_QUALITY {
+                            a.sample(p)
+                        } else {
+                            let f = crate::dsp::suite::chop::read::read(a, p, m.interp, crate::keys_chop::sinc());
+                            (f[0], f[1])
+                        }
+                    };
+                    let (mut x, mut y) = read(v.pos);
                     if xf > 0.0 {
                         let (w, other) =
                             if m.reverse { ((llo + xf - v.pos) / xf, v.pos + ll) } else { ((v.pos - (lhi - xf)) / xf, v.pos - ll) };
                         if w > 0.0 {
                             let w = w.min(1.0) as f32;
-                            let (x2, y2) = a.sample(other);
+                            let (x2, y2) = read(other);
                             x += (x2 - x) * w;
                             y += (y2 - y) * w;
                         }

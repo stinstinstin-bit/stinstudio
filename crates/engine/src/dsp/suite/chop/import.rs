@@ -117,7 +117,7 @@ pub fn stem(path: &Path) -> String {
 /// An `.sfz` and the files it names (relative to its folder, `default_path` applied). Zones
 /// whose file is missing are left out (and said); a loop without points takes the file's own.
 fn import_sfz(path: &Path) -> Result<Imported, String> {
-    let mut inst = sfz::load(path)?;
+    let mut inst = sfz::load_chop(path)?;
     let root = sfz::sample_root(path);
     let mut warnings = vec![];
     let mut samples: Vec<ImportSample> = vec![];
@@ -152,7 +152,7 @@ fn import_sfz(path: &Path) -> Result<Imported, String> {
     }
     // a loop asked for without points plays the file's own loop (as SFZ players do)
     for r in inst.regions.iter_mut() {
-        if matches!(r.loop_mode, LoopMode::Continuous | LoopMode::Sustain) && r.loop_end.is_none() {
+        if matches!(r.loop_mode, LoopMode::Continuous | LoopMode::Sustain | LoopMode::Release) && r.loop_end.is_none() {
             match wav_meta(&root.join(&r.sample)).and_then(|m| m.loop_points) {
                 Some((s, e)) => {
                     r.loop_start = s;
@@ -436,12 +436,89 @@ fn region_ops(r: &Region, sample: &str) -> String {
         LoopMode::OneShot => op("loop_mode", "one_shot".into()),
         LoopMode::Continuous => op("loop_mode", "loop_continuous".into()),
         LoopMode::Sustain => op("loop_mode", "loop_sustain".into()),
+        LoopMode::Release => op("loop_mode", "loop_release".into()),
     }
     if r.loop_start != 0 {
         op("loop_start", r.loop_start.to_string());
     }
     if let Some(le) = r.loop_end {
         op("loop_end", le.to_string());
+    }
+    if r.loop_type != sfz::LoopType::Forward {
+        op("loop_type", r.loop_type.name().into());
+    }
+    if r.loop_count != 0 {
+        op("loop_count", r.loop_count.to_string());
+    }
+    if r.loop_crossfade > 0.0 {
+        op("loop_crossfade", num(r.loop_crossfade));
+    }
+    for (i, l) in r.loops.iter().enumerate().take(sfz::MAX_LOOPS - 1) {
+        let n = i + 2;
+        let mode = match l.mode {
+            LoopMode::Sustain => "loop_sustain",
+            LoopMode::Release => "loop_release",
+            _ => "loop_continuous",
+        };
+        op(&format!("loop{n}_mode"), mode.into());
+        op(&format!("loop{n}_start"), l.start.to_string());
+        op(&format!("loop{n}_end"), l.end.to_string());
+        if l.kind != sfz::LoopType::Forward {
+            op(&format!("loop{n}_type"), l.kind.name().into());
+        }
+        if l.count != 0 {
+            op(&format!("loop{n}_count"), l.count.to_string());
+        }
+        if l.crossfade > 0.0 {
+            op(&format!("loop{n}_crossfade"), num(l.crossfade));
+        }
+    }
+    // live CC conditions (the Layer-select axis, CC-range groups), MIDI channels, held keyswitch
+    for c in &r.cc_conds {
+        let seven = |x: f32| ((x * 127.0) - (x * 127.0).round()).abs() < 1e-3;
+        if c.lo > 0.0 {
+            if seven(c.lo) {
+                op(&format!("locc{}", c.cc), num((c.lo * 127.0).round()));
+            } else {
+                op(&format!("lohdcc{}", c.cc), num(c.lo));
+            }
+        }
+        if c.hi < 1.0 {
+            if seven(c.hi) {
+                op(&format!("hicc{}", c.cc), num((c.hi * 127.0).round()));
+            } else {
+                op(&format!("hihdcc{}", c.cc), num(c.hi));
+            }
+        }
+    }
+    if r.lochan != 1 {
+        op("lochan", r.lochan.to_string());
+    }
+    if r.hichan != 16 {
+        op("hichan", r.hichan.to_string());
+    }
+    if let Some(k) = r.sw_down {
+        op("sw_down", k.to_string());
+    }
+    // drawn envelopes
+    for e in &r.flex {
+        let n = e.n;
+        for (i, p) in e.points.iter().enumerate() {
+            op(&format!("eg{n:02}_time{i}"), num(p.time));
+            op(&format!("eg{n:02}_level{i}"), num(p.level));
+            if p.shape != 0.0 {
+                op(&format!("eg{n:02}_shape{i}"), num(p.shape));
+            }
+        }
+        op(&format!("eg{n:02}_sustain"), e.sustain.to_string());
+        if e.amp {
+            op(&format!("eg{n:02}_ampeg"), "1".into());
+        }
+        for (k, v) in [("pan", e.pan), ("pitch", e.pitch), ("cutoff", e.cutoff)] {
+            if v != 0.0 {
+                op(&format!("eg{n:02}_{k}"), num(v));
+            }
+        }
     }
     if r.group != 0 {
         op("group", r.group.to_string());
@@ -533,12 +610,21 @@ pub fn write_map(inst: &sfz::Instrument, header: &str, name: impl Fn(&str) -> Op
             ccs.push((m.cc, inst.curves.invert(m.curve, m.def)));
         }
     }
+    // and the CCs live conditions read before they arrive
+    for c in inst.regions.iter().flat_map(|r| r.cc_conds.iter()) {
+        if !ccs.iter().any(|x| x.0 == c.cc) {
+            ccs.push((c.cc, c.def));
+        }
+    }
     ccs.sort_by_key(|c| c.0);
-    let set: Vec<String> = ccs
+    let mut set: Vec<String> = ccs
         .iter()
         .filter(|(cc, x)| (x - sfz::Curves::default_cc(*cc as u16)).abs() > 1e-6)
         .map(|(cc, x)| format!("set_hdcc{cc}={}", num(*x)))
         .collect();
+    if let Some(l) = inst.layer {
+        set.push(format!("chop_layer_cc={} chop_layer_src={}", l.cc, if l.knob { "knob" } else { "cc" }));
+    }
     if !set.is_empty() {
         let _ = writeln!(s, "<control> {}", set.join(" "));
     }
@@ -616,6 +702,7 @@ mod tests {
             sw_default: Some(24),
             ignored: vec![],
             curves: Default::default(),
+            layer: None,
         };
         let text = write_map(&inst, "test", |n| Some(format!("my {n}.wav")));
         let back = sfz::parse(&text, Path::new(".")).unwrap();

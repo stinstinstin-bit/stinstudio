@@ -45,6 +45,22 @@ impl Sinc {
     }
 }
 
+impl Sinc {
+    /// The 8 tap weights (frames −3..+4 around the one before `pos`) for a fraction `f` 0..1.
+    #[inline]
+    pub fn row(&self, f: f32) -> [f32; 8] {
+        let p = f.clamp(0.0, 1.0) * SINC_PHASES as f32;
+        let pi = (p as usize).min(SINC_PHASES - 1);
+        let pf = p - pi as f32;
+        let (ra, rb) = (&self.t[pi], &self.t[pi + 1]);
+        let mut w = [0f32; 8];
+        for (k, x) in w.iter_mut().enumerate() {
+            *x = ra[k] + (rb[k] - ra[k]) * pf;
+        }
+        w
+    }
+}
+
 impl Default for Sinc {
     fn default() -> Self {
         Self::new()
