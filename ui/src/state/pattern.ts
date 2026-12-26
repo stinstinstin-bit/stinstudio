@@ -18,6 +18,7 @@ import { keysInstrument } from '../lib/keysCatalog';
 import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project, type LoopMode, type AutoTarget, type AutoSampleSpec } from '../api/types';
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
+import { listedPatterns } from '../lib/instrumentTracks';
 import { barOf, barsText, burnChannelLoop, loopModeOf, cloneNotes, copyPattern, fitAutoLoops, laneFieldsOf, loops16Of, loopStepsOf, notesText, setChannelLoop, setLaneRate, setLoopMode, stepsOf } from '../lib/pattern';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
 import { fitOnScreen, rackFitWidth } from '../lib/rack';
@@ -102,7 +103,7 @@ export function showPatternWindow() {
 }
 /** Numpad + / −: the next / previous pattern (wraps). */
 export function stepPattern(d: number) {
-  const ps = S.project.patterns; if (!ps.length) return;
+  const ps = listedPatterns(S.project); if (!ps.length) return;
   const i = Math.max(0, ps.findIndex(p => p.id === curPat()?.id));
   setCurPattern(ps[mod(i + d, ps.length)].id);
   showPatternWindow();
@@ -116,7 +117,7 @@ const isBlank = (p: Pattern) => !p.notes.length && !S.project.clips.some(c => c.
  * removes it again, so browsing does not leave a trail of empty patterns.
  */
 export function scrollPattern(d: number) {
-  const ps = S.project.patterns; if (!ps.length) return;
+  const ps = listedPatterns(S.project); if (!ps.length) return;
   const i = Math.max(0, ps.findIndex(p => p.id === curPat()?.id));
   if (d > 0 && i === ps.length - 1) {
     if (isBlank(ps[i])) { showPatternWindow(); return; } // already on a blank one: nothing to add
@@ -374,7 +375,7 @@ const freshName = (base: string) => {
   for (let k = 2; ; k++) if (!names.has(base + ' ' + k)) return base + ' ' + k;
 };
 export function newPattern() {
-  const n = S.project.patterns.length;
+  const n = listedPatterns(S.project).length;
   // INHERIT the signature where the user is working (the playhead): a pattern created in a
   // 3/4 section gets 3-beat bars — and keeps them, wherever it is placed later
   const id = allocId(), bar = barBeatsAt(compiledSig(S.project.sigPoints), U.start);
