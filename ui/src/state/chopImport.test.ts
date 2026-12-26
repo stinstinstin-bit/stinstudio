@@ -75,6 +75,58 @@ describe('loading an instrument into Chop', () => {
     expect(byId(id)!.chop!.multi!.sfz).toBe(before);
   });
 
+  it('loads into the part the zone editor shows, keeping Stream, Purge and the other parts; the old recordings leave in the same step', async () => {
+    const id = (await ci.chopImportPath('C:/Libs/Strings.dspreset'))!;
+    await sync();
+    const v0 = byId(id)!.chop!;
+    const old1 = [...v0.multi!.sfz.matchAll(/sample=src(\d+)/g)].map(m => +m[1]);
+    // a second part with its own map (the first map's recordings), Stream On, Purge
+    const multi = { ...v0.multi!, stream: 'on' as const, purge: true, parts: [{ lokey: 72, transpose: -12, sfz: v0.multi!.sfz }] };
+    edit.commit([pat.chanOp({ ...byId(id)!, chop: { ...v0, multi } } as Channel)], 'parts');
+    await sync();
+    // part 2 shown: a load replaces its map alone
+    ci.setShownPart({ [id]: 1 });
+    expect(ci.chopPartShown(byId(id)!)).toBe(1);
+    const sources = store.S.project.sources.length;
+    expect(await ci.chopImportPath('C:/Libs/Pads', { into: byId(id) })).toBe(id);
+    await sync();
+    let m = byId(id)!.chop!.multi!;
+    expect(m.sfz).toBe(v0.multi!.sfz);
+    expect(m.parts?.[0].sfz).not.toBe(v0.multi!.sfz);
+    expect(m.parts?.[0].sfz).toContain('sample=src');
+    expect([m.parts?.[0].lokey, m.parts?.[0].transpose, m.stream, m.purge]).toEqual([72, -12, 'on', true]);
+    expect(m.from).toBe('Strings.dspreset');
+    // part 1 still plays the first map's recordings: none left the project
+    expect(old1.every(s => store.S.project.sources.some(x => x.id === s))).toBe(true);
+    // part 1 shown: its map replaced too, and now nothing plays the first map's recordings
+    ci.setShownPart({ [id]: 0 });
+    const withPads = store.S.project.sources.length;
+    expect(withPads).toBeGreaterThan(sources);
+    expect(await ci.chopImportPath('C:/Libs/Keys.sfz', { into: byId(id) })).toBe(id);
+    await sync();
+    m = byId(id)!.chop!.multi!;
+    expect(m.from).toBe('Keys.sfz');
+    // (but the channel's own recording, which Classic plays)
+    const own = byId(id)!.source;
+    expect(old1.includes(own)).toBe(true);
+    expect(old1.filter(s => s !== own).some(s => store.S.project.sources.some(x => x.id === s))).toBe(false);
+    expect(store.S.project.sources.some(x => x.id === own)).toBe(true);
+    expect(m.parts?.length).toBe(1);
+    // one undo brings the map and its recordings back together
+    await A.undo(); await sync();
+    m = byId(id)!.chop!.multi!;
+    expect(m.sfz).toBe(v0.multi!.sfz);
+    expect(old1.every(s => store.S.project.sources.some(x => x.id === s))).toBe(true);
+    expect(store.S.project.sources.length).toBe(withPads);
+    // the SFZ save names the part shown
+    ci.setShownPart({ [id]: 1 });
+    const spy = vi.spyOn(mock, 'chopExportSfz');
+    const pick = vi.spyOn(mock, 'pickSfzSave');
+    expect(await ci.chopSaveSfz(byId(id)!)).toBe(true);
+    expect(spy.mock.calls[0][2]).toBe(1);
+    expect(pick.mock.calls[0][0]).toMatch(/part 2\.sfz$/);
+  });
+
   it('asks which preset of a SoundFont with several, and loads that one', async () => {
     const pending = ci.chopLoadPath('C:/Libs/General.sf2', {}, { x: 10, y: 10 });
     await new Promise(r => setTimeout(r, 30)); settle();

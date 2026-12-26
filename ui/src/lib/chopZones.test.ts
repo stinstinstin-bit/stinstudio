@@ -14,7 +14,27 @@ const AUTO = `// Chop Multi, auto-sampled: 2 keys, 2 layers, 1 round robins
 <region> sample=src13 lovel=1 hivel=127 seq_length=2 seq_position=1 trigger=release rt_decay=6
 `;
 
+// what an import writes (chop/import.rs write_map): CC defaults in <control>, a <curve>, the keyswitch range in <global>,
+// every opcode on its region, the filter, envelopes and live CC modulations included
+const IMPORTED = `// Chop Multi loaded from Keys.sfz (SFZ): 2 zones, 2 recordings
+<control> set_hdcc1=0.5
+<curve> curve_index=9 v000=0 v001=0.1 v127=1
+<global> sw_lokey=24 sw_hikey=25 sw_default=24
+<region> lokey=36 hikey=59 pitch_keycenter=48 sw_last=24 fil_type=hpf_2p cutoff=800 resonance=6 fileg_depth=1200 pitcheg_depth=50 cutoff_oncc74=1200 volume_oncc1=-6 volume_curvecc1=9 sample=src21
+<region> lokey=60 hikey=84 pitch_keycenter=72 sw_last=25 sample=src22
+`;
+
 describe('Chop Multi: the SFZ zone map', () => {
+  it('shows an imported map and keeps its other opcodes and headers through an edit', () => {
+    const doc = parseSfz(IMPORTED);
+    const v = zonesOf(doc).map(zoneView);
+    expect(v.map(z => [z.lokey, z.hikey, z.root, z.source])).toEqual([[36, 59, 48, 21], [60, 84, 72, 22]]);
+    const moved = writeSfz(moveZones(doc, [1], 2, 0));
+    expect(zonesOf(parseSfz(moved)).map(zoneView).map(z => [z.lokey, z.hikey])).toEqual([[36, 59], [62, 86]]);
+    for (const kept of ['<control> set_hdcc1=0.5', '<curve> curve_index=9', '<global> sw_lokey=24', 'cutoff_oncc74=1200', 'fileg_depth=1200', 'volume_curvecc1=9', 'sw_last=25'])
+      expect(moved).toContain(kept);
+  });
+
   it('reads what the engine reads: headers, inheritance, note names, key=, offsets', () => {
     const zs = zonesOf(parseSfz(AUTO));
     expect(zs).toHaveLength(3);
