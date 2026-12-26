@@ -6,7 +6,7 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { createCommandBackend, toF32 } from './commandBackend';
 import type { BeatRange } from '../lib/patLoop';
-import type { LensView, MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
+import type { CrestAssisted, LensView, MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
   ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopMemory, SoundFontPreset, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, Relinked, RelinkSearch, StaffViewArgs, StaffViewResult,
   KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
@@ -248,6 +248,8 @@ export interface Backend {
   carveSketch(fxId: Id, points: [number, number][]): Promise<number>;
   /** What a running Lens reads now (spectrum traces, K-meter), or null when it isn't running. */
   lensView(fxId: Id): Promise<LensView | null>;
+  /** Crest's own Master assistant (engine `crest_assist`): progress 0..1 through `onProgress`; `masterListenCancel` stops it. */
+  crestAssist(fxId: Id, onProgress?: (p: number) => void): Promise<CrestAssisted>;
   /** FL's "Sidechain to ▸" and the Compressor window's source menu, as one command (`stinstudio sidechain`):
    *  with `fxId`, that Compressor listens to `from` (`off`: back to its own input); with `from`/`to`, the
    *  target's first free Compressor is keyed or a ducking one is added (`added`); `off` without `fxId`: every

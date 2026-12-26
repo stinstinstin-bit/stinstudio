@@ -63,3 +63,30 @@ fn match_learns_while_playing_then_writes_bands_and_sketch_fits_a_curve() {
     assert_eq!(bands_on(&carve(&e, 7500)), n, "without Draw over the sketch replaces the bands");
     assert!(e.carve_sketch(7500, &[]).is_err());
 }
+
+/// Crest's own Master assistant sets its chain for the Target and, with Drop-aware on,
+/// measures only the song's drops.
+#[test]
+fn crest_master_assistant_hits_its_target_and_can_measure_the_drops() {
+    let p = wave_engine::demo::sketch_project();
+    let bpm = p.bpm;
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    let mut fx = new_fx(7600, FxKind::Crest, bpm);
+    fx.params.insert("mode".into(), 2.0);
+    fx.params.insert("target".into(), -10.0);
+    e.apply(&[Op::PutFx { insert_id: 0, fx: fx.clone(), index: None }], false, None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let got = e.crest_assist(7600, &cancel, &mut |_| {}).expect("the assistant runs");
+    assert!(!got.explain.is_empty());
+    assert!((got.lufs + 10.0).abs() < 1.0, "it reaches the Target: {}", got.lufs);
+
+    let mut f = carve(&e, 7600);
+    f.params.insert("m.drop".into(), 1.0);
+    e.apply(&[Op::PutFx { insert_id: 0, fx: f, index: None }], false, None).unwrap();
+    assert!(e.crest_assist(7600, &cancel, &mut |_| {}).is_err(), "Drop-aware with no Drop marker says so");
+    let mut proj = e.project();
+    proj.markers.push(serde_json::from_value(serde_json::json!({ "id": 9100, "at": 4.0, "name": "Drop" })).unwrap());
+    let e2 = Engine::new(proj, Arc::new(NoPlugins));
+    let got = e2.crest_assist(7600, &cancel, &mut |_| {}).expect("Drop-aware measures the drop");
+    assert!((got.lufs + 10.0).abs() < 1.0, "the drop reaches the Target: {}", got.lufs);
+}

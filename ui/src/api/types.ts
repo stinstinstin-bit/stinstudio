@@ -1263,6 +1263,9 @@ export interface VertexFace extends SuiteFace { macros: string[][]; groups: { gr
  *  controls (row ids), tooltips by row id, and per preset (catalog order) its browser tags and
  *  whether it is in "Start here". */
 /** What a running Lens reads now (engine `lens_view`): spectrum traces over the band centres, dB, and each side's K-system level. */
+/** What Crest's Master assistant did (engine `crest_assist`). */
+export interface CrestAssisted { explain: string[]; lufs: number; truePeakDb: number }
+
 export interface LensView { freqs: number[]; main: number[]; second: number[]; peak: number[]; k: [number, number] }
 
 export interface SuiteFace {

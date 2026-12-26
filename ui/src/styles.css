@@ -1317,6 +1317,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .lens-spectrum, .carve-sketch { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
 .lens-spec-canvas, .carve-pad { width: 100%; height: auto; border-radius: 6px; background: var(--bg-2, rgba(0,0,0,.18)); }
 .carve-pad { cursor: crosshair; touch-action: none; }
+.crest-notes { margin: 4px 0 0 16px; padding: 0; font-size: 11px; opacity: .85; flex-basis: 100%; }
 .suite-big { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; justify-items: center; align-items: end; }
 .suite-ctl { display: flex; justify-content: center; min-width: 0; }
 .suite-presets { display: flex; align-items: flex-start; gap: 8px; }

@@ -642,6 +642,29 @@ async fn lens_view(app: St<'_>, fx_id: u64) -> R<Value> {
     Ok(serde_json::to_value(v).map_err(es)?)
 }
 
+/// Crest's own Master assistant (engine `crest_assist`): renders what reaches Crest, sets its
+/// Master chain and drive for the Target (one undo step). Progress arrives as `crest-assist`
+/// `{fxId, progress}` events; `master_listen_cancel` stops it.
+#[tauri::command]
+async fn crest_assist(app: St<'_>, handle: AppHandle, fx_id: u64) -> R<Value> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        actions::MASTER_LISTEN_CANCEL.store(false, std::sync::atomic::Ordering::Relaxed);
+        let mut last = -1.0f32;
+        let mut progress = |p: f32| {
+            if p - last >= 0.02 || p >= 1.0 {
+                last = p;
+                let _ = handle.emit("crest-assist", json!({ "fxId": fx_id, "progress": p }));
+            }
+        };
+        let got = e.crest_assist(fx_id, &actions::MASTER_LISTEN_CANCEL, &mut progress);
+        actions::MASTER_LISTEN_CANCEL.store(false, std::sync::atomic::Ordering::Relaxed);
+        Ok(serde_json::to_value(got?).map_err(es)?)
+    })
+    .await
+    .map_err(es)?
+}
+
 /// Stops a running Master listen (it returns `cancelled` and changes nothing).
 #[tauri::command]
 fn master_listen_cancel() {
@@ -2850,6 +2873,7 @@ pub fn run(project_arg: Option<&str>) {
             carve_save_reference,
             carve_sketch,
             lens_view,
+            crest_assist,
             sidechain,
             transport_play,
             transport_stop,

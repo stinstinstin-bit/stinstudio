@@ -126,3 +126,82 @@ impl Engine {
         })
     }
 }
+
+/// What Crest's Master assistant did (`Engine::crest_assist`).
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CrestAssisted {
+    /// a plain-words line for each module it set
+    pub explain: Vec<String>,
+    /// what the measured part reaches after the chain (integrated LUFS, true peak dBTP)
+    pub lufs: f64,
+    pub true_peak_db: f64,
+}
+
+impl Engine {
+    /// Crest's Master assistant: renders what reaches Crest `fx_id` over the whole song, sets
+    /// its Master chain for the Style target and finds the drive that hits the Target; with
+    /// Drop-aware on, only the song's Drop markers (each up to the next marker) are measured.
+    /// One undo step.
+    pub fn crest_assist(&self, fx_id: Id, cancel: &AtomicBool, progress: &mut dyn FnMut(f32)) -> Result<CrestAssisted, String> {
+        use crate::dsp::suite::crest::{self, assistant, params::idx};
+        let (ins, f, drops) = {
+            let c = self.core.lock();
+            let (m, f) = c.project.find_fx(fx_id).ok_or_else(|| format!("no effect {fx_id}"))?;
+            if f.kind != FxKind::Crest {
+                return Err(format!("effect {fx_id} is not a Crest"));
+            }
+            let p = &c.project;
+            let mut marks: Vec<(f64, bool)> = p
+                .markers
+                .iter()
+                .filter(|m| m.at.is_finite() && m.at >= 0.0)
+                .map(|m| (m.at, crate::catalog::is_drop_marker(&m.name)))
+                .collect();
+            marks.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let end = p.song_end();
+            let tm = p.tempo_map();
+            let at = |beat: f64| (tm.seconds_at(beat) * 48000.0).max(0.0) as usize;
+            let drops: Vec<(usize, usize)> = marks
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| m.1)
+                .map(|(i, m)| (at(m.0), at(marks.get(i + 1).map_or(end, |n| n.0))))
+                .filter(|(a, b)| b > a)
+                .collect();
+            (m.id, f.clone(), drops)
+        };
+        let v = studio::values(&f, None);
+        if choice(v[idx::MODE], crest::params::MODES.len()) != crest::MASTER {
+            return Err("switch Crest to Master first".into());
+        }
+        let drop_aware = choice(v[idx::M_DROP], 2) == 1;
+        if drop_aware && drops.is_empty() {
+            return Err("Drop-aware needs a marker named Drop in the song".into());
+        }
+        let mut on_render = |r: RenderProgress| {
+            if let RenderProgress::Rendering { done, total, .. } = r {
+                progress(0.4 * done as f32 / total.max(1) as f32);
+            }
+        };
+        let x = self.render_fx_input(fx_id, cancel, &mut on_render).map_err(|e| e.to_string())?;
+        let (l, r): (Vec<f32>, Vec<f32>) = x.as_chunks::<2>().0.iter().map(|s| (s[0], s[1])).unzip();
+        let o = assistant::AssistOptions {
+            style: choice(v[idx::M_STYLE_T], crest::params::STYLE_TARGETS.len()),
+            target_lufs: v[idx::TARGET],
+            ceiling_db: v[idx::CEIL],
+            drops,
+            drop_aware,
+            ..Default::default()
+        };
+        let got = assistant::assist(&l, &r, 48000.0, &v, &o)?;
+        progress(1.0);
+        let mut f = f;
+        for (d, x) in studio::table(FxKind::Crest).unwrap().iter().zip(&got.values) {
+            f.params.insert(d.id.to_string(), *x as f64);
+        }
+        self.apply_labeled(&[Op::PutFx { insert_id: ins, fx: f, index: None }], false, None, Some("Master assistant"))
+            .map_err(|e| e.to_string())?;
+        Ok(CrestAssisted { explain: got.explain, lufs: got.lufs, true_peak_db: got.true_peak_db })
+    }
+}

@@ -1,4 +1,4 @@
-import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, LensView, MetronomeSound, ProjectMeta } from './types';
+import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, CrestAssisted, LensView, MetronomeSound, ProjectMeta } from './types';
 // In-browser fake engine, used when the page is not running inside Tauri.
 // Holds the demo project, applies ops with undo/gestures, plays a fake transport and
 // streams binary telemetry frames (encoded exactly like the real ones).
@@ -2540,6 +2540,7 @@ export class MockBackend implements Backend {
     return Math.min(points.length, 24);
   }
   async lensView(_fxId: Id): Promise<LensView | null> { return null; }
+  async crestAssist(_fxId: Id): Promise<CrestAssisted> { throw new Error('the web demo plays no audio, so the assistant has nothing to listen to'); }
   /** The ducking setup a Compressor is added with by "Sidechain to" (the engine's
    *  `actions.rs` DUCK_PARAMS): fast attack, a release that swells back before the next beat. */
   static readonly DUCK_PARAMS: Record<string, number> = { thr: -24, ratio: 6, att: 1, rel: 150, gain: 0, det: 0 };

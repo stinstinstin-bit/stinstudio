@@ -119,6 +119,18 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     carveSaveReference: fxId => invoke('carve_save_reference', { fxId }),
     carveSketch: (fxId, points) => invoke('carve_sketch', { fxId, points }),
     lensView: fxId => invoke('lens_view', { fxId }),
+    crestAssist: async (fxId, onProgress) => {
+      const off = onProgress
+        ? listen<{ fxId?: Id; progress?: number }>('crest-assist', p => {
+            if (p.fxId === fxId && typeof p.progress === 'number') onProgress(p.progress);
+          }).catch(() => null)
+        : null;
+      try {
+        return await invoke('crest_assist', { fxId });
+      } finally {
+        void off?.then(unlisten => unlisten?.(), () => {});
+      }
+    },
     sidechain: a => invoke('sidechain', { fxId: a.fxId ?? null, from: a.from ?? null, to: a.to ?? null, off: a.off ?? null, ifRevision: a.ifRevision ?? null, label: a.label ?? null }),
     trimClip: clipId => invoke('trim_clip', { clipId }),
     makeUnique: clipIds => invoke('make_unique', { clipIds }),
