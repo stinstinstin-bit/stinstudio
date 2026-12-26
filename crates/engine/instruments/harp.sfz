@@ -1,7 +1,7 @@
-// StinStudio Instruments: Concert Harp.
+// Synkopa Instruments: Concert Harp.
 // Harp from VSCO 2 Community Edition by Versilian Studios, CC0-1.0.
 // https://github.com/sgossner/VSCO-2-CE (440300901d)
-// Mapping by StinStudio.
+// Mapping by Synkopa.
 
 <global> loop_mode=one_shot amp_veltrack=85 global_volume=18
 <group>

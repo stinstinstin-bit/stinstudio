@@ -1,7 +1,7 @@
-// StinStudio Instruments: String Section.
+// Synkopa Instruments: String Section.
 // Violin, viola and cello sections from VSCO 2 Community Edition by Versilian Studios, CC0-1.0.
 // https://github.com/sgossner/VSCO-2-CE (440300901d)
-// Mapping by StinStudio: four articulations on keyswitches C0..D#0 (keys 24..27), each with the
+// Mapping by Synkopa: four articulations on keyswitches C0..D#0 (keys 24..27), each with the
 // cellos low, the violas in the middle and the violins on top (split, not layered: two
 // sections on one note comb-filter), two dynamics split at velocity 80, round robins where
 // they were recorded.

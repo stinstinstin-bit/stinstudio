@@ -1,7 +1,7 @@
-// StinStudio Instruments: Grand Piano.
+// Synkopa Instruments: Grand Piano.
 // Salamander Grand Piano V3 (Yamaha C5) by Alexander Holm, CC-BY-3.0.
 // https://github.com/sfzinstruments/SalamanderGrandPiano
-// Mapping by StinStudio: 4 of the 16 recorded dynamics (layers 1, 6, 11, 16), every minor
+// Mapping by Synkopa: 4 of the 16 recorded dynamics (layers 1, 6, 11, 16), every minor
 // third from A0 to C8, plus the 88 key-release recordings. Inside its velocity band a layer
 // is levelled by (velocity / the velocity it was played at)^k, with k measured from the
 // level step to the next layer (RMS of the first 0.5 s, mean over the 30 notes), so the level

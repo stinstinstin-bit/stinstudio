@@ -1,7 +1,7 @@
-// StinStudio Instruments: FM Electric Piano.
+// Synkopa Instruments: FM Electric Piano.
 // TX81Z FM Piano from the Versilian Community Sample Library by Versilian Studios, CC0-1.0.
 // https://github.com/sgossner/VCSL (c1ea7bcc3c)
-// Mapping by StinStudio.
+// Mapping by Synkopa.
 
 <global> ampeg_release=0.3 amp_veltrack=65 global_volume=11.5
 <group> lovel=1 hivel=50

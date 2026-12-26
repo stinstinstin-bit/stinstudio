@@ -1,7 +1,7 @@
-// StinStudio Instruments: Upright Piano.
+// Synkopa Instruments: Upright Piano.
 // Upright Nr1 from VSCO 2 Community Edition by Versilian Studios, CC0-1.0.
 // https://github.com/sgossner/VSCO-2-CE (440300901d)
-// Mapping by StinStudio: three dynamics, two round robins where both were recorded.
+// Mapping by Synkopa: three dynamics, two round robins where both were recorded.
 
 <global> ampeg_release=0.35 amp_veltrack=70
 
