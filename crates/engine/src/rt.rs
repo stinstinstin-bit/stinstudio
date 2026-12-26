@@ -1024,7 +1024,27 @@ pub struct PatRt {
     /// Insert index of the track of the first clip that plays this pattern (where auditions
     /// of track-routed channels go while no pattern loops; the loop itself skips it).
     pub home: Option<usize>,
+    /// The controller lanes of channels the timeline has (see [`crate::model::CcLane`]).
+    pub ccs: Vec<CcLaneRt>,
 }
+
+/// A pattern's controller lane, ready to play: its channel (index into `Timeline::chans`),
+/// CC, slot (index into `Timeline::cc_slots`, what was sent last is kept per slot) and points.
+pub struct CcLaneRt {
+    pub chan: usize,
+    pub cc: u8,
+    pub slot: usize,
+    pub points: Vec<crate::model::AutoPoint>,
+}
+
+/// Controller lanes: besides at its own points, a lane's value is sent on this grid of
+/// pattern beats (1/128 beat: about 4 ms at 120 BPM), whenever it changed.
+pub const CC_GRID: f64 = 1.0 / 128.0;
+/// A lane value within this of what was sent last is not sent again.
+const CC_EPS: f32 = 1e-5;
+/// At most this many (channel, CC) lane slots in one timeline (one per channel and CC across
+/// every pattern; more do not play).
+pub const CC_SLOTS_MAX: usize = 1024;
 
 /// A sampler channel's settings, resolved for the audio thread (see `SamplerState`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1569,6 +1589,9 @@ pub struct Timeline {
     pub drives: Vec<Drive>,
     /// The learned MIDI CC bindings (one per CC number), resolved against this graph.
     pub ccs: Vec<CcMapRt>,
+    /// Every (channel id, CC) a pattern's controller lane plays, sorted, with the channel's
+    /// index: [`CcLaneRt::slot`] indexes it. At most [`CC_SLOTS_MAX`].
+    pub cc_slots: Vec<(Id, u8, usize)>,
     pub loop_range: Option<(f64, f64)>,
     pub song_end: f64,
     /// StinStudio Session view: every playable slot, built like a playlist clip, sorted by
@@ -2099,6 +2122,12 @@ pub struct Rt {
     /// Pickup/glide state of every CC number (see [`CcState`]); re-armed when the
     /// timeline swaps so a fresh binding anchors at the parameter's true position.
     cc_state: Vec<CcState>,
+    /// Controller lanes: what was sent last per slot (`Timeline::cc_slots`; NaN = nothing
+    /// since the transport moved, so the next block sends the lane's value), and scratch for
+    /// carrying it across a timeline swap and for the chase.
+    cc_sent: Vec<f32>,
+    cc_tmp: Vec<f32>,
+    cc_chase: Vec<(f64, f32)>,
     /// The learn flow's pending anchor per CC number (the parameter's normalized value
     /// when that binding was learned): consumed by the binding's first CC event. One slot
     /// per CC, so learning a second parameter never drops the first anchor.
@@ -2225,6 +2254,7 @@ impl Rt {
                 autos: vec![],
                 drives: vec![],
                 ccs: vec![],
+                cc_slots: vec![],
                 loop_range: None,
                 song_end: 4.0,
                 slots: vec![],
@@ -2243,6 +2273,9 @@ impl Rt {
             swap_r: vec![0.0; max_block],
             comp_r: vec![0.0; max_block],
             cc_state: vec![CcState::default(); 128],
+            cc_sent: vec![f32::NAN; CC_SLOTS_MAX],
+            cc_tmp: vec![f32::NAN; CC_SLOTS_MAX],
+            cc_chase: vec![(f64::NEG_INFINITY, f32::NAN); CC_SLOTS_MAX],
             cc_arms: vec![None; 128],
             playing: false,
             grid_phase: 0,
@@ -2352,6 +2385,63 @@ impl Rt {
         for c in self.timeline.clips.iter_mut() {
             c.gain0 = c.gain;
             c.pan0 = c.pan;
+        }
+    }
+
+    /// Controller lanes at a transport move to `at` (a start, a jump, the loop's wrap): every
+    /// lane is sent again from its next block, and a lane whose last song clip ended before
+    /// `at` sends the value it ended on now (`delay` frames into the block), so playing or
+    /// bouncing from anywhere starts the instruments where playing from the start would have
+    /// them (a clip under `at` sends its own value as it is scheduled). Allocation-free:
+    /// bounded by the clips times their lanes.
+    fn chase_ccs(&mut self, at: f64, delay: u32) {
+        let tl = &*self.timeline;
+        let n = tl.cc_slots.len().min(self.cc_sent.len());
+        if n == 0 {
+            return;
+        }
+        self.cc_sent[..n].fill(f32::NAN);
+        let best = &mut self.cc_chase[..n];
+        best.fill((f64::NEG_INFINITY, f32::NAN));
+        for c in &tl.clips {
+            let ClipSrc::Pat(pi) = c.src else { continue };
+            let Some(pat) = tl.pats.get(pi).filter(|p| !p.ccs.is_empty() && p.len > 0.0) else { continue };
+            // only what ended before the move: a clip under it plays its lanes as scheduled
+            if c.end > at + 1e-9 || c.end <= c.start {
+                continue;
+            }
+            let base = c.start - c.offset;
+            // its last moment, in the pattern's beats
+            let local = ((c.end - base) / pat.len).fract() * pat.len;
+            let local = if local <= 1e-9 { pat.len } else { local };
+            for l in &pat.ccs {
+                let Some(b) = best.get_mut(l.slot) else { continue };
+                if c.end > b.0 {
+                    if let Some(v) = crate::model::points_value_at(&l.points, local.min(pat.len)) {
+                        *b = (c.end, v);
+                    }
+                }
+            }
+        }
+        let mut sink = CcSink {
+            voices: &mut self.voices,
+            synths: &mut self.synths,
+            plugs: &mut self.plugs,
+            midi_out_tx: &mut self.midi_out_tx,
+            block_t0: self.block_t0,
+            sr: self.sr,
+            preroll: self.preroll,
+        };
+        for (k, &(_, v)) in best.iter().enumerate() {
+            if v.is_nan() {
+                continue;
+            }
+            let (_, cc, ci) = tl.cc_slots[k];
+            if let Some(ch) = tl.chans.get(ci) {
+                let v = if ch.midi_out.is_some() { (v * 127.0).round() / 127.0 } else { v };
+                sink.send(ch, delay, cc, v);
+                self.cc_sent[k] = v;
+            }
         }
     }
 
@@ -2663,6 +2753,7 @@ impl Rt {
                     let gone = carry_launch(&t, &self.timeline, &mut self.launch);
                     self.launch_q = t.quantize;
                     self.retain_cc_state(&t);
+                    carry_cc_sent(&t, &self.timeline, &mut self.cc_sent, &mut self.cc_tmp);
                     mark_unfed(&mut self.graph.inserts, &t.unfed);
                     let old = std::mem::replace(&mut self.timeline, t);
                     match gone {
@@ -2789,12 +2880,16 @@ impl Rt {
                     // its parameter only while STOPPED, and is audible there through
                     // auditions and the typing piano)
                     self.settle_automation();
+                    // controller lanes: the instruments start where the song is (the value of
+                    // the last lane before this point), not where the last pass left them
+                    self.chase_ccs(from, 0);
                     self.jump();
                 }
                 Cmd::EndTake { stop, fallback_skip, pdc } => self.end_take(stop, fallback_skip, pdc),
                 Cmd::LoopTo(from) => {
                     if self.playing {
                         self.session_shift(from - self.beat);
+                        self.chase_ccs(from, 0);
                     }
                     self.beat = from;
                 }
@@ -3146,6 +3241,9 @@ impl Rt {
                     self.shared.pat_count.store(count.to_bits(), Relaxed);
                     if id.is_some() {
                         self.stop_transport_preview();
+                        // the loop's controller lanes send their value at its first block
+                        let n = self.timeline.cc_slots.len().min(self.cc_sent.len());
+                        self.cc_sent[..n].fill(f32::NAN);
                         self.pat_beat = if from.is_finite() { from.max(0.0) } else { 0.0 };
                         self.shared.pat_beat.store(self.pat_beat.to_bits(), Relaxed);
                         // the pattern loop starts its own clock (a jump inside re-sends it)
@@ -3436,6 +3534,29 @@ impl Rt {
         // echo repeats of the passes before this one (never of a pass before the first)
         let r_echo = ((b0 - pat.tail) / span).floor() as i64;
         let first = -self.pat_pass;
+        // the controller lanes first (a note starting with a move hears it), each pass's
+        // window of the loop range
+        if !pat.ccs.is_empty() {
+            let mut sink = CcSink {
+                voices: &mut self.voices,
+                synths: &mut self.synths,
+                plugs: &mut self.plugs,
+                midi_out_tx: &mut self.midi_out_tx,
+                block_t0: self.block_t0,
+                sr: self.sr,
+                preroll: self.preroll,
+            };
+            for r in r0..=r1 {
+                let off = r as f64 * span - la; // pattern beat `p` is at loop position `off + p`
+                let (p0, p1) = ((b0 - off).max(la), (b1 - off).min(lb));
+                for l in &pat.ccs {
+                    let (Some(ch), Some(sent)) = (tl.chans.get(l.chan), self.cc_sent.get_mut(l.slot)) else { continue };
+                    lane_moves(l, p0, p1, sent, ch.midi_out.is_some(), |t, v| {
+                        sink.send(ch, skip + ((off + t - b0) / bps).max(0.0) as u32, l.cc, v)
+                    });
+                }
+            }
+        }
         // slide notes after the notes they bend (a slide moves what has started by then)
         for slides in [false, true] {
             for r in r_echo.min(r0).max(first)..=r1 {
@@ -4070,6 +4191,8 @@ impl Rt {
                         self.beat = ls;
                         self.wrapped = Some((ls, le));
                         self.session_shift(ls - le);
+                        // the loop's start: the lanes' values there, sent where the next pass begins
+                        self.chase_ccs(ls, p as u32);
                         // loop recording: a NaN frame tells the engine a new pass (take) begins
                         if self.shared.recording.load(Relaxed) && self.record.slots() >= 2 {
                             let _ = self.record.push(f32::NAN);
@@ -4514,6 +4637,7 @@ impl Rt {
             comp_r: &mut self.comp_r,
             swap_l: &mut self.swap_l,
             swap_r: &mut self.swap_r,
+            cc_sent: &mut self.cc_sent,
             sr,
             preroll: self.preroll,
             block_t0: self.block_t0,
@@ -4653,6 +4777,7 @@ struct ClipSched<'a> {
     comp_r: &'a mut [f32],
     swap_l: &'a mut [f32],
     swap_r: &'a mut [f32],
+    cc_sent: &'a mut [f32],
     sr: f32,
     preroll: usize,
     block_t0: Instant,
@@ -4695,6 +4820,33 @@ impl ClipSched<'_> {
                 let hi = b1.min(c.end + tail);
                 let r0 = ((lo - base - tail) / pat.len).floor() as i64 - 1;
                 let r1 = ((hi - base) / pat.len).floor() as i64;
+                // the controller lanes first: a note starting with a move hears it (a voice reads
+                // its CCs as it starts). Inside the clip only: a lane has no echo tail
+                let (cl, ch_hi) = (b0.max(c.start), b1.min(c.end));
+                if !pat.ccs.is_empty() && ch_hi > cl {
+                    let mut sink = CcSink {
+                        voices: &mut *self.voices,
+                        synths: &mut *self.synths,
+                        plugs: &mut *self.plugs,
+                        midi_out_tx: &mut *self.midi_out_tx,
+                        block_t0: self.block_t0,
+                        sr,
+                        preroll: self.preroll,
+                    };
+                    let audible = self.graph.tracks.get(c.track).is_some_and(|t| t.on);
+                    for r in ((cl - base) / pat.len).floor() as i64..=((ch_hi - base) / pat.len).floor() as i64 {
+                        let off = base + r as f64 * pat.len;
+                        let (p0, p1) = ((cl - off).max(0.0), (ch_hi - off).min(pat.len));
+                        for l in &pat.ccs {
+                            let (Some(ch), Some(sent)) = (tl.chans.get(l.chan), self.cc_sent.get_mut(l.slot)) else { continue };
+                            // a muted track's routed-out channel says nothing to the gear
+                            if ch.midi_out.is_some() && !audible {
+                                continue;
+                            }
+                            lane_moves(l, p0, p1, sent, ch.midi_out.is_some(), |t, v| sink.send(ch, delay_of(off + t), l.cc, v));
+                        }
+                    }
+                }
                 // slide notes after the notes they bend (a slide moves what has started by then)
                 for slides in [false, true] {
                     for r in r0..=r1 {
@@ -5179,6 +5331,114 @@ const MOUT_OFFS_MAX: usize = 4096;
 /// calls it while `self.timeline` is borrowed, so only the fields it needs are taken). A
 /// full ring drops the message — never blocks the callback; with no ring wired there is
 /// nothing to do.
+/// Where a controller lane's moves go: the channel's instrument (a plugin or Chop instance by
+/// its event queue, sample-accurately; the Keys voices from the block they fall in; a synth's
+/// mod wheel) or, for a channel routed out, MIDI out.
+struct CcSink<'a> {
+    voices: &'a mut VoicePool,
+    synths: &'a mut SynthBank,
+    plugs: &'a mut PlugBank,
+    midi_out_tx: &'a mut Option<rtrb::Producer<crate::midi::MidiOutEv>>,
+    block_t0: Instant,
+    sr: f32,
+    preroll: usize,
+}
+
+impl CcSink<'_> {
+    fn send(&mut self, ch: &ChanRt, delay: u32, cc: u8, v: f32) {
+        if ch.frozen {
+            return;
+        }
+        if let Some(och) = ch.midi_out {
+            // muted pre-roll says nothing to the gear (as with its notes)
+            if self.preroll == 0 {
+                let value = (v * 127.0).round().clamp(0.0, 127.0) as u8;
+                mout(self.midi_out_tx, self.block_t0, self.sr, delay, ch.id, crate::midi::MidiOutEv::control(och, cc, value));
+            }
+            return;
+        }
+        match ch.kind {
+            VoiceKind::Plugin => {
+                if let Some(s) = self.plugs.get(ch.id) {
+                    s.cc_at(delay, cc, v);
+                }
+            }
+            VoiceKind::Synth => {
+                if cc == crate::plug::CC_MOD_WHEEL {
+                    if let Some(s) = self.synths.get(ch.id) {
+                        s.set_wheel(v);
+                    }
+                }
+            }
+            _ => self.voices.set_cc_chan(ch.id, cc, v),
+        }
+    }
+}
+
+/// The moves of lane `l` over its pattern beats `[p0, p1)`: its value at each of its own
+/// points and on the [`CC_GRID`] between them, handed to `emit` (pattern beat, value) when it
+/// differs from what was sent last (`sent`, NaN = nothing yet: the value at `p0` goes out
+/// first). `quant`: compare as 7-bit MIDI values (a channel routed out sends no repeats).
+fn lane_moves(l: &CcLaneRt, p0: f64, p1: f64, sent: &mut f32, quant: bool, mut emit: impl FnMut(f64, f32)) {
+    if !(p1 > p0) || l.points.is_empty() {
+        return;
+    }
+    let val = |t: f64| {
+        let v = crate::model::points_value_at(&l.points, t).unwrap_or(0.0);
+        if quant {
+            (v * 127.0).round() / 127.0
+        } else {
+            v
+        }
+    };
+    let mut put = |t: f64, sent: &mut f32| {
+        let v = val(t);
+        if sent.is_nan() || (v - *sent).abs() > CC_EPS {
+            emit(t, v);
+            *sent = v;
+        }
+    };
+    if sent.is_nan() {
+        put(p0, sent);
+    }
+    // the span is half-open: a point or grid step on `p0` is this span's (the span before
+    // ended short of it)
+    let mut k = (p0 / CC_GRID).ceil() as i64;
+    while (k as f64) * CC_GRID < p0 {
+        k += 1;
+    }
+    let mut i = l.points.partition_point(|q| q.t < p0);
+    loop {
+        let tg = k as f64 * CC_GRID;
+        let tp = l.points.get(i).map_or(f64::INFINITY, |q| q.t);
+        let t = tg.min(tp);
+        if t >= p1 {
+            break;
+        }
+        if tg <= t {
+            k += 1;
+        }
+        // every point at this time (a jump's two): the value after them
+        while l.points.get(i).is_some_and(|q| q.t <= t) {
+            i += 1;
+        }
+        put(t, sent);
+    }
+}
+
+/// Keeps what each controller lane slot sent across a timeline swap (matched by channel id
+/// and CC; a new slot starts unsent). `tmp` is scratch as long as `sent`.
+fn carry_cc_sent(new: &Timeline, old: &Timeline, sent: &mut [f32], tmp: &mut [f32]) {
+    let n = new.cc_slots.len().min(sent.len()).min(tmp.len());
+    for (k, &(id, cc, _)) in new.cc_slots.iter().take(n).enumerate() {
+        tmp[k] = match old.cc_slots.binary_search_by(|&(i, c, _)| (i, c).cmp(&(id, cc))) {
+            Ok(j) if j < sent.len() => sent[j],
+            _ => f32::NAN,
+        };
+    }
+    sent[..n].copy_from_slice(&tmp[..n]);
+}
+
 fn mout(
     tx: &mut Option<rtrb::Producer<crate::midi::MidiOutEv>>,
     t0: std::time::Instant,

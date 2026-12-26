@@ -339,8 +339,30 @@ pub struct VoicePool {
     /// events), Velocity Morph's amount (Chop Multi sets it; 0 elsewhere), and each voice's SFZ
     /// extras (filter, envelopes, live CC, Morph EQ), slot for slot with `voices`.
     cc: crate::keys::CcState,
+    /// Per channel: the CCs its pattern controller lanes sent (they win over `cc` for that
+    /// channel's voices until a live move of the same CC). Room for [`CHAN_CC_MAX`] channels,
+    /// made in `new`.
+    chan_cc: Vec<(Id, crate::keys::CcState)>,
     morph: f32,
     kx: Vec<crate::keys::VoiceX>,
+}
+
+/// Channels whose controller lanes the voice pool keeps apart (a lane of one more channel
+/// takes the place of the first).
+const CHAN_CC_MAX: usize = 64;
+
+/// The CCs channel `id`'s voices read: the live ones, with its lanes' over them.
+fn cc_of(live: &crate::keys::CcState, chans: &[(Id, crate::keys::CcState)], id: Id) -> crate::keys::CcState {
+    let Some((_, own)) = chans.iter().find(|(c, _)| *c == id) else { return *live };
+    let mut m = *live;
+    let mut bits = own.set;
+    while bits != 0 {
+        let k = bits.trailing_zeros() as usize;
+        m.v[k] = own.v[k];
+        bits &= bits - 1;
+    }
+    m.set |= own.set;
+    m
 }
 
 /// A live note's length: it lasts until its key comes up.
@@ -430,6 +452,7 @@ impl VoicePool {
             res_fx: Vec::new(),
             res_onset: None,
             cc: crate::keys::CcState::default(),
+            chan_cc: Vec::with_capacity(CHAN_CC_MAX),
             morph: 0.0,
             kx: vec![crate::keys::VoiceX::default(); MAX_VOICES],
         }
@@ -440,8 +463,32 @@ impl VoicePool {
     pub fn set_cc(&mut self, cc: u8, value: f32) {
         if cc == 121 {
             self.cc.reset();
+            self.chan_cc.iter_mut().for_each(|(_, s)| s.reset());
         } else {
             self.cc.set(cc, value);
+            // the newest move wins: a live one takes the CC back from a channel's lane
+            if cc < 128 {
+                self.chan_cc.iter_mut().for_each(|(_, s)| s.set &= !(1u128 << cc));
+            }
+        }
+    }
+
+    /// A controller lane of channel `id` moved CC `cc` to `value` (0..1): its Keys voices
+    /// follow it from this block (the newest move wins over a live one). Allocation-free.
+    pub fn set_cc_chan(&mut self, id: Id, cc: u8, value: f32) {
+        if cc >= 128 || !value.is_finite() {
+            return;
+        }
+        if let Some((_, s)) = self.chan_cc.iter_mut().find(|(c, _)| *c == id) {
+            s.set(cc, value);
+            return;
+        }
+        let mut s = crate::keys::CcState::default();
+        s.set(cc, value);
+        if self.chan_cc.len() < self.chan_cc.capacity() {
+            self.chan_cc.push((id, s));
+        } else if let Some(first) = self.chan_cc.first_mut() {
+            *first = (id, s);
         }
     }
 
@@ -584,7 +631,7 @@ impl VoicePool {
         let sw = self.switch(ch.id).or(ch.keys_sw);
         let rr = self.rr[v.key as usize & 127];
         let (dest, chan, key, pan, vel, string) = (v.dest, v.chan, v.key, v.pan, v.note_vel, v.string);
-        let (cc, morph) = (self.cc, self.morph);
+        let (cc, morph) = (cc_of(&self.cc, &self.chan_cc, ch.id), self.morph);
         bank.pick_cc(crate::sfz::Trigger::Release, key, vel, rr, rand, sw, ch.keys_dynamics, held, &cc, morph, |h| {
             if let Some(i) = self.keys_zone(ch, &bank, chan, dest, 0, NoteEnd::Natural, key, vel, 1.0, pan, h, true) {
                 self.voices[i].string = string;
@@ -663,7 +710,8 @@ impl VoicePool {
         v.k_tone = ch.keys_knobs.tone;
         v.k_width = ch.keys_knobs.width;
         v.k_noise = ch.keys_knobs.noise;
-        let x = crate::keys::VoiceX::start(bank, z, &h, key, vel, rel, &self.cc, self.sr);
+        let cc = cc_of(&self.cc, &self.chan_cc, ch.id);
+        let x = crate::keys::VoiceX::start(bank, z, &h, key, vel, rel, &cc, self.sr);
         if x.morph_gain != 1.0 {
             self.voices[i].vel *= x.morph_gain;
         }
@@ -694,6 +742,8 @@ impl VoicePool {
     pub fn remap(&mut self, chans: &[ChanRt]) {
         // the project's articulation is the truth again: a keyswitch played live lasts until the next edit
         self.switches = [(NO_ID, 0); 16];
+        // a removed channel's lane values go with it
+        self.chan_cc.retain(|(id, _)| chans.iter().any(|c| c.id == *id));
         for v in self.voices.iter_mut().filter(|v| v.alive && v.chan != NO_CHAN) {
             match chans.iter().position(|c| c.id == v.chan_id) {
                 Some(i) => v.chan = i,
@@ -908,7 +958,7 @@ impl VoicePool {
                     })
                 });
                 let mut first = None;
-                let (cc, morph) = (self.cc, self.morph);
+                let (cc, morph) = (cc_of(&self.cc, &self.chan_cc, ch.id), self.morph);
                 bank.pick_cc(crate::sfz::Trigger::Attack, key, vel, rr, rand, sw, ch.keys_dynamics, 0.0, &cc, morph, |h| {
                     let i = self.keys_zone(ch, &bank, idx, dest, delay, end, key, vel, gain, pan, h, false);
                     if let Some(i) = i {
@@ -1190,7 +1240,7 @@ impl VoicePool {
                 let x = &mut self.kx[vi];
                 let extra = x.on;
                 if extra {
-                    x.eval(z, &bank.curves, &self.cc, sr);
+                    x.eval(z, &bank.curves, &cc_of(&self.cc, &self.chan_cc, v.chan_id), sr);
                 }
                 let (f_glide, f_max) = (1.0 - (-1.0 / (0.001 * sr)).exp(), 0.45 * sr);
                 for i in start..n {
@@ -1837,5 +1887,33 @@ mod resonator_pool_tests {
         pool.res_onset = Some(crate::resonator::Params { exciter: 1, ..ch.res });
         assert!(pool.note(&ch, 0, Dest::Track(0), 0, NoteEnd::Timed(1.0), 60, 0.8, 1.0, 0.0, 0.0));
         assert!(pool.res_onset.is_none(), "taken by the note");
+    }
+}
+
+#[cfg(test)]
+mod chan_cc_tests {
+    use super::*;
+
+    #[test]
+    fn a_channels_lane_wins_for_its_voices_until_a_live_move_of_that_cc() {
+        let mut p = VoicePool::new(48_000.0);
+        p.set_cc(74, 0.2);
+        p.set_cc(11, 0.9);
+        p.set_cc_chan(5, 74, 0.8);
+        let (a, b) = (cc_of(&p.cc, &p.chan_cc, 5), cc_of(&p.cc, &p.chan_cc, 6));
+        assert_eq!((a.v[74], a.v[11], b.v[74]), (0.8, 0.9, 0.2), "the lane's channel only");
+        assert!(a.live(74) && a.live(11));
+        // the newest move wins: a live one takes the CC back
+        p.set_cc(74, 0.4);
+        assert_eq!(cc_of(&p.cc, &p.chan_cc, 5).v[74], 0.4);
+        // reset all controllers resets the lanes' too
+        p.set_cc_chan(5, 74, 0.8);
+        p.set_cc(121, 0.0);
+        assert!(!cc_of(&p.cc, &p.chan_cc, 5).live(74));
+        // a full table reuses a slot rather than allocating
+        for id in 0..(CHAN_CC_MAX as Id + 10) {
+            p.set_cc_chan(100 + id, 1, 0.5);
+        }
+        assert_eq!(p.chan_cc.len(), CHAN_CC_MAX);
     }
 }
