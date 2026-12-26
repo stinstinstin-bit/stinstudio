@@ -288,12 +288,13 @@ impl Engine {
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
                 if let Some((r, _, _)) = t.rec.as_mut() {
                     if this_loop {
-                        r.note_on(beat, key, vel);
+                        // the note keeps the device's MIDI channel (a Chop Multi's parts pick by it)
+                        r.note_on_from(beat, key, vel, None, mch);
                         t.played = true;
                     }
                 }
             }
-            MidiMsg::NoteOff { key, .. } => {
+            MidiMsg::NoteOff { ch: mch, key } => {
                 let Some(chan) = chan else { return };
                 mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None, mch: 0 });
                 let mut t = self.midi_take.lock();
@@ -301,7 +302,7 @@ impl Engine {
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
                 if let Some((r, _, _)) = t.rec.as_mut() {
                     if this_loop {
-                        r.note_off(beat, key);
+                        r.note_off_from(beat, key, None, mch);
                     }
                 }
             }

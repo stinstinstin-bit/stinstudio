@@ -175,6 +175,7 @@ pub fn hosted_chan(id: crate::model::Id, audio: Option<Arc<Audio>>, smp: SmpRt, 
         home: 0,
         func: crate::model::ChanFunc::default(),
         frozen: false,
+        outs: [None; crate::processor::MAX_AUX_OUTS],
     }
 }
 

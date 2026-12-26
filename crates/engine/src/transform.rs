@@ -517,6 +517,8 @@ pub fn arpeggiate(notes: &mut Vec<Note>, roots: &[(Id, u8)], mode: &str, rate: f
                 slide: false,
                 muted: false,
                 lyric: if i == 0 { syllable.clone() } else { None },
+                // each slice on its key's note's MIDI channel
+                mch: from[j].mch,
             });
             i += 1;
             t = start + i as f32 * rate;
@@ -585,6 +587,7 @@ pub fn euclidean_fill(notes: &mut Vec<Note>, ch: Id, k: u32, n: u32, rotate: i32
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             });
             hits += 1;
         }
@@ -675,6 +678,7 @@ pub fn melody(notes: &mut Vec<Note>, ch: Id, key_scale: (u8, u32), bars: u32, sp
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             });
         }
     }
@@ -900,6 +904,7 @@ pub fn progression(notes: &mut Vec<Note>, ch: Id, key: u8, scale_id: u32, degree
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             });
         }
     }
@@ -940,6 +945,7 @@ pub fn chord(notes: &mut Vec<Note>, all: &[Note], key_scale: Option<(u8, u32)>, 
         let step = notes[i].step;
         let len = notes[i].len;
         let vel = (notes[i].v * 0.9).clamp(0.05, 1.0);
+        let mch = notes[i].mch;
         let Some(root) = notes[i].p.or_else(|| roots.iter().find(|(id, _)| *id == cid).map(|(_, r)| *r)) else {
             continue;
         };
@@ -977,6 +983,8 @@ pub fn chord(notes: &mut Vec<Note>, all: &[Note], key_scale: Option<(u8, u32)>, 
                     slide: false,
                     muted: false,
                     lyric: None,
+                    // the chord's tones on the root's MIDI channel
+                    mch,
                 });
             }
         }
@@ -992,7 +1000,7 @@ mod tests {
     use super::*;
 
     fn note(ch: Id, step: f32, v: f32) -> Note {
-        Note { ch, step, len: 1.0, p: Some(60), v, trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None }
+        Note { ch, step, len: 1.0, p: Some(60), v, trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None, mch: 0 }
     }
 
     #[test]
@@ -1054,6 +1062,7 @@ mod tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         }];
         quantize(a, 1.0, 1.0, Some((0, 1)), &[(1, 60)]);
         assert_eq!(a[0].p, Some(60));
@@ -1070,6 +1079,7 @@ mod tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         }];
         quantize(b, 1.0, 1.0, Some((0, 1)), &[(1, 60)]);
         assert_eq!(b[0].p, Some(62));
@@ -1087,6 +1097,7 @@ mod tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         }];
         quantize(c, 1.0, 1.0, Some((0, 1)), &[(1, 60)]);
         assert_eq!(c[0].p, Some(65));
@@ -1112,6 +1123,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
         ];
         strum(s, 0.25, 0.0, false);
@@ -1137,6 +1149,7 @@ mod tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         }];
         quantize(a, 1.0, 1.0, Some((1, 3)), &[]);
         assert_eq!(a[0].p, Some(125));
@@ -1153,6 +1166,7 @@ mod tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         }];
         quantize(b, 1.0, 1.0, Some((11, 3)), &[]);
         assert_eq!(b[0].p, Some(1));
@@ -1211,6 +1225,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
             Note {
                 ch: 1,
@@ -1224,6 +1239,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
         ];
         strum(notes, 0.25, 0.05, false);
@@ -1313,6 +1329,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
             Note {
                 ch: 1,
@@ -1326,6 +1343,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
         ];
         strum(notes, 0.25, 0.0, false);
@@ -1422,6 +1440,7 @@ mod tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         }];
         chord(notes, &notes.clone(), Some(a_minor()), "diatonic", &[(1, 60)]);
         let ps: Vec<u8> = notes.iter().map(|n| n.p.unwrap()).collect();
@@ -1439,6 +1458,7 @@ mod tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         }];
         chord(notes, &notes.clone(), Some(a_minor()), "diatonic", &[(1, 60)]);
         assert_eq!(notes.len(), 1);
@@ -1459,6 +1479,7 @@ mod tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         }];
         chord(notes, &notes.clone(), Some(a_minor()), "min7", &[(1, 60)]);
         let ps: Vec<u8> = notes.iter().map(|n| n.p.unwrap()).collect();
@@ -1482,6 +1503,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
             Note {
                 ch: 2,
@@ -1495,6 +1517,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
         ];
         chord(notes, &notes.clone(), Some(a_minor()), "diatonic", &[(1, 60), (2, 60)]);
@@ -1520,6 +1543,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
             Note {
                 ch: 1,
@@ -1533,6 +1557,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
             Note {
                 ch: 1,
@@ -1546,6 +1571,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
         ];
         chord(notes, &notes.clone(), Some(a_minor()), "diatonic", &[(1, 60)]);
@@ -1572,6 +1598,7 @@ mod tests {
             slide: false,
             muted: false,
             lyric: None,
+            mch: 0,
         }];
         chord(notes, &notes.clone(), Some(a_minor()), "maj", &[(1, 60)]);
         assert_eq!(notes[0].p, None);
@@ -1596,6 +1623,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
             Note {
                 ch: 2,
@@ -1609,6 +1637,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
         ];
         chord(notes, &notes.clone(), Some(a_minor()), "diatonic", &[(1, 60), (2, 59)]);
@@ -1724,6 +1753,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
             Note {
                 ch: 1,
@@ -1737,6 +1767,7 @@ mod tests {
                 slide: false,
                 muted: false,
                 lyric: None,
+                mch: 0,
             },
         ];
         strum(s, 0.25, 0.05, false);

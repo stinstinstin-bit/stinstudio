@@ -29,7 +29,7 @@ import { HarmonizeDialog, type HarmonizeRequest } from './HarmonizeDialog';
 
 /** The project key/scale as a setKey op (the roll header's key selectors commit it). */
 import {
-  applyProps, fineLine, fineOf, fineText, fitRange, fmtLen, fmtStart, followPage, invertSelection, laneStemAt, legato, MAX_STEP, notesSpan, nudgeNotes, nudgeVelocity, panLine, pasteStart, stretchNotes, velocityLine,
+  applyProps, fineLine, fineOf, fineText, fitRange, fmtLen, fmtStart, followPage, invertSelection, laneStemAt, legato, MAX_STEP, noteChannels, notesSpan, nudgeNotes, nudgeVelocity, panLine, pasteStart, setNoteChannel, stretchNotes, velocityLine,
   parseKey, parseLen, parseStart, quantizeStarts, readProps, wheelNotches,
 } from '../lib/rollEdit';
 import { commit, Gesture, wheelEdit } from '../state/edit';
@@ -97,7 +97,11 @@ const TOOLS: { id: Tool; key: string; label: Parameters<typeof t>[0]; icon: stri
   { id: 'stamp', key: 'c', label: 'b.pe.tool.stamp', icon: 'M5 14h3v6H5z M10.5 11h3v9h-3z M16 8h3v12h-3z', tip: 'b.pe.tool.stamp.tip' },
 ];
 
+/** MIDI channels 0..15 (shown 1..16), for a note's channel. */
+const MIDI_CHANS = Array.from({ length: 16 }, (_, k) => k);
+
 /** The Piano roll window (shown while `U.rollWin` is set and there is a pattern and a channel). `docked`: laid out under the Playlist. */
+
 export function PianoRoll(props: { z: number; docked?: boolean }) {
   // a failure of the window itself (its title bar, its body) keeps a frame that moves and closes
   return (
@@ -1127,8 +1131,14 @@ function Roll(props: { z: number; docked?: boolean }) {
       }), t(on ? 'b.pr.toSlide' : 'b.pr.toNormal'));
       say(t(on ? 'b.pr.slideSet' : 'b.pr.slideCleared', { x: notesText(pp.idx.length) }));
     };
-    // four field rows: start, length, key and the lyric line
-    const W = 252, H = 26 + (pp.idx.length > 1 ? 18 : 0) + 72 + 4 * 27 + (pp.idx.some(i => notesRaw()[i]?.trig) ? 27 : 0) + 36 + 18;
+    // the notes' MIDI channel (engine `Note::mch`, 0..15 shown 1..16): set on every note at once, one undo step
+    const chans = () => noteChannels(notesRaw(), pp.idx);
+    const setChan = (m: number) => {
+      commitNotes(setNoteChannel(notesRaw(), pp.idx, m), t('b.pr.pChanUndo'));
+      say(t('b.pr.pChanSet', { x: notesText(pp.idx.length), n: m + 1 }));
+    };
+    // five field rows: start, length, key, the lyric line and the MIDI channel
+    const W = 252, H = 26 + (pp.idx.length > 1 ? 18 : 0) + 72 + 5 * 27 + (pp.idx.some(i => notesRaw()[i]?.trig) ? 27 : 0) + 36 + 18;
     const place = () => {
       const n = lead(), G = geo(), { w, h } = size();
       if (!n) return { left: 0, top: 0 };
@@ -1218,6 +1228,14 @@ function Roll(props: { z: number; docked?: boolean }) {
         </Show>
         {field('key', 'b.pr.pKey', 'b.pr.pKeyTip')}
         {field('lyric', 'b.pr.pLyric', 'b.pr.pLyricTip')}
+        <label class="rpf" title={t('b.pr.pChanTip')}>
+          <span>{t('b.pr.pChan')}</span>
+          <select class="sel" name="mch" value={chans().size === 1 ? String([...chans()][0]) : ''}
+            onChange={e => { const v = e.currentTarget.value; if (v !== '') setChan(+v); }}>
+            <Show when={chans().size > 1}><option value="">{t('b.pr.pMixed')}</option></Show>
+            <For each={MIDI_CHANS}>{m => <option value={String(m)}>{t('b.pr.chShort', { n: m + 1 })}</option>}</For>
+          </select>
+        </label>
         <div class="rpbtns">
           <button class="smallbtn" type="button" title={t('b.pr.pResetTip')} disabled={!changed()} onClick={reset}>{t('b.pr.pReset')}</button>
           <button class="smallbtn primary" type="button" title={t('b.pr.pAcceptTip')} onClick={accept}>{t('b.pr.pAccept')}</button>

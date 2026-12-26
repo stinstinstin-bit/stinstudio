@@ -19,14 +19,21 @@ use super::parts::{Parts, MAX_PARTS};
 
 /// Part level and pan glide to a new setting with this time constant (no click on a mute).
 const PART_GLIDE_S: f32 = 0.02;
-/// Note ids whose MIDI channel the host told before their note-on arrives.
-const NOTE_CHANS: usize = 32;
+/// Note ids whose MIDI channel the host told before their note-on arrives (a block of a dense
+/// pattern on other channels than 1 tells this many at most before the notes start).
+const NOTE_CHANS: usize = 128;
 
 pub struct Classic {
     pool: Option<Box<VoicePool>>,
+    /// The pool's outputs: Main (track 0) and each part's own output (track `1 + i`).
     tracks: Vec<(Vec<f32>, Vec<f32>)>,
     click: Vec<f32>,
-    dirty: [bool; 1],
+    dirty: [bool; 1 + MAX_PARTS],
+    /// Each part's own output for the block being rendered (Multi's parts with their own
+    /// outputs), and whether anything played into it this block.
+    pub aux: Vec<(Vec<f32>, Vec<f32>)>,
+    pub aux_on: [bool; MAX_PARTS],
+    block_n: usize,
     live: [i32; 128],
     live_on: [bool; 128],
     live_chan: [usize; 128],
@@ -89,7 +96,10 @@ impl Classic {
             pool: None,
             tracks: Vec::new(),
             click: Vec::new(),
-            dirty: [false],
+            dirty: [false; 1 + MAX_PARTS],
+            aux: Vec::new(),
+            aux_on: [false; MAX_PARTS],
+            block_n: 0,
             live: [0; 128],
             live_on: [false; 128],
             live_chan: [0; 128],
@@ -146,7 +156,9 @@ impl Classic {
     /// Allocates the pool and its buffers (off the audio thread).
     pub fn prepare(&mut self, sr: f32, max_block: usize) {
         self.pool = Some(Box::new(VoicePool::new(sr)));
-        self.tracks = vec![(vec![0.0; max_block], vec![0.0; max_block])];
+        self.tracks = (0..1 + MAX_PARTS).map(|_| (vec![0.0; max_block], vec![0.0; max_block])).collect();
+        self.aux = (0..MAX_PARTS).map(|_| (vec![0.0; max_block], vec![0.0; max_block])).collect();
+        self.aux_on = [false; MAX_PARTS];
         self.click = vec![0.0; max_block];
         self.live_on = [false; 128];
         self.sr = sr;
@@ -256,7 +268,9 @@ impl Classic {
                         } else if let Some(n) = if p == 0 { self.rr.next(tk) } else { self.part_rr[p].next(tk) } {
                             pool.set_round_robin(tk, n);
                         }
-                        if pool.note_on(&h.chans[p], p, Dest::Track(0), tk, vel) {
+                        // a part with its own output plays into it (the pool's track `1 + p`)
+                        let out = if self.parts.p[p].own { 1 + p } else { 0 };
+                        if pool.note_on(&h.chans[p], p, Dest::Track(out), tk, vel) {
                             started |= 1 << p;
                             self.live_key[k][p] = tk;
                         }
@@ -338,8 +352,9 @@ impl Classic {
         self.live_parts = [0; 128];
     }
 
-    /// Adds `l.len()` samples of the pool.
-    pub fn render(&mut self, h: &mut Hosted, l: &mut [f32], r: &mut [f32], bpm: f64) {
+    /// Adds `l.len()` samples of the pool, from frame `at` of the block: Main into `l`/`r`, the
+    /// parts with their own outputs into [`Self::aux`].
+    pub fn render(&mut self, h: &mut Hosted, l: &mut [f32], r: &mut [f32], bpm: f64, at: usize) {
         let Some(pool) = self.pool.as_mut() else { return };
         let n = l.len().min(self.click.len());
         // Multi's parts: each part's level and pan glide toward their settings across the piece
@@ -359,15 +374,42 @@ impl Classic {
                 self.part_pan[i] = pn;
             }
         }
+        // Main is always read (exactly as before parts had outputs); an own output only when
+        // a voice played into it
         let (tl, tr) = &mut self.tracks[0];
         tl[..n].fill(0.0);
         tr[..n].fill(0.0);
+        for t in 1..self.tracks.len() {
+            if self.dirty[t] {
+                let (tl, tr) = &mut self.tracks[t];
+                tl[..n].fill(0.0);
+                tr[..n].fill(0.0);
+            }
+        }
+        self.dirty = [false; 1 + MAX_PARTS];
         self.click[..n].fill(0.0);
         pool.render(n, &mut self.tracks, &mut [], &mut self.click[..n], &h.chans, &mut self.dirty, bpm);
         let (tl, tr) = &self.tracks[0];
         for i in 0..n {
             l[i] += tl[i];
             r[i] += tr[i];
+        }
+        let full = self.block_n;
+        for p in 0..MAX_PARTS.min(self.aux.len()) {
+            if !self.dirty[1 + p] || at + n > full {
+                continue;
+            }
+            let (al, ar) = &mut self.aux[p];
+            if !self.aux_on[p] {
+                al[..full].fill(0.0);
+                ar[..full].fill(0.0);
+                self.aux_on[p] = true;
+            }
+            let (tl, tr) = &self.tracks[1 + p];
+            for i in 0..n {
+                al[at + i] += tl[i];
+                ar[at + i] += tr[i];
+            }
         }
     }
 
@@ -376,6 +418,8 @@ impl Classic {
     #[allow(clippy::too_many_arguments)]
     pub fn process(&mut self, h: &mut Hosted, events: &[InstEvent], l: &mut [f32], r: &mut [f32], bpm: f64, slices: bool, o: &Offsets) {
         let n = l.len();
+        self.block_n = n.min(self.click.len());
+        self.aux_on = [false; MAX_PARTS];
         let mut at = 0;
         let mut k = 0;
         while at < n || k < events.len() {
@@ -387,7 +431,7 @@ impl Classic {
                 break;
             }
             let end = events.get(k).map_or(n, |e| (e.offset as usize).min(n));
-            self.render(h, &mut l[at..end], &mut r[at..end], bpm);
+            self.render(h, &mut l[at..end], &mut r[at..end], bpm, at);
             at = end;
         }
     }

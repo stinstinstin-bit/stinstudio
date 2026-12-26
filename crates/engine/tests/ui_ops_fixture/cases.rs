@@ -654,6 +654,35 @@ pub fn cases() -> Vec<Case> {
         "putChannel refuses an unknown insert",
         vec![Op::PutChannel { channel: Channel { insert: Some(9), ..chan(Channel::sampler(33, "Kick", "#d9678f", 10)) }, index: None }],
     ));
+    // a Chop part with its own output: it names a mixer insert, and goes back to Main with it
+    let chop_out = |out: Id| {
+        chan(Channel::new(
+            33,
+            "Chop",
+            "#d9678f",
+            ChannelSrc::Sample {
+                source: 10,
+                sampler: SamplerState::default(),
+                slices: vec![],
+                chop: Some(ChopState {
+                    multi: Some(Box::new(ChopMulti {
+                        sfz: String::new(),
+                        part: ChopPartSet { level: -3.0, ..Default::default() },
+                        parts: vec![ChopPart { set: ChopPartSet { out: Some(out), ..Default::default() }, sfz: String::new() }],
+                        ..Default::default()
+                    })),
+                    ..Default::default()
+                }),
+            },
+        ))
+    };
+    c.push(("main", "putChannel routes a Chop part to its own insert", vec![Op::PutChannel { channel: chop_out(2), index: None }]));
+    c.push(("main", "putChannel refuses a Chop part on an unknown insert", vec![Op::PutChannel { channel: chop_out(9), index: None }]));
+    c.push((
+        "main",
+        "removeInsert sends a Chop part on it back to Main",
+        vec![Op::PutChannel { channel: chop_out(2), index: None }, Op::RemoveInsert { id: 2 }],
+    ));
     c.push((
         "main",
         "putChannel refuses a broken sampler range",
@@ -1026,6 +1055,30 @@ pub fn cases() -> Vec<Case> {
                 verb: TransformVerb::Arpeggiate { mode: "upDown".into(), rate: 0.5, gate: 0.5, octaves: 2 },
                 seed: None,
                 select: Some(TransformSelect::Range { from: 0.0, to: 32.0, ch: Some(31) }),
+            },
+        ],
+    ));
+    // a note's MIDI channel: kept by a put, by the chord's added tones (the root's) and by the
+    // arpeggio's slices (each its key's note's)
+    let tagged = pat(
+        40,
+        "Tagged",
+        4.0,
+        4.0,
+        vec![Note { mch: 2, ..Note::new(31, 0.0, 4.0, Some(60)) }, Note { mch: 5, ..Note::new(31, 8.0, 4.0, Some(62)) }],
+    );
+    c.push(("main", "putPattern keeps each note's MIDI channel", vec![Op::PutPattern { pattern: tagged.clone() }]));
+    c.push((
+        "main",
+        "chord and arpeggiate keep the notes' MIDI channels",
+        vec![
+            Op::PutPattern { pattern: tagged },
+            Op::TransformNotes { pattern: 40, verb: TransformVerb::Chord { harmony: "maj".into() }, seed: None, select: None },
+            Op::TransformNotes {
+                pattern: 40,
+                verb: TransformVerb::Arpeggiate { mode: "up".into(), rate: 1.0, gate: 0.5, octaves: 1 },
+                seed: None,
+                select: None,
             },
         ],
     ));

@@ -182,8 +182,9 @@ export interface ChopMemory {
 }
 /** How one part of a Chop Multi listens and sounds (`model::ChopPartSet`; absent fields at their defaults): `chan` the
  *  MIDI channel 1..16 it answers (0 / absent: any), `lokey`..`hikey` the keys that reach it (0..127), `level` dB
- *  (−60..12), `pan` −1..1, `transpose` semitones (±48), `mute`, `solo`. */
-export interface ChopPartSet { chan?: number; lokey?: number; hikey?: number; level?: number; pan?: number; transpose?: number; mute?: boolean; solo?: boolean }
+ *  (−60..12), `pan` −1..1, `transpose` semitones (±48), `mute`, `solo`, `out` the mixer insert (by id) the part plays into
+ *  on its own output (absent: Main, with the rest of the Chop). */
+export interface ChopPartSet { chan?: number; lokey?: number; hikey?: number; level?: number; pan?: number; transpose?: number; mute?: boolean; solo?: boolean; out?: number }
 /** A part after the first: its settings and its own zone map (SFZ text as `ChopMulti.sfz`; empty without zones). */
 export interface ChopPart extends ChopPartSet { sfz: string }
 /** What `Backend.autoSample` samples: keys `lo..hi` every `step` semitones, `layers` velocity layers, `rr` round robins,
@@ -468,7 +469,10 @@ export type Channel = {
  * from the highest of them to its key, over its length (sampler, Keys and Synth channels; plugins ignore it). */
 /** `lyric`: the syllable this note sings on a Voice channel (`br` = breath, `-` = rest); absent = carry
  * the previous note's vowel. Ignored by every other channel kind. */
-export interface Note { ch: Id; step: number; len: number; p?: number; v?: number; pan?: number; fine?: number; trig?: boolean; slide?: boolean; /** Muted (FL's Mute tool, Alt+M): kept and drawn dimmed, never played; absent = sounding. */ muted?: boolean; lyric?: string }
+export interface Note { ch: Id; step: number; len: number; p?: number; v?: number; pan?: number; fine?: number; trig?: boolean; slide?: boolean; /** Muted (FL's Mute tool, Alt+M): kept and drawn dimmed, never played; absent = sounding. */ muted?: boolean; lyric?: string
+  /** The MIDI channel it plays on, 0..15 (shown 1..16; absent = 0, channel 1): kept from a MIDI device's take and a MIDI
+   *  file's events. An instrument that picks by channel (Chop Multi's parts) hears it (engine `Note::mch`). */
+  mch?: number }
 /** `len` in beats; `swing` 0..1 (absent = 0). Notes at or past `len` are kept but hidden and silent. */
 /**
  * `len` (beats) is derived by the engine: the end of the last note rounded up to a bar, at least

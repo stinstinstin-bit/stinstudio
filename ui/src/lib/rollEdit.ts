@@ -204,6 +204,20 @@ export function applyProps(notes: readonly Note[], idx: readonly number[], chan:
   return out;
 }
 
+/** Notes `idx` on MIDI channel `mch` (0..15, shown 1..16; engine `Note::mch`): channel 1 (0) is written as no field, as
+ *  the engine skips it. The other notes are left as they are. */
+export function setNoteChannel(notes: readonly Note[], idx: readonly number[], mch: number): Note[] {
+  const ids = new Set(idx), m = Math.max(0, Math.min(15, Math.round(mch)));
+  return notes.map((n, i) => {
+    if (!ids.has(i)) return n;
+    const { mch: _m, ...rest } = n;
+    return m ? { ...rest, mch: m } : rest;
+  });
+}
+
+/** The MIDI channels (0..15) notes `idx` play on: one entry when they agree. */
+export const noteChannels = (notes: readonly Note[], idx: readonly number[]): Set<number> => new Set(idx.map(i => notes[i]?.mch ?? 0));
+
 /**
  * Where pasted notes start (FL): at the step they were copied from, so a phrase lands on the same
  * place in the bar of another pattern or channel. When that step is left of the view or past its

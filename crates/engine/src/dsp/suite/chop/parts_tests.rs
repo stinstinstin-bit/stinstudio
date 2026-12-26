@@ -314,6 +314,7 @@ fn fuzzed_part_states_are_refused_or_play_finite() {
                 transpose: if bad == 5 { 49 + (g.next() % 70) as i8 } else { (g.next() % 97) as i8 - 48 },
                 mute: g.next() % 5 == 0,
                 solo: g.next() % 4 == 0,
+                out: None,
             }
         };
         let n = (round % 10) as usize;

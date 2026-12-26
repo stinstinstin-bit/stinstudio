@@ -181,10 +181,12 @@ fn a_part_goes_into_a_channel_of_a_pattern_adding_or_replacing() {
     assert_eq!(keys.len(), 3, "replaced: {keys:?}");
     call(&*doc, "midi_import", json!({ "path": path, "parts": [0], "into": { "pattern": 1, "ch": ch } }));
     assert_eq!(notes_of(&*doc).len(), 6, "added");
-    assert!(doc
-        .call("midi_import", &json!({ "path": path, "parts": [0, 1], "into": { "pattern": 1, "ch": ch } }), None)
-        .unwrap_err()
-        .contains("exactly one part"));
+    // several parts land on the one channel together (each note keeps its part's MIDI channel)
+    let f = midi_file::parse(&std::fs::read(&path).unwrap()).unwrap();
+    let both = f.parts[0].notes.len() + f.parts[1].notes.len();
+    let r = call(&*doc, "midi_import", json!({ "path": path, "parts": [0, 1], "into": { "pattern": 1, "ch": ch, "replace": true } }));
+    assert_eq!(r["notes"].as_u64().unwrap() as usize, both);
+    assert!(doc.call("midi_import", &json!({ "path": path, "parts": [], "into": { "pattern": 1, "ch": ch } }), None).is_err());
     std::fs::remove_dir_all(&d).ok();
 }
 

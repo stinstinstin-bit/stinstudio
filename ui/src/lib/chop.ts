@@ -422,8 +422,10 @@ export function resizeZones(doc: SfzDoc, zis: number[], edge: 'lokey' | 'hikey' 
 }
 
 /** A part's settings with every field at its value (the model's defaults for absent ones). */
-export interface PartSet { chan: number; lokey: number; hikey: number; level: number; pan: number; transpose: number; mute: boolean; solo: boolean }
-export const PART_DEFAULT: PartSet = { chan: 0, lokey: 0, hikey: 127, level: 0, pan: 0, transpose: 0, mute: false, solo: false };
+export interface PartSet { chan: number; lokey: number; hikey: number; level: number; pan: number; transpose: number; mute: boolean; solo: boolean
+  /** The mixer insert (id) the part plays into on its own output; null: Main. */
+  out: number | null }
+export const PART_DEFAULT: PartSet = { chan: 0, lokey: 0, hikey: 127, level: 0, pan: 0, transpose: 0, mute: false, solo: false, out: null };
 /** Most parts one Chop holds (chop/parts.rs `MAX_PARTS`). */
 export const MAX_PARTS = 8;
 
@@ -467,10 +469,17 @@ export function withPartSet(v: ChopState, i: number, patch: Partial<PartSet>): C
     return {
       chan: Math.max(0, Math.min(16, Math.round(s.chan))), lokey, hikey,
       level: Math.max(-60, Math.min(12, Math.round(s.level * 10) / 10)), pan: Math.max(-1, Math.min(1, Math.round(s.pan * 100) / 100)),
-      transpose: Math.max(-48, Math.min(48, Math.round(s.transpose))), mute: s.mute, solo: s.solo,
+      transpose: Math.max(-48, Math.min(48, Math.round(s.transpose))), mute: s.mute, solo: s.solo, out: s.out,
     };
   };
   return withParts(v, partsOf(v).map((p, j) => (j === i ? { ...p, set: clamp({ ...p.set, ...patch }) } : p)));
+}
+/** The mixer inserts (ids) Chop `v`'s parts play into on their own outputs. */
+export const partOuts = (v: ChopState | null): number[] => partsOf(v).flatMap(p => (p.set.out == null ? [] : [p.set.out]));
+/** Insert `id` left the mixer: the parts that played into it play on Main again (ops.rs `drop_part_outs`). */
+export function withoutPartOut(v: ChopState, id: number): ChopState {
+  const ps = partsOf(v);
+  return ps.some(p => p.set.out === id) ? withParts(v, ps.map(p => (p.set.out === id ? { ...p, set: { ...p.set, out: null } } : p))) : v;
 }
 /** A new empty part at the end (none past eight). */
 export const withPartAdded = (v: ChopState) => { const ps = partsOf(v); return ps.length >= MAX_PARTS ? v : withParts(v, [...ps, { set: PART_DEFAULT, sfz: '' }]); };

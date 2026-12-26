@@ -1679,7 +1679,7 @@ pub struct ChopMulti {
 }
 
 /// How one part of a Chop Multi listens and sounds: which notes reach it (MIDI channel, key
-/// range), and its level, pan, transpose, mute and solo.
+/// range), its level, pan, transpose, mute and solo, and where it plays (its own output).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChopPartSet {
     /// MIDI channel 1..16 it answers, or 0 for any.
@@ -1702,11 +1702,16 @@ pub struct ChopPartSet {
     pub mute: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub solo: bool,
+    /// The part's own output: the mixer insert (by id) it plays into, with that insert's effects
+    /// and fader (FL's and Kontakt's multi-outs). `None`: Main, with the rest of the Chop on the
+    /// channel's own route.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub out: Option<Id>,
 }
 
 impl Default for ChopPartSet {
     fn default() -> Self {
-        ChopPartSet { chan: 0, lokey: 0, hikey: 127, level: 0.0, pan: 0.0, transpose: 0, mute: false, solo: false }
+        ChopPartSet { chan: 0, lokey: 0, hikey: 127, level: 0.0, pan: 0.0, transpose: 0, mute: false, solo: false, out: None }
     }
 }
 
@@ -1973,6 +1978,11 @@ pub struct Note {
     /// other channel kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lyric: Option<String>,
+    /// The MIDI channel the note plays on, 0..15 (0 = channel 1, the default): what a MIDI
+    /// device played it on, or a MIDI file's event channel. An instrument that picks by channel
+    /// hears it (Chop Multi's parts); every other one plays the note as before.
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub mch: u8,
 }
 
 fn is_one(v: &f32) -> bool {
@@ -1982,7 +1992,7 @@ fn is_one(v: &f32) -> bool {
 impl Note {
     /// A held note: note-on at `step`, note-off `len` steps later.
     pub fn new(ch: Id, step: f32, len: f32, p: Option<u8>) -> Self {
-        Self { ch, step, len, p, v: 1.0, trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None }
+        Self { ch, step, len, p, v: 1.0, trig: Some(false), pan: 0.0, fine: 0.0, slide: false, muted: false, lyric: None, mch: 0 }
     }
     /// A Channel Rack step: a trigger in one grid cell.
     pub fn trigger(ch: Id, step: f32, p: Option<u8>) -> Self {
