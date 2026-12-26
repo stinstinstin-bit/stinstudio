@@ -1312,6 +1312,13 @@ scene acid-voice   # the Acid voice is off by default; accents above the accent 
   covers acid_accent acid_threshold acid_slide acid_decay acid_accent_decay acid_envmod acid_sweep acid_drain acid_tail acid_muffler
   covers acid_filter_fm
 
+scene acid-bank   # Acid pattern 1-16 plays the factory bank's lines (acid::factory_bank, sent in vstudio::create); Chain runs on into the next
+  secs 4.4
+  note 0.0 48 0.8 4.3
+  set note_mode 2
+  set acid_pattern 3
+  covers acid_pattern acid_chain
+
 scene acid-seq   # the Acid note module plays its line while a key is held; 64 steps at 1/32 is 2 bars; with every step on degree 0 the length and scale change nothing, so some steps move
   secs 4.4
   note 0.0 48 0.8 4.3
@@ -1745,8 +1752,6 @@ scene layer-morph
   covers morph
 
 dead input_gain -- read only in Vertex::set_input (vertex/mod.rs:1675-1683); nothing calls set_input (grep) and Vertex does not implement Instrument::set_audio_in, so the Input oscillator mode always hears silence -- fix: implement set_audio_in for Vertex (forward to set_input) and let a Vertex channel name an input insert as GroveState::input does (vstudio::check now refuses one)
-dead acid_pattern -- 1-16 play an AcidBank pattern only when one was swapped in (acid.rs:508-516, mod.rs:623-628); nothing outside vertex/ builds an AcidBank (grep; only tests/suite_vertex_rt.rs), so every value plays the panel steps -- fix: send the factory/user AcidBank to the instance in vstudio::create through PlugData
-dead acid_chain -- read only on the bank path (acid.rs:511), which never runs (no AcidBank, see acid_pattern) -- fix: as acid_pattern
 dead mpe -- read nowhere: no code outside params.rs and tests reads m3::MPE (grep) -- fix: wire MPE in plug.rs: when on, turn per-channel bend/pressure/CC74 of member channels into mpe::ExprEvents and call Vertex::process_expr
 dead mpe_zone -- read nowhere (grep m3::MPE_ZONE) -- fix: as mpe
 dead mpe_channels -- read nowhere (grep m3::MPE_CHANNELS) -- fix: as mpe

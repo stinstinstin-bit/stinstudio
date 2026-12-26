@@ -166,6 +166,8 @@ pub fn create_layered(chan: Id, v: &[f32], layer: Option<&[f32]>, sr: f32, max_b
     x.set_values(v);
     x.set_layer_b(layer);
     x.set_channel(chan);
+    // Acid pattern 1-16 and Acid chain play the factory bank's lines
+    let _ = x.swap_data(Box::new(super::vertex::acid::factory_bank()));
     x.prepare(sr, max_block);
     Box::new(x)
 }
