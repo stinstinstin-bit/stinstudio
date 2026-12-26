@@ -7,6 +7,7 @@ import type { MockBackend } from '../api/mock';
 import type { Channel, Id } from '../api/types';
 import { parseSfz, zonesOf } from '../lib/chop';
 import { syncEngine } from '../test/engine';
+import { bendAt } from './ChopZoneMore';
 import { nextTask, settle } from '../test/settle';
 
 vi.mock('../ui/Confirm', () => ({ confirmUnsaved: async () => 'discard', confirmRecover: async () => 'later' }));
@@ -92,6 +93,23 @@ describe('Chop zone editor: layers, groups, loops and envelopes', () => {
     fireEvent.input(view, { target: { value: '20' } });
     settle();
     expect($$('.chopzone').map(z => z.classList.contains('dim'))).toEqual([false, true]);
+    // the range dragged on the layer strip: its top end to 100, then the whole range down by 30
+    const strip = $('.choplayerstrip');
+    strip.getBoundingClientRect = () => ({ left: 0, top: 0, width: 127, height: 14, right: 127, bottom: 14, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerDown($('.choplayerend.hi'), { button: 0, clientX: 127 });
+    fireEvent.pointerMove(window, { clientX: 100, buttons: 1 });
+    fireEvent.pointerUp(window, {});
+    await land();
+    expect(await sfzNow()).toMatch(/locc1=64 hicc1=100 /);
+    fireEvent.pointerDown($('.choplayerrange'), { button: 0, clientX: 80 });
+    fireEvent.pointerMove(window, { clientX: 50, buttons: 1 });
+    fireEvent.pointerUp(window, {});
+    await land();
+    expect(await sfzNow()).toMatch(/locc1=34 hicc1=70 /);
+    await caughtUp();
+    await A.undo();
+    await land();
+    expect(await sfzNow()).toMatch(/locc1=64 hicc1=100 /);
   });
 
   it('a group plays on a keyswitch, and New group gives the selected zone its own', async () => {
@@ -158,6 +176,19 @@ describe('Chop zone editor: layers, groups, loops and envelopes', () => {
     fireEvent.click($$('.chopenvbar .smallbtn').find(b => b.textContent === 'Hold here')!);
     await land();
     expect(await sfzNow()).toContain('eg01_sustain=1');
+    // bend the segment from 0.7 down to 0 (points 3 to 4): its middle dragged up to 0.6, a late fall
+    expect($$('.chopenvseg')).toHaveLength(4);
+    fireEvent.pointerDown($$('.chopenvseg')[2], { button: 0, clientX: 140, clientY: 60 });
+    fireEvent.pointerMove(window, { clientX: 140, clientY: 36, buttons: 1 });
+    fireEvent.pointerUp(window, {});
+    await land();
+    const shape = Number(/eg01_shape3=([-\d.]+)/.exec(await sfzNow())?.[1]);
+    expect(shape).toBeCloseTo(Math.log(6) / Math.log(8), 2);
+    expect(bendAt(0.5, shape)).toBeCloseTo((0.6 - 0.7) / (0 - 0.7), 3);
+    // one undo step: straight again
+    await A.undo();
+    await land();
+    expect(await sfzNow()).not.toContain('eg01_shape3');
     // pitch: its own envelope with a depth
     fireEvent.click($$('.chopenvtabs .smallbtn').find(b => b.textContent === 'Pitch')!);
     fireEvent.click($$('.chopfields .smallbtn').find(b => b.textContent === 'Draw envelope')!);

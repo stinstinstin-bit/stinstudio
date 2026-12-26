@@ -336,7 +336,7 @@ export function ChopZones(props: { c: Channel; part: number }): JSX.Element {
             {keyField(t('c.chop.z.xfinHikey'), 'xfinHikey')}
             {keyField(t('c.chop.z.xfoutLokey'), 'xfoutLokey')}
             {keyField(t('c.chop.z.xfoutHikey'), 'xfoutHikey')}
-            <ChopZoneLayer {...more} />
+            <ChopZoneLayer {...more} view={view} />
             <ChopGroupWhen {...more} />
             <ChopLoops {...more} />
             <ChopEnvelopes {...more} />

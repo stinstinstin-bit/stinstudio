@@ -86,8 +86,8 @@ export function inLayer(doc: SfzDoc, zi: number, v: number): boolean {
   return v >= r.lo && v <= r.hi;
 }
 
-/** The selected zones' layer range. */
-export function ChopZoneLayer(props: MoreProps): JSX.Element {
+/** The selected zones' layer range: two numbers and a strip of the axis to drag it on (`view`: the layer the map is shown at). */
+export function ChopZoneLayer(props: MoreProps & { view?: () => number }): JSX.Element {
   const axis = () => layerAxisOf(props.doc());
   const z = () => zonesOf(props.doc())[props.sel()[0]];
   const range = () => (axis() && z() ? zoneLayer(z()!, axis()!.cc) : { lo: 0, hi: 127 });
@@ -95,11 +95,53 @@ export function ChopZoneLayer(props: MoreProps): JSX.Element {
     const a = axis(); if (!a) return;
     props.save(d => props.sel().reduce((x, zi) => withZoneLayer(x, zi, a.cc, lo, hi), d), t('c.chop.z.setUndo', { what: t('c.chop.g.layer') }));
   };
+  // the layer axis as a strip: drag an end of the zone's range, or the range itself (one undo step per drag)
+  const [live, setLive] = createSignal<{ lo: number; hi: number } | null>(null);
+  const shownRange = () => live() ?? range();
+  let strip!: HTMLDivElement;
+  const valAt = (clientX: number) => {
+    const r = strip.getBoundingClientRect();
+    return clampN(Math.round(((clientX - r.left) / Math.max(1, r.width)) * 127), 0, 127);
+  };
+  const drag = (e: PointerEvent, part: 'lo' | 'hi' | 'move') => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const base = range(), from = valAt(e.clientX);
+    let moved = false;
+    track(ev => {
+      moved = true;
+      const v = valAt(ev.clientX);
+      if (part === 'lo') setLive({ lo: Math.min(v, base.hi), hi: base.hi });
+      else if (part === 'hi') setLive({ lo: base.lo, hi: Math.max(v, base.lo) });
+      else {
+        const d = clampN(v - from, -base.lo, 127 - base.hi);
+        setLive({ lo: base.lo + d, hi: base.hi + d });
+      }
+    }, () => {
+      const r = live();
+      setLive(null);
+      if (moved && r && (r.lo !== base.lo || r.hi !== base.hi)) set(r.lo, r.hi);
+    }, part === 'move' ? 'grabbing' : 'ew-resize', e.pointerId);
+  };
+  const pct = (v: number) => `${(v / 127) * 100}%`;
   return (
     <Show when={axis() && z()}>
       <span class="chopsub">{t('c.chop.g.layer')}</span>
-      {numIn(t('c.chop.g.layerLo'), () => range().lo, 0, 127, 1, x => set(x, range().hi))}
-      {numIn(t('c.chop.g.layerHi'), () => range().hi, 0, 127, 1, x => set(range().lo, x))}
+      {numIn(t('c.chop.g.layerLo'), () => shownRange().lo, 0, 127, 1, x => set(x, range().hi))}
+      {numIn(t('c.chop.g.layerHi'), () => shownRange().hi, 0, 127, 1, x => set(range().lo, x))}
+      <div ref={strip} class="choplayerstrip" role="group" aria-label={t('c.chop.g.layerStrip')} title={t('c.chop.g.layerStripTip')}>
+        <Show when={props.view != null}>
+          <div class="choplayerview" style={{ left: pct(props.view!()) }} />
+        </Show>
+        <div class="choplayerrange" style={{ left: pct(shownRange().lo), width: pct(Math.max(0.5, shownRange().hi - shownRange().lo)) }}
+          onPointerDown={e => drag(e, 'move')}>
+          <div class="choplayerend lo" role="slider" aria-label={t('c.chop.g.layerLo')} aria-valuemin="0" aria-valuemax="127"
+            aria-valuenow={String(shownRange().lo)} onPointerDown={e => drag(e, 'lo')} />
+          <div class="choplayerend hi" role="slider" aria-label={t('c.chop.g.layerHi')} aria-valuemin="0" aria-valuemax="127"
+            aria-valuenow={String(shownRange().hi)} onPointerDown={e => drag(e, 'hi')} />
+        </div>
+      </div>
     </Show>
   );
 }
@@ -208,6 +250,20 @@ export function ChopLoops(props: MoreProps): JSX.Element {
 // ------------------------------------------------------------------ drawn envelopes
 
 const W = 320, H = 90;
+/** Steps a bent segment is drawn in. */
+const SEG_STEPS = 16;
+/** A segment's progress 0..1 at `u` 0..1 of its time, bent by its end point's `shape` −1..1 (`synth::curve`, `synth::bend`). */
+export const bendAt = (u: number, shape: number) => {
+  const g = 8 ** Math.max(-1, Math.min(1, shape)), x = Math.max(0, Math.min(1, u));
+  return x / (x + g * (1 - x));
+};
+/** The shape that puts a segment from level `a` to `b` through level `mid` half way along its time (−1..1). */
+export function shapeFor(a: number, b: number, mid: number): number {
+  if (Math.abs(b - a) < 1e-6) return 0;
+  const c = Math.max(1 / 9, Math.min(8 / 9, (mid - a) / (b - a)));
+  // bendAt(½) = 1 / (1 + g): g = 1/c − 1
+  return Math.round(Math.max(-1, Math.min(1, Math.log(1 / c - 1) / Math.log(8))) * 1000) / 1000;
+}
 
 /** A point editor for one envelope: time across (seconds), level up. Drag a point; double-click to add one; select a point
  *  and press Delete to remove it, or "Hold here" to make it the sustain point. Each gesture is one undo step. */
@@ -225,7 +281,40 @@ export function ChopEnvEditor(props: { env: EnvView; target: EnvTarget; onChange
     const r = svg.getBoundingClientRect();
     return { px: ((e.clientX - r.left) / Math.max(1, r.width)) * W, py: ((e.clientY - r.top) / Math.max(1, r.height)) * H };
   };
-  const path = () => env().points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.level).toFixed(1)}`).join(' ');
+  // each segment drawn as the engine plays it: bent by its end point's shape (`synth::curve`, g = 8^shape)
+  const seg = (i: number) => {
+    const ps = env().points, a = ps[i - 1], b = ps[i];
+    let d = '';
+    for (let k = 1; k <= SEG_STEPS; k++) {
+      const u = k / SEG_STEPS, lv = a.level + (b.level - a.level) * bendAt(u, b.shape);
+      d += `L${x(a.t + (b.t - a.t) * u).toFixed(1)},${y(lv).toFixed(1)}`;
+    }
+    return d;
+  };
+  const path = () => env().points.map((p, i) => (i ? seg(i) : `M${x(p.t).toFixed(1)},${y(p.level).toFixed(1)}`)).join(' ');
+  // drag a segment up or down: its middle follows the pointer (the end point's shape, −1..1)
+  const bendDrag = (e: PointerEvent, i: number) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setPick(i);
+    const base = props.env;
+    const a = base.points[i - 1], b = base.points[i];
+    if (!a || !b || Math.abs(b.level - a.level) < 1e-6) return;
+    let moved = false;
+    track(ev => {
+      moved = true;
+      const { py } = local(ev);
+      const mid = bipolar() ? 1 - (py / H) * 2 : 1 - py / H;
+      const pts = base.points.slice();
+      pts[i] = { ...pts[i], shape: shapeFor(a.level, b.level, mid) };
+      setLive({ ...base, points: pts });
+    }, () => {
+      const v = live();
+      setLive(null);
+      if (moved && v) props.onChange(v, t('c.chop.e.bendUndo'));
+    }, 'ns-resize', e.pointerId);
+  };
   const drag = (e: PointerEvent, i: number) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -275,6 +364,14 @@ export function ChopEnvEditor(props: { env: EnvView; target: EnvTarget; onChange
         aria-label={t('c.chop.e.tip')} onDblClick={add} onKeyDown={key}>
         <Show when={bipolar()}><line class="chopenvmid" x1={0} x2={W} y1={H / 2} y2={H / 2} /></Show>
         <path class="chopenvline" d={path()} />
+        <For each={env().points.slice(1)}>
+          {(p, k) => (
+            <path class="chopenvseg" d={`M${x(env().points[k()].t).toFixed(1)},${y(env().points[k()].level).toFixed(1)}${seg(k() + 1)}`}
+              onPointerDown={e => bendDrag(e, k() + 1)} onDblClick={e => e.stopPropagation()}>
+              <title>{t('c.chop.e.bendTip', { n: k() + 2, shape: p.shape.toFixed(2) })}</title>
+            </path>
+          )}
+        </For>
         <For each={env().points}>
           {(p, i) => (
             <circle class={['chopenvpt', { on: i() === pick(), sus: i() === env().sustain }]} cx={x(p.t)} cy={y(p.level)} r={i() === env().sustain ? 5 : 4}

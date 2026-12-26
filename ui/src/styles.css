@@ -1381,6 +1381,14 @@ select option { background: var(--bg4); color: var(--fg); }
 .chopenvsvg:focus-visible { border-color: var(--blue); }
 .chopenvline { fill: none; stroke: var(--fxc, var(--blue)); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .chopenvmid { stroke: var(--sep); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.choplayerstrip { position: relative; grid-column: 1 / -1; height: 14px; border-radius: 3px; background: var(--bg2); margin: 2px 0 4px; }
+.choplayerrange { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: color-mix(in srgb, var(--fxc, var(--blue)) 45%, transparent); cursor: grab; }
+.choplayerend { position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; background: var(--fxc, var(--blue)); }
+.choplayerend.lo { left: -3px; border-radius: 3px 0 0 3px; }
+.choplayerend.hi { right: -3px; border-radius: 0 3px 3px 0; }
+.choplayerview { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--fg-hi); pointer-events: none; }
+.chopenvseg { fill: none; stroke: transparent; stroke-width: 10; vector-effect: non-scaling-stroke; cursor: ns-resize; pointer-events: stroke; }
+.chopenvseg:hover { stroke: color-mix(in srgb, var(--fxc, var(--blue)) 25%, transparent); }
 .chopenvpt { fill: var(--bg0); stroke: var(--fxc, var(--blue)); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: grab; }
 .chopenvpt.on { fill: var(--fxc, var(--blue)); }
 .chopenvpt.sus { stroke: var(--fg-hi); }
