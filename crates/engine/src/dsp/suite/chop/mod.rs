@@ -448,6 +448,7 @@ impl Chop {
             start: self.vals[pr::START] / 100.0,
             semis: self.vals[pr::PITCH] + self.vals[pr::TUNE] / 100.0,
             snap: self.vals[pr::SNAP] / 100.0,
+            interp: Some(kit::choice(self.vals[pr::INTERP_ROW], pr::INTERP.len()) as u8),
         }
     }
 
@@ -640,6 +641,8 @@ impl Instrument for Chop {
         self.looper = Some(Box::new(looper::Looper::new(sr)));
         self.classic.prepare(sr, self.max_block);
         self.sinc = Some(Box::new(read::Sinc::new()));
+        // the hosted voices' Eco/Best reads share one table: made here, off the audio thread
+        let _ = crate::keys_chop::sinc();
         self.cl_l = vec![0.0; self.max_block];
         self.cl_r = vec![0.0; self.max_block];
         self.throw_l = vec![0.0; self.max_block];

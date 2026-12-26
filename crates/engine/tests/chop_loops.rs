@@ -544,7 +544,8 @@ fn a_soundfont_loop_until_release_imports_as_a_sustain_loop_and_plays_past_its_e
             (16_000.0 * (std::f32::consts::TAU * f * i as f32 / SR as f32).sin()) as i16
         })
         .collect();
-    let samples = vec![b::Sample { name: "S", data, loop_start: 4000, loop_end: 10000, sr: SR, pitch: 60, correction: 0, link: 0, kind: 1 }];
+    let samples =
+        vec![b::Sample { name: "S", data, loop_start: 4000, loop_end: 10000, sr: SR, pitch: 60, correction: 0, link: 0, kind: 1 }];
     // sampleModes 3 (loop while held, then on to the end), a long release (timecents: 1200 = 2 s)
     let insts = vec![b::Inst { name: "I", zones: vec![vec![(54, 3), (38, 1200), (53, 0)]] }];
     let presets = vec![b::Preset { name: "P", program: 0, bank: 0, zones: vec![vec![(41, 0)]] }];
@@ -564,4 +565,25 @@ fn a_soundfont_loop_until_release_imports_as_a_sustain_loop_and_plays_past_its_e
     assert!(power(held, 1000.0) > 100.0 * power(held, 3000.0), "held: in the loop");
     let tail = &x[45_000..61_000];
     assert!(power(tail, 3000.0) > 100.0 * power(tail, 1000.0), "released: on past the loop's end");
+}
+
+#[test]
+fn classic_mode_reads_with_the_interpolation_row_too() {
+    let a = sine(1000.0, 0.5, 1.0);
+    let play = |q: f32| {
+        let mut v = values(&[(cp::INTERP_ROW, q)]);
+        v[cp::MODE] = cp::MODE_CLASSIC as f32;
+        let mut c = Chop::new();
+        c.set_values(&v);
+        let _ = c.set_data(ChopData::from_sampler(a.clone(), &wave_engine::model::SamplerState::default(), &[], 60, None));
+        c.prepare(SR as f32, 256);
+        run(&mut c, &[(0, on(67, 1))], 12_000)
+    };
+    let (eco, quality, best) = (play(0.0), play(1.0), play(2.0));
+    let f = 1000.0 * (7.0f32 / 12.0).exp2();
+    for x in [&eco, &quality, &best] {
+        assert!(power(x, f) > 1e-4);
+    }
+    assert!(eco.iter().zip(&quality).any(|(a, b)| (a - b).abs() > 1e-5), "Eco reads differently");
+    assert!(best.iter().zip(&quality).any(|(a, b)| (a - b).abs() > 1e-6), "Best reads differently");
 }

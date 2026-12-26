@@ -73,6 +73,8 @@ pub struct Offsets {
     pub start: f32,
     pub semis: f32,
     pub snap: f32,
+    /// Interpolation (`keys_chop::Q_*`; `None`: as saved, Quality).
+    pub interp: Option<u8>,
 }
 
 impl Default for Classic {
@@ -157,6 +159,9 @@ impl Classic {
     /// The resolved settings with Chop's offsets (the saved ones exactly when all are zero).
     pub fn apply(base: &SmpRt, o: &Offsets) -> SmpRt {
         let mut s = *base;
+        if let Some(q) = o.interp {
+            s.interp = q;
+        }
         if o.start != 0.0 {
             s.start = base.start + o.start.clamp(0.0, 0.99) * (base.end - base.start);
         }

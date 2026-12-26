@@ -1581,13 +1581,22 @@ impl VoicePool {
                     fade *= edge_start.min(fade_start);
                     let note_end = if stops { ((v.len - v.t) as f32 * note_edge).min(1.0) } else { 1.0 };
                     fade *= edge_end.min(fade_end).min(note_end);
-                    let (mut x, mut y) = a.sample(v.pos);
+                    // Chop Classic's Interpolation (Quality: the cubic read every sampler channel has)
+                    let read = |p: f64| {
+                        if m.interp == crate::keys_chop::Q_QUALITY {
+                            a.sample(p)
+                        } else {
+                            let f = crate::dsp::suite::chop::read::read(a, p, m.interp, crate::keys_chop::sinc());
+                            (f[0], f[1])
+                        }
+                    };
+                    let (mut x, mut y) = read(v.pos);
                     if xf > 0.0 {
                         let (w, other) =
                             if m.reverse { ((llo + xf - v.pos) / xf, v.pos + ll) } else { ((v.pos - (lhi - xf)) / xf, v.pos - ll) };
                         if w > 0.0 {
                             let w = w.min(1.0) as f32;
-                            let (x2, y2) = a.sample(other);
+                            let (x2, y2) = read(other);
                             x += (x2 - x) * w;
                             y += (y2 - y) * w;
                         }
