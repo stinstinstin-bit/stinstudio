@@ -1,5 +1,5 @@
 // One floating sample editor for Playlist audio clips and Channel Rack sampler channels.
-import { ChopChip, ChopFace } from './SuiteInstruments';
+import { ChopChip, ChopFace, ChopLoadChip } from './SuiteInstruments';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
@@ -1002,6 +1002,8 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
       <button class="smallbtn" onClick={() => void replaceWithFile(c())} title={t('b.cw.changeSampleTitle')}>{t('b.cw.changeSampleBtn')}</button>
       {/* Chop, the suite sampler, offered beside the file (the window keeps its size) */}
       <Show when={!c().chop}><ChopChip c={c()} /></Show>
+      {/* Chop Multi from another sampler's instrument or a folder of samples, and its SFZ save */}
+      <ChopLoadChip c={c()} />
     </>}
     head={<ChannelHeadStrip channel={c} pitch={samplerKnob('semi', 'st', 'hd')} insert={
       <InsertPicker value={c().insert} nullLabel={t('b.cw.likeClipTrack')} ops={insert => [chanOp(c(), { insert })]} free={{ name: c().name, color: c().color }}

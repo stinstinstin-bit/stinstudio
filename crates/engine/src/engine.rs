@@ -26,6 +26,8 @@ mod autosample;
 mod chop_memory;
 pub use autosample::{AutoSample, AUTOSAMPLE_SR};
 pub use chop_memory::ChopMemory;
+mod chop_import;
+pub use chop_import::{ChopExport, ChopImport};
 mod chord_audition;
 mod song_harmony;
 pub use chord_audition::{AuditionMix, AuditionRequest, AuditionSpan};

@@ -17,6 +17,7 @@ import { t } from '../lib/i18n';
 import { noteName } from '../lib/pitch';
 import { createSignal } from '../lib/reactive';
 import { commit } from '../state/edit';
+import { setShownPart, shownPart } from '../state/chopImport';
 import { chanById, chanOp } from '../state/pattern';
 import { setPreviewWave } from '../state/previewWave';
 import { S } from '../state/store';
@@ -26,8 +27,6 @@ import { track } from '../ui/drag';
 const KEYS = Array.from({ length: 128 }, (_, k) => k);
 const CHANS = Array.from({ length: 17 }, (_, k) => k);
 
-/** The part each Chop channel's editor shows (kept while the window is closed and opened again). */
-const [shownPart, setShownPart] = createSignal<Record<number, number>>({});
 
 /** One gesture's edit of a part's map: the new state, or nothing when the map did not change. */
 function mapEdit(c: Channel, part: number, f: (d: SfzDoc) => SfzDoc): ChopState | null {

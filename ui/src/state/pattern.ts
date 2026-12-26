@@ -582,7 +582,8 @@ const resonatorChannel = (id: Id): Channel => ({
   vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60,
 });
 /** `root`: the key at which the file plays at its own pitch (a library file may know it). */
-const samplerChannel = (id: Id, s: { id: Id; name: string; color: string }, root: number = SAMPLE_ROOT): Channel => ({ id, name: s.name, color: s.color, kind: 'sample', source: s.id, sampler: samplerDefault(), vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root });
+/** A sampler channel playing source `s` (`root`: the file's own pitch, if known), not added. */
+export const samplerChannel = (id: Id, s: { id: Id; name: string; color: string }, root: number = SAMPLE_ROOT): Channel => ({ id, name: s.name, color: s.color, kind: 'sample', source: s.id, sampler: samplerDefault(), vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root });
 
 /** A channel hosting a scanned VST3 or CLAP instrument, from its default sound (no saved state yet). */
 const pluginChannel = (id: Id, p: PluginInfo): Channel => ({

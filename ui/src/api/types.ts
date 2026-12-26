@@ -188,6 +188,18 @@ export interface AutoSample {
   sourceId: Id; sources: Id[]; chop: ChopState; root: number; name: string; color: string; vol: number; pan: number;
   keys: number; takes: number; looped: number;
 }
+/** `Backend.chopImport`: an instrument file (SFZ, SoundFont, Decent Sampler) or a folder of recordings read into a Chop Multi:
+ *  the recordings as new sources (no undo step of their own: the channel edit that follows takes them), the Chop state (Multi,
+ *  its zone map; `multi.from` the file's name, or the folder's with a trailing `/`), `root` the key `sourceId` sounds at its
+ *  pitch, the format read, and what could not be carried over (`warnings`, one line each). */
+export interface ChopImport {
+  sourceId: Id; sources: Id[]; chop: ChopState; root: number; name: string; color: string; format: string;
+  zones: number; samples: number; warnings: string[];
+}
+/** A SoundFont's preset (`Backend.chopImportPresets`): `index` is what `chopImport` takes. */
+export interface SoundFontPreset { index: number; name: string; bank: number; program: number }
+/** `Backend.chopExportSfz`: the `.sfz` written and the folder of recordings beside it. */
+export interface ChopExport { path: string; folder: string; zones: number; samples: number }
 /** Chop, the suite sampler, on a sampler channel: values by row id (`dsp::suite::cstudio`). */
 export type ChopState = VertexState;
 /** Grove on a Synth channel: values by row id (`dsp::suite::gstudio`). */

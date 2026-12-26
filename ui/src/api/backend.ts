@@ -7,7 +7,7 @@ import { listen } from '@tauri-apps/api/event';
 import { createCommandBackend, toF32 } from './commandBackend';
 import type { BeatRange } from '../lib/patLoop';
 import type { MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
-  ClipSample, AutoSample, AutoSampleSpec, ChopMemory, PreviewWave,
+  ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopMemory, SoundFontPreset, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, Relinked, RelinkSearch, StaffViewArgs, StaffViewResult,
   KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
   AudioToMidiArgs, AudioToMidiResult, RenderVoiceResult, VoiceBanksResult, ExtractStemsResult, StemId, StemModelStatus, StemsProgress,
@@ -266,6 +266,16 @@ export interface Backend {
   chopMemory(chanId: Id): Promise<ChopMemory | null>;
   /** Purge again: the zone map drops the recordings played notes loaded since the last purge (Purge on). */
   chopPurge(chanId: Id): Promise<void>;
+  /** Loads an instrument file (`.sfz`, `.sf2`/`.sf3` — `preset` by `SoundFontPreset.index`, the first when omitted —,
+   *  `.dspreset`) or a folder of recordings (mapped by their file names) into a Chop Multi: its recordings become new sources
+   *  (no undo step of their own: the channel added or changed next takes them with it). Rejects a malformed file with a
+   *  message, changing nothing. The caller adds the channel, or puts the map on a Chop in Multi mode. */
+  chopImport(path: string, preset?: number): Promise<ChopImport>;
+  /** A SoundFont file's presets, by bank and program. */
+  chopImportPresets(path: string): Promise<SoundFontPreset[]>;
+  /** Saves channel `chanId`'s Chop Multi (part `part`'s map, 0 = part 1 when omitted) as `path` (an `.sfz`) with its
+   *  recordings in a `<name> Samples` folder beside it. */
+  chopExportSfz(chanId: Id, path: string, part?: number): Promise<ChopExport>;
   /** FL's *Export in place*: the clips rendered (through their inserts and effects, not the master's, tails kept) over the span
    *  they cover into one audio clip on a new track right below them, routed to the master; the originals are muted.
    *  With `range` (the playlist's time selection, beats `[from, to]`) only that span is rendered: the given clips that overlap
@@ -355,6 +365,10 @@ export interface Backend {
   fxChainDelete(name: string): Promise<unknown>;
   /** Native "open" dialog for a .mid file; null when cancelled. */
   pickMidiFile(): Promise<string | null>;
+  /** Native "open" dialog for a sampler instrument (.sfz, .sf2, .sf3, .dspreset); null when cancelled. */
+  pickInstrumentFile(): Promise<string | null>;
+  /** Native "save" dialog for an .sfz file, suggesting `name`; null when cancelled. */
+  pickSfzSave(name: string): Promise<string | null>;
   /** Native "save" dialog for a .mid file, suggesting `name`; null when cancelled. */
   pickMidiSave(name: string): Promise<string | null>;
   /** Native "open" dialog for a .musicxml file; null when cancelled. */
@@ -726,6 +740,15 @@ export function tauriBackend(): Backend {
         options: { multiple: false, directory: false, defaultPath: start ?? undefined, filters: [{ name: 'Audio', extensions: ['wav', 'mp3', 'flac', 'ogg', 'oga'] }] },
       });
       return r == null ? null : Array.isArray(r) ? r[0] ?? null : r;
+    },
+    async pickInstrumentFile() {
+      const r = await invoke<string | string[] | null>('plugin:dialog|open', {
+        options: { multiple: false, directory: false, filters: [{ name: 'Sampler instrument', extensions: ['sfz', 'sf2', 'sf3', 'dspreset'] }] },
+      });
+      return r == null ? null : Array.isArray(r) ? r[0] ?? null : r;
+    },
+    async pickSfzSave(name) {
+      return (await invoke<string | null>('plugin:dialog|save', { options: { defaultPath: name, filters: [{ name: 'SFZ', extensions: ['sfz'] }] } })) ?? null;
     },
     async pickMidiFile() {
       const r = await invoke<string | string[] | null>('plugin:dialog|open', { options: { multiple: false, directory: false, filters: [{ name: 'MIDI', extensions: ['mid', 'midi'] }] } });

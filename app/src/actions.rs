@@ -1201,6 +1201,28 @@ pub fn chop_purge(app: &dyn Host, chan: u64) -> R<Value> {
     Ok(Value::Null)
 }
 
+/// Loads an instrument file (`.sfz`, `.sf2`/`.sf3`, `.dspreset`) or a folder of recordings into a
+/// Chop Multi (`Engine::chop_import`; `preset`: a SoundFont's preset by index): the recordings
+/// join the project's media and come back with the Chop state (Multi and its zone map); the GUI
+/// adds the sampler channel, or replaces a Chop Multi's map, as the undo step that takes them.
+pub fn chop_import(app: &dyn Host, path: &str, preset: Option<usize>) -> R<Value> {
+    let s = app.engine().chop_import(Path::new(path), preset).map_err(|x| x.to_string())?;
+    serde_json::to_value(s).map_err(|x| x.to_string())
+}
+
+/// The presets of a SoundFont file, by bank and program (`Engine::chop_import_presets`).
+pub fn chop_import_presets(path: &str) -> R<Value> {
+    let s = Engine::chop_import_presets(Path::new(path)).map_err(|x| x.to_string())?;
+    serde_json::to_value(s).map_err(|x| x.to_string())
+}
+
+/// Saves channel `chan`'s Chop Multi (`part`: which part's map, part 1 when `None`) as an `.sfz`
+/// at `path` with its recordings in a folder beside it (`Engine::chop_export_part_sfz`).
+pub fn chop_export_sfz(app: &dyn Host, chan: u64, path: &str, part: Option<usize>) -> R<Value> {
+    let s = app.engine().chop_export_part_sfz(chan, part.unwrap_or(0), Path::new(path)).map_err(|x| x.to_string())?;
+    serde_json::to_value(s).map_err(|x| x.to_string())
+}
+
 /// Capture the requested revision before running blocking renderer discovery.
 /// Renders an AI variation of `from..to` of clip `clip` (audio, comp or pattern) and replaces
 /// that range of the clip with it (one undo step). Returns the new audio clip's id.

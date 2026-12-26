@@ -369,6 +369,46 @@ pub struct Curves {
 }
 
 impl Curves {
+    /// The `<curve>` definitions (index ≥ 7), in index order: 128 values each.
+    pub fn custom(&self) -> Vec<(u16, [f32; 128])> {
+        let mut v: Vec<(u16, [f32; 128])> = self.custom.iter().map(|(k, t)| (*k, *t)).collect();
+        v.sort_by_key(|c| c.0);
+        v
+    }
+
+    /// The SFZ default value (0..1) of CC `n` when the instrument sets none (`set_ccN`): volume
+    /// 100, pan centre, expression full, the rest 0.
+    pub fn default_cc(n: u16) -> f32 {
+        match n {
+            7 => 100.0 / 127.0,
+            10 => 0.5,
+            11 => 1.0,
+            _ => 0.0,
+        }
+    }
+
+    /// The CC value (0..1) at which `curve` gives `y`: exact for the built-in curves, the
+    /// nearest point for a `<curve>` (where no value gives `y`, the closest).
+    pub fn invert(&self, curve: u16, y: f32) -> f32 {
+        let x = match curve {
+            0 => y,
+            1 => (y + 1.0) / 2.0,
+            2 => 1.0 - y,
+            3 => (1.0 - y) / 2.0,
+            4 => y.max(0.0).sqrt(),
+            5 => y * y,
+            6 => 1.0 - y * y,
+            _ => {
+                let n = 16_256;
+                (0..=n)
+                    .map(|i| i as f32 / n as f32)
+                    .min_by(|a, b| (self.eval(curve, *a) - y).abs().total_cmp(&(self.eval(curve, *b) - y).abs()))
+                    .unwrap_or(0.0)
+            }
+        };
+        x.clamp(0.0, 1.0)
+    }
+
     /// The curve's value for a CC at `x` (0..1). RT-safe (no allocation).
     pub fn eval(&self, curve: u16, x: f32) -> f32 {
         let x = x.clamp(0.0, 1.0);
@@ -601,12 +641,7 @@ impl Ctx {
             return *v;
         }
         // SFZ's defaults: volume 100, pan centre, expression full
-        match n {
-            7 => 100.0 / 127.0,
-            10 => 0.5,
-            11 => 1.0,
-            _ => 0.0,
-        }
+        Curves::default_cc(n)
     }
 
     fn key(&self, v: &str) -> Option<u8> {

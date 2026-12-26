@@ -59,7 +59,7 @@ import { comparedPairs, fixFx, keyedFrom } from '../lib/mixAssist';
 import type { Collision } from './telemetry';
 import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
-  AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, ChopMemory, AudioToMidiResult,
+  AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopMemory, SoundFontPreset, AudioToMidiResult,
   PreviewWave,
   AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
@@ -3360,6 +3360,75 @@ export class MockBackend implements Backend {
     if (!ch || ch.kind !== 'sample' || !ch.chop?.multi?.purge) throw new Error('the channel has no Chop zone map with Purge on');
     await delay(5);
   }
+  /** engine `chop_import.rs`: an instrument file or a folder read into a Chop Multi; its recordings become sources (no step
+   *  of their own: the channel edit that follows takes them). The mock reads no file: a SoundFont preset, an SFZ, a Decent
+   *  Sampler preset or a folder each fake one small instrument (three keys, two velocity layers), with the engine's shapes. */
+  async chopImport(path: string, preset?: number): Promise<ChopImport> {
+    const file = path.split(/[\\/]/).pop() ?? path;
+    const ext = /\.([a-z0-9]+)$/i.exec(file)?.[1]?.toLowerCase();
+    const folder = !ext;
+    const format = folder ? 'Folder' : ext === 'sfz' ? 'SFZ' : ext === 'sf2' || ext === 'sf3' ? 'SoundFont' : ext === 'dspreset' ? 'Decent Sampler' : null;
+    if (!format) throw new Error(`${path}: not an SFZ, SoundFont or Decent Sampler file`);
+    if (/broken/i.test(file)) throw new Error(format === 'SoundFont' ? 'not a SoundFont (no RIFF sfbk header)' : 'the instrument has no playable regions');
+    let name = file.replace(/\.[^.]+$/, '');
+    if (format === 'SoundFont') {
+      const list = await this.chopImportPresets(path);
+      const p = preset == null ? list[0] : list.find(x => x.index === preset);
+      if (!p) throw new Error(`the SoundFont has no preset ${preset}`);
+      name = p.name;
+    }
+    await delay(20);
+    const prev = structuredClone(this.p);
+    const roots = [48, 60, 72], vels = [64, 127], names = ['C3', 'C4', 'C5'];
+    const sources: Id[] = [];
+    let sfz = `// Chop Multi loaded from ${folder ? file + '/' : file} (${format}): ${roots.length * vels.length} zones, ${roots.length * vels.length} recordings\n`;
+    let main = 0;
+    roots.forEach((root, ri) => {
+      const lo = ri === 0 ? 0 : (roots[ri - 1] + root) / 2 + 1, hi = ri === roots.length - 1 ? 127 : (root + roots[ri + 1]) / 2;
+      vels.forEach((v, j) => {
+        const id = this.p.nextId++;
+        const sname = `${name} ${names[ri]} v${v}`;
+        const src: MockSource = { id, name: sname, color: '#69c3d6', path: (folder ? path + '/' : 'Samples/') + sname + '.wav', dur: 2, sr: 44100, ch: 2, peakDb: -3, seed: hash(sname) };
+        this.srcMeta.set(id, src); this.p.sources.push(strip(src));
+        sources.push(id);
+        if (root === 60 && v === 127) main = id;
+        sfz += `<region> lokey=${lo} hikey=${hi} lovel=${j === 0 ? 1 : 65} hivel=${j === 0 ? 64 : 127} pitch_keycenter=${root} sample=src${id}\n`;
+      });
+    });
+    this.redoStack = [];
+    this.changed();
+    this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
+    return {
+      sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: folder ? file + '/' : file } }, root: 60,
+      name, color: '#69c3d6', format, zones: sources.length, samples: sources.length,
+      warnings: format === 'SoundFont' ? ['filter not played (2 zones)'] : [],
+    };
+  }
+  async chopImportPresets(path: string): Promise<SoundFontPreset[]> {
+    if (!/\.sf[23]$/i.test(path) || /broken/i.test(path)) throw new Error('not a SoundFont (no RIFF sfbk header)');
+    await delay(5);
+    return [
+      { index: 1, name: 'Grand Piano', bank: 0, program: 0 },
+      { index: 0, name: 'Strings', bank: 0, program: 48 },
+      { index: 2, name: 'Standard Kit', bank: 128, program: 0 },
+    ];
+  }
+  async chopExportSfz(chanId: Id, path: string, part = 0): Promise<ChopExport> {
+    const ch = (this.p.channels ?? []).find(c => c.id === chanId);
+    if (!ch) throw new Error(`no channel ${chanId}`);
+    if (ch.kind !== 'sample' || !ch.chop) throw new Error('the channel has no Chop');
+    // the part's own map (engine `chop_export_part_sfz`)
+    const sfz = ch.chop.multi ? partsOf(ch.chop)[part]?.sfz : undefined;
+    if (!sfz?.trim()) throw new Error(part === 0 ? 'Chop has no Multi zone map to save' : `part ${part + 1} has no zones to save`);
+    await delay(10);
+    const out = /\.sfz$/i.test(path) ? path : path + '.sfz';
+    const ids = new Set([...sfz.matchAll(/sample=src(\d+)/g)].map(m => m[1]));
+    return { path: out, folder: out.replace(/\.sfz$/i, '') + ' Samples', zones: sfz.split('<region>').length - 1, samples: ids.size };
+  }
+  /** Tests: what the next instrument file dialog returns. */
+  nextInstrument = 'C:\\Users\\michal\\Music\\Grand Piano.sfz';
+  async pickInstrumentFile() { return this.dialog() ? this.nextInstrument : null; }
+  async pickSfzSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
   /** engine.rs `export_in_place`: one audio clip over the selection's span on a new track below it, routed to the master.
    *  The engine's clip also carries the effect tail past the span; the mock renders no effects, so it has none. */
   async exportInPlace(clipIds: Id[], range?: [number, number]) {

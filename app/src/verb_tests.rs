@@ -194,6 +194,23 @@ fn clip_sample_reports_what_a_sampler_channel_would_play() {
 }
 
 #[test]
+fn chop_import_answers_a_multi_saves_an_sfz_and_refuses_a_bad_file() {
+    let d = tmp("chop-import");
+    wav(&d.join("a.wav"));
+    std::fs::write(d.join("i.sfz"), "<region> sample=a.wav pitch_keycenter=57").unwrap();
+    let h = Headless::new(Project::empty());
+    let r = super::chop_import(&h, &d.join("i.sfz").display().to_string(), None).unwrap();
+    assert_eq!((r["format"].clone(), r["zones"].clone(), r["root"].clone()), (json!("SFZ"), json!(1), json!(57)), "{r}");
+    assert!(r["chop"]["multi"]["sfz"].as_str().unwrap().contains("sample=src"), "{r}");
+    let e = super::chop_import(&h, &d.join("nope.sfz").display().to_string(), None).unwrap_err();
+    assert!(e.contains("nope.sfz"), "{e}");
+    let e = super::chop_import_presets(&d.join("i.sfz").display().to_string()).unwrap_err();
+    assert!(e.contains("SoundFont"), "{e}");
+    let e = super::chop_export_sfz(&h, 4242, &d.join("out.sfz").display().to_string(), None).unwrap_err();
+    assert!(e.contains("no channel"), "{e}");
+}
+
+#[test]
 fn a_sampler_channel_from_a_clip_plays_what_the_clip_played() {
     let d = tmp("sampler-from-clip");
     let (h, clip, src) = with_a_clip(&d);
