@@ -1,6 +1,7 @@
 // The Browser's Plugins tab: every instrument and effect in one list. An instrument clicked, or
-// dragged onto the Channel Rack (between rows) or anywhere in the song, becomes a channel of its
-// own and opens its window, ready to play. An effect clicked lands on the selected channel's
+// dragged onto the Channel Rack (between rows), becomes a channel of its own and opens its window,
+// ready to play; dropped on a Playlist track it becomes that track's instrument (Ableton style:
+// note clips drawn on the track play it, no patterns). An effect clicked lands on the selected channel's
 // mixer insert (the channel gets a free insert first when it has none) or the selected insert;
 // dragged, on the channel row or mixer strip it is dropped on. The suite's own panels (Compass,
 // Dig, Styles) open from here too.
@@ -27,7 +28,10 @@ import { track } from '../ui/drag';
 import { FX_ORDER, FxTile } from '../ui/icons';
 import { InstIcon } from '../ui/instIcons';
 import { toggleChannelWindow } from './ChannelWindow';
+import { gridPoint } from './Playlist';
+import { putInstrumentOnTrack } from '../state/instrumentTracks';
 import { openStyles } from './Styles';
+import { openTrackpad } from '../state/trackpad';
 
 // ---------------------------------------------------------------- instruments
 
@@ -86,10 +90,24 @@ function rackRowAt(x: number, y: number): { ch: Channel; before: boolean } | nul
 
 const inBrowser = (x: number, y: number) => !!document.elementFromPoint(x, y)?.closest('.browser');
 
+/** Dropped on the Playlist (Ableton style): the instrument becomes that track's (or, under the
+ *  last track, a new track's), selected and opened, ready for note clips drawn on the track. */
+function instrumentOnTrack(it: ShelfInst, ti: number) {
+  if (it.kind === 'plugin' && it.plugin.unsupported) { say(t('d.act.pluginUnsupported', { name: it.name, why: it.plugin.unsupported })); return; }
+  const made = instChannel(it, allocId());
+  if (!made) { say(t('b.st.synthNA')); return; }
+  const id = putInstrumentOnTrack(made.c, ti, made.then);
+  toggleChannelWindow(id);
+}
+
 function dropInstrument(it: ShelfInst, x: number, y: number) {
   if (inBrowser(x, y)) return;
   const at = rackRowAt(x, y);
   if (it.kind === 'suite' && it.inst === 'chop') return putChop(at?.ch);
+  if (!at && !U.sessionView) {
+    const g = gridPoint(x, y);
+    if (g.inside) return instrumentOnTrack(it, g.track >= 0 ? g.track : S.project.tracks.length);
+  }
   const k = at ? channels().findIndex(c => c.id === at.ch.id) : -1;
   addShelfInstrument(it, k < 0 ? undefined : at!.before ? k : k + 1);
 }
@@ -165,9 +183,10 @@ export function PluginsTab() {
     { key: 'tool:compass', tool: 'compass', name: 'Compass' },
     { key: 'tool:dig', tool: 'dig', name: 'Dig' },
     { key: 'tool:styles', tool: 'styles', name: 'Styles' },
+    { key: 'tool:trackpad', tool: 'trackpad', name: 'Trackpad' },
   ];
   const keep = <T extends { name: string; plugin?: { vendor: string } }>(xs: T[]) => xs.filter(x => shelfMatches(q(), x.name, x.plugin?.vendor));
-  const runTool = (x: ShelfTool) => { if (x.tool === 'compass') toggleCompass(true); else if (x.tool === 'dig') void openDig(); else openStyles(); };
+  const runTool = (x: ShelfTool) => { if (x.tool === 'compass') toggleCompass(true); else if (x.tool === 'dig') void openDig(); else if (x.tool === 'trackpad') openTrackpad(); else openStyles(); };
 
   const InstRow = (p: { it: ShelfInst }) => (
     <div class="sitem plrow" title={p.it.kind === 'suite' && p.it.inst === 'chop' ? t('d.br.pl.chopTip') : t('d.br.pl.instTip')}

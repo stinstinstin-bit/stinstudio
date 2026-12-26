@@ -855,6 +855,25 @@ pub fn cases() -> Vec<Case> {
     ));
     c.push(("main", "removeChannel drops the channel and its notes", vec![Op::RemoveChannel { id: 30 }]));
     c.push(("main", "removeChannel refuses an unknown channel", vec![Op::RemoveChannel { id: 99 }]));
+    // instrument tracks (Ableton style): a track that plays a channel, clips with notes of their own
+    c.push((
+        "main",
+        "putTrack makes a track a channel's",
+        vec![Op::PutTrack { track: Track { instrument: Some(30), ..track(2, "Vocal", 2) } }],
+    ));
+    c.push((
+        "main",
+        "putTrack refuses an unknown instrument",
+        vec![Op::PutTrack { track: Track { instrument: Some(99), ..track(2, "Vocal", 2) } }],
+    ));
+    c.push((
+        "main",
+        "removeChannel clears the tracks it played",
+        vec![Op::PutTrack { track: Track { instrument: Some(30), ..track(2, "Vocal", 2) } }, Op::RemoveChannel { id: 30 }],
+    ));
+    c.push(("main", "markClipPatterns keeps a pattern out of the lists", vec![Op::MarkClipPatterns { ids: vec![20] }]));
+    c.push(("main", "markClipPatterns refuses an unknown pattern", vec![Op::MarkClipPatterns { ids: vec![99] }]));
+    c.push(("main", "removePattern unmarks a clip's pattern", vec![Op::MarkClipPatterns { ids: vec![20] }, Op::RemovePattern { id: 20 }]));
     // base "serum": a plugin instrument with an automated parameter, a clip playing it and a
     // MIDI binding on another (the class ids are the mock's installed Serum and Vital)
     let serum = |cid: &str, state: Option<&str>| {

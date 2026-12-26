@@ -246,6 +246,7 @@ pub fn build_song(dir: &Path) -> Project {
             grouped: false,
             collapsed: false,
             consolidated: None,
+            instrument: None,
         });
     }
 
@@ -627,6 +628,7 @@ pub fn build(spec: &Spec, dir: &Path) -> Project {
             grouped: false,
             collapsed: false,
             consolidated: None,
+            instrument: None,
         });
     }
 

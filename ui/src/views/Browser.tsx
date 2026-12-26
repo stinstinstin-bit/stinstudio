@@ -37,6 +37,7 @@ import { analysisPending, keepInfoFor, requestInfo, sampleInfo } from '../state/
 import { bpmText, fitsSong, relativeKey, shortKey, songMode } from '../lib/loopFit';
 import { songKey } from '../state/songKey';
 import { PluginsTab } from './PluginsTab';
+import { listedPatterns } from '../lib/instrumentTracks';
 
 /**
  * A sample row's middle button (FL): load the sample into the open sampler window, else into the
@@ -220,7 +221,7 @@ function PatPreview(props: { pat: Pattern; notes: Pattern['notes']; chans: Map<I
 function pressPattern(p: Pattern, e: PointerEvent) {
   if (e.button !== 0) return;
   const anchor = U.cur?.kind === 'pat' ? U.cur.ref : null;
-  const order = S.project.patterns.map(x => x.id);
+  const order = listedPatterns(S.project).map(x => x.id);
   if (e.ctrlKey || e.metaKey || e.shiftKey) {
     e.preventDefault();
     const next = e.shiftKey ? rangeSelect(order, anchor, p.id) : toggleSelect(U.patSel, anchor, p.id);
@@ -248,11 +249,11 @@ function PatternsTab() {
   return (
     <div class="scroll">
       <div class="bhead">
-        <span>{t('d.br.patCount', { n: S.project.patterns.length })}</span>
+        <span>{t('d.br.patCount', { n: listedPatterns(S.project).length })}</span>
         <button class="linkbtn add" title={t('d.br.newpat.tip')} onClick={() => { newPattern(); showPatternWindow(); }}>{t('d.br.new')}</button>
       </div>
       <div class="plist">
-        <For each={S.project.patterns}>
+        <For each={listedPatterns(S.project)}>
           {p => {
             // Follow note-array replacement in the plain mirror without subscribing to each
             // note field. During a local note drag only the edited row gets a new array.

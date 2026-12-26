@@ -493,7 +493,10 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
       const [f] = m.fx.splice(i, 1); m.fx.splice(to, 0, f);
       return;
     }
-    case 'putChannel': case 'removeChannel': applyPatternOp(p, op, false); return;
+    case 'putChannel': case 'removeChannel':
+      applyPatternOp(p, op, false);
+      if (op.op === 'removeChannel') for (const t of p.tracks) if (t.instrument === op.id) delete t.instrument;
+      return;
     case 'putSource': { const s = p.sources.find(x => x.id === op.source.id); if (s) { s.name = op.source.name; s.color = op.source.color; } return; }
     case 'putComp': case 'removeComp': applyCompOp(p, op, false); return;
     case 'removeSource':
@@ -558,8 +561,14 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
       if (a.id >= p.nextId) p.nextId = a.id + 1;
       return;
     }
+    case 'markClipPatterns': {
+      const ids = [...new Set([...(p.stin?.clipPatterns ?? []), ...op.ids])].sort((a, b) => a - b);
+      p.stin = { ...(p.stin ?? {}), clipPatterns: ids };
+      return;
+    }
     case 'removePattern':
       p.patterns = p.patterns.filter(x => x.id !== op.id);
+      if (p.stin?.clipPatterns?.includes(op.id)) p.stin = { ...p.stin, clipPatterns: p.stin.clipPatterns.filter(x => x !== op.id) };
       p.clips = p.clips.filter(c => !(c.kind === 'pat' && c.ref === op.id));
       dropSessionSlots(p, c => c.kind === 'pat' && c.ref === op.id);
       // a harmony channel outlives its melody as an ordinary channel (as the engine does)

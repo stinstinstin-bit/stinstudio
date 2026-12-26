@@ -60,6 +60,7 @@ import { AutoSampleDialog } from './views/AutoSampleDialog';
 import { PluginStore } from './views/PluginStore';
 import { Nebula } from './views/Nebula';
 import { Dig } from './views/Dig';
+import { TrackPad } from './views/TrackPad';
 import { CleanupDialog } from './views/CleanupDialog';
 import { AudioMidiDialog } from './views/AudioMidiDialog';
 import { MidiMapsDialog } from './views/MidiMapsDialog';
@@ -554,6 +555,7 @@ export function App() {
       <PluginStore />
       <Nebula />
       <Dig />
+      <TrackPad />
       <CleanupDialog />
       <GenerateHost />
       <AudioMidiDialog />

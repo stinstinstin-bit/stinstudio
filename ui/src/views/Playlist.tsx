@@ -28,6 +28,9 @@ import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
 import { closeMenu, openGradient, openMenu, openRename, revealReq, say, setU, U, type MenuItem } from '../state/ui';
 import { clipToSlot, dropOnSession, overridden, springAt, springStop } from '../state/session';
+import { growClipPattern, isClipPattern, ownCopies, trackInstrument } from '../lib/instrumentTracks';
+import { newNoteClip, openNoteClip } from '../state/instrumentTracks';
+import { toggleChannelWindow } from './ChannelWindow';
 import { showInsert } from '../state/mixView';
 import { tempoLaneMenuItem, tempoLaneOn as tpOn } from '../state/tempoLaneView';
 import { openVariation } from '../state/variation';
@@ -55,7 +58,7 @@ import { locateMatches } from '../state/locate';
 import { autoValueText, parseAutoValue, cyclesOf, stairsOf } from '../lib/automation';
 import { addPoint, deletePoints, dragTension, hitEnv, insetGeom, movePoints, pointsInBox, setShape, type EnvHit } from '../lib/envEdit';
 import { autoById } from '../state/store';
-import { openPattern, samplerFromClip, splitByChannel } from '../state/pattern';
+import { chanById, openPattern, samplerFromClip, splitByChannel } from '../state/pattern';
 import { accent, rgba, T, theme } from '../ui/theme';
 import { markerAtX } from '../lib/markers';
 import { isDropName } from '../lib/buildBands';
@@ -1055,6 +1058,11 @@ export function Playlist() {
       return moveDrag(e, clip, e.shiftKey);
     }
     if (p.track < 0) { setU('sel', []); return; }
+    // an instrument track (Ableton style) takes no pattern brush: a click there starts a note clip of its own
+    if (trackInstrument(S.project, p.track) != null && U.cur?.kind !== 'audio') {
+      newNoteClip(p.track, clamp(snapFloor(p.beat, unit(e.altKey)), 0, TOTAL - 1), false);
+      return;
+    }
     const cur = U.cur; if (!cur || !srcOf({ kind: cur.kind, ref: cur.ref } as Clip)) return;
     // Picking an existing clip chooses that region, not just its underlying source.
     // The ID is resolved at draw time, so trimming it after the first click is respected.
@@ -1110,9 +1118,11 @@ export function Playlist() {
         return;
       }
       if (!moved && clone) {
-        const copies = regroupCopies(orig.map(c => ({ ...c, id: allocId() })), allocId);
+        // a copied instrument-track clip gets notes of its own (Ableton), not a link to the same ones
+        const own = ownCopies(rawOf(S.project), regroupCopies(orig.map(c => ({ ...c, id: allocId() })), allocId), allocId);
+        const copies = own.clips;
         orig = copies;
-        g.update([{ op: 'putClips', clips: copies }]);
+        g.update([...own.before, { op: 'putClips', clips: copies }]);
         setU('sel', copies.map(c => c.id));
       }
       moved = true;
@@ -1171,7 +1181,8 @@ export function Playlist() {
     const g = new Gesture(tl('a.pl.resizeClip'));
     const o = plain(clip), sx = e.clientX, gx0 = sx - gridLeft();
     // what a clip shows: its audio, its comp, its pattern (a pattern clip stops at the pattern's end, #245)
-    const patLen = (c: Clip) => S.project.patterns.find(x => x.id === c.ref)?.len ?? Infinity;
+    // (an instrument track's clip has notes of its own: it grows its pattern instead of stopping)
+    const patLen = (c: Clip) => (isClipPattern(S.project, c.ref) ? Infinity : S.project.patterns.find(x => x.id === c.ref)?.len ?? Infinity);
     const srcLenOf = (c: Clip) => (c.kind === 'audio' || c.kind === 'comp' ? clipSrcLen(c) : c.kind === 'pat' ? patLen(c) : Infinity);
     // the shortest a trim leaves a clip: one grid unit; with Alt (off the grid) a 128th, whatever the zoom
     const minOf = (alt: boolean) => (alt ? MIN_CLIP_LEN : Math.max(MIN_CLIP_LEN, snapRes(U.snap, U.bw) || MIN_CLIP_LEN));
@@ -1201,7 +1212,8 @@ export function Playlist() {
       const key = all.map(c => c.start + ':' + c.len).join('|');
       if (key === last) { if (held) say(text); return; }
       last = key;
-      g.update([{ op: 'putClips', clips: all }]);
+      const grow = all.map(c => growClipPattern(rawOf(S.project), c)).filter((x): x is Op => !!x);
+      g.update([...grow, { op: 'putClips', clips: all }]);
       say(text);
     }, () => g.end(), 'ew-resize', { x: true });
   }
@@ -1460,7 +1472,12 @@ export function Playlist() {
   }
 
   const gridDbl = (e: MouseEvent) => {
-    const p = pt(e), h = hit(p.x, p.y); if (!h) return;
+    const p = pt(e), h = hit(p.x, p.y);
+    if (!h) {
+      // empty space on an instrument track: a note clip of its own (Ableton)
+      if (p.track >= 0 && trackInstrument(S.project, p.track) != null) newNoteClip(p.track, clamp(snapFloor(p.beat, unit(e.altKey)), 0, TOTAL - 1));
+      return;
+    }
     if (h.c.kind === 'comp') {
       // its name bar opens it in the sample editor on the take heard there (like an audio clip's); its body shows the takes
       if (h.head) { const cp = compById(h.c.ref); A.openEditor(h.c.id, cp ? takeAt(h.c, cp, toComp(h.c, p.beat)) : undefined); return; }
@@ -1483,7 +1500,9 @@ export function Playlist() {
       }
       A.openEditor(h.c.id);
     }
-    if (h.c.kind === 'pat') openPattern(h.c.ref, true);
+    if (h.c.kind === 'pat') {
+      if (trackInstrument(S.project, h.c.track) != null) openNoteClip(h.c); else openPattern(h.c.ref, true);
+    }
   };
 
   // ---------- inline automation envelope editing ----------
@@ -2544,8 +2563,9 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null; h: number
           {/* FL: double-click on a track's icon shows the mixer insert it plays into */}
           {foldBtn()}
           <Show when={icon()}>
-            <span class="laneicon" style={{ color: t().color }} title={tl('a.pl.trackTip', { n: props.i + 1 }) + ' · ' + tl('a.pl.numTip')}
-              onDblClick={() => showInsert(t().insert ?? 0)}><InstIcon id={icon()} name={t().icon ? undefined : t().name} size={13} /></span>
+            {/* an instrument track's icon opens its instrument instead (Ableton) */}
+            <span class="laneicon" style={{ color: t().color }} title={(t().instrument != null ? tl('a.it.iconTip') + ' · ' : '') + tl('a.pl.trackTip', { n: props.i + 1 }) + ' · ' + tl('a.pl.numTip')}
+              onDblClick={() => { const ch = t().instrument; if (ch != null && chanById(ch)) toggleChannelWindow(ch); else showInsert(t().insert ?? 0); }}><InstIcon id={icon()} name={t().icon ? undefined : t().name} size={13} /></span>
           </Show>
           <span class="nm" style={{ color: audible() ? 'var(--fg-hi)' : 'var(--fg4)' }} title={tl('a.pl.nameTip')}
             onDblClick={e => openRename(e.clientX, e.clientY, t().name, v => A.setTrack(props.i, { name: v }, tl('a.pl.trackName')))}>{t().name}</span>

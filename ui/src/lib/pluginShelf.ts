@@ -16,7 +16,7 @@ export type ShelfFx =
   | { key: string; kind: 'plugin'; plugin: PluginInfo; name: string };
 
 /** The suite's panels that are not on a channel or an insert (they open their own window). */
-export type ShelfTool = { key: string; tool: 'compass' | 'dig' | 'styles'; name: string };
+export type ShelfTool = { key: string; tool: 'compass' | 'dig' | 'styles' | 'trackpad'; name: string };
 
 const SUITE: { inst: 'vertex' | 'pulse' | 'grove' | 'chop'; name: string; color: string; has: (c: Catalog) => boolean }[] = [
   { inst: 'vertex', name: 'Vertex', color: '#a78bfa', has: c => !!c.vertex },
