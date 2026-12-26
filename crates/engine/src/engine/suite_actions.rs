@@ -32,6 +32,43 @@ impl Engine {
         Ok(Some(id))
     }
 
+    /// Pulse's Extract: the groove of pattern `pattern`'s notes, or of recording `source`'s hits
+    /// (at the song's tempo, from its start), as the channel's User groove; one undo step.
+    /// Answers how many hits it read.
+    pub fn pulse_extract_groove(&self, chan: Id, pattern: Option<Id>, source: Option<Id>) -> Result<usize, String> {
+        use crate::dsp::suite::pstudio;
+        let (mut ch, onsets) = {
+            let c = self.core.lock();
+            let ch = c.project.channel(chan).cloned().ok_or_else(|| format!("no channel {chan}"))?;
+            let onsets: Vec<(f64, f32)> = match (pattern, source) {
+                (Some(p), _) => {
+                    let pt = c.project.patterns.iter().find(|x| x.id == p).ok_or_else(|| format!("no pattern {p}"))?;
+                    pt.notes.iter().map(|n| (f64::from(n.step) / 4.0, n.v)).collect()
+                }
+                (None, Some(s)) => {
+                    let a = c.sources.get(s).cloned().ok_or("that recording isn't loaded")?;
+                    let secs = a.frames as f64 / f64::from(a.sr.max(1));
+                    let bps = c.project.bpm / 60.0;
+                    crate::slices::onsets(&a).into_iter().map(|o| (f64::from(o.pos) * secs * bps, o.strength)).collect()
+                }
+                (None, None) => return Err("pick a pattern or a recording to take the groove from".into()),
+            };
+            (ch, onsets)
+        };
+        if onsets.is_empty() {
+            return Err("no hits to take a groove from".into());
+        }
+        let ChannelSrc::Synth { synth } = &mut ch.src else { return Err("this channel does not play Pulse".into()) };
+        let v = synth.pulse.as_mut().ok_or("this channel does not play Pulse")?;
+        v.user_groove = Some(pstudio::extract_groove(&onsets));
+        // the extracted groove plays as the template "User"
+        let row = pstudio::table()[crate::dsp::suite::pulse::params::GLOBAL + crate::dsp::suite::pulse::params::g::GROOVE].id;
+        v.params.insert(row.to_owned(), crate::dsp::suite::pulse::groove::USER as f64);
+        self.apply_labeled(&[Op::PutChannel { channel: ch, index: None }], false, None, Some("Extract groove"))
+            .map_err(|e| e.to_string())?;
+        Ok(onsets.len())
+    }
+
     /// Chop's Scatter (Vocal): places the channel's slices as a new `bars`-bar pattern, the
     /// Scatter rows deciding which slices (Kind), how many (Density), where (Off-beats, And of 4,
     /// 16th pickups, Phrase ends, Phrase ends only; Avoid keeps clear of the other channels' notes

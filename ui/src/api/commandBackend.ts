@@ -131,6 +131,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     masterListenCancel: () => invoke('master_listen_cancel'),
     carveMatch: fxId => invoke('carve_match', { fxId }),
     pulseTake: chanId => invoke('pulse_take', { chanId }),
+    pulseExtractGroove: (chanId, from) => invoke('pulse_extract_groove', { chanId, patternId: from.patternId ?? null, sourceId: from.sourceId ?? null }),
     vertexTuning: (chanId, path) => invoke('vertex_tuning', { chanId, path }),
     keystoneTeach: (chanId, bars) => invoke('keystone_teach', { chanId, bars }),
     chopScatter: (chanId, bars, seed) => invoke('chop_scatter', { chanId, bars, seed }),

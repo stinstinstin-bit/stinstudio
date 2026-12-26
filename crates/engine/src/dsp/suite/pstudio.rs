@@ -101,6 +101,24 @@ pub fn create(v: &[f32], bank: PatternBank, samples: Vec<(usize, Box<ChopData>)>
     Box::new(x)
 }
 
+/// The channel's User groove as the data [`Pulse::swap_data`] takes (a straight one without).
+pub fn user_groove(v: &PulseState) -> FxData {
+    let mut u = super::pulse::groove::UserGroove::default();
+    if let Some(g) = v.user_groove.as_ref().filter(|g| g.len() == 64) {
+        for i in 0..32 {
+            u.timing[i] = if g[i].is_finite() { g[i].clamp(-0.5, 0.5) } else { 0.0 };
+            u.vel[i] = if g[32 + i].is_finite() { g[32 + i].clamp(0.0, 1.0) } else { 1.0 };
+        }
+    }
+    Box::new(u)
+}
+
+/// Extract: the groove of played onsets `(beat, velocity)` as a state's `user_groove`.
+pub fn extract_groove(onsets: &[(f64, f32)]) -> Vec<f32> {
+    let u = super::pulse::groove::extract(onsets);
+    u.timing.iter().chain(u.vel.iter()).copied().collect()
+}
+
 /// The lanes' sample sources, lane by lane (what the instance's sample layers should hold).
 pub fn samples_key(v: &PulseState) -> Vec<(u32, Id)> {
     v.samples.iter().map(|(l, s)| (*l, *s)).collect()
@@ -132,6 +150,9 @@ pub fn check(v: &PulseState) -> Result<(), String> {
     }
     if v.style.is_some_and(|i| i as usize >= STYLES.len()) {
         return Err("Pulse style index out of range".into());
+    }
+    if v.user_groove.as_ref().is_some_and(|g| g.len() != 64 || g.iter().any(|x| !x.is_finite())) {
+        return Err("Pulse's User groove is 64 finite numbers".into());
     }
     if let Some(l) = v.samples.keys().find(|l| **l as usize >= pp::N_LANES) {
         return Err(format!("Pulse has no lane {}", l + 1));

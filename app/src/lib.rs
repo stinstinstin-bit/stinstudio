@@ -619,6 +619,14 @@ async fn pulse_take(app: St<'_>, chan_id: u64) -> R<Option<u64>> {
     tauri::async_runtime::spawn_blocking(move || e.pulse_take(chan_id)).await.map_err(es)?
 }
 
+/// Pulse's Extract: pattern `pattern_id`'s notes, or recording `source_id`'s hits, become the
+/// channel's User groove (one undo step); how many hits it read.
+#[tauri::command]
+async fn pulse_extract_groove(app: St<'_>, chan_id: u64, pattern_id: Option<u64>, source_id: Option<u64>) -> R<usize> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.pulse_extract_groove(chan_id, pattern_id, source_id)).await.map_err(es)?
+}
+
 /// Vertex's "Loaded table" tuning from a Scala `.scl` or `.tun` file (`path` none clears it);
 /// one undo step. Answers the file's name.
 #[tauri::command]
@@ -2934,6 +2942,7 @@ pub fn run(project_arg: Option<&str>) {
             master_listen_cancel,
             carve_match,
             pulse_take,
+            pulse_extract_groove,
             chop_scatter,
             keystone_teach,
             vertex_tuning,

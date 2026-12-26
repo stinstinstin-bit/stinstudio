@@ -244,6 +244,8 @@ export interface Backend {
   masterListenCancel(): Promise<void>;
   /** Pulse's Perform Record (engine `pulse_take`): the pads played since the last take as a new pattern; its id, or null when nothing was recorded. */
   pulseTake(chanId: Id): Promise<Id | null>;
+  /** Pulse's Extract: a pattern's notes or a recording's hits become the User groove (one undo step); the hits read. */
+  pulseExtractGroove(chanId: Id, from: { patternId?: Id; sourceId?: Id }): Promise<number>;
   /** Keystone's Teach overlay (engine `keystone_teach`): the key channel `chanId`'s Keystone plays in and its first `bars` bars' chords with their numerals. */
   keystoneTeach(chanId: Id, bars: number): Promise<{ key: string; bars: { name: string; numeral?: string | null }[] }>;
   /** Chop's Scatter (engine `chop_scatter`, Vocal mode): the slices placed as a new `bars`-bar pattern by the Scatter rows; `seed` re-rolls. Its id, or null when no hit landed. */

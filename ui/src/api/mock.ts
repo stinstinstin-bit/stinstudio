@@ -2533,6 +2533,7 @@ export class MockBackend implements Backend {
   // the mock runs no audio: nothing learned, no running Lens
   async chopScatter(_chanId: Id, _bars: number, _seed: number): Promise<Id | null> { throw new Error('the channel\'s recording isn\'t loaded'); }
   async keystoneTeach(_chanId: Id, bars: number) { return { key: 'A minor', bars: Array.from({ length: bars }, (_, i) => ({ name: ['Am', 'F', 'C', 'G'][i % 4], numeral: ['i', 'VI', 'III', 'VII'][i % 4] })) }; }
+  async pulseExtractGroove(_chanId: Id, _from: { patternId?: Id; sourceId?: Id }): Promise<number> { throw new Error('Pulse isn\'t running on this channel'); }
   async pulseTake(_chanId: Id): Promise<Id | null> { throw new Error('Pulse isn\'t running on this channel'); }
   async carveMatch(_fxId: Id): Promise<number> { throw new Error('Carve isn\'t running: play the song with Learn on first'); }
   async carveSaveReference(_fxId: Id): Promise<void> { throw new Error('Carve isn\'t running: play the song with Learn on first'); }

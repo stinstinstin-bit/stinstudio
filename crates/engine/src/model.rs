@@ -1644,6 +1644,10 @@ pub struct PulseState {
     /// sample rows (level, tune, start; the kick's Sample layer) play beside its synth layers.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub samples: BTreeMap<u32, Id>,
+    /// The groove template "User" plays (from Extract): 32 timing offsets (in 16ths) then 32
+    /// velocity factors, one per 16th of two bars.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_groove: Option<Vec<f32>>,
 }
 
 /// A Vertex channel's own values: by row id (`dsp::suite::vertex::params`), the rows it lacks at

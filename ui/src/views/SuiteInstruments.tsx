@@ -201,7 +201,7 @@ const pulseInst = (cat: PulseCatalog): SuiteInst => ({
   off: c => [pulseOffOp(c.id)],
   offLabel: t('c.pulse.off'), offTip: t('c.pulse.offTip'),
   note: c => { const v = pulseOf(c); const s = v?.style != null ? cat.styles[v.style] : undefined; return s ? `${s.name} · ${Math.round(s.bpm)} BPM` : t('c.pulse.note'); },
-  extra: c => <><Genres c={c} cat={cat} /><PulseTake c={c} /><PulseSamples c={c} /></>,
+  extra: c => <><Genres c={c} cat={cat} /><PulseTake c={c} /><PulseGroove c={c} /><PulseSamples c={c} /></>,
 });
 
 export function PulseFace(props: { c: Channel }) {
@@ -229,6 +229,37 @@ function PulseTake(props: { c: Channel }) {
         <Show when={!recording()}><span class="mut">{t('c.pulse.takeHint')}</span></Show>
       </div>
     </Show>
+  );
+}
+
+/** Extract, made real: a pattern's notes or a recording's hits become the groove template "User"
+ *  (timing and velocity per 16th of two bars), and the Groove choice moves to User. */
+function PulseGroove(props: { c: Channel }) {
+  const has = () => (pulseOf(props.c)?.userGroove?.length ?? 0) === 64;
+  const [from, setFrom] = createSignal('');
+  const pick = () => from() || (S.project.patterns[0] ? `p${S.project.patterns[0].id}` : S.project.sources[0] ? `s${S.project.sources[0].id}` : '');
+  const [busy, setBusy] = createSignal(false);
+  const go = async () => {
+    const f = pick();
+    if (!f) return;
+    setBusy(true);
+    try {
+      const id = +f.slice(1);
+      const n = await be().pulseExtractGroove(props.c.id, f[0] === 'p' ? { patternId: id } : { sourceId: id });
+      say(t('c.pulse.grooveSay', { n }));
+    } catch (e) { say(t('c.pulse.grooveFail', { err: String(e).replace(/^Error: /, '') })); }
+    setBusy(false);
+  };
+  return (
+    <div class="ctlrow" title={t('c.pulse.grooveTip')}>
+      <span class="lab">{t('c.pulse.grooveUser')}</span>
+      <span class="mut">{has() ? t('c.pulse.grooveHas') : t('c.vertex.none')}</span>
+      <select class="sel" aria-label={t('c.pulse.grooveFrom')} value={pick()} onChange={e => setFrom(e.currentTarget.value)}>
+        <For each={S.project.patterns}>{p => <option value={`p${p.id}`}>{t('c.pulse.groovePattern', { name: p.name })}</option>}</For>
+        <For each={S.project.sources}>{s => <option value={`s${s.id}`}>{t('c.pulse.grooveAudio', { name: s.name })}</option>}</For>
+      </select>
+      <button class="smallbtn" disabled={busy() || !pick()} onClick={() => void go()}>{t('c.pulse.grooveExtract')}</button>
+    </div>
   );
 }
 

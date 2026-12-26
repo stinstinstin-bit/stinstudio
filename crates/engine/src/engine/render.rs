@@ -554,7 +554,8 @@ impl Engine {
                         .iter()
                         .filter_map(|(l, s)| takes.get(s).map(|a| (*l as usize, crate::dsp::suite::pstudio::lane_data(a.clone()))))
                         .collect();
-                    let inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), loaded, sr, block);
+                    let mut inst = crate::dsp::suite::pstudio::create(&x, crate::dsp::suite::pstudio::bank(v), loaded, sr, block);
+                    let _ = inst.swap_data(crate::dsp::suite::pstudio::user_groove(v));
                     let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
                 }
                 continue;

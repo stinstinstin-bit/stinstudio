@@ -232,7 +232,9 @@ export type GroveState = VertexState;
 /** Pulse on a Synth channel: values by row id (away from the defaults), the preset or genre style
  *  they came from, and the seeds of a generated kit and groove (absent: curated). */
 /** `samples`: each lane's sample layer (lane index 0..31 → project source), played beside its synth layers. */
-export interface PulseState { params: Record<string, number>; preset?: number; style?: number; kitSeed?: number; grooveSeed?: number; samples?: Record<string, Id> }
+export interface PulseState { params: Record<string, number>; preset?: number; style?: number; kitSeed?: number; grooveSeed?: number; samples?: Record<string, Id>;
+  /** The groove template "User" plays (from Extract): 32 timing offsets in 16ths, then 32 velocity factors. */
+  userGroove?: number[] }
 /**
  * A Hybrid channel's sound: the synth patch plus a sample layer. `instrument` is what the layer
  * plays: a StinStudio Instruments catalog id (`KeysInstrument.id`) or a built-in texture

@@ -766,15 +766,18 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
     let samples = |c: &Core, v: &crate::model::PulseState| -> Vec<(u32, Id)> {
         pstudio::samples_key(v).into_iter().filter(|(_, s)| c.sources.get(*s).is_some()).collect()
     };
-    let want: Vec<(Id, Vec<f32>, pstudio::BankKey, Vec<(u32, Id)>)> = c
+    let want: Vec<(Id, Vec<f32>, pstudio::BankKey, Vec<(u32, Id)>, Option<Vec<f32>>)> = c
         .project
         .channels
         .iter()
         .filter(|ch| !ch.frozen)
-        .filter_map(|ch| pstudio::full(ch).map(|v| (ch.id, pstudio::values(v, Some(&c.project)), pstudio::bank_key(v), samples(c, v))))
+        .filter_map(|ch| {
+            pstudio::full(ch)
+                .map(|v| (ch.id, pstudio::values(v, Some(&c.project)), pstudio::bank_key(v), samples(c, v), v.user_groove.clone()))
+        })
         .collect();
     let lane_data = |c: &Core, s: Id| c.sources.get(s).cloned().map(pstudio::lane_data);
-    let gone: Vec<Id> = c.pulse.keys().filter(|id| !want.iter().any(|(w, _, _, _)| w == *id)).copied().collect();
+    let gone: Vec<Id> = c.pulse.keys().filter(|id| !want.iter().any(|(w, ..)| w == *id)).copied().collect();
     for id in gone {
         c.pulse.remove(&id);
         if !c.plugs.contains_key(&id) && !c.vertex.contains_key(&id) {
@@ -782,17 +785,20 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
             c.keystone.remove(&id); // its Keystone slot goes with it
         }
     }
-    for (id, v, k, s) in want {
+    for (id, v, k, s, ug) in want {
         let bank = |c: &Core| c.project.channel(id).and_then(pstudio::full).map(pstudio::bank).unwrap_or_default();
         match c.pulse.get(&id) {
             None => {
                 let loaded = s.iter().filter_map(|(l, src)| lane_data(c, *src).map(|d| (*l as usize, d))).collect();
-                let inst = pstudio::create(&v, bank(c), loaded, sr, max_block);
+                let mut inst = pstudio::create(&v, bank(c), loaded, sr, max_block);
+                if let Some(p) = c.project.channel(id).and_then(pstudio::full) {
+                    let _ = inst.swap_data(pstudio::user_groove(p));
+                }
                 send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
-                c.pulse.insert(id, (v, k, s));
+                c.pulse.insert(id, (v, k, s, ug));
             }
-            Some((old_v, old_k, old_s)) => {
-                let (new_v, new_k, new_s) = (*old_v != v, *old_k != k, *old_s != s);
+            Some((old_v, old_k, old_s, old_ug)) => {
+                let (new_v, new_k, new_s, new_ug) = (*old_v != v, *old_k != k, *old_s != s, *old_ug != ug);
                 // each lane whose recording changed or went
                 let lanes: Vec<(u32, Option<Id>)> = if new_s {
                     let mut l: Vec<(u32, Option<Id>)> = s.iter().filter(|x| !old_s.contains(x)).map(|(l, src)| (*l, Some(*src))).collect();
@@ -804,6 +810,12 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
                 if new_k {
                     send(c, Cmd::PlugData { chan: id, data: Box::new(bank(c)) });
                 }
+                if new_ug {
+                    let d = c.project.channel(id).and_then(pstudio::full).map(pstudio::user_groove);
+                    if let Some(d) = d {
+                        send(c, Cmd::PlugData { chan: id, data: d });
+                    }
+                }
                 if new_v {
                     send(c, Cmd::PlugData { chan: id, data: pstudio::values_data(&v) });
                 }
@@ -811,8 +823,8 @@ fn sync_pulse(c: &mut Core, sr: f32, max_block: usize) {
                     let d = src.and_then(|x| lane_data(c, x));
                     send(c, Cmd::PlugData { chan: id, data: pstudio::lane_sample(l as usize, d) });
                 }
-                if new_v || new_k || new_s {
-                    c.pulse.insert(id, (v, k, s));
+                if new_v || new_k || new_s || new_ug {
+                    c.pulse.insert(id, (v, k, s, ug));
                 }
             }
         }

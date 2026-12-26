@@ -216,3 +216,51 @@ fn chop_scatter_places_the_vocal_slices_as_a_new_pattern_and_rerolls() {
     assert_ne!(at(&pat), at(&other), "a new seed re-rolls");
     let _ = std::fs::remove_file(path);
 }
+
+#[test]
+fn extract_groove_takes_a_patterns_feel_as_the_user_template() {
+    let e = song();
+    assert!(e.pulse_extract_groove(CH, None, None).is_err(), "nothing picked: nothing to take");
+    // a swung pattern: every off-beat 16th played a third of a 16th late and softer
+    let notes: Vec<Note> = (0..16)
+        .map(|i| {
+            let mut n = Note::new(CH, i as f32 + if i % 2 == 1 { 0.33 } else { 0.0 }, 0.5, Some(36));
+            n.v = if i % 2 == 1 { 0.5 } else { 1.0 };
+            n
+        })
+        .collect();
+    let pat = Pattern {
+        id: 9100,
+        name: "Swung".into(),
+        color: "#f08a4b".into(),
+        len: 4.0,
+        min_len: 4.0,
+        bar: 4.0,
+        notes,
+        swing: 0.0,
+        channel_loops: Default::default(),
+        channel_rates: Default::default(),
+        channel_loop_modes: Default::default(),
+        cc: Vec::new(),
+    };
+    e.apply(&[Op::PutPattern { pattern: pat }], false, None).unwrap();
+    assert_eq!(e.pulse_extract_groove(CH, Some(9100), None).unwrap(), 16);
+    let v = pulse_of(&e);
+    let g = v.user_groove.as_ref().expect("the groove is kept");
+    assert!((g[1] - 0.33).abs() < 1e-3 && g[0].abs() < 1e-3, "late off-beats, straight down-beats: {:?}", &g[..4]);
+    assert!((g[33] - 0.5).abs() < 1e-3 && (g[32] - 1.0).abs() < 1e-3, "softer off-beats");
+    let tpl = pstudio::values(&v, None)[GLOBAL + g::GROOVE];
+    assert_eq!(tpl as usize, wave_engine::dsp::suite::pulse::groove::USER, "User plays it");
+    // the sequencer playing the User groove sounds different from it straight
+    put_pulse(&e, |v| {
+        v.params.insert(pstudio::table()[GLOBAL + g::SEQ].id.to_string(), 1.0);
+        v.params.insert(pstudio::table()[GLOBAL + g::GROOVE_AMT].id.to_string(), 100.0);
+    });
+    let grooved = e.render(0.0, 2.0, 0.5, 48_000).unwrap();
+    put_pulse(&e, |v| v.user_groove = None);
+    let straight = e.render(0.0, 2.0, 0.5, 48_000).unwrap();
+    let d: f32 = grooved.iter().zip(&straight).map(|(a, b)| (a - b).abs()).sum();
+    assert!(d > 1.0, "the User groove moves the hits ({d})");
+    assert!(e.undo());
+    assert!(pulse_of(&e).user_groove.is_some(), "undo brings it back");
+}

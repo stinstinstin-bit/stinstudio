@@ -827,6 +827,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             // the lanes' own recordings stay through a new kit (they are the user's)
             if let Some(old) = &synth.pulse {
                 v.samples = old.samples.clone();
+                v.user_groove = old.user_groove.clone();
             }
             synth.pulse = (preset.is_some() || style.is_some()).then_some(v);
             // Pulse coming on or off moves the channel between the synth and instrument paths
