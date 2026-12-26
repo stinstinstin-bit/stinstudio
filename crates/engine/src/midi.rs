@@ -178,6 +178,9 @@ pub struct MidiRecorder {
     pedal: bool,
     /// Controller moves, in the order they came.
     ccs: Vec<RecCc>,
+    /// Where each controller stood before the take (`(cc, value)`; ones never moved are not
+    /// here): a lane starts from it, so the notes before the first move play as they did.
+    prior: Vec<(u8, u8)>,
 }
 
 /// One controller move of a take: CC `cc` went to `v` (0..127) at `beat`.
@@ -195,6 +198,14 @@ pub const REC_CC_MAX: usize = 1 << 20;
 impl MidiRecorder {
     pub fn new(from: f64) -> Self {
         Self { from, ..Default::default() }
+    }
+
+    /// The recorder knowing where the controllers stood before it (`seen[cc]`, 255 = never
+    /// moved): the lanes it makes hold that value up to each controller's first move.
+    pub fn with_prior(mut self, seen: &[u8; 128]) -> Self {
+        self.prior =
+            (0..128u8).filter(|&c| seen[c as usize] <= 127 && crate::model::cc_lane_ok(c)).map(|c| (c, seen[c as usize])).collect();
+        self
     }
 
     pub fn is_empty(&self) -> bool {
@@ -254,7 +265,15 @@ impl MidiRecorder {
     /// A controller moved (`value` 0..127). The ones a controller lane may hold
     /// ([`crate::model::cc_lane_ok`]) are kept; the pedal goes through [`Self::sustain`].
     pub fn cc(&mut self, beat: f64, cc: u8, value: u8) {
-        if beat < self.from || !crate::model::cc_lane_ok(cc) || self.ccs.len() >= REC_CC_MAX {
+        if !crate::model::cc_lane_ok(cc) || self.ccs.len() >= REC_CC_MAX {
+            return;
+        }
+        if beat < self.from {
+            // the count-in: where the controller stands when the take begins
+            match self.prior.iter_mut().find(|p| p.0 == cc) {
+                Some(p) => p.1 = value.min(127),
+                None => self.prior.push((cc, value.min(127))),
+            }
             return;
         }
         self.ccs.push(RecCc { beat, cc, v: value.min(127) });
@@ -299,6 +318,16 @@ impl MidiRecorder {
         // pass overdubs the one before ([`cc_lanes`])
         let mut ccs = self.ccs;
         ccs.retain(|c| c.beat.is_finite());
+        // a controller that stood elsewhere before its first move holds that value up to it
+        // (a pedal pressed in bar 3 switches there, not from the take's first bar)
+        for &(cc, v) in &self.prior {
+            if let Some(i) = ccs.iter().position(|c| c.cc == cc) {
+                if ccs[i].v != v {
+                    let beat = (ccs[i].beat - 1e-6).max(self.from);
+                    ccs.insert(i, RecCc { beat, cc, v });
+                }
+            }
+        }
         (self.done, ccs)
     }
 }

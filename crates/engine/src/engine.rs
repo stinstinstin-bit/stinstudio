@@ -629,6 +629,19 @@ struct MidiTake {
     serial: u32,
     /// Finished notes of the pattern take the telemetry has already sent.
     sent: usize,
+    /// Where each controller of the keyboard last stood (255 = not moved yet), for the lanes
+    /// a take makes to start from.
+    seen: CcSeen,
+}
+
+/// The last value of each MIDI controller (255 = never moved).
+#[derive(Clone, Copy)]
+struct CcSeen([u8; 128]);
+
+impl Default for CcSeen {
+    fn default() -> Self {
+        CcSeen([255; 128])
+    }
 }
 
 /// A MIDI take over the pattern loop: its notes are added to pattern `id` (FL's pattern-mode

@@ -270,6 +270,9 @@ impl Engine {
             return;
         }
         let mut t = self.midi_take.lock();
+        if cc < 128 {
+            t.seen.0[cc as usize] = value.min(127);
+        }
         let beat = t.beat(song, pat, count);
         let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
         if let Some((r, _, _)) = t.rec.as_mut().filter(|_| this_loop) {
@@ -417,7 +420,7 @@ impl Engine {
         t.serial = t.serial.wrapping_add(1);
         t.sent = 0;
         // events before the take's start (a count-in) are dropped
-        t.rec = Some((MidiRecorder::new(la), usize::MAX, ch));
+        t.rec = Some((MidiRecorder::new(la).with_prior(&t.seen.0), usize::MAX, ch));
         t.pat = Some(PatLoopRec { id, la, span: lb - la, grow, prev: f64::NEG_INFINITY, laps: 0.0, gen: c.pat_gen });
         Some(grow)
     }
@@ -531,7 +534,7 @@ impl Engine {
             return;
         }
         if let Some(ch) = midi_channel(c) {
-            t.rec = Some((MidiRecorder::new(from), track, ch));
+            t.rec = Some((MidiRecorder::new(from).with_prior(&t.seen.0), track, ch));
         }
     }
 
