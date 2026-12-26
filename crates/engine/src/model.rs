@@ -633,6 +633,10 @@ pub struct Fx {
     /// play from its parameters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub original: Option<Box<Fx>>,
+    /// Forge only: Morph's B side, the values stored with "Store B" (row id -> value); Morph
+    /// blends the effect's own values toward it. `None` = nothing stored, Morph has no effect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub morph: Option<BTreeMap<String, f64>>,
 }
 
 /// A Master's whole-song listen: the song as it reaches the effect, the decisions taken, and

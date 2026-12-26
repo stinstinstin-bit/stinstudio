@@ -76,6 +76,8 @@ export interface Fx {
   /** A suite device (Forge, Expanse) an older effect opened in: that effect as it was, for
    *  "Restore original sound" (op `restoreFx`). */
   original?: Fx;
+  /** Forge only: Morph's B side stored with Store B (row id -> value). */
+  morph?: Record<string, number>;
 }
 
 /** A Master's whole-song listen (crates/engine/src/model.rs `MasterListen`). */

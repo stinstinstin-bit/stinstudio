@@ -119,6 +119,13 @@ impl Engine {
             for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| f.kind.is_suite() && fresh.contains(&f.id)) {
                 c.sent_suite.insert(f.id, crate::dsp::suite::studio::values(f, Some(&c.project)));
             }
+            // a fresh Forge was built with its Morph B side
+            c.sent_morph.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
+            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| fresh.contains(&f.id)) {
+                if let Some(b) = crate::dsp::suite::studio::morph_values(f, &c.project) {
+                    c.sent_morph.insert(f.id, b);
+                }
+            }
             // a fresh device was built in the song's key
             c.sent_song.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
             for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| fresh.contains(&f.id)) {
@@ -471,6 +478,19 @@ fn send_suite(c: &mut Core) {
     for (id, s) in songs {
         send(c, Cmd::FxData { fx: id, data: Box::new(s) });
         c.sent_song.insert(id, s);
+    }
+    // Forge's Morph B side, stored or cleared
+    let morphs: Vec<(Id, Option<Vec<f32>>)> = c
+        .project
+        .inserts
+        .iter()
+        .flat_map(|m| m.fx.iter())
+        .filter_map(|f| crate::dsp::suite::studio::morph_values(f, &c.project).map(|b| (f.id, b)))
+        .filter(|(id, b)| c.sent_morph.get(id) != Some(b))
+        .collect();
+    for (id, b) in morphs {
+        send(c, Cmd::FxData { fx: id, data: crate::dsp::suite::studio::morph_data(b.as_deref()) });
+        c.sent_morph.insert(id, b);
     }
 }
 

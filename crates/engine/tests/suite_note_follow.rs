@@ -49,3 +49,31 @@ fn a_keyed_effect_follows_the_notes_played_into_its_key() {
     let d = diff(&note_keyed, &note_unkeyed);
     assert!(d > 1e-3, "the drums' notes retune the feedback: {d}");
 }
+
+/// Forge's Morph blends toward the B side stored on the effect ("Store B"), in a render and
+/// after a live edit stores or clears it.
+#[test]
+fn forge_morphs_toward_its_stored_b_side() {
+    let p = wave_engine::demo::sketch_project();
+    let (bass, bpm) = (insert_id(&p, "Bass"), p.bpm);
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    let cancel = AtomicBool::new(false);
+    let mut fx = new_fx(7400, FxKind::Forge, bpm);
+    fx.params.insert("morph".into(), 100.0);
+    fx.params.insert("morph.on".into(), 1.0);
+    let mut b = fx.params.clone();
+    b.insert("bass.drive".into(), 100.0);
+    b.insert("out".into(), -12.0);
+    let put = |f: &Fx| e.apply(&[Op::PutFx { insert_id: bass, fx: f.clone(), index: None }], false, None).unwrap();
+    let take = || e.render_stem(bass, 0.0, 2.0, 0.0, SR, &cancel).unwrap();
+    put(&fx);
+    let a_only = take();
+    fx.morph = Some(b);
+    put(&fx);
+    let morphed = take();
+    fx.morph = None;
+    put(&fx);
+    let cleared = take();
+    assert!(diff(&a_only, &morphed) > 1e-3, "the stored B side changes the sound");
+    assert!(diff(&a_only, &cleared) < 1e-6, "Clear B goes back to the A side alone");
+}

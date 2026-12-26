@@ -20,6 +20,7 @@ pub fn fx(id: Id, kind: FxKind) -> Fx {
         key: None,
         listen: None,
         original: None,
+        morph: None,
     }
 }
 

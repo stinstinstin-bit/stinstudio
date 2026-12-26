@@ -657,6 +657,7 @@ pub fn new_fx(id: Id, kind: FxKind, bpm: f64) -> Fx {
         maps: None,
         listen: None,
         original: None,
+        morph: None,
         key: None,
     };
     if kind == FxKind::Eq {

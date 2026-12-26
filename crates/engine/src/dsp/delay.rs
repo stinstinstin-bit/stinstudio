@@ -1062,6 +1062,7 @@ mod tests {
             maps: None,
             listen: None,
             original: None,
+            morph: None,
             key: None,
         };
         let (l, _, _) = run(crate::catalog::param_block(&fx), |i| if i == 0 { (1.0, 1.0) } else { (0.0, 0.0) }, 48000, 140.0);

@@ -283,6 +283,31 @@ pub fn values(fx: &Fx, p: Option<&Project>) -> Vec<f32> {
     v
 }
 
+/// Forge's Morph B side as a value set (`Some(None)`: a Forge with nothing stored; `None`:
+/// not a Forge). The stored rows over the defaults, filled from the song like the A side.
+pub fn morph_values(fx: &Fx, p: &Project) -> Option<Option<Vec<f32>>> {
+    if fx.kind != FxKind::Forge {
+        return None;
+    }
+    Some(fx.morph.as_ref().map(|m| {
+        let b = Fx { params: m.clone(), morph: None, original: None, ..fx.clone() };
+        values(&b, Some(p))
+    }))
+}
+
+/// What hands Forge its Morph B side (`swap_data`): the snapshot, or the clear.
+pub fn morph_data(b: Option<&[f32]>) -> FxData {
+    match b {
+        Some(v) => {
+            let mut arr = Box::new([0.0f32; forge::params::N]);
+            let n = v.len().min(forge::params::N);
+            arr[..n].copy_from_slice(&v[..n]);
+            Box::new(forge::MorphB(arr))
+        }
+        None => Box::new(forge::MorphClear),
+    }
+}
+
 /// The song key for a device that takes it by method (Forge, Contour, Carve), sent again when
 /// the song's key or scale changes; `None` for the others.
 pub fn song_data(kind: FxKind, p: &Project) -> Option<kit::SongData> {
@@ -407,6 +432,10 @@ pub fn create_in(fx: &Fx, p: &Project, sr: f32, max_block: usize, offline: bool)
     // a Contour on its Classic Warp voice: Warp's maps, as the engine hands them to a Warp
     if let Some(m) = fx.maps.as_ref().filter(|_| fx.kind == FxKind::Contour) {
         let _ = pr.swap_data(Box::new(m.clone()));
+    }
+    // a Forge with Morph's B side stored
+    if let Some(Some(b)) = morph_values(fx, p) {
+        let _ = pr.swap_data(morph_data(Some(&b)));
     }
     Some(pr)
 }
@@ -956,6 +985,7 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
         // Crest's Legacy Master keeps what the Master's last listen decided
         listen: old.listen.clone().filter(|_| old.kind == FxKind::Master),
         original: Some(Box::new(original)),
+        morph: None,
     })
 }
 

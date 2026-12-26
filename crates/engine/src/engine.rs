@@ -519,6 +519,8 @@ pub(crate) struct Core {
     sent_suite: HashMap<Id, Vec<f32>>,
     /// The song key each running Forge, Contour and Carve last got (`kit::SongData`).
     sent_song: HashMap<Id, crate::dsp::suite::kit::SongData>,
+    /// Morph's B side each running Forge last got.
+    sent_morph: HashMap<Id, Option<Vec<f32>>>,
     /// The Session launch quantization the audio thread has (a change is sent as
     /// `Cmd::LaunchQuantize`; every timeline carries it too).
     sent_launch_q: LaunchQuantize,
@@ -812,6 +814,7 @@ impl Engine {
                 sent_maps: HashMap::new(),
                 sent_suite: HashMap::new(),
                 sent_song: HashMap::new(),
+                sent_morph: HashMap::new(),
                 sent_launch_q: LaunchQuantize::Bar,
                 sent_clip_audio: HashMap::new(),
                 fx_errors: HashMap::new(),

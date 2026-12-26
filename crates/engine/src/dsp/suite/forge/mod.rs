@@ -87,6 +87,9 @@ const SMOOTH_MS: f32 = 20.0;
 /// Morph's second snapshot, for `swap_data`.
 pub struct MorphB(pub Box<[f32; N]>);
 
+/// Drops Morph's second snapshot ("Clear B"), for `swap_data`.
+pub struct MorphClear;
+
 /// The path kind `v` asks for.
 pub fn kind_of(v: &[f32; N]) -> usize {
     let mode = choice(v[MODE], MODES.len());
@@ -830,7 +833,11 @@ impl Processor for Forge {
                     self.set_song_key(s.key);
                     Some(s)
                 }
-                Err(d) => Some(d),
+                Err(d) => match d.downcast::<MorphClear>() {
+                    // the old snapshot goes back to be dropped off the audio thread
+                    Ok(_) => self.morph_b.take().map(|o| o as FxData),
+                    Err(d) => Some(d),
+                },
             },
         }
     }

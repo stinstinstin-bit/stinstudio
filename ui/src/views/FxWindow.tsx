@@ -991,13 +991,38 @@ function SuiteFace(props: { fx: Fx }) {
                 <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
                   onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{suiteGroupName(props.fx.type, g.group)} · {g.rows.length}</button>
                 <Show when={open()[g.group]}>
-                  <div class="fxsec-b"><For each={g.rows}>{p => <LayoutItem fx={props.fx} it={suiteItem(p, false)} />}</For></div>
+                  <div class="fxsec-b">
+                    <Show when={props.fx.type === 'forge' && g.group === 'morph'}><MorphB fx={props.fx} /></Show>
+                    <For each={g.rows}>{p => <LayoutItem fx={props.fx} it={suiteItem(p, false)} />}</For>
+                  </div>
                 </Show>
               </div>
             )}
           </For>
         </div>
       </Show>
+    </div>
+  );
+}
+
+/** Forge's Morph B side: Store B keeps the current settings as B (Morph then blends from the
+ *  settings you go on to make toward it), Clear B drops it. */
+function MorphB(props: { fx: Fx }) {
+  const stored = () => !!props.fx.morph;
+  const store = () => {
+    const f = findFx(props.fx.id)?.f; if (!f) return;
+    commit([A.fxOp({ ...plain(f), morph: { ...plain(f.params) } })], t('c.fx.morph.storeOp'));
+  };
+  const clear = () => {
+    const f = findFx(props.fx.id)?.f; if (!f) return;
+    const next = { ...plain(f) }; delete next.morph;
+    commit([A.fxOp(next)], t('c.fx.morph.clearOp'));
+  };
+  return (
+    <div class="ctlrow">
+      <button class={['smallbtn', { on: stored() }]} title={t('c.fx.morph.storeTip')} onClick={store}>{t('c.fx.morph.store')}</button>
+      <Show when={stored()}><button class="smallbtn" title={t('c.fx.morph.clearTip')} onClick={clear}>{t('c.fx.morph.clear')}</button></Show>
+      <span class="lab">{stored() ? t('c.fx.morph.has') : t('c.fx.morph.none')}</span>
     </div>
   );
 }

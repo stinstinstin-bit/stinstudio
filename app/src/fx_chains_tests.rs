@@ -57,6 +57,7 @@ fn with_chain() -> (Arc<Engine>, u64) {
         maps: None,
         listen: None,
         original: None,
+        morph: None,
         key: None,
     };
     ops.extend([eq, comp, delay, vst].into_iter().map(|fx| Op::PutFx { insert_id: insert, fx, index: None }));
