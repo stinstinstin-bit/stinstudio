@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brightHz, padVelocity } from './trackpad';
+import { brightHz, padVelocity } from '../lib/trackpad';
 
 describe('the trackpad instrument', () => {
   it('pressing harder plays louder (Force Touch), a plain trackpad press plays a medium note', () => {
