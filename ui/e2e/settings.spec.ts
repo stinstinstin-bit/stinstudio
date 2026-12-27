@@ -105,3 +105,24 @@ test('Plugin settings explain skipped plugins and retry only the selected module
   await expect(dialog.getByText('Missing a plugin dependency')).toBeVisible();
   await expect(dialog.getByText('Recoverable Synth', { exact: true })).toBeVisible();
 });
+
+test('Hover help says what a control does and can be switched off', async ({ app }) => {
+  const stop = app.locator('[data-act="play"] + button'), tip = () => stop.evaluate(el => (el as HTMLElement).title);
+  await stop.hover();
+  expect(await tip()).not.toBe('');
+  const toggle = async () => {
+    await app.getByRole('menuitem', { name: 'File', exact: true }).click();
+    await app.getByRole('menuitem', { name: 'Settings…', exact: true }).click();
+    const settings = app.getByRole('dialog', { name: 'Settings' });
+    await settings.getByRole('tab', { name: 'General' }).click();
+    await settings.getByRole('switch', { name: 'Hover help' }).click();
+    await app.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+  };
+  await toggle();
+  await stop.hover();
+  await expect.poll(tip).toBe('');
+  await toggle();
+  await stop.hover();
+  await expect.poll(tip).not.toBe('');
+});
