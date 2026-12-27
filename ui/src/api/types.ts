@@ -423,6 +423,8 @@ export interface SamplerState {
   /** Fit to tempo: the selected part lasts `length` beats (0 = as recorded), resampled or, with
    *  `keepPitch`, time-stretched at its own pitch. */
   length?: number; keepPitch?: boolean;
+  /** As on a clip. */
+  stretchMode?: StretchMode; stretchAmount?: number;
 }
 /** A sampler's filter, pitch or pan envelope (engine `model::ModEnv`); times in ms. */
 export interface ModEnv { on: boolean; attack: number; hold: number; decay: number; sustain: number; release: number; amount: number }
@@ -596,6 +598,7 @@ export interface Comp { id: Id; name: string; takes: Take[]; regions: CompRegion
 /** Default comp crossfade (s) and the choices offered on a boundary. */
 export const DEFAULT_XFADE = 0.01;
 export const MAX_XFADE = 0.5;
+export type StretchMode = 'smooth' | 'beats' | 'tones' | 'texture' | 'song' | 'voice';
 export interface Clip {
   id: Id; track: number; start: number; len: number; offset: number;
   kind: ClipKind; ref: Id; muted: boolean; gain: number;
@@ -607,6 +610,9 @@ export interface Clip {
   stretch?: number;
   /** Stretch by changing speed and pitch together instead of keeping the pitch. */
   resample?: boolean;
+  /** What the pitch-keeping stretch is made for (absent = smooth), and 0..1 how long gaps ring (beats) or the
+   *  grain size (tones, texture); absent = 0.5. */
+  stretchMode?: StretchMode; stretchAmount?: number;
   /** Keep this audio region and its beat length when constant project BPM changes. */
   followTempo?: boolean;
   /** Audio clips: transposition in semitones (cents as the fraction), ±`CLIP_PITCH`; the length stays.

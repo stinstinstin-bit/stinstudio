@@ -247,6 +247,8 @@ fn live_keys_play_where_the_song_plays_the_channel_not_through_the_armed_track()
         tune: None,
         stretch: 1.0,
         resample: false,
+        stretch_mode: Default::default(),
+        stretch_amount: wave_engine::model::STRETCH_AMOUNT,
         follow_tempo: false,
         pitch: 0.0,
         insert: None,

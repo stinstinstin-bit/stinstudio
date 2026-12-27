@@ -1,3 +1,4 @@
+import { STRETCH_MODES, stretchMode } from '../lib/stretchModes';
 import { stripLabel } from '../lib/mixer';
 import { editMark } from '../ui/editMotion';
 import { motionOK, rowPreview } from '../ui/reorderMotion';
@@ -1875,6 +1876,10 @@ export function Playlist() {
             { t: 'sep' },
             { t: 'item', label: tl('a.pl.autoVocalSing'), act: () => void A.autoVocal(c.id, 'natural'), title: tl('a.pl.autoVocalSingTip') },
             { t: 'item', label: tl('a.pl.autoVocalRap'), act: () => void A.autoVocal(c.id, 'hard'), title: tl('a.pl.autoVocalRapTip') },
+          ] } as MenuItem,
+          { t: 'sub', label: tl('b.sm.wt.title'), items: [
+            ...STRETCH_MODES.map((m): MenuItem => ({ t: 'item', label: tl(m.label), title: tl(m.tip), checked: !c.resample && stretchMode(c.stretchMode) === m, act: () => A.setStretchMode(c, m.id) })),
+            { t: 'item', label: tl('b.sm.wt.repitch'), title: tl(c.warp?.length ? 'd.smp.resampleWarped' : 'b.sm.wt.repitchTip'), checked: !!c.resample, disabled: !!c.warp?.length, act: () => A.setStretchMethod(c, true) },
           ] } as MenuItem,
           ...(!c.resample ? [{ t: 'sub', label: tl('a.pl.timingQuantize'), items: [
             { t: 'item', label: tl('a.pl.warpAdd'), title: tl('a.pl.warpAddTip'), act: () => {

@@ -1622,6 +1622,100 @@
   "cases": [
     {
       "base": "main",
+      "error": "no clip source with id 30",
+      "name": "a clip keeps its warp type",
+      "ops": [
+        {
+          "clips": [
+            {
+              "fadeIn": 0.0,
+              "fadeOut": 0.0,
+              "gain": 0.0,
+              "id": 44,
+              "kind": "audio",
+              "len": 2.0,
+              "muted": false,
+              "norm": false,
+              "offset": 0.0,
+              "pan": 0.0,
+              "ref": 30,
+              "rev": false,
+              "start": 0.0,
+              "stretch": 1.5,
+              "stretchAmount": 0.25,
+              "stretchMode": "beats",
+              "track": 0
+            }
+          ],
+          "op": "putClips"
+        }
+      ],
+      "result": null
+    },
+    {
+      "base": "main",
+      "error": "no clip source with id 30",
+      "name": "the usual warp type is not written",
+      "ops": [
+        {
+          "clips": [
+            {
+              "fadeIn": 0.0,
+              "fadeOut": 0.0,
+              "gain": 0.0,
+              "id": 44,
+              "kind": "audio",
+              "len": 2.0,
+              "muted": false,
+              "norm": false,
+              "offset": 0.0,
+              "pan": 0.0,
+              "ref": 30,
+              "rev": false,
+              "start": 0.0,
+              "stretch": 1.5,
+              "track": 0
+            }
+          ],
+          "op": "putClips"
+        }
+      ],
+      "result": null
+    },
+    {
+      "base": "main",
+      "error": "clip 44: the stretch amount must be 0..1",
+      "name": "putClips refuses a stretch amount past 1",
+      "ops": [
+        {
+          "clips": [
+            {
+              "fadeIn": 0.0,
+              "fadeOut": 0.0,
+              "gain": 0.0,
+              "id": 44,
+              "kind": "audio",
+              "len": 2.0,
+              "muted": false,
+              "norm": false,
+              "offset": 0.0,
+              "pan": 0.0,
+              "ref": 30,
+              "rev": false,
+              "start": 0.0,
+              "stretch": 1.5,
+              "stretchAmount": 1.5,
+              "stretchMode": "tones",
+              "track": 0
+            }
+          ],
+          "op": "putClips"
+        }
+      ],
+      "result": null
+    },
+    {
+      "base": "main",
       "error": null,
       "name": "putClips adds a clip and replaces one",
       "ops": [

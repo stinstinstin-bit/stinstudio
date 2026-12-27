@@ -1,4 +1,6 @@
 // Commands shared by the toolbar, keyboard, menus and views.
+import type { StretchMode } from '../api/types';
+import { stretchMode } from '../lib/stretchModes';
 import { fxChainsOp, newFxChain } from './racks';
 import { allFx, rackHolding, renumberFx } from '../lib/fxTree';
 import { coverSavedTo } from '../lib/exportCover';
@@ -609,6 +611,15 @@ export function setStretchMethod(c: Clip, resample: boolean) {
   const cs = selClips(ids).filter(x => x.kind === 'audio' && !!x.resample !== resample);
   if (!cs.length) return;
   commit([{ op: 'putClips', clips: cs.map(x => ({ ...x, resample })) }], t(resample ? 'a.pl.resampleOp' : 'a.pl.keepPitchOp'));
+}
+/** The warp type of the selected audio clips (or `c`); a clip that was resampled keeps its pitch from now on. */
+export function setStretchMode(c: Clip, mode: StretchMode) {
+  const ids = U.sel.includes(c.id) ? U.sel : [c.id];
+  const cs = selClips(ids).filter(x => x.kind === 'audio' && ((x.stretchMode ?? 'smooth') !== mode || x.resample));
+  if (!cs.length) return;
+  const label = t('b.sm.wt.op', { type: t(stretchMode(mode).label) });
+  commit([{ op: 'putClips', clips: cs.map(x => ({ ...x, resample: false, stretchMode: mode })) }], label);
+  say(label);
 }
 export function toggleMuteSel() {
   const cs = selClips(); if (!cs.length) return;

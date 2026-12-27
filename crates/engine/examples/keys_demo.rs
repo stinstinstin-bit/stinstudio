@@ -84,6 +84,8 @@ fn project(instrument: &str, articulation: Option<u8>, notes: Vec<Note>) -> Proj
         tune: None,
         stretch: 1.0,
         resample: false,
+        stretch_mode: Default::default(),
+        stretch_amount: wave_engine::model::STRETCH_AMOUNT,
         follow_tempo: false,
         pitch: 0.0,
         insert: None,

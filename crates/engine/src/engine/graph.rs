@@ -1694,6 +1694,8 @@ pub(crate) fn audio_joins(p: &Project, audition: &HashMap<Id, Id>) -> HashMap<Id
         ((b.start - b.offset) - (a.start - a.offset)).abs() < EPS
             && a.stretch == b.stretch
             && a.resample == b.resample
+            && a.stretch_mode == b.stretch_mode
+            && a.stretch_amount == b.stretch_amount
             && a.pitch == b.pitch
             && a.rev == b.rev
             && a.norm == b.norm
@@ -2260,6 +2262,8 @@ mod override_timeline_tests {
             tune: None,
             stretch: 1.0,
             resample: false,
+            stretch_mode: Default::default(),
+            stretch_amount: crate::model::STRETCH_AMOUNT,
             follow_tempo: false,
             pitch: 0.0,
             insert: None,

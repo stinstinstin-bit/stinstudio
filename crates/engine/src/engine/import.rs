@@ -244,6 +244,8 @@ impl Engine {
                         tune: None,
                         stretch,
                         resample: false,
+                        stretch_mode: Default::default(),
+                        stretch_amount: crate::model::STRETCH_AMOUNT,
                         follow_tempo: fit_to.is_some(),
                         pitch: 0.0,
                         insert: None,

@@ -87,6 +87,8 @@ fn engine_with(file: PathBuf, bpm: f64, set: impl Fn(&mut SamplerState), notes: 
         tune: None,
         stretch: 1.0,
         resample: false,
+        stretch_mode: Default::default(),
+        stretch_amount: wave_engine::model::STRETCH_AMOUNT,
         follow_tempo: false,
         pitch: 0.0,
         insert: None,

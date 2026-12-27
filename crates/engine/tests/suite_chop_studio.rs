@@ -135,6 +135,8 @@ fn song(tag: &str) -> (Arc<Engine>, Id) {
         tune: None,
         stretch: 1.0,
         resample: false,
+        stretch_mode: Default::default(),
+        stretch_amount: wave_engine::model::STRETCH_AMOUNT,
         follow_tempo: false,
         pitch: 0.0,
         insert: None,

@@ -121,6 +121,8 @@ fn sampler_engine(tag: &str, sr: u32, step: f32) -> Arc<Engine> {
         tune: None,
         stretch: 1.0,
         resample: false,
+        stretch_mode: Default::default(),
+        stretch_amount: wave_engine::model::STRETCH_AMOUNT,
         follow_tempo: false,
         pitch: 0.0,
         insert: None,

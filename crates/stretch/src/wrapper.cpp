@@ -4,17 +4,28 @@
 #include <cstddef>
 #include <new>
 
+namespace {
+
+// The library's default preset is a 0.12 s window every quarter of it; `block` sets another
+// window. `keep_formants` holds the spectral envelope still while the pitch moves.
+void set_up(signalsmith::stretch::SignalsmithStretch<float> &s, float sample_rate, int channels, float semitones, float block, int keep_formants) {
+    s.configure(channels, (int)(sample_rate * block), (int)(sample_rate * block * 0.25f));
+    if (semitones != 0.0f) s.setTransposeSemitones(semitones);
+    if (keep_formants) s.setFormantFactor(1.0f, true);
+}
+
+}
+
 extern "C" {
 
 // Stretches `channels` planar input buffers of `in_len` frames into planar output
 // buffers of `out_len` frames, keeping pitch, and transposes them by `semitones`
 // (0 = none). Returns 0 on success, 1 when the output is too short for the algorithm
 // (the caller pads), 2 on allocation failure.
-int wave_stretch_exact(float sample_rate, int channels, const float *const *input, size_t in_len, float *const *output, size_t out_len, float semitones) {
+int wave_stretch_exact(float sample_rate, int channels, const float *const *input, size_t in_len, float *const *output, size_t out_len, float semitones, float block, int keep_formants) {
     try {
         signalsmith::stretch::SignalsmithStretch<float> s;
-        s.presetDefault(channels, sample_rate);
-        if (semitones != 0.0f) s.setTransposeSemitones(semitones);
+        set_up(s, sample_rate, channels, semitones, block, keep_formants);
         // `exact` takes channel-indexable buffers; it reads input only
         float **in = const_cast<float **>(input);
         float *const *out = output;
@@ -26,10 +37,10 @@ int wave_stretch_exact(float sample_rate, int channels, const float *const *inpu
     }
 }
 
-// Output latency of the default preset, so the caller knows the minimum output length.
-size_t wave_stretch_min_output(float sample_rate, int channels) {
+// Output latency at this window length, so the caller knows the minimum output length.
+size_t wave_stretch_min_output(float sample_rate, int channels, float block) {
     signalsmith::stretch::SignalsmithStretch<float> s;
-    s.presetDefault(channels, sample_rate);
+    set_up(s, sample_rate, channels, 0.0f, block, 0);
     return (size_t)s.outputLatency() * 2;
 }
 
@@ -86,7 +97,7 @@ inline void paced_process(signalsmith::stretch::SignalsmithStretch<float> &s, co
 // anchors — the algorithm's windows cross them), then trims its head latency exactly like
 // `exact` does. Returns 0 on success, 1 when the output is too short for the algorithm
 // (the caller pads), 2 on failure, 3 on bad anchors.
-int wave_stretch_warp(float sample_rate, int channels, const float *const *input, size_t in_len, float *const *output, size_t out_len, const double *anchors, size_t n_anchors, float semitones) {
+int wave_stretch_warp(float sample_rate, int channels, const float *const *input, size_t in_len, float *const *output, size_t out_len, const double *anchors, size_t n_anchors, float semitones, float block, int keep_formants) {
     if (n_anchors < 2 || anchors[0] != 0.0 || anchors[1] != 0.0) return 3;
     for (size_t i = 2; i < n_anchors * 2; i += 2) {
         if (!(anchors[i] > anchors[i - 2]) || !(anchors[i + 1] > anchors[i - 1])) return 3;
@@ -94,8 +105,7 @@ int wave_stretch_warp(float sample_rate, int channels, const float *const *input
     if (llround(anchors[n_anchors * 2 - 1]) != (long long)out_len) return 3;
     try {
         signalsmith::stretch::SignalsmithStretch<float> s;
-        s.presetDefault(channels, sample_rate);
-        if (semitones != 0.0f) s.setTransposeSemitones(semitones);
+        set_up(s, sample_rate, channels, semitones, block, keep_formants);
         int in_total = (int)in_len, out_total = (int)out_len;
         if (out_total < s.outputLatency() * 2) return 1;
         // `exact`'s positioning: the first `inputLatency` frames are pre-roll context, the

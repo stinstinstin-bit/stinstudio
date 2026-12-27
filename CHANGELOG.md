@@ -11,6 +11,7 @@ shown in the app after an update and is published as the release notes (see
 - **Racks and macros.** Select channels in the Channel Rack, right-click and make a rack: one note plays them all, with key and velocity zones for splits and layers, or make a drum rack with one pad per sound. Every rack has eight macro knobs. Right-click any knob or fader and choose Put on a macro, and one turn moves up to 16 of them together. Macros can be automated and linked to MIDI knobs.
 - **Effect racks.** Put effects in a rack on the mixer and run up to eight chains side by side, each with its own volume and pan, then blend them. Drag effects between chains, and put any of their knobs on the rack's eight macros.
 - **Scale lock in the Piano roll.** Click the padlock beside the song's key and every note you draw, drag or stamp stays in it. Chords keep their shape in the key, and a right-click puts the notes you already have in the key.
+- **Warp types.** Choose what a time-stretch is made for: Beats keeps every drum hit as sharp as it was recorded, Tones suits bass and lead lines, Texture suits pads, Full song holds whole songs steady, and Voice keeps a singer's character when you change the pitch. For clips on the Playlist and samples on channels.
 
 ## 0.9.60 — 2026-12-26
 

@@ -22,6 +22,11 @@ pub fn cases() -> Vec<Case> {
 
     // ---- clips
     let good_audio = |id: Id| clip(id, 1, 20.0, 4.0, ClipKind::Audio, 10);
+    let typed =
+        |stretch_mode, stretch_amount| Clip { stretch: 1.5, stretch_mode, stretch_amount, ..clip(44, 0, 0.0, 2.0, ClipKind::Audio, 30) };
+    c.push(("main", "a clip keeps its warp type", vec![Op::PutClips { clips: vec![typed(StretchMode::Beats, 0.25)] }]));
+    c.push(("main", "the usual warp type is not written", vec![Op::PutClips { clips: vec![typed(StretchMode::Smooth, 0.5)] }]));
+    c.push(("main", "putClips refuses a stretch amount past 1", vec![Op::PutClips { clips: vec![typed(StretchMode::Tones, 1.5)] }]));
     c.push((
         "main",
         "putClips adds a clip and replaces one",

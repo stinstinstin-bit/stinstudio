@@ -1033,6 +1033,11 @@ pub struct SamplerState {
     pub length: f32,
     #[serde(default, rename = "keepPitch")]
     pub keep_pitch: bool,
+    /// As on a clip (`Clip::stretch_mode`, `Clip::stretch_amount`), for `keep_pitch`.
+    #[serde(default, rename = "stretchMode", skip_serializing_if = "is_default_mode")]
+    pub stretch_mode: StretchMode,
+    #[serde(default = "stretch_amount", rename = "stretchAmount", skip_serializing_if = "is_stretch_amount")]
+    pub stretch_amount: f32,
 }
 
 fn cutoff_open() -> f32 {
@@ -1217,6 +1222,9 @@ impl SamplerState {
         if !(Self::SEMI.0..=Self::SEMI.1).contains(&self.semi) || !within(self.fine, Self::FINE) {
             return Err("sampler pitch is -24..24 semitones and -100..100 cents".into());
         }
+        if !within(self.stretch_amount, (0.0, 1.0)) {
+            return Err("the stretch amount must be 0..1".into());
+        }
         if !within(self.delay, Self::DELAY_MS)
             || !within(self.attack, Self::ATTACK_MS)
             || !within(self.hold, Self::HOLD_MS)
@@ -1328,6 +1336,8 @@ impl Default for SamplerState {
             pan_lfo: Lfo::default(),
             length: 0.0,
             keep_pitch: false,
+            stretch_mode: StretchMode::default(),
+            stretch_amount: STRETCH_AMOUNT,
         }
     }
 }
@@ -3043,6 +3053,12 @@ pub struct Clip {
     /// default pitch-preserving time-stretch.
     #[serde(default, skip_serializing_if = "is_false")]
     pub resample: bool,
+    /// What the pitch-preserving stretch is made for (unused while `resample`).
+    #[serde(default, skip_serializing_if = "is_default_mode")]
+    pub stretch_mode: StretchMode,
+    /// 0..1: how long a gap between hits rings (`Beats`), the grain size (`Tones`, `Texture`).
+    #[serde(default = "stretch_amount", skip_serializing_if = "is_stretch_amount")]
+    pub stretch_amount: f32,
     /// Keep the audio region and its beat length when the project's constant BPM changes.
     #[serde(default, skip_serializing_if = "is_false")]
     pub follow_tempo: bool,
@@ -3102,6 +3118,44 @@ fn is_one_f64(x: &f64) -> bool {
 }
 fn is_false(x: &bool) -> bool {
     !*x
+}
+
+/// `Clip::stretch_amount` as a clip starts.
+pub const STRETCH_AMOUNT: f32 = 0.5;
+fn stretch_amount() -> f32 {
+    STRETCH_AMOUNT
+}
+fn is_stretch_amount(v: &f32) -> bool {
+    *v == STRETCH_AMOUNT
+}
+fn is_default_mode(m: &StretchMode) -> bool {
+    *m == StretchMode::Smooth
+}
+
+/// The material a clip's time-stretch is made for (`wave_stretch::Mode`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum StretchMode {
+    #[default]
+    Smooth,
+    Beats,
+    Tones,
+    Texture,
+    Song,
+    Voice,
+}
+
+impl From<StretchMode> for wave_stretch::Mode {
+    fn from(m: StretchMode) -> Self {
+        match m {
+            StretchMode::Smooth => Self::Smooth,
+            StretchMode::Beats => Self::Beats,
+            StretchMode::Tones => Self::Tones,
+            StretchMode::Texture => Self::Texture,
+            StretchMode::Song => Self::Song,
+            StretchMode::Voice => Self::Voice,
+        }
+    }
 }
 
 /// Shortest and longest `Clip::stretch`.

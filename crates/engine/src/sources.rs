@@ -261,7 +261,7 @@ impl Held {
 type HoldDone = (u64, usize, String, Result<crate::dsp::suite::chop::stream::StreamFile, String>);
 
 /// (source id, identity of the audio before stretching, render ratio bits, `Clip::pitch`
-/// bits, warp-map bits)
+/// bits, warp map and stretch mode bits)
 pub type StretchKey = (u64, u64, u64, u32, u64);
 type StretchDone = (StretchKey, Result<Arc<Audio>, String>);
 /// A sampler's stretch, ready (with its ratio) or the job that renders it (`None` while one runs).
@@ -279,6 +279,9 @@ pub struct StretchJob {
     pub semis: f32,
     /// The warp map to render through (empty = the plain [`Self::ratio`] stretch).
     pub anchors: Vec<wave_stretch::WarpAnchor>,
+    pub mode: wave_stretch::Mode,
+    /// `Clip::stretch_amount`.
+    pub amount: f32,
     /// The rate the clip reads the render at (`Clip::rendered_rate`), and the one it reads
     /// `audio` at when there is no render (resampled, at its own pitch).
     pub rate: f64,
@@ -298,6 +301,8 @@ impl StretchJob {
             ratio: c.render_ratio(),
             semis: c.pitch,
             anchors,
+            mode: c.stretch_mode.into(),
+            amount: c.stretch_amount,
             rate: c.rendered_rate(),
             fallback_rate: 1.0 / c.stretch,
         }
@@ -324,16 +329,15 @@ fn stretch_key(c: &crate::model::Clip, ident: u64) -> StretchKey {
     for w in &c.warp {
         (w.at.to_bits(), w.to.to_bits()).hash(&mut h);
     }
+    if c.stretch_mode != Default::default() {
+        (c.stretch_mode, c.stretch_amount.to_bits()).hash(&mut h);
+    }
     (c.source, ident, c.render_ratio().to_bits(), c.pitch.to_bits(), h.finish())
 }
 
 /// Renders a stretch job (slow: run it off the engine lock).
 pub fn render_stretch(j: &StretchJob) -> Result<Arc<Audio>, String> {
-    let out = if j.anchors.is_empty() {
-        wave_stretch::stretch_shift_stereo(j.audio.content(), j.audio.sr, j.ratio, j.semis)?
-    } else {
-        wave_stretch::stretch_warp_stereo(j.audio.content(), j.audio.sr, &j.anchors, j.semis)?
-    };
+    let out = wave_stretch::stretch_mode_stereo(j.audio.content(), j.audio.sr, j.ratio, &j.anchors, j.semis, j.mode, j.amount)?;
     Ok(Arc::new(Audio::from_stereo(out, j.audio.sr, j.audio.channels)))
 }
 
@@ -1050,7 +1054,17 @@ impl SourceStore {
         let (key, lo, hi, ratio, semis) = self.sampler_part(source, s, bpm)?;
         let base = self.get(source)?;
         let part = Arc::new(Audio::from_stereo(base.content()[lo * 2..hi * 2].to_vec(), base.sr, base.channels));
-        Some(StretchJob { key, audio: part, ratio, semis, anchors: vec![], rate: 1.0, fallback_rate: 1.0 })
+        Some(StretchJob {
+            key,
+            audio: part,
+            ratio,
+            semis,
+            anchors: vec![],
+            mode: s.stretch_mode.into(),
+            amount: s.stretch_amount,
+            rate: 1.0,
+            fallback_rate: 1.0,
+        })
     }
 
     /// The cache key, the part's frames, the ratio and the transposition of
@@ -1074,7 +1088,7 @@ impl SourceStore {
         let ident = {
             use std::hash::{Hash, Hasher};
             let mut h = std::collections::hash_map::DefaultHasher::new();
-            ("sampler part", lo, hi).hash(&mut h);
+            ("sampler part", lo, hi, s.stretch_mode, s.stretch_amount.to_bits()).hash(&mut h);
             (h.finish() & !(1 << 63)) | 1 << 62
         };
         Some(((source, ident, ratio.to_bits(), semis.to_bits(), 0), lo, hi, ratio, semis))

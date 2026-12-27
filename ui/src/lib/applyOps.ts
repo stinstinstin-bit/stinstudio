@@ -38,6 +38,8 @@ const bump = (p: Project, id: Id) => { if (id >= p.nextId) p.nextId = id + 1; };
 export function stripClipDefaults(c: Clip): void {
   if (c.stretch === 1) delete c.stretch;
   if (c.resample === false) delete c.resample;
+  if (c.stretchMode === 'smooth') delete c.stretchMode;
+  if (c.stretchAmount === 0.5) delete c.stretchAmount;
   if (c.followTempo === false) delete c.followTempo;
   if (c.pitch === 0) delete c.pitch;
   if (c.warp != null && c.warp.length === 0) delete c.warp;
@@ -53,6 +55,8 @@ export function validateClip(p: Project, c: Clip): void {
     const s = c.stretch ?? 1;
     if (!(Number.isFinite(s) && s >= STRETCH_MIN - 1e-9 && s <= STRETCH_MAX + 1e-9)) throw new OpError(`clip ${c.id}: stretch must be ${STRETCH_MIN}..${STRETCH_MAX}`);
     if (c.kind !== 'audio' && (s !== 1 || c.resample || c.followTempo)) throw new OpError(`clip ${c.id}: only audio clips can be stretched`);
+    const amt = c.stretchAmount ?? 0.5;
+    if (!(amt >= 0 && amt <= 1)) throw new OpError(`clip ${c.id}: the stretch amount must be 0..1`);
     const pt = c.pitch ?? 0;
     if (!(Number.isFinite(pt) && Math.abs(pt) <= CLIP_PITCH + 1e-4)) throw new OpError(`clip ${c.id}: pitch must be within ±${CLIP_PITCH} semitones`);
     if (c.root != null && !(Number.isInteger(c.root) && c.root >= 0 && c.root <= 127)) throw new OpError(`clip ${c.id}: root key must be 0..127`);

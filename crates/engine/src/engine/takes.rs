@@ -604,6 +604,8 @@ impl Engine {
             tune: None,
             stretch: 1.0,
             resample: false,
+            stretch_mode: Default::default(),
+            stretch_amount: crate::model::STRETCH_AMOUNT,
             follow_tempo: false,
             pitch: 0.0,
             insert: None,

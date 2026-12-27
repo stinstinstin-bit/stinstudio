@@ -483,6 +483,9 @@ pub fn validate_clip(p: &Project, c: &Clip) -> Result<(), OpError> {
     if c.kind != ClipKind::Audio && (c.stretch != 1.0 || c.resample || c.follow_tempo) {
         return Err(OpError::Invalid(format!("clip {}: only audio clips can be stretched", c.id)));
     }
+    if !(0.0..=1.0).contains(&c.stretch_amount) {
+        return Err(OpError::Invalid(format!("clip {}: the stretch amount must be 0..1", c.id)));
+    }
     if !(c.pitch.is_finite() && c.pitch.abs() <= crate::model::CLIP_PITCH + 1e-4) {
         return Err(OpError::Invalid(format!("clip {}: pitch must be within ±{} semitones", c.id, crate::model::CLIP_PITCH)));
     }

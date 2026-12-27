@@ -1,4 +1,6 @@
 // One floating sample editor for Playlist audio clips and Channel Rack sampler channels.
+import { STRETCH_MODES, stretchMode } from '../lib/stretchModes';
+import type { StretchMode } from '../api/types';
 import { ChopChip, ChopFace, ChopLoadChip } from './SuiteInstruments';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
@@ -448,6 +450,25 @@ interface SampleKnobProps {
   headerValueChars?: number;
 }
 
+/** The warp type of a stretch that keeps its pitch, and the one amount some types have. */
+function WarpType(props: { id: string; mode: StretchMode | undefined; amount: number | undefined; set: (m: StretchMode) => void; amountOp: (v: number) => Op }) {
+  const m = () => stretchMode(props.mode);
+  return <>
+    <button class="chip smplen" aria-haspopup="menu" aria-label={t('b.sm.wt.title')} title={t(m().tip)} onClick={e => {
+      const r = e.currentTarget.getBoundingClientRect();
+      openMenu(r.left, r.bottom + 2, [{ t: 'title', label: t('b.sm.wt.title') },
+        ...STRETCH_MODES.map(x => ({ t: 'item' as const, label: t(x.label), title: t(x.tip), checked: x === m(), act: () => props.set(x.id) }))]);
+    }}>
+      <span>{t(m().label)}</span>
+      <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+    <Show when={m().amount}>
+      <SampleKnob size="hd" id={props.id + 'warpAmount'} label={m().amount!} title={m().id === 'beats' ? 'b.sm.wt.ringTip' : 'b.sm.wt.grainTip'} position={() => props.amount ?? 0.5}
+        display={() => Math.round((props.amount ?? 0.5) * 100) + ' %'} defaultPosition={0.5} op={v => props.amountOp(Math.round(v * 100) / 100)} />
+    </Show>
+  </>;
+}
+
 function SampleKnob(props: SampleKnobProps) {
   let gesture: Tweak | null = null;
   const label = () => t(props.label);
@@ -711,6 +732,10 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
       },
       keepPitch: { on: () => !c().resample, set: on => A.setStretchMethod(c(), !on), tip: () => (warpActive(c()) ? 'd.smp.resampleWarped' : 'd.smp.methodTip'), disabled: () => warpActive(c()) },
       lengthExtra: <>
+        <Show when={!c().resample}>
+          <WarpType id={id} mode={c().stretchMode} amount={c().stretchAmount} set={m => A.setStretchMode(c(), m)}
+            amountOp={v => ({ op: 'putClips', clips: [{ ...plain(c()), stretchAmount: v }] })} />
+        </Show>
         <Check on={() => !!c().followTempo} label="b.sm.followSong" tip="d.smp.followTempoTip"
           set={on => commit([{ op: 'putClips', clips: [{ ...plain(c()), followTempo: on }] }], t('d.smp.followTempo'))} />
         <span class={['smpstat mono', { bad: !!S.stretching[c().id] }]} title={S.stretching[c().id] || ''}>
@@ -985,6 +1010,10 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
         on: () => !!s().keepPitch, set: on => set({ keepPitch: on }, 'd.smp.method', t(on ? 'a.pl.keepPitch' : 'a.pl.resample')),
         tip: () => 'd.smp.methodTip', hidden: () => !s().length,
       },
+      lengthExtra: <Show when={s().length && s().keepPitch}>
+        <WarpType id={id} mode={s().stretchMode} amount={s().stretchAmount} amountOp={v => put({ stretchAmount: v })}
+          set={m => set({ stretchMode: m }, 'b.sm.wt.title', t(stretchMode(m).label))} />
+      </Show>,
       fine: samplerKnob('fine', 'ct', 'hd'),
       fadeKnobs: <>{fadeKnob('fadeIn')}{fadeKnob('fadeOut')}</>,
       envelope: {

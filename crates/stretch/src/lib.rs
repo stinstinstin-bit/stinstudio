@@ -5,6 +5,7 @@
 //! and does work proportional to the buffer.
 
 use std::os::raw::c_int;
+mod modes;
 mod splice;
 
 extern "C" {
@@ -16,6 +17,8 @@ extern "C" {
         output: *const *mut f32,
         out_len: usize,
         semitones: f32,
+        block: f32,
+        keep_formants: c_int,
     ) -> c_int;
     fn wave_stretch_warp(
         sample_rate: f32,
@@ -27,13 +30,89 @@ extern "C" {
         anchors: *const f64,
         n_anchors: usize,
         semitones: f32,
+        block: f32,
+        keep_formants: c_int,
     ) -> c_int;
-    fn wave_stretch_min_output(sample_rate: f32, channels: c_int) -> usize;
+    fn wave_stretch_min_output(sample_rate: f32, channels: c_int, block: f32) -> usize;
 }
 
 /// Shortest and longest supported ratio (output length / input length).
 pub const MIN_RATIO: f64 = 0.25;
 pub const MAX_RATIO: f64 = 4.0;
+
+/// How a buffer is stretched, by what is in it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Mode {
+    /// The spectral stretcher as it comes: good at most things.
+    #[default]
+    Smooth,
+    /// Cut at each hit, every hit as recorded: drums and percussion.
+    Beats,
+    /// Whole waves of one voice repeated or dropped: bass and lead lines.
+    Tones,
+    /// Overlapped grains: pads, noise, ambience.
+    Texture,
+    /// The spectral stretcher with a longer window, which holds low notes and dense chords
+    /// steady: whole songs.
+    Song,
+    /// The spectral stretcher keeping the voice's own colour when it is transposed.
+    Voice,
+}
+
+impl Mode {
+    /// The spectral stretcher's window, seconds.
+    fn block(self) -> f32 {
+        if self == Mode::Song {
+            0.2
+        } else {
+            0.12
+        }
+    }
+    fn in_time_domain(self) -> bool {
+        matches!(self, Mode::Beats | Mode::Tones | Mode::Texture)
+    }
+}
+
+/// [`stretch_warp_stereo`] (or, with no `anchors`, [`stretch_shift_stereo`] by `ratio`) in one
+/// of the [`Mode`]s. `amount` 0..1 (0.5 is the usual): how long a gap between hits rings in
+/// `Beats`, the grain size of `Tones` and `Texture`; the others ignore it.
+pub fn stretch_mode_stereo(
+    input: &[f32],
+    sr: u32,
+    ratio: f64,
+    anchors: &[WarpAnchor],
+    semitones: f32,
+    mode: Mode,
+    amount: f32,
+) -> Result<Vec<f32>, String> {
+    if !mode.in_time_domain() {
+        return if anchors.is_empty() {
+            shift_with(input, sr, ratio, semitones, mode)
+        } else {
+            warp_with(input, sr, anchors, semitones, mode)
+        };
+    }
+    let frames = input.len() / 2;
+    let whole;
+    let anchors = if anchors.is_empty() {
+        check_shift(ratio, semitones)?;
+        let out = out_frames(frames, ratio);
+        if frames == 0 || out == 0 {
+            return Ok(vec![0.0; out * 2]);
+        }
+        whole = [WarpAnchor { at: 0.0, to: 0.0 }, WarpAnchor { at: frames as f64, to: out as f64 }];
+        &whole[..]
+    } else {
+        check_warp(anchors, semitones)?;
+        if frames as f64 + 0.5 < anchors[anchors.len() - 1].at {
+            return Err("warp anchors reach past the audio".into());
+        }
+        anchors
+    };
+    let mut out = modes::render(mode, input, sr.max(1), anchors, semitones, amount);
+    splice::soften_cut_edges(&mut out, sr);
+    Ok(out)
+}
 
 /// One piecewise anchor: input frame `at` plays at output frame `to`. Both are exact
 /// frame positions; the stretch between two anchors is the segment's slope.
@@ -50,6 +129,10 @@ pub struct WarpAnchor {
 /// the algorithm's output minimum is padded: zeros after its end (the map's tail slope
 /// carries them), so the anchors' musical positions are untouched.
 pub fn stretch_warp_stereo(input: &[f32], sr: u32, anchors: &[WarpAnchor], semitones: f32) -> Result<Vec<f32>, String> {
+    warp_with(input, sr, anchors, semitones, Mode::Smooth)
+}
+
+fn check_warp(anchors: &[WarpAnchor], semitones: f32) -> Result<(), String> {
     if !(semitones.is_finite() && semitones.abs() <= MAX_SEMITONES + 1e-4) {
         return Err(format!("transposition {semitones} is outside ±{MAX_SEMITONES} semitones"));
     }
@@ -70,12 +153,17 @@ pub fn stretch_warp_stereo(input: &[f32], sr: u32, anchors: &[WarpAnchor], semit
         }
         last = (a.at, a.to);
     }
+    Ok(())
+}
+
+fn warp_with(input: &[f32], sr: u32, anchors: &[WarpAnchor], semitones: f32, mode: Mode) -> Result<Vec<f32>, String> {
+    check_warp(anchors, semitones)?;
     let mut audio = input.to_vec();
     let mut anchors: Vec<WarpAnchor> = anchors.to_vec();
     // a clip too short for the algorithm's output minimum still warps: zeros are padded
     // after its end along the map's own tail slope, so every real anchor keeps its exact
     // position and the extra output is the silence the padded tail decays into
-    let min_out = min_output_frames(sr);
+    let min_out = min_output(sr, mode);
     let out_wanted = anchors.last().unwrap().to.round() as usize;
     if out_wanted < min_out && !audio.is_empty() {
         let n = anchors.len();
@@ -107,7 +195,21 @@ pub fn stretch_warp_stereo(input: &[f32], sr: u32, anchors: &[WarpAnchor], semit
     let flat: Vec<f64> = anchors.iter().flat_map(|a| [a.at, a.to]).collect();
     let ins = [l.as_ptr(), r.as_ptr()];
     let outs = [ol.as_mut_ptr(), or.as_mut_ptr()];
-    let rc = unsafe { wave_stretch_warp(srf, 2, ins.as_ptr(), frames, outs.as_ptr(), out_len, flat.as_ptr(), anchors.len(), semitones) };
+    let rc = unsafe {
+        wave_stretch_warp(
+            srf,
+            2,
+            ins.as_ptr(),
+            frames,
+            outs.as_ptr(),
+            out_len,
+            flat.as_ptr(),
+            anchors.len(),
+            semitones,
+            mode.block(),
+            c_int::from(mode == Mode::Voice),
+        )
+    };
     match rc {
         0 => {}
         1 | 3 => return Err("audio too short to stretch".into()),
@@ -137,7 +239,11 @@ pub fn out_frames(frames: usize, ratio: f64) -> usize {
 /// A warp input of about a quarter of this with a ×4 ratio still reaches the stretcher with
 /// fewer frames than the algorithm's input latency; the render's zero-padded views cover it.
 pub fn min_output_frames(sr: u32) -> usize {
-    unsafe { wave_stretch_min_output(sr.max(1) as f32, 2) }
+    min_output(sr, Mode::Smooth)
+}
+
+fn min_output(sr: u32, mode: Mode) -> usize {
+    unsafe { wave_stretch_min_output(sr.max(1) as f32, 2, mode.block()) }
 }
 
 /// Stretches interleaved stereo `input` at `sr` to `ratio` times its length, keeping
@@ -152,12 +258,21 @@ pub const MAX_SEMITONES: f32 = 24.0;
 /// [`stretch_stereo`] that also transposes by `semitones` (length unchanged by it), in
 /// the same pass.
 pub fn stretch_shift_stereo(input: &[f32], sr: u32, ratio: f64, semitones: f32) -> Result<Vec<f32>, String> {
+    shift_with(input, sr, ratio, semitones, Mode::Smooth)
+}
+
+fn check_shift(ratio: f64, semitones: f32) -> Result<(), String> {
     if !(semitones.is_finite() && semitones.abs() <= MAX_SEMITONES + 1e-4) {
         return Err(format!("transposition {semitones} is outside ±{MAX_SEMITONES} semitones"));
     }
     if !(ratio.is_finite() && (MIN_RATIO - 1e-9..=MAX_RATIO + 1e-9).contains(&ratio)) {
         return Err(format!("stretch ratio {ratio} is outside {MIN_RATIO}–{MAX_RATIO}"));
     }
+    Ok(())
+}
+
+fn shift_with(input: &[f32], sr: u32, ratio: f64, semitones: f32, mode: Mode) -> Result<Vec<f32>, String> {
+    check_shift(ratio, semitones)?;
     let frames = input.len() / 2;
     let out_len = out_frames(frames, ratio);
     if frames == 0 || out_len == 0 {
@@ -168,7 +283,7 @@ pub fn stretch_shift_stereo(input: &[f32], sr: u32, ratio: f64, semitones: f32) 
     }
     let srf = sr.max(1) as f32;
     // very short buffers: pad with silence so the algorithm has room, then crop
-    let min_out = unsafe { wave_stretch_min_output(srf, 2) } + 1;
+    let min_out = min_output(sr, mode) + 1;
     let (in_n, out_n) = if out_len < min_out { (((min_out as f64) / ratio).ceil() as usize, min_out) } else { (frames, out_len) };
     let mut l = vec![0.0f32; in_n];
     let mut r = vec![0.0f32; in_n];
@@ -180,7 +295,9 @@ pub fn stretch_shift_stereo(input: &[f32], sr: u32, ratio: f64, semitones: f32) 
     let mut or = vec![0.0f32; out_n];
     let ins = [l.as_ptr(), r.as_ptr()];
     let outs = [ol.as_mut_ptr(), or.as_mut_ptr()];
-    let rc = unsafe { wave_stretch_exact(srf, 2, ins.as_ptr(), in_n, outs.as_ptr(), out_n, semitones) };
+    let rc = unsafe {
+        wave_stretch_exact(srf, 2, ins.as_ptr(), in_n, outs.as_ptr(), out_n, semitones, mode.block(), c_int::from(mode == Mode::Voice))
+    };
     match rc {
         0 => {}
         1 => return Err("audio too short to stretch".into()),

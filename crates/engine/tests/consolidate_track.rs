@@ -129,6 +129,8 @@ fn clip(id: Id, track: u32, start: f64, len: f64, kind: ClipKind, source: Id) ->
         tune: None,
         stretch: 1.0,
         resample: false,
+        stretch_mode: Default::default(),
+        stretch_amount: wave_engine::model::STRETCH_AMOUNT,
         follow_tempo: false,
         pitch: 0.0,
         insert: None,

@@ -484,6 +484,8 @@ fn a_map_with_layers_loops_and_envelopes_saves_reopens_and_undoes() {
         tune: None,
         stretch: 1.0,
         resample: false,
+        stretch_mode: Default::default(),
+        stretch_amount: wave_engine::model::STRETCH_AMOUNT,
         follow_tempo: false,
         pitch: 0.0,
         insert: None,
