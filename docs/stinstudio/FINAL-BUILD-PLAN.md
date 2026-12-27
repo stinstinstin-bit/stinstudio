@@ -311,6 +311,10 @@ and transport profiles. Not tried with a real keyboard in this build.
 - [ ] A pedal on the Mac's keyboard (Austin: "the foot buttons to extend the length ... would be a cool feature"): while piano mode
       is on, holding Tab lets notes ring until it is released, as a sustain pedal does; a double tap keeps it down. Same path as
       a real pedal (CC 64), recorded with the take, shown lit on the screen piano, and it can be bound to another key.
+- [ ] Binding, details: also a visible Bind button, not only the right click. Mac keys: any action on any key or combination; a knob
+      on two keys (up, down) or one key that jumps to a value; hold or toggle. In piano mode letters play and shortcuts need Shift,
+      Command or Option; a light shows the mode; neither acts while typing text. Combinations macOS keeps are refused with a reason.
+- [ ] One visible switch, Piano or No wrong notes (the existing song scale layout, chords on 1 to 7); Piano is the default.
 - [ ] January 3: Austin tries their own keyboard in the real app.
 
 ## External inputs (Austin, 2026-12-27: "if i have external inputs they should be able to be implemented")
