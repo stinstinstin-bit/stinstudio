@@ -16,6 +16,25 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 - Stages 2 and 3 all touch `Playlist.tsx`, `playlistDraw.ts` and `applyOps.ts`: one worker, in order. Only stage 4 and
   stage 5's list-making are independent; use a helper for them only if it saves time without repeating reading.
 
+## The bar: it flows like Ableton
+
+Austin: it "really needs to work basically seamlessly to ableton". The final build passes when these work in the real app
+without a menu hunt, a dead end or a surprise:
+
+1. Drag a sound onto an empty track, place hits, and hear them in time, all on the timeline.
+2. Double-click a part: its notes or its wave open below, and the timeline stays in view.
+3. Copy a verse, change the copy, and the first one is untouched.
+4. Select eight bars across every track and repeat them.
+5. Draw a filter line on a track and hear it move.
+6. Drop an instrument or effect on a track; its controls show along the bottom, in order, left to right.
+7. Record a vocal over the song, cut it, fade it, move it.
+8. Everything keeps playing while all of this is done, and one undo takes back one action.
+9. Ableton's usual keys do what an Ableton user expects (copy, duplicate, split, loop, draw, undo). Check the existing
+   Ableton key set first.
+
+Walk through this list in the preview at the end of stage 3 and in the real app in stage 6. Fix what breaks the flow before
+adding anything else.
+
 ## Stage 1: the freeze (first, it can stop the app)
 
 - [ ] `crates/engine/src/chanfunc.rs` `Live::run`: the arpeggio step no longer repeats forever. The test
