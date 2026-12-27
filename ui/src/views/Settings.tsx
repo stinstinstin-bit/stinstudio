@@ -295,6 +295,7 @@ function GeneralSection() {
         </Row>
         <Row label={t('d.set.audition')} desc={t('d.set.audition.tip')}><OnOff label={t('d.set.audition')} on={() => prefs().noteAudition} set={v => setPref('noteAudition', v)} /></Row>
         <Row label={t('d.set.dblRoll')} desc={t('d.set.dblRoll.tip')}><OnOff label={t('d.set.dblRoll')} on={() => prefs().dblPatternRoll} set={v => setPref('dblPatternRoll', v)} /></Row>
+        <Row label={t('c.gd.title')} desc={t('c.gd.setTip')}><OnOff label={t('c.gd.title')} on={() => prefs().songGuide} set={v => setPref('songGuide', v)} /></Row>
         <Row label={t('d.set.mixAssist')} desc={t('d.set.mixAssist.tip')}><OnOff label={t('d.set.mixAssist')} on={() => prefs().mixAssistant} set={v => setPref('mixAssistant', v)} /></Row>
         <Row label={t('d.set.routeFree')} desc={t('d.set.routeFree.tip')}><OnOff label={t('d.set.routeFree')} on={() => prefs().routeFreeInsert} set={v => setPref('routeFreeInsert', v)} /></Row>
         <Row label={t('d.set.mixRoute')} desc={t('d.set.mixRoute.tip')}><OnOff label={t('d.set.mixRoute')} on={() => prefs().mixRouting} set={v => setPref('mixRouting', v)} /></Row>

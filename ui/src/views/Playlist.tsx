@@ -59,6 +59,8 @@ import { drawRuler, drawSigChips, rulerCursor, rulerDown as rulerPress, sigHit, 
 import { ZoomScrollbar } from '../ui/ZoomScrollbar';
 import { FitViewButton } from '../ui/FitViewButton';
 import { CompassPanel } from './Compass';
+import { ClashLanes, ClashStrip, clashStripH } from './ClashMarkers';
+import { SongGuide } from './SongGuide';
 import { PlaylistTools } from './PlaylistTools';
 import { playlistRightDown, type PlRightEv } from './playlistRight';
 import type { ZRange } from '../lib/zoomBar';
@@ -304,7 +306,8 @@ export function Playlist() {
   const tpH = () => (tpOn() ? TEMPO_H : 0);
   // a strip that leaves (its last point deleted, the setting off) gets no pointerleave: drop its hover
   watch(tpOn, on => { if (!on) setTpHover(null); }, { defer: true });
-  const rowH = () => RULER_H + mkH() + tpH();
+  const rulerEnd = () => RULER_H + mkH() + tpH();
+  const rowH = () => rulerEnd() + clashStripH();
   effect(() => { geom.top = rowH(); });
   const gridW = () => TOTAL * U.bw;
   const gridH = () => tops()[tops().length - 1];
@@ -2600,6 +2603,7 @@ export function Playlist() {
           paint={paintOverview} paintKey={ovVer} />
         <FitViewButton title={tl('a.pl.fitViewTip')} onClick={() => playlistZoom.fit()} />
       </div>
+      <SongGuide />
       <CompassPanel />
       <div class="plbody">
       <div ref={scrollEl} class="plscroll" onPointerDown={panDown} onMouseDown={e => { if (e.button === 1) e.preventDefault(); }}
@@ -2607,6 +2611,7 @@ export function Playlist() {
         <div style={{ width: U.headW + gridW() + 'px', position: 'relative' }}>
           <div class="rulerRow" style={{ height: rowH() + 'px' }}>
             <div class="plhead" style={{ width: U.headW + 'px' }}>
+              <Show when={clashStripH()}><div class="mkhead clashhead" style={{ top: rulerEnd() + 'px', height: clashStripH() + 'px' }}>{tl('c.cl.title')}</div></Show>
               <Show when={mkH()}><div class="mkhead" style={{ height: MARKER_H + 'px' }}>{tl('a.mk.menu')}</div></Show>
               <Show when={tpOn()}>
                 <div class="tphead" style={{ top: mkH() + 'px', height: TEMPO_H + 'px' }}>
@@ -2617,7 +2622,8 @@ export function Playlist() {
             </div>
             <div ref={mkRow} style={{ position: 'relative', width: gridW() + 'px', height: rowH() + 'px', flex: 'none' }}>
               <div class="phtile"><div ref={phRuler} class="phead" style={{ height: rowH() + 'px' }} /></div>
-              <BuildBands bottom={rowH()} />
+              <BuildBands bottom={rulerEnd()} />
+              <ClashStrip top={rulerEnd()} />
               <Show when={mkH()}>
                 <canvas ref={el => { mkCv = el; dirtyRuler = true; }} class="ruler mkstrip" title={tl('a.mk.stripTip')} style={{ height: MARKER_H + 'px' }}
                   onPointerDown={markerDown} onPointerMove={markerHover} onPointerLeave={() => setMkHover(null)} onContextMenu={markerMenu} />
@@ -2644,6 +2650,7 @@ export function Playlist() {
                 onPointerDown={gridDown} onPointerMove={hover} onPointerLeave={() => setEnvHover(null)}
                 onDblClick={gridDbl} onContextMenu={e => e.preventDefault()} />
               <canvas ref={fadeCv} class="gridCanvas gridOverlay" />
+              <ClashLanes tops={tops()} heights={laneHs()} />
               {/* a lane the Session view took over (a slot started on it): silent until Back to Arrangement, drawn dimmed */}
               <For each={S.project.tracks}>{(_, i) => (
                 <Show when={overridden(i())}><div class="lanedim" style={{ top: tops()[i()] + 'px', height: (laneHs()[i()] ?? 0) + 'px' }} /></Show>
