@@ -62,8 +62,8 @@ describe('the Score view read (mock staff_view)', () => {
     const ch = 9001, pid = 9002;
     const note = (p: number, len: number) => ({ ch, step: 0, len, p, v: 0.9, trig: false });
     await mock.applyOps([
-      { op: 'putChannel', channel: { id: ch, name: 'Stack', kind: 'keys', color: '#e0a44a', vol: 0.79, pan: 0, mute: false, solo: false, insert: null, keys: { instrument: 'grand-piano', dynamics: 100 }, root: 60 } },
-      { op: 'putPattern', pattern: { id: pid, name: 'Interleave', color: '#7c8cf8', bar: 4, len: 4, minLen: 4, notes: [note(60, 16), note(55, 12), note(64, 8), note(57, 4), note(67, 2)] } },
+      { op: 'putChannel', channel: { id: ch, name: 'Stack', kind: 'keys', color: '#eba9cf', vol: 0.79, pan: 0, mute: false, solo: false, insert: null, keys: { instrument: 'grand-piano', dynamics: 100 }, root: 60 } },
+      { op: 'putPattern', pattern: { id: pid, name: 'Interleave', color: '#c4a9ee', bar: 4, len: 4, minLen: 4, notes: [note(60, 16), note(55, 12), note(64, 8), note(57, 4), note(67, 2)] } },
     ]);
     const r = await mock.staffView({ pattern: pid, ch, layout: 'grand' });
     expect(r.dropped).toBe(0);
@@ -84,8 +84,8 @@ describe('the Score view read (mock staff_view)', () => {
     const note = (p: number, step: number, len = 4) => ({ ch, step, len, p, v: 0.9, trig: false });
     await mock.applyOps([
       { op: 'setKey', key: 5, scale: 1 }, // F major
-      { op: 'putChannel', channel: { id: ch, name: 'F', kind: 'keys', color: '#e0a44a', vol: 0.79, pan: 0, mute: false, solo: false, insert: null, keys: { instrument: 'grand-piano', dynamics: 100 }, root: 65 } },
-      { op: 'putPattern', pattern: { id: pid, name: 'B natural', color: '#7c8cf8', bar: 4, len: 4, minLen: 4, notes: [note(71, 0), note(70, 4)] } },
+      { op: 'putChannel', channel: { id: ch, name: 'F', kind: 'keys', color: '#eba9cf', vol: 0.79, pan: 0, mute: false, solo: false, insert: null, keys: { instrument: 'grand-piano', dynamics: 100 }, root: 65 } },
+      { op: 'putPattern', pattern: { id: pid, name: 'B natural', color: '#c4a9ee', bar: 4, len: 4, minLen: 4, notes: [note(71, 0), note(70, 4)] } },
     ]);
     const r = await mock.staffView({ pattern: pid, ch });
     const bs = r.score.events.filter(e => !e.rest).map(e => ({ step: e.step, alter: e.alter, acc: e.accidental }));
@@ -99,10 +99,10 @@ describe('the Score view read (mock staff_view)', () => {
     const ch = 4531, pid = 4532;
     const note = (p: number, step: number, len: number) => ({ ch, step, len, p, v: 0.9, trig: false });
     await mock.applyOps([
-      { op: 'putChannel', channel: { id: ch, name: 'Drop', kind: 'keys', color: '#e0a44a', vol: 0.79, pan: 0, mute: false, solo: false, insert: null, keys: { instrument: 'grand-piano', dynamics: 100 }, root: 60 } },
+      { op: 'putChannel', channel: { id: ch, name: 'Drop', kind: 'keys', color: '#eba9cf', vol: 0.79, pan: 0, mute: false, solo: false, insert: null, keys: { instrument: 'grand-piano', dynamics: 100 }, root: 60 } },
       // the C sharp at step 4 has both voices busy: it drops and must not silence the
       // sharp of the visible C sharp at step 14 (no earlier C sharp sounds in the measure)
-      { op: 'putPattern', pattern: { id: pid, name: 'Drop', color: '#7c8cf8', bar: 4, len: 4, minLen: 4, notes: [note(62, 0, 16), note(64, 2, 12), note(61, 4, 4), note(61, 14, 4)] } },
+      { op: 'putPattern', pattern: { id: pid, name: 'Drop', color: '#c4a9ee', bar: 4, len: 4, minLen: 4, notes: [note(62, 0, 16), note(64, 2, 12), note(61, 4, 4), note(61, 14, 4)] } },
     ]);
     const r = await mock.staffView({ pattern: pid, ch });
     expect(r.dropped).toBe(1);
@@ -114,9 +114,9 @@ describe('the Score view read (mock staff_view)', () => {
     const ch = 4641, pid = 4642;
     const note = (p: number, step: number) => ({ ch, step, len: 4, p, v: 0.9, trig: false });
     await mock.applyOps([
-      { op: 'putChannel', channel: { id: ch, name: 'Rate', kind: 'keys', color: '#e0a44a', vol: 0.79, pan: 0, mute: false, solo: false, insert: null, keys: { instrument: 'grand-piano', dynamics: 100 }, root: 60 } },
+      { op: 'putChannel', channel: { id: ch, name: 'Rate', kind: 'keys', color: '#eba9cf', vol: 0.79, pan: 0, mute: false, solo: false, insert: null, keys: { instrument: 'grand-piano', dynamics: 100 }, root: 60 } },
       // a 1/32 lane (8 steps per beat): its loop of 4 lane steps is 2 sixteenths
-      { op: 'putPattern', pattern: { id: pid, name: 'Rate', color: '#7c8cf8', bar: 4, len: 4, minLen: 4, channelLoops: { [String(ch)]: 4 }, channelRates: { [String(ch)]: 8 }, notes: [note(60, 0)] } },
+      { op: 'putPattern', pattern: { id: pid, name: 'Rate', color: '#c4a9ee', bar: 4, len: 4, minLen: 4, channelLoops: { [String(ch)]: 4 }, channelRates: { [String(ch)]: 8 }, notes: [note(60, 0)] } },
     ]);
     const r = await mock.staffView({ pattern: pid, ch });
     const onsets = r.score.events.filter(e => !e.rest).map(e => e.onset);

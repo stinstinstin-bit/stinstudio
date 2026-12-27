@@ -175,7 +175,7 @@ impl Engine {
         };
         let bank = load_keys(crate::keys::DEFAULT_INSTRUMENT)?;
         let ch = standalone.alloc_id();
-        let mut piano = crate::model::Channel::new(ch, "Chords", "#e0a44a", crate::model::ChannelSrc::Keys { keys: Default::default() });
+        let mut piano = crate::model::Channel::new(ch, "Chords", "#eba9cf", crate::model::ChannelSrc::Keys { keys: Default::default() });
         piano.root = 60;
         // heard beside a soloed backing: the song plays as it is, the chords on top of it
         piano.solo = standalone.channels.iter().any(|c| c.solo);
@@ -188,7 +188,7 @@ impl Engine {
         standalone.patterns.push(crate::model::Pattern {
             id: pid,
             name: "Chords".into(),
-            color: "#e0a44a".into(),
+            color: "#eba9cf".into(),
             len: to - from,
             min_len: bar,
             bar,
@@ -209,7 +209,7 @@ impl Engine {
         });
         let track = standalone.tracks.len() as u32;
         let tid = standalone.alloc_id();
-        let mut chords_track = crate::model::Track::new(tid, "Chords", "#e0a44a", 0);
+        let mut chords_track = crate::model::Track::new(tid, "Chords", "#eba9cf", 0);
         chords_track.solo = standalone.tracks.iter().any(|t| t.solo);
         standalone.tracks.push(chords_track);
         let cid = standalone.alloc_id();

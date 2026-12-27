@@ -572,7 +572,7 @@ describe('the "route new channels to a free mixer insert" setting', () => {
   const insOf = (id: number) => store.S.project.inserts.find(m => m.id === id)!;
   /** A spare pristine insert (the demo routes a track into every one it ships with). */
   const spare = (name = 'Insert 9') => {
-    edit.commit([{ op: 'putInsert', insert: { id: 950, name, color: '#8b93a1', vol: 0.7937, pan: 0, width: 1, muted: false, solo: false, fx: [] } }], 'test');
+    edit.commit([{ op: 'putInsert', insert: { id: 950, name, color: '#cfc4cc', vol: 0.7937, pan: 0, width: 1, muted: false, solo: false, fx: [] } }], 'test');
     return 950;
   };
   it('off (the default): a sampler stays unrouted, as before', async () => {

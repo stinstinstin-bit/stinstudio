@@ -17,7 +17,7 @@ fn a_patterns_groove_goes_into_the_pool_and_onto_the_pattern() {
     let ch = ctx["project"]["channels"][0]["id"].as_u64().unwrap();
     let notes: Vec<Value> =
         (0..16).map(|s| json!({ "ch": ch, "step": f64::from(s) + if s % 2 == 1 { 0.25 } else { 0.0 }, "len": 0.5 })).collect();
-    let pattern = json!({ "id": 9000, "name": "Break", "color": "#4f8ef7", "len": 4, "notes": notes });
+    let pattern = json!({ "id": 9000, "name": "Break", "color": "#e0a3da", "len": 4, "notes": notes });
     call(&*doc, "apply", json!({ "ops": [{ "op": "putPattern", "pattern": pattern }] }));
 
     // reading one changes nothing

@@ -506,7 +506,7 @@ fn a_hung_instrument_is_switched_off_and_the_rest_plays_again() {
             vendor: "Test".into(),
             state: Some("c2F2ZWQ=".into()),
         };
-        p.channels.push(wave_engine::Channel::new(id, name, "#4f8ef7", wave_engine::ChannelSrc::Plugin { plugin }));
+        p.channels.push(wave_engine::Channel::new(id, name, "#e0a3da", wave_engine::ChannelSrc::Plugin { plugin }));
         id
     };
     let (stuck, fine) = (chan("Stuck"), chan("Fine"));

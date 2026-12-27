@@ -67,12 +67,12 @@ fn project(notes: Vec<Note>, keys: KeysState) -> Project {
         name: "StinStudio Instruments".into(),
         src: ChannelSrc::Keys { keys },
         root: 60,
-        ..Channel::new(CH, "", "#4f8ef7", ChannelSrc::Keys { keys: Default::default() })
+        ..Channel::new(CH, "", "#e0a3da", ChannelSrc::Keys { keys: Default::default() })
     });
     p.patterns = vec![Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 4.0,
         min_len: 4.0,
         bar: 4.0,

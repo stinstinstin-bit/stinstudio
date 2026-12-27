@@ -125,7 +125,7 @@ MARKERS  (Playlist time markers: named points like Intro / Hook / Drop; never pl
   markers                                  id, name, position (beats and bar) of every marker
   markers --add NAME [--bar N | --at B]    add one (default: at the start position)
   markers --marker ID|NAME --name NEW      rename; with --bar N / --at B: move
-  markers --marker ID|NAME --color #4f8ef7 its colour on the ruler (none = the default; also with --add)
+  markers --marker ID|NAME --color #e0a3da its colour on the ruler (none = the default; also with --add)
   markers --remove ID|NAME                 delete
   markers --loop ID|NAME                   loop the section from the marker to the next one (or the song end)
 
@@ -1610,7 +1610,7 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
                 a,
                 "apply",
                 json!({"ops": [
-                    {"op": "putAutomation", "automation": {"id": auto_id, "name": name, "color": "#e0a44a", "target": target, "points": points}},
+                    {"op": "putAutomation", "automation": {"id": auto_id, "name": name, "color": "#eba9cf", "target": target, "points": points}},
                     {"op": "putClips", "clips": [{"id": clip_id, "track": track, "start": 0.0, "len": len, "offset": 0.0, "kind": "auto", "ref": auto_id, "muted": false, "gain": 0.0, "fadeIn": 0.0, "fadeOut": 0.0, "pan": 0.0, "norm": false, "rev": false}]}
                 ]}),
             )

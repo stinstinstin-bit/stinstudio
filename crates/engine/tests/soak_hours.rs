@@ -42,7 +42,7 @@ fn project_with(clean: bool, rich: bool) -> Project {
     p.patterns = vec![Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 4.0,
         min_len: 4.0,
         bar: 4.0,

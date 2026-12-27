@@ -5,9 +5,9 @@ import { isInRolePalette } from './color';
 import { planSplitByChannel } from './splitPattern';
 
 const mkTrack = (id: number, name: string, insert = 0): Track => ({
-  id, name, color: '#8b93a1', muted: false, solo: false, arm: false, vol: VOL_UNITY, h: 56, insert,
+  id, name, color: '#cfc4cc', muted: false, solo: false, arm: false, vol: VOL_UNITY, h: 56, insert,
 });
-const mkChan = (id: number, name: string, color = '#4f8ef7'): Channel => ({
+const mkChan = (id: number, name: string, color = '#e0a3da'): Channel => ({
   id, name, color, kind: 'synth', synth: { preset: null, params: {} }, vol: VOL_UNITY, pan: 0, mute: false, solo: false, insert: null, root: 60,
 });
 const mkClip = (id: number, track: number, kind: Clip['kind'], ref: number, start = 0, len = 4): Clip => ({
@@ -18,9 +18,9 @@ function makeProject(tracks: Track[], channels: Channel[], patterns: Pattern[], 
   return {
     version: 9, bpm: 120, nextId: 500, loop: null,
     tracks,
-    inserts: [{ id: 0, name: 'Master', color: '#8b93a1', vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] }],
+    inserts: [{ id: 0, name: 'Master', color: '#cfc4cc', vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] }],
     patterns,
-    sources: [{ id: 90, name: 'Vocal Take', color: '#e05a8a', path: '/tmp/v.wav', dur: 4, sr: 44100, ch: 1, peakDb: -2 }],
+    sources: [{ id: 90, name: 'Vocal Take', color: '#ff8fc4', path: '/tmp/v.wav', dur: 4, sr: 44100, ch: 1, peakDb: -2 }],
     clips,
     channels,
   };
@@ -32,7 +32,7 @@ describe('planSplitByChannel', () => {
     const chSnare = mkChan(11, 'Snare');
     const chBass = mkChan(12, '808 Bass');
     const beat: Pattern = {
-      id: 1, name: 'Beat', color: '#4f8ef7', len: 4,
+      id: 1, name: 'Beat', color: '#e0a3da', len: 4,
       notes: [
         { ch: 10, step: 0, len: 1 },
         { ch: 11, step: 4, len: 1 },
@@ -83,7 +83,7 @@ describe('planSplitByChannel', () => {
 
   it('gives each new pattern its channel\'s controller lanes', () => {
     const beat: Pattern = {
-      id: 1, name: 'Beat', color: '#4f8ef7', len: 4,
+      id: 1, name: 'Beat', color: '#e0a3da', len: 4,
       notes: [{ ch: 10, step: 0, len: 1 }, { ch: 12, step: 8, len: 2 }],
       cc: [{ ch: 12, cc: 74, points: [{ t: 0, v: 0.25 }, { t: 2, v: 1 }] }, { ch: 10, cc: 1, points: [{ t: 1, v: 0.5 }] }],
     };
@@ -99,7 +99,7 @@ describe('planSplitByChannel', () => {
     const chKick = mkChan(10, 'Kick');
     const chSnare = mkChan(11, 'Snare');
     const beat: Pattern = {
-      id: 1, name: 'Beat', color: '#4f8ef7', len: 4,
+      id: 1, name: 'Beat', color: '#e0a3da', len: 4,
       notes: [{ ch: 10, step: 0, len: 1 }, { ch: 11, step: 4, len: 1 }],
     };
     const p = makeProject(
@@ -123,7 +123,7 @@ describe('planSplitByChannel', () => {
     const chKick = mkChan(10, 'Kick');
     const chSnare = mkChan(11, 'Snare');
     const beat: Pattern = {
-      id: 1, name: 'Beat', color: '#4f8ef7', len: 4,
+      id: 1, name: 'Beat', color: '#e0a3da', len: 4,
       notes: [{ ch: 10, step: 0, len: 1 }, { ch: 11, step: 4, len: 1 }],
     };
     const middleTrack: Track = { ...mkTrack(102, 'Lead Synth', 7), vol: 0.65, color: '#9c72e8' };

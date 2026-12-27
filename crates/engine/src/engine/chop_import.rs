@@ -267,7 +267,7 @@ impl Engine {
         let mut ready = prepare_all(&read.samples, &out, &decoded).map_err(EngineError::Msg)?;
         let mut c = self.core.lock();
         let before = c.project.clone();
-        let colors = ["#69c3d6", "#47b8a8", "#5fbf8a", "#7c8cf8", "#e0a44a", "#9a8cf0", "#d9678f", "#5aa9e6"];
+        let colors = ["#ffd3e6", "#ffc2de", "#d7b8f0", "#c4a9ee", "#eba9cf", "#b9a0ea", "#ff8fc4", "#f3a8d0"];
         let color = colors[c.project.channels.len() % colors.len()].to_string();
         let mut ids: HashMap<&str, Id> = HashMap::new();
         let mut new_sources = vec![];

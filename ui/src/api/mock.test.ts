@@ -294,7 +294,7 @@ describe('routing channels to inserts in the mock (like the engine)', () => {
     const before = structuredClone(p0);
     const [kick, clap] = p0.channels!;
     const last = p0.inserts[p0.inserts.length - 1];
-    const fresh = { id: 90001, name: 'Clap', color: '#8b93a1', vol: 0.7937, pan: 0, muted: false, solo: false, fx: [] };
+    const fresh = { id: 90001, name: 'Clap', color: '#cfc4cc', vol: 0.7937, pan: 0, muted: false, solo: false, fx: [] };
     await be.applyOps([
       { op: 'putInsert', insert: fresh },
       { op: 'putChannel', channel: { ...kick, insert: last.id } },

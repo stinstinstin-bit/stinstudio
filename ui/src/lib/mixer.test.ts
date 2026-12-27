@@ -118,9 +118,9 @@ describe('route to a free insert (FL)', () => {
     ins[1].sends = [{ to: ins[7].id, gain: 1 }];
     expect(freeInsert(p)?.id).toBe(ins[8].id);
     const ch = p.channels![0];
-    const r = routeToFreeInsert(p, 'Vox', '#d9678f', () => 999, id => [{ op: 'putChannel', channel: { ...ch, insert: id } }]);
+    const r = routeToFreeInsert(p, 'Vox', '#ff8fc4', () => 999, id => [{ op: 'putChannel', channel: { ...ch, insert: id } }]);
     expect(r.created).toBe(false);
-    expect(r.insert).toMatchObject({ id: ins[8].id, name: 'Vox', color: '#d9678f' });
+    expect(r.insert).toMatchObject({ id: ins[8].id, name: 'Vox', color: '#ff8fc4' });
     expect(r.ops).toHaveLength(2);
   });
   it('skips inserts the user muted, renamed, moved or automates', () => {
@@ -158,9 +158,9 @@ describe('route to a free insert (FL)', () => {
     const p = proj();
     for (const m of p.inserts.slice(1)) m.fx.push({ id: m.id + 500, type: 'eq', params: {} } as never);
     expect(freeInsert(p)).toBeNull();
-    const r = routeToFreeInsert(p, 'Bass', '#47b8a8', () => 4242, () => []);
+    const r = routeToFreeInsert(p, 'Bass', '#ffc2de', () => 4242, () => []);
     expect(r.created).toBe(true);
-    expect(r.insert).toMatchObject({ id: 4242, name: 'Bass', color: '#47b8a8', fx: [] });
+    expect(r.insert).toMatchObject({ id: 4242, name: 'Bass', color: '#ffc2de', fx: [] });
   });
 });
 
@@ -169,15 +169,15 @@ describe('routeNewChannels (the routing setting)', () => {
   const proj = (): Project => emptyProject();
   it('gives each channel the next free insert, named and coloured after it', () => {
     const p = proj(), ins = p.inserts;
-    const r = routeNewChannels(p, [{ name: 'Kick 2', color: '#111111' }, { name: 'Vox', color: '#d9678f' }], () => 900);
+    const r = routeNewChannels(p, [{ name: 'Kick 2', color: '#111111' }, { name: 'Vox', color: '#ff8fc4' }], () => 900);
     expect(r.ids).toEqual([ins[5].id, ins[6].id]);
     expect(r.inserts[0]).toMatchObject({ id: ins[5].id, name: 'Kick 2', color: '#111111' });
-    expect(r.inserts[1]).toMatchObject({ id: ins[6].id, name: 'Vox', color: '#d9678f' });
+    expect(r.inserts[1]).toMatchObject({ id: ins[6].id, name: 'Vox', color: '#ff8fc4' });
   });
   it('never shares an insert inside one batch, and makes new ones after the last when out', () => {
     const p = proj(), ins = p.inserts;
     let next = 900;
-    const r = routeNewChannels(p, Array.from({ length: 6 }, (_, i) => ({ name: 'S' + i, color: '#47b8a8' })), () => ++next);
+    const r = routeNewChannels(p, Array.from({ length: 6 }, (_, i) => ({ name: 'S' + i, color: '#ffc2de' })), () => ++next);
     expect(r.ids.slice(0, 4)).toEqual([ins[5].id, ins[6].id, ins[7].id, ins[8].id]);
     expect(r.ids.slice(4)).toEqual([901, 902]);
     expect(new Set(r.ids).size).toBe(6);

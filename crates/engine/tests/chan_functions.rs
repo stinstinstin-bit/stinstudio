@@ -212,12 +212,12 @@ fn engine(name: &str, notes: &[N], f: ChanFunc) -> (Arc<Engine>, Id) {
     let mut q = e.project();
     let a = q.alloc_id();
     let sampler = SamplerState { env: true, release: 5.0, ..SamplerState::default() };
-    let mut ch = Channel::new(a, "A", "#4f8ef7", ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![], chop: None });
+    let mut ch = Channel::new(a, "A", "#e0a3da", ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![], chop: None });
     ch.func = f;
     let pattern = Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,

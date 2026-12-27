@@ -42,7 +42,7 @@ fn song(preset: &str, notes: &[(f32, f32, u8)], beats: f64) -> (Project, Id) {
     p.patterns = vec![Pattern {
         id: pid,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: beats,
         min_len: beats,
         bar: 4.0,

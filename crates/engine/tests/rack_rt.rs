@@ -48,7 +48,7 @@ const FIRST: Id = 7001;
 
 fn synth(id: Id, root: u8) -> Channel {
     let src = ChannelSrc::Synth { synth: poly::preset_state("Pad Warm").unwrap() };
-    Channel { root, ..Channel::new(id, "S", "#4f8ef7", src) }
+    Channel { root, ..Channel::new(id, "S", "#e0a3da", src) }
 }
 fn rack(chains: Vec<RackChain>, mode: RackMode, macros: Macros) -> Channel {
     Channel::new(RACK, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: RackState { mode, chains, macros } })
@@ -98,7 +98,7 @@ fn ramped(by_macro: bool) -> Project {
     p.next_id = 9000;
     let mut ramp = |id: Id, target: AutoTarget, a: f32, b: f32| {
         let points = vec![AutoPoint::at(0.0, a), AutoPoint::at(4.0, b)];
-        p.automations.push(Automation { id, name: "a".into(), color: "#e0a44a".into(), target, points });
+        p.automations.push(Automation { id, name: "a".into(), color: "#eba9cf".into(), target, points });
         let mut clip = p.clips[0].clone();
         (clip.id, clip.kind, clip.source, clip.len) = (id + 100, ClipKind::Auto, id, 4.0);
         p.clips.push(clip);

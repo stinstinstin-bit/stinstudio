@@ -186,7 +186,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>, label: Option
             for &ix in &picks {
                 let part = &f.parts[ix];
                 let cid = id();
-                let mut ch = Channel::new(cid, &part.name, "#e0a44a", ChannelSrc::Keys { keys: Default::default() });
+                let mut ch = Channel::new(cid, &part.name, "#eba9cf", ChannelSrc::Keys { keys: Default::default() });
                 if let Some(r) = router.as_mut() {
                     r.route(&mut ops, p, &mut id, &mut ch);
                 }
@@ -226,7 +226,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>, label: Option
             // the pattern's own fit: last note end rounded up to whole bars, in BEATS (the
             // engine re-derives it on putPattern; the clip and the reply must agree with it)
             let len = Pattern::content_len_in(&notes, bar).max(bar);
-            let pattern = Pattern { id: pattern_id, name: stem.clone(), color: "#7c8cf8".into(), len, min_len: bar, bar, notes, swing: 0.0, channel_loops: BTreeMap::new(), channel_rates: BTreeMap::new(), channel_loop_modes: BTreeMap::new(), cc: Vec::new(), feel: Default::default() };
+            let pattern = Pattern { id: pattern_id, name: stem.clone(), color: "#c4a9ee".into(), len, min_len: bar, bar, notes, swing: 0.0, channel_loops: BTreeMap::new(), channel_rates: BTreeMap::new(), channel_loop_modes: BTreeMap::new(), cc: Vec::new(), feel: Default::default() };
             ops.push(Op::PutPattern { pattern: pattern.clone() });
             // the first track with nothing where the pattern goes (else the chosen or first one)
             let free = |t: u32| !p.clips.iter().any(|c| c.track == t && c.start < beat + len && c.start + c.len > beat);

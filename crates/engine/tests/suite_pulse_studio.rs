@@ -188,7 +188,7 @@ fn one_pulse_row_is_automated() {
     let a = Automation {
         id: 9100,
         name: "kick".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::PluginInst { chan_id: CH, param_id: row },
         points: vec![AutoPoint::at(0.0, 0.0), AutoPoint::at(8.0, 0.0)],
     };

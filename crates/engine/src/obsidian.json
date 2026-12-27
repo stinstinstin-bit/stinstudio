@@ -1,7 +1,7 @@
 {
  "automations": [
   {
-   "color": "#69c3d6",
+   "color": "#ffd3e6",
    "id": 1027,
    "name": "Beat Low-Pass Filter",
    "points": [
@@ -169,7 +169,7 @@
    }
   },
   {
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "id": 1029,
    "name": "Beat Reverb Wash",
    "points": [
@@ -255,7 +255,7 @@
    }
   },
   {
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "id": 1030,
    "name": "Synths Kick Pocket",
    "points": [
@@ -305,7 +305,7 @@
    }
   },
   {
-   "color": "#5aa9e6",
+   "color": "#f3a8d0",
    "id": 1031,
    "name": "Glide Moog Cutoff",
    "points": [
@@ -331,7 +331,7 @@
    }
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 1032,
    "name": "Switch Cut & Outro Fade",
    "points": [
@@ -417,7 +417,7 @@
  "bpm": 136.0,
  "channels": [
   {
-   "color": "#4f8ef7",
+   "color": "#e0a3da",
    "id": 1001,
    "insert": 7,
    "kind": "sample",
@@ -446,7 +446,7 @@
    "vol": 0.8500000238418579
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 1003,
    "insert": 8,
    "kind": "sample",
@@ -475,7 +475,7 @@
    "vol": 0.699999988079071
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 1005,
    "insert": 8,
    "kind": "sample",
@@ -504,7 +504,7 @@
    "vol": 0.6700000166893005
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 1007,
    "insert": 8,
    "kind": "sample",
@@ -533,7 +533,7 @@
    "vol": 0.6399999856948853
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 1009,
    "insert": 8,
    "kind": "sample",
@@ -562,7 +562,7 @@
    "vol": 0.6800000071525574
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 1011,
    "insert": 8,
    "kind": "sample",
@@ -591,7 +591,7 @@
    "vol": 0.5199999809265137
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 1013,
    "insert": 8,
    "kind": "sample",
@@ -620,7 +620,7 @@
    "vol": 0.6299999952316284
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 1015,
    "insert": 8,
    "kind": "sample",
@@ -649,7 +649,7 @@
    "vol": 0.6499999761581421
   },
   {
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "id": 1017,
    "insert": 8,
    "kind": "sample",
@@ -678,7 +678,7 @@
    "vol": 0.6399999856948853
   },
   {
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "id": 1019,
    "insert": 8,
    "kind": "sample",
@@ -707,7 +707,7 @@
    "vol": 0.6100000143051147
   },
   {
-   "color": "#7c8cf8",
+   "color": "#c4a9ee",
    "id": 1021,
    "insert": 6,
    "kind": "sample",
@@ -736,7 +736,7 @@
    "vol": 0.7799999713897705
   },
   {
-   "color": "#7c8cf8",
+   "color": "#c4a9ee",
    "id": 1022,
    "insert": 2,
    "kind": "synth",
@@ -811,7 +811,7 @@
    "vol": 0.6600000262260437
   },
   {
-   "color": "#69c3d6",
+   "color": "#ffd3e6",
    "id": 1023,
    "insert": 3,
    "kind": "synth",
@@ -886,7 +886,7 @@
    "vol": 0.7400000095367432
   },
   {
-   "color": "#5aa9e6",
+   "color": "#f3a8d0",
    "id": 1024,
    "insert": 4,
    "kind": "synth",
@@ -2033,7 +2033,7 @@
    "width": 1.0
   },
   {
-   "color": "#9a8cf0",
+   "color": "#b9a0ea",
    "fx": [
     {
      "bands": [
@@ -3295,7 +3295,7 @@
    "width": 1.2000000476837158
   },
   {
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "fx": [
     {
      "bands": [
@@ -3431,7 +3431,7 @@
    "width": 1.2999999523162842
   },
   {
-   "color": "#69c3d6",
+   "color": "#ffd3e6",
    "fx": [
     {
      "bands": [
@@ -4750,7 +4750,7 @@
    "width": 1.350000023841858
   },
   {
-   "color": "#5aa9e6",
+   "color": "#f3a8d0",
    "fx": [
     {
      "bands": [
@@ -6079,7 +6079,7 @@
    "width": 1.100000023841858
   },
   {
-   "color": "#7c8cf8",
+   "color": "#c4a9ee",
    "fx": [
     {
      "bands": [
@@ -6194,7 +6194,7 @@
    "width": 0.07999999821186066
   },
   {
-   "color": "#4f8ef7",
+   "color": "#e0a3da",
    "fx": [
     {
      "bands": [
@@ -6288,7 +6288,7 @@
    "width": 0.0
   },
   {
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "fx": [
     {
      "bands": [
@@ -6407,7 +6407,7 @@
    "width": 1.100000023841858
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "fx": [
     {
      "bypass": false,
@@ -6462,7 +6462,7 @@
    "width": 1.0
   },
   {
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "fx": [
     {
      "bypass": false,
@@ -6502,7 +6502,7 @@
    "width": 1.350000023841858
   },
   {
-   "color": "#69c3d6",
+   "color": "#ffd3e6",
    "fx": [
     {
      "bypass": false,
@@ -6626,7 +6626,7 @@
    "width": 1.0
   },
   {
-   "color": "#5fbf8a",
+   "color": "#d7b8f0",
    "fx": [
     {
      "bypass": true,
@@ -6802,7 +6802,7 @@
    "width": 1.0
   },
   {
-   "color": "#8b93a1",
+   "color": "#cfc4cc",
    "fx": [
     {
      "bands": [
@@ -6968,7 +6968,7 @@
  },
  "patterns": [
   {
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "id": 1,
    "len": 16.0,
    "minLen": 16.0,
@@ -6985,7 +6985,7 @@
    ]
   },
   {
-   "color": "#7c8cf8",
+   "color": "#c4a9ee",
    "id": 2,
    "len": 16.0,
    "minLen": 16.0,
@@ -7050,7 +7050,7 @@
    ]
   },
   {
-   "color": "#7c8cf8",
+   "color": "#c4a9ee",
    "id": 3,
    "len": 16.0,
    "minLen": 16.0,
@@ -7123,7 +7123,7 @@
    ]
   },
   {
-   "color": "#9a8cf0",
+   "color": "#b9a0ea",
    "id": 4,
    "len": 16.0,
    "minLen": 16.0,
@@ -7188,7 +7188,7 @@
    ]
   },
   {
-   "color": "#7c8cf8",
+   "color": "#c4a9ee",
    "id": 5,
    "len": 16.0,
    "minLen": 16.0,
@@ -7229,7 +7229,7 @@
    ]
   },
   {
-   "color": "#4f8ef7",
+   "color": "#e0a3da",
    "id": 6,
    "len": 8.0,
    "minLen": 8.0,
@@ -7265,7 +7265,7 @@
    ]
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 7,
    "len": 8.0,
    "minLen": 8.0,
@@ -7388,7 +7388,7 @@
    "swing": 0.14000000059604645
   },
   {
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "id": 8,
    "len": 8.0,
    "minLen": 8.0,
@@ -7461,7 +7461,7 @@
    "swing": 0.1599999964237213
   },
   {
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "id": 9,
    "len": 8.0,
    "minLen": 8.0,
@@ -7576,7 +7576,7 @@
    "swing": 0.18000000715255737
   },
   {
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "id": 10,
    "len": 12.0,
    "minLen": 8.0,
@@ -7792,7 +7792,7 @@
    "swing": 0.18000000715255737
   },
   {
-   "color": "#69c3d6",
+   "color": "#ffd3e6",
    "id": 11,
    "len": 16.0,
    "minLen": 16.0,
@@ -7849,7 +7849,7 @@
    ]
   },
   {
-   "color": "#5aa9e6",
+   "color": "#f3a8d0",
    "id": 12,
    "len": 16.0,
    "minLen": 16.0,
@@ -7890,7 +7890,7 @@
    ]
   },
   {
-   "color": "#5aa9e6",
+   "color": "#f3a8d0",
    "id": 13,
    "len": 16.0,
    "minLen": 16.0,
@@ -7931,7 +7931,7 @@
    ]
   },
   {
-   "color": "#9a8cf0",
+   "color": "#b9a0ea",
    "id": 1872,
    "len": 16.0,
    "minLen": 16.0,
@@ -8021,7 +8021,7 @@
  "sources": [
   {
    "ch": 2,
-   "color": "#4f8ef7",
+   "color": "#e0a3da",
    "dur": 0.3828,
    "id": 1000,
    "name": "Trap Kick",
@@ -8031,7 +8031,7 @@
   },
   {
    "ch": 2,
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "dur": 0.1843,
    "id": 1002,
    "name": "Trap Clap Crisp",
@@ -8041,7 +8041,7 @@
   },
   {
    "ch": 2,
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "dur": 0.3266,
    "id": 1004,
    "name": "Clap Snare",
@@ -8051,7 +8051,7 @@
   },
   {
    "ch": 2,
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "dur": 0.4402,
    "id": 1006,
    "name": "Group Clap",
@@ -8061,7 +8061,7 @@
   },
   {
    "ch": 2,
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "dur": 0.1642,
    "id": 1008,
    "name": "Trap Snare",
@@ -8071,7 +8071,7 @@
   },
   {
    "ch": 1,
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "dur": 1.0,
    "id": 1010,
    "name": "808 Clap",
@@ -8081,7 +8081,7 @@
   },
   {
    "ch": 2,
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "dur": 0.4003,
    "id": 1012,
    "name": "Trap Snare Crisp",
@@ -8091,7 +8091,7 @@
   },
   {
    "ch": 2,
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "dur": 1.0729,
    "id": 1014,
    "name": "Rimshot Tight",
@@ -8101,7 +8101,7 @@
   },
   {
    "ch": 1,
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "dur": 0.2962,
    "id": 1016,
    "name": "Trap Hat Tick",
@@ -8111,7 +8111,7 @@
   },
   {
    "ch": 1,
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "dur": 0.271,
    "id": 1018,
    "name": "Open Hat Choked",
@@ -8121,7 +8121,7 @@
   },
   {
    "ch": 2,
-   "color": "#7c8cf8",
+   "color": "#c4a9ee",
    "dur": 1.705,
    "id": 1020,
    "name": "808 Bass Spin",
@@ -8131,7 +8131,7 @@
   },
   {
    "ch": 2,
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "dur": 8.0,
    "id": 1025,
    "name": "Vox Dark 120 Dm",
@@ -8141,7 +8141,7 @@
   },
   {
    "ch": 2,
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "dur": 8.7273,
    "id": 1026,
    "name": "Pad Cinematic 110 Ebm",
@@ -8151,7 +8151,7 @@
   },
   {
    "ch": 1,
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "dur": 2.3073696145124716,
    "id": 1865,
    "name": "808 Cymbal",
@@ -8161,7 +8161,7 @@
   },
   {
    "ch": 2,
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "dur": 8.0,
    "id": 1873,
    "name": "Vox Dark 120 Dm #2",
@@ -8171,7 +8171,7 @@
   },
   {
    "ch": 2,
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "dur": 8.7273,
    "id": 1876,
    "name": "Pad Cinematic 110 Ebm #2",
@@ -8183,7 +8183,7 @@
  "tracks": [
   {
    "arm": false,
-   "color": "#9a8cf0",
+   "color": "#b9a0ea",
    "h": 50.0,
    "icon": "vocal",
    "id": 1,
@@ -8195,7 +8195,7 @@
   },
   {
    "arm": false,
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "h": 50.0,
    "icon": "vocal",
    "id": 1874,
@@ -8207,7 +8207,7 @@
   },
   {
    "arm": false,
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "h": 50.0,
    "icon": "synth",
    "id": 2,
@@ -8219,7 +8219,7 @@
   },
   {
    "arm": false,
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "h": 50.0,
    "icon": "synth",
    "id": 1877,
@@ -8231,7 +8231,7 @@
   },
   {
    "arm": false,
-   "color": "#69c3d6",
+   "color": "#ffd3e6",
    "h": 50.0,
    "icon": "synth",
    "id": 3,
@@ -8243,7 +8243,7 @@
   },
   {
    "arm": false,
-   "color": "#5aa9e6",
+   "color": "#f3a8d0",
    "h": 50.0,
    "icon": "synth",
    "id": 4,
@@ -8255,7 +8255,7 @@
   },
   {
    "arm": false,
-   "color": "#7c8cf8",
+   "color": "#c4a9ee",
    "h": 50.0,
    "icon": "bass",
    "id": 5,
@@ -8267,7 +8267,7 @@
   },
   {
    "arm": false,
-   "color": "#4f8ef7",
+   "color": "#e0a3da",
    "h": 50.0,
    "icon": "drums",
    "id": 6,
@@ -8279,7 +8279,7 @@
   },
   {
    "arm": false,
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "h": 50.0,
    "icon": "drums",
    "id": 7,
@@ -8291,7 +8291,7 @@
   },
   {
    "arm": false,
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "h": 50.0,
    "icon": "drums",
    "id": 8,
@@ -8303,7 +8303,7 @@
   },
   {
    "arm": false,
-   "color": "#69c3d6",
+   "color": "#ffd3e6",
    "h": 50.0,
    "icon": "bus",
    "id": 9,
@@ -8327,7 +8327,7 @@
   },
   {
    "arm": false,
-   "color": "#47b8a8",
+   "color": "#ffc2de",
    "h": 50.0,
    "icon": "bus",
    "id": 11,
@@ -8339,7 +8339,7 @@
   },
   {
    "arm": false,
-   "color": "#e0a44a",
+   "color": "#eba9cf",
    "h": 50.0,
    "icon": "bus",
    "id": 12,
@@ -8351,7 +8351,7 @@
   },
   {
    "arm": false,
-   "color": "#5aa9e6",
+   "color": "#f3a8d0",
    "h": 50.0,
    "icon": "bus",
    "id": 13,
@@ -8363,7 +8363,7 @@
   },
   {
    "arm": false,
-   "color": "#d9678f",
+   "color": "#ff8fc4",
    "h": 50.0,
    "icon": "bus",
    "id": 14,
@@ -8375,7 +8375,7 @@
   },
   {
    "arm": true,
-   "color": "#5fbf8a",
+   "color": "#d7b8f0",
    "h": 50.0,
    "icon": "vocal",
    "id": 15,

@@ -93,7 +93,7 @@ fn song(tag: &str) -> (Arc<Engine>, Id) {
         ..Channel::new(
             CH,
             "Loop",
-            "#4f8ef7",
+            "#e0a3da",
             ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![], chop: None },
         )
     };
@@ -103,7 +103,7 @@ fn song(tag: &str) -> (Arc<Engine>, Id) {
     let pattern = Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,
@@ -233,7 +233,7 @@ fn one_chop_row_is_automated() {
     let a = Automation {
         id: 9100,
         name: "level".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::PluginInst { chan_id: ch, param_id: row },
         points: vec![AutoPoint::at(0.0, 0.0), AutoPoint::at(8.0, 0.0)],
     };

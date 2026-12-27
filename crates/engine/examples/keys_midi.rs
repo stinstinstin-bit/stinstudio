@@ -27,11 +27,11 @@ fn main() {
     p.inserts[0].fx.clear();
     let articulation = a.get(5).and_then(|s| s.parse().ok());
     let keys = KeysState { instrument: info.id.into(), articulation, ..Default::default() };
-    p.channels.push(Channel { name: "Keys".into(), root: 60, ..Channel::new(CH, "", "#4f8ef7", ChannelSrc::Keys { keys }) });
+    p.channels.push(Channel { name: "Keys".into(), root: 60, ..Channel::new(CH, "", "#e0a3da", ChannelSrc::Keys { keys }) });
     p.patterns = vec![Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: end,
         min_len: end,
         bar: 4.0,

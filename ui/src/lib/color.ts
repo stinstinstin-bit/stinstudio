@@ -28,16 +28,20 @@ export function alpha(hex: string, a: number): string {
  * The music's colors, the same in both themes (docs/stinstudio/look): one per family, with a paler second
  * shade where a family usually has several tracks. Black names and waves read on every one of them.
  */
-export const FAMILY = { drums: '#ecbb5c', bass: '#8ccb84', melodic: '#74bde2', vocals: '#b3a1f2', fx: '#b4b9c1' } as const;
-const PALE = { melodic: '#a3d3ec', vocals: '#cdc1f7' } as const;
+export const FAMILY = { drums: '#e0a3da', bass: '#c4a9ee', melodic: '#ffc2de', vocals: '#ff8fc4', fx: '#cfc4cc' } as const;
+const PALE = { melodic: '#f3a8d0', vocals: '#ffb0d4' } as const;
 
 /** Colors new channels of no known role cycle through: the families, told apart at a glance. */
 export const CHANNEL_PALETTE: string[] = [FAMILY.melodic, FAMILY.drums, FAMILY.bass, FAMILY.vocals, PALE.melodic, PALE.vocals, FAMILY.fx];
 /** The color menu's first row: the five families; the rest are one click away. */
 export const SUGGESTED: string[] = Object.values(FAMILY);
-/** The color menu's swatches: the palette, then the colors of earlier versions (so existing songs' colors stay pickable). */
-export const SWATCHES = [...CHANNEL_PALETTE,
-  '#4f8ef7', '#e0a44a', '#5fbf8a', '#d9678f', '#9a8cf0', '#47b8a8', '#f07f4f', '#c77ddb', '#a3d65f', '#6cc4ff', '#e8c55a', '#e05263', '#5aa9e6', '#69c3d6', '#7c8cf8', '#8b93a1'];
+/**
+ * The color menu's swatches, one family that fits the look (docs/stinstudio/look/CHOSEN.md): pinks, orchids, lilacs and
+ * grays of the same softness. Black waveforms and names read on each, and each has a deep twin for notes on the light
+ * grid (`noteInk`). A song's older color shows beside them, and "+" picks any other.
+ */
+export const SWATCHES = ['#ff5fa8', FAMILY.vocals, PALE.vocals, FAMILY.melodic, '#ffd3e6', PALE.melodic, '#eba9cf',
+  FAMILY.drums, '#d7b8f0', FAMILY.bass, '#b9a0ea', FAMILY.fx, '#a79ea6', '#eee8ec'];
 
 /**
  * The colour for a new channel, given the colours already in use (rack order): the least used
@@ -152,4 +156,24 @@ export function gradientColors(fromHex: string, toHexColor: string, count: numbe
     out.push(toHex(r, g, b));
   }
   return out;
+}
+
+const inks = new Map<string, string>();
+/**
+ * A track's color as ink on the light grid: the same hue, deep and strong enough to read (the pale clip colors
+ * are fills). `light` false gives the color back as it is: pale notes glow on the dark grid.
+ */
+export function noteInk(hex: string, light: boolean): string {
+  if (!light || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  let v = inks.get(hex);
+  if (!v) {
+    const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+    const h = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const s = !d ? 0 : d / (1 - Math.abs(2 * l - 1)), S = s < 0.15 ? s : Math.max(0.55, Math.min(0.78, s)), L = Math.min(l, 0.4);
+    const f = (k: number) => { const q = (k + h * 2) % 12; return L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(q - 3, 9 - q, 1)); };
+    v = '#' + [0, 8, 4].map(k => Math.round(f(k) * 255).toString(16).padStart(2, '0')).join('');
+    inks.set(hex, v);
+  }
+  return v;
 }

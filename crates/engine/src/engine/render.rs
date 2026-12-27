@@ -1681,7 +1681,7 @@ pub fn pattern_project(mut p: Project, id: Id) -> Project {
     p.comps.clear();
     p.loop_range = None;
     if p.tracks.is_empty() {
-        p.tracks.push(Track::new(1, "Pattern", "#4f8ef7", 0));
+        p.tracks.push(Track::new(1, "Pattern", "#e0a3da", 0));
     }
     for (i, t) in p.tracks.iter_mut().enumerate() {
         t.solo = false;

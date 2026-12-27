@@ -120,7 +120,7 @@ fn song(state: Option<&str>, notes: &[(f32, f32, u8)], beats: f64) -> (Project, 
     p.patterns = vec![Pattern {
         id: pid,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: beats,
         min_len: beats,
         bar: 4.0,
@@ -419,7 +419,7 @@ fn automate(p: &mut Project, chan: Id, param_id: u32, from: f32, to: f32, beats:
     p.automations.push(Automation {
         id: aid,
         name: "Level".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::PluginInst { chan_id: chan, param_id },
         points: vec![AutoPoint::at(0.0, from), AutoPoint::at(beats, to)],
     });
@@ -491,7 +491,7 @@ fn an_automation_of_a_parameter_the_plugin_does_not_list_is_refused() {
         automation: Automation {
             id: 9000,
             name: "x".into(),
-            color: "#e0a44a".into(),
+            color: "#eba9cf".into(),
             target: AutoTarget::PluginInst { chan_id, param_id },
             points: vec![AutoPoint::at(0.0, 0.5)],
         },
@@ -530,7 +530,7 @@ fn removing_the_channel_or_replacing_its_plugin_drops_its_automations_and_bindin
     p.automations.push(Automation {
         id: vol,
         name: "Vol".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::ChanVol { id },
         points: vec![AutoPoint::at(0.0, 0.5)],
     });

@@ -39,7 +39,7 @@ afterEach(async () => { stop(); cleanup(); vi.restoreAllMocks(); mock.mockContro
 /** One scene with a clip on track 0. */
 async function clip(): Promise<{ scene: Id; clip: Id }> {
   const scene = store.allocId();
-  await edit.commit([{ op: 'putScene', scene: { id: scene, name: 'A', color: '#4f8ef7' } }], 'scene');
+  await edit.commit([{ op: 'putScene', scene: { id: scene, name: 'A', color: '#e0a3da' } }], 'scene');
   await sync();
   const c = SV.slotClip(0, 'pat', store.S.project.patterns[0].id)!;
   await edit.commit([{ op: 'putSessionSlots', slots: [{ scene, clip: c }] }], 'slot');

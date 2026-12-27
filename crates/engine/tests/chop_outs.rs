@@ -126,7 +126,7 @@ fn pattern() -> Pattern {
     Pattern {
         id: 8200,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 16.0,
         min_len: 16.0,
         bar: 4.0,

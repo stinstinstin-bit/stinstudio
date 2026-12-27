@@ -99,7 +99,7 @@ fn studio(tag: &str) -> (Arc<Engine>, PathBuf) {
         })),
         ..Default::default()
     };
-    let mut c = Channel::sampler(CH, "Bright", "#69c3d6", src);
+    let mut c = Channel::sampler(CH, "Bright", "#ffd3e6", src);
     c.root = 60;
     if let ChannelSrc::Sample { chop: slot, .. } = &mut c.src {
         *slot = Some(chop);
@@ -107,7 +107,7 @@ fn studio(tag: &str) -> (Arc<Engine>, PathBuf) {
     let pat = Pattern {
         id: NOTES,
         name: "Notes".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 16.0,
         min_len: 16.0,
         bar: 4.0,

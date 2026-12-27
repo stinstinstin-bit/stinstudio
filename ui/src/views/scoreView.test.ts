@@ -144,7 +144,7 @@ describe('scoreHeadW', () => {
 // these drive `drawScore` through a recording canvas stub and pin the consumption of each —
 // the emission side is the engine's own tests (notation.rs). ----
 
-const CH = { id: 3, name: 'Score Keys', color: '#e0a44a' } as unknown as Channel;
+const CH = { id: 3, name: 'Score Keys', color: '#eba9cf' } as unknown as Channel;
 
 type Call = { m: string; a: unknown[] };
 

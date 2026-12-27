@@ -125,7 +125,7 @@ fn pattern(notes: Vec<Note>) -> Pattern {
     Pattern {
         id: PAT,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 16.0,
         min_len: 16.0,
         bar: 4.0,
@@ -159,7 +159,7 @@ fn studio(tag: &str, map: impl Fn(Id, Id) -> String, notes: impl Fn(Id) -> Vec<N
         multi: Some(Box::new(ChopMulti { sfz: map(ids[0], ids[1]), unity, ..Default::default() })),
         ..Default::default()
     };
-    let mut c = Channel::sampler(CH, "Chop", "#69c3d6", ids[0]);
+    let mut c = Channel::sampler(CH, "Chop", "#ffd3e6", ids[0]);
     c.root = 60;
     if let ChannelSrc::Sample { chop: slot, .. } = &mut c.src {
         *slot = Some(chop);

@@ -4,6 +4,7 @@
 // views/Playlist.tsx holds the pointer.
 import type { Channel, Clip, Id, Note, Op, Pattern, Project } from '../api/types';
 import { newClip, TOTAL } from './clipOps';
+import { FAMILY } from './color';
 import { factoryFile } from './factory';
 import { isClipPattern, trackInstrument, wholeBars } from './instrumentTracks';
 import { keyOf } from './pattern';
@@ -181,7 +182,7 @@ export class LaneGesture {
     const len = Math.min(bar.start + bar.len, this.roomTo(beat, work)) - start;
     const w: Work = {
       clip: newClip(id, this.ti, start, len, 'pat', pat), own: true, notes: [], emptied: false,
-      pattern: { id: pat, name: t?.name ?? 'Clip', color: t?.color ?? '#8b93a1', len: wholeBars(len, bar.len), minLen: wholeBars(len, bar.len), bar: bar.len, notes: [] },
+      pattern: { id: pat, name: t?.name ?? 'Clip', color: t?.color ?? FAMILY.fx, len: wholeBars(len, bar.len), minLen: wholeBars(len, bar.len), bar: bar.len, notes: [] },
     };
     work.set(id, w);
     return w;

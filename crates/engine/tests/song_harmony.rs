@@ -9,7 +9,7 @@ fn pattern(id: Id, len: f64, notes: Vec<Note>) -> Pattern {
     Pattern {
         id,
         name: format!("P{id}"),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len,
         min_len: 4.0,
         bar: 4.0,
@@ -66,9 +66,9 @@ const CHORDS: Id = 9002;
 /// kick drum sample playing along in the same pattern, and a chord channel with a stray note.
 fn twinkle_song() -> Project {
     let mut p = Project::routed();
-    p.channels.push(Channel::new(SYNTH, "Lead", "#4f8ef7", ChannelSrc::Synth { synth: SynthState::default() }));
+    p.channels.push(Channel::new(SYNTH, "Lead", "#e0a3da", ChannelSrc::Synth { synth: SynthState::default() }));
     p.channels
-        .push(Channel { harmony_of: Some(77), ..Channel::new(CHORDS, "Chords", "#e0a44a", ChannelSrc::Keys { keys: Default::default() }) });
+        .push(Channel { harmony_of: Some(77), ..Channel::new(CHORDS, "Chords", "#eba9cf", ChannelSrc::Keys { keys: Default::default() }) });
     let drum = p.channels.iter().find(|c| matches!(c.src, ChannelSrc::Sample { .. })).expect("the starter kit has a drum").id;
     let mut notes = vec![];
     let mut step = 0.0;
@@ -204,7 +204,7 @@ fn an_audio_loop_is_harmonized_from_what_it_sounds_like() {
 #[test]
 fn a_note_ends_where_its_trimmed_clip_does() {
     let mut p = Project::routed();
-    p.channels.push(Channel::new(SYNTH, "Lead", "#4f8ef7", ChannelSrc::Synth { synth: SynthState::default() }));
+    p.channels.push(Channel::new(SYNTH, "Lead", "#e0a3da", ChannelSrc::Synth { synth: SynthState::default() }));
     // an 8-beat note in a clip trimmed to one bar
     p.patterns.push(pattern(76, 8.0, vec![note(SYNTH, 0.0, 32.0, 69)]));
     p.clips.push(pat_clip(6000, 0, 0.0, 4.0, 76));

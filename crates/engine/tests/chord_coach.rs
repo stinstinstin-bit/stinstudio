@@ -23,12 +23,12 @@ fn engine(ins: Option<usize>, bars: f64) -> (Arc<Engine>, Vec<Id>) {
     let e = Engine::new(p, Arc::new(NoPlugins));
     let mut q = e.project();
     let ch = q.alloc_id();
-    let mut channel = Channel::new(ch, "Keys", "#4f8ef7", ChannelSrc::Synth { synth: SynthState::default() });
+    let mut channel = Channel::new(ch, "Keys", "#e0a3da", ChannelSrc::Synth { synth: SynthState::default() });
     channel.insert = ins.map(|i| ids[i]);
     let pattern = Pattern {
         id: q.alloc_id(),
         name: "Song".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 16.0,
         min_len: 16.0,
         bar: 4.0,

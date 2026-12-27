@@ -26,7 +26,7 @@ pub const CONTEXT_S: f64 = 3.0;
 
 /// The stems, in the model's order: id, the name new tracks get, their colour.
 pub const STEMS: [(&str, &str, &str); 4] =
-    [("drums", "Drums", "#e8a33d"), ("bass", "Bass", "#8f6ee8"), ("other", "Other", "#47b8a8"), ("vocals", "Vocals", "#e05a8a")];
+    [("drums", "Drums", "#e0a3da"), ("bass", "Bass", "#c4a9ee"), ("other", "Other", "#ffc2de"), ("vocals", "Vocals", "#ff8fc4")];
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

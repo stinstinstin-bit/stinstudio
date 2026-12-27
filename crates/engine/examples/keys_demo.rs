@@ -48,11 +48,11 @@ fn project(instrument: &str, articulation: Option<u8>, notes: Vec<Note>) -> Proj
     p.bpm = 100.0;
     p.inserts[0].fx.clear();
     let keys = KeysState { instrument: instrument.into(), articulation, ..Default::default() };
-    p.channels.push(Channel { name: "Keys".into(), root: 60, ..Channel::new(CH, "", "#4f8ef7", ChannelSrc::Keys { keys }) });
+    p.channels.push(Channel { name: "Keys".into(), root: 60, ..Channel::new(CH, "", "#e0a3da", ChannelSrc::Keys { keys }) });
     p.patterns = vec![Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 16.0,
         min_len: 16.0,
         bar: 4.0,

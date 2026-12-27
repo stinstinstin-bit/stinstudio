@@ -318,7 +318,7 @@ fn slots(tag: &str) -> (Arc<Engine>, Vec<Id>, Id) {
     let (srcs, _, _) = e.import_audio(&[wav], None).unwrap();
     let mut p = e.project();
     let scenes: Vec<Id> = (0..3).map(|_| p.alloc_id()).collect();
-    p.stin.session.scenes = scenes.iter().map(|&id| Scene { id, name: format!("S{id}"), color: "#8b93a1".into() }).collect();
+    p.stin.session.scenes = scenes.iter().map(|&id| Scene { id, name: format!("S{id}"), color: "#cfc4cc".into() }).collect();
     let (a, b) = (p.alloc_id(), p.alloc_id());
     p.stin.session.slots = vec![slot(scenes[0], a, 0, srcs[0]), slot(scenes[1], b, 0, srcs[0])];
     // the song is long enough for the launch to be heard

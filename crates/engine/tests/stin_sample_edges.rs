@@ -89,7 +89,7 @@ fn sampler_engine(tag: &str, sr: u32, step: f32) -> Arc<Engine> {
     let pattern = Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,
@@ -133,7 +133,7 @@ fn sampler_engine(tag: &str, sr: u32, step: f32) -> Arc<Engine> {
     let src = ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![], chop: None };
     e.apply(
         &[
-            Op::PutChannel { channel: Channel::new(ch, "A", "#4f8ef7", src), index: None },
+            Op::PutChannel { channel: Channel::new(ch, "A", "#e0a3da", src), index: None },
             Op::PutPattern { pattern },
             Op::PutClips { clips: vec![clip] },
         ],

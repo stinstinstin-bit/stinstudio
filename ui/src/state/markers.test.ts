@@ -69,9 +69,9 @@ describe('addMarker', () => {
 
   it('takes a colour, keeps it through a rename, and gives it back', async () => {
     const id = M.addMarker(4, false)!, of = () => markers().find(m => m.id === id)!;
-    M.setMarkerColor(id, '#4f8ef7'); M.setMarkerName(id, 'Verse');
+    M.setMarkerColor(id, '#e0a3da'); M.setMarkerName(id, 'Verse');
     await sync();
-    expect(of()).toEqual({ id, at: 4, name: 'Verse', color: '#4f8ef7' });
+    expect(of()).toEqual({ id, at: 4, name: 'Verse', color: '#e0a3da' });
     M.setMarkerColor(id, null);
     await sync();
     expect(of()).toEqual({ id, at: 4, name: 'Verse' });

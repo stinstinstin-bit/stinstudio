@@ -13,7 +13,7 @@ import { vertexIndex, vertexRoutes, vertexSlots, vertexValue, withVertexLayerPar
 import { commit } from '../state/edit';
 import { chanOp } from '../state/pattern';
 import { say } from '../state/ui';
-import { rgba, T } from '../ui/theme';
+import { font, rgba, T, theme } from '../ui/theme';
 import { dragMod, layerOf, setDragMod, VKnob, VSelect } from './VertexControls';
 import { grid, Plot } from './SynthPanel';
 
@@ -61,35 +61,83 @@ export function vertexViewOf(chanId: () => number, layer: () => VertexLayer, sta
   return view;
 }
 
-function glow(g: G, color: string, width = 2) { g.strokeStyle = color; g.lineWidth = width; g.shadowColor = rgba(color, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0; }
+function glow(g: G, color: string, width = 1.75) { g.strokeStyle = color; g.lineWidth = width; g.lineJoin = g.lineCap = 'round'; g.stroke(); }
+/** The fill under a curve: the accent, strong at the line and gone at the bottom. */
+function under(g: G, h: number) { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, rgba(T.curve, 0.42)); q.addColorStop(1, rgba(T.curve, 0.03)); g.fillStyle = q; g.fill(); }
 
-/** The wavetable as a stack in depth, the frame at the position lit, and the wave being played. */
+type Rgb = [number, number, number];
+const rgbOf = (hex: string): Rgb => { const n = parseInt(hex.slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const blend = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const css = (c: Rgb) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
+
+/**
+ * The channel's real wavetable as one lit surface: every frame the engine sent, smoothed into rows, shaded by
+ * height and slope, fine lines on top, the frame at `pos` bright. The colors all come from the accent.
+ */
+function drawTable(g: G, w: number, h: number, frames: number[][], pos: number) {
+  const ROWS = 72, COLS = Math.min(140, Math.max(48, Math.round(w / 3))), F = frames.length, cur = Math.max(0, Math.min(ROWS - 2, Math.round(pos * (ROWS - 1))));
+  const acc = rgbOf(T.curve), deep = blend(acc, [30, 0, 20], theme.light ? 0.34 : 0.72), crest = blend(acc, [255, 255, 255], 0.76), haze = blend(acc, rgbOf(T.viz), theme.light ? 0.6 : 0.72);
+  let peak = 0.05;
+  for (const f of frames) for (const v of f) peak = Math.max(peak, Math.abs(v));
+  const top = 30, bottom = h - 12, amp = Math.min(h * 0.19, 46);
+  const rows: { x: number; y: number; z: number }[][] = [];
+  for (let i = 0; i < ROWS; i++) {
+    const m = i / (ROWS - 1), k = m * (F - 1), a = frames[Math.floor(k)], b = frames[Math.min(F - 1, Math.floor(k) + 1)], mix = k - Math.floor(k);
+    const sc = 1 - 0.36 * m, ww = (w - 28) * sc, x0 = (w - ww) / 2, y0 = bottom - amp - (bottom - top - amp * 1.75) * (1 - (1 - m) ** 1.4), A = amp * sc;
+    const row = [];
+    for (let q = 0; q <= COLS; q++) {
+      const u = q / COLS, at = (f: number[]) => { const s = u * f.length, n = Math.floor(s); return f[n % f.length] + (f[(n + 1) % f.length] - f[n % f.length]) * (s - n); };
+      const e = Math.min(1, u * 12, (1 - u) * 12), z = (at(a) * (1 - mix) + at(b) * mix) / peak * e * e * (3 - 2 * e);
+      row.push({ x: x0 + u * ww, y: y0 - A * z, z });
+    }
+    rows.push(row);
+  }
+  const line = (r: { x: number; y: number }[]) => { g.beginPath(); r.forEach((p, q) => (q ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); };
+  g.save(); g.lineJoin = g.lineCap = 'round';
+  for (let i = ROWS - 2; i >= 0; i--) {
+    const a = rows[i], b = rows[i + 1], m = i / (ROWS - 1);
+    for (let q = 0; q < COLS; q++) {
+      const l = a[Math.max(0, q - 2)], r = a[Math.min(COLS, q + 3)];
+      const lit = Math.max(0, Math.min(1, 0.46 + (a[q].z + a[q + 1].z) * 0.13 + (r.z - l.z) * 0.62 + (a[q].z - b[q].z) * 4.5));
+      const c = blend(lit < 0.55 ? blend(deep, acc, (lit / 0.55) ** 1.15) : blend(acc, crest, ((lit - 0.55) / 0.45) ** 1.9), haze, 0.42 * m ** 1.5);
+      g.fillStyle = g.strokeStyle = css(c); g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(a[q].x, a[q].y); g.lineTo(a[q + 1].x, a[q + 1].y); g.lineTo(b[q + 1].x, b[q + 1].y); g.lineTo(b[q].x, b[q].y); g.closePath(); g.fill(); g.stroke();
+    }
+    // a row's line goes on once the strip before it is painted; where the surface folds over, it stays hidden
+    if ((i + 1) % 2 === 0 && i + 1 !== cur && i + 1 < ROWS - 1) {
+      let on = false; g.beginPath();
+      b.forEach((p, q) => { if (p.y < a[q].y + 0.15) { if (on) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); on = true; } else on = false; });
+      g.globalAlpha = 0.55 * (1 - 0.55 * m); g.strokeStyle = css(crest); g.lineWidth = 0.75; g.stroke(); g.globalAlpha = 1;
+    }
+    if (i + 1 === cur || (cur === 0 && i === 0)) {
+      const r = rows[cur];
+      line(r); g.globalAlpha = 0.45; g.strokeStyle = css(blend(acc, [0, 0, 0], 0.65)); g.lineWidth = 6; g.stroke();
+      line(r); g.globalAlpha = 1; g.strokeStyle = css([255, 255, 255]); g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = T.curve;
+      for (const p of [r[0], r[COLS]]) { g.beginPath(); g.arc(p.x, p.y, 3.25, 0, Math.PI * 2); g.fill(); }
+    }
+  }
+  line(rows[0]); g.strokeStyle = T.curve; g.lineWidth = 1.5; g.stroke();
+  g.restore();
+}
+
+/** Osc display: the wavetable as a surface, or the wave being played. */
 export function drawOsc(g: G, w: number, h: number, wave: number[], frames: number[][], pos: number, table3d: boolean) {
+  if (wave.length && table3d && frames.length > 1) return drawTable(g, w, h, frames, pos);
   grid(g, w, h, 8, 4);
   if (!wave.length) return;
-  if (table3d && frames.length > 1) {
-    const n = frames.length, dx = w * 0.2, dy = h * 0.42, fw = w - dx - 12, amp = h * 0.17, lit = Math.round(pos * (n - 1));
-    const line = (f: number) => {
-      const k = f / (n - 1), x0 = 6 + dx * k, y0 = h - 10 - amp - dy * k, fr = frames[f];
-      g.beginPath();
-      for (let i = 0; i <= fr.length; i++) { const x = x0 + fw * i / fr.length, y = y0 - fr[i % fr.length] * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); }
-    };
-    for (let f = n - 1; f >= 0; f--) { line(f); g.strokeStyle = rgba(T.curve, 0.22 + 0.2 * (1 - f / n)); g.lineWidth = 1; g.stroke(); }
-    line(lit); glow(g, T.curve);
-    return;
-  }
   const mid = h / 2, amp = h / 2 - 8;
   g.beginPath();
   for (let i = 0; i <= wave.length; i++) { const x = w * i / wave.length, y = mid - wave[i % wave.length] * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); }
   glow(g, T.curve);
-  g.lineTo(w, mid); g.lineTo(0, mid); g.closePath(); g.fillStyle = rgba(T.curve, 0.14); g.fill();
+  g.lineTo(w, mid); g.lineTo(0, mid); g.closePath(); under(g, h);
 }
 
 /** Filter curves in dB over 20 Hz – 20 kHz: the one shown lit, the other faint. */
 export function drawCurves(g: G, w: number, h: number, curves: number[][], shown: number) {
   grid(g, w, h, 8, 4);
   const top = 24, bot = -48, y = (db: number) => (top - Math.max(bot, Math.min(top, db))) / (top - bot) * h;
-  g.font = '10px monospace'; g.fillStyle = T.vizLabel;
+  g.font = font('500 11px'); g.fillStyle = T.vizLabel;
   for (const f of [100, 1000, 10000]) g.fillText(f >= 1000 ? f / 1000 + 'k' : String(f), Math.log(f / 20) / Math.log(1000) * w + 3, h - 4);
   for (const k of [1 - shown, shown]) {
     const c = curves[k]; if (!c?.length) continue;
@@ -97,7 +145,7 @@ export function drawCurves(g: G, w: number, h: number, curves: number[][], shown
     c.forEach((db, i) => { const x = w * i / (c.length - 1); i ? g.lineTo(x, y(db)) : g.moveTo(x, y(db)); });
     if (k !== shown) { g.strokeStyle = rgba(T.curve, 0.3); g.lineWidth = 1; g.stroke(); continue; }
     glow(g, T.curve);
-    g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = rgba(T.curve, 0.14); g.fill();
+    g.lineTo(w, h); g.lineTo(0, h); g.closePath(); under(g, h);
   }
 }
 
@@ -120,7 +168,7 @@ function drawEnv(g: G, w: number, h: number, at: (row: string) => number) {
     x += len * sx; dots.push([x, y(b)]);
   }
   glow(g, T.curve);
-  g.closePath(); g.fillStyle = rgba(T.curve, 0.14); g.fill();
+  g.closePath(); under(g, h);
   g.fillStyle = T.curve;
   for (const [px, py] of dots) { g.beginPath(); g.arc(px, py, 3, 0, Math.PI * 2); g.fill(); }
 }

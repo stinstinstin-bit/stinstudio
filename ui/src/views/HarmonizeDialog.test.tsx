@@ -33,7 +33,7 @@ function melodyPattern() {
   const melodic = patternState.keysChannel(store.allocId());
   const notes = [60, 62, 64, 60, 67, 67, 69, 67].map(p => ({ ch: melodic.id, step: 0, len: 4, p }));
   notes.forEach((n, i) => { n.step = i * 4; });
-  const pt = { id: store.allocId(), name: `Melody ${melodic.id}`, color: '#4f8ef7', len: 32, notes, bar: 4 };
+  const pt = { id: store.allocId(), name: `Melody ${melodic.id}`, color: '#e0a3da', len: 32, notes, bar: 4 };
   edit.commit([...patternState.addChannelOps([melodic]), patternState.putNotes(pt as never, notes as never)], 'test melody');
   return { ptId: pt.id, chId: melodic.id };
 }
@@ -225,7 +225,7 @@ describe('the Harmonize dialog', () => {
 
   it('says what is missing when the channel has no melody', async () => {
     const melodic = patternState.keysChannel(store.allocId());
-    const empty = { id: store.allocId(), name: 'Empty', color: '#4f8ef7', len: 16, notes: [], bar: 4 };
+    const empty = { id: store.allocId(), name: 'Empty', color: '#e0a3da', len: 16, notes: [], bar: 4 };
     edit.commit([...patternState.addChannelOps([melodic]), patternState.putNotes(empty as never, [])], 'test empty');
     await syncEngine(mock, store, edit);
     render(() => <HarmonizeDialog req={{ pattern: empty.id, channel: melodic.id, sel: null }} onClose={() => {}} />);

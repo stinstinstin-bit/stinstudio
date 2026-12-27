@@ -3886,7 +3886,7 @@ export const de: Record<keyof typeof en, string> = {
   "d.br.tab.grooves": "Grooves",
   "d.br.pl.search": "Instrument oder Effekt suchen",
   "d.br.pl.rescan": "Nach neu installierten Plugins suchen",
-  "d.br.pl.suite": "Stinstudio-suite",
+  "d.br.pl.suite": "StinStudio-suite",
   "d.br.pl.builtin": "Eingebaute instrumente",
   "d.br.pl.instPlugins": "Instrument-plugins",
   "d.br.pl.scanning": "Deine Plugins werden gesucht…",

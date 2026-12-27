@@ -169,7 +169,7 @@ fn a_pattern_range_is_replaced_by_audio_and_the_pattern_keeps_playing_around_it(
     p.patterns = vec![Pattern {
         id: 1,
         name: "Beat".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,
@@ -283,7 +283,7 @@ impl WithTrack for Clip {
 }
 
 fn envelope(id: Id, target: AutoTarget, v: f32) -> Automation {
-    Automation { id, name: "a".into(), color: "#e0a44a".into(), target, points: vec![AutoPoint::at(0.0, v), AutoPoint::at(16.0, v)] }
+    Automation { id, name: "a".into(), color: "#eba9cf".into(), target, points: vec![AutoPoint::at(0.0, v), AutoPoint::at(16.0, v)] }
 }
 
 #[test]
@@ -341,7 +341,7 @@ fn a_pattern_edited_since_generating_refuses_the_replace() {
     p.patterns = vec![Pattern {
         id: 1,
         name: "Beat".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,

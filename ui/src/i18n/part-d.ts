@@ -728,7 +728,7 @@ export const en = {
   'd.br.tab.grooves': 'Grooves',
   'd.br.pl.search': 'Find an instrument or effect',
   'd.br.pl.rescan': 'Look for newly installed plugins',
-  'd.br.pl.suite': 'Stinstudio suite',
+  'd.br.pl.suite': 'StinStudio suite',
   'd.br.pl.builtin': 'Built-in instruments',
   'd.br.pl.instPlugins': 'Instrument plugins',
   'd.br.pl.scanning': 'Looking for your plugins…',

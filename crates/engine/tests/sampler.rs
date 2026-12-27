@@ -42,11 +42,11 @@ fn engine(name: &str, set: impl Fn(&mut SamplerState), notes: &[(f32, f32, Optio
     let ch = q.alloc_id();
     let mut sampler = SamplerState::default();
     set(&mut sampler);
-    let channel = Channel::new(ch, "Test", "#4f8ef7", ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![], chop: None });
+    let channel = Channel::new(ch, "Test", "#e0a3da", ChannelSrc::Sample { source: srcs[0], sampler, slices: vec![], chop: None });
     let pattern = Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,
@@ -1002,7 +1002,7 @@ fn undoing_a_sampler_made_from_a_file_also_removes_the_file() {
     let channels = e.project().channels.len();
     let (srcs, ..) = e.import_audio_with(&[two_level_wav("fold-a")], None, false).unwrap();
     let id = e.project().next_id + 1;
-    let ch = Channel::sampler(id, "Drop", "#69c3d6", srcs[0]);
+    let ch = Channel::sampler(id, "Drop", "#ffd3e6", srcs[0]);
     e.apply(&[Op::PutChannel { channel: ch, index: None }], false, None).unwrap();
     assert_eq!(e.project().channels.len(), channels + 1);
     assert!(e.undo());

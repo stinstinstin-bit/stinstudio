@@ -3,9 +3,9 @@ import { VOL_UNITY, type Channel, type Clip, type Note, type Pattern, type Proje
 import { applyAll } from './applyOps';
 import { planMergePatternClips, type MergePlan } from './mergePatterns';
 
-const mkTrack = (id: number): Track => ({ id, name: `Track ${id}`, color: '#8b93a1', muted: false, solo: false, arm: false, vol: VOL_UNITY, h: 56, insert: 0 });
+const mkTrack = (id: number): Track => ({ id, name: `Track ${id}`, color: '#cfc4cc', muted: false, solo: false, arm: false, vol: VOL_UNITY, h: 56, insert: 0 });
 const mkChan = (id: number, name: string, swing = 0): Channel => ({
-  id, name, color: '#4f8ef7', kind: 'synth', synth: { preset: null, params: {} }, vol: VOL_UNITY, pan: 0, mute: false, solo: false, insert: null, root: 60,
+  id, name, color: '#e0a3da', kind: 'synth', synth: { preset: null, params: {} }, vol: VOL_UNITY, pan: 0, mute: false, solo: false, insert: null, root: 60,
   ...(swing ? { func: { keyLo: 0, keyHi: 127, mono: false, glide: 0, arp: { mode: 0, rate: 6, range: 1, gate: 0.5 }, echo: { on: false, times: 3, rate: 5, fade: 0.5 }, swing } } : {}),
 } as Channel);
 const mkClip = (id: number, track: number, ref: number, start: number, len: number, extra: Partial<Clip> = {}): Clip => ({
@@ -17,7 +17,7 @@ function project(patterns: Pattern[], clips: Clip[], channels = [mkChan(10, 'Kic
   return {
     version: 9, bpm: 120, nextId: 500, loop: null,
     tracks: [mkTrack(1), mkTrack(2), mkTrack(3)],
-    inserts: [{ id: 0, name: 'Master', color: '#8b93a1', vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] }],
+    inserts: [{ id: 0, name: 'Master', color: '#cfc4cc', vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] }],
     patterns, sources: [], clips, channels,
   };
 }

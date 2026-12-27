@@ -340,12 +340,16 @@ function SwatchRow(props: { current?: string; pick: (c: string) => void }) {
     const c = props.current;
     return c && !SUGGESTED.includes(c.toLowerCase()) ? [c, ...SUGGESTED] : SUGGESTED;
   };
+  const all = () => {
+    const c = props.current;
+    return c && !SWATCHES.includes(c.toLowerCase()) ? [c, ...SWATCHES] : SWATCHES;
+  };
   const sw = (c: string) => (
-    <button title={t('d.ui.color')} style={{ background: c, 'box-shadow': c.toLowerCase() === cur() ? '0 0 0 2px var(--fg-hi)' : 'none' }} onClick={() => props.pick(c)} />
+    <button title={t('d.ui.color')} style={{ background: c, 'box-shadow': c.toLowerCase() === cur() ? '0 0 0 2px var(--bg7), 0 0 0 4px var(--accent)' : 'none' }} onClick={() => props.pick(c)} />
   );
   return (
     <div class="swatches">
-      <For each={more() ? SWATCHES : row()}>{sw}</For>
+      <For each={more() ? all() : row()}>{sw}</For>
       <Show when={!more()} fallback={
         <label class="swmore" title={t('d.ui.colorCustom')}>
           <input type="color" value={props.current ?? FAMILY.melodic} onChange={e => props.pick(e.currentTarget.value)} />
@@ -368,8 +372,8 @@ function GradientPicker(props: { item: Extract<MenuItem, { t: 'gradient' }> }) {
     <div class="gradrow">
       <span class="gradlbl">{label}</span>
       <div class="swatches">
-        <For each={SWATCHES.slice(0, 12)}>{c => (
-          <button type="button" title={c} style={{ background: c, 'box-shadow': c.toLowerCase() === val().toLowerCase() ? '0 0 0 2px var(--fg-hi)' : 'none' }}
+        <For each={SWATCHES}>{c => (
+          <button type="button" title={c} style={{ background: c, 'box-shadow': c.toLowerCase() === val().toLowerCase() ? '0 0 0 2px var(--bg7), 0 0 0 4px var(--accent)' : 'none' }}
             onClick={() => set(c)} />
         )}</For>
         <label class="swmore" title={t('d.ui.colorCustom')}>

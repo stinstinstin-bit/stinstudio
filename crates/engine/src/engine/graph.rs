@@ -2363,7 +2363,7 @@ mod override_timeline_tests {
         p.automations.push(crate::model::Automation {
             id: aid,
             name: "a".into(),
-            color: "#e0a44a".into(),
+            color: "#eba9cf".into(),
             target: AutoTarget::TrackVol { id: track },
             points: vec![crate::model::AutoPoint::at(0.0, 1.0), crate::model::AutoPoint::at(4.0, 0.0)],
         });

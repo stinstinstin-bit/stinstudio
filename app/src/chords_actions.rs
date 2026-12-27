@@ -325,7 +325,7 @@ pub fn to_pattern(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Valu
     let notes = |ch: u64| chord_notes(&segs, start, ch);
     let mut made = put_pattern_under_clip(
         e,
-        &PatternPlan { clip_id, channel, name: &name, color: "#e0a44a", start, end, clip_len, label: "Send chords to piano roll" },
+        &PatternPlan { clip_id, channel, name: &name, color: "#eba9cf", start, end, clip_len, label: "Send chords to piano roll" },
         if_revision,
         notes,
     )?;

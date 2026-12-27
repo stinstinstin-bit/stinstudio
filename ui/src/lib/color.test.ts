@@ -20,7 +20,7 @@ describe('nextChannelColor', () => {
     expect(nextChannelColor(used)).not.toBe(CHANNEL_PALETTE[0]);
   });
   it('treats colours case-insensitively (old projects may store upper-case hex)', () => {
-    expect(nextChannelColor(['#74BDE2'])).toBe(CHANNEL_PALETTE[1]);
+    expect(nextChannelColor([CHANNEL_PALETTE[0].toUpperCase()])).toBe(CHANNEL_PALETTE[1]);
   });
   it('keeps every palette colour pickable from the colour menu', () => {
     for (const c of CHANNEL_PALETTE) expect(SWATCHES).toContain(c);

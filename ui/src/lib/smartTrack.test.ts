@@ -4,18 +4,18 @@ import { isInRolePalette } from './color';
 import { isDefaultTrackName, planSmartTracks } from './smartTrack';
 
 const mkTrack = (id: number, name: string, insert = 0, extra: Partial<Track> = {}): Track => ({
-  id, name, color: '#8b93a1', muted: false, solo: false, arm: false, vol: VOL_UNITY, h: 56, insert, ...extra,
+  id, name, color: '#cfc4cc', muted: false, solo: false, arm: false, vol: VOL_UNITY, h: 56, insert, ...extra,
 });
-const mkInsert = (id: number, name: string, color = '#8b93a1'): Insert => ({
+const mkInsert = (id: number, name: string, color = '#cfc4cc'): Insert => ({
   id, name, color, vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [],
 });
-const mkChan = (id: number, name: string, insert: number | null = null, color = '#4f8ef7'): Channel => ({
+const mkChan = (id: number, name: string, insert: number | null = null, color = '#e0a3da'): Channel => ({
   id, name, color, kind: 'synth', synth: { preset: null, params: {} }, vol: VOL_UNITY, pan: 0, mute: false, solo: false, insert, root: 60,
 });
-const mkPat = (id: number, name: string, ch: number, color = '#4f8ef7'): Pattern => ({
+const mkPat = (id: number, name: string, ch: number, color = '#e0a3da'): Pattern => ({
   id, name, color, len: 4, notes: [{ ch, step: 0, len: 1 }],
 });
-const mkSource = (id: number, name: string, path = '/tmp/a.wav', color = '#4f8ef7'): Source => ({
+const mkSource = (id: number, name: string, path = '/tmp/a.wav', color = '#e0a3da'): Source => ({
   id, name, color, path, dur: 2, sr: 44100, ch: 2, peakDb: -3,
 });
 const mkClip = (id: number, track: number, kind: Clip['kind'], ref: number, extra: Partial<Clip> = {}): Clip => ({
@@ -107,7 +107,7 @@ describe('planSmartTracks', () => {
   });
 
   it('never touches inserts that receive incoming mixer sends (shared buses)', () => {
-    const bus: Insert = { ...mkInsert(10, 'Insert 1'), color: '#8b93a1' };
+    const bus: Insert = { ...mkInsert(10, 'Insert 1'), color: '#cfc4cc' };
     const drumsIns: Insert = { ...mkInsert(11, 'Drums'), sends: [{ to: 10, gain: 0.8 }] };
     const p = baseProject({
       tracks: [mkTrack(1, 'Lead Vocal', 10)],

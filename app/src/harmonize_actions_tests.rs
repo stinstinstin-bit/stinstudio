@@ -18,8 +18,8 @@ fn seed() -> (Box<dyn wave_cli::Doc>, u64, u64) {
         .map(|(i, p)| json!({ "ch": ch, "step": 4 * i as u64, "len": 4u64, "p": p, "v": 0.9 }))
         .collect();
     doc.call("apply", &json!({ "ops": [
-        { "op": "putChannel", "channel": { "id": ch, "name": "Melody", "color": "#4f8ef7", "kind": "keys", "keys": { "instrument": "grand-piano" }, "vol": 0.7937, "pan": 0, "mute": false, "solo": false, "insert": null, "root": 60 } },
-        { "op": "putPattern", "pattern": { "id": pat, "name": "Melody", "color": "#4f8ef7", "len": 16.0, "bar": 4.0, "notes": notes } },
+        { "op": "putChannel", "channel": { "id": ch, "name": "Melody", "color": "#e0a3da", "kind": "keys", "keys": { "instrument": "grand-piano" }, "vol": 0.7937, "pan": 0, "mute": false, "solo": false, "insert": null, "root": 60 } },
+        { "op": "putPattern", "pattern": { "id": pat, "name": "Melody", "color": "#e0a3da", "len": 16.0, "bar": 4.0, "notes": notes } },
     ] }), None).unwrap();
     (doc, pat, ch)
 }
@@ -57,7 +57,7 @@ fn a_melody_without_notes_refuses_truthfully_through_the_envelope() {
     doc.call(
         "apply",
         &json!({ "ops": [
-        { "op": "putPattern", "pattern": { "id": empty, "name": "Empty", "color": "#4f8ef7", "len": 16.0, "bar": 4.0, "notes": [] } },
+        { "op": "putPattern", "pattern": { "id": empty, "name": "Empty", "color": "#e0a3da", "len": 16.0, "bar": 4.0, "notes": [] } },
     ] }),
         None,
     )
@@ -101,11 +101,11 @@ fn apply_like_the_dialog(doc: &dyn wave_cli::Doc, pat: u64, melody_ch: u64) -> u
     all_notes.extend(chords);
     let fresh = channels.iter().all(|c| c["harmonyOf"].as_u64() != Some(pat));
     let mut ops = vec![json!({
-        "op": "putPattern", "pattern": { "id": pat, "name": "Melody", "color": "#4f8ef7", "len": 16.0, "bar": 4.0, "notes": all_notes }
+        "op": "putPattern", "pattern": { "id": pat, "name": "Melody", "color": "#e0a3da", "len": 16.0, "bar": 4.0, "notes": all_notes }
     })];
     if fresh {
         ops.insert(0, json!({
-            "op": "putChannel", "channel": { "id": harm_ch, "name": "Chords", "color": "#e0a44a", "kind": "keys", "keys": { "instrument": "grand-piano" }, "vol": 0.7937, "pan": 0, "mute": false, "solo": false, "insert": 0, "root": 60, "harmonyOf": pat }
+            "op": "putChannel", "channel": { "id": harm_ch, "name": "Chords", "color": "#eba9cf", "kind": "keys", "keys": { "instrument": "grand-piano" }, "vol": 0.7937, "pan": 0, "mute": false, "solo": false, "insert": 0, "root": 60, "harmonyOf": pat }
         }));
     }
     doc.call("apply", &json!({ "ops": ops }), None).unwrap();

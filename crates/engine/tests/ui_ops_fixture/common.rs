@@ -76,7 +76,7 @@ pub fn pat(id: Id, name: &str, len: f64, min_len: f64, notes: Vec<Note>) -> Patt
     Pattern {
         id,
         name: name.into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len,
         min_len,
         bar: 4.0,
@@ -127,7 +127,7 @@ pub fn source(id: Id, name: &str) -> Source {
     Source {
         id,
         name: name.into(),
-        color: "#d9678f".into(),
+        color: "#ff8fc4".into(),
         path: format!("C:\\Music\\{name}.wav"),
         dur: 2.5,
         sr: 44100,
@@ -172,7 +172,7 @@ pub fn base() -> Project {
             Insert {
                 id: 1,
                 name: "Drums".into(),
-                color: "#4f8ef7".into(),
+                color: "#e0a3da".into(),
                 vol: VOL_UNITY,
                 pan: 0.0,
                 width: 1.0,
@@ -186,7 +186,7 @@ pub fn base() -> Project {
             Insert {
                 id: 2,
                 name: "Vocal".into(),
-                color: "#d9678f".into(),
+                color: "#ff8fc4".into(),
                 vol: VOL_UNITY,
                 pan: 0.0,
                 width: 1.0,
@@ -239,7 +239,7 @@ pub fn base() -> Project {
         automations: vec![Automation {
             id: 50,
             name: "Drums vol".into(),
-            color: "#4f8ef7".into(),
+            color: "#e0a3da".into(),
             target: AutoTarget::InsertVol { id: 1 },
             points: vec![
                 AutoPoint { t: 0.0, v: 1.0, tension: 0.0, shape: CurveShape::Curve },
@@ -257,8 +257,8 @@ pub fn base() -> Project {
             xfade: 0.010,
         }],
         channels: vec![
-            Channel::sampler(30, "Kick", "#d9678f", 10),
-            Channel::new(31, "Keys", "#7c8cf8", ChannelSrc::Keys { keys: KeysState::default() }),
+            Channel::sampler(30, "Kick", "#ff8fc4", 10),
+            Channel::new(31, "Keys", "#c4a9ee", ChannelSrc::Keys { keys: KeysState::default() }),
         ],
         notebook: Notebook { pages: vec![page(70, "Verse", 1, "[Verse]\nfirst line\n\nsecond line")] },
         markers: vec![marker(80, 0.0, "Intro"), marker(81, 16.0, "Hook")],
@@ -281,7 +281,7 @@ pub fn track(id: Id, name: &str, insert: Id) -> Track {
     Track {
         id,
         name: name.into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         muted: false,
         solo: false,
         arm: false,
@@ -330,7 +330,7 @@ pub fn serum() -> Project {
     p.automations.push(Automation {
         id: 61,
         name: "Serum · Drive".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::PluginInst { chan_id: 60, param_id: 3 },
         points: vec![AutoPoint::at(0.0, 0.2), AutoPoint::at(8.0, 0.9)],
     });

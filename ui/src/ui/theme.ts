@@ -51,34 +51,34 @@ export interface Tokens {
 // One look, two sets of values (docs/stinstudio/look). Only the values differ: every name exists in both,
 // and nothing outside this file may write a surface, text or line color of its own (hardColors.test.ts).
 export const LIGHT: Tokens = {
-  bg0: '#ececef', bg1: '#ffffff', bg2: '#ffffff', bg3: '#f8f8f9', bg4: '#ffffff', bg5: '#ffffff', bg6: '#fdeef6', bg7: '#ffffff',
-  line: '#dcdce1', line2: '#d5d5db', line3: '#c4c4cc',
-  fg: '#0b0b0c', fgHi: '#0b0b0c', fg2: '#34373c', fg3: '#4b4f55', fg4: '#5d5d65', fg5: '#5d5d65', fg6: '#7e828a',
-  blue: '#d9127a', blueHi: '#0b0b0c', green: '#2f7a2a', amber: '#8a5d00', pan: '#d9127a', red: '#c8223a', onBg: '#fde4f1',
-  viz: '#ffffff', vizPanel: '#f8f8f9', vizGrid: '#ededf0', vizGrid2: '#dcdce1', vizAxis: '#c4c4cc', vizLabel: '#5d5d65',
-  ink: '#0b0b0c', curve: '#d9127a', pre: '#a9adb4', post: '#d9127a', playhead: '#d9127a', onFill: '#ffffff',
-  grid: '#f4f4f6', gridBar: '#a9a9b2', gridBeat: '#dedee3', gridRow: '#e9e9ed', gridSel: '#fdeaf4', gridBlack: '#eaeaee', laneAlt: '#f4f4f6', rulerBg: '#ffffff', rulerText: '#5d5d65', clipBody: '#ffffff',
+  bg0: '#eeeaed', bg1: '#ffffff', bg2: '#ffffff', bg3: '#f5f2f4', bg4: '#ffffff', bg5: '#ffffff', bg6: '#fbdcec', bg7: '#ffffff',
+  line: '#e3dce0', line2: '#d5d0d4', line3: '#bfb9be',
+  fg: '#0c0a0b', fgHi: '#0c0a0b', fg2: '#2e292c', fg3: '#443d41', fg4: '#564e53', fg5: '#564e53', fg6: '#7c7479',
+  blue: '#e6127d', blueHi: '#0c0a0b', green: '#2f7a2a', amber: '#8a5d00', pan: '#e6127d', red: '#c8223a', onBg: '#fbdcec',
+  viz: '#dfdde0', vizPanel: '#dfdde0', vizGrid: '#cbc8cd', vizGrid2: '#bfbcc2', vizAxis: '#a5a1a8', vizLabel: '#4f494e',
+  ink: '#0c0a0b', curve: '#e6127d', pre: '#a09ba3', post: '#e6127d', playhead: '#e6127d', onFill: '#ffffff',
+  grid: '#f4f1f3', gridBar: '#a8a0a5', gridBeat: '#ddd8db', gridRow: '#e6e1e4', gridSel: '#fdeaf4', gridBlack: '#ebe7ea', laneAlt: '#f4f1f3', rulerBg: '#ffffff', rulerText: '#564e53', clipBody: '#ffffff',
   shade: 'rgba(255,255,255,.65)',
-  keyW: '#ffffff', keyB: '#0b0b0c', keyWText: '#4d5157', keyBText: '#ffffff', onBand: '#0b0b0c', tint: 1.4,
+  keyW: '#ffffff', keyB: '#111012', keyWText: '#4d5157', keyBText: '#ffffff', onBand: '#0b0b0c', tint: 1.4,
   noteSat: 1, noteBase: '#ffffff',
-  clipOpen: true, clipBase: '#ffffff', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
-  clipInkTo: '#000000', clipInkPct: 0, clipText: '#000000', clipTextSel: '#000000', laneArm: '#fbeaf2', gridShade: 'rgba(31,33,36,.022)',
+  clipOpen: true, clipBase: '#ffffff', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 0, clipHeadSelTo: '#d91478',
+  clipInkTo: '#000000', clipInkPct: 0, clipText: '#000000', clipTextSel: '#ffffff', laneArm: '#fbdcec', gridShade: 'rgba(70,30,52,.022)',
 };
 
-// black and one charcoal in clear steps: page, sidebar, lane, panel, control; pink for what is on (Austin, 2026-12-27)
+// deep charcoal in clear steps: page, sidebar, lane, panel, control; near-black screens; pink for what is on (look/CHOSEN.md)
 export const DARK: Tokens = {
-  bg0: '#2e2e34', bg1: '#0b0b0d', bg2: '#0b0b0d', bg3: '#131316', bg4: '#0b0b0d', bg5: '#0b0b0d', bg6: '#232328', bg7: '#1d1d20',
-  line: '#2d2d33', line2: '#404047', line3: '#60606a',
-  fg: '#ffffff', fgHi: '#ffffff', fg2: '#ececf0', fg3: '#d2d2d8', fg4: '#b0b0b8', fg5: '#b0b0b8', fg6: '#7f7f89',
-  blue: '#ff3d9a', blueHi: '#ffffff', green: '#8ccb84', amber: '#ecbb5c', pan: '#ff3d9a', red: '#ff7083', onBg: '#27272c',
-  viz: '#0b0b0d', vizPanel: '#131316', vizGrid: '#212126', vizGrid2: '#2d2d33', vizAxis: '#60606a', vizLabel: '#b0b0b8',
-  ink: '#ffffff', curve: '#ff3d9a', pre: '#7f7f89', post: '#ff3d9a', playhead: '#ff3d9a', onFill: '#000000',
-  grid: '#17171a', gridBar: '#60606a', gridBeat: '#36363c', gridRow: '#212126', gridSel: '#232328', gridBlack: '#101013', laneAlt: '#17171a', rulerBg: '#0b0b0d', rulerText: '#b0b0b8', clipBody: '#131316',
-  shade: 'rgba(11,11,13,.65)',
-  keyW: '#f2f2f5', keyB: '#0b0b0d', keyWText: '#3a3a41', keyBText: '#ffffff', onBand: '#0b0b0c', tint: 1,
-  noteSat: 1, noteBase: '#0b0b0d',
-  clipOpen: true, clipBase: '#0b0b0d', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
-  clipInkTo: '#000000', clipInkPct: 0, clipText: '#000000', clipTextSel: '#000000', laneArm: '#33142a', gridShade: 'rgba(255,255,255,.016)',
+  bg0: '#303035', bg1: '#131315', bg2: '#131315', bg3: '#19191b', bg4: '#131315', bg5: '#131315', bg6: '#36363b', bg7: '#222225',
+  line: '#303035', line2: '#424248', line3: '#63626a',
+  fg: '#ffffff', fgHi: '#ffffff', fg2: '#efedf0', fg3: '#d6d3d9', fg4: '#bab6be', fg5: '#bab6be', fg6: '#86838c',
+  blue: '#ff3d9a', blueHi: '#ffffff', green: '#8ccb84', amber: '#ecbb5c', pan: '#ff3d9a', red: '#ff7083', onBg: '#36363b',
+  viz: '#0c0c0d', vizPanel: '#0c0c0d', vizGrid: '#26262a', vizGrid2: '#303035', vizAxis: '#63626a', vizLabel: '#bab6be',
+  ink: '#ffffff', curve: '#ff3d9a', pre: '#86838c', post: '#ff3d9a', playhead: '#ff3d9a', onFill: '#000000',
+  grid: '#212124', gridBar: '#6b6a72', gridBeat: '#38383d', gridRow: '#2c2c30', gridSel: '#35353a', gridBlack: '#1b1b1d', laneAlt: '#212124', rulerBg: '#131315', rulerText: '#bab6be', clipBody: '#1a1a1c',
+  shade: 'rgba(19,19,21,.65)',
+  keyW: '#f2f2f5', keyB: '#0c0c0d', keyWText: '#3a3a41', keyBText: '#ffffff', onBand: '#0b0b0c', tint: 1,
+  noteSat: 1, noteBase: '#131315',
+  clipOpen: true, clipBase: '#131315', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 0, clipHeadSelTo: '#d91478',
+  clipInkTo: '#000000', clipInkPct: 0, clipText: '#000000', clipTextSel: '#ffffff', laneArm: '#3a2230', gridShade: 'rgba(255,255,255,.016)',
 };
 
 /** CSS variables that are not canvas tokens. Both themes list the same names. */
@@ -86,18 +86,18 @@ type Css = Record<string, string>;
 export interface ThemeDef { id: 'light' | 'dark'; light: boolean; t: Tokens; css: Css }
 
 const LIGHT_CSS: Css = {
-  '--outline': '#d5d5db', // the rim of windows, menus, buttons, fields
-  '--sel-bg': '#fde4f1', '--sel-bg2': '#fdeef6', '--sel-ring': '#c4c4cc', '--drag-bg': '#fde4f1', '--mixer-bg': '#ffffff', '--dialog-bg': '#ffffff',
+  '--outline': '#e5cbd9', // the rim of windows, menus, buttons, fields
+  '--sel-bg': '#fbdcec', '--sel-bg2': '#fdeaf4', '--sel-ring': '#e6127d', '--drag-bg': '#fbdcec', '--mixer-bg': '#ffffff', '--dialog-bg': '#ffffff',
   '--on-warm': '#ffffff', '--danger': '#c8223a', '--arm-bg': '#fbeaf2', '--meter-clip': '#d0202f',
-  '--knob-track': '#d5d5db', '--knob-cap': '#0b0b0c', '--knob-ptr': '#ffffff', '--fader-cap': '#0b0b0c', '--fader-line': '#ffffff',
+  '--knob-track': '#e2d9de', '--knob-cap': '#ffffff', '--knob-cap2': '#eeebed', '--knob-side': '#e4dfe2', '--knob-edge': '#111012', '--knob-grip': 'rgba(17,16,18,.3)', '--knob-shadow': 'rgba(42,26,34,.2)', '--knob-ptr': '#111012', '--fader-cap': '#ffffff', '--fader-line': '#111012',
   '--shadow': 'rgba(32,34,38,.16)', '--shadow2': 'rgba(32,34,38,.10)', '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#ffffff', '--sys-dark': '#0b0b0d',
   '--logo-tile': '#1b1c1e', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
 };
 const DARK_CSS: Css = {
-  '--outline': '#404047',
-  '--sel-bg': '#27272c', '--sel-bg2': '#232328', '--sel-ring': '#60606a', '--drag-bg': '#2e2e34', '--mixer-bg': '#0b0b0d', '--dialog-bg': '#1d1d20',
+  '--outline': '#573047',
+  '--sel-bg': '#36363b', '--sel-bg2': '#303035', '--sel-ring': '#ff3d9a', '--drag-bg': '#36363b', '--mixer-bg': '#131315', '--dialog-bg': '#222225',
   '--on-warm': '#000000', '--danger': '#ff7083', '--arm-bg': '#33142a', '--meter-clip': '#ff4d5e',
-  '--knob-track': '#404047', '--knob-cap': '#ffffff', '--knob-ptr': '#0b0b0d', '--fader-cap': '#ffffff', '--fader-line': '#000000',
+  '--knob-track': '#4b4a52', '--knob-cap': '#36363c', '--knob-cap2': '#101012', '--knob-side': '#0b0b0c', '--knob-edge': '#55545c', '--knob-grip': 'rgba(255,255,255,.26)', '--knob-shadow': 'rgba(0,0,0,.55)', '--knob-ptr': '#ffffff', '--fader-cap': '#1c1c1f', '--fader-line': '#ffffff',
   '--shadow': 'rgba(0,0,0,.6)', '--shadow2': 'rgba(0,0,0,.4)',
   '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#ffffff', '--sys-dark': '#0b0b0d',
   '--logo-tile': '#2e2e34', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
@@ -198,7 +198,7 @@ export function initTheme() {
 // ---- accent colour: play buttons, active switches, highlights (not the grid, not status colours) ----
 /** Accent presets as [dark-theme colour, light-theme colour]. Ids are saved on this computer, never rename them. */
 export const ACCENTS: { id: string; c: [string, string] }[] = [
-  { id: 'pink', c: ['#ff3d9a', '#d9127a'] },
+  { id: 'pink', c: ['#ff3d9a', '#e6127d'] },
   { id: 'green', c: ['#4ec08a', '#1a7f52'] },
   { id: 'blue', c: ['#4f8ef7', '#2563d9'] },
   { id: 'purple', c: ['#b18cf5', '#7446d6'] },
@@ -238,7 +238,7 @@ function applyAccent() {
   const root = document.documentElement;
   for (const k of ['--accent', '--curve', '--playhead', '--blue', '--pan']) root.style.setProperty(k, c);
   // the play button is the one solid color on the bar: a deeper shade than the lines, so its icon is white
-  const play = accentMode() === 'pink' ? (theme.light ? '#e8127f' : '#ff2e93') : accentFor(accentMode(), true);
+  const play = accentMode() === 'pink' ? (theme.light ? '#e6127d' : '#ff2e93') : accentFor(accentMode(), true);
   root.style.setProperty('--play', play);
   root.style.setProperty('--on-play', '#ffffff');
   root.style.setProperty('--on-accent', accentInk(c));

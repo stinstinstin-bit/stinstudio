@@ -2018,8 +2018,8 @@ export function Playlist() {
       const selClips = S.project.clips.filter(v => U.sel.includes(v.id) && v.kind !== 'comp').sort((a, b) => a.track - b.track || a.start - b.start);
       const uniq = new Set(selClips.map(v => `${v.kind}:${v.ref}`));
       if (uniq.size < 2) return [];
-      const firstCol = (srcOf(selClips[0]) as { color?: string } | undefined)?.color ?? '#4f8ef7';
-      const lastCol = (srcOf(selClips[selClips.length - 1]) as { color?: string } | undefined)?.color ?? '#e05a8a';
+      const firstCol = (srcOf(selClips[0]) as { color?: string } | undefined)?.color ?? '#e0a3da';
+      const lastCol = (srcOf(selClips[selClips.length - 1]) as { color?: string } | undefined)?.color ?? '#ff8fc4';
       return [{ t: 'item', label: tl('a.ui.gradient'), act: () => openGradient(x, y, firstCol, lastCol, uniq.size, cols => A.gradientClips([...U.sel], cols)) }];
     };
     if (c.kind === 'auto') {

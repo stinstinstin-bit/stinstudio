@@ -255,7 +255,7 @@ fn play(e: &Engine, r: &ChopImport, notes: &[(u8, f32)]) -> Id {
     let pattern = Pattern {
         id: 8000,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 64.0,
         min_len: 64.0,
         bar: 4.0,

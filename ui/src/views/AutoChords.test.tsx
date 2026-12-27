@@ -33,7 +33,7 @@ const AT = 512;
 async function melodyClip(at = AT) {
   const melodic = patternState.keysChannel(store.allocId());
   const notes = [60, 62, 64, 60, 67, 67, 69, 67].map((p, i) => ({ ch: melodic.id, step: i * 4, len: 4, p }));
-  const pt = { id: store.allocId(), name: `Melody ${melodic.id}`, color: '#4f8ef7', len: 8, minLen: 8, notes, bar: 4 };
+  const pt = { id: store.allocId(), name: `Melody ${melodic.id}`, color: '#e0a3da', len: 8, minLen: 8, notes, bar: 4 };
   const clip = newClip(store.allocId(), 0, at, 8, 'pat', pt.id);
   edit.commit([...patternState.addChannelOps([melodic]), { op: 'putPattern', pattern: pt }, { op: 'putClips', clips: [clip] }], 'test melody');
   await syncEngine(mock, store, edit);

@@ -376,9 +376,9 @@ fn a_crafted_file_that_overflows_the_bar_count_opens_without_panicking() {
     let v = serde_json::json!({
         "version": PROJECT_VERSION, "bpm": 120.0,
         "inserts": [{ "id": 0, "name": "Master", "color": "#d5dae2", "vol": 0.7937, "pan": 0.0, "width": 1.0, "muted": false, "solo": false, "fx": [], "sends": [], "master": true }],
-        "tracks": [{ "id": 1, "name": "T", "color": "#4f8ef7", "muted": false, "solo": false, "arm": false, "vol": 0.7937, "h": 56, "insert": 0 }],
+        "tracks": [{ "id": 1, "name": "T", "color": "#e0a3da", "muted": false, "solo": false, "arm": false, "vol": 0.7937, "h": 56, "insert": 0 }],
         "sources": [],
-        "patterns": [{ "id": 1, "name": "P", "color": "#4f8ef7", "len": 4.0, "minLen": 4.0, "notes": [] }],
+        "patterns": [{ "id": 1, "name": "P", "color": "#e0a3da", "len": 4.0, "minLen": 4.0, "notes": [] }],
         "clips": [{ "id": 10, "track": 0, "start": 0.0, "len": 1e308, "offset": 0.0, "kind": "pat", "ref": 1, "muted": false, "gain": 0.0, "pan": 0.0, "fade_in": 0.0, "fade_out": 0.0, "norm": false, "rev": false, "stretch": 1.0, "resample": false, "pitch": 0.0, "root": 60 }],
         "sigPoints": [{ "beat": 0.0, "num": 1, "den": 16 }],
         "loop": null, "nextId": 100,
@@ -474,7 +474,7 @@ fn reassigning_a_clip_never_resizes_either_pattern() {
     p.patterns.push(Pattern {
         id: 2,
         name: "B".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,

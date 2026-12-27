@@ -66,7 +66,7 @@ fn an_eq_automation_sweeps_the_filter() {
     p.automations.push(Automation {
         id: 9000,
         name: "Master · LP".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::InsertEq { id: 0, param: "lp".into() },
         points: vec![AutoPoint::at(0.0, 1.0), AutoPoint::at(1.99, 1.0), AutoPoint::at(2.0, StripEq::norm(lp, 150.0))],
     });

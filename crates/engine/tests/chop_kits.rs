@@ -76,7 +76,7 @@ fn add_kit_channel(e: &Engine, name: &str, notes: &[(f32, f32, u8, f32)]) -> (Id
     let pattern = Pattern {
         id: pid,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 64.0,
         min_len: 64.0,
         bar: 4.0,

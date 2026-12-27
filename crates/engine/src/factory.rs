@@ -116,23 +116,23 @@ pub fn install() -> std::io::Result<PathBuf> {
 }
 
 const COLORS: [(&str, &str); 13] = [
-    ("Kicks", "#4f8ef7"),
-    ("Snares", "#d9678f"),
-    ("Claps", "#d9678f"),
-    ("Hats", "#e0a44a"),
-    ("Cymbals", "#e0a44a"),
-    ("Toms", "#5aa9e6"),
-    ("Percussion", "#5fbf8a"),
-    ("808", "#7c8cf8"),
-    ("Tonal", "#7c8cf8"),
+    ("Kicks", "#e0a3da"),
+    ("Snares", "#ff8fc4"),
+    ("Claps", "#ff8fc4"),
+    ("Hats", "#eba9cf"),
+    ("Cymbals", "#eba9cf"),
+    ("Toms", "#f3a8d0"),
+    ("Percussion", "#d7b8f0"),
+    ("808", "#c4a9ee"),
+    ("Tonal", "#c4a9ee"),
     ("Orchestra", "#c98a5a"),
     ("FX", "#b07cf0"),
-    ("Perc Loops", "#5fbf8a"),
-    ("Loops", "#47b8a8"),
+    ("Perc Loops", "#d7b8f0"),
+    ("Loops", "#ffc2de"),
 ];
 
 pub fn color(f: &FactoryFile) -> &'static str {
-    COLORS.iter().find(|(g, _)| *g == f.group).map(|(_, c)| *c).unwrap_or("#69c3d6")
+    COLORS.iter().find(|(g, _)| *g == f.group).map(|(_, c)| *c).unwrap_or("#ffd3e6")
 }
 
 /// The project source of a standard-library file: the one the project already has, or a

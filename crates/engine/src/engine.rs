@@ -2044,7 +2044,7 @@ impl Engine {
         }
         let n = c.project.tracks.len();
         let id = c.project.alloc_id();
-        c.project.tracks.push(Track::new(id, format!("Track {}", n + 1), "#8b93a1", 0));
+        c.project.tracks.push(Track::new(id, format!("Track {}", n + 1), "#cfc4cc", 0));
         c.rec_added = Some(id);
         c.revision += 1;
         self.sync(c, Dirty { timeline: true, mixer: true, params: true });
@@ -2760,7 +2760,7 @@ fn clip_color(p: &Project, c: &Clip) -> String {
         ClipKind::Pat => p.patterns.iter().find(|x| x.id == c.source).map(|x| x.color.clone()),
         _ => p.sources.iter().find(|x| x.id == c.source).map(|x| x.color.clone()),
     }
-    .unwrap_or_else(|| "#47b8a8".into())
+    .unwrap_or_else(|| "#ffc2de".into())
 }
 
 /// The name without a trailing " #n" (the number "Make unique" adds).

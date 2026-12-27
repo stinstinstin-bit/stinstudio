@@ -54,7 +54,7 @@ fn fake_stems(region: &StemRegion, w: &[f32]) -> Vec<StemFile> {
             let path = region.dir.join(format!("stem-test-{k}-{}.wav", std::process::id()));
             StemFile {
                 label: ["Drums", "Bass", "Other", "Vocals"][k].into(),
-                color: "#e8a33d".into(),
+                color: "#e0a3da".into(),
                 path,
                 audio: Audio::from_stereo(data, region.sr, 2),
             }

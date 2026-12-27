@@ -288,7 +288,7 @@ describe('automation', () => {
     const p = sketchProject(cat);
     let next = p.nextId;
     const target = { kind: 'insertVol' as const, id: 3 };
-    const r = createAutomationOps(p, cat, target, 'Bass · Volume', '#e0a44a', 8, 16, () => next++);
+    const r = createAutomationOps(p, cat, target, 'Bass · Volume', '#eba9cf', 8, 16, () => next++);
     const used = new Set(p.clips.map(c => c.track));
     expect(used.has(r.track)).toBe(false);
     const q = applyAll(p, r.ops);

@@ -1,6 +1,7 @@
 // One-click tools for a stretch of the timeline: a filter sweep, a reversed sub into the drop, a
 // build-up, and a line for a track's volume, pan or filter. Each leaves ordinary parts and lines
 // that can be edited or deleted like any other. Pure: the ops; state/timelineTools.ts commits them.
+import { FAMILY } from './color';
 import type { AutoPoint, AutoTarget, Catalog, Clip, Id, Insert, Note, Op, Project, Source } from '../api/types';
 import { applyAll } from './applyOps';
 import { createAutomationOps, normalize, targetKey, targetLabel } from './automation';
@@ -41,7 +42,7 @@ function lineFor(p: Project, cat: Catalog, target: AutoTarget, a: number, b: num
   const key = targetKey(target), autos = new Set((p.automations ?? []).filter(x => targetKey(x.target) === key).map(x => x.id));
   const there = p.clips.find(c => c.kind === 'auto' && autos.has(c.ref) && c.start < b && c.start + c.len > a);
   if (there && !points) return { ops: [], sel: [there.id], track: there.track };
-  const r = createAutomationOps(p, cat, target, targetLabel(p, cat, target), '#e0157f', a, b - a, alloc, undefined, false, points);
+  const r = createAutomationOps(p, cat, target, targetLabel(p, cat, target), FAMILY.fx, a, b - a, alloc, undefined, false, points);
   return { ops: r.ops, sel: [r.clipId], track: r.track };
 }
 
@@ -111,14 +112,14 @@ function keyFrom(p: Project, ch: Id, b: number, root: number): number | null {
  */
 export function reversedSub(p: Project, src: Source, root: number, ch: Id | null, a: number, b: number, near: number, alloc: Alloc): ToolResult {
   const key = ch != null ? keyFrom(p, ch, b, root) : null, pitch = key == null ? 0 : nearPitch(key - root);
-  const dur = src.dur * p.bpm / 60, len = Math.min(b - a, dur, b), t = freeTrack(p, b - len, b, near, 'Reversed sub', '#8ccb84', alloc);
+  const dur = src.dur * p.bpm / 60, len = Math.min(b - a, dur, b), t = freeTrack(p, b - len, b, near, 'Reversed sub', FAMILY.melodic, alloc);
   const clip: Clip = { ...newClip(alloc(), t.track, b - len, len, 'audio', src.id), rev: true, offset: Math.max(0, dur - len), fadeIn: Math.min(len, 1) * 30 / p.bpm, ...(pitch ? { pitch, resample: false } : {}) };
   return { ops: [...t.ops, { op: 'putClips', clips: [clip] }], sel: [clip.id], track: t.track };
 }
 
 /** Audio `src` placed so that it ends on beat `b` (a riser), on a track called `name`. */
 export function endingAt(p: Project, src: Source, name: string, a: number, b: number, near: number, alloc: Alloc): ToolResult {
-  const dur = src.dur * p.bpm / 60, len = Math.min(b - a, dur, b), t = freeTrack(p, b - len, b, near, name, '#b4b9c1', alloc);
+  const dur = src.dur * p.bpm / 60, len = Math.min(b - a, dur, b), t = freeTrack(p, b - len, b, near, name, FAMILY.fx, alloc);
   const clip: Clip = { ...newClip(alloc(), t.track, b - len, len, 'audio', src.id), offset: Math.max(0, dur - len), fadeIn: Math.min(len, 1) * 30 / p.bpm };
   return { ops: [...t.ops, { op: 'putClips', clips: [clip] }], sel: [clip.id], track: t.track };
 }

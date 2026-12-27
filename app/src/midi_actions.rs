@@ -318,7 +318,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
                 }
                 let cid = id();
                 let mut ch = match midi_file::instrument_for(part.program, keys) {
-                    Instrument::Keys => Channel::new(cid, &part.name, "#e0a44a", ChannelSrc::Keys { keys: Default::default() }),
+                    Instrument::Keys => Channel::new(cid, &part.name, "#eba9cf", ChannelSrc::Keys { keys: Default::default() }),
                     Instrument::Synth { preset } => {
                         let synth = wave_engine::poly::preset_state(preset).ok_or(format!("no synth preset {preset}"))?;
                         let bass = wave_engine::poly::presets::all().iter().any(|x| x.name == preset && matches!(x.category, "808" | "Bas"));
@@ -350,7 +350,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
             let len = ((end / bar - 1e-6).ceil().max(1.0) * bar).max(bar);
             // the pattern INHERITS the signature where it lands (creation-time) and keeps it
             lanes.truncate(wave_engine::model::CC_LANES_MAX);
-            let pattern = Pattern { id: pattern_id, name: stem.clone(), color: "#7c8cf8".into(), len, min_len: bar, bar, notes, swing: 0.0, channel_loops: std::collections::BTreeMap::new(), channel_rates: std::collections::BTreeMap::new(), channel_loop_modes: std::collections::BTreeMap::new(), cc: lanes, feel: Default::default() };
+            let pattern = Pattern { id: pattern_id, name: stem.clone(), color: "#c4a9ee".into(), len, min_len: bar, bar, notes, swing: 0.0, channel_loops: std::collections::BTreeMap::new(), channel_rates: std::collections::BTreeMap::new(), channel_loop_modes: std::collections::BTreeMap::new(), cc: lanes, feel: Default::default() };
             ops.push(Op::PutPattern { pattern: pattern.clone() });
             // the first track with nothing where the pattern goes (else the chosen or first one)
             let free = |t: u32| !p.clips.iter().any(|c| c.track == t && c.start < beat + len && c.start + c.len > beat);
