@@ -13,6 +13,7 @@ mod chords_actions_tests;
 mod cleanup_actions;
 mod cli_shim;
 mod compass_actions;
+mod controllers;
 mod crash_report;
 mod detach;
 mod dig;
@@ -88,6 +89,8 @@ pub struct App {
     pub midi: Arc<MidiInput>,
     /// MIDI out: the port manager the engine's drained messages go to (issue #477).
     pub midi_out: Arc<MidiOutManager>,
+    /// The ready-made setups of known controllers.
+    controllers: Arc<controllers::Controllers>,
     pub plugins: Arc<plugins::Plugins>,
     pub settings: Mutex<settings::Settings>,
     pub status: Mutex<AudioStatus>,
@@ -2828,8 +2831,9 @@ async fn cli_status(app: St<'_>) -> R<CliStatus> {
 
 // ---------------------------------------------------------------- boot
 
-/// Plugin editors detach first, then audio stops, then instances go.
+/// Controllers' lights go out and plugin editors detach first, then audio stops, then instances go.
 fn shutdown(h: &AppHandle, app: &App) {
+    app.controllers.close();
     sketchpad::shutdown();
     if let Some(w) = h.try_state::<wave_plugin_windows::Service>() {
         w.close_all();
@@ -3129,6 +3133,9 @@ pub fn run(project_arg: Option<&str>) {
             midi_set_velocity_curve,
             midi_arm_cc,
             midi_learn_listen,
+            controllers::controllers_list,
+            controllers::controllers_set,
+            controllers::controllers_show,
             program_volume,
             set_program_volume,
             metronome_sound,
@@ -3278,7 +3285,37 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
             }
         })
     };
+    // The setups listen on the keyboard's port through its tap, and the keyboard asks them first:
+    // each needs the other, so the input is handed over once it exists.
+    let midi_slot: Arc<std::sync::OnceLock<Arc<MidiInput>>> = Default::default();
+    let controllers = {
+        let (e1, e2, ev1, ev2) = (engine.clone(), engine.clone(), events.clone(), events.clone());
+        let slot = midi_slot.clone();
+        controllers::Controllers::start(
+            Arc::new(wave_midi_in::MidirBackend),
+            Arc::new(MidirOutBackend),
+            controllers::Hooks {
+                note: Box::new(move |n, vel| e1.typing_note(n.ch, n.key, MidiMsg::vel_gain(vel), vel > 0)),
+                event: Box::new(move |e| {
+                    if let Some(main) = ev1.get().and_then(|h| h.get_webview_window("main")) {
+                        let _ = main.emit("controller-input", e);
+                    }
+                }),
+                changed: Box::new(move |list| {
+                    if let Some(h) = ev2.get() {
+                        let _ = h.emit("controllers", list);
+                    }
+                }),
+                taken: Box::new(move || {
+                    let Some(st) = slot.get().map(|m| m.status()) else { return vec![] };
+                    [st.selected, st.connected, st.transport.connected].into_iter().flatten().map(|d| d.id).collect()
+                }),
+                claimed: Box::new(move |cc| CC_LEARN_ARMED.load(Ordering::Relaxed) || e2.cc_is_bound(cc)),
+            },
+        )
+    };
     let midi = {
+        let tap = controllers.clone();
         let (e1, e2, ev1, ev2, ev3) = (engine.clone(), engine.clone(), events.clone(), events.clone(), events.clone());
         let transport_events = events.clone();
         let keyboard_id = Mutex::new(None::<String>);
@@ -3335,14 +3372,17 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
                         let _ = h.emit("midi-note", n);
                     }
                 }),
+                tap: Arc::new(move |port, raw| tap.tap(port, raw)),
             },
         )
     };
+    let _ = midi_slot.set(midi.clone());
     let app = Arc::new(App {
         engine: engine.clone(),
         audio,
         midi,
         midi_out,
+        controllers,
         plugins,
         status: Mutex::new(AudioStatus::default()),
         audio_apply: Mutex::new(()),
@@ -3484,6 +3524,9 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         if settings.midi_transport.validate().is_ok() {
             a.midi.set_transport_config(settings.midi_transport.clone());
         }
+        let on = settings.controllers.clone();
+        drop(settings);
+        a.controllers.set_on(on);
     });
     let h = tapp.handle().clone();
     let a = app.clone();

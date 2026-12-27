@@ -51,25 +51,52 @@ pub enum Port {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Input {
     /// `row` 0 is the top row; `vel` 0 is a release.
-    Pad { row: u8, col: u8, vel: u8 },
+    Pad {
+        row: u8,
+        col: u8,
+        vel: u8,
+    },
     /// A drum pad that already sends a MIDI key; `vel` 0 is a release.
-    Key { key: u8, vel: u8 },
-    Scene { index: u8 },
-    StopTrack { index: u8 },
+    Key {
+        key: u8,
+        vel: u8,
+    },
+    Scene {
+        index: u8,
+    },
+    StopTrack {
+        index: u8,
+    },
     StopAll,
     Play,
     Stop,
     Record,
-    Nav { dx: i8, dy: i8 },
-    Octave { by: i8 },
+    Nav {
+        dx: i8,
+        dy: i8,
+    },
+    Octave {
+        by: i8,
+    },
     /// The previous or next instrument.
-    Channel { by: i8 },
+    Channel {
+        by: i8,
+    },
     Session,
     Notes,
-    Fader { index: u8, value: u8 },
-    Knob { index: u8, value: u8 },
+    Fader {
+        index: u8,
+        value: u8,
+    },
+    Knob {
+        index: u8,
+        value: u8,
+    },
     /// An endless knob turned by `by` steps.
-    Turn { index: u8, by: i8 },
+    Turn {
+        index: u8,
+        by: i8,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
