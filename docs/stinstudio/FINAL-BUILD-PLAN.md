@@ -9,8 +9,9 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 - Check usage at the start and after every stage. At 80% of the 5-hour limit finish the step in hand, commit, tick it
   here and stop. Never start a stage above 70%.
 - **Target: finished by January 3, 2027** (Austin; they have double usage until then). Start a sitting only after the 5-hour
-  limit has fully reset, then work through the steps in order until 80%, and stop at a committed point. Several sittings a day
-  are fine when Austin starts them.
+  limit has fully reset, then work through the steps in order until 80%, and stop at a committed point. Finishing a step or a
+  day's row early means going on to the next one: usage decides when to stop, not the calendar. When a sitting stops for the
+  limit, set one resume shortly after the reset in that same chat (it needs the Claude app open and the Mac awake; say so).
 - Schedule (behind by a day: tell Austin at once, with what it means for January 3):
   Dec 27 steps 1 and 2 · Dec 28-29 step 3 · Dec 30 steps 4 and 5 · Dec 31 rest of 5, start 6 · Jan 1 step 6 (the weekly
   limit resets) · Jan 2 steps 7 and 8, full tests, build, install · Jan 3 Austin tests, fixes, final build ·
@@ -20,7 +21,8 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 - Watch the weekly limit too: note both numbers in the log below at the start and end, and use most of this week's
   before it resets on January 1. If the week passes 90%, stop until it resets and tell Austin the date.
 - End each sitting with: work committed, items ticked, a log line, and one plain message saying what is done, what is next
-  and when the limit resets. Nothing restarts by itself unless Austin asks for it.
+  and when the limit resets. Never
+  restart while waiting on a decision only Austin can make, unless other steps can go on.
 - One commit per ticked step, so a stop loses nothing.
 - Before building anything, spend one search on what already exists; fill gaps only.
 - While working run only the tests of the files touched. The full run (`full.sh` steps: clippy, fmt, all Rust tests, doc
@@ -38,7 +40,7 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 4. **StinStudio alone:** stage 4; the "Ask AI" button; new songs saved under StinStudio's own file ending, `.synkopa` still opens.
 5. **Plugins and sounds:** stage 5, with the overlap list, each window put into the chosen look and hover help written in the same
    visit; then nothing to download, sounds to start with, keys.
-6. **Vocals:** stage 5b.
+6. **Vocals:** stage 5b; the clean version.
 7. **Finishing:** one button to finish a song, clash markers, compare with a released song.
 8. **Teaching:** the guide, first five minutes, a check that no hover text is missing.
 9. **Ship:** a full song stays smooth; stage 6; steps for opening it on someone else's Mac.
@@ -116,7 +118,10 @@ The app itself
 
 Seen in a quick search on 2026-12-26, not re-tested; stage 6 uses each once. Autosave and recovery after a crash, MP3/FLAC/WAV
 and stem export, MIDI export, project ZIP, vocal/stem separation, tempo, key and chord detection, tap tempo, sidechain,
-glide, freeze, count-in, mastering and loudness targets, missing-file relinking, markers, a lyrics notebook.
+glide, freeze, count-in, mastering and loudness targets, missing-file relinking, markers, a lyrics notebook. Second search the same day: delay
+compensation, sends, track folders, tempo and time-signature changes, MIDI learn, scale lock, undo history, plugin scanning,
+audio quantize, aligning doubles, input channel choice, video export, saved versions, templates, dither, interface size,
+export of a range, metronome.
 
 ## No duplicates (Austin's rule)
 
@@ -141,6 +146,12 @@ One of each thing unless a second is specifically needed. Extend what exists ins
 - [ ] **Recording never loses a take.** Mic unplugged, disk full or app closed mid-take: what was recorded is kept.
 - [ ] **A full song stays smooth.** About 40 tracks with vocals and plugins on this Mac: no crackles, timeline stays fluid.
 - [ ] **A broken plugin does not take the song down.** Check what happens when one crashes; the song must be safe.
+
+- [ ] **Clean version.** Mark words on a vocal to mute, reverse or bleep; export the explicit and clean versions together. (Step 6.)
+
+Not found, and not in this build unless Austin asks; none is needed to make a song here:
+- Apple's Audio Unit plugins. The app takes VST3, which most plugin makers also ship.
+- Opening Ableton (`.als`) or FL Studio (`.flp`) project files. Audio stems and MIDI carry a song over.
 
 ## Added by Austin on 2026-12-26: sounds, finish, look, teaching
 
