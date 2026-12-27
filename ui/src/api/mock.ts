@@ -3277,6 +3277,10 @@ export class MockBackend implements Backend {
     const filters = [1, 2].map(n => (at(`f${n}_on`) ? Array.from({ length: 96 }, (_, i) => -10 * Math.log10(1 + (20 * 1000 ** (i / 95) / at(`f${n}_cutoff`)) ** 4)) : []));
     return { oscs, filters };
   }
+  /** While the song plays the browser version sweeps the waves slowly, as an LFO on the position would. */
+  async vertexLive(_chanId: Id): Promise<number[] | null> {
+    return this.tr.playing ? Array.from({ length: 6 }, () => 0.5 + 0.45 * Math.sin(performance.now() / 900)) : null;
+  }
   async vertexTuning(_chanId: Id, path: string | null) { return path ? path.replace(/^.*[\\/]/, '') : null; }
   async pickStyleFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Shared.stinstyle' : null; }
   async pickStyleSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }

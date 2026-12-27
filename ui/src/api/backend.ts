@@ -261,6 +261,8 @@ export interface Backend {
   /** Vertex's Loaded table tuning from a `.scl` or `.tun` file (null clears it); one undo step. Its file name, or null when cleared. */
   /** The waveforms and filter curves of channel `chanId`'s Vertex (`layerB`: its Layer B's), as the engine plays them. */
   vertexView(chanId: Id, layerB: boolean): Promise<VertexView>;
+  /** Where in their tables the oscillators of a playing Vertex are now (0..1); null while it is silent. */
+  vertexLive(chanId: Id): Promise<number[] | null>;
   vertexTuning(chanId: Id, path: string | null): Promise<string | null>;
   /** Carve's Save reference: keeps the key input's learned curve on the effect. */
   carveSaveReference(fxId: Id): Promise<void>;

@@ -650,6 +650,12 @@ async fn vertex_tuning(app: St<'_>, chan_id: u64, path: Option<String>) -> R<Opt
     tauri::async_runtime::spawn_blocking(move || e.vertex_tuning(chan_id, path.as_deref().map(std::path::Path::new))).await.map_err(es)?
 }
 
+/// Where the waves of channel `chan_id`'s Vertex are while it plays (`null` while it is silent).
+#[tauri::command]
+fn vertex_live(app: St<'_>, chan_id: u64) -> Option<Vec<f32>> {
+    app.engine.vertex_live(chan_id)
+}
+
 /// The waveforms and filter curves Vertex's screen draws for channel `chan_id` (`layer_b`: Layer B's).
 #[tauri::command]
 async fn vertex_view(app: St<'_>, chan_id: u64, layer_b: bool) -> R<wave_engine::dsp::suite::vertex_view::VertexView> {
@@ -3066,6 +3072,7 @@ pub fn run(project_arg: Option<&str>) {
             keystone_teach,
             vertex_tuning,
             vertex_view,
+            vertex_live,
             carve_save_reference,
             carve_sketch,
             lens_view,

@@ -648,6 +648,8 @@ pub(crate) struct Core {
     chop: HashMap<Id, (Vec<f32>, crate::dsp::suite::cstudio::DataKey)>,
     /// Chop Multi maps' memory and streaming figures, by channel: each part's that plays a map,
     /// with its part's index (Chop's Multi page adds them up).
+    /// Where each playing Vertex's waves are (its screen moves with the sound).
+    vertex_live: HashMap<Id, Arc<crate::dsp::suite::vertex::LiveWave>>,
     chop_stats: HashMap<Id, Vec<(usize, Arc<crate::dsp::suite::chop::stream::Stats>)>>,
     /// Keys played notes asked for since the last purge, by channel (Purge loads what they reach).
     chop_live: HashMap<Id, [u64; 2]>,
@@ -940,6 +942,7 @@ impl Engine {
                 synths: HashMap::new(),
                 vertex: HashMap::new(),
                 chop: HashMap::new(),
+                vertex_live: HashMap::new(),
                 chop_stats: HashMap::new(),
                 chop_live: HashMap::new(),
                 chop_srcs: HashMap::new(),

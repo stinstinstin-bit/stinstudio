@@ -134,6 +134,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     pulseTake: chanId => invoke('pulse_take', { chanId }),
     pulseExtractGroove: (chanId, from) => invoke('pulse_extract_groove', { chanId, patternId: from.patternId ?? null, sourceId: from.sourceId ?? null }),
     vertexView: (chanId, layerB) => invoke('vertex_view', { chanId, layerB }),
+    vertexLive: chanId => invoke('vertex_live', { chanId }),
     vertexTuning: (chanId, path) => invoke('vertex_tuning', { chanId, path }),
     keystoneTeach: (chanId, bars) => invoke('keystone_teach', { chanId, bars }),
     chopScatter: (chanId, bars, seed) => invoke('chop_scatter', { chanId, bars, seed }),

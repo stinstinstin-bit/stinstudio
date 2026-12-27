@@ -343,7 +343,7 @@ a { color: var(--blue); }
 /* The loudness body (RMS) fills from the bottom, its color at the line reading the level;
    the peak rides above it as a bright line with a short hold. */
 /* the scale is −60…+6 dB: 0 dBFS sits 6/66 from the top; red (saturated, FL) from there up */
-.meter > .rms { position: absolute; inset: 0; background: linear-gradient(0deg, var(--mc, var(--c, var(--fg))) 90.9%, var(--meter-clip) 90.9%); }
+.meter > .rms { position: absolute; inset: 0; background: linear-gradient(0deg, var(--accent) 90.9%, var(--meter-clip) 90.9%); -webkit-mask: repeating-linear-gradient(0deg, #000 0 2px, transparent 2px 3px); mask: repeating-linear-gradient(0deg, #000 0 2px, transparent 2px 3px); }
 /* 0 dBFS, on each meter only: a hair across the meter (not across the strip or the mixer) */
 .meter > .m0 { position: absolute; left: 0; right: 0; top: calc(100% * 6 / 66); height: 1px; background: color-mix(in srgb, var(--fg-hi) 60%, transparent); pointer-events: none; }
 .meter > .peakcap { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--fg-hi); }
@@ -1018,9 +1018,10 @@ select option { background: var(--bg4); color: var(--fg); }
 .zbar:hover .zthumb { background: color-mix(in srgb, var(--fg) 16%, transparent); }
 .zgrip { position: absolute; }
 /* overview bar: a zoom scrollbar over a minimap of the whole content (Playlist, Piano roll, Pitch editor) */
-.zbar.ov { height: 24px; overflow: hidden; }
+.zbar.ov { height: 26px; overflow: hidden; background: var(--bg3); }
+.zbar.ov .zthumb { background: color-mix(in srgb, var(--fg) 6%, transparent); box-shadow: inset 0 0 0 1px var(--line3); }
 .zbar .zmini { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ovrow { flex: none; height: 28px; padding: 2px 14px 2px 0; background: var(--bg1); border-bottom: 1px solid var(--sep); box-sizing: border-box; display: grid; min-width: 0; }
+.ovrow { flex: none; height: 32px; padding: 2px 14px 2px 0; background: var(--bg1); border-bottom: 1px solid var(--sep); box-sizing: border-box; display: grid; min-width: 0; }
 .zgrip::after { content: ''; position: absolute; background: var(--fg4); border-radius: 1px; opacity: 0; }
 .zbar:hover .zgrip::after { opacity: .7; }
 .zgrip:hover::after { background: var(--fg-hi); opacity: 1; }
@@ -4338,7 +4339,16 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .vd-mods { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; }
 .vdeck .syn-card { display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg1); }
 .vdeck .vd-wave { height: 96px; }
-.vdeck .vd-osc .vd-wave { height: 142px; }
+.vdeck .vd-osc .syn-lcd { flex: 1 1 64px; min-height: 64px; display: flex; }
+.vdeck .vd-osc .vd-wave { height: auto; min-height: 0; flex: 1; width: 100%; cursor: pointer; }
+.vdeck .vd-flt .vd-wave { height: 84px; }
+.vd-hero { position: relative; }
+.vdeck .vd-big { display: block; width: 100%; height: 236px; }
+.vd-heroname, .vd-heropos { position: absolute; top: 10px; pointer-events: none; font: 500 13px var(--sans); color: var(--fg4); }
+.vd-heroname { left: 14px; display: flex; gap: 8px; }
+.vd-heroname b { font-weight: 600; color: var(--fg-hi); }
+.vd-heropos { right: 14px; }
+.vdeck .vd-osc.shown { border-color: var(--accent); }
 .vdeck .vd-mods .syn-plot { height: 60px; }
 .vdeck .syn-kwrap { padding: 0; }
 .vdeck .syn-sel { min-width: 0; flex: 1 1 0; max-width: none; }

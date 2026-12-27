@@ -183,6 +183,12 @@ impl Engine {
         Ok(cents.map(|c| c.1))
     }
 
+    /// Where in their tables the oscillators of channel `chan`'s Vertex are right now (0..1); `None`
+    /// while it is silent or plays no Full engine. Cheap: the screen asks many times a second.
+    pub fn vertex_live(&self, chan: Id) -> Option<Vec<f32>> {
+        self.core.lock().vertex_live.get(&chan)?.get().map(|p| p.to_vec())
+    }
+
     /// What channel `chan`'s Vertex draws: its oscillators' waveforms and its filters' curves
     /// (`layer_b`: Layer B's). Renders a synth of its own: call it off the audio and UI threads.
     pub fn vertex_view(&self, chan: Id, layer_b: bool) -> Result<crate::dsp::suite::vertex_view::VertexView, String> {

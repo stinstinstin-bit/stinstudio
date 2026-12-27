@@ -695,3 +695,29 @@ fn the_lane_generator_writes_euclid_and_ramps() {
     assert_eq!(v[idx("lane2_v1")], -100.0);
     assert_eq!(v[idx("lane2_v16")], 100.0);
 }
+
+/// The screen's live wave: silent before a note, at the played position while it sounds, silent
+/// again once the voice is gone.
+#[test]
+fn a_playing_vertex_tells_the_screen_where_its_wave_is() {
+    use crate::processor::{InstEvent, InstMsg, Instrument, ProcessCtx};
+    let live = std::sync::Arc::new(super::LiveWave::default());
+    let mut v = crate::dsp::suite::vstudio::values(&crate::model::VertexState::default());
+    v[super::params::index_of("osca_pos").unwrap()] = 40.0;
+    v[super::params::index_of("amp_release").unwrap()] = 1.0;
+    let mut x = crate::dsp::suite::vstudio::create_live(1, &v, None, 48_000.0, 256, Some(live.clone()));
+    let mut run = |ev: &[InstEvent], blocks: usize| {
+        for b in 0..blocks {
+            let (mut l, mut r) = ([0f32; 256], [0f32; 256]);
+            let ctx = ProcessCtx { sample_rate: 48_000.0, bpm: 120.0, beat: 0.0, playing: false };
+            x.process(if b == 0 { ev } else { &[] }, &mut l, &mut r, &ctx);
+        }
+    };
+    run(&[], 1);
+    assert_eq!(live.get(), None);
+    run(&[InstEvent { offset: 0, msg: InstMsg::NoteOn { key: 60, vel: 1.0, id: 1, tuning: 0.0 } }], 8);
+    let p = live.get().expect("a voice sounds");
+    assert!((p[0] - 0.4).abs() < 0.02, "osc A at {}", p[0]);
+    run(&[InstEvent { offset: 0, msg: InstMsg::NoteOff { key: 60, id: 1 } }], 400);
+    assert_eq!(live.get(), None);
+}

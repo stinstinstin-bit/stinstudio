@@ -7,13 +7,14 @@ import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { be } from '../api/backend';
 import type { Channel, VertexCatalog, VertexState, VertexView } from '../api/types';
-import { createSignal, effect, onCleanup } from '../lib/reactive';
+import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { t, tName } from '../lib/i18n';
 import { vertexIndex, vertexRoutes, vertexSlots, vertexValue, withVertexLayerParams, type VertexLayer, type VertexRoute } from '../lib/vertex';
 import { commit } from '../state/edit';
 import { chanOp } from '../state/pattern';
 import { say } from '../state/ui';
-import { font, rgba, T, theme } from '../ui/theme';
+import { addFrameTask } from '../ui/frameLoop';
+import { font, rgba, T, theme, themeVersion } from '../ui/theme';
 import { dragMod, layerOf, setDragMod, VKnob, VSelect } from './VertexControls';
 import { grid, Plot } from './SynthPanel';
 
@@ -74,13 +75,15 @@ const css = (c: Rgb) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.roun
  * The channel's real wavetable as one lit surface: every frame the engine sent, smoothed into rows, shaded by
  * height and slope, fine lines on top, the frame at `pos` bright. The colors all come from the accent.
  */
-function drawTable(g: G, w: number, h: number, frames: number[][], pos: number) {
-  const ROWS = 72, COLS = Math.min(140, Math.max(48, Math.round(w / 3))), F = frames.length, cur = Math.max(0, Math.min(ROWS - 2, Math.round(pos * (ROWS - 1))));
-  const acc = rgbOf(T.curve), deep = blend(acc, [30, 0, 20], theme.light ? 0.34 : 0.72), crest = blend(acc, [255, 255, 255], 0.76), haze = blend(acc, rgbOf(T.viz), theme.light ? 0.6 : 0.72);
+interface Row { x: number; y: number; z: number }
+const ROWS = 72;
+/** The table's rows in the box, front (first frame) to back. */
+function tableRows(w: number, h: number, frames: number[][]): Row[][] {
+  const  COLS = Math.min(140, Math.max(48, Math.round(w / 3))), F = frames.length;
   let peak = 0.05;
   for (const f of frames) for (const v of f) peak = Math.max(peak, Math.abs(v));
   const top = 30, bottom = h - 12, amp = Math.min(h * 0.19, 46);
-  const rows: { x: number; y: number; z: number }[][] = [];
+  const rows: Row[][] = [];
   for (let i = 0; i < ROWS; i++) {
     const m = i / (ROWS - 1), k = m * (F - 1), a = frames[Math.floor(k)], b = frames[Math.min(F - 1, Math.floor(k) + 1)], mix = k - Math.floor(k);
     const sc = 1 - 0.36 * m, ww = (w - 28) * sc, x0 = (w - ww) / 2, y0 = bottom - amp - (bottom - top - amp * 1.75) * (1 - (1 - m) ** 1.4), A = amp * sc;
@@ -92,6 +95,13 @@ function drawTable(g: G, w: number, h: number, frames: number[][], pos: number) 
     }
     rows.push(row);
   }
+  return rows;
+}
+
+/** The lit surface under the bright frame: drawn again only when the table, the box or the theme changes. */
+function drawSurface(g: G, rows: Row[][]) {
+  const COLS = rows[0].length - 1;
+  const acc = rgbOf(T.curve), deep = blend(acc, [30, 0, 20], theme.light ? 0.34 : 0.72), crest = blend(acc, [255, 255, 255], 0.76), haze = blend(acc, rgbOf(T.viz), theme.light ? 0.6 : 0.72);
   const line = (r: { x: number; y: number }[]) => { g.beginPath(); r.forEach((p, q) => (q ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); };
   g.save(); g.lineJoin = g.lineCap = 'round';
   for (let i = ROWS - 2; i >= 0; i--) {
@@ -104,21 +114,43 @@ function drawTable(g: G, w: number, h: number, frames: number[][], pos: number) 
       g.beginPath(); g.moveTo(a[q].x, a[q].y); g.lineTo(a[q + 1].x, a[q + 1].y); g.lineTo(b[q + 1].x, b[q + 1].y); g.lineTo(b[q].x, b[q].y); g.closePath(); g.fill(); g.stroke();
     }
     // a row's line goes on once the strip before it is painted; where the surface folds over, it stays hidden
-    if ((i + 1) % 2 === 0 && i + 1 !== cur && i + 1 < ROWS - 1) {
+    if ((i + 1) % 2 === 0 && i + 1 < ROWS - 1) {
       let on = false; g.beginPath();
       b.forEach((p, q) => { if (p.y < a[q].y + 0.15) { if (on) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); on = true; } else on = false; });
       g.globalAlpha = 0.55 * (1 - 0.55 * m); g.strokeStyle = css(crest); g.lineWidth = 0.75; g.stroke(); g.globalAlpha = 1;
     }
-    if (i + 1 === cur || (cur === 0 && i === 0)) {
-      const r = rows[cur];
-      line(r); g.globalAlpha = 0.45; g.strokeStyle = css(blend(acc, [0, 0, 0], 0.65)); g.lineWidth = 6; g.stroke();
-      line(r); g.globalAlpha = 1; g.strokeStyle = css([255, 255, 255]); g.lineWidth = 2.5; g.stroke();
-      g.fillStyle = T.curve;
-      for (const p of [r[0], r[COLS]]) { g.beginPath(); g.arc(p.x, p.y, 3.25, 0, Math.PI * 2); g.fill(); }
-    }
   }
   line(rows[0]); g.strokeStyle = T.curve; g.lineWidth = 1.5; g.stroke();
   g.restore();
+}
+
+/** The frame being played, bright on the surface; where the table in front hides it, faint. */
+function drawFrame(g: G, rows: Row[][], pos: number) {
+  const at = Math.max(0, Math.min(1, pos)) * (ROWS - 1), i = Math.min(ROWS - 2, Math.floor(at)), m = at - i, COLS = rows[0].length - 1;
+  const r = rows[i].map((p, q) => ({ x: p.x + (rows[i + 1][q].x - p.x) * m, y: p.y + (rows[i + 1][q].y - p.y) * m }));
+  const hidden = r.map(p => {
+    for (let k = i - 1; k >= 0; k -= 2) {
+      const f = rows[k], u = (p.x - f[0].x) / (f[COLS].x - f[0].x) * COLS;
+      if (f[Math.max(0, Math.min(COLS, Math.round(u)))].y < p.y - 1) return true;
+    }
+    return false;
+  });
+  const run = (want: boolean) => {
+    let on = false; g.beginPath();
+    r.forEach((p, q) => { if (hidden[q] === want) { if (on) g.lineTo(p.x, p.y); else g.moveTo(q ? r[q - 1].x : p.x, q ? r[q - 1].y : p.y); g.lineTo(p.x, p.y); on = true; } else on = false; });
+  };
+  g.save(); g.lineJoin = g.lineCap = 'round';
+  run(true); g.globalAlpha = 0.3; g.strokeStyle = css([255, 255, 255]); g.lineWidth = 1.5; g.stroke();
+  run(false); g.globalAlpha = 0.45; g.strokeStyle = css(blend(rgbOf(T.curve), [0, 0, 0], 0.65)); g.lineWidth = 6; g.stroke();
+  g.globalAlpha = 1; g.strokeStyle = css([255, 255, 255]); g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = T.curve;
+  for (const p of [r[0], r[COLS]]) { g.beginPath(); g.arc(p.x, p.y, 3.25, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+}
+
+function drawTable(g: G, w: number, h: number, frames: number[][], pos: number) {
+  const rows = tableRows(w, h, frames);
+  drawSurface(g, rows); drawFrame(g, rows, pos);
 }
 
 /** Osc display: the wavetable as a surface, or the wave being played. */
@@ -211,24 +243,66 @@ function Source(props: { src: number; label: string; color: string; on?: boolean
   );
 }
 
-function Osc(props: { c: Ctx; k: number }) {
+/**
+ * The picked oscillator's sound, large: the first thing you see in Vertex. While notes play, the bright frame moves
+ * where the engine's newest voice really is in the table (envelopes, LFOs and macros included).
+ */
+function Hero(props: { c: Ctx; k: number }) {
+  const seen = () => props.c.view()?.oscs[props.k], n = () => seen()?.frames.length ?? 0;
+  const mode = () => MODES[props.c.v(`osc${OSCS[props.k]}_mode`)] ?? MODES[0];
+  const table = () => { const p = mode().pick, r = p ? `osc${OSCS[props.k]}_${p}` : null; return r ? tName(vertexIndex(props.c.cat).rows.get(r)?.options?.[props.c.v(r)] ?? '') : ''; };
+  const [live, setLive] = createSignal<number | null>(null);
+  const pos = () => live() ?? seen()?.pos ?? 0;
+  let cv!: HTMLCanvasElement, rows: Row[][] | null = null, surface: HTMLCanvasElement | null = null, key = '', from: unknown = null;
+  const paint = () => {
+    const w = cv.clientWidth, h = cv.clientHeight, o = seen(); if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1, W = Math.round(w * dpr), H = Math.round(h * dpr), g = cv.getContext('2d')!;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    if (!o || o.frames.length < 2) { rows = null; drawOsc(g, w, h, o?.wave ?? [], [], 0, false); return; }
+    const k = `${W}x${H}:${theme.epoch}`;
+    if (!rows || !surface || key !== k || from !== o.frames) {
+      rows = tableRows(w, h, o.frames); key = k; from = o.frames;
+      surface ??= document.createElement('canvas'); surface.width = W; surface.height = H;
+      const s = surface.getContext('2d')!; s.setTransform(dpr, 0, 0, dpr, 0, 0); drawSurface(s, rows);
+    }
+    g.drawImage(surface, 0, 0, w, h);
+    drawFrame(g, rows, pos());
+  };
+  onMount(() => { const ro = new ResizeObserver(paint); ro.observe(cv); onCleanup(() => ro.disconnect()); });
+  effect(() => { seen(); pos(); props.k; themeVersion(); paint(); });
+  // asked for about 30 times a second while the window is open, one question at a time
+  let busy = false, last = 0, gone = false;
+  const stop = addFrameTask(t => {
+    if (busy || t - last < 32) return;
+    last = t; busy = true;
+    be().vertexLive(props.c.ch().id).then(p => { if (!gone) setLive(p?.[props.k] ?? null); }, () => { if (!gone) setLive(null); }).finally(() => { busy = false; });
+  });
+  onCleanup(() => { gone = true; stop(); });
+  return (
+    <div class="vd-hero flcd">
+      <canvas ref={cv} class="vd-big" title={t('c.vertex.waveTip')} />
+      <span class="vd-heroname">{`Osc ${OSCS[props.k].toUpperCase()}`}<b>{table()}</b></span>
+      <Show when={n() > 1}><span class="vd-heropos">{Math.round(pos() * 100)}%</span></Show>
+    </div>
+  );
+}
+
+function Osc(props: { c: Ctx; k: number; shown: boolean; show: () => void }) {
   const c = props.c, id = (r: string) => `osc${OSCS[props.k]}_${r}`, name = () => `Osc ${OSCS[props.k].toUpperCase()}`;
   const mode = () => MODES[c.v(id('mode'))] ?? MODES[0];
   const on = () => c.v(id('on')) > 0.5;
   // an oscillator switched on is heard: B to F rest at level 0
   const turnOn = () => commit([chanOp(withVertexLayerParams(c.ch(), c.layer(), { [id('on')]: 1, ...(c.v(id('level')) > 0 ? {} : { [id('level')]: 75 }) }))], name());
-  const [flat, setFlat] = createSignal(false);
   const seen = () => c.view()?.oscs[props.k];
-  const has3d = () => (seen()?.frames.length ?? 0) > 1;
   return (
-    <section class={['syn-card vd-osc', { dim: !on() }]} aria-label={name()} style={{ '--sec': T.curve }}>
+    <section class={['syn-card vd-osc', { dim: !on(), shown: props.shown }]} onPointerDown={() => { if (on()) props.show(); }} aria-label={name()} style={{ '--sec': T.curve }}>
       <div class="syn-chd"><Power c={c} id={id('on')} label={name()} turnOn={turnOn} />{select(c, id('mode'))}</div>
       <div class="vd-pickrow">
         <Show when={mode().pick} keyed fallback={<span class="mut">{tName(vertexIndex(c.cat).rows.get(id('mode'))?.options?.[c.v(id('mode'))] ?? '')}</span>}>{p => select(c, id(p))}</Show>
-        <Show when={has3d()}><button class="smallbtn" title={t('c.vertex.view3dTip')} onClick={() => setFlat(f => !f)}>{flat() ? '3D' : '2D'}</button></Show>
       </div>
-      <Plot class="vd-wave" title={on() ? t('c.vertex.waveTip') : t('c.vertex.waveOff')} deps={() => [seen(), flat()]}
-        draw={(g, w, h) => { const o = seen(); drawOsc(g, w, h, o?.wave ?? [], o?.frames ?? [], o?.pos ?? 0, !flat()); }} />
+      <Plot class="vd-wave" title={on() ? t('c.vertex.waveTip') : t('c.vertex.waveOff')} deps={() => [seen()]} onPointerDown={() => props.show()}
+        draw={(g, w, h) => drawOsc(g, w, h, seen()?.wave ?? [], [], 0, false)} />
       <div class="vd-knobs">
         <For each={mode().knobs}>{([r, l]) => knob(c, id(r), l, T.curve)}</For>
         {knob(c, id('unison'), 'Unison', T.curve)}{knob(c, id('detune'), 'Detune', T.curve)}{knob(c, id('blend'), 'Blend', T.curve)}
@@ -346,6 +420,7 @@ export function VertexDeck(props: { ch: () => Channel; cat: VertexCatalog; set: 
   const c: Ctx = { ch: props.ch, cat: props.cat, set: (id, x, l) => props.set(id, x, l), layer: () => props.layer(), v, view, names: () => props.names(), state, routes };
   const [tab, setTab] = createSignal<'osc' | 'mtx' | 'fx'>('osc');
   const [bank, setBank] = createSignal(0);
+  const [shown, setShown] = createSignal(0);
   const TABS = [['osc', 'OSC'], ['mtx', 'MATRIX'], ['fx', 'FX']] as const;
   return (
     <div class={['vdeck', { 'syn-dragging': dragMod() != null }]}>
@@ -358,7 +433,8 @@ export function VertexDeck(props: { ch: () => Channel; cat: VertexCatalog; set: 
         {select(c, 'voicing')}{knob(c, 'voices', 'Voices', T.curve)}{knob(c, 'glide', 'Glide', T.curve)}
       </div>
       <Show when={tab() === 'osc'}>
-        <div class="vd-main"><For each={bank() ? [3, 4, 5] : [0, 1, 2]}>{k => <Osc c={c} k={k} />}</For><Filters c={c} /></div>
+        <Hero c={c} k={shown()} />
+        <div class="vd-main"><For each={bank() ? [3, 4, 5] : [0, 1, 2]}>{k => <Osc c={c} k={k} shown={shown() === k} show={() => setShown(k)} />}</For><Filters c={c} /></div>
         <Mods c={c} />
       </Show>
       <Show when={tab() === 'mtx'}><Matrix c={c} /></Show>

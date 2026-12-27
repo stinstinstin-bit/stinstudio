@@ -27,7 +27,7 @@ import * as A from '../state/actions';
 import { insertChoiceMenu, insertBoxClick, insertBoxDown, wheelInsert, type InsertChoice } from '../ui/InsertPicker';
 import { AudibilityLight } from '../ui/AudibilityLight';
 import { commit, Gesture, wheelEdit } from '../state/edit';
-import { peaksVersion } from '../state/peaks';
+import { peaksVersion, getPeaks, peakRange } from '../state/peaks';
 import { allocId, anyTrackSolo, arrVersion, clipSrcLen, insName, onArrangementChange, plain, rawOf, S, srcLenBeats, srcOf } from '../state/store';
 import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
@@ -36,6 +36,7 @@ import { clipToSlot, dropOnSession, overridden, springAt, springStop } from '../
 import { growClipPattern, ownCopies, ownPieces, trackInstrument } from '../lib/instrumentTracks';
 import { openNoteClip } from '../state/instrumentTracks';
 import { isSlideBass, slideOff, slideOn, slides } from '../lib/slideBass';
+import { songLevels } from '../lib/songWave';
 import { keyAtY, laneKey, LaneGesture, laneNotes, laneRows, rowBox, type LaneNote, type LaneRows, type NewNote } from '../lib/timelineNotes';
 import { audition, chanOp, selectChannel } from '../state/pattern';
 import { noteName } from '../lib/pitch';
@@ -2580,14 +2581,14 @@ export function Playlist() {
     place(); requestAnimationFrame(place); // the taller lanes are laid out by the next frame
   };
   function paintOverview(g: CanvasRenderingContext2D, W: number, H: number, span: number) {
-    const P = rawOf(S.project), n = Math.max(1, P.tracks.length);
-    const lh = Math.max(1, (H - 4) / n);
-    for (const c of P.clips) {
-      const t = P.tracks[c.track]; if (!t) continue;
-      g.globalAlpha = c.muted ? 0.25 : 0.75; g.fillStyle = t.color;
-      g.fillRect(c.start / span * W, 2 + c.track * lh, Math.max(1, c.len / span * W), Math.max(1, lh - (lh > 2 ? 0.5 : 0)));
-    }
-    g.globalAlpha = 1;
+    // one solid wave of the whole song, a column per half pixel (lib/songWave.ts)
+    const cols = Math.max(1, Math.round(W * 2)), lv = songLevels(rawOf(S.project), span, cols, (c, from, to) => {
+      const pk = getPeaks(c.ref, c.norm, c.rev); if (!pk) return null;
+      const st = c.stretch ?? 1, [lo, hi] = peakRange(pk, Math.floor(from * 100 / st), Math.ceil(to * 100 / st));
+      return Math.max(-lo, hi);
+    });
+    g.fillStyle = T.curve;
+    for (let i = 0; i < cols; i++) if (lv[i] > 0) { const h = Math.max(0.5, lv[i] * (H / 2 - 2)); g.fillRect(i / 2, H / 2 - h, 0.5, h * 2); }
   }
 
   return (

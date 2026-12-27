@@ -735,6 +735,7 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     let gone: Vec<Id> = c.vertex.keys().filter(|id| !want.iter().any(|(w, _)| w == *id)).copied().collect();
     for id in gone {
         c.vertex.remove(&id);
+        c.vertex_live.remove(&id);
         if !c.plugs.contains_key(&id) {
             send(c, Cmd::PlugRemove(id));
             c.keystone.remove(&id); // its Keystone slot goes with it
@@ -743,7 +744,9 @@ fn sync_vertex(c: &mut Core, sr: f32, max_block: usize) {
     for (id, (v, input, fk)) in want {
         match c.vertex.get(&id).cloned() {
             None => {
-                let mut inst = vstudio::create_layered(id, &v.0, v.1.as_deref(), sr, max_block);
+                let live = Arc::new(crate::dsp::suite::vertex::LiveWave::default());
+                c.vertex_live.insert(id, live.clone());
+                let mut inst = vstudio::create_live(id, &v.0, v.1.as_deref(), sr, max_block, Some(live));
                 for d in vstudio::suite_slots(&v.0, &c.project, sr).into_iter().chain(files(c, id)) {
                     let _ = inst.swap_data(d);
                 }
