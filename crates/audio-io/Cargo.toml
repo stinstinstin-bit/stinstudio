@@ -23,6 +23,11 @@ log.workspace = true
 asio-sys = { version = "0.4", optional = true }
 windows-sys = { version = "0.61", optional = true, features = ["Win32_Devices_DeviceAndDriverInstallation"] }
 
+# macOS: how the output is connected (Bluetooth or not); the same crate cpal uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFString"] }
+
 # Linux: the JACK host (libjack is loaded at run time, so a system without JACK or
 # PipeWire's JACK library still starts on ALSA) and real-time priority for the ALSA
 # audio thread, through RealtimeKit when the user has no rtprio limit of their own.

@@ -16,6 +16,8 @@ mod asio;
 mod control;
 mod jitter;
 mod probe;
+#[cfg(target_os = "macos")]
+mod transport;
 mod worker;
 
 pub use control::AudioIo;
@@ -63,6 +65,8 @@ pub struct AudioStatus {
     pub running: bool,
     pub actual_host: String,
     pub actual_output: String,
+    /// The open output is connected over Bluetooth, as the system reports it (None: not known).
+    pub output_bluetooth: Option<bool>,
     pub actual_input: Option<String>,
     pub actual_rate: u32,
     pub actual_buffer: u32,
@@ -111,6 +115,17 @@ pub fn asio_compiled() -> bool {
 
 fn dev_name(d: &cpal::Device) -> Option<String> {
     d.description().ok().map(|x| x.name().to_string())
+}
+
+/// Whether `d` is connected over Bluetooth, as the system reports it; None when it does not say.
+fn is_bluetooth(d: &cpal::Device) -> Option<bool> {
+    #[cfg(target_os = "macos")]
+    return transport::bluetooth(d.id().ok()?.id());
+    #[cfg(not(target_os = "macos"))]
+    match d.description().ok()?.interface_type() {
+        cpal::InterfaceType::Unknown => None,
+        i => Some(i == cpal::InterfaceType::Bluetooth),
+    }
 }
 
 fn host_key(id: cpal::HostId) -> String {
@@ -596,6 +611,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         running: true,
         actual_host: host_name,
         actual_output: out_name,
+        output_bluetooth: is_bluetooth(&out_dev),
         actual_input: in_name,
         actual_rate: rate,
         actual_buffer: nominal,
@@ -1541,5 +1557,7 @@ mod tests {
     fn restarts_are_reported_in_camel_case() {
         let v = serde_json::to_value(AudioStatus { restarts: 2, ..Default::default() }).unwrap();
         assert_eq!(v["restarts"], 2);
+        // not known until an output is open
+        assert_eq!(v["outputBluetooth"], serde_json::Value::Null);
     }
 }
