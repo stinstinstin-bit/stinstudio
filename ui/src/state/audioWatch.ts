@@ -82,7 +82,7 @@ export function noAudioReason(s: AudioStatus | null): string | null {
 
 /** Names of headphones and speakers that play over Bluetooth. The engine reports a device's name, not how it is
  *  connected, so one with a name of its owner's making is missed. */
-const BLUETOOTH = /airpods|bluetooth|\bbeats (studio|solo|fit|flex|x\b)|powerbeats|\bbuds\b|\bW[HF]-\d|quietcomfort|\bBT\b/i;
+const BLUETOOTH = /airpods|bluetooth|\bbeats (studio|solo|fit|flex|x\b)|powerbeats|\bbuds\d*\b|\bW[HF]-\d|quietcomfort|\bBT\b/i;
 /** The output's name when it looks like Bluetooth (heard too late to rap along to), else null. */
 export function bluetoothOutput(s: AudioStatus | null): string | null {
   const name = s?.running ? s.actualOutput || s.output || '' : '';
