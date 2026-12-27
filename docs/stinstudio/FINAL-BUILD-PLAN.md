@@ -60,7 +60,9 @@ Sound
 - [ ] Bluetooth headphones add their own delay: the app notices and says to use wired ones
 - [ ] Autotune at the level of FL Studio's: key and scale, speed from natural to hard, formant, and fixing single notes by
       hand after the take (Pitcher and NewTone are the comparison)
-- [ ] Vocal presets: rap styles including the Yeat-style ones, ad-libs, doubles, clean; each usable while recording
+- [ ] Vocal presets in the direction of: Nine Vicious, underground rap, Yeat, Drake, Travis Scott, Kanye West (his different
+      eras differ), plus ad-libs, doubles and clean. Each is a whole chain (autotune, EQ, compression, saturation, space,
+      ad-lib version), usable while recording, with a few big knobs to make it your own
 - [ ] Takes: loop over a section, punch in, keep every take, pick the best parts, stack doubles and ad-libs
 - [ ] Beatmaking as in Ableton: drum pads, chopping samples, warping to tempo, clips and scenes, the timeline
 
@@ -120,6 +122,9 @@ The app itself
 - [ ] Measure the delay from mic to headphones with each vocal preset; list what each effect adds. Get every live preset
       under the target, or give it a live version that is.
 - [ ] Check autotune, takes and comping against the must-haves; fill gaps only.
+- [ ] For each artist direction: read up on how those vocals are made (published engineer interviews and breakdowns), list which
+      existing presets already cover it, then fill gaps. Name presets by sound, not by artist, as the app already does; the
+      search finds them by style words. They shape the user's own voice and never imitate a person's. Austin judges by ear.
 - [ ] Walk the whole path as a first-time rapper: open, load a beat, pick a preset, record, redo a line, add ad-libs, export.
 
 ## Stage 6: one build
