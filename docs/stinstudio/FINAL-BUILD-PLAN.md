@@ -298,6 +298,38 @@ extend what exists; no twins. The path: drop in a beat, pick a sound, press reco
 - [ ] Lyrics on screen while recording, the current line lit.
 - [x] Limiter as strong to use as Fruity Limiter: the sound as a moving wave, ceiling and gain by dragging.
 
+## FL Studio's plugins: all here, as good or better (Austin, 2026-12-27)
+
+Austin: "all those type of plugins ... from fl should be here and/or better versions". From the code and its search names on
+2026-12-27; sound quality not compared by ear. Own names and drawings, never Image-Line's. For each: play it, compare what it
+can do with FL's manual, and make the picture as clear and as draggable as FL's (the Limiter is the model).
+
+| FL | Here | To do |
+|---|---|---|
+| Fruity Limiter | Limiter, Compressor, Gate | Display done; same treatment for Compressor and Gate |
+| Parametric EQ 2 | Parametric EQ, Carve | Live spectrum behind the bands easy to read; drag feel |
+| Maximus, Multiband Compressor | Multiband, Master, Grip | Moving wave per band, draggable |
+| Gross Beat | Warp, Contour, Half-Speed | Draw time and volume curves by hand; ready slots |
+| Pitcher, NewTone | Pitch Correct, Lyric, pitch editor | With the vocals work |
+| Vocodex | Vocoder | Compare |
+| Edison | Sample editor, recording | Compare: record, trim, denoise, loop, drag to the grid |
+| Slicex, Fruity Slicer | Chop | Compare |
+| FPC, Drumpad | Pulse, sampler tracks | Compare |
+| Sytrus, Harmor, FLEX, 3x Osc | Vertex, Synth, Hybrid, bundled Surge XT and Vaporizer2 | Presets good enough for the styles |
+| Reeverb 2, Luxeverb, Convolver | Reverb, Expanse (Convolve) | Compare |
+| Delay 3, Delay Bank | Delay, Expanse | Compare |
+| Chorus, Flanger, Phaser, Frequency Shifter | Chorus, Phaser, Gyre | Compare |
+| Fast Dist, Blood Overdrive, WaveShaper, Distructor | Saturator, Forge | Draw your own curve, if missing |
+| Transient Processor | Grip (Transient) | Easy to find by that name |
+| Love Philter | Filter, Contour | Compare |
+| Stereo Shaper, Stereo Enhancer | Stereo, Gyre | Compare |
+| Soundgoodizer | none | Build: one knob, four characters, on Master's engine |
+| Patcher | Rack | Compare |
+| Wave Candy | Analyzer, Lens | Compare |
+
+- [ ] Every FL plugin name typed in the search finds ours (missing today: Soundgoodizer, WaveShaper, Transient Processor, Edison,
+      Slicex, FPC, Luxeverb, Distructor, Fast Dist, Hyper Chorus).
+
 ## Stage 5b: the vocal booth
 
 - [ ] Measure the delay from mic to headphones with each vocal preset; list what each effect adds. Get every live preset
