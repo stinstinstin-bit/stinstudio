@@ -28,7 +28,7 @@ Delay compensation must hold through every chain.
   `crates/engine/src/rt.rs:378-388`). Parameters that change latency cannot be automated
   (`catalog::sets_latency`, `catalog.rs:2216`; `docs/architecture.md:429-432`).
 - Plugin *instrument* latency was reported but not compensated when this was written; it is now
-  (`docs/architecture.md:848-849`).
+  (`docs/architecture.md`, Plugin instruments, *Latency*).
 - Effect parameters reach the audio thread as a fixed-size `ParamBlock`
   (`crates/engine/src/processor.rs:275-280`, `MAX_PARAMS = 48` at `processor.rs:270`) in
   `Cmd::Params` (`rt.rs:1651-1656`); effects are `Processor` trait objects prepared off the
@@ -197,10 +197,9 @@ its macro's mapping and a save holds what plays. A macro move during a gesture i
 - **Chain effects and PDC**: a chain channel with effects plays into its own insert, which
   sends to the rack's bus insert (`master: false`); without effects it plays into the bus.
   Path delay compensation is the existing per-send logic (`routing.rs:253-269`), so chains
-  with different effect latencies stay aligned. Known gap: plugin *instrument* latency is
-  not compensated today (`docs/architecture.md:848-849`); a rack of plugin instruments with
-  different latencies inherits it. Fixing it means adding the instrument's reported latency
-  to `lat[k]` of the insert it plays into — tracked as its own item (see Open questions).
+  with different effect latencies stay aligned, and so do chains whose plugin
+  *instruments* report different latencies (`graph::late_instruments`, `InsertRt::own`;
+  `crates/engine/tests/instrument_latency.rs`).
 
 ### Effect Rack: one `Processor` with padded chains
 - `RackProc: Processor` owns `chains: Vec<ChainRt { slots: Vec<FxSlot>, pad: DelayLine,
@@ -274,8 +273,8 @@ recursion). Cost: ≤ 16 writes per automated macro per block.
    concept; Ableton's rack-local solo deferred).
 4. Effect rack chains with sidechain keys: **Default: refused in v1** (keys are insert-level
    dependency edges in `routing::order`, `docs/architecture.md:353-363`).
-5. Plugin instrument latency compensation (pre-existing gap): **Default: separate item
-   before racks ship**, since layered plugin instruments make it audible.
+5. Plugin instrument latency compensation: **done** as its own item (see the Instrument Rack
+   section).
 6. Macro count: exactly 8, no "add macro" (Ableton 11+ has up to 16). **Default: 8.**
 7. Macro value range display: normalized percent only. **Default: yes**; per-macro units
    deferred.
