@@ -1097,6 +1097,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .tbsong { gap: 8px; }
 .songName { font: var(--t-song); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .tbout { justify-content: flex-end; }
+.tbplay { width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--play); color: var(--on-play); cursor: pointer; }
 /* views as words: the open one in ink, the rest quiet */
 .tabs { display: flex; gap: 4px; }
 .tab { height: 28px; padding: 0 8px; border: 0; border-radius: var(--r1); background: transparent; color: var(--fg4); font: 400 12px var(--sans); white-space: nowrap; cursor: pointer; }
