@@ -3409,8 +3409,8 @@ button.chip { color: var(--fg); }
 .fnpick.wrap button { flex: 1 0 30%; height: 24px; }
 .fnsels { display: flex; gap: 6px; }
 .fnsels .sel { flex: 1; min-width: 0; }
-.fnchnotes { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.fnchnote { display: flex; align-items: center; gap: 12px; width: 100%; }
+.fnchnotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); justify-items: start; align-items: center; gap: 6px 14px; }
+.fnchnote { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
 .fnchnote .smallbtn { margin-left: auto; }
 .fnmove { stroke: var(--amber); stroke-width: 1.5; }
 .fncut { flex-direction: row; align-items: center; flex-wrap: wrap; }

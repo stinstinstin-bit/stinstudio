@@ -278,6 +278,10 @@
           <dl class="terms">
             <dt>Keys</dt>
             <dd>The lowest and highest key the channel plays: drag the ends of the bar over the keyboard. Notes outside are silent, which lets two channels split one keyboard (bass on the left, piano on the right). The keyboard at the bottom of the window dims the keys outside. <strong>All keys</strong> resets it.</dd>
+            <dt>Scale</dt>
+            <dd>Moves every note into a scale as it plays, so no key you press is out of key. <strong>Song's key</strong> follows the key in the toolbar, and changes with it (while the song has no key, notes play as they are); <strong>Own key</strong> picks one for this channel. A note outside the scale goes to the <strong>Nearest</strong> note in it, the next one <strong>Up</strong> or the next one <strong>Down</strong>. The notes in the Piano roll stay where you wrote them; to write in the key instead, use the Piano roll's Scale lock.</dd>
+            <dt>Chord</dt>
+            <dd>Plays a chord for every note: hold one key, or draw one note. Start from <strong>Minor 7</strong>, <strong>Major 7</strong>, <strong>Minor 9</strong>, <strong>Sus 4</strong>, <strong>House stab</strong> or <strong>Octave</strong>, then set each note's distance in semitones and its loudness, up to six added notes. With Scale on, the note you play moves into the key first and the chord keeps its shape on top of it: the parallel chords of house and techno. With the Arpeggiator on, the chord plays one note after another.</dd>
             <dt>One note at a time</dt>
             <dd>Switched on, the channel plays one note at a time: a new note stops the one sounding. <strong>Glide</strong> then makes a note that starts while the previous one is still held slide from its pitch to the new one over that time, without restarting the sound (play legato, or overlap the notes in the Piano roll); a note after a gap starts at its own pitch. Glide works on the built-in instruments; a plugin decides that itself.</dd>
             <dt>Stops other sounds</dt>
@@ -289,6 +293,7 @@
             <dt>Swing</dt>
             <dd>Delays this channel's off-beat notes, on top of the pattern's swing: a hi-hat can shuffle while the kick stays straight.</dd>
           </dl>
+          <p>The order is always the same: Scale, Chord, Keys, Arpeggiator, Repeat notes, One note at a time. Channels whose keys pick sounds instead of pitches (a drum rack, Pulse, a sliced sample) have no Scale or Chord.</p>
         </section>
 
         <section>
@@ -840,7 +845,7 @@
             <li>A parameter on a macro is moved by the macro alone. Automate the macro, or link it to a MIDI knob, from its right-click menu. Double-click its name to rename it.</li>
             <li><strong>Take the rack apart</strong> gives its notes and levels back to its channels, so it sounds the same.</li>
           </ul>
-          <p>A channel can be in one rack at a time, and a rack cannot hold another rack. The rack's own arpeggiator, mono and echo (the gear) work on notes in patterns, not on keys you play live.</p>
+          <p>A channel can be in one rack at a time, and a rack cannot hold another rack. The rack's own Scale and Chord (the gear) work on patterns and on keys you play; its arpeggiator, mono and echo work on notes in patterns only.</p>
           <p>Effects have racks too: see <a href="mix.html#effect-racks">Effect racks</a>.</p>
         </section>
 

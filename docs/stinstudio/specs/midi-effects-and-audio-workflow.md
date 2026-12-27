@@ -35,7 +35,12 @@ place, resample and non-destructive quantize — building on what Synkopa alread
    `groove.md`), applied at timeline build; notes keep their written positions.
 5. The Piano roll's editing and drawing do not change.
 
-## Proposed: Scale and Chord MIDI effects
+## Scale and Chord MIDI effects (built)
+
+As designed below, in `chanfunc.rs` (`voice`, `resolved`), with these additions: a drum rack, Pulse
+and a sliced sample skip both, since their keys pick sounds; a rack's own Scale and Chord also
+apply to live keys, and a chain channel's own to the notes its rack gives it; a slide note moves
+into the scale but brings no chord.
 
 ```rust
 // ChanFunc gains two fields (ChanFunc has #[serde(default)] and only `..` literals:

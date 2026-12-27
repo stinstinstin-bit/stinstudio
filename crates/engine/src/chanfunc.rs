@@ -591,9 +591,8 @@ impl Live {
     }
 
     /// A live key went down on channel `idx` (`ch`), playing into `dest`. `mch`: the MIDI channel
-    /// it came on. `len`: an audition's
-    /// length in seconds (it ends by itself), `None` for a key that comes up with
-    /// [`Self::key_up`]. Returns false when every slot is taken (the caller plays it plainly).
+    /// it came on. `len`: an audition's length in seconds (it ends by itself), `None` for a key
+    /// that comes up with [`Self::key_up`]. Returns false when every slot is taken (the caller plays it plainly).
     #[allow(clippy::too_many_arguments)]
     pub fn key_down(
         &mut self,
