@@ -20,7 +20,7 @@
 //! ```
 //!
 //! Scores count audio time, not wall time, so the detector behaves the same live, offline and
-//! in tests. Inserts that feed each other (a kick and the drum bus it goes into) are never
+//! in tests. A vocal never gives way to another sound, whichever is steadier. Inserts that feed each other (a kick and the drum bus it goes into) are never
 //! compared: one contains the other. Ignored pairs are not reported. Existing ducking
 //! sidechains are rechecked on their post-fader output.
 
@@ -84,6 +84,42 @@ pub struct Collision {
     pub overlap: f32,
     /// The protected insert's recent peak level in the range (dBFS): the fix keys on it.
     pub key_db: f32,
+}
+
+/// One sound that sticks out by itself: `insert` is `excess_db` louder in `lo`..`hi` Hz than in
+/// the bands around, muddy (200–500 Hz) or harsh (2–8 kHz), over all the time it sounds.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Spot {
+    pub insert: Id,
+    pub lo: f32,
+    pub hi: f32,
+    pub excess_db: f32,
+}
+
+/// Bands (centres) where too much is heard as mud, and as harshness.
+const SPOT_BANDS: [std::ops::RangeInclusive<usize>; 2] = [8..=12, 18..=24];
+/// A band sticks out from here on, and belongs to the same spot from half of it.
+const SPOT_DB: f32 = 6.0;
+/// Seconds an insert must have sounded before it is judged.
+const SPOT_S: f32 = 3.0;
+/// More than this over the bands around is a tone (a sine lead, a whistle): the sound itself.
+const SPOT_TONE_DB: f32 = 20.0;
+
+/// How far each band is above the bands 3 to 5 steps (an octave and more) to either side. Both
+/// sides count, so a sloping sound (dark, bright, cut off) has none.
+fn excess(db: &[f32; NB]) -> [f32; NB] {
+    std::array::from_fn(|k| {
+        let mean = |r: std::ops::Range<usize>| {
+            let n = r.len();
+            (n > 0).then(|| r.map(|j| db[j]).sum::<f32>() / n as f32)
+        };
+        let (below, above) = (mean(k.saturating_sub(5)..(k + 1).saturating_sub(3)), mean((k + 3).min(NB)..(k + 6).min(NB)));
+        match (below, above) {
+            (Some(a), Some(b)) if db[k] - a.max(b) >= SPOT_DB / 3.0 => db[k] - (a + b) / 2.0,
+            _ => 0.0,
+        }
+    })
 }
 
 /// What a mix assistant fix inserts: a dynamic EQ on `masker` keyed from `protect`.
@@ -152,6 +188,8 @@ struct Lane {
     sq: f64,
     n: u64,
     hop_sq: f64,
+    /// The band energies of those hops, summed ([`Detector::spots`]).
+    tone: [f64; NB],
 }
 
 /// A hop quieter than this (RMS, dBFS) is silence, left out of an insert's loudness.
@@ -171,6 +209,7 @@ impl Lane {
             sq: 0.0,
             n: 0,
             hop_sq: 0.0,
+            tone: [0.0; NB],
         }
     }
     fn loudest(&self) -> f32 {
@@ -249,6 +288,8 @@ pub struct Detector {
     /// `gives_way[a][b]`: lane `a` already ducks for an insert that feeds lane `b` (the 808 keyed
     /// from the kick, against the drum bus the kick goes into): the pair is not reported again.
     gives_way: Vec<Vec<bool>>,
+    /// By lane: a voice, which never gives way.
+    vocal: Vec<bool>,
     evals: u64,
     fft: Spectrum,
     raw: [f32; NB],
@@ -267,6 +308,7 @@ impl Detector {
             flags: HashMap::new(),
             reach: vec![],
             gives_way: vec![],
+            vocal: vec![],
             evals: 0,
             fft: Spectrum::new(sr),
             raw: [0.0; NB],
@@ -292,6 +334,7 @@ impl Detector {
             self.evals = 0;
         }
         self.pairs = compared_pairs(p);
+        self.vocal = p.inserts.iter().map(|m| crate::automix::role_in(p, m) == crate::automix::Role::Vocal).collect();
         let keyed: HashMap<_, _> = self
             .pairs
             .iter()
@@ -345,11 +388,15 @@ impl Detector {
                 lane.fed = 0;
                 // the hop counts toward the insert's loudness only while it sounds
                 let hop = std::mem::take(&mut lane.hop_sq);
-                if 10.0 * (hop / HOP as f64).max(1e-30).log10() > SOUNDING_DB as f64 {
+                let sounds = 10.0 * (hop / HOP as f64).max(1e-30).log10() > SOUNDING_DB as f64;
+                Self::analyse(&mut self.fft, &mut self.raw, lane, HOP as f32 / self.sr);
+                if sounds {
                     lane.sq += hop;
                     lane.n += HOP as u64;
+                    for (t, db) in lane.tone.iter_mut().zip(&self.raw) {
+                        *t += 10f64.powf(*db as f64 / 10.0);
+                    }
                 }
-                Self::analyse(&mut self.fft, &mut self.raw, lane, HOP as f32 / self.sr);
             }
         }
         // evaluate once every lane has a new hop
@@ -453,6 +500,32 @@ impl Detector {
             .collect()
     }
 
+    /// Single sounds that are muddy or harsh by themselves, worst first: at most one spot each per
+    /// insert. Inserts others feed (buses) are left out: the sound is reported where it comes from.
+    pub fn spots(&self) -> Vec<Spot> {
+        let bus = |k: usize| self.reach.iter().enumerate().any(|(a, r)| a != k && r.get(k) == Some(&true));
+        let mut out = vec![];
+        for (k, l) in self.lanes.iter().enumerate().skip(1) {
+            if (l.n as f32) < SPOT_S * self.sr || bus(k) {
+                continue;
+            }
+            let ex = excess(&std::array::from_fn(|b| (10.0 * (l.tone[b] / (l.n / HOP as u64) as f64).max(1e-14).log10()) as f32));
+            for r in SPOT_BANDS {
+                let Some(top) = r.clone().max_by(|&a, &b| ex[a].total_cmp(&ex[b])) else { continue };
+                if !(SPOT_DB..SPOT_TONE_DB).contains(&ex[top]) {
+                    continue;
+                }
+                let part = |b: &usize| ex[*b] >= SPOT_DB / 2.0;
+                let lo = (*r.start()..top).rev().take_while(part).last().unwrap_or(top);
+                let hi = (top + 1..=*r.end()).take_while(part).last().unwrap_or(top);
+                let edge = 2f32.powf(1.0 / 6.0);
+                out.push(Spot { insert: self.ids[k], lo: band_hz(lo) / edge, hi: band_hz(hi) * edge, excess_db: ex[top] });
+            }
+        }
+        out.sort_by(|a: &Spot, b| b.excess_db.total_cmp(&a.excess_db));
+        out
+    }
+
     pub fn collisions(&self) -> Vec<Collision> {
         let all = self.raw_collisions();
         let lane = |id: Id| self.ids.iter().position(|&x| x == id);
@@ -486,6 +559,14 @@ impl Detector {
             .iter()
             .filter_map(|(key, f)| {
                 let s = self.scores.get(key)?;
+                // the words come first: the other sound gives way (a sidechain already there, which
+                // the user set up, keeps its direction)
+                let voice = |k: usize| self.vocal.get(k) == Some(&true);
+                let f = if voice(f.masker) && !voice(f.protect) && !self.keyed.contains_key(key) {
+                    Flag { masker: f.protect, protect: f.masker }
+                } else {
+                    *f
+                };
                 let (mut top, mut best) = (0, -1.0);
                 for (k, &v) in s.iter().enumerate() {
                     if v > best {
@@ -583,6 +664,49 @@ mod tests {
         d.fft.run(&d.lanes[0], &mut out);
         assert!((out[10] - 0.0).abs() < 1.5, "band 10 reads {}", out[10]);
         assert!(out[16] < -40.0, "a far band reads {}", out[16]);
+    }
+
+    /// Noise through a bell of `gain` dB at `hz`, on insert 1, for 8 s.
+    fn noisy(hz: f32, gain: f32) -> Vec<Spot> {
+        let (sr, p) = (48000.0, Project::routed());
+        let mut d = Detector::new(sr);
+        d.configure(&p);
+        let mut bell = crate::dsp::Biquad::default();
+        bell.set(crate::dsp::FilterType::Peak, sr, hz, 2.0, gain);
+        let mut seed = 9u32;
+        let x: Vec<f32> = (0..(8.0 * sr) as usize)
+            .map(|_| {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                bell.tick(0.1 * (seed as f32 / u32::MAX as f32 * 2.0 - 1.0))
+            })
+            .collect();
+        d.push(1, &x);
+        assert!(d.levels().iter().any(|(id, _)| *id == p.inserts[1].id));
+        d.spots().into_iter().inspect(|s| assert_eq!(s.insert, p.inserts[1].id)).collect()
+    }
+
+    #[test]
+    fn a_harsh_or_muddy_sound_is_reported_and_an_even_one_is_not() {
+        assert_eq!(noisy(3000.0, 0.0), []);
+        let harsh = noisy(3000.0, 9.0);
+        assert_eq!(harsh.len(), 1, "{harsh:?}");
+        assert!(harsh[0].lo < 3000.0 && harsh[0].hi > 3000.0 && harsh[0].hi < 6000.0, "{harsh:?}");
+        assert!((6.0..11.0).contains(&harsh[0].excess_db), "{harsh:?}");
+        let muddy = noisy(300.0, 9.0);
+        assert!(muddy.len() == 1 && muddy[0].lo < 300.0 && muddy[0].hi > 300.0, "{muddy:?}");
+    }
+
+    #[test]
+    fn a_tone_or_a_sloping_sound_is_no_spot() {
+        let slope: [f32; NB] = std::array::from_fn(|k| if k < 12 { -20.0 } else { -20.0 - 4.0 * (k - 12) as f32 });
+        assert!(excess(&slope).iter().all(|e| *e < SPOT_DB), "{:?}", excess(&slope));
+        let (sr, p) = (48000.0, Project::routed());
+        let mut d = Detector::new(sr);
+        d.configure(&p);
+        d.push(1, &sine(3000.0, 0.3, sr, 8 * 48000, 0));
+        assert_eq!(d.spots(), []);
     }
 
     #[test]

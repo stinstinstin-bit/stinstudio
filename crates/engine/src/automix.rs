@@ -2,7 +2,8 @@
 //! (`Engine::mix_scan`: what collides and how loud each insert is while it sounds), the ops
 //! that fix every collision as the assistant's own fix does (the bass ducks under the kick),
 //! clear the low end off everything but the kick and the bass (the track's strip EQ high-pass,
-//! raised, never lowered) and set the faders to a house balance against the kick. No new
+//! raised, never lowered) and set the faders to a house balance against the kick. A vocal is
+//! never the one to give way (`masking` sees to it, live too), and has a level of its own. No new
 //! effect kind: the assistant's keyed EQ, the strip EQ and the fader.
 
 use serde_json::{json, Value};
@@ -19,6 +20,7 @@ pub enum Role {
     Top,
     Chords,
     Lead,
+    Vocal,
     Fx,
     Other,
 }
@@ -26,7 +28,10 @@ pub enum Role {
 pub fn role_of(name: &str) -> Role {
     let n = name.to_lowercase();
     let has = |w: &[&str]| w.iter().any(|x| n.contains(x));
-    if has(&["kick", "bd"]) && !has(&["bus"]) {
+    // first: a "Lead Vocal" or "Vox Chop" is a voice (a vocoder is usually played by a synth)
+    if has(&["vocal", "vox", "voc", "wokal", "вокал", "ad-lib", "adlib"]) && !has(&["vocod"]) {
+        Role::Vocal
+    } else if has(&["kick", "bd"]) && !has(&["bus"]) {
         Role::Kick
     } else if has(&["bass", "808", "sub", "reese", "wob"]) {
         Role::Bass
@@ -36,12 +41,21 @@ pub fn role_of(name: &str) -> Role {
         Role::Top
     } else if has(&["pad", "chord", "key", "piano", "organ", "stab", "rhodes"]) {
         Role::Chords
-    } else if has(&["lead", "pluck", "arp", "vocal", "vox", "synth", "melody"]) {
+    } else if has(&["lead", "pluck", "arp", "synth", "melody"]) {
         Role::Lead
     } else if has(&["fx", "riser", "sweep", "impact", "noise", "uplifter", "downlifter"]) {
         Role::Fx
     } else {
         Role::Other
+    }
+}
+
+/// [`role_of`] insert `m`, and where its name says nothing, a vocal when a voice was recorded on a
+/// track that plays into it (a take from the microphone names its track, `take_kind`).
+pub fn role_in(p: &Project, m: &crate::model::Insert) -> Role {
+    match role_of(&m.name) {
+        Role::Other if p.tracks.iter().any(|t| t.insert == m.id && role_of(&t.name) == Role::Vocal) => Role::Vocal,
+        r => r,
     }
 }
 
@@ -51,6 +65,8 @@ impl Role {
     fn target_db(self) -> f32 {
         match self {
             Role::Kick => 0.0,
+            // on top of everything but the kick: the words have to come through
+            Role::Vocal => -2.0,
             Role::Bass => -3.0,
             Role::Snare => -4.0,
             Role::Lead => -6.0,
@@ -100,19 +116,19 @@ pub fn auto_mix_ops(p: &Project, collisions: &[Collision], levels: &[(u64, f32)]
         .inserts
         .iter()
         .filter(|m| m.id != 0 && !bus(m.id))
-        .filter_map(|m| level(m.id).map(|l| (role_of(&m.name), l)))
+        .filter_map(|m| level(m.id).map(|l| (role_in(p, m), l)))
         .find(|(r, _)| *r == Role::Kick)
         .or_else(|| {
             p.inserts
                 .iter()
                 .filter(|m| m.id != 0 && !bus(m.id))
-                .filter_map(|m| level(m.id).map(|l| (role_of(&m.name), l)))
+                .filter_map(|m| level(m.id).map(|l| (role_in(p, m), l)))
                 .max_by(|a, b| a.1.total_cmp(&b.1))
         });
     let mut moved = Vec::new();
     let mut cut = Vec::new();
     for m in p.inserts.iter().filter(|m| m.id != 0 && !bus(m.id)) {
-        let role = role_of(&m.name);
+        let role = role_in(p, m);
         let mut n = m.clone();
         if let (Some((rr, rl)), Some(l)) = (reference, level(m.id)) {
             let want = (role.target_db() - rr.target_db()) - (l - rl);
@@ -205,5 +221,60 @@ mod tests {
         assert_eq!(role_of("Chords"), Role::Chords);
         assert_eq!(role_of("Lead Pluck"), Role::Lead);
         assert_eq!(role_of("Drum Bus"), Role::Other);
+        for n in ["Lead Vocal", "Vox", "Voc Double", "Wokal 2", "Rage Ad-lib"] {
+            assert_eq!(role_of(n), Role::Vocal, "{n}");
+        }
+        assert_ne!(role_of("Vocoder Synth"), Role::Vocal);
+    }
+
+    #[test]
+    fn a_track_a_voice_was_recorded_on_makes_its_mixer_track_a_vocal() {
+        let mut p = Project::routed();
+        let ins = p.tracks[1].insert;
+        p.inserts.iter_mut().find(|m| m.id == ins).unwrap().name = "Insert 2".into();
+        let role = |p: &Project| role_in(p, p.insert(ins).unwrap());
+        assert_eq!(role(&p), Role::Other);
+        p.tracks[1].name = crate::take_kind::TakeRole::Vocal.track_base_name().into();
+        assert_eq!(role(&p), Role::Vocal);
+    }
+
+    /// A held voice against a stuttering lead: the lead is the more transient of the two, so the
+    /// steadier voice would give way. It is the lead that ducks, listening to the voice.
+    #[test]
+    fn a_vocal_never_ducks_for_a_lead() {
+        const SR: f32 = 48000.0;
+        let heard = |names: [&str; 2]| {
+            let mut p = Project::routed();
+            p.inserts.iter_mut().for_each(|m| m.fx.clear()); // no ducking set up yet
+            p.inserts[1].name = names[0].into();
+            p.inserts[2].name = names[1].into();
+            let mut d = crate::masking::Detector::new(SR);
+            d.configure(&p);
+            let tone = |i: usize, f: f32| (std::f32::consts::TAU * f * i as f32 / SR).sin();
+            let n = (8.0 * SR) as usize;
+            let voice: Vec<f32> = (0..n).map(|i| 0.3 * tone(i, 2500.0)).collect();
+            let lead: Vec<f32> = (0..n).map(|i| 0.7 * tone(i, 2540.0) * (-((i % 24_000) as f32) / 4_000.0).exp()).collect();
+            for at in (0..n).step_by(512) {
+                let to = (at + 512).min(n);
+                for lane in 1..p.inserts.len() {
+                    match lane {
+                        1 => d.push(1, &voice[at..to]),
+                        2 => d.push(2, &lead[at..to]),
+                        _ => d.push(lane, &vec![0.0; to - at]),
+                    }
+                }
+            }
+            (p, d.collisions())
+        };
+        let (p, found) = heard(["Pad", "Pluck"]);
+        assert_eq!((found[0].masker, found[0].protect), (p.inserts[1].id, p.inserts[2].id), "without a voice the steadier one ducks");
+        let (p, found) = heard(["Vox", "Lead"]);
+        let (vox, lead) = (p.inserts[1].id, p.inserts[2].id);
+        let (ops, _) = auto_mix_ops(&p, &found, &[]);
+        let eqs: Vec<_> =
+            ops.iter().filter_map(|o| if let Op::PutFx { insert_id, fx, .. } = o { Some((*insert_id, fx.key)) } else { None }).collect();
+        assert_eq!(eqs, [(lead, Some(vox))]);
+        // the threshold is set by how loud the voice is there (0.3 = -10.5 dBFS), not the lead
+        assert!((found[0].key_db + 10.5).abs() < 1.0, "{}", found[0].key_db);
     }
 }
