@@ -55,6 +55,16 @@ velocity shaping; separate control-port traffic never reaches the instrument. Gl
 transport bindings live in `settings.json`. The main UI runs the same commands as the
 toolbar; existing project/global parameter CCs take priority on shared inputs.
 
+### Controller setups
+
+`crates/midi-in/src/surface.rs` holds the protocol tables of the known controllers as pure
+functions (port names, decoding, lights), each citing its document. `app/src/controllers.rs`
+opens their ports on its own watcher thread, never the audio thread, and only while the setup
+is on (`controllers` in `settings.json`). A port the keyboard already uses is heard through
+the MIDI input's `tap`, after learned transport buttons and linked CCs. The UI
+(`ui/src/state/controllers.ts`) runs the presses and sends one frame per controller: its
+lights and the note of each pad, which the app then plays without asking the UI.
+
 ## Data model
 
 `crates/engine/src/model.rs` is the source of truth; JSON is camelCase. A

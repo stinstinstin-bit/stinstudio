@@ -77,6 +77,7 @@
       </header>
       <nav class="contents" aria-label="On this page">
         <a href="#keyboard">Connect a controller</a>
+        <a href="#controllers">Ready-made controller setups</a>
         <a href="#midi-learn">Link a hardware knob</a>
         <a href="#midi-maps">Manage every link</a>
         <a href="#midi-transport">Play and record from hardware</a>
@@ -153,6 +154,39 @@
           <p>Press <kbd>Ctrl</kbd> + <kbd>T</kbd> or click <strong>Typing piano</strong> in the toolbar. The bottom letter row plays from C4 (<kbd>Z</kbd> = C4, <kbd>S</kbd> = C♯4, <kbd>X</kbd> = D4…) and the top row an octave higher, starting at <kbd>Q</kbd>. <kbd>Page Up</kbd> and <kbd>Page Down</kbd> change the octave. While it is on, those letters play notes instead of running their shortcuts, so turn it off when you are done. It stays on or off the way you left it the next time you start Synkopa.</p>
           <p><strong>Play only notes of the song's scale:</strong> right-click <strong>Typing piano</strong> and choose <strong>Song scale</strong>. Every key then plays a note of the song key (set it on the key badge next to the BPM), so no key plays a wrong note. Each letter row climbs the scale from its root: in A minor, <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd>… play A B C D…, the <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> row starts an octave higher and the <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> row two octaves higher. Pentatonics, Blues and the modes work the same way, and the layout follows the song key when you change it. With no song key it plays C major. <strong>Piano layout</strong> in the same menu brings every note back.</p>
           <p>The letters keep playing while a plugin's own window is in front (on Windows and macOS), unless you lit the keyboard button in its header to give that plugin every key: see <a href="instruments.html#plugin-window-keys">Play and use shortcuts while a plugin window is in front</a>.</p>
+        </section>
+
+        <section>
+          <h2 id="controllers">Ready-made controller setups</h2>
+          <p>Plug in a controller StinStudio knows and it can work without linking anything:</p>
+          <ol>
+            <li>Open <strong>File → MIDI mappings…</strong>. The controller is listed under
+              <strong>Controllers</strong>, with a short note on what its pads and knobs do.</li>
+            <li>Switch it on. StinStudio remembers the choice, and picks the setup up again when you
+              unplug the controller and plug it back in.</li>
+          </ol>
+          <ul>
+            <li><strong>Novation Launchpad Mini MK3, X and Pro MK3; Ableton Push 1 and 2.</strong>
+              The pads launch the clips of the Session view, the scene buttons whole scenes, and the
+              lights show which clips are there, waiting and playing. An empty pad stops its track.
+              Notes mode turns the pads into the notes of the song's key for the selected channel;
+              up and down change the octave. On the Launchpad Mini and X, the four top buttons after
+              the arrows are clips, notes, play and record, and the bottom button of the right
+              column stops all clips. Push's knobs turn the main controls of the selected
+              instrument, or the eight macros of its rack. Push 2's screen stays dark.</li>
+            <li><strong>Akai APC mini, APC mini mk2, APC40 and APC40 mkII.</strong> The pads launch
+              clips and the faders set the mixer volumes and the master. The APC40 also has play,
+              stop and record, and its device knobs turn the selected instrument or rack.</li>
+            <li><strong>Novation Launchkey MK3, MK4 and Mini MK4; Akai MPK Mini mk3.</strong> The
+              pads play your drum rack, or the selected channel when the song has none, and the
+              knobs turn the selected instrument or rack. On a Launchkey, play and record work, the
+              track buttons pick the next or previous instrument, and faders, where it has them, set
+              the mixer. The MPK Mini needs its factory program. Its play buttons are not part of
+              the setup; learn them <a href="#midi-transport">under Transport</a>.</li>
+          </ul>
+          <p>A fader or knob waits until it passes the value on screen, so nothing jumps when you
+            touch it. Links and buttons you learned yourself always win over a setup. Switching a
+            setup off, or closing StinStudio, turns the lights off again.</p>
         </section>
 
         <section>
