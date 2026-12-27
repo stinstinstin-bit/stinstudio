@@ -12,7 +12,7 @@ import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { t } from '../lib/i18n';
 import { loadErrorClause, TOTAL_BEATS, VOL_UNITY, type Channel, type Op } from '../api/types';
 import { clamp, panText, volText } from '../lib/format';
-import { barsText, channelStepsOf, clearChannel, copyChannelNotes, gridW, pasteChannelNotes, panOf, posAt, stepAt, stepX, stepsIn, keyOf, laneStepsOf, loopModeOf, loopStepsOf, notesText, barOf, rotate, setKeyAt, setPanAt, setShiftAt, setStep, setVelAt, shiftOf, MAX_SHIFT, stepsOf, type ChannelClip } from '../lib/pattern';
+import { barsText, channelStepsOf, clearChannel, copyChannelNotes, gridW, pasteChannelNotes, panOf, posAt, stepAt, stepX, stepsIn, keyOf, laneStepsOf, loopModeOf, loopStepsOf, notesText, barOf, rotate, setKeyAt, setPanAt, setShiftAt, setStep, setVelAt, shiftOf, MAX_SHIFT, stepsOf } from '../lib/pattern';
 import { moveIndex, rackRows, rackMoveIndex, rackSnapWidth } from '../lib/rack';
 import { noteName } from '../lib/pitch';
 import { isRack } from '../lib/stinRack';
@@ -47,6 +47,8 @@ import { insertBoxClick, insertBoxDown, wheelInsert } from '../ui/InsertPicker';
 import { ChannelLed, toggleChannelWindow } from './ChannelWindow';
 import { rackHints } from '../state/guide';
 import { drawKeyGraph, drawLane, drawRack, drawRackHead, handleShown, handleX, laneCellAt, type LaneHandle, type LaneRow, type RackGeo, laneColor } from './patternDraw';
+import { rackClip, setRackClip } from '../state/noteClipboard';
+import { whenLooked } from '../state/songClipboard';
 import { addChannelMenu, chanMenu, chanInsertChoice, insertMenu, insLabel, insTitle, loopAllMenu, patGeom, PatternChip, setLaneLength, toggleLoopAll, useSize } from './patternShared';
 
 const GRAPH_H = 92;
@@ -55,8 +57,6 @@ const GRAPH_ICON = 'M3 20V9 M9 20V4 M15 20v-7 M21 20V7';
 const LOOP_ICON = 'M17 2l4 4-4 4 M3 11V9a3 3 0 0 1 3-3h15 M7 22l-4-4 4-4 M21 13v2a3 3 0 0 1-3 3H3';
 /** Key graph range around the channel's root (FL's note pitch graph: ± one octave). */
 const KEY_SPAN = 12;
-/** The rack's clipboard (Ctrl+C / X / V): one channel's notes, kept apart from the playlist's clips. */
-let rackClip: ChannelClip | null = null;
 
 /** The Channel Rack window (shown while `U.rackWin` is set and the project has a pattern). `docked`: laid out left of the Playlist. */
 /**
@@ -525,14 +525,17 @@ function Rack(props: { z: number; docked?: boolean }) {
     const p = pt();
     const notes = rawOf(p).notes;
     if (k === 'v') {
-      if (!rackClip) { say(t('b.rk.clipEmpty')); return; }
-      commit([putNotes(p, pasteChannelNotes(notes, c.id, rackClip))], t('b.rk.gestPaste'));
-      say(t('b.rk.pasted', { notes: notesText(rackClip.length), name: c.name, pat: p.name }));
+      whenLooked(() => {
+        const clip = rackClip.notes;
+        if (!clip) { say(t('b.rk.clipEmpty')); return; }
+        commit([putNotes(p, pasteChannelNotes(rawOf(p).notes, c.id, clip))], t('b.rk.gestPaste'));
+        say(t('b.rk.pasted', { notes: notesText(clip.length), name: c.name, pat: p.name }));
+      });
       return;
     }
     const clip = copyChannelNotes(notes, c.id);
     if (!clip.length) { say(t('b.rk.noNotes', { name: c.name, pat: p.name })); return; }
-    rackClip = clip;
+    setRackClip(clip);
     if (k === 'x') commit([putNotes(p, clearChannel(notes, c.id))], t('b.rk.gestCut'));
     say(t(k === 'x' ? 'b.rk.cut' : 'b.rk.copied', { notes: notesText(clip.length), name: c.name, pat: p.name }));
   };
@@ -541,7 +544,7 @@ function Rack(props: { z: number; docked?: boolean }) {
     if (!isChannelSelected(c.id)) selectChannel(c.id);
     chanMenu(c, e.clientX, e.clientY, [
       { t: 'item', label: t('b.rk.copyNotes'), kbd: 'Ctrl+C', disabled: !rows().get(c.id)?.notes.length, act: () => editClipboard(c, 'c') },
-      { t: 'item', label: t('b.rk.gestPaste'), kbd: 'Ctrl+V', disabled: rackClip == null, act: () => editClipboard(c, 'v') },
+      { t: 'item', label: t('b.rk.gestPaste'), kbd: 'Ctrl+V', disabled: rackClip.notes == null, act: () => editClipboard(c, 'v') },
     ]);
   };
   let shiftPreview: ReturnType<typeof rowPreview> | undefined;

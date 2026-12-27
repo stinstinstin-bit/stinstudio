@@ -1759,6 +1759,16 @@ track's insert, like a routed channel: the track still mutes it and scales it wi
 (`rt.rs` mixes it straight into that insert's input). Removing the insert sends the clip back to its
 track. `Project::clip_insert` resolves where a clip is heard.
 
+### Copying between two running copies
+
+A copy in the Piano roll, the Channel Rack or the Playlist also goes on the system clipboard under
+the app's own type (`app/src/song_clipboard.rs`: `song_clip_write`, `song_clip_read`; macOS and
+Linux, Windows runs one copy). When a window gets the focus `state/songClipboard.ts` looks there and
+takes over what another copy left. `lib/songClip.ts` reads it field by field (it is untrusted) and
+plans the ops: same-named channels, identical patterns and the same audio files are reused, missing
+files are imported from their path (local audio files only), missing channels become synths. Clips go
+through the engine before they show. Automation clips do not travel: they name the other song's knobs.
+
 ### Playlist markers
 
 `project.markers` (`[{id, at, name, color?}]`, absent when empty so older builds read the file unchanged)

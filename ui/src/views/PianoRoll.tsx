@@ -52,6 +52,7 @@ import { WindowBoundary } from '../ui/PanelBoundary';
 import { midiHeld } from '../state/midi';
 import { typingHeld } from '../state/typingKeys';
 import { noteClip, setNoteClip } from '../state/noteClipboard';
+import { whenLooked } from '../state/songClipboard';
 import { addFrameTask, fitCanvas, fonts, Layer } from '../ui/frameLoop';
 import { dprOf, winOf } from '../ui/surfaces';
 import { Icon } from '../ui/icons';
@@ -1003,6 +1004,28 @@ function Roll(props: { z: number; docked?: boolean }) {
     openMenu(r.left, r.bottom + 4, vs.map(v => ({ t: 'item' as const, label: vocalName(v.id), act: () => toVocal(v.id) })));
   };
   const moveSelToPattern = () => { const idx = [...sel()]; setSel(new Set<number>()); moveNotesToNewPattern(pt(), idx); };
+  /** Ctrl+V: the note clipboard into the channel. */
+  const pasteNotes = () => {
+    const clip = noteClip.notes; if (!clip.length) return;
+    const a = noteClip.from ?? Math.min(...clip.map(n => n.step)), b = Math.max(...clip.map(n => n.step + n.len));
+    // FL: copied notes keep their time, so a bar copied to another pattern or channel lands on the same
+    // bar (out of view: on the first bar shown) and arrives selected, to drag. Notes handed over by the
+    // pitch editor (`at` set) still start where it says and chain on.
+    let at = noteClip.at ?? pasteStart(a, hRange().pos, hRange().len);
+    // a paste exactly onto the notes it copied (Ctrl+C, Ctrl+V in place) would stack invisible doubles:
+    // it goes a whole bar on past the block instead, like FL's paste after its source
+    // the channel's notes by place, so each candidate bar costs O(copied), not O(copied × notes)
+    const key = (step: number, n: Note) => `${Math.round(step * 1e6)}|${Math.round(n.len * 1e6)}|${n.p ?? null}`;
+    const cid = ch().id, here = new Set(notesRaw().filter(o => o.ch === cid).map(o => key(o.step, o)));
+    const lands = (from: number) => clip.every(n => here.has(key(n.step - a + from, n)));
+    for (let guard = 0; guard < 64 && lands(at); guard++) at += Math.max(1, Math.ceil((b - a) / 16 - 1e-9)) * 16;
+    const copies = clip.map(n => ({ ...n, ch: ch().id, step: n.step - a + at }));
+    const base = notesRaw().length;
+    commitNotes([...notesRaw(), ...copies], t('b.pe.pasteNotes')); setSel(new Set(copies.map((_, j) => base + j)));
+    // the next paste chains on: right after the block, or a whole bar on when the block keeps its place in the bar
+    if (noteClip.at != null) noteClip.at = at + (noteClip.from != null ? Math.max(1, Math.ceil((b - a) / 16 - 1e-9)) * 16 : b - a);
+    say(t('b.pe.pastedX', { x: notesText(copies.length) }));
+  };
   const onKey = (e: KeyboardEvent) => {
     // an open dialog owns the keyboard (the harmonize dialog lives in this window): its keys
     // must never edit the notes behind it — Escape/Tab stay with the modal helper
@@ -1127,25 +1150,7 @@ function Roll(props: { z: number; docked?: boolean }) {
       return;
     }
     if (primaryOnly && k === 'v') {
-      stop(); const clip = noteClip.notes; if (!clip.length) return;
-      const a = noteClip.from ?? Math.min(...clip.map(n => n.step)), b = Math.max(...clip.map(n => n.step + n.len));
-      // FL: copied notes keep their time, so a bar copied to another pattern or channel lands on the same
-      // bar (out of view: on the first bar shown) and arrives selected, to drag. Notes handed over by the
-      // pitch editor (`at` set) still start where it says and chain on.
-      let at = noteClip.at ?? pasteStart(a, hRange().pos, hRange().len);
-      // a paste exactly onto the notes it copied (Ctrl+C, Ctrl+V in place) would stack invisible doubles:
-      // it goes a whole bar on past the block instead, like FL's paste after its source
-      // the channel's notes by place, so each candidate bar costs O(copied), not O(copied × notes)
-      const key = (step: number, n: Note) => `${Math.round(step * 1e6)}|${Math.round(n.len * 1e6)}|${n.p ?? null}`;
-      const cid = ch().id, here = new Set(notesRaw().filter(o => o.ch === cid).map(o => key(o.step, o)));
-      const lands = (from: number) => clip.every(n => here.has(key(n.step - a + from, n)));
-      for (let guard = 0; guard < 64 && lands(at); guard++) at += Math.max(1, Math.ceil((b - a) / 16 - 1e-9)) * 16;
-      const copies = clip.map(n => ({ ...n, ch: ch().id, step: n.step - a + at }));
-      const base = notesRaw().length;
-      commitNotes([...notesRaw(), ...copies], t('b.pe.pasteNotes')); setSel(new Set(copies.map((_, j) => base + j)));
-      // the next paste chains on: right after the block, or a whole bar on when the block keeps its place in the bar
-      if (noteClip.at != null) noteClip.at = at + (noteClip.from != null ? Math.max(1, Math.ceil((b - a) / 16 - 1e-9)) * 16 : b - a);
-      say(t('b.pe.pastedX', { x: notesText(copies.length) }));
+      stop(); whenLooked(pasteNotes);
       return;
     }
     // FL: Ctrl+D deselects (Ctrl+B duplicates)

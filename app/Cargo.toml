@@ -79,6 +79,11 @@ wave-video.workspace = true
 tauri-plugin-single-instance = "2.5"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Diagnostics_Debug", "Win32_System_Threading"] }
 
+# The system clipboard (src/song_clipboard.rs), through the bindings wave-plugin-windows uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSString"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard"] }
+
 # Plugin windows on Linux: GTK's glib loop runs them and the plugins' IRunLoop; the main
 # window's X11 id keeps them above it (the versions Tauri itself uses).
 [target.'cfg(target_os = "linux")'.dependencies]

@@ -24,6 +24,9 @@ import { loadPreset as loadPresetFx, newFx, presetInfo, presetList } from '../li
 import { snapName, snapRes } from '../lib/snap';
 import { samePath } from '../lib/paths';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
+import { clipsClip, localAudio, missingSources, planClips, sameSource, type ClipsClip } from '../lib/songClip';
+import { newSynthChannel } from '../lib/synth';
+import { shareClip, takeClips, whenLooked } from './songClipboard';
 import { groupOps, regroupCopies, ungroupOps, withGroups } from '../lib/clipGroups';
 import { groupHeads, groupLanes, leads, planStep, planTrackMove, reorderTrackOps, setFolded, toggleGroupAbove } from '../lib/trackGroups';
 import { keyError } from '../lib/routing';
@@ -33,7 +36,7 @@ import { MASTER_TARGETS } from '../lib/master';
 import { acceptReply, commit, endWheelGestures, enqueue, inGesture, projectRevision, resync } from './edit';
 import { flushNotebook } from './notebook';
 import { clearPeaks } from './peaks';
-import { forgetAuditioned, modePattern, openRack, patMode, setPatMode, stopPreview, togglePreview } from './pattern';
+import { addChannelOps, forgetAuditioned, modePattern, openRack, patMode, setPatMode, stopPreview, togglePreview } from './pattern';
 import { allocId, anyTrackSolo, findFx, heardInserts, insName, plain, rawOf, S, setTransport } from './store';
 import { say, setU, shiftTakesOpen, tucked, U, type SampleTarget } from './ui';
 import { dismissNotice, notify } from './notice';
@@ -574,7 +577,10 @@ function selClips(ids: readonly Id[] = U.sel): Clip[] {
 let clipboard: Clip[] = [];
 /** Where Ctrl+V puts the next copy: right after the copied block, then after each paste (chains like the piano roll). */
 let pasteAt: number | null = null;
-export const hasClipboard = () => clipboard.length > 0;
+/** Clips another running copy of the app copied: the next paste brings them into this song. */
+let handedOver: ClipsClip | null = null;
+takeClips('clips', c => { handedOver = c; });
+export const hasClipboard = () => clipboard.length > 0 || handedOver != null;
 
 /** Delete / Backspace with envelope points selected: they go (one undo step; one point always stays). */
 export function deleteAutoPoints() {
@@ -602,9 +608,12 @@ export function duplicate() {
   setU('sel', copies.map(c => c.id));
   say(t('d.act.duplicated', { n: copies.length }));
 }
-export function copy() { const cs = selClips(); if (!cs.length) return; clipboard = cs; pasteAt = clipBounds(cs).end; say(t('d.act.copied', { n: cs.length })); }
+export function copy() { const cs = selClips(); if (!cs.length) return; clipboard = cs; pasteAt = clipBounds(cs).end; handedOver = null; shareClip(clipsClip(rawOf(S.project), cs)); say(t('d.act.copied', { n: cs.length })); }
 export function cut() { copy(); delIds(U.sel); }
 export function paste(at?: { beat: number; track: number }) {
+  whenLooked(() => { if (handedOver) void pasteHandedOver(handedOver, at); else pasteHere(at); });
+}
+function pasteHere(at?: { beat: number; track: number }) {
   if (!clipboard.length) return;
   const beat = at ? at.beat : pasteAt ?? U.start;
   const copies = regroupCopies(pasteClips(clipboard, beat, at ? at.track : null, S.project.tracks.length, allocId), allocId);
@@ -612,6 +621,38 @@ export function paste(at?: { beat: number; track: number }) {
   commit([{ op: 'putClips', clips: copies }], t('d.act.op.paste'));
   setU('sel', copies.map(c => c.id));
   say(t('d.act.pasted', { n: copies.length, pos: fmtPos(beat, sigs()) }));
+}
+let bringing = false;
+/** Pastes another song's clips: audio files this song lacks are imported (the paste is the undo step), then its
+ *  patterns, takes and missing channels come along with the clips. The engine checks it all before it shows; from
+ *  then on Ctrl+V repeats the clips as they are here. */
+async function pasteHandedOver(from: ClipsClip, at?: { beat: number; track: number }) {
+  if (bringing) return; // a second Ctrl+V while the files load
+  bringing = true;
+  const project = projectInstanceId(), beat = at ? at.beat : U.start;
+  try {
+    const files = missingSources(S.project, from).filter(s => localAudio(s.path));
+    const got = new Map<Id, Id>();
+    for (const s of files) {
+      const id = (await enqueue(() => be().importAudio({ paths: [s.path], step: false }))).sourceIds[0];
+      if (id != null) got.set(s.id, id);
+    }
+    if (files.length) await resync();
+    // another project was opened, or something else copied, meanwhile
+    if (project !== projectInstanceId() || handedOver !== from) return;
+    for (const s of from.sources) { const id = got.has(s.id) ? null : sameSource(S.project, s); if (id != null) got.set(s.id, id); }
+    const cat = S.catalog?.synth, p = rawOf(S.project);
+    if (!cat) return;
+    const plan = planClips(p, from, got, allocId, c => ({ ...newSynthChannel(cat, allocId(), null, c.color), name: c.name || 'Synth' }), made => addChannelOps(made));
+    if (!plan.clips.length) { say(t('d.act.pasteLost', { n: plan.lost })); return; }
+    const copies = regroupCopies(pasteClips(plan.clips, beat, at ? at.track : null, p.tracks.length, allocId), allocId);
+    await enqueue(() => be().applyOps([...plan.ops, { op: 'putClips', clips: copies }], { label: t('d.act.op.paste') }));
+    await resync();
+    if (handedOver === from) { handedOver = null; clipboard = copies; pasteAt = clipBounds(copies).end; }
+    setU('sel', copies.map(c => c.id));
+    say([t('d.act.pasted', { n: copies.length, pos: fmtPos(beat, sigs()) }),
+      ...(plan.lost ? [t('d.act.pasteLost', { n: plan.lost })] : []), ...(plan.made.length ? [t('d.act.pasteMade', { names: plan.made.join(', ') })] : [])].join(' · '));
+  } catch (e) { void resync(e); } finally { bringing = false; }
 }
 /** Playlist resize mode: trim ↔ stretch (Shift+M, the switch in the playlist's corner). */
 export function toggleStretchMode() {

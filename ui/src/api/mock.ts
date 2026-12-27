@@ -4869,6 +4869,10 @@ export class MockBackend implements Backend {
   /** Test hook: the last new-issue link the UI asked for. */
   lastNewIssue: { title: string; body: string; fallback: string } | null = null;
   async openNewIssue(title: string, body: string, fallback: string) { this.lastNewIssue = { title, body, fallback }; }
+  /** The clipboard two copies of the app would share. */
+  songClip: string | null = null;
+  async songClipWrite(text: string) { this.songClip = text; }
+  async songClipRead() { return this.songClip; }
   /** A project opened without plugins: its own plugins (slot, format, role, class id, path — the
    *  engine's key) still held; a plugin added afterwards is not among them. Empty: no hold. */
   private held = new Set<string>();
