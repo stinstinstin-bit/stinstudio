@@ -172,7 +172,7 @@ describe('detaching a panel', () => {
 
     setTypingOn(true);
     try {
-      const pressNote = () => popup.dispatchEvent(new popup.KeyboardEvent('keydown', { key: 'z', code: 'KeyZ' }));
+      const pressNote = () => popup.dispatchEvent(new popup.KeyboardEvent('keydown', { key: 'a', code: 'KeyA' }));
       pressNote();
       expect(typingHeld()).toHaveLength(1);
       popup.dispatchEvent(new popup.Event('blur'));

@@ -1492,6 +1492,13 @@ async fn note_audition(app: St<'_>, ch: u64, key: Option<u8>, vel: Option<f32>, 
 
 /// Computer keyboard as a piano: key down / up on a Channel Rack channel.
 /// Handle these IPC calls in order, including when a plugin window releases keys on blur.
+/// The computer keyboard's sustain pedal (Tab while it plays notes).
+#[tauri::command]
+fn typing_sustain(app: St<'_>, down: bool) -> R<()> {
+    app.engine.typing_sustain(down);
+    Ok(())
+}
+
 #[tauri::command]
 fn typing_note(app: St<'_>, ch: u64, key: u8, vel: Option<f32>, on: bool) -> R<()> {
     app.engine.typing_note(ch, key, vel.unwrap_or(0.8), on);
@@ -1626,8 +1633,10 @@ async fn midi_list_devices(app: St<'_>) -> R<Vec<MidiDevice>> {
 async fn midi_select_device(app: St<'_>, id: Option<String>) -> R<MidiStatus> {
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
+        a.midi.set_auto(id.is_some());
         let st = a.midi.select(id.as_deref(), None);
         let mut s = a.settings.lock();
+        s.midi_none = id.is_none();
         s.midi_device = st.selected.clone();
         s.save();
         st
@@ -2541,17 +2550,18 @@ async fn plugin_editor(
 /// plugin window too (`plugin-key`), unless that window sends its keys to the plugin.
 /// `scale`: the song scale layout, whose middle letter row plays too.
 #[tauri::command]
-fn plugin_typing_keys(app: St<'_>, on: bool, scale: Option<bool>) {
-    let scale = scale.unwrap_or(false);
+fn plugin_typing_keys(app: St<'_>, on: bool, scale: Option<bool>, straight: Option<bool>) {
+    let (scale, straight) = (scale.unwrap_or(false), straight.unwrap_or(false));
     wave_plugin_windows::set_typing_keyboard(on);
     wave_plugin_windows::set_scale_layout(scale);
+    wave_plugin_windows::set_straight_layout(straight);
     // plugins in separate processes answer keys in their own windows: off the caller's thread,
     // so a stuck host holds up nothing
     let hosts = app.plugins.isolated_hosts();
     if !hosts.is_empty() {
         std::thread::spawn(move || {
             for h in hosts {
-                let _ = h.ui(json!({ "op": "keys", "typing": on, "scale": scale }), plugins::WINDOW_CALL_TIMEOUT);
+                let _ = h.ui(json!({ "op": "keys", "typing": on, "scale": scale, "straight": straight }), plugins::WINDOW_CALL_TIMEOUT);
             }
         });
     }
@@ -3201,6 +3211,7 @@ pub fn run(project_arg: Option<&str>) {
             preview_stop,
             note_audition,
             typing_note,
+            typing_sustain,
             pattern_play,
             session_launch,
             session_launch_scene,
@@ -3445,6 +3456,13 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
                     e1.midi_event(m);
                     // nothing listens unless a learn is armed: no webview event per controller move
                     if !CC_LEARN_ARMED.load(std::sync::atomic::Ordering::Relaxed) {
+                        // (but one nothing else takes: it moves what is on screen, see
+                        // `ui/src/state/anyKeyboard.ts`; pedals and expression keep their meaning)
+                        if let (MidiMsg::Controller { ch, cc, value }, Some(h)) = (m, ev3.get()) {
+                            if cc < 120 && !matches!(cc, 0 | 2 | 11 | 32 | 64..=69 | 96..=101) && !e1.cc_is_bound(cc) {
+                                let _ = h.emit("midi-move", json!({ "cc": cc, "value": value, "channel": ch }));
+                            }
+                        }
                         return;
                     }
                     let learnable = match m {
@@ -3654,6 +3672,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         let settings = a.settings.lock();
         // Open the keyboard before a separately configured control port, so an explicit
         // choice of that same port never creates a second connection.
+        a.midi.set_auto(!settings.midi_none);
         if let Some(d) = &settings.midi_device {
             a.midi.select(Some(&d.id), Some(&d.name));
         }

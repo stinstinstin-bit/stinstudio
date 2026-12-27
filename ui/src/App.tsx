@@ -47,6 +47,7 @@ import { ProjectInfo } from './views/ProjectInfo';
 import { midiStatus, startMidi } from './state/midi';
 import { maintainTransportLearn, startMidiTransport } from './state/midiTransport';
 import { startControllers } from './state/controllers';
+import { startAnyKeyboard } from './state/anyKeyboard';
 import { cancelCcLearn, ccLearning, startCcLearn } from './state/ccLearn';
 import { pluginKeyEvent, releaseAll, setTypingOn, syncTypingToPlugins, typingDown, typingOn, typingUp } from './state/typingKeys';
 import { chanWin, closeChannelWindow, toggleChannelWindow } from './views/ChannelWindow';
@@ -378,6 +379,7 @@ export function App() {
     startMidi();
     onCleanup(startMidiTransport());
     onCleanup(startControllers());
+    onCleanup(startAnyKeyboard());
     startCcLearn();
     // the global MIDI links (they survive projects): load the app-level list once; a
     // failed read leaves it empty and the mappings manager explains how learn works

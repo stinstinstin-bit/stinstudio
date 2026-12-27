@@ -1,10 +1,14 @@
 import { For, Show } from 'solid-js';
 import { t } from '../lib/i18n';
+import { forgetPlaces } from '../state/anyKeyboard';
+import { midiStatus } from '../state/midi';
 import { controllers, legendOf, refreshControllers, setController } from '../state/controllers';
 
 /** The known controllers that are plugged in: one switch each and what its pads and knobs do. */
 export function ControllerSetups() {
   refreshControllers();
+  /** A keyboard with no setup of its own: its knobs take their places by themselves. */
+  const plainKeyboard = () => { const d = midiStatus()?.connected; return d && !controllers().some(c => c.keyboard?.id === d.id || c.id === d.id) ? d : null; };
   return (
     <section class="mt-section" data-controllers>
       <b class="ctl-title">{t('d.ctl.title')}</b>
@@ -26,6 +30,13 @@ export function ControllerSetups() {
         )}</For>
         <div class="mt-hint ctl-text">{t('d.ctl.wins')}</div>
       </Show>
+      <Show when={plainKeyboard()}>{d => (
+        <div data-any-keyboard>
+          <div class="mm-row mt-row"><span class="mt-binding">{d().name}</span>
+            <button class="smallbtn" title={t('d.any.how')} onClick={() => forgetPlaces(d().name)}>{t('d.any.forget')}</button></div>
+          <div class="mt-hint ctl-text">{t('d.any.how')}</div>
+        </div>
+      )}</Show>
     </section>
   );
 }

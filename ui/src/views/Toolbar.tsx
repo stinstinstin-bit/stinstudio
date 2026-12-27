@@ -14,7 +14,7 @@ import { APP_GLYPH as G } from '../ui/menuIcons';
 import { drafts, forgetRecent, recent, recentLabels, refreshRecent } from '../state/recent';
 import { samePath } from '../lib/paths';
 import { lang, t, type TranslationKey } from '../lib/i18n';
-import { scaleText, setTypingLayout, setTypingOn, typingBase, typingLayout, typingOn, typingQ, typingZ } from '../state/typingKeys';
+import { scaleText, setTypingLayout, setTypingOn, typingBase, typingLayout, togglePedal, typingOn, typingPedal, typingQ, typingZ } from '../state/typingKeys';
 import { noteName } from '../lib/pitch';
 import { prefs, setPref, UI_SCALES } from '../state/prefs';
 import { vocalMenu } from '../state/vocalRec';
@@ -413,7 +413,8 @@ export function TransportBar() {
     e.preventDefault(); e.stopPropagation();
     openMenu(e.clientX, e.clientY, [
       { t: 'title', label: t('a.tb.typMenu') },
-      { t: 'item', label: t('a.tb.typPiano'), title: t('a.tb.typPianoTip'), checked: typingLayout() === 'piano', act: () => setTypingLayout('piano') },
+      { t: 'item', label: t('b.tk.sw.piano'), title: t('a.tb.typOff'), checked: typingLayout() === 'straight', act: () => setTypingLayout('straight') },
+      { t: 'item', label: t('a.tb.typPiano'), title: t('a.tb.typPianoTip'), checked: typingLayout() === 'rows', act: () => setTypingLayout('rows') },
       { t: 'item', label: t('a.tb.typScale'), title: t('a.tb.typScaleTip'), checked: typingLayout() === 'scale', act: () => setTypingLayout('scale') },
       { t: 'sep' },
       { t: 'item', label: t('a.tb.recTyping'), kbd: 'Ctrl+T', checked: typingOn(), act: () => setTypingOn(!typingOn()) },
@@ -541,12 +542,17 @@ export function TransportBar() {
             </button>
             <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>1 bar</button>
             {/* an input mode, like record and monitor: with the transport's switches */}
-            <button class={['tsw typkb', { on: typingOn() }]} aria-pressed={typingOn() ? 'true' : 'false'} title={!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })}
+            <button class={['tsw typkb', { on: typingOn() }]} aria-pressed={typingOn() ? 'true' : 'false'} title={!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : typingLayout() === 'straight' ? t('b.tk.onStraight', { a: noteName(typingBase()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })}
               onClick={() => setTypingOn(!typingOn())} onContextMenu={typingMenu}>
               <Icon d="M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Z M7 5v8 M12 5v8 M17 5v8" size={13} sw={1.9} />
               <span class="lbl">{t('a.tb.typLabel')}</span>
               <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
             </button>
+            <Show when={typingOn()}>
+              <button class={['tsw typscale', { on: typingLayout() === 'scale' }]} aria-pressed={typingLayout() === 'scale' ? 'true' : 'false'} title={t('a.tb.typScaleTip')}
+                onClick={() => setTypingLayout(typingLayout() === 'scale' ? 'straight' : 'scale')}>{t('b.tk.sw.scale')}</button>
+              <button class={['tsw typpedal', { on: typingPedal() !== 'up' }]} aria-pressed={typingPedal() !== 'up' ? 'true' : 'false'} title={t('b.tk.pedalTip')} onClick={togglePedal}>{t('b.tk.pedal')}</button>
+            </Show>
             <button class={['tsw follow', { on: U.follow }]} aria-pressed={U.follow ? 'true' : 'false'} title={t('a.tb.followTip')} onClick={() => setU('follow', !U.follow)}>
               <Icon d="M5 4v16 M9 8l10 4-10 4z" size={12} />
               <span class="lbl">{t('a.tb.follow')}</span>

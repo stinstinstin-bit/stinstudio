@@ -3978,6 +3978,7 @@ export class MockBackend implements Backend {
     const ins = this.patPlay ? c.insert ?? 0 : c.insert ?? (a.pattern != null ? this.patHome(a.pattern) : null) ?? (heard ? this.patHome(heard.id) : null) ?? 0;
     this.flash.set(ins, performance.now());
   }
+  async typingSustain(_down: boolean) {}
   async typingNote(a: { ch: Id; key: number; vel?: number; on: boolean }) {
     // like the engine: while a pattern recording runs, the computer keyboard plays into it
     const r = this.patRec;
@@ -4279,6 +4280,8 @@ export class MockBackend implements Backend {
     this.pruneCcAnchors();
     return Object.fromEntries([...this.ccAnchors].map(([cc, a]) => [cc, a.value]));
   }
+  /** Test hook: a knob, fader or button of the MIDI keyboard that nothing else took. */
+  mockMidiMove(cc: number, value: number, channel = 0) { this.emit('midi-move', { cc, value, channel }); }
   /** Whether the learn banner listens (the app forwards controller moves only then). */
   private ccLearnListen = false;
   async midiLearnListen(on: boolean) { this.ccLearnListen = on; if (on) this.controlLearn = null; }

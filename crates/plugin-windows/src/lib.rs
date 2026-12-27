@@ -74,7 +74,7 @@ mod x11;
 
 mod service;
 
-pub use keys::{keys_to_plugin, set_keys_to_plugin, set_scale_layout, set_typing_keyboard, KeyEvent, Mods};
+pub use keys::{keys_to_plugin, set_keys_to_plugin, set_scale_layout, set_straight_layout, set_typing_keyboard, KeyEvent, Mods};
 
 pub use header::{Ctl, InsertView, KnobView, Strip};
 pub use service::{

@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 // The typing keyboard comes back the way the user left it (FL Studio keeps it on across restarts).
 const notes: { ch: number; key: number; vel?: number; on: boolean }[] = [];
-const pluginTyping: boolean[] = [];
+const pluginTyping: boolean[] = [], pedal: boolean[] = [];
 vi.mock('../api/backend', () => ({ be: () => ({
   typingNote: async (n: { ch: number; key: number; vel?: number; on: boolean }) => void notes.push(n),
+  typingSustain: async (down: boolean) => void pedal.push(down),
   pluginTypingKeys: async (on: boolean) => void pluginTyping.push(on),
 }) }));
 vi.mock('./ui', () => ({ say: () => {} }));
@@ -57,7 +58,7 @@ describe('keys from a focused plugin window', () => {
   });
 
   it('a piano key from a plugin window plays and ends a note on the target channel, as in the main window', async () => {
-    const m = await boot({ on: true, base: 60 });
+    const m = await boot({ on: true, base: 60, layout: 'rows' });
     notes.length = 0;
     const k = { code: 'KeyX', key: 'x', shift: true, ctrl: false, alt: false };
     expect(m.typingDown(m.pluginKeyEvent({ ...k, down: true }), () => 7)).toBe(true);
@@ -120,9 +121,9 @@ describe('song scale layout', () => {
     expect(m.typingHeld()).toEqual([]);
   });
 
-  it('the piano layout has no chord keys (its digits are black keys)', async () => {
+  it('the two-row layout has no chord keys (its digits are black keys)', async () => {
     songKeyNow = { root: 0, scale: 1, from: 'set' };
-    const m = await boot({ on: true, base: 60, layout: 'piano' });
+    const m = await boot({ on: true, base: 60, layout: 'rows' });
     expect(m.chordFor('Digit2')).toBeNull();
     expect(press(m, 'Digit2')).toBe(73);
   });
@@ -138,9 +139,9 @@ describe('song scale layout', () => {
 
   it('with no song key it plays C major; the piano layout is untouched and the choice is remembered', async () => {
     songKeyNow = { root: 0, scale: 1, from: 'none' };
-    const m = await boot({ on: true, base: 60 });
-    expect(m.typingLayout()).toBe('piano');
-    expect(press(m, 'KeyS')).toBe(61); // piano: S = C#
+    const m = await boot({ on: true, base: 60, layout: 'piano' }); // an older version's name
+    expect(m.typingLayout()).toBe('straight');
+    expect(press(m, 'KeyS')).toBe(62); // straight: S = D
     m.setTypingLayout('scale');
     expect(press(m, 'KeyX')).toBe(62); // scale (C major): X = D
     expect(press(m, 'KeyS')).toBe(74); // A row, 2nd degree an octave up
@@ -159,5 +160,42 @@ describe('review: the top octaves and plugin windows', () => {
       expect(k).toBeLessThanOrEqual(127);
       expect(fMajor.has(k % 12), `${c} → ${k}`).toBe(true);
     }
+  });
+});
+
+describe('straight layout', () => {
+  const ev = (code: string, o: Partial<KeyboardEvent> = {}) => ({ code, key: '', shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, repeat: false, preventDefault() {}, stopPropagation() {}, ...o }) as unknown as KeyboardEvent;
+
+  it('is the default: the middle row is the white keys, the row above the black ones', async () => {
+    const m = await boot({ on: true, base: 60 });
+    expect(['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'].map(m.keyFor)).toEqual([60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77]);
+    expect(['KeyW', 'KeyE', 'KeyT', 'KeyY', 'KeyU', 'KeyO', 'KeyP'].map(m.keyFor)).toEqual([61, 63, 66, 68, 70, 73, 75]);
+  });
+  it('Z and X move the octave; the other letters, and all of them with Shift, keep their shortcuts', async () => {
+    const m = await boot({ on: true, base: 60 });
+    expect(m.typingDown(ev('KeyX'), () => 1)).toBe(true);
+    expect(m.typingBase()).toBe(72);
+    m.typingDown(ev('KeyZ'), () => 1); m.typingDown(ev('KeyZ'), () => 1);
+    expect(m.typingBase()).toBe(48);
+    for (const c of ['KeyR', 'KeyC', 'Space', 'Digit2']) expect(m.isTypingKey(ev(c)), c).toBe(false);
+    expect(m.isTypingKey(ev('KeyS', { shiftKey: true }))).toBe(false);
+    expect(m.isTypingKey(ev('KeyS', { ctrlKey: true }))).toBe(false);
+  });
+  it('Tab is the pedal: held it rings, two taps keep it down, the next tap lets go, leaving the window too', async () => {
+    const m = await boot({ on: true, base: 60 });
+    const tap = () => { m.typingDown(ev('Tab'), () => 1); m.typingUp(ev('Tab')); };
+    pedal.length = 0;
+    m.typingDown(ev('Tab'), () => 1); m.typingDown(ev('Tab', { repeat: true }), () => 1);
+    expect([m.typingPedal(), ...pedal]).toEqual(['down', true]);
+    m.typingUp(ev('Tab'));
+    expect([m.typingPedal(), ...pedal]).toEqual(['up', true, false]);
+    pedal.length = 0; tap(); // the second tap within a moment of the first
+    expect([m.typingPedal(), ...pedal]).toEqual(['kept', true]);
+    tap();
+    expect([m.typingPedal(), ...pedal]).toEqual(['up', true, false]);
+    pedal.length = 0; tap(); m.togglePedal(); m.releaseAll();
+    expect(pedal.at(-1)).toBe(false);
+    m.setTypingOn(false);
+    expect(m.isTypingKey(ev('Tab'))).toBe(false);
   });
 });

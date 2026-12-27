@@ -4,7 +4,7 @@
 //! activity) is tested without hardware; [`MidirBackend`] is the real one.
 
 use std::any::Any;
-use std::sync::atomic::{AtomicU32, AtomicU64, AtomicU8, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering::Relaxed};
 use std::sync::{Arc, Weak};
 use std::thread;
 use std::time::Duration;
@@ -209,6 +209,19 @@ pub struct MidiInput {
     fixed: Arc<AtomicU8>,
     /// The packed [`VelocityCurve`]; read by the driver callback.
     curve: Arc<AtomicU32>,
+    /// A keyboard that is plugged in is used without being chosen (see [`MidiInput::set_auto`]).
+    auto: AtomicBool,
+}
+
+/// The port to play when nobody chose one, or the chosen one is away: the first that has keys. Not
+/// the system's own connections between programs, nor a pad grid's port (its setup opens that).
+fn keyboard_of(ports: &[MidiDevice]) -> Option<&MidiDevice> {
+    const NOT_KEYS: [&str; 9] = ["iac ", "network", "session", "through", "loopmidi", "virtual", "stinstudio", " daw", "mackie"];
+    ports.iter().find(|p| {
+        let n = p.name.to_lowercase();
+        !NOT_KEYS.iter().any(|x| n.contains(x))
+            && surface::identify(&p.name, cfg!(windows)).is_none_or(|(m, port)| port == surface::Port::Keys || m.plays_keys())
+    })
 }
 
 /// Packed last key event: count in the top 32 bits, then input velocity, on, key, velocity.
@@ -247,6 +260,7 @@ impl MidiInput {
             last: Arc::new(AtomicU64::new(0)),
             fixed: Arc::new(AtomicU8::new(0)),
             curve: Arc::new(AtomicU32::new(VelocityCurve::default().pack())),
+            auto: AtomicBool::new(false),
         });
         let weak: Weak<Self> = Arc::downgrade(&m);
         thread::Builder::new()
@@ -349,12 +363,23 @@ impl MidiInput {
         self.inner.lock().target
     }
 
+    /// On: with no keyboard chosen, or the chosen one unplugged, one that is there is played.
+    pub fn set_auto(&self, on: bool) {
+        self.auto.store(on, Relaxed);
+    }
+
     /// Opens, closes or reports the chosen device according to what is plugged in.
     pub fn reconcile(&self) -> MidiStatus {
         let ports = self.backend.list();
         let mut g = self.inner.lock();
         let before = (g.open.as_ref().map(|(d, _)| d.id.clone()), g.error.clone(), g.wanted.clone());
         let before_transport = g.control_status.clone();
+        if self.auto.load(Relaxed) && g.wanted.as_ref().is_none_or(|w| resolve_device(w, &ports).is_none()) {
+            if let Some(d) = keyboard_of(&ports) {
+                g.wanted = Some(d.clone());
+                g.error = None;
+            }
+        }
         let wanted_key = g.wanted.as_ref().and_then(|d| resolve_device(d, &ports));
         let want_control = {
             let r = self.router.lock();

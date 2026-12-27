@@ -117,6 +117,32 @@ pub const SCALE_KEYS: [&str; 40] = [
     "BracketRight",
 ];
 
+/// The typing keyboard's straight layout (`ui/src/state/typingKeys.ts`, `STRAIGHT`): the middle row
+/// is the white keys, the row above it the black ones, Z and X move the octave, Tab is the pedal.
+pub const STRAIGHT_KEYS: [&str; 21] = [
+    "KeyA",
+    "KeyW",
+    "KeyS",
+    "KeyE",
+    "KeyD",
+    "KeyF",
+    "KeyT",
+    "KeyG",
+    "KeyY",
+    "KeyH",
+    "KeyU",
+    "KeyJ",
+    "KeyK",
+    "KeyO",
+    "KeyL",
+    "KeyP",
+    "Semicolon",
+    "Quote",
+    "KeyZ",
+    "KeyX",
+    "Tab",
+];
+
 /// Modifier keys held with a key.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Mods {
@@ -140,6 +166,10 @@ impl Mods {
 /// Undo, copy / paste, arrows, Delete, Esc and Enter stay with the plugin (its own undo, its
 /// lists and text fields), as in FL, whose Ctrl+Z goes to the plugin unless asked otherwise.
 pub fn takes(code: &str, mods: Mods, typing: bool) -> bool {
+    if straight_layout() && typing && PIANO_KEYS.contains(&code) | STRAIGHT_KEYS.contains(&code) && !mods.ctrl && !mods.alt && !mods.meta {
+        // with Shift the letters are shortcuts again, and those are the main window's
+        return STRAIGHT_KEYS.contains(&code) && !mods.shift;
+    }
     takes_in(code, mods, typing, scale_layout())
 }
 
@@ -376,6 +406,17 @@ pub fn code_for_mac_keycode(code: u16) -> Option<(&'static str, &'static str)> {
 
 static TYPING: AtomicBool = AtomicBool::new(false);
 static SCALE_LAYOUT: AtomicBool = AtomicBool::new(false);
+static STRAIGHT_LAYOUT: AtomicBool = AtomicBool::new(false);
+
+/// Whether the typing keyboard plays the straight piano layout ([`STRAIGHT_KEYS`]). Any thread.
+pub fn set_straight_layout(on: bool) {
+    STRAIGHT_LAYOUT.store(on, Ordering::Relaxed);
+}
+
+/// Whether the straight piano layout is on, as last set.
+pub fn straight_layout() -> bool {
+    STRAIGHT_LAYOUT.load(Ordering::Relaxed)
+}
 
 /// Whether the typing keyboard plays the song's scale (its middle row are notes too). Any thread.
 pub fn set_scale_layout(on: bool) {

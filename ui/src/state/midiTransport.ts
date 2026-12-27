@@ -67,6 +67,12 @@ export function installTransportProfile(profile: TransportProfile, device: MidiD
   const c = config();
   if (c) void save(applyTransportProfile(c, profile, device, midiStatus()?.connected ?? null));
 }
+/** Makes a button of the connected keyboard do `action`, without a learn. */
+export async function bindTransportButton(action: MidiTransportAction, button: MidiTransportConfig['bindings'][number]['button']) {
+  const c = config(), device = midiStatus()?.transport?.connected ?? midiStatus()?.connected;
+  if (!c || !device) return;
+  await save({ ...c, bindings: [...c.bindings.filter(b => b.action !== action), { action, device, button }] });
+}
 export function removeTransportBinding(action: MidiTransportAction) {
   const c = config();
   if (c) void save({ ...c, bindings: c.bindings.filter(b => b.action !== action) });

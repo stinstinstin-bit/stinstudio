@@ -95,6 +95,8 @@ export interface EventMap {
   /** A controller change arrived (MIDI learn binds the next one). */
   'midi-transport': MidiTransportEvent;
   'midi-cc': { cc: number; value: number };
+  /** A knob, fader or button of the MIDI keyboard that no link, setup or transport button took (`channel` 0..15). */
+  'midi-move': { cc: number; value: number; channel: number };
   /** A known controller was plugged in or out, or its setup changed. */
   'controllers': ControllerInfo[];
   /** A press or a turn on a controller whose setup is on. */
@@ -473,6 +475,8 @@ export interface Backend {
   /** Play one note of a channel now (not an edit). `key` MIDI (default: the channel's root), `vel` 0..1, `pattern`: the one being edited (routing). */
   noteAudition(args: { ch: Id; key?: number; vel?: number; pattern?: Id }): Promise<void>;
   /** Computer keyboard as a piano: key down (`on`) / up on a channel. */
+  /** The computer keyboard's sustain pedal (Tab), as a MIDI keyboard's: live and in the take. */
+  typingSustain(down: boolean): Promise<void>;
   typingNote(args: { ch: Id; key: number; vel?: number; on: boolean }): Promise<void>;
   /** Loop one pattern on its own (null stops), from `from` beats into it (default 0) and only
    *  over `range` (beats; none = the whole pattern). Exclusive with the song transport. Starting
@@ -614,7 +618,7 @@ export interface Backend {
   pluginEditor(fxId: Id, open: boolean, label?: { title: string; subtitle: string }, pinned?: boolean, keysToPlugin?: boolean): Promise<void>;
   /** Tell plugin windows whether the typing keyboard is on: its piano keys then play from a focused plugin window too (`plugin-key`). */
   /** `scale`: the typing keyboard plays the song scale (its middle letter row plays too). */
-  pluginTypingKeys(on: boolean, scale?: boolean): Promise<void>;
+  pluginTypingKeys(on: boolean, scale?: boolean, straight?: boolean): Promise<void>;
   /** Whether the plugin's own window is open (it may have been closed with its X). */
   pluginEditorOpen(fxId: Id): Promise<boolean>;
   /** What the strip in the header of the plugin window of `fxId` shows (`null`: none); pushed whenever its channel or effect changes. */

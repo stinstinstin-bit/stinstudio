@@ -13,6 +13,8 @@ pub struct Settings {
     pub audio: AudioConfig,
     /// The MIDI keyboard to reopen at startup (`None` = no device).
     pub midi_device: Option<MidiDevice>,
+    /// "No device" was chosen: a keyboard that is plugged in is not played by itself.
+    pub midi_none: bool,
     /// The MIDI keyboard plays every key at this velocity (`None` = the keyboard's own).
     pub midi_fixed_velocity: Option<u8>,
     /// How the MIDI keyboard's own velocity is shaped (touch curve and output range).

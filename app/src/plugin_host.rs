@@ -223,6 +223,7 @@ fn ui(ed: &dyn Editor, call: serde_json::Value) -> Result<serde_json::Value, Str
     let keys = || {
         wave_plugin_windows::set_typing_keyboard(flag("typing"));
         wave_plugin_windows::set_scale_layout(flag("scale"));
+        wave_plugin_windows::set_straight_layout(flag("straight"));
     };
     match call["op"].as_str().unwrap_or("") {
         "open" => {

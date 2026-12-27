@@ -178,6 +178,29 @@ fn unplugging_closes_without_panic_and_replugging_reopens() {
 }
 
 #[test]
+fn the_first_keyboard_plugged_in_is_played_without_being_chosen() {
+    let r = rig();
+    // nobody asked for it: nothing opens
+    *r.fake.ports.lock() = vec![dev("i", "IAC Driver Bus 1"), dev("a", "MiniLab3 MIDI")];
+    assert_eq!(r.input.reconcile().connected, None);
+    r.input.set_auto(true);
+    // not the Mac's own bus between programs
+    assert_eq!(r.input.reconcile().connected, Some(dev("a", "MiniLab3 MIDI")));
+    // another one takes over when it goes, and a keyboard chosen by hand is left alone
+    *r.fake.ports.lock() = vec![dev("i", "IAC Driver Bus 1"), dev("b", "Keystation 49")];
+    r.input.reconcile();
+    assert_eq!(r.input.reconcile().connected, Some(dev("b", "Keystation 49")));
+    *r.fake.ports.lock() = vec![dev("a", "MiniLab3 MIDI"), dev("b", "Keystation 49")];
+    assert_eq!(r.input.reconcile().connected, Some(dev("b", "Keystation 49")));
+    // a grid of pads has no keys, the Launchkey's keys are on its other port
+    *r.fake.ports.lock() = vec![dev("l", "Launchpad X LPX MIDI Out"), dev("d", "Launchkey MK4 37 DAW Out"), dev("k", "Launchkey MK4 37 MIDI Out")];
+    r.input.reconcile();
+    assert_eq!(r.input.reconcile().connected, Some(dev("k", "Launchkey MK4 37 MIDI Out")));
+    r.fake.ports.lock().clear();
+    assert_eq!(r.input.reconcile().connected, None);
+}
+
+#[test]
 fn a_saved_device_that_is_not_plugged_in_reports_it_and_opens_later() {
     let r = rig();
     let st = r.input.select(Some("a"), Some("Keys"));

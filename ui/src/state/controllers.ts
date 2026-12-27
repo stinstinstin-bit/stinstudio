@@ -3,14 +3,15 @@
 // plays pads that hold a note; every other press comes here and runs the command the screen has.
 import { be } from '../api/backend';
 import type {
-  AutoTarget, Channel, ControllerFrame, ControllerInfo, ControllerInput, ControllerLight, ControllerModel,
+  AutoTarget, Channel, ControllerFrame, ControllerInfo, ControllerInput, ControllerLight, ControllerModel, ParamDef, SuiteFace,
 } from '../api/types';
 import { denormalize, normalize, readTarget, targetKey, targetLabel, writeTargetOps } from '../lib/automation';
-import { t } from '../lib/i18n';
+import { t, tName } from '../lib/i18n';
 import { scaleMask } from '../lib/pitch';
 import { createDetachedRoot, createSignal, effect } from '../lib/reactive';
 import { isRack, MACROS, PAD_FIRST, type RackChannel } from '../lib/stinRack';
 import { catalogFor, synthParam } from '../lib/synth';
+import { macroNames } from '../lib/vertex';
 import { modalOpen } from '../ui/modal';
 import * as A from './actions';
 import { autoDisplay, autoWheel, heldByMacro } from './automation';
@@ -18,7 +19,7 @@ import { midiStatus, selectMidiDevice } from './midi';
 import { selectChannel } from './pattern';
 import { macroOps } from './racks';
 import { isQueued, launch, launchScene, scenes, slotAt, stopAll, stopTrack, trackState } from './session';
-import { S } from './store';
+import { findFx, plain, S } from './store';
 import { typingScale } from './typingKeys';
 import { say, U } from './ui';
 
@@ -61,11 +62,50 @@ export function noteAt(row: number, col: number, octave: number, sc: { root: num
 
 // ---- what the knobs turn
 
+/** A main control of Vertex, Pulse, Grove or Chop: rows of their own tables, not automation targets. */
+export interface FaceTarget { kind: 'face'; inst: 'vertex' | 'pulse' | 'grove' | 'chop'; chanId: number; param: string }
+export type KnobTarget = AutoTarget | FaceTarget;
+const isFace = (x: KnobTarget): x is FaceTarget => x.kind === 'face';
+const keyOf = (x: KnobTarget) => (isFace(x) ? `face:${x.inst}:${x.chanId}:${x.param}` : targetKey(x));
+/** The state of the suite instrument that plays on `c`. */
+function suiteOn(c: Channel | undefined): { inst: FaceTarget['inst']; params: Record<string, number>; put: (params: Record<string, number>) => Channel } | null {
+  if (c?.kind === 'synth') for (const inst of ['pulse', 'grove', 'vertex'] as const) {
+    const v = c.synth?.[inst];
+    if (v) return { inst, params: v.params, put: params => ({ ...c, synth: { ...c.synth, [inst]: { ...v, params } } }) };
+  }
+  if (c?.kind === 'sample' && c.chop) { const v = c.chop; return { inst: 'chop', params: v.params, put: params => ({ ...c, chop: { ...v, params } }) }; }
+  return null;
+}
+/** The eight big controls of a panel with modes: those of the mode it shows. */
+function faceRows(face: SuiteFace | undefined, params: Record<string, number>, defs: readonly ParamDef[]): string[] {
+  if (!face) return [];
+  const mode = face.mode ? params[face.mode] ?? defs.find(d => d.id === face.mode)?.def ?? 0 : 0;
+  return face.faces[Math.round(mode)] ?? [];
+}
+const faceDef = (x: FaceTarget) => S.catalog?.[x.inst]?.params.find(d => d.id === x.param);
+const toNorm = (d: ParamDef, v: number) => Math.min(1, Math.max(0, d.log && d.min > 0 ? Math.log(v / d.min) / Math.log(d.max / d.min) : (v - d.min) / (d.max - d.min)));
+const fromNorm = (d: ParamDef, n: number) => { const v = d.log && d.min > 0 ? d.min * (d.max / d.min) ** n : d.min + n * (d.max - d.min); return d.options ? Math.round(v) : v; };
+/** What the eight knobs turn now: the effect whose window is in front, else the selected channel's instrument. */
+export function knobsNow(): KnobTarget[] {
+  const win = U.plugsHidden ? undefined : [...U.plugs].sort((a, b) => b.z - a.z)[0], fx = win && findFx(win.fxId)?.f;
+  const defs = fx && S.catalog?.types[fx.type]?.params;
+  if (fx && defs?.length) {
+    const rows = faceRows(S.catalog?.suite?.[fx.type], fx.params, defs);
+    return (rows.length ? rows : defs.filter(d => !d.options).map(d => d.id)).slice(0, 8).map(param => ({ kind: 'fx', fxId: fx.id, param }));
+  }
+  return knobTargets(chan());
+}
+
 const SYNTH_KNOBS = ['flt_cutoff', 'flt_res', 'flt_env', 'amp_a', 'amp_d', 'amp_s', 'amp_r', 'fx_reverb'];
 const HYBRID_KNOBS = ['macro1', 'macro2', 'macro3', 'macro4', 'flt_cutoff', 'flt_res', 'amp_a', 'amp_r'];
 /** What the eight knobs turn on channel `c`: a rack's macros, else the instrument's main controls, else its level and pan. */
-export function knobTargets(c: Channel | undefined): AutoTarget[] {
+export function knobTargets(c: Channel | undefined): KnobTarget[] {
   if (!c) return [];
+  const suite = suiteOn(c), cat = suite && S.catalog?.[suite.inst];
+  if (suite && cat) {
+    const rows = faceRows(cat.face, suite.params, cat.params);
+    if (rows.length) return rows.slice(0, 8).map(param => ({ kind: 'face', inst: suite.inst, chanId: c.id, param }));
+  }
   const id = c.id, level: AutoTarget[] = [{ kind: 'chanVol', id }, { kind: 'chanPan', id }];
   switch (c.kind) {
     case 'stinRack': return Array.from({ length: MACROS }, (_, index) => ({ kind: 'stinMacro', owner: id, index }));
@@ -78,7 +118,11 @@ export function knobTargets(c: Channel | undefined): AutoTarget[] {
   }
 }
 /** Where `target` stands, 0..1; null when it is gone. */
-function position(target: AutoTarget): number | null {
+function position(target: KnobTarget): number | null {
+  if (isFace(target)) {
+    const on = suiteOn(chans().find(x => x.id === target.chanId)), d = faceDef(target);
+    return on?.inst === target.inst && d ? toNorm(d, on.params[d.id] ?? d.def) : null;
+  }
   let v = autoDisplay(target) ?? readTarget(S.project, target);
   if (v == null && target.kind === 'synth' && S.catalog) {
     // a patch leaves out what plays its default
@@ -87,7 +131,27 @@ function position(target: AutoTarget): number | null {
   }
   return v == null ? null : normalize(S.project, S.catalog, target, v);
 }
-function turnTo(target: AutoTarget, v: number) {
+/** Where `v` really puts the parameter (one with steps lands on a step). */
+function putAt(target: KnobTarget, v: number): number | null {
+  if (!isFace(target)) return normalize(S.project, S.catalog, target, denormalize(S.project, S.catalog, target, v));
+  const d = faceDef(target); return d ? toNorm(d, fromNorm(d, v)) : null;
+}
+const nameOf = (target: KnobTarget) => {
+  if (!isFace(target)) return targetLabel(S.project, S.catalog, target);
+  const c = chans().find(x => x.id === target.chanId), cat = S.catalog?.vertex, i = knobTargets(c).findIndex(x => keyOf(x) === keyOf(target));
+  const own = target.inst === 'vertex' && cat && c?.kind === 'synth' && c.synth.vertex ? macroNames(cat, c.synth.vertex)[i] : undefined;
+  return (c?.name ?? '') + ' · ' + tName(own ?? faceDef(target)?.label ?? target.param);
+};
+function turnTo(target: KnobTarget, v: number) {
+  if (isFace(target)) {
+    const label = nameOf(target);
+    autoWheel(null, 'ctl' + keyOf(target), label, v, n => {
+      const on = suiteOn(plain(chans().find(x => x.id === target.chanId))), d = faceDef(target);
+      return on?.inst === target.inst && d ? [{ op: 'putChannel', channel: on.put({ ...on.params, [d.id]: fromNorm(d, n) }) }] : null;
+    });
+    say(label + ' · ' + Math.round(v * 100) + '%');
+    return;
+  }
   const label = targetLabel(S.project, S.catalog, target);
   const ops = (n: number) => (target.kind === 'stinMacro' ? macroOps(target.owner, target.index, n)
     : writeTargetOps(S.project, target, denormalize(S.project, S.catalog, target, n)));
@@ -108,23 +172,23 @@ const holds = new Map<string, Hold>();
 const NEAR = 0.03, FRESH_MS = 100;
 const close = (a: number | null, b: number) => a != null && Math.abs(a - b) < 0.002;
 const waiting = (h: Hold | undefined, now: number) => !!h && h.put != null && close(h.before, now) && performance.now() - h.at < FRESH_MS;
-function hold(control: string, target: AutoTarget, v: number, before: number) {
-  const put = normalize(S.project, S.catalog, target, denormalize(S.project, S.catalog, target, v));
-  holds.set(control, { target: targetKey(target), last: v, put, before, at: performance.now() });
+function hold(control: string, target: KnobTarget, v: number, before: number) {
+  const put = putAt(target, v);
+  holds.set(control, { target: keyOf(target), last: v, put, before, at: performance.now() });
   turnTo(target, v);
 }
-const holdOn = (control: string, target: AutoTarget) => { const h = holds.get(control); return h?.target === targetKey(target) ? h : undefined; };
-function moveTo(control: string, target: AutoTarget | undefined, v: number) {
-  if (!target || heldByMacro(target)) return;
+const holdOn = (control: string, target: KnobTarget) => { const h = holds.get(control); return h?.target === keyOf(target) ? h : undefined; };
+export function moveTo(control: string, target: KnobTarget | undefined, v: number) {
+  if (!target || (!isFace(target) && heldByMacro(target))) return;
   const now = position(target); if (now == null) return;
   const h = holdOn(control, target);
   const has = !!h && (close(h.put, now) || waiting(h, now));
   if (has || Math.abs(v - now) <= NEAR || (h && (h.last - now) * (v - now) <= 0)) return hold(control, target, v, now);
-  holds.set(control, { target: targetKey(target), last: v, put: null, before: now, at: 0 });
-  say(t('d.ctl.pickup', { name: targetLabel(S.project, S.catalog, target) }));
+  holds.set(control, { target: keyOf(target), last: v, put: null, before: now, at: 0 });
+  say(t('d.ctl.pickup', { name: nameOf(target) }));
 }
-function nudge(control: string, target: AutoTarget | undefined, by: number) {
-  if (!target || heldByMacro(target)) return;
+function nudge(control: string, target: KnobTarget | undefined, by: number) {
+  if (!target || (!isFace(target) && heldByMacro(target))) return;
   const now = position(target); if (now == null) return;
   // a parameter with steps keeps the turns that did not reach the next one
   const h = holdOn(control, target), from = h && (close(h.put, now) || waiting(h, now)) ? h.last : now;
@@ -132,7 +196,7 @@ function nudge(control: string, target: AutoTarget | undefined, by: number) {
 }
 
 /** The mixer strip a fader moves: 0..7 from the controller's first column on, 8 the master. */
-const strip = (index: number, col: number): AutoTarget | undefined => {
+export const strip = (index: number, col: number): AutoTarget | undefined => {
   const m = S.project.inserts[index === 8 ? 0 : 1 + col + index];
   return m && { kind: 'insertVol', id: m.id };
 };
@@ -144,7 +208,7 @@ export function frameOf(c: Pick<ControllerInfo, 'id' | 'model'>): ControllerFram
   const v = viewOf(c.id), [rows, cols] = GRID[c.model] ?? [8, 8];
   const f: ControllerFrame = {
     pads: [], notes: [], drum: null, scenes: [], stops: [], play: U.playing || U.patPlaying, record: S.transport.rec, notesMode: v.notes,
-    knobs: KNOB_RINGS.includes(c.model) ? knobTargets(chan()).map(x => Math.round((position(x) ?? 0) * 127)) : [],
+    knobs: KNOB_RINGS.includes(c.model) ? knobsNow().map(x => Math.round((position(x) ?? 0) * 127)) : [],
   };
   const rack = drumRack();
   if (c.model === 'mpkMini3') { f.drum = rack?.id ?? null; return f; }
@@ -217,8 +281,8 @@ function press(c: ControllerInfo, input: ControllerInput) {
       return;
     }
     case 'fader': return moveTo(c.id + ' f' + input.index, strip(input.index, v.col), input.value / 127);
-    case 'knob': return moveTo(c.id + ' k' + input.index, knobTargets(chan())[input.index], input.value / 127);
-    case 'turn': return nudge(c.id + ' t' + input.index, input.index === 8 ? strip(8, 0) : knobTargets(chan())[input.index], input.by);
+    case 'knob': return moveTo(c.id + ' k' + input.index, knobsNow()[input.index], input.value / 127);
+    case 'turn': return nudge(c.id + ' t' + input.index, input.index === 8 ? strip(8, 0) : knobsNow()[input.index], input.by);
   }
 }
 function octave(id: string, v: View, by: number) {

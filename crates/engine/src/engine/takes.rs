@@ -262,6 +262,20 @@ impl Engine {
         }
     }
 
+    /// The computer keyboard's pedal (Tab): notes ring until it is let go, live and in the take,
+    /// like a MIDI keyboard's sustain pedal.
+    pub fn typing_sustain(&self, down: bool) {
+        self.midi_fast.send(Cmd::MidiSustain(down));
+        let shared = self.shared();
+        let (gen, song, pat, count) = (shared.pat_gen(), shared.beat(), shared.pat_beat(), shared.pat_count());
+        let mut t = self.midi_take.lock();
+        let beat = t.beat(song, pat, count);
+        let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
+        if let Some((r, _, _)) = t.rec.as_mut().filter(|_| this_loop) {
+            r.sustain(beat, down);
+        }
+    }
+
     /// Releases every sounding keyboard note (device unplugged).
     pub fn midi_panic(&self) {
         self.midi_fast.send(Cmd::MidiOff);

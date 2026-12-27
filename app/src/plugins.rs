@@ -1001,6 +1001,7 @@ impl Plugins {
             "op": "open", "tag": fx, "title": label.title, "subtitle": label.subtitle, "pinned": pinned,
             "keysToPlugin": keys_to_plugin,
             "typing": wave_plugin_windows::keys::typing_keyboard(), "scale": wave_plugin_windows::keys::scale_layout(),
+            "straight": wave_plugin_windows::keys::straight_layout(),
             // X11 keeps it above StinStudio's window without tying the processes together; on
             // Windows an owner in another process would (see `host_process`)
             "owner": if cfg!(target_os = "linux") { owner } else { None },
