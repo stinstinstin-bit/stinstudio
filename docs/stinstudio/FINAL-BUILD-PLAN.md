@@ -35,6 +35,11 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 - Before a long command check disk space (a release build needs about 11 GB free; clearing `target/debug/incremental` is
   safe) and that enough usage is left to act on its result. Run long ones in the background and keep working.
 - If the same fix fails twice, stop repeating it: write down what was learned, take another approach or go on to the next item.
+- Notify Austin's phone (PushNotification tool; load it with ToolSearch) whenever something is needed from them: a choice, a
+  yes, their voice or ears, a permission that is holding things up, a day's delay; and when the build is ready to test. One
+  short line saying what is needed. Not for ordinary progress. Pictures to choose from: also send them with SendUserFile.
+- Keep the Mac awake between sittings: `mcp__ccd_host__request_keep_awake` with `session_idle`, plus a background wait that ends
+  just after the resume time (a background task counts as activity). It cannot help if the lid is closed.
 - One commit per ticked step, so a stop loses nothing.
 - Before building anything, spend one search on what already exists; fill gaps only.
 - While working run only the tests of the files touched. The full run (`full.sh` steps: clippy, fmt, all Rust tests, doc
