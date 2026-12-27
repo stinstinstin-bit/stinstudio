@@ -11,6 +11,7 @@ impl Engine {
         for id in c.plugs.drain().map(|(id, _)| id).collect::<Vec<_>>() {
             self.factory.release(id);
             c.fx_errors.remove(&id);
+            c.plugin_lat.remove(&id);
             send(c, Cmd::PlugRemove(id));
             c.keystone.remove(&id); // its Keystone slot goes with it
         }
@@ -35,7 +36,7 @@ impl Engine {
     }
 
     /// Pushes the project to the audio thread.
-    pub(crate) fn sync(&self, c: &mut Core, d: Dirty) {
+    pub(crate) fn sync(&self, c: &mut Core, mut d: Dirty) {
         if d.timeline {
             // Evict before building the timeline and before the app checks has_keys_bank
             // to schedule a background reload. Source ids can survive relinks and project swaps.
@@ -74,11 +75,16 @@ impl Engine {
         sync_chop(c, sr, max_block);
         sync_keystone_synths(c, sr, max_block);
         sync_keystone(c);
+        // a plugin instrument that is late, or plays into other inserts than before (a moved clip
+        // is no mixer edit), changes what everything else waits for
+        let late = late_instruments(&c.project, &c.plugin_lat);
+        d.mixer |= late != c.sent_late;
         // a take's alignment assumes the latency at its start: hold latency changes back
         let defer = d.mixer && c.take.as_ref().is_some_and(|t| t.pdc != playback_latency_with(&c.project, sr, &c.plugin_lat));
         c.graph_deferred |= defer;
         if d.mixer && !defer {
             c.graph_deferred = false;
+            c.sent_late = late;
             // the rebuild can replace hosted instances: a latency report that was being
             // collected while this runs belongs to the old instances (refresh_plugin_latency)
             c.plugin_gen += 1;
@@ -230,7 +236,7 @@ impl Engine {
         for (id, l) in now {
             if let Some(old) = c.plugin_lat.get_mut(&id) {
                 if *old != l {
-                    log::info!("effect {id}: plugin latency {old} -> {l} samples; re-planning delay compensation");
+                    log::info!("plugin {id}: latency {old} -> {l} samples; re-planning delay compensation");
                     *old = l;
                     changed = true;
                 }
@@ -1112,6 +1118,7 @@ fn sync_plugs(c: &mut Core, sr: f32, max_block: usize, factory: &dyn PluginFacto
     for id in gone {
         c.plugs.remove(&id);
         c.fx_errors.remove(&id);
+        c.plugin_lat.remove(&id);
         factory.release(id);
         send(c, Cmd::PlugRemove(id));
         c.keystone.remove(&id); // its Keystone slot goes with it
@@ -1124,13 +1131,16 @@ fn sync_plugs(c: &mut Core, sr: f32, max_block: usize, factory: &dyn PluginFacto
         .filter_map(|ch| ch.plugin().filter(|_| !c.plugs.contains_key(&ch.id)).map(|p| (ch.id, p.clone())))
         .collect();
     for (id, plugin) in want {
+        c.plugin_gen += 1; // a latency report under way belongs to the instance before this one
         match factory.create_instrument(id, &plugin, sr, max_block, true) {
             Ok(inst) => {
                 c.fx_errors.remove(&id);
+                c.plugin_lat.insert(id, inst.latency_samples());
                 send(c, Cmd::PlugAdd(Box::new(crate::plug::PlugInst::new(id, inst, max_block))));
             }
             Err(e) => {
                 log::warn!("plugin instrument '{}' did not load: {e}", plugin.name);
+                c.plugin_lat.remove(&id);
                 c.fx_errors.insert(id, e);
             }
         }
@@ -1163,10 +1173,55 @@ pub fn playback_latency(p: &Project, sr: f32) -> usize {
     playback_latency_with(p, sr, &HashMap::new())
 }
 
-/// [`playback_latency`] with the latency each hosted plugin reports (`hosted`, by effect id).
+/// The plugin instruments that sound late, and what that means for the inserts they play into.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct LateInstruments {
+    /// (channel, the latency it reports in samples), only those above 0.
+    pub chans: Vec<(Id, usize)>,
+    /// Per insert, the slowest of them that can play into it (empty when there is none).
+    pub src: Vec<usize>,
+}
+
+/// Where the late instruments (`hosted`, by channel id) play: the channel's own insert (or its
+/// rack's), else the tracks its patterns are on, in the playlist and in Session slots, and the
+/// master (a pattern looped on its own plays there).
+pub(crate) fn late_instruments(p: &Project, hosted: &HashMap<Id, usize>) -> LateInstruments {
+    let late = |c: &Channel| (!c.frozen && c.plugin().is_some()).then(|| hosted.get(&c.id).copied().unwrap_or(0)).filter(|&l| l > 0);
+    let chans: Vec<(Id, usize)> = p.channels.iter().filter_map(|c| Some((c.id, late(c)?))).collect();
+    if chans.is_empty() {
+        return LateInstruments::default();
+    }
+    let idx = |id: Id| p.inserts.iter().position(|m| m.id == id);
+    let mut src = vec![0usize; p.inserts.len()];
+    let mut feed = |k: Option<usize>, l: usize| {
+        if let Some(s) = k.and_then(|k| src.get_mut(k)) {
+            *s = (*s).max(l);
+        }
+    };
+    for ((c, l), owner) in p.channels.iter().map(|c| (c, late(c))).zip(rack_owners(p)) {
+        let Some(l) = l else { continue };
+        let rack = owner.map(|i| &p.channels[i]);
+        if let Some(k) = c.insert.or(rack.and_then(|r| r.insert)).and_then(idx) {
+            feed(Some(k), l);
+            continue;
+        }
+        feed(Some(0), l);
+        let plays = |id: Id| id == c.id || rack.is_some_and(|r| r.id == id);
+        let pats: HashSet<Id> = p.patterns.iter().filter(|pt| pt.notes.iter().any(|n| plays(n.ch))).map(|pt| pt.id).collect();
+        for x in p.clips.iter().chain(p.stin.session.slots.iter().map(|s| &s.clip)) {
+            if x.kind == ClipKind::Pat && pats.contains(&x.source) {
+                feed(p.tracks.get(x.track as usize).and_then(|t| idx(t.insert)), l);
+            }
+        }
+    }
+    LateInstruments { chans, src }
+}
+
+/// [`playback_latency`] with the latency each hosted plugin reports (`hosted`, by effect or
+/// channel id).
 pub(crate) fn playback_latency_with(p: &Project, sr: f32, hosted: &HashMap<Id, usize>) -> usize {
     let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted, p.bpm)).sum()).collect();
-    let routes = crate::routing::latency(p, &crate::routing::order(p), &lat);
+    let routes = crate::routing::latency(p, &crate::routing::order(p), &lat, &late_instruments(p, hosted).src);
     lat.first().copied().unwrap_or(0) + routes.at_master
 }
 
@@ -1510,7 +1565,8 @@ fn fan_out(p: &Project, notes: Vec<NoteRt>) -> Vec<NoteRt> {
 /// `hosted`: the latency of every hosted plugin by effect id. Read for the instances in
 /// `live` (they keep running, and so keep the latency they had), written for the ones
 /// created here (what the new processor reports), pruned of effects that are gone. Plugin
-/// delay compensation uses it the way it uses `catalog::latency` for built-in effects.
+/// delay compensation uses it the way it uses `catalog::latency` for built-in effects. Plugin
+/// instruments are in it too, by channel id, put there by whoever made them.
 ///
 /// `side`: the hosted plugin effects whose instance has a sidechain input
 /// ([`Processor::has_sidechain_input`]), kept the same way as `hosted`.
@@ -1576,11 +1632,15 @@ pub(crate) fn build_graph(
                 .collect()
         })
         .collect();
-    hosted.retain(|id, _| p.find_fx(*id).is_some_and(|(_, f)| f.kind == FxKind::Plugin));
+    hosted.retain(|id, _| {
+        p.find_fx(*id).is_some_and(|(_, f)| f.kind == FxKind::Plugin)
+            || p.channel(*id).is_some_and(|c| !c.frozen && c.plugin().is_some())
+    });
     side.retain(|id| hosted.contains_key(id));
     let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted, p.bpm)).sum()).collect();
     let order = crate::routing::order(p);
-    let routes = crate::routing::latency(p, &order, &lat);
+    let late = late_instruments(p, hosted);
+    let routes = crate::routing::latency(p, &order, &lat, &late.src);
     let fed: Vec<bool> = (0..p.inserts.len()).map(|k| order.sends.iter().any(|v| v.iter().any(|s| s.0 == k))).collect();
     let key_of = |t: usize, f: &crate::model::Fx| {
         let k = f.key.and_then(|id| p.inserts.iter().position(|x| x.id == id))?;
@@ -1609,7 +1669,7 @@ pub(crate) fn build_graph(
                 })
                 .collect();
             let sends = order.sends[k].iter().zip(&routes.sends[k]).map(|(&(t, g), &d)| SendRt::new(t, p.inserts[t].id, g, d)).collect();
-            InsertRt::new(id, gain, pan, width, on, fx, max_block).with_eq(eq).with_delay(routes.master[k]).with_routing(
+            InsertRt::new(id, gain, pan, width, on, fx, max_block).with_eq(eq).with_own_delay(routes.own[k]).with_delay(routes.master[k]).with_routing(
                 order.level[k],
                 k == 0 || m.master,
                 sends,
@@ -1629,6 +1689,7 @@ pub(crate) fn build_graph(
     let sources: Vec<usize> = order.keys.iter().map(|e| e.0).collect();
     Graph::new(inserts, tracks, monitor_track(p), max_block)
         .with_latency(routes.at_master, lat.first().copied().unwrap_or(0))
+        .with_late(&late.chans, max_block)
         .with_keys(&sources, max_block)
 }
 

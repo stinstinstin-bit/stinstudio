@@ -10,7 +10,7 @@
 
 use crate::model::Id;
 use crate::processor::{InstEvent, InstMsg, Instrument, ProcessCtx, MAX_AUX_OUTS, MAX_INST_EVENTS};
-use crate::rt::{ChanRt, InsertRt};
+use crate::rt::{ChanRt, InsertRt, LateInst, TrackRt};
 use crate::synth::{pan_gains, Dest};
 
 /// Most plugin-instrument channels the audio thread plays at once.
@@ -481,7 +481,10 @@ impl PlugBank {
     }
 
     /// Mixes each instance where its notes were played. Before the first host note, use the
-    /// channel's audition route so the plugin's own keyboard can sound.
+    /// channel's audition route so the plugin's own keyboard can sound. An instrument with
+    /// latency (`late`) is collected apart, for the graph to mix in once its insert's other
+    /// sources have waited for it.
+    #[allow(clippy::too_many_arguments)]
     pub fn render(
         &mut self,
         n: usize,
@@ -490,7 +493,13 @@ impl PlugBank {
         chans: &[ChanRt],
         ctx: &ProcessCtx,
         track_dirty: &mut [bool],
+        track_rt: &[TrackRt],
+        late: &mut [LateInst],
     ) {
+        for e in late.iter_mut() {
+            e.l[..n].fill(0.0);
+            e.r[..n].fill(0.0);
+        }
         for s in self.insts.iter_mut() {
             // the insert it listens to (its last block: channels play before the inserts)
             if let Some(k) = s.input.and_then(|id| inserts.iter().position(|i| i.id == id)) {
@@ -507,6 +516,18 @@ impl PlugBank {
             let outs = chan.map_or([None; MAX_AUX_OUTS], |c| c.outs);
             if !matches!(dest, Some(Dest::Track(_)) | Some(Dest::Insert(_))) {
                 s.process_outs(n, ctx, 0.0, 0.0, |_, _, _, _| {});
+                continue;
+            }
+            if let Some(e) = late.iter_mut().find(|e| e.chan == s.chan) {
+                e.to = match dest {
+                    Some(Dest::Track(t)) => track_rt.get(t).map(|t| (t.insert, if t.on { t.gain } else { 0.0 })),
+                    Some(Dest::Insert(k)) => Some((k, 1.0)),
+                    _ => None,
+                };
+                s.process(n, ctx, g * pl, g * pr, |o, a, b| {
+                    e.l[o..o + a.len()].copy_from_slice(a);
+                    e.r[o..o + b.len()].copy_from_slice(b);
+                });
                 continue;
             }
             s.process_outs(n, ctx, g * pl, g * pr, |out, o, a, b| {

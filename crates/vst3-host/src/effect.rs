@@ -1604,6 +1604,10 @@ impl Vst3Instrument {
 }
 
 impl Instrument for Vst3Instrument {
+    fn latency_samples(&self) -> usize {
+        self.shared.latency.load(Ordering::Acquire) as usize
+    }
+
     fn prepare(&mut self, sample_rate: f32, max_block: usize) {
         let sample_rate = f64::from(sample_rate);
         if (sample_rate - self.sample_rate).abs() < 1e-6 && max_block <= self.max_block && !self.failed {

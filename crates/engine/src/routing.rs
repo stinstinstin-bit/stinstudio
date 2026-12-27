@@ -237,8 +237,12 @@ pub fn validate(p: &Project, m: &Insert) -> Result<(), String> {
 /// in time. Frames throughout.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Latency {
-    /// Delay of each insert's own input (tracks, clips, channels) before its chain: the
-    /// latency of the slowest insert sending into it.
+    /// Delay of each insert's own sources (tracks, clips, channels) that lines them up with the
+    /// slowest plugin instrument playing into it; an instrument that is itself `n` late waits
+    /// `n` less. The master's own sources wait for everything that arrives there.
+    pub own: Vec<usize>,
+    /// Further delay of each insert's own input (instruments included) before its chain, so it
+    /// meets the slowest insert sending into it.
     pub input: Vec<usize>,
     /// Delay of each send, aligned with [`Order::sends`].
     pub sends: Vec<Vec<usize>>,
@@ -249,12 +253,15 @@ pub struct Latency {
     pub at_master: usize,
 }
 
-/// `lat`: each insert's chain latency, by index.
-pub fn latency(p: &Project, o: &Order, lat: &[usize]) -> Latency {
+/// `lat`: each insert's chain latency, by index. `src`: the latency of the slowest plugin
+/// instrument playing into each insert (a missing entry is 0).
+pub fn latency(p: &Project, o: &Order, lat: &[usize], src: &[usize]) -> Latency {
     let n = p.inserts.len();
     let mut by_level: Vec<usize> = (1..n).collect();
     by_level.sort_by_key(|&k| o.level[k]);
-    let mut input = vec![0usize; n];
+    let mut own: Vec<usize> = (0..n).map(|k| src.get(k).copied().unwrap_or(0)).collect();
+    // when everything played or sent into an insert has arrived
+    let mut input = own.clone();
     for &k in &by_level {
         let out = input[k] + lat[k];
         for &(t, _) in &o.sends[k] {
@@ -262,11 +269,15 @@ pub fn latency(p: &Project, o: &Order, lat: &[usize]) -> Latency {
         }
     }
     let out = |k: usize| input[k] + lat[k];
-    let at_master = (1..n).filter(|&k| p.inserts[k].master).map(out).max().unwrap_or(0);
+    let at_master = (1..n).filter(|&k| p.inserts[k].master).map(out).chain(own.first().copied()).max().unwrap_or(0);
     let master = (0..n).map(|k| if k > 0 && p.inserts[k].master { at_master - out(k) } else { 0 }).collect();
     let sends = (0..n).map(|k| o.sends[k].iter().map(|&(t, _)| input[t] - out(k)).collect()).collect();
-    input[0] = 0;
-    Latency { input, sends, master, at_master }
+    if let Some(m) = own.first_mut() {
+        *m = at_master;
+        input[0] = at_master;
+    }
+    let input = input.iter().zip(&own).map(|(i, o)| i - o).collect();
+    Latency { own, input, sends, master, at_master }
 }
 
 /// Which inserts are heard (by index). Muted ones are not; with any non-master insert soloed,
@@ -357,7 +368,7 @@ mod tests {
         // 2 (lat 100) → bus 1 (lat 50) → master; 3 (lat 10) → master and → bus 1
         let p = proj(vec![ins(0, &[], true), ins(1, &[], true), ins(2, &[(1, 1.0)], false), ins(3, &[(1, 0.3)], true)]);
         let o = order(&p);
-        let l = latency(&p, &o, &[0, 50, 100, 10]);
+        let l = latency(&p, &o, &[0, 50, 100, 10], &[]);
         assert_eq!(l.input, vec![0, 100, 0, 0], "the bus waits for its slowest source");
         assert_eq!(l.sends[2], vec![0]);
         assert_eq!(l.sends[3], vec![90], "3's send arrives with 2's");
@@ -368,8 +379,21 @@ mod tests {
     #[test]
     fn without_routing_latency_is_the_old_flat_compensation() {
         let p = proj(vec![ins(0, &[], true), ins(1, &[], true), ins(2, &[], true)]);
-        let l = latency(&p, &order(&p), &[7, 30, 5]);
+        let l = latency(&p, &order(&p), &[7, 30, 5], &[]);
         assert_eq!((l.at_master, l.master.clone()), (30, vec![0, 0, 25]));
+    }
+
+    #[test]
+    fn everything_waits_for_a_late_instrument() {
+        // an instrument 40 late plays into 2, which feeds bus 1; 3 goes straight to the master
+        let p = proj(vec![ins(0, &[], true), ins(1, &[], true), ins(2, &[(1, 1.0)], false), ins(3, &[], true)]);
+        let l = latency(&p, &order(&p), &[0, 5, 100, 0], &[0, 0, 40, 0]);
+        assert_eq!(l.own, vec![145, 0, 40, 0], "2's other sources wait for the instrument, the master's for everything");
+        assert_eq!(l.input, vec![0, 140, 0, 0]);
+        assert_eq!((l.at_master, l.master.clone()), (145, vec![0, 0, 0, 145]));
+        // one on the master itself, slower than every insert
+        let l = latency(&p, &order(&p), &[0, 5, 100, 0], &[300]);
+        assert_eq!((l.at_master, l.own[0], l.master[1]), (300, 300, 195));
     }
 
     #[test]
