@@ -8,10 +8,16 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 - Work in a fresh chat that reads this file, not in the long old one.
 - Check usage at the start and after every stage. At 80% of the 5-hour limit finish the step in hand, commit, tick it
   here and stop. Never start a stage above 70%.
-- Pacing (Austin's choice): start a sitting only after the 5-hour limit has fully reset. One sitting does one numbered step
-  of the order below, or a clean part of a big one. Then stop, even with usage left over, unless Austin says to go on.
-- Watch the weekly limit too: note both numbers in the log below at the start and end, and spread the rest of the work over
-  the days left. If the week passes 80%, stop until it resets and tell Austin the date.
+- **Target: finished by January 3, 2027** (Austin; they have double usage until then). Start a sitting only after the 5-hour
+  limit has fully reset, then work through the steps in order until 80%, and stop at a committed point. Several sittings a day
+  are fine when Austin starts them.
+- Schedule (behind by a day: tell Austin at once, with what it means for January 3):
+  Dec 27 steps 1 and 2 · Dec 28-29 step 3 · Dec 30 steps 4 and 5 · Dec 31 rest of 5, start 6 · Jan 1 step 6 (the weekly
+  limit resets) · Jan 2 steps 7 and 8, full tests, build, install · Jan 3 Austin tests, fixes, final build.
+- On January 1 say plainly whether all of it will make January 3. If not, Austin chooses: a later date, or what waits. Never
+  drop, shrink or rush a check to meet the date.
+- Watch the weekly limit too: note both numbers in the log below at the start and end, and use most of this week's
+  before it resets on January 1. If the week passes 90%, stop until it resets and tell Austin the date.
 - End each sitting with: work committed, items ticked, a log line, and one plain message saying what is done, what is next
   and when the limit resets. Nothing restarts by itself unless Austin asks for it.
 - One commit per ticked step, so a stop loses nothing.
