@@ -466,7 +466,7 @@ pub fn cases() -> Vec<Case> {
     c.push((
         "main",
         "putPattern refuses notes past the arrangement's end",
-        vec![Op::PutPattern { pattern: pat(20, "Verse", 8.0, 4.0, vec![Note::new(30, 8188.0, 8.0, None)]) }],
+        vec![Op::PutPattern { pattern: pat(20, "Verse", 8.0, 4.0, vec![Note::new(30, 65532.0, 8.0, None)]) }],
     ));
     c.push((
         "main",
