@@ -170,9 +170,9 @@ pub fn place_ops(p: &Project, m: &Move, bar: u32, bars: u32, insert: Id) -> Resu
         Some(mk) if crate::catalog::is_drop_marker(&mk.name) => {}
         Some(mk) => {
             let name: String = format!("Drop · {}", mk.name).chars().take(crate::model::MARKER_NAME_MAX).collect();
-            ops.push(Op::PutMarker { marker: Marker { id: mk.id, at, name } });
+            ops.push(Op::PutMarker { marker: Marker { id: mk.id, at, name, color: mk.color.clone() } });
         }
-        None => ops.push(Op::PutMarker { marker: Marker { id: next, at, name: "Drop".into() } }),
+        None => ops.push(Op::PutMarker { marker: Marker { id: next, at, name: "Drop".into(), color: None } }),
     }
     Ok(ops)
 }

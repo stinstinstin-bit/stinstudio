@@ -2510,9 +2510,9 @@ mod tests {
         assert_eq!(pb.values[idx::SONG_DROPS], 0.0);
         assert_eq!(pb.values[idx::SONG_DROP], 0.0, "no loop, no markers: no drop");
         p.loop_range = Some(crate::model::LoopRange { a: 32.0, b: 64.0 });
-        p.markers.push(crate::model::Marker { id: 7, at: 128.0, name: "Drop".into() });
-        p.markers.push(crate::model::Marker { id: 8, at: 64.0, name: "Intro".into() });
-        p.markers.push(crate::model::Marker { id: 9, at: 256.0, name: "Drop 2".into() });
+        p.markers.push(crate::model::Marker { id: 7, at: 128.0, name: "Drop".into(), color: None });
+        p.markers.push(crate::model::Marker { id: 8, at: 64.0, name: "Intro".into(), color: None });
+        p.markers.push(crate::model::Marker { id: 9, at: 256.0, name: "Drop 2".into(), color: None });
         let pb = param_block_for(&fx, &p);
         assert_eq!(&pb.values[idx::SONG_DROPS..idx::SONG_DROPS + 3], &[129.0, 257.0, 0.0]);
         assert_eq!(pb.values[idx::SONG_DROP], 65.0);

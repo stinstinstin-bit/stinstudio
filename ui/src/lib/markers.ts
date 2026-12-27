@@ -15,11 +15,13 @@ const byPos = (a: Marker, b: Marker) => a.at - b.at || a.id - b.id;
 export function putMarker(p: Project, m: Marker): void {
   if (!(Number.isFinite(m.at) && m.at >= 0 && m.at <= TOTAL_BEATS)) throw new Error(`marker ${m.id}: position must be 0..${TOTAL_BEATS} beats`);
   if ([...m.name].length > MARKER_NAME_MAX) throw new Error(`marker ${m.id}: name is longer than ${MARKER_NAME_MAX} characters`);
+  if (m.color != null && !/^#[0-9a-f]{6}$/i.test(m.color)) throw new Error(`marker ${m.id}: a colour is #rrggbb`);
   const list = [...(p.markers ?? [])];
+  const kept: Marker = { id: m.id, at: m.at, name: m.name, ...(m.color != null ? { color: m.color } : {}) };
   const i = list.findIndex(x => x.id === m.id);
-  if (i >= 0) list[i] = { id: m.id, at: m.at, name: m.name };
+  if (i >= 0) list[i] = kept;
   else if (list.length >= MARKERS_MAX) throw new Error(`a project has at most ${MARKERS_MAX} markers`);
-  else list.push({ id: m.id, at: m.at, name: m.name });
+  else list.push(kept);
   list.sort(byPos);
   p.markers = list;
   if (m.id >= p.nextId) p.nextId = m.id + 1;

@@ -2041,6 +2041,9 @@ pub fn validate_marker(m: &Marker) -> Result<(), OpError> {
     if m.name.chars().count() > MARKER_NAME_MAX {
         return Err(OpError::Invalid(format!("marker {}: name is longer than {MARKER_NAME_MAX} characters", m.id)));
     }
+    if m.color.as_deref().is_some_and(|c| !is_hex_color(c)) {
+        return Err(OpError::Invalid(format!("marker {}: a colour is #rrggbb", m.id)));
+    }
     Ok(())
 }
 

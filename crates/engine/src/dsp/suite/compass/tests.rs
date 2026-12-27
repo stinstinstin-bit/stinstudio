@@ -347,8 +347,8 @@ fn energy_notes_catch_flat_stretches_weak_drops_and_long_breaks() {
 #[test]
 fn laying_a_blueprint_is_one_undo_step_and_keeps_other_markers() {
     let mut p = crate::model::Project::empty();
-    p.markers.push(crate::model::Marker { id: 900, at: 4.0, name: "Vox in".into() });
-    p.markers.push(crate::model::Marker { id: 901, at: 64.0, name: "Drop".into() });
+    p.markers.push(crate::model::Marker { id: 900, at: 4.0, name: "Vox in".into(), color: None });
+    p.markers.push(crate::model::Marker { id: 901, at: 64.0, name: "Drop".into(), color: None });
     p.next_id = 1000;
     let e = crate::Engine::new(p, Arc::new(crate::NoPlugins));
     let before = serde_json::to_string(&e.project()).unwrap();
@@ -448,7 +448,7 @@ fn an_off_phrase_drop_and_a_soft_first_downbeat_fail() {
 fn placing_a_riser_ends_build_on_the_drop_marker_in_one_undo_step() {
     use crate::dsp::build::params::LENGTH_BARS;
     let mut p = crate::model::Project::empty();
-    p.markers.push(crate::model::Marker { id: 50, at: 64.0, name: "Hook".into() });
+    p.markers.push(crate::model::Marker { id: 50, at: 64.0, name: "Hook".into(), color: None });
     p.next_id = 100;
     let e = crate::Engine::new(p, Arc::new(crate::NoPlugins));
     let before = serde_json::to_string(&e.project()).unwrap();

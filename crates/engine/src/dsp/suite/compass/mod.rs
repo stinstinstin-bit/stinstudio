@@ -111,9 +111,9 @@ pub fn marker_ops(p: &Project, laid: &[Section], replace: bool) -> Vec<Op> {
         }
         let name: String = s.name.chars().take(crate::model::MARKER_NAME_MAX).collect();
         if let Some(m) = kept.iter().find(|m| (m.at - at).abs() < 1e-6) {
-            ops.push(Op::PutMarker { marker: Marker { id: m.id, at, name } });
+            ops.push(Op::PutMarker { marker: Marker { id: m.id, at, name, color: m.color.clone() } });
         } else {
-            ops.push(Op::PutMarker { marker: Marker { id: next, at, name } });
+            ops.push(Op::PutMarker { marker: Marker { id: next, at, name, color: None } });
             next += 1;
         }
     }

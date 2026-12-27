@@ -1729,7 +1729,7 @@ track. `Project::clip_insert` resolves where a clip is heard.
 
 ### Playlist markers
 
-`project.markers` (`[{id, at, name}]`, absent when empty so older builds read the file unchanged)
+`project.markers` (`[{id, at, name, color?}]`, absent when empty so older builds read the file unchanged)
 are FL's time markers: labels on the song timeline, never played, not part of the timeline the
 engine builds. `Project::marker_section` (and `ui/src/lib/markers.ts` `markerSection`) is the span
 from a marker to the next one further on, or to the song end (at least a bar) for the last one —

@@ -67,6 +67,17 @@ describe('addMarker', () => {
     expect(markers().find(m => m.id === high)!.name).toBe('Marker 2');
   });
 
+  it('takes a colour, keeps it through a rename, and gives it back', async () => {
+    const id = M.addMarker(4, false)!, of = () => markers().find(m => m.id === id)!;
+    M.setMarkerColor(id, '#4f8ef7'); M.setMarkerName(id, 'Verse');
+    await sync();
+    expect(of()).toEqual({ id, at: 4, name: 'Verse', color: '#4f8ef7' });
+    M.setMarkerColor(id, null);
+    await sync();
+    expect(of()).toEqual({ id, at: 4, name: 'Verse' });
+    await expect(mock.applyOps([{ op: 'putMarker', marker: { id, at: 4, name: 'x', color: 'blue' } }])).rejects.toThrow(/colour/);
+  });
+
   it('refuses the 257th marker and says so', async () => {
     const TOTAL = (await import('../lib/clipOps')).TOTAL;
     const ops = Array.from({ length: 256 }, (_, i) => ({ op: 'putMarker', marker: { id: i + 1, at: (i * 4) % TOTAL, name: 'M' + i } }) as const);

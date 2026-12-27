@@ -31,6 +31,10 @@ fn add_rename_move_loop_and_remove() {
     let r = call(&*doc, "markers", json!({"marker": "intro", "name": "Drop", "bar": 17}));
     assert_eq!(names(&r), ["Hook", "Drop"]);
     // the section of the hook runs to the drop
+    let r = call(&*doc, "markers", json!({"marker": "drop", "color": "#4f8ef7"}));
+    assert_eq!(r["markers"][1]["color"], json!("#4f8ef7"));
+    let r = call(&*doc, "markers", json!({"marker": "drop", "color": "none"}));
+    assert_eq!(r["markers"][1].get("color"), None);
     let r = call(&*doc, "markers", json!({"loop": "Hook"}));
     assert_eq!(r["loop"], json!({"a": 32.0, "b": 64.0}));
     let ctx = call(&*doc, "context", json!({}));

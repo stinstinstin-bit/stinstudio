@@ -3498,6 +3498,14 @@ pub struct Marker {
     pub at: f64,
     #[serde(default)]
     pub name: String,
+    /// `#rrggbb`; absent = the ruler's own colour (a marker named Drop has its own).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+}
+
+/// Whether `s` is a colour as `#rrggbb`.
+pub fn is_hex_color(s: &str) -> bool {
+    s.strip_prefix('#').is_some_and(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 /// StinStudio's own project format, independent of StinStudio's [`PROJECT_VERSION`]: fork
@@ -3990,6 +3998,9 @@ impl Project {
         // signature points, same order (sort by the clamped beat, then cap)
         self.sig_points.sort_by(|a, b| a.beat.clamp(0.0, TOTAL_BEATS).total_cmp(&b.beat.clamp(0.0, TOTAL_BEATS)));
         self.sig_points.truncate(MAX_SIG_POINTS);
+        for m in self.markers.iter_mut() {
+            m.color = m.color.take().filter(|c| is_hex_color(c));
+        }
         // clip warp markers, the same idea per clip: a hand-edited file skips the op path's
         // validation, so the load path brings each map to what that path would accept (a
         // source that is not in the file leaves its clips' maps alone — they cannot render anyway)

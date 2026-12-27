@@ -125,6 +125,7 @@ MARKERS  (Playlist time markers: named points like Intro / Hook / Drop; never pl
   markers                                  id, name, position (beats and bar) of every marker
   markers --add NAME [--bar N | --at B]    add one (default: at the start position)
   markers --marker ID|NAME --name NEW      rename; with --bar N / --at B: move
+  markers --marker ID|NAME --color #4f8ef7 its colour on the ruler (none = the default; also with --add)
   markers --remove ID|NAME                 delete
   markers --loop ID|NAME                   loop the section from the marker to the next one (or the song end)
 
@@ -1128,7 +1129,7 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
         },
         "markers" => {
             let mut args = json!({});
-            for k in ["add", "name"] {
+            for k in ["add", "name", "color"] {
                 if let Some(v) = a.get(k) {
                     args[k] = json!(v);
                 }

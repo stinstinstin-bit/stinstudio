@@ -1858,6 +1858,9 @@ pub fn cases() -> Vec<Case> {
     // ---- markers
     c.push(("main", "putMarker adds a marker in position order", vec![Op::PutMarker { marker: marker(82, 8.0, "Verse") }]));
     c.push(("main", "putMarker moves a marker past another", vec![Op::PutMarker { marker: marker(80, 32.0, "Intro") }]));
+    let blue = |c: &str| Marker { color: Some(c.into()), ..marker(81, 16.0, "Hook") };
+    c.push(("main", "putMarker colours a marker", vec![Op::PutMarker { marker: blue("#4f8ef7") }]));
+    c.push(("main", "putMarker refuses a colour that is not one", vec![Op::PutMarker { marker: blue("blue") }]));
     c.push(("main", "putMarker renames a marker", vec![Op::PutMarker { marker: marker(81, 16.0, "Refren") }]));
     c.push((
         "main",

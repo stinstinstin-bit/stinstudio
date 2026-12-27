@@ -1171,7 +1171,7 @@ mod tests {
         p.loop_range = Some(crate::model::LoopRange { a: 0.0, b: 32.0 });
         let v = values(&fx, Some(&p));
         assert_eq!((v[idx::SONG_KEY], v[idx::SONG_SCALE], v[idx::SONG_DROP]), (10.0, 1.0, 33.0));
-        p.markers.push(crate::model::Marker { id: 3, at: 64.0, name: "Drop".into() });
+        p.markers.push(crate::model::Marker { id: 3, at: 64.0, name: "Drop".into(), color: None });
         assert_eq!(values(&fx, Some(&p))[idx::SONG_DROP], 65.0);
     }
 

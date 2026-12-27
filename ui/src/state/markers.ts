@@ -69,6 +69,13 @@ export function setMarkerName(id: Id, name: string) {
   commit([{ op: 'putMarker', marker: { ...plain(m), name: v } }], t('a.mk.undoRename'));
 }
 
+/** The marker's colour on the ruler; null = the ruler's own. */
+export function setMarkerColor(id: Id, color: string | null) {
+  const m = byId(id); if (!m || (m.color ?? null) === color) return;
+  const { color: _was, ...rest } = plain(m);
+  commit([{ op: 'putMarker', marker: { ...rest, ...(color ? { color } : {}) } }], t('a.mk.undoColor'));
+}
+
 export function deleteMarker(id: Id) {
   const m = byId(id); if (!m) return;
   commit([{ op: 'removeMarker', id }], t('a.mk.undoDelete'));

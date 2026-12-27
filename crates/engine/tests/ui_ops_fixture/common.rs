@@ -59,7 +59,7 @@ pub fn rack_fx(id: Id, chains: Vec<(Id, f32, Vec<Fx>)>) -> Fx {
 }
 
 pub fn marker(id: Id, at: f64, name: &str) -> Marker {
-    Marker { id, at, name: name.into() }
+    Marker { id, at, name: name.into(), color: None }
 }
 
 pub fn eq_fx(id: Id, bands: Vec<EqBand>) -> Fx {
