@@ -223,8 +223,8 @@ export function KeysPanel(props: { c: KeysChannel }) {
             <Show when={ART[instId()]}>{src => <img class="kart-img" src={src()} alt="" draggable={false} />}</Show>
             <div class="ktop">
               <div class="kstep">
-                <button class="kstepbtn" title={t('b.kp.prev')} aria-label={t('b.kp.prev')} onClick={() => step(-1)}>‹</button>
-                <button class="kstepbtn" title={t('b.kp.next')} aria-label={t('b.kp.next')} onClick={() => step(1)}>›</button>
+                <button class="kstepbtn" title={t('b.kp.prev') + '\n' + t('u.presetPrev')} aria-label={t('b.kp.prev')} onClick={() => step(-1)}>‹</button>
+                <button class="kstepbtn" title={t('b.kp.next') + '\n' + t('u.presetNext')} aria-label={t('b.kp.next')} onClick={() => step(1)}>›</button>
               </div>
               <span class="kcatlbl">{cur() ? catName(cur()!.category) : ''}</span>
               <div style={{ flex: 1 }} />
@@ -243,7 +243,7 @@ export function KeysPanel(props: { c: KeysChannel }) {
           <Show when={missing() && busy() == null}>
             <div class="keysmsg">
               <span>{t('b.kp.missing', { name: cur()!.name, size: fmtBytes(cur()!.bytes) })}</span>
-              <button class="smallbtn primary" onClick={() => void download(cur()!)}>{t('b.kp.download', { size: fmtBytes(cur()!.bytes) })}</button>
+              <button title={t('u.download')} class="smallbtn primary" onClick={() => void download(cur()!)}>{t('b.kp.download', { size: fmtBytes(cur()!.bytes) })}</button>
             </div>
           </Show>
           <Show when={busy() != null}>
@@ -254,7 +254,7 @@ export function KeysPanel(props: { c: KeysChannel }) {
           </Show>
           <Show when={state() === 'loading' && busy() == null}><div class="keysmsg"><span>{t('b.kp.loading')}</span></div></Show>
           <Show when={failed()}>
-            {m => <div class="keysmsg bad"><span><DemoMessage text={m()} /></span><button class="smallbtn" onClick={retry}>{t('b.kp.retry')}</button></div>}
+            {m => <div class="keysmsg bad"><span><DemoMessage text={m()} /></span><button title={t('u.retry')} class="smallbtn" onClick={retry}>{t('b.kp.retry')}</button></div>}
           </Show>
           <Show when={st() != null && !err() && state() === 'idle' && all().length === 0}>
             <div class="keysmsg"><span>{t('b.kp.libEmpty')}</span></div>
@@ -321,7 +321,7 @@ export function KeysPanel(props: { c: KeysChannel }) {
           <div class="klibhd">
             <div class="kchips" role="radiogroup" aria-label={t('b.kp.lib')}>
               <For each={['all', ...CATEGORIES.filter(c => count(c) > 0)] as Filter[]}>{f => (
-                <button class={['kchip', { on: filter() === f }]} role="radio" aria-checked={filter() === f ? 'true' : 'false'} onClick={() => setFilter(f)}>
+                <button title={t('u.listFilter')} class={['kchip', { on: filter() === f }]} role="radio" aria-checked={filter() === f ? 'true' : 'false'} onClick={() => setFilter(f)}>
                   {f === 'all' ? t('b.kp.all') : catName(f)}<span class="n">{count(f)}</span>
                 </button>
               )}</For>

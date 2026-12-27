@@ -21,7 +21,7 @@ export const pctParse = (s: string) => { const n = parseNum(s); return n == null
 export function RackNum(p: { label: TranslationKey; value: () => number; text: (v: number) => string; parse: (s: string) => number | null; step: number; lo: () => number; hi: () => number; write: (v: number) => Op | void; width?: number; k: string }) {
   let g: Gesture | null = null;
   const op = (v: number) => p.write(clamp(v, p.lo(), p.hi()));
-  return <NumField label={t(p.label)} value={p.value} text={p.text} width={p.width ?? 74} parse={p.parse}
+  return <NumField title={t('u.rackNum')} label={t(p.label)} value={p.value} text={p.text} width={p.width ?? 74} parse={p.parse}
     drag={(v0, d) => clamp(v0 + d * p.step, p.lo(), p.hi())}
     apply={(v, mode) => {
       if (mode === 'begin') { g = new Gesture(t(p.label)); return; }
@@ -71,7 +71,7 @@ export function MacroSection(props: { host: MacroHost }) {
       <div class="rkmap" data-map={key()}>
         <span class="ell" title={targetLabel(S.project, S.catalog, p.m.target)}>{targetLabel(S.project, S.catalog, p.m.target)}</span>
         {end('b.rack.min', 'min')}{end('b.rack.max', 'max')}
-        <select class="chip" aria-label={t('b.rack.curve')} title={t('b.rack.curve')} value={p.m.curve ?? 'linear'} onChange={e => { commit([setMap(key(), { curve: e.currentTarget.value as MacroMap['curve'] })], t('b.rack.curve')); }}>
+        <select class="chip" aria-label={t('b.rack.curve')} title={t('b.rack.curve') + '\n' + t('u.rackCurve')} value={p.m.curve ?? 'linear'} onChange={e => { commit([setMap(key(), { curve: e.currentTarget.value as MacroMap['curve'] })], t('b.rack.curve')); }}>
           <For each={CC_CURVES}>{c => <option value={c}>{t(('d.mm.curve.' + c) as TranslationKey)}</option>}</For>
         </select>
         <button class="iconbtn" aria-label={t('b.rack.unmap')} title={t('b.rack.unmap')} onClick={() => unmap(p.m.target)}>×</button>

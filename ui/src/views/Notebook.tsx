@@ -227,7 +227,7 @@ function NotebookWindow() {
         <div style={{ flex: 1 }} />
         <Show when={pages().length}><button class={['nb-tog', { on: NB.rhymes }]} title={tl('a.nb.rhymesTip')} onClick={() => { setNB('rhymes', !NB.rhymes); savePrefs(); }}>{tl('a.nb.rhymes')}</button></Show>
         <Show when={pages().length}><button class={['nb-tog', { on: NB.wrap }]} title={tl('a.nb.wrapTip')} onClick={toggleWrap}>{tl('a.nb.wrap')}</button></Show>
-        <button class="closebtn" title={tl('a.nb.close')} onClick={closeNotebook}>×</button>
+        <button class="closebtn" title={tl('a.nb.close') + '\n' + tl('u.close')} onClick={closeNotebook}>×</button>
       </div>
       {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
       <PanelBoundary name={tl('a.nb.title')}>
@@ -258,7 +258,7 @@ function NotebookWindow() {
             <div ref={mirror} class="nb-mirror" aria-hidden="true">
               <For each={lines()} keyed={false}>{(l, i) => <MirrorLine text={l()} hdr={bars()[i] == null} cur={i === curLine()} group={groups().get(i)} />}</For>
             </div>
-            <textarea ref={ta} class="nb-ta" wrap={NB.wrap ? 'soft' : 'off'} maxlength={50000} spellcheck="false" autocapitalize="off" autocomplete="off"
+            <textarea title={tl('u.noteText')} ref={ta} class="nb-ta" wrap={NB.wrap ? 'soft' : 'off'} maxlength={50000} spellcheck="false" autocapitalize="off" autocomplete="off"
               placeholder={tl('a.nb.placeholder')}
               onInput={onInput} onKeyDown={onKey} onBlur={flushNotebook} onPointerUp={keepCaretVisible}
               onScroll={() => { if (ta.scrollTop || ta.scrollLeft) { ta.scrollTop = 0; ta.scrollLeft = 0; } }} />
@@ -298,7 +298,7 @@ function Empty() {
     <div class="nb-empty">
       <div class="nb-empty-t">{tl('a.nb.emptyTitle')}</div>
       <div class="hint">{tl('a.nb.emptyHint')}</div>
-      <button class="smallbtn" onClick={() => addPage()}>{tl('a.nb.addPage')}</button>
+      <button title={tl('u.notePage')} class="smallbtn" onClick={() => addPage()}>{tl('a.nb.addPage')}</button>
     </div>
   );
 }
@@ -382,7 +382,7 @@ function Tabs() {
           </Show>
         </div>
       )}</For>
-      <button class="nb-add" title={tl('a.nb.newPage')} onClick={() => addPage()}><Icon d="M12 5v14 M5 12h14" size={12} /></button>
+      <button class="nb-add" title={tl('a.nb.newPage') + '\n' + tl('u.notePage')} onClick={() => addPage()}><Icon d="M12 5v14 M5 12h14" size={12} /></button>
     </div>
   );
 }

@@ -80,14 +80,14 @@ export function AskDialog() {
       <DialogBoundary name={t('d.ask.button')} close={closeAsk}>
         <div class="overlay" onPointerDown={closeAsk}>
           <div class="dialog askdlg" aria-label={t('d.ask.button')} ref={el => modal(el, { close: closeAsk })} onPointerDown={e => e.stopPropagation()}>
-            <div class="hd"><span>{t('d.ask.button')}</span><button aria-label={t('a.tb.close')} onClick={closeAsk}>×</button></div>
+            <div class="hd"><span>{t('d.ask.button')}</span><button title={t('u.close')} aria-label={t('a.tb.close')} onClick={closeAsk}>×</button></div>
             <label class="askfield">
               <span>{t('d.ask.question')}</span>
-              <textarea class="textin" rows={3} data-autofocus value={question() ?? ''} onInput={e => setQuestion(e.currentTarget.value)} />
+              <textarea title={t('u.askText')} class="textin" rows={3} data-autofocus value={question() ?? ''} onInput={e => setQuestion(e.currentTarget.value)} />
             </label>
             <label class="askfield">
               <span>{t('d.ask.whole')}</span>
-              <textarea class="textin askwhole" rows={10} readonly spellcheck="false" value={message(question() ?? '')} />
+              <textarea title={t('u.askWhole')} class="textin askwhole" rows={10} readonly spellcheck="false" value={message(question() ?? '')} />
             </label>
             <p class="muted">{t('d.ask.private')}</p>
             <Show when={apps() && !installed().length}><p class="muted" role="status">{t('d.ask.noApps')}</p></Show>
@@ -95,12 +95,12 @@ export function AskDialog() {
               <Show when={installed().length} fallback={
                 <Show when={apps()} fallback={<span class="muted">{t('d.ask.looking')}</span>}>
                   <For each={[...ASK_SERVICES]}>{s => (
-                    <button class="smallbtn" disabled={busy() || !question()?.trim()} onClick={() => void send(s, true)}>{t('d.ask.site', { app: ASK_NAMES[s] })}</button>
+                    <button title={t('u.askSend')} class="smallbtn" disabled={busy() || !question()?.trim()} onClick={() => void send(s, true)}>{t('d.ask.site', { app: ASK_NAMES[s] })}</button>
                   )}</For>
                 </Show>
               }>
                 <For each={installed()}>{s => (
-                  <button class={['smallbtn', { primary: s === first() }]} disabled={busy() || !question()?.trim()} onClick={() => void send(s, false)}>{t('d.ask.open', { app: ASK_NAMES[s] })}</button>
+                  <button title={t('u.askSend')} class={['smallbtn', { primary: s === first() }]} disabled={busy() || !question()?.trim()} onClick={() => void send(s, false)}>{t('d.ask.open', { app: ASK_NAMES[s] })}</button>
                 )}</For>
               </Show>
             </div>

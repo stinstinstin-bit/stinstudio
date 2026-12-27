@@ -61,7 +61,7 @@ function AboutDialog() {
   return (
     <div class="overlay" onPointerDown={closeAbout}>
       <div class="dialog dlgsm aboutdlg" aria-label={t('a.about.title')} ref={el => modal(el, { close: closeAbout })} onPointerDown={e => e.stopPropagation()}>
-        <div class="hd"><span>{t('a.about.title')}</span><button aria-label={t('a.tb.close')} onClick={closeAbout}>×</button></div>
+        <div class="hd"><span>{t('a.about.title')}</span><button title={t('u.close')} aria-label={t('a.tb.close')} onClick={closeAbout}>×</button></div>
         <dl class="aboutfacts">
           <dt>{t('a.about.version')}</dt>
           <dd class="mono" data-testid="about-version">
@@ -82,7 +82,7 @@ function AboutDialog() {
           <button class="smallbtn aboutcopy" title={t('a.about.copyTip')} disabled={version() === undefined} onClick={() => void copy()}>
             {copied() ? t('a.about.copied') : t('a.about.copy')}
           </button>
-          <button class="smallbtn primary" data-autofocus onClick={closeAbout}>{t('a.tb.close')}</button>
+          <button title={t('u.close')} class="smallbtn primary" data-autofocus onClick={closeAbout}>{t('a.tb.close')}</button>
         </div>
       </div>
     </div>

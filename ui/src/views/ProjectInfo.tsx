@@ -105,19 +105,19 @@ function ProjectInfoDialog() {
             void save();
           }
         }}>
-        <div class="hd"><span>{t('a.pi.title')}</span><button aria-label={t('a.tb.close')} onClick={closeProjectInfo}>×</button></div>
+        <div class="hd"><span>{t('a.pi.title')}</span><button title={t('u.close')} aria-label={t('a.tb.close')} onClick={closeProjectInfo}>×</button></div>
         <div class="pibody">
           <span class="note">{t('a.pi.tip')}</span>
           <label class="plab">{t('a.pi.fTitle')}
-            <input class="textin" maxlength={MAX_META_LEN} value={title()} data-autofocus data-pi-title
+            <input title={t('u.infoField')} class="textin" maxlength={MAX_META_LEN} value={title()} data-autofocus data-pi-title
               spellcheck="false" onInput={e => setTitle(e.currentTarget.value)} />
           </label>
           <label class="plab">{t('a.pi.fCreator')}
-            <input class="textin" maxlength={MAX_META_LEN} value={creator()} data-pi-creator
+            <input title={t('u.infoField')} class="textin" maxlength={MAX_META_LEN} value={creator()} data-pi-creator
               spellcheck="false" onInput={e => setCreator(e.currentTarget.value)} />
           </label>
           <label class="plab">{t('a.pi.fLicense')}
-            <input class="textin" maxlength={MAX_META_LEN} value={license()} data-pi-license
+            <input title={t('u.infoField')} class="textin" maxlength={MAX_META_LEN} value={license()} data-pi-license
               spellcheck="false" onInput={e => setLicense(e.currentTarget.value)} />
           </label>
           <label class="exchk" title={defsErr() ? t('a.pi.defaultsUnavailable', { err: defsErr() }) : t('a.pi.useDefaultTip')}>
@@ -129,8 +129,8 @@ function ProjectInfoDialog() {
           </Show>
         </div>
         <div class="dlgfoot">
-          <button class="smallbtn" onClick={closeProjectInfo}>{t('a.ex.cancel')}</button>
-          <button class="smallbtn primary" disabled={!changed() && !defaultsChanged()} onClick={() => void save()}>{t('a.pi.save')}</button>
+          <button title={t('u.cancel')} class="smallbtn" onClick={closeProjectInfo}>{t('a.ex.cancel')}</button>
+          <button title={t('u.infoSave')} class="smallbtn primary" disabled={!changed() && !defaultsChanged()} onClick={() => void save()}>{t('a.pi.save')}</button>
         </div>
       </div>
     </div>

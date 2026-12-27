@@ -719,7 +719,7 @@ export function FxSlot(props: { f: Fx; n: number; insId: Id }) {
       <button class="ledbtn" title={f().bypass ? tr('c.fx.bypassOn') : tr('c.fx.bypassOff')} onPointerDown={e => { e.stopPropagation(); A.toggleBypass(f().id); }}>
         <span class="led" style={{ background: f().bypass ? 'var(--line2)' : 'var(--accent)' }} />
       </button>
-      <button class="ledbtn xdel" title={tr('c.mix.removeFx')} onPointerDown={e => e.stopPropagation()} onClick={() => A.removeFx(f().id)}>×</button>
+      <button class="ledbtn xdel" title={tr('c.mix.removeFx') + '\n' + tr('u.removeFx')} onPointerDown={e => e.stopPropagation()} onClick={() => A.removeFx(f().id)}>×</button>
     </div>
   );
 }

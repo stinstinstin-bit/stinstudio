@@ -798,7 +798,7 @@ function Rack(props: { z: number; docked?: boolean }) {
         <div class="pstatus mono">
           <span>{t('b.rk.status', { ch: chans().length, notes: notesText(notesCount()), bars: barsText(pt().len / barOf(pt())) })}</span>
           <span class="hintshort">{t('b.rk.hintShort')}</span>
-          <button class="hintlink" onClick={() => setU('help', true)}>{t('a.mn.shortcuts')}</button>
+          <button title={t('u.shortcuts')} class="hintlink" onClick={() => setU('help', true)}>{t('a.mn.shortcuts')}</button>
         </div>
       </div>
     </PanelFrame>

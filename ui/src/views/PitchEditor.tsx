@@ -756,7 +756,7 @@ function PitchBody(props: { clipId: number }) {
         <button class={['smallbtn', { playing: previewing() }]} title={t('d.pitch.solo.tip')} onPointerDown={e => e.stopPropagation()} onClick={solo}>{previewing() ? t('d.pitch.stop') : t('d.pitch.solo')}</button>
         <button class="iconbtn" title={t('d.pitch.fit.tip')} onPointerDown={e => e.stopPropagation()} onClick={() => fitView()}><Icon d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5" size={13} /></button>
         <PitchCorrectButton insert={() => S.project.tracks[c().track]?.insert ?? null} keyScale={() => ({ key: key(), scale: scale() })} />
-        <button class="closebtn" title={t('d.pitch.close')} onClick={A.closePitchEditor}>×</button>
+        <button class="closebtn" title={t('d.pitch.close') + '\n' + t('u.close')} onClick={A.closePitchEditor}>×</button>
       </div>
       {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
       <PanelBoundary name={t('d.pitch.title')}>
@@ -819,7 +819,7 @@ function PitchBody(props: { clipId: number }) {
                 <For each={[t('d.pitch.auto'), '−24', '−12', '0', '+12', '+24']}>{(o, i) => <option value={i()}>{o}</option>}</For>
               </select>
             </label>
-            <button class="smallbtn primary" disabled={!pending() || !target() || !!target()?.reason || tgtBusy()} onClick={applyRef}>{applied() ? t('d.pitch.apply.changes') : t('d.pitch.apply')}</button>
+            <button title={t('u.apply')} class="smallbtn primary" disabled={!pending() || !target() || !!target()?.reason || tgtBusy()} onClick={applyRef}>{applied() ? t('d.pitch.apply.changes') : t('d.pitch.apply')}</button>
             <Show when={applied()}><button class="smallbtn" onClick={offRef} title={t('d.pitch.off.tip')}>{t('d.pitch.off')}</button></Show>
             <Show when={melStale() && applied()?.melody}>
               <span class="refnote warn">{t('d.pitch.mel.changed')}</span>
@@ -863,7 +863,7 @@ function PitchBody(props: { clipId: number }) {
           onPointerDown={down} onPointerMove={move} onPointerLeave={() => setHover(null)} onWheel={wheel} onContextMenu={e => e.preventDefault()} />
         <div ref={phead} class="pphead" />
         <Show when={!an() && !err()}><div class="pstate"><span class="spin" />{t('d.pitch.analyzing')}</div></Show>
-        <Show when={err()}><div class="pstate err"><DemoMessage text={t('d.pitch.anfail', { err: err()! })} /> <button class="smallbtn" onClick={load}>{t('d.pitch.retry')}</button></div></Show>
+        <Show when={err()}><div class="pstate err"><DemoMessage text={t('d.pitch.anfail', { err: err()! })} /> <button title={t('u.retry')} class="smallbtn" onClick={load}>{t('d.pitch.retry')}</button></div></Show>
         <Show when={asked()}>{m => (
           <div class="pstate">
             <div class="consent">
@@ -872,10 +872,10 @@ function PitchBody(props: { clipId: number }) {
               <p class="mono sel-text">{m().licenseUrl}</p>
               <p class="mono">{t('d.pitch.ask.sha', { path: m().path })}</p>
               <div class="row">
-                <button class="smallbtn" onClick={() => navigator.clipboard?.writeText(m().licenseUrl).then(() => say(t('d.pitch.say.licensecopied')))}>{t('d.pitch.copylink')}</button>
+                <button title={t('u.copyLink')} class="smallbtn" onClick={() => navigator.clipboard?.writeText(m().licenseUrl).then(() => say(t('d.pitch.say.licensecopied')))}>{t('d.pitch.copylink')}</button>
                 <div style={{ flex: 1 }} />
-                <button class="smallbtn" onClick={() => setAskModel(null)}>{t('d.pitch.cancel')}</button>
-                <button class="smallbtn primary" onClick={installModel}>{t('d.pitch.dlinstall')}</button>
+                <button title={t('u.cancel')} class="smallbtn" onClick={() => setAskModel(null)}>{t('d.pitch.cancel')}</button>
+                <button title={t('u.download')} class="smallbtn primary" onClick={installModel}>{t('d.pitch.dlinstall')}</button>
               </div>
             </div>
           </div>

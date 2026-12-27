@@ -58,12 +58,12 @@ export function MidiTransportMappings() {
         <Show when={conflict()}><small>{t('d.mt.conflict')}</small></Show>
         <Show when={binding() && !active() && !learning()}><small>{t('d.mt.inactive')}</small></Show>
       </span>
-      <button class="mm-done mt-btn" type="button" disabled={!connected() || transportBusy()}
+      <button title={t('u.learnMidi')} class="mm-done mt-btn" type="button" disabled={!connected() || transportBusy()}
         onClick={() => learning() ? cancelTransportLearn() : void armTransport(action)}>
         {t(learning() ? 'd.mt.cancel' : binding() ? 'd.mt.relearn' : 'd.mt.learn')}
       </button>
       <Show when={binding()}>
-        <button class="mm-done mt-btn mt-remove" type="button" disabled={transportBusy()}
+        <button title={t('u.unlinkMidi')} class="mm-done mt-btn mt-remove" type="button" disabled={transportBusy()}
           onClick={() => removeTransportBinding(action)}>{t('d.mt.remove')}</button>
       </Show>
     </div>;
@@ -75,7 +75,7 @@ export function MidiTransportMappings() {
     <summary>{t('d.mt.title')} <span>· {t('d.mt.global')}</span></summary>
     <div class="mt-controls">
       <label>{t('d.mt.input')}
-        <select class="sel mt-port" value={displayedInput()} disabled={!transportConfig() || transportBusy()}
+        <select title={t('u.midiDevice')} class="sel mt-port" value={displayedInput()} disabled={!transportConfig() || transportBusy()}
           onFocus={refresh} onChange={e => selectTransportInput(deviceFor(e.currentTarget.value))}>
           <option value="">{t('d.mt.keyboard')}</option>
           <Show when={input() && !deviceFor(displayedInput())}><option value={displayedInput()}>{input()?.name}</option></Show>
@@ -86,12 +86,12 @@ export function MidiTransportMappings() {
       <div class="mt-hint">{t('d.mt.hint')}</div>
       <Show when={akai()}>{device => <div class="mt-preset">
         <span>{t('d.mt.akaiPort')}</span>
-        <button class="mm-done" type="button" disabled={transportBusy()}
+        <button title={t('u.midiDevice')} class="mm-done" type="button" disabled={transportBusy()}
           onClick={() => selectTransportInput(device())}>{t('d.mt.usePort')}</button>
       </div>}</Show>
       <For each={presets()}>{({ profile, device }) => <div class="mt-preset">
         <span><strong>{profile.name}</strong> · {t(`d.mt.${profile.id}Mode`)}</span>
-        <button class="mm-done" type="button" disabled={transportBusy()}
+        <button title={t('u.apply')} class="mm-done" type="button" disabled={transportBusy()}
           onClick={() => installTransportProfile(profile, device)}>{t('d.mt.applyPreset')}</button>
       </div>}</For>
       <Show when={transportError()}><div class="mt-error" role="alert">{transportError()}</div></Show>

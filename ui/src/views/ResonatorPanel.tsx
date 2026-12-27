@@ -252,7 +252,7 @@ export function ResonatorPanel(props: { c: ResChannel }) {
       {/* Top bar: preset selector + Mutate */}
       <div class="syn-top res-top">
         <div class="syn-preset">
-          <button class="arrow" title={t('b.sp.prev')} onClick={() => stepPreset(-1)}>‹</button>
+          <button class="arrow" title={t('b.sp.prev') + '\n' + t('u.presetPrev')} onClick={() => stepPreset(-1)}>‹</button>
           <button
             class={['name', { open: browsing() }]}
             onClick={() => setBrowsing(!browsing())}
@@ -264,7 +264,7 @@ export function ResonatorPanel(props: { c: ResChannel }) {
               <span class="cat">{curPreset()?.genre ?? t('b.sp.edited')}</span>
             </Show>
           </button>
-          <button class="arrow" title={t('b.sp.next')} onClick={() => stepPreset(1)}>›</button>
+          <button class="arrow" title={t('b.sp.next') + '\n' + t('u.presetNext')} onClick={() => stepPreset(1)}>›</button>
         </div>
         <div class="res-subtitle">{t('b.res.subtitle')}</div>
         <button class="res-mutate" title={t('b.res.mutateTip')} onClick={doMutate}>
@@ -276,7 +276,7 @@ export function ResonatorPanel(props: { c: ResChannel }) {
       <Show when={browsing()}>
         <div class="res-presets">
           <For each={RES_PRESETS}>{p => (
-            <button
+            <button title={t('u.presetPick')}
               class={['res-pitem', { on: base().preset === p.name }]}
               onClick={() => { loadPreset(p); setBrowsing(false); }}
             >

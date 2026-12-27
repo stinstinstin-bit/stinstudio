@@ -96,7 +96,7 @@ export function MissingAudio() {
         <div class="dialog missdlg" aria-label={t('d.miss.title', { n: rows().length })} ref={el => modal(el, { close })} onPointerDown={e => e.stopPropagation()} data-missing-dialog>
           <div class="hd">
             <span>{rows().length ? t('d.miss.title', { n: rows().length }) : t('d.miss.titleDone')}</span>
-            <button onClick={close} aria-label={t('d.miss.close')}>×</button>
+            <button title={t('u.close')} onClick={close} aria-label={t('d.miss.close')}>×</button>
           </div>
           <Show when={rows().length} fallback={<p class="note">{t('d.miss.allFound')}</p>}>
             <p class="note">{t('d.miss.intro')}</p>
@@ -135,7 +135,7 @@ export function MissingAudio() {
                               <li class="row">
                                 <span class="misspath mono" title={c.path}><bdi>{c.path}</bdi></span>
                                 <Show when={candTags(c)}><span class="tag9">{candTags(c)}</span></Show>
-                                <button class="smallbtn" disabled={busy()} onClick={() => void relinkOne(s, c.path)}>{t('d.miss.use')}</button>
+                                <button title={t('u.useFound')} class="smallbtn" disabled={busy()} onClick={() => void relinkOne(s, c.path)}>{t('d.miss.use')}</button>
                               </li>
                             )}
                           </For>
@@ -148,7 +148,7 @@ export function MissingAudio() {
             </ul>
           </Show>
           <div class="dlgfoot">
-            <button class={['smallbtn', { primary: !rows().length }]} onClick={close}>{rows().length ? t('d.miss.later') : t('d.miss.done')}</button>
+            <button title={t('u.close')} class={['smallbtn', { primary: !rows().length }]} onClick={close}>{rows().length ? t('d.miss.later') : t('d.miss.done')}</button>
           </div>
         </div>
       </div>

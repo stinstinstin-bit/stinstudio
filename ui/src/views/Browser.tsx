@@ -950,7 +950,7 @@ function FileList(props: { k: string }) {
     <div class="flist" ref={el}>
       <Show when={all()} fallback={
         <Show when={lib.errs[props.k]} fallback={<div class="fnote">{t('d.br.loading')}</div>}>
-          {err => <div class="fnote err"><DemoMessage text={t('d.br.liberr', { err: err() })} /> <button class="linkbtn" onClick={() => void ensure(props.k)}>{t('d.br.retry')}</button></div>}
+          {err => <div class="fnote err"><DemoMessage text={t('d.br.liberr', { err: err() })} /> <button title={t('u.retry')} class="linkbtn" onClick={() => void ensure(props.k)}>{t('d.br.retry')}</button></div>}
         </Show>
       }>
         <Show when={groups().length} fallback={<div class="fnote">{searching() ? t('d.br.nomatch', { q: lib.q.trim() }) : filtering() ? t('d.br.f.none') : t('d.br.nofiles')}</div>}>
@@ -1120,7 +1120,7 @@ function LibraryTab() {
                   <div class={['top', { can: k.installed && !narrowed() }]} role={k.installed ? 'button' : undefined} aria-expanded={k.installed ? (isOpen(key) ? 'true' : 'false') : undefined} onClick={() => k.installed && !narrowed() && toggleOpen(key)}>
                     <Show when={k.installed} fallback={<span style={{ width: '12px', flex: 'none' }} />}><Chev open={isOpen(key)} /></Show>
                     <span class="nm ell">{k.name}</span>
-                    <Show when={!k.installed && !prog()}><button class="smallbtn primary" onClick={e => { e.stopPropagation(); install(k); }}>{t('d.br.install')}</button></Show>
+                    <Show when={!k.installed && !prog()}><button title={t('u.download')} class="smallbtn primary" onClick={e => { e.stopPropagation(); install(k); }}>{t('d.br.install')}</button></Show>
                   </div>
                   <Show when={!narrowed()}>
                     <span class="desc" style={{ 'padding-left': '20px' }}>{k.description}</span>
@@ -1201,7 +1201,7 @@ function LibraryTab() {
         <Show when={searchTruncated()}><div class="bnote">{t('d.br.searchtrunc', { n: Math.max(0, ...lib.folders.filter(f => lib.trunc['f:' + f]).map(f => lib.files['f:' + f]?.length ?? 0)).toLocaleString() })}</div></Show>
         <Show when={!narrowed() && favs().length}>
           <div class="bfav">
-            <button type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left', cursor: 'pointer' }} aria-expanded={favOpen() ? 'true' : 'false'} onClick={toggleFavSec}>
+            <button title={t('u.section')} type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left', cursor: 'pointer' }} aria-expanded={favOpen() ? 'true' : 'false'} onClick={toggleFavSec}>
               <Chev open={favOpen()} />
               <span class="ell">{t('d.br.favs')}</span>
               <span class="hmeta">{favs().length}</span>
@@ -1213,7 +1213,7 @@ function LibraryTab() {
         </Show>
         <Show when={!narrowed() && recentSamples().length}>
           <div class="brecent">
-            <button type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left', cursor: 'pointer' }} aria-expanded={recentOpen() ? 'true' : 'false'} onClick={toggleRecent}>
+            <button title={t('u.section')} type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left', cursor: 'pointer' }} aria-expanded={recentOpen() ? 'true' : 'false'} onClick={toggleRecent}>
               <Chev open={recentOpen()} />
               <span class="ell">{t('d.br.recent')}</span>
               <span class="hmeta">{recentSamples().length}</span>
@@ -1290,7 +1290,7 @@ function LibraryTab() {
               <div class="top">
                 <span style={{ width: '12px', flex: 'none' }} />
                 <span class="nm ell">{t('d.br.g2p')}</span>
-                <Show when={!vb.g2pProgress}><button class="smallbtn primary" onClick={() => installG2p()}>{t('d.br.install')}</button></Show>
+                <Show when={!vb.g2pProgress}><button title={t('u.download')} class="smallbtn primary" onClick={() => installG2p()}>{t('d.br.install')}</button></Show>
               </div>
               <span class="desc" style={{ 'padding-left': '20px' }}>{t('d.br.g2pmiss')}</span>
               <Show when={vb.g2pProgress}>
@@ -1312,14 +1312,14 @@ function LibraryTab() {
           <Show when={moreOpen()}><For each={avail()}>{kitRow}</For></Show>
         </Show>
         <Show when={lib.kits.some(k => instrumentKitIds.has(k.id))}>
-          <button type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left' }} aria-expanded={instrumentSamplesOpen() ? 'true' : 'false'} onClick={toggleInstrumentSamples}>
+          <button title={t('u.section')} type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left' }} aria-expanded={instrumentSamplesOpen() ? 'true' : 'false'} onClick={toggleInstrumentSamples}>
             <Chev open={instrumentSamplesOpen()} />
             <span class="ell">{t('d.br.instrumentSamples')}</span>
           </button>
           <For each={instrumentKits()}>{kitRow}</For>
         </Show>
         </div>
-        <button type="button" class="bhead" style={{ width: '100%', background: 'transparent', border: 0 }} onClick={() => openGenerate('loop')}>{t('gen.menu')}</button>
+        <button title={t('u.genOpen')} type="button" class="bhead" style={{ width: '100%', background: 'transparent', border: 0 }} onClick={() => openGenerate('loop')}>{t('gen.menu')}</button>
       </div>
     </>
   );
@@ -1345,7 +1345,7 @@ export function Browser() {
     <>
       <div class="browser" style={{ width: U.pickW + 'px' }}>
         <div class="btabs">
-          <For each={BROWSER_TABS}>{k => <button class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>{t(`d.br.tab.${k}`)}</button>}</For>
+          <For each={BROWSER_TABS}>{k => <button title={t('u.browserTab')} class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>{t(`d.br.tab.${k}`)}</button>}</For>
         </div>
         {/* each tab behind its own error boundary: a failed tab leaves the tabs and the splitter working */}
         <Switch fallback={<PanelBoundary name={tabName('library')}><LibraryTab /></PanelBoundary>}>

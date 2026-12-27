@@ -373,8 +373,8 @@ export function ChordsPanel(props: { clipId: Id; keyRoot?: number | null; minor?
           <Show when={CHORDS.structDownload} fallback={
             <div class="row" style={{ 'justify-content': 'flex-end', gap: '8px' }}>
               <Show when={CHORDS.structError}><span class="chords-err" role="alert">{CHORDS.structError}</span></Show>
-              <button class="smallbtn" onClick={stopSections}>{t('d.chords.sec.notNow')}</button>
-              <button class="smallbtn primary" data-chords-sec-download onClick={() => void downloadSections()}>
+              <button title={t('u.cancel')} class="smallbtn" onClick={stopSections}>{t('d.chords.sec.notNow')}</button>
+              <button title={t('u.download')} class="smallbtn primary" data-chords-sec-download onClick={() => void downloadSections()}>
                 {CHORDS.structError ? t('d.stems.retry') : t('d.chords.download', { size: secSize() })}
               </button>
             </div>
@@ -385,7 +385,7 @@ export function ChordsPanel(props: { clipId: Id; keyRoot?: number | null; minor?
                 <div class="stems-bar" role="progressbar" aria-label={t('d.chords.sec.downloading')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(d().frac * 100)}>
                   <div style={{ width: d().frac * 100 + '%' }} />
                 </div>
-                <button class="smallbtn" onClick={cancelStructureDownload}>{t('d.stems.cancel')}</button>
+                <button title={t('u.cancel')} class="smallbtn" onClick={cancelStructureDownload}>{t('d.stems.cancel')}</button>
               </div>
             )}
           </Show>
@@ -402,7 +402,7 @@ export function ChordsPanel(props: { clipId: Id; keyRoot?: number | null; minor?
                   <div style={{ width: s().frac * 100 + '%' }} />
                 </div>
               </Show>
-              <button class="smallbtn" data-chords-sec-cancel onClick={stopSections}>{t('d.stems.cancel')}</button>
+              <button title={t('u.cancel')} class="smallbtn" data-chords-sec-cancel onClick={stopSections}>{t('d.stems.cancel')}</button>
             </div>
             <span class="chords-lic">{t('d.chords.sec.slow')}</span>
           </div>
@@ -412,7 +412,7 @@ export function ChordsPanel(props: { clipId: Id; keyRoot?: number | null; minor?
         <div class="chords-box" role="alert">
           <div class="row" style={{ gap: '8px' }}>
             <span class="chords-err">{t('d.chords.sec.failed', { err: secErr()! })}</span>
-            <button class="smallbtn" onClick={() => { setSecErr(null); setSecTry(n => n + 1); }}>{t('d.stems.retry')}</button>
+            <button title={t('u.retry')} class="smallbtn" onClick={() => { setSecErr(null); setSecTry(n => n + 1); }}>{t('d.stems.retry')}</button>
           </div>
         </div>
       </Show>
@@ -424,7 +424,7 @@ export function ChordsPanel(props: { clipId: Id; keyRoot?: number | null; minor?
           <Show when={CHORDS.download != null} fallback={
             <div class="row" style={{ 'justify-content': 'flex-end', gap: '8px' }}>
               <Show when={CHORDS.error}><span class="chords-err" role="alert"><DemoMessage text={CHORDS.error} /></span></Show>
-              <button class="smallbtn primary" data-chords-download onClick={() => void installChordModel().then(ok => { if (ok) setInstalled(n => n + 1); })}>
+              <button title={t('u.download')} class="smallbtn primary" data-chords-download onClick={() => void installChordModel().then(ok => { if (ok) setInstalled(n => n + 1); })}>
                 {CHORDS.error ? t('d.stems.retry') : t('d.chords.download', { size: size() })}
               </button>
             </div>
@@ -468,7 +468,7 @@ export function ChordsPanel(props: { clipId: Id; keyRoot?: number | null; minor?
               <Show when={!r().loops.length}>
                 <span class="note">{t('d.chords.noLoop')}</span>
               </Show>
-              <button class={['chords-part', { on: !!range() }]} role="radio" aria-checked={range() ? "true" : "false"} data-chords-part
+              <button title={t('u.songPart')} class={['chords-part', { on: !!range() }]} role="radio" aria-checked={range() ? "true" : "false"} data-chords-part
                 onClick={() => { setPick({ range: lastRange() ?? [r().start, r().end] }); }}>
                 <span class="chords-part-hd">{t('d.chords.part')}</span>
                 <span class="chords-part-seq ell" title={range() ? picked().map(s => s.name).join(' ') : ''}>
@@ -480,7 +480,7 @@ export function ChordsPanel(props: { clipId: Id; keyRoot?: number | null; minor?
             <div class="chords-strip-hd">
               <span class="tag9">{t('d.chords.allChords')}</span>
               <span class="chords-hint">{t('d.chords.stripHint')}</span>
-              <button class="smallbtn chords-whole" onClick={() => setRange([r().start, r().end])} data-chords-whole>{t('d.chords.wholeClip')}</button>
+              <button title={t('u.wholeClip')} class="smallbtn chords-whole" onClick={() => setRange([r().start, r().end])} data-chords-whole>{t('d.chords.wholeClip')}</button>
             </div>
             <ChordStrip res={r()} range={range} setRange={setRange} loop={pickedLoop} picked={pickedIndex} pickLoop={i => setPick({ loop: i })}
               dim={loading() || !!secRun()} playChord={(from, to) => playChord({ from, to })} />

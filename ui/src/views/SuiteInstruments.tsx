@@ -27,7 +27,7 @@ import { SuiteInstPanel, type SuiteInst } from './SuiteInstPanel';
 // ------------------------------------------------------------------ Chop
 
 const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
-  name: 'Chop', color: T.curve, cat,
+  name: 'Chop', help: 'chop', color: T.curve, cat,
   state: chopOf,
   withParam: withChopParam,
   preset: (c, i) => [chanOp(withChopPreset(cat, c, i))],
@@ -143,7 +143,7 @@ export function GroveChip(props: { c: Channel }) {
 }
 
 const groveInst = (cat: SuiteInstCatalog): SuiteInst => ({
-  name: 'Grove', color: T.curve, cat,
+  name: 'Grove', help: 'grove', color: T.curve, cat,
   state: groveOf,
   withParam: withGroveParam,
   preset: (c, i) => [chanOp(withGrovePreset(cat, c, i))],
@@ -192,7 +192,7 @@ export function PulseChip(props: { c: Channel }) {
 }
 
 const pulseInst = (cat: PulseCatalog): SuiteInst => ({
-  name: 'Pulse', color: T.curve, cat,
+  name: 'Pulse', help: 'pulse', color: T.curve, cat,
   state: pulseOf,
   withParam: withPulseParam,
   preset: (c, i) => [pulsePresetOp(c.id, i)],
@@ -309,7 +309,7 @@ function PulseSamples(props: { c: Channel }) {
       </For>
       <Show when={lane() >= 0}>
         <div class="ctlrow">
-          <select class="sel" aria-label={t('c.pulse.sampleLane')} value={String(lane())} onChange={e => setPick(+e.currentTarget.value)}>
+          <select title={t('u.lanePick')} class="sel" aria-label={t('c.pulse.sampleLane')} value={String(lane())} onChange={e => setPick(+e.currentTarget.value)}>
             <For each={free()}>{i => <option value={String(i)}>{t('c.pulse.lane', { n: i + 1 })}</option>}</For>
           </select>
           <button class="smallbtn" title={t('c.pulse.sampleLoadTip')} onClick={() => void load(lane())}>{t('c.pulse.sampleLoad')}</button>
@@ -341,7 +341,7 @@ function Genres(props: { c: Channel; cat: PulseCatalog }) {
   return (
     <div class="pulse-genres">
       <label class="ctlrow"><span class="lab">{t('c.pulse.group')}</span>
-        <select class="sel" value={String(groups().indexOf(shown()))} onChange={e => { setGroup(+e.currentTarget.value); const s = groups()[+e.currentTarget.value]?.styles[0]; if (s) load(s.i); }}>
+        <select title={t('u.stylePick')} class="sel" value={String(groups().indexOf(shown()))} onChange={e => { setGroup(+e.currentTarget.value); const s = groups()[+e.currentTarget.value]?.styles[0]; if (s) load(s.i); }}>
           <For each={groups()}>{(g, i) => <option value={String(i())}>{tName(g.group)}</option>}</For>
         </select>
       </label>
@@ -412,7 +412,7 @@ export function KeystoneFace(props: { c: Channel }) {
               <button class="smallbtn" title={t('c.keystone.offTip')} onClick={() => { commit([keystoneOffOp(props.c.id)], t('c.keystone.off')); say(t('c.keystone.off')); }}>{t('c.keystone.off')}</button>
             </div>
             <label class="ctlrow"><span class="lab">{t('c.pulse.group')}</span>
-              <select class="sel" value={String(fams().indexOf(shown()))} onChange={e => { setFam(+e.currentTarget.value); const s = fams()[+e.currentTarget.value]?.styles[0]; if (s) load(s.i); }}>
+              <select title={t('u.stylePick')} class="sel" value={String(fams().indexOf(shown()))} onChange={e => { setFam(+e.currentTarget.value); const s = fams()[+e.currentTarget.value]?.styles[0]; if (s) load(s.i); }}>
                 <For each={fams()}>{(g, i) => <option value={String(i())}>{g.family}</option>}</For>
               </select>
             </label>
@@ -424,7 +424,7 @@ export function KeystoneFace(props: { c: Channel }) {
             <Show when={style() != null}>
               <div class="suite-chips">
                 <For each={cat().parts}>
-                  {(name, i) => <button class={['chip', { on: i() === part() }]} onClick={() => load(style()!, i())}>{name}</button>}
+                  {(name, i) => <button title={t('h.ks.gen')} class={['chip', { on: i() === part() }]} onClick={() => load(style()!, i())}>{name}</button>}
                 </For>
               </div>
               <div class="suite-chips">

@@ -181,7 +181,7 @@ export function PluginBody(props: { id: Id; plugin?: PluginRef; instrument?: boo
               </span>
             }
           >
-            <button class="smallbtn primary pbody-guibtn" onClick={toggleGui}>
+            <button title={t('u.pluginWindow')} class="smallbtn primary pbody-guibtn" onClick={toggleGui}>
               {editorOpen(props.id) ? t('c.fx.guiClose') : t('c.fx.guiOpen')}
             </button>
           </Show>
@@ -261,7 +261,7 @@ export function PluginBody(props: { id: Id; plugin?: PluginRef; instrument?: boo
               <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6" />
               <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
             </svg>
-            <input
+            <input title={t('u.search')}
               class="pbody-q"
               placeholder={t('c.fx.searchParam')}
               value={q()}
@@ -272,7 +272,7 @@ export function PluginBody(props: { id: Id; plugin?: PluginRef; instrument?: boo
               }}
             />
             <Show when={q()}>
-              <button class="pbody-clr" type="button" aria-label={t('c.fx.pClear')} title={t('c.fx.pClear')} onClick={() => setQ('')}>
+              <button class="pbody-clr" type="button" aria-label={t('c.fx.pClear')} title={t('c.fx.pClear') + '\n' + t('u.clear')} onClick={() => setQ('')}>
                 ×
               </button>
             </Show>
@@ -282,25 +282,25 @@ export function PluginBody(props: { id: Id; plugin?: PluginRef; instrument?: boo
           </div>
 
           <div class="seg2 small pbody-filt" role="group" aria-label="Filter">
-            <button type="button" class={{ on: filter() === 'all' }} onClick={() => setFilter('all')}>
+            <button title={t('u.pluginFilter')} type="button" class={{ on: filter() === 'all' }} onClick={() => setFilter('all')}>
               {t('c.fx.pAll')}
             </button>
-            <button type="button" class={{ on: filter() === 'auto', dim: autoCount() === 0 && filter() !== 'auto' }} onClick={() => setFilter('auto')}>
+            <button title={t('u.pluginFilter')} type="button" class={{ on: filter() === 'auto', dim: autoCount() === 0 && filter() !== 'auto' }} onClick={() => setFilter('auto')}>
               <Show when={autoCount() > 0}><span class="pbody-adot" /></Show>
               {t('c.fx.pAuto')}
               <Show when={autoCount() > 0}><span class="pbody-pillcnt">{autoCount()}</span></Show>
             </button>
-            <button type="button" class={{ on: filter() === 'mod', dim: modCount() === 0 && filter() !== 'mod' }} onClick={() => setFilter('mod')}>
+            <button title={t('u.pluginFilter')} type="button" class={{ on: filter() === 'mod', dim: modCount() === 0 && filter() !== 'mod' }} onClick={() => setFilter('mod')}>
               {t('c.fx.pMod')}
               <Show when={modCount() > 0}><span class="pbody-pillcnt">{modCount()}</span></Show>
             </button>
           </div>
 
           <div class="seg2 small pbody-view" role="group" aria-label="View">
-            <button type="button" class={{ on: view() === 'knobs' }} onClick={() => setView('knobs')} title={t('c.fx.pKnobs')}>
+            <button type="button" class={{ on: view() === 'knobs' }} onClick={() => setView('knobs')} title={t('c.fx.pKnobs') + '\n' + t('u.pluginView')}>
               {t('c.fx.pKnobs')}
             </button>
-            <button type="button" class={{ on: view() === 'list' }} onClick={() => setView('list')} title={t('c.fx.pList')}>
+            <button type="button" class={{ on: view() === 'list' }} onClick={() => setView('list')} title={t('c.fx.pList') + '\n' + t('u.pluginView')}>
               {t('c.fx.pList')}
             </button>
           </div>
@@ -314,7 +314,7 @@ export function PluginBody(props: { id: Id; plugin?: PluginRef; instrument?: boo
             <div class="pbody-empty">
               <span class="note">{params().length > 0 ? t('c.fx.pNoMatch') : t('c.fx.noParams')}</span>
               <Show when={hasFilters()}>
-                <button type="button" class="smallbtn" onClick={() => { setQ(''); setFilter('all'); }}>
+                <button title={t('u.pluginFilter')} type="button" class="smallbtn" onClick={() => { setQ(''); setFilter('all'); }}>
                   {t('c.fx.pAll')}
                 </button>
               </Show>

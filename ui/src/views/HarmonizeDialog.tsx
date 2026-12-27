@@ -285,20 +285,20 @@ export function HarmonizeDialog(props: { req: HarmonizeRequest; onClose: () => v
           if (e.key === 'Escape') { e.preventDefault(); close(); }
         }}
         ref={el => modal(el, { close }, document.activeElement as HTMLElement)}>
-        <div class="hd"><span>{songOf(props.req) ? t('b.pl.autoChords') : t('b.pr.harm.title')}</span><button onClick={close}>×</button></div>
+        <div class="hd"><span>{songOf(props.req) ? t('b.pl.autoChords') : t('b.pr.harm.title')}</span><button title={t('u.close')} onClick={close}>×</button></div>
         <div class="form">
           <label>{t('b.pr.harm.key')}</label>
           <div class="seg" role="radiogroup" aria-label={t('b.pr.harm.key')}>
             {(['project', 'infer', 'pick'] as const).map(kind => (
-              <button role="radio" aria-checked={keyKind() === kind ? 'true' : 'false'} class={{ on: keyKind() === kind }} onClick={() => change(setKeyKind)(kind)}>{t(KEY_KIND_KEY[kind])}</button>
+              <button title={t('u.scalePick')} role="radio" aria-checked={keyKind() === kind ? 'true' : 'false'} class={{ on: keyKind() === kind }} onClick={() => change(setKeyKind)(kind)}>{t(KEY_KIND_KEY[kind])}</button>
             ))}
           </div>
           <Show when={keyKind() === 'pick'}>
             <div class="row" style={{ gap: '6px', 'flex-wrap': 'wrap' }}>
-              <select class="sel" aria-label={t('b.pr.harm.key')} value={String(pickRoot())} onChange={e => change(setPickRoot)(+e.currentTarget.value)}>
+              <select title={t('u.scalePick')} class="sel" aria-label={t('b.pr.harm.key')} value={String(pickRoot())} onChange={e => change(setPickRoot)(+e.currentTarget.value)}>
                 <For each={NOTE_NAMES}>{(nm, i) => <option value={String(i())}>{nm}</option>}</For>
               </select>
-              <select class="sel" aria-label={t('b.pr.harm.major')} value={pickMinor() ? 'm' : 'M'} onChange={e => change(setPickMinor)(e.currentTarget.value === 'm')}>
+              <select title={t('u.scalePick')} class="sel" aria-label={t('b.pr.harm.major')} value={pickMinor() ? 'm' : 'M'} onChange={e => change(setPickMinor)(e.currentTarget.value === 'm')}>
                 <option value="M">{t('b.pr.harm.major')}</option>
                 <option value="m">{t('b.pr.harm.minor')}</option>
               </select>
@@ -307,13 +307,13 @@ export function HarmonizeDialog(props: { req: HarmonizeRequest; onClose: () => v
           <label>{t('b.pr.harm.style')}</label>
           <div class="seg" role="radiogroup">
             {STYLES.map(s => (
-              <button role="radio" aria-checked={style() === s ? 'true' : 'false'} class={{ on: style() === s }} onClick={() => change(setStyle)(s)}>{t(STYLE_KEY[s])}</button>
+              <button title={t('u.harmStyle')} role="radio" aria-checked={style() === s ? 'true' : 'false'} class={{ on: style() === s }} onClick={() => change(setStyle)(s)}>{t(STYLE_KEY[s])}</button>
             ))}
           </div>
           <label>{t('b.pr.harm.density')}</label>
           <div class="seg" role="radiogroup">
-            <button role="radio" aria-checked={density() === 1 ? 'true' : 'false'} class={{ on: density() === 1 }} onClick={() => change(setDensity)(1)}>{t('b.pr.harm.perBar')}</button>
-            <button role="radio" aria-checked={density() === 2 ? 'true' : 'false'} class={{ on: density() === 2 }} onClick={() => change(setDensity)(2)}>{t('b.pr.harm.perHalf')}</button>
+            <button title={t('u.harmRate')} role="radio" aria-checked={density() === 1 ? 'true' : 'false'} class={{ on: density() === 1 }} onClick={() => change(setDensity)(1)}>{t('b.pr.harm.perBar')}</button>
+            <button title={t('u.harmRate')} role="radio" aria-checked={density() === 2 ? 'true' : 'false'} class={{ on: density() === 2 }} onClick={() => change(setDensity)(2)}>{t('b.pr.harm.perHalf')}</button>
           </div>
         </div>
         <Show when={busy()}><div class="harm-note">{t('b.pr.harm.busy')}</div></Show>
@@ -340,7 +340,7 @@ export function HarmonizeDialog(props: { req: HarmonizeRequest; onClose: () => v
               </div>
               <div class="harm-note">{destText()}</div>
               <div style={{ display: 'flex', 'justify-content': 'flex-end', gap: '8px' }}>
-                <button class="smallbtn primary" disabled={busy() || !p().alternatives[chosen()]} onClick={() => { const alt = p().alternatives[chosen()]; if (alt) apply(alt); }}>{t('b.pr.harm.apply')}</button>
+                <button title={t('u.apply')} class="smallbtn primary" disabled={busy() || !p().alternatives[chosen()]} onClick={() => { const alt = p().alternatives[chosen()]; if (alt) apply(alt); }}>{t('b.pr.harm.apply')}</button>
               </div>
             </>
           )}

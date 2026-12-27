@@ -1,6 +1,8 @@
 import type { en } from './en';
+import { help } from './help-de';
 
 export const de: Record<keyof typeof en, string> = {
+  ...help,
   "d.web.title": "Browser-Demo (frühe Vorschau)",
   "d.web.body": "Der Klang entsteht auf unserem Server und wird zu dir gestreamt, daher reagiert er etwas später als in der App. Aufnahme, Plugins, Audio- und MIDI-Geräte brauchen die Desktop-App, und manches funktioniert hier vielleicht noch nicht.",
   "d.web.download": "StinStudio herunterladen",
@@ -2853,6 +2855,7 @@ export const de: Record<keyof typeof en, string> = {
   "c.fx.warp.tool.erase": "Löschen",
   "c.fx.warp.toolTip": "Punkt: Klick = hinzufügen, ziehen = verschieben · Zeichnen: über das Raster ziehen, um die Form in jede Zelle zu stempeln · Löschen: ziehen setzt auf „keine Änderung“ zurück",
   "c.fx.warp.shapeTip": "Was Zeichnen in jede Rasterzelle setzt",
+  "c.fx.warp.shape.free": "Freihand",
   "c.fx.warp.shape.steps": "Schritte",
   "c.fx.warp.shape.repeat": "Wiederholen",
   "c.fx.warp.shape.reverse": "Rückwärts",

@@ -188,12 +188,12 @@ export function EqPanel(props: { fx: Fx }) {
         <div class="eqpanel bedit">
           <span class="bnum" style={{ color: bandColor(si()) }}>{si() + 1}</span>
           <span class="dyntag">{tr('c.eq.dynBand')}</span>
-          <NumField label={tr('c.eq.range')} width={64} value={() => band().dynamic!.range} text={dbText} parse={parseNum}
+          <NumField title={tr('u.eqRange')} label={tr('c.eq.range')} width={64} value={() => band().dynamic!.range} text={dbText} parse={parseNum}
             drag={(v, d) => clamp(Math.round((v + d * 0.05) * 10) / 10, -30, 30)} apply={dynField(fxId(), si, 'range')} />
-          <NumField label={tr('c.eq.thresh')} width={64} value={() => band().dynamic!.thr} text={v => Math.round(v) + ' dB'} parse={parseNum}
+          <NumField title={tr('u.eqThresh')} label={tr('c.eq.thresh')} width={64} value={() => band().dynamic!.thr} text={v => Math.round(v) + ' dB'} parse={parseNum}
             drag={(v, d) => clamp(Math.round(v + d * 0.1), -80, 0)} apply={dynField(fxId(), si, 'thr')} />
           <div style={{ flex: 1 }} />
-          <button class="smallbtn" onClick={() => updBand(fxId(), si(), { dynamic: null }, tr('c.eq.dynBand'))}>{tr('c.eq.dynOff')}</button>
+          <button title={tr('u.eqDynOff')} class="smallbtn" onClick={() => updBand(fxId(), si(), { dynamic: null }, tr('c.eq.dynBand'))}>{tr('c.eq.dynOff')}</button>
         </div>
       )}
     </Show>

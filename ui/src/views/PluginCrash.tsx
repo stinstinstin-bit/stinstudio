@@ -188,7 +188,7 @@ export function PluginCrash() {
       <div class="crashseg" role="radiogroup" aria-label={t('d.crash.choiceFor', { name: p.s.name })} onKeyDown={e => { if (!done(p.s) && !busy()) onRadioKey(e, p.s); }}>
         <For each={CHOICES}>
           {c => (
-            <button
+            <button title={t('u.crashChoice')}
               role="radio"
               aria-checked={pick(p.s) === c ? 'true' : 'false'}
               tabindex={pick(p.s) === c ? 0 : -1}
@@ -213,14 +213,14 @@ export function PluginCrash() {
               <h2 class="crashdlg-title">{title()}</h2>
               <p class="crashdlg-sub" title={opening() ?? undefined}>{sub()}</p>
             </div>
-            <button class="crashdlg-x" onClick={dismiss} aria-label={t('d.ocrash.later')}>×</button>
+            <button title={t('u.close')} class="crashdlg-x" onClick={dismiss} aria-label={t('d.ocrash.later')}>×</button>
           </div>
           <Show when={culprits().length}>
             <ul class="crashlist"><For each={culprits()}>{s => <Card s={s} />}</For></ul>
           </Show>
           <Show when={others().length}>
             <Show when={culprits().length} fallback={<ul class="crashlist"><For each={others()}>{s => <Card s={s} />}</For></ul>}>
-              <button class="crashmore" aria-expanded={showOthers() ? 'true' : 'false'} onClick={() => setShowOthers(v => !v)}>
+              <button title={t('u.more')} class="crashmore" aria-expanded={showOthers() ? 'true' : 'false'} onClick={() => setShowOthers(v => !v)}>
                 <span class="crashmore-arrow" aria-hidden="true">{showOthers() ? '▾' : '▸'}</span>
                 {t('d.crash.others', { n: others().length })}
               </button>
@@ -232,8 +232,8 @@ export function PluginCrash() {
           <Show when={report()}>
             <div class="crashreport">
               <span>{t('d.crash.reportLead')}</span>
-              <button onClick={() => void copyReport()}>{t('d.crash.copy')}</button>
-              <button onClick={() => void reportIssue()}>{t('d.crash.report')}</button>
+              <button title={t('u.crashCopy')} onClick={() => void copyReport()}>{t('d.crash.copy')}</button>
+              <button title={t('u.crashReport')} onClick={() => void reportIssue()}>{t('d.crash.report')}</button>
             </div>
           </Show>
           <Show when={err()}><p class="note warn" role="alert"><DemoMessage text={err()} /></p></Show>
@@ -241,22 +241,22 @@ export function PluginCrash() {
             <Show when={opening() != null} fallback={
               <>
                 <div style={{ flex: 1 }} />
-                <button class="smallbtn" disabled={busy()} onClick={dismiss}>{t('d.ocrash.later')}</button>
-                <button class="smallbtn primary" data-autofocus disabled={busy()} onClick={() => void finish(null)}>
+                <button title={t('u.close')} class="smallbtn" disabled={busy()} onClick={dismiss}>{t('d.ocrash.later')}</button>
+                <button title={t('u.close')} class="smallbtn primary" data-autofocus disabled={busy()} onClick={() => void finish(null)}>
                   {t(pending().length ? 'd.crash.apply' : 'd.pcrash.dismiss')}
                 </button>
               </>
             }>
-              <button class="smallbtn crashdlg-later" disabled={busy()} onClick={dismiss}>{t('d.ocrash.later')}</button>
+              <button title={t('u.close')} class="smallbtn crashdlg-later" disabled={busy()} onClick={dismiss}>{t('d.ocrash.later')}</button>
               <div style={{ flex: 1 }} />
               <Show when={primaryOpensWith()} fallback={
                 <>
-                  <button class="smallbtn" disabled={busy()} onClick={() => void finish('with')}>{t('d.ocrash.normal')}</button>
-                  <button class="smallbtn primary" data-autofocus disabled={busy()} onClick={() => void finish('without')}>{t('d.ocrash.safe')}</button>
+                  <button title={t('u.crashNormal')} class="smallbtn" disabled={busy()} onClick={() => void finish('with')}>{t('d.ocrash.normal')}</button>
+                  <button title={t('u.crashSafe')} class="smallbtn primary" data-autofocus disabled={busy()} onClick={() => void finish('without')}>{t('d.ocrash.safe')}</button>
                 </>
               }>
-                <button class="smallbtn" disabled={busy()} onClick={() => void finish('without')}>{t('d.ocrash.safe')}</button>
-                <button class="smallbtn primary" data-autofocus disabled={busy()} onClick={() => void finish('with')}>{t('d.crash.open', { name: fileName(opening()!) })}</button>
+                <button title={t('u.crashSafe')} class="smallbtn" disabled={busy()} onClick={() => void finish('without')}>{t('d.ocrash.safe')}</button>
+                <button title={t('u.crashNormal')} class="smallbtn primary" data-autofocus disabled={busy()} onClick={() => void finish('with')}>{t('d.crash.open', { name: fileName(opening()!) })}</button>
               </Show>
             </Show>
           </div>

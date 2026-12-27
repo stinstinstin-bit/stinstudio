@@ -20,7 +20,7 @@ export function MasterHeader(props: { fx: Fx }) {
             <div class="msbar" style={{ width: `${Math.round((prog() ?? 0) * 100)}%` }} />
             <span>{t('c.ms.listening', { p: Math.round((prog() ?? 0) * 100) })}</span>
           </div>
-          <button class="smallbtn" onClick={() => A.masterListenCancel()}>{t('c.ms.cancel')}</button>
+          <button title={t('u.cancel')} class="smallbtn" onClick={() => A.masterListenCancel()}>{t('c.ms.cancel')}</button>
         </>
       }>
         <button class={['smallbtn msgo', { on: !L() || stale() }]} title={t('c.ms.listenTip')} onClick={() => void A.masterListen(props.fx.id)}>

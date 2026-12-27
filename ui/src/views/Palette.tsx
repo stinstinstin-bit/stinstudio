@@ -109,7 +109,7 @@ export function Palette() {
         <div class="dialog cmddlg" aria-label={t('a.cmd.title')} ref={el => modal(el, { close })} onPointerDown={e => e.stopPropagation()} onKeyDown={key}>
           <div class="cmdfind">
             <Icon d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M20 20l-4-4" size={16} />
-            <input type="search" data-autofocus value={q()} onInput={e => setQ(e.currentTarget.value)}
+            <input title={t('u.search')} type="search" data-autofocus value={q()} onInput={e => setQ(e.currentTarget.value)}
               placeholder={t('a.cmd.placeholder')} aria-label={t('a.cmd.title')} spellcheck="false" />
             <kbd>Esc</kbd>
           </div>

@@ -22,7 +22,7 @@ export function WebDemoNotice() {
         <div class="webnoticebtns">
           <a class="webnoticelink" href="privacy.html" target="_blank" rel="noopener">{t('d.web.privacy')}</a>
           <DownloadSynkopaLink class="smallbtn primary" />
-          <button class="smallbtn" onClick={close}>{t('d.web.ok')}</button>
+          <button title={t('u.close')} class="smallbtn" onClick={close}>{t('d.web.ok')}</button>
         </div>
       </aside>
     </Show>

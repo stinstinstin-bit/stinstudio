@@ -69,8 +69,8 @@ export function RackPanel(props: { c: RackChannel; open: (id: Id) => void }) {
       <section class="fsec">
         <header class="fsec-hd"><span class="fsec-t">{t('b.rack.chains')}</span><span class="fsec-s">{t(drums() ? 'b.rack.drumsSub' : 'b.rack.layersSub')}</span></header>
         <div class="rk-tools">
-          <Segmented options={[t('b.rack.layers'), t('b.rack.drumsMode')]} value={() => (drums() ? 1 : 0)} pick={i => setRackMode(live(), i ? 'drums' : 'layers')} small />
-          <button class="chip" onClick={addMenu}>{t('b.rack.addChain')}</button>
+          <Segmented title={t('u.rackMode')} options={[t('b.rack.layers'), t('b.rack.drumsMode')]} value={() => (drums() ? 1 : 0)} pick={i => setRackMode(live(), i ? 'drums' : 'layers')} small />
+          <button title={t('u.addChain')} class="chip" onClick={addMenu}>{t('b.rack.addChain')}</button>
           <button class="chip" title={t('b.rack.explodeTip')} onClick={() => void explodeRack(live())}>{t('b.rack.explode')}</button>
         </div>
         <Show when={rack().chains.length} fallback={<p class="rk-hint">{t('b.rack.empty')}</p>}>

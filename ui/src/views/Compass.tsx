@@ -124,7 +124,7 @@ function Dj() {
   const d = compassDj;
   return (
     <div class="cmp-pane">
-      <button class="cmp-btn" disabled={compassBusy()} onClick={() => void checkDj()}>{t('c.compass.check')}</button>
+      <button title={t('u.check')} class="cmp-btn" disabled={compassBusy()} onClick={() => void checkDj()}>{t('c.compass.check')}</button>
       <Show when={d()}>{r => (
         <>
           <div class="cmp-facts">
@@ -144,7 +144,7 @@ function Dj() {
 function Transitions() {
   return (
     <div class="cmp-pane">
-      <button class="cmp-btn" disabled={compassBusy()} onClick={() => void loadEdges()}>{t('c.compass.check')}</button>
+      <button title={t('u.check')} class="cmp-btn" disabled={compassBusy()} onClick={() => void loadEdges()}>{t('c.compass.check')}</button>
       <Show when={compassEdges().length} fallback={<div class="cmp-note">{t('c.compass.tr.none')}</div>}>
         <ul class="cmp-cards">
           <For each={compassEdges()}>{e => (
@@ -171,7 +171,7 @@ function Reference() {
   return (
     <div class="cmp-pane">
       <div class="cmp-row">
-        <button class="cmp-btn" disabled={compassBusy()} onClick={() => void loadReference()}>{t('c.compass.ref.load')}</button>
+        <button title={t('u.refLoad')} class="cmp-btn" disabled={compassBusy()} onClick={() => void loadReference()}>{t('c.compass.ref.load')}</button>
         <Show when={compassRefPath()}>{p => <span class="cmp-lbl" style={{ overflow: 'hidden', 'text-overflow': 'ellipsis' }} title={p()}>{p().split(/[\\/]/).pop()}</span>}</Show>
       </div>
       <Show when={c()} fallback={<div class="cmp-note">{t('c.compass.ref.none')}</div>}>{r => (
@@ -202,9 +202,9 @@ function Recreate() {
     <div class="cmp-pane">
       <Show when={compassRefPath()} fallback={<>
         <div class="cmp-note">{t('c.compass.ref.none')}</div>
-        <button class="cmp-btn" onClick={() => void loadReference()}>{t('c.compass.ref.load')}</button>
+        <button title={t('u.refLoad')} class="cmp-btn" onClick={() => void loadReference()}>{t('c.compass.ref.load')}</button>
       </>}>
-        <label class="cmp-row"><input type="checkbox" checked={compassTempoKey()} onChange={e => setCompassTempoKey(e.currentTarget.checked)} />{t('c.compass.rc.tempo')}</label>
+        <label class="cmp-row"><input title={t('u.optTempoKey')} type="checkbox" checked={compassTempoKey()} onChange={e => setCompassTempoKey(e.currentTarget.checked)} />{t('c.compass.rc.tempo')}</label>
         <button class="cmp-btn primary" title={t('c.compass.rc.tip')} onClick={() => void recreateReference()}>{t('c.compass.rc.lay')}</button>
       </Show>
       <Show when={compassChains().length}>
@@ -227,12 +227,12 @@ function Coach() {
       <div class="cmp-row">
         <div class="cmp-tabs" role="radiogroup" aria-label={t('c.compass.m.coach')}>
           <For each={LEVELS}>{lv => (
-            <button role="radio" aria-checked={compassLevel() === lv ? 'true' : 'false'} class={{ on: compassLevel() === lv }} onClick={() => void loadTips(lv)}>
+            <button title={t('u.level')} role="radio" aria-checked={compassLevel() === lv ? 'true' : 'false'} class={{ on: compassLevel() === lv }} onClick={() => void loadTips(lv)}>
               {t(`c.compass.coach.${lv}` as const)}
             </button>
           )}</For>
         </div>
-        <button class="cmp-btn" disabled={compassBusy()} onClick={() => void loadTips()}>{t('c.compass.check')}</button>
+        <button title={t('u.check')} class="cmp-btn" disabled={compassBusy()} onClick={() => void loadTips()}>{t('c.compass.check')}</button>
       </div>
       <Show when={compassTips().length} fallback={<div class="cmp-note">{t('c.compass.coach.none')}</div>}>
         <ul class="cmp-cards">
@@ -256,7 +256,7 @@ function Learn() {
         <For each={compassLessons()}>{l => (
           <li class="cmp-card">
             <div class="cmp-row"><b style={{ flex: 1 }}>{l.name}</b>
-              <Show when={l.guide}>{g => <button class="cmp-btn" onClick={() => { openGuide(); void guideStart(g() as StarterId); }}>{t('c.compass.learn.start')}</button>}</Show>
+              <Show when={l.guide}>{g => <button title={t('u.guideStart')} class="cmp-btn" onClick={() => { openGuide(); void guideStart(g() as StarterId); }}>{t('c.compass.learn.start')}</button>}</Show>
             </div>
             <Show when={!l.guide}><ol class="cmp-steps"><For each={l.steps}>{st => <li>{st}</li>}</For></ol></Show>
           </li>
@@ -272,15 +272,15 @@ function Ask() {
   return (
     <div class="cmp-pane">
       <div class="cmp-row">
-        <input class="cmp-select" value={q()} placeholder={t('c.compass.ask.placeholder')} aria-label={t('c.compass.ask.placeholder')}
+        <input title={t('u.askText')} class="cmp-select" value={q()} placeholder={t('c.compass.ask.placeholder')} aria-label={t('c.compass.ask.placeholder')}
           onInput={e => setQ(e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter') send(); }} />
-        <button class="cmp-btn" onClick={send}>{t('c.compass.ask.send')}</button>
+        <button title={t('u.askText')} class="cmp-btn" onClick={send}>{t('c.compass.ask.send')}</button>
       </div>
       <Show when={compassAnswer()}>{a => (
         <div class="cmp-card">
           {a().text}
           <For each={a().aboutSong}>{l => <div class="cmp-note">{l}</div>}</For>
-          <Show when={a().mode}>{m => <button class="cmp-btn" onClick={() => setCompassMode(m())}>{t(`c.compass.m.${m()}` as const)}</button>}</Show>
+          <Show when={a().mode}>{m => <button title={t('u.modePick')} class="cmp-btn" onClick={() => setCompassMode(m())}>{t(`c.compass.m.${m()}` as const)}</button>}</Show>
         </div>
       )}</Show>
     </div>
@@ -302,7 +302,7 @@ export function CompassPanel() {
           <div class="cmp-head">
             <div class="cmp-tabs" role="tablist" aria-label={t('c.compass.modes')}>
               <For each={modes()}>{m => (
-                <button role="tab" aria-selected={compassMode() === m ? 'true' : 'false'} class={{ on: compassMode() === m }} onClick={() => setCompassMode(m)}>
+                <button title={t('u.modePick')} role="tab" aria-selected={compassMode() === m ? 'true' : 'false'} class={{ on: compassMode() === m }} onClick={() => setCompassMode(m)}>
                   {t(`c.compass.m.${m}` as const)}
                 </button>
               )}</For>
@@ -310,7 +310,7 @@ export function CompassPanel() {
             <button class="cmp-btn" disabled={compassBusy()} onClick={() => void analyzeSong()} title={t('c.compass.analyzeTip')}>
               {compassBusy() ? t('c.compass.analyzing') : t('c.compass.analyze')}
             </button>
-            <button class="cmp-x" aria-label={t('c.compass.close')} title={t('c.compass.close')} onClick={() => toggleCompass(false)}>×</button>
+            <button class="cmp-x" aria-label={t('c.compass.close')} title={t('c.compass.close') + '\n' + t('u.close')} onClick={() => toggleCompass(false)}>×</button>
           </div>
           <Switch fallback={<Blueprint />}>
             <Match when={compassMode() === 'energy'}><Energy /></Match>

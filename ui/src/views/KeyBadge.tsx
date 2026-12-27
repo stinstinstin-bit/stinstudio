@@ -75,7 +75,7 @@ function Fifths(props: { root: number; minor: boolean | null; scale: number; lab
           <g class={['wedge', w.minor ? 'min' : 'maj', { on: isOn(w.root, w.minor), rel: isRel(w.root, w.minor) }]} role="radio" tabindex="0"
             aria-checked={isOn(w.root, w.minor) ? 'true' : 'false'} aria-label={name(w.root, w.minor)} data-root={w.root} data-minor={w.minor ? '1' : '0'}
             onClick={e => press(w.root, w.minor, e)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(w.root, w.minor, e); } }}>
-            <title>{name(w.root, w.minor)}</title>
+            <title>{name(w.root, w.minor) + '\n' + t('u.setKey')}</title>
             <path d={wedge(w.minor ? R_IN : R_MID + 1, w.minor ? R_MID - 1 : R_OUT, w.deg)} />
             <text x={lx} y={ly} dy="0.35em">{label(w.root, w.minor)}</text>
             <Show when={isSug(w.root, w.minor)}><circle class="sugdot" cx={dx} cy={dy} r="2.6" /></Show>
@@ -216,7 +216,7 @@ export function KeyBadge(props: { class?: string; onPicked?: (el: HTMLElement) =
               <div class="scalelist" role="radiogroup" aria-label={t('b.sk.common')}>
                 <For each={SCALES.filter(x => COMMON_SCALES.has(x[1]))}>{([l, id]) => scaleBtn(l, id)}</For>
               </div>
-              <button type="button" class="scmore" aria-expanded={showMore() ? 'true' : 'false'} onClick={() => setMoreOpen(!showMore())}>
+              <button title={t('u.allChoices')} type="button" class="scmore" aria-expanded={showMore() ? 'true' : 'false'} onClick={() => setMoreOpen(!showMore())}>
                 <svg class={['chev', { open: showMore() }]} width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
                 {t('b.sk.more')}
               </button>
@@ -233,7 +233,7 @@ export function KeyBadge(props: { class?: string; onPicked?: (el: HTMLElement) =
               <button class="smallbtn" title={t('b.sk.clearTip')} onClick={() => { commit([setKeyOp(null, k().scale)], t('b.sk.cleared')); setOpen(null); }}>{t('b.sk.clear')}</button>
             </Show>
             <Show when={k().from !== 'set' && hasAudio()}>
-              <button class="smallbtn" onClick={() => { setOpen(null); A.openMusicAnalysis({}); }}>{t('a.tb.detectProj')}</button>
+              <button title={t('u.detectKey')} class="smallbtn" onClick={() => { setOpen(null); A.openMusicAnalysis({}); }}>{t('a.tb.detectProj')}</button>
             </Show>
           </div>
           <div class="tpnote">{t('b.pr.songKeyNote')}</div>

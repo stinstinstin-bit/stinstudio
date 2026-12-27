@@ -66,7 +66,7 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
   const rateKnob = (key: string, label: TranslationKey, get: () => number, patch: (i: number) => Partial<ChanFunc>, def: number) =>
     knob({ key, label, position: () => get() / (RATES.length - 1), text: () => RATES[get()].label, patch: v => patch(Math.round(clamp(v, 0, 1) * (RATES.length - 1))), def: def / (RATES.length - 1) });
   const power = (on: () => boolean, toggle: () => void, label: TranslationKey) => (
-    <button class={['fnpw', { on: on() }]} role="switch" aria-checked={on() ? 'true' : 'false'} aria-label={t(label)} onClick={toggle} />
+    <button title={t('u.switchPart')} class={['fnpw', { on: on() }]} role="switch" aria-checked={on() ? 'true' : 'false'} aria-label={t(label)} onClick={toggle} />
   );
 
   const QUICK: { id: string; label: TranslationKey; tip: TranslationKey; patch: () => Partial<ChanFunc>; on: () => boolean }[] = [
@@ -114,7 +114,7 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
       <div class="fncard full">
         <div class="fnct">{t('b.fn.keys')} <span class="fnsubt">{f().keyLo > 0 || f().keyHi < 127 ? noteName(f().keyLo) + ' – ' + noteName(f().keyHi) : t('b.fn.allKeysHint')}</span>
           <Show when={f().keyLo > 0 || f().keyHi < 127}>
-            <button class="smallbtn fnall" onClick={() => set({ keyLo: 0, keyHi: 127 }, 'b.fn.keys', t('b.fn.allKeys'))}>{t('b.fn.allKeys')}</button>
+            <button title={t('u.allKeys')} class="smallbtn fnall" onClick={() => set({ keyLo: 0, keyHi: 127 }, 'b.fn.keys', t('b.fn.allKeys'))}>{t('b.fn.allKeys')}</button>
           </Show>
         </div>
         <KeyRange lo={() => f().keyLo} hi={() => f().keyHi} commit={(lo, hi, g) => g.update([op({ keyLo: lo, keyHi: hi })])} />
@@ -126,16 +126,16 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
             <div class="fnct">{t('b.fn.scale')}{power(() => sc().on, () => setScale({ on: !sc().on }, t(sc().on ? 'b.fn.off' : 'b.fn.on')), 'b.fn.scale')}</div>
             <div class="fnbody">
               <div class="fnpick" role="radiogroup" aria-label={t('b.fn.scWhich')}>
-                <button role="radio" aria-checked={sc().follow ? 'true' : 'false'} class={{ on: sc().follow }} onClick={() => setScale({ follow: true }, t('b.fn.scSong'))}>{t('b.fn.scSong')}</button>
-                <button role="radio" aria-checked={sc().follow ? 'false' : 'true'} class={{ on: !sc().follow }}
+                <button title={t('u.scaleFollow')} role="radio" aria-checked={sc().follow ? 'true' : 'false'} class={{ on: sc().follow }} onClick={() => setScale({ follow: true }, t('b.fn.scSong'))}>{t('b.fn.scSong')}</button>
+                <button title={t('u.scaleFollow')} role="radio" aria-checked={sc().follow ? 'false' : 'true'} class={{ on: !sc().follow }}
                   onClick={() => { const k = scaleKey(); setScale({ follow: false, ...(k && sc().follow ? { key: k.root, scale: k.scale } : {}) }, t('b.fn.scOwn')); }}>{t('b.fn.scOwn')}</button>
               </div>
               <Show when={!sc().follow} fallback={<span class="fnhint">{songKey().from === 'set' ? t('b.fn.scFollows', { key: keyName(songKey()) }) : t('b.fn.scNoKey')}</span>}>
                 <div class="fnsels">
-                  <select class="sel" aria-label={t('b.fn.scKey')} value={String(sc().key)} onChange={e => setScale({ key: +e.currentTarget.value })}>
+                  <select title={t('u.scalePick')} class="sel" aria-label={t('b.fn.scKey')} value={String(sc().key)} onChange={e => setScale({ key: +e.currentTarget.value })}>
                     <For each={NOTE_NAMES}>{(n, i) => <option value={String(i())}>{n}</option>}</For>
                   </select>
-                  <select class="sel" aria-label={t('b.fn.scale')} value={String(sc().scale)} onChange={e => setScale({ scale: +e.currentTarget.value })}>
+                  <select title={t('u.scalePick')} class="sel" aria-label={t('b.fn.scale')} value={String(sc().scale)} onChange={e => setScale({ scale: +e.currentTarget.value })}>
                     <For each={SCALES}>{s => <option value={String(s[1])}>{t(s[0])}</option>}</For>
                   </select>
                 </div>
@@ -155,7 +155,7 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
               <div class="fnpick wrap" role="radiogroup" aria-label={t('b.fn.chPreset')}>
                 <For each={CHORD_PRESETS}>{p => {
                   const on = () => chordPresetOf(ch()) === p.id;
-                  return <button role="radio" aria-checked={on() ? 'true' : 'false'} class={{ on: on() }} onClick={() => setChord(presetChord(p.id), t(p.label))}>{t(p.label)}</button>;
+                  return <button title={t('u.chordKey')} role="radio" aria-checked={on() ? 'true' : 'false'} class={{ on: on() }} onClick={() => setChord(presetChord(p.id), t(p.label))}>{t(p.label)}</button>;
                 }}</For>
               </div>
               <ChordPic chord={ch} />
@@ -172,7 +172,7 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
                     </div>
                   </Show>
                 )}</For>
-                <Show when={ch().n < CHORD_NOTES_MAX}><button class="smallbtn" data-chord-add onClick={addNote}>{t('b.fn.chAdd')}</button></Show>
+                <Show when={ch().n < CHORD_NOTES_MAX}><button title={t('u.chordAddNote')} class="smallbtn" data-chord-add onClick={addNote}>{t('b.fn.chAdd')}</button></Show>
               </div>
             </div>
           </div>

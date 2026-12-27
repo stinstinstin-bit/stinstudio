@@ -9,8 +9,9 @@ export type Bank = 'time' | 'vol';
 /** steps: each cell holds the level drawn there (time: how far back, volume: gain).
  *  repeat: every cell replays the first cell of the drag (a stutter). reverse / half: each cell
  *  plays backwards / at half speed. gate: on for the first half of each cell. fadeIn / fadeOut. */
-export type DrawShape = 'steps' | 'repeat' | 'reverse' | 'half' | 'gate' | 'fadeIn' | 'fadeOut';
-export const DRAW_SHAPES: Record<Bank, DrawShape[]> = { time: ['steps', 'repeat', 'reverse', 'half'], vol: ['steps', 'gate', 'fadeIn', 'fadeOut'] };
+/** free: the line as the hand drew it, off the grid. */
+export type DrawShape = 'free' | 'steps' | 'repeat' | 'reverse' | 'half' | 'gate' | 'fadeIn' | 'fadeOut';
+export const DRAW_SHAPES: Record<Bank, DrawShape[]> = { time: ['free', 'steps', 'repeat', 'reverse', 'half'], vol: ['free', 'steps', 'gate', 'fadeIn', 'fadeOut'] };
 /** Grid cell widths, beats (1/8T and 1/16T divide the bar into 12 and 24). */
 export const GRIDS: { label: string; beats: number }[] = [
   { label: '1/4', beats: 1 }, { label: '1/8', beats: 0.5 }, { label: '1/16', beats: 0.25 }, { label: '1/32', beats: 0.125 },
@@ -19,6 +20,9 @@ export const GRIDS: { label: string; beats: number }[] = [
 /** dsp::warp / model.rs WARP_POINTS */
 export const MAX_POINTS = 256;
 const EPS = 1e-9;
+
+/** Freehand's own cell: fine enough for a hand, few enough points for a map (map units). */
+export const FREE_CELL = BAR / 96;
 
 export const cellCount = (grid: number) => Math.max(1, Math.round(BAR / grid));
 export const cellAt = (t: number, grid: number) => clamp(Math.floor(t / grid + EPS), 0, cellCount(grid) - 1);
@@ -29,7 +33,7 @@ export const cellAt = (t: number, grid: number) => clamp(Math.floor(t / grid + E
 export function cellPoints(shape: DrawShape, c0: number, c1: number, first: number, level: number): AutoPoint[] {
   const w = c1 - c0, m = c0 + w / 2;
   switch (shape) {
-    case 'steps': return [{ t: c0, v: level }, { t: c1, v: level }];
+    case 'free': case 'steps': return [{ t: c0, v: level }, { t: c1, v: level }];
     // the read position stays on the first cell: Y = c0 − first, constant in the cell
     case 'repeat': { const v = clamp(1 - (c0 - first) / DEPTH, 0, 1); return [{ t: c0, v }, { t: c1, v }]; }
     // Y grows 2 beats per beat (backwards at normal speed) / ½ beat per beat (half speed)
@@ -91,10 +95,27 @@ export function stamp(pts: AutoPoint[], t0: number, t1: number, inner: AutoPoint
   return clean.length > MAX_POINTS ? null : clean;
 }
 
+/** `line` with the points left out that a straight line between its neighbors already passes within `tol` of. */
+export function thin(line: AutoPoint[], tol: number): AutoPoint[] {
+  if (line.length < 3) return line;
+  const a = line[0], b = line[line.length - 1];
+  let far = 0, at = 0;
+  for (let i = 1; i < line.length - 1; i++) {
+    const d = Math.abs(line[i].v - (a.v + (b.v - a.v) * (line[i].t - a.t) / (b.t - a.t)));
+    if (d > far) { far = d; at = i; }
+  }
+  return far <= tol ? [a, b] : [...thin(line.slice(0, at + 1), tol).slice(0, -1), ...thin(line.slice(at), tol)];
+}
+
 /** The map after drawing `shape` over cells `a..b` (either order) of `grid` map units. `levels`:
  *  the value drawn per cell (steps; other shapes ignore it). */
 export function drawCells(pts: AutoPoint[], shape: DrawShape, a: number, b: number, grid: number, levels: Map<number, number>): AutoPoint[] | null {
   const k0 = Math.min(a, b), k1 = Math.max(a, b), first = k0 * grid;
+  if (shape === 'free') {
+    const line: AutoPoint[] = [];
+    for (let k = k0; k <= k1 + 1; k++) line.push({ t: Math.min(BAR, k * grid), v: levels.get(Math.min(k, k1)) ?? 1 });
+    return stamp(pts, k0 * grid, Math.min(BAR, (k1 + 1) * grid), thin(line, 0.006));
+  }
   const inner: AutoPoint[] = [];
   for (let k = k0; k <= k1; k++) {
     const c0 = k * grid, c1 = Math.min(BAR, (k + 1) * grid);

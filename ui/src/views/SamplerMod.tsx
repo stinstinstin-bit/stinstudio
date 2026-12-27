@@ -127,7 +127,7 @@ export function ModPage(props: { id: string; name: () => string; s: () => Sample
   /** A header-size knob over a sampler value: one undo step per drag. */
   const knob = (o: { key: string; label: TranslationKey; position: () => number; text: () => string; patch: (v: number) => Partial<SamplerState>; def: number; color?: string; zero?: number }) => {
     let g: Gesture | null = null;
-    return <Knob key={props.id + o.key} size="hd" color={o.color} label={t(o.label)} t={o.position} text={o.text} zero={o.zero != null ? () => o.zero! : undefined}
+    return <Knob key={props.id + o.key} size="hd" color={o.color} label={t(o.label)} title={t(o.label === 'b.mod.move' ? 'u.modMove' : 'u.modWobble')} t={o.position} text={o.text} zero={o.zero != null ? () => o.zero! : undefined}
       onStart={() => { g = new Gesture(t(o.label)); }}
       onChange={v => { g?.update([props.put(o.patch(v))]); say(props.name() + ' · ' + t(o.label) + ' ' + o.text()); }}
       onEnd={() => { g?.end(); g = null; }}
@@ -191,11 +191,11 @@ export function ModPage(props: { id: string; name: () => string; s: () => Sample
             }>{moveKnob(l.key as 'flt' | 'pit' | 'pan', l.color)}</Show>
             {wobbleKnob(l.key, l.color)}
             <span class={['shrate', { dim: !lfoOf(s(), l.key).on }]}>
-              <button class="ib" title={t('b.mod.shape') + ': ' + t(SHAPES[lfoOf(s(), l.key).shape].label)} aria-label={t('b.mod.shape')}
+              <button class="ib" title={t('b.mod.shape') + ': ' + t(SHAPES[lfoOf(s(), l.key).shape].label) + '\n' + t('h.lfoshape')} aria-label={t('b.mod.shape')}
                 onClick={() => { const n = (lfoOf(s(), l.key).shape + 1) % SHAPES.length; set({ [LFO_KEY[l.key]]: { ...lfoOf(s(), l.key), shape: n } }, 'b.mod.shape', t(SHAPES[n].label)); }}>
                 <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><path d={SHAPES[lfoOf(s(), l.key).shape].path} fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
               </button>
-              <select class="sel" value={String(lfoOf(s(), l.key).rate)} aria-label={t('b.mod.speed')}
+              <select title={t('h.rate')} class="sel" value={String(lfoOf(s(), l.key).rate)} aria-label={t('b.mod.speed')}
                 onChange={e => set({ [LFO_KEY[l.key]]: { ...lfoOf(s(), l.key), rate: +e.currentTarget.value } }, 'b.mod.speed', RATES[+e.currentTarget.value].label)}>
                 <For each={RATES}>{(r, i) => <option value={String(i())}>{r.label}</option>}</For>
               </select>

@@ -193,7 +193,7 @@ function EditorFrame(props: {
       <Show when={props.envelope}>
       <div class="smptabrow">
         <div class="seg smptabs" role="tablist" aria-label={t('b.sm.tabs')}>
-          <button role="tab" aria-selected={page() === 'sample' ? 'true' : 'false'} class={{ on: page() === 'sample' }} onClick={() => setPage('sample')}>{t('b.sm.tabSample')}</button>
+          <button title={t('u.sampleTab')} role="tab" aria-selected={page() === 'sample' ? 'true' : 'false'} class={{ on: page() === 'sample' }} onClick={() => setPage('sample')}>{t('b.sm.tabSample')}</button>
           <Show when={props.envelope}>{env => (
             <button role="tab" aria-selected={page() === 'env' ? 'true' : 'false'} class={{ on: page() === 'env' }} onClick={() => setPage('env')}
               title={t(env().on() ? 'b.sm.tabEnvOn' : 'b.sm.tabEnvOff')}>
@@ -1213,7 +1213,7 @@ function CutRow(props: { label: TranslationKey; tip: TranslationKey; value: () =
       <div class="fnpick fncutg" role="radiogroup" aria-label={t(props.label)}>
         <For each={Array.from({ length: SAMPLER.cutGroups + 1 }, (_, i) => i)}>{n => (
           <button role="radio" aria-checked={props.value() === n ? 'true' : 'false'} class={{ on: props.value() === n }}
-            title={n ? t('b.sm.groupN', { n }) : t('b.sm.cutNone')} onClick={() => props.pick(n)}>{n || '—'}</button>
+            title={(n ? t('b.sm.groupN', { n }) : t('b.sm.cutNone')) + '\n' + t('u.cutGroup')} onClick={() => props.pick(n)}>{n || '—'}</button>
         )}</For>
       </div>
     </div>

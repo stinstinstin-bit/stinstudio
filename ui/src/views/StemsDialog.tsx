@@ -62,7 +62,7 @@ export function StemsDialog() {
                     <span class="mono stems-len">{t('d.stems.length', { len: fmtSpan(audioS()), eta: fmtEta(stemsEta(audioS())) })}</span>
                   </span>
                 </div>
-                <button class="stems-x" onClick={closeStems} title={t('d.stems.close')} aria-label={t('d.stems.close')}>×</button>
+                <button class="stems-x" onClick={closeStems} title={t('d.stems.close') + '\n' + t('u.close')} aria-label={t('d.stems.close')}>×</button>
               </div>
               <div class="stems-picks" role="group" aria-label={t('d.stems.title')}>
                 <For each={STEM_IDS}>
@@ -106,14 +106,14 @@ export function StemsDialog() {
               <div class="stems-foot dlgfoot">
                 <Show when={mine()} fallback={
                   <>
-                    <button class="smallbtn" onClick={closeStems}>{t('d.stems.close')}</button>
+                    <button title={t('u.close')} class="smallbtn" onClick={closeStems}>{t('d.stems.close')}</button>
                     <button class="smallbtn primary" data-autofocus disabled={!!blocked() || STEMS.model == null} title={blocked() ?? ''} onClick={go} data-stems-go>
                       {failed() ? t('d.stems.retry') : label()}
                     </button>
                   </>
                 }>
                   <button class="smallbtn" title={t('d.stems.backgroundTip')} onClick={closeStems}>{t('d.stems.background')}</button>
-                  <button class="smallbtn" onClick={cancelStems} disabled={job()?.stage === 'place'} data-stems-cancel>{t('d.stems.cancel')}</button>
+                  <button title={t('u.cancel')} class="smallbtn" onClick={cancelStems} disabled={job()?.stage === 'place'} data-stems-cancel>{t('d.stems.cancel')}</button>
                 </Show>
               </div>
             </div>

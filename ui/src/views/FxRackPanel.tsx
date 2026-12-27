@@ -61,7 +61,7 @@ export function FxRackPanel(props: { fx: Fx }) {
       <section class="fsec">
         <header class="fsec-hd"><span class="fsec-t">{t('b.rack.fxChains')}</span><span class="fsec-s">{t('b.rack.fxChainsSub')}</span></header>
         <div class="rk-tools">
-          <button class="chip" onClick={add}>{t('b.rack.addFxChain')}</button>
+          <button title={t('u.addChain')} class="chip" onClick={add}>{t('b.rack.addFxChain')}</button>
           <button class="chip" title={t('b.rack.ungroupTip')} onClick={() => ungroupFx(props.fx.id)}>{t('b.rack.ungroup')}</button>
         </div>
         <Show when={chains().length} fallback={<p class="rk-hint">{t('b.rack.noChains')}</p>}>
@@ -82,7 +82,7 @@ export function FxRackPanel(props: { fx: Fx }) {
                   </div>
                   <div class="rkfx-list">
                     <For each={c().fx}>{(f, n) => <FxSlot f={f} n={n() + 1} insId={insId()} />}</For>
-                    <button class="slot addslot rkfx-add" onClick={e => openFxPicker(insId(), e.clientX, e.clientY, { rack: props.fx.id, chain: c().id })}>
+                    <button title={t('u.addFx')} class="slot addslot rkfx-add" onClick={e => openFxPicker(insId(), e.clientX, e.clientY, { rack: props.fx.id, chain: c().id })}>
                       <span class="tile addtile"><Icon d={ICONS.plus} /></span><span>{t('c.mix.addFxLabel')}</span>
                     </button>
                   </div>

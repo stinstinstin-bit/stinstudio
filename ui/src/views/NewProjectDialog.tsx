@@ -38,11 +38,11 @@ export function NewProjectDialog() {
       <DialogBoundary name={t('d.newproj.title')} close={closeNewProject}>
         <div class="overlay" onPointerDown={closeNewProject}>
           <div class="dialog upddlg npdlg" aria-label={t('d.newproj.title')} ref={el => modal(el, { close: closeNewProject })} onPointerDown={e => e.stopPropagation()}>
-            <div class="hd"><span>{t('d.newproj.title')}</span><button aria-label={t('d.upd.btn.close')} onClick={() => closeNewProject()}>×</button></div>
+            <div class="hd"><span>{t('d.newproj.title')}</span><button title={t('u.close')} aria-label={t('d.upd.btn.close')} onClick={() => closeNewProject()}>×</button></div>
             <div class="np-grid">
               <div class="np-col">
                 <div class="np-head">{t('d.newproj.emptyHead')}</div>
-                <button class={'smallbtn sk-gen' + (pick().kind === 'empty' ? ' primary' : '')} aria-pressed={pick().kind === 'empty' ? 'true' : 'false'} onClick={() => setPick({ kind: 'empty' })}>
+                <button title={t('u.startWith')} class={'smallbtn sk-gen' + (pick().kind === 'empty' ? ' primary' : '')} aria-pressed={pick().kind === 'empty' ? 'true' : 'false'} onClick={() => setPick({ kind: 'empty' })}>
                   <b>{t('d.newproj.empty')}</b>
                   <span class="sk-desc">{t('d.newproj.emptyDesc')}</span>
                 </button>
@@ -51,7 +51,7 @@ export function NewProjectDialog() {
                 <div class="np-head">{t('d.newproj.factoryHead')}</div>
                 <div>
                   {STYLES.map(s => (
-                    <button class={'smallbtn sk-gen' + (pickedGenre(s.id) ? ' primary' : '')} aria-pressed={pickedGenre(s.id) ? 'true' : 'false'} onClick={() => setPick({ kind: 'genre', id: s.id })}>
+                    <button title={t('u.startWith')} class={'smallbtn sk-gen' + (pickedGenre(s.id) ? ' primary' : '')} aria-pressed={pickedGenre(s.id) ? 'true' : 'false'} onClick={() => setPick({ kind: 'genre', id: s.id })}>
                       <b>{t(`d.starter.${s.id}`)}</b>
                       <span class="sk-desc">{t(`d.starter.${s.id}Desc`)}</span>
                     </button>
@@ -77,7 +77,7 @@ export function NewProjectDialog() {
                 <input type="checkbox" disabled={!isGenre()} checked={vary()} onChange={e => setVary(e.currentTarget.checked)} />
                 {t('d.newproj.vary')}
               </label>
-              <button class="smallbtn primary" data-autofocus onClick={create}>{t('d.newproj.create')}</button>
+              <button title={t('u.startWith')} class="smallbtn primary" data-autofocus onClick={create}>{t('d.newproj.create')}</button>
             </div>
           </div>
         </div>

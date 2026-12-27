@@ -239,7 +239,7 @@ export function PluginsTab() {
     <>
       <div class="bsearch">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.6-3.6" /></svg>
-        <input type="text" spellcheck={false} autocomplete="off" value={q()} placeholder={t('d.br.pl.search')} aria-label={t('d.br.pl.search')}
+        <input title={t('u.search')} type="text" spellcheck={false} autocomplete="off" value={q()} placeholder={t('d.br.pl.search')} aria-label={t('d.br.pl.search')}
           onInput={e => setQ(e.currentTarget.value)}
           onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (q()) setQ(''); else e.currentTarget.blur(); } }} />
         <button type="button" class="xbtn" title={t('d.br.pl.rescan')} aria-label={t('d.br.pl.rescan')} onClick={() => void runPluginScan(true)}>↻</button>

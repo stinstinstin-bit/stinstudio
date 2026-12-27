@@ -40,23 +40,23 @@ export function MobileShell() {
           <button role="tab" class={['song', { on: !patMode(), shown: view() === 'song' }]} aria-selected={view() === 'song' ? 'true' : 'false'} aria-label={t('d.ui.pn.playlist')} onClick={() => mode(false)}>SONG</button>
           <button role="tab" class={['mix', { shown: view() === 'mix' }]} aria-selected={view() === 'mix' ? 'true' : 'false'} aria-label={t('a.mn.mixer')} onClick={() => setMix(true)}>MIX</button>
         </div>
-        <button class={['mobbtn', { play: U.playing || U.patPlaying }]} data-act="play" aria-label={t('a.tb.playSong')} onClick={() => void A.togglePlay()}>
+        <button title={t('u.play')} class={['mobbtn', { play: U.playing || U.patPlaying }]} data-act="play" aria-label={t('a.tb.playSong')} onClick={() => void A.togglePlay()}>
           <svg width="18" height="18" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>
         </button>
-        <button class="mobbtn" aria-label={t('a.tb.stopTip')} onClick={() => void A.stop(!(U.playing || U.patPlaying))}>
+        <button title={t('u.stop')} class="mobbtn" aria-label={t('a.tb.stopTip')} onClick={() => void A.stop(!(U.playing || U.patPlaying))}>
           <svg width="15" height="15" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="currentColor" /></svg>
         </button>
         <div class="mobbpm">
-          <button class="mobbtn" aria-label={t('d.web.mobile.slower')} onClick={() => bpm(-1)}>−</button>
+          <button title={t('u.tempoStep')} class="mobbtn" aria-label={t('d.web.mobile.slower')} onClick={() => bpm(-1)}>−</button>
           <span class="bpm" aria-label="BPM">{S.project.bpm.toFixed(0)}<small>BPM</small></span>
-          <button class="mobbtn" aria-label={t('d.web.mobile.faster')} onClick={() => bpm(1)}>+</button>
+          <button title={t('u.tempoStep')} class="mobbtn" aria-label={t('d.web.mobile.faster')} onClick={() => bpm(1)}>+</button>
         </div>
       </div>
       <div class="mobbody">
         <Show when={!mix()} fallback={<div class="workrow"><PanelBoundary name={t('a.mn.mixer')}><MixDockPane /></PanelBoundary></div>}>
         <Show when={patMode()} fallback={<div class="workrow"><PanelBoundary name={t('d.ui.pn.playlist')}><Playlist /></PanelBoundary></div>}>
           <Show when={curPat()} fallback={
-            <div class="mobempty"><p>{t('b.dk.noPattern')}</p><button class="smallbtn primary" onClick={() => { newPattern(); openRack(); }}>{t('b.dk.newPattern')}</button></div>
+            <div class="mobempty"><p>{t('b.dk.noPattern')}</p><button title={t('u.newPattern')} class="smallbtn primary" onClick={() => { newPattern(); openRack(); }}>{t('b.dk.newPattern')}</button></div>
           }>
             <ChannelRack z={0} docked />
           </Show>

@@ -194,7 +194,7 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
                     {i => {
                       const idx = props.items.indexOf(i());
                       return (
-                        <button role="menuitem" aria-haspopup="menu" aria-expanded={open()?.i === idx ? 'true' : 'false'} class={['mi', { hot: open()?.i === idx }]} onPointerEnter={e => { const row = e.currentTarget; if (open()?.i === idx) cancelAim(); else hover(e, () => openSub(idx, row)); }} onClick={e => { cancelAim(); openSub(idx, e.currentTarget); }}>
+                        <button title={t('u.submenu')} role="menuitem" aria-haspopup="menu" aria-expanded={open()?.i === idx ? 'true' : 'false'} class={['mi', { hot: open()?.i === idx }]} onPointerEnter={e => { const row = e.currentTarget; if (open()?.i === idx) cancelAim(); else hover(e, () => openSub(idx, row)); }} onClick={e => { cancelAim(); openSub(idx, e.currentTarget); }}>
                           <span class="row" style={{ gap: '8px' }}><Show when={i().device} fallback={<MenuIco g={glyph(i())} />}>{d => <MenuDev d={d()} />}</Show><span>{i().label}</span></span>
                           <span class="kbd" aria-hidden="true">›</span>
                         </button>
@@ -236,9 +236,9 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
                       return (
                         <div class="gainrow">
                           <span style={{ flex: 1, font: '500 12px var(--sans)', color: 'var(--fg)' }}>{t('d.ui.clipvol')}</span>
-                          <button onClick={() => set(-1)}>−</button>
+                          <button title={t('u.clipQuieter')} onClick={() => set(-1)}>−</button>
                           <span style={{ 'min-width': '54px', 'text-align': 'center', font: '500 11px var(--mono)', color: 'var(--blue)' }}>{dbText(clip()?.gain ?? 0)}</span>
-                          <button onClick={() => set(1)}>+</button>
+                          <button title={t('u.clipLouder')} onClick={() => set(1)}>+</button>
                         </div>
                       );
                     }}
@@ -264,7 +264,7 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
                       // Enter or a click elsewhere keeps the name, Escape drops it
                       let done = false;
                       const keep = () => { if (done) return; done = true; const v = el.value.trim(); closeMenu(); if (v) i().done(v); };
-                      return <input ref={el} onBlur={keep} onKeyDown={e => {
+                      return <input title={t('u.nameField')} ref={el} onBlur={keep} onKeyDown={e => {
                         e.stopPropagation();
                         if (e.key === 'Enter') keep();
                         if (e.key === 'Escape') { done = true; closeMenu(); }
@@ -345,18 +345,18 @@ function SwatchRow(props: { current?: string; pick: (c: string) => void }) {
     return c && !SWATCHES.includes(c.toLowerCase()) ? [c, ...SWATCHES] : SWATCHES;
   };
   const sw = (c: string) => (
-    <button title={t('d.ui.color')} style={{ background: c, 'box-shadow': c.toLowerCase() === cur() ? '0 0 0 2px var(--bg7), 0 0 0 4px var(--accent)' : 'none' }} onClick={() => props.pick(c)} />
+    <button title={t('d.ui.color') + '\n' + t('u.swatch')} style={{ background: c, 'box-shadow': c.toLowerCase() === cur() ? '0 0 0 2px var(--bg7), 0 0 0 4px var(--accent)' : 'none' }} onClick={() => props.pick(c)} />
   );
   return (
     <div class="swatches">
       <For each={more() ? all() : row()}>{sw}</For>
       <Show when={!more()} fallback={
         <label class="swmore" title={t('d.ui.colorCustom')}>
-          <input type="color" value={props.current ?? FAMILY.melodic} onChange={e => props.pick(e.currentTarget.value)} />
+          <input title={t('u.swatch')} type="color" value={props.current ?? FAMILY.melodic} onChange={e => props.pick(e.currentTarget.value)} />
           <span>+</span>
         </label>
       }>
-        <button class="swmore" title={t('d.ui.colorMore')} onClick={() => setMore(true)}>…</button>
+        <button class="swmore" title={t('d.ui.colorMore') + '\n' + t('u.swatchMore')} onClick={() => setMore(true)}>…</button>
       </Show>
     </div>
   );
@@ -377,7 +377,7 @@ function GradientPicker(props: { item: Extract<MenuItem, { t: 'gradient' }> }) {
             onClick={() => set(c)} />
         )}</For>
         <label class="swmore" title={t('d.ui.colorCustom')}>
-          <input type="color" value={val()} onInput={e => set(e.currentTarget.value)} />
+          <input title={t('u.swatch')} type="color" value={val()} onInput={e => set(e.currentTarget.value)} />
           <span>+</span>
         </label>
       </div>
@@ -391,7 +391,7 @@ function GradientPicker(props: { item: Extract<MenuItem, { t: 'gradient' }> }) {
         <For each={colors()}>{c => <span style={{ background: c }} />}</For>
       </div>
       <div class="gradact">
-        <button type="button" class="gradapply" onClick={apply}>{t('a.ui.gradientApply')}</button>
+        <button title={t('u.gradient')} type="button" class="gradapply" onClick={apply}>{t('a.ui.gradientApply')}</button>
       </div>
     </div>
   );

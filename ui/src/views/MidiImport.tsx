@@ -153,7 +153,7 @@ const into = () => U.midiWin?.into ?? null;
           onKeyDown={e => { if (e.key === 'Enter' && !e.repeat && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); void run(); } }} data-midi-dialog>
           <div class="hd">
             <span title={U.midiWin?.path}>{into() ? t('d.midi.titleInto', { name: fileName() }) : t('d.midi.title', { name: fileName() })}</span>
-            <button disabled={busy()} onClick={close} aria-label={t('d.midi.cancel')}>×</button>
+            <button title={t('u.close')} disabled={busy()} onClick={close} aria-label={t('d.midi.cancel')}>×</button>
           </div>
           <Show when={!info() && !err()}><div class="row" style={{ gap: '8px', padding: '18px 0', color: 'var(--fg3)' }}><span class="spin" />{t('d.midi.reading')}</div></Show>
           <Show when={info()}>
@@ -171,7 +171,7 @@ const into = () => U.midiWin?.into ?? null;
                     {p => (
                       <li class={{ off: !picked().has(p.index), empty: !p.notes }}>
                         <label class="row">
-                          <input type="checkbox" name="midipart" checked={picked().has(p.index)} disabled={!p.notes || busy()} onChange={() => toggle(p)} />
+                          <input title={t('u.importPart')} type="checkbox" name="midipart" checked={picked().has(p.index)} disabled={!p.notes || busy()} onChange={() => toggle(p)} />
                           <span class="midiname" title={p.name}>{p.name}</span>
                           <span class="tag9" title={t('d.midi.chTip')}>{'CH ' + p.channel}</span>
                           <span class="note midigm" title={p.gmName}>{p.gmName}</span>
@@ -184,26 +184,26 @@ const into = () => U.midiWin?.into ?? null;
                 </ul>
                 <Show when={into()} fallback={
                   <Show when={hasTime(f()) && worthTempo(f())}>
-                    <label class="row midiopt"><input type="checkbox" checked={tempo()} disabled={busy()} onChange={e => setTempo(e.currentTarget.checked)} />
+                    <label class="row midiopt"><input title={t('u.importOpt')} type="checkbox" checked={tempo()} disabled={busy()} onChange={e => setTempo(e.currentTarget.checked)} />
                       {f().bpm != null
                         ? t('d.midi.tempo', { bpm: bpmText(f()), now: f().projectBpm.toFixed(2).replace(/\.?0+$/, '') }) + (f().sigPoints?.length ? ' · ' + t('d.midi.withMeter', { list: meterList(f()) }) : '')
                         : t('d.midi.withMeter', { list: meterList(f()) })}</label>
                   </Show>
                 }>
-                  <label class="row midiopt"><input type="checkbox" checked={replace()} disabled={busy()} onChange={e => setReplace(e.currentTarget.checked)} />{t('d.midi.replace')}</label>
+                  <label class="row midiopt"><input title={t('u.importOpt')} type="checkbox" checked={replace()} disabled={busy()} onChange={e => setReplace(e.currentTarget.checked)} />{t('d.midi.replace')}</label>
                 </Show>
               </>
             )}
           </Show>
           <Show when={err()}><div class="note err" style={{ 'margin-top': '8px' }}><DemoMessage text={err()} /></div></Show>
           <div class="dlgfoot">
-            <button class="smallbtn" disabled={busy()} onClick={close}>{t('d.midi.cancel')}</button>
+            <button title={t('u.cancel')} class="smallbtn" disabled={busy()} onClick={close}>{t('d.midi.cancel')}</button>
             {/* once the import has gone through, Import gives way to the state-refresh retry:
                 another submit would import the file twice */}
             <Show when={!done()} fallback={
-              <button ref={importBtn} class="smallbtn primary" onClick={() => void retry()}>{t('d.midi.retry')}</button>
+              <button title={t('u.retry')} ref={importBtn} class="smallbtn primary" onClick={() => void retry()}>{t('d.midi.retry')}</button>
             }>
-              <button ref={importBtn} class="smallbtn primary" disabled={!info() || !picked().size || busy()} onClick={() => void run()}>
+              <button title={t('u.importGo')} ref={importBtn} class="smallbtn primary" disabled={!info() || !picked().size || busy()} onClick={() => void run()}>
                 {busy() ? t('d.midi.importing') : t('d.midi.import', { n: picked().size })}
               </button>
             </Show>

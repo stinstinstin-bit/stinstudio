@@ -8,6 +8,7 @@ import { be } from '../api/backend';
 import type { Channel, KeystoneCatalog, KeystoneState, ParamDef } from '../api/types';
 import { stateValue } from '../lib/chop';
 import { t, tName } from '../lib/i18n';
+import { paramTip } from '../lib/paramHelp';
 import { keystoneOf } from '../lib/keystone';
 import { pFmt, pNorm, pVal } from '../lib/presets';
 import { createSignal, onCleanup, watch } from '../lib/reactive';
@@ -55,7 +56,7 @@ export function KeystoneControls(props: { c: Channel; cat: KeystoneCatalog }) {
           <For each={keystoneGroups(props.cat.params)}>
             {g => (
               <div class="fxsec adv">
-                <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? 'true' : 'false'}
+                <button title={t('u.group')} class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? 'true' : 'false'}
                   onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{g.group || t('c.suite.main')} · {g.rows.length}</button>
                 <Show when={open()[g.group]}>
                   <div class="fxsec-b"><For each={g.rows}>{d => <Row c={props.c} d={d} value={() => stateValue(v(), d)} set={set} />}</For></div>
@@ -75,7 +76,7 @@ function Row(props: { c: Channel; d: ParamDef; value: () => number; set: (id: st
   const shown = () => drag() ?? props.value();
   return (
     <Show when={props.d.options} fallback={
-      <Knob key={`keystone${props.c.id}${props.d.id}`} label={label()} size="sm" color={T.curve}
+      <Knob title={paramTip('keystoneInst', props.d.id, label(), t('d.ui.knob.tip'))} key={`keystone${props.c.id}${props.d.id}`} label={label()} size="sm" color={T.curve}
         t={() => pNorm(props.d, shown())} text={() => pFmt(props.d, shown())}
         onStart={() => setDrag(props.value())}
         onChange={n => { const x = pVal(props.d, n); setDrag(x); say(`${label()} ${pFmt(props.d, x)}`); }}
@@ -85,11 +86,11 @@ function Row(props: { c: Channel; d: ParamDef; value: () => number; set: (id: st
       {opts => (
         <Show when={opts().length <= 4} fallback={
           <label class="ctlrow vertex-dd"><span class="lab">{label()}</span>
-            <select class="sel" value={String(props.value())} onChange={e => props.set(props.d.id, +e.currentTarget.value, label())}>
+            <select class="sel" title={paramTip('keystoneInst', props.d.id, label())} value={String(props.value())} onChange={e => props.set(props.d.id, +e.currentTarget.value, label())}>
               <For each={opts()}>{(o, i) => <option value={String(i())}>{tName(o)}</option>}</For>
             </select>
           </label>}>
-          <Segmented small label={label()} options={opts().map(o => tName(o))} value={props.value} color={T.curve} pick={i => props.set(props.d.id, i, label())} />
+          <Segmented small title={paramTip('keystoneInst', props.d.id, label())} label={label()} options={opts().map(o => tName(o))} value={props.value} color={T.curve} pick={i => props.set(props.d.id, i, label())} />
         </Show>
       )}
     </Show>
@@ -138,7 +139,7 @@ function Audition(props: { c: Channel }) {
     <div class="keystone-piano" role="group" aria-label={t('c.keystone.audition')} onPointerLeave={() => { for (const k of [...down]) play(k, false); }}>
       <For each={keys}>
         {k => (
-          <button class={['kp-key', { black: !WHITE.includes(k % 12) }]} aria-label={String(k)}
+          <button title={t('u.padKey')} class={['kp-key', { black: !WHITE.includes(k % 12) }]} aria-label={String(k)}
             onPointerDown={e => { e.preventDefault(); play(k, true); }} onPointerUp={() => play(k, false)} onPointerLeave={() => play(k, false)} />
         )}
       </For>

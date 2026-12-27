@@ -125,7 +125,7 @@ export function SessionView(): JSX.Element {
         <button class={['smallbtn', { primary: SV.anyOverridden() }]} data-ses-back aria-pressed={SV.anyOverridden() ? 'true' : 'false'}
           title={t('d.ses.backTip')} onClick={SV.backToArrangement}>{t('d.ses.back')}</button>
         <div style={{ flex: 1 }} />
-        <button class="smallbtn" data-ses-addscene onClick={() => SV.addScene()}>{t('d.ses.addScene')}</button>
+        <button title={t('u.addScene')} class="smallbtn" data-ses-addscene onClick={() => SV.addScene()}>{t('d.ses.addScene')}</button>
         <button class="smallbtn" data-view-spring="playlist" title={t('d.ses.toPlaylistTip')} onClick={() => SV.toggleSessionView()}>{t('d.ses.toPlaylist')}</button>
       </div>
       <div class="sesscroll">
@@ -153,7 +153,7 @@ export function SessionView(): JSX.Element {
         <Show when={!SV.scenes().length}>
           <div class="dockempty sesempty">
             <span>{t('d.ses.noScenes')}</span>
-            <button class="smallbtn" onClick={() => SV.addScene()}>{t('d.ses.addScene')}</button>
+            <button title={t('u.addScene')} class="smallbtn" onClick={() => SV.addScene()}>{t('d.ses.addScene')}</button>
           </div>
         </Show>
       </div>

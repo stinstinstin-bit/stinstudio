@@ -2641,7 +2641,7 @@ export function Playlist() {
             <Show when={laneDrag()}>{d => <div class="laneDropLine" style={{ top: d().y - 1 + 'px', width: U.headW + gridW() + 'px' }} />}</Show>
             <div class="lanesCol" style={{ width: U.headW + 'px' }}>
               <For each={S.project.tracks}>{(t, i) => <div class="trackBlock"><LaneHeader t={t} i={i()} auto={laneIcons()[i()] ?? null} h={laneHs()[i()] ?? t.h} grp={laneGroups()[i()]} /><Show when={!folded()[i()]}><TakeHeaders i={i()} /></Show></div>}</For>
-              <button class="addTrack" onClick={A.addTrack}>{tl('a.pl.addTrack')}</button>
+              <button title={tl('u.addTrack')} class="addTrack" onClick={A.addTrack}>{tl('a.pl.addTrack')}</button>
               <div class="hsplit" onPointerDown={headSplit} title={tl('a.pl.headSplitTip')} />
             </div>
             <div ref={gridEl} class="gridArea" style={{ width: gridW() + 'px', height: gridH() + 'px' }}>
@@ -2948,7 +2948,7 @@ function TakeHeaders(props: { i: number }) {
                 onPointerDown={stop} onClick={() => CA.audition(r().comp.id, aud() ? null : take.id)}>
                 <svg width="7" height="7" viewBox="0 0 8 8"><path d="M1.5 0.5l6 3.5-6 3.5z" fill="currentColor" /></svg>
               </button>
-              <button class="xbtn" title={tl('a.pl.deleteTake')} onPointerDown={stop} onClick={e => askDeleteTake(e.clientX, e.clientY, r().comp, take)}>×</button>
+              <button class="xbtn" title={tl('a.pl.deleteTake') + '\n' + tl('u.deleteTake')} onPointerDown={stop} onClick={e => askDeleteTake(e.clientX, e.clientY, r().comp, take)}>×</button>
             </div>
           );
         }}</For>

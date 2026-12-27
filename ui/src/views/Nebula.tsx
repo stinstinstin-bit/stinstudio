@@ -161,8 +161,8 @@ function NebMap(props: { matching: Set<string> | null }) {
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => setHover(null)}
         onDblClick={() => setNebView({ cx: 0.5, cy: 0.5, k: 1 })} />
       <div class="neb-map-tools">
-        <button class="smallbtn" onClick={() => setNebView({ cx: 0.5, cy: 0.5, k: 1 })} data-neb-fit>{t('d.neb.fit')}</button>
-        <Show when={NEB.sel}><button class="smallbtn" onClick={() => { stopAudition(); selectSound(null); }} data-neb-clear>{t('d.neb.clear')}</button></Show>
+        <button title={t('u.nebFit')} class="smallbtn" onClick={() => setNebView({ cx: 0.5, cy: 0.5, k: 1 })} data-neb-fit>{t('d.neb.fit')}</button>
+        <Show when={NEB.sel}><button title={t('u.nebClear')} class="smallbtn" onClick={() => { stopAudition(); selectSound(null); }} data-neb-clear>{t('d.neb.clear')}</button></Show>
       </div>
     </div>
   );
@@ -200,7 +200,7 @@ function Detail(props: { s: NebSound; matched: string[] }) {
               return (
                 <Show when={o()}>
                   {n => (
-                    <button class="neb-near-row" onClick={() => selectSound(id)} data-neb-near={id}>
+                    <button title={t('u.nebSound')} class="neb-near-row" onClick={() => selectSound(id)} data-neb-near={id}>
                       <i class="neb-dot" style={{ background: ROLE_COLOR[n().role] }} />
                       <span class="ell">{soundName(n())}</span>
                       <span class="neb-src">{srcLabel(n().src)}</span>
@@ -259,19 +259,19 @@ export function Nebula() {
               <button class="stems-x" onClick={closeNebula} title={t('d.neb.close')} aria-label={t('d.neb.close')}>×</button>
             </div>
             <div class="pstore-bar-top">
-              <input class="pstore-q" type="search" placeholder={t('d.neb.search')} aria-label={t('d.neb.search')} value={NEB.q} data-autofocus data-neb-q
+              <input title={t('u.search')} class="pstore-q" type="search" placeholder={t('d.neb.search')} aria-label={t('d.neb.search')} value={NEB.q} data-autofocus data-neb-q
                 onInput={e => setNebQuery(e.currentTarget.value)} onKeyDown={keys} />
-              <select class="sel" value={NEB.src} aria-label={t('d.neb.allSrc')} onChange={e => setNebSource(e.currentTarget.value as Source | 'all')} data-neb-src>
+              <select title={t('u.nebSound')} class="sel" value={NEB.src} aria-label={t('d.neb.allSrc')} onChange={e => setNebSource(e.currentTarget.value as Source | 'all')} data-neb-src>
                 <option value="all">{t('d.neb.allSrc')}</option>
                 <For each={SOURCES}>{s => <option value={s}>{srcLabel(s)}</option>}</For>
               </select>
-              <button class={['pstore-kind', 'neb-favs', { on: NEB.favsOnly }]} aria-pressed={NEB.favsOnly ? 'true' : 'false'} onClick={() => setNebFavsOnly(!NEB.favsOnly)} data-neb-favs>★ {t('d.neb.favs')}</button>
+              <button title={t('u.listFilter')} class={['pstore-kind', 'neb-favs', { on: NEB.favsOnly }]} aria-pressed={NEB.favsOnly ? 'true' : 'false'} onClick={() => setNebFavsOnly(!NEB.favsOnly)} data-neb-favs>★ {t('d.neb.favs')}</button>
             </div>
             <div class="neb-roles" role="tablist">
-              <button role="tab" aria-selected={NEB.role == null ? 'true' : 'false'} class={['pstore-kind', { on: NEB.role == null }]} onClick={() => setNebRole(null)} data-neb-role="all">{t('d.neb.all')}</button>
+              <button title={t('u.listFilter')} role="tab" aria-selected={NEB.role == null ? 'true' : 'false'} class={['pstore-kind', { on: NEB.role == null }]} onClick={() => setNebRole(null)} data-neb-role="all">{t('d.neb.all')}</button>
               <For each={ROLES}>
                 {r => (
-                  <button role="tab" aria-selected={NEB.role === r ? 'true' : 'false'} class={['pstore-kind', { on: NEB.role === r }]} onClick={() => setNebRole(NEB.role === r ? null : r)} data-neb-role={r}>
+                  <button title={t('u.listFilter')} role="tab" aria-selected={NEB.role === r ? 'true' : 'false'} class={['pstore-kind', { on: NEB.role === r }]} onClick={() => setNebRole(NEB.role === r ? null : r)} data-neb-role={r}>
                     <i class="neb-dot" style={{ background: ROLE_COLOR[r] }} />{roleLabel(r)}
                   </button>
                 )}
@@ -301,8 +301,8 @@ export function Nebula() {
             <Show when={NEB.confirm}>
               <div class="neb-confirm" role="alert" data-neb-confirm>
                 <span>{t('d.neb.autoWarn', { n: lostAutomation(), channel: target()?.name ?? '', name: sel() ? soundName(sel()!) : '' })}</span>
-                <button class="smallbtn" onClick={cancelReplace}>{t('d.neb.cancel')}</button>
-                <button class="smallbtn danger" onClick={() => replaceSelected(true)} data-neb-replace-anyway>{t('d.neb.replaceAnyway')}</button>
+                <button title={t('u.cancel')} class="smallbtn" onClick={cancelReplace}>{t('d.neb.cancel')}</button>
+                <button title={t('u.replaceAnyway')} class="smallbtn danger" onClick={() => replaceSelected(true)} data-neb-replace-anyway>{t('d.neb.replaceAnyway')}</button>
               </div>
             </Show>
             <div class="pstore-act neb-foot">

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { AutoPoint } from '../api/types';
 import { valueAt } from './automation';
 import { BAR, DEPTH, mapScale, speedAt } from './warp';
-import { cellAt, cellPoints, drawCells, eraseCells, isNeutral, MAX_POINTS, paintLevels, stamp } from './warpDraw';
+import { cellAt, cellPoints, drawCells, eraseCells, FREE_CELL, isNeutral, MAX_POINTS, paintLevels, stamp } from './warpDraw';
 
 const flat: AutoPoint[] = [{ t: 0, v: 1 }, { t: BAR, v: 1 }];
 const at = (p: AutoPoint[] | null, t: number) => valueAt(p!, t)!;
@@ -108,5 +108,21 @@ describe('Steps painting', () => {
       expect([1, 2, 3].map(j => lv.get(c0 + dir + j * dir))).toEqual([0.7, 0.6, 0.5].map(x => expect.closeTo(x, 9)));
       expect(lv.get(c0 + 5 * dir)).toBe(0.4);
     }
+  });
+});
+
+describe('freehand', () => {
+  const flat = [{ t: 0, v: 1 }, { t: BAR, v: 1 }];
+  it('follows the hand and keeps the map outside the stroke', () => {
+    const lv = new Map(Array.from({ length: 49 }, (_, i) => [24 + i, 1 - i / 48 * 0.5] as [number, number]));
+    const out = drawCells(flat, 'free', 24, 72, FREE_CELL, lv)!;
+    expect(valueAt(out, 48 * FREE_CELL)!).toBeCloseTo(0.75, 1);
+    expect(valueAt(out, 10 * FREE_CELL)).toBe(1);
+    expect(valueAt(out, 90 * FREE_CELL)).toBe(1);
+    expect(out.length).toBeLessThan(10); // a straight stroke needs no more points than a line
+  });
+  it('a wild scribble over the whole bar still fits the engine', () => {
+    const lv = new Map(Array.from({ length: 96 }, (_, i) => [i, i % 2] as [number, number]));
+    expect(drawCells(flat, 'free', 0, 95, FREE_CELL, lv)!.length).toBeLessThanOrEqual(MAX_POINTS);
   });
 });

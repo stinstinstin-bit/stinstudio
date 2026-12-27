@@ -356,7 +356,7 @@ function RangeSlider(props: { m: MidiMap; scope: Scope }) {
   const handle = (end: 'lo' | 'hi') => {
     const cc = live()[end === 'lo' ? 0 : 1];
     return (
-      <div class="mm-hdl" role="slider" tabindex={0} data-mm-hdl={end}
+      <div title={t('u.rangeEnd')} class="mm-hdl" role="slider" tabindex={0} data-mm-hdl={end}
         aria-label={t(whichOf(end) === 'min' ? 'd.mm.min' : 'd.mm.max')} aria-valuemin={0} aria-valuemax={127} aria-valuenow={cc}
         style={{ left: (cc / 127) * 100 + '%' }}
         onPointerDown={start(end)}
@@ -463,7 +463,7 @@ export function MidiMapsDialog() {
                 <span id="mm-title" class="stems-title">{t('d.mm.title')}</span>
                 <span class="stems-sub">{t('d.mm.sub')}</span>
               </div>
-              <button class="stems-x" onClick={close} title={t('d.mm.close')} aria-label={t('d.mm.close')}>×</button>
+              <button class="stems-x" onClick={close} title={t('d.mm.close') + '\n' + t('u.close')} aria-label={t('d.mm.close')}>×</button>
             </div>
             <div class="mt-scroll">
               <ControllerSetups />
@@ -494,7 +494,7 @@ export function MidiMapsDialog() {
             </div>
             <div class="mm-foot">
               <span class="mm-count" title={t('d.mm.countTip')}>{maps().length + globals().length}</span>
-              <button class="mm-done" onClick={close}>{t('d.mm.done')}</button>
+              <button title={t('u.close')} class="mm-done" onClick={close}>{t('d.mm.done')}</button>
             </div>
           </div>
         </div>

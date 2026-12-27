@@ -60,7 +60,7 @@ export function GroovesTab() {
       </div>
       <Show when={pt()}>{p => <>
         <div class="bhead top"><span class="ell">{p().name}: {patGroove(p())?.name ?? t('b.gv.none')}</span>
-          <Show when={use()}><button class="linkbtn" onClick={() => setGroove(p(), null)}>{t('b.gv.takeOff')}</button></Show>
+          <Show when={use()}><button title={t('u.takeGroove')} class="linkbtn" onClick={() => setGroove(p(), null)}>{t('b.gv.takeOff')}</button></Show>
         </div>
         <div class="gvfields">{field('timing')}{field('velocity', -100)}{field('random')}</div>
       </>}</Show>

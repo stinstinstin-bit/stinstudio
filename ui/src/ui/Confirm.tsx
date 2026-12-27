@@ -48,8 +48,8 @@ export function ConfirmDialog() {
             </p>
             <div class="dlgfoot">
               <button class="smallbtn" title={t('d.ui.recover.later.tip')} onClick={() => q().done('later')}>{t('d.ui.recover.later')}</button>
-              <button class="smallbtn danger" onClick={() => q().done('discard')}>{t('d.ui.recover.discard')}</button>
-              <button class="smallbtn primary" data-autofocus onClick={() => q().done('restore')}>{t('d.ui.recover.restore')}</button>
+              <button title={t('u.discard')} class="smallbtn danger" onClick={() => q().done('discard')}>{t('d.ui.recover.discard')}</button>
+              <button title={t('u.recover')} class="smallbtn primary" data-autofocus onClick={() => q().done('restore')}>{t('d.ui.recover.restore')}</button>
             </div>
           </div>
         </div>
@@ -62,14 +62,14 @@ export function ConfirmDialog() {
         <div class="overlay" style={{ 'z-index': 300 }} onPointerDown={() => q().done('cancel')}>
           <div class="dialog dlgsm" role="alertdialog" aria-labelledby="unsaved-hd" ref={el => modal(el, { close: () => q().done('cancel') })} onPointerDown={e => e.stopPropagation()}
             onKeyDown={e => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); q().done('save'); } }}>
-            <div class="hd"><span id="unsaved-hd">{t('d.ui.unsaved')}</span><button aria-label={t('d.upd.btn.close')} onClick={() => q().done('cancel')}>×</button></div>
+            <div class="hd"><span id="unsaved-hd">{t('d.ui.unsaved')}</span><button title={t('u.close')} aria-label={t('d.upd.btn.close')} onClick={() => q().done('cancel')}>×</button></div>
             <p class="dlgtext">
               {t('d.ui.unsaved.body', { name: S.path ? t('d.ui.named', { name: fileName(S.path) }) : t('d.ui.unnamed'), what: q().what })}
             </p>
             <div class="dlgfoot">
-              <button class="smallbtn" onClick={() => q().done('cancel')}>{t('d.ui.cancel')}</button>
-              <button class="smallbtn danger" onClick={() => q().done('discard')}>{t('d.ui.discard')}</button>
-              <button class="smallbtn primary" data-autofocus onClick={() => q().done('save')}>{t('d.ui.save')}</button>
+              <button title={t('u.cancel')} class="smallbtn" onClick={() => q().done('cancel')}>{t('d.ui.cancel')}</button>
+              <button title={t('u.discard')} class="smallbtn danger" onClick={() => q().done('discard')}>{t('d.ui.discard')}</button>
+              <button title={t('u.save')} class="smallbtn primary" data-autofocus onClick={() => q().done('save')}>{t('d.ui.save')}</button>
             </div>
           </div>
         </div>

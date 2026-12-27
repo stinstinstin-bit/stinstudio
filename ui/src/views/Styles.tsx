@@ -80,10 +80,10 @@ function StyleWindow(props: { tab: StyleTab; name?: string; draft?: Record<strin
           <span>{t('st.title')}</span>
           <span class="styw-tabs" role="tablist">
             <For each={tabs}>{([id, key]) => (
-              <button class={['chip', { on: tab() === id }]} role="tab" aria-selected={tab() === id ? 'true' : 'false'} onClick={() => { setErr(null); setTab(id); }}>{t(key)}</button>
+              <button title={t('u.modePick')} class={['chip', { on: tab() === id }]} role="tab" aria-selected={tab() === id ? 'true' : 'false'} onClick={() => { setErr(null); setTab(id); }}>{t(key)}</button>
             )}</For>
           </span>
-          <button onClick={close} aria-label={t('st.close')}>×</button>
+          <button title={t('u.close')} onClick={close} aria-label={t('st.close')}>×</button>
         </div>
         <Show when={tab() === 'browse'}><Browse sel={sel()} setSel={setSel} draft={draft()} setDraft={setDraft} named={named} setTab={setTab} setErr={setErr} close={close} setDragging={setDragging} /></Show>
         <Show when={tab() === 'save'}><SaveStyle setErr={setErr} done={n => { setSel(n); setTab('browse'); }} /></Show>
@@ -177,7 +177,7 @@ function Browse(props: Shared & { sel: string | null; setSel: (n: string | null)
   );
   return (
     <>
-      <input class="fxcl-q" placeholder={t('st.search')} value={q()} onInput={e => setQ(e.currentTarget.value)} aria-label={t('st.search')} />
+      <input title={t('u.search')} class="fxcl-q" placeholder={t('st.search')} value={q()} onInput={e => setQ(e.currentTarget.value)} aria-label={t('st.search')} />
       <div class="fxcl-list" role="listbox" aria-label={t('st.title')}>
         <Show when={start()} fallback={<div class="fxcl-empty"><span class="spin" /></div>}>
           <Show when={draftRow()}>{d => <Item r={d()} />}</Show>
@@ -191,14 +191,14 @@ function Browse(props: Shared & { sel: string | null; setSel: (n: string | null)
       </div>
       <Show when={cur()}><Parts sel={props.sel} named={props.named} setErr={props.setErr} setDragging={props.setDragging} /></Show>
       <div class="fxcl-ft">
-        <button class="smallbtn" disabled={busy()} onClick={() => void importIt()}>{t('st.import')}</button>
+        <button title={t('u.styleFile')} class="smallbtn" disabled={busy()} onClick={() => void importIt()}>{t('st.import')}</button>
         <button class="smallbtn" disabled={busy()} onClick={() => void styleFromReference()} title={t('st.refTip')}>{t('st.fromRef')}</button>
         <span class="note" />
-        <Show when={cur()?.draft}><button class="smallbtn" disabled={busy()} onClick={() => void saveDraft()}>{t('st.saveDraft')}</button></Show>
-        <Show when={cur() && !cur()!.factory && !cur()!.draft}><button class="smallbtn danger" disabled={busy()} onClick={() => void remove()}>{t('st.delete')}</button></Show>
-        <button class="smallbtn" disabled={!cur() || busy()} onClick={() => void exportIt()}>{t('st.export')}</button>
-        <button class="smallbtn" disabled={!cur() || busy()} onClick={() => props.setTab('blend')}>{t('st.blendWith')}</button>
-        <button class="smallbtn" disabled={!cur() || busy()} onClick={() => props.setTab('restyle')}>{t('st.restyle')}</button>
+        <Show when={cur()?.draft}><button title={t('u.styleSave')} class="smallbtn" disabled={busy()} onClick={() => void saveDraft()}>{t('st.saveDraft')}</button></Show>
+        <Show when={cur() && !cur()!.factory && !cur()!.draft}><button title={t('u.styleDelete')} class="smallbtn danger" disabled={busy()} onClick={() => void remove()}>{t('st.delete')}</button></Show>
+        <button title={t('u.styleFile')} class="smallbtn" disabled={!cur() || busy()} onClick={() => void exportIt()}>{t('st.export')}</button>
+        <button title={t('u.styleBlend')} class="smallbtn" disabled={!cur() || busy()} onClick={() => props.setTab('blend')}>{t('st.blendWith')}</button>
+        <button title={t('u.styleUse')} class="smallbtn" disabled={!cur() || busy()} onClick={() => props.setTab('restyle')}>{t('st.restyle')}</button>
         <button class="smallbtn primary" disabled={!cur() || busy()} onClick={() => void newSong()} title={t('st.newTip')}>{t('st.newSong')}</button>
       </div>
     </>
@@ -286,11 +286,11 @@ function Parts(props: Shared & { sel: string | null; named: () => Record<string,
       <Show when={picked()}>{p => (
         <div class="styw-line styw-partput">
           <span>{t('st.part.putOn', { part: p().name })}</span>
-          <select aria-label={t('st.part.chan')} value={chan() ?? ''} onChange={e => setChan(e.currentTarget.value ? Number(e.currentTarget.value) : null)}>
+          <select title={t('u.stylePart')} aria-label={t('st.part.chan')} value={chan() ?? ''} onChange={e => setChan(e.currentTarget.value ? Number(e.currentTarget.value) : null)}>
             <option value="">{t('st.part.chan')}</option>
             <For each={chans()}>{c => <option value={c.id}>{c.name}</option>}</For>
           </select>
-          <button class="smallbtn" disabled={busy() || chan() == null || !chanById(chan()!)} onClick={() => void put(p(), chan()!)}>{t('st.part.put')}</button>
+          <button title={t('u.stylePart')} class="smallbtn" disabled={busy() || chan() == null || !chanById(chan()!)} onClick={() => void put(p(), chan()!)}>{t('st.part.put')}</button>
         </div>
       )}</Show>
       <Show when={ghost()}>{g => <Portal mount={document.body}><div class="styw-ghost" style={{ left: g().x + 12 + 'px', top: g().y + 12 + 'px' }}>{g().label}</div></Portal>}</Show>
@@ -325,14 +325,14 @@ function SaveStyle(props: Shared & { done: (name: string) => void }) {
   };
   return (
     <>
-      <label class="styw-line">{t('st.name')}<input class="fxcl-q" value={name()} onInput={e => { setName(e.currentTarget.value); setExists(false); }} aria-label={t('st.name')} /></label>
+      <label class="styw-line">{t('st.name')}<input title={t('u.nameField')} class="fxcl-q" value={name()} onInput={e => { setName(e.currentTarget.value); setExists(false); }} aria-label={t('st.name')} /></label>
       <div class="fxcl-list" role="list" aria-label={t('st.roles')}>
         <Show when={rows()} fallback={<div class="fxcl-empty"><span class="spin" /></div>}>
           <For each={rows()}>{(r, i) => (
             <div class="fxcl-row styw-role" role="listitem">
-              <input type="checkbox" checked={r.include} onChange={e => setRow(i(), { include: e.currentTarget.checked })} aria-label={r.name} />
+              <input title={t('u.nameField')} type="checkbox" checked={r.include} onChange={e => setRow(i(), { include: e.currentTarget.checked })} aria-label={r.name} />
               <span class="fxcl-name ell">{r.name}</span>
-              <select value={r.role} disabled={r.insert === 0} onChange={e => setRow(i(), { role: e.currentTarget.value })} aria-label={t('st.roleOf', { name: r.name })}>
+              <select title={t('u.stylePart')} value={r.role} disabled={r.insert === 0} onChange={e => setRow(i(), { role: e.currentTarget.value })} aria-label={t('st.roleOf', { name: r.name })}>
                 <For each={ROLES.filter(x => (r.chan != null) === (x !== 'bus' && x !== 'master'))}>{x => <option value={x}>{roleName(x)}</option>}</For>
               </select>
             </div>
@@ -341,15 +341,15 @@ function SaveStyle(props: Shared & { done: (name: string) => void }) {
       </div>
       <div class="styw-layers">
         <For each={LAYERS}>{l => (
-          <label><input type="checkbox" checked={layers()[l]} onChange={e => setLayers(x => ({ ...x, [l]: e.currentTarget.checked }))} />{t(('st.layer.' + l) as TranslationKey)}</label>
+          <label><input title={t('u.styleLayer')} type="checkbox" checked={layers()[l]} onChange={e => setLayers(x => ({ ...x, [l]: e.currentTarget.checked }))} />{t(('st.layer.' + l) as TranslationKey)}</label>
         )}</For>
       </div>
       <div class="fxcl-ft">
         <span class="note">{t('st.saveNote')}</span>
         <Show when={exists()}>
-          <button class="smallbtn" disabled={busy()} onClick={() => void save(true)}>{t('st.overwrite')}</button>
+          <button title={t('u.styleSave')} class="smallbtn" disabled={busy()} onClick={() => void save(true)}>{t('st.overwrite')}</button>
         </Show>
-        <button class="smallbtn primary" disabled={!name().trim() || busy() || !rows()?.some(r => r.include)} onClick={() => void save()}>{t('st.save')}</button>
+        <button title={t('u.styleSave')} class="smallbtn primary" disabled={!name().trim() || busy() || !rows()?.some(r => r.include)} onClick={() => void save()}>{t('st.save')}</button>
       </div>
     </>
   );
@@ -405,7 +405,7 @@ function Restyle(props: Shared & { sel: string | null; named: () => Record<strin
             return (
               <div class="fxcl-row styw-role" role="listitem">
                 <span class="fxcl-name ell">{part() ? roleName(part()!.role) : m.part}<span class="fxcl-fx"> {part()?.name}</span></span>
-                <select disabled={ab() != null} value={m.chan != null ? `c:${m.chan}` : m.insert != null ? `i:${m.insert}` : ''}
+                <select title={t('u.stylePart')} disabled={ab() != null} value={m.chan != null ? `c:${m.chan}` : m.insert != null ? `i:${m.insert}` : ''}
                   onChange={e => setRow(i(), e.currentTarget.value)} aria-label={t('st.partTo', { part: m.part })}>
                   <option value="">{addMissing() && plays() ? t('st.newChannel') : t('st.skip')}</option>
                   <Show when={plays()} fallback={<For each={S.project.inserts}>{ins => <option value={`i:${ins.id}`}>{ins.id === 0 ? 'Master' : ins.name || `Insert ${ins.id}`}</option>}</For>}>
@@ -418,25 +418,25 @@ function Restyle(props: Shared & { sel: string | null; named: () => Record<strin
         </Show>
       </div>
       <label class="styw-line">{t('st.strength')}
-        <input type="range" min="0" max="100" step="5" value={strength()} disabled={ab() != null} onInput={e => setStrength(Number(e.currentTarget.value))} aria-label={t('st.strength')} />
+        <input title={t('u.styleStrength')} type="range" min="0" max="100" step="5" value={strength()} disabled={ab() != null} onInput={e => setStrength(Number(e.currentTarget.value))} aria-label={t('st.strength')} />
         <span class="styw-val">{strengthWord()}</span>
       </label>
       <div class="styw-layers">
         <label title={t('st.songTip')}><input type="checkbox" checked={song()} disabled={ab() != null} onChange={e => setSong(e.currentTarget.checked)} />{t('st.tempoKey')}</label>
-        <label><input type="checkbox" checked={addMissing()} disabled={ab() != null} onChange={e => setAddMissing(e.currentTarget.checked)} />{t('st.addMissing')}</label>
+        <label><input title={t('u.addMissing')} type="checkbox" checked={addMissing()} disabled={ab() != null} onChange={e => setAddMissing(e.currentTarget.checked)} />{t('st.addMissing')}</label>
       </div>
       <div class="fxcl-ft">
         <Show when={ab()} fallback={
           <>
             <span class="note">{t('st.previewNote')}</span>
-            <button class="smallbtn primary" disabled={!map() || busy()} onClick={() => void apply()}>{t('st.preview')}</button>
+            <button title={t('u.listen')} class="smallbtn primary" disabled={!map() || busy()} onClick={() => void apply()}>{t('st.preview')}</button>
           </>
         }>
           <span class="note">{t('st.abNote')}</span>
           <button class={['smallbtn', { on: ab() === 'A' }]} aria-pressed={ab() === 'A' ? 'true' : 'false'} onClick={() => void toA()} title={t('st.aTip')}>A</button>
           <button class={['smallbtn', { on: ab() === 'B' }]} aria-pressed={ab() === 'B' ? 'true' : 'false'} onClick={() => void toB()} title={t('st.bTip')}>B</button>
-          <button class="smallbtn" onClick={() => void cancel()}>{t('st.cancel')}</button>
-          <button class="smallbtn primary" onClick={() => void keep()}>{t('st.keep')}</button>
+          <button title={t('u.cancel')} class="smallbtn" onClick={() => void cancel()}>{t('st.cancel')}</button>
+          <button title={t('u.putInSong')} class="smallbtn primary" onClick={() => void keep()}>{t('st.keep')}</button>
         </Show>
       </div>
     </>
@@ -479,10 +479,10 @@ function Blend(props: Shared & { sel: string | null; named: () => Record<string,
     <>
       <div class="styw-line">
         <span class="ell">A: {props.sel ?? '—'}</span>
-        <label>B <select value={b()} onChange={e => { setB(e.currentTarget.value); void run(); }} aria-label={t('st.blendB')}><For each={names()}>{n => <option value={n}>{n}</option>}</For></select></label>
+        <label>B <select title={t('u.styleBlend')} value={b()} onChange={e => { setB(e.currentTarget.value); void run(); }} aria-label={t('st.blendB')}><For each={names()}>{n => <option value={n}>{n}</option>}</For></select></label>
       </div>
       <label class="styw-line">{t('st.amount')}
-        <input type="range" min="0" max="100" step="5" value={amount()} onInput={e => setAmount(Number(e.currentTarget.value))} onChange={() => void run()} aria-label={t('st.amount')} />
+        <input title={t('u.styleBlend')} type="range" min="0" max="100" step="5" value={amount()} onInput={e => setAmount(Number(e.currentTarget.value))} onChange={() => void run()} aria-label={t('st.amount')} />
         <span class="styw-val">{amount()} %</span>
       </label>
       <div class="fxcl-list" role="list" aria-label={t('st.choices')}>
@@ -498,7 +498,7 @@ function Blend(props: Shared & { sel: string | null; named: () => Record<string,
       <div class="fxcl-ft">
         <span class="note ell">{out() ? String(out()!.name) : ''}</span>
         <button class="smallbtn" disabled={!props.sel || !b()} onClick={() => void run(true)} title={t('st.rollTip')}>{t('st.roll')}</button>
-        <button class="smallbtn primary" disabled={!out()} onClick={() => out() && props.done(out()!)}>{t('st.useBlend')}</button>
+        <button title={t('u.styleBlend')} class="smallbtn primary" disabled={!out()} onClick={() => out() && props.done(out()!)}>{t('st.useBlend')}</button>
       </div>
     </>
   );

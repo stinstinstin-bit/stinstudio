@@ -268,7 +268,7 @@ function ExportDialog() {
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.repeat && !busy() && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); void start(); }
         }}>
-        <div class="hd"><span>{t('a.ex.title')}</span><button disabled={busy()} onClick={() => setU('exportOpen', false)} aria-label={t('a.ex.cancel')}>×</button></div>
+        <div class="hd"><span>{t('a.ex.title')}</span><button title={t('u.close')} disabled={busy()} onClick={() => setU('exportOpen', false)} aria-label={t('a.ex.cancel')}>×</button></div>
         <Show when={!busy()} fallback={
           <div class="exprog" aria-live="polite">
             <div class="row exhead">
@@ -304,7 +304,7 @@ function ExportDialog() {
               </div>
             </Show>
             <div class="dlgfoot">
-              <button class="smallbtn" data-autofocus onClick={cancel}>{t('a.ex.cancel')}</button>
+              <button title={t('u.cancel')} class="smallbtn" data-autofocus onClick={cancel}>{t('a.ex.cancel')}</button>
             </div>
           </div>
         }>
@@ -356,7 +356,7 @@ function ExportDialog() {
 
             <Quality index={q} pick={setQ} size={fmtBytes(bytes())} />
 
-            <button class={['exmore', { open: more() }]} aria-expanded={ck(more())} onClick={() => { setMore(!more()); remember(); }}><i />{t('a.ex.more')}</button>
+            <button title={t('u.more')} class={['exmore', { open: more() }]} aria-expanded={ck(more())} onClick={() => { setMore(!more()); remember(); }}><i />{t('a.ex.more')}</button>
             <Show when={more()}>
               <div class="exmorebox">
                 <div class="exseg" role="radiogroup" aria-label={t('a.ex.rate')} title={t('a.ex.rateTip')}>
@@ -387,7 +387,7 @@ function ExportDialog() {
             <Show when={songEmpty()}>
               <div class="note err row exnote">
                 <span>{pat() ? t('a.ex.songEmpty') : t('a.ex.songEmptyNoPat')}</span>
-                <Show when={pat()}><button class="smallbtn" onClick={() => setKind('pattern')}>{t('a.ex.usePattern', { name: pat()!.name })}</button></Show>
+                <Show when={pat()}><button title={t('u.exportPattern')} class="smallbtn" onClick={() => setKind('pattern')}>{t('a.ex.usePattern', { name: pat()!.name })}</button></Show>
               </div>
             </Show>
             <Show when={!songEmpty() && stems() && nFiles() === 0}><div class="note err">{t('a.ex.stemsNone')}</div></Show>
@@ -395,8 +395,8 @@ function ExportDialog() {
           </div>
           <div class="dlgfoot exfoot">
             <span class="exfile mono" title={stems() ? stemNames().join(', ') : songName()}>{stems() ? t('a.ex.sumFiles', { n: nFiles() }) : songName()}</span>
-            <button class="smallbtn" onClick={cancel}>{t('a.ex.cancel')}</button>
-            <button class="smallbtn primary" data-autofocus disabled={(stems() && nFiles() === 0) || songEmpty()} onClick={() => void start()}>{stems() ? t('a.ex.goStems') : t('a.ex.go')}</button>
+            <button title={t('u.cancel')} class="smallbtn" onClick={cancel}>{t('a.ex.cancel')}</button>
+            <button title={t('u.exportGo')} class="smallbtn primary" data-autofocus disabled={(stems() && nFiles() === 0) || songEmpty()} onClick={() => void start()}>{stems() ? t('a.ex.goStems') : t('a.ex.go')}</button>
           </div>
         </Show>
       </div>
@@ -444,7 +444,7 @@ function Quality(p: { index: () => number; pick: (i: number) => void; size: stri
       </div>
       <div class="exqgroups">
         <For each={groups}>{([g, a, b, i]) => (
-          <button tabindex="-1" class={{ on: enc().format === g.toLowerCase() }} style={{ left: (pos(a) + pos(b)) / 2 + '%' }} onClick={() => pick(i)}>{g}</button>
+          <button title={t('u.genre')} tabindex="-1" class={{ on: enc().format === g.toLowerCase() }} style={{ left: (pos(a) + pos(b)) / 2 + '%' }} onClick={() => pick(i)}>{g}</button>
         )}</For>
       </div>
     </div>

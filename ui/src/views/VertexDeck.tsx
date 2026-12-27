@@ -9,6 +9,7 @@ import { be } from '../api/backend';
 import type { Channel, VertexCatalog, VertexState, VertexView } from '../api/types';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { t, tName } from '../lib/i18n';
+import { paramTip } from '../lib/paramHelp';
 import { vertexIndex, vertexRoutes, vertexSlots, vertexValue, withVertexLayerParams, type VertexLayer, type VertexRoute } from '../lib/vertex';
 import { commit } from '../state/edit';
 import { chanOp } from '../state/pattern';
@@ -327,7 +328,7 @@ function Filters(props: { c: Ctx }) {
     <section class={['syn-card vd-flt', { dim: c.v(id('on')) < 0.5 }]} aria-label={tName('Filter')} style={{ '--sec': T.curve }}>
       <div class="syn-chd">
         <Show when={n() + 1} keyed>{k => <Power c={c} id={`f${k}_on`} label={`Filter ${k}`} />}</Show>
-        <div class="syn-mini-tabs"><For each={[0, 1]}>{k => <button class={{ on: n() === k }} aria-label={`Filter ${k + 1}`} onClick={() => setN(k)}>{k + 1}</button>}</For></div>
+        <div class="syn-mini-tabs"><For each={[0, 1]}>{k => <button title={t('u.filterPick')} class={{ on: n() === k }} aria-label={`Filter ${k + 1}`} onClick={() => setN(k)}>{k + 1}</button>}</For></div>
       </div>
       <Show when={n() + 1} keyed>{k => <>
         <div class="vd-pickrow">{select(c, `f${k}_family`)}<Show when={type()} keyed>{r => select(c, `f${k}_${r}`)}</Show></div>
@@ -389,7 +390,7 @@ function Matrix(props: { c: Ctx }) {
         <div class="vd-mrow"><span>{n}</span>{select(c, `m${n}_src`)}{knob(c, `m${n}_amt`, '', T.curve)}{select(c, `m${n}_dst`)}{select(c, `m${n}_aux`)}{select(c, `m${n}_pol`)}
           <button class="smallbtn" title={t('c.vertex.routeOff', { n })} aria-label={t('c.vertex.routeOff', { n })} onClick={() => drop(n)}>×</button></div>
       )}</For>
-      <button class="smallbtn" onClick={add}>{t('c.vertex.routeAdd')}</button>
+      <button title={t('u.routeAdd')} class="smallbtn" onClick={add}>{t('c.vertex.routeAdd')}</button>
     </div>
   );
 }
@@ -425,7 +426,7 @@ export function VertexDeck(props: { ch: () => Channel; cat: VertexCatalog; set: 
   return (
     <div class={['vdeck', { 'syn-dragging': dragMod() != null }]}>
       <div class="vd-top">
-        <div class="syn-tabs" role="tablist"><For each={TABS}>{([k, l]) => <button role="tab" aria-selected={tab() === k ? 'true' : 'false'} class={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For></div>
+        <div class="syn-tabs" role="tablist"><For each={TABS}>{([k, l]) => <button title={t('u.synthTab')} role="tab" aria-selected={tab() === k ? 'true' : 'false'} class={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For></div>
         <Show when={tab() === 'osc'}>
           <div class="syn-mini-tabs" title={t('c.vertex.bankTip')}><For each={['A B C', 'D E F']}>{(l, i) => <button class={{ on: bank() === i() }} onClick={() => setBank(i())}>{l}</button>}</For></div>
         </Show>
@@ -441,7 +442,7 @@ export function VertexDeck(props: { ch: () => Channel; cat: VertexCatalog; set: 
       <Show when={tab() === 'fx'}><Effects c={c} /></Show>
       <div class="vd-macros">
         <For each={props.cat.face.faces[0] ?? []}>{(id, i) => (
-          <div class="vd-macro" title={props.cat.face.tips[id] ?? ''}>
+          <div class="vd-macro" title={paramTip('vertex', id, tName(by.get(id)?.label ?? ''))}>
             <Source src={SRC.macro1 + i()} label={`M${i() + 1}`} color={T.curve} />{knob(c, id, props.names()[i()] ?? by.get(id)?.label ?? '', T.curve)}
           </div>
         )}</For>

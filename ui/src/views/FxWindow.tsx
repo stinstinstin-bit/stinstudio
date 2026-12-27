@@ -7,6 +7,7 @@ import { captureOn, createSignal, effect, onCleanup, onMount } from '../lib/reac
 import { type Fx, type FxKind, type Id, type Op, type ParamDef, type PluginRef } from '../api/types';
 import { clamp } from '../lib/format';
 import { lang, t, tName, type TranslationKey } from '../lib/i18n';
+import { paramTip } from '../lib/paramHelp';
 import { NOTE_NAMES } from '../lib/pitch';
 import { knobVal, paramDefs, pFmt, pNorm, presetInfo, presetList } from '../lib/presets';
 import { noteName, stepBeats } from '../lib/beatDiv';
@@ -108,7 +109,7 @@ function makeViz(f: Fx): Viz | null {
     default: return null;
   }
 }
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, vocoder: 210, rider: 220, half: 250, delay: 230, limit: 280, warp: 400, pump: 150, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, build: 260, master: 340, lens: 360 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, vocoder: 210, rider: 220, half: 250, delay: 230, limit: 280, warp: 470, pump: 150, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, build: 260, master: 340, lens: 360 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
@@ -196,16 +197,16 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
               <Show when={!OWN_MIX.has(fx().type) || (fx().mix ?? 1) !== 1}><MixControl fx={fx()} /></Show>
               <Show when={!isVst() && presetList(S.catalog, fx().type).length}>
                 <div class="presetbar">
-                  <button class="arrow" title={t('c.fx.presetPrev')} onClick={() => A.stepPreset(fx().id, -1)}>‹</button>
-                  <button class={['name', { mod: info().mod }]} title={t('c.fx.presets')} data-preset-name
+                  <button class="arrow" title={t('c.fx.presetPrev') + '\n' + t('u.presetPrev')} onClick={() => A.stepPreset(fx().id, -1)}>‹</button>
+                  <button class={['name', { mod: info().mod }]} title={t('c.fx.presets') + '\n' + t('u.presetList')} data-preset-name
                     onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); openPresetMenu(fx().id, r.left, r.bottom + 4); }}>
                     <span class="ell" style={{ flex: 1, 'min-width': 0 }}>{tName(info().name)}{info().mod ? ' *' : ''}</span>
                     <DropdownArrow />
                   </button>
-                  <button class="arrow" title={t('c.fx.presetNext')} onClick={() => A.stepPreset(fx().id, 1)}>›</button>
+                  <button class="arrow" title={t('c.fx.presetNext') + '\n' + t('u.presetNext')} onClick={() => A.stepPreset(fx().id, 1)}>›</button>
                 </div>
               </Show>
-              <button class="closebtn" title={t('c.fx.close')} onClick={() => A.closePlug(fx().id)}>×</button>
+              <button class="closebtn" title={t('c.fx.close') + '\n' + t('u.close')} onClick={() => A.closePlug(fx().id)}>×</button>
             </div>
             {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
             <PanelBoundary name={t('d.ui.pn.fx')}>
@@ -300,7 +301,7 @@ function ParamKnob(props: { fxId: Id; p: ParamDef; ends?: [string, string]; colo
   // armed automation recording leaves the latency parameters alone (see fxParamMenu)
   const recordable = () => (fx() && setsLatency(fx()!.type, p.id) ? null : target());
   return (
-    <Knob key={props.fxId + p.id} label={tName(p.label)} t={() => clamp(pNorm(p, val()), 0, 1)} ends={props.ends} color={props.color} size={props.size}
+    <Knob key={props.fxId + p.id} label={tName(p.label)} t={() => clamp(pNorm(p, val()), 0, 1)} ends={props.ends} color={props.color} size={props.size} title={paramTip(fx()?.type ?? '', p.id, tName(p.label), t('d.ui.knob.tip'))}
       automated={() => isAutomated(target())}
       overridden={() => isOverridden(target())}
       locate={() => locateMatches(target())}
@@ -331,7 +332,7 @@ function ParamChoice(props: { fxId: Id; p: ParamDef; danger?: number; color?: st
     commit([op], tName(props.p.label));
     say(A.fxName(fx()!) + ' · ' + tName(props.p.label) + ': ' + tName(props.p.options![i]));
   };
-  return <Segmented label={props.hideLabel ? undefined : tName(props.p.label)} options={props.labels ?? props.p.options!.map(tName)} value={val} pick={pick} danger={props.danger} color={props.color} small={props.small}
+  return <Segmented title={paramTip(fx()?.type ?? '', props.p.id, tName(props.p.label))} label={props.hideLabel ? undefined : tName(props.p.label)} options={props.labels ?? props.p.options!.map(tName)} value={val} pick={pick} danger={props.danger} color={props.color} small={props.small}
     onMenu={(x, y) => fxParamMenu(x, y, fx(), props.p, target(), () => pick(props.p.def), clipColor(props.color, fx()))} />;
 }
 
@@ -697,7 +698,7 @@ function ParamDropdown(props: { fx: Fx; id: string; label?: string; labels?: str
   return (
     <Show when={p()}>
       <button class={['smallbtn fxdd', { warn: props.danger != null && val() >= props.danger, auto: isAutomated(target()) }]} aria-haspopup="listbox" data-fx-dd={props.id}
-        title={label()} onClick={open}
+        title={paramTip(props.fx.type, props.id, label())} onClick={open}
         onContextMenu={e => { e.preventDefault(); fxParamMenu(e.clientX, e.clientY, props.fx, p()!, target(), () => pick(p()!.def), FXMETA[props.fx.type].color); }}>
         <span class="lab">{label()}</span><span class="v">{names()[val()] ?? ''}</span>
         <DropdownArrow />
@@ -985,7 +986,7 @@ function SuiteFace(props: { fx: Fx }) {
       <Show when={props.fx.type === 'crest' && Math.round(props.fx.params.mode ?? 0) === 2}><CrestAssist fx={props.fx} /></Show>
       <div class="suite-big">
         <For each={big()}>
-          {p => <div class="suite-ctl" title={face()?.tips[p.id] ?? ''}><LayoutItem fx={props.fx} it={suiteItem(p, true)} /></div>}
+          {p => <div class="suite-ctl" title={paramTip(props.fx.type, p.id, tName(p.label))}><LayoutItem fx={props.fx} it={suiteItem(p, true)} /></div>}
         </For>
       </div>
       <div class="suite-presets">
@@ -994,7 +995,7 @@ function SuiteFace(props: { fx: Fx }) {
         </button>
         <div class="suite-chips">
           <For each={picks()}>
-            {pr => <button class={['chip', { on: pr.i === cur().idx }]} onClick={() => A.loadPreset(props.fx.id, pr.i)}>{tName(pr.name)}</button>}
+            {pr => <button title={t('u.presetPick')} class={['chip', { on: pr.i === cur().idx }]} onClick={() => A.loadPreset(props.fx.id, pr.i)}>{tName(pr.name)}</button>}
           </For>
         </div>
       </div>
@@ -1005,7 +1006,7 @@ function SuiteFace(props: { fx: Fx }) {
           <For each={groups()}>
             {g => (
               <div class="fxsec adv">
-                <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
+                <button title={t('u.group')} class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
                   onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{suiteGroupName(props.fx.type, g.group)} · {g.rows.length}</button>
                 <Show when={open()[g.group]}>
                   <div class="fxsec-b">

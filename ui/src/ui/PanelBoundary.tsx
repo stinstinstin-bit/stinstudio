@@ -80,8 +80,8 @@ function Failure(props: { name: string; err: () => unknown; reset: () => void; c
       <span>{t(props.dialog ? 'd.ui.dialogFailed.body' : 'd.ui.panelFailed.body')}</span>
       <code class="mono" title={message(props.err())}><DemoMessage text={message(props.err())} /></code>
       <div class="acts">
-        <button class="smallbtn primary" onClick={() => props.reset()}>{t('d.ui.panelFailed.retry')}</button>
-        <Show when={props.close}>{close => <button class="smallbtn" onClick={() => close()()}>{t('d.ui.panelFailed.close')}</button>}</Show>
+        <button title={t('u.retry')} class="smallbtn primary" onClick={() => props.reset()}>{t('d.ui.panelFailed.retry')}</button>
+        <Show when={props.close}>{close => <button title={t('u.close')} class="smallbtn" onClick={() => close()()}>{t('d.ui.panelFailed.close')}</button>}</Show>
       </div>
     </div>
   );
@@ -126,7 +126,7 @@ export function WindowBoundary(props: {
           <div class="winhd" onPointerDown={e => { const m = props.move; if (g() && m) moveWindow(e, () => g()!, m); }}>
             <span class="title">{props.name}</span>
             <div style={{ flex: 1 }} />
-            <button class="closebtn" title={props.closeTip ?? t('d.ui.panelFailed.close')} aria-label={props.closeTip ?? t('d.ui.panelFailed.close')} onClick={() => props.close()}>×</button>
+            <button class="closebtn" title={(props.closeTip ?? t('d.ui.panelFailed.close')) + '\n' + t('u.close')} aria-label={props.closeTip ?? t('d.ui.panelFailed.close')} onClick={() => props.close()}>×</button>
           </div>
           <Failure name={props.name} err={err} reset={reset} />
         </div>
@@ -166,7 +166,7 @@ export function DialogBoundary(props: { name: string; close: () => void; z?: num
           <div ref={el => modal(el, { close: () => props.close(), passKeys: savesOrUndoes })} tabindex={-1}
             class="dialog faildlg" role="alertdialog" aria-label={props.name}
             onPointerDown={e => e.stopPropagation()} onKeyDown={e => dialogKey(e, props.close)}>
-            <div class="hd"><span>{props.name}</span><button title={t('d.ui.panelFailed.close')} aria-label={t('d.ui.panelFailed.close')} onClick={() => props.close()}>×</button></div>
+            <div class="hd"><span>{props.name}</span><button title={t('d.ui.panelFailed.close') + '\n' + t('u.close')} aria-label={t('d.ui.panelFailed.close')} onClick={() => props.close()}>×</button></div>
             <Failure name={props.name} err={err} reset={reset} close={() => props.close()} dialog />
           </div>
         </div>
@@ -192,8 +192,8 @@ export function PopupBoundary(props: { name: string; x: number; y: number; close
             <b>{t('d.ui.partFailed', { name: props.name })}</b>
             <code class="mono" title={message(err())}><DemoMessage text={message(err())} /></code>
             <div class="acts">
-              <button class="smallbtn primary" onClick={reset}>{t('d.ui.panelFailed.retry')}</button>
-              <button class="smallbtn" onClick={() => props.close()}>{t('d.ui.panelFailed.close')}</button>
+              <button title={t('u.retry')} class="smallbtn primary" onClick={reset}>{t('d.ui.panelFailed.retry')}</button>
+              <button title={t('u.close')} class="smallbtn" onClick={() => props.close()}>{t('d.ui.panelFailed.close')}</button>
             </div>
           </div>
         </div>
@@ -234,8 +234,8 @@ export function AppBoundary(props: { children: JSX.Element }) {
           <span>{t('d.ui.appFailed.body')}</span>
           <code class="mono" title={message(err())}><DemoMessage text={message(err())} /></code>
           <div class="acts">
-            <button class="smallbtn primary" onClick={reset}>{t('d.ui.panelFailed.retry')}</button>
-            <button class="smallbtn" onClick={() => location.reload()}>{t('d.ui.appFailed.reload')}</button>
+            <button title={t('u.retry')} class="smallbtn primary" onClick={reset}>{t('d.ui.panelFailed.retry')}</button>
+            <button title={t('u.reload')} class="smallbtn" onClick={() => location.reload()}>{t('d.ui.appFailed.reload')}</button>
           </div>
         </div>
       );

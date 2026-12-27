@@ -182,7 +182,7 @@ function ExportVideoDialog() {
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.repeat && !busy() && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); void start(); }
         }}>
-        <div class="hd"><span>{t('a.ev.title')}</span><button disabled={busy()} onClick={() => setU('videoExportOpen', false)} aria-label={t('a.ex.cancel')}>×</button></div>
+        <div class="hd"><span>{t('a.ev.title')}</span><button title={t('u.close')} disabled={busy()} onClick={() => setU('videoExportOpen', false)} aria-label={t('a.ex.cancel')}>×</button></div>
         <Show when={!busy()} fallback={
           <div class="exprog" aria-live="polite">
             <div class="row exhead">
@@ -206,7 +206,7 @@ function ExportVideoDialog() {
               </span>
             </div>
             <div class="dlgfoot">
-              <button class="smallbtn" data-autofocus onClick={cancel}>{t('a.ex.cancel')}</button>
+              <button title={t('u.cancel')} class="smallbtn" data-autofocus onClick={cancel}>{t('a.ex.cancel')}</button>
             </div>
           </div>
         }>
@@ -279,7 +279,7 @@ function ExportVideoDialog() {
             </div>
 
             <div class="row excover">
-              <button class="smallbtn" onClick={() => void pickCover()}>{cover() ? t('a.ev.coverChange') : t('a.ev.coverPick')}</button>
+              <button title={t('u.cover')} class="smallbtn" onClick={() => void pickCover()}>{cover() ? t('a.ev.coverChange') : t('a.ev.coverPick')}</button>
               <Show when={cover()}>
                 <button class="smallbtn" aria-label={t('a.ev.coverClear')} title={t('a.ev.coverClear')} onClick={() => { setCover(''); remember(); }}>×</button>
               </Show>
@@ -287,7 +287,7 @@ function ExportVideoDialog() {
               <span class="mono exsize">≈ {fmtBytes(bytes())}</span>
             </div>
 
-            <button class={['exmore', { open: more() }]} aria-expanded={ck(more())} onClick={() => setMore(!more())}><i />{t('a.ex.more')}</button>
+            <button title={t('u.more')} class={['exmore', { open: more() }]} aria-expanded={ck(more())} onClick={() => setMore(!more())}><i />{t('a.ex.more')}</button>
             <Show when={more()}>
               <div class="exmorebox">
                 <div class="exseg" role="radiogroup" aria-label={t('a.ex.rate')} title={t('a.ex.rateTip')}>
@@ -301,15 +301,15 @@ function ExportVideoDialog() {
             <Show when={songEmpty()}>
               <div class="note err row exnote">
                 <span>{pat() ? t('a.ex.songEmpty') : t('a.ex.songEmptyNoPat')}</span>
-                <Show when={pat()}><button class="smallbtn" onClick={() => setKind('pattern')}>{t('a.ex.usePattern', { name: pat()!.name })}</button></Show>
+                <Show when={pat()}><button title={t('u.exportPattern')} class="smallbtn" onClick={() => setKind('pattern')}>{t('a.ex.usePattern', { name: pat()!.name })}</button></Show>
               </div>
             </Show>
             <Show when={err()}><div class="note err"><DemoMessage text={err()} /></div></Show>
           </div>
           <div class="dlgfoot exfoot">
             <span class="exfile mono" title={vName()}>{vName()}</span>
-            <button class="smallbtn" onClick={cancel}>{t('a.ex.cancel')}</button>
-            <button class="smallbtn primary" data-autofocus disabled={songEmpty()} onClick={() => void start()}>{t('a.ex.go')}</button>
+            <button title={t('u.cancel')} class="smallbtn" onClick={cancel}>{t('a.ex.cancel')}</button>
+            <button title={t('u.exportGo')} class="smallbtn primary" data-autofocus disabled={songEmpty()} onClick={() => void start()}>{t('a.ex.go')}</button>
           </div>
         </Show>
       </div>
