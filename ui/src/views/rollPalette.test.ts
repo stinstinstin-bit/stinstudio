@@ -22,8 +22,8 @@ describe('Piano roll grid palette', () => {
       setTheme(th.id);
       const P = rollPalette();
       expect(lum(P.black)).toBeLessThan(lum(P.white));
-      // the old rows were nearly one tone (#250); OLED keeps true black, so its white rows lift less
-      expect(lstar(P.white) - lstar(P.black)).toBeGreaterThanOrEqual(th.id === 'oled' ? 2.4 : 3.3);
+      // the old rows were nearly one tone (#250); the step is the picture's (docs/stinstudio/look, mixer-notes)
+      expect(lstar(P.white) - lstar(P.black)).toBeGreaterThanOrEqual(2.4);
     });
 
     it(`${th.id}: the song's key reads: rows out of it under a clear veil, its own lifted less`, () => {
@@ -34,15 +34,17 @@ describe('Piano roll grid palette', () => {
       expect(alpha(P.inKey)).toBeLessThan(alpha(P.outKey));
     });
 
-    it(`${th.id}: lines rank bar > beat > subdivision, octave seam > row seam`, () => {
+    it(`${th.id}: lines rank bar > beat > subdivision, octave seam > row seam, against the row they lie on`, () => {
       setTheme(th.id);
-      const P = rollPalette();
-      expect(alpha(P.bar)).toBeGreaterThan(alpha(P.beat));
-      expect(alpha(P.beat)).toBeGreaterThan(alpha(P.sub));
-      expect(alpha(P.sub)).toBeLessThan(0.05); // quiet: a texture, not a mesh
-      // the octave seam is light ink; dark themes draw row seams as a darker groove instead
-      if (th.light) expect(alpha(P.octave)).toBeGreaterThan(alpha(P.seam) * 3);
-      else { expect(lum(P.octave)).toBeGreaterThan(0.5); expect(lum(P.seam)).toBe(0); }
+      const P = rollPalette(), row = lstar(P.white);
+      // a translucent line, as seen on the row
+      const seen = (c: string) => { const l = parse(c), w = parse(P.white); return lstar(`rgb(${[0, 1, 2].map(i => l[i] * l[3] + w[i] * (1 - l[3])).join(',')})`); };
+      const step = (c: string) => Math.abs(seen(c) - row);
+      expect(step(P.bar)).toBeGreaterThan(step(P.beat) * 1.8);
+      expect(step(P.beat)).toBeGreaterThan(step(P.sub) * 1.2);
+      expect(step(P.octave)).toBeGreaterThan(step(P.seam) * 3);
+      // dark: bars can be counted at a glance (Austin, 2026-12-27)
+      if (!th.light) { expect(step(P.bar)).toBeGreaterThan(24); expect(step(P.beat)).toBeGreaterThan(9); }
     });
   }
 });

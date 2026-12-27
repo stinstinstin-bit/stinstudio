@@ -2,6 +2,7 @@
 // whose clips hold their own notes. Behind each clip is a pattern of its own, marked in
 // `stin.clipPatterns` so no pattern list shows it: the person only ever sees the clip. Pure:
 // what the ops are; state/instrumentTracks.ts commits them.
+import { FAMILY } from './color';
 import type { Clip, Id, Op, Pattern, Project, Track } from '../api/types';
 import { newClip } from './clipOps';
 
@@ -28,7 +29,7 @@ export const wholeBars = (beats: number, bar: number) => Math.max(1, Math.ceil(b
 export function newNoteClipOps(p: Project, ti: number, start: number, len: number, bar: number, ids: { pattern: Id; clip: Id }): { ops: Op[]; clip: Clip } {
   const t = p.tracks[ti];
   const l = wholeBars(len, bar);
-  const pattern: Pattern = { id: ids.pattern, name: t?.name ?? 'Clip', color: t?.color ?? '#8b93a1', len: l, minLen: l, bar, notes: [] };
+  const pattern: Pattern = { id: ids.pattern, name: t?.name ?? 'Clip', color: t?.color ?? FAMILY.fx, len: l, minLen: l, bar, notes: [] };
   const clip = newClip(ids.clip, ti, start, l, 'pat', ids.pattern);
   return { clip, ops: [{ op: 'putPattern', pattern }, { op: 'putClips', clips: [clip] }, { op: 'markClipPatterns', ids: [ids.pattern] }] };
 }

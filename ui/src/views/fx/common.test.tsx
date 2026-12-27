@@ -72,8 +72,8 @@ describe('the analyser tilt', () => {
     expect(specTilt(k1k + 1)).toBeGreaterThan(0);
   });
   it('hands out cycling band colours that never hit the undefined end', () => {
-    expect(bandColor(0)).toBe(bandColor(24));
-    expect(bandColor(5)).toBe(bandColor(29));
+    expect(bandColor(0)).toBe(bandColor(5));
+    expect(bandColor(23)).toBe(bandColor(28));
     expect(bandColor(3)).toBeTruthy();
   });
 });

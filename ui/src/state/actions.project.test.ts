@@ -89,7 +89,7 @@ describe('cancelExportOrClose (Escape on the export dialog)', () => {
     expect(cancel).toHaveBeenCalled();
     expect(ui.U.exportOpen).toBe(false);
     expect(ui.U.exportBusy).toBe(false);
-    expect(ui.U.readout).toBe('Export cancelled');
+    expect(ui.U.readout).toBe('Export canceled');
   });
 
   it('a closed-but-idle dialog just closes, without cancelling anything', () => {

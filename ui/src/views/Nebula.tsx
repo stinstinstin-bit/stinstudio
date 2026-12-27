@@ -61,7 +61,7 @@ function NebMap(props: { matching: Set<string> | null }) {
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const g = cv.getContext('2d'); if (!g) return;
     const css = getComputedStyle(wrap);
-    const fg = css.getPropertyValue('--fg-hi').trim() || '#fff', fg5 = css.getPropertyValue('--fg5').trim() || '#888', bg = css.getPropertyValue('--bg1').trim() || '#000';
+    const fg = css.getPropertyValue('--fg-hi').trim(), fg5 = css.getPropertyValue('--fg5').trim(), bg = css.getPropertyValue('--bg1').trim();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
     // regions, named by what most of their sounds are

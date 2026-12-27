@@ -16,7 +16,6 @@ import { hzToMidi, noteName } from '../../lib/pitch';
 import { BAND_F, freqGrid, MONO10, MONO11, rgba, SANS10, SpecSmoother, T, TeleGate, TimeRing, type Viz } from './common';
 import { corrBar, Vectorscope } from './stereo';
 
-export const ANALYZER_COLOR = '#9fb4d0';
 /** catalog.rs ANALYZER `target`: LUFS per option (null = off). */
 export const TARGETS: (number | null)[] = [null, -14, -9, -23];
 const SLOPES = [0, 3, 4.5];
@@ -112,7 +111,7 @@ export class AnalyzerViz implements Viz {
     path(this.spec.cur);
     g.lineTo(x0 + w, y0 + h); g.lineTo(x0, y0 + h); g.closePath();
     const grad = g.createLinearGradient(0, y0, 0, y0 + h);
-    grad.addColorStop(0, rgba(ANALYZER_COLOR, 0.55)); grad.addColorStop(1, rgba(ANALYZER_COLOR, 0.06));
+    grad.addColorStop(0, rgba(T.curve, 0.55)); grad.addColorStop(1, rgba(T.curve, 0.06));
     g.fillStyle = grad; g.fill();
     path(this.spec.cur); g.strokeStyle = T.ink; g.lineWidth = 1.4; g.stroke();
     path(this.spec.peak); g.strokeStyle = rgba(T.amber, 0.7); g.lineWidth = 1; g.stroke();
@@ -172,11 +171,11 @@ export class AnalyzerViz implements Viz {
         if (!started) return;
         if (fill) {
           g.lineTo(lastX, y0 + h); g.lineTo(firstX, y0 + h); g.closePath();
-          g.fillStyle = rgba(ANALYZER_COLOR, 0.18); g.fill();
+          g.fillStyle = rgba(T.curve, 0.18); g.fill();
         } else { g.strokeStyle = col; g.lineWidth = width; g.stroke(); }
       };
       line(0, rgba(T.fg, 0.35), 1, false);
-      line(1, ANALYZER_COLOR, 1, true);
+      line(1, T.curve, 1, true);
       line(1, T.ink, 1.8, false);
     }
     g.font = SANS10; g.fillStyle = T.vizLabel;
@@ -222,7 +221,7 @@ export class AnalyzerViz implements Viz {
     y += 16;
     // stereo field
     const sh = Math.max(60, H - y - 46);
-    if (this.pending) { this.scope.feed(this.pending.xy, this.pending.xyN, w, sh, ANALYZER_COLOR); this.pending = null; }
+    if (this.pending) { this.scope.feed(this.pending.xy, this.pending.xyN, w, sh, T.curve); this.pending = null; }
     this.scope.draw(g, x, y, w, sh);
     corrBar(g, x, y + sh + 22, w, this.live ? m[6] : 1, tr('c.st.corr'), !this.live);
   }

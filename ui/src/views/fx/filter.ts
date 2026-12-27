@@ -14,7 +14,6 @@ import { t as tr } from '../../lib/i18n';
 import { audioStatus } from '../../state/audioWatch';
 import { freqGrid, MONO10, rgba, T, TeleGate, type Viz } from './common';
 
-export const FILTER_COLOR = '#ff7a59';
 const SR = 48000;
 export const [LP, LADDER, HP, BP, NOTCH, DJ] = [0, 1, 2, 3, 4, 5];
 
@@ -119,22 +118,22 @@ export class FilterViz implements Viz {
     const moving = Math.abs(p.lfo ?? 0) > 0.005 || Math.abs(p.env ?? 0) > 0.005;
     // DJ keeps its side's sign through the live cutoff (negative = low-pass)
     const live = (hz: number) => (sh.type === DJ && sh.fc < 0 ? -hz : hz);
-    curve(sh.fc, FILTER_COLOR, 0, true);
+    curve(sh.fc, T.curve, 0, true);
     if (this.live && moving) {
-      curve(sh.fc, rgba(FILTER_COLOR, 0.45), 1, false);
-      curve(live(this.fc[1]), rgba(FILTER_COLOR, 0.5), 1.5, false);
-      curve(live(this.fc[0]), FILTER_COLOR, 2, false);
+      curve(sh.fc, rgba(T.curve, 0.45), 1, false);
+      curve(live(this.fc[1]), rgba(T.curve, 0.5), 1.5, false);
+      curve(live(this.fc[0]), T.curve, 2, false);
     } else {
-      curve(sh.fc, FILTER_COLOR, 2, false);
+      curve(sh.fc, T.curve, 2, false);
     }
     // the range the LFO and the envelope can sweep (octaves around the cutoff)
     if (moving && sh.type !== DJ) {
       const lfo = Math.abs(p.lfo ?? 0), env = p.env ?? 0;
       const lo = Math.abs(sh.fc) * Math.pow(2, -lfo + Math.min(0, env)), hi = Math.abs(sh.fc) * Math.pow(2, lfo + Math.max(0, env));
-      g.fillStyle = rgba(FILTER_COLOR, 0.18);
+      g.fillStyle = rgba(T.curve, 0.18);
       g.fillRect(fx2x(Math.max(20, lo), W), bot + 2, Math.max(2, fx2x(Math.min(20000, hi), W) - fx2x(Math.max(20, lo), W)), 4);
       if (this.live && Math.abs(env) > 0.005) {
-        g.fillStyle = FILTER_COLOR;
+        g.fillStyle = T.curve;
         g.fillRect(W - 14, bot - clamp(this.env, 0, 1) * (bot - top), 6, clamp(this.env, 0, 1) * (bot - top));
       }
     }

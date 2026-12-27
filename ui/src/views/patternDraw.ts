@@ -75,7 +75,7 @@ function rackBg(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo) {
 }
 
 /** The loop end's colour: a bright yellow that reads on every channel colour and theme. */
-const LOOP_LINE = () => (theme.light ? '#d6a100' : '#ffd23f');
+const LOOP_LINE = () => (T.amber);
 
 /**
  * A row's lane-length handle as the rack shows it: the row, the lane step it sits after, and
@@ -227,14 +227,14 @@ function drawHandle(g: CanvasRenderingContext2D, G: RackGeo, y: number, _color: 
   const color = LOOP_LINE();
   g.fillStyle = color;
   g.beginPath(); rr(g, x - 3, y + 3, 6, G.rh - 6, 2); g.fill();
-  g.fillStyle = rgba('#000000', 0.45);
+  g.fillStyle = rgba(T.onBand, 0.45);
   for (const dy of [-3, 0, 3]) g.fillRect(x - 1.5, y + G.rh / 2 + dy - 0.5, 3, 1);
   if (!h.drag) return;
   const label = String(h.at);
   g.font = MONO9;
   const w = g.measureText(label).width + 8;
   g.fillStyle = color; g.beginPath(); rr(g, x + 6, y + G.rh / 2 - 7, w, 14, 3); g.fill();
-  g.fillStyle = mix(color, 25, '#000000'); g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = T.onBand; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText(label, x + 10, y + G.rh / 2 + 0.5);
 }
 
@@ -315,7 +315,7 @@ export function drawLane(g: CanvasRenderingContext2D, W: number, H: number, o: R
 /** The colour of the Piano roll lane's handles: one per target, so the lane says what it edits. */
 /** What the Piano roll's lane edits: the notes' velocity, their own pan, or their fine pitch. */
 export type RollLaneMode = 'vel' | 'pan' | 'fine';
-export const laneColor = (mode: RollLaneMode) => (mode === 'pan' ? T.pan : mode === 'fine' ? T.green : T.blue);
+export const laneColor = (_mode: RollLaneMode) => T.curve;
 
 /**
  * The Piano roll's lane (FL's event editor): one handle per note of the channel — a stem from the
@@ -454,24 +454,22 @@ export const rollX = (G: RollGeo, step: number) => G.kw + step * G.pps - G.sx;
  * clear and bars clearer, so the eye finds the bar first and the 16th only when it looks for it.
  */
 export function rollPalette() {
-  const L = theme.light;
   const ink = T.fgHi;
   return {
-    white: L ? T.viz : mix(T.viz, 35, T.bg5),
-    black: L ? mix(T.bg5, 90, T.viz) : mix(T.viz, 70, T.bg0),
+    white: T.grid,
+    black: theme.light ? mix(ink, 4, T.grid) : mix(T.bg1, 65, T.grid),
     // the song's key (Settings → Look → Highlight the key): rows out of it go back under a veil
     // (black and white keep their order beneath it) and its own rows come up a touch, so the
     // scale reads as a pattern without hiding a note written out of it on purpose
-    outKey: L ? rgba(T.fg, 0.045) : rgba('#000000', 0.24),
-    inKey: L ? rgba(T.blue, 0.025) : rgba('#ffffff', 0.025),
-    root: rgba(T.blue, L ? 0.12 : 0.13),
-    seam: L ? rgba(ink, 0.05) : rgba('#000000', 0.55),
-    octave: rgba(ink, L ? 0.2 : 0.13),
-    sub: rgba(ink, L ? 0.045 : 0.035),
-    // beats read at a glance (FL's grid lines are the reference), bars a little softer than before;
-    // sub stays a texture
-    beat: rgba(ink, L ? 0.14 : 0.12),
-    bar: rgba(ink, L ? 0.24 : 0.22),
+    outKey: rgba(theme.light ? ink : T.bg1, theme.light ? 0.04 : 0.3),
+    inKey: rgba(ink, 0.012),
+    root: rgba(ink, 0.055),
+    seam: rgba(T.gridBeat, 0.45),
+    octave: T.gridBar,
+    // bars count at a glance, beats a step quieter, the snap grid a texture
+    sub: rgba(T.gridBeat, theme.light ? 0.7 : 0.55),
+    beat: T.gridBeat,
+    bar: T.gridBar,
   };
 }
 
@@ -533,7 +531,7 @@ function rollBg(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, r
     // tinted and the key's notes are lettered, so it never reads as a second, busier pattern
     g.fillStyle = b ? T.keyB : T.keyW;
     g.fillRect(0, y + 0.5, kw, G.rowH - 1);
-    if (isRoot) { g.fillStyle = rgba(T.blue, b ? 0.35 : 0.18); g.fillRect(0, y + 0.5, kw, G.rowH - 1); }
+    if (isRoot) { g.fillStyle = rgba(T.keyB, b ? 0 : 0.14); g.fillRect(0, y + 0.5, kw, G.rowH - 1); }
     if (k % 12 === 0 && G.rowH >= 9) {
       g.fillStyle = T.keyWText; g.font = MONO9; g.textBaseline = 'middle'; g.textAlign = 'right';
       g.fillText(noteName(k), G.kw - 4, y + G.rowH / 2 + 0.5);
@@ -599,10 +597,10 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
     g.fill();
   }
   g.font = SANS10; g.textBaseline = 'middle'; g.textAlign = 'left';
-  const selFill = mix(o.ch.color, 55, theme.light ? '#000000' : '#ffffff');
-  const unselStroke = rgba('#000000', theme.light ? 0.25 : 0.45);
-  const gripFill = rgba(T.onFill, 0.35);
-  const textFill = rgba(T.onFill, 0.85);
+  const selFill = mix(o.ch.color, 55, T.ink);
+  const unselStroke = rgba(T.onBand, 0.2);
+  const gripFill = rgba(T.onBand, 0.3);
+  const textFill = T.onBand;
   // a note on another MIDI channel than 1 says which (engine `Note::mch`; Chop Multi's parts pick by it)
   const label = (n: Note, k: number, w: number) => (n.mch && w > 48 ? noteName(k) + ' · ' + t('b.pr.chShort', { n: n.mch + 1 }) : noteName(k));
   const selVis: { k: number; x: number; y: number; w: number; trig: boolean; n: Note }[] = [];
@@ -643,7 +641,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       flushSel();
       // FL's muted note: still there, greyed out — a dark body with its channel's outline, so it
       // reads apart from the borderless ghosts of other channels
-      g.fillStyle = sel ? mix(o.ch.color, 30, theme.light ? '#000000' : '#ffffff') : mix(o.ch.color, 14, T.viz);
+      g.fillStyle = sel ? mix(o.ch.color, 30, T.ink) : mix(o.ch.color, 14, T.viz);
       g.beginPath(); rr(g, x, y + 0.5, w, G.rowH - 1, 2.5); g.fill();
       g.strokeStyle = sel ? T.fgHi : rgba(o.ch.color, 0.7); g.lineWidth = 1;
       g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();
@@ -654,12 +652,12 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       flushSel();
       // FL's slide note: a note like the others, darker (it has no sound of its own), with a ramp
       // triangle at its start (the slide icon)
-      g.fillStyle = sel ? mix(o.ch.color, 40, theme.light ? '#000000' : '#ffffff') : mix(o.ch.color, 38, T.viz);
+      g.fillStyle = sel ? mix(o.ch.color, 40, T.ink) : mix(o.ch.color, 38, T.viz);
       g.beginPath(); rr(g, x, y + 0.5, w, G.rowH - 1, 2.5); g.fill();
       g.strokeStyle = sel ? T.fgHi : o.ch.color; g.lineWidth = 1;
       g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();
       const th = G.rowH - 5, tw = Math.min(w - 3, Math.max(5, th * 1.3));
-      g.fillStyle = sel ? T.fgHi : mix(o.ch.color, 70, '#ffffff');
+      g.fillStyle = sel ? T.fgHi : T.ink;
       g.beginPath(); g.moveTo(x + 2, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5); g.lineTo(x + 2 + tw, y + G.rowH - 2.5 - th); g.closePath(); g.fill();
       if (w > tw + 26 && G.rowH >= 11) { g.fillStyle = sel ? rgba(T.onFill, 0.9) : T.fgHi; g.fillText(label(n, k, w - tw), x + 5 + tw, y + G.rowH / 2 + 0.5); }
       continue;

@@ -1,3 +1,4 @@
+import { FAMILY } from '../lib/color';
 import { Glyph } from '../ui/Glyph';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 import { openGenerate } from '../state/generate';
@@ -800,7 +801,7 @@ export function osDragOver(x: number, y: number, paths: string[] = [], doc: Docu
   const label = osPaths.some(p => isMidi(p) || isScore(p)) ? midiOver(x, y, doc)
     : osPaths.length && osPaths.every(isInstrumentFile) ? instrumentOver(x, y, doc) : sampleOver(x, y, doc);
   // the label follows the pointer in the main window only (over a detached panel the marked row says it)
-  setU('ghost', label && doc === document ? { x: x + 12, y: y + 8, name: label, color: '#47b8a8' } : null);
+  setU('ghost', label && doc === document ? { x: x + 12, y: y + 8, name: label, color: FAMILY.melodic } : null);
   return label != null;
 }
 export function osDragEnd() { osPaths = []; markRow(); setU('ghost', null); }
@@ -862,7 +863,7 @@ function FileRow(props: { f: LibFile; k: string; depth: number }) {
         e.preventDefault(); setLib('sel', { key: props.k, path: f.path }); listEl?.focus({ preventScroll: true });
         // FL: the press itself plays the sample, from the top every time (a second click never stops it; Esc does)
         startPreview(f);
-        dragGhost(e, f.name, color ?? '#47b8a8', () => {}, (x, y, alt) => dropFiles([f], x, y, alt, true), isMidi(f.path) || isScore(f.path) ? midiOver : sampleOver);
+        dragGhost(e, f.name, color ?? FAMILY.melodic, () => {}, (x, y, alt) => dropFiles([f], x, y, alt, true), isMidi(f.path) || isScore(f.path) ? midiOver : sampleOver);
       }}>
       <span class="fico" style={{ color: color ?? 'var(--fg4)' }}><Glyph g={libFileGlyph(f)} size={11} /></span>
       <span class="ell nm">{f.name.replace(/\.[^.]+$/, '')}</span>

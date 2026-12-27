@@ -2,6 +2,7 @@
 // title-bar offers and their faces
 // (SuiteInstPanel), plus Pulse's genre browser, new-kit and new-groove buttons, and its groove
 // written as the channel's notes or exported as a .mid file.
+import { T } from '../ui/theme';
 import { For, Show } from 'solid-js';
 import { be } from '../api/backend';
 import type { Channel, PulseCatalog, SuiteInstCatalog } from '../api/types';
@@ -22,14 +23,11 @@ import { KeystoneControls } from './KeystoneControls';
 import { ChopParts } from './ChopZones';
 import { SuiteInstPanel, type SuiteInst } from './SuiteInstPanel';
 
-const CHOP = '#f2c14e';
-const PULSE = '#f08a4b';
-const GROVE = '#8fd16a';
 
 // ------------------------------------------------------------------ Chop
 
 const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
-  name: 'Chop', color: CHOP, cat,
+  name: 'Chop', color: T.curve, cat,
   state: chopOf,
   withParam: withChopParam,
   preset: (c, i) => [chanOp(withChopPreset(cat, c, i))],
@@ -57,7 +55,7 @@ const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
   extra: c => {
     const v = chopOf(c);
     return <>
-      <Show when={v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI}><ChopMemoryPanel c={c} color={CHOP} /></Show>
+      <Show when={v && hasMap(v) && chopFull(cat, v) && (v.params.mode ?? 0) === MODE_MULTI}><ChopMemoryPanel c={c} color={T.curve} /></Show>
       <Show when={(v?.params.mode ?? 0) === MODE_VOCAL}><ChopScatter c={c} /></Show>
     </>;
   },
@@ -145,7 +143,7 @@ export function GroveChip(props: { c: Channel }) {
 }
 
 const groveInst = (cat: SuiteInstCatalog): SuiteInst => ({
-  name: 'Grove', color: GROVE, cat,
+  name: 'Grove', color: T.curve, cat,
   state: groveOf,
   withParam: withGroveParam,
   preset: (c, i) => [chanOp(withGrovePreset(cat, c, i))],
@@ -194,7 +192,7 @@ export function PulseChip(props: { c: Channel }) {
 }
 
 const pulseInst = (cat: PulseCatalog): SuiteInst => ({
-  name: 'Pulse', color: PULSE, cat,
+  name: 'Pulse', color: T.curve, cat,
   state: pulseOf,
   withParam: withPulseParam,
   preset: (c, i) => [pulsePresetOp(c.id, i)],
@@ -366,7 +364,6 @@ function Genres(props: { c: Channel; cat: PulseCatalog }) {
 
 // ------------------------------------------------------------------ Keystone
 
-const KEYSTONE = '#9b7bff';
 
 /** "Keystone" for a channel without it: Deep house chords in the song's key, at once. */
 export function KeystoneChip(props: { c: Channel }) {
@@ -408,7 +405,7 @@ export function KeystoneFace(props: { c: Channel }) {
           if (exportIt) void A.midiExport(id);
         };
         return (
-          <div class="pulse-genres keystone-face" style={{ '--fxc': KEYSTONE }}>
+          <div class="pulse-genres keystone-face" style={{ '--fxc': T.curve }}>
             <div class="ctlrow">
               <span class="lab">Keystone</span>
               <span class="mut ell">{keystoneLive(props.c) ? t('c.keystone.live') : t('c.keystone.printOnly')}</span>

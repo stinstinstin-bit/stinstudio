@@ -1,6 +1,7 @@
 // The built-in synth's channel data: presets, parameter values and new channels. Pure logic over
 // the catalog (`Catalog.synth`, served by the engine; the mock serves the generated copy in
 // api/synthCatalog.ts). Mirrors crates/engine/src/poly/params.rs.
+import { FAMILY } from './color';
 import { HYBRID_MACRO_MAX, HYBRID_TEX, VOL_UNITY, type Catalog, type Channel, type HybridCatalog, type HybridPreset, type HybridState, type HybridTexture, type Id, type ParamDef, type SynthCatalog, type SynthPreset, type SynthState } from '../api/types';
 import { tName } from './i18n';
 import { keysInstrument } from './keysCatalog';
@@ -110,7 +111,7 @@ export function withMacroName(s: Pick<HybridState, 'macros'>, n: number, name: s
  * A new Hybrid channel playing preset `name`, or the grand piano's recordings alone. `cat` is
  * the Hybrid's view ([`hybridView`]).
  */
-export function newHybridChannel(cat: SynthCatalog, id: Id, name: string | null, color = '#5fb8a8'): Channel {
+export function newHybridChannel(cat: SynthCatalog, id: Id, name: string | null, color: string = FAMILY.melodic): Channel {
   const p = name ? (synthPreset(cat, name) as HybridPreset | undefined) : undefined;
   return {
     id, name: p ? tName(p.name) : 'Hybrid', color, kind: 'hybrid',
@@ -120,7 +121,7 @@ export function newHybridChannel(cat: SynthCatalog, id: Id, name: string | null,
 }
 
 /** A new synth channel playing preset `name` (or the blank patch). */
-export function newSynthChannel(cat: SynthCatalog, id: Id, name: string | null, color = '#9b7cf8'): Channel {
+export function newSynthChannel(cat: SynthCatalog, id: Id, name: string | null, color: string = FAMILY.melodic): Channel {
   const synth = presetState(cat, name);
   return {
     // named in the interface's language (a factory name is English in the engine)

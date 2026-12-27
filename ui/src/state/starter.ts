@@ -9,6 +9,7 @@
 // chord tones, so the sketch grooves like a song rather than a scale exercise. Same
 // seed, same sketch: the seed drives only the melody's rests (mulberry32) and the drum
 // velocity shades (the engine's euclidDrums verb).
+import { FAMILY } from '../lib/color';
 import { SYNTH_CATALOG } from '../api/synthCatalog';
 import { FACTORY_FILES, STARTER_KIT, libPath, type FactoryFile } from '../lib/factory';
 import { scaleMask } from '../lib/pitch';
@@ -147,7 +148,7 @@ export const STARTER_CANON_SEED = 7;
 /** The rack's filter groups the sketch sorts its channels into (FL's channel filter). */
 export const DRUMS = 'Drums', INSTRUMENTS = 'Instruments';
 
-const LANE_COLORS = { drums: '#e0a44a', bass: '#7c8cf8', chords: '#47b8a8', melody: '#d9678f' } as const;
+const LANE_COLORS = { drums: FAMILY.drums, bass: FAMILY.bass, chords: FAMILY.melodic, melody: FAMILY.melodic } as const;
 
 const factoryFile = (file: string): FactoryFile => {
   const f = FACTORY_FILES.find(x => x.file === file);

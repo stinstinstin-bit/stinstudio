@@ -2,6 +2,7 @@
 // times a second. The spectrum's settings shape the traces in the engine (averaging, hold,
 // fall, smoothing, slope, main and second trace, freeze); View low / View high set the
 // frequency range shown here; K-system and Levels set the K-meter.
+import { T } from '../../ui/theme';
 import { Show } from 'solid-js';
 import type { Fx, LensView } from '../../api/types';
 import { be } from '../../api/backend';
@@ -27,10 +28,10 @@ export function LensSpectrum(props: { fx: Fx }) {
     const c = canvas?.getContext('2d'); const v = view();
     if (!c || !canvas) return;
     const css = getComputedStyle(canvas);
-    const ink = css.getPropertyValue('--accent').trim() || '#e5559f';
-    const dim = css.getPropertyValue('--text-2').trim() || '#8aa';
+    const ink = css.getPropertyValue('--accent').trim();
+    const dim = css.getPropertyValue('--text-2').trim();
     c.clearRect(0, 0, W, H);
-    c.strokeStyle = 'rgba(128,128,128,.25)'; c.lineWidth = 1;
+    c.strokeStyle = T.vizGrid2; c.lineWidth = 1;
     for (const hz of [100, 1000, 10000]) {
       if (hz <= lo() || hz >= hi()) continue;
       const x = logX(hz, lo(), hi()) * W; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();

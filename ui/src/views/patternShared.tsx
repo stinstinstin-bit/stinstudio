@@ -1,5 +1,6 @@
 // What the Channel Rack and the Piano roll windows share: sizing hooks, the window frame
 // (move, resize and focus live in PanelFrame; here: keys that must not reach the playlist), channel and pattern menus.
+import { FAMILY } from '../lib/color';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import { openPluginStore } from '../state/pluginStore';
 import { openNebula } from '../state/nebula';
@@ -174,7 +175,7 @@ export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuI
     ...((() => {
       const sel = selectedChannels();
       if (sel.length < 2) return [];
-      const from = sel[0].color || '#4f8ef7', to = sel[sel.length - 1].color || '#e05a8a';
+      const from = sel[0].color || FAMILY.melodic, to = sel[sel.length - 1].color || FAMILY.vocals;
       return [{ t: 'item', label: t('a.ui.gradient'), act: () => openGradient(x, y, from, to, sel.length, cols => gradientChannels(sel.map(v => v.id), cols)) } as MenuItem];
     })()),
     { t: 'item', label: t('b.pe.clone'), act: () => cloneChannel(c) },
@@ -441,7 +442,7 @@ export function patItems(p: Pattern, x: number, y: number): MenuItem[] {
 export function patternItemMenu(p: Pattern, x: number, y: number) {
   const sel = S.project.patterns.filter(v => U.patSel.includes(v.id));
   const grad: MenuItem[] = sel.length >= 2 && U.patSel.includes(p.id)
-    ? [{ t: 'item', label: t('a.ui.gradient'), act: () => openGradient(x, y, sel[0].color || '#4f8ef7', sel[sel.length - 1].color || '#e05a8a', sel.length, cols => gradientPatterns(sel.map(v => v.id), cols)) }]
+    ? [{ t: 'item', label: t('a.ui.gradient'), act: () => openGradient(x, y, sel[0].color || FAMILY.melodic, sel[sel.length - 1].color || FAMILY.vocals, sel.length, cols => gradientPatterns(sel.map(v => v.id), cols)) }]
     : [];
   const items: MenuItem[] = [{ t: 'title', label: p.name }, { t: 'item', label: t('b.pm.open'), act: () => openPattern(p.id) }, ...grad, { t: 'sep' }, ...patItems(p, x, y)];
   openMenu(x, y, items, 40 + items.length * 26);

@@ -1462,7 +1462,7 @@ export class MockBackend implements Backend {
   async f0ModelStatus(): Promise<F0ModelStatus> {
     return {
       id: 'rmvpe', name: 'RMVPE vocal pitch model', bytes: 361_688_443, installed: this.f0Backend === 'rmvpe', backend: this.f0Backend,
-      licenseNote: 'RMVPE weights from the RVC project (lj1995/VoiceConversionWebUI). The RVC code is MIT and the RMVPE reference code Apache-2.0, but the weights\' licence file restricts use to research. Downloading is your decision; without the model WAVE uses its built-in YIN detector.',
+      licenseNote: 'RMVPE weights from the RVC project (lj1995/VoiceConversionWebUI). The RVC code is MIT and the RMVPE reference code Apache-2.0, but the weights\' license file restricts use to research. Downloading is your decision; without the model WAVE uses its built-in YIN detector.',
       licenseUrl: 'https://huggingface.co/lj1995/VoiceConversionWebUI/blob/main/%E4%BD%BF%E7%94%A8%E9%9C%80%E9%81%B5%E5%AE%88%E7%9A%84%E5%8D%8F%E8%AE%AE-LICENSE.txt',
       path: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\Models\\rmvpe.onnx', error: null,
     };
@@ -1615,7 +1615,7 @@ export class MockBackend implements Backend {
   async chordsModelStatus(): Promise<ChordModelStatus> {
     return {
       id: 'chordmini', name: 'ChordMini chord recognition model', bytes: MOCK_CHORD_MODEL_BYTES, installed: this.chordModel,
-      licenseNote: 'ChordMini by Nghia Phan et al.: code and pretrained weights under the MIT licence (ONNX export by the musetric project, also MIT).',
+      licenseNote: 'ChordMini by Nghia Phan et al.: code and pretrained weights under the MIT license (ONNX export by the musetric project, also MIT).',
       licenseUrl: 'https://github.com/ptnghia-j/ChordMini/blob/main/LICENSE',
       path: 'C:\Users\michal\AppData\Local\WAVE\Models\chordmini.onnx',
     };
@@ -3688,7 +3688,7 @@ export class MockBackend implements Backend {
   async stemsModelStatus(): Promise<StemModelStatus> {
     return {
       id: 'htdemucs', name: 'HTDemucs stem separation model', bytes: MOCK_STEM_MODEL_BYTES, installed: this.stemModel,
-      licenseNote: 'Demucs v4 (HTDemucs) by Meta AI Research: code and pretrained weights under the MIT licence.',
+      licenseNote: 'Demucs v4 (HTDemucs) by Meta AI Research: code and pretrained weights under the MIT license.',
       licenseUrl: 'https://github.com/facebookresearch/demucs/blob/main/LICENSE',
       path: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\Models\\htdemucs.onnx', stems: [...STEM_IDS],
     };
@@ -3779,7 +3779,7 @@ export class MockBackend implements Backend {
       name: 'DeepFilterNet3 speech denoising model',
       bytes: 8_587_242,
       installed: this.cleanupModelInstalled,
-      licenseNote: 'DeepFilterNet3 by Hendrik Schröter et al.: code and pretrained weights under the MIT or Apache-2.0 licence.',
+      licenseNote: 'DeepFilterNet3 by Hendrik Schröter et al.: code and pretrained weights under the MIT or Apache-2.0 license.',
       licenseUrl: 'https://github.com/Rikorose/DeepFilterNet#license',
       path: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\Models\\deepfilternet3',
     };

@@ -76,7 +76,7 @@ describe('Mixer strip drag', () => {
     down(id);
     move(130); move(100 + 3 * W);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(ui.U.readout).toMatch(/cancelled/);
+    expect(ui.U.readout).toMatch(/canceled/);
     up(100 + 3 * W);
     settle();
     expect(order()).toEqual(before);
@@ -116,7 +116,7 @@ describe('Mixer strip drag', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     move(100 + 4 * W);
     expect(document.querySelector('.striprow.reordering')).toBeNull();
-    expect(ui.U.readout).toMatch(/cancelled/);
+    expect(ui.U.readout).toMatch(/canceled/);
     up(100 + 4 * W);
     settle();
     expect(order()).toEqual(before);

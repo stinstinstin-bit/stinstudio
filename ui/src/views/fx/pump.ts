@@ -13,8 +13,6 @@ import { FXMETA } from '../../ui/icons';
 import { MONO11, rgba, SANS11, T, type Viz } from './common';
 
 const BINS = 192;
-/** The source (kick) in the display, as Kickstart draws it. */
-const KEY_COLOR = '#e0c34a';
 /** How long the trigger lamp glows, ms. */
 const FLASH_MS = 160;
 
@@ -100,7 +98,7 @@ export class PumpViz implements Viz {
     };
     env(this.pin, rgba(T.vizLabel, 0.14), null);
     env(this.pout, rgba(col, 0.3), null);
-    if (this.pkey.some(x => x > 0.003)) env(this.pkey, null, rgba(KEY_COLOR, 0.7));
+    if (this.pkey.some(x => x > 0.003)) env(this.pkey, null, rgba(T.pre, 0.7));
     // the gain curve (with Split: the low band's, and the high band's thin and dashed)
     const n = Math.max(64, Math.round(G.w));
     const curve = (amt: number) => { g.beginPath(); for (let i = 0; i <= n; i++) { const p = i / n, y = Y(pumpGain(c, p, slope, mix * amt)); i ? g.lineTo(X(p), y) : g.moveTo(X(p), y); } };

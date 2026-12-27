@@ -1,3 +1,4 @@
+import { FAMILY } from '../lib/color';
 import { t as tl } from '../lib/i18n';
 // Automation in the UI: the right-click menu every automatable control shares, creating an
 // automation clip, and the live (automated) value a control shows while the song plays.
@@ -66,7 +67,7 @@ export const recordingNow = () => S.transport.rec && (U.playing || U.patPlaying)
 /** Create an automation clip for `target` at the start marker (or over the loop), 4 bars long.
  * `current` is a hosted plugin parameter's live normalized value (the project does not know it);
  * `paramLabel` names the parameter ("Decay") for the clip and mixer lane. */
-export function automate(target: AutoTarget, color = '#e0a44a', opts?: { current?: number; paramLabel?: string }) {
+export function automate(target: AutoTarget, color: string = FAMILY.fx, opts?: { current?: number; paramLabel?: string }) {
   const lp = S.project.loop;
   const start = lp ? lp.a : Math.max(0, U.start), len = lp ? lp.b - lp.a : 16;
   const name = targetLabel(S.project, S.catalog, target, opts?.paramLabel);
@@ -82,7 +83,7 @@ export function automate(target: AutoTarget, color = '#e0a44a', opts?: { current
 
 /** Open the LFO dialog for a new automation of `target` over the same region "Automate"
  * uses (the loop, else 4 bars from the start marker). The dialog writes the shape. */
-export function automateLfo(target: AutoTarget, color = '#e0a44a', opts?: { current?: number; paramLabel?: string }) {
+export function automateLfo(target: AutoTarget, color: string = FAMILY.fx, opts?: { current?: number; paramLabel?: string }) {
   const lp = S.project.loop;
   const start = lp ? lp.a : Math.max(0, U.start), len = lp ? lp.b - lp.a : 16;
   setU('lfo', { mode: 'create', target, start, len, color, paramLabel: opts?.paramLabel, current: opts?.current });
@@ -342,7 +343,7 @@ class CaptureTweak implements Tweak {
         // no envelope yet: create it with its clip, like the right-click "Automate" — same undo step
         const name = targetLabel(S.project, S.catalog, target, this.opts?.paramLabel);
         const ids = S.project.tracks.map(t => t.id);
-        const r = createAutomationOps(rawOf(S.project), S.catalog, target, name, this.color || '#e0a44a', start, len, allocId, this.opts?.current, recordingNow());
+        const r = createAutomationOps(rawOf(S.project), S.catalog, target, name, this.color || FAMILY.fx, start, len, allocId, this.opts?.current, recordingNow());
         this.g.update(r.ops);
         if (r.inserted != null) shiftTakesOpen(ids, r.track, r.inserted);
         this.auto = structuredClone((r.ops.find(o => o.op === 'putAutomation') as { automation: Automation } | undefined)!.automation);
@@ -425,7 +426,7 @@ export function heldByMacro(target: AutoTarget): boolean {
 }
 export function autoTweak(target: AutoTarget | null, label: string, mkStatic: (norm: number) => Op[] | null, opts?: { current?: number; paramLabel?: string; color?: string }): Tweak {
   if (target && heldByMacro(target)) return { move() {}, end() {} };
-  if (captureArmed() && target) return new CaptureTweak(target, label, targetKey(target), opts?.color ?? '#e0a44a', opts);
+  if (captureArmed() && target) return new CaptureTweak(target, label, targetKey(target), opts?.color ?? FAMILY.fx, opts);
   return new StaticTweak(target, label, mkStatic);
 }
 
@@ -449,7 +450,7 @@ export function autoWheel(target: AutoTarget | null, key: string, label: string,
   if (captureArmed() && target) {
     let w = wheelCaps.get(key);
     if (!w) {
-      w = { t: new CaptureTweak(target, label, targetKey(target), opts?.color ?? '#e0a44a', opts), at: 0 };
+      w = { t: new CaptureTweak(target, label, targetKey(target), opts?.color ?? FAMILY.fx, opts), at: 0 };
       wheelCaps.set(key, w);
     }
     w.t.move(norm);

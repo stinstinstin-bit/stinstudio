@@ -456,8 +456,8 @@ export function TransportBar() {
         <div class="tpill">
           <ChipBoundary name={t('d.ui.pn.transport')}>
             <div class="seg patsong" title={t('a.tb.patSongTip')}>
-              <button class={['pat', { on: patMode() }]} onClick={() => A.switchMode(true)}>PAT</button>
-              <button class={['song', { on: !patMode() }]} onClick={() => A.switchMode(false)}>SONG</button>
+              <button class={['pat', { on: patMode() }]} onClick={() => A.switchMode(true)}>Pat</button>
+              <button class={['song', { on: !patMode() }]} onClick={() => A.switchMode(false)}>Song</button>
             </div>
             <div class="pval tbtime"><PosReadout /><span class="plab">{t(prefs().clockTime ? 'a.tb.lblTime' : 'a.tb.lblBar')}</span></div>
             <div class="seg tport">
@@ -470,6 +470,7 @@ export function TransportBar() {
               </button>
             </div>
             <div class="tbtempo pval">
+              <ChipBoundary name={t('d.ui.pn.transport')}>
             <div class="clockbox" onContextMenu={bpmMenu}>
               <Show when={bpmEditing()} fallback={
                 <span ref={bpmField} class="bpm" role="button" tabindex={0} title={bpmTip()}
@@ -493,8 +494,9 @@ export function TransportBar() {
               <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} onClick={e => doTap(e)}>TAP</button>
             </div>
               <span class="plab">{t('a.tb.lblTempo')}</span>
+              </ChipBoundary>
             </div>
-            <div class="pval pkey"><KeyBadge /><span class="plab">{t('a.tb.lblKey')}</span></div>
+            <div class="pval pkey"><ChipBoundary name={t('d.ui.pn.transport')}><KeyBadge /><span class="plab">{t('a.tb.lblKey')}</span></ChipBoundary></div>
             <SongPos />
           </ChipBoundary>
         </div>
@@ -516,7 +518,7 @@ export function TransportBar() {
             <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
               <Icon d="M16 7l-1-4H9L4 21h16l-2-8 M11 17l9-13 M6 16h12" size={13} sw={1.9} />
             </button>
-            <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>1 BAR</button>
+            <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>1 bar</button>
             {/* an input mode, like record and monitor: with the transport's switches */}
             <button class={['tsw typkb', { on: typingOn() }]} aria-pressed={typingOn() ? 'true' : 'false'} title={!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })}
               onClick={() => setTypingOn(!typingOn())} onContextMenu={typingMenu}>

@@ -517,7 +517,7 @@ function PluginPickerDialog(props: { insId: number }) {
               {p => (
                 <div class="pi" onClick={() => pick(p)} style={p.unsupported ? { opacity: 0.55 } : undefined}
                   title={p.unsupported ? t('c.picker.unsupportedTip', { why: p.unsupported }) : p.path || p.cid}>
-                  <span class="tile" style={{ width: '20px', height: '20px', background: '#9a8cf026' }}>
+                  <span class="tile" style={{ width: '20px', height: '20px', background: 'var(--tone2)' }}>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16v12H4z M8 10v4 M12 9v6 M16 11v2" /></svg>
                   </span>
                   <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)', color: 'var(--fg-hi)' }}>{p.name}</span>

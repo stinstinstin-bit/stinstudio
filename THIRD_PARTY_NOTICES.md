@@ -9,6 +9,13 @@ StinStudio is a modified version of Synkopa, © its original authors, licensed u
 with the full history of who wrote what, is at
 <https://github.com/stinstinstin-bit/stinstudio>.
 
+## Instrument Sans (the interface typeface)
+
+The interface is set in [Instrument Sans](https://github.com/Instrument/instrument-sans), Copyright 2022 The Instrument Sans
+Project Authors, bundled unchanged as `ui/src/assets/fonts/InstrumentSans.ttf` under the SIL Open Font License 1.1
+([full text](ui/src/assets/fonts/InstrumentSans-OFL.txt)). Cyrillic text falls back to
+[Geist](https://github.com/vercel/geist-font), © The Geist Project Authors, also under the SIL Open Font License 1.1.
+
 ## LAME (MP3 encoding)
 
 MP3 export uses the [`mp3lame-encoder`](https://crates.io/crates/mp3lame-encoder) Rust bindings

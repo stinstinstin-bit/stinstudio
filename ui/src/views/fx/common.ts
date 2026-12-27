@@ -1,3 +1,4 @@
+import { FAMILY } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -10,9 +11,8 @@ export const MONO11 = font('500 11px');
 export const SANS10 = font('600 11px');
 export const SANS11 = font('500 11px');
 /** 24 distinguishable band colours (cycle of hues, two lightness rows). */
-export const BAND_COLORS = ['#e05263', '#e0a44a', '#f0c25a', '#5fbf8a', '#47b8a8', '#5aa9e6', '#9a8cf0', '#d9678f',
-  '#ef7d57', '#a5d65f', '#4fc3d9', '#7c8cf8', '#c77ddb', '#f29bb0', '#c9a86a', '#6fd0a8',
-  '#ff8a7a', '#ffd27a', '#8ad5ff', '#b3a6ff', '#e6a3e0', '#9ccf8f', '#ffb26b', '#7fb2ff'];
+/** Bands and lanes told apart: the music's five families, over and over. */
+export const BAND_COLORS: string[] = Object.values(FAMILY);
 export const bandColor = (i: number) => BAND_COLORS[i % BAND_COLORS.length];
 export const BAND_F = Float32Array.from({ length: 128 }, (_, k) => 20 * Math.pow(1000, k / 127));
 

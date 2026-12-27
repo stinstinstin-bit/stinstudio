@@ -1,6 +1,7 @@
 // The browser demo on a phone or a narrow window: the full desktop window cannot fit there, so
 // instead of a squashed, unusable app (and an engine on the server spent on it) the visitor
 // gets a note: send the link to a computer, or open it anyway. Widening the window opens it.
+import { Logo } from '../ui/Logo';
 import { Show, createSignal, onCleanup } from 'solid-js';
 import { render } from '@solidjs/web';
 import { t } from '../lib/i18n';
@@ -28,7 +29,7 @@ export function SmallScreen(props: { onOpen: (anyway: boolean, mobile?: boolean)
   };
   return (
     <main class="smallscreen" data-testid="small-screen">
-      <svg viewBox="207 232 610 560" aria-hidden="true"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4da6"/><stop offset="1" stop-color="#2878ff"/></linearGradient></defs><g fill="url(#ssbg)"><rect x="207" y="371" width="58" height="150" rx="29"/><rect x="299" y="301" width="58" height="290" rx="29"/><rect x="391" y="264" width="58" height="430" rx="29"/><rect x="483" y="232" width="58" height="560" rx="29"/><rect x="575" y="330" width="58" height="430" rx="29"/><rect x="667" y="433" width="58" height="290" rx="29"/><rect x="759" y="503" width="58" height="150" rx="29"/></g></svg>
+      <Logo size={72} />
       <h1>{t('d.web.small.title')}</h1>
       <p>{t('d.web.small.body', { w: MIN_W })}</p>
       <div class="smallscreenbtns">

@@ -15,7 +15,6 @@ import { t as tr } from '../../lib/i18n';
 import { theme } from '../../ui/theme';
 import { MONO10, rgba, rr, SANS10, T, TeleGate, type Viz } from './common';
 
-export const STEREO_COLOR = '#f58bd5';
 
 /** Fades older dots out: alpha a frame keeps (at ~60 fps, ~0.25 s to fade). */
 const KEEP = 0.82;
@@ -145,7 +144,7 @@ export class StereoViz implements Viz {
     const sx = W - side - pad, sw = side;
     const scopeW = sx - 2 * pad, scopeH = H - 2 * pad;
     if (this.pending) {
-      this.scope.feed(this.pending.xy, this.pending.xyN, scopeW, scopeH, STEREO_COLOR);
+      this.scope.feed(this.pending.xy, this.pending.xyN, scopeW, scopeH, T.curve);
       this.pending = null;
     }
     if (fx.bypass) g.globalAlpha = 0.5;

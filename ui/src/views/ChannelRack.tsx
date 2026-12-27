@@ -1,3 +1,4 @@
+import { FAMILY } from '../lib/color';
 import { PanelIcon } from '../ui/PanelIcon';
 import { editMark } from '../ui/editMotion';
 import { motionOK, rowPreview } from '../ui/reorderMotion';
@@ -189,7 +190,7 @@ function Rack(props: { z: number; docked?: boolean }) {
     const roll = !!lane?.roll, muted = !!c?.mute;
     const spans = roll && mode !== 'shift' ? undefined : lane?.spans();
     if (mode === 'key') {
-      drawKeyGraph(g, w, h, { ...base, spans, color: c?.color ?? '#4f8ef7', root: c?.root ?? 60, span: KEY_SPAN });
+      drawKeyGraph(g, w, h, { ...base, spans, color: c?.color ?? FAMILY.melodic, root: c?.root ?? 60, span: KEY_SPAN });
       return;
     }
     const bars = { ...base, spans, muted };

@@ -98,7 +98,7 @@ export function drawSigChips(g: CanvasRenderingContext2D, offX: number, W: numbe
     const h = 14, r = 4;
     g.roundRect(x + 2, y, w, h, r);
     g.fill();
-    g.fillStyle = '#0e1116';
+    g.fillStyle = T.onFill;
     g.fillText(label, x + 6, y + 10.5);
   });
   g.restore();

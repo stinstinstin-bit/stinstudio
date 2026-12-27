@@ -1,3 +1,4 @@
+import { FAMILY } from '../lib/color';
 import { channelIcon, guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { fxListOf, rackHolding } from '../lib/fxTree';
 import { chainName, groupFx, ungroupFx } from '../state/racks';
@@ -142,7 +143,7 @@ export function moveInsertBy(d: number, id: Id = U.mixSel) {
       if (!dx || !s.animate) continue;
       const held = s.dataset.ins === String(id);
       const a = s.animate(held
-        ? [{ translate: dx + 'px 0', zIndex: 1, boxShadow: '0 6px 18px -4px rgb(0 0 0 / 45%)' }, { translate: '0 0', zIndex: 1, boxShadow: '0 0 0 transparent' }]
+        ? [{ translate: dx + 'px 0', zIndex: 1, boxShadow: '0 6px 18px -4px var(--shadow)' }, { translate: '0 0', zIndex: 1, boxShadow: '0 0 0 transparent' }]
         : [{ translate: dx + 'px 0' }, { translate: '0 0' }],
       { id: 'insert-order', duration: 140, easing: 'cubic-bezier(.2, .7, .3, 1)' });
       // landed: the brief edit cue the other views give a finished edit, along its colour bar
@@ -230,7 +231,7 @@ function openStripMenu(x: number, y: number, id: Id) {
       const selIds = A.selectedInserts();
       const sel = S.project.inserts.filter(v => selIds.includes(v.id));
       if (sel.length < 2 || !selIds.includes(id)) return [];
-      return [{ t: 'item', label: tr('a.ui.gradient'), act: () => openGradient(x, y, sel[0].color || '#4f8ef7', sel[sel.length - 1].color || '#e05a8a', sel.length, cols => A.gradientInserts(sel.map(v => v.id), cols)) } as MenuItem];
+      return [{ t: 'item', label: tr('a.ui.gradient'), act: () => openGradient(x, y, sel[0].color || FAMILY.melodic, sel[sel.length - 1].color || FAMILY.vocals, sel.length, cols => A.gradientInserts(sel.map(v => v.id), cols)) } as MenuItem];
     })()),
     { t: 'sep' },
     { t: 'item', label: tr('c.mix.addFx'), act: () => openFxMenu(x, y, id) },

@@ -26,7 +26,6 @@ import { MONO10, MONO9, rgba, SANS10, T, type Viz } from './common';
 export type { Bank };
 export type Tool = 'point' | 'draw' | 'erase';
 const SLOTS = 16;
-export const VOL_COLOR = '#f0a24a';
 /** Bins of the input level drawn over the bar. */
 const WAVE_BINS = 128;
 
@@ -46,7 +45,7 @@ function envGeom(W: number, H: number): EnvGeom {
 }
 
 type Hit = { kind: 'slot'; k: number } | { kind: 'name' } | { kind: 'point'; i: number } | { kind: 'handle'; i: number } | { kind: 'plot' } | null;
-export const bankColor = (b: Bank) => (b === 'time' ? FXMETA.warp.color : VOL_COLOR);
+export const bankColor = (b: Bank) => (b === 'time' ? FXMETA.warp.color : T.ink);
 
 export class WarpViz implements Viz {
   cursor = 'default';

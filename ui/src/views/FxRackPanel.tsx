@@ -1,5 +1,6 @@
 // An effect rack's window: its eight macros, then its chains side by side. Every chain hears the same
 // sound; what they make of it is added together.
+import { FAMILY } from '../lib/color';
 import { For, Show } from 'solid-js';
 import type { Fx, FxChain, Id, Op } from '../api/types';
 import { chainParam, FX_CHAINS_MAX } from '../lib/fxTree';
@@ -35,7 +36,7 @@ function ChainKnob(props: { rack: Id; chain: FxChain; k: 'v' | 'p'; name: string
     <span class="rk-ck">
       <MiniKnob key={key()} title={label() + ' · ' + text()} t={at} automated={() => isAutomated(target())} overridden={() => isOverridden(target())} locate={() => locateMatches(target())}
         onStart={() => { g = autoTweak(target(), label(), ops); }} onChange={v => { g?.move(v); say(label() + ' · ' + text()); }} onEnd={() => { g?.end(); g = null; }}
-        onReset={reset} onWheel={v => autoWheel(target(), key(), label(), v, ops)} onMenu={(x, y) => paramMenu(x, y, target(), reset, '#e0a44a')} />
+        onReset={reset} onWheel={v => autoWheel(target(), key(), label(), v, ops)} onMenu={(x, y) => paramMenu(x, y, target(), reset, FAMILY.fx)} />
       <span class="mono">{text()}</span>
     </span>
   );

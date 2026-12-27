@@ -20,8 +20,6 @@ import { derive, envelope, timeSpan } from '../../lib/reverbSpace';
 import { Layer } from '../../ui/frameLoop';
 import { BAND_F, MONO10, MONO11, rgba, SANS10, SpecSmoother, T, type Viz } from './common';
 
-export const VERB_COLOR = '#47b8a8';
-const LIVE = '#4fb8cc';
 const DB_MIN = -66;
 /** Where the handles sit on the frequency axis. */
 const F_BASS = 80, F_MID = 1000, F_TREBLE = 8000;
@@ -139,7 +137,7 @@ export class ReverbViz implements Viz {
       g.lineTo(L.fx(BAND_F[k]), L.fy1 - clamp((v + 80) / 80, 0, 1) * (L.fy1 - L.fy0) * 0.85);
     }
     g.lineTo(L.x1, L.fy1); g.closePath();
-    g.fillStyle = rgba(LIVE, 0.12); g.fill();
+    g.fillStyle = rgba(T.curve, 0.12); g.fill();
     g.restore();
     g.drawImage(this.stat.get(W, H, key, c => drawStatic(c, W, H, fx, this.hover ?? this.drag)) as CanvasImageSource, 0, 0, W, H);
     // the measured output after the last hit, level-matched to the tail's start
@@ -148,9 +146,9 @@ export class ReverbViz implements Viz {
       g.save(); g.beginPath(); g.rect(L.x0, L.ty0, L.x1 - L.x0, L.ty1 - L.ty0); g.clip();
       g.beginPath();
       this.trace.forEach(([s, db], i) => { const x = L.tx(L.e.pre + s), y = L.tdb(db + off); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
-      g.strokeStyle = rgba(LIVE, 0.9); g.lineWidth = 1.4; g.stroke();
+      g.strokeStyle = rgba(T.curve, 0.9); g.lineWidth = 1.4; g.stroke();
       g.restore();
-      g.font = MONO10; g.fillStyle = LIVE; g.textAlign = 'right'; g.fillText(tr('c.verb.lastHit'), L.x1, L.ty0 - 4); g.textAlign = 'left';
+      g.font = MONO10; g.fillStyle = T.curve; g.textAlign = 'right'; g.fillText(tr('c.verb.lastHit'), L.x1, L.ty0 - 4); g.textAlign = 'left';
     }
   }
 }
@@ -182,14 +180,14 @@ function drawStatic(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx, h
   g.save(); g.beginPath(); g.rect(L.loX, L.fy0 - 4, L.hiX - L.loX, L.fy1 - L.fy0 + 4); g.clip();
   g.beginPath(); g.moveTo(pts[0][0], L.fy1); pts.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(pts[pts.length - 1][0], L.fy1); g.closePath();
   const grad = g.createLinearGradient(0, L.fy0, 0, L.fy1);
-  grad.addColorStop(0, rgba(VERB_COLOR, 0.38)); grad.addColorStop(1, rgba(VERB_COLOR, 0.04));
+  grad.addColorStop(0, rgba(T.curve, 0.38)); grad.addColorStop(1, rgba(T.curve, 0.04));
   g.fillStyle = grad; g.fill();
   g.restore();
   g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
-  g.strokeStyle = rgba(VERB_COLOR, 0.35); g.lineWidth = 1.5; g.stroke();
+  g.strokeStyle = rgba(T.curve, 0.35); g.lineWidth = 1.5; g.stroke();
   g.save(); g.beginPath(); g.rect(L.loX, 0, L.hiX - L.loX, H); g.clip();
   g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
-  g.strokeStyle = VERB_COLOR; g.lineWidth = 2.2; g.stroke();
+  g.strokeStyle = T.curve; g.lineWidth = 2.2; g.stroke();
   g.restore();
   // cut lines
   for (const [h, x, f] of [['lo', L.loX, p.lo ?? 300], ['hi', L.hiX, p.hi ?? 7000]] as const) {
@@ -206,8 +204,8 @@ function drawStatic(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx, h
   for (const k of ['bass', 'tone', 'size'] as const) {
     const [hx, hy] = L.handles[k], on = hot === k, big = k === 'size';
     g.beginPath(); g.arc(hx, hy, on ? 7 : big ? 6 : 5, 0, Math.PI * 2);
-    g.fillStyle = on ? T.fgHi : big ? VERB_COLOR : T.viz; g.fill();
-    g.strokeStyle = on ? T.fgHi : VERB_COLOR; g.lineWidth = 2; g.stroke();
+    g.fillStyle = on ? T.fgHi : big ? T.curve : T.viz; g.fill();
+    g.strokeStyle = on ? T.fgHi : T.curve; g.lineWidth = 2; g.stroke();
     g.font = big ? font('600 13px') : MONO10;
     g.fillStyle = on || big ? T.fgHi : T.fg3; g.textAlign = 'center';
     g.fillText(lab[k], hx, hy - (big ? 12 : 10));
@@ -230,7 +228,7 @@ function drawStatic(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx, h
   for (const r of e.early) { const x = Math.round(tx(r.t)) + 0.5; g.beginPath(); g.moveTo(x, ty1); g.lineTo(x, tdb(r.db)); g.stroke(); }
   g.beginPath(); g.moveTo(L.preX, ty1); g.lineTo(tx(e.onset), tdb(e.lateDb));
   g.lineTo(tx(e.onset + e.tMid * (e.lateDb - DB_MIN) / 60), ty1); g.closePath();
-  g.fillStyle = rgba(VERB_COLOR, 0.16); g.fill(); g.strokeStyle = rgba(VERB_COLOR, 0.8); g.lineWidth = 1.4; g.stroke();
+  g.fillStyle = rgba(T.curve, 0.16); g.fill(); g.strokeStyle = rgba(T.curve, 0.8); g.lineWidth = 1.4; g.stroke();
   const preHot = hot === 'pre';
   g.strokeStyle = preHot ? T.fgHi : rgba(T.amber, 0.9); g.lineWidth = preHot ? 2 : 1.2;
   g.beginPath(); g.moveTo(Math.round(L.preX) + 0.5, ty0 - 6); g.lineTo(Math.round(L.preX) + 0.5, ty1); g.stroke();

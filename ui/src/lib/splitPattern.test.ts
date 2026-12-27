@@ -77,7 +77,7 @@ describe('planSplitByChannel', () => {
     expect(after.tracks[2].icon).toBe('bass');
     expect(isInRolePalette('drums', after.tracks[0].color)).toBe(true);
     expect(isInRolePalette('drums', after.tracks[1].color)).toBe(true);
-    expect(after.tracks[0].color).not.toBe(after.tracks[1].color);
+    expect(after.tracks[0].color).toBe(after.tracks[1].color);
     expect(isInRolePalette('bass', after.tracks[2].color)).toBe(true);
   });
 

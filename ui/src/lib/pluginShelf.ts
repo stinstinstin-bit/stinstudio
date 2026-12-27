@@ -2,6 +2,7 @@
 // built-in ones and the scanned VST3 / CLAP plugins, the bundled Surge XT, Vaporizer2 and
 // Cardinal among them). Pure: what is listed, from the catalog and the last plugin scan; the
 // actions are in state/pluginShelf.ts.
+import { FAMILY } from './color';
 import type { BuiltinKind, Catalog, PluginInfo, PluginScan } from '../api/types';
 
 /** An instrument the tab lists. `suite` and `builtin` ones are made by `state/pluginShelf`. */
@@ -19,17 +20,17 @@ export type ShelfFx =
 export type ShelfTool = { key: string; tool: 'compass' | 'dig' | 'styles' | 'trackpad'; name: string };
 
 const SUITE: { inst: 'vertex' | 'pulse' | 'grove' | 'chop'; name: string; color: string; has: (c: Catalog) => boolean }[] = [
-  { inst: 'vertex', name: 'Vertex', color: '#a78bfa', has: c => !!c.vertex },
-  { inst: 'pulse', name: 'Pulse', color: '#f08a4b', has: c => !!c.pulse },
-  { inst: 'grove', name: 'Grove', color: '#8fd16a', has: c => !!c.grove },
-  { inst: 'chop', name: 'Chop', color: '#f2c14e', has: c => !!c.chop },
+  { inst: 'vertex', name: 'Vertex', color: FAMILY.melodic, has: c => !!c.vertex },
+  { inst: 'pulse', name: 'Pulse', color: FAMILY.melodic, has: c => !!c.pulse },
+  { inst: 'grove', name: 'Grove', color: FAMILY.melodic, has: c => !!c.grove },
+  { inst: 'chop', name: 'Chop', color: FAMILY.melodic, has: c => !!c.chop },
 ];
 const BUILTIN: { inst: 'synth' | 'hybrid' | 'keys' | 'musicbox' | 'resonator'; name: string; color: string; has: (c: Catalog) => boolean }[] = [
-  { inst: 'synth', name: 'Synth', color: '#9b7cf8', has: c => !!c.synth },
-  { inst: 'hybrid', name: 'Hybrid', color: '#7c8cf8', has: c => !!c.synth && !!c.hybrid },
-  { inst: 'keys', name: 'Keys', color: '#e0a44a', has: () => true },
-  { inst: 'musicbox', name: 'Music Box', color: '#cf8e52', has: () => true },
-  { inst: 'resonator', name: 'Resonator', color: '#4ea8c9', has: () => true },
+  { inst: 'synth', name: 'Synth', color: FAMILY.melodic, has: c => !!c.synth },
+  { inst: 'hybrid', name: 'Hybrid', color: FAMILY.melodic, has: c => !!c.synth && !!c.hybrid },
+  { inst: 'keys', name: 'Keys', color: FAMILY.melodic, has: () => true },
+  { inst: 'musicbox', name: 'Music Box', color: FAMILY.melodic, has: () => true },
+  { inst: 'resonator', name: 'Resonator', color: FAMILY.melodic, has: () => true },
 ];
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
@@ -39,7 +40,7 @@ export function shelfInstruments(cat: Catalog | null | undefined, scan: PluginSc
   const suite: ShelfInst[] = cat ? SUITE.filter(s => s.has(cat)).map(s => ({ key: 'suite:' + s.inst, kind: 'suite', inst: s.inst, name: s.name, color: s.color })) : [];
   const builtin: ShelfInst[] = cat ? BUILTIN.filter(s => s.has(cat)).map(s => ({ key: 'inst:' + s.inst, kind: 'builtin', inst: s.inst, name: s.name, color: s.color })) : [];
   const plugins: ShelfInst[] = (scan?.instruments ?? [])
-    .map(p => ({ key: `${p.format}:${p.cid}`, kind: 'plugin' as const, plugin: p, name: p.name, color: '#9b7cf8' }))
+    .map(p => ({ key: `${p.format}:${p.cid}`, kind: 'plugin' as const, plugin: p, name: p.name, color: FAMILY.melodic }))
     .sort(byName);
   return { suite, builtin, plugins };
 }

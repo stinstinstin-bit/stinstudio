@@ -5,6 +5,7 @@
 // mixer insert (the channel gets a free insert first when it has none) or the selected insert;
 // dragged, on the channel row or mixer strip it is dropped on. The suite's own panels (Compass,
 // Dig, Styles) open from here too.
+import { FAMILY } from '../lib/color';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import type { BuiltinKind, Channel, Id, Op } from '../api/types';
@@ -217,7 +218,7 @@ export function PluginsTab() {
   );
   const FxRow = (p: { fx: ShelfFx }) => (
     <div class="sitem plrow" title={t('d.br.pl.fxTip')}
-      onPointerDown={e => press(e, p.fx.name, '#5aa9e6', () => clickEffect(p.fx), (x, y) => dropEffect(p.fx, x, y))}>
+      onPointerDown={e => press(e, p.fx.name, FAMILY.fx, () => clickEffect(p.fx), (x, y) => dropEffect(p.fx, x, y))}>
       <div class="row" style={{ gap: '8px' }}>
         <Show when={p.fx.kind === 'builtin'} fallback={<span class="picon"><InstIcon id="fx" size={12} /></span>}>
           {p.fx.kind === 'builtin' && <FxTile type={p.fx.type} size={14} />}

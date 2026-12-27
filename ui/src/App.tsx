@@ -536,7 +536,7 @@ export function App() {
       <NotebookHost />
       {/* a drag's label, in the window the drag is in (a detached panel's too) */}
       <OnSurface win={activeSurface()}>
-        <Show when={U.ghost}>{g => <div class="ghost" style={{ left: g().x + 'px', top: g().y + 'px', 'box-shadow': `inset 0 0 0 1px ${g().color},0 6px 16px rgba(0,0,0,.45)` }}>{g().name}</div>}</Show>
+        <Show when={U.ghost}>{g => <div class="ghost" style={{ left: g().x + 'px', top: g().y + 'px', 'box-shadow': `inset 0 0 0 1px ${g().color},0 6px 16px var(--shadow)` }}>{g().name}</div>}</Show>
       </OnSurface>
       <ContextMenu />
       <CcLearnBanner />

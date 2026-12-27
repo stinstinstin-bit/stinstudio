@@ -202,7 +202,7 @@ describe('panels in the main window', () => {
     });
     engineSends(p => { (p.patterns[0] as { notes: unknown }).notes = null; }); await ticks();
     expect(alertIn('.browser')).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'LIBRARY' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
     expect(alertIn('.browser')).toBeNull(); // another tab works
     engineFixed();
   });
@@ -222,13 +222,13 @@ describe('panels in the main window', () => {
   });
 
   it('Toolbar: the menus', async () => journey({
-    cause: bombed('d.ask.button'), where: '.tbmenus', text: 'Menus: error', retry: true, readout: false,
+    cause: bombed('d.ask.button'), where: '.tbout', text: 'Panel buttons: error', retry: true, readout: false,
     ok: () => { expect(screen.getByRole('button', { name: /Ask/ })).toBeTruthy(); },
   }));
 
   it('Toolbar: the panel buttons', async () => journey({
-    cause: bombed('a.tb.browserTip'), where: '.tbpanels', text: 'Panel buttons: error', retry: true,
-    ok: () => { expect(document.querySelector('.tbpanels .panelbtn')).not.toBeNull(); },
+    cause: bombed('a.tb.browserTip'), where: '.tbsong', text: 'Panel buttons: error', retry: true,
+    ok: () => { expect(document.querySelector('.tbsong .panelbtn')).not.toBeNull(); },
   }));
 });
 

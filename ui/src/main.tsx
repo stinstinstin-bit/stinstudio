@@ -100,7 +100,7 @@ async function boot() {
 boot().catch(e => {
   console.error(e);
   const pre = document.createElement('pre');
-  pre.style.cssText = 'color:#e8607a;padding:20px;font:12px monospace';
+  pre.style.cssText = 'color:var(--danger);padding:20px;font:12px var(--font);white-space:pre-wrap';
   const message = t('startup.failed', { error: String(e?.stack ?? e) });
   document.getElementById('root')!.replaceChildren(pre);
   render(() => <DemoMessage text={message} />, pre);

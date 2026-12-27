@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCENTS, accentFor, accentInk, DARK, THEMES } from './theme';
+import { ACCENTS, accentFor, accentInk, DARK, LIGHT, savedTheme, setTheme, T, THEMES } from './theme';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,41 +11,45 @@ const lum = (hex: string) => {
 const contrast = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 describe('themes', () => {
-  it('uses the same default surfaces and labels in canvas and CSS', () => {
-    const styles = readFileSync(join(__dirname, '../styles.css'), 'utf8');
-    const root = styles.match(/:root\s*\{([^}]*)\}/)?.[1] ?? '';
-    const vars = new Map(Array.from(root.matchAll(/--([\w-]+):\s*([^;]+);/g), m => [m[1], m[2].trim()]));
-    for (const [key, value] of Object.entries(DARK)) {
-      if (/^(bg\d|line\d?|fg(Hi|\d)?)$/.test(key)) {
-        expect(vars.get(key === 'fgHi' ? 'fg-hi' : key), key).toBe(value);
-      }
-    }
+  it('light and dark are one design: the same names, only the values differ', () => {
+    const [light, dark] = THEMES;
+    expect(THEMES.map(t => t.id)).toEqual(['light', 'dark']);
+    expect(Object.keys(dark.t).sort()).toEqual(Object.keys(light.t).sort());
+    expect(Object.keys(dark.css).sort()).toEqual(Object.keys(light.css).sort());
   });
-  it('have unique ids', () => {
-    expect(new Set(THEMES.map(t => t.id)).size).toBe(THEMES.length);
+  it('writes every color CSS reads', () => {
+    setTheme('dark');
+    const styles = readFileSync(join(__dirname, '../styles.css'), 'utf8'), root = document.documentElement.style;
+    const own = new Set(Array.from(styles.matchAll(/(--[\w-]+)\s*:/g), m => m[1]));
+    const missing = [...new Set(Array.from(styles.matchAll(/var\((--(?:bg|fg|line|key|knob|sel|fader|shadow|logo|sys|on)[\w-]*)\)/g), m => m[1]))].filter(v => !own.has(v) && !root.getPropertyValue(v));
+    expect(missing).toEqual([]);
+    expect(root.getPropertyValue('--curve')).toBe(accentFor('pink', false));
+    expect(T.curve).toBe(accentFor('pink', false));
   });
-  it('start with the soft theme and keep Graphite', () => {
-    expect(THEMES[0].id).toBe('soft');
-    expect(THEMES.some(t => t.id === 'dark')).toBe(true);
+  it('opens a theme saved by an earlier version as the one of its brightness', () => {
+    expect(['light', 'dark', 'system'].map(savedTheme)).toEqual(['light', 'dark', 'system']);
+    for (const id of ['soft', 'slate', 'dim', 'midnight', 'violet', 'forest', 'studio', 'rose', 'oled']) expect(savedTheme(id), id).toBe('dark');
+    for (const id of ['paper', 'sky', 'fog', 'sand']) expect(savedTheme(id), id).toBe('light');
+    for (const v of [null, '', 'nope', 'constructor']) expect(savedTheme(v)).toBeNull();
   });
-  it('offer mid-grey variants on both sides', () => {
-    for (const id of ['slate', 'dim', 'fog', 'sand']) expect(THEMES.some(t => t.id === id)).toBe(true);
-  });
-  it('default to a soft accent, with pink and green kept as options', () => {
-    expect(accentFor('pink', false)).toBe('#ff5c9e');
-    expect(accentFor('unknown', false)).toBe('#cf8ea2');
-    expect(accentFor('green', false)).toBe('#4ec08a');
-    expect(accentFor('green', true)).toBe('#1f9461');
+  it('the accent is pink unless another was picked', () => {
+    expect(accentFor('unknown', false)).toBe(accentFor('pink', false));
+    expect(accentFor('soft', true)).toBe(accentFor('pink', true)); // the default of earlier versions
     expect(accentFor('#ABCDEF')).toBe('#abcdef');
+  });
+  it('the grid stands apart from the page: a tad darker in light, a tad lighter in dark', () => {
+    expect(lum(LIGHT.grid)).toBeLessThan(lum(LIGHT.bg1));
+    expect(lum(DARK.grid)).toBeGreaterThan(lum(DARK.bg1));
   });
   it('keep text on every accent preset readable', () => {
     for (const a of ACCENTS) for (const c of a.c) expect(contrast(c, accentInk(c)), a.id + c).toBeGreaterThanOrEqual(4.5);
   });
   for (const th of THEMES) {
     it(`${th.id}: body text and secondary labels stay readable on panels`, () => {
-      for (const bg of [th.t.bg2, th.t.bg4, th.t.bg6]) {
+      for (const bg of [th.t.bg1, th.t.bg3, th.t.bg4, th.t.bg6, th.t.grid]) {
         expect(contrast(th.t.fg, bg)).toBeGreaterThanOrEqual(7);
-        expect(contrast(th.t.fg4, bg)).toBeGreaterThanOrEqual(3);
+        expect(contrast(th.t.fg4, bg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(th.t.fg5, bg)).toBeGreaterThanOrEqual(4.5);
       }
     });
     it(`${th.id}: is on the side it claims (light vs dark)`, () => {

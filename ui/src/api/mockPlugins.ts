@@ -23,7 +23,7 @@ export const MOCK_LV2: Record<string, MockLv2> = {
     ports: [{ id: 0, symbol: 'gain', name: 'Amps gain', min: -70, max: 70, def: 0, unit: DB }],
   },
   'http://lsp-plug.in/plugins/lv2/para_equalizer_x8_stereo': {
-    name: 'LSP Parametric Equalizer x8 Stereo', vendor: 'LSP LV2', category: 'Equaliser', bundle: 'lsp-plugins.lv2',
+    name: 'LSP Parametric Equalizer x8 Stereo', vendor: 'LSP LV2', category: 'Equalizer', bundle: 'lsp-plugins.lv2',
     ports: [
       { id: 4, symbol: 'mode', name: 'Equalizer mode', min: 0, max: 3, def: 0, integer: true, options: [[0, 'IIR'], [1, 'FIR'], [2, 'FFT'], [3, 'SPM']] },
       { id: 5, symbol: 'f_0', name: 'Frequency 0', min: 10, max: 24000, def: 16, unit: HZ, log: true },
