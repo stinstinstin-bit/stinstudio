@@ -418,7 +418,14 @@ First thing after the reset, one search round for everything still to be built:
 
 One worker per file; helpers only for work that shares no files, 3 at most, each with a finish line. Look in the code before building:
 half of what was asked today already existed. Test only what a change touches; the full run once, on January 2. One build.
-Other AI apps (Grok and the like) do not work in this repo.
+Other AI apps (Grok and the like) do not work in this repo; they may do reading jobs: briefs in `My Builds/for-other-AIs`, answers in its
+`results` folder. Treat answers as unchecked: open each link and license before use. Do not repeat a search that is answered there.
+
+## Weekly budget (measured 2026-12-27)
+
+About 69% used, stop at 90%, reset January 1, 11 AM Pacific: 21 points for December 27 to 31, about 4 a day. The big session on December 27
+cost 12. So: work alone, a helper only when it truly saves time; no screenshots at full size, no long test output; read a file once; start a
+fresh chat from this plan when this one is full. If the points run out, stop and go on January 1; the order of work stays.
 
 ## Schedule, December 27 to January 4 (complete; locked with Austin's "everything should be planned out")
 
