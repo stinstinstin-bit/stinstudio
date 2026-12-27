@@ -57,21 +57,33 @@ fn load(c: &Class, state: Option<&[u8]>, sr: f32, block: usize) -> Result<(Live,
 struct Audio {
     finite: bool,
     peak: f32,
+    /// When the output first passed −60 dBFS.
+    first_ms: Option<f64>,
+    /// An effect: the largest difference between its output and the test signal, delayed by the
+    /// latency it reports.
+    change: f32,
     mean_us: f64,
     max_us: f64,
 }
 
-/// `secs` of audio through `live`: a sine-plus-noise signal into an effect, a held C major
-/// chord (released halfway) into an instrument.
-fn play(live: &mut Live, sr: f32, block: usize, secs: f32) -> Audio {
-    let ctx = ProcessCtx { sample_rate: sr, bpm: 120.0, beat: 0.0, playing: true };
+/// Middle C alone: what a musician tries first.
+const NOTE: &[u8] = &[60];
+const CHORD: &[u8] = &[48, 60, 64, 67];
+
+/// `secs` of audio through `live`: a sine-plus-noise signal into an effect, `keys` (released
+/// halfway) into an instrument. `latency`: the samples the effect says it delays by.
+fn play(live: &mut Live, sr: f32, block: usize, secs: f32, keys: &[u8], latency: usize) -> Audio {
     let (mut l, mut r) = (vec![0f32; block], vec![0f32; block]);
     let blocks = ((secs * sr) as usize / block).max(4);
     let mut seed = 0x2545_f491_u32;
     let (mut finite, mut peak, mut times) = (true, 0f32, Vec::with_capacity(blocks));
-    let chord = [48u8, 60, 64, 67];
+    let (mut first_ms, mut change) = (None, 0f32);
+    let mut input: Vec<(f32, f32)> = Vec::with_capacity(blocks * block);
     for b in 0..blocks {
-        let t0 = Instant::now();
+        // the song moves on: a tempo-synced effect (a gate, a time warp) follows the position
+        let beat = (b * block) as f64 / f64::from(sr) * 2.0;
+        let ctx = ProcessCtx { sample_rate: sr, bpm: 120.0, beat, playing: true };
+        let mut t0 = Instant::now();
         match live {
             Live::Fx(p) => {
                 for i in 0..block {
@@ -83,18 +95,18 @@ fn play(live: &mut Live, sr: f32, block: usize, secs: f32) -> Audio {
                     l[i] = (t * 220.0 * std::f32::consts::TAU).sin() * 0.3 + noise;
                     r[i] = (t * 330.0 * std::f32::consts::TAU).sin() * 0.3 - noise;
                 }
+                input.extend(l.iter().copied().zip(r.iter().copied()));
+                t0 = Instant::now();
                 p.process(&mut l, &mut r, &ctx);
             }
             Live::Inst(inst) => {
                 let events: Vec<InstEvent> = if b == 0 {
-                    chord
-                        .iter()
+                    keys.iter()
                         .enumerate()
                         .map(|(n, &key)| InstEvent { offset: 0, msg: InstMsg::NoteOn { key, vel: 0.8, id: n as i32 + 1, tuning: 0.0 } })
                         .collect()
                 } else if b == blocks / 2 {
-                    chord
-                        .iter()
+                    keys.iter()
                         .enumerate()
                         .map(|(n, &key)| InstEvent { offset: 0, msg: InstMsg::NoteOff { key, id: n as i32 + 1 } })
                         .collect()
@@ -112,13 +124,22 @@ fn play(live: &mut Live, sr: f32, block: usize, secs: f32) -> Audio {
                 peak = peak.max(v.abs());
             }
         }
+        for i in 0..block {
+            let at = b * block + i;
+            if first_ms.is_none() && l[i].abs().max(r[i].abs()) > 1e-3 {
+                first_ms = Some(at as f64 / f64::from(sr) * 1e3);
+            }
+            if let Some((x, y)) = at.checked_sub(latency).and_then(|k| input.get(k)) {
+                change = change.max((l[i] - x).abs()).max((r[i] - y).abs());
+            }
+        }
     }
     // the first blocks pay for lazy setup; time the steady state
     let steady = &times[times.len().min(8)..];
     let steady = if steady.is_empty() { &times[..] } else { steady };
     let mean_us = steady.iter().sum::<f64>() / steady.len() as f64;
     let max_us = steady.iter().cloned().fold(0.0, f64::max);
-    Audio { finite, peak, mean_us, max_us }
+    Audio { finite, peak, first_ms, change, mean_us, max_us }
 }
 
 fn round1(v: f64) -> f64 {
@@ -142,7 +163,16 @@ pub fn run(args: &Args) {
     let idle = |for_: Duration| pump(&rx, &lp, for_);
     let primary = scan_and_load(args, &idle);
     if let Some((class, handle, live)) = primary {
-        editor_checks(args, &class, &handle, &windows, &rx, &lp);
+        if args.no_editor {
+            let has = if handle.has_editor() {
+                "has its own window"
+            } else {
+                "no window of its own: StinStudio shows its generic parameter view"
+            };
+            emit(check("editor", true, &format!("not opened (--no-editor); {has}")));
+        } else {
+            editor_checks(args, &class, &handle, &windows, &rx, &lp);
+        }
         stage("teardown");
         // the processor lives while the editor is open, as in StinStudio
         drop(live);
@@ -220,7 +250,10 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
             Ok((mut live, handle)) => {
                 loaded_ms.push(t.elapsed().as_secs_f64() * 1e3);
                 stage("audio");
-                audio.push((c.info.name.clone(), play(&mut live, SR, BLOCK, 2.0)));
+                // an instrument: one held note as it loads, then the chord (its time and its peak)
+                let latency = handle.latency();
+                let note = c.instrument.then(|| play(&mut live, SR, BLOCK, 2.0, NOTE, latency));
+                audio.push((c.info.name.clone(), play(&mut live, SR, BLOCK, 2.0, CHORD, latency), note));
                 if n == 0 {
                     primary = Some((live, handle));
                 }
@@ -236,20 +269,33 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
     inst["metrics"] = json!({ "instantiate_ms": round1(loaded_ms[0]) });
     emit(inst);
 
-    let broken: Vec<&str> = audio.iter().filter(|(_, a)| !a.finite).map(|(n, _)| n.as_str()).collect();
-    let (_, main) = &audio[0];
+    let broken: Vec<&str> =
+        audio.iter().filter(|(_, a, note)| !a.finite || note.as_ref().is_some_and(|n| !n.finite)).map(|(n, ..)| n.as_str()).collect();
+    let (_, main, note) = &audio[0];
     let period_us = BLOCK as f64 / SR as f64 * 1e6;
-    let metrics = json!({
+    let mut metrics = json!({
         "output_peak": (main.peak as f64 * 1000.0).round() / 1000.0,
         "block_us_mean": round1(main.mean_us),
         "block_us_max": round1(main.max_us),
         "cpu_pct": round1(main.mean_us / period_us * 100.0),
     });
+    match note {
+        Some(n) => {
+            metrics["note_peak"] = json!((n.peak as f64 * 1000.0).round() / 1000.0);
+            metrics["note_first_ms"] = json!(n.first_ms.map(round1));
+        }
+        None => metrics["change"] = json!((main.change as f64 * 10_000.0).round() / 10_000.0),
+    }
+    let sounds = note.as_ref().unwrap_or(main).peak >= 1e-3;
     let mut a = if !broken.is_empty() {
         check("audio", false, &format!("non-finite output (NaN or infinity) from {}", broken.join(", ")))
-    } else if main.peak < 1e-4 {
-        let what = if classes[0].instrument { "a held chord" } else { "a test signal" };
+    } else if !sounds {
+        let what = if classes[0].instrument { "a held note" } else { "a test signal" };
         warn("audio", &format!("{} stays silent for {what} with its default settings", classes[0].info.name))
+    } else if let Some(n) = note.as_ref().filter(|n| n.peak > 1.0) {
+        warn("audio", &format!("one held note peaks at {:.2}, above full scale, with its default settings", n.peak))
+    } else if note.is_none() && main.change < 1e-4 {
+        warn("audio", "passes the test signal unchanged with its default settings")
     } else {
         check(
             "audio",
@@ -268,7 +314,7 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
     for (sr, block) in [(44_100.0, 64), (96_000.0, 1024)] {
         match load(c, None, sr, block) {
             Ok((mut live, _h)) => {
-                if !play(&mut live, sr, block, 0.5).finite {
+                if !play(&mut live, sr, block, 0.5, CHORD, 0).finite {
                     bad.push(format!("non-finite output at {sr} Hz / {block}"));
                 }
                 idle(IDLE);
@@ -285,7 +331,7 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
     for p in params.iter().filter(|p| p.value > 0.0 && p.value < 1.0).take(8) {
         let _ = handle.set_param(p.id, if p.value < 0.5 { p.value + 0.3 } else { p.value - 0.3 });
     }
-    play(&mut live, SR, BLOCK, 0.1); // the changes reach the processor
+    play(&mut live, SR, BLOCK, 0.1, CHORD, 0); // the changes reach the processor
     let now = handle.params();
     let moved: Vec<&wave_vst3::ParamInfo> =
         now.iter().zip(&params).filter(|(n, p)| n.id == p.id && (n.value - p.value).abs() > 1e-3).map(|(n, _)| n).collect();
@@ -295,8 +341,9 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
         Err(e) => emit(check("state", false, &format!("saving its state failed: {e}"))),
         Ok(state) => match load(c, Some(&state), SR, BLOCK) {
             Err(e) => emit(check("state", false, &format!("its saved state does not load back: {e}"))),
-            Ok((_live, restored)) => {
+            Ok((mut again_live, restored)) => {
                 idle(IDLE);
+                let (was, is) = (play(&mut live, SR, BLOCK, 1.0, NOTE, 0), play(&mut again_live, SR, BLOCK, 1.0, NOTE, 0));
                 let again = restored.params();
                 // what the musician sees: a stepped parameter (a choice, a count) snaps to its step
                 // when restored, so its normalized value may move while its text does not
@@ -329,7 +376,13 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
                 let what = if moved.is_empty() { "parameters".to_string() } else { format!("changed parameters (of {})", params.len()) };
                 // one stray value (a plugin may keep a view setting such as the edited scene out of
                 // its saved sound) is noted; more than a quarter is a restore that does not work
-                let mut s = if differ * 4 > expect.len() {
+                let mut s = if was.peak >= 1e-3 && !(is.finite && is.peak >= 1e-3) {
+                    check(
+                        "state",
+                        false,
+                        &format!("it sounded before saving (peak {:.3}) and not after loading ({:.3})", was.peak, is.peak),
+                    )
+                } else if differ * 4 > expect.len() {
                     warn(
                         "state",
                         &format!(
@@ -354,6 +407,10 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
                     check("state", true, &format!("{} bytes; {} {what} restore", state.len(), expect.len()))
                 };
                 s["metrics"] = json!({ "params": params.len(), "state_bytes": state.len() });
+                if !c.instrument {
+                    // an effect that is neutral as it loads must do something once it is set
+                    s["metrics"]["change_when_set"] = json!((f64::from(was.change) * 10_000.0).round() / 10_000.0);
+                }
                 emit(s);
             }
         },
