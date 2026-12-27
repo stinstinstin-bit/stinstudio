@@ -1,53 +1,67 @@
-// Auto mix and master: the mix assistant's one button (engine automix.rs, the `auto_mix`
-// action) followed by the Master assistant (`masterListen`) on the master's Master effect, put
-// there first when it has none. Nothing of its own: the assistant's fixes, the strip EQ, the
-// faders and the Master. Before / After steps back and forth over what it did with undo and
-// redo, while nothing else has changed since.
-import { createSignal } from 'solid-js';
+// Auto mix and master: the one button that finishes a song. The mix assistant's `auto_mix` (engine
+// automix.rs) followed by the Master assistant (`masterListen`) on the master's Master effect, put there
+// first when it has none. The steps are then folded into one, so one Ctrl+Z takes all of it back and the
+// Amount knob can play any share of it; Before / After is state/compare.ts.
+import { createSignal } from '../lib/reactive';
 import { be } from '../api/backend';
-import { t } from '../lib/i18n';
+import type { Insert, MasterListen } from '../api/types';
+import { cutsByHz, mixOps, mixReport, type MixReport } from '../lib/autoMix';
+import { t, tName } from '../lib/i18n';
 import { newFx } from '../lib/presets';
-import { masterListen, redo, undo } from './actions';
-import { commit, enqueue, resync } from './edit';
-import { allocId, S } from './store';
-import { say } from './ui';
+import { masterListen } from './actions';
+import { beforeLufs, compareSide, endCompare, offerCompare } from './compare';
+import { acceptReply, commit, enqueue, projectRevision, resync } from './edit';
+import { allocId, plain, S } from './store';
+import { openMenu, say } from './ui';
 
+interface Mix { before: Insert[]; after: Insert[]; report: MixReport; listen: MasterListen | null; amount: number }
 const [busy, setBusy] = createSignal(false);
-/** What Before / After can switch: the undo steps auto mix made and the revisions it left. */
-const [ab, setAb] = createSignal<{ steps: number; after: number; before: number | null; showing: 'after' | 'before' } | null>(null);
+const [mix, setMix] = createSignal<Mix | null>(null);
 export { busy as autoMixBusy };
 
-/** Before / After is on offer while the song is just as auto mix left it (or as it was before). */
-export const autoMixAB = () => {
-  const a = ab();
-  if (!a) return null;
-  const at = a.showing === 'after' ? a.after : a.before;
-  return at === S.revision ? a.showing : null;
-};
+/** What auto mix did, while the song is just as it left it (or as it was before, when comparing). */
+export const autoMixResult = () => (compareSide('mix') ? mix() : null);
+
+/** Undoes `steps` steps, unless something else was edited after revision `rev`. */
+async function takeBack(steps: number, rev: number): Promise<boolean> {
+  const dto = await enqueue(async () => {
+    if (projectRevision() !== rev) return null;
+    let d = null;
+    for (let i = 0; i < steps; i++) d = await be().undo();
+    return d;
+  });
+  if (dto) acceptReply(dto);
+  return dto != null;
+}
 
 export async function autoMix() {
   if (busy()) return;
   if (!S.project.clips.length) { say(t('c.am.empty')); return; }
-  setBusy(true); setAb(null);
+  setBusy(true); endCompare(); setMix(null);
   say(t('c.am.listening'));
   try {
+    await enqueue(async () => {}); // every edit made so far has reached the engine
+    const before = plain(S.project.inserts), rev0 = projectRevision();
+    let rev = rev0, steps = 0;
     const r = await enqueue(() => be().mixAssist('auto_mix', { label: t('c.am.op') }));
+    if (typeof r.revision === 'number') { rev = r.revision; steps++; }
     await resync();
-    let steps = r.revision == null ? 0 : 1;
     // the Master assistant on the master's Master (one is put there when it has none)
     const master = S.project.inserts.find(m => m.id === 0);
     let fx = master?.fx.find(f => f.type === 'master');
-    if (!fx && S.catalog && master) {
+    if (!fx && S.catalog && master && S.revision === rev) {
       fx = newFx(S.catalog, allocId(), 'master', S.project.bpm);
-      await commit([{ op: 'putFx', insertId: 0, fx }], t('c.am.addMaster'));
-      steps++;
+      if (await commit([{ op: 'putFx', insertId: 0, fx }], t('c.am.addMaster'))) { steps++; rev = projectRevision(); }
     }
-    const before = S.revision;
-    if (fx) await masterListen(fx.id);
-    if (S.revision !== before) steps++;
-    const n = (k: string) => (Array.isArray(r[k]) ? (r[k] as unknown[]).length : 0);
-    say(t('c.am.done', { fixed: n('fixed'), levelled: n('levelled'), cut: n('lowCut') }));
-    if (steps) setAb({ steps, after: S.revision, before: null, showing: 'after' });
+    const done = fx ? await masterListen(fx.id) : null;
+    if (done) { steps++; rev = done.revision; }
+    const m: Mix = { before, after: plain(S.project.inserts), report: mixReport(r), listen: done?.listen ?? null, amount: 1 };
+    const ops = mixOps(m.before, m.after, 1);
+    if (!ops.length) { say(t('c.am.nothing')); return; }
+    // an edit made while it listened, or a master that could not finish: the steps stay as they are
+    const clean = rev - rev0 === steps && S.revision === rev && await takeBack(steps, rev);
+    if (clean && await commit(ops, t('c.am.op'))) { await resync(); setMix(m); offerCompare('mix'); }
+    say(t(done ? 'c.am.done' : 'c.am.doneNoMaster', { fixed: m.report.fixed.length, levelled: m.report.levelled.length, cut: m.report.lowCut.length }));
   } catch (e) {
     say(t('c.am.failed', { why: String((e as Error)?.message ?? e).replace(/^Error: /, '') }));
     void resync();
@@ -56,13 +70,33 @@ export async function autoMix() {
   }
 }
 
-/** Switches between the song before auto mix and after it. */
-export async function autoMixToggle() {
-  const a = ab();
-  if (!a || !autoMixAB()) return;
-  const back = a.showing === 'after';
-  for (let i = 0; i < a.steps; i++) await (back ? undo() : redo());
-  // undo and redo move the revision on: what each side is now is where it was left
-  setAb({ ...a, showing: back ? 'before' : 'after', before: back ? S.revision : a.before, after: back ? a.after : S.revision });
-  say(t(back ? 'c.am.before' : 'c.am.after'));
+/** How much of the mix is applied, 0.1..1: its one step is taken back and put again at that share. */
+export async function setAutoMixAmount(v: number) {
+  const m = autoMixResult(), amount = Math.min(1, Math.max(0.1, Math.round(v * 100) / 100));
+  if (!m || busy() || compareSide('mix') !== 'after' || amount === m.amount) return;
+  setBusy(true);
+  try {
+    const lufs = beforeLufs();
+    if (!await takeBack(1, S.revision)) return;
+    if (await commit(mixOps(m.before, m.after, amount), t('c.am.op'))) {
+      await resync();
+      setMix({ ...m, amount }); offerCompare('mix', lufs);
+    }
+  } finally { setBusy(false); }
+}
+
+/** What changed and why, a line each. */
+export function autoMixLines(m: Pick<Mix, 'report' | 'listen' | 'amount'>): string[] {
+  const { report: r, amount, listen: l } = m, n1 = (x: number) => x.toFixed(1);
+  return [
+    ...r.fixed.map(x => t('c.am.l.fixed', { a: tName(x.masker), b: tName(x.protect) })),
+    ...r.levelled.map(x => t(x.db < 0 ? 'c.am.l.down' : 'c.am.l.up', { a: tName(x.name), db: n1(Math.abs(x.db) * amount) })),
+    ...cutsByHz(r).map(x => t('c.am.l.cut', { names: x.names.map(tName).join(', '), hz: Math.round(x.hz) })),
+    ...(l ? [t(amount >= 1 ? 'c.am.l.master' : 'c.am.l.masterPart', { from: n1(l.inLufs), to: n1(l.outLufs), pct: Math.round(amount * 100) })] : []),
+  ];
+}
+export function openAutoMixLines(x: number, y: number) {
+  const m = autoMixResult(); if (!m) return;
+  const lines = autoMixLines(m);
+  openMenu(x, y, [{ t: 'title', label: t('c.am.what') }, ...lines.map(label => ({ t: 'sec' as const, label }))], 60 + lines.length * 28);
 }

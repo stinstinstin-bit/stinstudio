@@ -1900,6 +1900,22 @@ select option { background: var(--bg4); color: var(--fg); }
 .buildgap { position: absolute; right: 2px; top: 0; bottom: 0; background: var(--shadow); }
 .buildedge { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; cursor: ew-resize; background: var(--curve); }
 
+/* the guide's line over the Playlist (views/SongGuide.tsx) and auto mix's result, also in the Mixer's title bar */
+.sguide { flex: none; display: flex; align-items: center; gap: var(--s2); min-width: 0; height: 36px; box-sizing: border-box; padding: 0 var(--s2); background: var(--bg1); border-bottom: 1px solid var(--sep); }
+.sguide .smallbtn, .amres .smallbtn, .cmpseg { flex: none; }
+.sgtext { flex: 0 1 auto; min-width: 0; margin-right: var(--s1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px/20px var(--sans); color: var(--fg); }
+.cmpseg > button { width: auto; padding: 0 var(--s2); font: 500 12px var(--sans); }
+.cmpseg > button.on { background: var(--on-bg); color: var(--fg-hi); box-shadow: inset 0 0 0 1px var(--blue); }
+.amres { flex: none; display: flex; align-items: center; gap: var(--s2); }
+.amknob { display: flex; }
+.amknob.off { opacity: .45; }
+/* clash markers (views/ClashMarkers.tsx): a strip under the ruler, a mark on the lanes the two sounds play on */
+.clash { position: absolute; z-index: 2; box-sizing: border-box; padding: 0 var(--s2); display: flex; align-items: center; overflow: clip; border: 1px solid var(--amber); border-radius: var(--control-radius); background: color-mix(in srgb, var(--amber) 14%, var(--bg1)); color: var(--fg); font: 500 12px var(--sans); cursor: pointer; }
+.clash > span { position: sticky; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clash:hover { background: color-mix(in srgb, var(--amber) 26%, var(--bg1)); }
+.clash.old { border-style: dashed; color: var(--fg4); }
+.clashlane { position: absolute; box-sizing: border-box; border-top: 2px solid var(--amber); background: color-mix(in srgb, var(--amber) 7%, transparent); pointer-events: none; }
+
 /* synth page in the channel window (views/SynthPanel.tsx): horizontal 2:1 studio layout */
 .syn { display: flex; flex-direction: column; background: var(--bg2); }
 .syn-top { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--bg3); }
