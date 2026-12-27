@@ -327,6 +327,17 @@ can do with FL's manual, and make the picture as clear and as draggable as FL's 
 | Patcher | Rack | Compare |
 | Wave Candy | Analyzer, Lens | Compare |
 
+**Narrowed by Austin the same day:** they do not use FL; "the most important ones, and without redundancy, the look,
+everything". So: one strong tool per job in the main list, all with the new look and a display like the Limiter's. A second
+tool for the same job goes under "More" (songs that use it still open and sound the same; nothing is deleted without a yes),
+unless it does something the first cannot: then that goes into the first. Work in this order:
+
+1. Pitch Correct, 2. Equalizer, 3. Compressor, 4. Limiter (done), 5. Reverb, 6. Delay, 7. Saturator, 8. Multiband,
+9. De-esser, 10. Gate, 11. Warp (time and volume curves drawn by hand), 12. Loud (new: one knob, four characters),
+13. Filter, 14. Chorus and Phaser, 15. Stereo, 16. Master. Instruments: Vertex, Pulse (drums), Chop (samples), Keys.
+
+- [ ] The main list shows only these; "More" holds the rest; the search finds both.
+- [ ] Compare against the table above only for these; the rest of the table is reference.
 - [ ] Every FL plugin name typed in the search finds ours (missing today: Soundgoodizer, WaveShaper, Transient Processor, Edison,
       Slicex, FPC, Luxeverb, Distructor, Fast Dist, Hyper Chorus).
 
