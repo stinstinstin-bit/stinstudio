@@ -122,8 +122,8 @@ One of each thing unless a second is specifically needed. Extend what exists ins
       clashes, low end and loudness. Extend it, build no second one. It must handle vocals over a loud beat, 808 against kick,
       harshness and width; say in plain words what it changed and why; offer one amount knob and before/after at equal
       loudness; keep the beat's punch and intended distortion. Test on finished songs in these styles; Austin judges.
-- [ ] **Better keys.** Pianos, electric pianos, bells, choirs and dark keys that sound recorded, not cheap. Listen-test by
-      measurement and by Austin; replace weak ones. (If Austin meant the piano-roll keys or shortcuts, do that instead: ask.)
+- [ ] **Keys: quick check only** (Austin: possibly a typo). During the plugin checks, replace a piano or key sound only if it is
+      clearly weak. No separate project.
 - [ ] **Looks designed, not generated.** One spacing scale, one type scale, one knob, one panel style; aligned edges, nothing
       cramped or cut off, no random glows, gradients or colours, no filler text. Review every plugin window side by side
       as one set and fix the outliers. Motion is quick and only where it helps.
