@@ -29,6 +29,12 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 - End each sitting with: work committed, items ticked, a log line, and one plain message saying what is done, what is next
   and when the limit resets. Never
   restart while waiting on a decision only Austin can make, unless other steps can go on.
+- Never start over. Commit small working pieces, at least about every 30 minutes, not only finished steps. When stopping
+  mid-step, write in the log exactly where: file, what works, what fails, the next move. The next sitting begins there and
+  does not re-read or re-check what the log says is done.
+- Before a long command check disk space (a release build needs about 11 GB free; clearing `target/debug/incremental` is
+  safe) and that enough usage is left to act on its result. Run long ones in the background and keep working.
+- If the same fix fails twice, stop repeating it: write down what was learned, take another approach or go on to the next item.
 - One commit per ticked step, so a stop loses nothing.
 - Before building anything, spend one search on what already exists; fill gaps only.
 - While working run only the tests of the files touched. The full run (`full.sh` steps: clippy, fmt, all Rust tests, doc
