@@ -298,6 +298,10 @@ and transport profiles. Not tried with a real keyboard in this build.
       whatever is selected (Vertex's macros, an effect's big knobs), faders the mixer; play, stop, record and loop buttons;
       pitch and mod wheels, sustain, aftertouch, octave and transpose; splits and several keyboards at once. Knobs pick up
       without a jump. A small picture of the keyboard shows what each part does now, and any part can be changed by touching it.
+- [ ] Nothing plugged in: everything is still playable and recordable. The Mac's own keys play notes and drums, the trackpad
+      plays pitch and expression (both exist: typingKeys, TrackPad), a piano and pads on screen can be clicked; one visible
+      button turns it on, and it never types into a text field or blocks a shortcut without saying so. The Mac's own
+      microphone works for a vocal. Plugging something in takes over by itself, unplugging falls back.
 - [ ] January 3: Austin tries their own keyboard in the real app.
 
 ## External inputs (Austin, 2026-12-27: "if i have external inputs they should be able to be implemented")
