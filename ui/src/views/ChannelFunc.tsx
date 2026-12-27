@@ -10,6 +10,7 @@ import { chanFuncDefault, RATES, type ChanFunc, type Channel, type ChordFx, type
 import { clamp } from '../lib/format';
 import { t, type TranslationKey } from '../lib/i18n';
 import { CHORD_NOTES_MAX, CHORD_PRESETS, CHORD_SEMI_MAX, chordFx, chordFxDefault, chordPresetOf, freeSemi, keysPickSounds, presetChord, scaleFxDefault, snapKey, usedNotes } from '../lib/noteFx';
+import { slideOn, slides } from '../lib/slideBass';
 import { SCALES } from '../lib/pattern';
 import { NOTE_NAMES, noteName } from '../lib/pitch';
 import { commit, Gesture, wheelEdit } from '../state/edit';
@@ -69,7 +70,7 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
   );
 
   const QUICK: { id: string; label: TranslationKey; tip: TranslationKey; patch: () => Partial<ChanFunc>; on: () => boolean }[] = [
-    { id: 'slide', label: 'b.fq.slide', tip: glides() ? 'b.fq.slideTip' : 'b.fq.monoTip', patch: () => ({ mono: true, glide: glides() ? 180 : f().glide }), on: () => f().mono },
+    { id: 'slide', label: 'b.fq.slide', tip: glides() ? 'b.fq.slideTip' : 'b.fq.monoTip', patch: () => (glides() ? slideOn(f()) : { mono: true }), on: () => (glides() ? slides(c()) : f().mono) },
     { id: 'arp', label: 'b.fq.arp', tip: 'b.fq.arpTip', patch: () => ({ arp: { mode: 1, rate: 6, range: 1, gate: 0.5 } }), on: () => f().arp.mode === 1 && f().arp.rate === 6 },
     { id: 'echo', label: 'b.fq.echo', tip: 'b.fq.echoTip', patch: () => ({ echo: { on: true, times: 3, rate: 5, fade: 0.5 } }), on: () => f().echo.on },
     { id: 'shuffle', label: 'b.fq.shuffle', tip: 'b.fq.shuffleTip', patch: () => ({ swing: 0.55 }), on: () => f().swing > 0 },

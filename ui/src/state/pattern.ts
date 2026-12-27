@@ -21,6 +21,7 @@ import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECH
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { listedPatterns } from '../lib/instrumentTracks';
+import { asTrackSound, swapFunc } from '../lib/slideBass';
 import { withQuantize } from '../lib/feel';
 import { barOf, barsText, burnChannelLoop, loopModeOf, cloneNotes, copyPattern, fitAutoLoops, laneFieldsOf, loops16Of, loopStepsOf, notesText, setChannelLoop, setLaneRate, setLoopMode, stepsOf } from '../lib/pattern';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
@@ -655,6 +656,9 @@ export function automationLostOnReplace(c: Channel, made: Channel): number {
   };
   return (S.project.automations ?? []).filter(a => lost(a.target)).length + (S.project.ccMaps ?? []).filter(m => lost(m.target)).length;
 }
+/** Whether a Playlist track plays channel `id`. */
+const isTrackSound = (id: Id) => S.project.tracks.some(x => x.instrument === id);
+const sourceOf = (c: Channel) => (c.kind === 'sample' ? S.project.sources.find(s => s.id === c.source) : undefined);
 /**
  * FL "Replace": the channel plays another instrument. Its notes, level, pan, mute/solo, mixer
  * routing and colour stay; the name and the root key come from the new instrument. One undo step.
@@ -662,7 +666,8 @@ export function automationLostOnReplace(c: Channel, made: Channel): number {
 export function replaceChannel(c: Channel, pick: InstrumentPick) {
   const fresh = makeChannel(c.id, pick); if (!fresh) return;
   const keep = { id: c.id, color: c.color, vol: c.vol, pan: c.pan, mute: c.mute, solo: c.solo, insert: c.insert, ...(c.group ? { group: c.group } : {}) };
-  commit([{ op: 'putChannel', channel: { ...fresh, ...keep } }], t('b.st.replaceCh'));
+  const next = { ...fresh, ...keep } as Channel;
+  commit([{ op: 'putChannel', channel: isTrackSound(c.id) ? asTrackSound(next, sourceOf(next)) : next }], t('b.st.replaceCh'));
   say(t('b.st.replacedCh', { from: c.name, to: fresh.name }));
 }
 /** An audio file to make a sampler of: a library file (which may know its root key) or a path dropped from disk. */
@@ -693,7 +698,9 @@ export function replaceWithSource(c: Channel, id: Id, root?: number) {
   if (!src) return;
   if (live.kind === 'sample') {
     if (live.source === id) return;
-    commit([chanOp(live, { source: id, name: src.name, root: root ?? live.root } as Partial<Channel>)], t('b.cw.changeSample'));
+    const patch = { source: id, name: src.name, root: root ?? live.root } as Partial<Channel>;
+    const func = isTrackSound(live.id) ? swapFunc(plain(live), sourceOf(live), { ...plain(live), ...patch } as Channel, src) : undefined;
+    commit([chanOp(live, func ? { ...patch, func } : patch)], t('b.cw.changeSample'));
     say(t('b.st.replacedCh', { from: live.name, to: src.name }));
   } else replaceChannel(live, { kind: 'sample', source: id, root });
 }

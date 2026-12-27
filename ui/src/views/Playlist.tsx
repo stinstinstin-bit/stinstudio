@@ -35,8 +35,9 @@ import { closeMenu, openGradient, openMenu, openRename, revealReq, say, setU, U,
 import { clipToSlot, dropOnSession, overridden, springAt, springStop } from '../state/session';
 import { growClipPattern, ownCopies, ownPieces, trackInstrument } from '../lib/instrumentTracks';
 import { openNoteClip } from '../state/instrumentTracks';
+import { isSlideBass, slideOff, slideOn, slides } from '../lib/slideBass';
 import { keyAtY, laneKey, LaneGesture, laneNotes, laneRows, rowBox, type LaneNote, type LaneRows, type NewNote } from '../lib/timelineNotes';
-import { audition, selectChannel } from '../state/pattern';
+import { audition, chanOp, selectChannel } from '../state/pattern';
 import { noteName } from '../lib/pitch';
 import { toggleChannelWindow } from './ChannelWindow';
 import { showInsert } from '../state/mixView';
@@ -170,7 +171,7 @@ function sameDrawnTrack(a: Track | undefined, b: Track): boolean {
 }
 /** Same for a channel: pattern clips show its notes' rows (kind, root) and an icon (name, instrument), not its knobs. */
 function sameDrawnChannel(a: Channel | undefined, b: Channel): boolean {
-  return !!a && a.name === b.name && a.kind === b.kind && a.root === b.root && (a.kind !== 'sample' || (b.kind === 'sample' && a.source === b.source));
+  return !!a && a.name === b.name && a.kind === b.kind && a.root === b.root && slides(a) === slides(b) && a.func?.glide === b.func?.glide && (a.kind !== 'sample' || (b.kind === 'sample' && a.source === b.source));
 }
 
 /** `cb`: a comp region boundary (`bnd` = its index in `boundaries(comp.regions)`). */
@@ -1039,6 +1040,7 @@ export function Playlist() {
     }
     return null;
   }
+  let slideHinted = false;
   const drawing = () => U.tool === 'draw' || U.tool === 'paint';
   /** The cursor over a note lane, or null when the clips under it decide. */
   function noteHover(p: ReturnType<typeof pt>): string | null {
@@ -1046,6 +1048,8 @@ export function Playlist() {
     const L = noteLane(p); if (!L) return null;
     const on = noteAt(L, p.x);
     if (U.tool === 'erase') return null;
+    // the first time the pointer is on a note that can slide: how to turn that on or off
+    if (on && !L.rows.hits && !slideHinted) { slideHinted = true; say(tl('a.pl.noteSlideHint')); }
     return on ? (on.edge ? 'ew-resize' : 'move') : drawing() ? 'crosshair' : null;
   }
   const barAt = (beat: number) => {
@@ -1138,7 +1142,17 @@ export function Playlist() {
       const { step: _s, len: _l, ...rest } = n.note;
       g.show({ remove: [n], add: [{ beat, len: n.note.len / 4, note: key === n.key ? rest : { ...rest, p: key } }] });
       say(noteSay(key, beat, L.rows.hits));
-    }, () => g?.end(), 'move', { x: true });
+    }, () => { if (g) g.end(); else if (e.altKey) toggleSlide(L); }, 'move', { x: true });
+  }
+
+  /** Alt+click on a note (a press that does not move it): its track's overlapping notes slide, or no longer do. */
+  function toggleSlide(L: NonNullable<ReturnType<typeof noteLane>>) {
+    const c = chanById(trackInstrument(S.project, L.ti)!);
+    if (!c || L.rows.hits) return;
+    if (c.kind === 'plugin') return say(tl('b.pr.slideNoPlugin'));
+    const on = !slides(c), f = plain(c.func), src = c.kind === 'sample' ? S.project.sources.find(s => s.id === c.source) : undefined;
+    commit([chanOp(c, { func: on ? slideOn(f) : slideOff(f, isSlideBass(c, src)) })], tl('a.pl.noteSlide'));
+    say(tl(on ? 'a.pl.noteSlideOn' : 'a.pl.noteSlideOff'));
   }
 
   function stretchNote(e: PointerEvent, L: NonNullable<ReturnType<typeof noteLane>>, n: LaneNote) {
@@ -1152,7 +1166,7 @@ export function Playlist() {
       const { step: _s, len: _l, ...rest } = n.note;
       g.show({ remove: [n], add: [{ beat: n.beat, len, note: rest }] });
       say(tl('a.pl.noteLen', { n: len.toFixed(2) }));
-    }, () => g?.end(), 'ew-resize', { x: true });
+    }, () => { if (g) g.end(); else if (e.altKey) toggleSlide(L); }, 'ew-resize', { x: true });
   }
 
   function velocityNote(e: PointerEvent, L: NonNullable<ReturnType<typeof noteLane>>, n: LaneNote) {
