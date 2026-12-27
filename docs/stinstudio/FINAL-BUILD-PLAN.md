@@ -325,6 +325,17 @@ The MIDI keyboard comes first (section above); then audio. Today: one input devi
 - [ ] Hardware synth: notes out over MIDI, its sound back in on a track, lined up by a measured round trip.
 - [ ] Tested with a simulated 8-input device; January 3 with what Austin has.
 
+## Obvious, and nothing forced (Austin, 2026-12-27: "make everything obvious and no handicaps forced")
+
+A rule for every screen, checked on January 2:
+
+- Obvious: the main thing to do on each screen is visible and named in plain words, with no feature reachable only by a hidden key
+  or a right click. Each switch says what it is doing now.
+- Nothing forced: help is an offer. Scale lock, No wrong notes, snap, count-in, autotune, quantize, level check, auto mix, the guide and
+  hints are off or one visible click to turn off, are remembered, and never change what was played or sung without being asked.
+- Defaults play what the hands do: every note free, takes stored dry, no automatic correction. Full controls are never locked away
+  behind a beginner mode; "Advanced" opens in one click and stays open once opened.
+
 ## No waste (Austin, 2026-12-27)
 
 One worker per file; helpers only for work that shares no files, 3 at most, each with a finish line. Look in the code before building:
