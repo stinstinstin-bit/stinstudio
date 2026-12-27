@@ -388,6 +388,11 @@ Before writing any tool: 1. is it in the app already; 2. does a free, open one e
 an AGPL app and lets songs be released; 3. only then write it. Note the find, its license and the choice here. When Austin describes
 something they saw online, find out which one it is and take it as the model. Downloads and new bundled parts need their yes.
 
+What may not be bundled gets a link instead, as the original app did: a short list "Free plugins for your Mac", each tried on this Mac
+(Apple chip, VST3 or CLAP), downloaded from its maker's own page, with its price and license in plain words. The old shop was
+removed because 50 of its 54 entries had no Mac version; its installer code (app/src/plugin_store.rs) is still there to reuse. A link
+that stops working hides itself. No two entries for one job, none for a job the app already does well.
+
 First thing after the reset, one search round for everything still to be built:
 
 | To build | Look for | Known so far |
