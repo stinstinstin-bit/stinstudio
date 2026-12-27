@@ -26,6 +26,11 @@
 //! * Slots change when their parameter changes (automation with Hold points, or a click):
 //!   at once, or at the next 1/16 … bar (Trigger sync; a change that arrives within 1/32 beat
 //!   after a boundary counts as on it). One-shot plays a slot for one bar, then slot 1.
+//! * MIDI keys (`Processor::note_events`: what is played into the insert the effect is keyed to,
+//!   live or from a pattern): 16 keys from First key pick the time slots, the next 16 the volume
+//!   slots, at the note's sample and through Trigger sync. Switch: a key picks a slot and it
+//!   stays. While held: the slot plays while its key is down (the last one pressed wins), then
+//!   the parameter's slot is back.
 //! * Hold: Last bar loops the bar before the current one, Next bar records the coming bar
 //!   and loops it; the buffer stops writing while it loops (so the bar survives), the volume
 //!   map keeps playing. After a hold the buffer starts empty again.
@@ -56,7 +61,9 @@ pub mod idx {
     pub const ATTACK: usize = 12;
     pub const DC: usize = 13;
     pub const LEN: usize = 14;
-    pub const COUNT: usize = 15;
+    pub const KEYS: usize = 15;
+    pub const KEYLO: usize = 16;
+    pub const COUNT: usize = 17;
 }
 
 pub const SLOT_NAMES: [&str; 16] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"];
@@ -67,6 +74,13 @@ pub const POSITIONS: [&str; 2] = ["Song", "Trigger"];
 pub const LENGTHS: [&str; 5] = ["1/4", "1/2", "1 takt", "2 takty", "4 takty"];
 pub const LENGTH_BEATS: [f64; 5] = [1.0, 2.0, 4.0, 8.0, 16.0];
 pub const HOLDS: [&str; 3] = ["Off", "Poprzedni takt", "Następny takt"];
+/// What MIDI keys do: nothing, pick a slot, play one while they are held.
+pub const KEY_MODES: [&str; 3] = ["Off", "Switch", "While held"];
+const KEYS_HELD: usize = 2;
+/// The key of time slot 1 (MIDI 0, 12 … 96; 60 = C4): 32 keys from it, 16 per map.
+pub const FIRST_KEYS: [&str; 9] = ["C-1", "C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7"];
+/// Notes of one block it can take (the list it is handed is no longer).
+const MAX_EVENTS: usize = 2 * crate::dsp::pump::MAX_NOTE_ONS;
 
 /// Samples of latency (the Hermite read needs two samples after the position).
 pub const LATENCY: usize = 2;
@@ -94,12 +108,47 @@ enum Hold {
 #[derive(Default)]
 struct Bank {
     active: usize,
-    pending: Option<(usize, f64)>,
+    /// (slot, the beat it starts on, whether One-shot applies to it)
+    pending: Option<(usize, f64, bool)>,
     param: usize,
     start_beat: f64,
     /// a one-shot runs: back to slot 1 one Length after `start_beat` (the Length of now, so a
     /// Length change mid-shot moves the end with the phase)
     shot: bool,
+    held: Held,
+}
+
+/// The slots whose keys are down, in the order they were pressed.
+#[derive(Default)]
+struct Held {
+    /// notes down per slot (a pattern and a keyboard can hold the same key)
+    count: [u8; 16],
+    order: [u8; 16],
+    n: usize,
+}
+
+impl Held {
+    fn top(&self) -> Option<usize> {
+        self.n.checked_sub(1).map(|i| self.order[i] as usize)
+    }
+    fn remove(&mut self, slot: usize) {
+        if let Some(i) = self.order[..self.n].iter().position(|&s| s as usize == slot) {
+            self.order.copy_within(i + 1..self.n, i);
+            self.n -= 1;
+        }
+    }
+    fn press(&mut self, slot: usize) {
+        self.count[slot] = self.count[slot].saturating_add(1);
+        self.remove(slot);
+        self.order[self.n] = slot as u8;
+        self.n += 1;
+    }
+    fn release(&mut self, slot: usize) {
+        self.count[slot] = self.count[slot].saturating_sub(1);
+        if self.count[slot] == 0 {
+            self.remove(slot);
+        }
+    }
 }
 
 impl Bank {
@@ -117,6 +166,10 @@ impl Bank {
     /// A new parameter value: switch now or at the next boundary of `q` beats.
     fn request(&mut self, slot: usize, beat: f64, q: f64, oneshot: bool) {
         self.param = slot;
+        self.go(slot, beat, q, oneshot);
+    }
+    /// Switch to `slot` now or at the next boundary of `q` beats.
+    fn go(&mut self, slot: usize, beat: f64, q: f64, oneshot: bool) {
         if q <= 0.0 {
             self.pending = None;
             self.activate(slot, beat, oneshot);
@@ -124,14 +177,43 @@ impl Bank {
         }
         let floor = (beat / q).floor() * q;
         let at = if beat - floor < TRIG_TOL { floor } else { floor + q };
-        self.pending = Some((slot, at));
+        self.pending = Some((slot, at, oneshot));
+    }
+    /// The slot playing, or the one about to.
+    fn shown(&self) -> usize {
+        self.pending.map_or(self.active, |p| p.0)
+    }
+    /// A slot's key goes down.
+    fn key_down(&mut self, slot: usize, beat: f64, q: f64, oneshot: bool) {
+        self.held.press(slot);
+        self.go(slot, beat, q, oneshot);
+    }
+    /// A slot's key goes up. While held: back to the key still down before it, else to the
+    /// parameter's slot (one let go before its boundary never plays).
+    fn key_up(&mut self, slot: usize, beat: f64, q: f64, hold: bool) {
+        let was = self.held.top();
+        self.held.release(slot);
+        let now = self.held.top();
+        if hold && was != now {
+            self.back_to(now.unwrap_or(self.param), beat, q);
+        }
+    }
+    fn back_to(&mut self, slot: usize, beat: f64, q: f64) {
+        if self.shown() == slot {
+            return;
+        }
+        if self.active == slot {
+            self.pending = None;
+        } else {
+            self.go(slot, beat, q, false);
+        }
     }
     /// Advance to `beat`: apply a due pending change or end a one-shot.
     fn tick(&mut self, beat: f64, oneshot: bool, len: f64) {
-        if let Some((slot, at)) = self.pending {
+        if let Some((slot, at, shot)) = self.pending {
             if beat >= at {
                 self.pending = None;
-                self.activate(slot, at, oneshot);
+                self.activate(slot, at, oneshot && shot);
             }
         }
         if self.shot && beat >= self.start_beat + len {
@@ -157,6 +239,8 @@ pub struct Warp {
     dry: [[f32; LATENCY]; 2],
     tb: Bank,
     vb: Bank,
+    /// this block's notes from the key insert, by offset; applied as the block plays
+    events: Vec<(u32, u8, f32)>,
     hold: Hold,
     hold_param: usize,
     /// read position (absolute samples) of the previous sample and its rate
@@ -243,6 +327,31 @@ impl Warp {
         self.xf = 0.0;
     }
 
+    /// Applies one note of the key insert at `beat`: the 16 keys from First key are the time
+    /// slots, the next 16 the volume slots.
+    fn key(&mut self, key: u8, vel: f32, beat: f64) {
+        let mode = self.choice(idx::KEYS, KEY_MODES.len());
+        let lo = 12 * self.choice(idx::KEYLO, FIRST_KEYS.len());
+        let Some(i) = (key as usize).checked_sub(lo).filter(|&i| i < 32) else { return };
+        if mode == 0 {
+            return;
+        }
+        let q = TRIG_BEATS[self.choice(idx::TRIG, TRIG_BEATS.len())];
+        let one = self.p[idx::ONESHOT] >= 0.5;
+        let bank = if i < 16 { &mut self.tb } else { &mut self.vb };
+        if vel > 0.0 {
+            bank.key_down(i % 16, beat, q, one);
+        } else {
+            bank.key_up(i % 16, beat, q, mode == KEYS_HELD);
+        }
+    }
+
+    /// The transport stopped or moved: no key counts as held any more.
+    fn let_go(&mut self) {
+        self.tb.held = Held::default();
+        self.vb.held = Held::default();
+    }
+
     fn snap(&mut self) {
         self.tb.param = self.choice(idx::TSLOT, 16);
         self.vb.param = self.choice(idx::VSLOT, 16);
@@ -263,10 +372,29 @@ impl Processor for Warp {
         self.valid_from = 0;
         self.gain = 1.0;
         self.gate = 0.0;
+        self.events = Vec::with_capacity(MAX_EVENTS);
+    }
+
+    /// Keeps the block's notes for `process`. Ones it never got to (the chain was parked, or the
+    /// effect bypassed) are applied first, so no key stays down.
+    fn note_events(&mut self, ev: &[(u32, u8, f32)]) {
+        for k in 0..self.events.len() {
+            let (_, key, vel) = self.events[k];
+            self.key(key, vel, self.next_beat);
+        }
+        self.events.clear();
+        if self.p[idx::KEYS] < 0.5 {
+            return;
+        }
+        let room = self.events.capacity();
+        self.events.extend(ev.iter().take(room));
+        // in time; at one moment the ends come first, and the highest key of a chord wins
+        self.events.sort_unstable_by_key(|e| (e.0, e.2 > 0.0, e.1));
     }
 
     fn set_params(&mut self, pb: &ParamBlock) {
         let first = !self.have;
+        let keys = (self.choice(idx::KEYS, KEY_MODES.len()), self.choice(idx::KEYLO, FIRST_KEYS.len()));
         self.p.copy_from_slice(&pb.values[..idx::COUNT]);
         self.have = true;
         if first {
@@ -276,13 +404,26 @@ impl Processor for Warp {
         let beat = self.next_beat;
         let q = TRIG_BEATS[self.choice(idx::TRIG, TRIG_BEATS.len())];
         let one = self.p[idx::ONESHOT] >= 0.5;
-        let t = self.choice(idx::TSLOT, 16);
-        if t != self.tb.param {
-            self.tb.request(t, beat, q, one);
+        let mode = self.choice(idx::KEYS, KEY_MODES.len());
+        if keys != (mode, self.choice(idx::KEYLO, FIRST_KEYS.len())) {
+            // other keys, or another meaning: none is held, and the parameters' slots are back
+            self.let_go();
+            if keys.0 != 0 {
+                self.tb.back_to(self.tb.param, beat, q);
+                self.vb.back_to(self.vb.param, beat, q);
+            }
         }
-        let v = self.choice(idx::VSLOT, 16);
-        if v != self.vb.param {
-            self.vb.request(v, beat, q, one);
+        let (t, v) = (self.choice(idx::TSLOT, 16), self.choice(idx::VSLOT, 16));
+        for (bank, slot) in [(&mut self.tb, t), (&mut self.vb, v)] {
+            if slot == bank.param {
+                continue;
+            }
+            if mode == KEYS_HELD && bank.held.n > 0 {
+                // the held key keeps its slot; this one is what it goes back to
+                bank.param = slot;
+            } else {
+                bank.request(slot, beat, q, one);
+            }
         }
     }
 
@@ -313,6 +454,15 @@ impl Processor for Warp {
                     *x = y;
                 }
             }
+            if self.was_playing {
+                self.let_go();
+            }
+            // a key held before the start plays from it (While held)
+            for k in 0..self.events.len() {
+                let (_, key, vel) = self.events[k];
+                self.key(key, vel, ctx.beat);
+            }
+            self.events.clear();
             self.was_playing = false;
             self.m_x = -1.0;
             return;
@@ -334,6 +484,13 @@ impl Processor for Warp {
                 self.vb.pending = None;
                 self.tb.activate(t, ctx.beat, false);
                 self.vb.activate(v, ctx.beat, false);
+                if self.choice(idx::KEYS, KEY_MODES.len()) == KEYS_HELD {
+                    for bank in [&mut self.tb, &mut self.vb] {
+                        if let Some(slot) = bank.held.top() {
+                            bank.activate(slot, ctx.beat, false);
+                        }
+                    }
+                }
             }
         }
         self.was_playing = true;
@@ -385,8 +542,13 @@ impl Processor for Warp {
         }
 
         let maps = self.maps.take();
+        let mut next_event = 0;
         for i in 0..l.len() {
             let beat = ctx.beat + i as f64 * bps;
+            while let Some(&(_, key, vel)) = self.events.get(next_event).filter(|e| e.0 as usize <= i) {
+                self.key(key, vel, beat);
+                next_event += 1;
+            }
             self.tb.tick(beat, oneshot, mlen);
             self.vb.tick(beat, oneshot, mlen);
             let (xl, xr) = (l[i], r[i]);
@@ -483,6 +645,7 @@ impl Processor for Warp {
             self.m_gain = self.gain;
         }
         self.maps = maps;
+        self.events.clear();
         self.next_beat = ctx.beat + l.len() as f64 * bps;
     }
 
@@ -499,6 +662,8 @@ impl Processor for Warp {
         self.was_playing = false;
         self.gain = 1.0;
         self.gate = 0.0;
+        self.events.clear();
+        self.let_go();
         if self.have {
             self.snap();
             self.hold_param = usize::MAX;
@@ -783,6 +948,99 @@ mod tests {
         w.set_params(&params(&[(idx::TRIG, 3.0), (idx::TSLOT, 1.0)]));
         assert_eq!(w.tb.active, 0);
         assert_eq!(w.tb.pending.map(|p| p.1), Some(1.0));
+    }
+
+    /// Volume slot k plays at k / 16: the output's level tells which one.
+    fn keyed(kv: &[(usize, f32)]) -> Warp {
+        let mut w = Warp::default();
+        w.prepare(SR, 256);
+        let mut all = vec![(idx::CLICK, 0.0), (idx::KEYLO, 3.0)];
+        all.extend_from_slice(kv);
+        w.set_params(&params(&all));
+        let level = |k: usize| vec![AutoPoint::at(0.0, k as f32 / 16.0), AutoPoint::at(4.0, k as f32 / 16.0)];
+        let vol = (0..16).map(|k| WarpSlot { name: String::new(), points: level(k) }).collect();
+        let time = (0..16).map(|_| WarpSlot { name: String::new(), points: flat() }).collect();
+        w.swap_data(Box::new(WarpMaps { time, vol }));
+        w
+    }
+
+    /// One block of 256 from sample `at`, with the notes the key insert played in it.
+    fn block(w: &mut Warp, at: usize, playing: bool, ev: &[(u32, u8, f32)]) -> Vec<f32> {
+        let (mut l, mut r) = (vec![1.0; 256], vec![1.0; 256]);
+        w.note_events(ev);
+        w.process(&mut l, &mut r, &ProcessCtx { sample_rate: SR, bpm: 120.0, beat: at as f64 / SPB as f64, playing });
+        l
+    }
+
+    /// The key of volume slot `k` (0-based) with First key at C2.
+    fn vol_key(k: u8) -> u8 {
+        36 + 16 + k
+    }
+
+    #[test]
+    fn a_key_switches_the_slot_at_its_sample() {
+        let mut w = keyed(&[(idx::KEYS, 1.0), (idx::VSLOT, 8.0)]);
+        block(&mut w, 0, true, &[]);
+        let out = block(&mut w, 256, true, &[(100, vol_key(4), 0.8), (100, 36 + 7, 0.8), (180, vol_key(4), 0.0), (0, 20, 1.0)]);
+        assert!((out[99] - 0.5).abs() < 1e-2 && (out[100] - 0.25).abs() < 1e-2, "{} then {}", out[99], out[100]);
+        assert!((out[255] - 0.25).abs() < 1e-2, "it stays after the key is up");
+        assert_eq!((w.tb.active, w.vb.active), (7, 4), "the first 16 keys are the time slots");
+        // off again: the parameter's slots are back
+        w.set_params(&params(&[(idx::CLICK, 0.0), (idx::KEYLO, 3.0), (idx::VSLOT, 8.0)]));
+        block(&mut w, 512, true, &[(0, vol_key(4), 0.8)]);
+        assert_eq!((w.tb.active, w.vb.active), (0, 8));
+    }
+
+    #[test]
+    fn a_held_key_plays_its_slot_until_it_is_let_go() {
+        let mut w = keyed(&[(idx::KEYS, 2.0), (idx::VSLOT, 8.0)]);
+        block(&mut w, 0, true, &[(0, vol_key(4), 1.0)]);
+        assert_eq!(w.vb.active, 4);
+        // a second key over it, then back to the first, then to the parameter
+        block(&mut w, 256, true, &[(0, vol_key(12), 1.0)]);
+        assert_eq!(w.vb.active, 12);
+        let out = block(&mut w, 512, true, &[(50, vol_key(12), 0.0)]);
+        assert!((out[49] - 0.75).abs() < 1e-2 && (out[50] - 0.25).abs() < 1e-2);
+        // a parameter change waits for the key
+        w.set_params(&params(&[(idx::CLICK, 0.0), (idx::KEYLO, 3.0), (idx::KEYS, 2.0), (idx::VSLOT, 2.0)]));
+        block(&mut w, 768, true, &[]);
+        assert_eq!(w.vb.active, 4);
+        block(&mut w, 1024, true, &[(0, vol_key(4), 0.0)]);
+        assert_eq!(w.vb.active, 2);
+        // the same key from two places is down until both are up
+        block(&mut w, 1280, true, &[(0, vol_key(5), 1.0), (9, vol_key(5), 1.0), (20, vol_key(5), 0.0)]);
+        assert_eq!(w.vb.active, 5);
+        block(&mut w, 1536, true, &[(0, vol_key(5), 0.0)]);
+        assert_eq!(w.vb.active, 2);
+    }
+
+    #[test]
+    fn keys_follow_trigger_sync_and_a_short_tap_before_it_plays_nothing() {
+        let mut w = keyed(&[(idx::KEYS, 2.0), (idx::TRIG, 3.0)]);
+        block(&mut w, 0, true, &[]);
+        block(&mut w, 6000, true, &[]);
+        block(&mut w, 6256, true, &[(0, vol_key(4), 1.0)]);
+        assert_eq!((w.vb.active, w.vb.pending.map(|p| p.1)), (0, Some(1.0)));
+        block(&mut w, 6512, true, &[(0, vol_key(4), 0.0)]);
+        assert_eq!((w.vb.active, w.vb.pending), (0, None));
+    }
+
+    #[test]
+    fn a_stop_lets_go_of_every_key_and_a_parked_effect_misses_no_end() {
+        let mut w = keyed(&[(idx::KEYS, 2.0), (idx::VSLOT, 8.0)]);
+        block(&mut w, 0, true, &[(0, vol_key(4), 1.0)]);
+        block(&mut w, 256, false, &[]);
+        block(&mut w, 0, true, &[]);
+        assert_eq!(w.vb.active, 8);
+        // down before the start: plays from it
+        block(&mut w, 256, false, &[]);
+        block(&mut w, 256, false, &[(0, vol_key(3), 1.0)]);
+        block(&mut w, 0, true, &[]);
+        assert_eq!(w.vb.active, 3);
+        // the block with its end is not processed
+        w.note_events(&[(0, vol_key(3), 0.0)]);
+        block(&mut w, 256, true, &[]);
+        assert_eq!(w.vb.active, 8);
     }
 
     #[test]

@@ -544,7 +544,7 @@ pub enum FxKind {
 impl FxKind {
     /// Whether the effect can listen to another insert ([`Fx::key`]): the Compressor's and the
     /// Gate's detectors, the Filter's envelope follower, the EQ's dynamic bands (each through its
-    /// own band-pass: a band ducks while the key is loud *there*), Pump's trigger, the
+    /// own band-pass: a band ducks while the key is loud *there*), Pump's trigger, Warp's MIDI keys, the
     /// Vocoder's carrier or modulator sidechain, Build's Trigger mode (the key's notes), Forge's
     /// and Expanse's keyed ducks, Lens's Compare, Gyre's keyed Duck and Lyric's sidechain (Level's
     /// Music, Talk's carrier, the old Vocoder in Legacy).
@@ -556,6 +556,7 @@ impl FxKind {
                 | FxKind::Filter
                 | FxKind::Eq
                 | FxKind::Pump
+                | FxKind::Warp
                 | FxKind::Vocoder
                 | FxKind::Build
                 | FxKind::Forge

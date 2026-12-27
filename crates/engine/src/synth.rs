@@ -117,6 +117,20 @@ impl NoteTaps {
             self.n += 1;
         }
     }
+
+    /// Every voice was cut: note-ons still to come are forgotten, and the notes an effect was
+    /// told about end now, so nothing following held notes keeps one.
+    fn end_all(&mut self) {
+        let mut keep = 0;
+        for e in 0..self.n {
+            let (dest, _, key, vel) = self.ev[e];
+            if vel <= 0.0 {
+                self.ev[keep] = (dest, 0, key, 0.0);
+                keep += 1;
+            }
+        }
+        self.n = keep;
+    }
 }
 
 /// Voice without a channel (the metronome).
@@ -558,7 +572,7 @@ impl VoicePool {
         self.switches = [(NO_ID, 0); 16];
         self.cc.down = 0;
         // the notes it was told about are gone with their voices
-        self.taps.n = 0;
+        self.taps.end_all();
         self.res_seq = 0;
         for fx in self.res_fx.iter_mut().filter_map(|s| s.effect.as_deref_mut()) {
             fx.reset();

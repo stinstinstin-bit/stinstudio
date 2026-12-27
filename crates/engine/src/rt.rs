@@ -4975,10 +4975,11 @@ impl Rt {
             for e in 0..taps.n {
                 let (dest, off, key, vel) = taps.ev[e];
                 if (off as usize) < n {
-                    // a muted track's notes do not play, so they trigger nothing either
+                    // a muted track's notes do not play, so they trigger nothing either (one it
+                    // was muted during still ends)
                     let k = match dest {
                         Dest::Insert(k) => Some(k),
-                        Dest::Track(t) => g.tracks.get(t).filter(|t| t.on).map(|t| t.insert),
+                        Dest::Track(t) => g.tracks.get(t).filter(|t| t.on || vel <= 0.0).map(|t| t.insert),
                         Dest::Click => None,
                     };
                     if vel > 0.0 {
