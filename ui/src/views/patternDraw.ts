@@ -12,7 +12,7 @@ import { BEAT_GAP, edgeX, gridW, inScale, keyOf, loop16Of, noteWidth, stepAt, st
 import { isBlack, noteName } from '../lib/pitch';
 import type { Layer } from '../ui/frameLoop';
 import { dprOf } from '../ui/surfaces';
-import { rgba, T, theme, font } from '../ui/theme';
+import { accent, rgba, T, theme, font } from '../ui/theme';
 import { FINE_MAX, fineOf } from '../lib/rollEdit';
 
 /** How a muted note (the Piano roll's Mute) shows in the Channel rack: there, but faint. */
@@ -40,15 +40,14 @@ function stepOff(s: number) {
   // the two beat groups stay visibly apart, but not as stripes: the old gap read as even and odd bars
   return mix(T.fg5, Math.floor(s / 4) % 2 ? (theme.light ? 15 : 9) : (theme.light ? 22 : 17), T.bg2);
 }
-/** A lit step: one neutral colour for every channel (the channel colour is the row's strip); velocity = brightness.
+/** A lit step: the accent for every channel (the channel color is the row's strip); velocity = strength.
  *  A muted or solo-excluded channel dims toward mid grey, and keeps its velocity shape. `mix` takes hex
  *  tokens only (a blend of a blend was an `rgb()` string, parsed as garbage: the muted notes went black
  *  on dark and near-background on light), so both ends are blended from the tokens directly. */
 export function stepOn(v: number, dim: boolean) {
-  const lit = Math.round(45 + 50 * v);
-  if (!dim) return mix(theme.light ? T.fg2 : T.fgHi, lit, T.bg7);
-  // 0.6: a muted channel fades back, but its steps stay readable (≥ 3:1, tested per theme)
-  return mix(theme.light ? T.fg2 : T.fgHi, Math.round(lit * 0.6), T.fg5);
+  if (!dim) return mix(accent.color, Math.round(58 + 42 * v), T.bg7);
+  // a muted channel is gray and fades back, but its steps stay readable (≥ 3:1, tested per theme)
+  return mix(T.fg6, Math.round(82 + 6 * v), T.bg7);
 }
 
 /** Cell backgrounds, bar lines, the greyed extra bar. Cached: depends only on geometry and theme. */

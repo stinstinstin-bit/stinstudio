@@ -7,14 +7,14 @@
 //
 // Meters (dsp/multiband.rs): [0..3] band level in dB (after the band drive), [3..6] gain dB,
 // [6..9] band level out dB, [9]/[10] crossover Hz the filters are at.
-import { FAMILY } from '../../lib/color';
+import { VIZ } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { fx2x, x2f } from '../../lib/eq';
 import { clamp } from '../../lib/format';
 import { BAND_F, MONO10, rgba, rr, SANS10, SpecSmoother, T, TeleGate, type Viz } from './common';
 
-const ZONE = [FAMILY.vocals, FAMILY.melodic, FAMILY.drums];
+const ZONE = [VIZ.vocals, VIZ.melodic, VIZ.drums];
 const DB_LO = -84, DB_HI = 6;
 const IDS = ['l', 'm', 'h'];
 

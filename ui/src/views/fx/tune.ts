@@ -73,7 +73,7 @@ export class TuneViz implements Viz {
       g.textAlign = 'center';
     }
     g.font = MONO10; g.fillStyle = T.fg4;
-    const inTxt = conf > 0.05 && this.inHz > 0 ? `${this.inHz.toFixed(1)} Hz   ${fmtC(this.inN.v)}` : 'cisza';
+    const inTxt = conf > 0.05 && this.inHz > 0 ? `${this.inHz.toFixed(1)} Hz   ${fmtC(this.inN.v)}` : tr('c.viz.silence');
     g.fillText(inTxt, leftW / 2, ny + 26);
     // tracking lamp
     g.beginPath(); g.arc(leftW / 2 - 34, mainH - 4, 3.5, 0, Math.PI * 2);

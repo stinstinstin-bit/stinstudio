@@ -1402,6 +1402,8 @@ export interface AudioStatus extends AudioConfig {
   inputChannels: number; error: string | null; note: string | null; asioCompiled: boolean;
   /** The device that really plays (with `output` null: the system's default), by name. */
   actualOutput?: string;
+  /** That device is connected over Bluetooth, as the system reports it; null or missing: not known. */
+  outputBluetooth?: boolean | null;
   /** Unavailable output or driver that prevents the configured output from opening. */
   unavailableOutput: string | null;
   /** Input dropouts since the input opened (each a short faded gap in a take): "przerwy w wejściu: N". */

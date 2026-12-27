@@ -1,7 +1,7 @@
 // Parametric EQ display: analyser (pre grey, post accent, peak hold), the engine-exact response
 // per channel (solid = stereo bands, dashed = L/R/M/S paths), per-band fills, dynamic ranges with
 // the live gain animated from telemetry, and spectrum-peak picking for "grab a resonance".
-import { FAMILY } from '../../lib/color';
+import { VIZ } from '../../lib/color';
 import { font } from '../../ui/theme';
 import type { EqBand, Fx, Placement } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
@@ -11,7 +11,7 @@ import { hzToMidi, noteName } from '../../lib/pitch';
 import { Layer } from '../../ui/frameLoop';
 import { BAND_F, bandColor, freqGrid, MONO10, MONO9, rgba, SpecSmoother, specCurve, specTilt, T, TeleGate, type Viz, type VizExtra } from './common';
 
-export const PLACE_COLOR: Record<Placement, string> = { stereo: FAMILY.fx, left: FAMILY.melodic, right: FAMILY.vocals, mid: FAMILY.drums, side: FAMILY.bass };
+export const PLACE_COLOR: Record<Placement, string> = { stereo: VIZ.fx, left: VIZ.melodic, right: VIZ.vocals, mid: VIZ.drums, side: VIZ.bass };
 export const PLACE_SHORT: Record<Placement, string> = { stereo: 'ST', left: 'L', right: 'R', mid: 'M', side: 'S' };
 
 /** Visible gain range (±dB): 18, or 30 when a band goes beyond. */

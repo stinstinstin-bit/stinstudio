@@ -98,7 +98,7 @@
    }
   },
   {
-   "color": "#b07cf0",
+   "color": "#c4a9ee",
    "id": 1028,
    "name": "Beat Half-Speed",
    "points": [
@@ -387,7 +387,7 @@
    }
   },
   {
-   "color": "#3fd0c9",
+   "color": "#ffc2de",
    "id": 1862,
    "name": "Vox · Warp · Mix",
    "points": [
@@ -1909,7 +1909,7 @@
  "comps": [],
  "inserts": [
   {
-   "color": "#d5dae2",
+   "color": "#a79ea6",
    "fx": [
     {
      "bands": [
@@ -4922,7 +4922,7 @@
    "width": 1.350000023841858
   },
   {
-   "color": "#b07cf0",
+   "color": "#c4a9ee",
    "fx": [
     {
      "bypass": false,
@@ -8315,7 +8315,7 @@
   },
   {
    "arm": false,
-   "color": "#b07cf0",
+   "color": "#c4a9ee",
    "h": 50.0,
    "icon": "bus",
    "id": 10,

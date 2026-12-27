@@ -95,7 +95,7 @@ describe('TuneViz.draw', () => {
   it('shows an empty dial before anything is sung, in any language’s quiet word', () => {
     const t = texts(draw([]));
     expect(t).toContain('—');
-    expect(t).toContain('cisza');
+    expect(t).toContain('silence');
     expect(t).toContain('TRACKING');
   });
   it('writes BYPASS instead of the correction when the effect is off', () => {

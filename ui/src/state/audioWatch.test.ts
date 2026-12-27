@@ -165,4 +165,11 @@ describe('Bluetooth output', () => {
     expect(on('AirPods', { running: false })).toBeNull();
     expect(bluetoothOutput(null)).toBeNull();
   });
+  it('goes by what the system reports, and by the name only when it does not say', () => {
+    expect(on("Sam's cans", { outputBluetooth: true })).toBe("Sam's cans");
+    expect(on('AirPods Max', { outputBluetooth: false }), 'on its cable').toBeNull();
+    expect(on('AirPods Max', { outputBluetooth: null })).toBe('AirPods Max');
+    expect(on('MacBook Pro Speakers', { outputBluetooth: null })).toBeNull();
+    expect(on("Sam's cans", { outputBluetooth: true, running: false })).toBeNull();
+  });
 });

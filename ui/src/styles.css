@@ -648,7 +648,7 @@ select option { background: var(--bg4); color: var(--fg); }
 
 /* ---------- knobs & small controls ---------- */
 .knob .dial svg { overflow: visible; }
-.knob .ends { display: flex; justify-content: space-between; width: 66px; margin: -2px 0 1px; gap: 6px; font: 500 12px var(--sans); color: var(--fg5); }
+.knob .ends { display: flex; justify-content: space-between; min-width: 66px; margin: -2px 4px 1px; gap: 10px; font: 500 12px/14px var(--sans); color: var(--fg5); }
 .autodot { position: absolute; right: -2px; top: -1px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--bg4); }
 .autodot.ovr { background: var(--fg5); }
 .knob.auto .val { color: var(--curve); }
@@ -1097,6 +1097,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .tbsong { gap: 8px; }
 .songName { font: var(--t-song); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .tbout { justify-content: flex-end; }
+.tbplay { width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--play); color: var(--on-play); cursor: pointer; }
 /* views as words: the open one in ink, the rest quiet */
 .tabs { display: flex; gap: 4px; }
 .tab { height: 28px; padding: 0 8px; border: 0; border-radius: var(--r1); background: transparent; color: var(--fg4); font: 400 12px var(--sans); white-space: nowrap; cursor: pointer; }
@@ -1302,10 +1303,10 @@ select option { background: var(--bg4); color: var(--fg); }
 /* ---- shared effect controls: sections + knob size tiers (FxWindow LAYOUT) */
 /* effect controls: each section is a framed card, packed tight (modern, minimal, nothing hidden that matters) */
 .fxsecs { display: flex; align-items: stretch; gap: 8px; padding: 8px; border-top: 1px solid var(--sep); flex-wrap: wrap; }
-.fxsec { display: flex; flex-direction: column; gap: 6px; padding: 7px 10px 8px; border: 1px solid var(--outline); border-radius: 6px;
+.fxsec { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; padding: 7px 10px 8px; border: 1px solid var(--outline); border-radius: 6px;
   background: color-mix(in srgb, var(--fxc, var(--blue)) 3%, var(--bg2)); }
 .fxsec.adv { border-style: dashed; }
-.fxsecs > .advbtn { align-self: flex-end; }
+.fxsecs > .advbtn { align-self: flex-end; margin-left: auto; }
 /* a strip of module columns (Patina): five modules side by side, lined up with the five panels
    of the picture above (same 8 px gutters), the global sections in the row below */
 .fxsecs.fxsecs-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -1433,7 +1434,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .lensread-row { display: flex; justify-content: space-between; gap: 6px; min-width: 0; }
 .lensread-row .lab { color: var(--fg4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lensread-row .v { color: var(--fg-hi); font-family: var(--mono, monospace); white-space: nowrap; }
-.fxsec-b { display: flex; align-items: flex-end; gap: 12px; flex: 1; }
+.fxsec-b { display: flex; align-items: flex-end; justify-content: space-evenly; gap: 14px; flex: 1; }
 .knob.lg { min-width: 70px; gap: 4px; }
 /* a window header's knob (FL's channel strip): the dial, then its label over its value */
 .knob.hd { display: grid; grid-template-columns: 30px auto; grid-template-rows: auto auto; column-gap: 6px; row-gap: 1px; align-items: center; min-width: 0; padding: 2px 4px; border-radius: 4px; cursor: ns-resize; }
@@ -1445,7 +1446,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .winhd .winstrip .knob.hd .val { width: 42px; }
 .knob.lg .ends { width: 86px; }
 .knob.sm { min-width: 44px; gap: 2px; }
-.knob.sm .ends { width: 50px; }
+.knob.sm .ends { min-width: 50px; }
 
 /* ---------- notebook (lyrics, F8) ---------- */
 .nbwin { min-width: 300px; }
@@ -1898,6 +1899,22 @@ select option { background: var(--bg4); color: var(--fg); }
 .buildrise polyline { fill: none; stroke: var(--curve); stroke-width: 1.2; vector-effect: non-scaling-stroke; opacity: 0.9; }
 .buildgap { position: absolute; right: 2px; top: 0; bottom: 0; background: var(--shadow); }
 .buildedge { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; cursor: ew-resize; background: var(--curve); }
+
+/* the guide's line over the Playlist (views/SongGuide.tsx) and auto mix's result, also in the Mixer's title bar */
+.sguide { flex: none; display: flex; align-items: center; gap: var(--s2); min-width: 0; height: 36px; box-sizing: border-box; padding: 0 var(--s2); background: var(--bg1); border-bottom: 1px solid var(--sep); }
+.sguide .smallbtn, .amres .smallbtn, .cmpseg { flex: none; }
+.sgtext { flex: 0 1 auto; min-width: 0; margin-right: var(--s1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px/20px var(--sans); color: var(--fg); }
+.cmpseg > button { width: auto; padding: 0 var(--s2); font: 500 12px var(--sans); }
+.cmpseg > button.on { background: var(--on-bg); color: var(--fg-hi); box-shadow: inset 0 0 0 1px var(--blue); }
+.amres { flex: none; display: flex; align-items: center; gap: var(--s2); }
+.amknob { display: flex; }
+.amknob.off { opacity: .45; }
+/* clash markers (views/ClashMarkers.tsx): a strip under the ruler, a mark on the lanes the two sounds play on */
+.clash { position: absolute; z-index: 2; box-sizing: border-box; padding: 0 var(--s2); display: flex; align-items: center; overflow: clip; border: 1px solid var(--amber); border-radius: var(--control-radius); background: color-mix(in srgb, var(--amber) 14%, var(--bg1)); color: var(--fg); font: 500 12px var(--sans); cursor: pointer; }
+.clash > span { position: sticky; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clash:hover { background: color-mix(in srgb, var(--amber) 26%, var(--bg1)); }
+.clash.old { border-style: dashed; color: var(--fg4); }
+.clashlane { position: absolute; box-sizing: border-box; border-top: 2px solid var(--amber); background: color-mix(in srgb, var(--amber) 7%, transparent); pointer-events: none; }
 
 /* synth page in the channel window (views/SynthPanel.tsx): horizontal 2:1 studio layout */
 .syn { display: flex; flex-direction: column; background: var(--bg2); }
@@ -3669,7 +3686,10 @@ button.chip { color: var(--fg); }
 /* ---- effect faceplates: the same structure on the effect window's body (FxWindow `.fxbody`) ----
    The display is a screen bezelled into the panel, drawn with the dark theme in every app theme
    (ui/faceplate.ts onScreen). Section names sit over a rule in the style's accent. */
-.fxbody { display: flex; flex-direction: column; min-height: 0; }
+.fxbody { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+/* no plugin window is taller than the screen: what does not fit scrolls under its title */
+.fxwin { max-height: calc(100vh - 76px); }
+.fxbody > * { flex-shrink: 0; }
 .fxbody.face { --sep: transparent; }
 .fxbody.face > .vizcv { width: calc(100% - 20px); margin: 10px 10px 4px; border-radius: 4px; }
 .fxbody.face .eqmain { margin: 10px 10px 4px; border-radius: 4px; overflow: hidden; }

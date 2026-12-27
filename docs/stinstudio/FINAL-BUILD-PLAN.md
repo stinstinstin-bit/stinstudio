@@ -284,6 +284,20 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
       One that cannot be made to work is reported to Austin, never hidden or dropped quietly.
 - [ ] Bundled plugins' own windows can only be seen in the real app: do these in stage 6.
 
+## Recording must beat FL Studio (Austin, 2026-12-27)
+
+Austin: "ultimate daw, like it should be better to record on stin studio rather than fl". Check each in the code first and
+extend what exists; no twins. The path: drop in a beat, pick a sound, press record.
+
+- [ ] A dropped beat sets the song's tempo and key, and the live tuning follows that key.
+- [ ] Before the first take: a two-second level check that sets the gain and warns before it clips.
+- [ ] Redo one line: select it, press record; it plays in from just before, records only that spot and drops out again.
+- [ ] Loop takes: each pass kept, the best parts suggested, every choice changeable by hand.
+- [ ] Double and Ad-lib buttons: a new lane under the lead with the matching sound, panned and leveled.
+- [ ] One "me / beat" balance for the headphones, with reverb and tuning heard live and never printed on the take.
+- [ ] Lyrics on screen while recording, the current line lit.
+- [x] Limiter as strong to use as Fruity Limiter: the sound as a moving wave, ceiling and gain by dragging.
+
 ## Stage 5b: the vocal booth
 
 - [ ] Measure the delay from mic to headphones with each vocal preset; list what each effect adds. Get every live preset
@@ -331,3 +345,4 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
 | 2026-12-27 02:40 | 2 (look) | B6 and B7 drawn (council, then Pioneer DJ reference). Austin: "it can be even better, maximize the look" | 94% | 42% | Look B8 by `docs/stinstudio/look/NEXT-B8.md`, first thing after the reset |
 | 2026-12-27 morning | look B9, swarm | Look B9 (halfway): clean clip strips and edges, knobs lined up with graphs, balanced top bar, larger small text. 37 helpers started, all stopped by Austin after a few minutes, none finished. Kept, unfinished and untested: branches `swarm/plugins`, `swarm/hover-tips`, `swarm/record-path`; picture work in `My Builds/build-tools/swarm-dec27/` | 8% to 43% (08:56) | 43% to 48% | Austin's word to go on; then finish the look (light wavetable, dark graph fills), 808 slide, plugin check |
 | 2026-12-27 09:30 | look B11, B12; merges | 808s slide on the timeline; first press of Record starts the take; wired-headphone advice; fixed: Make a beat failed in a new song. UI tests: 3487 of 3490, the 3 failures fixed and their files rerun. Look B12 (black screens and knobs on white, deeper black, white print) waits for Austin | about 20% | about 58% | Austin's yes to a look, then build it; plugin check goes on |
+| 2026-12-27 10:15 | look in the app, fixes | Austin: fix everything first, then one build, then they listen. Look built in (colors, type, knobs, all 39 effect windows, demo songs), Vertex large live wave, song overview, guide + clash markers + one-button mix merged, plugin shop removed (50 of 54 had no Mac version), Chop, Play in the top bar, Match the new colors. Running: hover help, vocals (delay, tuning, presets, Role::Vocal, spots) | 63% | 64% | Instrument windows, vocal screen, start screen; noise remover files (need a yes); full tests; build |

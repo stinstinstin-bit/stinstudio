@@ -12,7 +12,7 @@ export function Notice() {
       <ChipBoundary name={t('d.ui.pn.message')}>
         <div class="audio-toast-message" role="status"><DemoMessage text={n().msg} /></div>
         <For each={n().actions}>{a => (
-          <button class={['smallbtn', { danger: !!a.danger }]} onClick={() => { dismissNotice(); a.act(); }}>{a.label}</button>
+          <button title={n().msg} class={['smallbtn', { danger: !!a.danger }]} onClick={() => { dismissNotice(); a.act(); }}>{a.label}</button>
         )}</For>
       </ChipBoundary>
       <button title={t('u.close')} class="ibtn" aria-label={t('d.audio.dismiss')} onClick={dismissNotice}>×</button>

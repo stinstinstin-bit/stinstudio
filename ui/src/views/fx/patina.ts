@@ -4,7 +4,7 @@
 // [4] Digital sample rate Hz, [5] bits, [6]/[7] dropout depth L/R, [8] wear low-pass Hz,
 // [9] wear peak compression dB, [10..15] module amounts after Magnitude and Wander, [15] Magnitude,
 // [16] clicks started (a counter).
-import { FAMILY } from '../../lib/color';
+import { VIZ } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp, dbg } from '../../lib/format';
@@ -14,7 +14,7 @@ import { satDriveDb } from '../../lib/saturator';
 import { MONO9, rgba, T, type Viz } from './common';
 
 /** Module accents, in chain order: noise, wobble, drive, digital, wear. */
-export const PATINA_COLORS = [FAMILY.vocals, FAMILY.drums, FAMILY.bass, FAMILY.fx, FAMILY.melodic];
+export const PATINA_COLORS = [VIZ.vocals, VIZ.drums, VIZ.bass, VIZ.fx, VIZ.melodic];
 const NOISE_TYPES = ['Winyl', 'Winyl — kurz', 'Szelak 78', 'Kaseta', 'Taśma szpulowa', 'Brum'];
 const STYLES = ['Taśma', 'Konsola', 'Transformator', 'Trioda', 'Pentoda'];
 const TAPES = ['Kaseta', 'Taśma 19 cm/s', 'Taśma 38 cm/s'];

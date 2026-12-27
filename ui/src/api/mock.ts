@@ -866,8 +866,8 @@ export class MockBackend implements Backend {
 
   /** A kick and a bass/808 insert that do not feed each other, after 3 s of playing: the bass
    *  covers the kick in the sub range (the engine measures; the mock pretends). */
-  private fakeCollisions(): Collision[] {
-    if (!this.assist || this.assistHeard < 3) return [];
+  private fakeCollisions(scan = false): Collision[] {
+    if (!scan && (!this.assist || this.assistHeard < 3)) return [];
     const name = (id: Id) => this.p.inserts.find(m => m.id === id)?.name ?? '';
     const out: Collision[] = [];
     for (const [a, b] of comparedPairs(this.p)) {
@@ -3082,7 +3082,12 @@ export class MockBackend implements Backend {
       case 'mix_assistant':
         if (args.on != null) { if (typeof args.on !== 'boolean') throw new Error('`on` must be true or false'); this.assist = args.on; if (!this.assist) this.assistHeard = 0; }
         return { on: this.assist };
-      case 'masking': return { on: this.assist, live: true, collisions: this.fakeCollisions() };
+      case 'masking': {
+        if (args.scan !== true) return { on: this.assist, live: true, collisions: this.fakeCollisions() };
+        // a listen over a stretch: the same made-up clash, gone once the bass ducks for the kick
+        const collisions = this.fakeCollisions(true).filter(c => !keyedFrom(this.p.inserts.find(m => m.id === c.masker)!, c.protect));
+        return { live: false, from: num('from'), to: num('to'), collisions };
+      }
       case 'unmask': {
         const c: Collision = { masker: num('masker'), protect: num('protect'), lo: num('lo'), hi: num('hi'), center: 0, overlap: 0, keyDb: num('keyDb') };
         if (!(c.lo > 0 && c.hi > c.lo && c.hi <= 24000)) throw new Error('`lo` and `hi` must be frequencies with lo < hi');

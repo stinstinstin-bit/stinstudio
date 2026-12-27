@@ -17,7 +17,7 @@ test('a fresh start offers the demo song, and opening it replaces the sketch', a
   await pickLight(page);
   const welcome = page.getByRole('dialog', { name: 'Make your first beat' });
   await expect(welcome).toBeVisible(); // offered once the project has opened
-  await expect(welcome.getByText('Night Tram · 91 BPM')).toBeVisible();
+  await expect(welcome.getByText('Night Tram', { exact: true })).toBeVisible();
   const sketch = await engine(page);
   await welcome.getByRole('button', { name: 'Open demo project' }).click();
   await expect(welcome).toBeHidden();

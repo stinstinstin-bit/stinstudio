@@ -2,7 +2,6 @@
 // (move, resize and focus live in PanelFrame; here: keys that must not reach the playlist), channel and pattern menus.
 import { FAMILY } from '../lib/color';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
-import { openPluginStore } from '../state/pluginStore';
 import { openNebula } from '../state/nebula';
 import { t, tName } from '../lib/i18n';
 import type { Channel, LoopMode, Note, Pattern, RackMode } from '../api/types';
@@ -342,7 +341,6 @@ function pluginItems(pick: (p: InstrumentPick) => void): MenuItem[] {
     }
     items.push(...ranges(sorted));
   }
-  items.push({ t: 'item', label: t('d.store.menu'), title: t('d.store.menuTip'), act: () => openPluginStore('instrument') });
   items.push({ t: 'item', label: t('b.pe.menuRescan'), title: t('b.pe.menuRescanTip'), act: () => {
     say(t('b.pe.rescanning'));
     void runPluginScan(true).then(s => say(t('b.pe.rescanDone', { n: (s.instruments ?? []).length })));

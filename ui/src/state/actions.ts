@@ -1,6 +1,6 @@
 // Commands shared by the toolbar, keyboard, menus and views.
 import { FAMILY } from '../lib/color';
-import type { StretchMode } from '../api/types';
+import type { MasterListenResult, StretchMode } from '../api/types';
 import { stretchMode } from '../lib/stretchModes';
 import { fxChainsOp, newFxChain } from './racks';
 import { allFx, rackHolding, renumberFx } from '../lib/fxTree';
@@ -1527,8 +1527,8 @@ export const masterListening = (fxId: Id): number | undefined => listening()[fxI
 /** The Master listens to the whole song as it reaches it and sets every control (the shared
  *  action `stinstudio master-listen`): one undo step. Runs in the edit queue like Auto Vocal, so it
  *  follows the edits before it and the ones after it wait for its result. */
-export async function masterListen(fxId: Id, target?: number) {
-  if (listening()[fxId] != null) return;
+export async function masterListen(fxId: Id, target?: number): Promise<MasterListenResult | null> {
+  if (listening()[fxId] != null) return null;
   setListening(m => ({ ...m, [fxId]: 0 }));
   try {
     const r = await enqueue(() => be().masterListen({ fxId, target, label: t('c.ms.op') }, p => setListening(m => (m[fxId] == null ? m : { ...m, [fxId]: p }))));
@@ -1537,10 +1537,12 @@ export async function masterListen(fxId: Id, target?: number) {
     say(L.short ? t('c.ms.short', { outL: L.outLufs.toFixed(1) })
       : L.guarded ? t('c.ms.doneGuard', { outL: L.outLufs.toFixed(1), target: MASTER_TARGETS[L.target] ?? -12 })
       : t('c.ms.done', { outL: L.outLufs.toFixed(1), tp: L.outTp.toFixed(1) }));
+    return r;
   } catch (e) {
     const m = String((e as Error)?.message ?? e);
     say(/cancel/i.test(m) ? t('c.ms.cancelled') : t('c.ms.failed', { e: m }));
     void resync();
+    return null;
   } finally {
     setListening(m => { const n = { ...m }; delete n[fxId]; return n; });
   }

@@ -31,6 +31,9 @@ export function alpha(hex: string, a: number): string {
 export const FAMILY = { drums: '#e0a3da', bass: '#c4a9ee', melodic: '#ffc2de', vocals: '#ff8fc4', fx: '#cfc4cc' } as const;
 const PALE = { melodic: '#f3a8d0', vocals: '#ffb0d4' } as const;
 
+/** The same families as lines and names in a plot: strong enough to read on the light gray and the near-black screens. */
+export const VIZ = { drums: '#b55cb0', bass: '#8c6bd3', melodic: '#d65f9b', vocals: '#ee3a93', fx: '#857c86' } as const;
+
 /** Colors new channels of no known role cycle through: the families, told apart at a glance. */
 export const CHANNEL_PALETTE: string[] = [FAMILY.melodic, FAMILY.drums, FAMILY.bass, FAMILY.vocals, PALE.melodic, PALE.vocals, FAMILY.fx];
 /** The color menu's first row: the five families; the rest are one click away. */
@@ -176,4 +179,17 @@ export function noteInk(hex: string, light: boolean): string {
     inks.set(hex, v);
   }
   return v;
+}
+
+/**
+ * An older song's color as one of the look's families, by what it was: oranges and yellows (drums) to orchid, blues and
+ * purples to lilac, greens and teals to blush, reds and pinks to pink, grays to gray. A color of the look stays.
+ */
+export function lookColor(hex: string): string {
+  const c = hex.toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(c) || SWATCHES.includes(c)) return hex;
+  const n = parseInt(c.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  if (d < 32) return FAMILY.fx;
+  const h = 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  return h < 15 || h >= 320 ? FAMILY.vocals : h < 75 ? FAMILY.drums : h < 190 ? FAMILY.melodic : h < 285 ? FAMILY.bass : FAMILY.drums;
 }

@@ -1,7 +1,7 @@
 import { PanelIcon, panels } from '../ui/PanelIcon';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 import { isFullscreen, setFullscreen, toggleFullscreen } from '../state/fullscreen';
-import { openPluginStore } from '../state/pluginStore';
+import { matchColors } from '../state/matchColors';
 import { openNebula } from '../state/nebula';
 import { openDig } from '../state/dig';
 import { curPat, newPattern, openRack, patMode, rackFloating, rollFloating, scrollPattern, toggleRackShown, toggleRollShown } from '../state/pattern';
@@ -108,6 +108,26 @@ export const barBelow = () => U.mixView || (rollFloating() && U.rollMax && !tuck
  * Each part sits behind its own error boundary: a failed part says so in its place; the others, the window buttons
  * (outside every part) and the drag areas keep working.
  */
+/** Play in the top bar, only while a window lies over the transport's own Play button. */
+function CoveredPlay() {
+  const [covered, setCovered] = createSignal(false);
+  let last = 0;
+  onCleanup(addFrameTask(now => {
+    if (now - last < 250) return;
+    last = now;
+    const r = document.querySelector('.tband [data-act="play"]')?.getBoundingClientRect();
+    const top = r && r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+    setCovered(!!top?.closest('.win'));
+  }));
+  return (
+    <Show when={covered()}>
+      <button class="tbplay" title={t('a.tb.playSong')} aria-label={t('a.tb.playSong')} onClick={() => void A.togglePlay()}>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d={U.playing || U.patPlaying ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.500 1v10L11 6z'} /></svg>
+      </button>
+    </Show>
+  );
+}
+
 export function Toolbar() {
   let barEl!: HTMLDivElement, gridEl!: HTMLDivElement;
   fitBar(() => barEl, () => gridEl);
@@ -172,6 +192,7 @@ export function Toolbar() {
           </ChipBoundary>
         </div>
         <div class="tbc tbout" data-drag>
+          <CoveredPlay />
           <ChipBoundary name={t('d.ui.pn.panels')}>
             <UpdateChip />
             <GenerateChip />
@@ -654,6 +675,7 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.selAll'), glyph: G.selAll, kbd: 'Ctrl+A', disabled: !S.project.clips.length, act: A.selectAll },
       { t: 'sep' },
       { t: 'item', label: t('a.pl.smartTracks'), title: t('a.pl.smartTracksTip'), act: () => A.smartOrganizeTracks() },
+      { t: 'item', label: t('a.mn.matchColors'), title: t('a.mn.matchColorsTip'), act: matchColors },
       { t: 'sub', label: t('a.mk.menu'), items: markerItems() },
     ]],
     ['a.mn.view', () => [
@@ -701,7 +723,6 @@ function MenuBar() {
       { t: 'item', label: t('g.menu'), glyph: G.whatsNew, act: () => openGuide() },
       { t: 'item', label: t('a.mn.updates'), glyph: G.updates, act: () => void checkUpdates() },
       { t: 'item', label: t('a.mn.whatsNew'), glyph: G.whatsNew, act: () => void showWhatsNew() },
-      { t: 'item', label: t('d.store.menu'), glyph: G.midiImport, title: t('d.store.menuTip'), act: () => openPluginStore() },
       { t: 'sep' },
       { t: 'item', label: t('a.mn.about'), glyph: G.about, act: () => openAbout() },
     ]],

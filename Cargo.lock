@@ -6185,6 +6185,8 @@ dependencies = [
  "asio-sys",
  "cpal",
  "log",
+ "objc2-core-audio",
+ "objc2-core-foundation",
  "rtrb",
  "serde",
  "serde_json",

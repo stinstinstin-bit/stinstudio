@@ -8,7 +8,7 @@ test('a Music Box window keeps its root-note knob inside the header, like pan an
   await expect(head.locator('.knob')).toHaveCount(3);
   // all three are the header's small knobs: none hangs under the title bar
   await expect(head.locator('.knob.hd')).toHaveCount(3);
-  await expect(head.getByText('ROOT', { exact: true })).toBeVisible();
+  await expect(head.getByText('Root', { exact: true })).toBeVisible();
   const bar = (await head.boundingBox())!;
   for (const k of await head.locator('.knob').all()) {
     const b = (await k.boundingBox())!;

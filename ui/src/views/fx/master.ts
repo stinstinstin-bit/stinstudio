@@ -15,7 +15,7 @@
 // Meters (dsp/master.rs): [0..3] band gain dB (≤ 0), [3] clipper dB, [4] limiter dB, [5] input
 // loudness, [6] output loudness (before level match), [7] level-match gain dB, [8..11] band
 // detector level dB.
-import { FAMILY } from '../../lib/color';
+import { VIZ } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { fx2x, x2f } from '../../lib/eq';
@@ -24,7 +24,7 @@ import { MASTER_TARGETS, THIRDS, TONE_BANDS, toneDb } from '../../lib/master';
 import { t } from '../../lib/i18n';
 import { BAND_F, MONO10, MONO9, rgba, rr, SANS10, SpecSmoother, specTilt, T, TeleGate, type Viz } from './common';
 
-const ZONE = [FAMILY.vocals, FAMILY.melodic, FAMILY.drums];
+const ZONE = [VIZ.vocals, VIZ.melodic, VIZ.drums];
 const DB = 12;
 const GR_MAX = 12;
 const LVL_LO = -60;

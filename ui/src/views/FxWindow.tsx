@@ -32,6 +32,7 @@ import { Knob, MiniKnob, Segmented, type KnobSize } from '../ui/Knob';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { theme } from '../ui/theme';
 import type { Viz } from './fx/common';
+import { ceilingAt, LimitViz, onCeiling } from './fx/limit';
 import { deessDb, DeessViz, deessFx, deessGeom, deessXf, deessY } from './fx/deess';
 import { DenoiseViz } from './fx/denoise';
 import { DynViz } from './fx/dyn';
@@ -78,7 +79,8 @@ import { onVocoderPlot, vocoderPointToParams, VocoderViz } from './fx/vocoder';
 function makeViz(f: Fx): Viz | null {
   switch (f.type) {
     case 'eq': return new EqViz();
-    case 'comp': case 'limit': return new DynViz();
+    case 'comp': return new DynViz();
+    case 'limit': return new LimitViz();
     case 'sat': return new SatViz();
     case 'delay': return new DelayViz();
     case 'reverb': return new ReverbViz();
@@ -107,12 +109,13 @@ function makeViz(f: Fx): Viz | null {
     default: return null;
   }
 }
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, vocoder: 210, rider: 220, half: 250, delay: 230, warp: 400, pump: 150, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, build: 260, master: 340, lens: 360 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, vocoder: 210, rider: 220, half: 250, delay: 230, limit: 280, warp: 400, pump: 150, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, build: 260, master: 340, lens: 360 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
   reverb: 'c.fx.hint.reverb',
   deess: 'c.fx.hint.deess',
+  limit: 'c.fx.hint.limit',
   fet: 'c.fx.hint.fet',
   denoise: 'c.fx.hint.denoise',
   tune: 'c.fx.hint.tune',
@@ -417,8 +420,8 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
   limit: [
     { title: 'c.fx.sec.volume', items: [{ id: 'gain', size: 'lg' }] },
     { title: 'c.fx.sec.ceiling', items: [{ id: 'ceil' }] },
-    { title: 'c.fx.sec.time', adv: true, items: [{ id: 'rel' }, { stack: [{ id: 'auto', small: true }] }, { id: 'look', size: 'sm' }] },
-    { title: 'c.fx.sec.output', adv: true, items: [{ id: 'link', size: 'sm' }, { id: 'out', size: 'sm' }] },
+    { title: 'c.fx.sec.time', items: [{ id: 'rel' }, { stack: [{ id: 'auto', small: true }] }] },
+    { title: 'c.fx.sec.output', adv: true, items: [{ id: 'look', size: 'sm' }, { id: 'link', size: 'sm' }, { id: 'out', size: 'sm' }] },
   ],
   sat: [
     { title: 'c.fx.sec.character', items: [{ stack: [{ id: 'style', small: true }] }] },
@@ -1109,6 +1112,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
     if (got.f.type === 'eq') eqPointerDown(e, cv, props.fxId, viz as EqViz);
     else if (got.f.type === 'reverb') verbDown(e, got.f);
     else if (got.f.type === 'deess') deessDown(e, got.f);
+    else if (got.f.type === 'limit') limitDown(e, got.f);
     else if (got.f.type === 'voice') voiceDown(e);
     else if (got.f.type === 'vocoder') vocoderDown(e);
     else if (got.f.type === 'half') halfDown(e, got.f);
@@ -1126,7 +1130,10 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
   const move = (e: PointerEvent) => {
     const got = ff(); if (!got || !viz || e.buttons) return;
     if (got.f.type === 'eq') eqHover(e, cv, props.fxId, viz as EqViz);
-    else if (got.f.type === 'deess') {
+    else if (got.f.type === 'limit') {
+      const v = viz as LimitViz, { y, H } = rel(e), on = onCeiling(y, H, got.f.params.ceil ?? -1);
+      if (on !== v.hover) { v.hover = on; version++; }
+    } else if (got.f.type === 'deess') {
       const d = viz as DeessViz, { x, y, W, H } = rel(e), G = deessGeom(W, H);
       const onThr = x < G.hx + G.hw && Math.abs(y - deessY(got.f.params.thr ?? -32, H)) < 6;
       const onF = x >= G.sx && Math.abs(x - deessFx(got.f.params.freq ?? 6000, W, H)) < 8;
@@ -1407,6 +1414,20 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
       const nv = findFx(props.fxId)?.f.params[id] ?? params[id];
       say(name + ': ' + (isThr && nv >= -0.05 ? t('c.ms.off') : fmtLong(pd, nv)));
     }, () => { g.end(); v.drag = null; version++; }, id === 'xlo' || id === 'xhi' ? 'ew-resize' : 'ns-resize');
+  };
+  /** Limiter display: the ceiling line, or the gain anywhere else, up and down; one undo step, double-click = default. */
+  const limitDown = (e: PointerEvent, f: Fx) => {
+    if (e.button !== 0) return;
+    const { y, H } = rel(e), onC = onCeiling(y, H, f.params.ceil ?? -1), id = onC ? 'ceil' : 'gain', d = defOf(f, id); if (!d) return;
+    e.preventDefault();
+    const label = t(onC ? 'c.fx.sec.ceiling' : 'c.fx.sec.volume');
+    if (e.altKey || dblCheck(id + props.fxId)) { const op = setParam(props.fxId, id, d.def); if (op) commit([op], label); return; }
+    const g = new Gesture(label), top = cv.getBoundingClientRect().top, y0 = e.clientY, v0 = f.params[id] ?? d.def;
+    track(ev => {
+      const v = onC ? ceilingAt(ev.clientY - top, H) : Math.round(clamp(v0 + (y0 - ev.clientY) * (ev.shiftKey ? 0.02 : 0.1), d.min, d.max) * 10) / 10;
+      const op = setParam(props.fxId, id, v); if (op) g.update([op]);
+      say(`${label}: ${v.toFixed(1)} dB`);
+    }, () => g.end(), 'ns-resize');
   };
   const deessDown = (e: PointerEvent, f: Fx) => {
     if (e.button !== 0) return;

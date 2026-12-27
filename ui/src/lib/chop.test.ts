@@ -19,6 +19,7 @@ describe('Chop and Pulse on channels', () => {
     const c = { id: 1, kind: 'sample', name: 'S', color: '#fff', source: 3, sampler: {}, vol: 1, pan: 0, mute: false, solo: false, insert: null, root: 60 } as never;
     const on = withChopOn(chop, c);
     expect(chopOf(on)?.preset).toBe(0);
+    expect(on.root).toBe(36); // the first slice's key: a hit on the grid is heard
     expect(chopOf(withChop(on, null))).toBeNull();
   });
 

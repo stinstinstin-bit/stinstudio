@@ -41,7 +41,8 @@ import { canSend, sendsOf, toMaster } from '../lib/routing';
 import { drivesKey, pct, removeSend, routeSummary, sendBlock, sendGainOp, sendTo, setToMaster } from '../state/routing';
 import { listening, sidechainItems, sidechainSources, unkey } from '../state/sidechain';
 import { collisionText, fixCollision, ignoreCollision, maskedBy } from '../state/mixAssist';
-import { autoMix, autoMixAB, autoMixBusy, autoMixToggle } from '../state/autoMix';
+import { autoMix, autoMixBusy } from '../state/autoMix';
+import { AutoMixResult } from './SongGuide';
 import { keyedEffects } from '../lib/mixAssist';
 import { MIX_STRIPS, prefs, setPref, type MixStrip } from '../state/prefs';
 import { setPaneMenuExtra } from '../state/docking';
@@ -1202,19 +1203,13 @@ function MixHead() {
           {tr('c.mv.cables')}
         </button>
       </Show>
-      {/* auto mix and master: the mix assistant's fixes, low cuts and levels, then the Master assistant; Before / After compares */}
+      {/* auto mix and master: the mix assistant's fixes, low cuts and levels, then the Master assistant; its result compares and scales it */}
       <button class={['chip mvauto', { on: autoMixBusy() }]} title={tr('c.am.tip')} aria-label={tr('c.am.tip')} disabled={autoMixBusy()}
         onPointerDown={e => e.stopPropagation()} onClick={() => void autoMix()}>
         {tr(autoMixBusy() ? 'c.am.busy' : 'c.am.btn')}
       </button>
-      <Show when={autoMixAB()}>
-        {side => (
-          <button class="chip mvab" title={tr('c.am.abTip')} aria-pressed={side() === 'before' ? 'true' : 'false'}
-            onPointerDown={e => e.stopPropagation()} onClick={() => void autoMixToggle()}>
-            {tr(side() === 'after' ? 'c.am.showBefore' : 'c.am.showAfter')}
-          </button>
-        )}
-      </Show>
+      {/* the Playlist's guide line has the result; here only while that is covered */}
+      <Show when={U.mixView || U.sessionView}><AutoMixResult /></Show>
       {/* the song's Style macros (Styles): one chip each, drag to move every part they map */}
       <StyleMacroChips />
       {/* channels picked in the Channel rack can be sent to the selected insert from here (Ctrl+L); nothing picked, nothing shown */}

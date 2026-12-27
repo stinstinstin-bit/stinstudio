@@ -6,7 +6,7 @@
 // face (Mode Wash) is one tall gauge with the three things it moves (filter, space, width).
 // FxWindow wires the pointer: drag a lane's start handle to move that module's entry, drag up
 // or down on a lane to set its amount.
-import { FAMILY } from '../../lib/color';
+import { VIZ } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -16,15 +16,15 @@ import { MONO10, MONO11, rgba, SANS11, T, type Viz } from './common';
 
 /** The modules with a lane: their knob and entry parameters and their colour (design.md §6). */
 export const BUILD_LANES = [
-  { id: 'sweep', name: 'Sweep', color: FAMILY.melodic },
-  { id: 'space', name: 'Space', color: FAMILY.vocals },
-  { id: 'air', name: 'Air', color: FAMILY.fx },
-  { id: 'roll', name: 'Roll', color: FAMILY.drums },
-  { id: 'pump', name: 'Pump', color: FAMILY.bass },
-  { id: 'crush', name: 'Crush', color: FAMILY.melodic },
-  { id: 'width', name: 'Width', color: FAMILY.vocals },
-  { id: 'pitch', name: 'Pitch', color: FAMILY.fx },
-  { id: 'motion', name: 'Motion', color: FAMILY.drums },
+  { id: 'sweep', name: 'Sweep', color: VIZ.melodic },
+  { id: 'space', name: 'Space', color: VIZ.vocals },
+  { id: 'air', name: 'Air', color: VIZ.fx },
+  { id: 'roll', name: 'Roll', color: VIZ.drums },
+  { id: 'pump', name: 'Pump', color: VIZ.bass },
+  { id: 'crush', name: 'Crush', color: VIZ.melodic },
+  { id: 'width', name: 'Width', color: VIZ.vocals },
+  { id: 'pitch', name: 'Pitch', color: VIZ.fx },
+  { id: 'motion', name: 'Motion', color: VIZ.drums },
 ] as const;
 export type BuildLane = typeof BUILD_LANES[number];
 
