@@ -14,7 +14,7 @@ import { APP_GLYPH as G } from '../ui/menuIcons';
 import { drafts, forgetRecent, recent, recentLabels, refreshRecent } from '../state/recent';
 import { samePath } from '../lib/paths';
 import { lang, t, type TranslationKey } from '../lib/i18n';
-import { scaleText, setTypingLayout, setTypingOn, typingBase, typingLayout, togglePedal, typingOn, typingPedal, typingQ, typingZ } from '../state/typingKeys';
+import { scaleText, shiftOctave, setTypingLayout, setTypingOn, typingBase, typingLayout, togglePedal, typingOn, typingPedal, typingQ, typingZ } from '../state/typingKeys';
 import { noteName } from '../lib/pitch';
 import { prefs, setPref, UI_SCALES } from '../state/prefs';
 import { vocalMenu } from '../state/vocalRec';
@@ -216,6 +216,10 @@ export function Toolbar() {
               </button>
             </Show>
             {/* turned off, the button keeps its room (an empty slot of its width) */}
+            <button class="askbtn linksbtn" title={t('d.key.btnTip')} onClick={() => setU('midiMaps', true)}>
+              <Icon d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-6-6l-1.5 1.5 M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 6 6l1.5-1.5" size={13} sw={1.9} />
+              <span>{t('d.key.btn')}</span>
+            </button>
             <Show when={prefs().askButton} fallback={<AskSlot />}><AskButton /></Show>
             <button class="btn exportbtn" title={t('a.ex.title') + '\n' + t('u.export')} onClick={() => setU('exportOpen', true)}>{t('a.mn.exportSub')}</button>
           </ChipBoundary>
@@ -247,6 +251,21 @@ export function Toolbar() {
  * level on the right. Under the song on its own; under the whole stage while the Mix view or a full-size Piano roll
  * covers the song (`barBelow`), so it never goes away.
  */
+/** While the computer's keys play notes: which note they start on, and what else they can do. */
+function PianoStrip() {
+  const straight = () => typingLayout() === 'straight';
+  return (
+    <div class="pianostrip" role="group" aria-label={t('a.tb.typMenu')}>
+      <button class="smallbtn" title={t('b.tk.octDown')} onClick={() => shiftOctave(-1)}>−</button>
+      <span class="mono">{(straight() ? 'A' : 'Z') + ' = ' + noteName(typingZ())}</span>
+      <button class="smallbtn" title={t('b.tk.octUp')} onClick={() => shiftOctave(1)}>+</button>
+      <button class={['smallbtn', { on: typingLayout() === 'scale' }]} aria-pressed={typingLayout() === 'scale' ? 'true' : 'false'} title={t('a.tb.typScaleTip')}
+        onClick={() => setTypingLayout(typingLayout() === 'scale' ? 'straight' : 'scale')}>{t('b.tk.sw.scale')}</button>
+      <button class={['smallbtn', { on: typingPedal() !== 'up' }]} aria-pressed={typingPedal() !== 'up' ? 'true' : 'false'} title={t('b.tk.pedalTip')} onClick={togglePedal}>{t('b.tk.pedal')} <kbd>Tab</kbd></button>
+      <button class="smallbtn" title={t('b.tk.stopTip')} aria-label={t('b.tk.stopTip')} onClick={() => setTypingOn(false)}>×</button>
+    </div>
+  );
+}
 export function TransportBar() {
   let inEl!: HTMLDivElement, barEl!: HTMLDivElement, gridEl!: HTMLDivElement;
   fitBar(() => barEl, () => gridEl);
@@ -446,6 +465,7 @@ export function TransportBar() {
   const picked = () => S.project.inserts.find(m => m.id === U.mixSel);
   return (
     <div ref={barEl} class="toolbar tband" data-testid="transport">
+      <Show when={typingOn()}><PianoStrip /></Show>
       <div ref={gridEl} class="tbgrid">
         <div class="tbc tbsel">
           <ChipBoundary name={t('d.ui.pn.transport')}>
@@ -546,13 +566,7 @@ export function TransportBar() {
               onClick={() => setTypingOn(!typingOn())} onContextMenu={typingMenu}>
               <Icon d="M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Z M7 5v8 M12 5v8 M17 5v8" size={13} sw={1.9} />
               <span class="lbl">{t('a.tb.typLabel')}</span>
-              <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
             </button>
-            <Show when={typingOn()}>
-              <button class={['tsw typscale', { on: typingLayout() === 'scale' }]} aria-pressed={typingLayout() === 'scale' ? 'true' : 'false'} title={t('a.tb.typScaleTip')}
-                onClick={() => setTypingLayout(typingLayout() === 'scale' ? 'straight' : 'scale')}>{t('b.tk.sw.scale')}</button>
-              <button class={['tsw typpedal', { on: typingPedal() !== 'up' }]} aria-pressed={typingPedal() !== 'up' ? 'true' : 'false'} title={t('b.tk.pedalTip')} onClick={togglePedal}>{t('b.tk.pedal')}</button>
-            </Show>
             <button class={['tsw follow', { on: U.follow }]} aria-pressed={U.follow ? 'true' : 'false'} title={t('a.tb.followTip')} onClick={() => setU('follow', !U.follow)}>
               <Icon d="M5 4v16 M9 8l10 4-10 4z" size={12} />
               <span class="lbl">{t('a.tb.follow')}</span>

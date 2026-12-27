@@ -74,6 +74,12 @@ export function t(key: TranslationKey, vars: Record<string, string | number> = {
 /** Whether `text` is one of the app's own words in the current language, not something the user or a file named. */
 export const isOwnText = (text: string): boolean => Object.values<string>(dictionaries[lang()] ?? en).includes(text);
 
+/** The dictionary's name for a text the app wrote, or null (a name from the song, a text with values in it). */
+export function textKey(text: string): string | null {
+  const d = dictionaries[lang()] ?? en;
+  for (const k in d) if ((d as Record<string, string>)[k] === text) return k;
+  return null;
+}
 export function tName(name: string): string {
   const l = lang();
   const dictionary = names[l] ?? names.en!;

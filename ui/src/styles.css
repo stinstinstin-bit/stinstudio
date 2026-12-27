@@ -1198,7 +1198,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .toolbar .typkb .lbl, .toolbar .follow .lbl { display: none; }
 .toolbar.f1 .tbstatus { display: none; }
 .toolbar.f2 .adddev .lbl { display: none; }
-.toolbar.f3 .typkb .lbl, .toolbar.f3 .typoct, .toolbar.f3 .follow .lbl { display: none; }
+.toolbar.f3 .typkb .lbl, .toolbar.f3 .follow .lbl { display: none; }
 .toolbar.f4 .loopText { display: none; }
 .toolbar.f6 .keybadge .kname, .toolbar.f6 .keybadge .kauto { display: none; }
 .keybadge .kupd { flex: none; color: var(--blue-hi); }
@@ -2041,7 +2041,11 @@ select option { background: var(--bg4); color: var(--fg); }
 .seg.patsong > button { width: auto; padding: 0 7px; font: 500 12px var(--mono); color: var(--fg4); }
 .seg.patsong > button.pat.on { color: var(--amber); }
 .seg.patsong > button.song.on { color: var(--accent); }
-.typoct { font-size: 12px; font-weight: 500; }
+/* the computer's keys play notes: a strip over the transport's right end */
+.tband { position: relative; }
+.pianostrip { position: absolute; right: 12px; bottom: calc(100% + 6px); z-index: 30; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 2px 10px rgb(0 0 0 / .18); font: 500 12px var(--sans); white-space: nowrap; }
+.pianostrip .on { color: var(--accent); font-weight: 600; }
+.pianostrip kbd { margin-left: 4px; font-size: 12px; opacity: .7; }
 
 /* updates: status-bar button, update / What's new dialogs, Settings rows */
 .updchip { position: relative; overflow: hidden; height: 20px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--blue); color: var(--on-accent); font: 500 12px var(--sans); cursor: pointer; white-space: nowrap; }
@@ -2584,6 +2588,10 @@ button.chip { color: var(--fg); }
 .cmdsec:first-child { padding-top: 4px; }
 .cmd .name { flex: 0 1 auto; }
 .cmd .fill { flex: 1; }
+.cmd .setkey { height: 22px; padding: 0 8px; border: 0; border-radius: 4px; background: var(--bg4, var(--bg3)); color: var(--fg); font: 500 12px var(--sans); cursor: pointer; }
+.cmd .keys.mine kbd { color: var(--accent); }
+.keymodes { display: flex; gap: 2px; }
+.keymodes .on { color: var(--accent); font-weight: 600; }
 .cmd .badge { flex: none; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg4); font: 500 12px var(--sans); white-space: nowrap; }
 .cmd.ask { color: var(--blue-hi); }
 .cmd.ask .name { color: var(--fg-hi); }

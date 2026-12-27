@@ -118,6 +118,7 @@ export function knobTargets(c: Channel | undefined): KnobTarget[] {
   }
 }
 /** Where `target` stands, 0..1; null when it is gone. */
+export { position as positionOf };
 function position(target: KnobTarget): number | null {
   if (isFace(target)) {
     const on = suiteOn(chans().find(x => x.id === target.chanId)), d = faceDef(target);
@@ -142,7 +143,7 @@ const nameOf = (target: KnobTarget) => {
   const own = target.inst === 'vertex' && cat && c?.kind === 'synth' && c.synth.vertex ? macroNames(cat, c.synth.vertex)[i] : undefined;
   return (c?.name ?? '') + ' · ' + tName(own ?? faceDef(target)?.label ?? target.param);
 };
-function turnTo(target: KnobTarget, v: number) {
+export function turnTo(target: KnobTarget, v: number) {
   if (isFace(target)) {
     const label = nameOf(target);
     autoWheel(null, 'ctl' + keyOf(target), label, v, n => {

@@ -29,6 +29,7 @@ import { DialogBoundary, savesOrUndoes } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
 import { cancelTransportLearn } from '../state/midiTransport';
 import { ControllerSetups } from './ControllerSetups';
+import { KeyLinks } from './KeyLinks';
 import { MidiTransportMappings } from './MidiTransportMappings';
 
 const close = () => setU('midiMaps', false);
@@ -468,6 +469,7 @@ export function MidiMapsDialog() {
             <div class="mt-scroll">
               <ControllerSetups />
               <MidiTransportMappings />
+              <KeyLinks />
               <Show when={maps().length || globals().length} fallback={
                 <div class="mm-empty" data-mm-empty>{t('d.mm.empty')}</div>
               }>

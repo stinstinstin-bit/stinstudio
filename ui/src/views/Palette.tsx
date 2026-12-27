@@ -14,6 +14,7 @@ import * as A from '../state/actions';
 import { curPat } from '../state/pattern';
 import { S } from '../state/store';
 import { setU, U } from '../state/ui';
+import { keyOfCommand, linkCommand, refOf, setCommands } from '../state/keyLinks';
 import { askAI } from './Ask';
 import { patItems } from './patternShared';
 import { DialogBoundary } from '../ui/PanelBoundary';
@@ -22,7 +23,7 @@ import { modal } from '../ui/modal';
 type MenuSource = [TranslationKey, () => MenuItem[]][];
 let source: MenuSource = [];
 /** The app bar's menus, registered by the menu bar when it mounts. */
-export const setCommandMenus = (m: MenuSource) => { source = m; };
+export const setCommandMenus = (m: MenuSource) => { source = m; setCommands(() => { const out: Cmd[] = []; for (const [name, items] of source) flatten(items(), t(name), '', out); return out; }); };
 export const [paletteOpen, setPaletteOpen] = createSignal(false);
 
 /** `menu`: the app menu it is in (or the context section); `sub`: the submenu path inside it, if any. */
@@ -124,6 +125,8 @@ export function Palette() {
                     <span class="name ell">{c.label}</span>
                     <Show when={c.sub}><span class="badge">{c.sub}</span></Show>
                     <span class="fill" />
+                    <Show when={at() === i && refOf(c)}><button class="setkey" title={t('d.key.setTip')} onClick={e => { e.stopPropagation(); close(); linkCommand(c); }}>{t('d.key.set')}</button></Show>
+                    <Show when={keyOfCommand(c)}>{k => <span class="keys mine"><kbd>{k()}</kbd></span>}</Show>
                     <Show when={c.kbd}><span class="keys"><For each={c.kbd!.split('+').map(x => x.trim()).filter(Boolean)}>{k => <kbd>{k}</kbd>}</For></span></Show>
                   </div>
                 )}</For>

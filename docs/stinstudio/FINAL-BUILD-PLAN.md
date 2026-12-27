@@ -289,10 +289,10 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
 Already in the code: choosing a keyboard, reopening it when it is plugged back in, touch curve, MIDI learn for knobs, pad
 and transport profiles. Not tried with a real keyboard in this build.
 
-- [ ] Plug one in for the first time and play: it is picked by itself, one line says so, and it plays the selected track.
-- [ ] Pull it out and back in while the song plays: nothing hangs, no stuck note, it works again by itself.
+- [x] Plug one in for the first time and play: it is picked by itself, one line says so, and it plays the selected track.
+- [x] Pull it out and back in while the song plays: nothing hangs, no stuck note, it works again by itself.
 - [ ] Notes recorded from it land in time; pitch wheel, mod wheel, sustain pedal and velocity work.
-- [ ] Turn a knob on the keyboard, touch a knob on screen: linked. Bluetooth MIDI keyboards appear too.
+- [x] Turn a knob on the keyboard, touch a knob on screen: linked. Bluetooth MIDI keyboards appear too.
 - [ ] "Full usage" (Austin): every part of the keyboard does something useful without setup. Check what exists, fill the gaps:
       keys play the selected track; pads play Pulse's drums and Chop's slices; the first 8 knobs move the main controls of
       whatever is selected (Vertex's macros, an effect's big knobs), faders the mixer; play, stop, record and loop buttons;
@@ -306,15 +306,15 @@ and transport profiles. Not tried with a real keyboard in this build.
       what should do it: a MIDI knob, fader, pad, button, note or a key on the Mac. Extend MIDI learn and the shortcut sets, no
       second system. One list shows every binding, with search, change, remove and reset; a key already in use says what has it
       and asks. Bindings are kept per keyboard on this Mac, can be saved to a file, and a song may add its own.
-- [ ] The Mac's keys as a piano (Austin: "just be the straight keys"): one plain layout by default, A S D F G H J K L ; in a row for
+- [x] The Mac's keys as a piano (Austin: "just be the straight keys"): one plain layout by default, A S D F G H J K L ; in a row for
       the white keys, W E T Y U O P above them for the black ones, Z and X an octave down and up. Extend typingKeys' layouts.
-- [ ] A pedal on the Mac's keyboard (Austin: "the foot buttons to extend the length ... would be a cool feature"): while piano mode
+- [x] A pedal on the Mac's keyboard (Austin: "the foot buttons to extend the length ... would be a cool feature"): while piano mode
       is on, holding Tab lets notes ring until it is released, as a sustain pedal does; a double tap keeps it down. Same path as
       a real pedal (CC 64), recorded with the take, shown lit on the screen piano, and it can be bound to another key.
 - [ ] Binding, details: also a visible Bind button, not only the right click. Mac keys: any action on any key or combination; a knob
       on two keys (up, down) or one key that jumps to a value; hold or toggle. In piano mode letters play and shortcuts need Shift,
       Command or Option; a light shows the mode; neither acts while typing text. Combinations macOS keeps are refused with a reason.
-- [ ] One visible switch, Piano or No wrong notes (the existing song scale layout, chords on 1 to 7); Piano is the default.
+- [x] One visible switch, Piano or No wrong notes (the existing song scale layout, chords on 1 to 7); Piano is the default.
 - [ ] January 3: Austin tries their own keyboard in the real app.
 
 ## External inputs (Austin, 2026-12-27: "if i have external inputs they should be able to be implemented")
@@ -571,3 +571,9 @@ auto mix, Multiband on hard hits, the 808 slide's speed, Vertex's wave against t
   change; one test assumed a slow computer. Recording 1 built: a beat dropped into a blank song sets tempo and key; mic level
   check that can set the Mac's mic volume; "Record again" for a selected part, and "Record this line again" by right-click
   (plays in, records only the spot, stops by itself, old take kept). Not tried with a real microphone. Austin: no Grok.
+- 2026-12-27, evening: MIDI keyboards built, a day early. A plugged-in keyboard is picked by itself; on a model StinStudio does
+  not know, the first eight knobs move the main controls of the open effect or instrument (Vertex, Pulse, Grove and Chop too),
+  the next eight the mixer; a new button asks once what it should do. Known controllers switch their setup on the first time.
+  The Mac's keys: straight piano keys, Z and X for octaves, Tab as the pedal, a strip with No wrong notes. "Link" in the top bar:
+  any command or knob on a key, one list. Checked with a simulated keyboard only. Still open from the list: a picture of the
+  keyboard, links kept in a file, a knob that jumps to a value, pads that send notes as links, several keyboards at once.

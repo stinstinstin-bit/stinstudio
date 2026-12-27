@@ -46,6 +46,7 @@ describe('a keyboard with no setup', () => {
     for (let i = 0; i < 9; i++) await move(20 + i, 60);
     const m = store.S.project.inserts[1], before = m.vol;
     for (const v of [1, 126, 1, 126]) await move(28, v);
+    await new Promise(r => setTimeout(r, 700)); // the move is one step in the history, closed when it rests
     await sync();
     expect(store.S.project.inserts[1].vol).not.toBe(before);
   });

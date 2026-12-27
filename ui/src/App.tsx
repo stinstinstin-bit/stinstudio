@@ -47,6 +47,7 @@ import { ProjectInfo } from './views/ProjectInfo';
 import { midiStatus, startMidi } from './state/midi';
 import { maintainTransportLearn, startMidiTransport } from './state/midiTransport';
 import { startControllers } from './state/controllers';
+import { armingName, cancelKeyLink, followSong, keyArming, linkKeyDown, linkKeyUp, releaseLinks } from './state/keyLinks';
 import { startAnyKeyboard } from './state/anyKeyboard';
 import { cancelCcLearn, ccLearning, startCcLearn } from './state/ccLearn';
 import { pluginKeyEvent, releaseAll, setTypingOn, syncTypingToPlugins, typingDown, typingOn, typingUp } from './state/typingKeys';
@@ -179,6 +180,7 @@ function onKey(e: KeyboardEvent) {
     return openSampleSearch();
   }
   if (typingIn(e.target as HTMLElement)) return;
+  if ((keyArming() || ccLearning()) && !U.menu && linkKeyDown(e)) return;
   if (e.code === 'Space') {
     e.preventDefault();
     // Space must not press the focused button; but a pattern window keeps the keyboard (its
@@ -191,7 +193,8 @@ function onKey(e: KeyboardEvent) {
   if (m && !e.shiftKey && !e.altKey && e.code === 'KeyT') { e.preventDefault(); return setTypingOn(!typingOn()); }
   // FL's "Stop sound" (panic): stop, and cut every tail still ringing
   if (m && !e.shiftKey && !e.altKey && e.code === 'KeyH') { e.preventDefault(); return void (U.playing || U.patPlaying ? A.stop().then(() => A.silence()) : A.silence()); }
-  if (typingDown(e, typingTarget)) return;
+  if (!keyArming() && !ccLearning() && typingDown(e, typingTarget)) return;
+  if (!(e.key === 'Escape' && U.menu) && linkKeyDown(e)) return;
   if (e.key === 'Escape') {
     if (U.timeSel) { TS.selectTime(null); return; }
     if (U.menu) return closeMenu();
@@ -339,17 +342,24 @@ function onKey(e: KeyboardEvent) {
   }
 }
 const onKeyUp = (e: KeyboardEvent) => {
-  typingUp(e);
+  typingUp(e); linkKeyUp(e);
   if (e.key === 'Alt') { e.preventDefault(); setU('alt', false); }
   // no button click on Space (it is play / stop); in a modal dialog Space presses the focused button as usual
   if (e.code === 'Space' && (e.target as HTMLElement | null)?.tagName === 'BUTTON' && !modalOpen()) e.preventDefault();
 };
-const onBlur = () => { if (U.alt) setU('alt', false); releaseAll(); };
+const onBlur = () => { if (U.alt) setU('alt', false); releaseAll(); releaseLinks(); };
 
 /** MIDI learn's armed banner (FL's link-to-controller prompt): what parameter the next
  * controller move binds, and that Esc cancels. The learn flow itself lives in ccLearn.ts. */
 function CcLearnBanner() {
-  return (
+  return (<>
+    <Show when={keyArming()}>
+      <div class="ccharn" role="status">
+        <span class="dot" aria-hidden="true" />
+        {tl('d.key.armed', { name: armingName() })}
+        <button title={tl('u.cancel')} class="smallbtn" onClick={cancelKeyLink}>{tl('a.ex.cancel')}</button>
+      </div>
+    </Show>
     <Show when={ccLearning()}>{arm => (
       <div class="ccharn" role="status">
         <span class="dot" aria-hidden="true" />
@@ -357,7 +367,7 @@ function CcLearnBanner() {
         <button title={tl('u.cancel')} class="smallbtn" onClick={() => cancelCcLearn()}>{tl('a.ex.cancel')}</button>
       </div>
     )}</Show>
-  );
+  </>);
 }
 
 export function App() {
@@ -374,6 +384,7 @@ export function App() {
   // bindings. ONE watcher in the component body (effects cannot be created inside onMount),
   // so no writer of the field can bypass it and none double-sends
   watch(() => U.selCh, id => { void be().setSelectedChannel(id ?? null).catch(() => {}); });
+  watch([() => S.path, () => S.revision], followSong);
   watch([() => U.midiMaps, () => S.revision, ccLearning], ([open, , parameter]) => maintainTransportLearn(open, !!parameter));
   onMount(() => {
     startMidi();
