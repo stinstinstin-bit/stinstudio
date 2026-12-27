@@ -13,6 +13,7 @@ use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use wave_engine::midi::MidiMsg;
 
+pub mod surface;
 pub mod transport;
 
 /// An input port as the OS lists it.
@@ -145,6 +146,9 @@ pub struct Hooks {
     /// A key went down or up.
     pub note: Arc<dyn Fn(&MidiNoteEvent) + Send + Sync>,
     pub transport: Arc<dyn Fn(transport::Event) + Send + Sync>,
+    /// Gets every raw message a transport button did not take, with its port's id, before the
+    /// keyboard does: `true` takes it (a controller setup's pads and buttons on this port).
+    pub tap: Arc<dyn Fn(&str, &[u8]) -> bool + Send + Sync>,
 }
 
 /// What reconciling the wish against the ports requires.
@@ -394,15 +398,19 @@ impl MidiInput {
             if g.control.is_none() {
                 let router = self.router.clone();
                 let event = self.hooks.transport.clone();
+                let tap = self.hooks.tap.clone();
                 let d = port.clone();
                 let mut presses = transport::Presses::default();
                 match self.backend.connect(
                     &port.id,
                     Box::new(move |raw| {
                         let Some(msg) = MidiMsg::parse(raw) else { return };
-                        let out = presses.route(&mut router.lock(), &d, false, msg).1;
+                        let (consume, out) = presses.route(&mut router.lock(), &d, false, msg);
                         if let Some(e) = out {
                             event(e);
+                        }
+                        if !consume {
+                            tap(&d.id, raw);
                         }
                     }),
                 ) {
@@ -444,6 +452,7 @@ impl MidiInput {
             device: dev.clone(),
             router: self.router.clone(),
             transport: self.hooks.transport.clone(),
+            tap: self.hooks.tap.clone(),
             presses: transport::Presses::default(),
             message: self.hooks.message.clone(),
             note: self.hooks.note.clone(),
@@ -469,6 +478,7 @@ struct CallbackState {
     device: MidiDevice,
     router: Arc<Mutex<transport::Router>>,
     transport: Arc<dyn Fn(transport::Event) + Send + Sync>,
+    tap: Arc<dyn Fn(&str, &[u8]) -> bool + Send + Sync>,
     presses: transport::Presses,
     message: Arc<dyn Fn(MidiMsg) + Send + Sync>,
     note: Arc<dyn Fn(&MidiNoteEvent) + Send + Sync>,
@@ -484,7 +494,7 @@ impl CallbackState {
         if let Some(e) = event {
             (self.transport)(e);
         }
-        if consume {
+        if consume || (self.tap)(&self.device.id, raw) {
             return;
         }
         let mut in_vel = 0;
