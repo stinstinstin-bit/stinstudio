@@ -2855,6 +2855,7 @@ export const ru: Record<keyof typeof en, string> = {
   "c.fx.warp.tool.erase": "Удаление",
   "c.fx.warp.toolTip": "Точка: щелчок добавляет, перетаскивание перемещает · Рисование: проведите по сетке, чтобы вставить форму в каждую ячейку · Удаление: проведите, чтобы вернуть «без изменений»",
   "c.fx.warp.shapeTip": "Что «Рисование» помещает в каждую ячейку сетки",
+  "c.fx.warp.shape.free": "От руки",
   "c.fx.warp.shape.steps": "Шаги",
   "c.fx.warp.shape.repeat": "Повтор",
   "c.fx.warp.shape.reverse": "Реверс",

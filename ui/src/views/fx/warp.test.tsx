@@ -169,7 +169,7 @@ describe('MIDI keys and slot names', () => {
   it('the header shows the edited slot\'s key and can be pressed to rename it', () => {
     const f = fx({ params: { keys: 1, keylo: 4 } });
     expect(texts(draw(f)).some(s => s.startsWith('1 · Map 0 · C3 · '))).toBe(true);
-    expect(new WarpViz().hit(f, 60, 45, 600, 300)).toEqual({ kind: 'name' });
+    expect(new WarpViz().hit(f, 60, 106, 600, 300)).toEqual({ kind: 'name' });
   });
 });
 
@@ -182,13 +182,15 @@ describe('WarpViz editor state', () => {
     expect([v.bank, v.tool, v.grid, v.edit.vol, v.edit.time]).toEqual(['vol', 'draw', 0.5, 3, 0]);
     expect(v.rev()).toBe(r0 + 1);
     v.set({ shape: 'fadeIn' }); // the shape belongs to the edited bank
-    expect(v.shape).toEqual({ time: 'repeat', vol: 'fadeIn' });
+    expect(v.shape).toEqual({ time: 'free', vol: 'fadeIn' });
   });
   it('Draw and Erase hit the plot as a whole (no point dragging), the strip hits slots', () => {
     const v = new WarpViz(), f = fx({ time: [pts([[0, 1], [2, 0.5], [BAR, 1]])] });
     v.set({ tool: 'draw' });
     expect(v.hit(f, 300, 150, 600, 300)).toEqual({ kind: 'plot' });
-    expect(v.hit(f, 8 + 37.25 * 2 + 10, 20, 600, 300)).toEqual({ kind: 'slot', k: 2 });
+    // two rows of eight
+    expect(v.hit(f, 8 + 73 * 2 + 10, 20, 600, 300)).toEqual({ kind: 'slot', k: 2 });
+    expect(v.hit(f, 8 + 73 * 2 + 10, 70, 600, 300)).toEqual({ kind: 'slot', k: 10 });
   });
   it('draws the input level only from frames it was fed, under any tool', () => {
     const v = new WarpViz();

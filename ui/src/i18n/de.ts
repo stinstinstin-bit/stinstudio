@@ -2851,6 +2851,7 @@ export const de: Record<keyof typeof en, string> = {
   "c.fx.warp.tool.erase": "Löschen",
   "c.fx.warp.toolTip": "Punkt: Klick = hinzufügen, ziehen = verschieben · Zeichnen: über das Raster ziehen, um die Form in jede Zelle zu stempeln · Löschen: ziehen setzt auf „keine Änderung“ zurück",
   "c.fx.warp.shapeTip": "Was Zeichnen in jede Rasterzelle setzt",
+  "c.fx.warp.shape.free": "Freihand",
   "c.fx.warp.shape.steps": "Schritte",
   "c.fx.warp.shape.repeat": "Wiederholen",
   "c.fx.warp.shape.reverse": "Rückwärts",

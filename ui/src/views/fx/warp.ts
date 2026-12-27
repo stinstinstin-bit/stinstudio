@@ -12,7 +12,7 @@ import { clamp } from '../../lib/format';
 import { t as tr, tName } from '../../lib/i18n';
 import { valueAt } from '../../lib/automation';
 import { BAR, BUFFER_S, DEPTH, mapScale, SLOT_NAME_MAX, slotKey, speedAt, speedText } from '../../lib/warp';
-import { cellAt, drawCells, eraseCells, isNeutral, paintLevels, type Bank, type DrawShape } from '../../lib/warpDraw';
+import { cellAt, drawCells, eraseCells, FREE_CELL, isNeutral, paintLevels, type Bank, type DrawShape } from '../../lib/warpDraw';
 import { addPoint, deletePoints, dragTension, handleAt, hitEnv, movePoints, setShape, type EnvGeom } from '../../lib/envEdit';
 import * as A from '../../state/actions';
 import { commit, Gesture } from '../../state/edit';
@@ -31,9 +31,10 @@ const WAVE_BINS = 128;
 
 /** Geometry shared by drawing and hit-testing. */
 export function warpGeom(W: number, H: number) {
-  const stripY = 6, stripH = 30, slotsX = 8, slotW = (W - 16) / SLOTS;
+  // the ready shapes in two rows of eight, each with room for its name
+  const cols = SLOTS / 2, rowH = 46, stripY = 6, stripH = 2 * rowH, slotsX = 8, slotW = (W - 16) / cols;
   const x0 = 46, y0 = stripY + stripH + 24, x1 = W - 12, y1 = H - 20;
-  return { stripY, stripH, slotsX, slotW, x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+  return { cols, rowH, stripY, stripH, slotsX, slotW, x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
 }
 
 function envGeom(W: number, H: number): EnvGeom {
@@ -52,7 +53,7 @@ export class WarpViz implements Viz {
   bank: Bank = 'time';
   edit: Record<Bank, number> = { time: 0, vol: 0 };
   tool: Tool = 'point';
-  shape: Record<Bank, DrawShape> = { time: 'repeat', vol: 'gate' };
+  shape: Record<Bank, DrawShape> = { time: 'free', vol: 'free' };
   /** grid cell, real beats (cellOf turns it into map units for the effect's Length) */
   grid = 0.25;
   hover: Hit = null;
@@ -112,8 +113,8 @@ export class WarpViz implements Viz {
   hit(fx: Fx, x: number, y: number, W: number, H: number): Hit {
     const g = warpGeom(W, H);
     if (y >= g.stripY && y <= g.stripY + g.stripH) {
-      const k = Math.floor((x - g.slotsX) / g.slotW);
-      return k >= 0 && k < SLOTS ? { kind: 'slot', k } : null;
+      const c = Math.floor((x - g.slotsX) / g.slotW), k = c + g.cols * Math.min(1, Math.floor((y - g.stripY) / g.rowH));
+      return c >= 0 && c < g.cols ? { kind: 'slot', k } : null;
     }
     // the edited slot's name over the map
     if (y > g.stripY + g.stripH && y < g.y0 - 8 && x >= g.x0 && x < g.x0 + g.w / 2) return { kind: 'name' };
@@ -132,19 +133,24 @@ export class WarpViz implements Viz {
     // time maps mostly live in the top half (0–4 beats back): the thumbnails show that half, so they tell apart
     const thumb = (v: number) => clamp(bank === 'time' ? (v - 0.5) * 2 : v, 0, 1);
     for (let k = 0; k < SLOTS; k++) {
-      const x = g.slotsX + k * g.slotW, w = g.slotW - 4, y = g.stripY, h = g.stripH;
+      const x = g.slotsX + (k % g.cols) * g.slotW, w = g.slotW - 4, y = g.stripY + Math.floor(k / g.cols) * g.rowH, h = g.rowH - 4;
       const sp = fx.maps?.[bank][k]?.points ?? [], empty = !sp.length || isNeutral(sp), on = k === play;
       gc.fillStyle = on ? rgba(col, fx.bypass ? 0.12 : 0.22) : T.vizPanel; gc.fillRect(x, y, w, h);
       if (this.hover?.kind === 'slot' && this.hover.k === k) { gc.fillStyle = rgba(T.ink, 0.07); gc.fillRect(x, y, w, h); }
       if (!empty) {
         gc.beginPath();
-        for (let i = 0; i <= 24; i++) { const t = i / 24 * BAR, px = x + 3 + i / 24 * (w - 6), py = y + h - 4 - thumb(valueAt(sp, t) ?? 1) * (h - 8); i ? gc.lineTo(px, py) : gc.moveTo(px, py); }
+        for (let i = 0; i <= 24; i++) { const t = i / 24 * BAR, px = x + 3 + i / 24 * (w - 6), py = y + h - 17 - thumb(valueAt(sp, t) ?? 1) * (h - 22); i ? gc.lineTo(px, py) : gc.moveTo(px, py); }
         gc.strokeStyle = on && !fx.bypass ? col : rgba(col, 0.55); gc.lineWidth = 1.25; gc.stroke(); gc.lineWidth = 1;
       } else {
-        gc.strokeStyle = T.vizGrid2; gc.beginPath(); gc.moveTo(x + 4, y + h / 2 + 0.5); gc.lineTo(x + w - 4, y + h / 2 + 0.5); gc.stroke();
+        gc.strokeStyle = T.vizGrid2; gc.beginPath(); gc.moveTo(x + 4, y + h / 2 - 6.5); gc.lineTo(x + w - 4, y + h / 2 - 6.5); gc.stroke();
+      }
+      const name = fx.maps?.[bank][k]?.name;
+      if (name) {
+        gc.save(); gc.beginPath(); gc.rect(x + 3, y, w - 6, h); gc.clip();
+        gc.font = SANS10; gc.textAlign = 'left'; gc.fillStyle = on ? T.ink : T.vizLabel; gc.fillText(tName(name), x + 5, y + h - 5); gc.restore();
       }
       if (k === queued) { gc.strokeStyle = col; gc.setLineDash([3, 2]); gc.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); gc.setLineDash([]); }
-      if (k === this.edit[bank]) { gc.strokeStyle = T.ink; gc.lineWidth = 1.5; gc.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5); gc.lineWidth = 1; }
+      if (k === this.edit[bank]) { gc.strokeStyle = col; gc.lineWidth = 1.5; gc.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5); gc.lineWidth = 1; }
     }
     // ---- header: slot number and name, state; speed under the pointer
     gc.font = SANS10; gc.fillStyle = T.ink; gc.textAlign = 'left';
@@ -206,7 +212,7 @@ export class WarpViz implements Viz {
     }
     gc.strokeStyle = T.vizAxis; gc.strokeRect(g.x0 + 0.5, g.y0 + 0.5, g.w - 1, g.h - 1);
     // ---- the cell under a Draw / Erase pointer
-    if (this.tool !== 'point' && this.hoverX != null) {
+    if (this.hoverX != null && (this.tool === 'erase' || (this.tool === 'draw' && this.shape[bank] !== 'free'))) {
       const k = cellAt(this.hoverX, cell), x = G.X(k * cell), x2 = G.X(Math.min(BAR, (k + 1) * cell));
       gc.fillStyle = rgba(this.tool === 'erase' ? T.vizLabel : col, 0.1); gc.fillRect(x, g.y0, x2 - x, g.h);
     }
@@ -215,7 +221,13 @@ export class WarpViz implements Viz {
     if (op.length && !isNeutral(op)) this.curve(gc, G, g, op, rgba(bankColor(other), 0.3), 1.25, null);
     // ---- the map
     if (pts.length) {
-      this.curve(gc, G, g, pts, fx.bypass ? T.vizLabel : col, 2, bank === 'vol' ? rgba(col, 0.16) : null);
+      // the filled side says how far: back in time hangs from "now", volume stands on zero
+      const base = bank === 'time' ? g.y0 : g.y1, q = gc.createLinearGradient(0, base, 0, bank === 'time' ? g.y1 : g.y0);
+      q.addColorStop(0, rgba(T.curve, fx.bypass ? 0.03 : 0.06)); q.addColorStop(1, rgba(T.curve, fx.bypass ? 0.12 : 0.5));
+      gc.beginPath(); gc.moveTo(g.x0, base);
+      for (let i = 0; i <= 512; i++) { const t = i / 512 * BAR; gc.lineTo(G.X(t), G.Y(clamp(valueAt(pts, Math.min(BAR - 1e-6, t)) ?? 1, 0, 1))); }
+      gc.lineTo(g.x1, base); gc.closePath(); gc.fillStyle = q; gc.fill();
+      this.curve(gc, G, g, pts, fx.bypass ? T.vizLabel : T.curve, 2.25, null);
       if (this.tool === 'point') {
         // handles, then points
         for (let i = 1; i < pts.length; i++) {
@@ -365,14 +377,14 @@ export function warpDown(e: PointerEvent, cv: HTMLCanvasElement, fxId: number, v
  *  Steps paints each cell at the height the pointer passes it. One undo step per drag. */
 function drawDrag(e: PointerEvent, cv: HTMLCanvasElement, fxId: number, viz: WarpViz, pts0: AutoPoint[], G: EnvGeom) {
   const r = cv.getBoundingClientRect();
-  const f = findFx(fxId)!.f, scale = mapScale(f.params.len), grid = viz.cellOf(f);
+  const f = findFx(fxId)!.f, scale = mapScale(f.params.len), free = viz.tool === 'draw' && viz.shape[viz.bank] === 'free', grid = free ? FREE_CELL : viz.cellOf(f);
   pts0 = structuredClone(plain(pts0));
-  const bank = viz.bank, slot = viz.edit[bank], shape = viz.shape[bank], erase = viz.tool === 'erase', paint = shape === 'steps' && !erase;
+  const bank = viz.bank, slot = viz.edit[bank], shape = viz.shape[bank], erase = viz.tool === 'erase', paint = (shape === 'steps' || free) && !erase;
   const g = new Gesture(tr(erase ? 'c.fx.warp.tool.erase' : 'c.fx.warp.tool.draw'));
   const start = cellAt(G.T(e.clientX - r.left), grid), levels = new Map<number, number>();
   let last = start, lastLv = -1, full = false;
   const at = (ev: PointerEvent) => {
-    const kx = cellAt(G.T(ev.clientX - r.left), grid), lv = snapV(G.V(ev.clientY - r.top), bank, ev.altKey);
+    const kx = cellAt(G.T(ev.clientX - r.left), grid), lv = snapV(G.V(ev.clientY - r.top), bank, free || ev.altKey);
     // steps: the cell under the pointer takes its level; cells a fast drag skipped take a level
     // between the two samples; the cell just left keeps the level it was painted with
     paintLevels(levels, last, lastLv, kx, lv);
