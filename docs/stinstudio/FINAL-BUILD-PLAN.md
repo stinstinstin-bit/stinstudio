@@ -300,6 +300,18 @@ and transport profiles. Not tried with a real keyboard in this build.
       without a jump. A small picture of the keyboard shows what each part does now, and any part can be changed by touching it.
 - [ ] January 3: Austin tries their own keyboard in the real app.
 
+## External inputs (Austin, 2026-12-27: "if i have external inputs they should be able to be implemented")
+
+The MIDI keyboard comes first (section above); then audio. Today: one input device, one mono channel of it for everything
+(`AudioConfig.input_channel`, crates/audio-io/src/lib.rs). MIDI out to hardware exists (crates/midi-out). In this order:
+
+- [ ] Each audio track has its own input: none, one channel, or a stereo pair of the device. Songs without it use today's setting.
+- [ ] Several armed tracks record at once, each its own take, all in time; safety copies and punch-in as for one.
+- [ ] Hear it live per track through that track's effects, or straight through; a level light and a clip warning per input.
+- [ ] Plugged in: the interface shows up by itself, its inputs with their names; unplugged mid-take: the take is kept.
+- [ ] Hardware synth: notes out over MIDI, its sound back in on a track, lined up by a measured round trip.
+- [ ] Tested with a simulated 8-input device; January 3 with what Austin has.
+
 ## No waste (Austin, 2026-12-27)
 
 One worker per file; helpers only for work that shares no files, 3 at most, each with a finish line. Look in the code before building:
@@ -318,9 +330,10 @@ No build before January 3.
 | Dec 27, morning | Warp: freehand curves, named shapes (done, on swarm/hover-tips) | Done |
 | Dec 27, after 2:10 PM | Merge hover help and Warp (branch swarm/hover-tips) and the vocals work; UI and engine tests on the result | Tests pass, one line of history, helper folders removed |
 | Dec 27 to 28 | Recording 1: a dropped beat sets tempo and key and the tuning follows; level check; redo one line | Each works start to finish with a test, no setup screen |
+| Dec 28 | MIDI keyboards: plug in and play, every key, pad, knob, fader and button | The checklist below passes with a simulated keyboard |
 | Dec 28 to 29 | Recording 2: loop takes with the best parts suggested; Double and Ad-lib buttons; me / beat balance; lyrics while recording | Same; the take on disk stays dry; delay table under 10 ms |
+| Dec 29 | External inputs: an input per track, stereo, several at once, hardware synths | The checklist below passes with a simulated 8-input device |
 | Dec 29 to 30 | Pitch Correct and vocal presets; vocal screen in the new look; auto mix never turns the vocal down | Test voices pass; every preset has a live version |
-| Dec 30 | MIDI keyboards: plug in and play, every key, pad, knob, fader and button | The checklist below passes with a simulated keyboard |
 | Dec 30 to 31 | Enhancer: one knob, Clean, Warm, Bright, Smash, before and after at equal loudness | Never clips, level-matched compare within 0.5 dB, found by "Soundgoodizer" |
 | Jan 1, after 11 AM | Displays like the Limiter's: Compressor, Equalizer, Multiband, Gate, De-esser; then Reverb, Delay, Saturator | Moving with the sound, main value draggable, one undo, both modes looked at |
 | Jan 1 to 2 | One tool per job: main list and "More"; FL names in the search; instrument windows; start screen with a real picture of Light and Dark | No two tools for one job in the main list; old songs open the same |
