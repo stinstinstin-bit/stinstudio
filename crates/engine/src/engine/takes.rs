@@ -19,6 +19,16 @@ impl Engine {
     }
 
     pub(crate) fn finalize_take(&self, c: &mut Core) -> Result<(), EngineError> {
+        let hushed = c.take.as_ref().is_some_and(|t| t.hushes(&c.project));
+        let landed = self.land_take(c);
+        if hushed {
+            // what a resample kept silent on its track plays again, whether or not a take landed
+            self.sync(c, Dirty { timeline: true, ..Default::default() });
+        }
+        landed
+    }
+
+    fn land_take(&self, c: &mut Core) -> Result<(), EngineError> {
         let Some(mut take) = c.take.take() else { return Ok(()) };
         // whatever is still in the ring belongs to this recording
         if let Some(w) = c.wires.as_mut() {
@@ -29,7 +39,7 @@ impl Engine {
         if take.start.is_nan() {
             return Ok(()); // punched in, but the audio thread never started capturing
         }
-        if self.midi_take.lock().played {
+        if !take.resample && self.midi_take.lock().played {
             return Ok(()); // the armed track was played on a MIDI keyboard: this is a MIDI take
         }
         // one beat's worth of seconds and every beat conversion below go through the map
@@ -98,6 +108,11 @@ impl Engine {
             } else {
                 track_was_default = true;
             }
+        }
+        if take.resample {
+            // the app's own output is no voice or guitar to guess a name from
+            take_name_prefix = String::from("Resample");
+            track_was_default = false;
         }
         let mut classified_role: Option<crate::take_kind::TakeRole> = None;
         let mut pending_track_update: Option<(String, String, &'static str)> = None;
@@ -414,7 +429,8 @@ impl Engine {
     /// `Some(grow)` when a take began (the caller tells the audio thread whether to grow).
     pub(crate) fn begin_pat_take(&self, c: &mut Core) -> Option<bool> {
         let (id, range) = c.pat_loop?;
-        if !(c.transport.rec && c.transport.rec_notes) {
+        // a resample records what is heard of the notes, in the song
+        if !(c.transport.rec && c.transport.rec_notes) || c.transport.resamples().is_some() {
             return None;
         }
         let len = c.project.patterns.iter().find(|p| p.id == id).map(|p| p.len)?;
@@ -540,7 +556,8 @@ impl Engine {
     pub(crate) fn begin_midi_take(&self, c: &mut Core, track: usize, from: f64) {
         let mut t = self.midi_take.lock();
         t.played = false;
-        if !c.transport.rec_notes {
+        // notes played during a resample are in its audio: as a pattern too, they would sound twice
+        if !c.transport.rec_notes || c.transport.resamples().is_some() {
             return;
         }
         if let Some(ch) = midi_channel(c) {

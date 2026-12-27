@@ -276,6 +276,7 @@ async fn transport_set(
     rec_quantize: Option<f64>,
     rec_automation: Option<bool>,
     rec_auto_latch: Option<bool>,
+    rec_source: Option<i64>,
 ) -> R<wave_engine::TransportDto> {
     let e = app.engine.clone();
     let t = tauri::async_runtime::spawn_blocking(move || {
@@ -284,6 +285,9 @@ async fn transport_set(
         }
         if rec_audio.is_some() || rec_notes.is_some() || rec_automation.is_some() || rec_auto_latch.is_some() {
             e.set_rec_filter(rec_audio, rec_notes, rec_automation, rec_auto_latch);
+        }
+        if let Some(s) = rec_source {
+            e.set_rec_source(s);
         }
         if let Some(q) = rec_quantize {
             e.set_rec_quantize(q);
@@ -296,9 +300,9 @@ async fn transport_set(
     // drop to the low-quality headset profile whenever a mic stream is open). It opens and
     // closes without touching the output, so a punch-in keeps the song playing; closing
     // still waits for the transport to stop (a punch-out may be followed by another punch-in).
-    // (notes-only recording needs no mic)
-    if rec.is_some() || monitor.is_some() || rec_audio.is_some() {
-        let need = t.rec && t.rec_audio || t.monitor;
+    // (notes-only recording and a resample of the output need no mic)
+    if rec.is_some() || monitor.is_some() || rec_audio.is_some() || rec_source.is_some() {
+        let need = t.rec && t.rec_audio && t.resamples().is_none() || t.monitor;
         if need || !t.playing {
             let a = app.inner().clone();
             let st = tauri::async_runtime::spawn_blocking(move || a.audio.set_input(need)).await.map_err(es)?;

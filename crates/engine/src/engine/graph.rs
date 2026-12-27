@@ -165,7 +165,16 @@ impl Engine {
         if d.timeline || retry_timeline || (d.mixer && !defer && (!c.project.cc_maps.is_empty() || !c.global_cc_maps.is_empty())) {
             let gesture_open = c.gesture.is_some();
             let audition = live_audition(c);
+            // a resample does not hear the takes already on the track it records to
+            let hushed = c.take.as_ref().filter(|t| t.hushes(&c.project)).map(|t| t.track as u32);
             let Core { project, sources, keys, auto_overrides, .. } = c;
+            let quiet = hushed.map(|track| {
+                let mut p = project.clone();
+                for x in p.clips.iter_mut().filter(|x| x.track == track && matches!(x.kind, ClipKind::Audio | ClipKind::Comp)) {
+                    x.muted = true;
+                }
+                p
+            });
             let stale = gesture_open;
             let mut takes = comp_audio(sources, &project.comps);
             takes.extend(sample_audio(sources, &project.channels));
@@ -173,7 +182,7 @@ impl Engine {
             let stretched = sampler_stretches(sources, &project.channels, bpm, stale);
             let active_maps = super::midi_cc::active_cc_maps(project, &c.global_cc_maps);
             let mut tl = build_timeline(
-                project,
+                quiet.as_ref().unwrap_or(project),
                 &active_maps,
                 c.selected_channel,
                 &mut |clip| sources.clip_play(clip, stale, bpm),
@@ -1168,6 +1177,26 @@ pub(crate) fn playback_latency_with(p: &Project, sr: f32, hosted: &HashMap<Id, u
     let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted, p.bpm)).sum()).collect();
     let routes = crate::routing::latency(p, &crate::routing::order(p), &lat);
     lat.first().copied().unwrap_or(0) + routes.at_master
+}
+
+/// Frames between the timeline and insert `id`'s own output (after its fader, before the delay
+/// that lines it up with the others): where a resample of it has to be cut. The master, or an
+/// insert that is not there: the whole playback latency.
+/// `monitored`: the insert is the one the live input is heard through, compensated before its
+/// chain (`InsertRt::low_lat`): as late as everything else at the master's input.
+pub(crate) fn output_latency(p: &Project, sr: f32, hosted: &HashMap<Id, usize>, id: Id, monitored: bool) -> usize {
+    let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted, p.bpm)).sum()).collect();
+    match p.inserts.iter().position(|m| m.id == id) {
+        Some(k) if k > 0 => {
+            let routes = crate::routing::latency(p, &crate::routing::order(p), &lat);
+            if monitored {
+                routes.at_master
+            } else {
+                routes.input[k] + lat[k]
+            }
+        }
+        _ => playback_latency_with(p, sr, hosted),
+    }
 }
 
 /// The delay one effect adds: `catalog::latency` for built-in effects, the reported value
