@@ -9,7 +9,7 @@ fn project() -> Project {
     p.clips.clear();
     p.patterns.clear();
     p.channels.retain(|_| false);
-    p.channels.push(Channel::new(SYNTH, "Lead", "#7c8cf8", ChannelSrc::Synth { synth: Default::default() }));
+    p.channels.push(Channel::new(SYNTH, "Lead", "#c4a9ee", ChannelSrc::Synth { synth: Default::default() }));
     p.key = None;
     p
 }
@@ -21,7 +21,7 @@ fn add_chords(p: &mut Project, id: Id, chords: &[&[u8]]) {
         .enumerate()
         .flat_map(|(i, ch)| ch.iter().map(move |k| json!({ "ch": SYNTH, "step": i * 16, "len": 16, "p": k })))
         .collect();
-    let mut pat: Pattern = serde_json::from_value(json!({ "id": id, "name": "Chords", "color": "#4f8ef7", "notes": notes })).unwrap();
+    let mut pat: Pattern = serde_json::from_value(json!({ "id": id, "name": "Chords", "color": "#e0a3da", "notes": notes })).unwrap();
     pat.fit_len();
     p.patterns.push(pat);
 }
@@ -105,9 +105,9 @@ fn drums_and_too_few_notes_suggest_nothing() {
     let mut p = project();
     // a kick of the standard library on every beat
     let kick = crate::factory::source(&mut p, "kick-studio.flac").unwrap();
-    p.channels.push(Channel::sampler(5002, "Kick", "#4f8ef7", kick));
+    p.channels.push(Channel::sampler(5002, "Kick", "#e0a3da", kick));
     let notes: Vec<_> = (0..16).map(|i| json!({ "ch": 5002, "step": i * 4, "len": 1 })).collect();
-    let mut pat: Pattern = serde_json::from_value(json!({ "id": 1, "name": "Beat", "color": "#4f8ef7", "notes": notes })).unwrap();
+    let mut pat: Pattern = serde_json::from_value(json!({ "id": 1, "name": "Beat", "color": "#e0a3da", "notes": notes })).unwrap();
     pat.fit_len();
     p.patterns.push(pat);
     place(&mut p, 10, 1, 0, 0.0, 16.0);
@@ -172,7 +172,7 @@ fn unheard_notes_do_not_count() {
         n.muted = false;
     }
     // another channel soloed: the synth is silent
-    p.channels.push(Channel::new(5003, "Bass", "#7c8cf8", ChannelSrc::Synth { synth: Default::default() }));
+    p.channels.push(Channel::new(5003, "Bass", "#c4a9ee", ChannelSrc::Synth { synth: Default::default() }));
     p.channels[1].solo = true;
     assert_eq!(guess(&p).notes, 0);
 }

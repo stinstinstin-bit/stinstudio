@@ -164,7 +164,7 @@ fn song() -> Song {
     let pat = |id: Id, notes: Vec<Note>| Pattern {
         id,
         name: format!("P{id}"),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,

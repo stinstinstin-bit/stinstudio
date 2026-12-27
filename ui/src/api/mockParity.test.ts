@@ -159,7 +159,7 @@ describe('MockBackend parity with the engine (ops.json)', () => {
     const be = withBase('main');
     const ops = [{
       op: 'putAutomation',
-      automation: { id: 51, name: 'x', color: '#e0a44a', target: { kind: 'plugin', fxId: 903, paramId: 999 }, points: [] },
+      automation: { id: 51, name: 'x', color: '#eba9cf', target: { kind: 'plugin', fxId: 903, paramId: 999 }, points: [] },
     }] as unknown as Op[];
     await expect(be.applyOps(ops)).rejects.toThrow(/^INVALID_TARGET: effect 903 has no plugin parameter 999 to automate$/);
     const st = await be.getState();

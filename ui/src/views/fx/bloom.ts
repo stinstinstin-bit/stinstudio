@@ -8,6 +8,7 @@
 // base pitch as handles you drag), the resonator strings over a keyboard (which notes the bank is
 // tuned to, lit by how hard each rings), and the shimmer's echo train (passes spaced by the loop
 // time, decaying by the feedback, stepping by the interval).
+import { FAMILY } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -18,7 +19,7 @@ import { S } from '../../state/store';
 import { MONO9, rgba, T, type Viz } from './common';
 
 /** Stage accents: grains, resonate, shimmer. */
-export const BLOOM_COLORS = ['#ffb36b', '#7fd6ff', '#d7a8ff'];
+export const BLOOM_COLORS = [FAMILY.drums, FAMILY.melodic, FAMILY.vocals];
 const M = { GRAIN0: 0, GRAINS: 12, MODE0: 12, MODES: 16, SHIM: 28, GLEVEL: 29, LEV: 30, DUCK: 31 };
 const BUF_S = 4;
 const TRAIL = 14;

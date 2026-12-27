@@ -5,7 +5,7 @@ import { copyChannelNotes, gridW, pasteChannelNotes } from './pattern';
 import { rackRows, fitOnScreen, moveIndex, RACK_DOCK_FIT_STEPS, RACK_FIT_STEPS, rackDockFitWidth, rackFitWidth, rackSnapWidth, rackMoveIndex, rackSampleDrop } from './rack';
 
 const geo = { left: 212, cw: 22, pad: 8, min: 480, room: 5000 };
-const ch = (id: number, name: string): Channel => ({ id, name, color: '#4f8ef7', kind: 'sample', source: 1, sampler: samplerDefault(), vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 });
+const ch = (id: number, name: string): Channel => ({ id, name, color: '#e0a3da', kind: 'sample', source: 1, sampler: samplerDefault(), vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 });
 const project = (notes: Note[]): Project => ({
   version: 2, bpm: 120, nextId: 100, loop: null, tracks: [], inserts: [{ id: 0, name: 'Master', color: '#fff', vol: 0.7937, pan: 0, muted: false, solo: false, fx: [] }],
   channels: [ch(10, 'Kick'), ch(11, 'Clap'), ch(12, 'Hat')],

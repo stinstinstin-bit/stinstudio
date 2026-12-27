@@ -77,7 +77,7 @@ fn pattern(notes: &[(u8, f32)]) -> Pattern {
     Pattern {
         id: 8100,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 64.0,
         min_len: 64.0,
         bar: 4.0,
@@ -471,7 +471,7 @@ fn the_filter_and_pitch_envelope_opcodes_sound_through_the_studio_and_reopen() {
         },
         root: 60,
         name: "Bright".into(),
-        color: "#69c3d6".into(),
+        color: "#ffd3e6".into(),
         format: "SFZ".into(),
         zones: 1,
         samples: 1,

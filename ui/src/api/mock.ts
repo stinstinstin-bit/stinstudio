@@ -86,7 +86,7 @@ import { routeNewChannels } from '../lib/mixer';
 import { candidate, rank, unambiguous } from '../lib/relink';
 import { consolidateClips, freezableChannels, unfreezeOps, thawPlayed } from '../lib/consolidate';
 
-const TC = ['#4f8ef7', '#5aa9e6', '#69c3d6', '#47b8a8', '#5fbf8a', '#7c8cf8', '#e0a44a', '#9a8cf0', '#d9678f', '#8b93a1'];
+const TC = ['#e0a3da', '#f3a8d0', '#ffd3e6', '#ffc2de', '#d7b8f0', '#c4a9ee', '#eba9cf', '#b9a0ea', '#ff8fc4', '#cfc4cc'];
 const BAND_F = new Float32Array(SPEC_BANDS).map((_, k) => 20 * Math.pow(1000, k / (SPEC_BANDS - 1)));
 /** A transient frame never goes on the undo stack. beginGesture already owns a deep
  * snapshot. Copy just what applyOp can change here, keeping a failed frame atomic. */
@@ -123,8 +123,8 @@ const MOCK_STEM_MODEL_BYTES = 90_358_774;
 const STEM_IDS: StemId[] = ['drums', 'bass', 'other', 'vocals'];
 /** stems_actions.rs `STEMS` (names and colours of the new tracks); `scale` shapes the mock's fake waveforms. */
 const STEM_META: Record<StemId, { label: string; color: string; scale: number }> = {
-  drums: { label: 'Drums', color: '#e8a33d', scale: 0.9 }, bass: { label: 'Bass', color: '#8f6ee8', scale: 0.7 },
-  other: { label: 'Other', color: '#47b8a8', scale: 0.55 }, vocals: { label: 'Vocals', color: '#e05a8a', scale: 0.6 },
+  drums: { label: 'Drums', color: '#e0a3da', scale: 0.9 }, bass: { label: 'Bass', color: '#c4a9ee', scale: 0.7 },
+  other: { label: 'Other', color: '#ffc2de', scale: 0.55 }, vocals: { label: 'Vocals', color: '#ff8fc4', scale: 0.6 },
 };
 /** A believable waveform for a preview (a hit that decays, its seed's own wobble), like the engine's
  *  `PreviewWave`: [min,max] pairs over the length, at most 1024 of them (100 per second below that). */
@@ -407,6 +407,7 @@ export class MockBackend implements Backend {
   private lv2Real = new Map<Id, Map<number, number>>();
   private audio: AudioStatus = {
     host: 'wasapi', output: 'Głośniki (Realtek High Definition Audio)', input: 'Mikrofon (USB Audio)', sampleRate: null, bufferSize: null, inputChannel: null,
+    actualOutput: 'Głośniki (Realtek High Definition Audio)',
     running: true, actualRate: 48000, actualBuffer: 480, latencyMs: 20, inputChannels: 2, error: null, note: t('d.mock.noaudio'), asioCompiled: true,
     unavailableOutput: null,
     recOffsetMs: 0, inputUnderruns: 0, inputOverruns: 0, inputDriftPpm: 0, restarts: 0, inputError: null,
@@ -761,7 +762,7 @@ export class MockBackend implements Backend {
     const landed: [Id, number, number, number][] = [];
     for (const [pk, start, n, lead] of passes) {
       const id = this.p.nextId++, dur = pk.length / 2 / 100;
-      const src: MockSource = { id, name: word + (++this.takeN), color: '#d9678f', path: 'recordings/take' + this.takeN + '.wav', dur, sr: 48000, ch: 1, peakDb: -6, seed: id };
+      const src: MockSource = { id, name: word + (++this.takeN), color: '#ff8fc4', path: 'recordings/take' + this.takeN + '.wav', dur, sr: 48000, ch: 1, peakDb: -6, seed: id };
       this.srcMeta.set(id, src);
       this.recPeaks.set(id, pk);
       this.p.sources.push(strip(src));
@@ -1317,7 +1318,7 @@ export class MockBackend implements Backend {
       if (!had) {
         const src: MockSource = fac
           ? { id, name, color: fac.color, path, dur, sr: 44100, ch: fac.ch, peakDb: -1, seed: h }
-          : { id, name, color: vocal ? '#d9678f' : TC[(this.p.sources.length + 3) % TC.length], path, dur, sr: 48000, ch: vocal ? 1 : 2, peakDb: -1 - (h % 60) / 10, seed: h, vocal };
+          : { id, name, color: vocal ? '#ff8fc4' : TC[(this.p.sources.length + 3) % TC.length], path, dur, sr: 48000, ch: vocal ? 1 : 2, peakDb: -1 - (h % 60) / 10, seed: h, vocal };
         this.srcMeta.set(id, src); this.p.sources.push(strip(src));
       }
       sourceIds.push(id);
@@ -1463,7 +1464,7 @@ export class MockBackend implements Backend {
   async f0ModelStatus(): Promise<F0ModelStatus> {
     return {
       id: 'rmvpe', name: 'RMVPE vocal pitch model', bytes: 361_688_443, installed: this.f0Backend === 'rmvpe', backend: this.f0Backend,
-      licenseNote: 'RMVPE weights from the RVC project (lj1995/VoiceConversionWebUI). The RVC code is MIT and the RMVPE reference code Apache-2.0, but the weights\' licence file restricts use to research. Downloading is your decision; without the model WAVE uses its built-in YIN detector.',
+      licenseNote: 'RMVPE weights from the RVC project (lj1995/VoiceConversionWebUI). The RVC code is MIT and the RMVPE reference code Apache-2.0, but the weights\' license file restricts use to research. Downloading is your decision; without the model WAVE uses its built-in YIN detector.',
       licenseUrl: 'https://huggingface.co/lj1995/VoiceConversionWebUI/blob/main/%E4%BD%BF%E7%94%A8%E9%9C%80%E9%81%B5%E5%AE%88%E7%9A%84%E5%8D%8F%E8%AE%AE-LICENSE.txt',
       path: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\Models\\rmvpe.onnx', error: null,
     };
@@ -1616,7 +1617,7 @@ export class MockBackend implements Backend {
   async chordsModelStatus(): Promise<ChordModelStatus> {
     return {
       id: 'chordmini', name: 'ChordMini chord recognition model', bytes: MOCK_CHORD_MODEL_BYTES, installed: this.chordModel,
-      licenseNote: 'ChordMini by Nghia Phan et al.: code and pretrained weights under the MIT licence (ONNX export by the musetric project, also MIT).',
+      licenseNote: 'ChordMini by Nghia Phan et al.: code and pretrained weights under the MIT license (ONNX export by the musetric project, also MIT).',
       licenseUrl: 'https://github.com/ptnghia-j/ChordMini/blob/main/LICENSE',
       path: 'C:\Users\michal\AppData\Local\WAVE\Models\chordmini.onnx',
     };
@@ -1846,7 +1847,7 @@ export class MockBackend implements Backend {
     }
     const src = this.p.sources.find(x => x.id === this.p.clips.find(c => c.id === a.clipId)?.ref)?.name ?? '';
     const made = this.putPatternUnderClip({
-      clipId: a.clipId, channel: a.channel ?? null, name: src ? `Chords – ${src}` : 'Chords', color: '#e0a44a', start,
+      clipId: a.clipId, channel: a.channel ?? null, name: src ? `Chords – ${src}` : 'Chords', color: '#eba9cf', start,
       end, clipLen, label: 'Send chords to piano roll',
     }, ch => {
       const notes: Note[] = [];
@@ -2103,7 +2104,7 @@ export class MockBackend implements Backend {
     if (!notes.length) throw new Error('no notes were found in the part of the clip the Playlist plays');
     const src = this.p.sources.find(x => x.id === c.ref)?.name ?? '';
     const made = this.putPatternUnderClip(
-      { clipId: a.clipId, channel: a.channel ?? null, name: src ? `Melody – ${src}` : 'Melody', color: '#4f8ef7', start: bar / 4, end: end / 4, label: 'Convert melody to MIDI' },
+      { clipId: a.clipId, channel: a.channel ?? null, name: src ? `Melody – ${src}` : 'Melody', color: '#e0a3da', start: bar / 4, end: end / 4, label: 'Convert melody to MIDI' },
       ch => res.notes.map(n => ({ ch, step: n.step, len: n.len, p: n.p, v: n.v, trig: false })),
     );
     return { ...res, patternId: made.patternId, channelId: made.channelId, newChannel: made.newChannel, patternClipId: made.clipId, track: made.track, revision: made.revision };
@@ -2256,7 +2257,7 @@ export class MockBackend implements Backend {
     if (this.replacedAt !== v.epoch || !cur || JSON.stringify(cur) !== JSON.stringify(v.clip) || this.varyContent(cur) !== v.content) throw new Error(VARY_CLIP_CHANGED);
     const prev = structuredClone(this.p), c = v.clip, { from, to } = v;
     const baseName = (c.kind === 'pat' ? this.p.patterns.find(x => x.id === c.ref)?.name : c.kind === 'comp' ? this.p.comps?.find(x => x.id === c.ref)?.name : this.srcMeta.get(c.ref)?.name) ?? 'Render';
-    const color = (c.kind === 'pat' ? this.p.patterns.find(x => x.id === c.ref)?.color : this.srcMeta.get(c.ref)?.color) ?? '#47b8a8';
+    const color = (c.kind === 'pat' ? this.p.patterns.find(x => x.id === c.ref)?.color : this.srcMeta.get(c.ref)?.color) ?? '#ffc2de';
     const clock = tempoClock(this.p.tempoPoints, this.p.bpm), name = baseName + ' variation';
     const source = this.p.nextId++;
     const meta: MockSource = { id: source, name, color, path: 'C:\\Users\\michal\\Music\\' + name + '.wav', dur: clock.secondsAt(to) - clock.secondsAt(from), sr: 48000, ch: 2, peakDb: -3, seed: source };
@@ -2764,7 +2765,7 @@ export class MockBackend implements Backend {
       const b = p.becomes;
       const ch: Channel = b.kind === 'synth'
         ? { ...newSynthChannel(this.cat.synth!, id, b.preset), ...base, root: /Bas|808/.test(b.preset) ? 36 : 60 }
-        : { ...base, color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, root: 60 };
+        : { ...base, color: '#eba9cf', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, root: 60 };
       ops.push({ op: 'putChannel', channel: ch });
       channelIds.push(id); made.push(ch);
       for (const n of p.raw) notes.push(note(id, n, true, p.channel));
@@ -2786,7 +2787,7 @@ export class MockBackend implements Backend {
       : compiledSig(this.p.sigPoints);
     const bar = barBeatsAt(map, beat);
     const len = Math.max(bar, Math.ceil((end / bar - 1e-6)) * bar);
-    const pat: Pattern = { id: patternId, name: (a.path.split(/[\\/]/).pop() ?? 'MIDI').replace(/\.[^.]+$/, ''), color: '#7c8cf8', len, minLen: bar, bar, notes };
+    const pat: Pattern = { id: patternId, name: (a.path.split(/[\\/]/).pop() ?? 'MIDI').replace(/\.[^.]+$/, ''), color: '#c4a9ee', len, minLen: bar, bar, notes };
     ops.push({ op: 'putPattern', pattern: pat });
     const free = (t: number) => !this.p.clips.some(c => c.track === t && c.start < beat + len && c.start + c.len > beat);
     const track = a.track != null && a.track < this.p.tracks.length ? a.track : Math.max(0, this.p.tracks.findIndex((_, i) => free(i)));
@@ -2899,7 +2900,7 @@ export class MockBackend implements Backend {
     for (const p of picks) {
       const id = next++;
       const base = { id, name: p.name, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null };
-      const ch: Channel = { ...base, color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, root: 60 };
+      const ch: Channel = { ...base, color: '#eba9cf', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, root: 60 };
       ops.push({ op: 'putChannel', channel: ch });
       channelIds.push(id); made.push(ch);
       for (const n of p.raw) notes.push(note(id, n));
@@ -2919,7 +2920,7 @@ export class MockBackend implements Backend {
     const map = a.setTempo && sigs.length ? compiledSig(sigs.map(s => ({ beat: s.beat + beat, num: s.num, den: s.den }))) : compiledSig(this.p.sigPoints);
     const bar = barBeatsAt(map, beat);
     const len = Math.min(TOTAL_BEATS, Math.max(bar, Math.ceil(end / bar - 1e-6) * bar));
-    const pat: Pattern = { id: patternId, name: (a.path.split(/[\\/]/).pop() ?? 'Score').replace(/\.[^.]+$/, ''), color: '#7c8cf8', len, minLen: bar, bar, notes };
+    const pat: Pattern = { id: patternId, name: (a.path.split(/[\\/]/).pop() ?? 'Score').replace(/\.[^.]+$/, ''), color: '#c4a9ee', len, minLen: bar, bar, notes };
     ops.push({ op: 'putPattern', pattern: pat });
     const free = (t: number) => !this.p.clips.some(c => c.track === t && c.start < beat + len && c.start + c.len > beat);
     const track = a.track != null && a.track < this.p.tracks.length ? a.track : Math.max(0, this.p.tracks.findIndex((_, i) => free(i)));
@@ -3276,6 +3277,10 @@ export class MockBackend implements Backend {
     const filters = [1, 2].map(n => (at(`f${n}_on`) ? Array.from({ length: 96 }, (_, i) => -10 * Math.log10(1 + (20 * 1000 ** (i / 95) / at(`f${n}_cutoff`)) ** 4)) : []));
     return { oscs, filters };
   }
+  /** While the song plays the browser version sweeps the waves slowly, as an LFO on the position would. */
+  async vertexLive(_chanId: Id): Promise<number[] | null> {
+    return this.tr.playing ? Array.from({ length: 6 }, () => 0.5 + 0.45 * Math.sin(performance.now() / 900)) : null;
+  }
   async vertexTuning(_chanId: Id, path: string | null) { return path ? path.replace(/^.*[\\/]/, '') : null; }
   async pickStyleFile() { return this.dialog() ? 'C:\\Users\\michal\\Music\\Shared.stinstyle' : null; }
   async pickStyleSave(name: string) { return this.dialog() ? 'C:\\Users\\michal\\Music\\' + name : null; }
@@ -3472,7 +3477,7 @@ export class MockBackend implements Backend {
       vels.forEach((v, j) => {
         const id = this.p.nextId++;
         const sname = `${name} ${names[ri]} v${v}`;
-        const src: MockSource = { id, name: sname, color: '#69c3d6', path: (folder ? path + '/' : 'Samples/') + sname + '.wav', dur: 2, sr: 44100, ch: 2, peakDb: -3, seed: hash(sname) };
+        const src: MockSource = { id, name: sname, color: '#ffd3e6', path: (folder ? path + '/' : 'Samples/') + sname + '.wav', dur: 2, sr: 44100, ch: 2, peakDb: -3, seed: hash(sname) };
         this.srcMeta.set(id, src); this.p.sources.push(strip(src));
         sources.push(id);
         if (root === 60 && v === 127) main = id;
@@ -3484,7 +3489,7 @@ export class MockBackend implements Backend {
     this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
     return {
       sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: folder ? file + '/' : file, unity: true } }, root: 60,
-      name, color: '#69c3d6', format, zones: sources.length, samples: sources.length,
+      name, color: '#ffd3e6', format, zones: sources.length, samples: sources.length,
       warnings: format === 'SoundFont' ? ['filter not played (2 zones)'] : [],
     };
   }
@@ -3527,7 +3532,7 @@ export class MockBackend implements Backend {
           let id = had?.id;
           if (id == null) {
             id = this.p.nextId++;
-            const src: MockSource = { id, name: sname, color: '#69c3d6', path, dur: 2.4, sr: 48000, ch: k.mono ? 1 : 2, peakDb: -6, seed: hash(sname) };
+            const src: MockSource = { id, name: sname, color: '#ffd3e6', path, dur: 2.4, sr: 48000, ch: k.mono ? 1 : 2, peakDb: -6, seed: hash(sname) };
             this.srcMeta.set(id, src); this.p.sources.push(strip(src));
           }
           sources.push(id);
@@ -3542,7 +3547,7 @@ export class MockBackend implements Backend {
     this.importBase = { rev: this.revision, p: this.importBase && this.importBase.rev + 1 === this.revision ? this.importBase.p : prev };
     return {
       sourceId: main || sources[0], sources, chop: { params: { mode: 1 }, multi: { sfz, from: k.name, unity: true } }, root: 60,
-      name: k.name, color: '#69c3d6', format: 'StinStudio', zones: sources.length, samples: sources.length, warnings: [],
+      name: k.name, color: '#ffd3e6', format: 'StinStudio', zones: sources.length, samples: sources.length, warnings: [],
     };
   }
   async chopImportPresets(path: string): Promise<SoundFontPreset[]> {
@@ -3584,7 +3589,7 @@ export class MockBackend implements Backend {
     if (!s) throw new Error(`no Session slot holds clip ${clipId}`);
     const prev = structuredClone(this.p), g = this.p.stin!.session!, scenes = g.scenes ?? [], slots = g.slots ?? [];
     const from = (s.clip.kind === 'pat' ? this.p.patterns : this.p.sources).find(x => x.id === s.clip.ref);
-    const name = (from?.name ?? 'Render') + ' (bounce)', color = from?.color ?? '#47b8a8', sourceId = this.p.nextId++;
+    const name = (from?.name ?? 'Render') + ' (bounce)', color = from?.color ?? '#ffc2de', sourceId = this.p.nextId++;
     const src: MockSource = { id: sourceId, name, color, path: 'C:\\Users\\michal\\Music\\' + name + '.wav', dur: s.clip.len * this.spb(), sr: 48000, ch: 2, peakDb: -3, seed: hash(name) };
     this.srcMeta.set(sourceId, src); this.p.sources.push(strip(src));
     const below = scenes.slice(scenes.findIndex(x => x.id === s.scene) + 1);
@@ -3640,7 +3645,7 @@ export class MockBackend implements Backend {
     const low = Math.max(...cs.map(c => c.track));
     const fromTrack = freeze ? this.p.tracks.find(x => x.id === freeze.trackId) : undefined;
     const srcName = (c: Clip) => (c.kind === 'pat' ? this.p.patterns.find(x => x.id === c.ref)?.name : this.p.sources.find(x => x.id === c.ref)?.name) ?? 'Render';
-    const color = fromTrack?.color ?? (first.kind === 'pat' ? this.p.patterns.find(x => x.id === first.ref)?.color : this.p.sources.find(x => x.id === first.ref)?.color) ?? '#47b8a8';
+    const color = fromTrack?.color ?? (first.kind === 'pat' ? this.p.patterns.find(x => x.id === first.ref)?.color : this.p.sources.find(x => x.id === first.ref)?.color) ?? '#ffc2de';
     const name = fromTrack ? fromTrack.name + ' (consolidated)'
       : cs.length === 1 ? srcName(first) + ' (in place)' : srcName(first) + ' + ' + (cs.length - 1) + ' (in place)';
     const prev = structuredClone(this.p), sourceId = this.p.nextId++;
@@ -3689,7 +3694,7 @@ export class MockBackend implements Backend {
   async stemsModelStatus(): Promise<StemModelStatus> {
     return {
       id: 'htdemucs', name: 'HTDemucs stem separation model', bytes: MOCK_STEM_MODEL_BYTES, installed: this.stemModel,
-      licenseNote: 'Demucs v4 (HTDemucs) by Meta AI Research: code and pretrained weights under the MIT licence.',
+      licenseNote: 'Demucs v4 (HTDemucs) by Meta AI Research: code and pretrained weights under the MIT license.',
       licenseUrl: 'https://github.com/facebookresearch/demucs/blob/main/LICENSE',
       path: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\Models\\htdemucs.onnx', stems: [...STEM_IDS],
     };
@@ -3780,7 +3785,7 @@ export class MockBackend implements Backend {
       name: 'DeepFilterNet3 speech denoising model',
       bytes: 8_587_242,
       installed: this.cleanupModelInstalled,
-      licenseNote: 'DeepFilterNet3 by Hendrik Schröter et al.: code and pretrained weights under the MIT or Apache-2.0 licence.',
+      licenseNote: 'DeepFilterNet3 by Hendrik Schröter et al.: code and pretrained weights under the MIT or Apache-2.0 license.',
       licenseUrl: 'https://github.com/Rikorose/DeepFilterNet#license',
       path: 'C:\\Users\\michal\\AppData\\Local\\WAVE\\Models\\deepfilternet3',
     };
@@ -4057,7 +4062,7 @@ export class MockBackend implements Backend {
       ? cfg.output || 'Focusrite USB ASIO' : null;
     const error = cfg.host === 'wasapi' && !this.wasapiOutputPresent ? 'no output device' : null;
     const running = !unavailableOutput && !error;
-    this.audio = { ...this.audio, ...cfg, running, error, unavailableOutput, inputError: null,
+    this.audio = { ...this.audio, ...cfg, running, error, unavailableOutput, inputError: null, actualOutput: running ? cfg.output ?? 'Głośniki (Realtek High Definition Audio)' : '',
       actualRate: running ? cfg.sampleRate ?? 48000 : 0, actualBuffer: running ? cfg.bufferSize ?? 480 : 0,
       latencyMs: running ? Math.round(((cfg.bufferSize ?? 480) * 2 / (cfg.sampleRate ?? 48000)) * 10000) / 10 : 0,
       inputChannels: running ? 2 : 0 };
@@ -5162,7 +5167,7 @@ export class MockBackend implements Backend {
     const prev = structuredClone(this.p), spb = this.spb(), len = bars * 4, dur = len * spb, landed: [Id, number, number][] = [];
     for (let k = 0; k < 5; k++) {
       const id = this.p.nextId++;
-      const src: MockSource = { id, name: 'Take ' + (++this.takeN), color: '#d9678f', path: 'recordings/take' + this.takeN + '.wav', dur, sr: 48000, ch: 1, peakDb: -6, seed: 7100 + k * 13, vocal: true };
+      const src: MockSource = { id, name: 'Take ' + (++this.takeN), color: '#ff8fc4', path: 'recordings/take' + this.takeN + '.wav', dur, sr: 48000, ch: 1, peakDb: -6, seed: 7100 + k * 13, vocal: true };
       this.srcMeta.set(id, src); this.p.sources.push(strip(src));
       landed.push([id, from, len]);
     }

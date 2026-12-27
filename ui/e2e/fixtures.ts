@@ -53,6 +53,9 @@ export async function toolbarSettled(page: Page) {
   await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 }
 
+/** The first start asks for Light or Dark, once; everything else waits behind it. */
+export const pickLight = (page: Page) => page.getByRole('dialog', { name: 'Light or dark' }).getByRole('radio', { name: 'Light' }).click();
+
 export const test = base.extend<{ app: Page }>({
   app: async ({ page }, use) => {
     const errors: string[] = [];
@@ -62,6 +65,7 @@ export const test = base.extend<{ app: Page }>({
     // the unlocked drag; the locked path is covered by the unit tests (ui/Knob.test.tsx).
     await page.addInitScript(() => { delete (Element.prototype as { requestPointerLock?: unknown }).requestPointerLock; });
     await page.goto('/');
+    await pickLight(page);
     // a fresh profile opens the guided start; the journeys leave it for the full studio and keep the sketch the mock starts with
     const welcome = page.getByRole('dialog', { name: 'Make your first beat' });
     await welcome.getByRole('button', { name: 'Full studio' }).first().click();

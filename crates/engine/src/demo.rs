@@ -8,7 +8,7 @@
 use crate::catalog::{load_preset, new_fx};
 use crate::model::*;
 
-const TC: [&str; 10] = ["#4f8ef7", "#5aa9e6", "#69c3d6", "#47b8a8", "#5fbf8a", "#7c8cf8", "#e0a44a", "#9a8cf0", "#d9678f", "#8b93a1"];
+const TC: [&str; 10] = ["#e0a3da", "#f3a8d0", "#ffd3e6", "#ffc2de", "#d7b8f0", "#c4a9ee", "#eba9cf", "#b9a0ea", "#ff8fc4", "#cfc4cc"];
 const COLORS: [usize; 8] = [0, 6, 5, 3, 4, 8, 9, 9];
 
 fn base(names: &[&str], ins_names: &[&str]) -> Project {
@@ -134,7 +134,7 @@ pub fn empty_project() -> Project {
         p.tracks.push(Track {
             id: i as Id + 1,
             name: format!("Track {}", i + 1),
-            color: "#8b93a1".into(),
+            color: "#cfc4cc".into(),
             muted: false,
             solo: false,
             arm: false,
@@ -195,7 +195,7 @@ pub fn sketch_project() -> Project {
         Pattern {
             id: 1,
             name: "Beat".into(),
-            color: "#4f8ef7".into(),
+            color: "#e0a3da".into(),
             len: 4.0,
             min_len: 4.0,
             bar: 4.0,
@@ -213,7 +213,7 @@ pub fn sketch_project() -> Project {
         Pattern {
             id: 2,
             name: "Hats".into(),
-            color: "#e0a44a".into(),
+            color: "#eba9cf".into(),
             len: 4.0,
             min_len: 4.0,
             bar: 4.0,
@@ -228,7 +228,7 @@ pub fn sketch_project() -> Project {
         Pattern {
             id: 3,
             name: "Bass".into(),
-            color: "#7c8cf8".into(),
+            color: "#c4a9ee".into(),
             len: 8.0,
             min_len: 4.0,
             bar: 4.0,

@@ -24,7 +24,7 @@ fn one_pattern(notes: Vec<Note>, len: f64, swing: f32) -> Project {
     p.patterns = vec![Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len,
         min_len: len,
         bar: 4.0,
@@ -174,8 +174,8 @@ fn files_with_the_old_synthesised_instruments_open_as_samplers() {
     // a file with `"kind":"inst"` channels (after channels, before the standard library)
     let mut doc: serde_json::Value = serde_json::to_value(Project::routed()).unwrap();
     doc["channels"] = serde_json::json!([
-        { "id": 1000, "name": "My Kick", "color": "#4f8ef7", "kind": "inst", "inst": "kick", "vol": 0.5, "pan": -0.25, "root": 60 },
-        { "id": 1001, "name": "Bass", "color": "#7c8cf8", "kind": "inst", "inst": "bass", "root": 36 },
+        { "id": 1000, "name": "My Kick", "color": "#e0a3da", "kind": "inst", "inst": "kick", "vol": 0.5, "pan": -0.25, "root": 60 },
+        { "id": 1001, "name": "Bass", "color": "#c4a9ee", "kind": "inst", "inst": "bass", "root": 36 },
     ]);
     doc["sources"] = serde_json::json!([]);
     doc["patterns"] = serde_json::json!([{ "id": 1, "name": "P", "color": "#fff", "len": 4, "notes": [{ "ch": 1000, "step": 0, "len": 1 }, { "ch": 1001, "step": 4, "len": 4, "p": 33 }] }]);
@@ -244,7 +244,7 @@ fn sampler_channel_plays_its_sample_at_the_note_pitch() {
         frozen: false,
         id,
         name: "A440".into(),
-        color: "#47b8a8".into(),
+        color: "#ffc2de".into(),
         src: ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![], chop: None },
         vol: VOL_UNITY,
         pan: 0.0,
@@ -471,7 +471,7 @@ fn save_and_open_round_trip() {
         frozen: false,
         id,
         name: "Tone".into(),
-        color: "#47b8a8".into(),
+        color: "#ffc2de".into(),
         src: ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![], chop: None },
         vol: 0.6,
         pan: 0.25,
@@ -1280,7 +1280,7 @@ fn a_held_note_ends_where_its_beats_really_are() {
         frozen: false,
         id: cid,
         name: "Hold".into(),
-        color: "#47b8a8".into(),
+        color: "#ffc2de".into(),
         src: ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![], chop: None },
         vol: VOL_UNITY,
         pan: 0.0,
@@ -1294,7 +1294,7 @@ fn a_held_note_ends_where_its_beats_really_are() {
     let pat = Pattern {
         id: 100,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,

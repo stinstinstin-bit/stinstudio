@@ -27,7 +27,7 @@ import * as A from '../state/actions';
 import { insertChoiceMenu, insertBoxClick, insertBoxDown, wheelInsert, type InsertChoice } from '../ui/InsertPicker';
 import { AudibilityLight } from '../ui/AudibilityLight';
 import { commit, Gesture, wheelEdit } from '../state/edit';
-import { peaksVersion } from '../state/peaks';
+import { peaksVersion, getPeaks, peakRange } from '../state/peaks';
 import { allocId, anyTrackSolo, arrVersion, clipSrcLen, insName, onArrangementChange, plain, rawOf, S, srcLenBeats, srcOf } from '../state/store';
 import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
@@ -35,8 +35,10 @@ import { closeMenu, openGradient, openMenu, openRename, revealReq, say, setU, U,
 import { clipToSlot, dropOnSession, overridden, springAt, springStop } from '../state/session';
 import { growClipPattern, ownCopies, ownPieces, trackInstrument } from '../lib/instrumentTracks';
 import { openNoteClip } from '../state/instrumentTracks';
+import { isSlideBass, slideOff, slideOn, slides } from '../lib/slideBass';
+import { songLevels } from '../lib/songWave';
 import { keyAtY, laneKey, LaneGesture, laneNotes, laneRows, rowBox, type LaneNote, type LaneRows, type NewNote } from '../lib/timelineNotes';
-import { audition, selectChannel } from '../state/pattern';
+import { audition, chanOp, selectChannel } from '../state/pattern';
 import { noteName } from '../lib/pitch';
 import { toggleChannelWindow } from './ChannelWindow';
 import { showInsert } from '../state/mixView';
@@ -170,7 +172,7 @@ function sameDrawnTrack(a: Track | undefined, b: Track): boolean {
 }
 /** Same for a channel: pattern clips show its notes' rows (kind, root) and an icon (name, instrument), not its knobs. */
 function sameDrawnChannel(a: Channel | undefined, b: Channel): boolean {
-  return !!a && a.name === b.name && a.kind === b.kind && a.root === b.root && (a.kind !== 'sample' || (b.kind === 'sample' && a.source === b.source));
+  return !!a && a.name === b.name && a.kind === b.kind && a.root === b.root && slides(a) === slides(b) && a.func?.glide === b.func?.glide && (a.kind !== 'sample' || (b.kind === 'sample' && a.source === b.source));
 }
 
 /** `cb`: a comp region boundary (`bnd` = its index in `boundaries(comp.regions)`). */
@@ -1039,6 +1041,7 @@ export function Playlist() {
     }
     return null;
   }
+  let slideHinted = false;
   const drawing = () => U.tool === 'draw' || U.tool === 'paint';
   /** The cursor over a note lane, or null when the clips under it decide. */
   function noteHover(p: ReturnType<typeof pt>): string | null {
@@ -1046,6 +1049,8 @@ export function Playlist() {
     const L = noteLane(p); if (!L) return null;
     const on = noteAt(L, p.x);
     if (U.tool === 'erase') return null;
+    // the first time the pointer is on a note that can slide: how to turn that on or off
+    if (on && !L.rows.hits && !slideHinted) { slideHinted = true; say(tl('a.pl.noteSlideHint')); }
     return on ? (on.edge ? 'ew-resize' : 'move') : drawing() ? 'crosshair' : null;
   }
   const barAt = (beat: number) => {
@@ -1138,7 +1143,17 @@ export function Playlist() {
       const { step: _s, len: _l, ...rest } = n.note;
       g.show({ remove: [n], add: [{ beat, len: n.note.len / 4, note: key === n.key ? rest : { ...rest, p: key } }] });
       say(noteSay(key, beat, L.rows.hits));
-    }, () => g?.end(), 'move', { x: true });
+    }, () => { if (g) g.end(); else if (e.altKey) toggleSlide(L); }, 'move', { x: true });
+  }
+
+  /** Alt+click on a note (a press that does not move it): its track's overlapping notes slide, or no longer do. */
+  function toggleSlide(L: NonNullable<ReturnType<typeof noteLane>>) {
+    const c = chanById(trackInstrument(S.project, L.ti)!);
+    if (!c || L.rows.hits) return;
+    if (c.kind === 'plugin') return say(tl('b.pr.slideNoPlugin'));
+    const on = !slides(c), f = plain(c.func), src = c.kind === 'sample' ? S.project.sources.find(s => s.id === c.source) : undefined;
+    commit([chanOp(c, { func: on ? slideOn(f) : slideOff(f, isSlideBass(c, src)) })], tl('a.pl.noteSlide'));
+    say(tl(on ? 'a.pl.noteSlideOn' : 'a.pl.noteSlideOff'));
   }
 
   function stretchNote(e: PointerEvent, L: NonNullable<ReturnType<typeof noteLane>>, n: LaneNote) {
@@ -1152,7 +1167,7 @@ export function Playlist() {
       const { step: _s, len: _l, ...rest } = n.note;
       g.show({ remove: [n], add: [{ beat: n.beat, len, note: rest }] });
       say(tl('a.pl.noteLen', { n: len.toFixed(2) }));
-    }, () => g?.end(), 'ew-resize', { x: true });
+    }, () => { if (g) g.end(); else if (e.altKey) toggleSlide(L); }, 'ew-resize', { x: true });
   }
 
   function velocityNote(e: PointerEvent, L: NonNullable<ReturnType<typeof noteLane>>, n: LaneNote) {
@@ -2004,8 +2019,8 @@ export function Playlist() {
       const selClips = S.project.clips.filter(v => U.sel.includes(v.id) && v.kind !== 'comp').sort((a, b) => a.track - b.track || a.start - b.start);
       const uniq = new Set(selClips.map(v => `${v.kind}:${v.ref}`));
       if (uniq.size < 2) return [];
-      const firstCol = (srcOf(selClips[0]) as { color?: string } | undefined)?.color ?? '#4f8ef7';
-      const lastCol = (srcOf(selClips[selClips.length - 1]) as { color?: string } | undefined)?.color ?? '#e05a8a';
+      const firstCol = (srcOf(selClips[0]) as { color?: string } | undefined)?.color ?? '#e0a3da';
+      const lastCol = (srcOf(selClips[selClips.length - 1]) as { color?: string } | undefined)?.color ?? '#ff8fc4';
       return [{ t: 'item', label: tl('a.ui.gradient'), act: () => openGradient(x, y, firstCol, lastCol, uniq.size, cols => A.gradientClips([...U.sel], cols)) }];
     };
     if (c.kind === 'auto') {
@@ -2566,14 +2581,14 @@ export function Playlist() {
     place(); requestAnimationFrame(place); // the taller lanes are laid out by the next frame
   };
   function paintOverview(g: CanvasRenderingContext2D, W: number, H: number, span: number) {
-    const P = rawOf(S.project), n = Math.max(1, P.tracks.length);
-    const lh = Math.max(1, (H - 4) / n);
-    for (const c of P.clips) {
-      const t = P.tracks[c.track]; if (!t) continue;
-      g.globalAlpha = c.muted ? 0.25 : 0.75; g.fillStyle = t.color;
-      g.fillRect(c.start / span * W, 2 + c.track * lh, Math.max(1, c.len / span * W), Math.max(1, lh - (lh > 2 ? 0.5 : 0)));
-    }
-    g.globalAlpha = 1;
+    // one solid wave of the whole song, a column per half pixel (lib/songWave.ts)
+    const cols = Math.max(1, Math.round(W * 2)), lv = songLevels(rawOf(S.project), span, cols, (c, from, to) => {
+      const pk = getPeaks(c.ref, c.norm, c.rev); if (!pk) return null;
+      const st = c.stretch ?? 1, [lo, hi] = peakRange(pk, Math.floor(from * 100 / st), Math.ceil(to * 100 / st));
+      return Math.max(-lo, hi);
+    });
+    g.fillStyle = T.curve;
+    for (let i = 0; i < cols; i++) if (lv[i] > 0) { const h = Math.max(0.5, lv[i] * (H / 2 - 2)); g.fillRect(i / 2, H / 2 - h, 0.5, h * 2); }
   }
 
   return (

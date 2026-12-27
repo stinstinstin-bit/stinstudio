@@ -1,6 +1,7 @@
 // The LFO tool dialog (issue #478): the shape, rate and swing of an LFO written as ordinary
 // automation points. The preview is drawn from the exact points that will be written, with
 // the `valueAt` the playlist draws with — so it cannot disagree with the result.
+import { T } from '../ui/theme';
 import { createMemo, Show } from 'solid-js';
 import { createSignal, effect } from '../lib/reactive';
 import type { AutoPoint } from '../api/types';
@@ -86,12 +87,12 @@ export function LfoDialog() {
     const x = (t: number) => (t / Math.max(1e-9, l)) * W;
     ctx.clearRect(0, 0, W, H);
     const css = getComputedStyle(document.documentElement);
-    const line = css.getPropertyValue('--line').trim() || '#2a303b';
-    const faint = css.getPropertyValue('--bg4').trim() || '#1a1e26';
-    const fg4 = css.getPropertyValue('--fg4').trim() || '#98a1ad';
+    const line = css.getPropertyValue('--line').trim();
+    const faint = css.getPropertyValue('--bg4').trim();
+    const fg4 = css.getPropertyValue('--fg4').trim();
     const r = req();
-    const col = (r?.mode === 'create' ? r.color : auto()?.color) ?? '#4f8ef7';
-    ctx.fillStyle = css.getPropertyValue('--viz').trim() || '#0f1115';
+    const col = (r?.mode === 'create' ? r.color : auto()?.color) ?? T.curve;
+    ctx.fillStyle = css.getPropertyValue('--viz').trim();
     ctx.fillRect(0, 0, W, H);
     for (let b = 0; b * 4 <= l + 1e-9; b++) {
       const gx = x(b * 4);
@@ -124,7 +125,7 @@ export function LfoDialog() {
     ctx.lineTo(0, bot); ctx.closePath();
     ctx.fillStyle = col + '1e'; ctx.fill();
     for (const q of pts) {
-      ctx.fillStyle = '#f4f6f9';
+      ctx.fillStyle = T.ink;
       ctx.fillRect(x(q.t) - 2.5, y(q.v) - 2.5, 5, 5);
       ctx.strokeStyle = col; ctx.lineWidth = 1.5;
       ctx.strokeRect(x(q.t) - 2.5, y(q.v) - 2.5, 5, 5);
@@ -143,7 +144,7 @@ export function LfoDialog() {
       // plain objects only: r itself lives in the UI store, and a proxy does not survive
       // the ops' clone on the way to the engine (same rule the capture path obeys)
       const target = JSON.parse(JSON.stringify(r.target)) as typeof r.target;
-      const color = r.color ?? '#e0a44a';
+      const color = r.color ?? T.curve;
       const name = targetLabel(S.project, S.catalog, target, r.paramLabel);
       const ids = S.project.tracks.map(tr => tr.id);
       const res = createAutomationOps(rawOf(S.project), S.catalog, target, name, color, r.start, r.len, allocId, r.current, recordingNow(), pts);

@@ -6,6 +6,7 @@
 // face (Mode Wash) is one tall gauge with the three things it moves (filter, space, width).
 // FxWindow wires the pointer: drag a lane's start handle to move that module's entry, drag up
 // or down on a lane to set its amount.
+import { FAMILY } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -15,15 +16,15 @@ import { MONO10, MONO11, rgba, SANS11, T, type Viz } from './common';
 
 /** The modules with a lane: their knob and entry parameters and their colour (design.md §6). */
 export const BUILD_LANES = [
-  { id: 'sweep', name: 'Sweep', color: '#4fd8ff' },
-  { id: 'space', name: 'Space', color: '#a78bfa' },
-  { id: 'air', name: 'Air', color: '#eef0f7' },
-  { id: 'roll', name: 'Roll', color: '#ff7f6b' },
-  { id: 'pump', name: 'Pump', color: '#a8e05f' },
-  { id: 'crush', name: 'Crush', color: '#ff4d5e' },
-  { id: 'width', name: 'Width', color: '#2ec4b6' },
-  { id: 'pitch', name: 'Pitch', color: '#ffd166' },
-  { id: 'motion', name: 'Motion', color: '#f78fb3' },
+  { id: 'sweep', name: 'Sweep', color: FAMILY.melodic },
+  { id: 'space', name: 'Space', color: FAMILY.vocals },
+  { id: 'air', name: 'Air', color: FAMILY.fx },
+  { id: 'roll', name: 'Roll', color: FAMILY.drums },
+  { id: 'pump', name: 'Pump', color: FAMILY.bass },
+  { id: 'crush', name: 'Crush', color: FAMILY.melodic },
+  { id: 'width', name: 'Width', color: FAMILY.vocals },
+  { id: 'pitch', name: 'Pitch', color: FAMILY.fx },
+  { id: 'motion', name: 'Motion', color: FAMILY.drums },
 ] as const;
 export type BuildLane = typeof BUILD_LANES[number];
 
@@ -126,21 +127,21 @@ export class BuildViz implements Viz {
     const xAt = (p: number) => G.x0 + p * G.w;
     // night to sunrise behind the build (deep indigo, magenta, amber at the drop)
     const sky = g.createLinearGradient(G.x0, 0, G.x1, 0);
-    sky.addColorStop(0, rgba('#1b1650', 0.95)); sky.addColorStop(0.55, rgba('#6a1f6e', 0.85)); sky.addColorStop(1, rgba('#ff8a3d', 0.75));
+    sky.addColorStop(0, T.viz); sky.addColorStop(0.55, rgba(T.curve, 0.1)); sky.addColorStop(1, rgba(T.curve, 0.35));
     g.fillStyle = sky; g.fillRect(G.x0, G.y0, G.w, G.h);
     // bars, labelled from the drop back (−8 … −1)
     g.font = MONO10; g.textAlign = 'center';
     for (let b = 0; b <= bars; b++) {
       const x = Math.round(xAt(b / bars)) + 0.5;
-      g.strokeStyle = b % 4 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.10)';
+      g.strokeStyle = b % 4 === 0 ? T.vizAxis : T.vizGrid2;
       g.beginPath(); g.moveTo(x, G.y0); g.lineTo(x, G.y1); g.stroke();
       if (b < bars && (bars <= 16 || b % 4 === 0)) { g.fillStyle = T.vizLabel; g.fillText(String(b - bars), xAt((b + 0.5) / bars), G.y0 - 6); }
     }
     // the gap before the drop, the tails past it
-    if (gapBars > 0) { const gx = xAt(1 - Math.min(gapBars, bars) / bars); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(gx, G.y0, G.x1 - gx, G.h); }
+    if (gapBars > 0) { const gx = xAt(1 - Math.min(gapBars, bars) / bars); g.fillStyle = T.shade; g.fillRect(gx, G.y0, G.x1 - gx, G.h); }
     if (keep) {
       const tg = g.createLinearGradient(G.x1, 0, W - 6, 0);
-      tg.addColorStop(0, rgba('#ffb347', 0.35)); tg.addColorStop(1, rgba('#ffb347', 0));
+      tg.addColorStop(0, rgba(T.curve, 0.35)); tg.addColorStop(1, rgba(T.curve, 0));
       g.fillStyle = tg; g.fillRect(G.x1, G.y0, W - 6 - G.x1, G.h);
     }
     // the wave that came out, under the curve; cool to hot as the build climbs
@@ -148,20 +149,20 @@ export class BuildViz implements Viz {
     for (let k = 0; k < BINS; k++) { const v = Math.min(1, this.wave[k]); g.lineTo(xAt((k + 0.5) / BINS), G.y1 - v * G.h * 0.9); }
     g.lineTo(G.x1, G.y1); g.closePath();
     const wg = g.createLinearGradient(G.x0, 0, G.x1, 0);
-    wg.addColorStop(0, rgba('#5aa9e6', 0.45)); wg.addColorStop(1, rgba('#ffb347', 0.55));
+    wg.addColorStop(0, rgba(T.curve, 0.08)); wg.addColorStop(1, rgba(T.curve, 0.55));
     g.fillStyle = wg; g.fill();
     // the rise curve
     const curve = globalCurve(fx);
-    g.save(); g.shadowColor = '#ffd59a'; g.shadowBlur = 8; g.strokeStyle = '#ffe2b0'; g.lineWidth = 2;
+    g.save(); g.strokeStyle = T.curve; g.lineWidth = 2;
     g.beginPath();
     for (let i = 0; i <= 120; i++) { const p = i / 120, v = buildShape(curve, p), y = G.y1 - (down ? 1 - v : v) * G.h; if (i) g.lineTo(xAt(p), y); else g.moveTo(xAt(p), y); }
     g.stroke(); g.restore();
     // the drop line (flashes once as the drop passes)
     const flash = extra ? clamp(1 - (extra.now - this.flashAt) / 400, 0, 1) : 0;
-    if (flash > 0) { g.fillStyle = rgba('#fff4d6', 0.35 * flash); g.fillRect(G.x0, G.y0, G.w, G.h); }
-    g.strokeStyle = '#fff4d6'; g.lineWidth = 2;
+    if (flash > 0) { g.fillStyle = rgba(T.curve, 0.2 * flash); g.fillRect(G.x0, G.y0, G.w, G.h); }
+    g.strokeStyle = T.curve; g.lineWidth = 2;
     g.beginPath(); g.moveTo(G.x1 + 0.5, G.y0 - 4); g.lineTo(G.x1 + 0.5, H - 6); g.stroke();
-    g.font = SANS11; g.textAlign = 'left'; g.fillStyle = '#fff4d6'; g.fillText(tr('c.fx.build.drop'), G.x1 + 6, G.y0 + 10);
+    g.font = SANS11; g.textAlign = 'left'; g.fillStyle = T.curve; g.fillText(tr('c.fx.build.drop'), G.x1 + 6, G.y0 + 10);
     // lanes: one per module turned up, ramping from its entry
     lanes.forEach((l, i) => {
       const ly = G.laneY + i * (G.laneH + G.laneGap), lit = this.hover?.lane === l.id;
@@ -195,10 +196,10 @@ export class BuildViz implements Viz {
     const v = this.live ? this.m[0] : laneAmount(fx, 'build');
     const gx = 24, gw = 56, gy = 22, gh = H - 40;
     const bg = g.createLinearGradient(0, gy + gh, 0, gy);
-    bg.addColorStop(0, rgba('#1b1650', 0.95)); bg.addColorStop(0.55, rgba('#6a1f6e', 0.85)); bg.addColorStop(1, rgba('#ff8a3d', 0.85));
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(gx, gy, gw, gh);
+    bg.addColorStop(0, T.viz); bg.addColorStop(0.55, rgba(T.curve, 0.1)); bg.addColorStop(1, rgba(T.curve, 0.35));
+    g.fillStyle = T.vizPanel; g.fillRect(gx, gy, gw, gh);
     g.fillStyle = bg; g.fillRect(gx, gy + gh * (1 - v), gw, gh * v);
-    g.strokeStyle = '#ffe2b0'; g.lineWidth = 2; g.beginPath(); g.moveTo(gx - 4, gy + gh * (1 - v)); g.lineTo(gx + gw + 4, gy + gh * (1 - v)); g.stroke();
+    g.strokeStyle = T.curve; g.lineWidth = 2; g.beginPath(); g.moveTo(gx - 4, gy + gh * (1 - v)); g.lineTo(gx + gw + 4, gy + gh * (1 - v)); g.stroke();
     g.font = MONO11; g.textAlign = 'center'; g.fillStyle = FXMETA.build.color; g.fillText(Math.round(v * 100) + '%', gx + gw / 2, gy - 6);
     // what each module does at this BUILD
     const lanes = activeLanes(fx).filter(l => !wash || WASH.has(l.id)), x0 = gx + gw + 40, x1 = W - 20, rowH = Math.min(26, (gh - 8) / Math.max(1, lanes.length));

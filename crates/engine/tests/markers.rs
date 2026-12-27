@@ -131,7 +131,7 @@ fn a_section_runs_to_the_next_marker_or_the_song_end() {
 #[test]
 fn a_marker_keeps_its_colour_and_old_songs_have_none() {
     let e = Engine::new(Project::sketch(), Arc::new(NoPlugins));
-    let blue = Marker { color: Some("#4f8ef7".into()), ..marker(7000, 4.0, "A") };
+    let blue = Marker { color: Some("#e0a3da".into()), ..marker(7000, 4.0, "A") };
     e.apply(&[Op::PutMarker { marker: blue.clone() }, Op::PutMarker { marker: marker(7001, 8.0, "B") }], false, None).unwrap();
     let json = serde_json::to_value(e.project()).unwrap();
     assert_eq!(json["markers"][1], serde_json::json!({ "id": 7001, "at": 8.0, "name": "B" }), "no colour, nothing written");

@@ -37,7 +37,7 @@ fn main() {
     p.automations.push(Automation {
         id: 9000,
         name: "Master · LP".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::InsertEq { id: 0, param: "lp".into() },
         points: vec![
             AutoPoint::at(0.0, 1.0),

@@ -621,7 +621,7 @@ mod tests {
         p.patterns = vec![Pattern {
             id: 1,
             name: "Beat".into(),
-            color: "#4f8ef7".into(),
+            color: "#e0a3da".into(),
             len: 32.0,
             min_len: 32.0,
             bar: 4.0,

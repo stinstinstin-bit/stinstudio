@@ -624,7 +624,7 @@ fn route_free_leaves_an_insert_a_sidechain_listens_to() {
         &*doc,
         "apply",
         json!({ "ops": [
-        { "op": "putInsert", "insert": { "id": 9, "name": "", "color": "#8b93a1", "vol": 0.7937, "pan": 0.0, "width": 1.0, "muted": false, "solo": false, "fx": [], "sends": [], "master": true } },
+        { "op": "putInsert", "insert": { "id": 9, "name": "", "color": "#cfc4cc", "vol": 0.7937, "pan": 0.0, "width": 1.0, "muted": false, "solo": false, "fx": [], "sends": [], "master": true } },
         { "op": "putFx", "insertId": 1, "fx": { "id": 600, "type": "comp", "bypass": false, "params": {}, "key": 9 } },
     ] }),
     );

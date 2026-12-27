@@ -4,6 +4,7 @@ import { applyAll } from './applyOps';
 import { newClip } from './clipOps';
 import { emptyProject } from './factory';
 import { asInstrumentTrack, isClipPattern, listedPatterns } from './instrumentTracks';
+import { slideOn, slidePairs } from './slideBass';
 import { isHitChannel, keyAtY, LaneGesture, laneNotes, laneRows, rowBox, type NewNote } from './timelineNotes';
 
 let ids = 90000;
@@ -83,6 +84,50 @@ describe('notes straight on the timeline', () => {
     const q = edit(edit(p, { add: [hit(ch, 12)] }), { add: [hit(ch, 3, 20)] });
     const long = laneNotes(q, 0).find(n => n.beat === 3)!;
     expect(long.len).toBe(9);
+  });
+
+  describe('on a track that slides', () => {
+    const sliding = () => {
+      const { p, ch } = song(), c = p.channels!.find(c => c.id === ch)!;
+      return { p: applyAll(p, [{ op: 'putChannel', channel: { ...c, func: slideOn() } }]), ch };
+    };
+    const shape = (p: Project) => laneNotes(p, 0).sort((a, b) => a.beat - b.beat).map(n => [n.beat, n.len, n.key]);
+
+    it('a note stretched or moved over the next keeps both whole, and slides', () => {
+      const { p, ch } = sliding();
+      const q = edit(p, { add: [hit(ch, 0, 1, { p: 36 }), hit(ch, 1, 1, { p: 40 })] }), a = laneNotes(q, 0).find(n => n.beat === 0)!;
+      const long = edit(q, { remove: [a], add: [hit(ch, 0, 1.5, { p: 36 })] });
+      expect(shape(long)).toEqual([[0, 1.5, 36], [1, 1, 40]]);
+      const moved = edit(q, { remove: [a], add: [hit(ch, 0.5, 1, { p: 36 })] });
+      expect(shape(moved)).toEqual([[0.5, 1, 36], [1, 1, 40]]);
+      for (const r of [long, moved]) {
+        const pt = r.patterns.find(x => x.id === r.clips.find(c => c.track === 0)!.ref)!;
+        expect(slidePairs(pt.notes, r.channels!.find(c => c.id === ch))).toHaveLength(1);
+      }
+    });
+
+    it('a note reaching into the next part joins the two; dragged back, both are as they were', () => {
+      const { p, ch } = sliding();
+      let q = edit(p, { add: [hit(ch, 0, 1, { p: 36 })] });
+      q = edit(q, { add: [hit(ch, 8, 1, { p: 40 })] });
+      q = edit(q, { add: [hit(ch, 7, 1, { p: 43 })] });
+      const parts = (x: Project) => x.clips.filter(c => c.track === 0).map(c => [c.start, c.len]).sort((a, b) => a[0] - b[0]);
+      expect(parts(q)).toEqual([[0, 8], [8, 4]]);
+      const n = laneNotes(q, 0).find(x => x.beat === 7)!, g = new LaneGesture(q, 0, bar, id), was = shape(q);
+      // first inside the next part, then over its edge, then back
+      let r = applyAll(q, g.ops({ remove: [n], add: [hit(ch, 9, 1, { p: 43 })] }));
+      expect(shape(r)).toEqual([[0, 1, 36], [8, 1, 40], [9, 1, 43]]);
+      r = applyAll(r, g.ops({ remove: [n], add: [hit(ch, 7, 2, { p: 43 })] }));
+      expect(parts(r)).toEqual([[0, 12]]);
+      expect(shape(r)).toEqual([[0, 1, 36], [7, 2, 43], [8, 1, 40]]);
+      r = applyAll(r, g.ops({}));
+      expect(parts(r)).toEqual([[0, 8], [8, 4]]);
+      expect(shape(r)).toEqual(was);
+    });
+
+    it('its lane shows keys, though the sound is called Kick', () => {
+      expect(laneRows(sliding().p, 0).hits).toBe(false);
+    });
   });
 
   it('no notes on top of recorded audio', () => {

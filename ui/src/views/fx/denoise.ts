@@ -1,6 +1,7 @@
 // Denoiser: analyser with the input (grey) and cleaned output (accent) spectra, the learned
 // noise profile as a hatched floor, and the reduction applied per band hanging from the top
 // (meters 0‥16 = noise floor dB, 16‥32 = gain dB, both on 16 log bands 50 Hz – 16 kHz).
+import { font } from '../../ui/theme';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { fx2x } from '../../lib/eq';
@@ -91,7 +92,7 @@ export class DenoiseViz implements Viz {
     g.font = MONO9; let lx = 8; const ly = 14;
     const leg = (col: string, t: string) => { g.fillStyle = col; g.fillRect(lx, ly - 6, 8, 3); g.fillStyle = T.fg4; g.fillText(t, lx + 11, ly - 2); lx += g.measureText(t).width + 24; };
     leg(T.pre, tr('c.viz.input')); leg(accent, tr('c.viz.denoised')); leg(T.red, tr('c.viz.noiseProfile'));
-    g.font = '600 11px "Geist Mono Variable", monospace'; g.textAlign = 'right';
+    g.font = font('600 11px'); g.textAlign = 'right';
     g.fillStyle = this.gr.v < -0.5 ? T.red : T.fg3;
     g.fillText((this.gr.v < -0.05 ? '−' + Math.abs(this.gr.v).toFixed(1) : '0.0') + ' dB', W - 8, ly + 1);
     g.font = MONO10; g.fillStyle = T.fg4;

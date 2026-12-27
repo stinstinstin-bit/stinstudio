@@ -16,10 +16,6 @@ import { autoDisplay } from '../../state/automation';
 import { audioStatus } from '../../state/audioWatch';
 import { MONO9, rgba, T, type Viz } from './common';
 
-export const VOCODER_COL = '#e59a3c';
-const EVEN_COL = '#c4b7a2';
-const VUV_COL = '#f59e0b';
-const FREEZE_COL = '#93c5fd';
 
 const BANDS_OPT = [8, 16, 24, 32];
 const SCALES = ['ERB', 'Log', 'Retro'];
@@ -168,7 +164,7 @@ export class VocoderViz implements Viz {
     const traces = clamp((p.traces ?? 0) / 100, 0, 1);
     const frozen = (p.freeze ?? 0) >= 0.5;
     const depth = clamp(p.depth ?? 100, 0, 200);
-    const col = fx.bypass ? T.vizLabel : frozen ? FREEZE_COL : VOCODER_COL;
+    const col = fx.bypass ? T.vizLabel : frozen ? T.ink : T.curve;
 
     const geo = vocoderGeom(W, H);
     const padX = 6, plotW = geo.w - padX * 2, gap = 3;
@@ -212,18 +208,18 @@ export class VocoderViz implements Viz {
         : source === 2
           ? (fx.key != null ? tr('c.fx.voc.scModOn') : tr('c.fx.voc.scNeeded'))
           : tr('c.fx.voc.selfMode');
-    g.fillStyle = scMissing ? VUV_COL : T.vizLabel;
+    g.fillStyle = scMissing ? T.amber : T.vizLabel;
     g.fillText('·  ' + srcLabel, geo.x + g.measureText(engTag).width + 8, topY);
 
     // Right side: V/UV indicator + Mod/Car mini meters
     const rx = geo.x + geo.w;
     g.textAlign = 'right';
     const uvOn = this.vuv > 0.25 && !fx.bypass;
-    g.fillStyle = uvOn ? VUV_COL : rgba(T.vizLabel, 0.55);
+    g.fillStyle = uvOn ? T.amber : rgba(T.vizLabel, 0.55);
     g.fillText('V/UV', rx, topY);
     g.beginPath();
     g.arc(rx - 30, topY, 3, 0, Math.PI * 2);
-    g.fillStyle = uvOn ? VUV_COL : rgba(T.vizLabel, 0.25);
+    g.fillStyle = uvOn ? T.amber : rgba(T.vizLabel, 0.25);
     g.fill();
 
     // Mini MOD / CAR bars
@@ -236,7 +232,7 @@ export class VocoderViz implements Viz {
       g.fillStyle = c;
       g.fillRect(x - 30, topY - 2.5, Math.round(28 * clamp(val, 0, 1)), 5);
     };
-    drawMiniBar(rx - 44, 'CAR', this.carLvl, EVEN_COL);
+    drawMiniBar(rx - 44, 'CAR', this.carLvl, T.pre);
     drawMiniBar(rx - 108, 'MOD', this.modLvl, col);
 
     // Main plot background
@@ -319,9 +315,9 @@ export class VocoderViz implements Viz {
       const barCol = fx.bypass
         ? T.vizLabel
         : frozen
-          ? FREEZE_COL
+          ? T.ink
           : engine === 0 && width > 0.05
-            ? (odd ? col : EVEN_COL)
+            ? (odd ? col : T.pre)
             : col;
       const lit = Math.round(val * totalSegs);
       const alpha = engine === 1 ? 0.32 : 0.9;
@@ -377,15 +373,15 @@ export class VocoderViz implements Viz {
 
     // Depth > 100% badge / Freeze banner / Traces shimmer hint
     if (frozen) {
-      g.fillStyle = rgba(FREEZE_COL, 0.14);
+      g.fillStyle = rgba(T.ink, 0.14);
       g.fillRect(geo.x, geo.y, geo.w, geo.h);
       g.font = MONO9;
-      g.fillStyle = FREEZE_COL;
+      g.fillStyle = T.ink;
       g.textAlign = 'center';
       g.fillText('FROZEN', cx, geo.y + 14);
     } else if (scMissing) {
       g.font = MONO9;
-      g.fillStyle = VUV_COL;
+      g.fillStyle = T.amber;
       g.textAlign = 'center';
       g.fillText(tr('c.fx.voc.pickScHint'), cx, geo.y + 14);
     } else if (depth > 105) {

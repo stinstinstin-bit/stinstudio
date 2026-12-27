@@ -29,7 +29,7 @@ import { PanelBoundary, WindowBoundary } from '../ui/PanelBoundary';
 
 export const NOTEBOOK_ICON = 'M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z M6 3v18 M10 8h5 M10 12h5 M10 16h3';
 /** Rhyme colours: mid-saturation hues that read on dark and light surfaces. */
-const RHYME = ['#e0a44a', '#4f8ef7', '#d9678f', '#3fb5a3', '#9a8cf0', '#5fbf8a', '#ef7d52', '#5bb8d9'];
+const RHYME = ['#eba9cf', '#e0a3da', '#ff8fc4', '#3fb5a3', '#b9a0ea', '#d7b8f0', '#ef7d52', '#5bb8d9'];
 const GUTTER = 46, SYLL = 34, PAD_L = 12, PAD_R = 18, PAD_T = 10;
 /** Teleprompter: don't fight the user — no auto-scroll this long after typing / scrolling. */
 const HANDS_OFF_MS = 2000;

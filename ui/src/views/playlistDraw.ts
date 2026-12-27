@@ -1,5 +1,6 @@
 // Canvas rendering of the playlist: lanes, grid, clips (pattern notes / waveforms), the
 // recording clip. Only the visible window is drawn; everything is in grid coordinates.
+import { slidePairs } from '../lib/slideBass';
 import { rowBox, type LaneRows } from '../lib/timelineNotes';
 import { shadeBands, shadeUnit } from '../lib/gridShade';
 import type { Automation, Channel, Clip, Comp, Id, Note, Pattern, Project, Source, Take, Track } from '../api/types';
@@ -10,8 +11,8 @@ import type { LaneOverlaps } from '../lib/overlaps';
 import { boundaries, takeEnd, toTimeline } from '../lib/comp';
 import type { tempoClock } from '../lib/tempoLane';
 import { warpActive } from '../lib/clipOps';
-import { mix } from '../lib/color';
-import { accent, rgba, T } from '../ui/theme';
+import { mix, noteInk } from '../lib/color';
+import { accent, font, rgba, T, theme } from '../ui/theme';
 import { clamp, dbg, mod } from '../lib/format';
 import { t } from '../lib/i18n';
 import { snapRes } from '../lib/snap';
@@ -89,8 +90,8 @@ export function refreshLookupPattern(lookups: ReturnType<typeof gridLookups>, p:
   for (const k of lookups.previews.keys()) if (k.startsWith(prefix)) lookups.previews.delete(k);
 }
 
-const FONT = '500 10px "Geist Variable", Geist, system-ui, sans-serif';
-const MONO9 = '500 9px "Geist Mono Variable", "Geist Mono", monospace';
+const FONT = font('500 12px');
+const SMALL = font('500 11px');
 const OFFLINE = () => t('d.miss.offline');
 
 export const CLIP_MENU_W = 20;
@@ -168,6 +169,22 @@ function patRects(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, le
     if (pos > 6000) break;
   }
   return pos === out.length ? out : out.subarray(0, pos);
+}
+
+/** The slides one visible clip of a one-sound track shows, [beat, y from, y to, ms] each: the engine glides there from `beat` on. */
+export function slideMarks(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, len: number, h: number, lane: LaneRows): Float32Array {
+  const out: number[] = [];
+  if (lane.hits || !(p.len > 0)) return new Float32Array(0);
+  for (const id of new Set(p.notes.map(n => n.ch))) {
+    const c = chans.get(id), mid = (n: Note) => { const b = rowBox(lane, keyOf(n, c), h); return b.y + b.h / 2; };
+    // the same key held on: nothing to slide to
+    const pairs = slidePairs(p.notes, c, p.len).map(([a, b]) => [p.notes[a], p.notes[b]]).filter(([a, b]) => keyOf(a, c) !== keyOf(b, c));
+    if (!c || !pairs.length) continue;
+    for (let base = Math.floor(offset / p.len) * p.len - offset; base < len && out.length < 6000; base += p.len) {
+      for (const [a, b] of pairs) if (base + a.step / 4 >= -1e-6 && base + b.step / 4 < len) out.push(base + b.step / 4, mid(a), mid(b), c.func!.glide);
+    }
+  }
+  return Float32Array.from(out);
 }
 
 /** Browser previews already have a per-row memo tracking their notes and channel order. */
@@ -319,7 +336,7 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
   }
   // which take plays where
   if (!audT && bh >= 24) {
-    g.font = MONO9;
+    g.font = SMALL;
     for (const r of regions) {
       // at the region start, not pinned to the view edge: the grid is drawn in strips (playlistTile.ts)
       const xa = X(r.from), xb = X(r.to); if (xb - xa < 28 || xa + 26 < vis0 || xa > vis1) continue;
@@ -340,21 +357,18 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
   if (cw > 14) {
     g.fillStyle = sel ? T.clipTextSel : T.clipText; g.font = FONT;
     let tx = cx + 5;
-    if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; g.font = FONT; }
+    if (c.muted) { g.font = font('600 11px'); g.fillText('M', tx, cy + 11); tx += 10; g.font = FONT; }
     if (c.group != null && cw > 24) tx = drawGroupMark(g, tx, cy);
     const label = audT ? cp.name + ' · ▶ ' + audT.name : cp.name;
     g.fillText(label, tx, cy + 11);
     const w = g.measureText(label).width;
-    g.font = MONO9; g.globalAlpha = alpha * 0.65;
+    g.font = SMALL; g.globalAlpha = alpha * 0.65;
     g.fillText(cp.takes.length + ' tk' + (c.gain ? ' · ' + (c.gain >= 0 ? '+' : '') + c.gain.toFixed(1) + ' dB' : ''), tx + w + 6, cy + 11);
     g.globalAlpha = alpha;
   }
   const s = v.compSel; if (s && s.clipId === c.id) { g.fillStyle = rgba(T.blue, 0.16); g.fillRect(X(s.from), by, X(s.to) - X(s.from), bh); }
   g.restore();
-  g.strokeStyle = sel ? T.ink : audT ? accent.color : mix(color, 55, T.clipBase);
-  g.lineWidth = 1;
-  g.globalAlpha = alpha;
-  g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, 3); g.stroke();
+  if (sel || audT) { g.strokeStyle = accent.color; g.lineWidth = sel ? 2 : 1; g.globalAlpha = alpha; g.beginPath(); g.roundRect(cx + 1, cy + 1, cw - 2, ch - 2, 3); g.stroke(); }
   g.globalAlpha = 1;
 }
 
@@ -467,7 +481,7 @@ export function drawOverlaps(g: CanvasRenderingContext2D, v: View, p: Project, o
     g.fillStyle = rgba(T.amber, 0.9); g.fillRect(sx, cy, w, 2);
     g.restore();
   }
-  g.font = MONO9; g.textBaseline = 'middle'; g.textAlign = 'center';
+  g.font = SMALL; g.textBaseline = 'middle'; g.textAlign = 'center';
   for (const c of p.clips) {
     const n = o.covers.get(c.id); if (!n) continue;
     const tr = p.tracks[c.track], top = tops[c.track]; if (!tr || top == null || tr.h < 16) continue;
@@ -547,7 +561,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     g.fillStyle = bodyFill; g.fillRect(cx, cy, cw, ch);
     g.fillStyle = headFill; g.fillRect(cx, cy, cw, 15);
   }
-  const ink = open ? color : mix(color, T.clipInkPct, T.clipInkTo);
+  const ink = open ? noteInk(color, theme.light) : mix(color, T.clipInkPct, T.clipInkTo);
   const textCol = sel && !open ? T.clipTextSel : T.clipText;
   const isAudio = c.kind === 'audio';
   const vis0 = Math.max(cx, vx0), vis1 = Math.min(cx + cw, vx1);
@@ -555,9 +569,9 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     if (deleteLeft !== null) {
       g.save(); g.beginPath(); g.rect(cx, cy, deleteLeft - 1, 15); g.clip();
     }
-    g.fillStyle = open && !sel ? rgba(T.clipText, 0.6) : textCol;
+    g.fillStyle = open ? T.fg3 : textCol;
     let tx = cx + 5;
-    if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; }
+    if (c.muted) { g.font = font('600 11px'); g.fillText('M', tx, cy + 11); tx += 10; }
     if (c.group != null && cw > 24) tx = drawGroupMark(g, tx, cy);
     if (icon && cw > 30) { drawGlyph(g, icon, tx, cy + 2.5, 10); tx += 13; }
     g.font = FONT; g.fillText(src.name, tx, cy + 11);
@@ -574,7 +588,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
         const status = status0;
         const label = (st !== 1 ? '×' + st.toFixed(2) + (c.resample ? ' rs' : '') : '') + (pt ? (st !== 1 ? ' ' : '') + (pt > 0 ? '+' : '') + (Number.isInteger(pt) ? pt : pt.toFixed(2)) + ' st' : '')
           + (status === '' ? ' …' : status != null ? ' !' : '');
-        g.font = MONO9;
+        g.font = SMALL;
         if (status) g.fillStyle = T.red;
         g.fillText(label, ax, cy + 11);
         g.fillStyle = textCol;
@@ -586,7 +600,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
         g.globalAlpha = c.muted ? 0.38 : prevAlpha;
       }
       if (showGain) {
-        g.font = MONO9; g.globalAlpha *= 0.85; g.fillText((c.gain >= 0 ? '+' : '') + c.gain.toFixed(1) + ' dB', ax, cy + 11);
+        g.font = SMALL; g.globalAlpha *= 0.85; g.fillText((c.gain >= 0 ? '+' : '') + c.gain.toFixed(1) + ' dB', ax, cy + 11);
         g.globalAlpha = c.muted ? 0.38 : prevAlpha;
       }
     }
@@ -601,7 +615,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     g.fillStyle = rgba(text, hot ? 0.2 : 0.12);
     g.fillRect(cx + deleteLeft, cy, deleteRight - deleteLeft, 15);
     g.fillStyle = hot ? text : rgba(text, 0.75);
-    g.font = '500 12px "Geist Variable", Geist, system-ui, sans-serif';
+    g.font = font('500 12px');
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('×', mx, my);
     g.restore();
@@ -626,6 +640,20 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
       g.rect(x, by + r[i + 1], w, r[i + 3]);
     }
     g.fill();
+    // overlapping notes that slide: a fine line from the one to the other, as long as the glide
+    if (rows && !rows.hits) {
+      const sk = key + '|slide';
+      let m = lookups.previews.get(sk);
+      if (!m) lookups.previews.set(sk, m = slideMarks(pat, lookups.chans, offset, c.len, bh, rows));
+      if (m.length) {
+        g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath();
+        for (let i = 0; i < m.length; i += 4) {
+          const x = cx + m[i] * bw, w = Math.max(3, m[i + 3] / 1000 / v.spb * bw);
+          if (x <= vis1 && x + w >= vis0) { g.moveTo(x, by + m[i + 1]); g.lineTo(x + w, by + m[i + 2]); }
+        }
+        g.stroke();
+      }
+    }
     // where a repeated part starts over: a notch in its name strip
     if (pat.len > 0 && offset + c.len > pat.len + 1e-6) {
       g.fillStyle = rgba(color, 0.75);
@@ -638,7 +666,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     g.beginPath(); g.moveTo(cx, mid + 0.5); g.lineTo(cx + cw, mid + 0.5); g.stroke();
     g.setLineDash([]); g.globalAlpha = c.muted ? 0.38 : prevAlpha;
     if (cw > 44 && bh > 12) {
-      g.font = MONO9; g.fillStyle = T.red;
+      g.font = SMALL; g.fillStyle = T.red;
       const label = OFFLINE(), w = g.measureText(label).width;
       g.fillStyle = mix(color, T.clipBodyPct, T.clipBase); g.fillRect(cx + 4, mid - 6, w + 6, 12);
       g.fillStyle = T.red; g.fillText(label, cx + 7, mid + 3);
@@ -710,11 +738,8 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     g.globalAlpha = 1;
     return;
   }
-  // ring
-  g.strokeStyle = sel ? T.ink : mix(color, 55, T.clipBase);
-  g.lineWidth = 1;
-  if (c.muted) g.globalAlpha = 0.38;
-  g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, 3); g.stroke();
+  // selected: a pink frame; the others keep a pixel of the grid between them and need no frame
+  if (sel) { g.strokeStyle = accent.color; g.lineWidth = 2; g.beginPath(); g.roundRect(cx + 1, cy + 1, cw - 2, ch - 2, 3); g.stroke(); }
   g.globalAlpha = 1;
 }
 
@@ -777,7 +802,7 @@ function drawRec(g: CanvasRenderingContext2D, v: View, r: { track: number; clipS
   g.beginPath(); g.roundRect(x, y, w, h, 3); g.clip();
   g.fillStyle = rgba(T.red, 0.14); g.fillRect(x, y, w, h);
   g.fillStyle = T.red; g.fillRect(x, y, w, 15);
-  g.fillStyle = T.onFill; g.font = '600 10px "Geist Variable", sans-serif';
+  g.fillStyle = T.onFill; g.font = font('600 11px');
   g.fillText('● REC ' + (r.pass ? 'take ' + (r.pass + 1) + ' · ' : '') + (lenB > 0 ? (lenB * v.spb).toFixed(1) + ' s' : 'count-in'), x + 5, y + 11);
   if (r.nPeaks) {
     const rate = 100 * v.spb, mid = y + 15 + bh / 2;

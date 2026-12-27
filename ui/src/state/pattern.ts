@@ -11,7 +11,7 @@ import { topFloating } from './winOrder';
 import { t, tName } from '../lib/i18n';
 import { HYBRID_DEFAULT_INSTRUMENT, hybridLayerName, hybridView, newHybridChannel, newSynthChannel } from '../lib/synth';
 import { RES_PRESETS, resonatorDefault } from '../lib/resonator';
-import { nextRoleColor } from '../lib/color';
+import { nextRoleColor, CHANNEL_PALETTE, FAMILY } from '../lib/color';
 import { guessIcon, sampleIcon } from '../ui/instIcons';
 import { planSplitByChannel } from '../lib/splitPattern';
 import { prefs } from './prefs';
@@ -21,6 +21,7 @@ import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECH
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { listedPatterns } from '../lib/instrumentTracks';
+import { asTrackSound, swapFunc } from '../lib/slideBass';
 import { withQuantize } from '../lib/feel';
 import { barOf, barsText, burnChannelLoop, loopModeOf, cloneNotes, copyPattern, fitAutoLoops, laneFieldsOf, loops16Of, loopStepsOf, notesText, setChannelLoop, setLaneRate, setLoopMode, stepsOf } from '../lib/pattern';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
@@ -70,7 +71,7 @@ export const RACK_MIN_W = 480;
 /** The pattern the engine loops on its own (PAT mode / preview). */
 let previewId: Id | null = null;
 
-const PCOLORS = ['#4f8ef7', '#e0a44a', '#7c8cf8', '#47b8a8', '#d9678f', '#5fbf8a', '#9a8cf0', '#69c3d6'];
+const PCOLORS = CHANNEL_PALETTE;
 
 export const patById = (id: Id | undefined | null) => (id == null ? undefined : S.project.patterns.find(p => p.id === id));
 export const chanById = (id: Id | undefined | null) => (id == null ? undefined : S.project.channels?.find(c => c.id === id));
@@ -255,11 +256,12 @@ export function openRoll(ch?: Id) {
   }
   setU({ zTop: z, rollMax: true, rollWin: { ...fullArea(), z } });
 }
-/** Everything under the toolbar: where the maximised Piano roll goes (it covers the browser and the mixer too). */
+/** Everything between the top bar and the transport (views/Toolbar.tsx `TRANSPORT_H`), which then sits at the bottom:
+ *  where the full-size Piano roll goes (it covers the browser and the mixer too). */
 function fullArea() {
   const W = window.innerWidth, H = window.innerHeight;
   const y = Math.round(document.querySelector('.toolbar')?.getBoundingClientRect().bottom ?? 54);
-  return { x: 0, y, w: Math.max(640, W), h: Math.max(360, H - y) };
+  return { x: 0, y, w: Math.max(640, W), h: Math.max(360, H - y - 64) };
 }
 let rollRestore: { x: number; y: number; w: number; h: number } | null = null;
 /** Double-click on the floating Piano roll's title bar: go back to the size before, or fill the screen again. Docked, it has no such size. */
@@ -345,7 +347,7 @@ export function routeSelectedChannels(insId: Id, spread: boolean) {
   if (spread && at === 0) { say(t('c.mv.spreadMaster')); return; }
   const plan = planRoute(cs, S.project.inserts, insId, spread, allocId);
   if (!plan) return;
-  const ops: Op[] = plan.create.map(n => ({ op: 'putInsert' as const, insert: { id: n.id, name: n.name, color: '#8b93a1', vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] } }));
+  const ops: Op[] = plan.create.map(n => ({ op: 'putInsert' as const, insert: { id: n.id, name: n.name, color: FAMILY.fx, vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] } }));
   for (const [ch, ins] of plan.assign) { const c = chanById(ch); if (c && c.insert !== ins) ops.push(chanOp(c, { insert: ins })); }
   if (!ops.length) { say(t('c.mv.already')); return; }
   commit(ops, t(spread ? 'c.mv.undoSpread' : 'c.mv.undoRoute'));
@@ -567,7 +569,7 @@ export function addHybrid(name: string | null) {
 }
 /** A new channel's colour: harmonious shade within its semantic role family, cycling so neighbours differ. */
 const freshColor = (role?: string | null) => nextRoleColor(role, channels().map(c => c.color));
-export const keysChannel = (id: Id): Channel => ({ id, name: keysInstrument(KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Grand Piano', color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 });
+export const keysChannel = (id: Id): Channel => ({ id, name: keysInstrument(KEYS_DEFAULT_INSTRUMENT)?.name ?? 'Grand Piano', color: FAMILY.melodic, kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: KEYS_DYNAMICS.def }, vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60 });
 /** A Keys channel playing `instrument` (named after it); unknown ids fall back to the default piano. */
 const keysChannelOf = (id: Id, instrument: string): Channel => {
   const inst = keysInstrument(instrument);
@@ -583,13 +585,13 @@ const resonatorPresetChannel = (id: Id, name: string): Channel => {
 
 /** A new Music Box channel: the modeled tine instrument. */
 const musicBoxChannel = (id: Id): Channel => ({
-  id, name: 'Music Box', color: '#cf8e52', kind: 'musicbox',
+  id, name: 'Music Box', color: FAMILY.melodic, kind: 'musicbox',
   musicBox: { ring: MB_RING.def, brightness: MB_BRIGHTNESS.def, body: MB_BODY.def, mechanical: MB_MECHANICAL.def, spread: MB_SPREAD.def, release: MB_RELEASE.def },
   vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60,
 });
 /** A new Resonator channel: the physical-modeling instrument. */
 const resonatorChannel = (id: Id): Channel => ({
-  id, name: 'Resonator', color: '#4ea8c9', kind: 'resonator',
+  id, name: 'Resonator', color: FAMILY.melodic, kind: 'resonator',
   resonator: resonatorDefault(),
   vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60,
 });
@@ -599,7 +601,7 @@ export const samplerChannel = (id: Id, s: { id: Id; name: string; color: string 
 
 /** A channel hosting a scanned VST3 or CLAP instrument, from its default sound (no saved state yet). */
 const pluginChannel = (id: Id, p: PluginInfo): Channel => ({
-  id, name: p.name, color: '#9b7cf8', kind: 'plugin',
+  id, name: p.name, color: FAMILY.melodic, kind: 'plugin',
   plugin: { format: p.format, path: p.path, cid: p.cid, name: p.name, vendor: p.vendor },
   vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60,
 });
@@ -655,6 +657,9 @@ export function automationLostOnReplace(c: Channel, made: Channel): number {
   };
   return (S.project.automations ?? []).filter(a => lost(a.target)).length + (S.project.ccMaps ?? []).filter(m => lost(m.target)).length;
 }
+/** Whether a Playlist track plays channel `id`. */
+const isTrackSound = (id: Id) => S.project.tracks.some(x => x.instrument === id);
+const sourceOf = (c: Channel) => (c.kind === 'sample' ? S.project.sources.find(s => s.id === c.source) : undefined);
 /**
  * FL "Replace": the channel plays another instrument. Its notes, level, pan, mute/solo, mixer
  * routing and colour stay; the name and the root key come from the new instrument. One undo step.
@@ -662,7 +667,8 @@ export function automationLostOnReplace(c: Channel, made: Channel): number {
 export function replaceChannel(c: Channel, pick: InstrumentPick) {
   const fresh = makeChannel(c.id, pick); if (!fresh) return;
   const keep = { id: c.id, color: c.color, vol: c.vol, pan: c.pan, mute: c.mute, solo: c.solo, insert: c.insert, ...(c.group ? { group: c.group } : {}) };
-  commit([{ op: 'putChannel', channel: { ...fresh, ...keep } }], t('b.st.replaceCh'));
+  const next = { ...fresh, ...keep } as Channel;
+  commit([{ op: 'putChannel', channel: isTrackSound(c.id) ? asTrackSound(next, sourceOf(next)) : next }], t('b.st.replaceCh'));
   say(t('b.st.replacedCh', { from: c.name, to: fresh.name }));
 }
 /** An audio file to make a sampler of: a library file (which may know its root key) or a path dropped from disk. */
@@ -693,7 +699,9 @@ export function replaceWithSource(c: Channel, id: Id, root?: number) {
   if (!src) return;
   if (live.kind === 'sample') {
     if (live.source === id) return;
-    commit([chanOp(live, { source: id, name: src.name, root: root ?? live.root } as Partial<Channel>)], t('b.cw.changeSample'));
+    const patch = { source: id, name: src.name, root: root ?? live.root } as Partial<Channel>;
+    const func = isTrackSound(live.id) ? swapFunc(plain(live), sourceOf(live), { ...plain(live), ...patch } as Channel, src) : undefined;
+    commit([chanOp(live, func ? { ...patch, func } : patch)], t('b.cw.changeSample'));
     say(t('b.st.replacedCh', { from: live.name, to: src.name }));
   } else replaceChannel(live, { kind: 'sample', source: id, root });
 }

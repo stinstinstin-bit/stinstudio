@@ -204,7 +204,7 @@ describe('exporting a project ZIP', () => {
     mock.dismissNextDialog = true;
     await A.projectExportZip();
     const { U } = await import('./ui');
-    expect(U.readout).toBe('Export cancelled');
+    expect(U.readout).toBe('Export canceled');
     expect(U.projectZipBusy).toBe(false);
     await A.projectExportZip();
     expect(U.readout).toContain('Song.zip');

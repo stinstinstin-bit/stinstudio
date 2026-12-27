@@ -31,7 +31,7 @@ const INST_GLYPH = {
 } as const;
 
 // First match wins. Categories are VST3 subcategories ("Fx|Delay", "Instrument|Sampler") and LV2
-// classes ("Equaliser", "Limiter"); several can be joined with "|".
+// classes ("Equalizer", "Limiter"); several can be joined with "|".
 const EFFECT_RULES: [RegExp, FxKind][] = [
   [/equali[sz]|\beq\b/i, 'eq'],
   [/limit/i, 'limit'],

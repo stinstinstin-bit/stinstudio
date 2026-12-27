@@ -215,7 +215,7 @@ fn live_keys_play_where_the_song_plays_the_channel_not_through_the_armed_track()
     p.patterns = vec![Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 4.0,
         min_len: 4.0,
         bar: 4.0,
@@ -279,7 +279,7 @@ fn with_pattern() -> (Project, Id) {
     p.patterns = vec![Pattern {
         id: 7000,
         name: "Beat".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 4.0,
         min_len: 4.0,
         bar: 4.0,

@@ -15,6 +15,7 @@
 // Meters (dsp/master.rs): [0..3] band gain dB (≤ 0), [3] clipper dB, [4] limiter dB, [5] input
 // loudness, [6] output loudness (before level match), [7] level-match gain dB, [8..11] band
 // detector level dB.
+import { FAMILY } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { fx2x, x2f } from '../../lib/eq';
@@ -23,11 +24,7 @@ import { MASTER_TARGETS, THIRDS, TONE_BANDS, toneDb } from '../../lib/master';
 import { t } from '../../lib/i18n';
 import { BAND_F, MONO10, MONO9, rgba, rr, SANS10, SpecSmoother, specTilt, T, TeleGate, type Viz } from './common';
 
-export const MASTER_COLOR = '#f2b84b';
-const AFTER = '#f2b84b';
-const EQC = '#4fb6ff';
-const GRC = '#ff6f61';
-const ZONE = ['#ff6f61', '#ffb347', '#ffe066'];
+const ZONE = [FAMILY.vocals, FAMILY.melodic, FAMILY.drums];
 const DB = 12;
 const GR_MAX = 12;
 const LVL_LO = -60;
@@ -191,10 +188,10 @@ export class MasterViz implements Viz {
         g.beginPath();
         for (let i = 0; i <= 120; i++) { const xx = bxOf(fAt(i), G), yy = byOf(atThird(L!.balanceOut, fAt(i)), G); i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
         for (let i = 120; i >= 0; i--) g.lineTo(bxOf(fAt(i), G), byOf(atThird(L!.balance, fAt(i)), G));
-        g.closePath(); g.fillStyle = rgba(AFTER, 0.10); g.fill();
+        g.closePath(); g.fillStyle = rgba(T.curve, 0.10); g.fill();
       }
       curve(L!.balance); g.strokeStyle = rgba(T.fg, 0.5); g.lineWidth = 1.5; g.lineJoin = 'round'; g.stroke();
-      if (hasOut) { curve(L!.balanceOut); g.strokeStyle = AFTER; g.lineWidth = 2; g.stroke(); }
+      if (hasOut) { curve(L!.balanceOut); g.strokeStyle = T.curve; g.lineWidth = 2; g.stroke(); }
     } else {
       g.font = SANS10; g.fillStyle = T.vizLabel; g.textAlign = 'center';
       g.fillText(t('c.ms.noBalance'), bx + bw / 2, by + bh / 2 - 22); g.textAlign = 'left';
@@ -202,12 +199,12 @@ export class MasterViz implements Viz {
     // tone EQ curve + its handles
     g.beginPath();
     for (let i = 0; i <= 120; i++) { const xx = bxOf(fAt(i), G), yy = byOf(toneDb(fx.params, fAt(i)), G); i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
-    g.strokeStyle = rgba(EQC, 0.9); g.lineWidth = 1.4; g.stroke();
+    g.strokeStyle = rgba(T.curve, 0.9); g.lineWidth = 1.4; g.stroke();
     TONE_BANDS.forEach(([id, , f], i) => {
       const xx = bxOf(f, G), yy = byOf(toneDb(fx.params, f), G), on = this.hover === id || this.drag === id;
       g.beginPath(); g.arc(xx, yy, on ? 7 : 5.5, 0, Math.PI * 2);
-      g.fillStyle = on ? EQC : rgba(EQC, 0.25); g.fill();
-      g.strokeStyle = EQC; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = on ? T.curve : rgba(T.curve, 0.25); g.fill();
+      g.strokeStyle = T.curve; g.lineWidth = 1.5; g.stroke();
       if (on) {
         const v = (fx.params[id] ?? 0) * clamp((fx.params.tone ?? 100) / 100, 0, 1);
         this.tag(g, `${TONE_NAMES[i]} ${fmtHz(f)} ${sgn(v)} dB`, xx, yy - 14, G);
@@ -224,7 +221,7 @@ export class MasterViz implements Viz {
     }
     // legend
     g.font = MONO9; let lx = bx + bw; g.textAlign = 'right';
-    for (const [label, col] of [[t('c.ms.tone'), EQC], [t('c.ms.after'), AFTER], [t('c.ms.before'), rgba(T.fg, 0.6)]] as const) {
+    for (const [label, col] of [[t('c.ms.tone'), T.curve], [t('c.ms.after'), T.curve], [t('c.ms.before'), rgba(T.fg, 0.6)]] as const) {
       g.fillStyle = col; g.fillText(label, lx, 12); lx -= g.measureText(label).width + 12;
     }
     g.textAlign = 'left';
@@ -266,11 +263,11 @@ export class MasterViz implements Viz {
         const lv = this.m[8 + b], gr = Math.min(0, this.m[b]);
         const yl = lvlY(lv, D.y0, D.h), yo = lvlY(lv + gr, D.y0, D.h);
         g.fillStyle = rgba(ZONE[b], 0.55); g.fillRect(x + 3, yo, D.cw - 6, D.y0 + D.h - yo);
-        if (yo - yl > 0.5) { g.fillStyle = rgba(GRC, 0.85); g.fillRect(x + 3, yl, D.cw - 6, yo - yl); }
+        if (yo - yl > 0.5) { g.fillStyle = rgba(T.curve, 0.85); g.fillRect(x + 3, yl, D.cw - 6, yo - yl); }
       }
       // threshold handle (dim when the band's glue is off)
       const on = this.hover === THR[b] || this.drag === THR[b], ty = Math.round(lvlY(thr, D.y0, D.h)) + 0.5;
-      const col = on ? T.fgHi : thr >= -0.05 ? rgba(T.fg, 0.35) : '#ff8a3d';
+      const col = on ? T.fgHi : thr >= -0.05 ? rgba(T.fg, 0.35) : T.curve;
       g.strokeStyle = col; g.fillStyle = col; g.lineWidth = on ? 2 : 1.5;
       g.beginPath(); g.moveTo(x - 3, ty); g.lineTo(x + D.cw + 3, ty); g.stroke();
       g.beginPath(); g.moveTo(x - 6, ty - 4); g.lineTo(x - 1, ty); g.lineTo(x - 6, ty + 4); g.closePath(); g.fill();
@@ -282,7 +279,7 @@ export class MasterViz implements Viz {
       g.textAlign = 'left';
     }
     // clip / limit reduction, from the top
-    const grs = [this.m[3], this.m[4]], names = [t('c.ms.clip'), t('c.ms.lim')], cols = ['#c58cff', GRC];
+    const grs = [this.m[3], this.m[4]], names = [t('c.ms.clip'), t('c.ms.lim')], cols = [T.ink, T.curve];
     for (let i = 0; i < 2; i++) {
       const x = D.gr[i];
       rr(g, x, D.y0, D.grw, D.h, 3); g.fillStyle = rgba(T.fg, 0.05); g.fill();
@@ -304,9 +301,9 @@ export class MasterViz implements Viz {
       g.font = MONO10; g.fillStyle = col; g.fillText(fmt(v), lx, y + 12);
     };
     row(t('c.ms.in'), this.m[5], 32, T.fg);
-    row(t('c.ms.out'), this.m[6], 62, this.live && Math.abs(this.m[6] - aim) < 1 ? '#5fbf8a' : T.fgHi);
+    row(t('c.ms.out'), this.m[6], 62, this.live && Math.abs(this.m[6] - aim) < 1 ? T.green : T.fgHi);
     g.font = MONO9; g.fillStyle = T.vizLabel; g.fillText('→ ' + (Number.isInteger(aim) ? String(aim) : aim.toFixed(1)), lx, 92);
-    if (Math.abs(this.m[7]) > 0.05 && this.live) { g.fillStyle = EQC; g.fillText('= ' + this.m[7].toFixed(1), lx, 106); }
+    if (Math.abs(this.m[7]) > 0.05 && this.live) { g.fillStyle = T.curve; g.fillText('= ' + this.m[7].toFixed(1), lx, 106); }
   }
 
   private drawHistory(g: CanvasRenderingContext2D, G: MsGeom, W: number, fx: Fx) {
@@ -327,15 +324,15 @@ export class MasterViz implements Viz {
       g.closePath(); g.fillStyle = col; g.fill();
     };
     env(this.hIn, rgba(T.fg, 0.12));
-    env(this.hOut, rgba(AFTER, 0.55));
+    env(this.hOut, rgba(T.curve, 0.55));
     // the ceiling
     const cA = amp(Math.pow(10, ceil / 20));
-    g.strokeStyle = rgba(GRC, 0.45); g.lineWidth = 1; g.setLineDash([2, 3]);
+    g.strokeStyle = rgba(T.curve, 0.45); g.lineWidth = 1; g.setLineDash([2, 3]);
     for (const yy of [cy - cA, cy + cA]) { g.beginPath(); g.moveTo(x0, Math.round(yy) + 0.5); g.lineTo(x0 + w, Math.round(yy) + 0.5); g.stroke(); }
     g.setLineDash([]);
     // clipper + limiter reduction, from the top
     g.beginPath(); g.moveTo(xAt(0), y0);
     for (let k = 0; k < n; k++) g.lineTo(xAt(k), y0 + clamp(this.hGr[idx(k)] / GR_MAX, 0, 1) * h * 0.5);
-    g.lineTo(x0 + w, y0); g.closePath(); g.fillStyle = rgba(GRC, 0.5); g.fill();
+    g.lineTo(x0 + w, y0); g.closePath(); g.fillStyle = rgba(T.curve, 0.5); g.fill();
   }
 }

@@ -1,4 +1,4 @@
-import { engine, expect, test } from './fixtures';
+import { engine, expect, test, pickLight } from './fixtures';
 
 test('the app boots into the sketch project with its main views', async ({ app }) => {
   await expect(app.getByRole('menubar')).toBeVisible();
@@ -14,6 +14,7 @@ test('the app boots into the sketch project with its main views', async ({ app }
 
 test('a fresh start offers the demo song, and opening it replaces the sketch', async ({ page }) => {
   await page.goto('/');
+  await pickLight(page);
   const welcome = page.getByRole('dialog', { name: 'Make your first beat' });
   await expect(welcome).toBeVisible(); // offered once the project has opened
   await expect(welcome.getByText('Night Tram · 91 BPM')).toBeVisible();

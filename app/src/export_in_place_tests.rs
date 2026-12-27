@@ -91,7 +91,7 @@ fn a_project_that_plays_the_piano_goes_through_keys_wait() {
     control(
         &h,
         "apply",
-        &json!({ "ops": [{ "op": "putChannel", "channel": { "id": ch, "name": "Piano", "kind": "keys", "color": "#4f8ef7", "vol": 0.7937 } }] }),
+        &json!({ "ops": [{ "op": "putChannel", "channel": { "id": ch, "name": "Piano", "kind": "keys", "color": "#e0a3da", "vol": 0.7937 } }] }),
         None,
         None,
     )

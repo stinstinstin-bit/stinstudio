@@ -115,7 +115,7 @@ fn clip(id: Id, track: u32, kind: &str, source: Id, start: f64, len: f64) -> Cli
 
 fn pattern(id: Id, len: f64, notes: Vec<Note>) -> Pattern {
     let mut pt: Pattern = serde_json::from_value(serde_json::json!({
-        "id": id, "name": format!("P{id}"), "color": "#4f8ef7", "len": len, "minLen": len, "notes": []
+        "id": id, "name": format!("P{id}"), "color": "#e0a3da", "len": len, "minLen": len, "notes": []
     }))
     .unwrap();
     pt.notes = notes;
@@ -123,7 +123,7 @@ fn pattern(id: Id, len: f64, notes: Vec<Note>) -> Pattern {
 }
 
 fn scene(id: Id) -> Scene {
-    Scene { id, name: format!("Scene {id}"), color: "#8b93a1".into() }
+    Scene { id, name: format!("Scene {id}"), color: "#cfc4cc".into() }
 }
 
 fn slot(scene: Id, clip: Clip) -> SessionSlot {

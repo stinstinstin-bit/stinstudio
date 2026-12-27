@@ -25,7 +25,7 @@ fn clip(id: Id, track: u32, kind: &str, source: Id, len: f64) -> Clip {
 }
 
 fn scene(id: Id) -> Scene {
-    Scene { id, name: format!("Scene {id}"), color: "#8b93a1".into() }
+    Scene { id, name: format!("Scene {id}"), color: "#cfc4cc".into() }
 }
 
 fn slot(scene: Id, clip: Clip) -> SessionSlot {

@@ -12,11 +12,11 @@ const D_MINOR = [[50, 62, 65, 69], [55, 62, 67, 70], [57, 61, 64, 69], [50, 62, 
 function song(): Project {
   const p = structuredClone(emptyProject()) as Project;
   p.clips = []; p.patterns = []; p.key = null;
-  p.channels = [{ id: 5001, name: 'Lead', color: '#7c8cf8', kind: 'synth', synth: {}, vol: 0.79, pan: 0, mute: false, solo: false, insert: null, root: 60 } as unknown as Channel];
+  p.channels = [{ id: 5001, name: 'Lead', color: '#c4a9ee', kind: 'synth', synth: {}, vol: 0.79, pan: 0, mute: false, solo: false, insert: null, root: 60 } as unknown as Channel];
   return p;
 }
 function chords(p: Project, id: number, cs: number[][]) {
-  p.patterns.push({ id, name: 'Chords', color: '#4f8ef7', len: cs.length * 4, minLen: 4, swing: 0, notes: cs.flatMap((c, i) => c.map(k => ({ ch: 5001, step: i * 16, len: 16, p: k }))) } as unknown as Project['patterns'][number]);
+  p.patterns.push({ id, name: 'Chords', color: '#e0a3da', len: cs.length * 4, minLen: 4, swing: 0, notes: cs.flatMap((c, i) => c.map(k => ({ ch: 5001, step: i * 16, len: 16, p: k }))) } as unknown as Project['patterns'][number]);
 }
 function place(p: Project, id: number, ref: number, start: number) {
   p.clips.push({ id, track: 0, start, len: 16, offset: 0, kind: 'pat', ref, muted: false, gain: 0, fadeIn: 0, fadeOut: 0, pan: 0, norm: false, rev: false });

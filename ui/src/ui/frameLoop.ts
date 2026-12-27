@@ -95,6 +95,7 @@ export class Layer {
     const w = Math.max(1, Math.round(W * dpr)), h = Math.max(1, Math.round(H * dpr));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const g = cv.getContext('2d')!;
+    g.lineJoin = g.lineCap = 'round'; // every curve in the app has round ends and corners
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, w, h);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

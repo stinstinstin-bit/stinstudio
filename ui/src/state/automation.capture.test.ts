@@ -86,7 +86,7 @@ describe('a control tweak routes by the record filter', () => {
   it('capture: drag points land in the envelope, the static value stays untouched', async () => {
     const ch = store.S.project.channels?.[0]?.id ?? 1;
     const target = chanVol(ch);
-    const r = lib.createAutomationOps(store.S.project, null, target, 'Test', '#e0a44a', 0, 8, () => 500);
+    const r = lib.createAutomationOps(store.S.project, null, target, 'Test', '#eba9cf', 0, 8, () => 500);
     await mock.applyOps(r.ops);
     store.replaceState(await mock.getState());
     const before = envAt(500).length;
@@ -156,7 +156,7 @@ describe('a control tweak routes by the record filter', () => {
   it('static: disarmed, the tweak writes the value — and overrides the envelope while playing', async () => {
     const ch = store.S.project.channels?.[0]?.id ?? 1;
     const target = chanVol(ch);
-    const r = lib.createAutomationOps(store.S.project, null, target, 'Test', '#e0a44a', 0, 8, () => 600);
+    const r = lib.createAutomationOps(store.S.project, null, target, 'Test', '#eba9cf', 0, 8, () => 600);
     await mock.applyOps(r.ops);
     store.replaceState(await mock.getState());
 
@@ -221,7 +221,7 @@ describe('a control tweak routes by the record filter', () => {
   it('override then stop: the mock clears overrides like the engine', async () => {
     const ch = store.S.project.channels?.[0]?.id ?? 1;
     const target = chanVol(ch);
-    const r = lib.createAutomationOps(store.S.project, null, target, 'Test', '#e0a44a', 0, 8, () => 800);
+    const r = lib.createAutomationOps(store.S.project, null, target, 'Test', '#eba9cf', 0, 8, () => 800);
     await mock.applyOps(r.ops);
     store.replaceState(await mock.getState());
     ui.setU('playing', true);
@@ -240,8 +240,8 @@ describe('a control tweak routes by the record filter', () => {
   it('capture picks the clip under the playhead when a target has several', async () => {
     const ch = store.S.project.channels?.[0]?.id ?? 1;
     const target = chanVol(ch);
-    await mock.applyOps(lib.createAutomationOps(store.S.project, null, target, 'Early', '#e0a44a', 0, 8, () => 700).ops);
-    await mock.applyOps(lib.createAutomationOps(store.S.project, null, target, 'Later', '#e0a44a', 16, 8, () => 702).ops);
+    await mock.applyOps(lib.createAutomationOps(store.S.project, null, target, 'Early', '#eba9cf', 0, 8, () => 700).ops);
+    await mock.applyOps(lib.createAutomationOps(store.S.project, null, target, 'Later', '#eba9cf', 16, 8, () => 702).ops);
     store.replaceState(await mock.getState());
     await arm();
     A.setBeatSourceForTests(() => 20); // inside the Later clip
@@ -256,7 +256,7 @@ describe('a control tweak routes by the record filter', () => {
   it('capture gives a clipped-over (muted) envelope a new clip', async () => {
     const ch = store.S.project.channels?.[0]?.id ?? 1;
     const target = chanVol(ch);
-    await mock.applyOps(lib.createAutomationOps(store.S.project, null, target, 'Test', '#e0a44a', 0, 8, () => 704).ops);
+    await mock.applyOps(lib.createAutomationOps(store.S.project, null, target, 'Test', '#eba9cf', 0, 8, () => 704).ops);
     const muted = rawOf(store.S.project).clips.map(c => (c.id === 705 ? { ...c, muted: true } : c));
     await mock.applyOps([{ op: 'putClips', clips: muted }]);
     store.replaceState(await mock.getState());
@@ -273,7 +273,7 @@ describe('a control tweak routes by the record filter', () => {
   it('capture grows the clip when points land past its end', async () => {
     const ch = store.S.project.channels?.[0]?.id ?? 1;
     const target = chanVol(ch);
-    await mock.applyOps(lib.createAutomationOps(store.S.project, null, target, 'Test', '#e0a44a', 0, 8, () => 706).ops);
+    await mock.applyOps(lib.createAutomationOps(store.S.project, null, target, 'Test', '#eba9cf', 0, 8, () => 706).ops);
     store.replaceState(await mock.getState());
     await arm();
     A.setBeatSourceForTests(() => 20); // past the 8-beat clip

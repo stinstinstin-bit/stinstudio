@@ -203,8 +203,8 @@ fn markers_args_keep_names_and_ids_apart() {
     assert_eq!(v, json!({ "add": "Hook", "at": 8.0 }));
     let (_, v) = sent_for(&["markers", "--marker", "3", "--name", "Intro", "--bar", "9"]);
     assert_eq!(v, json!({ "marker": 3, "name": "Intro", "bar": 9.0 }));
-    let (_, v) = sent_for(&["markers", "--marker", "Hook", "--color", "#4f8ef7"]);
-    assert_eq!(v, json!({ "marker": "Hook", "color": "#4f8ef7" }));
+    let (_, v) = sent_for(&["markers", "--marker", "Hook", "--color", "#e0a3da"]);
+    assert_eq!(v, json!({ "marker": "Hook", "color": "#e0a3da" }));
     let (_, v) = sent_for(&["markers", "--remove", "Hook", "--loop", "12"]);
     assert_eq!(v, json!({ "remove": "Hook", "loop": 12 }));
 }

@@ -150,7 +150,7 @@ describe('deleteAutoPoints', () => {
   async function envelope(): Promise<{ autoId: number; clipId: number }> {
     const lib = await import('../lib/automation');
     const ch = store.S.project.channels![0].id;
-    const r = lib.createAutomationOps(store.S.project, null, { kind: 'chanVol', id: ch }, 'Test', '#e0a44a', 0, 8, () => 500);
+    const r = lib.createAutomationOps(store.S.project, null, { kind: 'chanVol', id: ch }, 'Test', '#eba9cf', 0, 8, () => 500);
     await mock.applyOps(r.ops);
     await sync();
     return { autoId: r.autoId, clipId: r.clipId };

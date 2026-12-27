@@ -17,7 +17,7 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>) -
     })
 }
 
-const COLOR: &str = "#4f8ef7";
+const COLOR: &str = "#e0a3da";
 
 fn options(a: &Value) -> R<MelodyOptions> {
     let d = MelodyOptions::default();

@@ -1,5 +1,6 @@
 // FET compressor: a backlit needle meter with VU ballistics (≈300 ms, slight overshoot) reading
 // gain reduction or output level, input/output peak bars, and a scrolling GR history strip.
+import { FONT, font } from '../../ui/theme';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -20,15 +21,6 @@ export function vuPos(db: number): number {
   const v = (x: number) => Math.pow(10, x / 20);
   return (v(clamp(db, -22, 3.6)) - v(-20)) / (v(3) - v(-20));
 }
-
-/** The meter is a physical object (a backlit face in a bezel): its colours are the same in both themes. */
-const FACE = {
-  top: '#e7ddbd', bot: '#cbbd93', ink: '#2a2418', inkSoft: 'rgba(42,36,24,.6)', red: '#b5352a', glass: 'rgba(255,255,255,.18)',
-  needle: '#16120c', needleOff: '#5a5245', needleShadow: 'rgba(40,30,15,.22)', pivot: '#1b1d21', bezel: '#121418', rim: '#2a2e35',
-  inner: 'rgba(0,0,0,.6)', innerBlur: 'rgba(0,0,0,.45)',
-};
-/** Peak-meter gradient, as the mixer meters (styles.css .meter). */
-const METER = ['#3f9e72', '#4ec08a', '#f0c25a', '#e05263'];
 
 export class FetViz implements Viz {
   cursor = 'default';
@@ -88,21 +80,16 @@ export class FetViz implements Viz {
     g.save(); g.beginPath(); g.roundRect(fx0 + 6, fy0 + 6, faceW - 12, faceH - 12, 6); g.clip();
     const tipX = cx + Math.sin(a) * R * 0.93, tipY = cy - Math.cos(a) * R * 0.93;
     const baseX = cx + Math.sin(a) * R * 0.32, baseY = cy - Math.cos(a) * R * 0.32;
-    g.strokeStyle = FACE.needleShadow; g.lineWidth = 2.5; g.beginPath(); g.moveTo(baseX + 3, baseY + 4); g.lineTo(tipX + 3, tipY + 4); g.stroke();
-    g.strokeStyle = fx.bypass ? FACE.needleOff : FACE.needle; g.lineWidth = 1.6; g.beginPath(); g.moveTo(baseX, baseY); g.lineTo(tipX, tipY); g.stroke();
-    // glass sheen
-    const sh = g.createLinearGradient(0, fy0, 0, fy0 + faceH * 0.55);
-    sh.addColorStop(0, FACE.glass); sh.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = sh; g.fillRect(fx0, fy0, faceW, faceH * 0.55);
+    g.strokeStyle = fx.bypass ? T.vizAxis : T.curve; g.lineWidth = 2; g.beginPath(); g.moveTo(baseX, baseY); g.lineTo(tipX, tipY); g.stroke();
     g.restore();
     // pivot cover
-    g.fillStyle = FACE.pivot; g.beginPath(); g.ellipse(cx, fy0 + faceH - 4, faceW * 0.13, 12, 0, Math.PI, 0); g.fill();
+    g.fillStyle = T.ink; g.beginPath(); g.ellipse(cx, fy0 + faceH - 4, faceW * 0.13, 12, 0, Math.PI, 0); g.fill();
     // readout
     const rx = fx0 + faceW + 16, val = this.needle.v;
     g.textAlign = 'left';
-    g.font = '600 9px "Geist Variable", Geist, sans-serif'; g.fillStyle = T.fg4;
+    g.font = font('600 11px'); g.fillStyle = T.fg4;
     g.fillText(mode === 'gr' ? 'GAIN REDUCTION' : 'OUTPUT', rx, fy0 + 12);
-    g.font = '600 26px "Geist Mono Variable", monospace'; g.fillStyle = mode === 'gr' && val < -0.5 ? accent : T.fgHi;
+    g.font = font('600 26px'); g.fillStyle = mode === 'gr' && val < -0.5 ? accent : T.fgHi;
     g.fillText(mode === 'gr' ? (val < -0.05 ? '−' + Math.abs(val).toFixed(1) : '0.0') : (val >= 0 ? '+' : '−') + Math.abs(val).toFixed(1), rx, fy0 + 42);
     g.font = MONO10; g.fillStyle = T.fg4; g.fillText(mode === 'gr' ? 'dB' : 'VU (0 = −18 dBFS)', rx, fy0 + 56);
     // in/out bars
@@ -111,9 +98,7 @@ export class FetViz implements Viz {
       const Y = (db: number) => by0 + bh - clamp((db + 60) / 66, 0, 1) * bh;
       g.fillStyle = T.vizPanel; g.fillRect(x, by0, bw, bh);
       const yv = Y(v);
-      const grd = g.createLinearGradient(0, by0 + bh, 0, by0);
-      grd.addColorStop(0, METER[0]); grd.addColorStop(0.7, METER[1]); grd.addColorStop(0.88, METER[2]); grd.addColorStop(1, METER[3]);
-      g.fillStyle = grd; g.fillRect(x, yv, bw, by0 + bh - yv);
+      g.fillStyle = T.ink; g.fillRect(x, yv, bw, by0 + bh - yv);
       g.fillStyle = T.ink; g.fillRect(x, Math.round(Y(pk)), bw, 1.5);
       g.font = MONO9; g.fillStyle = T.fg4; g.textAlign = 'center'; g.fillText(label, x + bw / 2, by0 + bh + 11);
       g.textAlign = 'left';
@@ -148,42 +133,32 @@ export class FetViz implements Viz {
 }
 
 function drawFace(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, mode: 'gr' | 'out') {
-  // bezel
-  g.fillStyle = FACE.bezel; g.beginPath(); g.roundRect(x - 2, y - 2, w + 4, h + 4, 9); g.fill();
-  g.fillStyle = FACE.rim; g.beginPath(); g.roundRect(x, y, w, h, 8); g.fill();
-  // backlit face
-  const grd = g.createRadialGradient(x + w / 2, y + h * 0.75, h * 0.1, x + w / 2, y + h * 0.6, w * 0.7);
-  grd.addColorStop(0, FACE.top); grd.addColorStop(1, FACE.bot);
-  g.fillStyle = grd; g.beginPath(); g.roundRect(x + 6, y + 6, w - 12, h - 12, 6); g.fill();
-  // inner shadow
-  g.save(); g.beginPath(); g.roundRect(x + 6, y + 6, w - 12, h - 12, 6); g.clip();
-  g.shadowColor = FACE.innerBlur; g.shadowBlur = 14; g.strokeStyle = FACE.inner; g.lineWidth = 6; g.stroke();
-  g.restore();
+  g.fillStyle = T.vizPanel; g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill();
   const cx = x + w / 2, cy = y + h * 1.18, R = h * 0.98;
   const ang = (p: number) => (-50 + 100 * p) * Math.PI / 180;
   const pt = (p: number, r: number): [number, number] => [cx + Math.sin(ang(p)) * r, cy - Math.cos(ang(p)) * r];
   const arcR = R * 0.82;
   // red zone
-  g.strokeStyle = FACE.red; g.lineWidth = 5;
+  g.strokeStyle = T.red; g.lineWidth = 5;
   g.beginPath(); g.arc(cx, cy, arcR + 3, ang(vuPos(0)) - Math.PI / 2, ang(1) - Math.PI / 2); g.stroke();
-  g.strokeStyle = FACE.ink; g.lineWidth = 1.3;
+  g.strokeStyle = T.ink; g.lineWidth = 1.3;
   g.beginPath(); g.arc(cx, cy, arcR, ang(0) - Math.PI / 2, ang(1) - Math.PI / 2); g.stroke();
   // ticks + labels
   const major = [-20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3];
   const minor = [-15, -8, -6, -4, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const d of minor) { const [ax, ay] = pt(vuPos(d), arcR); const [bx, by] = pt(vuPos(d), arcR + 5); g.lineWidth = 1; g.strokeStyle = d > 0 ? FACE.red : FACE.ink; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+  for (const d of minor) { const [ax, ay] = pt(vuPos(d), arcR); const [bx, by] = pt(vuPos(d), arcR + 5); g.lineWidth = 1; g.strokeStyle = d > 0 ? T.red : T.ink; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
   for (const d of major) {
     const p = vuPos(d), [ax, ay] = pt(p, arcR), [bx, by] = pt(p, arcR + 9), [lx, ly] = pt(p, arcR + 19);
-    g.lineWidth = 1.6; g.strokeStyle = d > 0 ? FACE.red : FACE.ink; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
-    g.font = '600 ' + Math.round(h * 0.075) + 'px "Geist Variable", Geist, sans-serif';
-    g.fillStyle = d > 0 ? FACE.red : FACE.ink;
+    g.lineWidth = 1.6; g.strokeStyle = d > 0 ? T.red : T.ink; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+    g.font = '600 ' + Math.round(h * 0.075) + 'px ' + FONT;
+    g.fillStyle = d > 0 ? T.red : T.ink;
     g.fillText(mode === 'gr' ? (d > 0 ? '' : String(Math.abs(d))) : (d > 0 ? '+' + d : String(d)), lx, ly);
   }
   // inner percentage-style arc (decoration with meaning: the −10…0 region in finer steps)
-  g.font = '700 ' + Math.round(h * 0.085) + 'px "Geist Variable", Geist, sans-serif';
-  g.fillStyle = FACE.ink; g.fillText(mode === 'gr' ? 'GR  dB' : 'VU', cx, y + h * 0.62);
-  g.font = '600 ' + Math.round(h * 0.06) + 'px "Geist Variable", Geist, sans-serif'; g.fillStyle = FACE.inkSoft;
+  g.font = '600 ' + Math.round(h * 0.085) + 'px ' + FONT;
+  g.fillStyle = T.ink; g.fillText(mode === 'gr' ? 'GR  dB' : 'VU', cx, y + h * 0.62);
+  g.font = '600 ' + Math.round(h * 0.06) + 'px ' + FONT; g.fillStyle = T.vizLabel;
   g.fillText(mode === 'gr' ? 'gain reduction' : 'output level', cx, y + h * 0.73);
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
 }

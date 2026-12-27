@@ -1,3 +1,4 @@
+import { T, font } from '../ui/theme';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // "Convert to MIDI…" (Playlist audio clip menu): the clip's melody as Piano roll notes. The preview draws the
 // sung pitch and the notes Convert will write, and follows every setting at once; Convert puts them in a new
@@ -138,8 +139,8 @@ function Preview() {
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const g = cv.getContext('2d'); if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const css = getComputedStyle(cv), col = (v: string, d: string) => css.getPropertyValue(v).trim() || d;
-    g.fillStyle = col('--viz', '#0f1115'); g.fillRect(0, 0, W, H);
+    const css = getComputedStyle(cv), col = (v: string) => css.getPropertyValue(v).trim();
+    g.fillStyle = col('--viz'); g.fillRect(0, 0, W, H);
     const spb = 60 / S.project.bpm, st = c.stretch ?? 1;
     const b0 = c.start, b1 = c.start + c.len, xs = W / Math.max(1e-6, b1 - b0);
     const beatOf = (sec: number) => c.start + sec * st / spb - c.offset;
@@ -153,16 +154,16 @@ function Preview() {
     lo = Math.floor(mid - span / 2); hi = Math.ceil(mid + span / 2);
     const ky = H / (hi - lo + 1), y = (m: number) => H - (m - lo + 1) * ky;
     // black keys, bar and beat lines
-    for (let k = lo; k <= hi; k++) if ([1, 3, 6, 8, 10].includes(((k % 12) + 12) % 12)) { g.fillStyle = 'rgba(255,255,255,0.03)'; g.fillRect(0, y(k), W, ky); }
+    for (let k = lo; k <= hi; k++) if ([1, 3, 6, 8, 10].includes(((k % 12) + 12) % 12)) { g.fillStyle = T.gridShade; g.fillRect(0, y(k), W, ky); }
     for (let b = Math.ceil(b0); b <= b1; b++) {
-      g.fillStyle = b % 4 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)';
+      g.fillStyle = b % 4 === 0 ? T.gridBar : T.gridBeat;
       g.fillRect(Math.round((b - b0) * xs), 0, 1, H);
     }
-    g.fillStyle = col('--fg5', '#808a99'); g.font = '10px ' + (col('--mono', 'monospace'));
+    g.fillStyle = col('--fg5'); g.font = font('11px');
     for (let k = lo; k <= hi; k++) if (((k % 12) + 12) % 12 === 0) g.fillText(noteName(k), 3, y(k) + ky - 2);
     // the notes
     const start = p?.start ?? 0;
-    g.fillStyle = col('--blue', '#4f8ef7');
+    g.fillStyle = col('--blue');
     for (const n of p?.notes ?? []) {
       const x = (start + n.step / 4 - b0) * xs, w = Math.max(2, n.len / 4 * xs - 1);
       g.globalAlpha = 0.45 + 0.5 * n.v; g.fillRect(x, y(n.p) + 1, w, Math.max(2, ky - 2));
@@ -170,7 +171,7 @@ function Preview() {
     g.globalAlpha = 1;
     // the sung pitch on top
     if (a) {
-      g.strokeStyle = col('--fg3', '#a8b0bb'); g.lineWidth = 1.2; g.beginPath();
+      g.strokeStyle = col('--fg3'); g.lineWidth = 1.2; g.beginPath();
       let pen = false;
       for (let f = Math.max(0, Math.floor(t0 * a.rate)); f < Math.min(a.curve.length, Math.ceil(t1 * a.rate)); f++) {
         const m = a.curve[f];

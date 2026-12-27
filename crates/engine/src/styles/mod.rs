@@ -120,8 +120,8 @@ impl Role {
             Role::Lead => "#f0c24b",
             Role::Vocal => "#f04bb0",
             Role::Fx => "#4bf0c8",
-            Role::Bus => "#8b93a1",
-            Role::Master => "#8b93a1",
+            Role::Bus => "#cfc4cc",
+            Role::Master => "#cfc4cc",
         }
     }
 }

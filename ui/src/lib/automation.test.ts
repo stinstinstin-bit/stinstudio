@@ -26,7 +26,7 @@ function project(): Project {
     vol: 0.7937, pan: 0, mute: false, solo: false, insert: null, root: 60,
   } as Channel;
   p.channels = [...(p.channels ?? []), synth, keys, mbox, res];
-  const src = p.sources[0] ?? { id: 7100, name: 'Loop', path: 'loop.wav', color: '#4f8ef7', dur: 2, sr: 48000, ch: 2, peakDb: -1 };
+  const src = p.sources[0] ?? { id: 7100, name: 'Loop', path: 'loop.wav', color: '#e0a3da', dur: 2, sr: 48000, ch: 2, peakDb: -1 };
   if (!p.sources.length) p.sources.push(src as Project['sources'][number]);
   const clip: Clip = { id: 7003, track: 0, start: 0, len: 4, offset: 0, kind: 'audio', ref: src.id, muted: false, gain: -6, fadeIn: 0, fadeOut: 0, pan: 0.5, norm: false, rev: false };
   p.clips.push(clip);
@@ -216,7 +216,7 @@ describe('automation of channels, synth and Keys parameters, and audio clips', (
     expect(homeTrack(p, cutoff)).toBe(2);
     // tracks 3.. are empty: still a lane is made right under the vocal, not the first empty track
     expect(placeAutomation(p, 2, 0, 16)).toEqual({ track: 3, insert: true });
-    const r = createAutomationOps(p, cat, cutoff, 'Vocal · Filter · Cutoff', '#e0a44a', 0, 16, () => next++);
+    const r = createAutomationOps(p, cat, cutoff, 'Vocal · Filter · Cutoff', '#eba9cf', 0, 16, () => next++);
     expect(r.track).toBe(3);
     const q = applyAll(p, r.ops);
     expect(q.tracks.length).toBe(p.tracks.length + 1);
@@ -228,7 +228,7 @@ describe('automation of channels, synth and Keys parameters, and audio clips', (
     expect(placeAutomation(q, 2, 0, 16)).toEqual({ track: 4, insert: true });
     expect(placeAutomation(q, 2, 32, 16)).toEqual({ track: 3, insert: false });
     // while a take records, the engine holds its track by index: no lane is inserted above any track
-    const rec = createAutomationOps(p, cat, cutoff, 'Vocal · Filter · Cutoff', '#e0a44a', 0, 16, () => next++, undefined, true);
+    const rec = createAutomationOps(p, cat, cutoff, 'Vocal · Filter · Cutoff', '#eba9cf', 0, 16, () => next++, undefined, true);
     expect(rec.ops.some(o => o.op === 'putTrack')).toBe(false);
     expect(rec.track).toBe(trackForAutomation(p, 0, 16));
     const qr = applyAll(p, rec.ops);
@@ -462,7 +462,7 @@ describe('ops the automate paths send stay plain (structuredClone refuses a stor
   it('createAutomationOps payloads clone from a proxy project and still apply', () => {
     const [P] = createStore(nestedProject()) as unknown as [Project];
     let next = 9000;
-    const r = createAutomationOps(P, cat, { kind: 'chanVol', id: 7001 }, 'Lead · Volume', '#e0a44a', 0, 16, () => next++);
+    const r = createAutomationOps(P, cat, { kind: 'chanVol', id: 7001 }, 'Lead · Volume', '#eba9cf', 0, 16, () => next++);
     expect(() => structuredClone(r.ops)).not.toThrow();
     const q = applyAll(project(), structuredClone(r.ops));
     expect(q.automations?.length).toBe(1);

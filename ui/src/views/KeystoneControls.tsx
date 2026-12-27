@@ -2,6 +2,7 @@
 // row in groups under "All controls", the Teach overlay (the key and each bar's chord and numeral,
 // engine `keystone_teach`) and the Audition piano (keys played through Keystone into the channel's
 // instrument). A row edit is one `putKeystone` step.
+import { T } from '../ui/theme';
 import { For, Show } from 'solid-js';
 import { be } from '../api/backend';
 import type { Channel, KeystoneCatalog, KeystoneState, ParamDef } from '../api/types';
@@ -15,7 +16,6 @@ import { S } from '../state/store';
 import { say } from '../state/ui';
 import { Knob, Segmented } from '../ui/Knob';
 
-const COLOR = '#9b7bff';
 
 /** Rows grouped by the word their id starts with (`arp_rate`, `arp_gate` → arp); single rows go with the first group. */
 export function keystoneGroups(defs: ParamDef[]): { group: string; rows: ParamDef[] }[] {
@@ -75,7 +75,7 @@ function Row(props: { c: Channel; d: ParamDef; value: () => number; set: (id: st
   const shown = () => drag() ?? props.value();
   return (
     <Show when={props.d.options} fallback={
-      <Knob key={`keystone${props.c.id}${props.d.id}`} label={label()} size="sm" color={COLOR}
+      <Knob key={`keystone${props.c.id}${props.d.id}`} label={label()} size="sm" color={T.curve}
         t={() => pNorm(props.d, shown())} text={() => pFmt(props.d, shown())}
         onStart={() => setDrag(props.value())}
         onChange={n => { const x = pVal(props.d, n); setDrag(x); say(`${label()} ${pFmt(props.d, x)}`); }}
@@ -89,7 +89,7 @@ function Row(props: { c: Channel; d: ParamDef; value: () => number; set: (id: st
               <For each={opts()}>{(o, i) => <option value={String(i())}>{tName(o)}</option>}</For>
             </select>
           </label>}>
-          <Segmented small label={label()} options={opts().map(o => tName(o))} value={props.value} color={COLOR} pick={i => props.set(props.d.id, i, label())} />
+          <Segmented small label={label()} options={opts().map(o => tName(o))} value={props.value} color={T.curve} pick={i => props.set(props.d.id, i, label())} />
         </Show>
       )}
     </Show>

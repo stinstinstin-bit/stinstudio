@@ -74,7 +74,7 @@ fn hats(name: &str, steps: &[f32], bars: f64) -> (Arc<Engine>, Id) {
     let src = ChannelSrc::Sample { source: srcs[0], sampler: SamplerState::default(), slices: vec![], chop: None };
     let len = bars * 4.0;
     let pattern: Pattern = serde_json::from_value(serde_json::json!({
-        "id": PAT, "name": "Hats", "color": "#4f8ef7", "len": len, "minLen": len, "notes": []
+        "id": PAT, "name": "Hats", "color": "#e0a3da", "len": len, "minLen": len, "notes": []
     }))
     .unwrap();
     // a note past the end would make the pattern a bar longer than its clip
@@ -82,7 +82,7 @@ fn hats(name: &str, steps: &[f32], bars: f64) -> (Arc<Engine>, Id) {
     let pattern = Pattern { notes: steps.iter().map(|&s| note(s)).collect(), ..pattern };
     e.apply(
         &[
-            Op::PutChannel { channel: Channel::new(ch, "Hat", "#4f8ef7", src), index: None },
+            Op::PutChannel { channel: Channel::new(ch, "Hat", "#e0a3da", src), index: None },
             Op::PutPattern { pattern },
             Op::PutClips { clips: vec![clip(CLIP, "pat", PAT, len)] },
         ],

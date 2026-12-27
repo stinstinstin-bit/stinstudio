@@ -214,6 +214,30 @@ fn want_nmode(v: &[f32]) -> u8 {
     }
 }
 
+/// What a playing Vertex tells the screen: where in its table each oscillator of the newest voice
+/// is, everything that moves it included. Written by the audio thread once a block, read by the UI.
+#[derive(Debug, Default)]
+pub struct LiveWave {
+    pos: [std::sync::atomic::AtomicU32; N_OSC],
+    voices: std::sync::atomic::AtomicU32,
+}
+
+impl LiveWave {
+    fn set(&self, r: &RingsView) {
+        use std::sync::atomic::Ordering::Relaxed;
+        for (a, p) in self.pos.iter().zip(r.pos) {
+            a.store(p.to_bits(), Relaxed);
+        }
+        self.voices.store(r.nvoices as u32, Relaxed);
+    }
+
+    /// The oscillators' positions (0..1); `None` while no voice sounds.
+    pub fn get(&self) -> Option<[f32; N_OSC]> {
+        use std::sync::atomic::Ordering::Relaxed;
+        (self.voices.load(Relaxed) > 0).then(|| std::array::from_fn(|i| f32::from_bits(self.pos[i].load(Relaxed))))
+    }
+}
+
 /// What the Rings face draws, published at the end of every block: each oscillator's
 /// position and mode, the held voices (key and level), the global LFOs, the squelch meter
 /// (Acid envelope, accent, accent sweep), the Gesture and Steps lanes. The host hands it to
@@ -330,6 +354,7 @@ pub struct Vertex {
     /// The user tables (table choices after the factory tables).
     user: Box<table_edit::UserTables>,
     rings: RingsView,
+    live: Option<std::sync::Arc<LiveWave>>,
     classic: Classic,
     engine: u8,
     /// The engine fading out after a switch, and its level.
@@ -520,6 +545,7 @@ impl Vertex {
             multi_fallback: None,
             user: Box::default(),
             rings: RingsView::default(),
+            live: None,
             classic: Classic::new(0x7E47E3),
             engine: ENGINE_FULL,
             old_engine: None,
@@ -682,7 +708,15 @@ impl Vertex {
         r.sweep = self.sweep;
         r.gesture = self.gest_v;
         r.lanes = self.lane_v;
+        if let Some(live) = &self.live {
+            live.set(&r);
+        }
         self.rings = r;
+    }
+
+    /// Has this instance report to `live` while it plays.
+    pub fn set_live(&mut self, live: std::sync::Arc<LiveWave>) {
+        self.live = Some(live);
     }
 
     /// The Acid voice's accent sweep (0..1; the squelch meter, tests).

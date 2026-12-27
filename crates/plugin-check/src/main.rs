@@ -3,6 +3,7 @@
 //! ```text
 //! synkopa-plugin-check <bundle.vst3 | folder> [--class NAME] [--screenshot out.png]
 //!                      [--json report.json] [--timeout SECS] [--editor-wait MS] [--max-classes N]
+//!                      [--no-editor]
 //! ```
 //!
 //! Runs the checks in a child process (a crashing or hanging plugin is a result, not a
@@ -10,11 +11,14 @@
 //!
 //! 1. `scan`: the bundle's classes, through StinStudio's crash-proof scanner;
 //! 2. `instantiate`: each class (up to `--max-classes`) loads at 48 kHz / 512;
-//! 3. `audio`: an effect processes a test signal, an instrument plays a chord; the output
-//!    must stay finite; silence is reported as a warning;
+//! 3. `audio`: an effect processes a test signal, an instrument holds middle C, then plays a
+//!    chord; the output must stay finite; silence, one note above full scale and an effect that
+//!    leaves the signal as it was are reported as warnings;
 //! 4. `rates`: the screenshot class also runs at 44.1 kHz / 64 and 96 kHz / 1024;
-//! 5. `state`: its state saves and loads into a fresh instance with the same parameters;
-//! 6. `editor`: its editor opens in StinStudio's plugin window and stays open;
+//! 5. `state`: its state saves and loads into a fresh instance with the same parameters, which
+//!    still sounds if the first one did;
+//! 6. `editor`: its editor opens in StinStudio's plugin window and stays open (`--no-editor`:
+//!    no window is opened, only whether it has an editor is reported);
 //! 7. `screenshot`: that window (StinStudio's header included) is captured to a PNG;
 //! 8. `teardown`: everything closes and unloads without crashing.
 //!
@@ -42,12 +46,13 @@ pub(crate) struct Args {
     pub timeout: u64,
     pub editor_wait_ms: u64,
     pub max_classes: usize,
+    pub no_editor: bool,
 }
 
 fn usage() -> ExitCode {
     eprintln!(
         "usage: synkopa-plugin-check <bundle.vst3 | folder> [--class NAME] [--screenshot out.png] [--json report.json] \
-         [--timeout SECS] [--editor-wait MS] [--max-classes N]"
+         [--timeout SECS] [--editor-wait MS] [--max-classes N] [--no-editor]"
     );
     ExitCode::from(3)
 }
@@ -55,11 +60,20 @@ fn usage() -> ExitCode {
 fn parse(mut it: impl Iterator<Item = String>) -> Option<(Args, bool)> {
     let mut inner = false;
     let mut target = None;
-    let mut a =
-        Args { target: PathBuf::new(), class: None, screenshot: None, json: None, timeout: 120, editor_wait_ms: 2500, max_classes: 4 };
+    let mut a = Args {
+        target: PathBuf::new(),
+        class: None,
+        screenshot: None,
+        json: None,
+        timeout: 120,
+        editor_wait_ms: 2500,
+        max_classes: 4,
+        no_editor: false,
+    };
     while let Some(arg) = it.next() {
         match arg.as_str() {
             INNER_FLAG => inner = true,
+            "--no-editor" => a.no_editor = true,
             "--class" => a.class = Some(it.next()?),
             "--screenshot" => a.screenshot = Some(it.next()?.into()),
             "--json" => a.json = Some(it.next()?.into()),
@@ -135,6 +149,9 @@ fn orchestrate(args: &Args) -> Value {
     }
     cmd.arg("--editor-wait").arg(args.editor_wait_ms.to_string());
     cmd.arg("--max-classes").arg(args.max_classes.to_string());
+    if args.no_editor {
+        cmd.arg("--no-editor");
+    }
     cmd.stdout(Stdio::piped()).stderr(Stdio::inherit()).stdin(Stdio::null());
     let started = Instant::now();
     let mut child = match cmd.spawn() {
@@ -280,6 +297,8 @@ mod tests {
     fn parses_the_command_line() {
         let (a, inner) = args(&["x.vst3", "--class", "Surge", "--timeout", "30", "--screenshot", "s.png"]).unwrap();
         assert!(!inner);
+        assert!(!a.no_editor);
+        assert!(args(&["x.vst3", "--no-editor"]).unwrap().0.no_editor);
         assert_eq!(a.target, PathBuf::from("x.vst3"));
         assert_eq!(a.class.as_deref(), Some("Surge"));
         assert_eq!(a.timeout, 30);

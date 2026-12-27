@@ -1,4 +1,5 @@
 // Vertex's knob and choice controls, shared by its main screen (VertexDeck) and "All controls".
+import { T } from '../ui/theme';
 import { createMemo, For, Show } from 'solid-js';
 import type { AutoTarget, Channel, ParamDef, VertexCatalog, VertexState } from '../api/types';
 import { createSignal } from '../lib/reactive';
@@ -11,7 +12,6 @@ import { chanById, chanOp } from '../state/pattern';
 import { say } from '../state/ui';
 import { Knob, Segmented } from '../ui/Knob';
 
-export const COLOR = '#a598d0';
 
 /** A Vertex row's automation target: the channel's instrument parameter, by row index. */
 const target = (chanId: number, cat: VertexCatalog, id: string): AutoTarget | null => {
@@ -39,7 +39,7 @@ export function VRow(props: Ctl) {
     <Show when={props.d.options} fallback={<VKnob {...props} label={tName(props.d.label)} size="sm" />}>
       {opts => (
         <Show when={opts().length <= 4} fallback={<label class="ctlrow vertex-dd"><span class="lab">{tName(props.d.label)}</span><VSelect {...props} /></label>}>
-          <Segmented small label={tName(props.d.label)} options={opts().map(o => tName(o))} value={v} color={COLOR}
+          <Segmented small label={tName(props.d.label)} options={opts().map(o => tName(o))} value={v} color={T.curve}
             pick={i => props.set(props.d.id, i, tName(props.d.label))} />
         </Show>
       )}
@@ -64,7 +64,7 @@ export function VSelect(props: Ctl & { class?: string }) {
 export function VKnob(props: Ctl & { label: string; size: 'sm' | 'lg' }) {
   // a memo: an edit of one row redraws its own control only, not all the screen's
   const v = createMemo(() => rowValue(props));
-  const color = () => props.color ?? COLOR;
+  const color = () => props.color ?? T.curve;
   const lay = () => props.layer?.() ?? 'a';
   // Layer B's rows are no instrument parameter of their own: they edit, they don't automate
   const tg = () => (lay() === 'b' ? null : target(props.ch().id, props.cat, props.d.id));

@@ -10,7 +10,7 @@ const B: Id = 7002;
 const RACK: Id = 7010;
 
 fn synth(id: Id) -> Channel {
-    Channel::new(id, "S", "#4f8ef7", ChannelSrc::Synth { synth: poly::preset_state("Pad Warm").unwrap() })
+    Channel::new(id, "S", "#e0a3da", ChannelSrc::Synth { synth: poly::preset_state("Pad Warm").unwrap() })
 }
 
 fn rack(chains: Vec<RackChain>, mode: RackMode) -> Channel {
@@ -128,7 +128,7 @@ fn an_automated_macro_moves_what_it_controls() {
     p.automations.push(Automation {
         id: 8000,
         name: "m".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::Macro { owner: RACK, index: 0 },
         points: vec![AutoPoint::at(0.0, 1.0), AutoPoint::at(1.99, 1.0), AutoPoint::at(2.0, 0.0)],
     });
@@ -262,7 +262,7 @@ fn a_rack_macro_moves_effects_and_chain_levels_and_can_be_automated() {
     e.apply(&[Op::PutFx { insert_id, fx: inner, index: None }], false, None).unwrap();
     assert_eq!(read().3, 0.25);
 
-    let own = Automation { id: 8100, name: "x".into(), color: "#e0a44a".into(), target: vol(C1), points: vec![AutoPoint::at(0.0, 1.0)] };
+    let own = Automation { id: 8100, name: "x".into(), color: "#eba9cf".into(), target: vol(C1), points: vec![AutoPoint::at(0.0, 1.0)] };
     let err = e.apply(&[Op::PutAutomation { automation: own.clone() }], false, None).unwrap_err().to_string();
     assert!(err.contains("macro 1 controls"), "{err}");
     let macro_auto = Automation { target: AutoTarget::Macro { owner: FX, index: 0 }, ..own };
@@ -355,7 +355,7 @@ fn an_automated_macro_moves_a_chain_and_an_effect_inside_the_rack() {
         p.automations.push(Automation {
             id: 8200,
             name: "m".into(),
-            color: "#e0a44a".into(),
+            color: "#eba9cf".into(),
             target: AutoTarget::Macro { owner: FX, index: 0 },
             points: vec![AutoPoint::at(0.0, 1.0), AutoPoint::at(1.99, 1.0), AutoPoint::at(2.0, 0.0)],
         });

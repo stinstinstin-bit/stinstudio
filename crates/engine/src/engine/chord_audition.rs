@@ -188,7 +188,7 @@ impl Engine {
         };
         let bank = load_keys(crate::keys::DEFAULT_INSTRUMENT)?;
         let id = standalone.alloc_id();
-        let mut piano = crate::model::Channel::new(id, "Harmony", "#e0a44a", crate::model::ChannelSrc::Keys { keys: Default::default() });
+        let mut piano = crate::model::Channel::new(id, "Harmony", "#eba9cf", crate::model::ChannelSrc::Keys { keys: Default::default() });
         piano.root = 60;
         // heard beside a soloed melody: a solo on the melody channel would otherwise silence the chords
         piano.solo = standalone.channels.iter().any(|c| c.solo);
@@ -393,7 +393,7 @@ impl Engine {
             }
             None => {
                 let id = project.alloc_id();
-                let mut piano = Channel::new(id, "Grand Piano", "#e0a44a", ChannelSrc::Keys { keys: Default::default() });
+                let mut piano = Channel::new(id, "Grand Piano", "#eba9cf", ChannelSrc::Keys { keys: Default::default() });
                 piano.root = 60;
                 project.channels.push(piano);
                 id
@@ -404,7 +404,7 @@ impl Engine {
         project.patterns.push(Pattern {
             id,
             name: "Chords".into(),
-            color: "#e0a44a".into(),
+            color: "#eba9cf".into(),
             len: beats.max(4.0),
             bar: 4.0,
             min_len: 4.0,

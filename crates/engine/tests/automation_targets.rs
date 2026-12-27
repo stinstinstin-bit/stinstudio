@@ -52,7 +52,7 @@ fn step_down(id: Id, target: AutoTarget, from: f32, then: f32) -> Automation {
     Automation {
         id,
         name: "a".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target,
         points: vec![AutoPoint::at(0.0, from), AutoPoint::at(1.99, from), AutoPoint::at(2.0, then)],
     }
@@ -119,7 +119,7 @@ fn a_clips_gain_automation_glides_without_steps() {
     let a = Automation {
         id: 9200,
         name: "g".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::ClipGain { id: clips[0] },
         points: vec![AutoPoint::at(0.0, 1.0), AutoPoint::at(4.0, 0.0)],
     };
@@ -155,7 +155,7 @@ fn insert_width_automation_narrows_and_widens_the_stereo_image_without_steps() {
     let a = Automation {
         id: 9250,
         name: "w".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::InsertWidth { id: ins },
         points: vec![
             AutoPoint::at(0.0, 0.5),
@@ -215,13 +215,13 @@ fn synth_parameter_automation_closes_the_filter() {
         name: "Synth".into(),
         src: ChannelSrc::Synth { synth: SynthState::default() },
         root: 60,
-        ..Channel::new(ch, "", "#4f8ef7", ChannelSrc::Keys { keys: Default::default() })
+        ..Channel::new(ch, "", "#e0a3da", ChannelSrc::Keys { keys: Default::default() })
     });
     let notes = vec![Note { v: 0.9, ..Note::new(ch, 0.0, 64.0, Some(48)) }];
     p.patterns = vec![Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 4.0,
         min_len: 4.0,
         bar: 4.0,
@@ -311,7 +311,7 @@ fn an_edit_during_playback_keeps_the_automated_value() {
     let a = Automation {
         id: 9500,
         name: "g".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::ClipGain { id: clips[0] },
         points: vec![AutoPoint::at(0.0, 0.0)],
     };
@@ -372,7 +372,7 @@ fn shaped_segments_play_their_shape_and_old_points_stay_straight() {
 /// An automation clip `len` beats long at `start` holding `v` for its whole length.
 fn held(id: Id, target: AutoTarget, v: f32, start: f64, len: f64, track: u32) -> (Automation, Clip) {
     let a =
-        Automation { id, name: "a".into(), color: "#e0a44a".into(), target, points: vec![AutoPoint::at(0.0, v), AutoPoint::at(len, v)] };
+        Automation { id, name: "a".into(), color: "#eba9cf".into(), target, points: vec![AutoPoint::at(0.0, v), AutoPoint::at(len, v)] };
     let mut c = auto_clip(id + 1, id, track, len);
     c.start = start;
     (a, c)
@@ -455,7 +455,7 @@ fn a_tweak_overrides_automation_until_re_enabled_or_stopped() {
     let env = Automation {
         id,
         name: "a".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::TrackVol { id: track },
         points: vec![AutoPoint::at(0.0, 1.0), AutoPoint::at(4.0, 0.0)],
     };

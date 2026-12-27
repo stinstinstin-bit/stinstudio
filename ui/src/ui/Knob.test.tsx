@@ -225,7 +225,7 @@ describe('Knob', () => {
     const root = k.dial.parentElement!;
     const lab = root.querySelector('.lab') as HTMLElement;
     const val = root.querySelector('.val') as HTMLElement;
-    expect(k.dial.style.width).toBe('28px');
+    expect(k.dial.style.width).toBe('30px');
     fireEvent.pointerDown(val, { button: 0, clientY: 200 });
     fireEvent.pointerMove(window, { clientY: 170 });
     fireEvent.pointerUp(window, {});

@@ -68,7 +68,7 @@ fn pattern(id: Id, notes: Vec<Note>) -> Pattern {
     Pattern {
         id,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,
@@ -197,7 +197,7 @@ fn one_grove_row_is_automated_and_the_song_key_reaches_it() {
     let a = Automation {
         id: 9100,
         name: "tone".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::PluginInst { chan_id: LEAD, param_id: row },
         points: vec![AutoPoint::at(0.0, 0.0), AutoPoint::at(8.0, 0.0)],
     };
@@ -308,7 +308,7 @@ fn a_grove_insert_renders_saves_opens_loads_presets_and_automates_a_row() {
     let a = Automation {
         id: 9710,
         name: "tone".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::Fx { fx_id: 9701, param: "tone".into() },
         points: vec![AutoPoint::at(0.0, 0.05), AutoPoint::at(8.0, 0.05)],
     };

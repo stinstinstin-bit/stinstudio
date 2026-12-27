@@ -170,7 +170,7 @@ fn unarmed(busy: &[u32], at: f64) -> Project {
     p.patterns = vec![Pattern {
         id: 9000,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 4.0,
         min_len: 4.0,
         bar: 4.0,

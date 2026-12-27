@@ -2,6 +2,7 @@
 // playlist track through its own mixer track with Lyric on a rap preset (its Live detector, which
 // monitoring keeps running), armed, Record on, monitoring on. An armed empty track is used as it
 // is; else a new one is set up, with a low cut and a compressor too. The take itself is recorded clean, so the sound can be changed afterwards.
+import { FAMILY } from '../lib/color';
 import { be } from '../api/backend';
 import type { Fx, Id, Insert, Op, Project, Track } from '../api/types';
 import { newTrack } from '../lib/clipOps';
@@ -9,8 +10,8 @@ import { t, tName } from '../lib/i18n';
 import { freeInserts, routeNewChannels } from '../lib/mixer';
 import { loadPreset, newFx, presetList } from '../lib/presets';
 import { eqOf } from '../lib/stripEq';
-import { stop, switchMode } from './actions';
-import { audioStatus, openAudioSettings, warnIfNoAudio } from './audioWatch';
+import { recordStartsTake, stop, switchMode } from './actions';
+import { audioStatus, bluetoothAdvice, openAudioSettings, warnIfNoAudio } from './audioWatch';
 import { commit } from './edit';
 import { notify } from './notice';
 import { allocId, plain, rawOf, S, setTransport } from './store';
@@ -19,7 +20,7 @@ import { say, setU, U, type MenuItem } from './ui';
 /** Lyric presets offered, by catalog name: the ones that tune (Voice presets add too much delay to hear live). */
 export const VOCAL_SOUNDS = ['Rage Lead', 'Melodic Rap Lead', 'Dark Flow', 'Rage Ad-lib'] as const;
 export type VocalSound = (typeof VOCAL_SOUNDS)[number] | null;
-const COLOR = '#c678dd';
+const COLOR = FAMILY.vocals;
 /** The FET compressor's "vocal, up front" preset (catalog name). */
 const COMP_PRESET = 'Wokal — z przodu';
 
@@ -93,7 +94,7 @@ export function vocalOps(sound: VocalSound): { ops: Op[]; name: string } {
   };
 }
 
-/** Sets up a vocal track with `sound` (null = no tuning) and gets it ready: Space records. */
+/** Sets up a vocal track with `sound` (null = no tuning) and gets it ready: Record or Space starts the take. */
 export async function recordVocals(sound: VocalSound) {
   if (!S.catalog) return;
   // Record on a running song would punch in at once, before the singer is ready
@@ -110,8 +111,10 @@ export async function recordVocals(sound: VocalSound) {
   const settings = { label: t('d.vrec.mic'), act: openAudioSettings };
   const lost = audioStatus()?.inputError;
   if (lost) { notify(t('d.audio.inputLost', { err: lost }), [settings], 12000); return; }
-  const noKey = sound && S.project.key == null;
-  notify(t('d.vrec.ready', { name }) + (noKey ? ' ' + t('d.vrec.noKey') : ''), [settings], 15000);
+  recordStartsTake();
+  // one tip at a time: headphones that lag spoil the take, a missing key only the tuning
+  const tip = bluetoothAdvice() ?? (sound && S.project.key == null ? t('d.vrec.noKey') : null);
+  notify(t('d.vrec.ready', { name }) + (tip ? ' ' + tip : ''), [settings], 15000);
 }
 
 /** The menu of the microphone button: one item per sound. */

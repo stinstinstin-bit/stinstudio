@@ -229,7 +229,7 @@ describe('hearing a chord loop', () => {
 
   it('plays on the channel picked for sending; another channel is heard at once', async () => {
     const id = 9001;
-    await mock.applyOps([{ op: 'putChannel', channel: { id, name: 'Keys', color: '#e0a44a', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: 0.5 }, vol: 0.8, pan: 0, mute: false, solo: false, insert: null, root: 60 } } as never]);
+    await mock.applyOps([{ op: 'putChannel', channel: { id, name: 'Keys', color: '#eba9cf', kind: 'keys', keys: { instrument: KEYS_DEFAULT_INSTRUMENT, dynamics: 0.5 }, vol: 0.8, pan: 0, mute: false, solo: false, insert: null, root: 60 } } as never]);
     store.replaceState(await mock.getState());
     await mount();
     await click(q('[data-chords-play="A"]'));

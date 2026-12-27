@@ -38,7 +38,7 @@ function project(over: Partial<Project> = {}): Project {
     version: 2, bpm: 120, loop: null, nextId: 100,
     tracks: [track(1), track(2), track(3)],
     inserts: [master(), ins(1)],
-    patterns: [{ id: 1, name: 'Beat', color: '#4f8ef7', len: 4, notes: [{ ch: 10, step: 0, len: 1 }, { ch: 10, step: 2, len: 1 }] } as never],
+    patterns: [{ id: 1, name: 'Beat', color: '#e0a3da', len: 4, notes: [{ ch: 10, step: 0, len: 1 }, { ch: 10, step: 2, len: 1 }] } as never],
     sources: [{ id: 50, name: 'Kick', color: '#fff', path: '/a/kick.wav', dur: 1, sr: 48000, ch: 1, peakDb: 0 }],
     clips: [clip(10, { track: 0, start: 0 }), clip(11, { track: 1, start: 4 }), clip(12, { track: 2, start: 8 })],
     ...over,
@@ -430,7 +430,7 @@ describe('the plain copy (rawOf / plain)', () => {
     store.applyLocal([{ op: 'putClips', clips: [clip(10, { start: 3 }), clip(13, { track: 2, start: 1 })] }]);
     store.applyLocal([{ op: 'putInsert', insert: { ...ins(2), sends: [{ to: 1, gain: 0.5 }] } as never }]);
     store.applyLocal([{ op: 'removeTrack', id: 2 }, { op: 'setBpm', bpm: 99 }, { op: 'setLoop', loop: { a: 1, b: 5 } }]);
-    store.applyLocal([{ op: 'putPattern', pattern: { id: 1, name: 'Beat', color: '#4f8ef7', len: 4, notes: [{ ch: 10, step: 1, len: 1 }] } as never }]);
+    store.applyLocal([{ op: 'putPattern', pattern: { id: 1, name: 'Beat', color: '#e0a3da', len: 4, notes: [{ ch: 10, step: 1, len: 1 }] } as never }]);
     same();
     // the plain copy never hands an object to the store: editing it in place would change the store unseen
     const raw = store.rawOf(store.S.project);
@@ -479,7 +479,7 @@ describe('rawOf cache', () => {
   /** The plain copy's own item with that id, found without `rawOf`'s cache (through the project). */
   const live = (pick: (p: Project) => unknown) => pick(store.rawOf(store.S.project));
   /** Ids unique across kinds, as the engine's counter makes them (`project()` reuses 1 for a track, an insert and the pattern). */
-  const uniq = () => project({ inserts: [master(), ins(5)], patterns: [{ id: 6, name: 'Beat', color: '#4f8ef7', len: 4, notes: [{ ch: 10, step: 0, len: 1 }] } as never], clips: [clip(10, { ref: 6 }), clip(11, { track: 1, start: 4, ref: 6 }), clip(12, { track: 2, start: 8, ref: 6 })] });
+  const uniq = () => project({ inserts: [master(), ins(5)], patterns: [{ id: 6, name: 'Beat', color: '#e0a3da', len: 4, notes: [{ ch: 10, step: 0, len: 1 }] } as never], clips: [clip(10, { ref: 6 }), clip(11, { track: 1, start: 4, ref: 6 }), clip(12, { track: 2, start: 8, ref: 6 })] });
 
   it('a repeated call is the live plain object, the same one every time', () => {
     store.replaceState(dto(uniq()));

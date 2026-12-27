@@ -1,6 +1,7 @@
 // Copied notes and clips as they travel between two running copies of the app (the system
 // clipboard, app/src/song_clipboard.rs). What arrives is untrusted: `parseSongClip` takes only
 // what it knows, field by field, and `planClips` turns foreign clips into ops for this song.
+import { FAMILY } from './color';
 import { TOTAL_BEATS, type CcLane, type Channel, type Clip, type Comp, type Id, type Note, type Op, type Pattern, type Project, type Source, type Take } from '../api/types';
 import { tempoClipChanges } from './tempoFollow';
 
@@ -25,7 +26,7 @@ const int = (x: unknown, lo: number, hi: number): number | null => (Number.isInt
 const idOf = (x: unknown) => int(x, 0, Number.MAX_SAFE_INTEGER);
 // eslint-disable-next-line no-control-regex
 const str = (x: unknown, max = NAME_MAX) => (typeof x === 'string' ? [...x.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')].slice(0, max).join('') : '');
-const color = (x: unknown) => (typeof x === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(x) ? x : '#4f8ef7');
+const color = (x: unknown) => (typeof x === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(x) ? x : FAMILY.melodic);
 /** The entries `read` accepts; the rest are left out. More than `max`: none. */
 const list = <T,>(x: unknown, max: number, read: (o: Obj) => T | null): T[] =>
   Array.isArray(x) && x.length <= max ? x.flatMap(o => { const v = isObj(o) ? read(o) : null; return v ? [v] : []; }) : [];
@@ -190,7 +191,7 @@ export function planClips(p: Project, c: ClipsClip, srcs: ReadonlyMap<Id, Id>, a
   const chan = (id: Id): Id => {
     let to = chanMap.get(id);
     if (to != null) return to;
-    const from = c.channels.find(x => x.id === id) ?? { id, name: '', color: '#4f8ef7' };
+    const from = c.channels.find(x => x.id === id) ?? { id, name: '', color: FAMILY.melodic };
     const same = [...here, ...made].filter(x => x.name.trim().toLowerCase() === from.name.trim().toLowerCase());
     const hit = same.find(x => x.id === id) ?? same[0];
     if (hit) to = hit.id;

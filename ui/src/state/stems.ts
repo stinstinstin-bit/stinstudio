@@ -1,6 +1,7 @@
 // "Extract stems" (FL's *Extract stems from sample*): the dialog's open clip, the one job that may run
 // (model download, then the separation, in the background while the musician keeps working) and its
 // last error. The job is not queued behind edits (`enqueue`): it takes minutes and edits must go on.
+import { FAMILY } from '../lib/color';
 import { createStore } from '../lib/reactive';
 import { be } from '../api/backend';
 import { ERR_NO_STEM_MODEL } from '../api/errors';
@@ -12,7 +13,7 @@ import { say, setU } from './ui';
 
 export const STEM_IDS: StemId[] = ['drums', 'bass', 'other', 'vocals'];
 /** The colours the engine gives each stem's track (app/src/stems_actions.rs `STEMS`). */
-export const STEM_COLORS: Record<StemId, string> = { drums: '#e8a33d', bass: '#8f6ee8', other: '#47b8a8', vocals: '#e05a8a' };
+export const STEM_COLORS: Record<StemId, string> = { drums: FAMILY.drums, bass: FAMILY.bass, other: FAMILY.melodic, vocals: FAMILY.vocals };
 
 export type StemsStage = 'download' | StemsProgress['stage'];
 export interface StemsJob { clipId: Id; name: string; stems: StemId[]; stage: StemsStage; frac: number }

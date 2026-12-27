@@ -88,7 +88,7 @@ fn pattern(id: Id, notes: Vec<Note>) -> Pattern {
     Pattern {
         id,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,
@@ -141,7 +141,7 @@ fn song() -> Project {
     p.inserts[0].fx.clear();
     let lead = poly::preset_state(poly::catalog().presets[3].name).unwrap();
     p.channels.push(Channel { root: 60, ..Channel::new(LEAD, "Lead", "#9b7cf8", ChannelSrc::Synth { synth: lead }) });
-    p.channels.push(Channel { root: 60, ..Channel::new(PAD, "Pad", "#7c8cf8", ChannelSrc::Synth { synth: SynthState::default() }) });
+    p.channels.push(Channel { root: 60, ..Channel::new(PAD, "Pad", "#c4a9ee", ChannelSrc::Synth { synth: SynthState::default() }) });
     p.channels.push(Channel { root: 60, ..Channel::new(HYB, "Hybrid", "#5fb8a8", ChannelSrc::Hybrid { hybrid: HybridState::default() }) });
     let n = |ch, step, len, key| Note::new(ch, step, len, Some(key));
     let notes = vec![
@@ -255,7 +255,7 @@ fn one_vertex_row_is_automated() {
     let a = Automation {
         id: 9100,
         name: "trim".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::PluginInst { chan_id: LEAD, param_id: row },
         points: vec![AutoPoint::at(0.0, 0.0), AutoPoint::at(8.0, 0.0)],
     };

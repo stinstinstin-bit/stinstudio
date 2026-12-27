@@ -12,8 +12,6 @@ import { fx2x } from '../../lib/eq';
 import { t as tr } from '../../lib/i18n';
 import { freqGrid, MONO10, rgba, SANS10, T, type Viz } from './common';
 
-export const CHORUS_COLOR = '#6cc4ff';
-export const PHASER_COLOR = '#c58cff';
 const STAGE_N = [2, 4, 6, 8, 12];
 const SR = 48000;
 
@@ -60,12 +58,12 @@ export class ChorusViz implements Viz {
       for (let v = 0; v < voices; v++) {
         const yy = ln.y + (v - (voices - 1) / 2) * (laneH / Math.max(1, voices));
         // the range this voice sweeps
-        g.fillStyle = rgba(CHORUS_COLOR, 0.16);
+        g.fillStyle = rgba(T.curve, 0.16);
         const x0 = x(centres[v] - swing), x1 = x(centres[v] + swing);
         g.fillRect(x0, yy - 3, Math.max(2, x1 - x0), 6);
         // where it reads now
         if (this.live) {
-          g.fillStyle = CHORUS_COLOR;
+          g.fillStyle = T.curve;
           g.beginPath(); g.arc(x(this.taps[ln.off + v]), yy, 4, 0, Math.PI * 2); g.fill();
         }
       }
@@ -128,12 +126,12 @@ export class PhaserViz implements Viz {
       }
       g.stroke();
     };
-    curve(fcs[1], rgba(PHASER_COLOR, 0.4), 1.5);
-    curve(fcs[0], PHASER_COLOR, 2);
+    curve(fcs[1], rgba(T.curve, 0.4), 1.5);
+    curve(fcs[0], T.curve, 2);
     // the sweep range
     const depth = clamp((p.depth ?? 70) / 100, 0, 1), c = p.center ?? 800;
     const lo = c * Math.pow(2, -3 * depth), hi = c * Math.pow(2, 3 * depth);
-    g.fillStyle = rgba(PHASER_COLOR, 0.14);
+    g.fillStyle = rgba(T.curve, 0.14);
     g.fillRect(fx2x(lo, W), bot + 2, Math.max(2, fx2x(hi, W) - fx2x(lo, W)), 4);
     g.globalAlpha = 1;
   }

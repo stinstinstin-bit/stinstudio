@@ -37,7 +37,7 @@ fn channel(id: Id, name: &str, pan: f32, src: ChannelSrc) -> Channel {
         frozen: false,
         id,
         name: name.into(),
-        color: "#47b8a8".into(),
+        color: "#ffc2de".into(),
         src,
         vol: VOL_UNITY,
         pan,

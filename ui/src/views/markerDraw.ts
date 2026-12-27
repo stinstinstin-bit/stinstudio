@@ -1,13 +1,14 @@
 // The Playlist's marker strip: a thin row above the ruler that shows the song's time markers
 // (FL Studio's time markers) as flags with their names. Only drawn while the song has markers.
 import type { Id, Marker } from '../api/types';
+import { FAMILY } from '../lib/color';
 import { isDropName } from '../lib/buildBands';
 import { LABEL_PAD, layoutMarkers, type MarkerBox } from '../lib/markers';
-import { rgba, T } from '../ui/theme';
+import { rgba, T, font } from '../ui/theme';
 
 /** Strip height (px). */
-export const MARKER_H = 18;
-export const MARKER_FONT = '500 11px "Geist Variable", "Geist", system-ui, sans-serif';
+export const MARKER_H = 22;
+export const MARKER_FONT = font('600 12px');
 
 let measureCtx: CanvasRenderingContext2D | null = null;
 /** Text width in the strip's font (a shared offscreen context: hit tests need it before a paint). */
@@ -37,11 +38,14 @@ export function markerBoxes(markers: readonly Marker[] | undefined, bw: number):
   return lastBoxes;
 }
 
+/** The part of the song people remember: its band is pink. */
+const isHookName = (s: string) => /^\s*(hook|chorus|refrain)/i.test(s);
+
 /** A drop marker's colour: the markers Build ends its builds at ("Drop", "Drop 2"). */
-export const DROP_COLOR = '#ff8a3d';
+export const DROP_COLOR = FAMILY.drums;
 
 /** The colour a marker is drawn in: its own, else a drop's, else the ruler's. */
-export const markerColor = (m: Pick<Marker, 'name' | 'color'>) => m.color ?? (isDropName(m.name) ? DROP_COLOR : T.amber);
+export const markerColor = (m: Pick<Marker, 'name' | 'color'>) => m.color ?? (isDropName(m.name) ? DROP_COLOR : T.gridBar);
 
 /**
  * Draws the strip `W` px wide from content x `offX`. `focus` = the marker under the pointer or
@@ -51,18 +55,18 @@ export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number
   g.fillStyle = T.rulerBg; g.fillRect(0, 0, W, H);
   g.save(); g.translate(-offX, 0);
   g.font = MARKER_FONT; g.textBaseline = 'middle';
-  for (const b of boxes) {
-    if (b.x1 < offX - 4 || b.x - 4 > offX + W) continue;
-    const on = b.id === focus, x = Math.round(b.x), col = colors?.get(b.id) ?? T.amber;
-    if (b.text) {
-      g.fillStyle = rgba(col, on ? 0.32 : 0.16);
-      g.fillRect(x, 2, Math.max(0, b.x1 - x), H - 5);
-    }
-    g.fillStyle = col; g.fillRect(x, 0, on || drops?.has(b.id) ? 2 : 1.5, H - 1);
-    if (b.text) { g.fillStyle = on ? T.fgHi : T.fg2; g.fillText(b.text, x + LABEL_PAD, (H - 1) / 2 + 0.5); }
-  }
+  boxes.forEach((b, i) => {
+    // a section: a slim band from its marker to the next one, pink for the hook
+    const x = Math.round(b.x), end = i + 1 < boxes.length ? Math.round(boxes[i + 1].x) : offX + W + 8;
+    if (end < offX - 4 || x > offX + W + 4 || end - x < 3) return;
+    const on = b.id === focus, hook = isHookName(b.text) || drops?.has(b.id), col = colors?.get(b.id);
+    g.fillStyle = hook ? T.onBg : on ? T.bg0 : T.bg3;
+    g.beginPath(); g.roundRect(x + 1, 1, end - x - 1, H - 3, 3); g.fill();
+    if (hook || (col && col !== T.gridBar)) { g.fillStyle = hook ? T.curve : col!; g.fillRect(x + 1, H - 4, end - x - 1, 2); }
+    if (b.text) { g.fillStyle = T.fg; g.fillText(b.text, x + LABEL_PAD + 2, (H - 3) / 2 + 1); }
+  });
   g.restore();
-  g.fillStyle = T.bg0; g.fillRect(0, H - 1, W, 1);
+  g.fillStyle = T.line; g.fillRect(0, H - 1, W, 1);
 }
 
 /** Thin lines on the ruler under each marker, so a section's start reads against the bar numbers. */
@@ -70,7 +74,7 @@ export function drawMarkerTicks(g: CanvasRenderingContext2D, offX: number, W: nu
   if (!markers?.length) return;
   for (const m of markers) {
     const x = Math.round(m.at * bw - offX), drop = isDropName(m.name);
-    g.fillStyle = drop || m.color ? markerColor(m) : rgba(T.amber, 0.7);
+    g.fillStyle = drop || m.color ? markerColor(m) : rgba(T.gridBar, 0.7);
     if (x >= -1 && x <= W + 1) g.fillRect(x, 0, drop ? 2 : 1, H - 1);
   }
 }

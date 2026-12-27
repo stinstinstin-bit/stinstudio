@@ -1,5 +1,4 @@
 import '@fontsource-variable/geist';
-import '@fontsource-variable/geist-mono';
 import './styles.css';
 import { render } from '@solidjs/web';
 import { getBackend } from './api/backend';
@@ -15,6 +14,7 @@ import { say, setU } from './state/ui';
 import { watchAudio } from './state/audioWatch';
 import { App } from './App';
 import { DemoMessage } from './ui/DownloadSynkopa';
+import { askTheme } from './views/FirstStart';
 import { AppBoundary } from './ui/PanelBoundary';
 import { initTheme } from './ui/theme';
 import { initPrefs, prefs } from './state/prefs';
@@ -87,8 +87,11 @@ async function boot() {
   openRequestedProjects(); // also catch launches received while the webview was starting
   // the first start of a fresh install offers the demo project, unless it began with the user's own file
   // — as the guided start (state/guide.ts): genre, beat, melody, song, export
-  void Promise.all([updatesReady, projectOpens]).then(() => {
-    offerWelcome(!S.path && !S.dirty);
+  void Promise.all([updatesReady, projectOpens]).then(async () => {
+    const fresh = !S.path && !S.dirty;
+    // Light or Dark, once per computer, before anything else is offered; never over a song someone is opening
+    if (fresh && !isMobile()) await askTheme();
+    offerWelcome(fresh);
     // the phone view is the studio itself: no guided start or demo picker on a phone
     if (upd().welcome) { closeWelcome(); if (!isMobile()) openGuide(); }
   });
@@ -97,7 +100,7 @@ async function boot() {
 boot().catch(e => {
   console.error(e);
   const pre = document.createElement('pre');
-  pre.style.cssText = 'color:#e8607a;padding:20px;font:12px monospace';
+  pre.style.cssText = 'color:var(--danger);padding:20px;font:12px var(--font);white-space:pre-wrap';
   const message = t('startup.failed', { error: String(e?.stack ?? e) });
   document.getElementById('root')!.replaceChildren(pre);
   render(() => <DemoMessage text={message} />, pre);

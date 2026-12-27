@@ -25,18 +25,23 @@ export function alpha(hex: string, a: number): string {
 }
 
 /**
- * Colours new channels cycle through: spread around the hue wheel (blue, amber, green, pink …) so
- * neighbouring channels, their steps and their piano-roll notes are told apart at a glance. Every
- * entry reads on both dark and light surfaces.
+ * The music's colors, the same in both themes (docs/stinstudio/look): one per family, with a paler second
+ * shade where a family usually has several tracks. Black names and waves read on every one of them.
  */
-export const CHANNEL_PALETTE = [
-  '#4f8ef7', '#e0a44a', '#5fbf8a', '#d9678f', '#9a8cf0', '#47b8a8',
-  '#f07f4f', '#c77ddb', '#a3d65f', '#6cc4ff', '#e8c55a', '#e05263',
-];
-/** The colour menu's first row: five clearly different hues; the rest are one click away. */
-export const SUGGESTED = ['#4f8ef7', '#e0a44a', '#5fbf8a', '#d9678f', '#9a8cf0'];
-/** The colour menu's swatches: the channel palette, the older blues/teals (so existing colours stay pickable) and a grey. */
-export const SWATCHES = [...CHANNEL_PALETTE, '#5aa9e6', '#69c3d6', '#7c8cf8', '#8b93a1'];
+export const FAMILY = { drums: '#e0a3da', bass: '#c4a9ee', melodic: '#ffc2de', vocals: '#ff8fc4', fx: '#cfc4cc' } as const;
+const PALE = { melodic: '#f3a8d0', vocals: '#ffb0d4' } as const;
+
+/** Colors new channels of no known role cycle through: the families, told apart at a glance. */
+export const CHANNEL_PALETTE: string[] = [FAMILY.melodic, FAMILY.drums, FAMILY.bass, FAMILY.vocals, PALE.melodic, PALE.vocals, FAMILY.fx];
+/** The color menu's first row: the five families; the rest are one click away. */
+export const SUGGESTED: string[] = Object.values(FAMILY);
+/**
+ * The color menu's swatches, one family that fits the look (docs/stinstudio/look/CHOSEN.md): pinks, orchids, lilacs and
+ * grays of the same softness. Black waveforms and names read on each, and each has a deep twin for notes on the light
+ * grid (`noteInk`). A song's older color shows beside them, and "+" picks any other.
+ */
+export const SWATCHES = ['#ff5fa8', FAMILY.vocals, PALE.vocals, FAMILY.melodic, '#ffd3e6', PALE.melodic, '#eba9cf',
+  FAMILY.drums, '#d7b8f0', FAMILY.bass, '#b9a0ea', FAMILY.fx, '#a79ea6', '#eee8ec'];
 
 /**
  * The colour for a new channel, given the colours already in use (rack order): the least used
@@ -59,12 +64,14 @@ function nextFromPalette(palette: readonly string[], used: readonly string[]): s
   return best;
 }
 
-/**
- * Semantic colour families keyed by instrument icon id (`INST_ICONS`). Tracks, channels and takes
- * of the same role stay in a coherent hue family while cycling shades so neighbours still read
- * apart. Primary hues align with `app/src/stems_actions.rs` (`STEMS`).
- */
+/** Family colors keyed by instrument icon id (`INST_ICONS`): tracks, channels and takes of one role look alike. */
 export const ROLE_PALETTES: Readonly<Record<string, readonly string[]>> = {
+  vocal: [FAMILY.vocals, PALE.vocals], drums: [FAMILY.drums], bass: [FAMILY.bass],
+  piano: [FAMILY.melodic, PALE.melodic], guitar: [FAMILY.melodic, PALE.melodic], synth: [FAMILY.melodic, PALE.melodic],
+  sample: [FAMILY.melodic, PALE.melodic], other: [FAMILY.melodic, PALE.melodic], fx: [FAMILY.fx], bus: [FAMILY.fx],
+};
+/** The role colors of earlier versions: a song that has them keeps them (`isInRolePalette`), nothing new gets them. */
+const OLD_ROLE_PALETTES: Readonly<Record<string, readonly string[]>> = {
   vocal: ['#e05a8a', '#e05263', '#d9678f', '#ec7ca3'],
   drums: ['#e8a33d', '#f07f4f', '#e0a44a', '#e8c55a'],
   bass: ['#8f6ee8', '#9a8cf0', '#7c8cf8', '#a87ce8'],
@@ -77,13 +84,11 @@ export const ROLE_PALETTES: Readonly<Record<string, readonly string[]>> = {
   other: ['#4f8ef7', '#47b8a8', '#5fbf8a'],
 };
 
-/** Whether `color` already belongs to `role`'s semantic palette. */
+/** Whether `color` already belongs to `role`'s family, today's or an earlier version's. */
 export function isInRolePalette(role: string | null | undefined, color: string | null | undefined): boolean {
   if (!role || !color) return false;
-  const pal = ROLE_PALETTES[role];
-  if (!pal) return false;
   const low = color.toLowerCase();
-  return pal.some(c => c.toLowerCase() === low);
+  return !!ROLE_PALETTES[role]?.includes(low) || !!OLD_ROLE_PALETTES[role]?.includes(low);
 }
 
 /**
@@ -151,4 +156,24 @@ export function gradientColors(fromHex: string, toHexColor: string, count: numbe
     out.push(toHex(r, g, b));
   }
   return out;
+}
+
+const inks = new Map<string, string>();
+/**
+ * A track's color as ink on the light grid: the same hue, deep and strong enough to read (the pale clip colors
+ * are fills). `light` false gives the color back as it is: pale notes glow on the dark grid.
+ */
+export function noteInk(hex: string, light: boolean): string {
+  if (!light || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  let v = inks.get(hex);
+  if (!v) {
+    const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+    const h = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const s = !d ? 0 : d / (1 - Math.abs(2 * l - 1)), S = s < 0.15 ? s : Math.max(0.55, Math.min(0.78, s)), L = Math.min(l, 0.4);
+    const f = (k: number) => { const q = (k + h * 2) % 12; return L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(q - 3, 9 - q, 1)); };
+    v = '#' + [0, 8, 4].map(k => Math.round(f(k) * 255).toString(16).padStart(2, '0')).join('');
+    inks.set(hex, v);
+  }
+  return v;
 }

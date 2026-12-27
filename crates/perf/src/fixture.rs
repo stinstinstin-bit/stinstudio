@@ -482,7 +482,7 @@ fn synth(style: usize, secs: f64, sr: u32, seed: u64) -> Vec<f32> {
 }
 
 fn color(i: usize) -> String {
-    ["#4f8ef7", "#5aa9e6", "#69c3d6", "#47b8a8", "#5fbf8a", "#7c8cf8", "#e0a44a", "#9a8cf0", "#d9678f", "#8b93a1"][i % 10].into()
+    ["#e0a3da", "#f3a8d0", "#ffd3e6", "#ffc2de", "#d7b8f0", "#c4a9ee", "#eba9cf", "#b9a0ea", "#ff8fc4", "#cfc4cc"][i % 10].into()
 }
 
 const LIGHT: [&[FxKind]; 4] = [

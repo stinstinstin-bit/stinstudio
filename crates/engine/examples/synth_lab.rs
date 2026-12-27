@@ -372,7 +372,7 @@ fn render_song_with(preset: &str, song: &Song, overrides: &[(&str, f64)]) -> Vec
     p.patterns = vec![Pattern {
         id: p.alloc_id(),
         name: "Demo".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: song.beats,
         min_len: song.beats,
         bar: 4.0,

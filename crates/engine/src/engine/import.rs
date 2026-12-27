@@ -179,7 +179,7 @@ impl Engine {
                             Some(f) => f.name.to_string(),
                             None => path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Audio".into()),
                         };
-                        let colors = ["#69c3d6", "#47b8a8", "#5fbf8a", "#7c8cf8", "#e0a44a", "#9a8cf0", "#d9678f", "#5aa9e6"];
+                        let colors = ["#ffd3e6", "#ffc2de", "#d7b8f0", "#c4a9ee", "#eba9cf", "#b9a0ea", "#ff8fc4", "#f3a8d0"];
                         let color =
                             factory.map(crate::factory::color).unwrap_or(colors[c.project.sources.len() % colors.len()]).to_string();
                         let seconds = audio.seconds();

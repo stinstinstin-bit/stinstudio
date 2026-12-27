@@ -40,7 +40,7 @@ async function sceneWithSlot(): Promise<{ scene: Id; clip: Id; pattern: Id }> {
   expect(pattern, 'the mock project has a pattern').toBeDefined();
   expect(store.S.project.tracks.length).toBeGreaterThan(1);
   const scene = store.allocId();
-  await edit.commit([{ op: 'putScene', scene: { id: scene, name: 'Verse', color: '#4f8ef7' } }], 'scene');
+  await edit.commit([{ op: 'putScene', scene: { id: scene, name: 'Verse', color: '#e0a3da' } }], 'scene');
   await sync();
   const clip = SV.slotClip(0, 'pat', pattern!);
   await edit.commit([{ op: 'putSessionSlots', slots: [{ scene, clip }] }], 'slot');

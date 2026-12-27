@@ -20,7 +20,7 @@ async function seedMelody(page: import('@playwright/test').Page): Promise<{ patt
     const edit = await import(editUrl), store = await import(storeUrl);
     const melodic = p.keysChannel(store.allocId());
     const notes = [60, 62, 64, 60, 67, 67, 69, 67].map((key, i) => ({ ch: melodic.id, step: i * 4, len: 4, p: key }));
-    const pt = { id: store.allocId(), name: `Melody ${melodic.id}`, color: '#4f8ef7', len: 32, notes, bar: 4 };
+    const pt = { id: store.allocId(), name: `Melody ${melodic.id}`, color: '#e0a3da', len: 32, notes, bar: 4 };
     edit.commit([...p.addChannelOps([melodic]), p.putNotes(pt as never, notes as never)], 'seed melody');
     return { pattern: pt.id, channel: melodic.id };
   });

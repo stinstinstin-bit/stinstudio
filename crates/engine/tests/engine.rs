@@ -418,7 +418,7 @@ fn automation_moves_volume_and_effect_params() {
     p.automations.push(Automation {
         id: 8000,
         name: "Drums vol".into(),
-        color: "#e0a44a".into(),
+        color: "#eba9cf".into(),
         target: AutoTarget::InsertVol { id: 1 },
         points: vec![AutoPoint::at(0.0, VOL_UNITY), AutoPoint::at(1.99, VOL_UNITY), AutoPoint::at(2.0, 0.0)],
     });

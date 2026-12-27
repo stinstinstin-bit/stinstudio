@@ -231,7 +231,7 @@ pub fn cases() -> Vec<Case> {
                     ..Insert {
                         id: 2,
                         name: "Vocal".into(),
-                        color: "#d9678f".into(),
+                        color: "#ff8fc4".into(),
                         vol: VOL_UNITY,
                         pan: 0.0,
                         width: 1.0,
@@ -248,7 +248,7 @@ pub fn cases() -> Vec<Case> {
                 insert: Insert {
                     id: 3,
                     name: "Extra".into(),
-                    color: "#5fbf8a".into(),
+                    color: "#d7b8f0".into(),
                     vol: VOL_UNITY,
                     pan: 0.0,
                     width: 1.0,
@@ -360,7 +360,7 @@ pub fn cases() -> Vec<Case> {
     let lane = Automation {
         id: 911,
         name: "Echo fb".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         target: AutoTarget::Fx { fx_id: 910, param: "c.dly.fb".into() },
         points: vec![AutoPoint { t: 0.0, v: 0.5, tension: 0.0, shape: CurveShape::Curve }],
     };
@@ -566,10 +566,10 @@ pub fn cases() -> Vec<Case> {
         "putChannel appends and moves",
         vec![
             Op::PutChannel {
-                channel: Channel::new(33, "Keys 2", "#7c8cf8", ChannelSrc::Keys { keys: KeysState::default() }),
+                channel: Channel::new(33, "Keys 2", "#c4a9ee", ChannelSrc::Keys { keys: KeysState::default() }),
                 index: Some(0),
             },
-            Op::PutChannel { channel: Channel { vol: 0.5, ..Channel::sampler(30, "Kick", "#d9678f", 10) }, index: Some(2) },
+            Op::PutChannel { channel: Channel { vol: 0.5, ..Channel::sampler(30, "Kick", "#ff8fc4", 10) }, index: Some(2) },
         ],
     ));
     let chan = |mut ch: Channel| -> Channel {
@@ -578,7 +578,7 @@ pub fn cases() -> Vec<Case> {
     };
     // Consolidate track: a frozen channel stays frozen while nothing plays it, and an unmuted
     // pattern clip that plays it unfreezes it in the same edit (ops::thaw_played)
-    let frozen_kick = Channel { frozen: true, ..chan(Channel::sampler(30, "Kick", "#d9678f", 10)) };
+    let frozen_kick = Channel { frozen: true, ..chan(Channel::sampler(30, "Kick", "#ff8fc4", 10)) };
     c.push((
         "main",
         "a frozen channel no clip plays stays frozen",
@@ -591,13 +591,13 @@ pub fn cases() -> Vec<Case> {
     c.push((
         "main",
         "putChannel refuses a fader position out of range",
-        vec![Op::PutChannel { channel: Channel { vol: 1.5, ..chan(Channel::sampler(33, "Kick", "#d9678f", 10)) }, index: None }],
+        vec![Op::PutChannel { channel: Channel { vol: 1.5, ..chan(Channel::sampler(33, "Kick", "#ff8fc4", 10)) }, index: None }],
     ));
     c.push((
         "main",
         "putChannel puts a channel in a filter group",
         vec![Op::PutChannel {
-            channel: Channel { group: Some("Drums".into()), ..chan(Channel::sampler(33, "Kick", "#d9678f", 10)) },
+            channel: Channel { group: Some("Drums".into()), ..chan(Channel::sampler(33, "Kick", "#ff8fc4", 10)) },
             index: None,
         }],
     ));
@@ -607,7 +607,7 @@ pub fn cases() -> Vec<Case> {
         vec![Op::PutChannel {
             channel: Channel {
                 midi_out: Some(MidiOut { device: "HW Synth".into(), chan: 2 }),
-                ..chan(Channel::sampler(33, "Kick", "#d9678f", 10))
+                ..chan(Channel::sampler(33, "Kick", "#ff8fc4", 10))
             },
             index: None,
         }],
@@ -618,7 +618,7 @@ pub fn cases() -> Vec<Case> {
         vec![Op::PutChannel {
             channel: Channel {
                 midi_out: Some(MidiOut { device: "HW".into(), chan: 16 }),
-                ..chan(Channel::sampler(33, "Kick", "#d9678f", 10))
+                ..chan(Channel::sampler(33, "Kick", "#ff8fc4", 10))
             },
             index: None,
         }],
@@ -629,7 +629,7 @@ pub fn cases() -> Vec<Case> {
         vec![Op::PutChannel {
             channel: Channel {
                 harmony_of: Some(20),
-                ..chan(Channel::new(33, "Harmony", "#e0a44a", ChannelSrc::Keys { keys: KeysState::default() }))
+                ..chan(Channel::new(33, "Harmony", "#eba9cf", ChannelSrc::Keys { keys: KeysState::default() }))
             },
             index: None,
         }],
@@ -641,14 +641,14 @@ pub fn cases() -> Vec<Case> {
             Op::PutChannel {
                 channel: Channel {
                     harmony_of: Some(20),
-                    ..chan(Channel::new(33, "Harmony", "#e0a44a", ChannelSrc::Keys { keys: KeysState::default() }))
+                    ..chan(Channel::new(33, "Harmony", "#eba9cf", ChannelSrc::Keys { keys: KeysState::default() }))
                 },
                 index: None,
             },
             Op::RemovePattern { id: 20 },
             // a later edit of the channel, as the UI copies it, is accepted
             Op::PutChannel {
-                channel: chan(Channel::new(33, "Harmony", "#e0a44a", ChannelSrc::Keys { keys: KeysState::default() })),
+                channel: chan(Channel::new(33, "Harmony", "#eba9cf", ChannelSrc::Keys { keys: KeysState::default() })),
                 index: None,
             },
         ],
@@ -659,7 +659,7 @@ pub fn cases() -> Vec<Case> {
         vec![Op::PutChannel {
             channel: Channel {
                 harmony_of: Some(999),
-                ..chan(Channel::new(33, "Harmony", "#e0a44a", ChannelSrc::Keys { keys: KeysState::default() }))
+                ..chan(Channel::new(33, "Harmony", "#eba9cf", ChannelSrc::Keys { keys: KeysState::default() }))
             },
             index: None,
         }],
@@ -670,7 +670,7 @@ pub fn cases() -> Vec<Case> {
         vec![Op::PutChannel {
             channel: Channel {
                 midi_out: Some(MidiOut { device: "  ".into(), chan: 0 }),
-                ..chan(Channel::sampler(33, "Kick", "#d9678f", 10))
+                ..chan(Channel::sampler(33, "Kick", "#ff8fc4", 10))
             },
             index: None,
         }],
@@ -683,7 +683,7 @@ pub fn cases() -> Vec<Case> {
         ChanFunc { scale: ScaleFx { on: true, mode: SnapMode::Up, ..ScaleFx::default() }, chord, ..ChanFunc::default() }
     };
     let with_func = |func: ChanFunc| Op::PutChannel {
-        channel: Channel { func, ..chan(Channel::new(33, "Stab", "#e0a44a", ChannelSrc::Keys { keys: KeysState::default() })) },
+        channel: Channel { func, ..chan(Channel::new(33, "Stab", "#eba9cf", ChannelSrc::Keys { keys: KeysState::default() })) },
         index: None,
     };
     c.push(("main", "putChannel keeps a channel's Scale and Chord", vec![with_func(stab(&[3, 7, 10, 14]))]));
@@ -702,36 +702,36 @@ pub fn cases() -> Vec<Case> {
         "main",
         "putChannel refuses a blank or too long group",
         vec![Op::PutChannel {
-            channel: Channel { group: Some("  ".into()), ..chan(Channel::sampler(33, "Kick", "#d9678f", 10)) },
+            channel: Channel { group: Some("  ".into()), ..chan(Channel::sampler(33, "Kick", "#ff8fc4", 10)) },
             index: None,
         }],
     ));
     c.push((
         "main",
         "putChannel refuses a pan out of range",
-        vec![Op::PutChannel { channel: Channel { pan: 1.5, ..chan(Channel::sampler(33, "Kick", "#d9678f", 10)) }, index: None }],
+        vec![Op::PutChannel { channel: Channel { pan: 1.5, ..chan(Channel::sampler(33, "Kick", "#ff8fc4", 10)) }, index: None }],
     ));
     c.push((
         "main",
         "putChannel refuses a root out of range",
-        vec![Op::PutChannel { channel: Channel { root: 200, ..chan(Channel::sampler(33, "Kick", "#d9678f", 10)) }, index: None }],
+        vec![Op::PutChannel { channel: Channel { root: 200, ..chan(Channel::sampler(33, "Kick", "#ff8fc4", 10)) }, index: None }],
     ));
     c.push((
         "main",
         "putChannel refuses an unknown sample",
-        vec![Op::PutChannel { channel: chan(Channel::sampler(33, "Kick", "#d9678f", 99)), index: None }],
+        vec![Op::PutChannel { channel: chan(Channel::sampler(33, "Kick", "#ff8fc4", 99)), index: None }],
     ));
     c.push((
         "main",
         "putChannel refuses an unknown insert",
-        vec![Op::PutChannel { channel: Channel { insert: Some(9), ..chan(Channel::sampler(33, "Kick", "#d9678f", 10)) }, index: None }],
+        vec![Op::PutChannel { channel: Channel { insert: Some(9), ..chan(Channel::sampler(33, "Kick", "#ff8fc4", 10)) }, index: None }],
     ));
     // a Chop part with its own output: it names a mixer insert, and goes back to Main with it
     let chop_out = |out: Id| {
         chan(Channel::new(
             33,
             "Chop",
-            "#d9678f",
+            "#ff8fc4",
             ChannelSrc::Sample {
                 source: 10,
                 sampler: SamplerState::default(),
@@ -762,7 +762,7 @@ pub fn cases() -> Vec<Case> {
             channel: chan(Channel::new(
                 33,
                 "Kick",
-                "#d9678f",
+                "#ff8fc4",
                 ChannelSrc::Sample {
                     source: 10,
                     sampler: SamplerState { end: 0.0, ..SamplerState::default() },
@@ -780,7 +780,7 @@ pub fn cases() -> Vec<Case> {
             channel: chan(Channel::new(
                 33,
                 "Open hat",
-                "#d9678f",
+                "#ff8fc4",
                 ChannelSrc::Sample {
                     source: 10,
                     sampler: SamplerState { cut: 0, cut_by: Some(1), ..SamplerState::default() },
@@ -798,7 +798,7 @@ pub fn cases() -> Vec<Case> {
             channel: chan(Channel::new(
                 33,
                 "Open hat",
-                "#d9678f",
+                "#ff8fc4",
                 ChannelSrc::Sample {
                     source: 10,
                     sampler: SamplerState { cut_by: Some(9), ..SamplerState::default() },
@@ -816,7 +816,7 @@ pub fn cases() -> Vec<Case> {
             channel: chan(Channel::new(
                 33,
                 "Synth",
-                "#7c8cf8",
+                "#c4a9ee",
                 ChannelSrc::Synth {
                     synth: SynthState {
                         preset: None,
@@ -911,7 +911,7 @@ pub fn cases() -> Vec<Case> {
             channel: chan(Channel::new(
                 33,
                 "Keys",
-                "#7c8cf8",
+                "#c4a9ee",
                 ChannelSrc::Keys { keys: KeysState { release: Some(10.0), dynamics: 100.0, ..Default::default() } },
             )),
             index: None,
@@ -924,7 +924,7 @@ pub fn cases() -> Vec<Case> {
             channel: chan(Channel::new(
                 34,
                 "Keys",
-                "#7c8cf8",
+                "#c4a9ee",
                 ChannelSrc::Keys { keys: KeysState { instrument: "strings".into(), articulation: Some(26), ..Default::default() } },
             )),
             index: None,
@@ -937,7 +937,7 @@ pub fn cases() -> Vec<Case> {
             channel: chan(Channel::new(
                 34,
                 "Keys",
-                "#7c8cf8",
+                "#c4a9ee",
                 ChannelSrc::Keys { keys: KeysState { instrument: "kazoo".into(), articulation: None, ..Default::default() } },
             )),
             index: None,
@@ -950,7 +950,7 @@ pub fn cases() -> Vec<Case> {
             channel: chan(Channel::new(
                 34,
                 "Keys",
-                "#7c8cf8",
+                "#c4a9ee",
                 ChannelSrc::Keys { keys: KeysState { instrument: "grand-piano".into(), articulation: Some(26), ..Default::default() } },
             )),
             index: None,
@@ -1049,7 +1049,7 @@ pub fn cases() -> Vec<Case> {
             automation: Automation {
                 id: 61,
                 name: "Serum · Tone".into(),
-                color: "#e0a44a".into(),
+                color: "#eba9cf".into(),
                 target: AutoTarget::PluginInst { chan_id: 60, param_id: 4 },
                 points: vec![AutoPoint::at(0.0, 0.1), AutoPoint::at(4.0, 0.6)],
             },
@@ -1071,7 +1071,7 @@ pub fn cases() -> Vec<Case> {
     c.push((
         "main",
         "putSource renames and recolours",
-        vec![Op::PutSource { source: Source { name: "Kick 808".into(), color: "#e0a44a".into(), ..source(10, "kick") } }],
+        vec![Op::PutSource { source: Source { name: "Kick 808".into(), color: "#eba9cf".into(), ..source(10, "kick") } }],
     ));
     c.push(("main", "putSource refuses an unknown source", vec![Op::PutSource { source: source(99, "gone") }]));
     c.push((
@@ -1089,7 +1089,7 @@ pub fn cases() -> Vec<Case> {
             automation: Automation {
                 id: 51,
                 name: "EQ thr".into(),
-                color: "#e0a44a".into(),
+                color: "#eba9cf".into(),
                 target: AutoTarget::Fx { fx_id: 901, param: "thr".into() },
                 points: vec![
                     AutoPoint { t: 4.0, v: 2.0, tension: 3.0, shape: CurveShape::Hold },
@@ -1107,7 +1107,7 @@ pub fn cases() -> Vec<Case> {
             automation: Automation {
                 id: 52,
                 name: "Width".into(),
-                color: "#e0a44a".into(),
+                color: "#eba9cf".into(),
                 target: AutoTarget::InsertWidth { id: 1 },
                 points: vec![AutoPoint::at(0.0, 0.0), AutoPoint::at(4.0, 1.0)],
             },
@@ -1882,7 +1882,7 @@ pub fn cases() -> Vec<Case> {
     c.push(("main", "putMarker adds a marker in position order", vec![Op::PutMarker { marker: marker(82, 8.0, "Verse") }]));
     c.push(("main", "putMarker moves a marker past another", vec![Op::PutMarker { marker: marker(80, 32.0, "Intro") }]));
     let blue = |c: &str| Marker { color: Some(c.into()), ..marker(81, 16.0, "Hook") };
-    c.push(("main", "putMarker colours a marker", vec![Op::PutMarker { marker: blue("#4f8ef7") }]));
+    c.push(("main", "putMarker colours a marker", vec![Op::PutMarker { marker: blue("#e0a3da") }]));
     c.push(("main", "putMarker refuses a colour that is not one", vec![Op::PutMarker { marker: blue("blue") }]));
     c.push(("main", "putMarker renames a marker", vec![Op::PutMarker { marker: marker(81, 16.0, "Refren") }]));
     c.push((
@@ -1968,7 +1968,7 @@ pub fn cases() -> Vec<Case> {
     ));
 
     // ---- Session view (scenes, slots, launch quantize)
-    let scene = |id: Id, name: &str| Scene { id, name: name.into(), color: "#8b93a1".into() };
+    let scene = |id: Id, name: &str| Scene { id, name: name.into(), color: "#cfc4cc".into() };
     let slot = |scene: Id, clip: Clip| SessionSlot { scene, clip };
     let scenes = || vec![Op::PutScene { scene: scene(200, "Intro"), index: None }, Op::PutScene { scene: scene(201, "Drop"), index: None }];
     let with_scenes = |more: Vec<Op>| scenes().into_iter().chain(more).collect::<Vec<Op>>();

@@ -74,7 +74,7 @@ fn project() -> Project {
         p.inserts.push(Insert {
             id,
             name: format!("Bus {id}"),
-            color: "#4f8ef7".into(),
+            color: "#e0a3da".into(),
             vol: VOL_UNITY,
             pan: 0.0,
             width: 1.0,
@@ -130,7 +130,7 @@ fn project() -> Project {
     p.patterns = vec![Pattern {
         id: pid,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: 8.0,
         min_len: 8.0,
         bar: 4.0,

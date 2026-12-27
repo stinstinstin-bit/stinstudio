@@ -2,12 +2,13 @@
 // beside Follow, and never takes the status line's room (it keeps its whole width for what the last action did). Not `fixtures.ts`' app: this start is not the first one, so there is
 // no welcome and the automatic update check runs (the mock always finds a newer version).
 import { expect, test, type Page } from '@playwright/test';
-import { toolbarSettled } from './fixtures';
+import { toolbarSettled, pickLight } from './fixtures';
 
 async function boot(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize(size);
   await page.addInitScript(() => { if (!sessionStorage.getItem('booted')) { localStorage.setItem('wave.mock.seen', '0.9.2'); sessionStorage.setItem('booted', '1'); } });
   await page.goto('/');
+  await pickLight(page);
 }
 
 test('the update sits beside Follow and leaves the hint its room at each toolbar width', async ({ page }) => {
@@ -61,6 +62,7 @@ test('Restart to update restarts into the new version and shows what is new', as
 test('a long readout (the demo project) has the whole status line', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
+  await pickLight(page);
   const welcome = page.getByRole('dialog', { name: 'Make your first beat' });
   await welcome.getByRole('button', { name: 'Open demo project' }).click();
   await expect(welcome).toBeHidden();
@@ -76,6 +78,7 @@ test('a long readout (the demo project) has the whole status line', async ({ pag
 test('turning the Ask ChatGPT button off keeps the status line as wide', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto('/');
+  await pickLight(page);
   await page.getByRole('dialog', { name: 'Make your first beat' }).getByRole('button', { name: 'Open demo project' }).click();
   const line = page.locator('.tbstatus');
   await expect(page.getByRole('button', { name: 'Ask ChatGPT', exact: true })).toBeVisible();

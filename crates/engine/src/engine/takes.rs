@@ -169,7 +169,7 @@ impl Engine {
             c.project.sources.push(Source {
                 id,
                 name,
-                color: resolved_track_color.clone().unwrap_or_else(|| "#e05a8a".into()),
+                color: resolved_track_color.clone().unwrap_or_else(|| "#ff8fc4".into()),
                 path: path.display().to_string(),
                 dur: secs,
                 sr: take.sr,
@@ -591,7 +591,7 @@ impl Engine {
         let Some(laid) = midi::layout_cc(&notes, &ccs, ch, &c.project.sig_map()) else { return };
         // knob moves past the last note keep their bars (deleting notes still shrinks to them)
         let min_len = if laid.cc.is_empty() { laid.bar } else { laid.len.max(laid.bar) };
-        let color = c.project.channel(ch).map(|x| x.color.clone()).unwrap_or_else(|| "#69c3d6".into());
+        let color = c.project.channel(ch).map(|x| x.color.clone()).unwrap_or_else(|| "#ffd3e6".into());
         let n = c.project.patterns.iter().filter(|p| p.name.starts_with("MIDI take")).count() + 1;
         let pid = c.project.alloc_id();
         let cid = c.project.alloc_id();

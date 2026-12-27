@@ -215,7 +215,7 @@ fn slicer_demo(out: &Path) {
     let channel = wave_engine::Channel::new(
         ch,
         "Chop",
-        "#4f8ef7",
+        "#e0a3da",
         wave_engine::ChannelSrc::Sample { source: srcs[0], sampler: Default::default(), slices: slices.clone(), chop: None },
     );
     let steps_per_s = p.bpm / 60.0 * 4.0;
@@ -230,7 +230,7 @@ fn slicer_demo(out: &Path) {
     let pattern = wave_engine::Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: beats,
         min_len: beats,
         bar: 4.0,

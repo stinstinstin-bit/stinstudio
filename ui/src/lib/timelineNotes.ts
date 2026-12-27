@@ -4,9 +4,11 @@
 // views/Playlist.tsx holds the pointer.
 import type { Channel, Clip, Id, Note, Op, Pattern, Project } from '../api/types';
 import { newClip, TOTAL } from './clipOps';
+import { FAMILY } from './color';
 import { factoryFile } from './factory';
 import { isClipPattern, trackInstrument, wholeBars } from './instrumentTracks';
 import { keyOf } from './pattern';
+import { isSlideBass, slides } from './slideBass';
 
 const EPS = 1e-6;
 
@@ -25,7 +27,8 @@ const DRUM = /kick|snare|clap|hat|perc|rim|tom|cymbal|crash|ride|shaker|snap/i;
 export function isHitChannel(p: Project, ch: Channel): boolean {
   if (ch.kind !== 'sample') return false;
   const src = p.sources.find(s => s.id === ch.source), f = src && factoryFile(src.path);
-  if (f?.pitched) return false;
+  // a sound that slides needs its keys, whatever it is called
+  if (f?.pitched || slides(ch) || isSlideBass(ch, src)) return false;
   const name = `${ch.name} ${src?.name ?? ''}`;
   return DRUM.test(name) || !TONAL.test(name);
 }
@@ -135,6 +138,22 @@ export class LaneGesture {
     return end;
   }
 
+  /**
+   * On a track whose overlapping notes slide: the part that starts where `w` ends becomes one with it,
+   * so that a note can reach into its first note (two parts never slide into each other). False when
+   * no such part follows, or one that plays differently.
+   */
+  private join(w: Work, work: Map<Id, Work>): boolean {
+    const end = w.clip.start + w.clip.len, next = (c: Clip) => c.id !== w.clip.id && Math.abs(c.start - end) < EPS;
+    const c = this.p.clips.find(c => c.track === this.ti && c.kind === 'pat' && !work.has(c.id) && next(c) && isClipPattern(this.p, c.ref));
+    const o = [...work.values()].find(x => x.own && next(x.clip)) ?? (c && this.open(c));
+    if (!o || o.clip.muted !== w.clip.muted || o.clip.gain !== w.clip.gain || o.clip.pan !== w.clip.pan) return false;
+    for (const x of o.notes) w.notes.push({ n: { ...x.n, step: x.n.step + (o.clip.start - w.clip.start) * 4 }, id: null });
+    w.clip.len += o.clip.len;
+    work.set(o.clip.id, { ...o, clip: { ...o.clip, start: -1, len: 0 }, notes: [], emptied: true });
+    return true;
+  }
+
   private clipFor(beat: number, work: Map<Id, Work>): Work | null {
     const covers = (c: Clip) => c.start <= beat + EPS && beat < c.start + c.len - EPS;
     for (const w of work.values()) if (covers(w.clip)) return w;
@@ -163,7 +182,7 @@ export class LaneGesture {
     const len = Math.min(bar.start + bar.len, this.roomTo(beat, work)) - start;
     const w: Work = {
       clip: newClip(id, this.ti, start, len, 'pat', pat), own: true, notes: [], emptied: false,
-      pattern: { id: pat, name: t?.name ?? 'Clip', color: t?.color ?? '#8b93a1', len: wholeBars(len, bar.len), minLen: wholeBars(len, bar.len), bar: bar.len, notes: [] },
+      pattern: { id: pat, name: t?.name ?? 'Clip', color: t?.color ?? FAMILY.fx, len: wholeBars(len, bar.len), minLen: wholeBars(len, bar.len), bar: bar.len, notes: [] },
     };
     work.set(id, w);
     return w;
@@ -189,7 +208,7 @@ export class LaneGesture {
       // a note reaching past its part: the part grows by whole bars while there is room
       while (w.own && a.beat + a.len > c.start + c.len + EPS) {
         const end = c.start + c.len, to = Math.min(end + this.barAt(end).len, this.roomTo(end, work, c.id));
-        if (to <= end + EPS) break;
+        if (to <= end + EPS) { if (slides(chan) && this.join(w, work)) continue; break; }
         c.len = to - c.start;
       }
       const n = { ...a.note, step: at * 4, len: Math.max(0.05, Math.min(a.len, c.len - at) * 4) } as Note;
@@ -215,7 +234,11 @@ export class LaneGesture {
       puts.push(o);
       const back = this.p.patterns.find(x => x.id === s.pattern.id); if (back) pats.push(back);
     }
-    for (const id of this.dropped) if (!gone.has(id) && !next.has(id)) { const o = orig(id); if (o) puts.push(o); }
+    for (const id of this.dropped) if (!gone.has(id) && !next.has(id)) {
+      const o = orig(id), back = o && this.p.patterns.find(x => x.id === o.ref);
+      if (o) puts.push(o);
+      if (back) pats.push(back);
+    }
     for (const id of gone) if (orig(id) || this.shown.has(id)) removes.push(id);
     this.shown = next; this.dropped = gone;
     for (const s of next.values()) if (!isClipPattern(this.p, s.pattern.id) && !this.p.patterns.some(x => x.id === s.pattern.id)) this.marked.add(s.pattern.id);

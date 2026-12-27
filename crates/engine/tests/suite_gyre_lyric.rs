@@ -120,7 +120,7 @@ fn auto_clip(id: Id, source: Id, track: u32, len: f64) -> Clip {
 }
 
 fn lane(id: Id, fx_id: Id, param: &str, points: Vec<AutoPoint>) -> Automation {
-    Automation { id, name: "a".into(), color: "#e0a44a".into(), target: AutoTarget::Fx { fx_id, param: param.into() }, points }
+    Automation { id, name: "a".into(), color: "#eba9cf".into(), target: AutoTarget::Fx { fx_id, param: param.into() }, points }
 }
 
 fn render(e: &Engine) -> Vec<f32> {

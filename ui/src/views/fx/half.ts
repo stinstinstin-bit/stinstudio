@@ -10,7 +10,6 @@ import { tele } from '../../state/telemetry';
 import { Layer } from '../../ui/frameLoop';
 import { MONO10, MONO9, rgba, SANS10, T, type Viz } from './common';
 
-export const HALF_COLOR = '#a3d65f';
 const SPEED = [1.5, 2, 4];
 const LOOP_BEATS = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
 const LOOP_NAMES = ['1/16', '1/8', '1/4', '1/2', '1 takt', '2 takty', '4 takty', '8 taktów'];
@@ -86,7 +85,7 @@ export class HalfViz implements Viz {
     const si = Math.round(p.speed ?? 1), M = SPEED[si] ?? 2, li = Math.round(p.loop ?? 4), lb = LOOP_BEATS[li] ?? 4;
     const winMs = lb * 60000 / Math.max(1, S.project.bpm);
     const sm = p.smooth ?? 10, fadeFrac = clamp(smoothMs(sm) / winMs, 0.004, sm >= 0 ? 0.9 : 0.5);
-    const used = 1 / M, col = fx.bypass ? T.vizLabel : HALF_COLOR;
+    const used = 1 / M, col = fx.bypass ? T.vizLabel : T.curve;
     const X = (u: number) => G.x0 + u * G.w;
 
     g.fillStyle = T.viz; g.fillRect(0, 0, W, H);

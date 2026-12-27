@@ -98,7 +98,7 @@ describe('DeessViz.draw', () => {
     expect(t).toContain(tr('c.viz.reduction'));
     expect(t.some(s => s.startsWith('THR '))).toBe(true);
     expect(t).toContain('THR -32 dB'); // the default threshold
-    expect(t).toContain('SIBILANCE');
+    expect(t).toContain('Sibilance');
     expect(t).toContain('0.0 dB'); // no reduction at the defaults
   });
   it('reads the live gain reduction in red-number territory and the detector handle frequency', () => {

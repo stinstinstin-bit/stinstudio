@@ -159,11 +159,11 @@ fn project(instrument: &str, p: &Prog) -> Project {
     pr.bpm = p.bpm;
     pr.inserts[0].fx.clear();
     let keys = KeysState { instrument: instrument.into(), ..Default::default() };
-    pr.channels.push(Channel { name: "Keys".into(), root: 60, ..Channel::new(CH, "", "#4f8ef7", ChannelSrc::Keys { keys }) });
+    pr.channels.push(Channel { name: "Keys".into(), root: 60, ..Channel::new(CH, "", "#e0a3da", ChannelSrc::Keys { keys }) });
     pr.patterns = vec![Pattern {
         id: 1,
         name: "P".into(),
-        color: "#4f8ef7".into(),
+        color: "#e0a3da".into(),
         len: p.beats,
         min_len: 4.0,
         bar: 4.0,

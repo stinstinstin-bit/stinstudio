@@ -2,6 +2,7 @@
 // `carve_save_reference`, `carve_sketch`). Match: with Learn on while the song plays, Apply
 // match writes bands toward the key input (or the saved curve), Save reference keeps the key's
 // curve. Sketch: draw the curve you want across the frequencies; on release Carve fits bands.
+import { T } from '../../ui/theme';
 import { Show } from 'solid-js';
 import type { Fx } from '../../api/types';
 import { be } from '../../api/backend';
@@ -39,9 +40,9 @@ export function CarveActions(props: { fx: Fx }) {
   const paint = () => {
     const c = pad?.getContext('2d'); if (!c) return;
     c.clearRect(0, 0, W, H);
-    c.strokeStyle = 'rgba(128,128,128,.3)'; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
+    c.strokeStyle = T.vizGrid2; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
     if (!stroke.length) return;
-    c.strokeStyle = getComputedStyle(pad!).getPropertyValue('--accent').trim() || '#e5559f'; c.lineWidth = 2; c.beginPath();
+    c.strokeStyle = getComputedStyle(pad!).getPropertyValue('--accent').trim(); c.lineWidth = 2; c.beginPath();
     stroke.forEach(([hz, db], i) => {
       const x = logX(hz, LO, HI) * W, y = (DB - db) / (2 * DB) * H;
       if (i) c.lineTo(x, y); else c.moveTo(x, y);
