@@ -35,6 +35,36 @@ without a menu hunt, a dead end or a surprise:
 Walk through this list in the preview at the end of stage 3 and in the real app in stage 6. Fix what breaks the flow before
 adding anything else.
 
+## Must-haves: everything Austin asked for
+
+The build is not finished while any line is missing or only half works. Nothing here is cut, shrunk or postponed without
+Austin's say. In stage 6 tick each line only after using it in the real app.
+
+Making the song
+- [ ] Place kicks, hits and notes straight on a track's grid; each track can be one sound
+- [ ] Notes show on the grid in their own colour and full length, no block behind them, dark gaps where a part drops out
+- [ ] Every note can be moved, stretched, deleted and changed on its own
+- [ ] Each part can differ: copies are separate, and do not flood the pattern list
+- [ ] Map out a whole song with recorded audio: cut, move, repeat, stretch, pitch, fade
+- [ ] Drawing: pencil for notes and hits, lines for volume, filter, pan and knobs
+- [ ] High-pass sweep, reversed sub, bassline maker, builds
+- [ ] Nothing plays that is not on the grid (Pulse kits, Styles; also show Keystone's live bass and chords as notes)
+
+Sound
+- [ ] Vertex: Serum 2 look and abilities, moving waveform display
+- [ ] Every built-in and bundled plugin opens, sounds and can be controlled
+- [ ] Rap vocals in one click: presets (including the Yeat-style ones) and autotune, no tutorial needed
+
+Look and feel
+- [ ] Easy on the eyes; devices and timeline look like Ableton and Serum in finished-song videos
+- [ ] The nine everyday moves above work without stopping the music
+- [ ] Someone coming from Ableton, FL Studio or Serum can switch without changing how they work
+
+The app itself
+- [ ] No freezes: arpeggiator held while the song plays
+- [ ] No Synkopa links or name, apart from the legal line
+- [ ] Old songs open and sound the same
+
 ## Stage 1: the freeze (first, it can stop the app)
 
 - [ ] `crates/engine/src/chanfunc.rs` `Live::run`: the arpeggio step no longer repeats forever. The test
