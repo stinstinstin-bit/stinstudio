@@ -60,6 +60,7 @@
     "resources": {
       "resources/sketchpad/": "sketchpad/",
       "resources/keys/": "keys/",
+      "resources/denoise/": "denoise/",
       "resources/plugins/": "plugins/",
       "../site/docs/": "guide/",
       "../LICENSE": "LICENSE",

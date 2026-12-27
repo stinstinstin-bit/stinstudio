@@ -3610,6 +3610,9 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         *a.status.lock() = st;
     });
     let _ = app.handle.set(tapp.handle().clone());
+    if let Ok(d) = tapp.path().resource_dir() {
+        wave_cleanup::dfn::use_bundled(d.join("denoise"));
+    }
     keys::ensure(&app);
     // reopen the saved keyboard (it may be unplugged: the status says so, and it opens when it returns)
     let a = app.clone();

@@ -38,7 +38,7 @@ pub const MODEL_ID: &str = "deepfilternet3";
 pub const MODEL_NAME: &str = "DeepFilterNet3 speech denoising model";
 pub const LICENSE_URL: &str = "https://github.com/Rikorose/DeepFilterNet#license";
 pub const LICENSE_NOTE: &str =
-    "DeepFilterNet3 by Hendrik Schröter et al.: code and pretrained weights under the MIT or Apache-2.0 licence.";
+    "DeepFilterNet3 by Hendrik Schröter et al.: code and pretrained weights under the MIT or Apache-2.0 license.";
 
 /// The three graphs, as published in the project's `models/DeepFilterNet3_onnx.tar.gz`
 /// (v0.5.6), re-hosted as release assets under their own tag so the updater never sees them.
@@ -74,10 +74,22 @@ pub fn model_bytes() -> u64 {
     MODEL_FILES.iter().map(|f| f.bytes).sum()
 }
 
-/// Where the model lives (`WAVE_CLEANUP_MODEL` overrides it): `<data>/Models/deepfilternet3/`.
+static BUNDLED: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// The copy inside the app: used from now on when it is complete, so nothing has to be downloaded.
+pub fn use_bundled(dir: PathBuf) {
+    if installed(&dir) {
+        let _ = BUNDLED.set(dir);
+    }
+}
+
+/// Where the model lives (`WAVE_CLEANUP_MODEL` overrides it): in the app, else `<data>/Models/deepfilternet3/`.
 pub fn model_dir() -> PathBuf {
     if let Some(p) = std::env::var_os("WAVE_CLEANUP_MODEL") {
         return PathBuf::from(p);
+    }
+    if let Some(p) = BUNDLED.get() {
+        return p.clone();
     }
     wave_rmvpe::models_dir().join(MODEL_ID)
 }
