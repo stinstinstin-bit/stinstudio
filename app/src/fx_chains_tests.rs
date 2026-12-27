@@ -59,6 +59,7 @@ fn with_chain() -> (Arc<Engine>, u64) {
         original: None,
         morph: None,
         curve: None,
+        rack: None,
         key: None,
     };
     ops.extend([eq, comp, delay, vst].into_iter().map(|fx| Op::PutFx { insert_id: insert, fx, index: None }));
@@ -236,4 +237,36 @@ fn a_plugin_that_will_not_load_is_named_and_keeps_its_slot() {
     );
     assert_eq!(list(&dir)[0]["effects"].as_array().unwrap().len(), 4, "the preset is untouched");
     std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn a_chain_with_a_rack_keeps_its_macros_and_gets_its_own_ids() {
+    use wave_engine::rack::{FxChain, FxRack, Macro, MacroMap};
+    use wave_engine::AutoTarget;
+    let dir = tmp("rack");
+    let e = Engine::new(Project::empty(), Arc::new(NoPlugins));
+    let p = e.project();
+    let n = p.next_id;
+    let mut rack = new_fx(n, FxKind::Rack, p.bpm);
+    let inner = new_fx(n + 2, FxKind::Delay, p.bpm);
+    let mut r = FxRack {
+        chains: vec![FxChain { id: n + 1, name: "Echo".into(), vol: 0.8, pan: 0.0, muted: false, fx: vec![inner] }],
+        ..Default::default()
+    };
+    let to = MacroMap { target: AutoTarget::Mix { fx_id: n + 2 }, min: 0.0, max: 1.0, curve: Default::default() };
+    r.macros.0[0] = Macro { name: "Wet".into(), value: 0.5, maps: vec![to] };
+    rack.rack = Some(r);
+    e.apply(&[Op::PutFx { insert_id: 0, fx: rack, index: None }], false, None).unwrap();
+    save(&e, &dir, 0, "Rack", false).unwrap();
+    let file: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("Rack.wavechain")).unwrap()).unwrap();
+    assert_eq!(file["version"].as_u64(), Some(2), "an older version must refuse it");
+    load(&e, &dir, 0, "Rack", Some(Mode::Append), None).unwrap();
+    let after = e.project();
+    let fx = &after.insert(0).unwrap().fx;
+    let racks: Vec<_> = fx.iter().filter_map(|f| f.rack.as_ref()).collect();
+    let [a, b] = racks[..] else { panic!("{} racks", racks.len()) };
+    assert_eq!((b.chains[0].name.as_str(), b.macros.0[0].name.as_str(), b.macros.0[0].value), ("Echo", "Wet", 0.5));
+    assert_ne!(a.chains[0].fx[0].id, b.chains[0].fx[0].id);
+    assert_eq!(b.macros.0[0].maps[0].target, AutoTarget::Mix { fx_id: b.chains[0].fx[0].id });
+    let _ = std::fs::remove_dir_all(&dir);
 }

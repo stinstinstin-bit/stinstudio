@@ -1,6 +1,7 @@
 // Pure helpers of the mixer: strip labels, FL-style channel routing (Ctrl+L / Shift+Ctrl+L),
 // the Channel Rack's multi-selection and the Mix view's snapshot of the arrange layout.
 // Tested in mixer.test.ts.
+import { allFx } from './fxTree';
 import { VOL_UNITY, type Id, type Insert, type Op, type Project } from '../api/types';
 import type { UiState } from '../state/ui';
 import { eqIsDefault, eqOf } from './stripEq';
@@ -92,7 +93,7 @@ export function freeInserts(p: Project): Insert[] {
   for (const t of p.tracks) used.add(t.insert);
   for (const c of p.clips) if (c.insert != null) used.add(c.insert);
   for (const m of p.inserts) for (const s of m.sends ?? []) used.add(s.to);
-  for (const m of p.inserts) for (const f of m.fx) if (f.key != null) used.add(f.key);
+  for (const m of p.inserts) for (const f of allFx(m)) if (f.key != null) used.add(f.key);
   for (const a of p.automations ?? []) if (a.target.kind === 'insertVol' || a.target.kind === 'insertPan' || a.target.kind === 'insertEq' || a.target.kind === 'insertWidth') used.add(a.target.id);
   const pristine = (m: Insert) => !m.fx.length && !m.sends?.length && (!m.name.trim() || isDefaultInsertName(m.name))
     && Math.abs(m.vol - VOL_UNITY) < 1e-4 && m.pan === 0 && !m.muted && !m.solo && (m.width ?? 1) === 1 && m.master !== false

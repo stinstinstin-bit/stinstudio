@@ -66,7 +66,7 @@ fn current_key(p: &Project) -> Option<(u8, Option<bool>, u32)> {
         FxKind::Lyric if crate::dsp::suite::studio::lyric_legacy_kind(f) == Some(FxKind::Tune) => Some("ltune."),
         _ => None,
     };
-    p.inserts.iter().flat_map(|i| i.fx.iter()).find_map(|f| {
+    p.inserts.iter().flat_map(|i| i.all_fx()).find_map(|f| {
         let pre = tune(f)?;
         let get = |id: &str| f.params.get(&format!("{pre}{id}")).copied();
         (get("scale").unwrap_or(0.0) > 0.0).then(|| {

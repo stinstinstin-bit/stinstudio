@@ -547,7 +547,7 @@ pub fn compared_pairs(p: &Project) -> Vec<(usize, usize)> {
 /// Whether `m` already gives way to insert `key`: an active effect keyed from it that ducks — a
 /// Compressor (classic sidechain ducking) or an EQ with a dynamic band (the mix assistant's fix).
 pub fn keyed_from(m: &crate::model::Insert, key: Id) -> bool {
-    m.fx.iter().any(|f| {
+    m.all_fx().any(|f| {
         !f.bypass
             && f.key == Some(key)
             && match f.kind {

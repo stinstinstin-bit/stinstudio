@@ -535,7 +535,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         | FxKind::Gyre
         | FxKind::Lyric
         | FxKind::Grove => crate::dsp::suite::studio::table(kind).unwrap_or(&[]),
-        FxKind::Plugin => &[],
+        FxKind::Rack | FxKind::Plugin => &[],
     }
 }
 
@@ -580,6 +580,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Gyre => "Gyre",
         FxKind::Lyric => "Lyric",
         FxKind::Grove => "Grove",
+        FxKind::Rack => "Rack",
         FxKind::Plugin => "Plugin",
     }
 }
@@ -660,6 +661,7 @@ pub fn new_fx(id: Id, kind: FxKind, bpm: f64) -> Fx {
         morph: None,
         curve: None,
         key: None,
+        rack: (kind == FxKind::Rack).then(crate::rack::FxRack::default),
     };
     if kind == FxKind::Eq {
         fx.bands = Some(default_bands());
@@ -2254,7 +2256,7 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
         | FxKind::Gyre
         | FxKind::Lyric
         | FxKind::Grove => crate::dsp::suite::studio::presets(kind),
-        FxKind::Chords | FxKind::Keystone | FxKind::Plugin => vec![],
+        FxKind::Chords | FxKind::Keystone | FxKind::Rack | FxKind::Plugin => vec![],
     }
 }
 
@@ -2287,6 +2289,7 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         return 0;
     }
     match fx.kind {
+        FxKind::Rack => crate::rack::latency(fx, |f| latency(f, sample_rate)),
         FxKind::Tune | FxKind::Voice => crate::vocal::tune_latency(sample_rate),
         FxKind::Sat => crate::dsp::saturator::latency_samples(fx.params.get("hq").copied().unwrap_or(0.0) >= 0.5),
         FxKind::Denoise => crate::denoise::latency(sample_rate),
@@ -2324,6 +2327,8 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
 pub fn latency_at(fx: &Fx, sample_rate: f32, bpm: f64) -> usize {
     if fx.kind == FxKind::Expanse && !fx.bypass {
         crate::dsp::suite::studio::latency(fx, sample_rate, bpm)
+    } else if fx.kind == FxKind::Rack && !fx.bypass {
+        crate::rack::latency(fx, |f| latency_at(f, sample_rate, bpm))
     } else {
         latency(fx, sample_rate)
     }
@@ -2390,8 +2395,8 @@ pub struct Catalog {
 
 pub fn catalog() -> Catalog {
     Catalog {
-        types: BUILTIN.iter().map(|&k| (k, TypeDef { name: type_name(k), params: params(k) })).collect(),
-        presets: BUILTIN.iter().map(|&k| (k, presets(k))).collect(),
+        types: BUILTIN.iter().chain(&[FxKind::Rack]).map(|&k| (k, TypeDef { name: type_name(k), params: params(k) })).collect(),
+        presets: BUILTIN.iter().chain(&[FxKind::Rack]).map(|&k| (k, presets(k))).collect(),
         synth: crate::poly::catalog(),
         hybrid: crate::poly::hybrid::catalog(),
         warp: crate::dsp::warp::factory_maps(),
@@ -2412,6 +2417,9 @@ pub fn param_block(fx: &Fx) -> ParamBlock {
     for (i, d) in params(fx.kind).iter().enumerate().take(crate::processor::MAX_PARAMS) {
         let v = fx.params.get(d.id).copied().unwrap_or(d.def).clamp(d.min, d.max);
         pb.values[i] = v as f32;
+    }
+    if let Some(r) = &fx.rack {
+        crate::rack::fill_block(r, &mut pb);
     }
     if let Some(bands) = &fx.bands {
         for (i, b) in bands.iter().enumerate().take(crate::model::MAX_BANDS) {

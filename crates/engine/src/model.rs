@@ -273,6 +273,13 @@ pub struct Insert {
     pub eq: StripEq,
 }
 
+impl Insert {
+    /// The insert's effects in the order the audio thread keeps them: a rack, then what is in it.
+    pub fn all_fx(&self) -> impl Iterator<Item = &Fx> {
+        self.fx.iter().flat_map(|f| std::iter::once(f).chain(f.inner()))
+    }
+}
+
 /// How steep the strip EQ's high- and low-pass are: 12, 24 or 48 dB per octave.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -525,6 +532,9 @@ pub enum FxKind {
     /// StinStudio suite: Grove's Audio in on an insert (Grains, Resonate, Shimmer, Pulse on the
     /// track's audio), with the old Bloom inside as its Classic engine (`dsp::suite::grove`).
     Grove,
+    /// StinStudio effect rack: parallel chains of effects and eight macros (`crate::rack`).
+    #[serde(rename = "stinRack")]
+    Rack,
     /// A hosted plugin (VST3 or LV2, see [`PluginRef::format`]). Written as `"plugin"`;
     /// projects from before LV2 support say `"vst3"`, which still loads.
     #[serde(alias = "vst3")]
@@ -583,6 +593,11 @@ impl FxKind {
 pub const SIDECHAIN_FORMATS: [&str; 2] = [PluginRef::VST3, PluginRef::CLAP];
 
 impl Fx {
+    /// The effects inside a rack, chain by chain (none for any other effect).
+    pub fn inner(&self) -> impl Iterator<Item = &Fx> {
+        self.rack.iter().flat_map(|r| r.chains.iter()).flat_map(|c| c.fx.iter())
+    }
+
     /// Whether this effect can listen to another insert ([`Fx::key`]): a built-in effect that
     /// [`FxKind::takes_key`], or a hosted VST3 or CLAP plugin ([`SIDECHAIN_FORMATS`]), whose
     /// sidechain input is fed the key in stereo. Whether the plugin instance actually has such
@@ -641,6 +656,9 @@ pub struct Fx {
     /// "Match to: Saved curve" matches the track to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub curve: Option<Vec<f32>>,
+    /// Rack only: its parallel chains and macros.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rack: Option<crate::rack::FxRack>,
 }
 
 /// A Master's whole-song listen: the song as it reaches the effect, the decisions taken, and
@@ -4055,7 +4073,26 @@ impl Project {
     }
 
     pub fn find_fx(&self, fx_id: Id) -> Option<(&Insert, &Fx)> {
-        self.inserts.iter().find_map(|m| m.fx.iter().find(|f| f.id == fx_id).map(|f| (m, f)))
+        self.inserts.iter().find_map(|m| m.all_fx().find(|f| f.id == fx_id).map(|f| (m, f)))
+    }
+
+    /// Every effect of the mixer, those inside racks included.
+    pub fn all_fx(&self) -> impl Iterator<Item = &Fx> {
+        self.inserts.iter().flat_map(|m| m.all_fx())
+    }
+
+    pub fn fx_mut(&mut self, fx_id: Id) -> Option<&mut Fx> {
+        crate::rack::fx_in(self.inserts.iter_mut().map(|m| &mut m.fx), fx_id)
+    }
+
+    /// Runs `f` on every effect of the mixer, those inside racks included.
+    pub fn each_fx_mut(&mut self, mut f: impl FnMut(&mut Fx)) {
+        for x in self.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()) {
+            f(x);
+            for y in x.rack.iter_mut().flat_map(|r| r.chains.iter_mut()).flat_map(|c| c.fx.iter_mut()) {
+                f(y);
+            }
+        }
     }
 
     /// A track plays: not muted, and when any track is soloed only the soloed ones do —

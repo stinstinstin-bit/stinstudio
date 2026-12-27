@@ -347,7 +347,7 @@ impl Engine {
         let plugins = project
             .inserts
             .iter()
-            .flat_map(|m| &m.fx)
+            .flat_map(|m| m.all_fx())
             .filter_map(|fx| fx.plugin.as_ref().map(|p| (fx.id, p.state.clone())))
             .chain(project.channels.iter().filter_map(|ch| match &ch.src {
                 ChannelSrc::Plugin { plugin } => Some((ch.id, plugin.state.clone())),

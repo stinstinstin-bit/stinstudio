@@ -9,6 +9,7 @@
 // insert's sound to that input in stereo (`S.fxSidechain` lists the loaded instances that have one). Their window's
 // sidechain row and the "Sidechain to" menu's plugin section pick it, as FL's mixer routes a track to a plugin's
 // sidechain input; the plugin itself must still be set to listen to its external sidechain.
+import { allFx } from '../lib/fxTree';
 import type { Fx, Id, Insert } from '../api/types';
 import { be } from '../api/backend';
 import { t } from '../lib/i18n';
@@ -64,10 +65,10 @@ export function keyMenu(fxId: Id): MenuItem[] {
  * The Compressors on `to` that listen to `from`: what "Sidechain to" made (ducking). A Gate or
  * Filter keyed from `from` is set up in its own window and is not this menu's to show or undo.
  */
-export const keyedFrom = (to: Insert, from: Id) => to.fx.filter(f => f.type === 'comp' && f.key === from);
+export const keyedFrom = (to: Insert, from: Id) => allFx(to).filter(f => f.type === 'comp' && f.key === from);
 
 /** Every effect on `to` whose detector listens to `from` (Compressor, Gate, Filter): a sidechain cable. */
-export const listening = (to: Insert, from: Id) => to.fx.filter(f => fxTakesKey(f) && f.key === from);
+export const listening = (to: Insert, from: Id) => allFx(to).filter(f => fxTakesKey(f) && f.key === from);
 
 /** Removes a sidechain cable: every effect on `to` listening to `from` goes back to its own input. One undo step. */
 export function unkey(from: Id, to: Id) {
@@ -103,7 +104,7 @@ export const hasSidechainInput = (id: Id) => S.fxSidechain.includes(id) && !S.fx
 /** The plugin effects on inserts other than `from` that have a sidechain input: what "Sidechain to" offers besides ducking. */
 export function sidechainPlugins(from: Id): { m: Insert; f: Fx }[] {
   return S.project.inserts.filter(x => x.id !== 0 && x.id !== from)
-    .flatMap(x => x.fx.filter(f => f.type === 'plugin' && fxTakesKey(f) && hasSidechainInput(f.id)).map(f => ({ m: x, f })));
+    .flatMap(x => allFx(x).filter(f => f.type === 'plugin' && fxTakesKey(f) && hasSidechainInput(f.id)).map(f => ({ m: x, f })));
 }
 
 /** "Sidechain to ▸": every other insert, checked where this one already drives a Compressor; then every plugin with a
@@ -133,4 +134,4 @@ export function sidechainItems(m: Insert): MenuItem {
 
 /** The inserts that drive a Compressor on `m`, for summaries ("SC ← Kick"). */
 export const sidechainSources = (m: Insert): Insert[] =>
-  [...new Set(m.fx.filter(f => fxTakesKey(f) && f.key != null).map(f => f.key!))].map(insertOf).filter((x): x is Insert => !!x);
+  [...new Set(allFx(m).filter(f => fxTakesKey(f) && f.key != null).map(f => f.key!))].map(insertOf).filter((x): x is Insert => !!x);

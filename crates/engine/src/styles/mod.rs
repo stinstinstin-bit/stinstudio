@@ -242,7 +242,12 @@ impl Style {
                 if !(ins.vol.is_finite() && ins.pan.is_finite() && ins.width.is_finite()) {
                     return Err(format!("part {}'s insert has a value that is not a number", p.key));
                 }
-                if ins.fx.iter().any(|f| f.params.values().any(|v| !v.is_finite()) || !f.mix.is_finite()) {
+                if ins
+                    .fx
+                    .iter()
+                    .flat_map(|f| std::iter::once(f).chain(f.inner()))
+                    .any(|f| f.params.values().any(|v| !v.is_finite()) || !f.mix.is_finite())
+                {
                     return Err(format!("part {}'s chain has a value that is not a number", p.key));
                 }
             }

@@ -1,7 +1,7 @@
 //! StinStudio racks: channels played as one instrument (or kit), and the eight macro knobs that
 //! each move several parameters. See `docs/stinstudio/specs/racks-and-macros.md`.
 
-use crate::model::{AutoTarget, CcCurve, Channel, ChannelSrc, Id, Project};
+use crate::model::{AutoTarget, CcCurve, Channel, ChannelSrc, Fx, FxKind, Id, Project};
 use serde::{Deserialize, Serialize};
 
 pub const MACROS: usize = 8;
@@ -147,6 +147,225 @@ pub fn state(c: &Channel) -> Option<&RackState> {
     }
 }
 
+/// At most this many parallel chains in an effect rack.
+pub const FX_CHAINS_MAX: usize = 8;
+
+/// An effect rack: the state of an effect of kind `stinRack`. Each chain hears the rack's input
+/// and their outputs are summed; a rack without chains passes the sound.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FxRack {
+    #[serde(default)]
+    pub chains: Vec<FxChain>,
+    #[serde(default, skip_serializing_if = "Macros::is_default")]
+    pub macros: Macros,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FxChain {
+    pub id: Id,
+    /// Empty reads "Chain n".
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// Fader position, like an insert's.
+    #[serde(default = "unity")]
+    pub vol: f32,
+    /// -1..1
+    #[serde(default)]
+    pub pan: f32,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub muted: bool,
+    /// Its effects in order; none is a rack.
+    #[serde(default)]
+    pub fx: Vec<Fx>,
+}
+
+fn unity() -> f32 {
+    crate::model::VOL_UNITY
+}
+
+/// What a chain's fader, pan and mute are called as parameters of the rack:
+/// `chain:<chain id>:v`, `:p`. The index is the one in the rack's `ParamBlock`.
+pub fn chain_param(r: &FxRack, param: &str) -> Option<(usize, f32, f32)> {
+    let (id, field) = param.strip_prefix("chain:")?.split_once(':')?;
+    let id: Id = id.parse().ok()?;
+    let k = r.chains.iter().take(FX_CHAINS_MAX).position(|c| c.id == id)?;
+    match field {
+        "v" => Some((k * 3, 0.0, 1.0)),
+        "p" => Some((k * 3 + 1, -1.0, 1.0)),
+        _ => None,
+    }
+}
+
+/// Sets what [`chain_param`] numbered; false when it had that value.
+pub fn set_chain_param(r: &mut FxRack, idx: usize, x: f32) -> bool {
+    let Some(c) = r.chains.get_mut(idx / 3) else { return false };
+    let at = if idx % 3 == 0 { &mut c.vol } else { &mut c.pan };
+    std::mem::replace(at, x) != x
+}
+
+/// The chains' faders, pans and mutes as the audio thread takes them.
+pub fn fill_block(r: &FxRack, pb: &mut crate::processor::ParamBlock) {
+    for (k, c) in r.chains.iter().take(FX_CHAINS_MAX).enumerate() {
+        pb.values[k * 3..k * 3 + 3].copy_from_slice(&[c.vol, c.pan, f32::from(u8::from(c.muted))]);
+    }
+}
+
+/// The delay a rack adds, its slowest chain's; `of`: one effect's. 0 when bypassed.
+pub fn latency(f: &Fx, of: impl Fn(&Fx) -> usize) -> usize {
+    match &f.rack {
+        Some(r) if !f.bypass => r.chains.iter().map(|c| c.fx.iter().map(&of).sum()).max().unwrap_or(0),
+        _ => 0,
+    }
+}
+
+/// Finds effect `id` in the insert chains `lists`, looking inside racks.
+pub(crate) fn fx_in<'a>(lists: impl Iterator<Item = &'a mut Vec<Fx>>, id: Id) -> Option<&'a mut Fx> {
+    list_in(lists, id).and_then(|v| v.iter_mut().find(|f| f.id == id))
+}
+
+/// The list that holds effect `id`: an insert's chain, or a chain of a rack in one.
+pub(crate) fn list_in<'a>(lists: impl Iterator<Item = &'a mut Vec<Fx>>, id: Id) -> Option<&'a mut Vec<Fx>> {
+    for v in lists {
+        if v.iter().any(|f| f.id == id) {
+            return Some(v);
+        }
+        for r in v.iter_mut().filter_map(|f| f.rack.as_mut()) {
+            if let Some(c) = r.chains.iter_mut().find(|c| c.fx.iter().any(|f| f.id == id)) {
+                return Some(&mut c.fx);
+            }
+        }
+    }
+    None
+}
+
+/// The rack effect that holds effect `id`.
+pub fn parent_of(p: &Project, id: Id) -> Option<Id> {
+    p.inserts.iter().flat_map(|m| &m.fx).find(|f| f.inner().any(|x| x.id == id)).map(|f| f.id)
+}
+
+/// Whether the mixer graph built for `a` still fits `b`: the same chains and effects with the
+/// same delays (`latency` of one effect), so only values moved.
+pub fn same_graph(a: &Fx, b: &Fx, latency: impl Fn(&Fx) -> usize) -> bool {
+    let shape = |f: &Fx| -> Vec<_> {
+        let one = |x: &Fx| (x.id, x.kind, x.bypass, x.key, latency(x));
+        f.rack.iter().flat_map(|r| &r.chains).map(|c| (c.id, c.fx.iter().map(one).collect::<Vec<_>>())).collect()
+    };
+    shape(a) == shape(b)
+}
+
+/// Whether two racks' macros drive the same parameters.
+pub fn same_maps(a: &Fx, b: &Fx) -> bool {
+    match (&a.rack, &b.rack) {
+        (None, None) => true,
+        (Some(x), Some(y)) => x.macros.0.iter().zip(&y.macros.0).all(|(m, n)| m.maps == n.maps),
+        _ => false,
+    }
+}
+
+/// Why effect `fx` cannot be stored as a rack (or as an effect in one), if it cannot.
+pub fn check_fx(p: &Project, fx: &Fx) -> Result<(), String> {
+    if (fx.kind == FxKind::Rack) != fx.rack.is_some() {
+        return Err("only a rack has `rack`, and it needs one".into());
+    }
+    let Some(r) = &fx.rack else { return Ok(()) };
+    if parent_of(p, fx.id).is_some() {
+        return Err("a rack cannot hold a rack".into());
+    }
+    if r.chains.len() > FX_CHAINS_MAX {
+        return Err(format!("an effect rack holds at most {FX_CHAINS_MAX} chains"));
+    }
+    let mut seen = std::collections::BTreeSet::from([fx.id]);
+    for (i, c) in r.chains.iter().enumerate() {
+        let n = i + 1;
+        if !seen.insert(c.id) {
+            return Err(format!("chain {n}: its id is taken"));
+        }
+        if c.name.chars().count() > MACRO_NAME_MAX {
+            return Err(format!("chain {n}: a name has at most {MACRO_NAME_MAX} characters"));
+        }
+        if !(0.0..=1.0).contains(&c.vol) || !(-1.0..=1.0).contains(&c.pan) {
+            return Err(format!("chain {n}: its volume is 0 to 1 and its pan -1 to 1"));
+        }
+        for x in &c.fx {
+            if x.kind == FxKind::Rack {
+                return Err("a rack cannot hold a rack".into());
+            }
+            if !seen.insert(x.id) {
+                return Err(format!("effect {} is in the rack twice", x.id));
+            }
+            if let Some((_, old)) = p.find_fx(x.id) {
+                if parent_of(p, x.id) != Some(fx.id) {
+                    return Err(format!("effect {} is already on an insert: remove it there first", x.id));
+                }
+                let plugin = |f: &Fx| f.plugin.as_ref().map(|q| (q.format.clone(), q.path.clone(), q.cid.clone()));
+                if old.kind != x.kind || plugin(old) != plugin(x) {
+                    return Err(format!("effect {} cannot change type; remove and add it", x.id));
+                }
+            }
+        }
+    }
+    check_macros(p, fx.id, &r.macros, Some(fx))
+}
+
+/// `fx` as it is kept outside a project: its own id 0, and nothing that points out of it.
+pub fn portable(fx: &Fx) -> Fx {
+    let mut f = fx.clone();
+    let mut n = 0;
+    renumber(&mut f, &mut || {
+        n += 1;
+        n - 1
+    });
+    f
+}
+
+/// The effect a parameter belongs to.
+fn fx_of(t: &mut AutoTarget) -> Option<&mut Id> {
+    match t {
+        AutoTarget::Fx { fx_id, .. } | AutoTarget::Mix { fx_id } | AutoTarget::Plugin { fx_id, .. } => Some(fx_id),
+        _ => None,
+    }
+}
+
+/// Gives an effect (and what is in it) the ids `alloc` hands out, macros and chain parameters
+/// following; a macro map or sidechain that points out of the effect is dropped. For effects
+/// that leave their project: chain presets, Styles, copies.
+pub fn renumber(fx: &mut Fx, alloc: &mut impl FnMut() -> Id) {
+    let mut ids = std::collections::BTreeMap::new();
+    let old = std::mem::replace(&mut fx.id, alloc());
+    ids.insert(old, fx.id);
+    fx.key = None;
+    let Some(r) = &mut fx.rack else { return };
+    let mut chains = std::collections::BTreeMap::new();
+    for c in &mut r.chains {
+        let was = std::mem::replace(&mut c.id, alloc());
+        chains.insert(was, c.id);
+        for x in &mut c.fx {
+            let was = std::mem::replace(&mut x.id, alloc());
+            ids.insert(was, x.id);
+            x.key = None;
+        }
+    }
+    for m in &mut r.macros.0 {
+        m.maps.retain_mut(|x| {
+            if let AutoTarget::Fx { fx_id, param } = &mut x.target {
+                if let (true, Some((id, field))) = (*fx_id == old, param.strip_prefix("chain:").and_then(|s| s.split_once(':'))) {
+                    let Some(new) = id.parse().ok().and_then(|id: Id| chains.get(&id)) else { return false };
+                    *param = format!("chain:{new}:{field}");
+                }
+            }
+            match fx_of(&mut x.target).map(|id| (ids.get(id).copied(), id)) {
+                Some((Some(new), id)) => {
+                    *id = new;
+                    true
+                }
+                _ => false,
+            }
+        });
+    }
+}
+
 /// The rack channel that plays `chan`.
 pub fn owner_of(p: &Project, chan: Id) -> Option<Id> {
     p.channels.iter().find(|c| state(c).is_some_and(|r| r.chains.iter().any(|x| x.chan == chan))).map(|c| c.id)
@@ -154,22 +373,29 @@ pub fn owner_of(p: &Project, chan: Id) -> Option<Id> {
 
 /// The macros of rack `owner`.
 pub fn macros(p: &Project, owner: Id) -> Option<&Macros> {
-    p.channel(owner).and_then(state).map(|r| &r.macros)
-}
-
-pub fn macros_mut(p: &mut Project, owner: Id) -> Option<&mut Macros> {
-    match &mut p.channels.iter_mut().find(|c| c.id == owner)?.src {
-        ChannelSrc::Rack { rack } => Some(&mut rack.macros),
-        _ => None,
+    match p.channel(owner).and_then(state) {
+        Some(r) => Some(&r.macros),
+        None => p.find_fx(owner)?.1.rack.as_ref().map(|r| &r.macros),
     }
 }
 
-/// Every rack's macros in the order the audio thread indexes them (`TargetRt::Macro`).
+pub fn macros_mut(p: &mut Project, owner: Id) -> Option<&mut Macros> {
+    match p.channels.iter().position(|c| c.id == owner) {
+        Some(i) => match &mut p.channels[i].src {
+            ChannelSrc::Rack { rack } => Some(&mut rack.macros),
+            _ => None,
+        },
+        None => p.fx_mut(owner)?.rack.as_mut().map(|r| &mut r.macros),
+    }
+}
+
+/// Every rack's macros (channels, then effects) in the order the audio thread indexes them (`TargetRt::Macro`).
 pub fn all_macros(p: &Project) -> impl Iterator<Item = (Id, usize, &Macro)> {
     p.channels
         .iter()
-        .filter_map(|c| Some((c.id, state(c)?)))
-        .flat_map(|(id, r)| r.macros.0.iter().enumerate().map(move |(i, m)| (id, i, m)))
+        .filter_map(|c| Some((c.id, &state(c)?.macros)))
+        .chain(p.inserts.iter().flat_map(|m| &m.fx).filter_map(|f| Some((f.id, &f.rack.as_ref()?.macros))))
+        .flat_map(|(id, ms)| ms.0.iter().enumerate().map(move |(i, m)| (id, i, m)))
 }
 
 /// The macro that drives `target`: its rack and number.
@@ -206,10 +432,11 @@ pub fn check(p: &Project, id: Id, r: &RackState) -> Result<(), String> {
             }
         }
     }
-    check_macros(p, id, &r.macros)
+    check_macros(p, id, &r.macros, None)
 }
 
-fn check_macros(p: &Project, id: Id, ms: &Macros) -> Result<(), String> {
+/// `rack`: the effect rack being stored, whose own effects may not be in `p` yet.
+fn check_macros(p: &Project, id: Id, ms: &Macros, rack: Option<&Fx>) -> Result<(), String> {
     let mut seen: Vec<&AutoTarget> = vec![];
     for (i, m) in ms.0.iter().enumerate() {
         let n = i + 1;
@@ -228,6 +455,13 @@ fn check_macros(p: &Project, id: Id, ms: &Macros) -> Result<(), String> {
             }
             if !mappable(&x.target) {
                 return Err(format!("macro {n}: this parameter cannot be put on a macro"));
+            }
+            if let AutoTarget::Fx { fx_id, param } = &x.target {
+                let inside = rack.and_then(|r| std::iter::once(r).chain(r.inner()).find(|f| f.id == *fx_id));
+                let f = inside.or_else(|| p.find_fx(*fx_id).map(|(_, f)| f));
+                if f.is_some_and(|f| crate::catalog::sets_latency(f.kind, param)) {
+                    return Err(format!("macro {n}: this setting changes the effect's delay, so no macro can move it"));
+                }
             }
             if seen.contains(&&x.target) || driver(p, &x.target).is_some_and(|(o, _)| o != id) {
                 return Err("a macro already controls this parameter".into());
@@ -258,7 +492,7 @@ pub fn mappable(t: &AutoTarget) -> bool {
 
 /// Drops the chains and macro maps whose channel, effect or parameter is gone; true when any was.
 pub fn prune(p: &mut Project) -> bool {
-    if !p.channels.iter().any(|c| state(c).is_some()) {
+    if all_macros(p).next().is_none() {
         return false;
     }
     let read = p.clone();
@@ -269,29 +503,74 @@ pub fn prune(p: &mut Project) -> bool {
         let chains = rack.chains.len();
         rack.chains.retain(|x| read.channel(x.chan).is_some_and(|ch| state(ch).is_none()) && held.insert(x.chan));
         changed |= chains != rack.chains.len();
-        for m in rack.macros.0.iter_mut() {
+    }
+    each_macros(p, |ms| {
+        for m in ms.0.iter_mut() {
             let maps = m.maps.len();
             m.maps.retain(|x| mappable(&x.target) && crate::engine::target_exists(&read, &x.target));
             changed |= maps != m.maps.len();
         }
-    }
+    });
     changed
+}
+
+fn each_macros(p: &mut Project, mut f: impl FnMut(&mut Macros)) {
+    for c in p.channels.iter_mut() {
+        if let ChannelSrc::Rack { rack } = &mut c.src {
+            f(&mut rack.macros);
+        }
+    }
+    for r in p.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).filter_map(|x| x.rack.as_mut()) {
+        f(&mut r.macros);
+    }
+}
+
+fn unit(v: f32, d: f32) -> f32 {
+    if v.is_finite() {
+        v.clamp(0.0, 1.0)
+    } else {
+        d
+    }
+}
+
+/// Brings effect chain `list` (an insert's) to what the ops accept: racks have their state, hold
+/// no racks and at most [`FX_CHAINS_MAX`] chains.
+pub fn tidy_fx(list: &mut [Fx]) {
+    for f in list.iter_mut() {
+        if f.kind != FxKind::Rack {
+            f.rack = None;
+            continue;
+        }
+        let r = f.rack.get_or_insert_with(FxRack::default);
+        r.chains.truncate(FX_CHAINS_MAX);
+        for c in &mut r.chains {
+            c.name = c.name.chars().take(MACRO_NAME_MAX).collect();
+            c.vol = unit(c.vol, unity());
+            c.pan = if c.pan.is_finite() { c.pan.clamp(-1.0, 1.0) } else { 0.0 };
+            c.fx.retain(|x| x.kind != FxKind::Rack);
+            c.fx.iter_mut().for_each(|x| x.rack = None);
+        }
+    }
 }
 
 /// A file is data, not an op: brings the racks to what the ops accept.
 pub fn migrate(p: &mut Project) {
+    for m in p.inserts.iter_mut() {
+        tidy_fx(&mut m.fx);
+    }
     prune(p);
     for c in p.channels.iter_mut() {
         let ChannelSrc::Rack { rack } = &mut c.src else { continue };
         rack.chains.truncate(RACK_CHAINS_MAX);
-        let unit = |v: f32, d: f32| if v.is_finite() { v.clamp(0.0, 1.0) } else { d };
         for x in &mut rack.chains {
             x.key_hi = x.key_hi.min(127);
             x.key_lo = x.key_lo.min(x.key_hi);
             x.vel_hi = unit(x.vel_hi, 1.0);
             x.vel_lo = unit(x.vel_lo, 0.0).min(x.vel_hi);
         }
-        for m in &mut rack.macros.0 {
+    }
+    each_macros(p, |ms| {
+        for m in &mut ms.0 {
             m.name = m.name.chars().take(MACRO_NAME_MAX).collect();
             m.value = unit(m.value, 0.0);
             m.maps.truncate(MACRO_MAPS_MAX);
@@ -299,7 +578,7 @@ pub fn migrate(p: &mut Project) {
                 (x.min, x.max) = (unit(x.min, 0.0), unit(x.max, 1.0));
             }
         }
-    }
+    });
 }
 
 /// Whether two states play and control the same things (only values or names differ).

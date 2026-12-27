@@ -580,6 +580,17 @@ fn bump(p: &mut Project, id: Id) {
     }
 }
 
+/// [`bump`] for an effect and what is in it.
+fn bump_fx(p: &mut Project, f: &Fx) {
+    bump(p, f.id);
+    for c in f.rack.iter().flat_map(|r| &r.chains) {
+        bump(p, c.id);
+        for x in &c.fx {
+            bump(p, x.id);
+        }
+    }
+}
+
 /// Applies one op. On error the project is unchanged.
 pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
     let mut d = Dirty::default();
@@ -685,10 +696,15 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 }
                 None => {
                     let mut m = insert.clone();
+                    crate::rack::tidy_fx(&mut m.fx);
                     for f in &m.fx {
-                        bump(p, f.id);
+                        bump_fx(p, f);
                     }
+                    d.timeline |= m.fx.iter().any(|f| f.rack.is_some());
                     m.fx.retain(|f| f.kind != FxKind::Plugin);
+                    for c in m.fx.iter_mut().filter_map(|f| f.rack.as_mut()).flat_map(|r| r.chains.iter_mut()) {
+                        c.fx.retain(|f| f.kind != FxKind::Plugin);
+                    }
                     p.inserts.push(m);
                     d.mixer = true;
                 }
@@ -704,11 +720,11 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             p.inserts.retain(|m| m.id != *id);
             crate::routing::forget(p, *id);
             // effects listening to it as their sidechain go back to their own signal
-            for f in p.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()) {
+            p.each_fx_mut(|f| {
                 if f.key == Some(*id) {
                     f.key = None;
                 }
-            }
+            });
             // ...and a Grove channel's Audio in listening to it hears nothing
             for c in &mut p.channels {
                 if let ChannelSrc::Synth { synth } = &mut c.src {
@@ -752,8 +768,11 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
         }
         Op::PutFx { insert_id, fx, index } => {
-            validate_fx(fx)?;
-            validate_key(p, *insert_id, fx)?;
+            for f in std::iter::once(fx).chain(fx.inner()) {
+                validate_fx(f)?;
+                validate_key(p, *insert_id, f)?;
+            }
+            crate::rack::check_fx(p, fx).map_err(OpError::Invalid)?;
             if let Some((m, old)) = p.find_fx(fx.id) {
                 if m.id != *insert_id || old.kind != fx.kind {
                     return Err(OpError::Invalid(format!("effect {} cannot change insert or type; remove and add it", fx.id)));
@@ -767,30 +786,28 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 // so does a new sidechain: it reorders the inserts (the key is processed first)
                 let bypass_changed = old.bypass != fx.bypass
                     || old.key != fx.key
-                    || crate::catalog::latency(old, 48000.0) != crate::catalog::latency(fx, 48000.0);
-                let m = p.inserts.iter_mut().find(|m| m.id == *insert_id).unwrap();
-                let slot = m.fx.iter_mut().find(|f| f.id == fx.id).unwrap();
-                *slot = fx.clone();
+                    || crate::catalog::latency(old, 48000.0) != crate::catalog::latency(fx, 48000.0)
+                    || !crate::rack::same_graph(old, fx, |f| crate::catalog::latency(f, 48000.0));
+                d.timeline |= !crate::rack::same_maps(old, fx);
+                *p.fx_mut(fx.id).unwrap() = fx.clone();
+                bump_fx(p, fx);
                 d.params = true;
                 d.mixer |= bypass_changed;
             } else {
                 let m = p.inserts.iter_mut().find(|m| m.id == *insert_id).ok_or(OpError::Missing { what: "insert", id: *insert_id })?;
                 let at = index.unwrap_or(m.fx.len()).min(m.fx.len());
                 m.fx.insert(at, fx.clone());
-                bump(p, fx.id);
+                bump_fx(p, fx);
                 d.mixer = true;
+                d.timeline |= fx.rack.is_some();
             }
         }
         Op::RemoveFx { fx_id } => {
-            let mut found = false;
-            for m in &mut p.inserts {
-                let n = m.fx.len();
-                m.fx.retain(|f| f.id != *fx_id);
-                found |= m.fx.len() != n;
-            }
-            if !found {
-                return Err(OpError::Missing { what: "effect", id: *fx_id });
-            }
+            let list = crate::rack::list_in(p.inserts.iter_mut().map(|m| &mut m.fx), *fx_id)
+                .ok_or(OpError::Missing { what: "effect", id: *fx_id })?;
+            // the macros are numbered over the whole project: one rack less moves the rest
+            d.timeline |= list.iter().any(|f| f.id == *fx_id && f.rack.is_some());
+            list.retain(|f| f.id != *fx_id);
             d.mixer = true;
         }
         Op::RestoreFx { fx_id } => {
@@ -798,7 +815,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             let back = crate::dsp::suite::studio::restore(f)
                 .ok_or_else(|| OpError::Invalid(format!("effect {fx_id} has no original to restore")))?;
             crate::dsp::suite::studio::restore_automation(p, *fx_id, back.kind);
-            if let Some(slot) = p.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).find(|f| f.id == *fx_id) {
+            if let Some(slot) = p.fx_mut(*fx_id) {
                 *slot = back;
             }
             d.mixer = true;
@@ -899,15 +916,14 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             d.params = true;
         }
         Op::MoveFx { fx_id, to } => {
-            let m = p
-                .inserts
-                .iter_mut()
-                .find(|m| m.fx.iter().any(|f| f.id == *fx_id))
+            // inside the list that holds it: its insert's, or its chain's in a rack
+            let list = crate::rack::list_in(p.inserts.iter_mut().map(|m| &mut m.fx), *fx_id)
                 .ok_or(OpError::Missing { what: "effect", id: *fx_id })?;
-            let from = m.fx.iter().position(|f| f.id == *fx_id).unwrap();
-            let f = m.fx.remove(from);
-            let to = (*to).min(m.fx.len());
-            m.fx.insert(to, f);
+            let from = list.iter().position(|f| f.id == *fx_id).unwrap();
+            let f = list.remove(from);
+            d.timeline |= f.rack.is_some();
+            let to = (*to).min(list.len());
+            list.insert(to, f);
             d.mixer = true;
         }
         Op::PutPattern { pattern } => {
@@ -2202,6 +2218,9 @@ pub fn apply_all(p: &mut Project, ops: &[Op]) -> Result<Dirty, OpError> {
     if crate::rack::prune(&mut work) {
         d.timeline = true;
     }
+    // the timeline numbers every rack's macros: one more, less or moved numbers them anew
+    let racks = |p: &Project| crate::rack::all_macros(p).map(|(id, i, _)| (id, i)).collect::<Vec<_>>();
+    d.timeline |= racks(p) != racks(&work);
     d.merge(crate::rack::settle(&mut work));
     if thaw_played(&mut work) {
         d.timeline = true;

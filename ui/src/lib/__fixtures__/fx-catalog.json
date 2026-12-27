@@ -6643,6 +6643,7 @@
         }
       }
     ],
+    "stinRack": [],
     "tune": [
       {
         "name": "Naturalny",
@@ -49422,6 +49423,10 @@
           "unit": ""
         }
       ]
+    },
+    "stinRack": {
+      "name": "Rack",
+      "params": []
     },
     "tune": {
       "name": "Pitch Correct",

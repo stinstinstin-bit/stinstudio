@@ -33,8 +33,8 @@ import { groveOf, grovePlays } from '../lib/grove';
 import { keystoneOf } from '../lib/keystone';
 import { pulseOf } from '../lib/pulse';
 import { vertexFull, vertexOf } from '../lib/vertex';
-import { S } from '../state/store';
-import { closeEditor, openSampleEditor } from '../state/actions';
+import { findFx, S } from '../state/store';
+import { closeEditor, openPlug, openSampleEditor } from '../state/actions';
 import { togglePlugin } from '../state/pluginWindows';
 import { canShowPlugin, flipToPlugin } from '../state/pluginHeader';
 import { WindowBoundary } from '../ui/PanelBoundary';
@@ -119,7 +119,7 @@ export function closeChannelWindow() {
   setWin(null);
 }
 
-setRackOpener(id => { if (win()?.id !== id) toggleChannelWindow(id); });
+setRackOpener(id => { if (findFx(id)) { openPlug(id); return; } if (win()?.id !== id) toggleChannelWindow(id); });
 
 export function ChannelWindow() {
   effect(() => {

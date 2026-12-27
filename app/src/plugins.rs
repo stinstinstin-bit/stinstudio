@@ -766,7 +766,7 @@ impl Plugins {
                 slots.insert(c.id, self.request(pl, true));
             }
         }
-        for f in p.inserts.iter().flat_map(|m| &m.fx) {
+        for f in p.all_fx() {
             if let Some(pl) = &f.plugin {
                 slots.insert(f.id, self.request(pl, false));
             }

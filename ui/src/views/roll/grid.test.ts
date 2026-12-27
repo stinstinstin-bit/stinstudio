@@ -1,6 +1,8 @@
 // The pointer-tool layer's first tests: the dispatch chain (which gesture a click starts,
 // under which modifiers and hit) and the gestures' data flow, driven through a fake RollCtx —
 // no DOM, no backend, exactly the seam the refactor (deep-5) was after.
+import type { ScaleLock } from '../../lib/scaleLock';
+import { scaleMask } from '../../lib/pitch';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Channel, Note, Op, Pattern } from '../../api/types';
 import { rollNotes } from './notes';
@@ -37,11 +39,11 @@ function makeCtx(notes: Note[], tool: Tool = 'draw') {
     gestures: RecGest[]; auditions: { key: number; vel: number }[]; typing: { on: boolean; key: number; vel: number }[];
     switched: number[]; props: number[]; zooms: { s0: number; s1: number; r0: number; r1: number }[];
     pushed: number; popped: number; drags: number; marq: unknown; ghost: unknown; chord: string;
-    propsOpen: boolean; stampType: string; held: number | null; cursors: (string | null)[];
+    propsOpen: boolean; stampType: string; held: number | null; cursors: (string | null)[]; lock: ScaleLock | null;
   } = {
     says: [], sels: [], commits: [], gestures: [], auditions: [], typing: [],
     switched: [], props: [], zooms: [], pushed: 0, popped: 0, drags: 0, marq: null, ghost: null, chord: '', propsOpen: false,
-    stampType: 'min', held: null, cursors: [],
+    stampType: 'min', held: null, cursors: [], lock: null,
   };
   const pat = { id: 7, name: 'P', color: '#fff', len: 64, notes } as unknown as Pattern;
   // the tools replace the whole notes array per op; the component's store does it at once —
@@ -112,6 +114,7 @@ function makeCtx(notes: Note[], tool: Tool = 'draw') {
     propsOpen: () => rec.propsOpen, closeProps: () => { rec.propsOpen = false; }, openProps: idx => { rec.props = idx; },
     stamp: () => ({ type: rec.stampType, inv: 0 }),
     keyScale: () => ({ root: 0, scale: 1 }),
+    scaleLock: () => rec.lock,
     switchChannel: id => rec.switched.push(id),
     zoomTo: (s0, s1, r0, r1) => rec.zooms.push({ s0, s1, r0, r1 }),
     pushView: () => { rec.pushed++; },
@@ -138,6 +141,31 @@ const down = (c: ReturnType<typeof makeCtx>, button: 0 | 2, p: Pt, mods: Partial
 
 const mv = (c: ReturnType<typeof makeCtx>, p: Pt, mods: Partial<Mods> = {}): RollMove =>
   ({ alt: !!mods.alt, shift: !!mods.shift, ctrl: !!mods.ctrl, p });
+
+describe('scale lock', () => {
+  const locked = (notes: Note[], tool: Tool = 'draw') => { const c = makeCtx(notes, tool); c.rec.lock = { root: 0, mask: scaleMask(1) }; return c; };
+  it('a drawn note is written and heard on the key, and drags along the scale', () => {
+    const c = locked([]);
+    down(c, 0, at(4.4, 61));
+    expect(notesOf(c.rec.gestures[0]).at(-1)).toMatchObject({ step: 4, p: 60 });
+    expect(c.rec.auditions).toEqual([{ key: 60, vel: 1 }]);
+    c.drag()?.move(mv(c, at(4.4, 64)));
+    expect([62, 64]).toContain(notesOf(c.rec.gestures[0]).at(-1)!.p);
+  });
+  it('painting stays on the key', () => {
+    const c = locked([], 'paint');
+    down(c, 0, at(0.2, 66));
+    c.drag()?.move(mv(c, at(3.1, 68)));
+    c.drag()?.up(mv(c, at(3.1, 68)));
+    expect(notesOf(c.rec.gestures[0]).map(n => n.p)).toEqual([65, 67]);
+  });
+  it('a stamped chord is made of the key\'s notes', () => {
+    const c = locked([], 'stamp');
+    c.rec.stampType = 'maj';
+    down(c, 0, at(0.2, 62));
+    expect(c.rec.commits[0].notes.map(n => n.p)).toEqual([62, 65, 69]);
+  });
+});
 
 describe('draw tool', () => {
   it('after touching a Channel Rack step, new notes are steps (triggers) too', () => {

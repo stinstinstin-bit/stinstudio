@@ -1,6 +1,7 @@
 // Mixer routing (FL Studio's): an insert sends its post-fader output to other inserts at a
 // level, and to the master unless `master` is false. Mirrors crates/engine/src/routing.rs (the
 // engine validates every change; this side greys out what it would refuse and shows solo).
+import { allFx } from './fxTree';
 import type { Fx, FxKind, Id, Insert, InsertSend, Project } from '../api/types';
 
 /** The highest send level (linear, +6 dB). */
@@ -59,7 +60,7 @@ export const SIDECHAIN_FORMATS: readonly string[] = ['vst3', 'clap'];
 export const fxTakesKey = (fx: Pick<Fx, 'type' | 'plugin'>) => takesKey(fx.type) || (fx.type === 'plugin' && SIDECHAIN_FORMATS.includes(fx.plugin?.format ?? ''));
 
 /** The inserts whose sound drives an effect on `m` (its sidechains), without repeats. */
-export const keysOf = (m: Insert): Id[] => [...new Set(m.fx.flatMap(f => (f.key != null ? [f.key] : [])))];
+export const keysOf = (m: Insert): Id[] => [...new Set(allFx(m).flatMap(f => (f.key != null ? [f.key] : [])))];
 
 /** Why the engine would refuse `fx` on insert `on` with its `key`, or null (`ops::validate_key`). */
 export function keyError(p: Pick<Project, 'inserts'>, on: Id, fx: Pick<Fx, 'type' | 'key' | 'plugin'>): string | null {
@@ -115,7 +116,7 @@ export function audibleInserts(p: Pick<Project, 'inserts'>): Set<Id> {
 /** After insert `id` is removed: sends to it go; an insert that fed only it goes to the master. */
 export function forgetInsert(p: Pick<Project, 'inserts'>, id: Id) {
   // effects listening to it as their sidechain go back to their own signal
-  for (const m of p.inserts) for (const f of m.fx) if (f.key === id) delete f.key;
+  for (const m of p.inserts) for (const f of allFx(m)) if (f.key === id) delete f.key;
   for (const m of p.inserts) {
     const had = sendsOf(m).length > 0;
     if (!had) continue;

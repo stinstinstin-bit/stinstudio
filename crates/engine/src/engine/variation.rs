@@ -318,7 +318,7 @@ impl Engine {
             }
             let downstream: HashSet<Id> = p.inserts.iter().filter(|m| dry || m.id == 0).map(|m| m.id).collect();
             let fx_downstream: HashSet<Id> =
-                p.inserts.iter().filter(|m| downstream.contains(&m.id)).flat_map(|m| m.fx.iter().map(|f| f.id)).collect();
+                p.inserts.iter().filter(|m| downstream.contains(&m.id)).flat_map(|m| m.all_fx().map(|f| f.id)).collect();
             p.automations.retain(|a| match &a.target {
                 AutoTarget::TrackVol { .. } => false,
                 AutoTarget::InsertVol { id }
@@ -328,6 +328,7 @@ impl Engine {
                 AutoTarget::Fx { fx_id, .. } | AutoTarget::Mix { fx_id } | AutoTarget::Plugin { fx_id, .. } => {
                     !fx_downstream.contains(fx_id)
                 }
+                AutoTarget::Macro { owner, .. } => !fx_downstream.contains(owner),
                 _ => true,
             });
             for ch in p.channels.iter_mut() {

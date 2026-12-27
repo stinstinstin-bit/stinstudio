@@ -88,6 +88,17 @@ fn project() -> Project {
         let fx: Vec<Fx> = chains[k % 4].iter().map(|kind| new_fx(p.alloc_id(), *kind, p.bpm)).collect();
         p.inserts[k].fx = fx;
     }
+    // one insert's effects in an effect rack, a slow chain beside a fast one
+    let mut rack = new_fx(p.alloc_id(), FxKind::Rack, p.bpm);
+    let mut slow = new_fx(p.alloc_id(), FxKind::Sat, p.bpm);
+    slow.params.insert("hq".into(), 1.0);
+    let ids = [p.alloc_id(), p.alloc_id()];
+    let chain = |id, fx| wave_engine::rack::FxChain { id, name: String::new(), vol: VOL_UNITY, pan: 0.2, muted: false, fx };
+    rack.rack = Some(wave_engine::rack::FxRack {
+        chains: vec![chain(ids[0], std::mem::take(&mut p.inserts[2].fx)), chain(ids[1], vec![slow])],
+        ..Default::default()
+    });
+    p.inserts[2].fx = vec![rack];
     let mut notes = vec![];
     for k in 0..8 {
         let id = p.alloc_id();

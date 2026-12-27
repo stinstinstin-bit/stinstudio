@@ -126,10 +126,19 @@ impl Recovery {
     /// Ends the session: the copy and the lock go.
     pub fn close(&self) {
         self.clear();
-        if let Some(f) = self.lock.lock().take() {
-            drop(f);
+        if self.unlock() {
             let _ = std::fs::remove_file(self.file.with_extension("lock"));
         }
+    }
+
+    /// Lets go of the lock; false if it was not held. Closing the file is not enough: a program
+    /// being started at that moment (a plugin's process) holds a copy of it until it runs.
+    fn unlock(&self) -> bool {
+        let f = self.lock.lock().take();
+        if let Some(f) = &f {
+            let _ = f.unlock();
+        }
+        f.is_some()
     }
 
     /// Copies of sessions that are not running any more, newest first.
@@ -212,9 +221,7 @@ impl Drop for Recovery {
     fn drop(&mut self) {
         // only the lock: a session that ends without `close` (a panic unwinding through
         // here) keeps its copy so the next start can offer it
-        if let Some(f) = self.lock.lock().take() {
-            drop(f);
-        }
+        self.unlock();
     }
 }
 

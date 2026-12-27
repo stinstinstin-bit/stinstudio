@@ -177,14 +177,7 @@ impl<'a> SoundTable<'a> {
 
 /// An insert's sound as a Style keeps it (effect ids 0, no sidechain key: a part is for any song).
 pub fn insert_sound(m: &Insert) -> InsertSound {
-    InsertSound {
-        fx: m.fx.iter().map(|f| crate::model::Fx { id: 0, key: None, ..f.clone() }).collect(),
-        vol: m.vol,
-        pan: m.pan,
-        width: m.width,
-        eq: m.eq,
-        fx_only: false,
-    }
+    InsertSound { fx: m.fx.iter().map(crate::rack::portable).collect(), vol: m.vol, pan: m.pan, width: m.width, eq: m.eq, fx_only: false }
 }
 
 /// The 8 macros a part's instrument shows on its face: Vertex's eight big controls named as its

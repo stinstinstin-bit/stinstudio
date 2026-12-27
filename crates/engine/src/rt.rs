@@ -366,13 +366,183 @@ pub struct FxSlot {
     /// Sidechain: index of the insert whose post-fader output (`Graph::keys`) this effect
     /// listens to (`Processor::process_keyed`).
     pub key: Option<usize>,
+    /// A rack: how the effects after it in the list (`RackRt::span` of them) make its chains.
+    pub rack: Option<Box<RackRt>>,
+}
+
+/// An effect rack on the audio thread. Its effects are ordinary slots right after its own in the
+/// insert's flat list (so carrying over, resets and lookups by id treat them like any other);
+/// this holds how they split into parallel chains, and what sums them.
+pub struct RackRt {
+    /// How many slots after the rack's own are its.
+    span: usize,
+    chains: Vec<ChainRt>,
+    l: Vec<f32>,
+    r: Vec<f32>,
+    dry_l: Vec<f32>,
+    dry_r: Vec<f32>,
+    out_l: Vec<f32>,
+    out_r: Vec<f32>,
+}
+
+struct ChainRt {
+    id: Id,
+    /// Slots of this chain.
+    n: usize,
+    /// Left and right gain: where the fader, pan and mute put them, and the smoothed value.
+    to: (f32, f32),
+    cur: (f32, f32),
+    /// Lines the chain up with the rack's slowest one.
+    pad: (Ring, Ring),
+}
+
+impl RackRt {
+    /// `lat`: each chain's delay in frames (allocates; call off the audio thread).
+    pub fn new(r: &crate::rack::FxRack, pb: &ParamBlock, lat: &[usize], max_block: usize) -> Self {
+        let slowest = lat.iter().copied().max().unwrap_or(0);
+        let chains = r.chains.iter().zip(lat).map(|(c, &d)| ChainRt {
+            id: c.id,
+            n: c.fx.len(),
+            to: (0.0, 0.0),
+            cur: (0.0, 0.0),
+            pad: (Ring::new(slowest - d), Ring::new(slowest - d)),
+        });
+        let buf = || vec![0.0; max_block];
+        let mut out = Self {
+            span: r.chains.iter().map(|c| c.fx.len()).sum(),
+            chains: chains.collect(),
+            l: buf(),
+            r: buf(),
+            dry_l: buf(),
+            dry_r: buf(),
+            out_l: buf(),
+            out_r: buf(),
+        };
+        out.set(pb);
+        out.chains.iter_mut().for_each(|c| c.cur = c.to);
+        out
+    }
+
+    /// The chains' faders, pans and mutes (`rack::fill_block`).
+    fn set(&mut self, pb: &ParamBlock) {
+        for (c, v) in self.chains.iter_mut().zip(pb.values.as_chunks::<3>().0) {
+            let g = if v[2] >= 0.5 { 0.0 } else { crate::model::fader_gain(v[0]) };
+            c.to = (g * (1.0 - v[1].max(0.0)), g * (1.0 + v[1].min(0.0)));
+        }
+    }
+
+    /// Goes on from the rack it replaces: gains and what the delay lines hold, chain by chain.
+    fn carry(&mut self, old: &mut RackRt) {
+        for c in &mut self.chains {
+            if let Some(o) = old.chains.iter_mut().find(|o| o.id == c.id) {
+                c.cur = o.cur;
+                c.pad.0.carry(&mut o.pad.0);
+                c.pad.1.carry(&mut o.pad.1);
+            }
+        }
+    }
+
+    fn clear(&mut self) {
+        for c in &mut self.chains {
+            c.pad.0.clear();
+            c.pad.1.clear();
+        }
+    }
+
+    /// The delay the slowest chain has under low-latency monitoring.
+    fn live_latency(&self, mut kids: &[FxSlot]) -> usize {
+        let mut most = 0;
+        for c in &self.chains {
+            let (mine, rest) = kids.split_at(c.n);
+            most = most.max(live_latency(mine));
+            kids = rest;
+        }
+        most
+    }
+
+    /// Runs the chains on `l`/`r` in parallel and leaves their sum there.
+    fn process(&mut self, mut kids: &mut [FxSlot], l: &mut [f32], r: &mut [f32], run: &mut ChainRun<'_>) {
+        if self.chains.is_empty() {
+            return; // nothing in it: the sound passes
+        }
+        let n = l.len();
+        let most = if run.low_lat { self.live_latency(kids) } else { 0 };
+        self.out_l[..n].fill(0.0);
+        self.out_r[..n].fill(0.0);
+        for c in &mut self.chains {
+            let (mine, rest) = std::mem::take(&mut kids).split_at_mut(c.n);
+            kids = rest;
+            let (cl, cr) = (&mut self.l[..n], &mut self.r[..n]);
+            cl.copy_from_slice(l);
+            cr.copy_from_slice(r);
+            // monitoring skips the effects with look-ahead, and with them what the line makes up for
+            let early = if run.low_lat { c.pad.0.buf.len().saturating_sub(most - live_latency(mine)) } else { 0 };
+            run_slots(mine, cl, cr, &mut self.dry_l[..n], &mut self.dry_r[..n], run);
+            c.pad.0.run_early(cl, early);
+            c.pad.1.run_early(cr, early);
+            let step = ((c.to.0 - c.cur.0) / n as f32, (c.to.1 - c.cur.1) / n as f32);
+            for i in 0..n {
+                let k = (i + 1) as f32;
+                self.out_l[i] += cl[i] * (c.cur.0 + step.0 * k);
+                self.out_r[i] += cr[i] * (c.cur.1 + step.1 * k);
+            }
+            c.cur = c.to;
+        }
+        l.copy_from_slice(&self.out_l[..n]);
+        r.copy_from_slice(&self.out_r[..n]);
+    }
+}
+
+/// The delay of an effect list under low-latency monitoring: only what still runs then counts,
+/// and of a rack only its slowest chain.
+fn live_latency(mut fx: &[FxSlot]) -> usize {
+    let mut sum = 0;
+    while let Some((s, rest)) = fx.split_first() {
+        fx = rest;
+        if let Some(r) = &s.rack {
+            let (kids, rest) = rest.split_at(r.span);
+            fx = rest;
+            if !s.bypass {
+                sum += r.live_latency(kids);
+            }
+        } else if s.runs_monitored() {
+            sum += s.dly_l.len();
+        }
+    }
+    sum
+}
+
+/// The slots that take part: a rack that does not run (bypassed, or fully dry) leaves out its own.
+fn taking_part(fx: &[FxSlot]) -> impl Iterator<Item = &FxSlot> {
+    let mut skip = 0usize;
+    fx.iter().filter(move |s| {
+        if skip > 0 {
+            skip -= 1;
+            return false;
+        }
+        if let Some(r) = s.rack.as_ref().filter(|_| if s.bypass { s.fade <= 0.0 } else { s.mix <= 0.0005 }) {
+            skip = r.span;
+        }
+        true
+    })
+}
+
+/// What [`run_slots`] needs besides the sound.
+struct ChainRun<'a> {
+    ctx: &'a ProcessCtx,
+    low_lat: bool,
+    watch: &'a [Id],
+    taps: &'a mut Taps,
+    shared: &'a Shared,
+    keys: &'a [KeyBuf],
 }
 
 impl FxSlot {
     /// Whether low-latency monitoring runs this slot: it adds no delay, or its processor is made
     /// for live use ([`Processor::monitors_live`]). Bypassed or not, so that the flip declicks.
     fn runs_monitored(&self) -> bool {
-        self.dly_l.is_empty() || self.proc.as_ref().is_some_and(|p| p.monitors_live())
+        // a rack always does; its own effects are asked one by one
+        self.rack.is_some() || self.dly_l.is_empty() || self.proc.as_ref().is_some_and(|p| p.monitors_live())
     }
 
     /// `latency` in samples (allocates; call off the audio thread).
@@ -399,7 +569,13 @@ impl FxSlot {
             dly_r: vec![0.0; latency],
             dly_w: 0,
             key: None,
+            rack: None,
         }
+    }
+
+    pub fn with_rack(mut self, rack: Option<Box<RackRt>>) -> Self {
+        self.rack = rack;
+        self
     }
 
     pub fn with_key(mut self, key: Option<usize>) -> Self {
@@ -407,8 +583,20 @@ impl FxSlot {
         self
     }
 
-    fn delay_dry(&mut self, l: &mut [f32], r: &mut [f32]) {
+    /// `early`: frames less than the line's length (a rack under low-latency monitoring).
+    fn delay_dry(&mut self, l: &mut [f32], r: &mut [f32], early: usize) {
         let n = self.dly_l.len();
+        if early > 0 && n > 0 {
+            let d = n - early.min(n);
+            for (x, y) in l.iter_mut().zip(r.iter_mut()) {
+                let w = self.dly_w;
+                (self.dly_l[w], self.dly_r[w]) = (*x, *y);
+                let at = (w + n - d) % n;
+                (*x, *y) = (self.dly_l[at], self.dly_r[at]);
+                self.dly_w = if w + 1 == n { 0 } else { w + 1 };
+            }
+            return;
+        }
         for (x, y) in l.iter_mut().zip(r.iter_mut()) {
             let w = self.dly_w;
             *x = std::mem::replace(&mut self.dly_l[w], *x);
@@ -2794,8 +2982,9 @@ impl Rt {
                                 let st = (i.quiet, i.parked);
                                 i.fx.iter_mut().find(|s| s.id == slot.id).map(|s| (st, s))
                             });
+                            let mut found_rack = None;
                             if let Some((st, old)) = found {
-                                let mut took = false;
+                                let mut took = slot.rack.is_some() && old.rack.is_some();
                                 if slot.fresh {
                                     // a reloaded instance: the old processor goes with the old graph
                                 } else if slot.proc.is_none() {
@@ -2843,6 +3032,10 @@ impl Rt {
                                     quiet = quiet.min(st.0);
                                     parked &= st.1;
                                 }
+                                found_rack = old.rack.as_mut();
+                            }
+                            if let Some((new, old)) = slot.rack.as_mut().zip(found_rack) {
+                                new.carry(old);
                             }
                             if let (Some(p), Some(pb)) = (slot.proc.as_mut(), slot.params.as_ref()) {
                                 p.set_params(pb);
@@ -2938,6 +3131,9 @@ impl Rt {
                         s.mix = mix;
                         if let Some(params) = params {
                             s.params = Some(params);
+                            if let Some(r) = s.rack.as_mut() {
+                                r.set(&params);
+                            }
                             if let Some(p) = s.proc.as_mut() {
                                 p.set_params(&params);
                             }
@@ -3968,6 +4164,9 @@ impl Rt {
                 }
                 slot.dly_l.fill(0.0);
                 slot.dly_r.fill(0.0);
+                if let Some(r) = slot.rack.as_mut() {
+                    r.clear();
+                }
             }
             ins.pdc_l.fill(0.0);
             ins.pdc_r.fill(0.0);
@@ -4559,7 +4758,7 @@ impl Rt {
             let ins = &mut g.inserts[k];
             ins.dirty = true;
             // less what the chain itself still delays it by (a live tuner)
-            let live: usize = ins.fx.iter().filter(|s| s.runs_monitored()).map(|s| s.dly_l.len()).sum();
+            let live: usize = live_latency(&ins.fx);
             g.mon.0.run_early(&mut ins.l[..n], live);
             g.mon.1.run_early(&mut ins.r[..n], live);
             if let (Some(t), Some((il, ir))) = (g.monitor_track.and_then(|t| g.tracks.get(t)).filter(|t| t.on), input) {
@@ -5727,13 +5926,13 @@ fn gate(ins: &mut InsertRt, n: usize, enabled: bool, playing: bool, watch: &[Id]
             && (!low_lat || s.runs_monitored())
             && s.proc.as_ref().is_some_and(|p| p.runs_in_silence(s.key.is_some()))
     };
-    if playing && !settled && ins.fx.iter().any(follows) {
+    if playing && !settled && taking_part(&ins.fx).any(follows) {
         ins.parked = false;
         return Gate::Run;
     }
     if !ins.parked {
         let mut tail = 0usize;
-        for s in ins.fx.iter() {
+        for s in taking_part(&ins.fx) {
             if !watch.is_empty() && watch.contains(&s.id) {
                 return Gate::Run;
             }
@@ -5746,7 +5945,7 @@ fn gate(ins: &mut InsertRt, n: usize, enabled: bool, playing: bool, watch: &[Id]
                 // where it runs the slot at all (low-latency monitoring skips delayed slots),
                 // so a fade that cannot advance must not hold the chain awake either.
                 let delayed = !s.dly_l.is_empty();
-                let fading = (s.fade > 0.0 && s.proc.is_some()) || (s.dly_fade > 0.0 && delayed);
+                let fading = (s.fade > 0.0 && (s.proc.is_some() || s.rack.is_some())) || (s.dly_fade > 0.0 && delayed);
                 if fading && (!ins.low_lat || s.runs_monitored()) {
                     return Gate::Run;
                 }
@@ -5785,18 +5984,34 @@ fn gate(ins: &mut InsertRt, n: usize, enabled: bool, playing: bool, watch: &[Id]
 }
 
 fn run_chain(ins: &mut InsertRt, n: usize, ctx: &ProcessCtx, watch: &[Id], taps: &mut Taps, shared: &Shared, keys: &[KeyBuf]) {
-    let low_lat = ins.low_lat;
+    let mut run = ChainRun { ctx, low_lat: ins.low_lat, watch, taps, shared, keys };
+    let InsertRt { fx, l, r, dry_l, dry_r, .. } = ins;
+    run_slots(fx, &mut l[..n], &mut r[..n], &mut dry_l[..n], &mut dry_r[..n], &mut run);
+}
+
+/// Runs an effect list in order on `l`/`r`: an insert's, or one chain of a rack. `dry_l`/`dry_r`:
+/// scratch as long as `l`. Audio thread: no allocation.
+fn run_slots(mut fx: &mut [FxSlot], l: &mut [f32], r: &mut [f32], dry_l: &mut [f32], dry_r: &mut [f32], run: &mut ChainRun<'_>) {
+    let n = l.len();
     // bypass declick: the wet contribution ramps over ~5 ms in either direction, so flipping
     // bypass never cuts a ringing tail (or a fed delay line) in one sample
-    let declick = 1.0 / (0.005 * ctx.sample_rate);
-    for slot in ins.fx.iter_mut() {
+    let declick = 1.0 / (0.005 * run.ctx.sample_rate);
+    while let Some((slot, rest)) = std::mem::take(&mut fx).split_first_mut() {
+        // out of the slot while it runs, so that both can be used (a pointer moves)
+        let mut rack = slot.rack.take();
+        let (kids, rest) = rest.split_at_mut(rack.as_ref().map_or(0, |r| r.span));
+        fx = rest;
+        let early = match &rack {
+            Some(k) if run.low_lat => slot.dly_l.len().saturating_sub(k.live_latency(kids)),
+            _ => 0,
+        };
         let delayed = !slot.dly_l.is_empty();
-        if low_lat && !slot.runs_monitored() {
+        if run.low_lat && rack.is_none() && !slot.runs_monitored() {
             continue; // low-latency monitoring: look-ahead effects are bypassed
         }
-        let w = watch.iter().position(|&id| id == slot.id);
+        let w = run.watch.iter().position(|&id| id == slot.id);
         if let Some(w) = w {
-            push_tap(&mut taps.input[w], &ins.l[..n], &ins.r[..n]);
+            push_tap(&mut run.taps.input[w], l, r);
         }
         // the wet path runs while it is audible or still ramping out: a bypassed slot whose
         // fade has reached 0 costs nothing again
@@ -5806,85 +6021,88 @@ fn run_chain(ins: &mut InsertRt, n: usize, ctx: &ProcessCtx, watch: &[Id], taps:
         let releasing = slot.bypass && slot.fade <= 0.0 && slot.dly_fade > 0.0 && delayed;
         if !slot.bypass && slot.mix <= 0.0005 && delayed {
             // fully dry: still late by the latency PDC is compensating for
-            slot.delay_dry(&mut ins.l[..n], &mut ins.r[..n]);
+            slot.delay_dry(l, r, early);
         } else if releasing {
-            ins.dry_l[..n].copy_from_slice(&ins.l[..n]);
-            ins.dry_r[..n].copy_from_slice(&ins.r[..n]);
-            slot.delay_dry(&mut ins.l[..n], &mut ins.r[..n]);
+            dry_l.copy_from_slice(l);
+            dry_r.copy_from_slice(r);
+            slot.delay_dry(l, r, early);
             let mut w = slot.dly_fade;
             for i in 0..n {
                 w -= declick;
                 if w < 0.0 {
                     w = 0.0;
                 }
-                ins.l[i] += (ins.dry_l[i] - ins.l[i]) * (1.0 - w);
-                ins.r[i] += (ins.dry_r[i] - ins.r[i]) * (1.0 - w);
+                l[i] += (dry_l[i] - l[i]) * (1.0 - w);
+                r[i] += (dry_r[i] - r[i]) * (1.0 - w);
             }
             slot.dly_fade = w;
             if w == 0.0 {
                 slot.clear_delay();
             }
-        } else if fading {
-            if let Some(p) = slot.proc.as_mut() {
-                let mix = slot.mix.min(1.0);
-                let mut g = slot.fade;
-                let down = slot.bypass;
-                // the ramp must run whenever the wet scale is not settled: a bypass flip at
-                // full Mix arrives with g == 1.0 and still has to ramp down to dry
-                let blending = mix < 0.9995 || g < 0.9995 || down;
-                if blending || delayed {
-                    ins.dry_l[..n].copy_from_slice(&ins.l[..n]);
-                    ins.dry_r[..n].copy_from_slice(&ins.r[..n]);
-                }
-                match slot.key.and_then(|k| keys.get(k)).and_then(|key| key.block(n)) {
-                    Some(key) => p.process_sidechain(&mut ins.l[..n], &mut ins.r[..n], key, ctx),
-                    None => p.process(&mut ins.l[..n], &mut ins.r[..n], ctx),
-                }
-                // a misbehaving (hosted) effect must not poison the effects after it and the
-                // mix: a filter fed one NaN stays NaN for good
-                finite_or_silent(&mut ins.l[..n]);
-                finite_or_silent(&mut ins.r[..n]);
-                if delayed {
-                    // the line runs at every Mix so lowering it never plays stale audio
-                    slot.delay_dry(&mut ins.dry_l[..n], &mut ins.dry_r[..n]);
-                }
-                if blending {
-                    for i in 0..n {
-                        if down {
-                            g -= declick;
-                            if g < 0.0 {
-                                g = 0.0;
-                            }
-                        } else {
-                            g += declick;
-                            if g > 1.0 {
-                                g = 1.0;
-                            }
-                        }
-                        let wet = mix * g;
-                        ins.l[i] = ins.dry_l[i] + (ins.l[i] - ins.dry_l[i]) * wet;
-                        ins.r[i] = ins.dry_r[i] + (ins.r[i] - ins.dry_r[i]) * wet;
-                    }
-                }
-                slot.fade = g;
+        } else if fading && (slot.proc.is_some() || rack.is_some()) {
+            let mix = slot.mix.min(1.0);
+            let mut g = slot.fade;
+            let down = slot.bypass;
+            // the ramp must run whenever the wet scale is not settled: a bypass flip at
+            // full Mix arrives with g == 1.0 and still has to ramp down to dry
+            let blending = mix < 0.9995 || g < 0.9995 || down;
+            if blending || delayed {
+                dry_l.copy_from_slice(l);
+                dry_r.copy_from_slice(r);
             }
+            if let Some(rk) = rack.as_mut() {
+                rk.process(kids, l, r, run);
+            } else if let Some(p) = slot.proc.as_mut() {
+                match slot.key.and_then(|k| run.keys.get(k)).and_then(|key| key.block(n)) {
+                    Some(key) => p.process_sidechain(l, r, key, run.ctx),
+                    None => p.process(l, r, run.ctx),
+                }
+            }
+            // a misbehaving (hosted) effect must not poison the effects after it and the
+            // mix: a filter fed one NaN stays NaN for good
+            finite_or_silent(l);
+            finite_or_silent(r);
+            if delayed {
+                // the line runs at every Mix so lowering it never plays stale audio
+                slot.delay_dry(dry_l, dry_r, early);
+            }
+            if blending {
+                for i in 0..n {
+                    if down {
+                        g -= declick;
+                        if g < 0.0 {
+                            g = 0.0;
+                        }
+                    } else {
+                        g += declick;
+                        if g > 1.0 {
+                            g = 1.0;
+                        }
+                    }
+                    let wet = mix * g;
+                    l[i] = dry_l[i] + (l[i] - dry_l[i]) * wet;
+                    r[i] = dry_r[i] + (r[i] - dry_r[i]) * wet;
+                }
+            }
+            slot.fade = g;
         }
         if let Some(w) = w {
             let wet = if slot.bypass { None } else { slot.proc.as_ref().and_then(|p| p.wet_tap()) };
             match wet {
-                Some(wet) if !wet.is_empty() => push_stereo(&mut taps.output[w], wet, wet),
-                _ => push_stereo(&mut taps.output[w], &ins.l[..n], &ins.r[..n]),
+                Some(wet) if !wet.is_empty() => push_stereo(&mut run.taps.output[w], wet, wet),
+                _ => push_stereo(&mut run.taps.output[w], l, r),
             }
             let gr = if slot.bypass { 0.0 } else { slot.proc.as_ref().map(|p| p.gain_reduction_db()).unwrap_or(0.0) };
-            fset(&shared.gr[w], gr);
+            fset(&run.shared.gr[w], gr);
             let mut m = [0f32; METERS];
             if let Some(p) = slot.proc.as_ref() {
                 p.meters(&mut m);
             }
-            for (a, v) in shared.fx_meters[w].iter().zip(m) {
+            for (a, v) in run.shared.fx_meters[w].iter().zip(m) {
                 fset(a, v);
             }
         }
+        slot.rack = rack;
     }
 }
 
@@ -6163,6 +6381,9 @@ fn write_target(tl: &mut Timeline, g: &mut Graph, synths: &mut crate::poly::Synt
                     if (pb.values[idx] - x).abs() > 1e-6 * x.abs().max(1.0) {
                         pb.values[idx] = x;
                         let pb = *pb;
+                        if let Some(r) = s.rack.as_mut() {
+                            r.set(&pb);
+                        }
                         if let Some(p) = s.proc.as_mut() {
                             p.set_params(&pb);
                         }

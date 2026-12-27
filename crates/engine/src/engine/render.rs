@@ -229,7 +229,18 @@ impl Engine {
         let scope = move |p: Project| {
             let mut p = if insert == 0 { p } else { stem_project(p, insert) };
             if let Some(m) = p.inserts.iter_mut().find(|m| m.id == insert) {
-                if let Some(at) = m.fx.iter().position(|f| f.id == fx_id) {
+                // inside a rack: its chain alone, up to the effect
+                if let Some(at) = m.fx.iter().position(|f| f.inner().any(|x| x.id == fx_id)) {
+                    m.fx.truncate(at + 1);
+                    let f = &mut m.fx[at];
+                    (f.mix, f.bypass) = (1.0, false);
+                    let r = f.rack.as_mut().expect("it holds the effect");
+                    r.chains.retain(|c| c.fx.iter().any(|x| x.id == fx_id));
+                    for c in &mut r.chains {
+                        (c.vol, c.pan, c.muted) = (crate::model::VOL_UNITY, 0.0, false);
+                        c.fx.truncate(c.fx.iter().position(|x| x.id == fx_id).unwrap_or(0));
+                    }
+                } else if let Some(at) = m.fx.iter().position(|f| f.id == fx_id) {
                     m.fx.truncate(at);
                 }
                 m.vol = crate::model::VOL_UNITY;
@@ -755,7 +766,7 @@ pub struct TailReport {
 /// most [`DECAY_HOLD_MAX_DELAYS`] of them: an echo that only comes after more fully wet delays
 /// in a row than that is not waited for (each delay's own dry or feedback path is heard sooner).
 pub fn decay_hold_s(p: &Project) -> f64 {
-    let delays = p.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| f.kind == crate::model::FxKind::Delay).count();
+    let delays = p.inserts.iter().flat_map(|m| m.all_fx()).filter(|f| f.kind == crate::model::FxKind::Delay).count();
     delays.clamp(1, DECAY_HOLD_MAX_DELAYS) as f64 * f64::from(crate::dsp::delay::MAX_DELAY_S) + 0.5
 }
 
@@ -1186,7 +1197,7 @@ pub(super) fn keep_keys(p: &mut Project, picked: &HashSet<Id>) {
     let mut silent: Vec<Id> = vec![];
     let mut i = 0;
     while i < need.len() {
-        let keys: Vec<Id> = p.insert(need[i]).map(|m| m.fx.iter().filter_map(|f| f.key).collect()).unwrap_or_default();
+        let keys: Vec<Id> = p.insert(need[i]).map(|m| m.all_fx().filter_map(|f| f.key).collect()).unwrap_or_default();
         for k in keys {
             for x in p.inserts.iter().filter(|m| m.id != 0 && crate::routing::reaches(p, m.id, k)).map(|m| m.id) {
                 if !need.contains(&x) {
@@ -1596,7 +1607,7 @@ fn stem_project(mut p: Project, id: Id) -> Project {
     let mut silent: Vec<Id> = vec![];
     let mut i = 0;
     while i < need.len() {
-        let keys: Vec<Id> = p.insert(need[i]).map(|m| m.fx.iter().filter_map(|f| f.key).collect()).unwrap_or_default();
+        let keys: Vec<Id> = p.insert(need[i]).map(|m| m.all_fx().filter_map(|f| f.key).collect()).unwrap_or_default();
         for k in keys {
             let kfeeds: Vec<Id> = p.inserts.iter().filter(|m| m.id != 0 && crate::routing::reaches(&p, m.id, k)).map(|m| m.id).collect();
             for x in kfeeds {

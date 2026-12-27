@@ -120,6 +120,7 @@ const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = {
   analyzer: [choice('target', 'Target', 1, ['Off', 'Streaming −14', 'Loud −9', 'Broadcast −23']), choice('slope', 'Slope', 2, ['0 dB', '3 dB', '4.5 dB'])],
   // catalog.rs CHORDS
   chords: [choice('detail', 'Chords', 0, ['Full', 'Simple']), choice('capo', 'Capo', 0, ['None', '1', '2', '3', '4', '5', '6', '7']), choice('names', 'Names', 0, ['Sounding', 'Capo shapes'])],
+  stinRack: [],
   keystone: [choice('detail', 'Chords', 0, ['Full', 'Simple']), choice('capo', 'Capo', 0, ['None', '1', '2', '3', '4', '5', '6', '7']), choice('names', 'Names', 0, ['Sounding', 'Capo shapes'])],
   // catalog.rs MULTIBAND (dsp::multiband::idx order)
   multiband: [p('depth', 'Depth', 0, 100, 40, '%'), p('time', 'Time', 10, 1000, 100, '%', true), p('up', 'Upward', 0, 200, 100, '%'),
@@ -242,7 +243,7 @@ const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = {
 };
 const NAMES: Record<AnyBuiltinKind, string> = { eq: 'Parametric EQ', comp: 'Compressor', sat: 'Saturator', delay: 'Delay', reverb: 'Reverb', limit: 'Limiter',
   fet: 'FET Compressor', deess: 'De-esser', tune: 'Pitch Correct', denoise: 'Denoiser', voice: 'Pitch & Formant', vocoder: 'Vocoder', rider: 'Vocal Leveler', half: 'Half-Speed', warp: 'Warp', pump: 'Pump', chorus: 'Chorus', phaser: 'Phaser', gate: 'Gate', filter: 'Filter',
-  stereo: 'Stereo', analyzer: 'Analyzer', multiband: 'Multiband', patina: 'Patina', bloom: 'Bloom', build: 'Build', master: 'Master', chords: 'Chords', forge: 'Forge', expanse: 'Expanse', lens: 'Lens', contour: 'Contour', grip: 'Grip', carve: 'Carve', crest: 'Crest', keystone: 'Keystone', gyre: 'Gyre', lyric: 'Lyric', grove: 'Grove' };
+  stereo: 'Stereo', analyzer: 'Analyzer', multiband: 'Multiband', patina: 'Patina', bloom: 'Bloom', build: 'Build', master: 'Master', chords: 'Chords', forge: 'Forge', expanse: 'Expanse', lens: 'Lens', contour: 'Contour', grip: 'Grip', carve: 'Carve', crest: 'Crest', keystone: 'Keystone', gyre: 'Gyre', lyric: 'Lyric', grove: 'Grove', stinRack: 'Rack' };
 
 type BandEdit = [number, boolean | null, number | null, number | null, number | null];
 function eqp(name: string, out: number, edits: BandEdit[]): Preset {
@@ -546,6 +547,7 @@ const PRESETS: Record<AnyBuiltinKind, Preset[]> = {
   pump: [],
   chords: [],
   keystone: [],
+  stinRack: [],
   // catalog.rs vocoder presets
   vocoder: [
     pr('Classic 24-Band', { engine: 0, source: 0, wave: 0, bands: 2, scale: 0, slope: 0, formant: 0, bw: 100, depth: 100, tilt: 10, attack: 3, release: 55, enhance: 60, drive: 15, unvoiced: 35, hf: 22, width: 50, punch: 35 }),
@@ -573,8 +575,8 @@ export const BUILTIN: AnyBuiltinKind[] = ['denoise', 'tune', 'voice', 'vocoder',
 
 export function mockCatalog(): Catalog {
   return {
-    types: Object.fromEntries(BUILTIN.map(k => [k, { name: NAMES[k], params: PARAMS[k] }])),
-    presets: Object.fromEntries(BUILTIN.map(k => [k, PRESETS[k]])),
+    types: Object.fromEntries([...BUILTIN, 'stinRack' as const].map(k => [k, { name: NAMES[k], params: PARAMS[k] }])),
+    presets: Object.fromEntries([...BUILTIN, 'stinRack' as const].map(k => [k, PRESETS[k]])),
     synth: structuredClone(SYNTH_CATALOG),
     hybrid: structuredClone(HYBRID_CATALOG),
     warp: warpFactory(),

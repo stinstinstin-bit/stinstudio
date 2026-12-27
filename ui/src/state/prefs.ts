@@ -22,6 +22,8 @@ export interface Prefs {
   /** the Piano roll shows the song's key (when one is known): rows out of it dimmed, its own lifted,
    *  and the same on the roll's keyboard */
   rollKeyHl: boolean;
+  /** the Piano roll keeps drawn, moved and stamped notes on the song's key */
+  scaleLock: boolean;
   /** play notes while drawing / dragging them in the piano roll (and the rack's key lane), and presets
    *  while browsing them; lighting a Channel Rack step is silent, as in FL */
   noteAudition: boolean;
@@ -94,7 +96,7 @@ export const MIX_STRIPS: MixStrip[] = ['compact', 'normal', 'wide'];
 export const UI_SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5] as const;
 
 const KEY = 'wave.prefs';
-const DEFAULTS: Prefs = { variationModel: 'acestep-v15-turbo-Q4_K_M.gguf', variationDevice: '', lang: 'en', uiScale: 1, clipIcons: true, rollKeyHl: true, noteAudition: true, autosaveMin: 2, hints: true, cpuMeter: true, startFullscreen: false, rackLabelWidth: RACK_LABELS.initial, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, askButton: true, clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false, shortcuts: 'fl' };
+const DEFAULTS: Prefs = { variationModel: 'acestep-v15-turbo-Q4_K_M.gguf', variationDevice: '', lang: 'en', uiScale: 1, clipIcons: true, rollKeyHl: true, scaleLock: false, noteAudition: true, autosaveMin: 2, hints: true, cpuMeter: true, startFullscreen: false, rackLabelWidth: RACK_LABELS.initial, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, askButton: true, clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false, shortcuts: 'fl' };
 
 function load(): Prefs {
   try {

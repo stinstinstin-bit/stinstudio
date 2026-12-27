@@ -22,6 +22,7 @@ pub fn fx(id: Id, kind: FxKind) -> Fx {
         original: None,
         morph: None,
         curve: None,
+        rack: None,
     }
 }
 
@@ -45,6 +46,15 @@ pub fn plugin_fx(id: Id, path: &str) -> Fx {
         vendor: "Xfer Records".into(),
         state: None,
     });
+    f
+}
+
+/// An effect rack with these chains (id, level, effects).
+pub fn rack_fx(id: Id, chains: Vec<(Id, f32, Vec<Fx>)>) -> Fx {
+    let chains =
+        chains.into_iter().map(|(id, vol, fx)| wave_engine::rack::FxChain { id, name: String::new(), vol, pan: 0.0, muted: false, fx });
+    let mut f = fx(id, FxKind::Rack);
+    f.rack = Some(wave_engine::rack::FxRack { chains: chains.collect(), ..Default::default() });
     f
 }
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { AutoTarget, Channel, Op, Project } from '../api/types';
+import { VOL_UNITY, type AutoTarget, type Channel, type Fx, type Op, type Project } from '../api/types';
 import { mockCatalog, sketchProject } from '../api/mockData';
 import { applyAll } from './applyOps';
 import { targetKey } from './automation';
-import { foldTargets, isRack, macroDrivers, mapAt, newChain } from './stinRack';
+import { chainParam, renumberFx } from './fxTree';
+import { newFx } from './presets';
+import { foldTargets, isRack, macroDrivers, mapAt, newChain, setsLatency } from './stinRack';
 import { explodeOps } from '../state/racks';
 
 const cat = mockCatalog();
@@ -59,5 +61,56 @@ describe('racks', () => {
     const t: AutoTarget = { kind: 'chanVol', id: 1 };
     expect(mapAt({ target: t, min: 1, max: 0 }, 0.25)).toBeCloseTo(0.75);
     expect(mapAt({ target: t, min: 0, max: 1, curve: 'switch' }, 0.6)).toBe(1);
+  });
+});
+
+describe('effect racks', () => {
+  const sat = (id: number): Fx => newFx(cat, id, 'sat', 120);
+  const chain = (id: number, ...fx: Fx[]) => ({ id, vol: VOL_UNITY, pan: 0, fx });
+  const rackFx = (...chains: ReturnType<typeof chain>[]): Fx => ({ id: 9500, type: 'stinRack', bypass: false, preset: null, params: {}, rack: { chains } });
+  const withFx = (fx: Fx) => { const { p } = setup(), insertId = p.inserts[1].id; return { insertId, q: applyAll(p, [{ op: 'putFx', insertId, fx }], cat) }; };
+  const rackIn = (p: Project) => p.inserts[1].fx.find(f => f.id === 9500)!.rack!;
+
+  it('finds, edits, orders and removes an effect inside a rack', () => {
+    const { q, insertId } = withFx(rackFx(chain(9501, sat(9510), sat(9511)), chain(9502)));
+    expect(q.nextId).toBeGreaterThan(9511);
+    let r = applyAll(q, [{ op: 'putFx', insertId, fx: { ...sat(9511), mix: 0.3 } }, { op: 'moveFx', fxId: 9511, to: 0 }], cat);
+    expect(rackIn(r).chains[0].fx.map(f => [f.id, f.mix ?? 1])).toEqual([[9511, 0.3], [9510, 1]]);
+    r = applyAll(r, [{ op: 'removeFx', fxId: 9510 }], cat);
+    expect(rackIn(r).chains[0].fx.map(f => f.id)).toEqual([9511]);
+  });
+  it('moves chain levels and effects with one macro, folded into ops that agree', () => {
+    const vol: AutoTarget = { kind: 'fx', fxId: 9500, param: chainParam(9501, 'v') }, mix: AutoTarget = { kind: 'mix', fxId: 9510 };
+    const fx = rackFx(chain(9501, sat(9510)), chain(9502));
+    fx.rack!.macros = [{ value: 0.25, maps: [{ target: vol, min: 1, max: 0 }, { target: mix, min: 0, max: 1 }] }];
+    const { q, insertId } = withFx(fx);
+    expect(rackIn(q).chains[0].vol).toBeCloseTo(0.75); expect(rackIn(q).chains[0].fx[0].mix).toBeCloseTo(0.25);
+    const turned = structuredClone(q.inserts[1].fx.find(f => f.id === 9500)!); turned.rack!.macros![0].value = 1;
+    const ops = foldTargets(q, cat, [[vol, 0], [mix, 1]], [{ op: 'putFx', insertId, fx: turned }]);
+    expect(ops.map(o => o.op === 'putFx' && o.fx.id)).toEqual([9500, 9510]);
+    expect(ops[0]).toMatchObject({ fx: { rack: { macros: [{ value: 1 }], chains: [{ vol: 0 }, {}] } } });
+    // the effect goes: what the macro held of it goes too
+    const gone = applyAll(q, [{ op: 'removeFx', fxId: 9510 }], cat);
+    expect(rackIn(gone).macros![0].maps).toHaveLength(1);
+  });
+  it('refuses a rack in a rack, a ninth chain and an effect used twice', () => {
+    expect(() => withFx(rackFx(chain(9501, { ...rackFx(), id: 9510 })))).toThrow(/cannot hold a rack/);
+    expect(() => withFx(rackFx(...Array.from({ length: 9 }, (_, i) => chain(9501 + i))))).toThrow(/at most 8/);
+    const { q, insertId } = withFx(sat(9510));
+    expect(() => applyAll(q, [{ op: 'putFx', insertId, fx: rackFx(chain(9501, sat(9510))) }], cat)).toThrow(/already on an insert/);
+  });
+  it('gives a copy ids of its own that its macros follow', () => {
+    const fx = rackFx(chain(9501, sat(9510)));
+    fx.rack!.macros = [{ value: 0, maps: [{ target: { kind: 'mix', fxId: 9510 }, min: 0, max: 1 }, { target: { kind: 'fx', fxId: 9500, param: chainParam(9501, 'p') }, min: 0, max: 1 }] }];
+    let n = 100;
+    const c = renumberFx(fx, () => n++), k = c.rack!.chains[0];
+    expect([c.id, k.id, k.fx[0].id]).toEqual([100, 101, 102]);
+    expect(c.rack!.macros![0].maps!.map(m => m.target)).toEqual([{ kind: 'mix', fxId: 102 }, { kind: 'fx', fxId: 100, param: chainParam(101, 'p') }]);
+  });
+
+  it('keeps the suite effects\' delay-changing parameters off macros', () => {
+    const { q } = withFx({ ...rackFx(chain(9501, newFx(cat, 9510, 'forge', 120))) });
+    expect(setsLatency(q, { kind: 'fx', fxId: 9510, param: 'os' })).toBe(true);
+    expect(setsLatency(q, { kind: 'mix', fxId: 9510 })).toBe(false);
   });
 });

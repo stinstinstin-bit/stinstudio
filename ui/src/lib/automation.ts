@@ -1,9 +1,10 @@
 // Automation (playlist envelopes): normalisation of every automatable control to 0..1 exactly
 // as the engine does, the value of an envelope at a beat, which clip drives a target at the
 // playhead, and the ops that create a new automation clip ("Automatyzuj na playliście").
+import { fxIn, parseChainParam } from './fxTree';
 import { t as tl, tName, type TranslationKey } from './i18n';
 import { keysDenorm, keysNorm, keysText, keysValue } from './keysKnobs';
-import { CLIP_GAIN_DB, MB_RELEASE, MB_RING, RES_DECAY_S, RES_EXCITER, RES_MOTION_TARGET, type AutoPoint, type AutoTarget, type CurveShape, type Automation, type Catalog, type Channel, type Clip, type Id, type Op, type Project, type ResonatorParam, type Track } from '../api/types';
+import { CLIP_GAIN_DB, MB_RELEASE, MB_RING, RES_DECAY_S, RES_EXCITER, RES_MOTION_TARGET, type AutoPoint, type AutoTarget, type CurveShape, type Automation, type Catalog, type Channel, type Clip, type Fx, type Id, type Macro, type Op, type Project, type ResonatorParam, type Track } from '../api/types';
 import { insertTrackOps } from './clipOps';
 import { catalogFor, synthOf, synthParam } from './synth';
 
@@ -113,8 +114,13 @@ const RES_LABEL_KEY: Record<ResonatorParam, TranslationKey> = {
 const RES_EXC_KEYS: TranslationKey[] = ['b.res.excStrike', 'b.res.excPluck', 'b.res.excBow', 'b.res.excDust'];
 const RES_MT_KEYS: TranslationKey[] = ['b.res.mtPosition', 'b.res.mtBrightness', 'b.res.mtShimmer'];
 
+/** A chain of an effect rack as people read it: its name, else "Chain 2". */
+export function chainLabel(f: Fx, id: Id): string {
+  const i = f.rack?.chains.findIndex(c => c.id === id) ?? -1;
+  return f.rack?.chains[i]?.name || tl('b.rack.chainN', { n: i + 1 });
+}
 function fxOf(p: Project, id: Id) {
-  for (const m of p.inserts) { const f = m.fx.find(x => x.id === id); if (f) return { m, f }; }
+  for (const m of p.inserts) { const f = fxIn(m, id); if (f) return { m, f }; }
   return null;
 }
 
@@ -140,6 +146,7 @@ export function normalize(p: Project, cat: Catalog | null, t: AutoTarget, x: num
     case 'fx': {
       const b = parseBandParam(t.param);
       if (b) { const [a, z, log] = BAND_RANGE[b.k]; return log ? lg(x, a, z) : lin(x, a, z); }
+      const ch = parseChainParam(t.param); if (ch) return c01(ch.k === 'p' ? (x + 1) / 2 : x);
       const ff = fxOf(p, t.fxId); const d = ff && cat?.types[ff.f.type]?.params.find(q => q.id === t.param);
       if (!d) return c01(x);
       return d.log ? lg(x, d.min, d.max) : lin(x, d.min, d.max);
@@ -171,6 +178,7 @@ export function denormalize(p: Project, cat: Catalog | null, t: AutoTarget, v: n
     case 'fx': {
       const b = parseBandParam(t.param);
       if (b) { const [a, z, log] = BAND_RANGE[b.k]; return log ? ex(v, a, z) : unlin(v, a, z); }
+      const ch = parseChainParam(t.param); if (ch) return ch.k === 'p' ? v * 2 - 1 : v;
       const ff = fxOf(p, t.fxId); const d = ff && cat?.types[ff.f.type]?.params.find(q => q.id === t.param);
       if (!d) return v;
       const x = d.log ? ex(v, d.min, d.max) : unlin(v, d.min, d.max);
@@ -184,7 +192,7 @@ export function readTarget(p: Project, t: AutoTarget): number | null {
   switch (t.kind) {
     case 'selChanVol': case 'selChanPan': return null; // global links only: callers resolve them to the selected channel first
     case 'plugin': case 'pluginInst': return null; // lives in the plugin, not the project; the fx window passes it
-    case 'stinMacro': { const c = chanOf(p, t.owner); return c?.kind === 'stinRack' ? c.rack.macros?.[t.index]?.value ?? 0 : null; }
+    case 'stinMacro': { const c = chanOf(p, t.owner), r = c?.kind === 'stinRack' ? c.rack : fxOf(p, t.owner)?.f.rack; return r ? r.macros?.[t.index]?.value ?? 0 : null; }
     case 'mix': return fxOf(p, t.fxId)?.f.mix ?? (fxOf(p, t.fxId) ? 1 : null);
     case 'insertVol': return p.inserts.find(m => m.id === t.id)?.vol ?? null;
     case 'insertPan': return p.inserts.find(m => m.id === t.id)?.pan ?? null;
@@ -208,6 +216,8 @@ export function readTarget(p: Project, t: AutoTarget): number | null {
       const ff = fxOf(p, t.fxId); if (!ff) return null;
       const b = parseBandParam(t.param);
       if (b) { const band = ff.f.bands?.[b.i]; return band ? band[b.k] : null; }
+      const ch = parseChainParam(t.param);
+      if (ch) { const c = ff.f.rack?.chains.find(q => q.id === ch.id); return c ? (ch.k === 'v' ? c.vol : c.pan) : null; }
       return ff.f.params[t.param] ?? null;
     }
   }
@@ -239,8 +249,11 @@ export function writeTargetOps(p: Project, t: AutoTarget, x: number): Op[] | nul
   switch (t.kind) {
     case 'selChanVol': case 'selChanPan': return null; // global links only: the engine resolves them to the selected channel
     case 'plugin': case 'pluginInst': return null;
-    case 'stinMacro': return chan(t.owner, c => (c.kind === 'stinRack'
-      ? { ...c, rack: { ...c.rack, macros: Array.from({ length: 8 }, (_, i) => ({ ...(c.rack.macros?.[i] ?? { value: 0 }), ...(i === t.index ? { value: c01(x) } : {}) })) } } : null));
+    case 'stinMacro': {
+      const turn = <R extends { macros?: Macro[] }>(r: R): R => ({ ...r, macros: Array.from({ length: 8 }, (_, i) => ({ ...(r.macros?.[i] ?? { value: 0 }), ...(i === t.index ? { value: c01(x) } : {}) })) });
+      return chanOf(p, t.owner) ? chan(t.owner, c => (c.kind === 'stinRack' ? { ...c, rack: turn(c.rack) } : null))
+        : fx(t.owner, f => (f.rack ? { ...f, rack: turn(f.rack) } : null));
+    }
     case 'mix': return fx(t.fxId, f => ({ ...f, mix: x }));
     case 'insertVol': return insert(t.id, { vol: x });
     case 'insertPan': return insert(t.id, { pan: x });
@@ -260,7 +273,10 @@ export function writeTargetOps(p: Project, t: AutoTarget, x: number): Op[] | nul
       : c.kind === 'hybrid' ? { ...c, hybrid: { ...c.hybrid, params: { ...c.hybrid.params, [t.param]: x } } } : null));
     case 'fx': {
       const b = parseBandParam(t.param);
+      const ch = parseChainParam(t.param);
       return fx(t.fxId, f => {
+        if (ch) return f.rack?.chains.some(c => c.id === ch.id)
+          ? { ...f, rack: { ...f.rack, chains: f.rack.chains.map(c => (c.id === ch.id ? { ...c, [ch.k === 'v' ? 'vol' : 'pan']: x } : c)) } } : null;
         if (!b) return { ...f, params: { ...f.params, [t.param]: x } };
         if (!f.bands?.[b.i]) return null;
         return { ...f, bands: f.bands.map((band, i) => (i === b.i ? { ...band, [b.k]: x } : band)) };
@@ -437,7 +453,7 @@ export function homeTrack(p: Project, target: AutoTarget): number | null {
     case 'trackVol': { const i = p.tracks.findIndex(t => t.id === target.id); return i >= 0 ? i : null; }
     case 'clipGain': case 'clipPan': return clipOf(p, target.id)?.track ?? null;
     case 'chanVol': case 'chanPan': return playing(target.id);
-    case 'stinMacro': return playing(target.owner);
+    case 'stinMacro': { const ff = fxOf(p, target.owner); return ff ? feeding(ff.m.id) : playing(target.owner); }
     case 'synth': case 'keys': case 'musicBox': case 'resonator': case 'pluginInst': return playing(target.chanId);
   }
 }
@@ -521,8 +537,9 @@ export function targetLabel(p: Project, cat: Catalog | null, t: AutoTarget, para
       return (chanOf(p, t.chanId)?.name ?? '?') + ' · ' + pn;
     }
     case 'stinMacro': {
-      const c = chanOf(p, t.owner), name = c?.kind === 'stinRack' ? c.rack.macros?.[t.index]?.name : undefined;
-      return (c?.name ?? '?') + ' · ' + (name || tl('b.rack.macroN', { n: t.index + 1 }));
+      const c = chanOf(p, t.owner), ff = c ? null : fxOf(p, t.owner);
+      const name = (c?.kind === 'stinRack' ? c.rack : ff?.f.rack)?.macros?.[t.index]?.name;
+      return (c?.name ?? (ff ? tName(ff.m.name) + ' · ' + tl('b.rack.name') : '?')) + ' · ' + (name || tl('b.rack.macroN', { n: t.index + 1 }));
     }
     case 'selChanVol': return tl('a.au.selVol');
     case 'selChanPan': return tl('a.au.selPan');
@@ -545,8 +562,8 @@ export function targetLabel(p: Project, cat: Catalog | null, t: AutoTarget, para
     case 'fx': {
       const ff = fxOf(p, t.fxId); if (!ff) return t.param;
       const fxn = tName(cat?.types[ff.f.type]?.name ?? ff.f.type);
-      const b = parseBandParam(t.param);
-      const pn = b ? 'Band ' + (b.i + 1) + ' ' + ({ f: 'Freq', g: 'Gain', q: 'Q' })[b.k] : tName(cat?.types[ff.f.type]?.params.find(q => q.id === t.param)?.label ?? t.param);
+      const b = parseBandParam(t.param), ch = parseChainParam(t.param);
+      const pn = ch ? chainLabel(ff.f, ch.id) + ' ' + tl(ch.k === 'v' ? 'b.rack.chainVol' : 'b.rack.chainPan') : b ? 'Band ' + (b.i + 1) + ' ' + ({ f: 'Freq', g: 'Gain', q: 'Q' })[b.k] : tName(cat?.types[ff.f.type]?.params.find(q => q.id === t.param)?.label ?? t.param);
       return tName(ff.m.name) + ' · ' + fxn + ' · ' + pn;
     }
   }
@@ -582,6 +599,7 @@ export function autoValueText(p: Project, cat: Catalog | null, t: AutoTarget, v:
     case 'fx': {
       const b = parseBandParam(t.param);
       if (b) return b.k === 'f' ? hzText(x) : b.k === 'g' ? dbText(x) : 'Q ' + x.toFixed(2);
+      const ch = parseChainParam(t.param); if (ch) return ch.k === 'v' ? volText(x) : panText(x);
       const ff = fxOf(p, t.fxId); const d = ff && cat?.types[ff.f.type]?.params.find(q => q.id === t.param);
       return d ? pFmt(d, x) : Math.round(v * 100) + '%';
     }
@@ -594,9 +612,10 @@ export function autoValueText(p: Project, cat: Catalog | null, t: AutoTarget, v:
  * volume faders take dB, pans −100 (L) … 100 (R).
  */
 export function parseAutoValue(p: Project, cat: Catalog | null, t: AutoTarget, text: string): number | null {
-  const vol = t.kind === 'insertVol' || t.kind === 'trackVol' || t.kind === 'chanVol';
+  const inRack = t.kind === 'fx' ? parseChainParam(t.param)?.k : undefined;
+  const vol = inRack === 'v' || t.kind === 'insertVol' || t.kind === 'trackVol' || t.kind === 'chanVol';
   if (vol && /-?inf|∞/i.test(text)) return 0;
-  const pan = t.kind === 'insertPan' || t.kind === 'chanPan' || t.kind === 'clipPan';
+  const pan = inRack === 'p' || t.kind === 'insertPan' || t.kind === 'chanPan' || t.kind === 'clipPan';
   // a centred pan reads "C" (panText): typing C, centre or center means the middle
   if (pan && /^\s*(c|cent(er|re))\s*$/i.test(text)) return normalize(p, cat, t, 0);
   // a mono width reads "mono" (widthText)

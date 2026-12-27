@@ -18,15 +18,13 @@ impl Engine {
 
     pub(crate) fn snapshot_plugin_states(&self, project: &mut Project) {
         let factory = &self.factory;
-        for m in project.inserts.iter_mut() {
-            for f in m.fx.iter_mut() {
-                if let Some(pl) = f.plugin.as_mut() {
-                    if let Some(st) = factory.state(f.id) {
-                        pl.state = Some(st);
-                    }
+        project.each_fx_mut(|f| {
+            if let Some(pl) = f.plugin.as_mut() {
+                if let Some(st) = factory.state(f.id) {
+                    pl.state = Some(st);
                 }
             }
-        }
+        });
         for ch in project.channels.iter_mut() {
             if let ChannelSrc::Plugin { plugin } = &mut ch.src {
                 if let Some(st) = factory.state(ch.id) {
@@ -86,7 +84,7 @@ impl Engine {
             c.plugin_gen += 1;
             // by id and kind: an id whose kind changed is a different effect, whose processor
             // must be rebuilt, not carried (the builder only skips ids it holds as live)
-            let now: HashMap<Id, FxKind> = c.project.inserts.iter().flat_map(|m| m.fx.iter().map(|f| (f.id, f.kind))).collect();
+            let now: HashMap<Id, FxKind> = c.project.inserts.iter().flat_map(|m| m.all_fx().map(|f| (f.id, f.kind))).collect();
             let stale: Vec<Id> = c.live_fx.iter().filter_map(|(id, k)| (now.get(id) != Some(k)).then_some(*id)).collect();
             for gone in stale {
                 self.factory.release(gone);
@@ -105,30 +103,30 @@ impl Engine {
             c.plugin_lat = hosted;
             c.plugin_side = side;
             c.live_fx = graph.inserts.iter().flat_map(|i| i.fx.iter().map(|s| (s.id, s.kind))).collect();
-            c.sent_params = c.project.inserts.iter().flat_map(|m| m.fx.iter()).map(|f| (f.id, fx_send(f, &c.project))).collect();
+            c.sent_params = c.project.inserts.iter().flat_map(|m| m.all_fx()).map(|f| (f.id, fx_send(f, &c.project))).collect();
             // fresh processors got their maps in `build_graph`; carried ones keep what they had
             let fresh: HashSet<Id> = graph.inserts.iter().flat_map(|i| i.fx.iter()).filter(|s| s.proc.is_some()).map(|s| s.id).collect();
             c.sent_maps.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
-            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()) {
+            for f in c.project.inserts.iter().flat_map(|m| m.all_fx()) {
                 if let (true, Some(m)) = (fresh.contains(&f.id), f.maps.as_ref()) {
                     c.sent_maps.insert(f.id, m.clone());
                 }
             }
             // likewise the suite effects' value sets
             c.sent_suite.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
-            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| f.kind.is_suite() && fresh.contains(&f.id)) {
+            for f in c.project.inserts.iter().flat_map(|m| m.all_fx()).filter(|f| f.kind.is_suite() && fresh.contains(&f.id)) {
                 c.sent_suite.insert(f.id, crate::dsp::suite::studio::values(f, Some(&c.project)));
             }
             // a fresh Forge was built with its Morph B side
             c.sent_morph.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
-            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| fresh.contains(&f.id)) {
+            for f in c.project.inserts.iter().flat_map(|m| m.all_fx()).filter(|f| fresh.contains(&f.id)) {
                 if let Some(b) = crate::dsp::suite::studio::morph_values(f, &c.project) {
                     c.sent_morph.insert(f.id, b);
                 }
             }
             // a fresh device was built in the song's key
             c.sent_song.retain(|id, _| now.contains_key(id) && !fresh.contains(id));
-            for f in c.project.inserts.iter().flat_map(|m| m.fx.iter()).filter(|f| fresh.contains(&f.id)) {
+            for f in c.project.inserts.iter().flat_map(|m| m.all_fx()).filter(|f| fresh.contains(&f.id)) {
                 if let Some(s) = crate::dsp::suite::studio::song_data(f.kind, &c.project) {
                     c.sent_song.insert(f.id, s);
                 }
@@ -152,7 +150,7 @@ impl Engine {
                 .project
                 .inserts
                 .iter()
-                .flat_map(|m| m.fx.iter())
+                .flat_map(|m| m.all_fx())
                 .filter_map(|f| f.maps.as_ref().map(|m| (f.id, m)))
                 .filter(|(id, m)| c.sent_maps.get(id) != Some(*m))
                 .map(|(id, m)| (id, m.clone()))
@@ -309,10 +307,9 @@ impl Engine {
             return Err("the plugin was reloaded again meanwhile; try again".into());
         }
         let project = &mut c.project;
-        let fx = project.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).find(|f| f.id == id);
-        let plugin = match fx {
-            Some(f) => f.plugin.as_mut(),
-            None => project.channels.iter_mut().find(|ch| ch.id == id).and_then(|ch| match &mut ch.src {
+        let plugin = match project.find_fx(id).is_some() {
+            true => project.fx_mut(id).and_then(|f| f.plugin.as_mut()),
+            false => project.channels.iter_mut().find(|ch| ch.id == id).and_then(|ch| match &mut ch.src {
                 ChannelSrc::Plugin { plugin } => Some(plugin),
                 _ => None,
             }),
@@ -453,7 +450,7 @@ fn send_suite(c: &mut Core) {
         .project
         .inserts
         .iter()
-        .flat_map(|m| m.fx.iter())
+        .flat_map(|m| m.all_fx())
         .filter(|f| f.kind.is_suite())
         .map(|f| (f.id, f.kind, crate::dsp::suite::studio::values(f, Some(&c.project))))
         .filter(|(id, _, v)| c.sent_suite.get(id) != Some(v))
@@ -488,7 +485,7 @@ fn send_suite(c: &mut Core) {
         .project
         .inserts
         .iter()
-        .flat_map(|m| m.fx.iter())
+        .flat_map(|m| m.all_fx())
         .filter_map(|f| crate::dsp::suite::studio::song_data(f.kind, &c.project).map(|s| (f.id, s)))
         .filter(|(id, s)| c.sent_song.get(id) != Some(s))
         .collect();
@@ -501,7 +498,7 @@ fn send_suite(c: &mut Core) {
         .project
         .inserts
         .iter()
-        .flat_map(|m| m.fx.iter())
+        .flat_map(|m| m.all_fx())
         .filter_map(|f| crate::dsp::suite::studio::morph_values(f, &c.project).map(|b| (f.id, b)))
         .filter(|(id, b)| c.sent_morph.get(id) != Some(b))
         .collect();
@@ -519,7 +516,7 @@ fn send_mix(c: &mut Core) {
         .project
         .inserts
         .iter()
-        .flat_map(|m| m.fx.iter())
+        .flat_map(|m| m.all_fx())
         .map(|f| (f.id, fx_send(f, &c.project)))
         .filter(|(id, pb)| c.sent_params.get(id) != Some(pb))
         .collect();
@@ -1179,6 +1176,7 @@ fn fx_latency(f: &crate::model::Fx, sr: f32, hosted: &HashMap<Id, usize>, bpm: f
     match f.kind {
         FxKind::Plugin if f.bypass => 0,
         FxKind::Plugin => hosted.get(&f.id).copied().unwrap_or(0),
+        FxKind::Rack => crate::rack::latency(f, |x| fx_latency(x, sr, hosted, bpm)),
         _ => crate::catalog::latency_at(f, sr, bpm),
     }
 }
@@ -1534,12 +1532,13 @@ pub(crate) fn build_graph(
         .inserts
         .iter()
         .map(|m| {
-            m.fx.iter()
+            m.all_fx()
                 .map(|f| {
                     // live by id *and* kind: the audio thread carries the running processor
                     // over only for the same kind (see `Rt::apply`), so a kind change must
-                    // build fresh here, or the slot would sit without a processor
-                    if live.get(&f.id) == Some(&f.kind) {
+                    // build fresh here, or the slot would sit without a processor.
+                    // A rack has no processor of its own (`RackRt` runs its chains)
+                    if live.get(&f.id) == Some(&f.kind) || f.kind == FxKind::Rack {
                         None
                     } else if f.kind == FxKind::Plugin {
                         match factory.create(f.id, f.plugin.as_ref().unwrap(), sr, max_block, live_instances) {
@@ -1594,15 +1593,21 @@ pub(crate) fn build_graph(
         .zip(procs)
         .map(|((m, (id, gain, pan, width, on, eq)), procs)| {
             let k = p.inserts.iter().position(|x| x.id == id).unwrap_or(0);
-            let fx =
-                m.fx.iter()
-                    .zip(procs)
-                    .map(|(f, proc)| {
-                        let params = fx_block(f, p);
-                        FxSlot::new(f.id, f.kind, f.bypass, f.mix.clamp(0.0, 1.0), proc, params, fx_latency(f, sr, hosted, p.bpm))
-                            .with_key(key_of(k, f))
-                    })
-                    .collect();
+            let fx = m
+                .all_fx()
+                .zip(procs)
+                .map(|(f, proc)| {
+                    let params = fx_block(f, p);
+                    let rack = f.rack.as_ref().zip(params).map(|(r, pb)| {
+                        let lat: Vec<usize> =
+                            r.chains.iter().map(|c| c.fx.iter().map(|x| fx_latency(x, sr, hosted, p.bpm)).sum()).collect();
+                        Box::new(crate::rt::RackRt::new(r, &pb, &lat, max_block))
+                    });
+                    FxSlot::new(f.id, f.kind, f.bypass, f.mix.clamp(0.0, 1.0), proc, params, fx_latency(f, sr, hosted, p.bpm))
+                        .with_key(key_of(k, f))
+                        .with_rack(rack)
+                })
+                .collect();
             let sends = order.sends[k].iter().zip(&routes.sends[k]).map(|(&(t, g), &d)| SendRt::new(t, p.inserts[t].id, g, d)).collect();
             InsertRt::new(id, gain, pan, width, on, fx, max_block).with_eq(eq).with_delay(routes.master[k]).with_routing(
                 order.level[k],
@@ -2028,7 +2033,7 @@ pub(crate) fn unfed_inserts(p: &Project) -> Vec<bool> {
     // a sidechain is an input too: an effect listening to another insert (a hosted plugin may play
     // its side input with nothing on its main one) must not be parked while that key can sound
     for (i, m) in p.inserts.iter().enumerate() {
-        if m.fx.iter().any(|f| f.key.is_some() && !f.bypass) {
+        if m.all_fx().any(|f| f.key.is_some() && !f.bypass) {
             feed(Some(i));
         }
     }
@@ -2094,6 +2099,9 @@ pub(super) fn resolve_target(p: &Project, t: &AutoTarget) -> Option<TargetRt> {
                     return None;
                 }
                 TargetRt::Band { fx: *fx_id, band, field }
+            } else if let Some(r) = &f.rack {
+                let (idx, min, max) = crate::rack::chain_param(r, param)?;
+                TargetRt::Param { fx: *fx_id, idx, min, max, log: false }
             } else {
                 // a look-ahead or quality switch moves the effect's latency, which only a rebuilt
                 // graph compensates

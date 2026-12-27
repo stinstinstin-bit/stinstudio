@@ -442,12 +442,15 @@ pub(crate) fn set_project_value(p: &mut Project, target: &AutoTarget, v: f32) ->
             put(&mut c.pan, pan, timeline_d)
         }
         AutoTarget::Mix { fx_id } => {
-            let f = p.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).find(|f| f.id == *fx_id)?;
+            let f = p.fx_mut(*fx_id)?;
             put(&mut f.mix, v, params_d)
         }
         AutoTarget::Fx { fx_id, param } => {
-            let f = p.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).find(|f| f.id == *fx_id)?;
+            let f = p.fx_mut(*fx_id)?;
             match rt_target? {
+                TargetRt::Param { idx, min, max, .. } if f.rack.is_some() => {
+                    f.rack.as_mut().is_some_and(|r| crate::rack::set_chain_param(r, idx, lin(min, max))).then_some(params_d)
+                }
                 TargetRt::Param { idx, min, max, log: is_log, .. } => {
                     let x = if is_log { log(min, max) } else { lin(min, max) } as f64;
                     // an Expanse's Classic voice keeps the old effect's values under their own ids

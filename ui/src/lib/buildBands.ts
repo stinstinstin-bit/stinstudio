@@ -2,6 +2,7 @@
 // band over the bars its build covers, ending at each drop. The drops are what the engine reads
 // (catalog::param_block_for): markers whose name starts with "Drop", or, with none, the end of
 // the loop range. A bar is 4 beats, as the engine counts it.
+import { allFx } from './fxTree';
 import type { Id, Project } from '../api/types';
 
 /** The Length choices, in bars (dsp::build::params::LENGTHS). */
@@ -42,7 +43,7 @@ export function buildBands(p: Pick<Project, 'markers' | 'loop' | 'inserts'>): Bu
   const out: BuildBand[] = [];
   let row = 0;
   for (const ins of p.inserts) {
-    for (const f of ins.fx) {
+    for (const f of allFx(ins)) {
       if (f.type !== 'build' || pick(f.params.mode, 4, 0) !== 0) continue;
       const bars = BUILD_LENGTHS[pick(f.params.length, 6, 3)], down = pick(f.params.dir, 2, 0) === 1;
       const gap = down ? 0 : GAP_BARS[pick(f.params.gap, 4, 2)] * BAR;

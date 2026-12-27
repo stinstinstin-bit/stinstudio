@@ -1,4 +1,6 @@
 import { channelIcon, guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
+import { fxListOf, rackHolding } from '../lib/fxTree';
+import { chainName, groupFx, ungroupFx } from '../state/racks';
 import { StyleMacroChips } from './Styles';
 import { PanelIcon } from '../ui/PanelIcon';
 import { editMark } from '../ui/editMotion';
@@ -23,7 +25,7 @@ import { commit, Gesture, wheelEdit } from '../state/edit';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, noteManualTweak, paramMenu, type Tweak } from '../state/automation';
 import { locateMatches } from '../state/locate';
 import { MiniKnob } from '../ui/Knob';
-import { arrVersion, heardInserts, insName, projVersion, rawOf, S } from '../state/store';
+import { findFx, arrVersion, heardInserts, insName, projVersion, rawOf, S } from '../state/store';
 import { tele } from '../state/telemetry';
 import { detached, openGradient, openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
 import { elementAt, query } from '../ui/surfaces';
@@ -110,7 +112,7 @@ function chainItems(x: number, y: number, m: Insert): MenuItem[] {
 }
 
 function openChainMenu(x: number, y: number, m: Insert) {
-  openMenu(x, y, [{ t: 'title', label: tr('e.fxc.mnTitle', { ins: insName(m) }) }, ...chainItems(x, y, m)], 110);
+  openMenu(x, y, [{ t: 'title', label: tr('e.fxc.mnTitle', { ins: insName(m) }) }, ...(m.fx.some(f => !f.rack) ? [{ t: 'item' as const, label: tr('b.rack.groupAll'), title: tr('b.rack.groupTip'), act: () => { const id = groupFx(m, m.fx.map(f => f.id)); if (id != null) A.openPlug(id); } }, { t: 'sep' as const }] : []), ...chainItems(x, y, m)], 110);
 }
 
 /** Route-to-insert items (FL's "link selected channels"): disabled, saying why, until channels are selected in the Channel Rack. */
@@ -583,27 +585,51 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
   );
 }
 
-/** The mixer strip under a point, other than `from` (an effect drag's target), marked for the drop. */
+/** Where a dragged effect lands: another insert, or a chain of an open effect rack. */
+interface FxDrop { m: Insert; into?: A.IntoChain }
+/** The drop place under a point (not the list effect `held` is in), marked for the drop. */
 let fxTarget: HTMLElement | null = null;
-function fxDropAt(x: number, y: number, from: Id): Insert | null {
-  const el = (elementAt(x, y) as HTMLElement | null)?.closest<HTMLElement>('.strip[data-ins]') ?? null;
-  const m = el ? S.project.inserts.find(i => i.id === Number(el.dataset.ins)) : undefined;
-  const hit = m && m.id !== from ? el : null;
-  if (fxTarget !== hit) { if (fxTarget) delete fxTarget.dataset.fxDrop; fxTarget = hit; if (hit) hit.dataset.fxDrop = '1'; }
-  return hit ? m! : null;
+function fxDropAt(x: number, y: number, from: Id, held?: Id): FxDrop | null {
+  const under = elementAt(x, y) as HTMLElement | null, inRack = held == null ? undefined : rackHolding(S.project.inserts, held);
+  const chain = under?.closest<HTMLElement>('[data-fxchain]') ?? null;
+  let el: HTMLElement | null = null, drop: FxDrop | null = null;
+  if (chain) {
+    const rack = findFx(Number(chain.dataset.fxrack)), id = Number(chain.dataset.fxchain);
+    if (rack && inRack?.chain.id !== id && (held == null || findFx(held)?.f.type !== 'stinRack')) { el = chain; drop = { m: rack.m, into: { rack: rack.f.id, chain: id } }; }
+  } else {
+    // an effect in a rack can also go back to its own insert: its strip, or the list of its effects
+    const strip = under?.closest<HTMLElement>('.strip[data-ins], .fxchain[data-ins]') ?? null;
+    const m = strip ? S.project.inserts.find(i => i.id === Number(strip.dataset.ins)) : undefined;
+    if (m && (m.id !== from || inRack)) { el = strip; drop = { m }; }
+  }
+  if (fxTarget !== el) { if (fxTarget) delete fxTarget.dataset.fxDrop; fxTarget = el; if (el) el.dataset.fxDrop = '1'; }
+  return drop;
 }
 const fxDropEnd = () => { if (fxTarget) delete fxTarget.dataset.fxDrop; fxTarget = null; setU('ghost', null); };
-/** The ghost label of an effect drag over a strip ("Move to Insert 3", Ctrl: "Copy to …"). */
-const fxGhost = (x: number, y: number, m: Insert | null, copy: boolean, color: string) =>
-  setU('ghost', m ? { x: x + 12, y: y + 8, name: tr(copy ? 'c.mix.dropCopy' : 'c.mix.dropMove', { name: insName(m) }), color } : null);
+/** The ghost label of an effect drag over a drop place ("Move to Insert 3", Ctrl: "Copy to …"). */
+const fxGhost = (x: number, y: number, d: FxDrop | null, copy: boolean, color: string) =>
+  setU('ghost', d ? { x: x + 12, y: y + 8, name: tr(copy ? 'c.mix.dropCopy' : 'c.mix.dropMove', { name: d.into ? tr('b.rack.theRack') : insName(d.m) }), color } : null);
 
-async function dropFx(ids: Id[], target: Id, copy: boolean) {
-  if (!await A.moveFxTo(ids, target, copy)) return;
-  const header = query<HTMLElement>(`.strip[data-ins="${target}"] .nmrow`);
+async function dropFx(ids: Id[], d: FxDrop, copy: boolean) {
+  if (!await A.moveFxTo(ids, d.m.id, copy, d.into) || d.into) return;
+  const header = query<HTMLElement>(`.strip[data-ins="${d.m.id}"] .nmrow`);
   if (header) editMark(header, 2, header.clientHeight - 2, Math.max(1, header.clientWidth - 4), 2);
 }
 
-function FxSlot(props: { f: Fx; n: number; insId: Id }) {
+/** The menu of an effect row: what puts it in a rack, or takes it out. */
+function fxSlotMenu(x: number, y: number, f: Fx, m: Insert) {
+  const held = rackHolding(S.project.inserts, f.id), racks = m.fx.filter(r => r.rack && r.id !== held?.rack.id);
+  const items: MenuItem[] = [{ t: 'title', label: A.fxName(f) }, { t: 'item', label: tr('c.mix.fxOpen'), act: () => A.openPlug(f.id) }];
+  if (f.rack) items.push({ t: 'item', label: tr('b.rack.ungroup'), title: tr('b.rack.ungroupTip'), act: () => ungroupFx(f.id) });
+  else if (held) items.push({ t: 'item', label: tr('b.rack.moveOut'), act: () => void A.moveFxTo([f.id], m.id, false) });
+  else items.push({ t: 'item', label: tr('b.rack.group'), title: tr('b.rack.groupTip'), act: () => { const id = groupFx(m, [f.id]); if (id != null) A.openPlug(id); } });
+  if (!f.rack) for (const r of racks) for (const [i, c] of r.rack!.chains.entries())
+    items.push({ t: 'item', label: tr('b.rack.moveInto', { name: chainName(c, i) }), act: () => void A.moveFxTo([f.id], m.id, false, { rack: r.id, chain: c.id }) });
+  items.push({ t: 'sep' }, { t: 'item', label: tr('c.mix.removeFx'), act: () => A.removeFx(f.id) });
+  openMenu(x, y, items, 160);
+}
+
+export function FxSlot(props: { f: Fx; n: number; insId: Id }) {
   const f = () => props.f;
   const info = () => presetInfo(S.catalog, f(), S.project.bpm);
   const mixT = () => ({ kind: 'mix' as const, fxId: f().id });
@@ -618,23 +644,24 @@ function FxSlot(props: { f: Fx; n: number; insId: Id }) {
     const rowH = next ? next.offsetTop - slot.offsetTop || 34 : 34;
     const animate = motionOK();
     const heldRow = () => list.querySelector<HTMLElement>(`[data-motion-fx="${fxId}"]`);
-    const sy = e.clientY, ins0 = S.project.inserts.find(m => m.id === props.insId)!;
-    const i0 = ins0.fx.findIndex(x => x.id === f().id), fxId = f().id;
+    // its insert's effects, or its chain's in a rack
+    const mine = () => { const m = S.project.inserts.find(q => q.id === props.insId); return m && fxListOf(m, fxId); };
+    const sy = e.clientY, fxId = f().id, i0 = mine()?.findIndex(x => x.id === fxId) ?? 0;
     let g: Gesture | null = null;
     setU('fxSel', fxId);
     const sx = e.clientX, color = FXMETA[f().type].color;
-    let moved = false, onto: Insert | null = null, copy = false;
+    let moved = false, onto: FxDrop | null = null, copy = false;
     track(ev => {
       const dy = ev.clientY - sy;
       if (!moved) { if (Math.hypot(ev.clientX - sx, dy) < 4) return; moved = true; setU('fxDrag', fxId); dragCursor('grabbing'); }
       // over another insert's strip: the effect goes there on release; anywhere else it reorders its own chain
       copy = ev.ctrlKey || ev.metaKey;
-      onto = fxDropAt(ev.clientX, ev.clientY, props.insId);
+      onto = fxDropAt(ev.clientX, ev.clientY, props.insId, fxId);
       fxGhost(ev.clientX, ev.clientY, onto, copy, color);
       const held = animate ? heldRow() : null;
       if (onto) { held?.style.removeProperty('translate'); return; }
-      const ins = S.project.inserts.find(m => m.id === props.insId); if (!ins) return;
-      const cur = ins.fx.findIndex(x => x.id === fxId), to = clamp(i0 + Math.round(dy / rowH), 0, ins.fx.length - 1);
+      const rows = mine(); if (!rows) return;
+      const cur = rows.findIndex(x => x.id === fxId), to = clamp(i0 + Math.round(dy / rowH), 0, rows.length - 1);
       if (cur >= 0 && to !== cur) {
         const offsets = new Map<string, number>();
         if (animate) for (const row of list.querySelectorAll<HTMLElement>('[data-motion-fx]')) {
@@ -661,18 +688,19 @@ function FxSlot(props: { f: Fx; n: number; insId: Id }) {
       if (!moved) return A.openPlug(fxId);
       dragCursor(null); setU('fxDrag', null);
       if (g) { g.end(); if (!onto) say(tr('c.mix.fxOrderDone')); }
-      if (onto && ev.type === 'pointerup') void dropFx([fxId], onto.id, copy);
+      if (onto && ev.type === 'pointerup') void dropFx([fxId], onto, copy);
     });
   };
   return (
-    <div data-motion-fx={f().id} class={['slot', { on: U.fxSel === f().id, drag: U.fxDrag === f().id }]} onPointerDown={down} title={tr('c.mix.slotTip')}>
+    <div data-motion-fx={f().id} class={['slot', { on: U.fxSel === f().id, drag: U.fxDrag === f().id }]} onPointerDown={down} title={tr('c.mix.slotTip')}
+      onContextMenu={e => { e.preventDefault(); e.stopPropagation(); const m = S.project.inserts.find(q => q.id === props.insId); if (m) fxSlotMenu(e.clientX, e.clientY, f(), m); }}>
       {/* the row drags by its grip (and anywhere else on it): the order is the signal path */}
       <span class="grip" aria-hidden="true"><svg width="8" height="14" viewBox="0 0 8 14"><g fill="currentColor"><circle cx="2" cy="2" r="1.2" /><circle cx="6" cy="2" r="1.2" /><circle cx="2" cy="7" r="1.2" /><circle cx="6" cy="7" r="1.2" /><circle cx="2" cy="12" r="1.2" /><circle cx="6" cy="12" r="1.2" /></g></svg></span>
       <DeviceIcon d={fxDevice(f())} size={22} dim={f().bypass} />
       <div style={{ flex: 1, 'min-width': 0, display: 'flex', 'flex-direction': 'column', gap: '1px' }}>
         <span class="ell" style={{ font: '500 12px var(--sans)', color: f().bypass ? 'var(--fg4)' : 'var(--fg-hi)' }}>{A.fxName(f())}</span>
         <Show when={S.fxErrors[f().id]} fallback={
-          <span class="ell mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>{f().type === 'plugin' ? (f().plugin?.vendor || PLUGIN_FORMAT_LABEL[f().plugin?.format ?? 'vst3'] || 'Plugin') : tName(info().name) + (info().mod ? ' *' : '')}</span>
+          <span class="ell mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>{f().type === 'plugin' ? (f().plugin?.vendor || PLUGIN_FORMAT_LABEL[f().plugin?.format ?? 'vst3'] || 'Plugin') : f().rack ? tr('b.rack.chainsN', { n: f().rack!.chains.length }) : tName(info().name) + (info().mod ? ' *' : '')}</span>
         }>
           {e => <span class="ell mono" style={{ 'font-size': '10px', color: 'var(--red)' }} title={loadErrorText(e())}>{tr(stoppedReason(e()) ? 'c.mix.pluginStopped' : unsafeReason(e()) ? 'c.mix.pluginUnsafe' : 'c.mix.pluginNotLoaded')}</span>}
         </Show>
@@ -1110,7 +1138,7 @@ function chainDown(e: PointerEvent, ins: Insert) {
   if (e.button !== 0 || !ins.fx.length || (e.target as HTMLElement).closest('button')) return;
   e.preventDefault();
   const sx = e.clientX, sy = e.clientY, ids = ins.fx.map(f => f.id);
-  let moved = false, onto: Insert | null = null, copy = false;
+  let moved = false, onto: FxDrop | null = null, copy = false;
   track(ev => {
     if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
     moved = true;
@@ -1119,7 +1147,7 @@ function chainDown(e: PointerEvent, ins: Insert) {
     fxGhost(ev.clientX, ev.clientY, onto, copy, ins.color);
   }, ev => {
     fxDropEnd();
-    if (moved && onto && ev.type === 'pointerup') void dropFx(ids, onto.id, copy);
+    if (moved && onto && ev.type === 'pointerup') void dropFx(ids, onto, copy);
   }, 'grabbing');
 }
 

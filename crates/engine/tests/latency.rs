@@ -110,6 +110,27 @@ fn monitored_input_is_not_delayed_by_a_rider_on_another_insert() {
 }
 
 #[test]
+fn monitoring_through_an_effect_rack_is_not_delayed_and_its_chains_line_up() {
+    let mut p = armed();
+    let bpm = p.bpm;
+    let mut rack = new_fx(7100, FxKind::Rack, bpm);
+    let chain = |id, fx| wave_engine::rack::FxChain { id, name: String::new(), vol: VOL_UNITY, pan: 0.0, muted: false, fx };
+    rack.rack =
+        Some(wave_engine::rack::FxRack { chains: vec![chain(7101, vec![rider(7000, bpm)]), chain(7102, vec![])], ..Default::default() });
+    add_fx(&mut p, 0, rack);
+    let pdc = rider_latency(&p);
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.set_transport(None, None, None, Some(true));
+    e.play(0.0);
+    let hit = 5000;
+    let mut at = 0;
+    let out = run(&mut rt, &mut at, hit + pdc + 4000, &|f| if f == hit { 0.3 } else { 0.0 });
+    assert_eq!(onset(&out, 0.05), Some(hit), "the singer hears themselves late");
+    assert_eq!(onset(&out[hit + 1..], 0.05), None, "one chain comes late");
+}
+
+#[test]
 fn monitoring_skips_look_ahead_on_its_own_insert_and_playback_stays_aligned() {
     // verse 2 recorded on the track whose insert carries the Rider (Auto-wokal on verse 1):
     // the live voice skips the look-ahead, the track's own clips still line up with the beat

@@ -297,10 +297,12 @@ impl Work<'_> {
         let mut fx = Vec::with_capacity(s.fx.len());
         for (i, f) in s.fx.iter().enumerate() {
             match old.get(i).filter(|o| o.kind == f.kind) {
-                Some(o) => fx.push(Fx { id: o.id, key: o.key, ..f.clone() }),
-                None => {
-                    let nid = self.w.alloc_id();
-                    fx.push(Fx { id: nid, key: None, ..f.clone() });
+                // a rack's effects are their own: it comes in whole, with new ids
+                Some(o) if f.rack.is_none() => fx.push(Fx { id: o.id, key: o.key, ..f.clone() }),
+                _ => {
+                    let mut f = f.clone();
+                    crate::rack::renumber(&mut f, &mut || self.w.alloc_id());
+                    fx.push(f);
                 }
             }
         }
@@ -892,13 +894,13 @@ fn set_target(w: &mut Project, t: &LinkedTarget, v: f64) {
             }
         }
         LinkedTarget::Fx { fx, row, .. } => {
-            if let Some(f) = w.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).find(|f| f.id == *fx) {
+            if let Some(f) = w.fx_mut(*fx) {
                 let table = fx_table(f.kind);
                 put_row(&mut f.params, Some(table), row, v);
             }
         }
         LinkedTarget::FxMix { fx, .. } => {
-            if let Some(f) = w.inserts.iter_mut().flat_map(|m| m.fx.iter_mut()).find(|f| f.id == *fx) {
+            if let Some(f) = w.fx_mut(*fx) {
                 f.mix = v.clamp(0.0, 1.0) as f32;
             }
         }

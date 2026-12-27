@@ -95,7 +95,7 @@ export interface UiState {
   openingProject: boolean;
   vstPicker: { insId: Id } | null;
   /** add-effect picker, anchored at (x, y) (−1 = centred) */
-  fxPicker: { insId: Id; x: number; y: number } | null;
+  fxPicker: { insId: Id; x: number; y: number; into?: { rack: Id; chain: Id } } | null;
   /** "Load FX chain preset" list for an insert, opened at x/y. */
   fxChainWin: { insId: Id; x: number; y: number } | null;
   /** The Style window (Styles): its tab, the Style picked, a drafted Style not yet saved. */

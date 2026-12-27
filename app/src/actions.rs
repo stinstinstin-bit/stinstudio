@@ -1361,7 +1361,7 @@ pub fn plugin_isolation(app: &dyn Host, who: PluginWho, isolated: Option<bool>) 
     app.ensure_live_plugins();
     let same = |p: &PluginRef| plugins.same_plugin(p, &plugin);
     let project = app.engine().project();
-    let fx = project.inserts.iter().flat_map(|m| &m.fx).filter(|f| f.plugin.as_ref().is_some_and(same)).map(|f| f.id);
+    let fx = project.all_fx().filter(|f| f.plugin.as_ref().is_some_and(same)).map(|f| f.id);
     let channels = project.channels.iter().filter(|c| c.plugin().is_some_and(same)).map(|c| c.id);
     for id in fx.chain(channels).collect::<Vec<_>>() {
         // the choice is in effect either way: a slot whose new instance does not start shows
@@ -1423,6 +1423,7 @@ pub fn plugin_add(app: &dyn Host, insert_id: u64, format: &str, path: &str, cid:
         original: None,
         morph: None,
         curve: None,
+        rack: None,
         key: None,
     };
     let rev = app.engine().apply(&[Op::PutFx { insert_id, fx, index }], false, None).map_err(|e| e.to_string())?;
@@ -2409,10 +2410,15 @@ pub fn context(app: &dyn Host, full: bool) -> Value {
         "inserts": p.inserts.iter().map(|m| json!({
             "id": m.id, "name": m.name, "volume": db(m.vol), "pan": m.pan, "muted": m.muted, "solo": m.solo,
             "toMaster": m.master, "sends": m.sends.iter().map(|s| json!({"to": s.to, "gain": s.gain})).collect::<Vec<_>>(),
-            "fx": m.fx.iter().map(|f| json!({
+            "fx": m.all_fx().map(|f| json!({
                 "id": f.id, "type": f.kind, "name": f.plugin.as_ref().map(|x| x.name.clone()).unwrap_or_else(|| catalog::type_name(f.kind).into()),
                 "bypass": f.bypass, "preset": f.preset.and_then(|i| catalog::presets(f.kind).get(i as usize).map(|p| p.name)),
                 "params": f.params, "error": st.fx_errors.get(&f.id), "key": f.key,
+                // an effect inside a rack names it; a rack lists its chains
+                "inRack": wave_engine::rack::parent_of(p, f.id),
+                "chains": f.rack.as_ref().map(|r| r.chains.iter().map(|c| json!({
+                    "id": c.id, "name": c.name, "volume": db(c.vol), "pan": c.pan, "muted": c.muted, "fx": c.fx.iter().map(|x| x.id).collect::<Vec<_>>(),
+                })).collect::<Vec<_>>()),
                 // a hosted plugin whose loaded instance has a sidechain input (`sidechain --fx`)
                 "sidechainInput": (f.kind == FxKind::Plugin).then(|| st.fx_sidechain.contains(&f.id)),
             })).collect::<Vec<_>>(),

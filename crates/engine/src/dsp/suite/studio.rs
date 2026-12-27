@@ -1000,6 +1000,7 @@ pub fn upgrade(old: &Fx) -> Option<Fx> {
         original: Some(Box::new(original)),
         morph: None,
         curve: None,
+        rack: None,
     })
 }
 

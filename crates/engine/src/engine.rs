@@ -1357,10 +1357,12 @@ impl Engine {
     pub fn apply_labeled(&self, ops: &[Op], transient: bool, if_revision: Option<u64>, label: Option<&str>) -> Result<u64, EngineError> {
         let added: Vec<(Id, &PluginRef, bool)> = ops
             .iter()
-            .filter_map(|op| match op {
-                Op::PutFx { fx, .. } => fx.plugin.as_ref().map(|p| (fx.id, p, false)),
-                Op::PutChannel { channel, .. } => channel.plugin().map(|p| (channel.id, p, true)),
-                _ => None,
+            .flat_map(|op| match op {
+                Op::PutFx { fx, .. } => {
+                    std::iter::once(fx).chain(fx.inner()).filter_map(|f| f.plugin.as_ref().map(|p| (f.id, p, false))).collect::<Vec<_>>()
+                }
+                Op::PutChannel { channel, .. } => channel.plugin().map(|p| (channel.id, p, true)).into_iter().collect(),
+                _ => vec![],
             })
             .collect();
         if !added.is_empty() {
@@ -1371,7 +1373,7 @@ impl Engine {
 
     /// [`PluginFactory::vet`] for every hosted plugin of `p` (outside the lock).
     fn vet_project(&self, p: &Project) {
-        let fx = p.inserts.iter().flat_map(|m| m.fx.iter()).filter_map(|f| f.plugin.as_ref().map(|p| (f.id, p, false)));
+        let fx = p.inserts.iter().flat_map(|m| m.all_fx()).filter_map(|f| f.plugin.as_ref().map(|p| (f.id, p, false)));
         let inst = p.channels.iter().filter_map(|c| c.plugin().map(|p| (c.id, p, true)));
         let all: Vec<(Id, &PluginRef, bool)> = fx.chain(inst).collect();
         if !all.is_empty() {
@@ -2419,9 +2421,7 @@ impl Engine {
                     .watch
                     .iter()
                     .map(|id| {
-                        crate::analysis::Detail::of(
-                            c.project.inserts.iter().flat_map(|m| m.fx.iter()).find(|f| f.id == *id).map(|f| f.kind),
-                        )
+                        crate::analysis::Detail::of(c.project.inserts.iter().flat_map(|m| m.all_fx()).find(|f| f.id == *id).map(|f| f.kind))
                     })
                     .collect();
                 Some(w.analyzer.analyze(&c_watch(&c.watch), &detail, &shared))

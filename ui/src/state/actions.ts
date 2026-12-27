@@ -1,4 +1,6 @@
 // Commands shared by the toolbar, keyboard, menus and views.
+import { fxChainsOp, newFxChain } from './racks';
+import { allFx, rackHolding, renumberFx } from '../lib/fxTree';
 import { coverSavedTo } from '../lib/exportCover';
 import { newProjectIdentity, projectId as projectInstanceId, projectSavedTo, recheckProjectKey } from './keySuggest';
 import { setKeyOp } from './songKey';
@@ -1111,7 +1113,7 @@ export function moveInsertTo(id: Id, to: number): boolean {
 }
 export function removeInsert(id: Id) {
   const m = S.project.inserts.find(x => x.id === id);
-  m?.fx.forEach(f => closePlug(f.id));
+  if (m) allFx(m).forEach(f => closePlug(f.id));
   commit([{ op: 'removeInsert', id }], t('d.act.op.delinsert'));
   if (U.mixSel === id) setU({ mixSel: 0, fxSel: null });
 }
@@ -1121,11 +1123,19 @@ export function fxOp(fx: Fx, insId?: Id): Op {
   const ins = insId ?? findFx(fx.id)?.m.id ?? 0;
   return { op: 'putFx', insertId: ins, fx: plain(fx) };
 }
-export function addFx(insId: Id, type: AnyBuiltinKind, preset?: number) {
+/** A chain of an effect rack that an effect goes into, instead of onto the insert itself. */
+export interface IntoChain { rack: Id; chain: Id }
+/** The op that puts new effects at the end of an insert, or of a rack's chain on it. */
+function appendFx(insId: Id, list: Fx[], into?: IntoChain): Op[] {
+  if (!into) return list.map(fx => ({ op: 'putFx', insertId: insId, fx }));
+  return fxChainsOp(into.rack, chains => chains.map(c => (c.id === into.chain ? { ...c, fx: [...c.fx, ...list] } : c)));
+}
+export function addFx(insId: Id, type: AnyBuiltinKind, preset?: number, into?: IntoChain) {
   if (!S.catalog) return;
   let f = newFx(S.catalog, allocId(), type, S.project.bpm);
   if (preset != null && preset > 0 && presetList(S.catalog, type)[preset]) f = loadPresetFx(S.catalog, f, preset, S.project.bpm);
-  commit([{ op: 'putFx', insertId: insId, fx: f }], t('d.act.op.addfx'));
+  if (type === 'stinRack') { if (into) { say(t('b.rack.noNest')); return; } f.rack = { chains: [newFxChain()] }; }
+  commit(appendFx(insId, [f], into), t('d.act.op.addfx'));
   setU({ mixSel: insId, fxSel: f.id });
   openPlug(f.id);
   const pr = presetList(S.catalog, type)[preset ?? 0];
@@ -1134,10 +1144,10 @@ export function addFx(insId: Id, type: AnyBuiltinKind, preset?: number) {
   if (type === 'master' && S.project.clips.length) void masterListen(f.id);
 }
 /** Put a scanned plugin on an insert. One that cannot run here (`unsupported`) is refused with its reason. */
-export function addPlugin(insId: Id, info: PluginInfo): boolean {
+export function addPlugin(insId: Id, info: PluginInfo, into?: IntoChain): boolean {
   if (info.unsupported) { say(t('d.act.pluginUnsupported', { name: info.name, why: info.unsupported })); return false; }
   const f: Fx = { id: allocId(), type: 'plugin', bypass: false, preset: null, params: {}, plugin: { format: info.format, path: info.path, cid: info.cid, name: info.name, vendor: info.vendor } };
-  commit([{ op: 'putFx', insertId: insId, fx: f }], t('d.act.op.addplugin', { format: PLUGIN_FORMAT_LABEL[info.format] }));
+  commit(appendFx(insId, [f], into), t('d.act.op.addplugin', { format: PLUGIN_FORMAT_LABEL[info.format] }));
   setU({ mixSel: insId, fxSel: f.id });
   openPlug(f.id);
   say(t('d.act.added', { name: info.name }));
@@ -1148,28 +1158,42 @@ export function addPlugin(insId: Id, info: PluginInfo): boolean {
  * instance, its automation and an open window go with it — or, with `copy`, copied there (a hosted
  * plugin with its current sound). One undo step.
  */
-export async function moveFxTo(fxIds: Id[], toIns: Id, copy: boolean) {
+export async function moveFxTo(fxIds: Id[], toIns: Id, copy: boolean, into?: IntoChain) {
   const target = S.project.inserts.find(m => m.id === toIns); if (!target) return;
-  const list = fxIds.map(id => findFx(id)).filter((x): x is NonNullable<typeof x> => !!x && (copy || x.m.id !== toIns));
+  const from = (id: Id) => rackHolding(S.project.inserts, id);
+  const stays = (id: Id, m: Insert) => (into ? from(id)?.chain.id === into.chain : m.id === toIns && !from(id));
+  const list = fxIds.map(id => findFx(id)).filter((x): x is NonNullable<typeof x> => !!x && (copy || !stays(x.f.id, x.m)));
   if (!list.length) return;
+  if (into && list.some(x => x.f.type === 'stinRack')) { say(t('b.rack.noNest')); return; }
   const ops: Op[] = [];
   // a sidechain goes along while the target can listen to it (not to itself, no loop)
-  const keyed = (fx: Fx): Fx => { if (fx.key != null && keyError(S.project, toIns, fx)) delete fx.key; return fx; };
+  const keyed = (fx: Fx): Fx => { for (const f of allFx({ fx: [fx] })) if (f.key != null && keyError(S.project, toIns, f)) delete f.key; return fx; };
+  const moved: Fx[] = [];
   for (const { f } of list) {
-    if (!copy) { ops.push({ op: 'removeFx', fxId: f.id }, { op: 'putFx', insertId: toIns, fx: keyed(plain(f)) }); continue; }
-    let fx: Fx = keyed({ ...plain(f), id: allocId() });
-    if (fx.type === 'plugin' && fx.plugin && !S.fxErrors[f.id]) {
-      try { fx = { ...fx, plugin: { ...fx.plugin, state: await be().pluginState(f.id) } }; } catch (e) { console.warn(e); }
+    if (!copy) { ops.push({ op: 'removeFx', fxId: f.id }); moved.push(keyed(plain(f))); continue; }
+    // the plugins' sounds first: they are asked for by the ids the copies do not have
+    const src = plain(f);
+    for (const x of allFx({ fx: [src] })) if (x.type === 'plugin' && x.plugin && !S.fxErrors[x.id]) {
+      try { x.plugin = { ...x.plugin, state: await be().pluginState(x.id) }; } catch (e) { console.warn(e); }
     }
-    ops.push({ op: 'putFx', insertId: toIns, fx });
+    moved.push(keyed(renumberFx(src, allocId)));
   }
+  if (into) {
+    // the rack as it is once the moved effects have left it
+    const gone = new Set(copy ? [] : list.map(x => x.f.id));
+    ops.push(...fxChainsOp(into.rack, chains => chains.map(c => {
+      const kept = c.fx.filter(x => !gone.has(x.id));
+      return { ...c, fx: c.id === into.chain ? [...kept, ...moved] : kept };
+    })));
+  } else ops.push(...moved.map((fx): Op => ({ op: 'putFx', insertId: toIns, fx })));
   const one = list.length === 1 ? fxName(list[0].f) : t('d.act.fxN', { n: list.length });
   commit(ops, t(copy ? 'd.act.op.copyfx' : 'd.act.op.movefx'));
-  setU({ mixSel: toIns, fxSel: copy ? (ops[ops.length - 1] as { fx: Fx }).fx.id : list[list.length - 1].f.id });
-  say(t(copy ? 'd.act.fxCopied' : 'd.act.fxMoved', { name: one, to: insName(target) }));
+  setU({ mixSel: toIns, fxSel: moved[moved.length - 1].id });
+  say(t(copy ? 'd.act.fxCopied' : 'd.act.fxMoved', { name: one, to: into ? t('b.rack.theRack') : insName(target) }));
   return true;
 }
 export function removeFx(fxId: Id) {
+  for (const f of allFx({ fx: [findFx(fxId)?.f].filter(f => !!f) as Fx[] })) closePlug(f.id);
   closePlug(fxId);
   commit([{ op: 'removeFx', fxId }], t('d.act.op.delfx'));
   if (U.fxSel === fxId) setU('fxSel', null);
@@ -1192,10 +1216,11 @@ export function restoreFx(fxId: Id) {
 
 export function swapFxType(fxId: Id, type: AnyBuiltinKind) {
   const ff = findFx(fxId); if (!ff || !S.catalog || ff.f.type === type) return;
-  const idx = ff.m.fx.findIndex(f => f.id === fxId);
+  const idx = ff.m.fx.findIndex(f => f.id === fxId), held = rackHolding(S.project.inserts, fxId);
   const f = newFx(S.catalog, allocId(), type, S.project.bpm);
   f.bypass = ff.f.bypass;
-  commit([{ op: 'removeFx', fxId }, { op: 'putFx', insertId: ff.m.id, fx: f, index: idx }], t('d.act.op.comptype'));
+  commit(held ? fxChainsOp(held.rack.id, chains => chains.map(c => ({ ...c, fx: c.fx.map(x => (x.id === fxId ? f : x)) })))
+    : [{ op: 'removeFx', fxId }, { op: 'putFx', insertId: ff.m.id, fx: f, index: idx }], t('d.act.op.comptype'));
   closePlug(fxId); openPlug(f.id);
   say(t('d.act.defaults', { name: tName(S.catalog.types[type]?.name ?? type) }));
 }
@@ -1225,7 +1250,7 @@ export function stepPreset(fxId: Id, d: number) {
 
 // ---------- windows ----------
 /** Default window width per effect type (the window opens at it, narrower on a small screen). `null` = the generic 580 px on purpose. Exhaustive over `Fx['type']`, so a new effect has to decide this. */
-export const PLUG_W: Record<Fx['type'], number | null> = { eq: 780, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, vocoder: 840, rider: null, half: 760, warp: 820, pump: 600, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, build: 920, forge: 940, expanse: 940, lens: 940, contour: 940, grip: 940, carve: 940, crest: 940, gyre: 940, lyric: 940, grove: 940, master: 860, analyzer: 900, chords: 900, keystone: 900, plugin: 640 };
+export const PLUG_W: Record<Fx['type'], number | null> = { eq: 780, comp: null, sat: null, delay: 760, reverb: 700, limit: null, fet: 700, deess: 680, tune: 800, denoise: 640, voice: 700, vocoder: 840, rider: null, half: 760, warp: 820, pump: 600, chorus: 700, phaser: 700, gate: 720, filter: 760, stereo: 660, multiband: 720, patina: 900, bloom: 1120, build: 920, forge: 940, expanse: 940, lens: 940, contour: 940, grip: 940, carve: 940, crest: 940, gyre: 940, lyric: 940, grove: 940, stinRack: 780, master: 860, analyzer: 900, chords: 900, keystone: 900, plugin: 640 };
 /** Open (or bring to front) an effect window. The newest/most recently focused window is always on top. */
 /** Playlist to the front: floating windows go behind it (they keep their place and state); docked panels stay. */
 /** F5 / a click on the Playlist: every floating window steps aside (effects, pattern windows, the sample, channel and pitch editors). */
@@ -1385,7 +1410,7 @@ export function applyKeyToTune(root: number, minor: boolean, targetFxId?: Id | '
   const scale = minor ? 2 : 1;
   const ops: Op[] = [];
   for (const ins of S.project.inserts) {
-    for (const f of ins.fx) {
+    for (const f of allFx(ins)) {
       if (f.type !== 'tune') continue;
       if (targetFxId != null && targetFxId !== 'all' && f.id !== targetFxId) continue;
       ops.push(fxOp({ ...plain(f), params: { ...plain(f.params), key: root, scale } }, ins.id));

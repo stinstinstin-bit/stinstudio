@@ -16,7 +16,8 @@ import { chopOf, withChop, withoutPartOut } from './chop';
 import { applyPatternOp, copyPattern, barOf, checkChannelLoops, fitAutoLoops, fitLenIn as fitPatternLenIn, followPatternLength, PatternOpError } from './pattern';
 import { applyTransform } from './transforms';
 import { applyTuneEdit } from './pitch';
-import { drivenError, settleRacks } from './stinRack';
+import { allFx, fxListOf, innerFx } from './fxTree';
+import { drivenError, fxRackError, settleRacks } from './stinRack';
 
 export class OpError extends Error {}
 
@@ -197,6 +198,22 @@ export function applySessionOp(p: Project, op: SessionOp): void {
   tidySession(p);
 }
 
+/** What makes the engine refuse an effect whatever it is in (ops.rs `validate_fx`, `validate_key`). */
+function checkFx(p: Project, insertId: Id, fx: Fx): void {
+  if (fx.type === 'eq' && (!fx.bands || fx.bands.length > MAX_BANDS)) throw new OpError(`an EQ has 0..${MAX_BANDS} bands`);
+  if (fx.type === 'plugin' && !fx.plugin) throw new OpError('a plugin slot needs `plugin`');
+  if (fx.type === 'warp' && !fx.maps) throw new OpError('a Warp needs `maps` (see fx_catalog().warp for the factory slots)');
+  if (fx.type !== 'warp' && fx.maps) throw new OpError('only a Warp has `maps`');
+  for (const [k, v] of Object.entries(fx.params)) if (!isFinite(v)) throw new OpError(`parameter ${k} is not a number`);
+  const keyWhy = keyError(p, insertId, fx);
+  if (keyWhy) throw new OpError(keyWhy);
+}
+/** The next free id is past an effect's own and those of all it holds. */
+function bumpFx(p: Project, f: Fx): void {
+  bump(p, f.id);
+  for (const c of f.rack?.chains ?? []) { bump(p, c.id); for (const x of c.fx) bump(p, x.id); }
+}
+
 export function applyOp(p: Project, op: Op): void {
   switch (op.op) {
     case 'putClips': {
@@ -241,8 +258,9 @@ export function applyOp(p: Project, op: Op): void {
       if (i >= 0) p.inserts[i] = { ...structuredClone(op.insert), fx: p.inserts[i].fx };
       else {
         const m = structuredClone(op.insert);
-        for (const f of m.fx) bump(p, f.id);
+        for (const f of m.fx) bumpFx(p, f);
         m.fx = m.fx.filter(f => f.type !== 'plugin');
+        for (const f of m.fx) for (const c of f.rack?.chains ?? []) c.fx = c.fx.filter(x => x.type !== 'plugin');
         p.inserts.push(m);
       }
       return;
@@ -264,7 +282,7 @@ export function applyOp(p: Project, op: Op): void {
       p.inserts = p.inserts.filter(m => m.id !== op.id);
       forgetInsert(p, op.id);
       // sidechains from it fall back to their own signal; ignored pairs with it go
-      for (const f of p.inserts.flatMap(m => m.fx)) if (f.key === op.id) delete f.key;
+      for (const f of p.inserts.flatMap(allFx)) if (f.key === op.id) delete f.key;
       if (p.maskIgnore) { p.maskIgnore = p.maskIgnore.filter(q => q[0] !== op.id && q[1] !== op.id); if (!p.maskIgnore.length) delete p.maskIgnore; }
       for (const t of p.tracks) if (t.insert === op.id) t.insert = 0;
       // a Grove listening to it hears nothing again (the engine omits `input`)
@@ -286,44 +304,41 @@ export function applyOp(p: Project, op: Op): void {
     }
     case 'putFx': {
       const fx = op.fx;
-      if (fx.type === 'eq' && (!fx.bands || fx.bands.length > MAX_BANDS)) throw new OpError(`an EQ has 0..${MAX_BANDS} bands`);
-      if (fx.type === 'plugin' && !fx.plugin) throw new OpError('a plugin slot needs `plugin`');
-      if (fx.type === 'warp' && !fx.maps) throw new OpError('a Warp needs `maps` (see fx_catalog().warp for the factory slots)');
-      if (fx.type !== 'warp' && fx.maps) throw new OpError('only a Warp has `maps`');
-      for (const [k, v] of Object.entries(fx.params)) if (!isFinite(v)) throw new OpError(`parameter ${k} is not a number`);
-      const keyWhy = keyError(p, op.insertId, fx);
-      if (keyWhy) throw new OpError(keyWhy);
+      for (const f of [fx, ...innerFx(fx)]) checkFx(p, op.insertId, f);
+      const rackWhy = fxRackError(p, fx);
+      if (rackWhy) throw new OpError(rackWhy);
       for (const m of p.inserts) {
-        const j = m.fx.findIndex(f => f.id === fx.id);
-        if (j < 0) continue;
-        const old = m.fx[j];
+        const list = fxListOf(m, fx.id);
+        if (!list) continue;
+        const j = list.findIndex(f => f.id === fx.id), old = list[j];
         if (m.id !== op.insertId || old.type !== fx.type) throw new OpError(`effect ${fx.id} cannot change insert or type; remove and add it`);
         const ident = (f: Fx) => [f.plugin?.format ?? '', f.plugin?.path ?? '', f.plugin?.cid ?? ''].join('\n');
         if (ident(old) !== ident(fx)) throw new OpError('a plugin slot cannot swap its plugin; remove and add it');
-        m.fx[j] = structuredClone(fx);
+        list[j] = structuredClone(fx);
+        bumpFx(p, fx);
         return;
       }
       const m = p.inserts.find(x => x.id === op.insertId);
       if (!m) throw new OpError(`no insert with id ${op.insertId}`);
       const at = Math.min(op.index ?? m.fx.length, m.fx.length);
       m.fx.splice(at, 0, structuredClone(fx));
-      bump(p, fx.id);
+      bumpFx(p, fx);
       return;
     }
     case 'removeFx': {
-      let found = false;
-      for (const m of p.inserts) { const n = m.fx.length; m.fx = m.fx.filter(f => f.id !== op.fxId); found ||= m.fx.length !== n; }
-      if (!found) throw new OpError(`no effect with id ${op.fxId}`);
+      const list = p.inserts.map(m => fxListOf(m, op.fxId)).find(l => l);
+      if (!list) throw new OpError(`no effect with id ${op.fxId}`);
+      list.splice(list.findIndex(f => f.id === op.fxId), 1);
       return;
     }
     case 'restoreFx': {
       // ops.rs RestoreFx (dsp/suite/studio.rs `restore`, `restore_automation`)
-      const m = p.inserts.find(x => x.fx.some(f => f.id === op.fxId));
-      if (!m) throw new OpError(`no effect with id ${op.fxId}`);
-      const i = m.fx.findIndex(f => f.id === op.fxId), back = restoredFx(m.fx[i]);
+      const list = p.inserts.map(m => fxListOf(m, op.fxId)).find(l => l);
+      if (!list) throw new OpError(`no effect with id ${op.fxId}`);
+      const i = list.findIndex(f => f.id === op.fxId), back = restoredFx(list[i]);
       if (!back) throw new OpError(`effect ${op.fxId} has no original to restore`);
       restoreTargets(p.automations ?? [], op.fxId, back.type);
-      m.fx[i] = back;
+      list[i] = back;
       return;
     }
     case 'pulseKit': {
@@ -376,11 +391,11 @@ export function applyOp(p: Project, op: Op): void {
       return;
     }
     case 'moveFx': {
-      const m = p.inserts.find(x => x.fx.some(f => f.id === op.fxId));
-      if (!m) throw new OpError(`no effect with id ${op.fxId}`);
-      const from = m.fx.findIndex(f => f.id === op.fxId);
-      const [f] = m.fx.splice(from, 1);
-      m.fx.splice(Math.min(op.to, m.fx.length), 0, f);
+      const list = p.inserts.map(m => fxListOf(m, op.fxId)).find(l => l);
+      if (!list) throw new OpError(`no effect with id ${op.fxId}`);
+      const from = list.findIndex(f => f.id === op.fxId);
+      const [f] = list.splice(from, 1);
+      list.splice(Math.min(op.to, list.length), 0, f);
       return;
     }
     case 'putPattern': case 'putChannel': case 'removeChannel': {

@@ -32,7 +32,7 @@ const DESC: Record<BuiltinKind, TranslationKey> = {
   filter: 'c.picker.desc.filter', fet: 'c.picker.desc.fet', sat: 'c.picker.desc.sat', delay: 'c.picker.desc.delay',
   half: 'c.picker.desc.half', warp: 'c.picker.desc.warp', pump: 'c.picker.desc.pump', chorus: 'c.picker.desc.chorus', phaser: 'c.picker.desc.phaser',
   stereo: 'c.picker.desc.stereo', multiband: 'c.picker.desc.multiband', patina: 'c.picker.desc.patina', bloom: 'c.picker.desc.bloom', build: 'c.picker.desc.build', forge: 'c.picker.desc.forge', contour: 'c.picker.desc.contour', grip: 'c.picker.desc.grip', carve: 'c.picker.desc.carve', crest: 'c.picker.desc.crest', gyre: 'c.picker.desc.gyre', grove: 'c.picker.desc.grove', lyric: 'c.picker.desc.lyric', expanse: 'c.picker.desc.expanse', lens: 'c.picker.desc.lens',
-  master: 'c.picker.desc.master', analyzer: 'c.picker.desc.analyzer', chords: 'c.picker.desc.chords', keystone: 'c.picker.desc.keystone', reverb: 'c.picker.desc.reverb', limit: 'c.picker.desc.limit',
+  master: 'c.picker.desc.master', analyzer: 'c.picker.desc.analyzer', chords: 'c.picker.desc.chords', keystone: 'c.picker.desc.keystone', stinRack: 'c.picker.desc.stinRack', reverb: 'c.picker.desc.reverb', limit: 'c.picker.desc.limit',
 };
 
 /** Describing words people search by, translated (the plugin names they stand in for are `FX_ALIASES`). */
@@ -41,7 +41,7 @@ const KW: Record<BuiltinKind, TranslationKey> = {
   eq: 'c.picker.kw.eq', deess: 'c.picker.kw.deess', rider: 'c.picker.kw.rider', comp: 'c.picker.kw.comp', gate: 'c.picker.kw.gate', filter: 'c.picker.kw.filter',
   fet: 'c.picker.kw.fet', sat: 'c.picker.kw.sat', delay: 'c.picker.kw.delay', half: 'c.picker.kw.half', warp: 'c.picker.kw.warp', pump: 'c.picker.kw.pump',
   chorus: 'c.picker.kw.chorus', phaser: 'c.picker.kw.phaser',
-  stereo: 'c.picker.kw.stereo', multiband: 'c.picker.kw.multiband', patina: 'c.picker.kw.patina', bloom: 'c.picker.kw.bloom', build: 'c.picker.kw.build', forge: 'c.picker.kw.forge', contour: 'c.picker.kw.contour', grip: 'c.picker.kw.grip', carve: 'c.picker.kw.carve', crest: 'c.picker.kw.crest', gyre: 'c.picker.kw.gyre', grove: 'c.picker.kw.grove', lyric: 'c.picker.kw.lyric', expanse: 'c.picker.kw.expanse', lens: 'c.picker.kw.lens', master: 'c.picker.kw.master', analyzer: 'c.picker.kw.analyzer', chords: 'c.picker.kw.chords', keystone: 'c.picker.kw.keystone',
+  stereo: 'c.picker.kw.stereo', multiband: 'c.picker.kw.multiband', patina: 'c.picker.kw.patina', bloom: 'c.picker.kw.bloom', build: 'c.picker.kw.build', forge: 'c.picker.kw.forge', contour: 'c.picker.kw.contour', grip: 'c.picker.kw.grip', carve: 'c.picker.kw.carve', crest: 'c.picker.kw.crest', gyre: 'c.picker.kw.gyre', grove: 'c.picker.kw.grove', lyric: 'c.picker.kw.lyric', expanse: 'c.picker.kw.expanse', lens: 'c.picker.kw.lens', master: 'c.picker.kw.master', analyzer: 'c.picker.kw.analyzer', chords: 'c.picker.kw.chords', keystone: 'c.picker.kw.keystone', stinRack: 'c.picker.kw.stinRack',
   reverb: 'c.picker.kw.reverb', limit: 'c.picker.kw.limit',
 };
 
@@ -55,6 +55,7 @@ const GROUPS: { label: TranslationKey; types: BuiltinKind[] }[] = [
   { label: 'c.picker.cat.repair', types: ['denoise'] },
   { label: 'c.picker.cat.image', types: ['lens', 'stereo', 'analyzer'] },
   { label: 'c.picker.cat.learn', types: ['keystone'] },
+  { label: 'c.picker.cat.rack', types: ['stinRack'] },
 ];
 
 const SOUND_LABEL: Record<Exclude<Sound, 'other'>, TranslationKey> = {
@@ -109,20 +110,20 @@ const presetsOf = (t: BuiltinKind) => {
   return t === 'comp' ? [...one('comp'), ...one('fet').map(p => ({ ...p, name: 'FET · ' + p.name }))] : one(t);
 };
 
-/** Opens the picker for an insert, anchored at (x, y) — or centred when no point is given (F8). */
-export function openFxPicker(insId: Id, x?: number, y?: number) {
-  setU('fxPicker', { insId, x: x ?? -1, y: y ?? -1 });
+/** Opens the picker for an insert (or a chain of a rack on it), anchored at (x, y) — or centred when no point is given (F8). */
+export function openFxPicker(insId: Id, x?: number, y?: number, into?: A.IntoChain) {
+  setU('fxPicker', { insId, x: x ?? -1, y: y ?? -1, into });
 }
 
 export function FxPickerHost() {
-  return <Show when={U.fxPicker}>{p => <DialogBoundary name={tr('d.ui.pn.fxPicker')} close={() => setU('fxPicker', null)}><FxPicker insId={p().insId} /></DialogBoundary>}</Show>;
+  return <Show when={U.fxPicker}>{p => <DialogBoundary name={tr('d.ui.pn.fxPicker')} close={() => setU('fxPicker', null)}><FxPicker insId={p().insId} into={p().into} /></DialogBoundary>}</Show>;
 }
 
 const W = 880, H = 560;
 /** Presets shown in search results at most (the effect's full list is in the preset column). */
 const MAX_PRESET_HITS = 8;
 
-function FxPicker(props: { insId: Id }) {
+function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
   const [q, setQ] = createSignal('');
   const [focus, setFocus] = createSignal(0);
   const [presetFocus, setPresetFocus] = createSignal(-1); // -1: the list has the keyboard
@@ -134,7 +135,7 @@ function FxPicker(props: { insId: Id }) {
   const insName = () => { const m = ins(); return m ? (m.id === 0 ? 'Master' : m.name) : ''; };
   const sound = createMemo(() => insertSound(S.project, props.insId));
 
-  const builtins = createMemo<Entry[]>(() => FX_ORDER.filter(t => t !== 'fet' && S.catalog?.types[t]).map(t => ({
+  const builtins = createMemo<Entry[]>(() => FX_ORDER.filter(t => t !== 'fet' && !(t === 'stinRack' && props.into) && S.catalog?.types[t]).map(t => ({
     key: t, builtin: t, name: t === 'comp' ? tr('c.picker.compressor') : tName(S.catalog!.types[t]!.name), desc: DESC[t] ? tr(DESC[t]) : tr(FXMETA[t].tag),
   })));
   const plugins = createMemo<Entry[]>(() => (pluginScan()?.plugins ?? []).map(p => ({
@@ -190,9 +191,10 @@ function FxPicker(props: { insId: Id }) {
 
   const add = (e: Entry | undefined, preset?: number, to = props.insId) => {
     if (!e) return;
+    const into = to === props.insId ? props.into : undefined; // dragged onto another strip: onto that insert
     if (e.tool === 'notebook') { openNotebook(); close(); return; }
-    if (e.builtin) { const p = preset != null ? presetCache().get(e.builtin)?.[preset] : undefined; A.addFx(to, p?.type ?? e.builtin, p?.idx); }
-    else if (e.plugin) { if (!A.addPlugin(to, e.plugin)) return; }
+    if (e.builtin) { const p = preset != null ? presetCache().get(e.builtin)?.[preset] : undefined; A.addFx(to, p?.type ?? e.builtin, p?.idx, into); }
+    else if (e.plugin) { if (!A.addPlugin(to, e.plugin, into)) return; }
     remember(insertSound(S.project, to), e.builtin ?? e.key);
     close();
   };

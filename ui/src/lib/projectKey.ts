@@ -1,6 +1,7 @@
 // The song's key as its notes sound: mirrors `crates/engine/src/project_key.rs` (notes) and
 // `music.rs` (the key profiles) for the browser preview, which has no audio to listen to.
 // The app asks the engine (`projectKey`), which also hears the audio clips.
+import { allFx } from './fxTree';
 import type { Channel, Note, Pattern, Project, ProjectKey } from '../api/types';
 import { factoryFile } from './factory';
 import { loops16Of, parentMajor } from './pattern';
@@ -93,7 +94,7 @@ export function projectKeyFromNotes(p: Project): ProjectKey {
   let current: { root: number; minor: boolean | null; scale: number } | null = null;
   if (p.key != null) current = { root: p.key % 12, minor: modeOf(p.scale ?? 1), scale: p.scale ?? 1 };
   else {
-    const f = p.inserts.flatMap(i => i.fx).find(x => x.type === 'tune' && (x.params.scale ?? 0) > 0);
+    const f = p.inserts.flatMap(allFx).find(x => x.type === 'tune' && (x.params.scale ?? 0) > 0);
     if (f) current = { root: ((Math.round(f.params.key ?? 0) % 12) + 12) % 12, minor: modeOf(f.params.scale ?? 1), scale: f.params.scale ?? 1 };
   }
   const cur = current && current.minor != null ? { root: current.root, minor: current.minor } : null;

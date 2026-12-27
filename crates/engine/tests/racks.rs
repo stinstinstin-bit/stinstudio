@@ -165,3 +165,209 @@ fn removing_a_channel_takes_it_out_of_the_rack_and_off_the_macros() {
     assert_eq!(r.chains.iter().map(|c| c.chan).collect::<Vec<_>>(), [B]);
     assert!(r.macros.0[0].maps.is_empty());
 }
+
+// ---- effect racks
+
+const FX: Id = 8000;
+const C1: Id = 8001;
+const C2: Id = 8002;
+
+fn fx_chain(id: Id, fx: Vec<Fx>) -> FxChain {
+    FxChain { id, name: String::new(), vol: VOL_UNITY, pan: 0.0, muted: false, fx }
+}
+fn fx_rack(chains: Vec<FxChain>) -> Fx {
+    Fx { rack: Some(FxRack { chains, macros: Macros::default() }), ..catalog::new_fx(FX, FxKind::Rack, 128.0) }
+}
+/// A Saturator whose HQ mode delays the sound; `mix` 0 makes it that delay alone.
+fn late(id: Id, mix: f32) -> Fx {
+    let mut f = catalog::new_fx(id, FxKind::Sat, 128.0);
+    f.params.insert("hq".into(), 1.0);
+    f.mix = mix;
+    assert!(catalog::latency(&f, SR as f32) > 0);
+    f
+}
+/// One synth note into insert 1, which holds `fx`.
+fn through(fx: Vec<Fx>) -> Project {
+    let mut p = song(None, &[(A, 60, 0.8)]);
+    let ins = p.inserts[1].id;
+    p.channels[0].insert = Some(ins);
+    p.inserts[1].fx = fx;
+    p
+}
+fn ins(p: &Project) -> Id {
+    p.inserts[1].id
+}
+
+#[test]
+fn an_effect_rack_sounds_like_its_chain_and_an_empty_one_passes_the_sound() {
+    let plain = render(&through(vec![]));
+    assert!(rms(&plain) > 1e-3);
+    assert_eq!(gap(&plain, &render(&through(vec![fx_rack(vec![])]))), 0.0);
+    let alone = render(&through(vec![late(8010, 1.0), catalog::new_fx(8011, FxKind::Delay, 128.0)]));
+    let racked = render(&through(vec![fx_rack(vec![fx_chain(C1, vec![late(8010, 1.0), catalog::new_fx(8011, FxKind::Delay, 128.0)])])]));
+    assert!(gap(&plain, &alone) > 1e-2, "the effects do something");
+    assert!(gap(&alone, &racked) < 1e-5, "{}", gap(&alone, &racked));
+}
+
+#[test]
+fn parallel_chains_line_up_whatever_delay_each_adds() {
+    // a pure delay beside an empty chain: twice the sound, not a comb
+    let one = through(vec![late(8010, 0.0)]);
+    let two = through(vec![fx_rack(vec![fx_chain(C1, vec![late(8010, 0.0)]), fx_chain(C2, vec![])])]);
+    assert_eq!(engine::playback_latency(&one, SR as f32), engine::playback_latency(&two, SR as f32));
+    let (a, b) = (render(&one), render(&two));
+    let twice: Vec<f32> = a.iter().map(|x| x * 2.0).collect();
+    assert!(rms(&a) > 1e-3);
+    assert!(gap(&twice, &b) < 1e-4, "{}", gap(&twice, &b));
+}
+
+#[test]
+fn a_chains_level_mute_and_the_racks_bypass_and_mix_hold() {
+    let plain = render(&through(vec![]));
+    let with = |edit: &dyn Fn(&mut Fx)| {
+        let mut f = fx_rack(vec![fx_chain(C1, vec![]), fx_chain(C2, vec![catalog::new_fx(8010, FxKind::Reverb, 128.0)])]);
+        edit(&mut f);
+        render(&through(vec![f]))
+    };
+    let chains = |f: &mut Fx, e: &dyn Fn(&mut FxChain)| f.rack.as_mut().unwrap().chains.iter_mut().for_each(e);
+    assert!(gap(&plain, &with(&|_| {})) > 1e-2);
+    assert!(gap(&plain, &with(&|f| f.rack.as_mut().unwrap().chains[1].muted = true)) < 1e-6);
+    assert!(rms(&with(&|f| chains(f, &|c| c.muted = true))) < 1e-6);
+    assert!(rms(&with(&|f| chains(f, &|c| c.vol = 0.0))) < 1e-6);
+    assert!(gap(&plain, &with(&|f| f.bypass = true)) < 1e-6);
+    assert!(gap(&plain, &with(&|f| f.mix = 0.0)) < 1e-6);
+}
+
+#[test]
+fn a_rack_macro_moves_effects_and_chain_levels_and_can_be_automated() {
+    let e = Engine::new(through(vec![]), Arc::new(NoPlugins));
+    let insert_id = ins(&e.project());
+    let vol = |c: Id| AutoTarget::Fx { fx_id: FX, param: format!("chain:{c}:v") };
+    let mut f = fx_rack(vec![fx_chain(C1, vec![]), fx_chain(C2, vec![catalog::new_fx(8010, FxKind::Reverb, 128.0)])]);
+    f.rack.as_mut().unwrap().macros.0[0] = Macro {
+        name: "Space".into(),
+        value: 0.25,
+        maps: vec![map(vol(C1), 1.0, 0.0), map(vol(C2), 0.0, 1.0), map(AutoTarget::Mix { fx_id: 8010 }, 0.0, 1.0)],
+    };
+    e.apply(&[Op::PutFx { insert_id, fx: f, index: None }], false, None).unwrap();
+    let read = || {
+        let p = e.project();
+        let r = p.find_fx(FX).unwrap().1.rack.clone().unwrap();
+        (r.macros.0[0].value, r.chains[0].vol, r.chains[1].vol, r.chains[1].fx[0].mix)
+    };
+    assert_eq!(read(), (0.25, 0.75, 0.25, 0.25), "stored where the macro puts them");
+    // an effect in a rack is edited like any other, but not past its macro
+    let mut inner = e.project().find_fx(8010).unwrap().1.clone();
+    inner.mix = 0.9;
+    e.apply(&[Op::PutFx { insert_id, fx: inner, index: None }], false, None).unwrap();
+    assert_eq!(read().3, 0.25);
+
+    let own = Automation { id: 8100, name: "x".into(), color: "#e0a44a".into(), target: vol(C1), points: vec![AutoPoint::at(0.0, 1.0)] };
+    let err = e.apply(&[Op::PutAutomation { automation: own.clone() }], false, None).unwrap_err().to_string();
+    assert!(err.contains("macro 1 controls"), "{err}");
+    let macro_auto = Automation { target: AutoTarget::Macro { owner: FX, index: 0 }, ..own };
+    e.apply(&[Op::PutAutomation { automation: macro_auto }], false, None).unwrap();
+}
+
+#[test]
+fn what_an_effect_rack_cannot_hold_is_refused() {
+    let p = through(vec![late(8010, 1.0)]);
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    let insert_id = ins(&e.project());
+    let put = |fx: Fx| e.apply(&[Op::PutFx { insert_id, fx, index: None }], false, None).map_err(|x| x.to_string());
+    let inner = Fx { id: 8020, ..fx_rack(vec![]) };
+    assert!(put(fx_rack(vec![fx_chain(C1, vec![inner])])).unwrap_err().contains("cannot hold a rack"));
+    assert!(put(fx_rack(vec![fx_chain(C1, vec![late(8010, 1.0)])])).unwrap_err().contains("already on an insert"));
+    assert!(put(fx_rack((0..9).map(|i| fx_chain(8030 + i, vec![])).collect())).unwrap_err().contains("at most 8"));
+    let mut f = fx_rack(vec![fx_chain(C1, vec![late(8040, 1.0)])]);
+    f.rack.as_mut().unwrap().macros.0[0].maps = vec![map(AutoTarget::Fx { fx_id: 8040, param: "hq".into() }, 0.0, 1.0)];
+    assert!(put(f).unwrap_err().contains("delay"));
+    // moved in with one batch: off the insert, into the rack
+    let ops = [Op::RemoveFx { fx_id: 8010 }, Op::PutFx { insert_id, fx: fx_rack(vec![fx_chain(C1, vec![late(8010, 1.0)])]), index: None }];
+    e.apply(&ops, false, None).unwrap();
+    assert_eq!(parent_of(&e.project(), 8010), Some(FX));
+    e.apply(&[Op::RemoveFx { fx_id: 8010 }], false, None).unwrap();
+    assert!(e.project().find_fx(8010).is_none() && e.project().find_fx(FX).is_some());
+}
+
+#[test]
+fn wrapping_a_playing_effect_in_a_rack_keeps_its_tail() {
+    let play = |wrap: bool| {
+        let delay = || {
+            let mut f = catalog::new_fx(8010, FxKind::Delay, 128.0);
+            f.mix = 0.5;
+            f
+        };
+        let e = Engine::new(through(vec![delay()]), Arc::new(NoPlugins));
+        let insert_id = ins(&e.project());
+        let mut rt = e.create_rt(SR as f32, 256);
+        e.play(0.0);
+        let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+        let mut out = vec![];
+        for b in 0..400 {
+            if b == 200 && wrap {
+                let ops =
+                    [Op::RemoveFx { fx_id: 8010 }, Op::PutFx { insert_id, fx: fx_rack(vec![fx_chain(C1, vec![delay()])]), index: None }];
+                e.apply(&ops, false, None).unwrap();
+            }
+            rt.process(&mut l, &mut r, None);
+            out.extend_from_slice(&l);
+        }
+        out
+    };
+    let (kept, wrapped) = (play(false), play(true));
+    assert!(rms(&kept) > 1e-3);
+    assert!(gap(&kept, &wrapped) < 1e-4, "{}", gap(&kept, &wrapped));
+}
+
+#[test]
+fn a_rack_survives_saving_and_a_portable_copy_points_only_inside() {
+    let mut f = fx_rack(vec![fx_chain(C1, vec![late(8010, 0.5)])]);
+    f.rack.as_mut().unwrap().macros.0[2].maps = vec![
+        map(AutoTarget::Mix { fx_id: 8010 }, 0.0, 1.0),
+        map(AutoTarget::Fx { fx_id: FX, param: format!("chain:{C1}:p") }, 0.0, 1.0),
+        map(AutoTarget::ChanVol { id: A }, 0.0, 1.0),
+    ];
+    let p = through(vec![f.clone()]);
+    let back = Project::from_json(serde_json::to_value(&p).unwrap()).unwrap();
+    assert_eq!(back.find_fx(FX).unwrap().1, &f);
+    let mut next = 100;
+    let mut copy = portable(&f);
+    assert_eq!(copy.id, 0);
+    renumber(&mut copy, &mut || {
+        next += 1;
+        next
+    });
+    let r = copy.rack.as_ref().unwrap();
+    let (chain, inner) = (r.chains[0].id, r.chains[0].fx[0].id);
+    let targets: Vec<_> = r.macros.0[2].maps.iter().map(|m| m.target.clone()).collect();
+    assert_eq!(targets, [AutoTarget::Mix { fx_id: inner }, AutoTarget::Fx { fx_id: copy.id, param: format!("chain:{chain}:p") }]);
+}
+
+#[test]
+fn an_automated_macro_moves_a_chain_and_an_effect_inside_the_rack() {
+    let song = |target: AutoTarget| {
+        let mut f = fx_rack(vec![fx_chain(C1, vec![catalog::new_fx(8010, FxKind::Stereo, 128.0)])]);
+        // at 0 the chain is silent, or the effect inside is all dry
+        f.rack.as_mut().unwrap().macros.0[0].maps = vec![map(target, 0.0, VOL_UNITY)];
+        let mut p = through(vec![f]);
+        p.inserts[1].fx[0].rack.as_mut().unwrap().chains[0].fx[0].params.insert("width".into(), 0.0);
+        p.automations.push(Automation {
+            id: 8200,
+            name: "m".into(),
+            color: "#e0a44a".into(),
+            target: AutoTarget::Macro { owner: FX, index: 0 },
+            points: vec![AutoPoint::at(0.0, 1.0), AutoPoint::at(1.99, 1.0), AutoPoint::at(2.0, 0.0)],
+        });
+        let mut clip = p.clips[0].clone();
+        (clip.id, clip.kind, clip.source, clip.len) = (8201, ClipKind::Auto, 8200, 4.0);
+        p.clips.push(clip);
+        render(&p)
+    };
+    let x = song(AutoTarget::Fx { fx_id: FX, param: format!("chain:{C1}:v") });
+    let (a, b) = x.split_at(x.len() / 2);
+    assert!(rms(a) > 1e-3 && rms(&b[b.len() / 4..]) < 1e-5, "{} {}", rms(a), rms(&b[b.len() / 4..]));
+    // the same song with the mix held instead of automated differs only once the macro moves
+    let moved = song(AutoTarget::Mix { fx_id: 8010 });
+    assert!(rms(&moved[moved.len() / 2..]) > 1e-3, "the sound goes on when only the mix goes to dry");
+}

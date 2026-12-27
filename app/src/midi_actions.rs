@@ -132,7 +132,7 @@ pub(crate) fn free_inserts(p: &Project) -> Vec<Id> {
         }
         // a sidechain key is a routing dependency too (routing.rs walks it like a send): an
         // insert a detector listens to is not free, or the new channel feeds the detector
-        for f in &m.fx {
+        for f in m.all_fx() {
             if let Some(k) = f.key {
                 used.insert(k);
             }

@@ -4,6 +4,7 @@
 // pointers arrive as plain data (`RollPtr` / `RollMove`) instead of DOM events — so the
 // dispatch chain and the gestures run in plain vitest like the rest of the UI's logic.
 // `grid.ts` owns the dispatch order; PianoRoll.tsx owns the view, the ruler and the header.
+import type { ScaleLock } from '../../lib/scaleLock';
 import type { Channel, Id, Note, Op, Pattern } from '../../api/types';
 import { t } from '../../lib/i18n';
 import type { RollGeo } from '../patternDraw';
@@ -104,6 +105,8 @@ export interface RollCtx {
   stamp(): StampOpts;
   // the key/scale the roll header shows (the stamp preview's in-scale marker)
   keyScale(): { root: number; scale: number };
+  /** Scale lock: the key that drawn, moved and stamped notes land on; null while it is off or means nothing here. */
+  scaleLock(): ScaleLock | null;
   // double right-click a ghost note switches the roll to that channel
   switchChannel(id: Id): void;
   // view navigation: zoom to a box (content units), the views-back stack

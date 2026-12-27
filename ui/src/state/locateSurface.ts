@@ -2,8 +2,9 @@
 // target on the screen. Kept apart from `locate.ts` so the signal module stays
 // dependency-light (the surfaces themselves import it). The pulse is order-free — a surface
 // mounted after the pulse was raised still sees it — so opening and ringing don't choreograph.
+import { fxIn } from '../lib/fxTree';
 import type { AutoTarget } from '../api/types';
-import { openEditor, plugFront, plugSettings, showPlugs } from './actions';
+import { openEditor, openPlug, plugFront, plugSettings, showPlugs } from './actions';
 import { showInsert } from './mixView';
 import { flipToSettings } from './pluginHeader';
 import { chanById, openRack } from './pattern';
@@ -14,7 +15,7 @@ import { expandFxSections } from '../views/FxWindow';
 import { showKeysFace } from '../views/KeysPanel';
 import { showSynthParam } from '../views/SynthPanel';
 import { showHybridParam } from '../views/HybridPanel';
-import { S } from './store';
+import { findFx, S } from './store';
 
 /** Bring the surface owning `target` onto the screen (idempotent: an open window stays, a
  *  shown mixer strip just scrolls into view). A target with no window of its own — a rack
@@ -41,7 +42,7 @@ export function openLocateSurface(target: AutoTarget): void {
     case 'mix': {
       // the mix knob's home is the mixer slot (an effect window's MIX header is only on the
       // wet/dry types; a plugin's mix lives in its own native window, no DOM knob anywhere)
-      const ins = S.project.inserts.find(i => i.fx.some(f => f.id === target.fxId));
+      const ins = S.project.inserts.find(i => !!fxIn(i, target.fxId));
       if (ins) showInsert(ins.id);
       break;
     }
@@ -61,6 +62,7 @@ export function openLocateSurface(target: AutoTarget): void {
       if (target.kind === 'keys') showKeysFace();
       break;
     case 'stinMacro':
+      if (findFx(target.owner)?.f.rack) { openPlug(target.owner); break; }
       if (win()?.id !== target.owner) toggleChannelWindow(target.owner);
       showInstrumentPage();
       break;

@@ -6,6 +6,7 @@ import { noteAt, notesText, SCALES, scaleMask, snapStep } from '../../lib/patter
 import { NOTE_NAMES, noteName } from '../../lib/pitch';
 import { CHORD_TYPES, chordName, chordPitches } from '../../lib/transforms';
 import { MAX_STEP } from '../../lib/rollEdit';
+import { lockChord, lockKey } from '../../lib/scaleLock';
 import { DBL_SLOP } from '../../ui/drag';
 import { velProp, unitOf, grewText, type RollCtx, type RollMove, type RollPtr, type RollTool } from './types';
 
@@ -15,12 +16,18 @@ export const STAMP_INVS: { v: number; l: TranslationKey }[] = [
   { v: 0, l: 'b.pr.stamp.inv0' }, { v: 1, l: 'b.pr.stamp.inv1' }, { v: 2, l: 'b.pr.stamp.inv2' }, { v: 3, l: 'b.pr.stamp.inv3' },
 ];
 
+/** What a stamp at `key` writes: the chosen chord, held to the song's key while Scale lock is on. */
+const stampPitches = (ctx: RollCtx, key: number): number[] | null => {
+  const { type, inv } = ctx.stamp(), lock = ctx.scaleLock();
+  const pitches = chordPitches(lockKey(key, lock), type, inv);
+  return pitches && lockChord(pitches, lock);
+};
+
 /** One chord per click, the clicked key the root, snapped to the nearest grid line. Re-stamping a step
  * replaces its chord on the channel (one op per stamp, clean undo). */
 export function stampAt(ctx: RollCtx, e: RollPtr) {
   const p = e.p;
-  const { type, inv } = ctx.stamp();
-  const pitches = chordPitches(p.key, type, inv);
+  const pitches = stampPitches(ctx, p.key);
   if (!pitches) { ctx.say(t('b.pr.stampRange')); return; }
   const s = snapStep(p.step, unitOf(ctx, e));
   if (s < 0 || s + ctx.lastLen() > MAX_STEP) return;
@@ -71,11 +78,10 @@ export function stampEraseDrag(ctx: RollCtx, e: RollPtr, clean?: () => void) {
 /** What a stamp click at `key` would write (status-bar preview): the root, the resulting
  * bass-first name, and whether that root sits in the key the roll header shows — stamping
  * itself stays key-free (any root is allowed; written notes are concrete). */
-export function stampPreview(ctx: RollCtx, key: number) {
-  const { type, inv } = ctx.stamp();
-  const pitches = chordPitches(key, type, inv);
+export function stampPreview(ctx: RollCtx, at: number) {
+  const pitches = stampPitches(ctx, at);
   if (!pitches) return '';
-  const { root, scale } = ctx.keyScale();
+  const { root, scale } = ctx.keyScale(), key = lockKey(at, ctx.scaleLock());
   const pc = ((key - root) % 12 + 12) % 12;
   const inScale = scale !== 0 && (scaleMask(scale) & (1 << pc)) !== 0;
   const sc = SCALES.find(s => s[1] === scale);
@@ -84,8 +90,7 @@ export function stampPreview(ctx: RollCtx, key: number) {
 
 /** The stamp hover: the grid ghost for the snapped cell, the preview in the status line. */
 export function stampHover(ctx: RollCtx, m: RollMove) {
-  const { type, inv } = ctx.stamp();
-  const pitches = chordPitches(m.p.key, type, inv);
+  const pitches = stampPitches(ctx, m.p.key);
   const s = pitches ? snapStep(m.p.step, unitOf(ctx, m)) : -1;
   const ok = !!pitches && s >= 0 && s + ctx.lastLen() <= MAX_STEP;
   const cur = ctx.stampGhost();

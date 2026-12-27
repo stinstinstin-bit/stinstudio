@@ -1,5 +1,6 @@
 // Mixer routing edits (lib/routing.ts has the rules): sends between inserts and the output into
 // the master, each one undo step, with a status line saying what changed.
+import { allFx } from '../lib/fxTree';
 import type { Id, Insert, Op } from '../api/types';
 import { t, tName } from '../lib/i18n';
 import { canSend, depends, reaches, sendsOf, SEND_MAX, toMaster, withoutSend, withSend } from '../lib/routing';
@@ -49,7 +50,7 @@ export function removeSend(from: Id, to: Id) {
 }
 
 /** True when an effect elsewhere listens to insert `id` (its sidechain key). */
-export const drivesKey = (id: Id) => S.project.inserts.some(x => x.fx.some(f => f.key === id));
+export const drivesKey = (id: Id) => S.project.inserts.some(x => allFx(x).some(f => f.key === id));
 
 /**
  * The insert's output into the master on or off. With no send left it goes nowhere, as an
@@ -77,6 +78,6 @@ export function routeSummary(id: Id): string {
   if (id === 0) return t('c.mix.toOutput');
   const parts = [...(toMaster(m) ? ['Master'] : []), ...sendsOf(m).map(s => nameOf(s.to) + (s.gain === 1 ? '' : ' ' + pct(s.gain)))];
   // the inserts whose Compressor this one drives (sidechain): heard nowhere, but it matters
-  const sc = S.project.inserts.filter(x => x.fx.some(f => f.key === id)).map(x => 'SC ' + nameOf(x.id));
+  const sc = S.project.inserts.filter(x => allFx(x).some(f => f.key === id)).map(x => 'SC ' + nameOf(x.id));
   return '→ ' + ([...parts, ...sc].join(' · ') || t('c.rt.nowhere'));
 }

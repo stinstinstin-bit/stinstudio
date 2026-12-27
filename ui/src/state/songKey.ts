@@ -1,6 +1,7 @@
 // The song's key: one for the whole project (the toolbar shows it, every Piano roll highlights it,
 // scale-aware transforms use it). Derived from the project every time, so undo and loading another
 // project follow.
+import { allFx } from '../lib/fxTree';
 import { createMemo, createRoot } from 'solid-js';
 import { projVersion, rawOf, S } from './store';
 import { NOTE_NAMES } from '../lib/pitch';
@@ -15,7 +16,7 @@ const memoSongKey = createRoot(() => createMemo<SongKey>(() => {
   projVersion();
   const p = rawOf(S.project);
   if (p.key != null) return { root: p.key, scale: p.scale ?? 1, from: 'set' };
-  for (const m of p.inserts) for (const f of m.fx) {
+  for (const m of p.inserts) for (const f of allFx(m)) {
     if (f.type === 'tune' && (f.params.scale ?? 0) > 0) return { root: Math.round(f.params.key ?? 0), scale: f.params.scale ?? 1, from: 'tune' };
   }
   return { root: 0, scale: p.scale ?? 1, from: 'none' };

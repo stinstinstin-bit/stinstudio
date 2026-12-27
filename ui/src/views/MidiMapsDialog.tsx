@@ -283,14 +283,16 @@ const VOL = 'M4 9h4l5-4v14l-5-4H4z M16.5 8.5a5 5 0 0 1 0 7';
 const PAN = 'M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4';
 function Glyph(props: { target: AutoTarget }) {
   const t = props.target;
-  if (t.kind === 'fx' || t.kind === 'plugin' || t.kind === 'mix') {
-    const fx = findFx(t.fxId);
+  // a macro of an effect rack counts as its effect; one of a rack channel is drawn below
+  const fxId = t.kind === 'fx' || t.kind === 'plugin' || t.kind === 'mix' ? t.fxId : t.kind === 'stinMacro' && findFx(t.owner) ? t.owner : null;
+  if (fxId != null) {
+    const fx = findFx(fxId);
     return fx ? <DeviceIcon d={fxDevice(fx.f)} size={15} /> : <Icon d={ICONS.vst} />;
   }
   // the selected-channel targets follow whatever the rack selects: a generic glyph, not a
   // channel icon that would go stale with the selection
   if (t.kind === 'selChanVol' || t.kind === 'selChanPan') return <Icon d={t.kind === 'selChanPan' ? PAN : VOL} />;
-  const chanId = 'chanId' in t ? t.chanId : 'owner' in t ? t.owner : t.id;
+  const chanId = 'chanId' in t ? t.chanId : 'owner' in t ? t.owner : 'id' in t ? t.id : null;
   const ch = t.kind === 'chanVol' || t.kind === 'chanPan' || t.kind === 'synth' || t.kind === 'keys' || t.kind === 'musicBox' || t.kind === 'resonator' || t.kind === 'pluginInst' || t.kind === 'stinMacro'
     ? S.project.channels?.find(c => c.id === chanId) : undefined;
   if (ch) return <ChannelIcon c={ch} size={13} deviceSize={13} />;

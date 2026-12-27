@@ -275,6 +275,49 @@ pub fn cases() -> Vec<Case> {
         "putFx refuses an EQ with too many bands",
         vec![Op::PutFx { insert_id: 1, fx: eq_fx(904, vec![eq_band(100.0, 0.0); 25]), index: None }],
     ));
+    let two = || rack_fx(910, vec![(911, 0.5, vec![delay_fx(913, &[("fb", 0.2)]), delay_fx(914, &[])]), (912, 0.25, vec![])]);
+    let with_macro = |value: f32| {
+        let mut f = two();
+        let r = f.rack.as_mut().unwrap();
+        let to = |target| wave_engine::rack::MacroMap { target, min: 0.0, max: 1.0, curve: Default::default() };
+        r.macros.0[0].value = value;
+        r.macros.0[0].maps = vec![to(AutoTarget::Mix { fx_id: 914 }), to(AutoTarget::Fx { fx_id: 910, param: "chain:912:v".into() })];
+        f
+    };
+    c.push((
+        "main",
+        "an effect inside a rack is edited, moved and removed where it is",
+        vec![
+            Op::PutFx { insert_id: 1, fx: two(), index: Some(0) },
+            Op::PutFx { insert_id: 1, fx: delay_fx(913, &[("fb", 0.7)]), index: None },
+            Op::MoveFx { fx_id: 914, to: 0 },
+            Op::RemoveFx { fx_id: 913 },
+        ],
+    ));
+    c.push((
+        "main",
+        "a rack's macro sets a chain's level and an effect's mix",
+        vec![Op::PutFx { insert_id: 1, fx: with_macro(0.75), index: None }],
+    ));
+    c.push((
+        "main",
+        "removing an effect takes it off the rack's macro",
+        vec![Op::PutFx { insert_id: 1, fx: with_macro(0.5), index: None }, Op::RemoveFx { fx_id: 914 }],
+    ));
+    c.push((
+        "main",
+        "putFx refuses a rack in a rack",
+        vec![Op::PutFx { insert_id: 1, fx: rack_fx(920, vec![(921, 0.5, vec![two()])]), index: None }],
+    ));
+    c.push((
+        "main",
+        "putFx refuses a rack holding an effect that is on an insert",
+        vec![
+            Op::PutFx { insert_id: 1, fx: delay_fx(930, &[]), index: None },
+            Op::PutFx { insert_id: 1, fx: rack_fx(931, vec![(932, 0.5, vec![delay_fx(930, &[])])]), index: None },
+        ],
+    ));
+    c.push(("main", "putFx refuses a rack without chains data", vec![Op::PutFx { insert_id: 1, fx: fx(940, FxKind::Rack), index: None }]));
     c.push(("main", "putFx refuses an EQ without bands", vec![Op::PutFx { insert_id: 1, fx: fx(904, FxKind::Eq), index: None }]));
     c.push((
         "main",

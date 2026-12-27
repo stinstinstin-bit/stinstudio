@@ -117,7 +117,7 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Voice => Box::new(crate::vocal::Voice::default()),
         FxKind::Rider => Box::new(crate::rider::Rider::default()),
         FxKind::Vocoder => Box::new(vocoder::Vocoder::default()),
-        FxKind::Plugin => return None,
+        FxKind::Rack | FxKind::Plugin => return None,
     })
 }
 

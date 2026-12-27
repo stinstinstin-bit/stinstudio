@@ -1,3 +1,4 @@
+import { allFx, fxIn, renumberFx } from '../lib/fxTree';
 import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, CrestAssisted, LensView, MetronomeSound, ProjectMeta } from './types';
 // In-browser fake engine, used when the page is not running inside Tauri.
 // Holds the demo project, applies ops with undo/gestures, plays a fake transport and
@@ -463,7 +464,7 @@ export class MockBackend implements Backend {
   /** Like the engine's `fx_sidechain`: loaded VST3 / CLAP effect slots whose plugin has a sidechain input (`MOCK_SIDECHAIN`). */
   private fxSidechain(): Id[] {
     const errors = this.fxErrors();
-    return this.p.inserts.flatMap(m => m.fx)
+    return this.p.inserts.flatMap(allFx)
       .filter(f => f.type === 'plugin' && f.plugin && (f.plugin.format === 'vst3' || f.plugin.format === 'clap') && MOCK_SIDECHAIN.has(f.plugin.name) && !errors[f.id])
       .map(f => f.id).sort((a, b) => a - b);
   }
@@ -485,7 +486,7 @@ export class MockBackend implements Backend {
         out[c.id] = `${c.plugin.name}: ${fmt} plugin module not found: ${c.plugin.path}`;
       }
     }
-    for (const f of this.p.inserts.flatMap(m => m.fx)) {
+    for (const f of this.p.inserts.flatMap(allFx)) {
       if (f.type !== 'plugin' || f.plugin?.format !== 'lv2') continue;
       const p = MOCK_LV2[f.plugin.cid];
       if (!p) out[f.id] = `${f.plugin.name} (LV2): the LV2 plugin ${f.plugin.cid} is not installed`;
@@ -496,9 +497,9 @@ export class MockBackend implements Backend {
     const heldMsg = (name: string) => `${name}: ${UNSAFE_PLUGIN}not loaded: StinStudio closed while it was opening this project, so it was opened without plugins. Load anyway to try this one.`;
     // held in a separate process too ("Open without plugins" leaves every saved plugin unloaded)
     for (const c of this.p.channels ?? []) if (c.kind === 'plugin' && this.held.has(this.heldKey(c.id, c.plugin, true))) out[c.id] = heldMsg(c.plugin.name);
-    for (const f of this.p.inserts.flatMap(m => m.fx)) if (f.type === 'plugin' && f.plugin && this.held.has(this.heldKey(f.id, f.plugin, false))) out[f.id] = heldMsg(f.plugin.name);
+    for (const f of this.p.inserts.flatMap(allFx)) if (f.type === 'plugin' && f.plugin && this.held.has(this.heldKey(f.id, f.plugin, false))) out[f.id] = heldMsg(f.plugin.name);
     // a separate process that stopped: the engine reports it on the slot until it is reloaded
-    const slots = new Set<Id>([...this.p.inserts.flatMap(m => m.fx).map(f => f.id), ...(this.p.channels ?? []).map(c => c.id)]);
+    const slots = new Set<Id>([...this.p.inserts.flatMap(allFx).map(f => f.id), ...(this.p.channels ?? []).map(c => c.id)]);
     for (const [id, name] of this.stopped) if (slots.has(id)) out[id] = `${name}: ${PLUGIN_STOPPED}it crashed (segmentation fault, signal 11) in its separate process. StinStudio kept running; the slot is silent until you reload the plugin.`;
     return out;
   }
@@ -523,7 +524,7 @@ export class MockBackend implements Backend {
     for (const op of ops) {
       if (op.op === 'putAutomation' && op.automation.target.kind === 'plugin') {
         const { fxId, paramId } = op.automation.target;
-        const fx = this.p.inserts.flatMap(m => m.fx).find(f => f.id === fxId);
+        const fx = this.p.inserts.flatMap(allFx).find(f => f.id === fxId);
         if (fx?.type !== 'plugin' || !(await this.pluginParams(fxId).catch(() => [])).some(q => q.id === paramId))
           throw new Error(`${ERR_INVALID_TARGET} effect ${fxId} has no plugin parameter ${paramId} to automate`);
       }
@@ -877,7 +878,7 @@ export class MockBackend implements Backend {
   }
 
   private findFx(id: Id): { fx: Fx; ins: Id } | null {
-    for (const m of this.p.inserts) { const f = m.fx.find(x => x.id === id); if (f) return { fx: f, ins: m.id }; }
+    for (const m of this.p.inserts) { const f = fxIn(m, id); if (f) return { fx: f, ins: m.id }; }
     return null;
   }
 
@@ -1519,7 +1520,7 @@ export class MockBackend implements Backend {
         },
       };
     }
-    const exIns = a?.excludeFx != null ? this.p.inserts.find(ins => ins.fx.some(f => f.id === a.excludeFx))?.id : undefined;
+    const exIns = a?.excludeFx != null ? this.p.inserts.find(ins => !!fxIn(ins, a.excludeFx!))?.id : undefined;
     const anySolo = this.p.tracks.some(t => t.solo);
     const active = this.p.clips.filter(c => {
       if (c.kind !== 'audio' || c.muted) return false;
@@ -1575,8 +1576,8 @@ export class MockBackend implements Backend {
   /** engine `Engine::insert_chords`: the notes exactly, then the audio clips (longest first) where they leave gaps. */
   async chordsInsert(fxId: Id, detailArg?: ChordDetail): Promise<InsertChords> {
     await delay(20);
-    const m = this.p.inserts.find(i => i.fx.some(f => f.id === fxId));
-    const fx = m?.fx.find(f => f.id === fxId);
+    const m = this.p.inserts.find(i => !!fxIn(i, fxId));
+    const fx = m && fxIn(m, fxId);
     if (!m || !fx) throw new Error(`no effect ${fxId}`);
     if (fx.type !== 'chords' && fx.type !== 'keystone') throw new Error(`effect ${fxId} is not a Chords effect`);
     const detail: ChordDetail = detailArg ?? ((fx.params.detail ?? 0) >= 0.5 ? 'simple' : 'full');
@@ -2494,8 +2495,8 @@ export class MockBackend implements Backend {
    *  crossovers, width and level match kept) and a report — from fixed measurements of a typical
    *  unmastered mix (−18.4 LUFS, a little boomy and dull), as the mock has no audio to render. */
   async masterListen(a: { fxId: Id; target?: number; label?: string }, onProgress?: (p: number) => void): Promise<MasterListenResult> {
-    const m = this.p.inserts.find(x => x.fx.some(f => f.id === a.fxId));
-    const f = m?.fx.find(x => x.id === a.fxId);
+    const m = this.p.inserts.find(x => !!fxIn(x, a.fxId!));
+    const f = m && fxIn(m, a.fxId!);
     if (!m || !f) throw new Error(`no effect ${a.fxId}`);
     if (f.type !== 'master') throw new Error(`effect ${a.fxId} is not a Master`);
     if (this.songEnd() <= 0 || !this.p.clips.length) throw new Error('the song is empty: there is nothing to listen to');
@@ -2541,7 +2542,7 @@ export class MockBackend implements Backend {
   async carveSaveReference(_fxId: Id): Promise<void> { throw new Error('Carve isn\'t running: play the song with Learn on first'); }
   async carveSketch(fxId: Id, points: [number, number][]): Promise<number> {
     if (points.length < 2) throw new Error('draw a curve across the frequencies first');
-    const f = this.p.inserts.flatMap(m => m.fx).find(x => x.id === fxId);
+    const f = this.p.inserts.flatMap(allFx).find(x => x.id === fxId);
     if (!f || f.type !== 'carve') throw new Error(`no Carve ${fxId}`);
     return Math.min(points.length, 24);
   }
@@ -2557,8 +2558,8 @@ export class MockBackend implements Backend {
     // the same optimistic-concurrency guard the engine applies (apply_labeled's if_revision)
     if (a.ifRevision != null && a.ifRevision !== this.revision) throw new Error(`${ERR_REVISION_CONFLICT} project changed`);
     if (a.fxId != null) {
-      const m = this.p.inserts.find(x => x.fx.some(f => f.id === a.fxId));
-      const f = m?.fx.find(x => x.id === a.fxId);
+      const m = this.p.inserts.find(x => !!fxIn(x, a.fxId!));
+      const f = m && fxIn(m, a.fxId!);
       if (!m || !f) throw new Error(`no effect ${a.fxId}`);
       const fx = structuredClone(f);
       if (a.off) delete fx.key;
@@ -3177,7 +3178,7 @@ export class MockBackend implements Backend {
     if (!m) throw new Error(`no insert ${insert}`);
     if (!m.fx.length) throw new Error(`${m.name.trim() || 'the insert'} has no effects to save`);
     if (this.chains.has(n.toLowerCase()) && !overwrite) throw new Error(`${ERR_EXISTS} a preset called ${n} already exists`);
-    this.chains.set(n.toLowerCase(), { name: n, fx: m.fx.map(f => ({ ...structuredClone(f), id: 0 })) });
+    this.chains.set(n.toLowerCase(), { name: n, fx: m.fx.map(f => structuredClone(f)) });
     return { name: n, effects: m.fx.length };
   }
   async fxChainLoad(insert: Id, name: string, mode?: 'replace' | 'append') {
@@ -3186,13 +3187,14 @@ export class MockBackend implements Backend {
     if (!m) throw new Error(`no insert ${insert}`);
     if (m.fx.length && !mode) throw new Error('the insert already has effects: say whether the preset replaces them or goes after them (mode replace or append)');
     const prev = structuredClone(this.p);
-    const ids = c.fx.map((_, i) => this.p.nextId + i);
+    let next = this.p.nextId;
+    const fresh = c.fx.map(f => renumberFx(structuredClone(f), () => next++)), ids = fresh.map(f => f.id);
     const ops: Op[] = [
       ...(mode === 'replace' ? m.fx.map(f => ({ op: 'removeFx' as const, fxId: f.id })) : []),
-      ...c.fx.map((f, i) => ({ op: 'putFx' as const, insertId: insert, fx: { ...structuredClone(f), id: ids[i] } })),
+      ...fresh.map(fx => ({ op: 'putFx' as const, insertId: insert, fx })),
     ];
     this.p = applyAll(this.p, ops, this.cat);
-    this.p.nextId = Math.max(this.p.nextId, ids[ids.length - 1] + 1);
+    this.p.nextId = Math.max(this.p.nextId, next);
     this.pushUndo(prev); this.changed();
     return { revision: this.revision, fxIds: ids, replaced: mode === 'replace', failed: [] };
   }
@@ -4688,7 +4690,7 @@ export class MockBackend implements Backend {
   }
   /** A loaded hosted plugin by id, like the engine's handles: an effect slot, or a plugin channel that loaded. */
   private hosted(id: Id): PluginRef | undefined {
-    const fx = this.p.inserts.flatMap(m => m.fx).find(f => f.id === id);
+    const fx = this.p.inserts.flatMap(allFx).find(f => f.id === id);
     if (fx?.type === 'plugin') return fx.plugin;
     const ch = (this.p.channels ?? []).find(c => c.id === id);
     return ch?.kind === 'plugin' && !this.fxErrors()[id] ? ch.plugin : undefined;
@@ -4803,7 +4805,7 @@ export class MockBackend implements Backend {
   private holdProject() {
     this.held = new Set([
       ...(this.p.channels ?? []).flatMap(c => (c.kind === 'plugin' ? [this.heldKey(c.id, c.plugin, true)] : [])),
-      ...this.p.inserts.flatMap(m => m.fx).flatMap(f => (f.type === 'plugin' && f.plugin ? [this.heldKey(f.id, f.plugin, false)] : [])),
+      ...this.p.inserts.flatMap(allFx).flatMap(f => (f.type === 'plugin' && f.plugin ? [this.heldKey(f.id, f.plugin, false)] : [])),
     ]);
   }
   async pluginBlock(_format: string, _path: string) { /* nothing to block in the mock */ }
@@ -4811,7 +4813,7 @@ export class MockBackend implements Backend {
   private trusted = new Set<string>();
   async pluginLoadAnyway(fxId: Id) {
     await delay();
-    const f = this.p.inserts.flatMap(m => m.fx).find(x => x.id === fxId);
+    const f = this.p.inserts.flatMap(allFx).find(x => x.id === fxId);
     const c = (this.p.channels ?? []).find(x => x.id === fxId);
     const plugin = f?.plugin ?? (c?.kind === 'plugin' ? c.plugin : undefined);
     if (!plugin) throw new Error(`no plugin effect or plugin channel has id ${fxId}`);
@@ -4826,7 +4828,7 @@ export class MockBackend implements Backend {
   /** Slots whose separate process stopped (id → plugin name), until reloaded. */
   private stopped = new Map<Id, string>();
   private slotPlugin(fxId: Id) {
-    const f = this.p.inserts.flatMap(m => m.fx).find(x => x.id === fxId);
+    const f = this.p.inserts.flatMap(allFx).find(x => x.id === fxId);
     const c = (this.p.channels ?? []).find(x => x.id === fxId);
     if (f && !f.plugin) throw new Error('that effect is not a hosted plugin');
     const plugin = f?.plugin ?? (c?.kind === 'plugin' ? c.plugin : undefined);
@@ -4842,7 +4844,7 @@ export class MockBackend implements Backend {
     // hold alone (trusting nothing): its plugin loads where it cannot close StinStudio
     let released = false;
     if (isolated && 'fxId' in who) {
-      const inst = !this.p.inserts.some(m => m.fx.some(f => f.id === who.fxId));
+      const inst = !this.p.inserts.some(m => !!fxIn(m, who.fxId));
       released = this.held.delete(this.heldKey(who.fxId, this.slotPlugin(who.fxId), inst));
     }
     if (isolated == null || isolated === this.isolated.has(key)) {
@@ -4854,7 +4856,7 @@ export class MockBackend implements Backend {
     // held stays held)
     const same = (p?: PluginRef) => !!p && this.isoKey(p) === key;
     // (the old instance's window goes with it, as the engine's does)
-    for (const f of this.p.inserts.flatMap(m => m.fx)) if (same(f.plugin)) { this.stopped.delete(f.id); this.editors.delete(f.id); }
+    for (const f of this.p.inserts.flatMap(allFx)) if (same(f.plugin)) { this.stopped.delete(f.id); this.editors.delete(f.id); }
     for (const c of this.p.channels ?? []) if (c.kind === 'plugin' && same(c.plugin)) { this.stopped.delete(c.id); this.editors.delete(c.id); }
     this.emit('state', this.dto());
     return isolated;
@@ -4863,7 +4865,7 @@ export class MockBackend implements Backend {
     await delay();
     const plugin = this.slotPlugin(fxId);
     this.stopped.delete(fxId);
-    this.held.delete(this.heldKey(fxId, plugin, !this.p.inserts.some(m => m.fx.some(f => f.id === fxId))));
+    this.held.delete(this.heldKey(fxId, plugin, !this.p.inserts.some(m => !!fxIn(m, fxId))));
     this.emit('state', this.dto());
   }
   /** Test hook: the separate process of slot `fxId`'s plugin stopped (as the engine reports a crash there). */

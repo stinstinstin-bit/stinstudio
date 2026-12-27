@@ -11,7 +11,7 @@ import { createMemo, For, Show, untrack } from 'solid-js';
 import { batch, createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
 import { be } from '../api/backend';
 import type { Id, Note } from '../api/types';
-import { prefs } from '../state/prefs';
+import { prefs, setPref } from '../state/prefs';
 import { t, type TranslationKey } from '../lib/i18n';
 import { zoomAround, type ZRange } from '../lib/zoomBar';
 import { ZoomScrollbar } from '../ui/ZoomScrollbar';
@@ -62,7 +62,8 @@ import { noteEndNear, onNoteEdge } from './roll/edge';
 import { patGeom, PatternChip, useSize } from './patternShared';
 import { drawScore, scoreHead, scoreHeadW, scoreHit, scoreNoteAt, scorePlane, soundingEvents } from './scoreView';
 import { KeyBadge } from './KeyBadge';
-import { songKey } from '../state/songKey';
+import { keyName, songKey } from '../state/songKey';
+import { keysArePads, notesIntoKey, stepNotes, type ScaleLock } from '../lib/scaleLock';
 import { PanelFrame, WinControls } from './PanelFrame';
 import { paneDock } from '../state/docking';
 import { KW, type RollCtx, type RollPtr, type Tool } from './roll/types';
@@ -126,6 +127,7 @@ const [rollTool, setRollTool] = createSignal<Tool>('draw');
 const [slideMode, setSlideMode] = createSignal(false);
 /** FL's slide icon: a ramp triangle. */
 const SLIDE_ICON = 'M4 19h16V6z';
+const LOCK_ICON = 'M6 11h12v9H6z M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11';
 /** The view toggle's glyphs: the roll grid (the window's own tile icon) and a beamed pair
  *  of notes for the score. The words live in the tooltips, not on the chips. */
 const SCORE_ICON = 'M5.5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0z M15.5 14a2 2 0 1 0 4 0 2 2 0 0 0-4 0z M9.5 17V6.5L19.5 4v10';
@@ -243,7 +245,23 @@ function Roll(props: { z: number; docked?: boolean }) {
   /** The key the grid shows (root -1: none): only one that is known — set, or detected by a Pitch
    *  Correct — and only while Settings → Look → Highlight the key is on. */
   // the guided start always shows it: its melody snaps to the key, so the allowed rows must read
-  const shownKey = () => (prefs().rollKeyHl || guiding()) && songKey().from !== 'none' ? { root: root(), mask: mask() } : { root: -1, mask: 0xfff };
+  const shownKey = () => (prefs().rollKeyHl || guiding() || scaleLock()) && songKey().from !== 'none' ? { root: root(), mask: mask() } : { root: -1, mask: 0xfff };
+  /** Why Scale lock can do nothing here, or null: no key to hold notes to, or keys that are pads. */
+  const lockBlocked = (): TranslationKey | null =>
+    songKey().from === 'none' || mask() === 0xfff ? 'b.pr.lockNoKey' : keysArePads(ch()) ? 'b.pr.lockPads' : null;
+  const scaleLock = (): ScaleLock | null => (prefs().scaleLock && !lockBlocked() ? { root: root(), mask: mask() } : null);
+  const toggleScaleLock = () => {
+    const on = !prefs().scaleLock;
+    setPref('scaleLock', on);
+    say(on ? t('b.pr.lockOn', { key: keyName(songKey()) }) : t('b.pr.lockOff'));
+  };
+  /** The selected notes, or all of the channel's, onto the key. */
+  const intoKey = () => {
+    const w = sel().size ? [...sel()] : chanNotes().map(x => x.i), raw = notesRaw(), next = notesIntoKey(raw, w, ch(), { root: root(), mask: mask() });
+    const n = next.reduce((k, x, i) => k + (x !== raw[i] ? 1 : 0), 0);
+    if (n) commitNotes(next, t('b.pr.intoKey'));
+    say(n ? t('b.pr.intoKeyDone', { x: notesText(n), key: keyName(songKey()) }) : t('b.pr.intoKeyNone', { key: keyName(songKey()) }));
+  };
   /** A tool field's name without its "(0..1)" range note: the slider shows the range. */
   const shortLabel = (l: string) => l.replace(/\s*\(.*\)\s*$/, '');
   const numText = (v: number, step: number) => v.toFixed(step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
@@ -709,6 +727,7 @@ function Roll(props: { z: number; docked?: boolean }) {
     propsOpen: () => !!propsFor(), closeProps: () => setPropsFor(null), openProps: idx => setPropsFor(idx),
     stamp: () => ({ type: stampType(), inv: stampInv() }),
     keyScale: () => pk(),
+    scaleLock: () => scaleLock(),
     switchChannel: id => { selectChannel(id); say(t('b.pr.switched', { name: channels().find(c => c.id === id)?.name ?? '' })); },
     zoomTo: (s0, s1, r0, r1) => {
       applyH(fitRange(Math.max(0, s0), Math.max(0, s1), hLimits()));
@@ -1143,8 +1162,10 @@ function Roll(props: { z: number; docked?: boolean }) {
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.shiftKey !== m && !e.altKey) {
       stop(); const w = orAll(); if (!w.length) return;
       const d = (e.key === 'ArrowUp' ? 1 : -1) * (m ? 12 : 1);
-      const notes = transpose(notesRaw(), w, d, ch());
-      commitNotes(notes, t(m ? 'b.pe.octave' : 'b.pe.transpose'));
+      // an octave keeps every note's place in the scale; a single step is one of the scale's under Scale lock
+      const lock = m ? null : scaleLock();
+      const notes = lock ? stepNotes(notesRaw(), w, d, ch(), lock) : transpose(notesRaw(), w, d, ch());
+      commitNotes(notes, t(m ? 'b.pe.octave' : lock ? 'b.pr.scaleStep' : 'b.pe.transpose'));
       const lead = notes[w[w.length - 1]]; audition(ch().id, keyOf(lead, ch()), lead.v ?? 1);
       return;
     }
@@ -1379,6 +1400,19 @@ function Roll(props: { z: number; docked?: boolean }) {
         </Show>
         {/* Keep local selectors available when the main toolbar is absent or condensed. */}
         <KeyBadge class="toolmenu" onPicked={el => backToRoll(el)} />
+        <Show when={!scoreMode()}>
+          <div class="seg tools">
+            <button class={['slidetog', { on: !!scaleLock() }]} aria-label={t('b.pr.lock')} aria-pressed={scaleLock() ? 'true' : 'false'} disabled={!!lockBlocked()}
+              title={lockBlocked() ? t(lockBlocked()!) : t('b.pr.lockTip', { key: keyName(songKey()) })}
+              onClick={e => { toggleScaleLock(); backToRoll(e.currentTarget); }}
+              onContextMenu={e => {
+                e.preventDefault(); e.stopPropagation();
+                openMenu(e.clientX, e.clientY, [{ t: 'item', label: t(sel().size ? 'b.pr.intoKeySel' : 'b.pr.intoKeyAll'), disabled: !chanNotes().length, act: intoKey }]);
+              }}>
+              <Icon d={LOCK_ICON} size={14} />
+            </button>
+          </div>
+        </Show>
         <div style={{ flex: 1 }} />
         <Show when={!scoreMode() && vocals().length > 0 && chanNotes().length > 0}>
           <button class="smallbtn" style={{ 'align-self': 'center' }} title={t('b.pr.vocalTip')} onClick={vocalRef}>♪ {t('b.pr.vocal')}{vocals().length > 1 ? ' …' : ''}</button>

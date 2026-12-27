@@ -1,7 +1,9 @@
-// StinStudio racks: channels played as one instrument or kit, with eight macros that each move
-// several parameters. Mirrors crates/engine/src/rack.rs (the optimistic store and the mock).
-import type { AutoTarget, Catalog, CcCurve, Channel, Id, Macro, MacroMap, Op, Project, RackChain, RackMode, RackState } from '../api/types';
-import { denormalize, readTarget, targetKey, writeTargetOps } from './automation';
+// StinStudio racks: channels played as one instrument or kit, or effects side by side on an insert,
+// with eight macros that each move several parameters. Mirrors crates/engine/src/rack.rs (the optimistic store and the mock).
+import type { AutoTarget, Catalog, CcCurve, Channel, Fx, Id, Insert, Macro, MacroMap, Op, Project, RackChain, RackMode, RackState } from '../api/types';
+import { FX_CHAINS_MAX, fxIn, fxListOf, parseChainParam, rackHolding } from './fxTree';
+import { t, tName } from './i18n';
+import { denormalize, readTarget, setsLatency as movesLatency, targetKey, writeTargetOps } from './automation';
 
 export const MACROS = 8;
 export const MACRO_MAPS_MAX = 16;
@@ -11,11 +13,11 @@ export const MACRO_NAME_MAX = 24;
 export const PAD_FIRST = 36;
 
 export type RackChannel = Extract<Channel, { kind: 'stinRack' }>;
-type Racked = Pick<Project, 'channels'>;
+type Racked = Pick<Project, 'channels'> & { inserts?: readonly Insert[] };
 
 export const isRack = (c: Channel | null | undefined): c is RackChannel => c?.kind === 'stinRack';
 /** Always eight macros, whatever the file leaves out. */
-export const macrosOf = (r: RackState): Macro[] => Array.from({ length: MACROS }, (_, i) => r.macros?.[i] ?? { value: 0 });
+export const macrosOf = (r: { macros?: Macro[] }): Macro[] => Array.from({ length: MACROS }, (_, i) => r.macros?.[i] ?? { value: 0 });
 export const newChain = (chan: Id): RackChain => ({ chan, keyLo: 0, keyHi: 127, velLo: 0, velHi: 1 });
 
 /** The rack that plays channel `id`. */
@@ -49,23 +51,25 @@ export const mapAt = (m: MacroMap, v: number) => c01(m.min + (m.max - m.min) * c
 /** Whether a macro may control `t` (rack.rs `mappable`). */
 export const mappable = (t: AutoTarget) => !['stinMacro', 'clipGain', 'clipPan', 'selChanVol', 'selChanPan'].includes(t.kind);
 
+/** An effect rack has no name of its own: it goes by its insert's. */
+export const fxRackName = (m: Pick<Insert, 'name'>) => tName(m.name) + ' · ' + t('b.rack.name');
+
 export interface MacroDriver { owner: Id; index: number; map: MacroMap; name: string; rack: string }
 /** Every mapped parameter by target key, with the macro that controls it. */
 export function macroDrivers(p: Racked): Map<string, MacroDriver> {
   const out = new Map<string, MacroDriver>();
-  for (const c of p.channels ?? []) {
-    if (!isRack(c)) continue;
-    c.rack.macros?.forEach((m, index) => m.maps?.forEach(map => out.set(targetKey(map.target), { owner: c.id, index, map, name: m.name ?? '', rack: c.name })));
-  }
+  const add = (owner: Id, rack: string, macros?: readonly Macro[]) =>
+    macros?.forEach((m, index) => m.maps?.forEach(map => out.set(targetKey(map.target), { owner, index, map, name: m.name ?? '', rack })));
+  for (const c of p.channels ?? []) if (isRack(c)) add(c.id, c.name, c.rack.macros);
+  for (const m of p.inserts ?? []) for (const f of m.fx) if (f.rack) add(f.id, fxRackName(m), f.rack.macros);
   return out;
 }
 
 const live = (p: Project, t: AutoTarget): boolean => {
-  if (t.kind === 'plugin') return p.inserts.some(m => m.fx.some(f => f.id === t.fxId));
   if (t.kind === 'pluginInst') return (p.channels ?? []).some(c => c.id === t.chanId && c.kind === 'plugin');
   if (t.kind === 'synth') return (p.channels ?? []).some(c => c.id === t.chanId && (c.kind === 'synth' || c.kind === 'hybrid'));
   // an effect's parameter the project leaves out plays its default: the effect being there is enough
-  if (t.kind === 'fx') return p.inserts.some(m => m.fx.some(f => f.id === t.fxId));
+  if (t.kind === 'plugin' || (t.kind === 'fx' && !parseChainParam(t.param))) return p.inserts.some(m => !!fxIn(m, t.fxId));
   return readTarget(p, t) != null;
 };
 
@@ -88,8 +92,20 @@ export function rackError(p: Project, id: Id, r: RackState): string | null {
       pads.add(c.pad);
     }
   }
+  return macrosError(p, id, r.macros);
+}
+
+/** The parameter changes how long an effect delays the sound: turning one mid-song rebuilds the mixer, so no macro takes them. */
+export function setsLatency(p: Pick<Project, 'inserts'>, target: AutoTarget, within?: Fx): boolean {
+  if (target.kind !== 'fx') return false;
+  const f = (within && fxIn({ fx: [within] }, target.fxId)) ?? p.inserts.map(m => fxIn(m, target.fxId)).find(x => x);
+  return !!f && movesLatency(f.type, target.param);
+}
+
+/** Why rack `id` cannot have these macros, or null (rack.rs `check_macros`). `within`: the effect rack as it will be. */
+export function macrosError(p: Project, id: Id, macros: readonly Macro[] | undefined, within?: Fx): string | null {
   const taken = macroDrivers(p), seen = new Set<string>();
-  for (const [i, m] of (r.macros ?? []).entries()) {
+  for (const [i, m] of (macros ?? []).entries()) {
     const n = i + 1;
     if ([...(m.name ?? '')].length > MACRO_NAME_MAX) return `macro ${n}: a name has at most ${MACRO_NAME_MAX} characters`;
     if (!(m.value >= 0 && m.value <= 1)) return `macro ${n}: its value is 0 to 1`;
@@ -98,6 +114,7 @@ export function rackError(p: Project, id: Id, r: RackState): string | null {
       const k = targetKey(x.target), by = taken.get(k);
       if (!(x.min >= 0 && x.min <= 1 && x.max >= 0 && x.max <= 1)) return `macro ${n}: a range is 0 to 1`;
       if (!mappable(x.target)) return `macro ${n}: this parameter cannot be put on a macro`;
+      if (setsLatency(p, x.target, within)) return `macro ${n}: this parameter changes the effect's delay, so a macro cannot move it`;
       if (seen.has(k) || (by && by.owner !== id)) return 'a macro already controls this parameter';
       if ((p.automations ?? []).some(a => targetKey(a.target) === k)) return 'this parameter has its own automation: remove it, then map the parameter and automate the macro';
       if ((p.ccMaps ?? []).some(a => targetKey(a.target) === k)) return 'this parameter is linked to a controller: remove the link, then link the macro instead';
@@ -105,6 +122,32 @@ export function rackError(p: Project, id: Id, r: RackState): string | null {
     }
   }
   return null;
+}
+
+/** Why effect `fx` cannot be stored as a rack, or null (rack.rs `check_fx`). */
+export function fxRackError(p: Project, fx: Fx): string | null {
+  if ((fx.type === 'stinRack') !== !!fx.rack) return 'only a rack has `rack`, and it needs one';
+  if (!fx.rack) return null;
+  if (rackHolding(p.inserts, fx.id)) return 'a rack cannot hold a rack';
+  if (fx.rack.chains.length > FX_CHAINS_MAX) return `an effect rack holds at most ${FX_CHAINS_MAX} chains`;
+  const seen = new Set<Id>([fx.id]);
+  for (const [i, c] of fx.rack.chains.entries()) {
+    const n = i + 1;
+    if (seen.has(c.id)) return `chain ${n}: its id is taken`;
+    seen.add(c.id);
+    if ([...(c.name ?? '')].length > MACRO_NAME_MAX) return `chain ${n}: a name has at most ${MACRO_NAME_MAX} characters`;
+    if (!(c.vol >= 0 && c.vol <= 1 && c.pan >= -1 && c.pan <= 1)) return `chain ${n}: its volume is 0 to 1 and its pan -1 to 1`;
+    for (const x of c.fx) {
+      if (x.type === 'stinRack') return 'a rack cannot hold a rack';
+      if (seen.has(x.id)) return `effect ${x.id} is in the rack twice`;
+      seen.add(x.id);
+      const old = p.inserts.map(m => fxIn(m, x.id)).find(f => f); if (!old) continue;
+      if (rackHolding(p.inserts, x.id)?.rack.id !== fx.id) return `effect ${x.id} is already on an insert: remove it there first`;
+      const plugin = (f: Fx) => [f.type, f.plugin?.format, f.plugin?.path, f.plugin?.cid].join('\n');
+      if (plugin(old) !== plugin(x)) return `effect ${x.id} cannot change type; remove and add it`;
+    }
+  }
+  return macrosError(p, fx.id, fx.rack.macros, fx);
 }
 
 /** Why `t` takes no automation or controller link, or null (rack.rs `check_free`). */
@@ -116,45 +159,56 @@ export function drivenError(p: Project, t: AutoTarget): string | null {
 /** After a batch: drops chains and maps whose channel or parameter is gone, then writes what every
  *  macro controls (rack.rs `prune` and `settle`). `apply` applies one op to `p`. */
 export function settleRacks(p: Project, cat: Catalog | null, apply: (op: Op) => void): void {
-  if (!(p.channels ?? []).some(isRack)) return;
+  const fxRacks = () => p.inserts.flatMap(m => m.fx.filter(f => f.rack));
+  if (!(p.channels ?? []).some(isRack) && !fxRacks().length) return;
+  /** The macros without what is gone, or null when nothing is. */
+  const pruned = (macros?: Macro[]): Macro[] | null => {
+    if (!macros?.some(m => m.maps?.some(x => !live(p, x.target)))) return null;
+    return macros.map(m => {
+      const { maps: was, ...rest } = m, maps = was?.filter(x => live(p, x.target));
+      return maps?.length ? { ...rest, maps } : rest;
+    });
+  };
   const held = new Set<Id>();
-  p.channels = p.channels!.map(c => {
+  p.channels = p.channels?.map(c => {
     if (!isRack(c)) return c;
     const chains = c.rack.chains.filter(x => {
       const ch = p.channels!.find(q => q.id === x.chan);
       return !!ch && !isRack(ch) && !held.has(x.chan) && !!held.add(x.chan);
     });
-    const gone = c.rack.macros?.some(m => m.maps?.some(x => !live(p, x.target)));
-    if (chains.length === c.rack.chains.length && !gone) return c;
-    const macros = c.rack.macros?.map(m => {
-      const maps = m.maps?.filter(x => live(p, x.target)), { maps: _was, ...rest } = m;
-      return maps?.length ? { ...rest, maps } : rest;
-    });
+    const macros = pruned(c.rack.macros);
+    if (chains.length === c.rack.chains.length && !macros) return c;
     return { ...c, rack: { ...c.rack, chains, ...(macros ? { macros } : {}) } };
   });
-  for (const c of p.channels) {
-    if (!isRack(c)) continue;
-    for (const m of c.rack.macros ?? []) for (const x of m.maps ?? []) {
-      if (!cat && (x.target.kind === 'fx' || x.target.kind === 'synth')) continue;
-      const v = denormalize(p, cat, x.target, mapAt(x, m.value)), now = readTarget(p, x.target);
-      if (now != null && Math.abs(now - v) < 1e-9) continue;
-      for (const op of writeTargetOps(p, x.target, v) ?? []) apply(op);
-    }
+  for (const f of fxRacks()) { const macros = pruned(f.rack!.macros); if (macros) f.rack = { ...f.rack!, macros }; }
+  const all = [...(p.channels ?? []).filter(isRack).map(c => c.rack.macros), ...fxRacks().map(f => f.rack!.macros)];
+  for (const macros of all) for (const m of macros ?? []) for (const x of m.maps ?? []) {
+    if (!cat && (x.target.kind === 'synth' || (x.target.kind === 'fx' && !parseChainParam(x.target.param)))) continue;
+    const v = denormalize(p, cat, x.target, mapAt(x, m.value)), now = readTarget(p, x.target);
+    if (now != null && Math.abs(now - v) < 1e-9) continue;
+    for (const op of writeTargetOps(p, x.target, v) ?? []) apply(op);
   }
 }
 
-/** The ops that move several parameters at once. Two on one channel or effect are folded into a
- *  single op: each op carries the whole object, so the second would undo the first. */
-export function foldTargets(p: Project, cat: Catalog | null, moves: readonly (readonly [AutoTarget, number])[]): Op[] {
-  const work: Project = { ...p, channels: [...(p.channels ?? [])], inserts: p.inserts.map(m => ({ ...m, fx: [...m.fx] })), tracks: [...p.tracks] };
-  const out = new Map<string, Op>();
+/** The ops that move several parameters at once, after `first`. Two on one channel or effect are folded
+ *  into a single op: each op carries the whole object, so the second would undo the first. */
+export function foldTargets(p: Project, cat: Catalog | null, moves: readonly (readonly [AutoTarget, number])[], first: readonly Op[] = []): Op[] {
+  const lists = (f: Fx): Fx => (f.rack ? { ...f, rack: { ...f.rack, chains: f.rack.chains.map(c => ({ ...c, fx: [...c.fx] })) } } : f);
+  const work: Project = { ...p, channels: [...(p.channels ?? [])], inserts: p.inserts.map(m => ({ ...m, fx: m.fx.map(lists) })), tracks: [...p.tracks] };
+  // an insert op leaves the effects as they are, and a rack op carries the effects in it as they
+  // were when it was made: what is inside comes after what holds it
+  const out = new Map<string, { op: Op; rank: number }>();
   const swap = <T extends { id: Id }>(list: T[], v: T) => { const i = list.findIndex(x => x.id === v.id); if (i >= 0) list[i] = v; };
-  for (const [t, v] of moves) for (const op of writeTargetOps(work, t, denormalize(work, cat, t, v)) ?? []) {
-    if (op.op === 'putChannel') { swap(work.channels!, op.channel); out.set('c' + op.channel.id, op); }
-    else if (op.op === 'putFx') { const m = work.inserts.find(x => x.id === op.insertId); if (m) swap(m.fx, op.fx); out.set('f' + op.fx.id, op); }
-    else if (op.op === 'putInsert') { swap(work.inserts, op.insert); out.set('i' + op.insert.id, op); }
-    else if (op.op === 'putTrack') { swap(work.tracks, op.track); out.set('t' + op.track.id, op); }
-  }
-  // an insert op carries its effects as they were: the effects' own ops come after it
-  return [...out].sort(([a], [b]) => Number(a[0] === 'f') - Number(b[0] === 'f')).map(([, op]) => op);
+  const take = (op: Op) => {
+    if (op.op === 'putChannel') { swap(work.channels!, op.channel); out.set('c' + op.channel.id, { op, rank: 0 }); }
+    else if (op.op === 'putFx') {
+      const m = work.inserts.find(x => x.id === op.insertId), list = m && fxListOf(m, op.fx.id);
+      if (list) swap(list, lists(op.fx));
+      out.set('f' + op.fx.id, { op, rank: op.fx.rack ? 1 : 2 });
+    } else if (op.op === 'putInsert') { const m = work.inserts.find(x => x.id === op.insert.id); if (m) swap(work.inserts, { ...op.insert, fx: m.fx }); out.set('i' + op.insert.id, { op, rank: 0 }); }
+    else if (op.op === 'putTrack') { swap(work.tracks, op.track); out.set('t' + op.track.id, { op, rank: 0 }); }
+  };
+  first.forEach(take);
+  for (const [t, v] of moves) for (const op of writeTargetOps(work, t, denormalize(work, cat, t, v)) ?? []) take(op);
+  return [...out.values()].sort((a, b) => a.rank - b.rank).map(x => x.op);
 }

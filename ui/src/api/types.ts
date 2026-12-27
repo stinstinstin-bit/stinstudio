@@ -32,7 +32,7 @@ export interface Track {
 export interface Consolidated { track: Id; clips: Id[]; channels: Id[] }
 
 /** `plugin`: a hosted VST3 or LV2 effect (`Fx.plugin.format`); projects from before LV2 said `vst3`, which the engine reads as `plugin`. */
-export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'vocoder' | 'rider' | 'half' | 'warp' | 'pump' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'build' | 'master' | 'analyzer' | 'chords' | 'forge' | 'expanse' | 'lens' | 'contour' | 'grip' | 'carve' | 'crest' | 'keystone' | 'gyre' | 'lyric' | 'grove' | 'plugin';
+export type FxKind = 'eq' | 'comp' | 'sat' | 'delay' | 'reverb' | 'limit' | 'fet' | 'deess' | 'tune' | 'denoise' | 'voice' | 'vocoder' | 'rider' | 'half' | 'warp' | 'pump' | 'chorus' | 'phaser' | 'gate' | 'filter' | 'stereo' | 'multiband' | 'patina' | 'bloom' | 'build' | 'master' | 'analyzer' | 'chords' | 'forge' | 'expanse' | 'lens' | 'contour' | 'grip' | 'carve' | 'crest' | 'keystone' | 'gyre' | 'lyric' | 'grove' | 'stinRack' | 'plugin';
 /** Built-in kinds the effect picker lists (the views keep a label and blurb per kind). */
 export type BuiltinKind = Exclude<FxKind, 'plugin'>;
 /** Every built-in kind, including ones the picker does not list yet ('rider': added by "Auto wokal"). */
@@ -80,6 +80,23 @@ export interface Fx {
   morph?: Record<string, number>;
   /** Carve only: the reference curve Save reference kept (dB on Carve's fit grid). */
   curve?: number[];
+  /** `stinRack` only: its chains, which play side by side, and its macros. */
+  rack?: FxRack;
+}
+
+/** An effect rack: up to eight chains fed the same sound and added together (crates/engine/src/rack.rs `FxRack`). */
+export interface FxRack { chains: FxChain[]; macros?: Macro[] }
+export interface FxChain {
+  id: Id;
+  /** Left out: "Chain n". */
+  name?: string;
+  /** Fader position, like an insert's. */
+  vol: number;
+  /** -1..1 */
+  pan: number;
+  muted?: boolean;
+  /** Its effects in order; none is a rack. */
+  fx: Fx[];
 }
 
 /** A Master's whole-song listen (crates/engine/src/model.rs `MasterListen`). */

@@ -1,3 +1,4 @@
+import { fxIn, fxListOf } from '../lib/fxTree';
 import { tempoClipChanges } from '../lib/tempoFollow';
 // The engine's state, mirrored. Rust owns the project and undo; this store holds the latest
 // StateDto plus local optimistic edits (applied immediately so drags feel instant).
@@ -11,7 +12,7 @@ import { tempoClipChanges } from '../lib/tempoFollow';
 // reference stays live (Solid 2's `reconcile` swaps in the engine's objects instead: a reference
 // taken before reads stale data afterwards). `M` never shares an object with the store.
 import { $PROXY, createMemo, createRoot, snapshot, untrack } from 'solid-js';
-import type { Catalog, Clip, Fx, Id, Insert, MidiMap, Op, Project, ProjectMeta, StateDto, TransportDto } from '../api/types';
+import type { Catalog, Clip, Fx, FxRack, Id, Insert, MidiMap, Op, Project, ProjectMeta, StateDto, TransportDto } from '../api/types';
 import { projectEq as same } from '../lib/projectEq';
 import { applyOp, applySessionOp, cleanMeta, dropSessionLane, dropSessionSlots, writeClips } from '../lib/applyOps';
 import { CC_CURVES, MAX_CC_MAPS, MAX_CC_SMOOTH_MS, MAX_SIG_NUM, MAX_SIG_POINTS, MAX_TEMPO_BPM, MAX_TEMPO_POINTS, MIN_TEMPO_BPM, RESERVED_CCS, SIG_DENS, TOTAL_BEATS } from '../api/types';
@@ -407,7 +408,30 @@ function editPattern(draft: Project, op: NoteOp) {
   });
 }
 
+/** The next free id is past an effect's own and those of all it holds. */
+function bumpFx(p: Project, f: Fx) {
+  for (const id of [f.id, ...(f.rack?.chains ?? []).flatMap(c => [c.id, ...c.fx.map(x => x.id)])]) if (id >= p.nextId) p.nextId = id + 1;
+}
+
+/** The rack of `src` into `dst`: chains and effects that stay keep their objects, so an open window's rows stay too. */
+function assignRack(dst: Fx, src: Fx) {
+  if (!src.rack) { if (dst.rack) delete dst.rack; return; }
+  const a = dst.rack, b = src.rack;
+  const shape = (r: FxRack) => r.chains.map(c => c.id + ':' + c.fx.map(f => f.id).join()).join('|');
+  if (!a || shape(a) !== shape(b)) { dst.rack = clone(b); return; }
+  if (JSON.stringify(a.macros) !== JSON.stringify(b.macros)) { if (b.macros) a.macros = clone(b.macros); else delete a.macros; }
+  b.chains.forEach((c, i) => {
+    const d = a.chains[i];
+    if (d.name !== c.name) { if (c.name) d.name = c.name; else delete d.name; }
+    if (d.vol !== c.vol) d.vol = c.vol;
+    if (d.pan !== c.pan) d.pan = c.pan;
+    if (!!d.muted !== !!c.muted) { if (c.muted) d.muted = true; else delete d.muted; }
+    c.fx.forEach((f, k) => assignFx(d.fx[k], f));
+  });
+}
+
 function assignFx(dst: Fx, src: Fx) {
+  assignRack(dst, src);
   if (dst.bypass !== src.bypass) dst.bypass = src.bypass;
   if ((dst.mix ?? 1) !== (src.mix ?? 1)) dst.mix = src.mix ?? 1;
   if (dst.preset !== src.preset) dst.preset = src.preset ?? null;
@@ -473,24 +497,25 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
     }
     case 'putFx': {
       for (const m of p.inserts) {
-        const f = m.fx.find(x => x.id === op.fx.id);
-        if (f) { assignFx(f, op.fx); return; }
+        const f = fxIn(m, op.fx.id);
+        if (f) { assignFx(f, op.fx); bumpFx(p, op.fx); return; }
       }
       const m = p.inserts.find(x => x.id === op.insertId); if (!m) return;
       m.fx.splice(Math.min(op.index ?? m.fx.length, m.fx.length), 0, clone(op.fx));
-      if (op.fx.id >= p.nextId) p.nextId = op.fx.id + 1;
+      bumpFx(p, op.fx);
       return;
     }
-    case 'removeFx': for (const m of p.inserts) { const i = m.fx.findIndex(f => f.id === op.fxId); if (i >= 0) m.fx.splice(i, 1); } return;
+    case 'removeFx': for (const m of p.inserts) { const list = fxListOf(m, op.fxId); if (list) list.splice(list.findIndex(f => f.id === op.fxId), 1); } return;
     case 'restoreFx': for (const m of p.inserts) {
-      const i = m.fx.findIndex(f => f.id === op.fxId), back = i >= 0 ? restoredFx(m.fx[i]) : null;
-      if (back) { restoreTargets(p.automations ?? [], op.fxId, back.type); m.fx.splice(i, 1, back); return; }
+      const list = fxListOf(m, op.fxId); if (!list) continue;
+      const i = list.findIndex(f => f.id === op.fxId), back = restoredFx(list[i]);
+      if (back) { restoreTargets(p.automations ?? [], op.fxId, back.type); list.splice(i, 1, back); return; }
     } return;
     case 'moveFx': {
-      const m = p.inserts.find(x => x.fx.some(f => f.id === op.fxId)); if (!m) return;
-      const i = m.fx.findIndex(f => f.id === op.fxId), to = Math.min(op.to, m.fx.length - 1);
+      const list = p.inserts.map(m => fxListOf(m, op.fxId)).find(l => l); if (!list) return;
+      const i = list.findIndex(f => f.id === op.fxId), to = Math.min(op.to, list.length - 1);
       if (i === to) return;
-      const [f] = m.fx.splice(i, 1); m.fx.splice(to, 0, f);
+      const [f] = list.splice(i, 1); list.splice(to, 0, f);
       return;
     }
     case 'putChannel': case 'removeChannel':
@@ -713,7 +738,7 @@ export const anyInsertSolo = createRoot(() => createMemo(() => S.project.inserts
 /** The inserts heard (mute, and solo along the routing: lib/routing.ts). */
 export const heardInserts = createRoot(() => createMemo(() => audibleInserts(S.project)));
 export function findFx(fxId: Id): { m: Insert; f: Fx } | null {
-  for (const m of S.project.inserts) { const f = m.fx.find(x => x.id === fxId); if (f) return { m, f }; }
+  for (const m of S.project.inserts) { const f = fxIn(m, fxId); if (f) return { m, f }; }
   return null;
 }
 export const insertById = (id: Id) => S.project.inserts.find(m => m.id === id);

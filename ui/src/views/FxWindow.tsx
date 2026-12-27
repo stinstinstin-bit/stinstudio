@@ -1,4 +1,5 @@
 import { openChoice } from '../ui/SelectPopup';
+import { FxRackPanel } from './FxRackPanel';
 import { FX_FACE, onScreen } from '../ui/faceplate';
 import { createMemo, For, Show, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
@@ -205,7 +206,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
             {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
             <PanelBoundary name={t('d.ui.pn.fx')}>
               <div class={'fxbody' + (FX_FACE[fx().type] ? ` face face-${FX_FACE[fx().type]}` : '')}>
-              <Show when={!isVst()} fallback={<PluginBody id={fx().id} plugin={fx().plugin} />}>
+              <Show when={!isVst() && fx().type !== 'stinRack'} fallback={<Show when={isVst()} fallback={<FxRackPanel fx={fx()} />}><PluginBody id={fx().id} plugin={fx().plugin} /></Show>}>
                 <Show when={fx().type !== 'chords' && fx().type !== 'keystone'} fallback={
                   <ChordsCoach fx={fx()} controls={<>
                     <Ctl fx={fx()} id="detail" small labels={[t('c.coach.full'), t('c.coach.simple')]} />

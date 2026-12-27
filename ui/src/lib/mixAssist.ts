@@ -1,5 +1,6 @@
 // Ports of crates/engine/src/masking.rs for the in-browser mock: the fix a collision gets and
 // which pairs are compared. The engine is the reference; mixAssist.test.ts pins the numbers.
+import { allFx } from './fxTree';
 import type { Catalog, Fx, Id, Insert, Project } from '../api/types';
 import type { Collision } from '../api/telemetry';
 import { newFx } from './presets';
@@ -28,7 +29,7 @@ export function fixFx(cat: Catalog, id: Id, c: Collision): Fx {
 /** `masking::keyed_from`: `m` already gives way to `key`: an active Compressor keyed from it, or
  *  an EQ keyed from it with a dynamic band (the fix). */
 export const keyedEffects = (m: Insert, key: Id) =>
-  m.fx.filter(f => !f.bypass && f.key === key
+  allFx(m).filter(f => !f.bypass && f.key === key
     && (f.type === 'comp' || (f.type === 'eq' && (f.bands ?? []).some(b => b.on && !!b.dynamic))));
 export const keyedFrom = (m: Insert, key: Id) => keyedEffects(m, key).length > 0;
 

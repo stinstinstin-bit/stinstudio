@@ -88,7 +88,7 @@ pub fn order(p: &Project) -> Order {
     // sidechains: accepted one by one while they keep the graph acyclic, then the levels again
     let mut keys: Vec<(usize, usize)> = vec![];
     for (t, m) in p.inserts.iter().enumerate().skip(1) {
-        for f in &m.fx {
+        for f in m.all_fx() {
             let Some(k) = f.key.and_then(idx).filter(|&k| k != 0 && k != t) else { continue };
             if keys.contains(&(k, t)) {
                 continue;
@@ -192,7 +192,7 @@ pub fn depends(p: &Project, a: Id, b: Id) -> bool {
         if let Some(m) = p.insert(x) {
             stack.extend(m.sends.iter().map(|s| s.to));
         }
-        stack.extend(p.inserts.iter().filter(|m| m.fx.iter().any(|f| f.key == Some(x))).map(|m| m.id));
+        stack.extend(p.inserts.iter().filter(|m| m.all_fx().any(|f| f.key == Some(x))).map(|m| m.id));
     }
     false
 }

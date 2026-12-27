@@ -20,7 +20,7 @@ type R<T> = Result<T, String>;
 
 pub const EXT: &str = "wavechain";
 const FORMAT: &str = "wave-fx-chain";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// Longest preset name, in characters.
 const MAX_NAME: usize = 80;
 pub const COMMANDS: &[&str] = &["fx_chains", "fx_chain_save", "fx_chain_load", "fx_chain_rename", "fx_chain_delete"];
@@ -115,7 +115,7 @@ pub fn list(dir: &Path) -> Vec<Value> {
                 Ok(fx) => json!({
                     "name": name,
                     "effects": fx.iter().map(|f| json!({ "type": f.kind, "name": fx_label(f) })).collect::<Vec<_>>(),
-                    "plugins": fx.iter().filter(|f| f.kind == FxKind::Plugin).count(),
+                    "plugins": fx.iter().flat_map(|f| std::iter::once(f).chain(f.inner())).filter(|f| f.kind == FxKind::Plugin).count(),
                 }),
                 Err(e) => json!({ "name": name, "effects": [], "plugins": 0, "error": e }),
             };
@@ -141,8 +141,10 @@ pub fn save(engine: &Engine, dir: &Path, insert: u64, name: &str, overwrite: boo
         return Err(format!("{ERR_EXISTS} a preset called {name} already exists"));
     }
     // a sidechain names an insert of this project: a saved chain is for any insert of any project
-    let fx: Vec<Fx> = m.fx.iter().map(|f| Fx { id: 0, key: None, ..f.clone() }).collect();
-    let body = serde_json::to_vec_pretty(&ChainFile { format: FORMAT.into(), version: VERSION, fx }).map_err(|e| e.to_string())?;
+    let fx: Vec<Fx> = m.fx.iter().map(wave_engine::rack::portable).collect();
+    // older versions do not know racks: only a preset that holds one says it needs this one
+    let version = if fx.iter().any(|f| f.rack.is_some()) { VERSION } else { 1 };
+    let body = serde_json::to_vec_pretty(&ChainFile { format: FORMAT.into(), version, fx }).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     let tmp = dir.join(format!(".{name}.{EXT}.tmp"));
     std::fs::write(&tmp, body).map_err(|e| format!("cannot write the preset: {e}"))?;
@@ -181,12 +183,22 @@ pub fn load(engine: &Engine, dir: &Path, insert: u64, name: &str, mode: Option<M
     if mode == Mode::Replace {
         ops.extend(m.fx.iter().map(|f| Op::RemoveFx { fx_id: f.id }));
     }
-    let ids: Vec<u64> = (0..chain.len() as u64).map(|i| p.next_id + i).collect();
-    ops.extend(chain.into_iter().zip(&ids).map(|(f, &id)| Op::PutFx { insert_id: insert, fx: Fx { id, key: None, ..f }, index: None }));
+    let mut next = p.next_id;
+    let mut chain = chain;
+    wave_engine::rack::tidy_fx(&mut chain);
+    for f in &mut chain {
+        wave_engine::rack::renumber(f, &mut || {
+            next += 1;
+            next - 1
+        });
+    }
+    let ids: Vec<u64> = chain.iter().map(|f| f.id).collect();
+    let all: Vec<u64> = chain.iter().flat_map(|f| std::iter::once(f).chain(f.inner())).map(|f| f.id).collect();
+    ops.extend(chain.into_iter().map(|fx| Op::PutFx { insert_id: insert, fx, index: None }));
     let revision = engine.apply(&ops, false, if_revision).map_err(|e| e.to_string())?;
     let errors = engine.state().fx_errors;
     let after = engine.project();
-    let failed: Vec<Value> = ids
+    let failed: Vec<Value> = all
         .iter()
         .filter_map(|id| {
             let err = errors.get(id)?;
