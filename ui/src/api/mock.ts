@@ -407,6 +407,7 @@ export class MockBackend implements Backend {
   private lv2Real = new Map<Id, Map<number, number>>();
   private audio: AudioStatus = {
     host: 'wasapi', output: 'Głośniki (Realtek High Definition Audio)', input: 'Mikrofon (USB Audio)', sampleRate: null, bufferSize: null, inputChannel: null,
+    actualOutput: 'Głośniki (Realtek High Definition Audio)',
     running: true, actualRate: 48000, actualBuffer: 480, latencyMs: 20, inputChannels: 2, error: null, note: t('d.mock.noaudio'), asioCompiled: true,
     unavailableOutput: null,
     recOffsetMs: 0, inputUnderruns: 0, inputOverruns: 0, inputDriftPpm: 0, restarts: 0, inputError: null,
@@ -4057,7 +4058,7 @@ export class MockBackend implements Backend {
       ? cfg.output || 'Focusrite USB ASIO' : null;
     const error = cfg.host === 'wasapi' && !this.wasapiOutputPresent ? 'no output device' : null;
     const running = !unavailableOutput && !error;
-    this.audio = { ...this.audio, ...cfg, running, error, unavailableOutput, inputError: null,
+    this.audio = { ...this.audio, ...cfg, running, error, unavailableOutput, inputError: null, actualOutput: running ? cfg.output ?? 'Głośniki (Realtek High Definition Audio)' : '',
       actualRate: running ? cfg.sampleRate ?? 48000 : 0, actualBuffer: running ? cfg.bufferSize ?? 480 : 0,
       latencyMs: running ? Math.round(((cfg.bufferSize ?? 480) * 2 / (cfg.sampleRate ?? 48000)) * 10000) / 10 : 0,
       inputChannels: running ? 2 : 0 };

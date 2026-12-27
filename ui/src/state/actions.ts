@@ -42,7 +42,7 @@ import { addChannelOps, forgetAuditioned, modePattern, openRack, patMode, setPat
 import { allocId, anyTrackSolo, findFx, heardInserts, insName, plain, rawOf, S, setTransport } from './store';
 import { say, setU, shiftTakesOpen, tucked, U, type SampleTarget } from './ui';
 import { dismissNotice, notify } from './notice';
-import { warnIfNoAudio } from './audioWatch';
+import { warnIfBluetooth, warnIfNoAudio } from './audioWatch';
 import { midiStatus } from './midi';
 import { typingOn } from './typingKeys';
 import { recTarget, recUntil } from '../lib/recTarget';
@@ -64,7 +64,8 @@ export function recTargetName(from: number): string {
   return i === 'new' ? t('d.act.newTrack') : S.project.tracks[i].name;
 }
 export async function play(from = U.start) {
-  warnIfNoAudio();
+  recStarts = false;
+  if (!warnIfNoAudio() && recordsMic()) warnIfBluetooth();
   if (U.patPlaying) await stopPreview();
   markPlayCmd();
   setU('playing', true);
@@ -183,10 +184,22 @@ export async function setTransportFlag(k: 'metro' | 'countIn' | 'rec' | 'monitor
   setTransport({ [k]: v });
   try { const t = await be().transportSet({ [k]: v }); setTransport(t); } catch (e) { say(t('d.act.err', { err: String(e) })); }
 }
+/** "Record vocals" has just armed everything: the next press of Record starts the take (pick a sound, press Record, rap)
+ *  instead of switching Record off again. One press only. */
+let recStarts = false;
+export const recordStartsTake = () => { recStarts = true; };
+/** Record is on and captures the microphone. */
+const recordsMic = () => S.transport.rec && S.transport.recAudio && !resampling();
 export async function toggleRec() {
+  if (recStarts && S.transport.rec && !U.playing && !U.patPlaying) {
+    if (patMode()) setPatMode(false);
+    return play();
+  }
+  recStarts = false;
   const on = !S.transport.rec;
   const dest = recTargetName(U.playing ? curBeat() : U.start);
   await setTransportFlag('rec', on);
+  if (on && recordsMic() && !patRecords()) warnIfBluetooth();
   const pat = on && patRecords() ? modePattern() : undefined;
   if (pat) return say(t(U.patPlaying ? 'd.act.recPatNow' : 'd.act.recPat', { name: pat.name }));
   say(!on ? (U.playing || U.patPlaying ? 'Punch out' : t('d.act.recoff'))
@@ -548,6 +561,7 @@ function rememberProjView(path: string) {
   try { localStorage.setItem(PROJ_VIEWS_KEY, JSON.stringify(rememberView(loadProjViews(), path, { pat: U.pat, selCh: U.selCh, start: U.start }))); } catch { /* private window */ }
 }
 export function afterProjectLoad() {
+  recStarts = false;
   clearPeaks();
   forgetAuditioned();
   newProjectIdentity();

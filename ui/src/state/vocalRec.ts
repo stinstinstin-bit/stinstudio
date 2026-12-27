@@ -9,8 +9,8 @@ import { t, tName } from '../lib/i18n';
 import { freeInserts, routeNewChannels } from '../lib/mixer';
 import { loadPreset, newFx, presetList } from '../lib/presets';
 import { eqOf } from '../lib/stripEq';
-import { stop, switchMode } from './actions';
-import { audioStatus, openAudioSettings, warnIfNoAudio } from './audioWatch';
+import { recordStartsTake, stop, switchMode } from './actions';
+import { audioStatus, bluetoothAdvice, openAudioSettings, warnIfNoAudio } from './audioWatch';
 import { commit } from './edit';
 import { notify } from './notice';
 import { allocId, plain, rawOf, S, setTransport } from './store';
@@ -93,7 +93,7 @@ export function vocalOps(sound: VocalSound): { ops: Op[]; name: string } {
   };
 }
 
-/** Sets up a vocal track with `sound` (null = no tuning) and gets it ready: Space records. */
+/** Sets up a vocal track with `sound` (null = no tuning) and gets it ready: Record or Space starts the take. */
 export async function recordVocals(sound: VocalSound) {
   if (!S.catalog) return;
   // Record on a running song would punch in at once, before the singer is ready
@@ -110,8 +110,10 @@ export async function recordVocals(sound: VocalSound) {
   const settings = { label: t('d.vrec.mic'), act: openAudioSettings };
   const lost = audioStatus()?.inputError;
   if (lost) { notify(t('d.audio.inputLost', { err: lost }), [settings], 12000); return; }
-  const noKey = sound && S.project.key == null;
-  notify(t('d.vrec.ready', { name }) + (noKey ? ' ' + t('d.vrec.noKey') : ''), [settings], 15000);
+  recordStartsTake();
+  // one tip at a time: headphones that lag spoil the take, a missing key only the tuning
+  const tip = bluetoothAdvice() ?? (sound && S.project.key == null ? t('d.vrec.noKey') : null);
+  notify(t('d.vrec.ready', { name }) + (tip ? ' ' + tip : ''), [settings], 15000);
 }
 
 /** The menu of the microphone button: one item per sound. */
