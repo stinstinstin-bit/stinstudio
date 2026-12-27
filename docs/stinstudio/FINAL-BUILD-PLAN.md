@@ -98,9 +98,8 @@ One of each thing unless a second is specifically needed. Extend what exists ins
 
 ## Gaps found on 2026-12-26
 
-- [ ] **Opening it on someone else's Mac.** Check how the app is signed. Without Apple's paid developer signing (99 USD a year)
-      a downloaded copy is blocked until the person allows it in System Settings. Austin decides; until then, ship clear
-      steps. Also state which Macs it runs on (macOS 13.4 or later; check Intel).
+- [ ] **Opening it on someone else's Mac.** The app has no Apple developer signing; Austin accepts that people allow it once in
+      System Settings. Ship short steps with pictures. State which Macs it runs on (macOS 13.4 or later; check Intel).
 - [ ] **Sounds to start with.** Check there are enough good 808s, kicks, snares, hats and melodic sounds for the rap styles
       above, all free to use in released songs, with the licence noted. Fill only real holes.
 - [ ] **808s that slide.** Check it is easy from the grid: overlap or mark a note and the 808 slides, cut by the next one.
@@ -110,6 +109,34 @@ One of each thing unless a second is specifically needed. Extend what exists ins
 - [ ] **Recording never loses a take.** Mic unplugged, disk full or app closed mid-take: what was recorded is kept.
 - [ ] **A full song stays smooth.** About 40 tracks with vocals and plugins on this Mac: no crackles, timeline stays fluid.
 - [ ] **A broken plugin does not take the song down.** Check what happens when one crashes; the song must be safe.
+
+## Added by Austin on 2026-12-26: sounds, finish, look, teaching
+
+- [ ] **Nothing to download.** A whole song in the BNYX direction (dark rage: huge distorted 808s and synth basses, wide
+      detuned leads, eerie bells and pads, hard drums, risers and impacts) from what is in the app. Test: build that beat using
+      only included sounds, list each sound that was missing or weak, then make those. Same test for underground, Travis
+      Scott, Drake and Kanye directions. The app's drums are mostly made by its own instruments, with few recorded hits, so
+      judge them hard. Everything original or free to use in released songs; no sounds taken from artists' kits. Included
+      "download from the Library" items that a normal song needs move into the app if size and licence allow.
+- [ ] **One button to finish a song.** Auto mix and master exists (`crates/engine/src/automix.rs`, `mix_assist.rs`): fixes
+      clashes, low end and loudness. Extend it, build no second one. It must handle vocals over a loud beat, 808 against kick,
+      harshness and width; say in plain words what it changed and why; offer one amount knob and before/after at equal
+      loudness; keep the beat's punch and intended distortion. Test on finished songs in these styles; Austin judges.
+- [ ] **Better keys.** Pianos, electric pianos, bells, choirs and dark keys that sound recorded, not cheap. Listen-test by
+      measurement and by Austin; replace weak ones. (If Austin meant the piano-roll keys or shortcuts, do that instead: ask.)
+- [ ] **Looks designed, not generated.** One spacing scale, one type scale, one knob, one panel style; aligned edges, nothing
+      cramped or cut off, no random glows, gradients or colours, no filler text. Review every plugin window side by side
+      as one set and fix the outliers. Motion is quick and only where it helps.
+- [ ] **StinStudio's own identity.** Not a recoloured Synkopa: its own icon, start screen, layout proportions, device
+      design, names and wording. Put old and new side by side; if someone would call it the same app, it is not done. Show
+      Austin two directions as pictures and let them choose before changing the whole app.
+- [ ] **Hover tells you.** Every plugin, knob and button: what it does and when to use it, in one or two short plain
+      sentences. Check automatically that none is missing. Can be switched off.
+- [ ] **A guide that teaches while you work.** Follows what is happening in the song and offers the next step ("your 808 and
+      kick are fighting: fix it?"), points at the real button, or does it for you with one undo. Never blocks, never a wall of
+      text, easy to hide. Works offline and free by using the existing mix assistant, chord coach and lessons first.
+      Talking to a real AI is an optional extra: it needs internet and an account that costs money, so ask Austin first
+      (`crates/cli/src/mcp.rs` already lets an outside assistant drive the app).
 
 ## Stage 1: the freeze (first, it can stop the app)
 
