@@ -6234,6 +6234,7 @@ dependencies = [
  "ort",
  "parking_lot",
  "realfft",
+ "sha2",
  "wave-engine",
  "wave-rmvpe",
  "wave-stems",
