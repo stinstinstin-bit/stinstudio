@@ -13,7 +13,8 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
   are fine when Austin starts them.
 - Schedule (behind by a day: tell Austin at once, with what it means for January 3):
   Dec 27 steps 1 and 2 · Dec 28-29 step 3 · Dec 30 steps 4 and 5 · Dec 31 rest of 5, start 6 · Jan 1 step 6 (the weekly
-  limit resets) · Jan 2 steps 7 and 8, full tests, build, install · Jan 3 Austin tests, fixes, final build.
+  limit resets) · Jan 2 steps 7 and 8, full tests, build, install · Jan 3 Austin tests, fixes, final build ·
+  Jan 4 spare day (Austin is fine with it), at normal usage: small fixes only.
 - On January 1 say plainly whether all of it will make January 3. If not, Austin chooses: a later date, or what waits. Never
   drop, shrink or rush a check to meet the date.
 - Watch the weekly limit too: note both numbers in the log below at the start and end, and use most of this week's
