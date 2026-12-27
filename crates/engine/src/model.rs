@@ -1116,7 +1116,17 @@ pub struct ChanFunc {
 
 impl Default for ChanFunc {
     fn default() -> Self {
-        Self { key_lo: 0, key_hi: 127, mono: false, glide: 0.0, arp: Arp::default(), echo: Echo::default(), swing: 0.0, scale: ScaleFx::default(), chord: ChordFx::default() }
+        Self {
+            key_lo: 0,
+            key_hi: 127,
+            mono: false,
+            glide: 0.0,
+            arp: Arp::default(),
+            echo: Echo::default(),
+            swing: 0.0,
+            scale: ScaleFx::default(),
+            chord: ChordFx::default(),
+        }
     }
 }
 

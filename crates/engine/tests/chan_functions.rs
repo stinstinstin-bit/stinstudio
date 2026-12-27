@@ -561,3 +561,179 @@ fn live_mono_returns_to_the_key_still_held() {
     run_rt(&mut rt, secs(0.1));
     assert!(peak(&run_rt(&mut rt, secs(0.1)), 0.0, 0.1) < 1e-4);
 }
+
+// ------------------------------------------------------------------ Scale and Chord
+
+/// A scale of its own: `key`, C = 0; `scale` a `pitch::scale_mask` id.
+fn in_scale(key: u8, scale: u32, mode: SnapMode) -> ChanFunc {
+    ChanFunc { scale: ScaleFx { on: true, follow: false, key, scale, mode }, ..ChanFunc::default() }
+}
+
+fn chord_of(notes: &[(i8, f32)]) -> ChordFx {
+    let mut c = ChordFx { on: true, notes: [ChordNote::default(); 6], n: notes.len() as u8 };
+    for (slot, &(semi, vel)) in c.notes.iter_mut().zip(notes) {
+        *slot = ChordNote { semi, vel };
+    }
+    c
+}
+
+const MIN7: [(i8, f32); 3] = [(3, 0.8), (7, 0.6), (10, 0.4)];
+
+#[test]
+fn scale_moves_notes_into_the_key() {
+    let played = || [60u8, 62, 64, 66].iter().enumerate().map(|(i, &k)| n(i as f64, 0.5, k, 0.9)).collect::<Vec<_>>();
+    let keys = |mode| run(played(), in_scale(0, 2, mode), false, 4.0).iter().map(|x| x.key).collect::<Vec<_>>();
+    // C D E F# in C minor
+    assert_eq!(keys(SnapMode::Nearest), vec![60, 62, 63, 65], "the lower of two as near");
+    assert_eq!(keys(SnapMode::Up), vec![60, 62, 65, 67]);
+    assert_eq!(keys(SnapMode::Down), vec![60, 62, 63, 65]);
+    // the keyboard's end: up goes back down (127 is G, C# major has F# below it)
+    let s = ScaleFx { on: true, follow: false, key: 1, scale: 1, mode: SnapMode::Up };
+    assert_eq!(chanfunc::snap_key(&s, 127), 126);
+    // two keys that land on one at the same moment play it once, as long as the longer
+    let out = run(vec![n(0.0, 0.5, 60, 0.9), n(0.0, 2.0, 61, 0.5)], in_scale(0, 2, SnapMode::Nearest), false, 4.0);
+    assert_eq!(seq(&out), vec![(0.0, 60)]);
+    assert_eq!((out[0].len, out[0].vel), (2.0, 0.9));
+    // a slide note follows
+    let slide = NoteRt { slide: true, ..n(1.0, 0.5, 64, 0.9) };
+    assert_eq!(run(vec![slide], in_scale(0, 2, SnapMode::Nearest), false, 4.0)[0].key, 63);
+}
+
+#[test]
+fn chord_adds_its_notes_after_the_scale_and_before_the_key_range() {
+    let f = ChanFunc { chord: chord_of(&MIN7), ..ChanFunc::default() };
+    let out = run(vec![n(0.0, 1.0, 48, 0.5)], f, false, 4.0);
+    assert_eq!(out.iter().map(|x| x.key).collect::<Vec<_>>(), vec![48, 51, 55, 58]);
+    for (x, want) in out.iter().zip([0.5, 0.4, 0.3, 0.2]) {
+        assert!((x.vel - want).abs() < 1e-6 && x.len == 1.0 && x.beat == 0.0);
+    }
+    // the root moves into the key (E to D#), the chord keeps its shape there
+    let f = ChanFunc { chord: chord_of(&MIN7), ..in_scale(0, 2, SnapMode::Nearest) };
+    let keys = |f| run(vec![n(0.0, 1.0, 52, 1.0)], f, false, 4.0).iter().map(|x| x.key).collect::<Vec<_>>();
+    assert_eq!(keys(f), vec![51, 54, 58, 61]);
+    assert_eq!(keys(ChanFunc { key_hi: 57, ..f }), vec![51, 54], "the key range holds for the chord");
+    // the arpeggio walks the chord
+    let f = ChanFunc { chord: chord_of(&MIN7), ..arp(1, 6, 1, 0.5) };
+    let out = run(vec![n(0.0, 1.0, 48, 1.0)], f, false, 4.0);
+    assert_eq!(seq(&out), vec![(0.0, 48), (0.25, 51), (0.5, 55), (0.75, 58)]);
+}
+
+#[test]
+fn scale_and_chord_are_checked_and_old_songs_carry_neither() {
+    let ok = |c: ChordFx| ChanFunc { chord: c, ..ChanFunc::default() }.check().is_ok();
+    assert!(ok(chord_of(&MIN7)) && ok(chord_of(&[])));
+    assert!(!ok(chord_of(&[(0, 1.0)])) && !ok(chord_of(&[(37, 1.0)])) && !ok(chord_of(&[(3, 1.5)])));
+    assert!(!ok(chord_of(&[(3, 1.0), (3, 0.5)])) && !ok(ChordFx { n: 7, ..chord_of(&[]) }));
+    assert!(in_scale(12, 1, SnapMode::Up).check().is_err() && in_scale(0, 12, SnapMode::Up).check().is_err());
+
+    let plain = serde_json::to_value(ChanFunc::default()).unwrap();
+    assert!(plain.get("stinScale").is_none() && plain.get("stinChord").is_none());
+    assert_eq!(serde_json::from_value::<ChanFunc>(plain).unwrap(), ChanFunc::default());
+    let f = ChanFunc { chord: chord_of(&MIN7), ..in_scale(9, 2, SnapMode::Down) };
+    let v = serde_json::to_value(f).unwrap();
+    assert_eq!((&v["stinScale"]["mode"], &v["stinChord"]["n"]), (&serde_json::json!("down"), &serde_json::json!(3)));
+    assert_eq!(serde_json::from_value::<ChanFunc>(v).unwrap(), f);
+}
+
+/// Follows the song's key, plays a minor seventh and walks it in 1/8 steps.
+fn all_on() -> ChanFunc {
+    ChanFunc { scale: ScaleFx { on: true, ..ScaleFx::default() }, chord: chord_of(&MIN7), ..arp(1, 5, 1, 0.5) }
+}
+
+fn c_minor(e: &Engine) {
+    e.apply(&[Op::SetKey { key: Some(0), scale: 2 }], false, None).unwrap();
+}
+
+#[test]
+fn live_scale_chord_and_arpeggio_play_what_the_pattern_plays() {
+    // C# in C minor: C, and its minor seventh one by one, a quarter second apart
+    let (e, _) = engine("stin-pat", &[(0.0, 8.0, 61)], all_on());
+    c_minor(&e);
+    let pattern = render(&e, 2.0);
+    let (e, mut rt) = live("stin-live", all_on());
+    c_minor(&e);
+    run_rt(&mut rt, BLOCK * 4);
+    e.midi_event(on(61));
+    let played = run_rt(&mut rt, secs(1.0));
+    for (i, key) in [60u8, 63, 67, 70].into_iter().enumerate() {
+        let at = i as f64 * 0.25;
+        let step = |x: &[f32]| (hz(x, at + 0.02, at + 0.11), peak(x, at + 0.02, at + 0.11), onset(&x[secs((at - 0.05).max(0.0))..]));
+        let (p, l) = (step(&pattern), step(&played));
+        assert!(near(p.0, key_hz(key)) && near(l.0, key_hz(key)), "step {i}: {} and {}, want {}", p.0, l.0, key_hz(key));
+        assert!((p.1 / l.1 - 1.0).abs() < 0.02, "step {i}: as loud, {} and {}", p.1, l.1);
+        assert!((p.2 - l.2).abs() * SR as f64 <= 2.0, "step {i}: at the same moment, {} and {}", p.2, l.2);
+    }
+}
+
+#[test]
+fn a_held_chord_ends_whatever_the_key_and_the_chord_became() {
+    let f = ChanFunc { arp: Arp::default(), ..all_on() };
+    let (e, mut rt) = live("stin-held", f);
+    c_minor(&e);
+    run_rt(&mut rt, BLOCK * 4);
+    let quiet = |rt: &mut Rt| {
+        run_rt(rt, secs(0.1));
+        peak(&run_rt(rt, secs(0.1)), 0.0, 0.1) < 1e-4
+    };
+    // C# sounds C in C minor and stays C# in C# major
+    e.midi_event(on(61));
+    run_rt(&mut rt, secs(0.1));
+    e.apply(&[Op::SetKey { key: Some(1), scale: 1 }], false, None).unwrap();
+    assert!(peak(&run_rt(&mut rt, secs(0.1)), 0.0, 0.1) > 0.1, "it keeps sounding");
+    e.midi_event(off(61));
+    assert!(quiet(&mut rt), "a note of the old key still rings");
+    // both switched off while held
+    c_minor(&e);
+    run_rt(&mut rt, BLOCK * 4);
+    e.midi_event(on(61));
+    run_rt(&mut rt, secs(0.1));
+    let mut ch = e.project().channels.iter().find(|c| c.name == "A").unwrap().clone();
+    ch.func = ChanFunc::default();
+    e.apply(&[Op::PutChannel { channel: ch, index: None }], false, None).unwrap();
+    run_rt(&mut rt, secs(0.1));
+    e.midi_event(off(61));
+    assert!(quiet(&mut rt), "a chord note still rings after Chord was switched off");
+}
+
+#[test]
+fn a_key_two_held_keys_share_ends_with_the_last() {
+    // C and C# are both C here
+    let (e, mut rt) = live("stin-shared", in_scale(0, 2, SnapMode::Nearest));
+    e.midi_event(on(60));
+    e.midi_event(on(61));
+    let x = run_rt(&mut rt, secs(0.2));
+    assert!(peak(&x, 0.0, 0.2) < 0.55, "started once");
+    e.midi_event(off(60));
+    run_rt(&mut rt, secs(0.1));
+    assert!(peak(&run_rt(&mut rt, secs(0.1)), 0.0, 0.1) > 0.3, "the other key still holds it");
+    e.midi_event(off(61));
+    run_rt(&mut rt, secs(0.1));
+    assert!(peak(&run_rt(&mut rt, secs(0.1)), 0.0, 0.1) < 1e-4);
+}
+
+#[test]
+fn a_racks_scale_and_chord_reach_its_chains_live_and_a_drum_rack_has_none() {
+    use wave_engine::rack::{Macros, RackChain, RackMode, RackState};
+    let rack = |name: &str, mode, pad| {
+        let (e, a) = engine(name, &[], ChanFunc::default());
+        let id = e.project().alloc_id();
+        let chains = vec![RackChain { pad, ..RackChain::new(a) }];
+        let mut ch = Channel::new(id, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: RackState { mode, chains, macros: Macros::default() } });
+        ch.func = in_scale(0, 2, SnapMode::Nearest);
+        e.apply(&[Op::PutChannel { channel: ch, index: None }], false, None).unwrap();
+        let mut rt = e.create_rt(SR as f32, BLOCK);
+        e.midi_configure(Some(id), true);
+        run_rt(&mut rt, BLOCK);
+        (e, rt)
+    };
+    let (e, mut rt) = rack("stin-rack", RackMode::Layers, None);
+    e.midi_event(on(61));
+    assert!(near(hz(&run_rt(&mut rt, secs(0.3)), 0.05, 0.3), key_hz(60)), "C# plays C");
+    e.midi_event(off(61));
+    run_rt(&mut rt, secs(0.1));
+    assert!(peak(&run_rt(&mut rt, secs(0.1)), 0.0, 0.1) < 1e-4, "its key-up ends it");
+    // pads are sounds, not pitches: the pad on C# still answers C#
+    let (e, mut rt) = rack("stin-pads", RackMode::Drums, Some(61));
+    e.midi_event(on(61));
+    assert!(peak(&run_rt(&mut rt, secs(0.2)), 0.0, 0.2) > 0.3);
+}

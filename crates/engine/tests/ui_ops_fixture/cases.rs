@@ -675,6 +675,29 @@ pub fn cases() -> Vec<Case> {
             index: None,
         }],
     ));
+    let stab = |semis: &[i8]| {
+        let mut chord = ChordFx { on: true, notes: [ChordNote::default(); 6], n: semis.len() as u8 };
+        for (n, &semi) in chord.notes.iter_mut().zip(semis) {
+            *n = ChordNote { semi, vel: 0.5 };
+        }
+        ChanFunc { scale: ScaleFx { on: true, mode: SnapMode::Up, ..ScaleFx::default() }, chord, ..ChanFunc::default() }
+    };
+    let with_func = |func: ChanFunc| Op::PutChannel {
+        channel: Channel { func, ..chan(Channel::new(33, "Stab", "#e0a44a", ChannelSrc::Keys { keys: KeysState::default() })) },
+        index: None,
+    };
+    c.push(("main", "putChannel keeps a channel's Scale and Chord", vec![with_func(stab(&[3, 7, 10, 14]))]));
+    c.push((
+        "main",
+        "putChannel drops a Scale and Chord back at their defaults",
+        vec![with_func(stab(&[3, 7])), with_func(ChanFunc::default())],
+    ));
+    c.push(("main", "putChannel refuses a chord with the same note twice", vec![with_func(stab(&[3, 3]))]));
+    c.push((
+        "main",
+        "putChannel refuses a scale key above B",
+        vec![with_func(ChanFunc { scale: ScaleFx { key: 12, ..ScaleFx::default() }, ..ChanFunc::default() })],
+    ));
     c.push((
         "main",
         "putChannel refuses a blank or too long group",

@@ -13,6 +13,8 @@ use wave_engine::*;
 // ---- allocation counter: the test thread (the "callback") and the pool's `wave-audio-*` threads
 static COUNTING: AtomicBool = AtomicBool::new(false);
 static ALLOCS: AtomicU64 = AtomicU64::new(0);
+/// The tests of this file take turns: they share the counter.
+static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
 thread_local! {
     static ARMED: Cell<bool> = const { Cell::new(false) };
     /// 0 = not looked up yet, 1 = an audio worker, 2 = another thread.
@@ -214,6 +216,7 @@ fn play(workers: usize, blocks: usize, count: bool) -> (Vec<f32>, u64, usize) {
 
 #[test]
 fn workers_sound_exactly_like_one_thread() {
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     let blocks = (SR as usize * 4) / BLOCK; // 4 s: notes start, sustain, release, effect tails
     let (one, _, t1) = play(1, blocks, false);
     let (many, _, t4) = play(4, blocks, false);
@@ -226,7 +229,67 @@ fn workers_sound_exactly_like_one_thread() {
 
 #[test]
 fn workers_do_not_allocate_while_playing() {
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     let (_, allocs, threads) = play(4, 400, true);
     assert_eq!(threads, 3);
     assert_eq!(allocs, 0, "the audio thread or a worker allocated");
+}
+
+/// A key held on a rack of 16 channels, each with Scale, Chord and the arpeggiator on.
+#[test]
+fn live_scale_chord_and_arpeggio_do_not_allocate() {
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    use wave_engine::rack::{Macros, RackChain, RackMode, RackState};
+    let mut p = project();
+    p.clips.clear();
+    p.key = Some(0);
+    p.scale = 2;
+    let func = ChanFunc {
+        scale: ScaleFx { on: true, ..ScaleFx::default() },
+        chord: ChordFx { on: true, ..ChordFx::default() },
+        arp: Arp { mode: 1, rate: 7, range: 4, gate: 0.5 },
+        ..ChanFunc::default()
+    };
+    let mut chains = vec![];
+    for k in 0..16 {
+        let id = p.alloc_id();
+        let synth = poly::preset_state(poly::catalog().presets[k].name).unwrap();
+        let mut ch = Channel::new(id, "S", "#9b7cf8", ChannelSrc::Synth { synth });
+        ch.func = func;
+        p.channels.push(ch);
+        chains.push(RackChain::new(id));
+    }
+    let rack = p.alloc_id();
+    let state = RackState { mode: RackMode::Layers, chains, macros: Macros::default() };
+    let mut ch = Channel::new(rack, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: state });
+    ch.func = ChanFunc { arp: Arp::default(), ..func };
+    p.channels.push(ch);
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    e.set_render_workers(1);
+    let mut rt = e.create_rt(SR, BLOCK);
+    e.midi_configure(Some(rack), true);
+    let (mut l, mut r) = (vec![0f32; BLOCK], vec![0f32; BLOCK]);
+    for _ in 0..8 {
+        rt.process(&mut l, &mut r, None);
+    }
+    let (mut allocs, mut loud) = (0, 0f32);
+    for i in 0..200u32 {
+        // three keys down, up again, over and over
+        let key = 60 + (i / 10 % 3) as u8;
+        match i % 60 {
+            0 | 10 | 20 => e.midi_event(midi::MidiMsg::NoteOn { ch: 0, key, vel: 100 }),
+            30 | 40 | 50 => e.midi_event(midi::MidiMsg::NoteOff { ch: 0, key }),
+            _ => {}
+        }
+        ALLOCS.store(0, SeqCst);
+        ARMED.with(|a| a.set(true));
+        COUNTING.store(true, SeqCst);
+        rt.process(&mut l, &mut r, None);
+        COUNTING.store(false, SeqCst);
+        ARMED.with(|a| a.set(false));
+        allocs += ALLOCS.load(SeqCst);
+        loud = l.iter().fold(loud, |m, x| m.max(x.abs()));
+    }
+    assert!(loud > 1e-3, "nothing played");
+    assert_eq!(allocs, 0, "the audio thread allocated");
 }
