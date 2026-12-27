@@ -284,6 +284,20 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
       One that cannot be made to work is reported to Austin, never hidden or dropped quietly.
 - [ ] Bundled plugins' own windows can only be seen in the real app: do these in stage 6.
 
+## Recording must beat FL Studio (Austin, 2026-12-27)
+
+Austin: "ultimate daw, like it should be better to record on stin studio rather than fl". Check each in the code first and
+extend what exists; no twins. The path: drop in a beat, pick a sound, press record.
+
+- [ ] A dropped beat sets the song's tempo and key, and the live tuning follows that key.
+- [ ] Before the first take: a two-second level check that sets the gain and warns before it clips.
+- [ ] Redo one line: select it, press record; it plays in from just before, records only that spot and drops out again.
+- [ ] Loop takes: each pass kept, the best parts suggested, every choice changeable by hand.
+- [ ] Double and Ad-lib buttons: a new lane under the lead with the matching sound, panned and leveled.
+- [ ] One "me / beat" balance for the headphones, with reverb and tuning heard live and never printed on the take.
+- [ ] Lyrics on screen while recording, the current line lit.
+- [x] Limiter as strong to use as Fruity Limiter: the sound as a moving wave, ceiling and gain by dragging.
+
 ## Stage 5b: the vocal booth
 
 - [ ] Measure the delay from mic to headphones with each vocal preset; list what each effect adds. Get every live preset
