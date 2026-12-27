@@ -8,7 +8,7 @@ import { THIRDS } from '../../lib/master';
 import { t } from '../../lib/i18n';
 import { setS } from '../../state/store';
 import { patchCanvasRecording, texts } from '../../test/canvasRecorder';
-import { MASTER_COLOR, MasterViz, msBalDb, msFreq, msGeom, msLvlDb } from './master';
+import { MasterViz, msBalDb, msFreq, msGeom, msLvlDb } from './master';
 
 beforeAll(() => {
   patchCanvasRecording();
@@ -139,7 +139,6 @@ describe('MasterViz.draw', () => {
 describe('master display geometry', () => {
   it('maps the frequency axis and the two dB scales back and forth', () => {
     const G = msGeom(900, 400);
-    expect(MASTER_COLOR).toBe('#f2b84b'); // the colour the legend promises
     const f = msFreq(G.bx + G.bw / 2, G);
     expect(msFreq(G.bx + Math.round((Math.log2(f / 20) / Math.log2(1000)) * G.bw), G)).toBeCloseTo(f, 5);
     expect(msFreq(G.bx, G)).toBeCloseTo(20, 5);

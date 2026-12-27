@@ -25,18 +25,19 @@ export function alpha(hex: string, a: number): string {
 }
 
 /**
- * Colours new channels cycle through: spread around the hue wheel (blue, amber, green, pink …) so
- * neighbouring channels, their steps and their piano-roll notes are told apart at a glance. Every
- * entry reads on both dark and light surfaces.
+ * The music's colors, the same in both themes (docs/stinstudio/look): one per family, with a paler second
+ * shade where a family usually has several tracks. Black names and waves read on every one of them.
  */
-export const CHANNEL_PALETTE = [
-  '#4f8ef7', '#e0a44a', '#5fbf8a', '#d9678f', '#9a8cf0', '#47b8a8',
-  '#f07f4f', '#c77ddb', '#a3d65f', '#6cc4ff', '#e8c55a', '#e05263',
-];
-/** The colour menu's first row: five clearly different hues; the rest are one click away. */
-export const SUGGESTED = ['#4f8ef7', '#e0a44a', '#5fbf8a', '#d9678f', '#9a8cf0'];
-/** The colour menu's swatches: the channel palette, the older blues/teals (so existing colours stay pickable) and a grey. */
-export const SWATCHES = [...CHANNEL_PALETTE, '#5aa9e6', '#69c3d6', '#7c8cf8', '#8b93a1'];
+export const FAMILY = { drums: '#ecbb5c', bass: '#8ccb84', melodic: '#74bde2', vocals: '#b3a1f2', fx: '#b4b9c1' } as const;
+const PALE = { melodic: '#a3d3ec', vocals: '#cdc1f7' } as const;
+
+/** Colors new channels of no known role cycle through: the families, told apart at a glance. */
+export const CHANNEL_PALETTE: string[] = [FAMILY.melodic, FAMILY.drums, FAMILY.bass, FAMILY.vocals, PALE.melodic, PALE.vocals, FAMILY.fx];
+/** The color menu's first row: the five families; the rest are one click away. */
+export const SUGGESTED: string[] = Object.values(FAMILY);
+/** The color menu's swatches: the palette, then the colors of earlier versions (so existing songs' colors stay pickable). */
+export const SWATCHES = [...CHANNEL_PALETTE,
+  '#4f8ef7', '#e0a44a', '#5fbf8a', '#d9678f', '#9a8cf0', '#47b8a8', '#f07f4f', '#c77ddb', '#a3d65f', '#6cc4ff', '#e8c55a', '#e05263', '#5aa9e6', '#69c3d6', '#7c8cf8', '#8b93a1'];
 
 /**
  * The colour for a new channel, given the colours already in use (rack order): the least used
@@ -59,12 +60,14 @@ function nextFromPalette(palette: readonly string[], used: readonly string[]): s
   return best;
 }
 
-/**
- * Semantic colour families keyed by instrument icon id (`INST_ICONS`). Tracks, channels and takes
- * of the same role stay in a coherent hue family while cycling shades so neighbours still read
- * apart. Primary hues align with `app/src/stems_actions.rs` (`STEMS`).
- */
+/** Family colors keyed by instrument icon id (`INST_ICONS`): tracks, channels and takes of one role look alike. */
 export const ROLE_PALETTES: Readonly<Record<string, readonly string[]>> = {
+  vocal: [FAMILY.vocals, PALE.vocals], drums: [FAMILY.drums], bass: [FAMILY.bass],
+  piano: [FAMILY.melodic, PALE.melodic], guitar: [FAMILY.melodic, PALE.melodic], synth: [FAMILY.melodic, PALE.melodic],
+  sample: [FAMILY.melodic, PALE.melodic], other: [FAMILY.melodic, PALE.melodic], fx: [FAMILY.fx], bus: [FAMILY.fx],
+};
+/** The role colors of earlier versions: a song that has them keeps them (`isInRolePalette`), nothing new gets them. */
+const OLD_ROLE_PALETTES: Readonly<Record<string, readonly string[]>> = {
   vocal: ['#e05a8a', '#e05263', '#d9678f', '#ec7ca3'],
   drums: ['#e8a33d', '#f07f4f', '#e0a44a', '#e8c55a'],
   bass: ['#8f6ee8', '#9a8cf0', '#7c8cf8', '#a87ce8'],
@@ -77,13 +80,11 @@ export const ROLE_PALETTES: Readonly<Record<string, readonly string[]>> = {
   other: ['#4f8ef7', '#47b8a8', '#5fbf8a'],
 };
 
-/** Whether `color` already belongs to `role`'s semantic palette. */
+/** Whether `color` already belongs to `role`'s family, today's or an earlier version's. */
 export function isInRolePalette(role: string | null | undefined, color: string | null | undefined): boolean {
   if (!role || !color) return false;
-  const pal = ROLE_PALETTES[role];
-  if (!pal) return false;
   const low = color.toLowerCase();
-  return pal.some(c => c.toLowerCase() === low);
+  return !!ROLE_PALETTES[role]?.includes(low) || !!OLD_ROLE_PALETTES[role]?.includes(low);
 }
 
 /**

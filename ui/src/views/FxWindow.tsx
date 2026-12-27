@@ -1,6 +1,6 @@
 import { openChoice } from '../ui/SelectPopup';
 import { FxRackPanel } from './FxRackPanel';
-import { FX_FACE, onScreen } from '../ui/faceplate';
+import { FX_FACE } from '../ui/faceplate';
 import { createMemo, For, Show, untrack } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { captureOn, createSignal, effect, onCleanup, onMount } from '../lib/reactive';
@@ -1096,7 +1096,8 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
       const g = cv.getContext('2d')!;
       const dpr = window.devicePixelRatio || 1;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      onScreen(FX_FACE[f.type], () => viz.draw(g, W, H, f, a, { selBand: U.eqSel[props.fxId] ?? null, fxId: props.fxId, now }));
+      g.lineJoin = g.lineCap = 'round'; // every curve in the app has round ends and corners
+      viz.draw(g, W, H, f, a, { selBand: U.eqSel[props.fxId] ?? null, fxId: props.fxId, now });
     });
     onCleanup(stop);
   });

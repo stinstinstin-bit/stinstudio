@@ -2,7 +2,7 @@
 // by clicking its hinted steps in the real Channel Rack, then draw a melody that the guide keeps
 // in the key and inside the four-bar loop.
 import { test as base, type Page } from '@playwright/test';
-import { centre, engine, expect } from './fixtures';
+import { centre, engine, expect, pickLight } from './fixtures';
 
 const C_MINOR = new Set([0, 2, 3, 5, 7, 8, 10]);
 const notesOf = async (page: Page, name: string, ch?: number) =>
@@ -14,6 +14,7 @@ const gridBox = (page: Page, scope: string) => page.locator(`${scope} canvas`).e
 base('guided Trap: fill the drums, click the four 808 steps, draw a melody that keeps to C minor and the loop', async ({ page }) => {
   base.setTimeout(120_000); // the first page load compiles the app
   await page.goto('/');
+  await pickLight(page);
   await expect(page.getByRole('dialog', { name: 'Make your first beat' })).toBeVisible({ timeout: 60_000 });
   await page.getByTestId('guide-genre-trap').click();
   const coach = page.locator('.gcoach');
@@ -56,6 +57,7 @@ base('guided Trap: fill the drums, click the four 808 steps, draw a melody that 
 
 base('guided start separates the studio shortcuts and keeps navigation reversible', async ({ page }) => {
   await page.goto('/');
+  await pickLight(page);
   const welcome = page.getByRole('dialog', { name: 'Make your first beat' });
   await expect(welcome.getByRole('button', { name: 'Full studio' })).toHaveCount(1);
   await expect(welcome.getByRole('button', { name: 'Open demo project' })).toBeVisible();
@@ -78,6 +80,7 @@ base('guided start separates the studio shortcuts and keeps navigation reversibl
 base('guided Trap brings the next numbered hit into view on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 640 });
   await page.goto('/');
+  await pickLight(page);
   await page.getByTestId('guide-genre-trap').click();
   const rack = page.locator('.gwork .rackgrid');
   const row = await centre(page.getByRole('button', { name: 'Select Kick' }));
@@ -100,6 +103,7 @@ base('guided Trap brings the next numbered hit into view on a narrow screen', as
 
 base('the demo play shortcut opens the arranged song in playback', async ({ page }) => {
   await page.goto('/');
+  await pickLight(page);
   await page.getByRole('button', { name: 'Open and play demo project' }).click();
   await expect(page.getByRole('menubar')).toBeVisible();
   await expect.poll(async () => (await engine(page)).transport.playing).toBe(true);

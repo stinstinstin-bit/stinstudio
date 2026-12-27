@@ -99,11 +99,11 @@ describe('planSmartTracks', () => {
     expect(plan.tracks).toBe(2);
     expect(plan.inserts).toBe(0);
     expect(plan.sources).toBe(0);
-    // Sibling drum tracks receive distinct shades from the drums family.
+    // Sibling drum tracks share the drums' one color.
     const trOps = plan.ops.filter((o): o is Extract<Op, { op: 'putTrack' }> => o.op === 'putTrack');
     expect(isInRolePalette('drums', trOps[0].track.color)).toBe(true);
     expect(isInRolePalette('drums', trOps[1].track.color)).toBe(true);
-    expect(trOps[0].track.color).not.toBe(trOps[1].track.color);
+    expect(trOps[0].track.color).toBe(trOps[1].track.color);
   });
 
   it('never touches inserts that receive incoming mixer sends (shared buses)', () => {

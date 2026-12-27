@@ -2,6 +2,7 @@
 // playlist track through its own mixer track with Lyric on a rap preset (its Live detector, which
 // monitoring keeps running), armed, Record on, monitoring on. An armed empty track is used as it
 // is; else a new one is set up, with a low cut and a compressor too. The take itself is recorded clean, so the sound can be changed afterwards.
+import { FAMILY } from '../lib/color';
 import { be } from '../api/backend';
 import type { Fx, Id, Insert, Op, Project, Track } from '../api/types';
 import { newTrack } from '../lib/clipOps';
@@ -19,7 +20,7 @@ import { say, setU, U, type MenuItem } from './ui';
 /** Lyric presets offered, by catalog name: the ones that tune (Voice presets add too much delay to hear live). */
 export const VOCAL_SOUNDS = ['Rage Lead', 'Melodic Rap Lead', 'Dark Flow', 'Rage Ad-lib'] as const;
 export type VocalSound = (typeof VOCAL_SOUNDS)[number] | null;
-const COLOR = '#c678dd';
+const COLOR = FAMILY.vocals;
 /** The FET compressor's "vocal, up front" preset (catalog name). */
 const COMP_PRESET = 'Wokal — z przodu';
 

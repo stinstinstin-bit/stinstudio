@@ -18,7 +18,7 @@ import { plain, S } from '../state/store';
 import { say } from '../state/ui';
 import { Knob, Segmented } from '../ui/Knob';
 import { SynthBrowser } from './SynthBrowser';
-import { rgba, T, themeVersion } from '../ui/theme';
+import { rgba, T, themeVersion, font } from '../ui/theme';
 
 /** A synth channel, or a Hybrid (its own page, views/HybridPanel.tsx, builds on these controls). */
 export type SynthCh = Channel & { kind: 'synth' | 'hybrid' };
@@ -49,7 +49,6 @@ const dstOptions = (all: string[], c: Pick<Channel, 'kind'>) => matrixDests(all,
 /** First wavetable (Shape is its position), the saw and square waves (params::WAVES). */
 const WT_FIRST = 8, SAW = 2, SQUARE = 3;
 const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
-export const C_OSC = '#a598d0', C_FLT = '#d9a25f', C_ENV = '#7fb894', C_LFO = '#86abd1', C_FX = '#cc8fa9';
 type Tab = 'osc' | 'mod' | 'fx';
 const [lastTab, setLastTab] = createSignal<Tab>('osc');
 const [browsing, setBrowsing] = createSignal(false);
@@ -245,10 +244,10 @@ function Panel(props: { cat: SynthCatalog; c: Channel; side?: JSX.Element }) {
         <Macros ctx={ctx} />
         <div class="syn-sgrp syn-dragbar" title={t('b.sp.modDragTip')}>
           <span class="syn-slab">MOD</span>
-          <ModChip src={1} label="ENV" color={C_ENV} />
-          <ModChip src={2} label="LFO 1" color={C_LFO} />
-          <ModChip src={3} label="LFO 2" color={C_LFO} />
-          <ModChip src={4} label="VEL" color={C_FLT} />
+          <ModChip src={1} label="ENV" color={T.curve} />
+          <ModChip src={2} label="LFO 1" color={T.curve} />
+          <ModChip src={3} label="LFO 2" color={T.curve} />
+          <ModChip src={4} label="VEL" color={T.curve} />
         </div>
         <div class="syn-sgrp push syn-outgrp">
           <K ctx={ctx} id="v_glide" label="Glide" />
@@ -294,38 +293,38 @@ function OscTab(props: { ctx: Ctx }) {
       <Osc ctx={c} n={1} />
       <Osc ctx={c} n={2} />
       <div class="syn-col-side">
-        <Card title={t('b.sp.subNoise')} color={C_OSC} class="sub" head={<><Choice ctx={c} id="sub_oct" /><Choice ctx={c} id="noise_mode" select /></>}>
+        <Card title={t('b.sp.subNoise')} color={T.curve} class="sub" head={<><Choice ctx={c} id="sub_oct" /><Choice ctx={c} id="noise_mode" select /></>}>
           <div class="syn-kgrid syn-k3">
-            <K ctx={c} id="sub_level" label="Sub" color={C_OSC} />
-            <K ctx={c} id="noise_level" label={t('b.sp.noise')} color={C_OSC} />
-            <K ctx={c} id="noise_color" label={t('b.sp.colour')} color={C_OSC} />
+            <K ctx={c} id="sub_level" label="Sub" color={T.curve} />
+            <K ctx={c} id="noise_level" label={t('b.sp.noise')} color={T.curve} />
+            <K ctx={c} id="noise_color" label={t('b.sp.colour')} color={T.curve} />
           </div>
         </Card>
-        <Card title="Unison" color={C_OSC} class="uni" head={<><Choice ctx={c} id="uni_voices" /><Choice ctx={c} id="an_phase" title={t('b.sp.phaseHint')} /></>}>
+        <Card title="Unison" color={T.curve} class="uni" head={<><Choice ctx={c} id="uni_voices" /><Choice ctx={c} id="an_phase" title={t('b.sp.phaseHint')} /></>}>
           <div class="syn-kgrid syn-k5">
-            <K ctx={c} id="uni_detune" label="Detune" color={C_OSC} />
-            <K ctx={c} id="uni_width" label={t('b.sp.width')} color={C_OSC} />
-            <K ctx={c} id="uni_blend" label={t('b.sp.blend')} color={C_OSC} />
-            <K ctx={c} id="an_drift" label={t('b.sp.drift')} color={C_OSC} hint={t('b.sp.driftHint')} />
-            <K ctx={c} id="an_var" label={t('b.sp.variance')} color={C_OSC} hint={t('b.sp.varianceHint')} />
+            <K ctx={c} id="uni_detune" label="Detune" color={T.curve} />
+            <K ctx={c} id="uni_width" label={t('b.sp.width')} color={T.curve} />
+            <K ctx={c} id="uni_blend" label={t('b.sp.blend')} color={T.curve} />
+            <K ctx={c} id="an_drift" label={t('b.sp.drift')} color={T.curve} hint={t('b.sp.driftHint')} />
+            <K ctx={c} id="an_var" label={t('b.sp.variance')} color={T.curve} hint={t('b.sp.varianceHint')} />
           </div>
         </Card>
       </div>
 
-      <Card title={t('b.sp.filter')} color={C_FLT} class="flt"
+      <Card title={t('b.sp.filter')} color={T.curve} class="flt"
         head={<><Choice ctx={c} id="flt_model" select title={t('b.sp.model') + ': ' + t('b.sp.modelHint')} /><Choice ctx={c} id="flt_type" /></>}>
         <FilterPlot ctx={c} />
         <div class="syn-kgrid syn-k6">
-          <K ctx={c} id="flt_cutoff" label="Cutoff" color={C_FLT} />
-          <K ctx={c} id="flt_res" label={t('b.sp.resonance')} color={C_FLT} />
-          <K ctx={c} id="flt_drive" label="Drive" color={C_FLT} />
-          <K ctx={c} id="flt_env" label={t('b.sp.envelope')} color={C_FLT} />
-          <K ctx={c} id="flt_key" label="Key" color={C_FLT} />
-          <K ctx={c} id="flt_hpf" label={t('b.sp.hpf')} color={C_FLT} hint={t('b.sp.hpfHint')} offAt={20.5} />
+          <K ctx={c} id="flt_cutoff" label="Cutoff" color={T.curve} />
+          <K ctx={c} id="flt_res" label={t('b.sp.resonance')} color={T.curve} />
+          <K ctx={c} id="flt_drive" label="Drive" color={T.curve} />
+          <K ctx={c} id="flt_env" label={t('b.sp.envelope')} color={T.curve} />
+          <K ctx={c} id="flt_key" label="Key" color={T.curve} />
+          <K ctx={c} id="flt_hpf" label={t('b.sp.hpf')} color={T.curve} hint={t('b.sp.hpfHint')} offAt={20.5} />
         </div>
       </Card>
 
-      <Card title={t('b.sp.envelopes')} color={C_ENV} class="amp"
+      <Card title={t('b.sp.envelopes')} color={T.curve} class="amp"
         head={
           <div class="syn-mini-tabs">
             <button class={{ on: eKey() === 'amp' }} onClick={() => setEnvPane('amp')}>AMP</button>
@@ -334,14 +333,14 @@ function OscTab(props: { ctx: Ctx }) {
         }>
         <AdsrPlot ctx={c} k={eKey()} />
         <div class="syn-kgrid syn-k4">
-          <K ctx={c} id={eKey() + '_a'} label={t('b.sp.attack')} color={C_ENV} />
-          <K ctx={c} id={eKey() + '_d'} label={t('b.sp.decay')} color={C_ENV} />
-          <K ctx={c} id={eKey() + '_s'} label={t('b.sp.sustain')} color={C_ENV} />
-          <K ctx={c} id={eKey() + '_r'} label={t('b.sp.release')} color={C_ENV} />
+          <K ctx={c} id={eKey() + '_a'} label={t('b.sp.attack')} color={T.curve} />
+          <K ctx={c} id={eKey() + '_d'} label={t('b.sp.decay')} color={T.curve} />
+          <K ctx={c} id={eKey() + '_s'} label={t('b.sp.sustain')} color={T.curve} />
+          <K ctx={c} id={eKey() + '_r'} label={t('b.sp.release')} color={T.curve} />
         </div>
       </Card>
 
-      <Card title={'LFO ' + lNum()} color={C_LFO} class="lfo-quick"
+      <Card title={'LFO ' + lNum()} color={T.curve} class="lfo-quick"
         head={
           <>
             <div class="syn-mini-tabs">
@@ -354,13 +353,13 @@ function OscTab(props: { ctx: Ctx }) {
         }>
         <Plot draw={(g, w, h) => drawLfo(g, w, h, c.v(`l${lNum()}_wave`))} deps={() => [c.v(`l${lNum()}_wave`), lNum()]} />
         <div class="syn-kgrid syn-k3 syn-lfo-row">
-          <K ctx={c} id={`l${lNum()}_rate`} label={t('b.sp.rate')} color={C_LFO} />
-          <K ctx={c} id={`l${lNum()}_rise`} label={t('b.sp.rise')} color={C_LFO} />
+          <K ctx={c} id={`l${lNum()}_rate`} label={t('b.sp.rate')} color={T.curve} />
+          <K ctx={c} id={`l${lNum()}_rise`} label={t('b.sp.rise')} color={T.curve} />
           <Choice ctx={c} id={`l${lNum()}_sync`} />
         </div>
       </Card>
 
-      <div class={['syn-arpbar fsec', { dim: Math.round(c.v('arp_mode')) === 0 }]} style={{ '--sec': C_FLT }}>
+      <div class={['syn-arpbar fsec', { dim: Math.round(c.v('arp_mode')) === 0 }]} style={{ '--sec': T.curve }}>
         <div class="syn-arp-hd">
           <span class="fsec-hd">ARP</span>
           <Choice ctx={c} id="arp_mode" />
@@ -371,7 +370,7 @@ function OscTab(props: { ctx: Ctx }) {
           <span class="syn-slab">{t('b.sp.range')}</span>
           <Choice ctx={c} id="arp_oct" />
           <div class="syn-arp-gate">
-            <K ctx={c} id="arp_gate" label={t('b.sp.gate')} color={C_FLT} size="sm" />
+            <K ctx={c} id="arp_gate" label={t('b.sp.gate')} color={T.curve} size="sm" />
           </div>
         </div>
       </div>
@@ -383,27 +382,27 @@ export function ModTab(props: { ctx: Ctx }) {
   const c = props.ctx;
   return (
     <div class="syn-grid mod">
-      <Card title={t('b.sp.modEnv')} color={C_ENV} class="menv">
+      <Card title={t('b.sp.modEnv')} color={T.curve} class="menv">
         <AdsrPlot ctx={c} k="mod" />
         <div class="syn-kgrid syn-k4">
-          <K ctx={c} id="mod_a" label={t('b.sp.attack')} color={C_ENV} />
-          <K ctx={c} id="mod_d" label={t('b.sp.decay')} color={C_ENV} />
-          <K ctx={c} id="mod_s" label={t('b.sp.sustain')} color={C_ENV} />
-          <K ctx={c} id="mod_r" label={t('b.sp.release')} color={C_ENV} />
+          <K ctx={c} id="mod_a" label={t('b.sp.attack')} color={T.curve} />
+          <K ctx={c} id="mod_d" label={t('b.sp.decay')} color={T.curve} />
+          <K ctx={c} id="mod_s" label={t('b.sp.sustain')} color={T.curve} />
+          <K ctx={c} id="mod_r" label={t('b.sp.release')} color={T.curve} />
         </div>
       </Card>
       <For each={[1, 2]}>{n => (
-        <Card title={'LFO ' + n} color={C_LFO} class={'lfo' + n}
+        <Card title={'LFO ' + n} color={T.curve} class={'lfo' + n}
           head={<><Choice ctx={c} id={`l${n}_wave`} select /><Choice ctx={c} id={`l${n}_mode`} select /></>}>
           <Plot draw={(g, w, h) => drawLfo(g, w, h, c.v(`l${n}_wave`))} deps={() => [c.v(`l${n}_wave`)]} />
           <div class="syn-kgrid syn-k3 syn-lfo-row">
-            <K ctx={c} id={`l${n}_rate`} label={t('b.sp.rate')} color={C_LFO} />
-            <K ctx={c} id={`l${n}_rise`} label={t('b.sp.rise')} color={C_LFO} />
+            <K ctx={c} id={`l${n}_rate`} label={t('b.sp.rate')} color={T.curve} />
+            <K ctx={c} id={`l${n}_rise`} label={t('b.sp.rise')} color={T.curve} />
             <Choice ctx={c} id={`l${n}_sync`} />
           </div>
         </Card>
       )}</For>
-      <Card title={t('b.sp.matrix')} color={C_LFO} class="matrix">
+      <Card title={t('b.sp.matrix')} color={T.curve} class="matrix">
         <div class="syn-mgrid">
           <For each={SLOTS}>{n => (
             <div class={['syn-mrow', { off: c.v(`m${n}_src`) === 0 }]}>
@@ -424,32 +423,32 @@ export function FxTab(props: { ctx: Ctx }) {
   const c = props.ctx;
   return (
     <div class="syn-grid fx">
-      <Card title="Drive" color={C_FX}>
-        <div class="syn-kgrid syn-k1"><K ctx={c} id="fx_drive" label={t('b.sp.overdrive')} color={C_FX} /></div>
+      <Card title="Drive" color={T.curve}>
+        <div class="syn-kgrid syn-k1"><K ctx={c} id="fx_drive" label={t('b.sp.overdrive')} color={T.curve} /></div>
       </Card>
-      <Card title={t('b.sp.dimension')} color={C_FX}>
-        <div class="syn-kgrid syn-k1"><K ctx={c} id="fx_dim" label={t('b.sp.amount')} color={C_FX} hint={t('b.sp.dimHint')} /></div>
+      <Card title={t('b.sp.dimension')} color={T.curve}>
+        <div class="syn-kgrid syn-k1"><K ctx={c} id="fx_dim" label={t('b.sp.amount')} color={T.curve} hint={t('b.sp.dimHint')} /></div>
       </Card>
-      <Card title="Chorus" color={C_FX} head={<Choice ctx={c} id="fx_cmode" select title={t('b.sp.chorusHint')} />}>
-        <div class="syn-kgrid syn-k1"><K ctx={c} id="fx_chorus" label={t('b.sp.amount')} color={C_FX} /></div>
+      <Card title="Chorus" color={T.curve} head={<Choice ctx={c} id="fx_cmode" select title={t('b.sp.chorusHint')} />}>
+        <div class="syn-kgrid syn-k1"><K ctx={c} id="fx_chorus" label={t('b.sp.amount')} color={T.curve} /></div>
       </Card>
-      <Card title="Delay" color={C_FX} head={<Choice ctx={c} id="fx_dtime" select />}>
+      <Card title="Delay" color={T.curve} head={<Choice ctx={c} id="fx_dtime" select />}>
         <div class="syn-kgrid syn-k2">
-          <K ctx={c} id="fx_delay" label={t('b.sp.amount')} color={C_FX} />
-          <K ctx={c} id="fx_dfb" label={t('b.sp.feedback')} color={C_FX} />
+          <K ctx={c} id="fx_delay" label={t('b.sp.amount')} color={T.curve} />
+          <K ctx={c} id="fx_dfb" label={t('b.sp.feedback')} color={T.curve} />
         </div>
       </Card>
-      <Card title="Reverb" color={C_FX}>
+      <Card title="Reverb" color={T.curve}>
         <div class="syn-kgrid syn-k3">
-          <K ctx={c} id="fx_reverb" label={t('b.sp.amount')} color={C_FX} />
-          <K ctx={c} id="fx_rsize" label={t('b.sp.size')} color={C_FX} />
-          <K ctx={c} id="fx_rtone" label={t('b.sp.tone')} color={C_FX} />
+          <K ctx={c} id="fx_reverb" label={t('b.sp.amount')} color={T.curve} />
+          <K ctx={c} id="fx_rsize" label={t('b.sp.size')} color={T.curve} />
+          <K ctx={c} id="fx_rtone" label={t('b.sp.tone')} color={T.curve} />
         </div>
       </Card>
-      <Card title={t('b.sp.toneOut')} color={C_FX}>
+      <Card title={t('b.sp.toneOut')} color={T.curve}>
         <div class="syn-kgrid syn-k2">
-          <K ctx={c} id="fx_air" label={t('b.sp.air')} color={C_FX} hint={t('b.sp.airHint')} />
-          <K ctx={c} id="fx_out" label={t('b.sp.output')} color={C_FX} />
+          <K ctx={c} id="fx_air" label={t('b.sp.air')} color={T.curve} hint={t('b.sp.airHint')} />
+          <K ctx={c} id="fx_out" label={t('b.sp.output')} color={T.curve} />
         </div>
       </Card>
     </div>
@@ -460,7 +459,7 @@ export function Osc(props: { ctx: Ctx; n: 1 | 2 }) {
   const c = props.ctx, p = 'o' + props.n + '_';
   const indep = () => props.n === 2 && Math.round(c.v('o2_uni')) > 0;
   return (
-    <Card title={t('b.sp.osc', { n: props.n })} color={C_OSC} class={'osc' + props.n}
+    <Card title={t('b.sp.osc', { n: props.n })} color={T.curve} class={'osc' + props.n}
       head={
         <>
           <Choice ctx={c} id={p + 'wave'} bare />
@@ -472,14 +471,14 @@ export function Osc(props: { ctx: Ctx; n: 1 | 2 }) {
       <Plot draw={(g, w, h) => drawOsc(g, w, h, c, props.n)}
         deps={() => [c.v(p + 'wave'), c.v(p + 'shape'), c.v(p + 'level'), c.v(p + 'warp'), c.v(p + 'wamt'), c.v('o1_coarse'), c.v('o2_coarse'), c.v('o2_fine'), c.v('o1_wave'), c.v('o2_wave'), c.v('uni_voices'), c.v('uni_detune'), c.v('o2_uni'), c.v('o2_detune')]} />
       <div class={['syn-kgrid', props.n === 1 ? 'syn-k5' : indep() ? 'syn-k7' : 'syn-k6']}>
-        <K ctx={c} id={p + 'level'} label={t('b.sp.level')} color={C_OSC} />
-        <K ctx={c} id={p + 'shape'} label={c.v(p + 'wave') >= WT_FIRST ? t('b.sp.position') : t('b.sp.shape')} color={C_OSC} />
-        <K ctx={c} id={p + 'coarse'} label={t('b.sp.coarse')} color={C_OSC} />
-        <Show when={props.n === 2}><K ctx={c} id="o2_fine" label="Fine" color={C_OSC} /></Show>
-        <K ctx={c} id={p + 'pan'} label={t('b.sp.pan')} color={C_OSC} />
-        <Show when={indep()}><K ctx={c} id="o2_detune" label="Detune" color={C_OSC} /></Show>
+        <K ctx={c} id={p + 'level'} label={t('b.sp.level')} color={T.curve} />
+        <K ctx={c} id={p + 'shape'} label={c.v(p + 'wave') >= WT_FIRST ? t('b.sp.position') : t('b.sp.shape')} color={T.curve} />
+        <K ctx={c} id={p + 'coarse'} label={t('b.sp.coarse')} color={T.curve} />
+        <Show when={props.n === 2}><K ctx={c} id="o2_fine" label="Fine" color={T.curve} /></Show>
+        <K ctx={c} id={p + 'pan'} label={t('b.sp.pan')} color={T.curve} />
+        <Show when={indep()}><K ctx={c} id="o2_detune" label="Detune" color={T.curve} /></Show>
         <div class={{ 'syn-off': c.v(p + 'warp') === 0 }} title={c.v(p + 'warp') === 0 ? t('b.sp.warpOff') : undefined}>
-          <K ctx={c} id={p + 'wamt'} label={t('b.sp.warp')} color={C_OSC} />
+          <K ctx={c} id={p + 'wamt'} label={t('b.sp.warp')} color={T.curve} />
         </div>
       </div>
     </Card>
@@ -501,8 +500,8 @@ export function FilterPlot(props: { ctx: Ctx }) {
       c.setMany({ flt_cutoff: cutDef.def, flt_res: resDef.def }, t('b.sp.filter'));
       return;
     }
-    const gCut = autoTweak(c.target('flt_cutoff'), 'Cutoff', tn => [chanOp(withSynthParam(c.cat, c.ch(), 'flt_cutoff', pVal(cutDef, tn)))], { color: C_FLT });
-    const gRes = autoTweak(c.target('flt_res'), t('b.sp.resonance'), tn => [chanOp(withSynthParam(c.cat, c.ch(), 'flt_res', pVal(resDef, tn)))], { color: C_FLT });
+    const gCut = autoTweak(c.target('flt_cutoff'), 'Cutoff', tn => [chanOp(withSynthParam(c.cat, c.ch(), 'flt_cutoff', pVal(cutDef, tn)))], { color: T.curve });
+    const gRes = autoTweak(c.target('flt_res'), t('b.sp.resonance'), tn => [chanOp(withSynthParam(c.cat, c.ch(), 'flt_res', pVal(resDef, tn)))], { color: T.curve });
     const apply = (cx: number, cy: number) => {
       const nx = Math.max(0, Math.min(1, (cx - r.left) / r.width));
       const ny = Math.max(0, Math.min(1, 1 - (cy - r.top) / r.height));
@@ -550,7 +549,7 @@ export function AdsrPlot(props: { ctx: Ctx; k: 'amp' | 'mod' | 'la' }) {
     const picked = pts.reduce((best, cur) => (Math.hypot(cur[1] - lx, cur[2] - ly) < Math.hypot(best[1] - lx, best[2] - ly) ? cur : best))[0];
     const startX = e.clientX, startY = e.clientY;
     const mk = (id: string, def: ParamDef, lab: string) =>
-      autoTweak(c.target(id), lab, tn => [chanOp(withSynthParam(c.cat, c.ch(), id, pVal(def, tn)))], { color: C_ENV });
+      autoTweak(c.target(id), lab, tn => [chanOp(withSynthParam(c.cat, c.ch(), id, pVal(def, tn)))], { color: T.curve });
     const gA = picked === 'a' ? mk(k + '_a', aDef, t('b.sp.attack')) : null;
     const gD = picked === 'ds' ? mk(k + '_d', dDef, t('b.sp.decay')) : null;
     const gS = picked === 'ds' ? mk(k + '_s', sDef, t('b.sp.sustain')) : null;
@@ -708,8 +707,8 @@ function Macros(props: { ctx: Ctx }) {
         const tg = () => targets(n);
         return (
           <div class={['syn-macro', { free: !tg().length }]} title={tg().length ? `Macro ${n} → ${tg().join(', ')}` : t('b.sp.macroFree', { n })}>
-            <ModChip src={8 + n} label={`M${n}`} color={C_LFO} />
-            <K ctx={c} id={`macro${n}`} label={tg().length ? tg()[0] + (tg().length > 1 ? ` +${tg().length - 1}` : '') : `Macro ${n}`} color={C_LFO} />
+            <ModChip src={8 + n} label={`M${n}`} color={T.curve} />
+            <K ctx={c} id={`macro${n}`} label={tg().length ? tg()[0] + (tg().length > 1 ? ` +${tg().length - 1}` : '') : `Macro ${n}`} color={T.curve} />
           </div>
         );
       }}</For>
@@ -732,6 +731,7 @@ export function Plot(props: {
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const g = cv.getContext('2d')!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.lineJoin = g.lineCap = 'round';
     g.clearRect(0, 0, w, h);
     props.draw(g, w, h);
   };
@@ -746,17 +746,8 @@ export function Plot(props: {
 
 // ------------------------------------------------------------------ drawings
 
-/** The display's colours: the app theme's, or on a faceplate with a fixed display of its own
- *  (Prism) that display's, so a light app theme does not light up a dark instrument's screens. */
-function lcd(g: CanvasRenderingContext2D): { bg: string; grid: string; label: string } {
-  const el = g.canvas as HTMLCanvasElement;
-  if (!el.closest?.('.face-prism')) return { bg: T.viz, grid: T.vizGrid, label: T.vizLabel };
-  const css = getComputedStyle(el), v = (k: string, f: string) => css.getPropertyValue(k).trim() || f;
-  return { bg: v('--face-lcd', T.viz), grid: v('--face-lcd-grid', T.vizGrid), label: v('--face-lcd-dim', T.vizLabel) };
-}
-
 export function grid(g: CanvasRenderingContext2D, w: number, h: number, cols = 8, rows = 4) {
-  const c = lcd(g);
+  const c = { bg: T.viz, grid: T.vizGrid, label: T.vizLabel };
   g.fillStyle = c.bg; g.fillRect(0, 0, w, h);
   g.strokeStyle = c.grid; g.lineWidth = 1; g.beginPath();
   for (let i = 1; i < cols; i++) { const x = Math.round(i * w / cols) + 0.5; g.moveTo(x, 0); g.lineTo(x, h); }
@@ -815,7 +806,7 @@ function drawOsc(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, n: 1
         const y = mid + dy - tableAt(waves, wave, tPos, (i / w * 2) % 1) * amp * 0.72;
         i ? g.lineTo(i + dx, y) : g.moveTo(i + dx, y);
       }
-      g.strokeStyle = rgba(C_OSC, 0.08 + (1 - Math.abs(tPos - s)) * 0.08);
+      g.strokeStyle = rgba(T.curve, 0.08 + (1 - Math.abs(tPos - s)) * 0.08);
       g.lineWidth = 1;
       g.stroke();
     }
@@ -824,11 +815,11 @@ function drawOsc(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, n: 1
     g.beginPath();
     for (let i = 0; i <= w; i++) { const x = ((i / w) * 2 + phase) % 1; const y = mid - at(x) * amp; i ? g.lineTo(i, y) : g.moveTo(i, y); }
   };
-  for (let k = 1; k < voices; k++) { path(((k * 0.618) % 1) * det * 0.5); g.strokeStyle = rgba(C_OSC, 0.2); g.lineWidth = 1.4; g.stroke(); }
+  for (let k = 1; k < voices; k++) { path(((k * 0.618) % 1) * det * 0.5); g.strokeStyle = rgba(T.curve, 0.2); g.lineWidth = 1.4; g.stroke(); }
   path(0);
   g.lineTo(w, mid); g.lineTo(0, mid); g.closePath();
-  g.fillStyle = rgba(C_OSC, 0.14); g.fill();
-  path(0); g.strokeStyle = C_OSC; g.lineWidth = 2; g.shadowColor = rgba(C_OSC, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+  g.fillStyle = rgba(T.curve, 0.14); g.fill();
+  path(0); g.strokeStyle = T.curve; g.lineWidth = 2; g.shadowColor = rgba(T.curve, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
 }
 
 function drawFilter(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx) {
@@ -836,19 +827,19 @@ function drawFilter(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx) {
   const model = Math.round(c.v('flt_model')), type = Math.round(c.v('flt_type')), fc = c.v('flt_cutoff'), res = c.v('flt_res') / 100, hpf = c.v('flt_hpf');
   const top = 18, bot = -36, ydb = (db: number) => (top - Math.max(bot, Math.min(top, db))) / (top - bot) * h;
   const fx = (f: number) => Math.log(f / 20) / Math.log(1000) * w;
-  g.font = '10px monospace'; g.fillStyle = lcd(g).label;
+  g.font = font('11px'); g.fillStyle = T.vizLabel;
   for (const f of [100, 1000, 10000]) g.fillText(f >= 1000 ? f / 1000 + 'k' : String(f), fx(f) + 3, h - 4);
   g.beginPath();
   for (let i = 0; i <= w; i++) {
     const db = filterDb(model, type, fc, res, hpf, 20 * Math.pow(1000, i / w));
     i ? g.lineTo(i, ydb(db)) : g.moveTo(i, ydb(db));
   }
-  g.strokeStyle = C_FLT; g.lineWidth = 2; g.shadowColor = rgba(C_FLT, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
-  g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = rgba(C_FLT, 0.14); g.fill();
+  g.strokeStyle = T.curve; g.lineWidth = 2; g.shadowColor = rgba(T.curve, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+  g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fillStyle = rgba(T.curve, 0.14); g.fill();
   const cx = fx(fc), cy = ydb(filterDb(model, type, fc, res, hpf, fc));
-  g.fillStyle = rgba(C_FLT, 0.25); g.beginPath(); g.arc(cx, cy, 8, 0, Math.PI * 2); g.fill();
-  g.fillStyle = C_FLT; g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill();
-  if (hpf > 20.5) { g.fillStyle = rgba(C_FLT, 0.6); g.beginPath(); g.arc(fx(hpf), ydb(0), 3, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = rgba(T.curve, 0.25); g.beginPath(); g.arc(cx, cy, 8, 0, Math.PI * 2); g.fill();
+  g.fillStyle = T.curve; g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill();
+  if (hpf > 20.5) { g.fillStyle = rgba(T.curve, 0.6); g.beginPath(); g.arc(fx(hpf), ydb(0), 3, 0, Math.PI * 2); g.fill(); }
 }
 
 function drawAdsr(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, k: 'amp' | 'mod' | 'la') {
@@ -863,13 +854,13 @@ function drawAdsr(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, k: 
   for (let i = 1; i <= 24; i++) { const t = i / 24; g.lineTo(xa + (xd - xa) * t, y(s + (1 - s) * Math.pow(1 - t, 3))); }
   g.lineTo(xs, y(s));
   for (let i = 1; i <= 24; i++) { const t = i / 24; g.lineTo(xs + (xr - xs) * t, y(s * Math.pow(1 - t, 3))); }
-  g.strokeStyle = C_ENV; g.lineWidth = 2; g.shadowColor = rgba(C_ENV, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
-  g.lineTo(xr, bot); g.lineTo(x0, bot); g.closePath(); g.fillStyle = rgba(C_ENV, 0.14); g.fill();
+  g.strokeStyle = T.curve; g.lineWidth = 2; g.shadowColor = rgba(T.curve, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+  g.lineTo(xr, bot); g.lineTo(x0, bot); g.closePath(); g.fillStyle = rgba(T.curve, 0.14); g.fill();
   for (const [px, py] of [[xa, y(1)], [xd, y(s)], [xs, y(s)], [xr, y(0)]]) {
-    g.fillStyle = rgba(C_ENV, 0.25); g.beginPath(); g.arc(px, py, 6.5, 0, Math.PI * 2); g.fill();
-    g.fillStyle = C_ENV; g.beginPath(); g.arc(px, py, 3.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = rgba(T.curve, 0.25); g.beginPath(); g.arc(px, py, 6.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = T.curve; g.beginPath(); g.arc(px, py, 3.5, 0, Math.PI * 2); g.fill();
   }
-  g.font = '10px monospace'; g.fillStyle = lcd(g).label;
+  g.font = font('11px'); g.fillStyle = T.vizLabel;
   g.fillText('A', (x0 + xa) / 2 - 3, h - 2); g.fillText('D', (xa + xd) / 2 - 3, h - 2); g.fillText('S', (xd + xs) / 2 - 3, h - 2); g.fillText('R', (xs + xr) / 2 - 3, h - 2);
 }
 
@@ -894,5 +885,5 @@ export function drawLfo(g: CanvasRenderingContext2D, w: number, h: number, wave:
     }
     const py = mid - y * amp; i ? g.lineTo(i, py) : g.moveTo(i, py);
   }
-  g.strokeStyle = C_LFO; g.lineWidth = 2; g.shadowColor = rgba(C_LFO, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+  g.strokeStyle = T.curve; g.lineWidth = 2; g.shadowColor = rgba(T.curve, 0.6); g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
 }

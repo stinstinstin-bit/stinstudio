@@ -63,9 +63,9 @@ describe('browser keyboard', () => {
     expect(libFiles.mock.calls.some(([q]) => (q as { folder?: string }).folder === 'fav'),
       'no library request for the favourites section flag').toBe(false);
     await openRowMenu(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }));
-    const unstar = menuItems().find(x => x.includes('Remove from favourites'));
+    const unstar = menuItems().find(x => x.includes('Remove from favorites'));
     expect(unstar, 'the starred row offers the toggle: ' + menuItems().join(' | ')).toBeTruthy();
-    fireEvent.click([...document.querySelectorAll('.mi')].find(b => b.textContent!.includes('Remove from favourites'))!);
+    fireEvent.click([...document.querySelectorAll('.mi')].find(b => b.textContent!.includes('Remove from favorites'))!);
     await settle();
     expect(favs.favs()).toHaveLength(0);
     expect(document.querySelector('.bfav')).toBeNull();
@@ -84,8 +84,8 @@ describe('browser keyboard', () => {
     const scroller = document.querySelector('.browser .scroll') as HTMLElement;
     scroller.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }));
     await settle();
-    expect(menuItems().some(x => x.includes('Add to favourites')), 'the recent row offers the toggle: ' + menuItems().join(' | ')).toBe(true);
-    fireEvent.click([...document.querySelectorAll('.mi')].find(b => b.textContent!.includes('Add to favourites'))!);
+    expect(menuItems().some(x => x.includes('Add to favorites')), 'the recent row offers the toggle: ' + menuItems().join(' | ')).toBe(true);
+    fireEvent.click([...document.querySelectorAll('.mi')].find(b => b.textContent!.includes('Add to favorites'))!);
     await settle();
     expect(favs.favs().map(f => f.path)).toEqual(['kit:std/snare.wav']);
     expect(document.querySelector('.bfav .fstar')).not.toBeNull();

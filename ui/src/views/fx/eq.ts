@@ -1,6 +1,8 @@
 // Parametric EQ display: analyser (pre grey, post accent, peak hold), the engine-exact response
 // per channel (solid = stereo bands, dashed = L/R/M/S paths), per-band fills, dynamic ranges with
 // the live gain animated from telemetry, and spectrum-peak picking for "grab a resonance".
+import { FAMILY } from '../../lib/color';
+import { font } from '../../ui/theme';
 import type { EqBand, Fx, Placement } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { bandCurve, design, addDesign, eqCurve, FreqGrid, fx2x, handleDb, handleShown, hasGain, isCut, placeOf, usedPlacements, x2f } from '../../lib/eq';
@@ -9,7 +11,7 @@ import { hzToMidi, noteName } from '../../lib/pitch';
 import { Layer } from '../../ui/frameLoop';
 import { BAND_F, bandColor, freqGrid, MONO10, MONO9, rgba, SpecSmoother, specCurve, specTilt, T, TeleGate, type Viz, type VizExtra } from './common';
 
-export const PLACE_COLOR: Record<Placement, string> = { stereo: '#9aa2ad', left: '#5aa9e6', right: '#e05263', mid: '#f0c25a', side: '#9a8cf0' };
+export const PLACE_COLOR: Record<Placement, string> = { stereo: FAMILY.fx, left: FAMILY.melodic, right: FAMILY.vocals, mid: FAMILY.drums, side: FAMILY.bass };
 export const PLACE_SHORT: Record<Placement, string> = { stereo: 'ST', left: 'L', right: 'R', mid: 'M', side: 'S' };
 
 /** Visible gain range (±dB): 18, or 30 when a band goes beyond. */
@@ -116,13 +118,12 @@ export class EqViz implements Viz {
     specCurve(g, this.pre.cur, W, sy, H);
     g.fillStyle = rgba(T.pre, 0.07); g.fill(); g.strokeStyle = rgba(T.pre, 0.35); g.lineWidth = 1; g.stroke();
     specCurve(g, this.post.cur, W, sy, H);
-    const grad = g.createLinearGradient(0, H * 0.1, 0, H);
-    grad.addColorStop(0, rgba(T.blue, 0.26 * T.tint)); grad.addColorStop(1, rgba(T.blue, 0.02));
-    g.fillStyle = grad; g.fill(); g.strokeStyle = rgba(T.post, 0.8); g.lineWidth = 1; g.stroke();
+    // what is heard, in gray: the pink on this plot is the curve you draw
+    g.fillStyle = T.vizGrid2; g.fill(); g.strokeStyle = rgba(T.vizLabel, 0.8); g.lineWidth = 1; g.stroke();
     // peak hold: thin line only
     g.beginPath();
     for (let k = 0; k < 128; k++) { const x = k / 127 * W, y = sy(this.post.peak[k] + specTilt(k)); k ? g.lineTo(x, y) : g.moveTo(x, y); }
-    g.strokeStyle = rgba(T.post, 0.28); g.stroke();
+    g.strokeStyle = rgba(T.vizLabel, 0.35); g.stroke();
 
     const grid = this.ensureGrid(W);
     const hb = this.hover?.band ?? null;
@@ -153,7 +154,7 @@ export class EqViz implements Viz {
         if (!any) continue;
         g.beginPath();
         for (let k = 0; k < grid.length; k++) { const y = dbY(live[k], H, range); k ? g.lineTo(Math.min(W, k * 2), y) : g.moveTo(0, y); }
-        g.strokeStyle = ch === 'stereo' ? rgba(T.ink, 0.9) : PLACE_COLOR[ch as Placement]; g.lineWidth = 1.5; g.stroke();
+        g.strokeStyle = ch === 'stereo' ? rgba(T.curve, 0.9) : PLACE_COLOR[ch as Placement]; g.lineWidth = 1.5; g.stroke();
       }
       for (const i of dynIdx) {
         const b = bands[i], x = handleX(b.f, W), y = dbY(handleDb(b) + this.dyn[i] * (b.type === 'tilt' ? 0.5 : 1), H, range);
@@ -220,12 +221,11 @@ export class EqViz implements Viz {
       g.font = MONO9; g.fillStyle = PLACE_COLOR[ch]; g.textAlign = 'right';
       g.fillText(ch === 'mid' ? 'MID' : ch === 'side' ? 'SIDE' : ch === 'left' ? 'LEFT' : 'RIGHT', W - 6, dbY(c[n - 1], H, range) - 5);
     }
-    // the stereo (main) curve, with a soft glow
+    // the stereo (main) curve, in the curve color
     const tot = this.totals.get('stereo')!;
     g.beginPath(); for (let k = 0; k < n; k++) { const y = dbY(tot[k], H, range); k ? g.lineTo(X(k), y) : g.moveTo(0, y); }
     g.lineJoin = 'round';
-    if (!bypass) { g.strokeStyle = rgba(T.ink, 0.12); g.lineWidth = 6; g.stroke(); }
-    g.strokeStyle = bypass ? T.vizLabel : T.ink; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = bypass ? T.vizLabel : T.curve; g.lineWidth = 2; g.stroke();
     // handles
     g.textAlign = 'center'; g.textBaseline = 'middle';
     bands.forEach((b, i) => {
@@ -238,13 +238,13 @@ export class EqViz implements Viz {
       }
       g.beginPath(); g.arc(x, y, r + 2, 0, Math.PI * 2); g.fillStyle = rgba(T.viz, 0.7); g.fill();
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
-      if (b.on) { g.fillStyle = col; g.fill(); } else { g.fillStyle = T.viz; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); }
-      if (i === sel) { g.strokeStyle = T.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + 2.5, 0, Math.PI * 2); g.stroke(); }
-      g.fillStyle = b.on ? T.onBand : col; g.font = '600 9px "Geist Mono Variable", monospace'; g.fillText(String(i + 1), x, y + 0.5);
+      g.fillStyle = i === sel ? T.curve : T.viz; g.fill();
+      g.strokeStyle = i === sel ? T.curve : b.on ? T.ink : T.vizAxis; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = i === sel ? T.onFill : b.on ? T.ink : T.vizLabel; g.font = font('600 11px'); g.fillText(String(i + 1), x, y + 0.5);
       const pl = placeOf(b);
       if (pl !== 'stereo' || b.dynamic) {
         const tag = (pl !== 'stereo' ? PLACE_SHORT[pl] : '') + (b.dynamic ? 'D' : '');
-        g.font = '700 8px "Geist Mono Variable", monospace';
+        g.font = font('600 11px');
         const tw = g.measureText(tag).width + 5, bx = x + r - 1, by = y - r - 6;
         g.fillStyle = pl !== 'stereo' ? PLACE_COLOR[pl] : col; g.beginPath(); g.roundRect(bx, by, tw, 10, 2.5); g.fill();
         g.fillStyle = T.onBand; g.fillText(tag, bx + tw / 2, by + 5.5);

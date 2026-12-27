@@ -4,6 +4,7 @@
 // and carry two knobs: Move (the envelope's amount) and Wobble (the LFO's, in time with the song).
 // A knob at 0 does nothing: there are no on / off switches. The big view edits the selected lane:
 // the volume envelope, the filter's curve and envelope, or the pitch / pan envelope's points.
+import { T } from '../ui/theme';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
@@ -19,10 +20,10 @@ import { Knob } from '../ui/Knob';
 
 export type ModTarget = 'vol' | 'flt' | 'pit' | 'pan';
 const LANES: { key: ModTarget; label: TranslationKey; color: string; hex: string }[] = [
-  { key: 'vol', label: 'b.mod.vol', color: 'var(--blue)', hex: '#4f8ef7' },
-  { key: 'flt', label: 'b.mod.filter', color: 'var(--green)', hex: '#4ec08a' },
-  { key: 'pit', label: 'b.mod.pitch', color: 'var(--amber)', hex: '#e0a44a' },
-  { key: 'pan', label: 'b.mod.pan', color: 'var(--pan)', hex: '#b18cf5' },
+  { key: 'vol', label: 'b.mod.vol', color: 'var(--curve)', get hex() { return T.curve; } },
+  { key: 'flt', label: 'b.mod.filter', color: 'var(--curve)', get hex() { return T.curve; } },
+  { key: 'pit', label: 'b.mod.pitch', color: 'var(--curve)', get hex() { return T.curve; } },
+  { key: 'pan', label: 'b.mod.pan', color: 'var(--curve)', get hex() { return T.curve; } },
 ];
 const ENV_KEY = { flt: 'filterEnv', pit: 'pitchEnv', pan: 'panEnv' } as const;
 const LFO_KEY = { vol: 'volLfo', flt: 'filterLfo', pit: 'pitchLfo', pan: 'panLfo' } as const;
@@ -60,30 +61,30 @@ interface Quick { id: string; label: TranslationKey; tip: TranslationKey; color:
 const env = (p: Partial<ModEnv>): ModEnv => ({ ...modEnvDefault(), on: true, ...p });
 const lfo = (p: Partial<Lfo>): Lfo => ({ ...lfoDefault(), on: true, ...p });
 export const QUICK: Quick[] = [
-  { id: 'pluck', label: 'b.q.pluck', tip: 'b.q.pluckTip', color: '#4ec08a', path: 'M2 3 6 13h8', lane: 'flt',
+  { id: 'pluck', label: 'b.q.pluck', tip: 'b.q.pluckTip', color: 'var(--curve)', path: 'M2 3 6 13h8', lane: 'flt',
     patch: { filterType: 1, cutoff: 400, res: 0.25, filterEnv: env({ decay: 250, sustain: 0, release: 150, amount: 0.55 }) },
     off: { filterType: 0, cutoff: SAMPLER.cutoff.max, res: 0, filterEnv: modEnvDefault() },
     on: s => (s.filterType ?? 0) === 1 && envOf(s, 'flt').on && envOf(s, 'flt').amount > 0 && envOf(s, 'flt').sustain < 0.2 },
-  { id: 'swell', label: 'b.q.swell', tip: 'b.q.swellTip', color: '#4f8ef7', path: 'M2 13C8 13 9 3 14 3', lane: 'vol',
+  { id: 'swell', label: 'b.q.swell', tip: 'b.q.swellTip', color: 'var(--curve)', path: 'M2 13C8 13 9 3 14 3', lane: 'vol',
     patch: { env: true, delay: 0, attack: 1200, hold: 0, decay: 0, sustain: 1, release: 600 },
     off: { env: false, attack: 0, release: SAMPLER.release.def },
     on: s => s.env && s.attack >= 500 },
-  { id: 'punch', label: 'b.q.punch', tip: 'b.q.punchTip', color: '#e0a44a', path: 'M2 3 4 11h10', lane: 'pit',
+  { id: 'punch', label: 'b.q.punch', tip: 'b.q.punchTip', color: 'var(--curve)', path: 'M2 3 4 11h10', lane: 'pit',
     patch: { pitchEnv: env({ decay: 60, sustain: 0, release: 50, amount: 0.35 }) },
     off: { pitchEnv: modEnvDefault() },
     on: s => envOf(s, 'pit').on && envOf(s, 'pit').amount > 0 && envOf(s, 'pit').decay <= 150 },
-  { id: 'vibrato', label: 'b.q.vibrato', tip: 'b.q.vibratoTip', color: '#e0a44a', path: 'M2 8c1.5-3 3-3 4 0s3 3 4 0 3-3 4 0', lane: 'pit',
+  { id: 'vibrato', label: 'b.q.vibrato', tip: 'b.q.vibratoTip', color: 'var(--curve)', path: 'M2 8c1.5-3 3-3 4 0s3 3 4 0 3-3 4 0', lane: 'pit',
     patch: { pitchLfo: lfo({ rate: 6, amount: 0.04, delayMs: 300 }) },
     off: { pitchLfo: lfoDefault() },
     on: s => lfoOf(s, 'pit').on && Math.abs(lfoOf(s, 'pit').amount) <= 0.1 },
-  { id: 'wobble', label: 'b.q.wobble', tip: 'b.q.wobbleTip', color: '#4ec08a', path: 'M2 12c2-8 4-8 6 0s4 8 6 0', lane: 'flt',
+  { id: 'wobble', label: 'b.q.wobble', tip: 'b.q.wobbleTip', color: 'var(--curve)', path: 'M2 12c2-8 4-8 6 0s4 8 6 0', lane: 'flt',
     patch: { filterType: 1, cutoff: 600, res: 0.4, filterLfo: lfo({ rate: 5, amount: 0.6 }) },
     off: { filterType: 0, cutoff: SAMPLER.cutoff.max, res: 0, filterLfo: lfoDefault() },
     on: s => (s.filterType ?? 0) > 0 && lfoOf(s, 'flt').on && Math.abs(lfoOf(s, 'flt').amount) >= 0.3 },
-  { id: 'tremolo', label: 'b.q.tremolo', tip: 'b.q.tremoloTip', color: '#4f8ef7', path: 'M2 6v4M5 4v8M8 6v4M11 4v8M14 6v4', lane: 'vol',
+  { id: 'tremolo', label: 'b.q.tremolo', tip: 'b.q.tremoloTip', color: 'var(--curve)', path: 'M2 6v4M5 4v8M8 6v4M11 4v8M14 6v4', lane: 'vol',
     patch: { volLfo: lfo({ rate: 6, amount: 0.5 }) }, off: { volLfo: lfoDefault() },
     on: s => lfoOf(s, 'vol').on },
-  { id: 'autopan', label: 'b.q.autopan', tip: 'b.q.autopanTip', color: '#b18cf5', path: 'M2 8h12M4 5 2 8l2 3M12 5l2 3-2 3', lane: 'pan',
+  { id: 'autopan', label: 'b.q.autopan', tip: 'b.q.autopanTip', color: 'var(--curve)', path: 'M2 8h12M4 5 2 8l2 3M12 5l2 3-2 3', lane: 'pan',
     patch: { panLfo: lfo({ rate: 4, amount: 0.8 }) }, off: { panLfo: lfoDefault() },
     on: s => lfoOf(s, 'pan').on },
 ];
@@ -170,11 +171,11 @@ export function ModPage(props: { id: string; name: () => string; s: () => Sample
         <Show when={lane() === 'flt'}>
           <div class="shsplit">
             <FilterCurve s={s} put={props.put} name={props.name} />
-            <EnvGraph k="flt" s={s} put={props.put} color="#4ec08a" />
+            <EnvGraph k="flt" s={s} put={props.put} color="var(--curve)" />
           </div>
         </Show>
-        <Show when={lane() === 'pit'}><EnvGraph k="pit" s={s} put={props.put} color="#e0a44a" /></Show>
-        <Show when={lane() === 'pan'}><EnvGraph k="pan" s={s} put={props.put} color="#b18cf5" /></Show>
+        <Show when={lane() === 'pit'}><EnvGraph k="pit" s={s} put={props.put} color="var(--curve)" /></Show>
+        <Show when={lane() === 'pan'}><EnvGraph k="pan" s={s} put={props.put} color="var(--curve)" /></Show>
       </div>
 
       <div class="shlanes" role="listbox" aria-label={t('b.mod.target')}>
@@ -277,8 +278,8 @@ function FilterCurve(props: { s: () => SamplerState; put: (patch: Partial<Sample
       <span class="shcap" style={{ color: 'var(--green)' }}>{t('b.mod.filterCap')}</span>
       <span class="shhint">{ft() ? hzText(cut()) + ' · ' + t('b.mod.res') + ' ' + Math.round(res() * 100) + ' %' : t('b.mod.noFilter')}</span>
       <svg viewBox={`0 0 ${w()} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-        <path d={path() + `L${w()} ${H}L0 ${H}Z`} fill="#4ec08a" opacity={ft() ? 0.13 : 0.04} />
-        <path d={path()} fill="none" stroke="#4ec08a" stroke-width="2" opacity={ft() ? 1 : 0.35} />
+        <path d={path() + `L${w()} ${H}L0 ${H}Z`} fill="var(--curve)" opacity={ft() ? 0.13 : 0.04} />
+        <path d={path()} fill="none" stroke="var(--curve)" stroke-width="2" opacity={ft() ? 1 : 0.35} />
         <Show when={ft()}><circle cx={dot().x} cy={dot().y} r="6" class="shdot" /></Show>
       </svg>
       <div class="shkinds" role="radiogroup" aria-label={t('b.mod.filter')} onPointerDown={e => e.stopPropagation()}>

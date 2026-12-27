@@ -12,16 +12,16 @@ import { snapRound } from '../lib/snap';
 import { sigText, barAt, barBeatsAt, barLines, beatAtBar, isBarStart, type SigPoint } from '../lib/signatures';
 import { t } from '../lib/i18n';
 import { dblCheck, track } from './drag';
-import { accent, rgba, T } from './theme';
+import { accent, rgba, T, font } from './theme';
 
 /** Ruler height (px). */
 export const RULER_H = 26;
 
 const BEAT_LABEL_MIN_PX = 48;
 const SIXTEENTH_TICK_MIN_PX = 16;
-const BAR_FONT = '600 12px "Geist Mono Variable", "Geist Mono", monospace';
-const BEAT_FONT = '500 10px "Geist Mono Variable", "Geist Mono", monospace';
-const SIG_FONT = '600 10px "Geist Mono Variable", "Geist Mono", monospace';
+const BAR_FONT = font('600 12px');
+const BEAT_FONT = font('500 11px');
+const SIG_FONT = font('600 11px');
 
 /**
  * Draws the ruler `W` px wide: beat `b` at x = b × bw − offX. Bar numbers count from beat 0
@@ -98,7 +98,7 @@ export function drawSigChips(g: CanvasRenderingContext2D, offX: number, W: numbe
     const h = 14, r = 4;
     g.roundRect(x + 2, y, w, h, r);
     g.fill();
-    g.fillStyle = '#0e1116';
+    g.fillStyle = T.onFill;
     g.fillText(label, x + 6, y + 10.5);
   });
   g.restore();

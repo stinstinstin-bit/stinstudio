@@ -94,11 +94,11 @@ describe('PatinaViz.ingest (click rate)', () => {
 describe('PatinaViz.draw', () => {
   it('titles the five modules with their amount, before any telemetry from what the knobs ask', () => {
     const out = texts(draw(fx({ params: { noise: 40, amount: 100 } })));
-    expect(out).toContain('NOISE');
-    expect(out).toContain('WOBBLE');
-    expect(out).toContain('DRIVE');
-    expect(out).toContain('DIGITAL');
-    expect(out).toContain('WEAR');
+    expect(out).toContain('Noise');
+    expect(out).toContain('Wobble');
+    expect(out).toContain('Drive');
+    expect(out).toContain('Digital');
+    expect(out).toContain('Wear');
     expect(out).toContain('40%'); // noise, from the knob
     expect(out.filter(s => s === 'off').length).toBe(4); // the other four are at zero
   });

@@ -7,6 +7,7 @@
 // Auto chords (a `song` request) runs the same dialog on what the Playlist plays between two beats
 // (`harmonize_song`, audio loops included): Apply writes a Chords channel, a chord pattern and its
 // Playlist clip at the range start, one undo step; a re-run over the same range replaces those chords.
+import { FAMILY } from '../lib/color';
 import { For, Show } from 'solid-js';
 import { createSignal, effect, onCleanup } from '../lib/reactive';
 
@@ -220,7 +221,7 @@ export function HarmonizeDialog(props: { req: HarmonizeRequest; onClose: () => v
     // `minLen`), with the bars of the signature where it starts
     const bar = barBeatsAt(compiledSig(S.project.sigPoints), r.from);
     const pattern: Pattern = {
-      id: pid, name: t('b.pr.harm.chordCh'), color: '#e0a44a', len, minLen: len, bar,
+      id: pid, name: t('b.pr.harm.chordCh'), color: FAMILY.melodic, len, minLen: len, bar,
       notes: alt.notes.map(n => ({ ch, step: n.step, len: n.len, p: n.key, v: n.v })),
     };
     // a free track that plays: not muted, and soloed when another track is

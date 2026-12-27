@@ -12,7 +12,6 @@ import { Layer } from '../../ui/frameLoop';
 import { MONO10, MONO11, rgba, T, TeleGate, type Viz } from './common';
 import { gateCurve } from './gateCurve';
 
-export const GATE_COLOR = '#e0c34a';
 const HN = 300;
 const LO = -72;
 
@@ -58,9 +57,9 @@ export class GateViz implements Viz {
       }
       c.strokeStyle = T.ink; c.lineWidth = 2; c.stroke();
       // the thresholds across the history: shaded hysteresis band, solid open, dashed close
-      c.fillStyle = rgba(GATE_COLOR, 0.1);
+      c.fillStyle = rgba(T.curve, 0.1);
       c.fillRect(x0, yh(thr), HW, Math.max(1, yh(close) - yh(thr)));
-      c.strokeStyle = GATE_COLOR; c.lineWidth = 1;
+      c.strokeStyle = T.curve; c.lineWidth = 1;
       c.beginPath(); c.moveTo(x0, Math.round(yh(thr)) + 0.5); c.lineTo(x0 + HW, Math.round(yh(thr)) + 0.5); c.stroke();
       c.setLineDash([3, 3]);
       c.beginPath(); c.moveTo(x0, Math.round(yh(close)) + 0.5); c.lineTo(x0 + HW, Math.round(yh(close)) + 0.5); c.stroke();
@@ -103,6 +102,6 @@ export class GateViz implements Viz {
     const gr = this.gain < -0.05 ? (this.gain <= -119 ? '−∞' : this.gain.toFixed(1)) : '0.0';
     g.fillText('GR ' + gr + ' dB', x0 + 6, 34);
     g.fillText((this.sc ? 'SC ' : 'IN ') + (this.det > LO ? this.det.toFixed(1) : '-∞') + ' dB', x0 + 6, 48);
-    if ((p.listen ?? 0) >= 0.5) { g.fillStyle = GATE_COLOR; g.fillText(tr('c.fx.gate.listen'), x0 + 6, 62); }
+    if ((p.listen ?? 0) >= 0.5) { g.fillStyle = T.curve; g.fillText(tr('c.fx.gate.listen'), x0 + 6, 62); }
   }
 }

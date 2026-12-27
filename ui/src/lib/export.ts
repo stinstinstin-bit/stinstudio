@@ -1,3 +1,4 @@
+import { FAMILY } from './color';
 import { TOTAL_BEATS, VOL_UNITY, type Id, type Insert, type LoopRange, type Project } from '../api/types';
 import { newClip } from './clipOps';
 import { barAt, beatAtBar, compiledSig } from './signatures';
@@ -46,7 +47,7 @@ export function patternProject(p: Project, id: Id): Project {
   const len = Math.max(bar, pt?.len ?? bar);
   // PAT mode plays at one constant tempo, the base BPM: the song's map would apply to pattern-local beats
   delete q.tempoPoints;
-  if (!q.tracks.length) q.tracks.push({ id: 1, name: 'Pattern', color: '#4f8ef7', muted: false, solo: false, arm: false, vol: VOL_UNITY, h: 56, insert: 0 });
+  if (!q.tracks.length) q.tracks.push({ id: 1, name: 'Pattern', color: FAMILY.melodic, muted: false, solo: false, arm: false, vol: VOL_UNITY, h: 56, insert: 0 });
   q.tracks.forEach((t, i) => { t.solo = false; if (i === 0) { t.muted = false; t.vol = VOL_UNITY; t.insert = 0; } });
   q.clips.push(newClip(q.nextId++, 0, 0, len, 'pat', id));
   return q;

@@ -4,6 +4,7 @@
 // screen (VertexDeck: waveforms, filters, modulation, matrix, effects, macros), and "All controls" in the table's groups. On the
 // Classic engine the built-in synth's (or Hybrid's) own editor shows below it in the channel
 // window, because that patch is what plays. A channel without Vertex gets one button to put it on.
+import { T } from '../ui/theme';
 import { createMemo, For, Show } from 'solid-js';
 import { be } from '../api/backend';
 import type { Channel, VertexState } from '../api/types';
@@ -17,7 +18,7 @@ import { S } from '../state/store';
 import { openMenu, say } from '../state/ui';
 import { DropdownArrow } from '../ui/icons';
 import { Segmented } from '../ui/Knob';
-import { COLOR, VRow } from './VertexControls';
+import { VRow } from './VertexControls';
 import { VertexDeck } from './VertexDeck';
 
 /** "Play in Vertex" for a Synth or Hybrid channel without it (its Full engine, Init preset), as a
@@ -82,7 +83,7 @@ export function VertexPanel(props: { c: Channel }) {
   return (
     <Show when={cat()}>
       {vc => (
-        <div class="suiteface vertexface" style={{ '--fxc': COLOR }}>
+        <div class="suiteface vertexface" style={{ '--fxc': T.curve }}>
           <div class="vd-head">
             <b title={full() ? t('c.vertex.fullNote') : t('c.vertex.classicNote')}>Vertex</b>
             <Show when={full()}>
@@ -99,7 +100,7 @@ export function VertexPanel(props: { c: Channel }) {
             <span class="vd-gap" />
             <Show when={engineDef()}>
               {d => (
-                <Segmented small options={(d().options ?? []).map(o => tName(o))} value={() => vertexValue(v(), d())} color={COLOR} title={t('c.vertex.engineTip')}
+                <Segmented small options={(d().options ?? []).map(o => tName(o))} value={() => vertexValue(v(), d())} color={T.curve} title={t('c.vertex.engineTip')}
                   pick={i => { set(ENGINE, i, tName(d().label)); say(t('c.vertex.engineSay', { name: tName(d().options?.[i] ?? '') })); }} />
               )}
             </Show>
@@ -108,7 +109,7 @@ export function VertexPanel(props: { c: Channel }) {
           <Show when={full()}>
             <Show when={layered()}>
               <div class="ctlrow suite-mode" title={t('c.vertex.layerTip')}>
-                <Segmented small label={t('c.vertex.layerPick')} options={[t('c.vertex.layerA'), t('c.vertex.layerB')]} value={() => (edit() === 'b' ? 1 : 0)} color={COLOR}
+                <Segmented small label={t('c.vertex.layerPick')} options={[t('c.vertex.layerA'), t('c.vertex.layerB')]} value={() => (edit() === 'b' ? 1 : 0)} color={T.curve}
                   pick={i => setEdit(i === 1 ? 'b' : 'a')} />
               </div>
             </Show>

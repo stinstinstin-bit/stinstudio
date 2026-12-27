@@ -91,9 +91,9 @@ describe('BloomViz.ingest (the grain trail)', () => {
 describe('BloomViz.draw', () => {
   it('titles all three zones, with the cloud rate and grain size next to it', () => {
     const out = texts(draw(fx()));
-    expect(out).toContain('GRAINS');
-    expect(out).toContain('RESONATE');
-    expect(out).toContain('SHIMMER');
+    expect(out).toContain('Grains');
+    expect(out).toContain('Resonate');
+    expect(out).toContain('Shimmer');
     expect(out.some(s => s.includes('18/s') && s.includes('240 ms'))).toBe(true);
   });
   it('shows the synced grain spacing as a note value, and "held" while the cloud is frozen', () => {

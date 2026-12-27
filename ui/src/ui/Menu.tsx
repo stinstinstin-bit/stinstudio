@@ -11,7 +11,7 @@ import { commit } from '../state/edit';
 import { clamp, dbText } from '../lib/format';
 import { t } from '../lib/i18n';
 import { Icon } from './icons';
-import { gradientColors, SUGGESTED, SWATCHES } from '../lib/color';
+import { gradientColors, SUGGESTED, SWATCHES, FAMILY } from '../lib/color';
 import { INST_ICONS, InstIcon } from './instIcons';
 import { isPointerEvent, pressKeepsMenu } from './menuPress';
 import { PopupBoundary } from './PanelBoundary';
@@ -207,7 +207,7 @@ function MenuList(props: { items: MenuItem[]; x: number; y: number; sub?: boolea
                         onClick={() => { if (i().disabled) return; closeMenu(); i().act(); }}>
                         <span class="row" style={{ gap: '8px' }}>
                           <Show when={!i().device && i().icon} fallback={<Show when={i().device} fallback={<MenuIco g={glyph(i())} />}>{d => <MenuDev d={d()} />}</Show>}>
-                            <span class="tile" style={{ width: '18px', height: '18px', 'border-radius': '4px', background: (i().iconColor ?? '#9aa2ad') + '26', color: i().iconColor ?? 'var(--fg3)' }}>
+                            <span class="tile" style={{ width: '18px', height: '18px', 'border-radius': '4px', background: 'transparent', color: 'var(--fg3)' }}>
                               <Icon d={i().icon!} size={12} sw={2.2} />
                             </span>
                           </Show>
@@ -348,7 +348,7 @@ function SwatchRow(props: { current?: string; pick: (c: string) => void }) {
       <For each={more() ? SWATCHES : row()}>{sw}</For>
       <Show when={!more()} fallback={
         <label class="swmore" title={t('d.ui.colorCustom')}>
-          <input type="color" value={props.current ?? '#4f8ef7'} onChange={e => props.pick(e.currentTarget.value)} />
+          <input type="color" value={props.current ?? FAMILY.melodic} onChange={e => props.pick(e.currentTarget.value)} />
           <span>+</span>
         </label>
       }>
@@ -360,8 +360,8 @@ function SwatchRow(props: { current?: string; pick: (c: string) => void }) {
 
 /** FL-style two-endpoint gradient picker: choose start & end colours, preview the sweep, apply in one undo step. */
 function GradientPicker(props: { item: Extract<MenuItem, { t: 'gradient' }> }) {
-  const [from, setFrom] = createSignal(props.item.from || '#4f8ef7');
-  const [to, setTo] = createSignal(props.item.to || '#e05a8a');
+  const [from, setFrom] = createSignal(props.item.from || FAMILY.melodic);
+  const [to, setTo] = createSignal(props.item.to || FAMILY.vocals);
   const colors = () => gradientColors(from(), to(), props.item.count);
   const apply = () => { const cols = colors(); closeMenu(); props.item.apply(cols); };
   const row = (label: string, val: () => string, set: (c: string) => void) => (

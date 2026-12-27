@@ -7,16 +7,14 @@
 //
 // Meters (dsp/multiband.rs): [0..3] band level in dB (after the band drive), [3..6] gain dB,
 // [6..9] band level out dB, [9]/[10] crossover Hz the filters are at.
+import { FAMILY } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { fx2x, x2f } from '../../lib/eq';
 import { clamp } from '../../lib/format';
 import { BAND_F, MONO10, rgba, rr, SANS10, SpecSmoother, T, TeleGate, type Viz } from './common';
 
-export const MULTIBAND_COLOR = '#ff9e3d';
-export const UP_COLOR = '#4fb6ff';
-export const DOWN_COLOR = '#ff8a3d';
-const ZONE = ['#ff6f61', '#ffb347', '#ffe066'];
+const ZONE = [FAMILY.vocals, FAMILY.melodic, FAMILY.drums];
 const DB_LO = -84, DB_HI = 6;
 const IDS = ['l', 'm', 'h'];
 
@@ -112,8 +110,8 @@ export class MultibandViz implements Viz {
           g.fillText(label + ' ' + Math.round(db), a + 6, yy + (id[0] === 'd' ? -4 : 12));
         }
       };
-      thr(down, DOWN_COLOR, 'd' + IDS[b], '↓');
-      thr(up, UP_COLOR, 'u' + IDS[b], '↑');
+      thr(down, T.curve, 'd' + IDS[b], '↓');
+      thr(up, T.ink, 'u' + IDS[b], '↑');
       // the band now
       const cw = clamp(zw * 0.3, 10, 40), cx = a + zw / 2;
       rr(g, cx - cw / 2, G.y0 + 2, cw, G.h - 4, 4); g.fillStyle = rgba(ZONE[b], 0.06); g.fill();
@@ -127,7 +125,7 @@ export class MultibandViz implements Viz {
       g.fillStyle = rgba(ZONE[b], 0.28); g.fill();
       // the move
       if (Math.abs(gain) > 0.3) {
-        const col = gain > 0 ? UP_COLOR : DOWN_COLOR;
+        const col = gain > 0 ? T.ink : T.curve;
         g.fillStyle = rgba(col, 0.85);
         g.fillRect(cx - 2, Math.min(yi, yo), 4, Math.abs(yo - yi));
         g.beginPath();
@@ -136,7 +134,7 @@ export class MultibandViz implements Viz {
       }
       g.fillStyle = T.fgHi; g.fillRect(cx - cw / 2 + 1, Math.round(yi) - 1, cw - 2, 2);
       g.font = MONO10; g.textAlign = 'center';
-      g.fillStyle = gain > 0.3 ? UP_COLOR : gain < -0.3 ? DOWN_COLOR : T.vizLabel;
+      g.fillStyle = gain > 0.3 ? T.ink : gain < -0.3 ? T.curve : T.vizLabel;
       g.fillText((gain >= 0 ? '+' : '−') + Math.abs(gain).toFixed(1), cx, Math.max(G.y0 + 10, Math.min(yi, yo) - 8));
       g.textAlign = 'left';
     }

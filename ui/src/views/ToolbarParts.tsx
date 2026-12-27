@@ -179,7 +179,7 @@ export function PreviewLine() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const n = w.peaks.length / 2, css = getComputedStyle(cv);
-    const on = css.getPropertyValue('--pv-on').trim() || '#e8ebf0', off = css.getPropertyValue('--pv-off').trim() || 'rgba(255,255,255,.25)';
+    const on = css.getPropertyValue('--pv-on').trim(), off = css.getPropertyValue('--pv-off').trim();
     const mid = H / 2, played = f * W;
     // one bar every 2 px: the loudest of the pairs under it
     for (let x = 0; x < W; x += 2) {

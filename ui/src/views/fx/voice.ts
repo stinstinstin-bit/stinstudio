@@ -2,6 +2,7 @@
 // pad. The handle is the setting (drag it = Pitch and Formant together); the small dot is what is
 // applied right now (Quantize and Robot move the pitch per note). With Link the formants ride on
 // the pitch shift, drawn as the diagonal through the handle.
+import { font } from '../../ui/theme';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -88,7 +89,7 @@ export class VoiceViz implements Viz {
     g.textAlign = 'center';
     g.font = MONO9; g.fillStyle = T.vizLabel;
     g.fillText(tr('c.viz.inputCaps'), cx, 22);
-    g.font = '600 22px "Geist Variable", Geist, sans-serif'; g.fillStyle = rgba(T.amber, voiced ? vis : 0.3);
+    g.font = font('600 22px'); g.fillStyle = rgba(T.amber, voiced ? vis : 0.3);
     g.fillText(voiced ? noteName(hzToMidi(this.inHz)) : '—', cx, 50);
     g.font = MONO10; g.fillStyle = T.fg4;
     g.fillText(voiced ? this.inHz.toFixed(1) + ' Hz' : tr('c.viz.silence'), cx, 66);
@@ -97,12 +98,12 @@ export class VoiceViz implements Viz {
     g.font = MONO9; g.fillStyle = T.vizLabel;
     g.fillText(tr('c.viz.outputCaps'), cx, 106);
     const outName = !on ? 'BYPASS' : voiced ? noteName(hzToMidi(this.outHz)) : mode === 2 ? noteName(ROBOT_NOTE + Math.round(pitch)) : '—';
-    g.font = `600 ${on ? Math.round(clamp(H * 0.2, 34, 56)) : 22}px "Geist Variable", Geist, sans-serif`;
+    g.font = font(`600 ${on ? Math.round(clamp(H * 0.2, 34, 56)) : 22}px`);
     g.fillStyle = on ? rgba(accent, voiced || mode === 2 ? vis : 0.35) : T.fg4;
     g.fillText(outName, cx, 106 + Math.round(clamp(H * 0.2, 34, 56)) + 2);
     // mode + what it does now
     const my = H - 30;
-    g.font = '600 10px "Geist Variable", Geist, sans-serif'; g.fillStyle = on ? accent : T.fg4;
+    g.font = font('600 11px'); g.fillStyle = on ? accent : T.fg4;
     g.fillText(MODES[mode] + (link ? ' · LINK' : ''), cx, my);
     g.font = MONO10; g.fillStyle = T.fg4;
     g.fillText(mode === 2 ? tr('c.viz.note', { n: noteName(ROBOT_NOTE + Math.round(pitch)) }) : mode === 1 ? tr('c.viz.toSemitone', { st: st(pitch) }) : st(pitch), cx, my + 15);

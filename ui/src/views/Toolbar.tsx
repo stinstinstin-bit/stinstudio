@@ -31,12 +31,12 @@ const sigs = createMemo(() => compiledSig(S.project.sigPoints));
 import * as A from '../state/actions';
 import * as MK from '../state/markers';
 import { commit, enqueue, Gesture, wheelEdit } from '../state/edit';
-import { S } from '../state/store';
+import { insName, S } from '../state/store';
 import { curBeat, tele } from '../state/telemetry';
-import { closeMenu, openMenu, openRename, say, setU, U, type MenuItem, type Tool } from '../state/ui';
+import { closeMenu, openMenu, openRename, say, setU, tucked, U, type MenuItem, type Tool } from '../state/ui';
 import { anyTucked } from '../state/winOrder';
 import { checkUpdates, showWhatsNew } from '../state/updates';
-import { toggleMixer, toggleMixView } from '../state/mixView';
+import { leaveMixView, toggleMixer, toggleMixView } from '../state/mixView';
 import { toggleSessionView } from '../state/session';
 import { dockMenu, resetLayout } from '../state/docking';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
@@ -60,6 +60,7 @@ import { cpuBand, cpuText, resetUnderruns, underrunFlash, underruns } from '../s
 import { audioStatus, openAudioSettings } from '../state/audioWatch';
 import { fitLevel, FIT_MAX, gridFits } from '../lib/toolbarFit';
 import { KeyBadge } from './KeyBadge';
+import { openFxPicker } from './FxPicker';
 import { PosReadout, PreviewLine, SongPos } from './ToolbarParts';
 import { shownPreview } from '../state/previewWave';
 import { ChipBoundary, DialogBoundary } from '../ui/PanelBoundary';
@@ -75,10 +76,11 @@ const METRONOME_SOUNDS: [MetronomeSound, TranslationKey][] = [
   ['classic', 'a.tb.metroClassic'], ['wood', 'a.tb.metroWood'], ['softPulse', 'a.tb.metroSoftPulse'],
 ];
 
-export function Toolbar() {
-  let inEl!: HTMLDivElement, barEl!: HTMLDivElement, gridEl!: HTMLDivElement;
-  // the fit (lib/toolbarFit.ts): measured again when the bar's width or what it shows changes
+/** Keeps a bar's parts from overlapping: the least needed step aside as room runs out (lib/toolbarFit.ts). */
+function fitBar(bar: () => HTMLElement, grid: () => HTMLElement) {
+  // measured again when the bar's width or what it shows changes
   onMount(() => {
+    const barEl = bar(), gridEl = grid();
     const apply = (n: number) => { for (let i = 1; i <= FIT_MAX; i++) barEl.classList.toggle('f' + i, i <= n); };
     const fits = () => gridFits(gridEl);
     let raf = 0;
@@ -94,6 +96,139 @@ export function Toolbar() {
     later();
     onCleanup(() => { ro?.disconnect(); mo?.disconnect(); cancelAnimationFrame(raf); });
   });
+}
+
+/** The transport bar's height, px (styles.css `.tband`). */
+export const TRANSPORT_H = 64;
+/** The transport bar sits below everything while something covers the song (the Mix view, the Piano roll at full size). */
+export const barBelow = () => U.mixView || (rollFloating() && U.rollMax && !tucked(U.rollWin?.z));
+
+/**
+ * The top bar: menus and search over the sidebar, the song's name, the views in the middle, the ways out on the right.
+ * Each part sits behind its own error boundary: a failed part says so in its place; the others, the window buttons
+ * (outside every part) and the drag areas keep working.
+ */
+export function Toolbar() {
+  let barEl!: HTMLDivElement, gridEl!: HTMLDivElement;
+  fitBar(() => barEl, () => gridEl);
+  const win = be().win;
+  const [maxed, setMaxed] = createSignal(false);
+  onMount(() => {
+    if (!win) return;
+    const upd = () => win.isMaximized().then(setMaxed).catch(() => {});
+    upd();
+    let off: (() => void) | null = null;
+    win.onResized(upd).then(u => { off = u; });
+    onCleanup(() => off?.());
+  });
+  let lastDown = 0;
+  const dragDown = (e: MouseEvent) => {
+    if (!win || e.button !== 0) return;
+    const el = e.target as HTMLElement;
+    // Drag only from the bar itself or an element marked data-drag, never from a
+    // child of one (the cells hold every button: closest() swallowed their clicks).
+    if (el !== e.currentTarget && !el.hasAttribute('data-drag')) return;
+    const now = performance.now();
+    if (isFullscreen()) return; // nothing to drag or maximize: the window is the screen
+    if (now - lastDown < 350) { lastDown = 0; void win.toggleMaximize(); return; }
+    lastDown = now;
+    void win.startDragging();
+  };
+  const wins = () => U.plugs.length + (rackFloating() ? 1 : 0) + (rollFloating() ? 1 : 0);
+  /** A view's tab: lit while the view shows. */
+  const Tab = (p: { on: boolean; act: () => void; tip: string; name: string; label: string; cls?: string }) => (
+    <button class={'tab ' + (p.cls ?? '') + (p.on ? ' on' : '')} onClick={() => p.act()} title={p.tip} aria-label={p.name} aria-pressed={p.on ? 'true' : 'false'}>{p.label}</button>
+  );
+  return (
+    <div ref={barEl} class={['toolbar', { native: !!win }]} style={{ '--side': U.pickOpen && !U.mixView ? U.pickW + 'px' : '0px' }} onMouseDown={dragDown}>
+      <div ref={gridEl} class="tbgrid" data-drag>
+        <div class="tbc tbmenus" data-drag>
+          <ChipBoundary name={t('d.ui.pn.menus')}>
+            <MenuBar />
+            <button class="cmdbtn" title={t('a.cmd.title') + ' (Ctrl+K)'} aria-label={t('a.cmd.title')} onClick={() => setPaletteOpen(true)}>
+              <Icon d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6" size={14} sw={1.8} />
+            </button>
+          </ChipBoundary>
+        </div>
+        <div class="tbc tbsong" data-drag>
+          <ChipBoundary name={t('d.ui.pn.panels')}>
+            <button class={['tbtn icon panelbtn', { on: U.pickOpen }]} onClick={() => setU('pickOpen', !U.pickOpen)} title={t('a.tb.browserTip')} aria-label={t('a.mn.browser')} aria-pressed={U.pickOpen ? 'true' : 'false'}>
+              <PanelIcon name="browser" />
+            </button>
+            <span data-drag class="songName" title={S.path ?? t('a.tb.unsavedProj')}>{S.path ? baseName(S.path).replace(/\.(stinstudio|synkopa)$/i, '') : t('a.tb.untitled')}</span>
+            <Show when={S.dirty}><span data-drag class="projName" title={(S.path ?? t('a.tb.unsavedProj')) + t('a.tb.unsavedChanges')}><span data-drag class="dirty">•</span></span></Show>
+            <PatSelector />
+            <MissingChip />
+          </ChipBoundary>
+        </div>
+        <div class="tbc tbpanels">
+          <ChipBoundary name={t('d.ui.pn.panels')}>
+            <div class="tabs">
+              <Tab on={!barBelow()} act={() => { leaveMixView(); A.playlistFront(); }} tip={t('a.tb.songTip')} name={t('a.tb.song')} label={t('a.tb.song')} />
+              <Tab on={U.mixView || !U.mixMin} act={toggleMixer} tip={t('a.tb.mixerTip')} name={t('a.mn.mixer')} label={t('a.mn.mixer')} />
+              <Tab on={!!U.rollWin} act={toggleRollShown} tip={t('a.tb.rollTip')} name={t('a.mn.roll')} label={t('a.tb.notes')} cls="rollbtn" />
+              <Tab on={!!U.rackWin} act={toggleRackShown} tip={t('a.tb.rackTip')} name={t('a.mn.rack')} label={t('a.tb.steps')} />
+            </div>
+          </ChipBoundary>
+        </div>
+        <div class="tbc tbout" data-drag>
+          <ChipBoundary name={t('d.ui.pn.panels')}>
+            <UpdateChip />
+            <GenerateChip />
+            <Show when={wins()}>
+              <button class={['tbtn icon winsbtn', { on: !anyTucked() }]} onClick={() => (anyTucked() ? A.showPlugs() : A.playlistFront())}
+                title={anyTucked() ? t('a.tb.showWins', { n: wins() }) : t('a.tb.hideWins')} aria-label={t('a.tb.windows', { n: wins() })}>
+                <PanelIcon name="windows" /><span class="cnt mono">{wins()}</span>
+              </button>
+            </Show>
+            <Show when={midiStatus()?.selected}>
+              <button class="ibtn midibtn" onClick={() => setU('settings', true)}
+                title={midiStatus()?.connected ? t('a.tb.midiOn', { name: midiStatus()!.connected!.name }) : t('a.tb.midiOff')}>
+                <span class={['midiled', { on: !!midiStatus()?.connected, hit: midiFlash() }]} />
+                {/* what is played right now (a key, or the chord), else the MIDI tag: a fixed width, so the bar never shifts */}
+                <span class="midinote" aria-live="off">
+                  <Show when={heldLabel(midiHeld())} fallback={<span class="tag9">MIDI</span>}>{l => <>
+                    <Show when={l().chord}><Icon d="M4 7h9 M4 12h9 M4 17h9 M17 4v15" size={11} /></Show>
+                    <span class={['mono', { chord: l().chord }]} title={l().chord ? t('a.tb.midiChord') : undefined}>{l().text}</span>
+                  </>}</Show>
+                </span>
+              </button>
+            </Show>
+            {/* turned off, the button keeps its room (an empty slot of its width) */}
+            <Show when={prefs().askButton} fallback={<AskSlot />}><AskButton /></Show>
+            <button class="btn exportbtn" title={t('a.ex.title')} onClick={() => setU('exportOpen', true)}>{t('a.mn.exportSub')}</button>
+          </ChipBoundary>
+        </div>
+      </div>
+      <Show when={win}>
+        <div class="winbtns">
+          <button title={t('a.tb.minimize')} aria-label={t('a.tb.minimize')} onClick={() => void win!.minimize()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" /></svg></button>
+          <Show when={isFullscreen()}>
+            <button title={t('a.tb.exitFull')} aria-label={t('a.tb.exitFull')} onClick={() => void setFullscreen(false)}>
+              <svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 .5v3h-3 M6.5 .5v3h3 M3.5 9.5v-3h-3 M6.5 9.5v-3h3" fill="none" stroke="currentColor" /></svg>
+            </button>
+          </Show>
+          <button hidden={isFullscreen()} title={maxed() ? t('a.tb.restore') : t('a.tb.maximize')} aria-label={maxed() ? t('a.tb.restore') : t('a.tb.maximize')} onClick={() => void win!.toggleMaximize()}>
+            <Show when={maxed()} fallback={<svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor" /></svg>}>
+              <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 2.5V.5h7v7h-2 M.5 2.5h7v7h-7z" fill="none" stroke="currentColor" /></svg>
+            </Show>
+          </button>
+          <button class="close" title={t('a.tb.close')} aria-label={t('a.tb.close')} onClick={() => void win!.close()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1.1" /></svg></button>
+        </div>
+      </Show>
+    </div>
+  );
+}
+
+/**
+ * The transport, between the song and the devices: what is selected and the status line on the left; the position,
+ * play, stop and record, the tempo and the key in the middle; the recording switches, the volume and the master's
+ * level on the right. Under the song on its own; under the whole stage while the Mix view or a full-size Piano roll
+ * covers the song (`barBelow`), so it never goes away.
+ */
+export function TransportBar() {
+  let inEl!: HTMLDivElement, barEl!: HTMLDivElement, gridEl!: HTMLDivElement;
+  fitBar(() => barEl, () => gridEl);
   let inHold = 0, lastInScale = -1, lastInBg = '';
   onMount(() => {
     const stop = addFrameTask(() => {
@@ -286,55 +421,19 @@ export function Toolbar() {
   };
   const T = () => S.transport;
   // custom title bar: empty toolbar areas and the project name drag the window, 2× click maximises
-  const win = be().win;
-  const [maxed, setMaxed] = createSignal(false);
-  onMount(() => {
-    if (!win) return;
-    const upd = () => win.isMaximized().then(setMaxed).catch(() => {});
-    upd();
-    let off: (() => void) | null = null;
-    win.onResized(upd).then(u => { off = u; });
-    onCleanup(() => off?.());
-  });
-  let lastDown = 0;
-  const dragDown = (e: MouseEvent) => {
-    if (!win || e.button !== 0) return;
-    const el = e.target as HTMLElement;
-    // Drag only from the bar itself or an element marked data-drag, never from a
-    // child of one (the cells hold every button: closest() swallowed their clicks).
-    if (el !== e.currentTarget && !el.hasAttribute('data-drag')) return;
-    const now = performance.now();
-    if (isFullscreen()) return; // nothing to drag or maximize: the window is the screen
-    if (now - lastDown < 350) { lastDown = 0; void win.toggleMaximize(); return; }
-    lastDown = now;
-    void win.startDragging();
-  };
-  const wins = () => U.plugs.length + (rackFloating() ? 1 : 0) + (rollFloating() ? 1 : 0);
-  // Two rows on shared columns (FL's bar): row 1 holds what is used all the time — menus, transport,
-  // tempo and key, pattern, output, panels — at one height; row 2, quieter, holds what belongs to
-  // the control above it: the status line under the menus, the song position under the transport,
-  // the time under the tempo, the transport's switches under the pattern, loop and follow on the right.
-  // Each part sits behind its own error boundary: a failed part says so in its place; the others,
-  // the window buttons (outside every part) and the drag areas keep working.
+  const picked = () => S.project.inserts.find(m => m.id === U.mixSel);
   return (
-    <div ref={barEl} class={['toolbar', { native: !!win }]} onMouseDown={dragDown}>
-      <div ref={gridEl} class="tbgrid" data-drag>
-        <div class="tbc tbmenus" data-drag>
-          <ChipBoundary name={t('d.ui.pn.menus')}>
-            <MenuBar />
-            <button class="cmdbtn" title={t('a.cmd.title') + ' (Ctrl+K)'} aria-label={t('a.cmd.title')} onClick={() => setPaletteOpen(true)}>
-              <Icon d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6" size={13} sw={1.9} /><kbd>Ctrl K</kbd>
-            </button>
-            {/* turned off, the button keeps its room (an empty slot of its width), so the status line under the menus stays as wide;
-                when the bar runs out of room it gives the room up with the button (f5) */}
-            <Show when={prefs().askButton} fallback={<AskSlot />}><AskButton /></Show>
-            <MissingChip />
-            {/* the project's name is the window's (taskbar) title; here only the unsaved mark, with the path on hover */}
-            <Show when={S.dirty}><span data-drag class="projName" title={(S.path ?? t('a.tb.unsavedProj')) + t('a.tb.unsavedChanges')}><span data-drag class="dirty">•</span></span></Show>
+    <div ref={barEl} class="toolbar tband" data-testid="transport">
+      <div ref={gridEl} class="tbgrid">
+        <div class="tbc tbsel">
+          <ChipBoundary name={t('d.ui.pn.transport')}>
+            <Show when={picked()}>{m => <>
+              <span class="selName ell">{insName(m())}</span>
+              <button class="adddev" title={t('a.tb.addDeviceTip')} onClick={() => openFxPicker(m().id)}><Icon d="M12 5v14 M5 12h14" size={13} sw={1.8} /><span class="lbl">{t('a.tb.addDevice')}</span></button>
+            </>}</Show>
           </ChipBoundary>
-        </div>
-        {/* the status line (FL's hint bar): the Browser's preview while it plays, else what the last action did and what the tool does */}
-        <div class="tbc tbstatus" data-drag>
+          {/* the status line (FL's hint bar): the Browser's preview while it plays, else what the last action did and what the tool does */}
+        <div class="tbc tbstatus">
           <ChipBoundary name={t('d.ui.pn.menus')}>
             <span class="hled" style={{ background: S.transport.rec && U.playing ? 'var(--red)' : U.playing ? 'var(--accent)' : 'var(--fg6)' }} />
             <Show when={shownPreview()} fallback={<>
@@ -353,12 +452,14 @@ export function Toolbar() {
             </div>
           </ChipBoundary>
         </div>
-        <div class="tbc tbtransport">
+        </div>
+        <div class="tpill">
           <ChipBoundary name={t('d.ui.pn.transport')}>
             <div class="seg patsong" title={t('a.tb.patSongTip')}>
-              <button class={['pat', { on: patMode() }]} onClick={() => A.switchMode(true)}>PAT</button>
-              <button class={['song', { on: !patMode() }]} onClick={() => A.switchMode(false)}>SONG</button>
+              <button class={['pat', { on: patMode() }]} onClick={() => A.switchMode(true)}>Pat</button>
+              <button class={['song', { on: !patMode() }]} onClick={() => A.switchMode(false)}>Song</button>
             </div>
+            <div class="pval tbtime"><PosReadout /><span class="pvlab">{t(prefs().clockTime ? 'a.tb.lblTime' : 'a.tb.lblBar')}</span></div>
             <div class="seg tport">
               <button title={patMode() ? t('a.tb.playPat') : t('a.tb.playSong')} data-act="play" class={{ play: U.playing || U.patPlaying }} onClick={() => void A.togglePlay()}>
                 <svg width="11" height="11" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>
@@ -368,11 +469,8 @@ export function Toolbar() {
                 <svg width="10" height="10" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor" /></svg>
               </button>
             </div>
-          </ChipBoundary>
-        </div>
-        <div class="tbc tbpos"><ChipBoundary name={t('d.ui.pn.transport')}><SongPos /></ChipBoundary></div>
-        <div class="tbc tbtempo">
-          <ChipBoundary name={t('d.ui.pn.transport')}>
+            <div class="tbtempo pval">
+              <ChipBoundary name={t('d.ui.pn.transport')}>
             <div class="clockbox" onContextMenu={bpmMenu}>
               <Show when={bpmEditing()} fallback={
                 <span ref={bpmField} class="bpm" role="button" tabindex={0} title={bpmTip()}
@@ -395,14 +493,22 @@ export function Toolbar() {
               <span class="tag9">BPM</span>
               <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} onClick={e => doTap(e)}>TAP</button>
             </div>
-            <KeyBadge />
+              <span class="pvlab">{t('a.tb.lblTempo')}</span>
+              </ChipBoundary>
+            </div>
+            <div class="pval pkey"><ChipBoundary name={t('d.ui.pn.transport')}><KeyBadge /><span class="pvlab">{t('a.tb.lblKey')}</span></ChipBoundary></div>
+            <SongPos />
           </ChipBoundary>
         </div>
-        <div class="tbc tbtime" data-drag><PosReadout /></div>
-        <div class="tbc tbpat"><ChipBoundary name={t('d.ui.pn.transport')}><PatSelector /></ChipBoundary></div>
-        {/* the transport's switches, under the pattern: plain icons, lit when on */}
-        <div class="tbc tbtoggles">
+        <div class="tbc tbright">
           <ChipBoundary name={t('d.ui.pn.transport')}>
+            <Show when={S.project.loop}>{l => (
+              <span data-drag class="loopText" title={t('a.tb.loopTip')}
+                onContextMenu={e => { e.preventDefault(); openMenu(e.clientX, e.clientY, [{ t: 'item', label: t('a.pl.deleteLoop'), act: () => { A.setLoop(null, t('a.pl.deleteLoop')); say(t('a.pl.loopDeleted')); } }]); }}>
+                LOOP {fmtPos(l().a, sigs())} – {fmtPos(l().b, sigs())}
+              </span>
+            )}</Show>
+            <div class="tbtoggles">
             <button title={t('d.vrec.btn')} aria-label={t('d.vrec.title')} class="tsw vrecbtn" onClick={vocalsMenu} onContextMenu={vocalsMenu}>
               <Icon d="M12 3q3 0 3 3v5q0 3-3 3t-3-3V6q0-3 3-3Z M6 11a6 6 0 0 0 12 0 M12 17v4 M9 21h6" size={13} sw={1.9} />
             </button>
@@ -412,7 +518,7 @@ export function Toolbar() {
             <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
               <Icon d="M16 7l-1-4H9L4 21h16l-2-8 M11 17l9-13 M6 16h12" size={13} sw={1.9} />
             </button>
-            <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>1 BAR</button>
+            <button class={['tsw count', { on: T().countIn }]} aria-pressed={T().countIn ? 'true' : 'false'} title={t('a.tb.countTip')} onClick={() => void A.setTransportFlag('countIn', !T().countIn)}>1 bar</button>
             {/* an input mode, like record and monitor: with the transport's switches */}
             <button class={['tsw typkb', { on: typingOn() }]} aria-pressed={typingOn() ? 'true' : 'false'} title={!typingOn() ? t('a.tb.typOff') : typingLayout() === 'scale' ? t('a.tb.typOnScale', { scale: scaleText(), z: noteName(typingZ()), q: noteName(typingQ()) }) : t('a.tb.typOn', { z: noteName(typingBase()), q: noteName(typingBase() + 12) })}
               onClick={() => setTypingOn(!typingOn())} onContextMenu={typingMenu}>
@@ -420,95 +526,17 @@ export function Toolbar() {
               <span class="lbl">{t('a.tb.typLabel')}</span>
               <Show when={typingOn()}><span class="mono typoct">{noteName(typingZ())}</span></Show>
             </button>
-          </ChipBoundary>
-        </div>
-        <div class="tbc tbfill" data-drag />
-        {/* the output: main volume, the master's level (and clip latch), the engine's load */}
-        <div class="tbc tbout">
-          <ChipBoundary name={t('d.ui.pn.transport')}>
+            <button class={['tsw follow', { on: U.follow }]} aria-pressed={U.follow ? 'true' : 'false'} title={t('a.tb.followTip')} onClick={() => setU('follow', !U.follow)}>
+              <Icon d="M5 4v16 M9 8l10 4-10 4z" size={12} />
+              <span class="lbl">{t('a.tb.follow')}</span>
+            </button>
+            </div>
             <MainVolume />
             <MasterOut />
             <Show when={prefs().cpuMeter}><CpuMeter /></Show>
           </ChipBoundary>
         </div>
-        <div class="tbc tbpanels">
-          <ChipBoundary name={t('d.ui.pn.panels')}>
-            <Show when={wins()}>
-              <button class={['tbtn icon winsbtn', { on: !anyTucked() }]} onClick={() => (anyTucked() ? A.showPlugs() : A.playlistFront())}
-                title={anyTucked() ? t('a.tb.showWins', { n: wins() }) : t('a.tb.hideWins')} aria-label={t('a.tb.windows', { n: wins() })}>
-                <PanelIcon name="windows" /><span class="cnt mono">{wins()}</span>
-              </button>
-            </Show>
-            {/* FL's window buttons: what is open is lit; a click brings a closed (or buried) window back. The Piano
-                roll button opens the selected channel's notes (the last one played or picked), like F7 */}
-            <div class="panelstrip">
-              <button class={['tbtn icon panelbtn', { on: U.pickOpen }]} onClick={() => setU('pickOpen', !U.pickOpen)} title={t('a.tb.browserTip')} aria-label={t('a.mn.browser')} aria-pressed={U.pickOpen ? 'true' : 'false'}>
-                <PanelIcon name="browser" />
-                <span class="lbl">{t('a.mn.browser')}</span>
-              </button>
-              <button class={['tbtn icon panelbtn rollbtn', { on: !!U.rollWin }]} onClick={toggleRollShown} title={t('a.tb.rollTip')} aria-label={t('a.mn.roll')} aria-pressed={U.rollWin ? 'true' : 'false'}>
-                <PanelIcon name="roll" />
-                <span class="lbl">{t('a.mn.roll')}</span>
-              </button>
-              <button class={['tbtn icon panelbtn', { on: !!U.rackWin }]} onClick={toggleRackShown} title={t('a.tb.rackTip')} aria-label={t('a.mn.rack')} aria-pressed={U.rackWin ? 'true' : 'false'}>
-                <PanelIcon name="rack" />
-                <span class="lbl">{t('a.mn.rack')}</span>
-              </button>
-              <button class={['tbtn icon panelbtn', { on: !U.mixMin }]} onClick={toggleMixer} title={t('a.tb.mixerTip')} aria-label={t('a.mn.mixer')} aria-pressed={!U.mixMin ? 'true' : 'false'}>
-                <PanelIcon name="mixer" />
-                <span class="lbl">{t('a.mn.mixer')}</span>
-              </button>
-            </div>
-            <Show when={midiStatus()?.selected}>
-              <button class="ibtn midibtn" onClick={() => setU('settings', true)}
-                title={midiStatus()?.connected ? t('a.tb.midiOn', { name: midiStatus()!.connected!.name }) : t('a.tb.midiOff')}>
-                <span class={['midiled', { on: !!midiStatus()?.connected, hit: midiFlash() }]} />
-                {/* what is played right now (a key, or the chord), else the MIDI tag: a fixed width, so the bar never shifts */}
-                <span class="midinote" aria-live="off">
-                  <Show when={heldLabel(midiHeld())} fallback={<span class="tag9">MIDI</span>}>{l => <>
-                    <Show when={l().chord}><Icon d="M4 7h9 M4 12h9 M4 17h9 M17 4v15" size={11} /></Show>
-                    <span class={['mono', { chord: l().chord }]} title={l().chord ? t('a.tb.midiChord') : undefined}>{l().text}</span>
-                  </>}</Show>
-                </span>
-              </button>
-            </Show>
-          </ChipBoundary>
-        </div>
-        {/* under the output and the panels: the loop range (when there is one) and Follow (F); what a tool does is on its button's hover */}
-        <div class="tbc tbview" data-drag>
-          <ChipBoundary name={t('d.ui.pn.panels')}>
-            {/* a found, downloading or downloaded update: a quiet row 2 switch here, so the status line keeps its room */}
-            <UpdateChip />
-            <GenerateChip />
-            <Show when={S.project.loop}>{l => (
-              <span data-drag class="loopText" title={t('a.tb.loopTip')}
-                onContextMenu={e => { e.preventDefault(); openMenu(e.clientX, e.clientY, [{ t: 'item', label: t('a.pl.deleteLoop'), act: () => { A.setLoop(null, t('a.pl.deleteLoop')); say(t('a.pl.loopDeleted')); } }]); }}>
-                LOOP {fmtPos(l().a, sigs())} – {fmtPos(l().b, sigs())}
-              </span>
-            )}</Show>
-            <button class={['tsw follow', { on: U.follow }]} aria-pressed={U.follow ? 'true' : 'false'} title={t('a.tb.followTip')} onClick={() => setU('follow', !U.follow)}>
-              <Icon d="M5 4v16 M9 8l10 4-10 4z" size={12} />
-              <span class="lbl">{t('a.tb.follow')}</span>
-            </button>
-          </ChipBoundary>
-        </div>
       </div>
-      <Show when={win}>
-        <div class="winbtns">
-          <button title={t('a.tb.minimize')} aria-label={t('a.tb.minimize')} onClick={() => void win!.minimize()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" /></svg></button>
-          <Show when={isFullscreen()}>
-            <button title={t('a.tb.exitFull')} aria-label={t('a.tb.exitFull')} onClick={() => void setFullscreen(false)}>
-              <svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 .5v3h-3 M6.5 .5v3h3 M3.5 9.5v-3h-3 M6.5 9.5v-3h3" fill="none" stroke="currentColor" /></svg>
-            </button>
-          </Show>
-          <button hidden={isFullscreen()} title={maxed() ? t('a.tb.restore') : t('a.tb.maximize')} aria-label={maxed() ? t('a.tb.restore') : t('a.tb.maximize')} onClick={() => void win!.toggleMaximize()}>
-            <Show when={maxed()} fallback={<svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor" /></svg>}>
-              <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 2.5V.5h7v7h-2 M.5 2.5h7v7h-7z" fill="none" stroke="currentColor" /></svg>
-            </Show>
-          </button>
-          <button class="close" title={t('a.tb.close')} aria-label={t('a.tb.close')} onClick={() => void win!.close()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1.1" /></svg></button>
-        </div>
-      </Show>
     </div>
   );
 }

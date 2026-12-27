@@ -1,5 +1,5 @@
 // The main window's work area (#90): the Browser, then the docked panels around the Playlist —
-// strips on the left and right edges beside it, strips at the bottom under everything — laid out
+// strips on the left and right edges beside it, the transport bar, strips at the bottom under it — laid out
 // from `U.dock` (`lib/dock.ts`). A strip has a splitter on its Playlist side (its thickness is its
 // first panel's, `U.paneSize`, clamped by `fitStrips` so the Playlist keeps room) and splitters
 // between the panels sharing it. While a title bar is dragged the dock guides show (`DockGuides`).
@@ -22,6 +22,7 @@ import { ChannelRack } from './ChannelRack';
 import { MixDockPane } from './Mixer';
 import { PianoRoll } from './PianoRoll';
 import { Playlist } from './Playlist';
+import { barBelow, TransportBar, TRANSPORT_H } from './Toolbar';
 import { SessionView } from './SessionView';
 import { guardKeys, useSize } from './patternShared';
 import { WinControls } from './PanelFrame';
@@ -47,8 +48,8 @@ export function Workspace() {
   const want = (v: StripView) => { const id = v.panes[0].p.id, d = dim(v.edge), w = U.paneSize[id][d]; return id === 'rack' && d === 'w' && !w ? autoW() : w; };
   const minOf = (v: StripView) => Math.max(...v.panes.map(x => PANE_MIN[x.p.id][dim(v.edge)]));
   // the side strips share the row beside the Browser, the bottom strips the column's height; each splitter takes its own
-  const sideAvail = () => rowSize().w - (U.pickOpen ? U.pickW + SPLIT : 0) - (left().length + right().length) * SPLIT;
-  const bottomAvail = () => colSize().h - bottom().length * SPLIT;
+  const sideAvail = () => rowSize().w - (left().length + right().length) * SPLIT;
+  const bottomAvail = () => colSize().h - TRANSPORT_H - bottom().length * SPLIT;
   const sideFit = createMemo(() => { const vs = [...left(), ...right()]; return { vs, px: fitStrips(vs.map(want), vs.map(minOf), rowSize().w > 0 ? sideAvail() : 0, PLAYLIST_MIN_W) }; });
   const bottomFit = createMemo(() => { const vs = bottom(); return { vs, px: fitStrips(vs.map(want), vs.map(minOf), colSize().h > 0 ? bottomAvail() : 0, PLAYLIST_MIN_H) }; });
   const fitOf = (v: StripView) => (side(v.edge) ? sideFit() : bottomFit());
@@ -141,9 +142,10 @@ export function Workspace() {
   return (
     // the Mix view (F9) covers this; it stays laid out (scroll, zoom and sizes are kept) but is not painted or reachable
     // a plain click in it (docked panels, Playlist; not the Browser) sends the floating windows behind it
-    <div ref={[e => (col = e), captureOn('pointerdown', tuckOnClick)]} class={['workcol', { away: U.mixView }]} inert={U.mixView} aria-hidden={U.mixView ? 'true' : undefined}>
+    <div ref={captureOn('pointerdown', tuckOnClick)} class={['workcol', { away: U.mixView }]} inert={U.mixView} aria-hidden={U.mixView ? 'true' : undefined}>
+      <Show when={U.pickOpen}><Browser /></Show>
+      <div class="workmain" ref={col}>
       <div ref={row} class="workrow">
-        <Show when={U.pickOpen}><Browser /></Show>
         {/* left strips: the outermost first, each with its splitter on the Playlist side */}
         <For each={keys(left()).reverse()}>{k => <Strip k={k} splitFirst={false} />}</For>
         <PanelBoundary name={t('d.ui.pn.playlist')}><Playlist /></PanelBoundary>
@@ -151,7 +153,9 @@ export function Workspace() {
         <Show when={U.sessionView}><PanelBoundary name={t('d.ses.title')}><SessionView /></PanelBoundary></Show>
         <For each={keys(right())}>{k => <Strip k={k} splitFirst />}</For>
       </div>
+      <Show when={!barBelow()}><TransportBar /></Show>
       <For each={keys(bottom())}>{k => <Strip k={k} splitFirst />}</For>
+      </div>
     </div>
   );
 }

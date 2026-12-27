@@ -9,7 +9,10 @@ import { NOTE_NAMES } from '../lib/pitch';
 import { keyName, songKey } from '../state/songKey';
 import { notify } from '../state/notice';
 import { Icon } from '../ui/icons';
-import { play, projectNew } from '../state/actions';
+import { play, projectNew, projectOpen } from '../state/actions';
+import { recent, recentLabels, refreshRecent } from '../state/recent';
+import { recordVocals } from '../state/vocalRec';
+import { Logo } from '../ui/Logo';
 import { setU, U } from '../state/ui';
 import { S } from '../state/store';
 import { G, GUIDE_STAGES, backingNames, closeGuide, melodyLimits, guideHeard, goStage, guideBackToPicker, guideClear, guideFill, guidePlay, guideStart, stageDone, tasks, type GuideStage } from '../state/guide';
@@ -61,50 +64,56 @@ export function GuidePicker() {
       if (listen) await play(0);
     } finally { setOpening(false); }
   };
+  onMount(() => void refreshRecent());
+  const songs = () => recent().filter(r => r.exists).slice(0, 5);
   const start = async (id: StarterId) => {
     if (await guideStart(id) && G.open && G.stage === 'drums') await play(0);
   };
+  const openSong = async () => { if (!busy()) await projectOpen(); };
+  /** Leaves the start screen for the studio, with the microphone armed on a track of its own. */
+  const vocal = () => { closeGuide(); void recordVocals(null); };
   return (
     <div class="guide gpick" role="dialog" aria-label={t('g.pick.title')}>
+      <nav class="gside">
+        <Logo size={48} />
+        <div class="gbrand">StinStudio</div>
+        <button disabled={busy()} onClick={closeGuide}>{t('g.full')}</button>
+        <button disabled={busy()} onClick={vocal}>{t('g.pick.vocal')}</button>
+        <button disabled={busy()} onClick={() => void openSong()}>{t('g.pick.open')}</button>
+        <span class="gspacer" />
+        <HelpButtons />
+        <button title={t('a.about.sourceTip')} onClick={openSource}>GitHub</button>
+      </nav>
       <main class="gpickbody">
-        <section class="gstart">
-          <div class="gbrand"><img alt="" src="/favicon.png" width="30" height="30" />StinStudio</div>
-          <h1>{t('g.pick.title')}</h1>
-          <p class="gsub">{t('g.pick.sub')}</p>
-          <div class="gchoices">
-            <For each={STYLES}>{s => (
-              <button class="glesson" data-testid={`guide-genre-${s.id}`} disabled={busy()} onClick={() => void start(s.id)}>
-                <span class="glisten"><Icon d="M6 4l13 8-13 8z" size={17} /></span>
-                <span class="gname">{t(`d.starter.${s.id}`)}<small>{s.bpm} BPM · {NOTE_NAMES[s.key]} {t(s.scale === 2 ? 'g.minor' : 'g.major')}</small></span>
-                <BeatStrip id={s.id} />
-                <span class="gopen">{t('g.pick.start')} <Icon d="M5 12h14m-6-6 6 6-6 6" size={15} /></span>
-              </button>
-            )}</For>
+        <section class="gsong">
+          <div class="gsonghd">
+            <div><h2>{factory.demo.meta.title}</h2><p>{factory.demo.bpm} BPM</p></div>
+            <Show when={busy()}><span class="gwait" role="status">{t('g.pick.loading')}</span></Show>
+            <button class="btn" title={t('g.demoPlay')} disabled={busy()} onClick={() => void demo(true)}>{t('g.demoListen')}</button>
+            <button class="btn primary" disabled={busy()} onClick={() => void demo(false)}>{t('g.pick.demo')}</button>
           </div>
-          <h2 class="galt">{t('g.pick.experienced')}</h2>
-          <div class="gchoices">
-            <div class="gdemorow">
-              <button class="glisten" title={t('g.demoPlay')} aria-label={t('g.demoPlay')} disabled={busy()} onClick={() => void demo(true)}>
-                <Icon d="M6 4l13 8-13 8z" size={17} />
-              </button>
-              <button class="groute" aria-label={t('g.pick.demo')} disabled={busy()} onClick={() => void demo(false)}>
-                <span class="gname">{t('g.pick.demo')}<small>{factory.demo.meta.title} · {factory.demo.bpm} BPM</small></span>
-                <DemoArrangement />
-                <Icon d="M5 12h14m-6-6 6 6-6 6" size={16} />
-              </button>
-            </div>
-            <button class="gstudio" disabled={busy()} onClick={closeGuide}>
-              <span class="glisten"><Icon d="M3 4h18v16H3z M8 4v16m0-6h13" size={17} /></span>
-              {t('g.full')} <Icon d="M5 12h14m-6-6 6 6-6 6" size={16} />
-            </button>
-          </div>
-          <div class="ghelp">
-            <Show when={busy()}><span role="status">{t('g.pick.loading')}</span></Show>
-            <span class="gspacer" />
-            <HelpButtons />
-            <button class="smallbtn" title={t('a.about.sourceTip')} onClick={openSource}>GitHub</button>
-          </div>
+          <DemoArrangement />
         </section>
+        <section class="glessons">
+          <h1>{t('g.pick.title')}</h1>
+          <p>{t('g.pick.sub')}</p>
+          <For each={STYLES}>{s => (
+            <button class="glesson" data-testid={`guide-genre-${s.id}`} disabled={busy()} onClick={() => void start(s.id)}>
+              <b>{t(`d.starter.${s.id}`)}</b>
+              <span class="gmeta">{s.bpm} BPM</span><span class="gmeta">{NOTE_NAMES[s.key]} {t(s.scale === 2 ? 'g.minor' : 'g.major')}</span>
+              <BeatStrip id={s.id} />
+              <span class="gopen">{t('g.pick.start')}</span>
+            </button>
+          )}</For>
+        </section>
+        <Show when={songs().length}>
+          <section class="glessons">
+            <h1>{t('g.pick.recent')}</h1>
+            <For each={songs()}>{(r, i) => (
+              <button class="glesson" disabled={busy()} title={r.path} onClick={() => void projectOpen(r.path)}><b class="ell">{recentLabels(songs())[i()]}</b></button>
+            )}</For>
+          </section>
+        </Show>
       </main>
     </div>
   );

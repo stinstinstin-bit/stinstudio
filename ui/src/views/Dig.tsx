@@ -73,7 +73,7 @@ function DigMap() {
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const g = cv.getContext('2d'); if (!g) return;
     const css = getComputedStyle(wrap);
-    const fg = css.getPropertyValue('--fg-hi').trim() || '#fff', fg5 = css.getPropertyValue('--fg5').trim() || '#888';
+    const fg = css.getPropertyValue('--fg-hi').trim(), fg5 = css.getPropertyValue('--fg5').trim();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
     g.font = '500 11px ' + (css.getPropertyValue('--sans') || 'sans-serif');

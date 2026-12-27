@@ -21,12 +21,9 @@ import { chanOp, hybridInstrument, hybridSampleFile, hybridSampleSource } from '
 import { plain, S } from '../state/store';
 import { say } from '../state/ui';
 import { track } from '../ui/drag';
-import { themeVersion } from '../ui/theme';
+import { themeVersion, T, font } from '../ui/theme';
 import { SynthBrowser } from './SynthBrowser';
-import {
-  AdsrPlot, C_ENV, C_FLT, C_LFO, C_OSC, Card, Choice, dragSrc, FilterPlot, FxTab, K, ModChip, ModTab, Osc,
-  synthCtx, synthPresets, type Ctx,
-} from './SynthPanel';
+import { AdsrPlot, Card, Choice, dragSrc, FilterPlot, FxTab, K, ModChip, ModTab, Osc, synthCtx, synthPresets, type Ctx } from './SynthPanel';
 
 type HyCh = Channel & { kind: 'hybrid' };
 type View = 'play' | 'edit';
@@ -203,7 +200,7 @@ function XyPad(props: { ctx: Ctx; ch: () => HyCh }) {
     const el = (e.currentTarget as HTMLElement).querySelector('.hyb-xy-in') ?? (e.currentTarget as HTMLElement), r = el.getBoundingClientRect();
     if (e.detail === 2 || e.altKey) { c.setMany({ macro1: d1().def, macro2: d2().def }, label()); tell(); return; }
     const t1 = c.target('macro1'), t2 = c.target('macro2');
-    const caps = captureArmed() ? capturePair(label(), t1, t2, '#b28cff') : null;
+    const caps = captureArmed() ? capturePair(label(), t1, t2, T.curve) : null;
     if (!caps) { noteManualTweak(t1); noteManualTweak(t2); }
     const g = caps ? null : new Gesture(label());
     const at = (cx: number, cy: number) => {
@@ -440,10 +437,10 @@ function LayerDisplay(props: { ctx: Ctx }) {
     const g = cv.getContext('2d'); if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, hh);
-    const css = getComputedStyle(cv), col = (k: string, f: string) => css.getPropertyValue(k).trim() || f;
-    const C = { bg: col('--face-lcd', '#070a1c'), ink: col('--face-lcd-ink', '#7fdcff'), hi: col('--face-lcd-hi', '#ece8ff'), dim: col('--face-lcd-dim', '#8f96c8'), grid: col('--face-lcd-grid', '#1d2350'), alt: col('--hy-macro', '#b28cff') };
+    const css = getComputedStyle(cv), col = (k: string) => css.getPropertyValue(k).trim();
+    const C = { bg: col('--face-lcd'), ink: col('--face-lcd-ink'), hi: col('--face-lcd-hi'), dim: col('--face-lcd-dim'), grid: col('--face-lcd-grid'), alt: col('--hy-macro') };
     g.fillStyle = C.bg; g.fillRect(0, 0, w, hh);
-    g.font = '10px ' + (css.getPropertyValue('--mono').trim() || 'monospace');
+    g.font = font('11px'); g.lineJoin = g.lineCap = 'round';
     if (grain()) drawGrains(g, w, hh, c, C); else drawSample(g, w, hh, c, C);
   };
   onMount(() => { const ro = new ResizeObserver(paint); ro.observe(cv); onCleanup(() => ro.disconnect()); });
@@ -457,7 +454,7 @@ function LayerDisplay(props: { ctx: Ctx }) {
     const r = cv.getBoundingClientRect();
     if (e.detail === 2 || e.altKey) { c.set(id, d.def); return; }
     const span = sampleSpan(c);
-    const tw = autoTweak(c.target(id), tName(d.label), n => [chanOp(withSynthParam(c.cat, c.ch(), id, pVal(d, n)))], { color: '#7fdcff' });
+    const tw = autoTweak(c.target(id), tName(d.label), n => [chanOp(withSynthParam(c.cat, c.ch(), id, pVal(d, n)))], { color: T.curve });
     const at = (cx: number) => {
       const nx = Math.max(0, Math.min(1, (cx - r.left - PAD) / Math.max(1, r.width - 2 * PAD)));
       const v = clampSynth(d, grain() ? nx * 100 : Math.round(nx * span));
@@ -600,10 +597,10 @@ function EditView(props: { ctx: Ctx; hc: HybridCatalog }) {
     <div class="hyb-edit">
       <div class="syn-strip hyb-modbar" title={t('b.sp.modDragTip')}>
         <span class="syn-slab">MOD</span>
-        <ModChip src={1} label="ENV" color={C_ENV} />
-        <ModChip src={2} label="LFO 1" color={C_LFO} />
-        <ModChip src={3} label="LFO 2" color={C_LFO} />
-        <ModChip src={4} label="VEL" color={C_FLT} />
+        <ModChip src={1} label="ENV" color={T.curve} />
+        <ModChip src={2} label="LFO 1" color={T.curve} />
+        <ModChip src={3} label="LFO 2" color={T.curve} />
+        <ModChip src={4} label="VEL" color={T.curve} />
         <For each={[1, 2, 3, 4]}>{n => <span title={macroLabel(ch(), n)}><ModChip src={8 + n} label={'M' + n + ' ' + macroLabel(ch(), n)} color={C_MAC} /></span>}</For>
         <VoiceMode ctx={c} />
       </div>
@@ -612,40 +609,40 @@ function EditView(props: { ctx: Ctx; hc: HybridCatalog }) {
           <div class="hyb-sgrid">
             <Osc ctx={c} n={1} />
             <Osc ctx={c} n={2} />
-            <Card title={t('b.sp.subNoise')} color={C_OSC} head={<><Choice ctx={c} id="sub_oct" /><Choice ctx={c} id="noise_mode" select /></>}>
+            <Card title={t('b.sp.subNoise')} color={T.curve} head={<><Choice ctx={c} id="sub_oct" /><Choice ctx={c} id="noise_mode" select /></>}>
               <div class="syn-kgrid syn-k3">
-                <K ctx={c} id="sub_level" label="Sub" color={C_OSC} />
-                <K ctx={c} id="noise_level" label={t('b.sp.noise')} color={C_OSC} />
-                <K ctx={c} id="noise_color" label={t('b.sp.colour')} color={C_OSC} />
+                <K ctx={c} id="sub_level" label="Sub" color={T.curve} />
+                <K ctx={c} id="noise_level" label={t('b.sp.noise')} color={T.curve} />
+                <K ctx={c} id="noise_color" label={t('b.sp.colour')} color={T.curve} />
               </div>
             </Card>
-            <Card title="Unison" color={C_OSC} head={<><Choice ctx={c} id="uni_voices" /><Choice ctx={c} id="an_phase" title={t('b.sp.phaseHint')} /></>}>
+            <Card title="Unison" color={T.curve} head={<><Choice ctx={c} id="uni_voices" /><Choice ctx={c} id="an_phase" title={t('b.sp.phaseHint')} /></>}>
               <div class="syn-kgrid syn-k5">
-                <K ctx={c} id="uni_detune" label="Detune" color={C_OSC} />
-                <K ctx={c} id="uni_width" label={t('b.sp.width')} color={C_OSC} />
-                <K ctx={c} id="uni_blend" label={t('b.sp.blend')} color={C_OSC} />
-                <K ctx={c} id="an_drift" label={t('b.sp.drift')} color={C_OSC} hint={t('b.sp.driftHint')} />
-                <K ctx={c} id="an_var" label={t('b.sp.variance')} color={C_OSC} hint={t('b.sp.varianceHint')} />
+                <K ctx={c} id="uni_detune" label="Detune" color={T.curve} />
+                <K ctx={c} id="uni_width" label={t('b.sp.width')} color={T.curve} />
+                <K ctx={c} id="uni_blend" label={t('b.sp.blend')} color={T.curve} />
+                <K ctx={c} id="an_drift" label={t('b.sp.drift')} color={T.curve} hint={t('b.sp.driftHint')} />
+                <K ctx={c} id="an_var" label={t('b.sp.variance')} color={T.curve} hint={t('b.sp.varianceHint')} />
               </div>
             </Card>
-            <Card title={t('b.sp.filter')} color={C_FLT} head={<><Choice ctx={c} id="flt_model" select title={t('b.sp.model') + ': ' + t('b.sp.modelHint')} /><Choice ctx={c} id="flt_type" select /></>}>
+            <Card title={t('b.sp.filter')} color={T.curve} head={<><Choice ctx={c} id="flt_model" select title={t('b.sp.model') + ': ' + t('b.sp.modelHint')} /><Choice ctx={c} id="flt_type" select /></>}>
               <FilterPlot ctx={c} />
               <div class="syn-kgrid syn-k6 hyb-fltk">
-                <K ctx={c} id="flt_cutoff" label="Cutoff" color={C_FLT} />
-                <K ctx={c} id="flt_res" label={t('b.hx.resShort')} color={C_FLT} hint={t('b.sp.resonance')} />
-                <K ctx={c} id="flt_drive" label="Drive" color={C_FLT} />
-                <K ctx={c} id="flt_env" label={t('b.hx.envShort')} color={C_FLT} hint={t('b.sp.envelope')} />
-                <K ctx={c} id="flt_key" label="Key" color={C_FLT} />
-                <K ctx={c} id="flt_hpf" label={t('b.sp.hpf')} color={C_FLT} hint={t('b.sp.hpfHint')} offAt={20.5} />
+                <K ctx={c} id="flt_cutoff" label="Cutoff" color={T.curve} />
+                <K ctx={c} id="flt_res" label={t('b.hx.resShort')} color={T.curve} hint={t('b.sp.resonance')} />
+                <K ctx={c} id="flt_drive" label="Drive" color={T.curve} />
+                <K ctx={c} id="flt_env" label={t('b.hx.envShort')} color={T.curve} hint={t('b.sp.envelope')} />
+                <K ctx={c} id="flt_key" label="Key" color={T.curve} />
+                <K ctx={c} id="flt_hpf" label={t('b.sp.hpf')} color={T.curve} hint={t('b.sp.hpfHint')} offAt={20.5} />
               </div>
             </Card>
-            <Card title={t('b.hx.ampEnv')} color={C_ENV}>
+            <Card title={t('b.hx.ampEnv')} color={T.curve}>
               <AdsrPlot ctx={c} k="amp" />
               <div class="syn-kgrid syn-k4">
-                <K ctx={c} id="amp_a" label={t('b.sp.attack')} color={C_ENV} />
-                <K ctx={c} id="amp_d" label={t('b.sp.decay')} color={C_ENV} />
-                <K ctx={c} id="amp_s" label={t('b.sp.sustain')} color={C_ENV} />
-                <K ctx={c} id="amp_r" label={t('b.sp.release')} color={C_ENV} />
+                <K ctx={c} id="amp_a" label={t('b.sp.attack')} color={T.curve} />
+                <K ctx={c} id="amp_d" label={t('b.sp.decay')} color={T.curve} />
+                <K ctx={c} id="amp_s" label={t('b.sp.sustain')} color={T.curve} />
+                <K ctx={c} id="amp_r" label={t('b.sp.release')} color={T.curve} />
               </div>
             </Card>
           </div>
@@ -664,7 +661,7 @@ function EditView(props: { ctx: Ctx; hc: HybridCatalog }) {
               <K ctx={c} id="smp_coarse" label={t('b.hy.coarse')} color={C_LAYER} />
               <K ctx={c} id="smp_fine" label={t('b.hy.fine')} color={C_LAYER} />
               <K ctx={c} id="smp_start" label={t('b.hy.start')} color={C_LAYER} hint={t('b.hy.startHint')} />
-              <K ctx={c} id="smp_oscfade" label={t('b.hy.oscFade')} color={C_OSC} hint={t('b.hy.oscFadeHint')} />
+              <K ctx={c} id="smp_oscfade" label={t('b.hy.oscFade')} color={T.curve} hint={t('b.hy.oscFadeHint')} />
             </div>
           </Card>
           <div class="hyb-pair">
@@ -711,7 +708,7 @@ function EditView(props: { ctx: Ctx; hc: HybridCatalog }) {
       <ModTab ctx={c} />
       <FxTab ctx={c} />
       <div class="syn-grid hyb-arp">
-        <div class={['syn-arpbar fsec', { dim: Math.round(c.v('arp_mode')) === 0 }]} style={{ '--sec': C_FLT }}>
+        <div class={['syn-arpbar fsec', { dim: Math.round(c.v('arp_mode')) === 0 }]} style={{ '--sec': T.curve }}>
           <div class="syn-arp-hd">
             <span class="fsec-hd">ARP</span>
             <Choice ctx={c} id="arp_mode" />
@@ -722,7 +719,7 @@ function EditView(props: { ctx: Ctx; hc: HybridCatalog }) {
             <span class="syn-slab">{t('b.sp.range')}</span>
             <Choice ctx={c} id="arp_oct" />
             <div class="syn-arp-gate">
-              <K ctx={c} id="arp_gate" label={t('b.sp.gate')} color={C_FLT} size="sm" />
+              <K ctx={c} id="arp_gate" label={t('b.sp.gate')} color={T.curve} size="sm" />
             </div>
           </div>
         </div>

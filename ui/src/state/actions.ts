@@ -1,4 +1,5 @@
 // Commands shared by the toolbar, keyboard, menus and views.
+import { FAMILY } from '../lib/color';
 import type { StretchMode } from '../api/types';
 import { stretchMode } from '../lib/stretchModes';
 import { fxChainsOp, newFxChain } from './racks';
@@ -1165,7 +1166,7 @@ export function toggleInsertSelected(id: Id) {
 }
 export function addInsert() {
   const id = allocId();
-  commit([{ op: 'putInsert', insert: { id, name: 'Insert ' + S.project.inserts.length, color: '#8b93a1', vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] } }], t('d.act.op.addinsert'));
+  commit([{ op: 'putInsert', insert: { id, name: 'Insert ' + S.project.inserts.length, color: FAMILY.fx, vol: VOL_UNITY, pan: 0, muted: false, solo: false, fx: [] } }], t('d.act.op.addinsert'));
   setU({ mixSel: id, fxSel: null });
 }
 /**

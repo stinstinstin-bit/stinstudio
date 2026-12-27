@@ -1,4 +1,5 @@
 // Pure builders for playlist edits. They return new clips / ops; nothing here touches the store.
+import { FAMILY } from './color';
 import { STRETCH_MAX, STRETCH_MIN, TOTAL_BEATS, VOL_UNITY, WARP_MAX, WARP_SPACING, type Clip, type Id, type Op, type Project, type Track } from '../api/types';
 import { clamp } from './format';
 import { threshold } from './slicer';
@@ -326,7 +327,7 @@ export function slipClips(clips: Clip[], d: number, srcLenOf: (c: Clip) => numbe
 }
 
 export function newTrack(id: number, n: number): Track {
-  return { id, name: 'Track ' + (n + 1), color: '#8b93a1', muted: false, solo: false, arm: false, vol: VOL_UNITY, h: DEFAULT_TRACK_HEIGHT, insert: 0 };
+  return { id, name: 'Track ' + (n + 1), color: FAMILY.fx, muted: false, solo: false, arm: false, vol: VOL_UNITY, h: DEFAULT_TRACK_HEIGHT, insert: 0 };
 }
 
 /**
