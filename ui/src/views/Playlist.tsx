@@ -1152,7 +1152,7 @@ export function Playlist() {
     if (c.kind === 'plugin') return say(tl('b.pr.slideNoPlugin'));
     const on = !slides(c), f = plain(c.func), src = c.kind === 'sample' ? S.project.sources.find(s => s.id === c.source) : undefined;
     commit([chanOp(c, { func: on ? slideOn(f) : slideOff(f, isSlideBass(c, src)) })], tl('a.pl.noteSlide'));
-    say(tl(on ? 'a.pl.noteSlideOn' : 'a.pl.noteSlideOff', { name: c.name }));
+    say(tl(on ? 'a.pl.noteSlideOn' : 'a.pl.noteSlideOff'));
   }
 
   function stretchNote(e: PointerEvent, L: NonNullable<ReturnType<typeof noteLane>>, n: LaneNote) {

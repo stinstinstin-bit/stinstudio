@@ -211,11 +211,12 @@ test.describe('Playlist', () => {
     const ch = await app.evaluate(async track => {
       const mock = (window as unknown as { __waveMock: import('../src/api/backend').Backend }).__waveMock;
       const load = (url: string) => import(/* @vite-ignore */ url);
-      const [P, IT, store] = await Promise.all(['pattern', 'instrumentTracks', 'store'].map(n => load(`/src/state/${n}.ts`)));
+      const [P, IT, store, edit, ui] = await Promise.all(['pattern', 'instrumentTracks', 'store', 'edit', 'ui'].map(n => load(`/src/state/${n}.ts`)));
       const [id] = await P.importSources([{ path: 'lib:Standard/bass-808-metro.flac' }]);
-      const { project } = await mock.getState(), t = project.tracks[track], c = store.allocId();
-      await mock.applyOps([{ op: 'putTrack', track: { ...t, h: 160 } }]);
+      const { project } = await mock.getState(), c = store.allocId();
+      ui.setU('bw', 88);
       IT.putSoundOnTrack(P.samplerChannel(c, project.sources.find(s => s.id === id)!, 36), track, 0);
+      await edit.commit([{ op: 'putTrack', track: { ...store.plain(store.S.project.tracks[track]), h: 160 } }], 'height');
       return c as number;
     }, T);
     const func = async () => (await engine(app)).project.channels!.find(c => c.id === ch)?.func;
@@ -226,14 +227,14 @@ test.describe('Playlist', () => {
     await expect.poll(async () => (await func())?.glide).toBe(100);
     await expect.poll(async () => (await notes()).length).toBe(1);
     const box = async (beat: number, key: number) => {
-      const p = await at(app, T, beat);
+      const p = await at(app, T, 0), grid = (await app.locator('.gridArea').boundingBox())!;
       const r = await app.evaluate(async ([track, key]) => {
         const load = (url: string) => import(/* @vite-ignore */ url);
         const [L, store] = [await load('/src/lib/timelineNotes.ts'), await load('/src/state/store.ts')];
         const h = 160 - 2 - 15, b = L.rowBox(L.laneRows(store.S.project, track), key, h);
         return b.y + b.h / 2 - 160 / 2 + 1 + 15;
       }, [T, key]);
-      return { x: p.x, y: p.y + r };
+      return { x: grid.x + beat * 88, y: p.y + r };
     };
     // a second note four semitones up, one beat on
     const second = await box(1.05, 40);
