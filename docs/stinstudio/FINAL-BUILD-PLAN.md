@@ -350,6 +350,10 @@ melody, tempo, key, sections): make them one action, extend, build no twin.
 
 - [ ] Drop a song file, choose Map it out: tempo, key and sections; stems on their own tracks; notes under each: kick, snare and hats
       from the drums, the bass line, chords, melody, vocal melody. Each stem lined up with its notes, one undo for all of it.
+- [ ] Do not write the note finder ourselves (Austin): use Spotify's Basic Pitch model (Apache-2.0, github.com/spotify/basic-pitch), the one
+      the free NeuralNote plugin uses (Apache-2.0, github.com/DamRsn/NeuralNote), for bass, chords and melody, run with the ONNX Runtime
+      the app already ships. Needs a yes for the model download and its credit in THIRD_PARTY_NOTICES.md. Vocals keep the existing
+      sung-notes tool. Drums: no free ready-made model found in a first search; look once more, else sort the hits of the drum stem.
 - [ ] Shows progress per step, can be stopped, keeps what is finished. Says plainly which notes it is unsure of; never presents them
       as exact. Tested on made songs whose notes are known, with the hit rate written down per instrument.
 - [ ] Nothing to look for: the stem and section models are offered once, with their size. Hosting them ourselves needs a yes.
