@@ -149,9 +149,9 @@ function FxChainLoader(props: { insId: Id; x: number; y: number }) {
         onPointerDown={e => e.stopPropagation()} onKeyDown={key}>
         <div class="fxcl-hd">
           <span class="ell" title={dir()}>{t('e.fxc.loadTitle', { ins: ins() ? insName(ins()!) : '' })}</span>
-          <button onClick={close} aria-label={t('e.fxc.close')}>×</button>
+          <button title={t('u.close')} onClick={close} aria-label={t('e.fxc.close')}>×</button>
         </div>
-        <input ref={el => { search = el; queueMicrotask(() => el.focus()); }} class="fxcl-q" placeholder={t('e.fxc.search')} value={q()}
+        <input title={t('u.search')} ref={el => { search = el; queueMicrotask(() => el.focus()); }} class="fxcl-q" placeholder={t('e.fxc.search')} value={q()}
           onInput={e => { setQ(e.currentTarget.value); setSel(0); }} aria-label={t('e.fxc.search')} />
         <div class="fxcl-list" role="listbox" aria-label={t('e.fxc.list')}>
           <Show when={list()} fallback={<div class="fxcl-empty"><span class="spin" /></div>}>
@@ -179,8 +179,8 @@ function FxChainLoader(props: { insId: Id; x: number; y: number }) {
                     </Show>
                     <Show when={deleting() === p.name} fallback={
                       <span class="fxcl-acts">
-                        <button title={t('e.fxc.rename') + ' (F2)'} onClick={e => { e.stopPropagation(); setRenaming(p.name); }}>{t('e.fxc.renameShort')}</button>
-                        <button class="danger" title={t('e.fxc.delete') + ' (Del)'} onClick={e => { e.stopPropagation(); setDeleting(p.name); }}>×</button>
+                        <button title={t('e.fxc.rename') + ' (F2)' + '\n' + t('u.chainRename')} onClick={e => { e.stopPropagation(); setRenaming(p.name); }}>{t('e.fxc.renameShort')}</button>
+                        <button class="danger" title={t('e.fxc.delete') + ' (Del)' + '\n' + t('u.chainDelete')} onClick={e => { e.stopPropagation(); setDeleting(p.name); }}>×</button>
                       </span>
                     }>
                       <span class="fxcl-confirm" onClick={e => e.stopPropagation()}>
@@ -201,7 +201,7 @@ function FxChainLoader(props: { insId: Id; x: number; y: number }) {
           <Show when={hasFx()} fallback={
             <>
               <span class="note">{t('e.fxc.emptyIns')}</span>
-              <button class="smallbtn primary" disabled={!cur() || !!cur()!.error || busy()} onClick={() => void load(cur(), 'replace')}>{t('e.fxc.load')}</button>
+              <button title={t('u.chainLoad')} class="smallbtn primary" disabled={!cur() || !!cur()!.error || busy()} onClick={() => void load(cur(), 'replace')}>{t('e.fxc.load')}</button>
             </>
           }>
             <span class="note">{t('e.fxc.hasFx', { n: ins()!.fx.length })}</span>

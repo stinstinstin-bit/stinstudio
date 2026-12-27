@@ -8,6 +8,7 @@ import * as A from './actions';
 import { U } from './ui';
 import { setFullscreen } from './fullscreen';
 import { setAssistant } from './mixAssist';
+import { setHoverTips } from '../ui/hoverTips';
 
 export const RACK_LABELS = { min: 200, initial: 248, max: 336 } as const;
 
@@ -33,6 +34,8 @@ export interface Prefs {
   autosaveMin: number;
   /** show the tool hint in the toolbar's hint line */
   hints: boolean;
+  /** resting the pointer on a control says what it does (ui/hoverTips.ts) */
+  hoverTips: boolean;
   /** FL's CPU meter (load + underrun count) in the toolbar's output block, beside the volume; on
    *  by default. The underrun count is always in Settings → Audio. */
   cpuMeter: boolean;
@@ -99,7 +102,7 @@ export const MIX_STRIPS: MixStrip[] = ['compact', 'normal', 'wide'];
 export const UI_SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5] as const;
 
 const KEY = 'wave.prefs';
-const DEFAULTS: Prefs = { variationModel: 'acestep-v15-turbo-Q4_K_M.gguf', variationDevice: '', lang: 'en', uiScale: 1, clipIcons: true, rollKeyHl: true, scaleLock: false, noteAudition: true, autosaveMin: 2, hints: true, cpuMeter: true, startFullscreen: false, rackLabelWidth: RACK_LABELS.initial, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, askButton: true, askApp: '', clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false, shortcuts: 'fl' };
+const DEFAULTS: Prefs = { variationModel: 'acestep-v15-turbo-Q4_K_M.gguf', variationDevice: '', lang: 'en', uiScale: 1, clipIcons: true, rollKeyHl: true, scaleLock: false, noteAudition: true, autosaveMin: 2, hints: true, hoverTips: true, cpuMeter: true, startFullscreen: false, rackLabelWidth: RACK_LABELS.initial, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, askButton: true, askApp: '', clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false, shortcuts: 'fl' };
 
 function load(): Prefs {
   try {
@@ -132,6 +135,7 @@ function applyPref(k: keyof Prefs, p: Prefs) {
   // off: no hint line under the menus, and no status / hint line at the bottom of the Channel
   // rack and the Piano roll either (styles.css `.nohints`)
   if (k === 'hints' && typeof document !== 'undefined') document.documentElement.classList.toggle('nohints', !p.hints);
+  if (k === 'hoverTips') setHoverTips(p.hoverTips);
   if (k === 'uiScale') void applyScale(p.uiScale);
   // switching it on (or off) in Settings shows what it does now, not only at the next start
   if (k === 'startFullscreen') void setFullscreen(p.startFullscreen);

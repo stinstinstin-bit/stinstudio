@@ -15,7 +15,7 @@ export function Notice() {
           <button class={['smallbtn', { danger: !!a.danger }]} onClick={() => { dismissNotice(); a.act(); }}>{a.label}</button>
         )}</For>
       </ChipBoundary>
-      <button class="ibtn" aria-label={t('d.audio.dismiss')} onClick={dismissNotice}>×</button>
+      <button title={t('u.close')} class="ibtn" aria-label={t('d.audio.dismiss')} onClick={dismissNotice}>×</button>
     </div>
   )}</Show>;
 }

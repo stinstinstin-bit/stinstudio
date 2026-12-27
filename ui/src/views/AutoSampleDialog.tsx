@@ -42,17 +42,17 @@ export function AutoSampleDialog() {
     try { if (await autoSampleChannel(w.chan, plan())) setWin(null); } finally { setBusy(false); }
   };
   const num = (k: 'hold' | 'tail', lo: number, hi: number, label: string) => (
-    <input class="textin" style={{ width: '64px' }} type="number" min={lo} max={hi} step="0.5" aria-label={label} value={plan()[k]} disabled={busy()}
+    <input title={t('u.autoSampleSet')} class="textin" style={{ width: '64px' }} type="number" min={lo} max={hi} step="0.5" aria-label={label} value={plan()[k]} disabled={busy()}
       onChange={e => { const x = +e.currentTarget.value; set(k, Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : plan()[k]); }} />
   );
   const keySel = (k: 'lo' | 'hi', label: string) => (
-    <select class="sel" aria-label={label} value={String(plan()[k])} disabled={busy()} onChange={e => set(k, +e.currentTarget.value)}>
+    <select title={t('u.autoSampleSet')} class="sel" aria-label={label} value={String(plan()[k])} disabled={busy()} onChange={e => set(k, +e.currentTarget.value)}>
       <For each={KEYS}>{x => <option value={String(x)}>{keyName(x)}</option>}</For>
     </select>
   );
   const seg = (k: 'step' | 'layers' | 'rr', opts: number[], label: string) => (
     <div class="seg" role="radiogroup" aria-label={label}>
-      <For each={opts}>{n => <button type="button" role="radio" aria-checked={plan()[k] === n ? 'true' : 'false'} class={{ on: plan()[k] === n }} disabled={busy()} onClick={() => set(k, n)}>{n}</button>}</For>
+      <For each={opts}>{n => <button title={t('u.autoSampleSet')} type="button" role="radio" aria-checked={plan()[k] === n ? 'true' : 'false'} class={{ on: plan()[k] === n }} disabled={busy()} onClick={() => set(k, n)}>{n}</button>}</For>
     </div>
   );
   return (
@@ -61,7 +61,7 @@ export function AutoSampleDialog() {
         <DialogBoundary name={t('c.as.title')} close={close}>
           <div class="overlay" onPointerDown={close}>
             <div class="dialog dlgsm" role="dialog" aria-modal="true" aria-labelledby="as-hd" ref={el => modal(el, { close })} onPointerDown={e => e.stopPropagation()}>
-              <div class="hd"><span id="as-hd">{t('c.as.title')} · {c().name}</span><button aria-label={t('d.ui.cancel')} disabled={busy()} onClick={close}>×</button></div>
+              <div class="hd"><span id="as-hd">{t('c.as.title')} · {c().name}</span><button title={t('u.close')} aria-label={t('d.ui.cancel')} disabled={busy()} onClick={close}>×</button></div>
               <p class="dlgtext">{t('c.as.intro')}</p>
               <div class="form">
                 <label>{t('c.as.range')}</label>
@@ -83,8 +83,8 @@ export function AutoSampleDialog() {
                 </Show>
               </p>
               <div class="dlgfoot">
-                <button class="smallbtn" disabled={busy()} onClick={close}>{t('d.ui.cancel')}</button>
-                <button class="smallbtn primary" data-autofocus disabled={busy() || tooMany() || !takes()} onClick={() => void run()}>
+                <button title={t('u.cancel')} class="smallbtn" disabled={busy()} onClick={close}>{t('d.ui.cancel')}</button>
+                <button title={t('u.autoSample')} class="smallbtn primary" data-autofocus disabled={busy() || tooMany() || !takes()} onClick={() => void run()}>
                   {busy() ? t('c.as.running') : t('c.as.go')}
                 </button>
               </div>

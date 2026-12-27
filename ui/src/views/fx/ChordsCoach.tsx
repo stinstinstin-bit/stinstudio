@@ -107,7 +107,7 @@ export function ChordsCoach(props: { fx: Fx; controls: JSX.Element }) {
             <Show when={CHORDS.download != null} fallback={
               <div class="row" style={{ 'justify-content': 'flex-end', gap: '8px' }}>
                 <Show when={CHORDS.error}><span class="chords-err" role="alert"><DemoMessage text={CHORDS.error} /></span></Show>
-                <button class="smallbtn primary" data-chords-download onClick={() => void installChordModel().then(ok => { if (ok) setInstalled(n => n + 1); })}>
+                <button title={t('u.download')} class="smallbtn primary" data-chords-download onClick={() => void installChordModel().then(ok => { if (ok) setInstalled(n => n + 1); })}>
                   {CHORDS.error ? t('d.stems.retry') : t('d.chords.download', { size: size() })}
                 </button>
               </div>

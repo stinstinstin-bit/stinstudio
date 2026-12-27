@@ -196,24 +196,24 @@ export function Toolbar() {
             </Show>
             {/* turned off, the button keeps its room (an empty slot of its width) */}
             <Show when={prefs().askButton} fallback={<AskSlot />}><AskButton /></Show>
-            <button class="btn exportbtn" title={t('a.ex.title')} onClick={() => setU('exportOpen', true)}>{t('a.mn.exportSub')}</button>
+            <button class="btn exportbtn" title={t('a.ex.title') + '\n' + t('u.export')} onClick={() => setU('exportOpen', true)}>{t('a.mn.exportSub')}</button>
           </ChipBoundary>
         </div>
       </div>
       <Show when={win}>
         <div class="winbtns">
-          <button title={t('a.tb.minimize')} aria-label={t('a.tb.minimize')} onClick={() => void win!.minimize()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" /></svg></button>
+          <button title={t('a.tb.minimize') + '\n' + t('u.minimize')} aria-label={t('a.tb.minimize')} onClick={() => void win!.minimize()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" /></svg></button>
           <Show when={isFullscreen()}>
             <button title={t('a.tb.exitFull')} aria-label={t('a.tb.exitFull')} onClick={() => void setFullscreen(false)}>
               <svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 .5v3h-3 M6.5 .5v3h3 M3.5 9.5v-3h-3 M6.5 9.5v-3h3" fill="none" stroke="currentColor" /></svg>
             </button>
           </Show>
-          <button hidden={isFullscreen()} title={maxed() ? t('a.tb.restore') : t('a.tb.maximize')} aria-label={maxed() ? t('a.tb.restore') : t('a.tb.maximize')} onClick={() => void win!.toggleMaximize()}>
+          <button hidden={isFullscreen()} title={(maxed() ? t('a.tb.restore') : t('a.tb.maximize')) + '\n' + t('u.maximize')} aria-label={maxed() ? t('a.tb.restore') : t('a.tb.maximize')} onClick={() => void win!.toggleMaximize()}>
             <Show when={maxed()} fallback={<svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor" /></svg>}>
               <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 2.5V.5h7v7h-2 M.5 2.5h7v7h-7z" fill="none" stroke="currentColor" /></svg>
             </Show>
           </button>
-          <button class="close" title={t('a.tb.close')} aria-label={t('a.tb.close')} onClick={() => void win!.close()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1.1" /></svg></button>
+          <button class="close" title={t('a.tb.close') + '\n' + t('u.closeApp')} aria-label={t('a.tb.close')} onClick={() => void win!.close()}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1.1" /></svg></button>
         </div>
       </Show>
     </div>
@@ -480,7 +480,7 @@ export function TransportBar() {
                     e.preventDefault(); e.stopPropagation(); editBpm();
                   }}>{bpmShown() || S.project.bpm.toFixed(2)}</span>
               }>
-                <input ref={bpmInput} class="bpm bpm-input" type="text" inputmode="decimal" aria-label="BPM"
+                <input title={t('u.bpm')} ref={bpmInput} class="bpm bpm-input" type="text" inputmode="decimal" aria-label="BPM"
                   value={S.project.bpm.toFixed(2)} onInput={e => e.currentTarget.setCustomValidity('')}
                   onBlur={() => finishBpm(true)} onContextMenu={e => e.stopPropagation()}
                   onKeyDown={e => {
@@ -512,7 +512,7 @@ export function TransportBar() {
             <button title={t('d.vrec.btn')} aria-label={t('d.vrec.title')} class="tsw vrecbtn" onClick={vocalsMenu} onContextMenu={vocalsMenu}>
               <Icon d="M12 3q3 0 3 3v5q0 3-3 3t-3-3V6q0-3 3-3Z M6 11a6 6 0 0 0 12 0 M12 17v4 M9 21h6" size={13} sw={1.9} />
             </button>
-            <button title={t('a.tb.monTip')} class={['tsw monbtn', { on: T().monitor }]} aria-pressed={T().monitor ? 'true' : 'false'} onClick={A.toggleMonitor}>
+            <button title={t('a.tb.monTip') + '\n' + t('u.monitor')} class={['tsw monbtn', { on: T().monitor }]} aria-pressed={T().monitor ? 'true' : 'false'} onClick={A.toggleMonitor}>
               <Icon d="M3 16v-4a9 9 0 0 1 18 0v4 M3 14h3q2 0 2 2v3q0 2-2 2H5q-2 0-2-2z M21 14h-3q-2 0-2 2v3q0 2 2 2h1q2 0 2-2z" size={13} sw={1.9} />
             </button>
             <button title={t('a.tb.metroTip')} class={['tsw metrobtn', { on: T().metro }]} aria-pressed={T().metro ? 'true' : 'false'} onClick={() => void A.setTransportFlag('metro', !T().metro)} onContextMenu={metroMenu}>
@@ -721,7 +721,7 @@ function MenuBar() {
     <div class={['menubar', { open: open() >= 0 }]} role="menubar">
       <For each={menus}>
         {([key], i) => (
-          <button class={['mbtn', { on: open() === i() }]} role="menuitem" aria-haspopup="menu" aria-expanded={open() === i() ? 'true' : 'false'}
+          <button title={t('u.menu')} class={['mbtn', { on: open() === i() }]} role="menuitem" aria-haspopup="menu" aria-expanded={open() === i() ? 'true' : 'false'}
             onPointerDown={e => { if (e.button !== 0) return; e.preventDefault(); if (open() === i()) { if (byPress) closeMenu(); } else { byPress = true; show(i(), e.currentTarget); } }}
             onPointerEnter={e => { if (open() >= 0 && open() !== i()) { byPress = false; show(i(), e.currentTarget); } }}>{t(key)}</button>
         )}
@@ -760,7 +760,7 @@ function PatSelector() {
         onClick={e => { const r = (e.currentTarget.previousElementSibling as HTMLElement).getBoundingClientRect(); patternMenu(r.left, r.bottom + 4, true); }}>
         <svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
       </button>
-      <button class="patselnew" title={t('b.pat.new')} onClick={() => { newPattern(); openRack(); }}><Icon d="M12 5v14 M5 12h14" size={11} /></button>
+      <button class="patselnew" title={t('b.pat.new') + '\n' + t('u.newPattern')} onClick={() => { newPattern(); openRack(); }}><Icon d="M12 5v14 M5 12h14" size={11} /></button>
     </div>
   );
 }
@@ -789,8 +789,8 @@ export function Help() {
       <div class="overlay" onPointerDown={close}>
         <div class="dialog helpdlg" aria-label={t('a.tb.helpTitle')} ref={el => modal(el, { close })} onPointerDown={e => e.stopPropagation()}>
           <div class="hd"><span>{t('a.tb.helpTitle')}</span>
-            <button class="chip helpcmd" onClick={() => { close(); setPaletteOpen(true); }}>{t('a.cmd.title')}<kbd>Ctrl K</kbd></button>
-            <button aria-label={t('a.tb.close')} onClick={close}>×</button></div>
+            <button title={t('u.commands')} class="chip helpcmd" onClick={() => { close(); setPaletteOpen(true); }}>{t('a.cmd.title')}<kbd>Ctrl K</kbd></button>
+            <button title={t('u.close')} aria-label={t('a.tb.close')} onClick={close}>×</button></div>
           <div class="helplist">
             <For each={shortcuts()}>
               {([a, k]) => <div class="sc"><span class="a">{a}</span><span class="k">{k.split(' · ').map(x => <KeyCombo k={x} />)}</span></div>}

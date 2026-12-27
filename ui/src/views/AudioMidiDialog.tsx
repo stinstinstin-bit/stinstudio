@@ -43,7 +43,7 @@ export function AudioMidiDialog() {
         parse={s => parseKey(s)} drag={(v, d) => clampKey(v + d / 6)}
         apply={(v, mode) => setAudioMidiOpts({ [which]: clampKey(v) }, mode === 'end' || mode === 'set')} />
       <Show when={AMIDI.opts[which] != null}>
-        <button class="a2m-clear" title={t('d.a2m.anyTip')} aria-label={t('d.a2m.anyTip')} onClick={() => setAudioMidiOpts({ [which]: null }, true)}>×</button>
+        <button class="a2m-clear" title={t('d.a2m.anyTip') + '\n' + t('u.removeLimit')} aria-label={t('d.a2m.anyTip')} onClick={() => setAudioMidiOpts({ [which]: null }, true)}>×</button>
       </Show>
     </span>
   );
@@ -74,7 +74,7 @@ export function AudioMidiDialog() {
                     </Show>
                   </span>
                 </div>
-                <button class="stems-x" onClick={closeAudioMidi} title={t('d.stems.close')} aria-label={t('d.stems.close')}>×</button>
+                <button class="stems-x" onClick={closeAudioMidi} title={t('d.stems.close') + '\n' + t('u.close')} aria-label={t('d.stems.close')}>×</button>
               </div>
               <Preview />
               <div class="a2m-row">
@@ -116,7 +116,7 @@ export function AudioMidiDialog() {
                   <option value="">{t('d.chords.newPiano')}</option>
                   <For each={melodic()}>{ch => <option value={ch.id}>{ch.name}</option>}</For>
                 </select>
-                <button class="smallbtn" onClick={closeAudioMidi}>{t('d.pitch.cancel')}</button>
+                <button title={t('u.cancel')} class="smallbtn" onClick={closeAudioMidi}>{t('d.pitch.cancel')}</button>
                 <button class="smallbtn primary" disabled={!pv()?.count || AMIDI.busy} onClick={go} data-a2m-go title={t('d.a2m.convertTip')}>{t('d.a2m.convert')}</button>
               </div>
             </div>

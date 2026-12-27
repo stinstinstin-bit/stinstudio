@@ -8,6 +8,7 @@ import type { JSX } from '@solidjs/web';
 import type { Fx, Id, ParamDef } from '../../api/types';
 import { clamp } from '../../lib/format';
 import { t, tName, type TranslationKey } from '../../lib/i18n';
+import { paramTip } from '../../lib/paramHelp';
 import { NOTE_NAMES } from '../../lib/pitch';
 import { knobVal, paramDefs, pFmt, pNorm } from '../../lib/presets';
 import { bloomEff, bloomKey } from '../../lib/bloom';
@@ -77,7 +78,7 @@ function Field(props: { fx: Fx; id: string; label?: string }) {
       const n = () => clamp(pNorm(pd(), v()), 0, 1);
       const bip = () => pd().min < 0 && pd().max > 0 && !pd().log;
       return (
-        <div class={['bl-field', { auto: isAutomated(target(props.fx.id, pd().id)) }]} tabindex={0} role="slider" aria-label={label()}
+        <div class={['bl-field', { auto: isAutomated(target(props.fx.id, pd().id)) }]} tabindex={0} role="slider" aria-label={label()} title={paramTip('bloom', pd().id, label())}
           aria-valuemin={pd().min} aria-valuemax={pd().max} aria-valuenow={v()} aria-valuetext={pFmt(pd(), v())} data-param={pd().id}
           onPointerDown={e => { if (e.button !== 0) return; e.preventDefault(); (e.currentTarget as HTMLElement).focus(); if (dblCheck('blf' + props.fx.id + pd().id)) { reset(props.fx.id, pd(), label()); return; } dragNorm(e, props.fx.id, pd(), label()); }}
           onWheel={e => wheelNorm(e, props.fx.id, pd(), label())}
@@ -103,7 +104,7 @@ function PKnob(props: { fx: Fx; id: string; label: string; color: string }) {
       const mk = (n: number) => { const op = put(props.fx.id, { [pd().id]: knobVal(pd(), n) }); return op ? [op] : null; };
       return (
         <div class="bl-knob" data-param={pd().id}>
-          <Knob key={'bl' + props.fx.id + pd().id} label={label()} size="md" color={props.color}
+          <Knob key={'bl' + props.fx.id + pd().id} label={label()} size="md" color={props.color} title={paramTip('bloom', pd().id, label(), t('d.ui.knob.tip'))}
             t={() => clamp(pNorm(pd(), v()), 0, 1)} text={() => pFmt(pd(), v())}
             automated={() => isAutomated(target(props.fx.id, pd().id))}
             onStart={() => { g = autoTweak(target(props.fx.id, pd().id), label(), mk); }}
@@ -126,7 +127,7 @@ function Chip(props: { fx: Fx; id: string; labels?: string[]; title?: string; ta
       const labels = () => (props.labels ?? pd().options!).map(s => (s.startsWith('c.') ? L(s) : tName(s)));
       const i = () => clamp(Math.round(valOf(props.fx.id, pd())), 0, labels().length - 1);
       return (
-        <button aria-haspopup="listbox" class="bl-chip" data-param={pd().id} title={props.title ?? tName(pd().label)}
+        <button aria-haspopup="listbox" class="bl-chip" data-param={pd().id} title={props.title ?? paramTip('bloom', pd().id, tName(pd().label))}
           onClick={e => {
             openChoice(e, [{ t: 'title', label: tName(pd().label) }, ...labels().map((label, k) => ({ t: 'item' as const, label, checked: k === i(),
               act: () => { const op = put(props.fx.id, { [pd().id]: k }); if (op) commit([op], tName(pd().label)); say(tName(pd().label) + ': ' + label); } }))]);
@@ -157,7 +158,7 @@ function StageHead(props: { fx: Fx; id: string; name: TranslationKey; color: str
   return (
     <div class="bl-head" style={{ '--blc': props.color }}>
       <button class={['bl-name', { on: on() }]} onClick={toggle} title={t('c.fx.bl.stageTip')} data-stage={props.id}>{t(props.name)}</button>
-      <div class="bl-bar" ref={bar} role="slider" tabindex={0} aria-label={t(props.name)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v()} data-param={props.id}
+      <div class="bl-bar" ref={bar} title={paramTip('bloom', props.id, t(props.name))} role="slider" tabindex={0} aria-label={t(props.name)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v()} data-param={props.id}
         onPointerDown={e => {
           if (e.button !== 0) return; e.preventDefault();
           if (dblCheck('blb' + props.fx.id + props.id)) { reset(props.fx.id, p(), t(props.name)); return; }
@@ -226,7 +227,7 @@ function Macros(props: { fx: Fx }) {
     return (
       <div class="bl-rib-wrap">
         <span class="bl-end">{t(rp.hi)}</span>
-        <div class="bl-rib" ref={el} role="slider" tabindex={0} aria-label={t(rp.label)} aria-valuemin={-100} aria-valuemax={100} aria-valuenow={v()} data-param={rp.id}
+        <div class="bl-rib" ref={el} title={paramTip('bloom', rp.id, t(rp.label))} role="slider" tabindex={0} aria-label={t(rp.label)} aria-valuemin={-100} aria-valuemax={100} aria-valuenow={v()} data-param={rp.id}
           onPointerDown={down} onWheel={e => wheelNorm(e, props.fx.id, p(), t(rp.label))} onKeyDown={e => keyNorm(e, props.fx.id, p(), t(rp.label))}
           onContextMenu={e => { e.preventDefault(); paramMenu(e.clientX, e.clientY, target(props.fx.id, rp.id), () => reset(props.fx.id, p(), t(rp.label)), FXMETA.bloom.color); }}>
           <i style={v() >= 0 ? { bottom: '50%', height: v() / 2 + '%' } : { top: '50%', height: -v() / 2 + '%' }} />

@@ -82,7 +82,7 @@ export function CleanupDialog() {
                     </Show>
                   </span>
                 </div>
-                <button class="stems-x" onClick={closeCleanup} title={t('d.clean.close')} aria-label={t('d.clean.close')}>×</button>
+                <button class="stems-x" onClick={closeCleanup} title={t('d.clean.close') + '\n' + t('u.close')} aria-label={t('d.clean.close')}>×</button>
               </div>
 
               <Show when={a()} fallback={
@@ -123,7 +123,7 @@ export function CleanupDialog() {
                     <div class="clean-sec">
                       <span class="clean-lbl">{t('d.clean.mode')}</span>
                       <div class="clean-modes" role="group" aria-label={t('d.clean.mode')}>
-                        <button
+                        <button title={t('u.cleanKind')}
                           type="button"
                           class={['clean-mode', { on: modeValue() === 'auto' }]}
                           aria-pressed={modeValue() === 'auto' ? 'true' : 'false'}
@@ -133,7 +133,7 @@ export function CleanupDialog() {
                         >
                           {t('d.clean.mode.auto', { kind: t(an().kind === 'speech' ? 'd.clean.kind.speech' : 'd.clean.kind.music') })}
                         </button>
-                        <button
+                        <button title={t('u.cleanKind')}
                           type="button"
                           class={['clean-mode', { on: modeValue() === 'music' }]}
                           aria-pressed={modeValue() === 'music' ? 'true' : 'false'}
@@ -143,7 +143,7 @@ export function CleanupDialog() {
                         >
                           {t('d.clean.kind.music')}
                         </button>
-                        <button
+                        <button title={t('u.cleanKind')}
                           type="button"
                           class={['clean-mode', { on: modeValue() === 'speech' }]}
                           aria-pressed={modeValue() === 'speech' ? 'true' : 'false'}
@@ -157,7 +157,7 @@ export function CleanupDialog() {
                     </div>
 
                     <div class="clean-toggles" role="group" aria-label={t('d.clean.repairs')}>
-                      <button
+                      <button title={t('u.cleanOne')}
                         type="button"
                         class={['clean-tog', { on: s().declick }]}
                         aria-pressed={s().declick ? 'true' : 'false'}
@@ -172,7 +172,7 @@ export function CleanupDialog() {
                         </span>
                       </button>
 
-                      <button
+                      <button title={t('u.cleanOne')}
                         type="button"
                         class={['clean-tog', { on: s().dehum && !!an().hum }]}
                         aria-pressed={s().dehum && !!an().hum ? 'true' : 'false'}
@@ -189,7 +189,7 @@ export function CleanupDialog() {
                         </span>
                       </button>
 
-                      <button
+                      <button title={t('u.cleanOne')}
                         type="button"
                         class={['clean-tog', { on: s().denoise }]}
                         aria-pressed={s().denoise ? 'true' : 'false'}
@@ -210,7 +210,7 @@ export function CleanupDialog() {
                         <label for="clean-amount" class="clean-lbl">{t('d.clean.strength')}</label>
                         <span class="mono clean-amt-val">{pct(s().amount)} · −{maxDb()} dB</span>
                       </div>
-                      <input
+                      <input title={t('h.dnamt')}
                         id="clean-amount"
                         type="range"
                         min={0}
@@ -226,7 +226,7 @@ export function CleanupDialog() {
                     <div class="clean-ab">
                       <span class="clean-lbl">{t('d.clean.preview')}</span>
                       <div class="clean-ab-btns">
-                        <button
+                        <button title={t('u.listen')}
                           type="button"
                           class={['smallbtn', { primary: CLEANUP.playing === 'original' }]}
                           disabled={busy()}
@@ -235,7 +235,7 @@ export function CleanupDialog() {
                         >
                           {t('d.clean.original')}
                         </button>
-                        <button
+                        <button title={t('u.listen')}
                           type="button"
                           class={['smallbtn', { primary: CLEANUP.playing === 'cleaned' }]}
                           disabled={busy() || !hasRepair()}
@@ -245,7 +245,7 @@ export function CleanupDialog() {
                           {t('d.clean.cleaned')}
                         </button>
                         <Show when={CLEANUP.playing}>
-                          <button type="button" class="smallbtn" onClick={stopCleanupPreview} data-clean-stop>
+                          <button title={t('u.stopListen')} type="button" class="smallbtn" onClick={stopCleanupPreview} data-clean-stop>
                             {t('d.clean.stop')}
                           </button>
                         </Show>
@@ -284,7 +284,7 @@ export function CleanupDialog() {
               <div class="stems-foot dlgfoot">
                 <Show when={busy()} fallback={
                   <>
-                    <button class="smallbtn" onClick={closeCleanup}>{t('d.clean.close')}</button>
+                    <button title={t('u.close')} class="smallbtn" onClick={closeCleanup}>{t('d.clean.close')}</button>
                     <button
                       class="smallbtn primary"
                       data-autofocus
@@ -297,7 +297,7 @@ export function CleanupDialog() {
                     </button>
                   </>
                 }>
-                  <button class="smallbtn" onClick={cancelCleanup} data-cleanup-cancel>{t('d.clean.cancel')}</button>
+                  <button title={t('u.cancel')} class="smallbtn" onClick={cancelCleanup} data-cleanup-cancel>{t('d.clean.cancel')}</button>
                 </Show>
               </div>
             </div>

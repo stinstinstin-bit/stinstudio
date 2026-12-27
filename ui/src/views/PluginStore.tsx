@@ -60,9 +60,9 @@ function Detail(props: { p: StorePlugin }) {
         </div>
         <div class="pstore-dev">{p().developer} · {p().category || p().kind}<Show when={p().stars != null}> · <Stars n={p().stars} /></Show></div>
         <div class="pstore-links">
-          <Show when={p().hasHomepage}><button class="smallbtn" onClick={() => openStoreLink(p().id, 'homepage')} data-store-link="homepage">{t('d.store.website')} ↗</button></Show>
-          <Show when={p().hasSource}><button class="smallbtn" onClick={() => openStoreLink(p().id, 'source')} data-store-link="source">{t('d.store.source')} ↗</button></Show>
-          <Show when={p().hasDonate}><button class="smallbtn" onClick={() => openStoreLink(p().id, 'donate')} data-store-link="donate">{t('d.store.donate')} ↗</button></Show>
+          <Show when={p().hasHomepage}><button title={t('u.webPage')} class="smallbtn" onClick={() => openStoreLink(p().id, 'homepage')} data-store-link="homepage">{t('d.store.website')} ↗</button></Show>
+          <Show when={p().hasSource}><button title={t('u.webPage')} class="smallbtn" onClick={() => openStoreLink(p().id, 'source')} data-store-link="source">{t('d.store.source')} ↗</button></Show>
+          <Show when={p().hasDonate}><button title={t('u.webPage')} class="smallbtn" onClick={() => openStoreLink(p().id, 'donate')} data-store-link="donate">{t('d.store.donate')} ↗</button></Show>
         </div>
         <p class="pstore-desc sel-text">{p().description}</p>
         <Show when={p().notes}><p class="pstore-note">{p().notes}</p></Show>
@@ -91,18 +91,18 @@ function Detail(props: { p: StorePlugin }) {
       <div class="pstore-act dlgfoot">
         <Show when={action() === 'manual'}>
           <span class="pstore-hint">{t('d.store.manualHint')}</span>
-          <button class="smallbtn primary" onClick={() => openStoreLink(p().id, 'download')} data-store-go>{t('d.store.openDownload')} ↗</button>
+          <button title={t('u.webPage')} class="smallbtn primary" onClick={() => openStoreLink(p().id, 'download')} data-store-go>{t('d.store.openDownload')} ↗</button>
         </Show>
         <Show when={action() === null}><span class="pstore-hint">{t('d.store.st.na', { os: osName() })}</span></Show>
         <Show when={action() === 'installed'}>
           <span class="pstore-hint">{t('d.store.installedHint')}</span>
-          <button class="smallbtn" disabled={STORE.removing === p().id} onClick={() => void uninstallStorePlugin(p().id)} data-store-remove>{t('d.store.remove')}</button>
+          <button title={t('u.pluginRemove')} class="smallbtn" disabled={STORE.removing === p().id} onClick={() => void uninstallStorePlugin(p().id)} data-store-remove>{t('d.store.remove')}</button>
         </Show>
         <Show when={action() === 'install'}>
           <Show when={job()} fallback={
             <>
               <Show when={p().check?.status === 'fails'}><span class="pstore-hint warn">{t('d.store.failsHint')}</span></Show>
-              <Show when={update()}><button class="smallbtn" disabled={STORE.removing === p().id} onClick={() => void uninstallStorePlugin(p().id)} data-store-remove>{t('d.store.remove')}</button></Show>
+              <Show when={update()}><button title={t('u.pluginRemove')} class="smallbtn" disabled={STORE.removing === p().id} onClick={() => void uninstallStorePlugin(p().id)} data-store-remove>{t('d.store.remove')}</button></Show>
               <button class="smallbtn primary" disabled={busyOther()} title={busyOther() ? t('d.store.busy') : ''} onClick={() => void installStorePlugin(p().id)} data-store-go>
                 {update() ? t('d.store.update', { v: p().version }) : p().check?.status === 'fails' ? t('d.store.installAnyway') : t('d.store.install', { size: size() })}
               </button>
@@ -114,7 +114,7 @@ function Detail(props: { p: StorePlugin }) {
                   <span>{j().frac >= 1 ? t('d.store.installing') : t('d.store.downloading', { pct: Math.round(j().frac * 100) })}</span>
                   <div class="pstore-bar"><div style={{ width: j().frac * 100 + '%' }} /></div>
                 </div>
-                <button class="smallbtn" disabled={j().frac >= 1} onClick={cancelStoreInstall} data-store-cancel>{t('d.store.cancel')}</button>
+                <button title={t('u.cancel')} class="smallbtn" disabled={j().frac >= 1} onClick={cancelStoreInstall} data-store-cancel>{t('d.store.cancel')}</button>
               </>
             )}
           </Show>
@@ -158,16 +158,16 @@ export function PluginStore() {
                 <span class="stems-sub">{t('d.store.sub')}</span>
               </div>
               <button class="smallbtn" disabled={STORE.loading} title={t('d.store.refreshTip')} onClick={() => void loadStore(true)} data-store-refresh>{t('d.store.refresh')}</button>
-              <button class="stems-x" onClick={closePluginStore} title={t('d.stems.close')} aria-label={t('d.stems.close')}>×</button>
+              <button class="stems-x" onClick={closePluginStore} title={t('d.stems.close') + '\n' + t('u.close')} aria-label={t('d.stems.close')}>×</button>
             </div>
             <div class="pstore-bar-top">
-              <input class="pstore-q" type="search" placeholder={t('d.store.search')} aria-label={t('d.store.search')} value={STORE.q} data-autofocus
+              <input title={t('u.search')} class="pstore-q" type="search" placeholder={t('d.store.search')} aria-label={t('d.store.search')} value={STORE.q} data-autofocus
                 onInput={e => setStoreQuery(e.currentTarget.value)}
                 onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); move(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); } }} />
               <div class="pstore-kinds" role="tablist">
                 <For each={KINDS}>
                   {k => (
-                    <button role="tab" aria-selected={STORE.kind === k ? 'true' : 'false'} class={['pstore-kind', { on: STORE.kind === k }]} onClick={() => setStoreKind(k)} data-store-kind={k}>
+                    <button title={t('u.listFilter')} role="tab" aria-selected={STORE.kind === k ? 'true' : 'false'} class={['pstore-kind', { on: STORE.kind === k }]} onClick={() => setStoreKind(k)} data-store-kind={k}>
                       {t(`d.store.kind.${k}` as 'd.store.kind.all')}<span class="mono">{counts()[k]}</span>
                     </button>
                   )}
@@ -181,7 +181,7 @@ export function PluginStore() {
               <div class="pstore-empty" data-store-empty>
                 <Show when={STORE.error} fallback={<span>{t('d.store.loading')}</span>}>
                   <span class="pstore-err"><DemoMessage text={STORE.error} /></span>
-                  <button class="smallbtn" onClick={() => void loadStore(true)}>{t('d.store.retry')}</button>
+                  <button title={t('u.retry')} class="smallbtn" onClick={() => void loadStore(true)}>{t('d.store.retry')}</button>
                 </Show>
               </div>
             }>

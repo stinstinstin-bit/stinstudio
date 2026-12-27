@@ -246,14 +246,14 @@ export function ChopZones(props: { c: Channel; part: number }): JSX.Element {
   };
   const field = (label: string, k: keyof ZoneView, lo: number, hi: number, step = 1) => (
     <label class="chopfield"><span>{label}</span>
-      <input class="textin chopnum" type="number" min={lo} max={hi} step={step} aria-label={label}
+      <input title={t('u.zoneNum')} class="textin chopnum" type="number" min={lo} max={hi} step={step} aria-label={label}
         value={first() ? (first()![k] as number) : ''} disabled={!first()}
         onChange={e => { const x = +e.currentTarget.value; if (Number.isFinite(x)) set({ [k]: Math.max(lo, Math.min(hi, x)) }, label); }} />
     </label>
   );
   const keyField = (label: string, k: 'root' | 'lokey' | 'hikey' | 'xfinLokey' | 'xfinHikey' | 'xfoutLokey' | 'xfoutHikey') => (
     <label class="chopfield"><span>{label}</span>
-      <select class="sel chopsel" aria-label={label} disabled={!first()} value={String(first()?.[k] ?? 60)} onChange={e => set({ [k]: +e.currentTarget.value }, label)}>
+      <select title={t('u.zoneNum')} class="sel chopsel" aria-label={label} disabled={!first()} value={String(first()?.[k] ?? 60)} onChange={e => set({ [k]: +e.currentTarget.value }, label)}>
         <For each={KEYS}>{x => <option value={String(x)}>{noteName(x)}</option>}</For>
       </select>
     </label>
@@ -309,7 +309,7 @@ export function ChopZones(props: { c: Channel; part: number }): JSX.Element {
         {z => (
           <div class="chopfields">
             <label class="chopfield wide"><span>{t('c.chop.z.sample')}</span>
-              <select class="sel chopsel" aria-label={t('c.chop.z.sample')} value={String(z().source ?? '')} onChange={e => set({ source: +e.currentTarget.value }, t('c.chop.z.sample'))}>
+              <select title={t('u.zoneSample')} class="sel chopsel" aria-label={t('c.chop.z.sample')} value={String(z().source ?? '')} onChange={e => set({ source: +e.currentTarget.value }, t('c.chop.z.sample'))}>
                 <Show when={z().source == null}><option value="">?</option></Show>
                 <For each={sources()}>{s => <option value={String(s.id)}>{s.name}</option>}</For>
               </select>

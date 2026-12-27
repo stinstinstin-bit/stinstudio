@@ -17,7 +17,7 @@ export function CrestAssist(props: { fx: Fx }) {
             <div class="msbar" style={{ width: `${Math.round((prog() ?? 0) * 100)}%` }} />
             <span>{t('c.ms.listening', { p: Math.round((prog() ?? 0) * 100) })}</span>
           </div>
-          <button class="smallbtn" onClick={() => A.masterListenCancel()}>{t('c.ms.cancel')}</button>
+          <button title={t('u.cancel')} class="smallbtn" onClick={() => A.masterListenCancel()}>{t('c.ms.cancel')}</button>
         </>
       }>
         <button class="smallbtn msgo" title={t('c.crest.assistTip')} onClick={() => void A.crestAssist(props.fx.id)}>{t('c.crest.assist')}</button>

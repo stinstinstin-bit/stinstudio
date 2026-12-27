@@ -9,6 +9,7 @@ import type { AutoTarget, Channel, ParamDef, SuiteInstCatalog } from '../api/typ
 import { stateValue } from '../lib/chop';
 import { createSignal } from '../lib/reactive';
 import { t, tName } from '../lib/i18n';
+import { paramTip } from '../lib/paramHelp';
 import { pFmt, pNorm, pVal } from '../lib/presets';
 import { faceIds, presetPicks, presetTags, rowGroups } from '../lib/suite';
 import { autoTweak, autoWheel, paramMenu, type Tweak } from '../state/automation';
@@ -24,6 +25,8 @@ type State = { params: Record<string, number>; preset?: number };
 /** What the panel needs from one instrument. */
 export interface SuiteInst {
   name: string;
+  /** Which instrument's help its rows show (lib/paramHelp.ts). */
+  help: string;
   color: string;
   cat: SuiteInstCatalog;
   /** The channel's state for this instrument. */
@@ -96,7 +99,7 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
       <Show when={modeDef()}>
         {d => (
           <div class="ctlrow suite-mode">
-            <Segmented options={(d().options ?? []).map(o => tName(o))} value={() => stateValue(v(), d())} color={I().color} title={tName(d().label)}
+            <Segmented options={(d().options ?? []).map(o => tName(o))} value={() => stateValue(v(), d())} color={I().color} title={paramTip(I().help, d().id, tName(d().label))}
               pick={i => { set(d().id, i, tName(d().label)); say(tName(d().options?.[i] ?? '')); }} />
           </div>
         )}
@@ -106,7 +109,7 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
         <div class="suite-big">
           <For each={ids().filter(shown)}>
             {id => <Show when={def(id)}>{d => (
-              <div class="suite-ctl" title={I().cat.face.tips[id] ?? ''}><Row ch={ch} inst={I()} d={d()} set={set} big /></div>
+              <div class="suite-ctl" title={paramTip(I().help, id, tName(d().label))}><Row ch={ch} inst={I()} d={d()} set={set} big /></div>
             )}</Show>}
           </For>
         </div>
@@ -117,7 +120,7 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
           <div class="suite-chips">
             <For each={picks()}>
               {pr => (
-                <button class={['chip', { on: pr.i === v().preset, busy: !!I().presetBusy?.(pr.i) }]} aria-busy={I().presetBusy?.(pr.i) ? "true" : "false"}
+                <button title={t('u.presetPick')} class={['chip', { on: pr.i === v().preset, busy: !!I().presetBusy?.(pr.i) }]} aria-busy={I().presetBusy?.(pr.i) ? "true" : "false"}
                   onClick={() => loadPreset(pr.i)}>{tName(pr.name)}{I().presetBusy?.(pr.i) ? '…' : ''}</button>
               )}
             </For>
@@ -131,7 +134,7 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
             <For each={groups()}>
               {g => (
                 <div class="fxsec adv">
-                  <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
+                  <button title={t('u.group')} class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
                     onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{g.group || t('c.suite.main')} · {g.rows.length}</button>
                   <Show when={open()[g.group]}>
                     <div class="fxsec-b"><For each={g.rows}>{d => <Row ch={ch} inst={I()} d={d} set={set} />}</For></div>
@@ -157,11 +160,11 @@ function Row(props: Ctl) {
       {opts => (
         <Show when={opts().length <= 4} fallback={
           <label class="ctlrow vertex-dd"><span class="lab">{tName(props.d.label)}</span>
-            <select class="sel" value={String(v())} onChange={e => props.set(props.d.id, +e.currentTarget.value, tName(props.d.label))}>
+            <select class="sel" title={paramTip(props.inst.help, props.d.id, tName(props.d.label))} value={String(v())} onChange={e => props.set(props.d.id, +e.currentTarget.value, tName(props.d.label))}>
               <For each={opts()}>{(o, i) => <option value={String(i())}>{tName(o)}</option>}</For>
             </select>
           </label>}>
-          <Segmented small label={tName(props.d.label)} options={opts().map(o => tName(o))} value={v} color={props.inst.color}
+          <Segmented small title={paramTip(props.inst.help, props.d.id, tName(props.d.label))} label={tName(props.d.label)} options={opts().map(o => tName(o))} value={v} color={props.inst.color}
             pick={i => props.set(props.d.id, i, tName(props.d.label))} />
         </Show>
       )}
@@ -179,7 +182,7 @@ function IKnob(props: Ctl) {
   const key = () => props.inst.name + props.ch().id + props.d.id;
   let g: Tweak | null = null;
   return (
-    <Knob key={key()} label={label()} size={props.big ? 'lg' : 'sm'} color={props.inst.color}
+    <Knob key={key()} label={label()} size={props.big ? 'lg' : 'sm'} color={props.inst.color} title={paramTip(props.inst.help, props.d.id, label(), t('d.ui.knob.tip'))}
       t={() => pNorm(props.d, v())} text={() => pFmt(props.d, v())}
       zero={() => (props.d.min < 0 && props.d.max > 0 && !props.d.log ? pNorm(props.d, 0) : 0)}
       onStart={() => { g = autoTweak(tg(), label(), ops, { color: props.inst.color, paramLabel: label() }); }}

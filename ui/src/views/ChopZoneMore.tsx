@@ -33,7 +33,7 @@ export interface MoreProps {
 
 const numIn = (label: string, value: () => number | string, lo: number, hi: number, step: number, set: (x: number) => void, disabled?: () => boolean) => (
   <label class="chopfield"><span>{label}</span>
-    <input class="textin chopnum" type="number" min={lo} max={hi} step={step} aria-label={label} value={value()} disabled={disabled?.() ?? false}
+    <input title={t('u.zoneNum')} class="textin chopnum" type="number" min={lo} max={hi} step={step} aria-label={label} value={value()} disabled={disabled?.() ?? false}
       onChange={e => { const x = +e.currentTarget.value; if (Number.isFinite(x)) set(clampN(x, lo, hi)); }} />
   </label>
 );
@@ -163,7 +163,7 @@ export function ChopGroupWhen(props: MoreProps): JSX.Element {
   const kind = (k: WhenKind) => set({ ...WHEN_DEFAULT[k], key: w().key, cc: w().kind === 'cc' ? w().cc : WHEN_DEFAULT[k].cc });
   const keySel = (label: string) => (
     <label class="chopfield"><span>{label}</span>
-      <select class="sel chopsel" aria-label={label} value={String(w().key)} onChange={e => set({ ...w(), key: +e.currentTarget.value })}>
+      <select title={t('u.zoneNum')} class="sel chopsel" aria-label={label} value={String(w().key)} onChange={e => set({ ...w(), key: +e.currentTarget.value })}>
         <For each={KEYS}>{x => <option value={String(x)}>{noteName(x)}</option>}</For>
       </select>
     </label>
@@ -225,12 +225,12 @@ export function ChopLoops(props: MoreProps): JSX.Element {
           <div class="choploop" role="group" aria-label={t('c.chop.l.n', { n: i() + 1 })}>
             <span class="mut">{t('c.chop.l.n', { n: i() + 1 })}</span>
             <label class="chopfield"><span>{t('c.chop.l.play')}</span>
-              <select class="sel chopsel" aria-label={t('c.chop.l.play')} value={l.play} onChange={e => setOne(i(), { play: e.currentTarget.value as LoopView['play'] })}>
+              <select title={t('u.rowLoop')} class="sel chopsel" aria-label={t('c.chop.l.play')} value={l.play} onChange={e => setOne(i(), { play: e.currentTarget.value as LoopView['play'] })}>
                 <For each={PLAYS}>{p => <option value={p}>{t(`c.chop.l.p.${p}`)}</option>}</For>
               </select>
             </label>
             <label class="chopfield"><span>{t('c.chop.l.kind')}</span>
-              <select class="sel chopsel" aria-label={t('c.chop.l.kind')} value={l.kind} onChange={e => setOne(i(), { kind: e.currentTarget.value as LoopView['kind'] })}>
+              <select title={t('u.zoneNum')} class="sel chopsel" aria-label={t('c.chop.l.kind')} value={l.kind} onChange={e => setOne(i(), { kind: e.currentTarget.value as LoopView['kind'] })}>
                 <For each={KINDS}>{k => <option value={k}>{t(`c.chop.l.k.${k}`)}</option>}</For>
               </select>
             </label>
@@ -413,7 +413,7 @@ export function ChopEnvelopes(props: MoreProps): JSX.Element {
         <span class="chopenvtabs" role="radiogroup" aria-label={t('c.chop.e.title')}>
           <For each={ENV_TARGETS}>
             {k => (
-              <button role="radio" class={['smallbtn', { on: target() === k, has: !!(z() && envOf(z()!, k)) }]} aria-checked={target() === k ? 'true' : 'false'}
+              <button title={t('u.envTarget')} role="radio" class={['smallbtn', { on: target() === k, has: !!(z() && envOf(z()!, k)) }]} aria-checked={target() === k ? 'true' : 'false'}
                 onClick={() => setTarget(k)}>{t(`c.chop.e.t.${k}`)}</button>
             )}
           </For>

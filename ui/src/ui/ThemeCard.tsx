@@ -1,5 +1,6 @@
 // Light and Dark as pictures of the app, drawn from each theme's own values: what the first start asks
 // with (views/FirstStart.tsx) and what Settings offers later.
+import { t } from '../lib/i18n';
 import { For } from 'solid-js';
 import { FAMILY } from '../lib/color';
 import { accentFor, themeMode, themeName, type ThemeDef } from './theme';
@@ -44,7 +45,7 @@ export function ThemePreview(p: { th: ThemeDef }) {
 export function ThemeCard(p: { th: ThemeDef; pick: () => void; on?: boolean }) {
   const on = () => p.on ?? themeMode() === p.th.id;
   return (
-    <button class={['themecard', { on: on() }]} role="radio" aria-checked={on() ? 'true' : 'false'} onClick={() => p.pick()}>
+    <button title={t('u.theme')} class={['themecard', { on: on() }]} role="radio" aria-checked={on() ? 'true' : 'false'} onClick={() => p.pick()}>
       <ThemePreview th={p.th} />
       <span class="nm">{themeName(p.th)}</span>
     </button>

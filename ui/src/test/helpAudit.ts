@@ -62,17 +62,19 @@ export function auditHelp(src: string): Audit {
     visit(sf);
   });
   // Components that hand their caller's help on: the caller is the control, not the element inside.
-  const wrappers = new Set(['Knob', 'MiniKnob', 'Segmented', 'NumField']);
+  const FORCED = new Set(['Knob', 'MiniKnob', 'Segmented', 'NumField']), wrappers = new Set(FORCED);
   const isControl = (n: Jsx) => {
     const tag = n.tagName.getText();
     if (tag === 'input' && /hidden|file/.test(attr(n, 'type')?.initializer?.getText() ?? '')) return false;
     const role = attr(n, 'role')?.initializer?.getText().replace(/["'{}]/g, '') ?? '';
     return NATIVE.has(tag) || wrappers.has(tag) || (/^[a-z]/.test(tag) && ROLES.has(role));
   };
+  // ... unless the component has help of its own for when it gets none (Knob and NumField only say how to turn them)
+  const own = new Set<string>();
   each(n => {
     if (!NATIVE.has(n.tagName.getText())) return;
     const c = component(n); if (!c) return;
-    for (const h of HELP.slice(0, 2)) { const a = attr(n, h); if (a && handedOn(a, c.param)) wrappers.add(c.name); }
+    for (const h of HELP.slice(0, 2)) { const a = attr(n, h); if (a && handedOn(a, c.param)) { wrappers.add(c.name); if (/\?\?/.test(a.initializer!.getText()) && !FORCED.has(c.name)) own.add(c.name); } }
   });
   const gaps: Gap[] = []; let total = 0;
   each((n, sf) => {
@@ -86,8 +88,10 @@ export function auditHelp(src: string): Audit {
       if (el) found = HELP.map(h => attr(el, h)).find(Boolean);
       if (ts.isFunctionDeclaration(p)) break;
     }
+    // a drawing's help is a <title> inside it
+    if (!found && ts.isJsxOpeningElement(n) && n.parent.children.some(x => ts.isJsxElement(x) && x.openingElement.tagName.getText() === 'title')) return;
     const said = found && texts(found);
-    const why = !found ? 'none' : said && !said.some(s => s.trim().split(/\s+/).length >= WORDS) ? 'name' : null;
+    const why = !found ? (own.has(n.tagName.getText()) ? null : 'none') : said && !said.some(s => s.trim().split(/\s+/).length >= WORDS) ? 'name' : null;
     if (!why) return;
     const at = sf.getLineAndCharacterOfPosition(n.getStart());
     const parent = ts.isJsxOpeningElement(n) ? n.parent.children.map(x => x.getText()).join(' ') : '';

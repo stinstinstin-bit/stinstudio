@@ -90,12 +90,12 @@ export function VertexPanel(props: { c: Channel }) {
               <button class="smallbtn suite-filter" title={t('c.suite.filterTip')} onClick={tagMenu}>
                 {filter() === 'Start here' ? t('c.suite.startHere') : filter() || t('c.suite.allPresets')}<DropdownArrow />
               </button>
-              <button class="smallbtn" title={t('c.vertex.prev')} aria-label={t('c.vertex.prev')} onClick={() => step(-1)}>‹</button>
-              <select class="sel vd-preset" aria-label={t('c.suite.presets')} value={String(shown())} onChange={e => { const i = +e.currentTarget.value; if (i >= 0) loadPreset(i); }}>
+              <button class="smallbtn" title={t('c.vertex.prev') + '\n' + t('u.presetPrev')} aria-label={t('c.vertex.prev')} onClick={() => step(-1)}>‹</button>
+              <select title={t('u.presetList')} class="sel vd-preset" aria-label={t('c.suite.presets')} value={String(shown())} onChange={e => { const i = +e.currentTarget.value; if (i >= 0) loadPreset(i); }}>
                 <Show when={!picks().some(p => p.i === v().preset)}><option value={String(shown())}>{v().preset != null ? tName(vc().presets[v().preset!]?.name ?? '') : t('c.vertex.edited')}</option></Show>
                 <For each={picks()}>{p => <option value={String(p.i)}>{tName(p.name)}</option>}</For>
               </select>
-              <button class="smallbtn" title={t('c.vertex.next')} aria-label={t('c.vertex.next')} onClick={() => step(1)}>›</button>
+              <button class="smallbtn" title={t('c.vertex.next') + '\n' + t('u.presetNext')} aria-label={t('c.vertex.next')} onClick={() => step(1)}>›</button>
             </Show>
             <span class="vd-gap" />
             <Show when={engineDef()}>
@@ -123,7 +123,7 @@ export function VertexPanel(props: { c: Channel }) {
                 <For each={groups()}>
                   {g => (
                     <div class="fxsec adv">
-                      <button class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
+                      <button title={t('u.group')} class={['fxsec-h suite-group', { on: !!open()[g.group] }]} aria-expanded={open()[g.group] ? "true" : "false"}
                         onClick={() => setOpen(m => ({ ...m, [g.group]: !m[g.group] }))}>{groupName(g.group)} · {g.rows.length}</button>
                       <Show when={open()[g.group]}>
                         <div class="fxsec-b"><For each={g.rows}>{d => <VRow ch={ch} cat={vc()} d={d} set={setLayer} layer={layer} />}</For></div>
@@ -204,7 +204,7 @@ function VertexFiles(props: { c: Channel }) {
           <div class="ctlrow pulse-sample">
             <span class="lab">{t('c.vertex.userTable', { n: +k + 1 })}</span>
             <span class="pulse-sample-name">{name(id)}</span>
-            <button class="smallbtn" onClick={() => clearTable(k)}>{t('c.pulse.sampleClear')}</button>
+            <button title={t('u.sampleClear')} class="smallbtn" onClick={() => clearTable(k)}>{t('c.pulse.sampleClear')}</button>
           </div>
         )}
       </For>

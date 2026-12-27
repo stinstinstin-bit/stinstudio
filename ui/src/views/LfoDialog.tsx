@@ -169,7 +169,7 @@ export function LfoDialog() {
     <Show when={req()}>
       <div class="overlay" onClick={e => { if (e.target === e.currentTarget) setU('lfo', null); }}>
         <div class="dialog lfo-dlg" role="dialog" aria-modal="true" ref={el => modal(el, { close: () => setU('lfo', null) })}>
-          <div class="hd"><span>{t('a.au.lfoTitle', { name: label() })}</span><button onClick={() => setU('lfo', null)}>×</button></div>
+          <div class="hd"><span>{t('a.au.lfoTitle', { name: label() })}</span><button title={t('u.close')} onClick={() => setU('lfo', null)}>×</button></div>
           <canvas ref={el => (cvRef = el)} width="1040" height="190" style={{ width: '100%', height: '95px', display: 'block', 'border-radius': '6px', border: '1px solid var(--line)' }} />
           <div class="lfo-note">{t('a.au.lfoNote', { range: rangeText() })}</div>
           <div class="form" style={{ 'margin-top': '8px' }}>
@@ -185,25 +185,25 @@ export function LfoDialog() {
               </Show>
             </div>
             <label>{t('a.au.lfoRate')}</label>
-            <select class="sel" aria-label={t('a.au.lfoRate')} value={String(rate())} onChange={e => setRate(+e.currentTarget.value || 1)}>
+            <select title={t('h.rate')} class="sel" aria-label={t('a.au.lfoRate')} value={String(rate())} onChange={e => setRate(+e.currentTarget.value || 1)}>
               {LFO_RATES.map(r => <option value={String(r.b)}>{r.note}{fmtCycles(len(), r.b)}</option>)}
             </select>
             <label>{t('a.au.lfoRange')}</label>
             <div style={{ display: 'flex', 'align-items': 'center', gap: '8px' }}>
               <span class="lfo-lab">{t('a.au.lfoDepth')}</span>
-              <input type="range" min="0" max="1" step="0.01" value={depth()} onInput={e => setDepth(+e.currentTarget.value)} />
+              <input title={t('h.moddepth')} type="range" min="0" max="1" step="0.01" value={depth()} onInput={e => setDepth(+e.currentTarget.value)} />
               <span class="lfo-val">{Math.round(depth() * 100)}%</span>
               <span class="lfo-lab">{t('a.au.lfoCenter')}</span>
-              <input type="range" min="0" max="1" step="0.01" value={center()} onInput={e => setCenter(+e.currentTarget.value)} />
+              <input title={t('u.lfoCenter')} type="range" min="0" max="1" step="0.01" value={center()} onInput={e => setCenter(+e.currentTarget.value)} />
               <span class="lfo-val">{Math.round(center() * 100)}%</span>
             </div>
             <label>{t('a.au.lfoStart')}</label>
             <div style={{ display: 'flex', 'align-items': 'center', gap: '8px' }}>
               <span class="lfo-lab">{t('a.au.lfoPhase')}</span>
-              <input type="range" min="0" max="1" step="0.01" value={phase()} onInput={e => setPhase(+e.currentTarget.value)} />
+              <input title={t('h.lfophase')} type="range" min="0" max="1" step="0.01" value={phase()} onInput={e => setPhase(+e.currentTarget.value)} />
               <span class="lfo-val">{Math.round(phase() * 360)}°</span>
               <span class="lfo-lab">{t('a.au.lfoFade')}</span>
-              <input type="range" min="0" max="16" step="0.5" value={fade()} onInput={e => setFade(+e.currentTarget.value)} />
+              <input title={t('h.lfofade')} type="range" min="0" max="16" step="0.5" value={fade()} onInput={e => setFade(+e.currentTarget.value)} />
               <span class="lfo-val">{fade() > 0 ? fade() + t('a.au.lfoBeatsUnit') : '—'}</span>
             </div>
             <label>{t('a.au.lfoRegion')}</label>
@@ -214,8 +214,8 @@ export function LfoDialog() {
             </div>
           </div>
           <div style={{ display: 'flex', 'justify-content': 'flex-end', gap: '8px', 'margin-top': '12px' }}>
-            <button class="smallbtn" onClick={() => setU('lfo', null)}>{t('a.pl.cancel')}</button>
-            <button class="smallbtn" style={{ background: 'var(--blue)', color: 'var(--on-accent)', 'font-weight': 600 }} onClick={apply}>
+            <button title={t('u.cancel')} class="smallbtn" onClick={() => setU('lfo', null)}>{t('a.pl.cancel')}</button>
+            <button title={t('u.apply')} class="smallbtn" style={{ background: 'var(--blue)', color: 'var(--on-accent)', 'font-weight': 600 }} onClick={apply}>
               {req()?.mode === 'create' ? t('a.au.lfoApplyCreate') : t('a.au.lfoApplyRegen')}
             </button>
           </div>

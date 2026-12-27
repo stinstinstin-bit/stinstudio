@@ -4,6 +4,7 @@ import { createMemo, For, Show } from 'solid-js';
 import type { AutoTarget, Channel, ParamDef, VertexCatalog, VertexState } from '../api/types';
 import { createSignal } from '../lib/reactive';
 import { t, tName } from '../lib/i18n';
+import { paramTip } from '../lib/paramHelp';
 import { pFmt, pNorm, pVal } from '../lib/presets';
 import { layerState, routeRows, vertexDst, vertexIndex, vertexOf, vertexRoutes, vertexValue, withVertexLayerParam, withVertexLayerParams, type VertexLayer, type VertexRoute } from '../lib/vertex';
 import { autoTweak, autoWheel, paramMenu, type Tweak } from '../state/automation';
@@ -39,7 +40,7 @@ export function VRow(props: Ctl) {
     <Show when={props.d.options} fallback={<VKnob {...props} label={tName(props.d.label)} size="sm" />}>
       {opts => (
         <Show when={opts().length <= 4} fallback={<label class="ctlrow vertex-dd"><span class="lab">{tName(props.d.label)}</span><VSelect {...props} /></label>}>
-          <Segmented small label={tName(props.d.label)} options={opts().map(o => tName(o))} value={v} color={T.curve}
+          <Segmented small title={paramTip('vertex', props.d.id, tName(props.d.label))} label={tName(props.d.label)} options={opts().map(o => tName(o))} value={v} color={T.curve}
             pick={i => props.set(props.d.id, i, tName(props.d.label))} />
         </Show>
       )}
@@ -51,7 +52,7 @@ export function VRow(props: Ctl) {
 export function VSelect(props: Ctl & { class?: string }) {
   const v = createMemo(() => rowValue(props));
   return (
-    <select class={['sel', props.class]} aria-label={tName(props.d.label)} title={tName(props.d.label)} value={String(v())}
+    <select class={['sel', props.class]} aria-label={tName(props.d.label)} title={paramTip('vertex', props.d.id, tName(props.d.label))} value={String(v())}
       onChange={e => props.set(props.d.id, +e.currentTarget.value, tName(props.d.label))}>
       <For each={props.d.options ?? []}>{(o, i) => <option value={String(i())}>{tName(o)}</option>}</For>
     </select>
@@ -75,7 +76,7 @@ export function VKnob(props: Ctl & { label: string; size: 'sm' | 'lg' }) {
   const names = () => vertexIndex(props.cat).rows.get('m1_src')?.options ?? [];
   const title = () => {
     const m = mods();
-    return t('b.sp.knobTitle', { label: tName(props.d.label) }) + (m.length ? '\n' + m.map(r => `${tName(names()[r.src] ?? '')} ${r.amt > 0 ? '+' : ''}${Math.round(r.amt)}%`).join(', ') : '');
+    return paramTip('vertex', props.d.id, tName(props.d.label), t('d.ui.knob.tip')) + (m.length ? '\n' + m.map(r => `${tName(names()[r.src] ?? '')} ${r.amt > 0 ? '+' : ''}${Math.round(r.amt)}%`).join(', ') : '');
   };
   const drop = (src: number) => {
     const d = dst(); if (d == null || !(src > 0)) return;

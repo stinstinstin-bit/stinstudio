@@ -1455,7 +1455,7 @@ function Roll(props: { z: number; docked?: boolean }) {
             <div class="toolpop" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setToolsOpen(false); } }}>
               <div class="toolgrid" role="radiogroup">
                 <For each={Object.keys(TOOL_META) as ToolId[]}>{v => (
-                  <button role="radio" aria-checked={toolId() === v ? 'true' : 'false'} class={{ on: toolId() === v }} onClick={() => { setToolId(v); setVals(TOOL_META[v].fields.map(f => f.def)); }}>
+                  <button title={t('u.toolPick')} role="radio" aria-checked={toolId() === v ? 'true' : 'false'} class={{ on: toolId() === v }} onClick={() => { setToolId(v); setVals(TOOL_META[v].fields.map(f => f.def)); }}>
                     <Icon d={TOOL_META[v].icon} size={15} sw={1.8} /><span>{t(TOOL_META[v].label)}</span>
                   </button>
                 )}</For>
@@ -1474,11 +1474,11 @@ function Roll(props: { z: number; docked?: boolean }) {
                 </label>
               ) : (
                 <label class="tprow"><span>{t(f.label)}</span>{f.kind === 'select' ? (
-                  <select class="sel" value={String(vals()[i()] ?? f.def)} onChange={e => setField(i(), e.currentTarget.value)}>
+                  <select title={t('u.toolSetting')} class="sel" value={String(vals()[i()] ?? f.def)} onChange={e => setField(i(), e.currentTarget.value)}>
                     <For each={f.options}>{o => <option value={o.v}>{t(o.l)}</option>}</For>
                   </select>
                 ) : (
-                  <input type="checkbox" checked={vals()[i()] !== false} onInput={e => setField(i(), e.currentTarget.checked)} />
+                  <input title={t('u.toolSetting')} type="checkbox" checked={vals()[i()] !== false} onInput={e => setField(i(), e.currentTarget.checked)} />
                 )}</label>
               )}</For>
               <label class="tprow" title={t('b.pr.seedTip')}><span>{t('b.pr.seed')}</span>

@@ -16,12 +16,12 @@ export function AudioToast() {
         <Show when={audioApplyError()}>{error => <div>{error()}</div>}</Show>
       </div>
       <Show when={status().host === 'asio' || status().host === 'wasapi' && !status().running}>
-        <button class="smallbtn primary" disabled={audioBusy()} onClick={() => void switchToWasapi()}>
+        <button title={t('u.audioShared')} class="smallbtn primary" disabled={audioBusy()} onClick={() => void switchToWasapi()}>
           {t('d.audio.wasapi')}
         </button>
       </Show>
       </ChipBoundary>
-      <button class="ibtn" aria-label={t('d.audio.dismiss')} onClick={dismissAudioToast}>×</button>
+      <button title={t('u.close')} class="ibtn" aria-label={t('d.audio.dismiss')} onClick={dismissAudioToast}>×</button>
     </div>
   )}</Show>;
 }

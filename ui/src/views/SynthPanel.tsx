@@ -7,6 +7,7 @@ import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { be } from '../api/backend';
 import type { AutoTarget, Channel, ParamDef, SynthCatalog } from '../api/types';
 import { t, tName } from '../lib/i18n';
+import { paramTip } from '../lib/paramHelp';
 import { pFmt, pNorm, pVal } from '../lib/presets';
 import { catalogFor, clampSynth, filterDb, keepVertex, matrixDests, synthDefaults, synthOf, synthParam, synthValue, withSynthParam, withSynthPreset } from '../lib/synth';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, paramMenu, type Tweak } from '../state/automation';
@@ -223,17 +224,17 @@ function Panel(props: { cat: SynthCatalog; c: Channel; side?: JSX.Element }) {
     <div class={['syn face face-synth', { 'syn-dragging': dragSrc() != null }]}>
       <div class="syn-top">
         <div class="syn-preset">
-          <button class="arrow" title={t('b.sp.prev')} onClick={() => step(-1)}>‹</button>
-          <button class={['name', { open: browsing() }]} onClick={() => setBrowsing(!browsing())} title={t('b.sp.choose')} aria-expanded={browsing() ? "true" : "false"}>
+          <button class="arrow" title={t('b.sp.prev') + '\n' + t('u.presetPrev')} onClick={() => step(-1)}>‹</button>
+          <button class={['name', { open: browsing() }]} onClick={() => setBrowsing(!browsing())} title={t('b.sp.choose') + '\n' + t('u.presetList')} aria-expanded={browsing() ? "true" : "false"}>
             <span class="ell">{presetName() ? tName(presetName()!) : t('b.sp.custom')}</span>
             <span class="cat">{tName(list().find(p => p.name === presetName())?.category ?? '') || t('b.sp.edited')}</span>
           </button>
-          <button class="arrow" title={t('b.sp.next')} onClick={() => step(1)}>›</button>
+          <button class="arrow" title={t('b.sp.next') + '\n' + t('u.presetNext')} onClick={() => step(1)}>›</button>
           <button class="syn-init" title={t('b.sp.initTip')} onClick={initPatch}>{t('b.sp.init')}</button>
         </div>
         <div class="syn-tabs">
           <For each={[['osc', 'OSC'], ['mod', 'MOD'], ['fx', 'FX']] as [Tab, string][]}>{([id, l]) =>
-            <button class={{ on: lastTab() === id && !browsing() }} onClick={() => { setLastTab(id); setBrowsing(false); }}>{l}</button>}</For>
+            <button title={t('u.synthTab')} class={{ on: lastTab() === id && !browsing() }} onClick={() => { setLastTab(id); setBrowsing(false); }}>{l}</button>}</For>
         </div>
         <div class="syn-voice">
           <Choice ctx={ctx} id="v_mode" />
@@ -327,8 +328,8 @@ function OscTab(props: { ctx: Ctx }) {
       <Card title={t('b.sp.envelopes')} color={T.curve} class="amp"
         head={
           <div class="syn-mini-tabs">
-            <button class={{ on: eKey() === 'amp' }} onClick={() => setEnvPane('amp')}>AMP</button>
-            <button class={{ on: eKey() === 'mod' }} onClick={() => setEnvPane('mod')}>MOD</button>
+            <button title={t('u.envPick')} class={{ on: eKey() === 'amp' }} onClick={() => setEnvPane('amp')}>AMP</button>
+            <button title={t('u.envPick')} class={{ on: eKey() === 'mod' }} onClick={() => setEnvPane('mod')}>MOD</button>
           </div>
         }>
         <AdsrPlot ctx={c} k={eKey()} />
@@ -344,8 +345,8 @@ function OscTab(props: { ctx: Ctx }) {
         head={
           <>
             <div class="syn-mini-tabs">
-              <button class={{ on: lNum() === 1 }} onClick={() => setLfoPane(1)}>1</button>
-              <button class={{ on: lNum() === 2 }} onClick={() => setLfoPane(2)}>2</button>
+              <button title={t('u.lfoPick')} class={{ on: lNum() === 1 }} onClick={() => setLfoPane(1)}>1</button>
+              <button title={t('u.lfoPick')} class={{ on: lNum() === 2 }} onClick={() => setLfoPane(2)}>2</button>
             </div>
             <Choice ctx={c} id={`l${lNum()}_wave`} select />
             <Choice ctx={c} id={`l${lNum()}_mode`} select />
@@ -628,7 +629,7 @@ export function K(props: { ctx: Ctx; id: string; label: string; color?: string; 
         <Knob key={'syn' + props.id} label={props.label} size={props.size ?? 'sm'} color={props.color} ends={props.ends}
           t={() => pNorm(p(), props.ctx.v(props.id))} text={() => fmt(p(), props.ctx.v(props.id))}
           zero={() => (p().min < 0 && p().max > 0 && !p().log ? pNorm(p(), 0) : 0)}
-          title={(props.hint ? props.hint + '\n' : '') + t('b.sp.knobTitle', { label: tName(p().label) }) + modLine()}
+          title={paramTip('synth', props.id, tName(p().label), [props.hint, t('d.ui.knob.tip')].filter(Boolean).join('\n')) + modLine()}
           onStart={() => { g = autoTweak(props.ctx.target(props.id), props.label, t => staticOps(p(), t), { color: props.color }); }}
           onChange={t => { g?.move(t); say(props.label + ' ' + fmt(p(), pVal(p(), t))); }}
           onEnd={() => { g?.end(); g = null; }}
@@ -646,7 +647,7 @@ export function K(props: { ctx: Ctx; id: string; label: string; color?: string; 
 
 export function Choice(props: { ctx: Ctx; id: string; bare?: boolean; select?: boolean; title?: string; labels?: string[] }) {
   const d = () => props.ctx.def(props.id);
-  const title = () => props.title ?? tName(d()!.label);
+  const title = () => paramTip('synth', props.id, tName(d()!.label), props.title);
   // a synth channel's matrix does not offer the Hybrid's own destinations
   const shown = () => { const o = d()?.options; return o && /^m\d+_dst$/.test(props.id) ? dstOptions(o, props.ctx.ch()) : o; };
   const label = (o: string, i: number) => props.labels?.[i] ?? tName(o);

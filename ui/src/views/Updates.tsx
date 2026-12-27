@@ -97,7 +97,7 @@ function UpdateDialog() {
       <DialogBoundary name={t('d.ui.pn.update')} close={() => closeUpdateDialog()} z={250}>
       <div class="overlay" style={{ 'z-index': 250 }} onPointerDown={() => closeUpdateDialog()}>
         <div class="dialog upddlg" aria-label={t('d.upd.title.available')} ref={el => modal(el, { close: () => closeUpdateDialog() })} onPointerDown={e => e.stopPropagation()}>
-          <div class="hd"><span>{s().phase === 'ready' || s().phase === 'installing' ? t('d.upd.title.ready') : t('d.upd.title.available')}</span><button aria-label={t('d.upd.btn.close')} onClick={() => closeUpdateDialog()}>×</button></div>
+          <div class="hd"><span>{s().phase === 'ready' || s().phase === 'installing' ? t('d.upd.title.ready') : t('d.upd.title.available')}</span><button title={t('u.close')} aria-label={t('d.upd.btn.close')} onClick={() => closeUpdateDialog()}>×</button></div>
           <div class="updver">
             <b>{t('d.upd.versions', { v: s().info?.version ?? '', cur: s().current })}</b>
             <Show when={s().info?.date}><span>{s().info!.date}</span></Show>
@@ -117,14 +117,14 @@ function UpdateDialog() {
             <ReleaseLink version={s().info?.version ?? null} />
             <div style={{ flex: 1 }} />
             <Show when={s().phase !== 'installing'}>
-              <button class="smallbtn" onClick={() => closeUpdateDialog()}>{s().phase === 'downloading' ? t('d.upd.btn.close') : t('d.upd.btn.later')}</button>
+              <button title={t('u.close')} class="smallbtn" onClick={() => closeUpdateDialog()}>{s().phase === 'downloading' ? t('d.upd.btn.close') : t('d.upd.btn.later')}</button>
             </Show>
             <Switch>
               <Match when={s().phase === 'available'}>
-                <button class="smallbtn primary" data-autofocus onClick={() => void startUpdate()}>{s().error ? t('d.upd.btn.retry') : t('d.upd.btn.download')}</button>
+                <button title={t('u.updateGet')} class="smallbtn primary" data-autofocus onClick={() => void startUpdate()}>{s().error ? t('d.upd.btn.retry') : t('d.upd.btn.download')}</button>
               </Match>
               <Match when={s().phase === 'ready'}>
-                <button class="smallbtn primary" data-autofocus onClick={() => void installUpdate()}>{s().error ? t('d.upd.btn.retry') : t('d.upd.btn.restart')}</button>
+                <button title={t('u.updateGet')} class="smallbtn primary" data-autofocus onClick={() => void installUpdate()}>{s().error ? t('d.upd.btn.retry') : t('d.upd.btn.restart')}</button>
               </Match>
             </Switch>
           </div>
@@ -172,13 +172,13 @@ function WhatsNew(p: { news: Release[]; from: string | null }) {
             <h2>{t('d.news.title')}</h2>
             <div class="newssub">{sub()}</div>
           </div>
-          <button class="newsx" aria-label={t('d.upd.btn.close')} onClick={() => void closeWhatsNew()}>×</button>
+          <button title={t('u.close')} class="newsx" aria-label={t('d.upd.btn.close')} onClick={() => void closeWhatsNew()}>×</button>
         </header>
         <div class="newsmain">
           <Show when={multi()}>
             <nav class="newsrail" aria-label={t('d.news.versions')}>
               <For each={p.news}>{(r, i) => (
-                <button class={{ on: active() === r.version }} aria-current={active() === r.version ? 'true' : undefined} onClick={() => jump(r.version)}>
+                <button title={t('u.news')} class={{ on: active() === r.version }} aria-current={active() === r.version ? 'true' : undefined} onClick={() => jump(r.version)}>
                   <b>{r.version}</b>
                   <span>{i() === 0 ? t('d.news.latest') : fmtDate(r.date)}</span>
                 </button>
@@ -204,7 +204,7 @@ function WhatsNew(p: { news: Release[]; from: string | null }) {
           <ReleaseLink version={active() || (p.news[0]?.version ?? null)} />
           <Show when={lang() !== 'en'}><span class="newsen">{t('d.news.enonly')}</span></Show>
           <div style={{ flex: 1 }} />
-          <button class="smallbtn primary" data-autofocus onClick={() => void closeWhatsNew()}>{t('d.news.ok')}</button>
+          <button title={t('u.close')} class="smallbtn primary" data-autofocus onClick={() => void closeWhatsNew()}>{t('d.news.ok')}</button>
         </footer>
       </div>
     </div>
@@ -219,18 +219,18 @@ export function UpdatesSettings(p: { OnOff: (a: { label: string; on: () => boole
       <SettingsHeading icon="updates" label={t('d.upd.sec')} />
       <div class="form">
         <label>{t('d.upd.version')}</label>
-        <div class="updrow"><b>{s().current || '—'}</b><button class="smallbtn" onClick={() => showWhatsNew()}>{t('d.upd.whatsnew')}</button></div>
+        <div class="updrow"><b>{s().current || '—'}</b><button title={t('u.news')} class="smallbtn" onClick={() => showWhatsNew()}>{t('d.upd.whatsnew')}</button></div>
         <label>{t('d.upd.auto')}</label>
         <div class="ctl">{p.OnOff({ label: t('d.upd.auto'), on: () => s().autoUpdate, set: v => void setAutoUpdate(v), title: t('d.upd.auto.tip') }) as never}</div>
         <label />
         <div class="updrow">
-          <button class="smallbtn" disabled={s().phase !== 'idle' && s().phase !== 'available'} onClick={() => void checkUpdates(true)}>{s().phase === 'checking' ? t('d.upd.checking') : t('d.upd.check')}</button>
+          <button title={t('u.updateLook')} class="smallbtn" disabled={s().phase !== 'idle' && s().phase !== 'available'} onClick={() => void checkUpdates(true)}>{s().phase === 'checking' ? t('d.upd.checking') : t('d.upd.check')}</button>
           <Switch>
             <Match when={s().phase === 'available'}>
-              <span>{t('d.upd.found', { v: s().info?.version ?? '' })}</span><button class="smallbtn primary" onClick={() => openUpdateDialog()}>{t('d.upd.view')}</button>
+              <span>{t('d.upd.found', { v: s().info?.version ?? '' })}</span><button title={t('u.news')} class="smallbtn primary" onClick={() => openUpdateDialog()}>{t('d.upd.view')}</button>
             </Match>
             <Match when={s().phase === 'downloading' || s().phase === 'ready' || s().phase === 'installing'}>
-              <button class="smallbtn primary" onClick={() => openUpdateDialog()}>{t('d.upd.view')}</button>
+              <button title={t('u.news')} class="smallbtn primary" onClick={() => openUpdateDialog()}>{t('d.upd.view')}</button>
             </Match>
             <Match when={s().error}><span class="err" role="alert">{t('d.upd.err', { err: s().error! })}</span></Match>
             <Match when={s().upToDateAt != null}><span class="muted">{t('d.upd.uptodate')}</span></Match>
@@ -250,13 +250,13 @@ function WelcomeDialog() {
       <DialogBoundary name={t('d.welcome.title')} close={() => closeWelcome()} z={250}>
       <div class="overlay" style={{ 'z-index': 250 }} onPointerDown={() => closeWelcome()}>
         <div class="dialog upddlg" aria-label={t('d.welcome.title')} ref={el => modal(el, { close: () => closeWelcome() })} onPointerDown={e => e.stopPropagation()}>
-          <div class="hd"><span>{t('d.welcome.title')}</span><button aria-label={t('d.upd.btn.close')} onClick={() => closeWelcome()}>×</button></div>
+          <div class="hd"><span>{t('d.welcome.title')}</span><button title={t('u.close')} aria-label={t('d.upd.btn.close')} onClick={() => closeWelcome()}>×</button></div>
           <p class="dlgtext">{t('d.welcome.body')}</p>
           <p class="dlgtext muted">{t('d.welcome.later')}</p>
           <div class="dlgfoot">
-            <button class="smallbtn" onClick={() => closeWelcome()}>{t('d.welcome.empty')}</button>
-            <button class="smallbtn" data-testid="welcome-newproj" onClick={openNewProject}>{t('d.welcome.newproj')}</button>
-            <button class="smallbtn primary" data-autofocus data-testid="welcome-demo" onClick={openDemo}>{t('d.welcome.demo')}</button>
+            <button title={t('u.startWith')} class="smallbtn" onClick={() => closeWelcome()}>{t('d.welcome.empty')}</button>
+            <button title={t('u.startWith')} class="smallbtn" data-testid="welcome-newproj" onClick={openNewProject}>{t('d.welcome.newproj')}</button>
+            <button title={t('u.startWith')} class="smallbtn primary" data-autofocus data-testid="welcome-demo" onClick={openDemo}>{t('d.welcome.demo')}</button>
           </div>
         </div>
       </div>

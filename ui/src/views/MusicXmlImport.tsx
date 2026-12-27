@@ -137,7 +137,7 @@ export function MusicXmlImport() {
           onKeyDown={e => { if (e.key === 'Enter' && !e.repeat && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); void run(); } }} data-musicxml-dialog>
           <div class="hd">
             <span title={U.musicxmlWin?.path}>{into() ? t('d.xml.titleInto', { name: fileName() }) : t('d.xml.title', { name: fileName() })}</span>
-            <button disabled={busy()} onClick={close} aria-label={t('d.xml.cancel')}>×</button>
+            <button title={t('u.close')} disabled={busy()} onClick={close} aria-label={t('d.xml.cancel')}>×</button>
           </div>
           <Show when={!info() && !err()}><div class="row" style={{ gap: '8px', padding: '18px 0', color: 'var(--fg3)' }}><span class="spin" />{t('d.xml.reading')}</div></Show>
           <Show when={info()}>
@@ -154,7 +154,7 @@ export function MusicXmlImport() {
                     {p => (
                       <li class={{ off: !picked().has(p.index), empty: !p.notes }}>
                         <label class="row">
-                          <input type={into() ? 'radio' : 'checkbox'} name="scorepart" checked={picked().has(p.index)} disabled={!p.notes || busy()} onChange={() => toggle(p)} />
+                          <input title={t('u.importPart')} type={into() ? 'radio' : 'checkbox'} name="scorepart" checked={picked().has(p.index)} disabled={!p.notes || busy()} onChange={() => toggle(p)} />
                           <span class="midiname" title={p.name}>{p.name}</span>
                           <Show when={p.staves > 1}><span class="tag9" title={t('d.xml.stavesTip')}>×{p.staves}</span></Show>
                           <span class="note mono">{barsText(p.measures)}</span>
@@ -167,26 +167,26 @@ export function MusicXmlImport() {
                 </ul>
                 <Show when={into()} fallback={
                   <Show when={hasTime(f()) && worthTempo(f())}>
-                    <label class="row midiopt"><input type="checkbox" checked={tempo()} disabled={busy()} onChange={e => setTempo(e.currentTarget.checked)} />
+                    <label class="row midiopt"><input title={t('u.importOpt')} type="checkbox" checked={tempo()} disabled={busy()} onChange={e => setTempo(e.currentTarget.checked)} />
                       {f().tempoPoints.length
                         ? t('d.xml.tempo', { bpm: bpmText(f().tempoPoints[0].bpm), now: f().projectBpm.toFixed(2).replace(/\.?0+$/, '') })
                         : t('d.xml.withKey')}</label>
                   </Show>
                 }>
-                  <label class="row midiopt"><input type="checkbox" checked={replace()} disabled={busy()} onChange={e => setReplace(e.currentTarget.checked)} />{t('d.xml.replace')}</label>
+                  <label class="row midiopt"><input title={t('u.importOpt')} type="checkbox" checked={replace()} disabled={busy()} onChange={e => setReplace(e.currentTarget.checked)} />{t('d.xml.replace')}</label>
                 </Show>
               </>
             )}
           </Show>
           <Show when={err()}><div class="note err" style={{ 'margin-top': '8px' }}><DemoMessage text={err()} /></div></Show>
           <div class="dlgfoot">
-            <button class="smallbtn" disabled={busy()} onClick={close}>{t('d.xml.cancel')}</button>
+            <button title={t('u.cancel')} class="smallbtn" disabled={busy()} onClick={close}>{t('d.xml.cancel')}</button>
             {/* once the import has gone through, Import gives way to the state-refresh retry:
                 another submit would import the file twice */}
             <Show when={!done()} fallback={
-              <button ref={importBtn} class="smallbtn primary" onClick={() => void retry()}>{t('d.xml.retry')}</button>
+              <button title={t('u.retry')} ref={importBtn} class="smallbtn primary" onClick={() => void retry()}>{t('d.xml.retry')}</button>
             }>
-              <button ref={importBtn} class="smallbtn primary" disabled={!info() || !picked().size || busy()} onClick={() => void run()}>
+              <button title={t('u.importGo')} ref={importBtn} class="smallbtn primary" disabled={!info() || !picked().size || busy()} onClick={() => void run()}>
                 {busy() ? t('d.xml.importing') : t('d.xml.import', { n: picked().size })}
               </button>
             </Show>

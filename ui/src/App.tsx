@@ -354,7 +354,7 @@ function CcLearnBanner() {
       <div class="ccharn" role="status">
         <span class="dot" aria-hidden="true" />
         {tl('a.au.ccArmed', { label: arm().label })}
-        <button class="smallbtn" onClick={() => cancelCcLearn()}>{tl('a.ex.cancel')}</button>
+        <button title={tl('u.cancel')} class="smallbtn" onClick={() => cancelCcLearn()}>{tl('a.ex.cancel')}</button>
       </div>
     )}</Show>
   );

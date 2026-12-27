@@ -33,9 +33,9 @@ export function SmallScreen(props: { onOpen: (anyway: boolean, mobile?: boolean)
       <h1>{t('d.web.small.title')}</h1>
       <p>{t('d.web.small.body', { w: MIN_W })}</p>
       <div class="smallscreenbtns">
-        <button class="smallbtn" onClick={() => void send()}>{t('d.web.small.send')}</button>
-        <button class="smallbtn primary" data-testid="show-mobile" onClick={() => { enterMobile(); props.onOpen(true, true); }}>{t('d.web.mobile.show')}</button>
-        <button class="smallbtn" onClick={() => props.onOpen(true)}>{t('d.web.small.anyway')}</button>
+        <button title={t('u.smallScreen')} class="smallbtn" onClick={() => void send()}>{t('d.web.small.send')}</button>
+        <button title={t('u.smallScreen')} class="smallbtn primary" data-testid="show-mobile" onClick={() => { enterMobile(); props.onOpen(true, true); }}>{t('d.web.mobile.show')}</button>
+        <button title={t('u.smallScreen')} class="smallbtn" onClick={() => props.onOpen(true)}>{t('d.web.small.anyway')}</button>
       </div>
       <Show when={sent() === 'copied'}><p class="smallscreennote" role="status">{t('d.web.small.copied')}</p></Show>
       <Show when={sent() === 'failed'}><p class="smallscreennote" role="status">{t('d.web.small.copyBy')} <code class="smallscreenurl">{url()}</code></p></Show>

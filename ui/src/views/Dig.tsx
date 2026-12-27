@@ -127,10 +127,10 @@ function KitPane() {
   return (
     <div class="dig-pane" data-dig-kit>
       <div class="dig-bar">
-        <select class="sel" value={DIG.kitStyle} aria-label={t('d.dig.style')} onChange={e => setDig({ kitStyle: e.currentTarget.value })} data-dig-style>
+        <select title={t('u.styleKind')} class="sel" value={DIG.kitStyle} aria-label={t('d.dig.style')} onChange={e => setDig({ kitStyle: e.currentTarget.value })} data-dig-style>
           <For each={DIG.styles.length ? DIG.styles : [DIG.kitStyle]}>{s => <option value={s}>{s}</option>}</For>
         </select>
-        <select class="sel" value={String(DIG.kitSize)} aria-label={t('d.dig.slots')} onChange={e => setDig({ kitSize: Number(e.currentTarget.value) })}>
+        <select title={t('u.howMany')} class="sel" value={String(DIG.kitSize)} aria-label={t('d.dig.slots')} onChange={e => setDig({ kitSize: Number(e.currentTarget.value) })}>
           <For each={[8, 12, 16]}>{n => <option value={String(n)}>{t('d.dig.slotsN', { n })}</option>}</For>
         </select>
         <button class="smallbtn" title={t('d.dig.sendTip')} disabled={!DIG.kit.some(s => s.sound)} onClick={() => void addToRack(DIG.kit.flatMap(s => (s.sound ? [s.sound.path] : [])))} data-dig-send>{t('d.dig.send')}</button>
@@ -142,9 +142,9 @@ function KitPane() {
               <div class="dig-tile-hd">
                 <i class="neb-dot" style={{ background: digColor(s.role) }} />
                 <span class="ell">{s.name}</span>
-                <button class={['dig-lock', { on: s.locked }]} aria-pressed={s.locked ? 'true' : 'false'} title={s.locked ? t('d.dig.unlock') : t('d.dig.lock')} onClick={() => toggleKitLock(s.lane)} data-dig-lock={s.lane}>{s.locked ? '■' : '□'}</button>
+                <button class={['dig-lock', { on: s.locked }]} aria-pressed={s.locked ? 'true' : 'false'} title={(s.locked ? t('d.dig.unlock') : t('d.dig.lock')) + '\n' + t('u.lockOne')} onClick={() => toggleKitLock(s.lane)} data-dig-lock={s.lane}>{s.locked ? '■' : '□'}</button>
               </div>
-              <button class="dig-tile-name ell" disabled={!s.sound} onClick={() => s.sound && void digAudition(s.sound.path)}>{s.sound?.name ?? t('d.dig.empty')}</button>
+              <button title={t('u.digSound')} class="dig-tile-name ell" disabled={!s.sound} onClick={() => s.sound && void digAudition(s.sound.path)}>{s.sound?.name ?? t('d.dig.empty')}</button>
               <div class="dig-swap">
                 <button class="smallbtn" disabled={!s.sound} title={t('d.dig.swapTip')} onClick={() => void digSwap(s.lane, -1)} aria-label={t('d.dig.swapPrev')}>‹</button>
                 <button class="smallbtn" disabled={!s.sound} title={t('d.dig.swapTip')} onClick={() => void digSwap(s.lane, 1)} aria-label={t('d.dig.swapNext')} data-dig-swap={s.lane}>›</button>
@@ -161,13 +161,13 @@ function StackPane() {
   return (
     <div class="dig-pane" data-dig-stack>
       <div class="dig-bar">
-        <select class="sel" value={DIG.stackGenre} aria-label={t('d.dig.genre')} onChange={e => setDig({ stackGenre: e.currentTarget.value })}>
+        <select title={t('u.styleKind')} class="sel" value={DIG.stackGenre} aria-label={t('d.dig.genre')} onChange={e => setDig({ stackGenre: e.currentTarget.value })}>
           <For each={DIG.genres.length ? DIG.genres : [DIG.stackGenre]}>{s => <option value={s}>{s}</option>}</For>
         </select>
-        <select class="sel" value={String(DIG.stackSize)} aria-label={t('d.dig.layers')} onChange={e => setDig({ stackSize: Number(e.currentTarget.value) })}>
+        <select title={t('u.howMany')} class="sel" value={String(DIG.stackSize)} aria-label={t('d.dig.layers')} onChange={e => setDig({ stackSize: Number(e.currentTarget.value) })}>
           <For each={[2, 3, 4, 5, 6]}>{n => <option value={String(n)}>{t('d.dig.layersN', { n })}</option>}</For>
         </select>
-        <button class="smallbtn" disabled={!DIG.stack.some(l => l.sound)} onClick={() => void addToRack(DIG.stack.flatMap(l => (l.sound ? [l.sound.path] : [])))}>{t('d.dig.send')}</button>
+        <button title={t('u.putInSong')} class="smallbtn" disabled={!DIG.stack.some(l => l.sound)} onClick={() => void addToRack(DIG.stack.flatMap(l => (l.sound ? [l.sound.path] : [])))}>{t('d.dig.send')}</button>
       </div>
       <div class="dig-shelf">
         <For each={DIG.stack}>
@@ -176,9 +176,9 @@ function StackPane() {
               <div class="dig-tile-hd">
                 <i class="neb-dot" style={{ background: digColor(l.role) }} />
                 <span class="ell">{ROLE_NAME[l.role]}</span>
-                <button class={['dig-lock', { on: DIG.stackLocks.includes(i()) }]} aria-pressed={DIG.stackLocks.includes(i()) ? 'true' : 'false'} title={t('d.dig.lock')} onClick={() => toggleStackLock(i())}>{DIG.stackLocks.includes(i()) ? '■' : '□'}</button>
+                <button class={['dig-lock', { on: DIG.stackLocks.includes(i()) }]} aria-pressed={DIG.stackLocks.includes(i()) ? 'true' : 'false'} title={t('d.dig.lock') + '\n' + t('u.lockOne')} onClick={() => toggleStackLock(i())}>{DIG.stackLocks.includes(i()) ? '■' : '□'}</button>
               </div>
-              <button class="dig-tile-name ell" disabled={!l.sound} onClick={() => l.sound && void digAudition(l.sound.path)}>{l.sound?.name ?? t('d.dig.empty')}</button>
+              <button title={t('u.digSound')} class="dig-tile-name ell" disabled={!l.sound} onClick={() => l.sound && void digAudition(l.sound.path)}>{l.sound?.name ?? t('d.dig.empty')}</button>
               <span class="neb-src mono">{l.sound?.badge ?? ''}</span>
             </div>
           )}
@@ -196,7 +196,7 @@ function HumPane() {
   return (
     <div class="dig-pane" data-dig-hum>
       <div class="dig-bar">
-        <button class="smallbtn primary" onClick={() => void pick()} data-dig-hum-pick>{t('d.dig.humPick')}</button>
+        <button class="smallbtn primary" onClick={() => void pick()} data-dig-hum-pick title={t('u.humPick')}>{t('d.dig.humPick')}</button>
         <span class="dig-note">{t('d.dig.humHint')}</span>
       </div>
       <Show when={DIG.hum}>
@@ -222,7 +222,7 @@ function MakePane() {
   return (
     <div class="dig-pane" data-dig-make>
       <div class="dig-bar">
-        <select class="sel" value={role()} aria-label={t('d.dig.role')} onChange={e => setRole(e.currentTarget.value as DigRole)} data-dig-make-role>
+        <select title={t('u.styleKind')} class="sel" value={role()} aria-label={t('d.dig.role')} onChange={e => setRole(e.currentTarget.value as DigRole)} data-dig-make-role>
           <For each={DIG_ROLES.filter(r => r !== 'drums' && r !== 'vocal')}>{r => <option value={r}>{ROLE_NAME[r]}</option>}</For>
         </select>
         <button class="smallbtn primary" title={t('d.dig.makeTip')} onClick={() => void digMake(role(), Math.floor(Math.random() * 1000))} data-dig-make-go>{t('d.dig.make')}</button>
@@ -237,7 +237,7 @@ function LayerPane() {
   return (
     <div class="dig-pane" data-dig-layer-pane>
       <Show when={DIG.sel} fallback={<p class="dig-note">{t('d.dig.layerHint')}</p>}>
-        <div class="dig-bar"><button class="smallbtn" onClick={() => DIG.sel && void digLayer(DIG.sel)}>{t('d.dig.layerFind')}</button></div>
+        <div class="dig-bar"><button title={t('u.layerFind')} class="smallbtn" onClick={() => DIG.sel && void digLayer(DIG.sel)}>{t('d.dig.layerFind')}</button></div>
       </Show>
       <List items={DIG.partners} extra={s => s.adds && t(`d.dig.adds.${s.adds}` as 'd.dig.adds.body')} />
     </div>
@@ -267,11 +267,11 @@ export function Dig() {
                 <span id="dig-title" class="stems-title">{t('d.dig.title')}</span>
                 <span class="stems-sub">{t('d.dig.sub')}</span>
               </div>
-              <button class="stems-x" onClick={closeDig} title={t('d.dig.close')} aria-label={t('d.dig.close')}>×</button>
+              <button class="stems-x" onClick={closeDig} title={t('d.dig.close') + '\n' + t('u.close')} aria-label={t('d.dig.close')}>×</button>
             </div>
             <div class="neb-roles" role="tablist">
               <For each={DIG_MODES}>
-                {m => <button role="tab" aria-selected={DIG.mode === m ? 'true' : 'false'} class={['pstore-kind', { on: DIG.mode === m }]} onClick={() => setDigMode(m)} data-dig-mode={m}>{MODE_NAME[m]}</button>}
+                {m => <button title={t('u.modePick')} role="tab" aria-selected={DIG.mode === m ? 'true' : 'false'} class={['pstore-kind', { on: DIG.mode === m }]} onClick={() => setDigMode(m)} data-dig-mode={m}>{MODE_NAME[m]}</button>}
               </For>
               <span class="neb-count mono" data-dig-count>{t('d.dig.count', { n: items().length, total: DIG.total })}</span>
             </div>
@@ -302,7 +302,7 @@ export function Dig() {
             </div>
             <div class="pstore-act neb-foot">
               <span class={['neb-status', 'ell', { err: !!DIG.error }]} role="status" aria-live="polite" data-dig-status>{DIG.error ?? (DIG.busy ? t('d.dig.busy') : DIG.playing ? t('d.dig.playing') : t('d.dig.idle'))}</span>
-              <button class="smallbtn" disabled={!DIG.playing} onClick={() => void digStop()} data-dig-stop>{t('d.dig.stop')}</button>
+              <button title={t('u.stopListen')} class="smallbtn" disabled={!DIG.playing} onClick={() => void digStop()} data-dig-stop>{t('d.dig.stop')}</button>
               <button class="smallbtn primary" disabled={!DIG.sel} title={t('d.dig.addTip')} onClick={() => DIG.sel && void addToRack([DIG.sel])} data-dig-add>{t('d.dig.add')}</button>
             </div>
           </div>

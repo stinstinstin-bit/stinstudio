@@ -82,7 +82,7 @@ export function MusicDialog() {
           style={{ width: U.musicWin?.clipId != null ? 'min(780px, 94vw)' : 'min(520px, 92vw)' }} onPointerDown={e => e.stopPropagation()} data-music-dialog>
           <div class="hd">
             <span>{t(U.musicWin?.clipId != null ? 'd.music.titleClip' : 'd.music.title', { name: srcName() })}</span>
-            <button aria-label={t('d.upd.btn.close')} onClick={A.closeMusicAnalysis}>×</button>
+            <button title={t('u.close')} aria-label={t('d.upd.btn.close')} onClick={A.closeMusicAnalysis}>×</button>
           </div>
           <Show when={loading()}>
             <div class="row" style={{ gap: '10px', padding: '24px 0', 'justify-content': 'center', color: 'var(--fg3)' }}>
@@ -114,7 +114,7 @@ export function MusicDialog() {
                               const tag = () => (c.bpm === tp().bpm ? t('d.music.main') : c.bpm < tp().bpm ? t('d.music.half') : t('d.music.double'));
                               const on = () => selBpm() === c.bpm;
                               return (
-                                <button class={['mres-cand', { on: on(), main: c.bpm === tp().bpm }]} role="radio" aria-checked={on() ? 'true' : 'false'}
+                                <button title={t('u.musicGuess')} class={['mres-cand', { on: on(), main: c.bpm === tp().bpm }]} role="radio" aria-checked={on() ? 'true' : 'false'}
                                   onClick={() => setSelBpm(c.bpm)}>
                                   <span class="mres-big mono">{fmtBpm(c.bpm)}</span>
                                   <span class="mres-tag">{tag()}</span>
@@ -160,7 +160,7 @@ export function MusicDialog() {
                             {(c, i) => {
                               const on = () => selKey()?.root === c.root && selKey()?.minor === c.minor;
                               return (
-                                <button class={['mres-cand', 'key', { on: on(), main: i() === 0 }]} role="radio" aria-checked={on() ? 'true' : 'false'}
+                                <button title={t('u.musicGuess')} class={['mres-cand', 'key', { on: on(), main: i() === 0 }]} role="radio" aria-checked={on() ? 'true' : 'false'}
                                   onClick={() => setSelKey(c)}>
                                   <span class="mres-big">{keyLabel(c.root, c.minor)}</span>
                                   <span class="mres-tag">{i() === 0 ? t('d.music.main') : t('d.music.alt', { n: i() + 1 })}</span>
@@ -188,7 +188,7 @@ export function MusicDialog() {
                         </div>
 
                         <div class="mres-act">
-                          <button class={['smallbtn', { primary: U.musicWin?.fxId == null }]} disabled={!selKey()}
+                          <button title={t('u.setKey')} class={['smallbtn', { primary: U.musicWin?.fxId == null }]} disabled={!selKey()}
                             onClick={() => { const sk = selKey(); if (sk) A.setProjectKey(sk.root, sk.minor); }}>
                             {t('d.music.setproject', { key: selKey() ? keyLabel(selKey()!.root, selKey()!.minor) : '' })}
                           </button>
@@ -197,13 +197,13 @@ export function MusicDialog() {
                         <Show when={tuneCount() > 0}>
                           <div class="mres-act">
                             <Show when={U.musicWin?.fxId != null}>
-                              <button class="smallbtn primary" disabled={!selKey()}
+                              <button title={t('u.setKey')} class="smallbtn primary" disabled={!selKey()}
                                 onClick={() => { const sk = selKey(); if (sk) A.applyKeyToTune(sk.root, sk.minor, U.musicWin!.fxId); }}>
                                 {t('d.music.setthis', { key: selKey() ? keyLabel(selKey()!.root, selKey()!.minor) : '' })}
                               </button>
                             </Show>
                             <Show when={U.musicWin?.fxId == null || tuneCount() > 1}>
-                              <button class={['smallbtn', { primary: U.musicWin?.fxId == null }]} disabled={!selKey()}
+                              <button title={t('u.setKey')} class={['smallbtn', { primary: U.musicWin?.fxId == null }]} disabled={!selKey()}
                                 onClick={() => { const sk = selKey(); if (sk) A.applyKeyToTune(sk.root, sk.minor, 'all'); }}>
                                 {t('d.music.setall', { n: tuneCount() })}
                               </button>

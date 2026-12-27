@@ -92,11 +92,11 @@ export function SynthBrowser(props: {
         <span class="fxp-search">
           <Icon d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z M21 21l-5.2-5.2" size={14} />
           <input ref={input} placeholder={t('b.sp.searchPresets')} title={t('b.sp.searchPresetsTip')} aria-label={t('b.sp.searchPresetsTip')} value={q()} onInput={e => setQ(e.currentTarget.value)} spellcheck="false" />
-          <Show when={q()}><button class="fxp-clear" title={t('c.picker.clear')} onClick={() => { setQ(''); input.focus(); }}>×</button></Show>
+          <Show when={q()}><button class="fxp-clear" title={t('c.picker.clear') + '\n' + t('u.clear')} onClick={() => { setQ(''); input.focus(); }}>×</button></Show>
         </span>
         <Show when={!props.embedded}>
           <span class="synb-keys"><kbd>↑↓</kbd> {t('b.sp.kStep')} <kbd>Enter</kbd> {t('b.sp.kDone')}</span>
-          <button class="smallbtn" onClick={props.close}>{t('b.sp.done')}</button>
+          <button title={t('u.close')} class="smallbtn" onClick={props.close}>{t('b.sp.done')}</button>
         </Show>
       </div>
       <div class="synb-body">

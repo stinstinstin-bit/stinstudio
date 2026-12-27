@@ -326,11 +326,11 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
         <div class="fxp-hd">
           <span class="fxp-search">
             <Icon d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z M21 21l-5.2-5.2" size={14} />
-            <input ref={input} data-autofocus placeholder={tr('c.picker.search')} value={q()} onInput={e => setQ(e.currentTarget.value)} onKeyDown={onKey} spellcheck="false" aria-label={tr('c.picker.search')} />
-            <Show when={q()}><button class="fxp-clear" title={tr('c.picker.clear')} onClick={() => { setQ(''); input.focus(); }}>×</button></Show>
+            <input title={tr('u.search')} ref={input} data-autofocus placeholder={tr('c.picker.search')} value={q()} onInput={e => setQ(e.currentTarget.value)} onKeyDown={onKey} spellcheck="false" aria-label={tr('c.picker.search')} />
+            <Show when={q()}><button class="fxp-clear" title={tr('c.picker.clear') + '\n' + tr('u.clear')} onClick={() => { setQ(''); input.focus(); }}>×</button></Show>
           </span>
           <span class="fxp-dest">{tr('c.picker.to')} <b>{insName()}</b></span>
-          <button class="fxp-x" onClick={close} title={tr('c.fx.close')}>×</button>
+          <button class="fxp-x" onClick={close} title={tr('c.fx.close') + '\n' + tr('u.close')}>×</button>
         </div>
         <div class="fxp-body">
           <div class="fxp-main" ref={list}>
@@ -429,7 +429,7 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
                     <div class="fxp-plabel">{tr('c.picker.addWithPreset')}</div>
                     <For each={curPresets()}>
                       {(p, pi) => (
-                        <button class={['fxp-pi', { focus: presetFocus() === pi(), hit: presetFocus() < 0 && e().preset === pi() }]} onClick={() => add(e(), pi())} onPointerEnter={() => setPresetFocus(pi())} onPointerLeave={() => setPresetFocus(-1)}>
+                        <button title={tr('u.presetPick')} class={['fxp-pi', { focus: presetFocus() === pi(), hit: presetFocus() < 0 && e().preset === pi() }]} onClick={() => add(e(), pi())} onPointerEnter={() => setPresetFocus(pi())} onPointerLeave={() => setPresetFocus(-1)}>
                           <span class="ell">{p.name}</span>{pi() === 0 && <span class="fxp-def">{tr('c.picker.default')}</span>}
                         </button>
                       )}

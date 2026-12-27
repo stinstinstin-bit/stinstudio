@@ -74,11 +74,11 @@ function Panel(props: { cat: SynthCatalog; hc: HybridCatalog; c: Channel; toolba
     <div class="hyb-top face-prism" onDblClick={e => e.stopPropagation()}>
       <span class="hyb-plate" aria-hidden="true">Hybrid</span>
       <div class="syn-preset">
-        <button class="arrow" title={t('b.sp.prev')} onClick={() => pr.step(-1)}>‹</button>
+        <button class="arrow" title={t('b.sp.prev') + '\n' + t('u.presetPrev')} onClick={() => pr.step(-1)}>‹</button>
         <button class="name" title={t('b.hx.presetTip')} onClick={() => { setView('play'); queueMicrotask(() => document.querySelector<HTMLInputElement>('.hyb-browse .fxp-search input')?.focus()); }}>
           <span class="ell">{pr.presetName() ? tName(pr.presetName()!) : t('b.sp.custom')}</span>
         </button>
-        <button class="arrow" title={t('b.sp.next')} onClick={() => pr.step(1)}>›</button>
+        <button class="arrow" title={t('b.sp.next') + '\n' + t('u.presetNext')} onClick={() => pr.step(1)}>›</button>
         <button class="syn-init" title={t('b.hx.initTip')} onClick={pr.initPatch}>{t('b.sp.init')}</button>
       </div>
       <div class="hyb-views" role="tablist" aria-label={t('b.hx.viewTip')} title={t('b.hx.viewTip')}>
@@ -170,7 +170,7 @@ function MacroKnob(props: { ctx: Ctx; ch: () => HyCh; n: number }) {
       <K ctx={props.ctx} id={`macro${props.n}`} label={name()} color={C_MAC} size="lg"
         hint={(targets().length ? t('b.hx.macroTo', { list: targets().join(', ') }) : t('b.hx.macroFree')) + '\n' + t('b.hx.macroRename')} />
       <Show when={editing()}>
-        <input ref={el => { input = el; }} class="hyb-mname" maxlength={HYBRID_MACRO_MAX} value={name()} aria-label={t('b.hx.macroRenameUndo')} spellcheck={false}
+        <input title={t('u.nameField')} ref={el => { input = el; }} class="hyb-mname" maxlength={HYBRID_MACRO_MAX} value={name()} aria-label={t('b.hx.macroRenameUndo')} spellcheck={false}
           onKeyDown={e => {
             e.stopPropagation();
             if (e.key === 'Enter') { e.preventDefault(); rename(e.currentTarget.value); }
@@ -316,7 +316,7 @@ function SourcePicker(props: { ctx: Ctx; hc: HybridCatalog; play?: boolean }) {
       <Show when={expanded()} fallback={<LayerDisplay ctx={props.ctx} />}>
         <div class="hyb-tabs" role="tablist" aria-label={t('b.hx.src')}>
           <For each={tabs}>{([id, k]) => (
-            <button role="tab" aria-selected={tab() === id ? 'true' : 'false'} class={{ on: tab() === id, cur: kind() === id }} data-src-tab={id} onClick={() => setTab(id)}>
+            <button title={t('u.hybridSrc')} role="tab" aria-selected={tab() === id ? 'true' : 'false'} class={{ on: tab() === id, cur: kind() === id }} data-src-tab={id} onClick={() => setTab(id)}>
               {t(k as 'b.hx.src.inst')}
             </button>
           )}</For>
@@ -357,7 +357,7 @@ function SourcePicker(props: { ctx: Ctx; hc: HybridCatalog; play?: boolean }) {
           <Show when={tab() === 'own'}>
             <div class="hyb-own">
               <div class="hyb-own-act">
-                <button class="smallbtn" data-choose-file onClick={() => void hybridSampleFile(ch())}>{t('b.hx.src.choose')}</button>
+                <button title={t('u.hybridSrc')} class="smallbtn" data-choose-file onClick={() => void hybridSampleFile(ch())}>{t('b.hx.src.choose')}</button>
                 <span class="hyb-hint">{t('b.hx.src.drop')}</span>
               </div>
               <Show when={ownMissing()}>{m => <span class="hyb-warn">{t('b.hx.src.ownMissing', { why: m() })}</span>}</Show>
@@ -382,12 +382,12 @@ function SourcePicker(props: { ctx: Ctx; hc: HybridCatalog; play?: boolean }) {
           <Show when={busy() != null}><span>{t('b.hy.downloading', { pct: Math.round(busy()! * 100) })}</span></Show>
           <Show when={busy() == null && !i().installed}>
             <span class="hyb-warn">{t('b.hy.missing')}</span>
-            <button class="smallbtn" disabled={dl() != null} onClick={download}>{t('b.hy.download', { mb: Math.max(1, Math.round(i().bytes / 1e6)) })}</button>
+            <button title={t('u.download')} class="smallbtn" disabled={dl() != null} onClick={download}>{t('b.hy.download', { mb: Math.max(1, Math.round(i().bytes / 1e6)) })}</button>
           </Show>
           <Show when={busy() == null && i().installed && i().state === 'loading'}><span>{t('b.hy.loading')}</span></Show>
           <Show when={busy() == null && i().state === 'error'}>
             <span class="hyb-warn"><DemoMessage text={i().error ?? t('b.hy.failed')} /></span>
-            <button class="smallbtn" onClick={retry}>{t('b.kp.retry')}</button>
+            <button title={t('u.retry')} class="smallbtn" onClick={retry}>{t('b.kp.retry')}</button>
           </Show>
         </div>
       )}</Show>

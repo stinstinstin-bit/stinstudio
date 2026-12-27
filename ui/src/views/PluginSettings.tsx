@@ -68,22 +68,22 @@ export function PluginSettings() {
     <Show when={feedback()}><p class="note" role="status">{feedback()}</p></Show>
     <Show when={folders()} fallback={
       <Show when={error()} fallback={<span class="note">{t('d.set.loading')}</span>}>
-        <button class="smallbtn" onClick={load}>{t('d.ps.retry')}</button>
+        <button title={t('u.retry')} class="smallbtn" onClick={load}>{t('d.ps.retry')}</button>
       </Show>
     }>{f => <Show when={f().supported} fallback={<p class="note">{t('d.ps.unsupported')}</p>}>
       <div class="plugin-scan-actions">
         <label class="plugin-search"><Icon d="M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" size={15} />
-          <input type="search" aria-label={t('d.ps.search')} placeholder={t('d.ps.search')} value={query()} onInput={e => setQuery(e.currentTarget.value)} />
+          <input title={t('u.search')} type="search" aria-label={t('d.ps.search')} placeholder={t('d.ps.search')} value={query()} onInput={e => setQuery(e.currentTarget.value)} />
         </label>
-        <button class="smallbtn" aria-label={t('d.ps.find')} disabled={busy()} onClick={() => run(async () => { await requestPluginScan(true); })}>
+        <button title={t('u.pluginScan')} class="smallbtn" aria-label={t('d.ps.find')} disabled={busy()} onClick={() => run(async () => { await requestPluginScan(true); })}>
           <Icon d="M20 5v5h-5 M20 10a8 8 0 1 0-1 7" size={14} />{busy() ? t('d.set.scanning') : t('d.ps.find')}
         </button>
       </div>
       <details class="plugin-folders"><summary>{t('d.ps.folders')}</summary>
         <ul class="plugin-inventory"><For each={f().standard}>{path => <li>{path}</li>}</For>
-          <For each={f().custom}>{path => <li><span>{path}</span><button class="smallbtn" disabled={busy()} aria-label={t('d.ps.remove') + ': ' + path} onClick={() => edit(path)}>{t('d.ps.remove')}</button></li>}</For>
+          <For each={f().custom}>{path => <li><span>{path}</span><button title={t('u.pluginFolderRemove')} class="smallbtn" disabled={busy()} aria-label={t('d.ps.remove') + ': ' + path} onClick={() => edit(path)}>{t('d.ps.remove')}</button></li>}</For>
         </ul>
-        <button class="smallbtn" disabled={busy()} onClick={() => edit()}>{t('d.ps.add')}</button>
+        <button title={t('u.pluginFolder')} class="smallbtn" disabled={busy()} onClick={() => edit()}>{t('d.ps.add')}</button>
       </details>
       <Show when={pluginScan()}>{s => <>
         <For each={Object.entries(s().unavailable)}>{entry => <p class="note warn">{entry[0].toUpperCase()} · {entry[1]}</p>}</For>
@@ -99,7 +99,7 @@ export function PluginSettings() {
                   <small class="warn">{problem().reason ?? t('d.ps.blockedNoReason')}</small>
                   <small>{problem().path}</small>
                 </div>
-                <button class="smallbtn" disabled={busy()} aria-label={t('d.ps.retryNamed', { name: moduleName(problem().path) })}
+                <button title={t('u.retry')} class="smallbtn" disabled={busy()} aria-label={t('d.ps.retryNamed', { name: moduleName(problem().path) })}
                   onClick={() => void retry(problem())}>
                   {t(retrying() === problem() ? 'd.set.scanning' : 'd.ps.retry')}
                 </button>

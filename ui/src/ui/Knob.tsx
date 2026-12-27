@@ -115,7 +115,7 @@ export function Knob(p: KnobProps) {
   };
   return (
     <div class={['knob ' + (p.size ?? 'md'), { auto: !!p.automated?.(), ovr: !!p.overridden?.(), 'loc-pulse': !!p.locate?.() }]}
-      title={p.size === 'hd' ? (p.title ?? t('d.ui.knob.tip')) : undefined}
+      title={p.title ?? t('d.ui.knob.tip')}
       onPointerDown={e => { if (p.size === 'hd') down(e); }}
       onWheel={e => { if (p.size === 'hd') wheel(e); }}
       onContextMenu={e => { if (p.size === 'hd') knobContextMenu(e, p); }}>
