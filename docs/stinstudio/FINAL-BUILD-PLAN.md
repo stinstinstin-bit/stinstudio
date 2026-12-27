@@ -382,6 +382,26 @@ A rule for every screen, checked on January 2:
 - Defaults play what the hands do: every note free, takes stored dry, no automatic correction. Full controls are never locked away
   behind a beginner mode; "Advanced" opens in one click and stays open once opened.
 
+## Search first (Austin, 2026-12-27: "search first cuz a lot of these plugins exist already and are what im mentioning")
+
+Before writing any tool: 1. is it in the app already; 2. does a free, open one exist (code, model or whole plugin) whose license fits
+an AGPL app and lets songs be released; 3. only then write it. Note the find, its license and the choice here. When Austin describes
+something they saw online, find out which one it is and take it as the model. Downloads and new bundled parts need their yes.
+
+First thing after the reset, one search round for everything still to be built:
+
+| To build | Look for | Known so far |
+|---|---|---|
+| Notes from audio | bass, chords, melody | Basic Pitch, NeuralNote (both Apache-2.0) |
+| Drums to notes | kick, snare, hats from a stem | none found in one search |
+| Enhancer | open maximizers and one-knob enhancers | |
+| Takes, best parts | open comping and vocal alignment | |
+| Doubles lined up with the lead | open vocal alignment | |
+| Keyboard profiles | open MIDI maps for common keyboards and pads | Ardour's maps already used for two models |
+| Beat's key and tempo | better open detectors than ours, if any | |
+| Playing live | open looper and clip launch designs | |
+| Audio Units | an open AU host in Rust or C++ | |
+
 ## No waste (Austin, 2026-12-27)
 
 One worker per file; helpers only for work that shares no files, 3 at most, each with a finish line. Look in the code before building:
