@@ -1633,8 +1633,7 @@ pub(crate) fn build_graph(
         })
         .collect();
     hosted.retain(|id, _| {
-        p.find_fx(*id).is_some_and(|(_, f)| f.kind == FxKind::Plugin)
-            || p.channel(*id).is_some_and(|c| !c.frozen && c.plugin().is_some())
+        p.find_fx(*id).is_some_and(|(_, f)| f.kind == FxKind::Plugin) || p.channel(*id).is_some_and(|c| !c.frozen && c.plugin().is_some())
     });
     side.retain(|id| hosted.contains_key(id));
     let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted, p.bpm)).sum()).collect();
@@ -1669,14 +1668,11 @@ pub(crate) fn build_graph(
                 })
                 .collect();
             let sends = order.sends[k].iter().zip(&routes.sends[k]).map(|(&(t, g), &d)| SendRt::new(t, p.inserts[t].id, g, d)).collect();
-            InsertRt::new(id, gain, pan, width, on, fx, max_block).with_eq(eq).with_own_delay(routes.own[k]).with_delay(routes.master[k]).with_routing(
-                order.level[k],
-                k == 0 || m.master,
-                sends,
-                fed[k],
-                routes.input[k],
-                max_block,
-            )
+            InsertRt::new(id, gain, pan, width, on, fx, max_block)
+                .with_eq(eq)
+                .with_own_delay(routes.own[k])
+                .with_delay(routes.master[k])
+                .with_routing(order.level[k], k == 0 || m.master, sends, fed[k], routes.input[k], max_block)
         })
         .collect();
     let track_state = audible_tracks(p);
@@ -2515,6 +2511,25 @@ mod resonator_route_tests {
     }
 
     /// A bus that only moved to another index keeps its running effect (its Space tail).
+    #[test]
+    fn a_late_instrument_is_waited_for_where_its_clips_and_session_slots_play() {
+        let plugin = serde_json::json!({ "format": "vst3", "path": "/x.vst3", "cid": "1", "name": "X", "vendor": "" });
+        let mut p = Project::routed();
+        p.channels = vec![Channel::new(500, "X", "#4ea8c9", ChannelSrc::Plugin { plugin: serde_json::from_value(plugin).unwrap() })];
+        p.patterns = vec![pattern(600, vec![crate::model::Note::new(500, 0.0, 4.0, None)])];
+        p.clips = vec![pat_clip(700, 1, 600)];
+        p.stin.session.slots = vec![crate::model::SessionSlot { scene: 800, clip: pat_clip(701, 3, 600) }];
+        let k = |track: usize| p.inserts.iter().position(|m| m.id == p.tracks[track].insert).unwrap();
+        let hosted = HashMap::from([(500, 90)]);
+        let got = late_instruments(&p, &hosted);
+        assert_eq!(got.chans, vec![(500, 90)]);
+        let fed: Vec<usize> = (0..got.src.len()).filter(|&i| got.src[i] == 90).collect();
+        assert_eq!(fed, vec![0, k(1), k(3)]);
+        assert_eq!(playback_latency_with(&p, 48_000.0, &hosted), 90);
+        p.channels[0].frozen = true;
+        assert_eq!(late_instruments(&p, &hosted), LateInstruments::default(), "a frozen channel is unloaded");
+    }
+
     #[test]
     fn a_moved_bus_keeps_its_effect() {
         let old = [FxRoute { chan: 1, dest: Dest::Insert(5), bus_id: 77 }, FxRoute { chan: 1, dest: Dest::Track(2), bus_id: 12 }];

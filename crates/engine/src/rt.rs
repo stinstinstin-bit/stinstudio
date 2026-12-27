@@ -1006,11 +1006,7 @@ impl Graph {
         for e in self.late.iter_mut() {
             let Some((k, gain)) = e.to else { continue };
             let Some(ins) = self.inserts.get_mut(k) else { continue };
-            let wait = if self.mon_ins == Some(k) {
-                self.mon.0.buf.len().saturating_sub(live_latency(&ins.fx))
-            } else {
-                ins.own.delay()
-            };
+            let wait = if self.mon_ins == Some(k) { self.mon.0.buf.len().saturating_sub(live_latency(&ins.fx)) } else { ins.own.delay() };
             if e.line.runs(aligned) {
                 e.line.run(&mut e.l[..n], &mut e.r[..n], wait.saturating_sub(e.lat), aligned);
             }
