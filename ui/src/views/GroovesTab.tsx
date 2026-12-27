@@ -65,7 +65,7 @@ export function GroovesTab() {
         <div class="gvfields">{field('timing')}{field('velocity', -100)}{field('random')}</div>
       </>}</Show>
       <div class="plist">
-        <Show when={!pool().length}><div class="pstate">{t('b.gv.empty')}</div></Show>
+        <Show when={!pool().length}><div class="bempty">{t('b.gv.empty')}</div></Show>
         <For each={pool()} keyed={g => g.id}>{g => (
           <div class={['pitem gvitem', { on: use()?.groove === g().id }]} style={{ '--c': 'var(--amber)' }} role="button" tabindex={0} title={t('b.gv.rowTip')}
             aria-pressed={use()?.groove === g().id ? 'true' : 'false'}

@@ -6,11 +6,12 @@ shown in the app after an update and is published as the release notes (see
 
 ## Unreleased
 
+## 0.9.61 — 2026-12-26
+
 ### Added
 
 - **Racks and macros.** Select channels in the Channel Rack, right-click and make a rack: one note plays them all, with key and velocity zones for splits and layers, or make a drum rack with one pad per sound. Every rack has eight macro knobs. Right-click any knob or fader and choose Put on a macro, and one turn moves up to 16 of them together. Macros can be automated and linked to MIDI knobs. + Channel → Rack starts an empty one, and cloning a rack copies the channels in it.
 - **Plug in a controller and play.** Launchpad, Push, APC, Launchkey and MPK Mini mk3 come with a ready-made setup: open File → MIDI mappings and switch it on. Pads launch your Session clips and light up to show what plays, or play notes in the song's key and your drum rack; knobs and faders move the selected instrument, its rack's macros and the mixer. Anything you linked yourself still wins.
-- **Racks and macros.** Select channels in the Channel Rack, right-click and make a rack: one note plays them all, with key and velocity zones for splits and layers, or make a drum rack with one pad per sound. Every rack has eight macro knobs. Right-click any knob or fader and choose Put on a macro, and one turn moves up to 16 of them together. Macros can be automated and linked to MIDI knobs.
 - **Effect racks.** Put effects in a rack on the mixer and run up to eight chains side by side, each with its own volume and pan, then blend them. Drag effects between chains, and put any of their knobs on the rack's eight macros.
 - **Scale and Chord on every instrument.** In a channel's Functions, Scale keeps every note you play or draw in the song's key, and Chord turns one note into a whole chord, with presets from minor 7 to house stab. Add the arpeggiator and one key plays the chord note by note.
 - **Scale lock in the Piano roll.** Click the padlock beside the song's key and every note you draw, drag or stamp stays in it. Chords keep their shape in the key, and a right-click puts the notes you already have in the key.

@@ -33,6 +33,8 @@ export interface Tokens {
   onBand: string;
   /** a light-tinted accent fill strength multiplier (light needs a bit more) */
   tint: number;
+  /** Piano roll notes: how much of the channel's colour a full-velocity note shows (0..1), over which base */
+  noteSat: number; noteBase: string;
   /** playlist clips: body/header mixes of the clip colour with a base, ink for notes/waveforms */
   clipBase: string; clipBodyPct: number; clipHeadPct: number; clipHeadSelPct: number; clipHeadSelTo: string;
   clipInkTo: string; clipInkPct: number; clipText: string; clipTextSel: string; laneArm: string; gridShade: string;
@@ -49,6 +51,7 @@ export const DARK: Tokens = {
   grid: '#17191d', gridBar: '#30353e', gridBeat: '#21252b', laneAlt: '#1a1c21', rulerBg: '#1c1e23', rulerText: '#949da9', clipBody: '#12151a',
   shade: 'rgba(0,0,0,.55)',
   keyW: '#9aa1ad', keyB: '#1d2128', keyWText: '#1a1e24', keyBText: '#e6e9ee', onBand: '#0b1220', tint: 1,
+  noteSat: 1, noteBase: '#0f1115',
   clipBase: '#12151a', clipBodyPct: 18, clipHeadPct: 50, clipHeadSelPct: 75, clipHeadSelTo: '#ffffff',
   clipInkTo: '#ffffff', clipInkPct: 85, clipText: '#f4f6f9', clipTextSel: '#0b1220', laneArm: '#1d161c', gridShade: 'rgba(255,255,255,.035)',
 };
@@ -63,6 +66,7 @@ export const LIGHT: Tokens = {
   grid: '#f6f7f9', gridBar: '#cfd5dc', gridBeat: '#e3e7ec', laneAlt: '#eff1f4', rulerBg: '#eceff3', rulerText: '#5d6672', clipBody: '#ffffff',
   shade: 'rgba(255,255,255,.62)',
   keyW: '#eceff3', keyB: '#3a4049', keyWText: '#1a1e24', keyBText: '#eef1f4', onBand: '#0b1220', tint: 1.4,
+  noteSat: 1, noteBase: '#fbfcfd',
   clipBase: '#ffffff', clipBodyPct: 16, clipHeadPct: 62, clipHeadSelPct: 100, clipHeadSelTo: '#000000',
   clipInkTo: '#000000', clipInkPct: 78, clipText: '#0f1318', clipTextSel: '#ffffff', laneArm: '#f7eef1', gridShade: 'rgba(0,0,0,.045)',
 };
@@ -87,7 +91,7 @@ function darkTheme(id: string, name: string, h: number, s: number, accent: [stri
     line: L(17.6), line2: L(20.6), line3: L(21.8),
     fg: F(86), fgHi: F(96), fg2: F(74), fg3: F(64), fg4: F(53), fg5: F(40), fg6: F(32),
     blue: accent[0], blueHi: accent[1], green, amber, pan: DARK.pan, red, onBg: L(24),
-    viz: L(5.5), vizPanel: L(7.5), vizGrid: L(11), vizGrid2: L(15), vizAxis: L(19), vizLabel: F(32),
+    noteBase: L(5.5), viz: L(5.5), vizPanel: L(7.5), vizGrid: L(11), vizGrid2: L(15), vizAxis: L(19), vizLabel: F(32),
     grid: L(8.4), gridBar: L(17), gridBeat: L(12.5), laneAlt: L(9.5), rulerBg: L(9.8), rulerText: F(53), clipBody: L(7.5),
     keyB: L(15), clipBase: L(7.5), laneArm: hsl(330, 18, 8.5 + d),
   };
@@ -106,7 +110,7 @@ function lightTheme(id: string, name: string, h: number, s: number, accent: [str
     line: L(85), line2: L(80.5), line3: L(78),
     fg: F(19), fgHi: F(7), fg2: F(27), fg3: F(36), fg4: F(45), fg5: F(56), fg6: F(64),
     blue: accent[0], blueHi: accent[1], onBg: hsl(h, 40, 90),
-    viz: L(98.8), vizPanel: L(96.5), vizGrid: L(93.5), vizGrid2: L(89), vizAxis: L(81), grid: L(97), gridBar: L(83), gridBeat: L(91),
+    noteBase: L(98.8), viz: L(98.8), vizPanel: L(96.5), vizGrid: L(93.5), vizGrid2: L(89), vizAxis: L(81), grid: L(97), gridBar: L(83), gridBeat: L(91),
     laneAlt: L(94.5), rulerBg: L(93.5), clipBody: L(99.5), clipBase: L(99.5),
   };
   const css: Css = { '--sel-bg': hsl(h, 45, 90), '--sel-bg2': hsl(h, 40, 92), '--sel-ring': hsl(h, 45, 76), '--drag-bg': hsl(h, 45, 86), '--mixer-bg': L(91.5), '--dialog-bg': L(99.5), '--viz': t.viz };
@@ -127,6 +131,7 @@ const SLATE_T: Tokens = {
   grid: '#282c34', gridBar: '#525a69', gridBeat: '#3a404b', laneAlt: '#2d323b', rulerBg: '#2c313a', rulerText: '#a5adba', clipBody: '#20242a',
   shade: 'rgba(0,0,0,.45)',
   keyW: '#d5d9e0', keyB: '#2c313a', keyWText: '#15171c', keyBText: '#f6f8fb', onBand: '#15171c', tint: 1,
+  noteSat: 1, noteBase: '#1a1d22',
   clipBase: '#20242a', clipBodyPct: 22, clipHeadPct: 52, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
   clipInkTo: '#ffffff', clipInkPct: 85, clipText: '#f6f8fb', clipTextSel: '#15171c', laneArm: '#3a2c33', gridShade: 'rgba(255,255,255,.05)',
 };
@@ -150,7 +155,7 @@ function midDarkTheme(id: string, name: string, h: number, s: number, accent: [s
     line: L(34), line2: L(38.5), line3: L(43),
     fg: F(89), fgHi: F(98), fg2: F(83), fg3: F(76), fg4: F(68), fg5: F(60), fg6: F(51),
     blue: accent[0], blueHi: accent[1], green: '#6fcf98', amber: '#ebb35c', pan: '#b99cf7', red: '#f06b7a', onBg: hsl(218, 26, 38),
-    viz: L(15), vizPanel: L(18), vizGrid: L(23.5), vizGrid2: L(28), vizAxis: L(38.5), vizLabel: F(60),
+    noteBase: L(15), viz: L(15), vizPanel: L(18), vizGrid: L(23.5), vizGrid2: L(28), vizAxis: L(38.5), vizLabel: F(60),
     ink: F(98), pre: F(76), post: accent[1], playhead: '#ffffff', onFill: L(12.5),
     grid: L(20.5), gridBar: L(38), gridBeat: L(27), laneAlt: L(22), rulerBg: L(22), rulerText: F(68), clipBody: L(18),
     shade: 'rgba(0,0,0,.4)', keyW: F(87), keyB: L(22), keyWText: L(12.5), keyBText: F(98), onBand: L(12.5),
@@ -176,7 +181,7 @@ function midLightTheme(id: string, name: string, h: number, s: number, accent: [
     line: L(70), line2: L(66), line3: L(62),
     fg: F(14), fgHi: F(4), fg2: F(20), fg3: F(26), fg4: F(32), fg5: F(40), fg6: F(48),
     blue: accent[0], blueHi: accent[1], green: '#16784d', amber: '#8f5c08', pan: '#6a3fc4', red: '#b3243a', onBg: hsl(h, 30, 70),
-    viz: L(85), vizPanel: L(81.5), vizGrid: L(78.5), vizGrid2: L(73), vizAxis: L(64), vizLabel: F(40),
+    noteBase: L(85), viz: L(85), vizPanel: L(81.5), vizGrid: L(78.5), vizGrid2: L(73), vizAxis: L(64), vizLabel: F(40),
     ink: F(6), pre: F(32), post: accent[0], playhead: F(4), onFill: '#ffffff',
     grid: L(82), gridBar: L(63), gridBeat: L(73.5), laneAlt: L(79.5), rulerBg: L(78.5), rulerText: F(26), clipBody: L(88),
     shade: 'rgba(200,205,212,.6)', keyW: L(94), keyWText: F(10), tint: 1.5,
@@ -203,6 +208,7 @@ const SOFT: ThemeDef = (() => {
     viz: L(13), vizPanel: L(15.5), vizGrid: L(19.5), vizGrid2: L(23.5), vizAxis: L(31.5), vizLabel: F(55),
     ink: F(88), pre: F(66), playhead: F(91), grid: L(17), gridBar: L(29), gridBeat: L(22), laneAlt: L(18.2), rulerBg: L(18.5), rulerText: F(63), clipBody: L(15.5),
     keyW: F(70), keyB: L(18), keyBText: F(91),
+    noteSat: 0.7, noteBase: L(38),
     clipBase: L(16), clipBodyPct: 14, clipHeadPct: 36, clipHeadSelPct: 58, clipHeadSelTo: '#dfe3ea', clipInkTo: '#dfe3ea', clipInkPct: 62, clipText: F(91),
     laneArm: hsl(345, 9, 20), gridShade: 'rgba(255,255,255,.028)',
   });

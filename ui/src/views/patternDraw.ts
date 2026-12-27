@@ -673,7 +673,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       continue;
     }
     flushSel();
-    g.fillStyle = mix(o.ch.color, Math.round(45 + 55 * v), T.viz);
+    g.fillStyle = mix(o.ch.color, Math.round((45 + 55 * v) * T.noteSat), T.noteBase);
     g.beginPath(); rr(g, x, y + 0.5, w, G.rowH - 1, 2.5); g.fill();
     g.strokeStyle = unselStroke; g.lineWidth = 1;
     g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();

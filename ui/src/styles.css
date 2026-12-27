@@ -99,7 +99,7 @@ a { color: var(--blue); }
 .linkbtn { font: 500 11px var(--sans); letter-spacing: 0; color: var(--blue); cursor: pointer; background: none; border: 0; padding: 0; }
 .linkbtn:hover { color: var(--blue-hi); }
 .btabs { height: 30px; flex: none; display: flex; border-bottom: 1px solid var(--sep); background: var(--bg5); }
-.btabs > button { flex: 1 1 auto; min-width: 0; padding: 0 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: var(--fg4); font: 600 9.5px var(--sans); letter-spacing: 0; cursor: pointer; border-bottom: 2px solid transparent; }
+.btabs > button { flex: 1 1 auto; min-width: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: var(--fg4); font: 600 10px var(--sans); letter-spacing: -.015em; cursor: pointer; border-bottom: 2px solid transparent; }
 .btabs > button:hover { color: var(--fg2); }
 .btabs > button.on { color: var(--fg-hi); border-bottom-color: var(--blue); }
 /* patterns: coloured blocks (FL's picker panel), drag one onto the playlist */

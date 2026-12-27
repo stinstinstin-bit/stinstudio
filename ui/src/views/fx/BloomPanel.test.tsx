@@ -117,9 +117,8 @@ describe('BloomPanel', () => {
     const field = document.querySelector('[data-param="gspray"]') as HTMLElement;
     const before = (await engineFx()).params.gspray;
     fireEvent.keyDown(field, { key: 'ArrowUp' });
-    await tick();
-    const after = (await engineFx()).params.gspray;
-    expect(after).toBeGreaterThan(before);
+    // the commit is sent in the background: wait for it, not for a fixed moment
+    await vi.waitFor(async () => expect((await engineFx()).params.gspray).toBeGreaterThan(before));
   });
 
   it('a bloom with no params at all still renders, at the neutral macros', async () => {
