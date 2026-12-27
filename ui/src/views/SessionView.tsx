@@ -4,7 +4,6 @@
 // quantize point blinks. Every edit is an op (state/session.ts), so it undoes.
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
-import { createSignal } from '../lib/reactive';
 import { SESSION_TRACKS_MAX, type Id, type LaunchQuantize, type Scene } from '../api/types';
 import { t } from '../lib/i18n';
 import * as SV from '../state/session';
@@ -20,22 +19,9 @@ const QUANTIZE_LABEL = (q: LaunchQuantize): string => ({
   bar: t('d.ses.q.bar'), twoBars: t('d.ses.q.bars', { n: 2 }), fourBars: t('d.ses.q.bars', { n: 4 }),
 })[q];
 
-/** What the user last asked each track to do (a clip id, −1 = stop): drawn as queued while the engine says a change waits. */
-const [pending, setPending] = createSignal<ReadonlyMap<number, Id>>(new Map());
-const asked = (entries: [number, Id][]) => setPending(m => { const n = new Map(m); for (const [k, v] of entries) n.set(k, v); return n; });
-
 const tracks = () => S.project.tracks.slice(0, SESSION_TRACKS_MAX);
 const Triangle = () => <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor" /></svg>;
 const Square = () => <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7" fill="currentColor" /></svg>;
-
-function launchSlot(clipId: Id, track: number) { asked([[track, clipId]]); SV.launch(clipId); }
-function launchScene(id: Id) {
-  asked(tracks().map((_, i): [number, Id] => [i, SV.slotAt(i, id)?.clip.id ?? -1]));
-  SV.launchScene(id);
-}
-function stopTrack(i: number) { asked([[i, -1]]); SV.stopTrack(i); }
-function stopAll() { asked(tracks().map((_, i): [number, Id] => [i, -1])); SV.stopAll(); }
-function backToArrangement() { asked(tracks().map((_, i): [number, Id] => [i, -1])); SV.backToArrangement(); }
 
 function sceneMenu(e: MouseEvent, sc: Scene, i: number) {
   e.preventDefault();
@@ -90,7 +76,7 @@ function Slot(props: { track: number; scene: Scene }): JSX.Element {
       const color = () => (src() as { color?: string } | undefined)?.color ?? S.project.tracks[props.track]?.color ?? 'var(--fg5)';
       const st = () => SV.trackState(props.track);
       const playing = () => st().clip === s().clip.id;
-      const queued = () => st().queued && pending().get(props.track) === s().clip.id && !playing();
+      const queued = () => SV.isQueued(props.track, s().clip.id);
       // a pattern opens in the Piano roll, audio in the sample editor (its edits stay this slot's)
       const open = () => {
         const c = s().clip;
@@ -102,7 +88,7 @@ function Slot(props: { track: number; scene: Scene }): JSX.Element {
         <div class={['sesslot filled', { playing: playing(), queued: queued(), picked: SV.picked() === s().clip.id }]} style={{ '--c': color() }}
           data-clip={s().clip.id} title={name()} onPointerDown={e => slotDown(e, s().clip.id, name(), color())} onDblClick={open}>
           <button class="seslaunch" title={t('d.ses.launchTip')} aria-label={t('d.ses.launchTip')}
-            onPointerDown={e => e.stopPropagation()} onClick={() => launchSlot(s().clip.id, props.track)}><Triangle /></button>
+            onPointerDown={e => e.stopPropagation()} onClick={() => SV.launch(s().clip.id)}><Triangle /></button>
           <span class="sesname">{name()}</span>
         </div>
       );
@@ -120,9 +106,9 @@ export function SessionView(): JSX.Element {
           onChange={e => SV.setQuantize(e.currentTarget.value as LaunchQuantize)}>
           <For each={SV.QUANTIZE}>{q => <option value={q}>{QUANTIZE_LABEL(q)}</option>}</For>
         </select>
-        <button class="smallbtn" data-ses-stopall title={t('d.ses.stopAllTip')} onClick={stopAll}>{t('d.ses.stopAll')}</button>
+        <button class="smallbtn" data-ses-stopall title={t('d.ses.stopAllTip')} onClick={SV.stopAll}>{t('d.ses.stopAll')}</button>
         <button class={['smallbtn', { primary: SV.anyOverridden() }]} data-ses-back aria-pressed={SV.anyOverridden() ? 'true' : 'false'}
-          title={t('d.ses.backTip')} onClick={backToArrangement}>{t('d.ses.back')}</button>
+          title={t('d.ses.backTip')} onClick={SV.backToArrangement}>{t('d.ses.back')}</button>
         <div style={{ flex: 1 }} />
         <button class="smallbtn" data-ses-addscene onClick={() => SV.addScene()}>{t('d.ses.addScene')}</button>
         <button class="smallbtn" data-view-spring="playlist" title={t('d.ses.toPlaylistTip')} onClick={() => SV.toggleSessionView()}>{t('d.ses.toPlaylist')}</button>
@@ -137,14 +123,14 @@ export function SessionView(): JSX.Element {
             <For each={tracks()}>{(_, i) => <Slot track={i()} scene={sc} />}</For>
             <div class="sesscene" style={{ '--c': sc.color }} data-scene-row={sc.id} onContextMenu={e => sceneMenu(e, sc, si())}
               onDblClick={e => openRename(e.clientX, e.clientY, sc.name, v => SV.setScene(sc.id, { name: v }))}>
-              <button class="seslaunch" title={t('d.ses.launchSceneTip')} aria-label={t('d.ses.launchSceneTip')} onClick={() => launchScene(sc.id)}><Triangle /></button>
+              <button class="seslaunch" title={t('d.ses.launchSceneTip')} aria-label={t('d.ses.launchSceneTip')} onClick={() => SV.launchScene(sc.id)}><Triangle /></button>
               <span class="sesname">{sc.name}</span>
             </div>
           </>}</For>
           <For each={tracks()}>{(_, i) => (
             <div class="sesstop">
-              <button class={['sesstopbtn', { on: SV.trackState(i()).clip >= 0, queued: SV.trackState(i()).queued && pending().get(i()) === -1 }]}
-                title={t('d.ses.stopTip')} aria-label={t('d.ses.stopTip')} onClick={() => stopTrack(i())}><Square /></button>
+              <button class={['sesstopbtn', { on: SV.trackState(i()).clip >= 0, queued: SV.trackState(i()).queued && SV.pending().get(i()) === -1 }]}
+                title={t('d.ses.stopTip')} aria-label={t('d.ses.stopTip')} onClick={() => SV.stopTrack(i())}><Square /></button>
             </div>
           )}</For>
           <div class="sesstop" />

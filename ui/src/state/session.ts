@@ -21,6 +21,7 @@ export const quantize = (): LaunchQuantize => S.project.stin?.session?.quantize 
 /** The slot of track `track` in scene `scene`, if filled. */
 export const slotAt = (track: number, scene: Id) => slots().find(s => s.scene === scene && s.clip.track === track);
 
+import { trackState } from './sessionPlay';
 export { noteSession, trackState, anyOverridden, overridden } from './sessionPlay';
 
 // ---- the view
@@ -79,11 +80,39 @@ export function sessionKey(e: KeyboardEvent): boolean {
 // ---- launching (not edits)
 
 const fail = (e: unknown) => say(String(e instanceof Error ? e.message : e));
-export const launch = (clipId: Id) => void be().sessionLaunch(clipId).catch(fail);
-export const launchScene = (sceneId: Id) => void be().sessionLaunchScene(sceneId).catch(fail);
-export const stopTrack = (track: number) => void be().sessionStop(track).catch(fail);
-export const stopAll = () => void be().sessionStopAll().catch(fail);
-export const backToArrangement = () => void be().sessionBackToArrangement().catch(fail);
+/** What the user last asked each track to do (a clip id, −1 = stop): drawn as queued while the engine says a change waits. */
+const [pending, setPending] = createSignal<ReadonlyMap<number, Id>>(new Map());
+export { pending };
+const asked = (entries: [number, Id][]) => setPending(m => new Map([...m, ...entries]));
+const askedAll = (of: (track: number) => Id) =>
+  asked(S.project.tracks.slice(0, SESSION_TRACKS_MAX).map((_, i): [number, Id] => [i, of(i)]));
+/** The slot's clip is asked for and waits for its launch point. */
+export const isQueued = (track: number, clipId: Id) => {
+  const st = trackState(track);
+  return st.queued && st.clip !== clipId && pending().get(track) === clipId;
+};
+
+export function launch(clipId: Id) {
+  const s = slots().find(x => x.clip.id === clipId);
+  if (s) asked([[s.clip.track, clipId]]);
+  void be().sessionLaunch(clipId).catch(fail);
+}
+export function launchScene(sceneId: Id) {
+  askedAll(i => slotAt(i, sceneId)?.clip.id ?? -1);
+  void be().sessionLaunchScene(sceneId).catch(fail);
+}
+export function stopTrack(track: number) {
+  asked([[track, -1]]);
+  void be().sessionStop(track).catch(fail);
+}
+export function stopAll() {
+  askedAll(() => -1);
+  void be().sessionStopAll().catch(fail);
+}
+export function backToArrangement() {
+  askedAll(() => -1);
+  void be().sessionBackToArrangement().catch(fail);
+}
 
 // ---- editing (ops)
 

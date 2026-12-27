@@ -3049,6 +3049,8 @@ button.chip { color: var(--fg); }
 .mt-section { margin: 6px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
 .mt-section summary { cursor: pointer; font-weight: 600; padding: 5px 8px; }
 .mt-section summary span, .mt-binding small, .mt-status, .mt-hint { color: var(--fg3); }
+.ctl-title { display: block; padding: 5px 8px; }
+.ctl-text { padding: 0 8px 6px; line-height: 1.45; }
 .mt-controls { padding: 6px 8px; }
 .mt-controls label { display: grid; grid-template-columns: minmax(0, 130px) minmax(0, 1fr); align-items: center; gap: 8px; }
 .mt-port { min-width: 0; height: 24px; }

@@ -28,6 +28,7 @@ import { Icon, ICONS } from '../ui/icons';
 import { DialogBoundary, savesOrUndoes } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
 import { cancelTransportLearn } from '../state/midiTransport';
+import { ControllerSetups } from './ControllerSetups';
 import { MidiTransportMappings } from './MidiTransportMappings';
 
 const close = () => setU('midiMaps', false);
@@ -465,6 +466,7 @@ export function MidiMapsDialog() {
               <button class="stems-x" onClick={close} title={t('d.mm.close')} aria-label={t('d.mm.close')}>×</button>
             </div>
             <div class="mt-scroll">
+              <ControllerSetups />
               <MidiTransportMappings />
               <Show when={maps().length || globals().length} fallback={
                 <div class="mm-empty" data-mm-empty>{t('d.mm.empty')}</div>

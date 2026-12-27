@@ -1402,6 +1402,36 @@ export interface MidiTransportEvent {
   action: MidiTransportAction | null; token: number | null; device: MidiDevice; button: MidiTransportButton;
   shared: boolean; generation: number;
 }
+/** The controllers with a ready-made setup (crates/midi-in/src/surface.rs `Model`). */
+export type ControllerModel = 'launchpadMini3' | 'launchpadX' | 'launchpadPro3' | 'push1' | 'push2' | 'apcMini1' | 'apcMini2'
+  | 'apc40' | 'apc40Mk2' | 'launchkey3' | 'launchkey4' | 'launchkeyMini4' | 'mpkMini3';
+/** A known controller that is plugged in. `keyboard`: the port its keys play on; `ready`: its setup is on and running. */
+export interface ControllerInfo {
+  id: string; name: string; model: ControllerModel; keyboard: MidiDevice | null; on: boolean; ready: boolean; error: string | null;
+}
+/** What the player did (surface.rs `Input`). Row 0 is the top row of pads; fader and turn index 8 is the master. */
+export type ControllerInput =
+  | { kind: 'pad'; row: number; col: number; vel: number }
+  | { kind: 'key'; key: number; vel: number }
+  | { kind: 'scene' | 'stopTrack'; index: number }
+  | { kind: 'stopAll' | 'play' | 'stop' | 'record' | 'session' | 'notes' }
+  | { kind: 'nav'; dx: number; dy: number }
+  | { kind: 'octave' | 'channel'; by: number }
+  | { kind: 'fader' | 'knob'; index: number; value: number }
+  | { kind: 'turn'; index: number; by: number };
+export type ControllerLight = 'off' | 'clip' | 'playing' | 'queued' | 'root' | 'note' | 'drum';
+/** What a controller shows and plays (surface.rs `Frame`); pads row by row from the top left. */
+export interface ControllerFrame {
+  pads: ControllerLight[];
+  /** A pad with a note plays it at once, without the UI. */
+  notes: ({ ch: Id; key: number } | null)[];
+  /** The channel drum pads that send keys of their own play. */
+  drum: Id | null;
+  scenes: boolean[]; stops: boolean[];
+  play: boolean; record: boolean; notesMode: boolean;
+  /** Where the knobs stand, 0..127. */
+  knobs: number[];
+}
 /** Settings ▸ Outputs: the ports the system offers plus the saved clock set. */
 export interface MidiOutputs { devices: MidiDevice[]; clock: string[] }
 /** The last key event, for an activity light. `velocity` is what the instrument plays, 1..127 after
