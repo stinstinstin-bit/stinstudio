@@ -112,7 +112,7 @@ function melodic(p: PreviewPattern, chans: Map<Id, Channel>): Set<Id> {
 /** Row key of a note in the clip preview: >= 0 for drum channel id, < 0 (-1 - key) for melodic pitch. */
 const rowKeyInt = (n: Note, chans: Map<Id, Channel>, multi: Set<Id>) => (multi.has(n.ch) ? -1 - keyOf(n, chans.get(n.ch)) : n.ch);
 /** Zoom-independent note rectangles [beat, y, lenBeats, h] for one visible clip. */
-function patRects(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, len: number, h: number): Float32Array {
+function patRects(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, len: number, h: number, maxRow = 5): Float32Array {
   // notes past the pattern end are kept in the project but hidden (and silent); muted notes
   // stay in the Piano roll only: the clip shows what plays
   const maxStep = p.len * 4 - 1e-4;
@@ -137,7 +137,7 @@ function patRects(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, le
   let rIdx = 0;
   for (let i = 0; i < drums.length; i++) rows.set(drums[i], rIdx++);
   for (let i = 0; i < pitches.length; i++) rows.set(-1 - pitches[i], rIdx++);
-  const nr = Math.max(rows.size, 3), rh = Math.max(1.5, Math.min(5, (h - 6) / nr));
+  const nr = Math.max(rows.size, 3), rh = Math.max(1.5, Math.min(maxRow, (h - 6) / nr));
   const top = (h - nr * rh) / 2, boxH = Math.max(1, rh - 1);
   const k0 = Math.floor(offset / p.len) - 1, k1 = Math.ceil((offset + len) / p.len);
   const passFloats = visibleCount * 4;
@@ -525,8 +525,9 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   if (c.muted) g.globalAlpha = 0.38;
   const isAuto = c.kind === 'auto';
   const deleteLeft = isAuto && v.editable ? autoClipDeleteLeft(cw) : null;
-  const bodyFill = mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase);
-  const headFill = sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase);
+  const open = T.clipOpen && c.kind === 'pat';
+  const bodyFill = open ? rgba(color, sel ? 0.1 : 0) : mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase);
+  const headFill = open ? rgba(color, sel ? 0.5 : 0.2) : sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase);
   if (cw >= 8 && ch >= 18) {
     // Rounded fills + axis-aligned rect clip avoids Skia's expensive anti-aliased rounded-rect clip mask.
     g.fillStyle = bodyFill;
@@ -539,14 +540,15 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     g.fillStyle = bodyFill; g.fillRect(cx, cy, cw, ch);
     g.fillStyle = headFill; g.fillRect(cx, cy, cw, 15);
   }
-  const ink = mix(color, T.clipInkPct, T.clipInkTo);
+  const ink = open ? color : mix(color, T.clipInkPct, T.clipInkTo);
+  const textCol = sel && !open ? T.clipTextSel : T.clipText;
   const isAudio = c.kind === 'audio';
   const vis0 = Math.max(cx, vx0), vis1 = Math.min(cx + cw, vx1);
   if (cw > 14) {
     if (deleteLeft !== null) {
       g.save(); g.beginPath(); g.rect(cx, cy, deleteLeft - 1, 15); g.clip();
     }
-    g.fillStyle = sel ? T.clipTextSel : T.clipText;
+    g.fillStyle = textCol;
     let tx = cx + 5;
     if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; }
     if (c.group != null && cw > 24) tx = drawGroupMark(g, tx, cy);
@@ -568,7 +570,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
         g.font = MONO9;
         if (status) g.fillStyle = T.red;
         g.fillText(label, ax, cy + 11);
-        g.fillStyle = sel ? T.clipTextSel : T.clipText;
+        g.fillStyle = textCol;
         if (showGain) ax += g.measureText(label).width + 5;
       }
       // not selected: one quiet dot says "this clip is stretched, transposed or gained"; selecting it shows the numbers
@@ -586,7 +588,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   if (deleteLeft !== null) {
     const deleteRight = autoClipDeleteRight(cw);
     const mx = cx + deleteRight - AUTO_CLIP_DELETE_ICON_W / 2, my = cy + 7.5;
-    const text = sel ? T.clipTextSel : T.clipText;
+    const text = textCol;
     const hot = v.env?.clip === c.id && v.env.deleteHover;
     g.save();
     g.fillStyle = rgba(text, hot ? 0.2 : 0.12);
@@ -603,10 +605,10 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   } else if (!isAudio) {
     const pat = src as Pattern;
     const offset = mod(c.offset, pat.len), bw = v.bw;
-    const key = `${pat.id}|${offset}|${c.len}|${bh}`;
+    const key = `${pat.id}|${offset}|${c.len}|${bh}|${open}`;
     let r = lookups.previews.get(key);
     if (!r) {
-      r = patRects(pat, lookups.chans, offset, c.len, bh);
+      r = patRects(pat, lookups.chans, offset, c.len, bh, open ? 8 : 5);
       if (lookups.previews.size >= 600) lookups.previews.clear();
       lookups.previews.set(key, r);
     }
@@ -688,7 +690,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   }
   g.restore();
   // ring
-  g.strokeStyle = sel ? T.ink : mix(color, 55, T.clipBase);
+  g.strokeStyle = sel ? T.ink : open ? rgba(color, 0.28) : mix(color, 55, T.clipBase);
   g.lineWidth = 1;
   if (c.muted) g.globalAlpha = 0.38;
   g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, 3); g.stroke();

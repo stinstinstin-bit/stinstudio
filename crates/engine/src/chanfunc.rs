@@ -859,12 +859,16 @@ impl Live {
             if f.arp.mode != 0 && s.n > 0 {
                 let step = step_beats(f.arp.rate);
                 let b1 = beat + n as f64 * bps;
-                let next_grid = |b: f64| ((b / step - 1e-9).floor() + 1.0) * step;
+                // the first grid step at or after `b`, and the first one after it. The second must
+                // move on from a step it is given exactly, else the loop below never ends and the
+                // whole engine stops with it
+                let grid_from = |b: f64| (b / step - 1e-6).ceil() * step;
+                let grid_after = |b: f64| ((b / step + 1e-6).floor() + 1.0) * step;
                 if s.next.is_nan() {
                     s.next = beat;
                 } else if s.next < beat - 1e-9 || s.next > beat + step + 1e-9 {
                     // the clock jumped (a loop, a start, a stop): back in step with it
-                    s.next = if grid { next_grid(beat - 1e-9) } else { beat };
+                    s.next = if grid { grid_from(beat) } else { beat };
                 }
                 let gate_s = (f.arp.gate.clamp(0.05, 1.0) as f64 * step / bps / o.sr as f64) as f32;
                 while s.next < b1 {
@@ -942,7 +946,7 @@ impl Live {
                         }
                     }
                     s.step_i += 1;
-                    s.next = if grid { next_grid(s.next) } else { s.next + step };
+                    s.next = if grid { grid_after(s.next) } else { s.next + step };
                 }
             }
             // echoes due in this block

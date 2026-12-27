@@ -37,6 +37,8 @@ export interface Tokens {
   noteSat: number; noteBase: string;
   /** playlist clips: body/header mixes of the clip colour with a base, ink for notes/waveforms */
   clipBase: string; clipBodyPct: number; clipHeadPct: number; clipHeadSelPct: number; clipHeadSelTo: string;
+  /** a pattern clip has no block behind it: its notes lie on the grid in the clip's colour */
+  clipOpen: boolean;
   clipInkTo: string; clipInkPct: number; clipText: string; clipTextSel: string; laneArm: string; gridShade: string;
 }
 
@@ -52,7 +54,7 @@ export const DARK: Tokens = {
   shade: 'rgba(0,0,0,.55)',
   keyW: '#9aa1ad', keyB: '#1d2128', keyWText: '#1a1e24', keyBText: '#e6e9ee', onBand: '#0b1220', tint: 1,
   noteSat: 1, noteBase: '#0f1115',
-  clipBase: '#12151a', clipBodyPct: 18, clipHeadPct: 50, clipHeadSelPct: 75, clipHeadSelTo: '#ffffff',
+  clipOpen: false, clipBase: '#12151a', clipBodyPct: 18, clipHeadPct: 50, clipHeadSelPct: 75, clipHeadSelTo: '#ffffff',
   clipInkTo: '#ffffff', clipInkPct: 85, clipText: '#f4f6f9', clipTextSel: '#0b1220', laneArm: '#1d161c', gridShade: 'rgba(255,255,255,.035)',
 };
 
@@ -67,7 +69,7 @@ export const LIGHT: Tokens = {
   shade: 'rgba(255,255,255,.62)',
   keyW: '#eceff3', keyB: '#3a4049', keyWText: '#1a1e24', keyBText: '#eef1f4', onBand: '#0b1220', tint: 1.4,
   noteSat: 1, noteBase: '#fbfcfd',
-  clipBase: '#ffffff', clipBodyPct: 16, clipHeadPct: 62, clipHeadSelPct: 100, clipHeadSelTo: '#000000',
+  clipOpen: false, clipBase: '#ffffff', clipBodyPct: 16, clipHeadPct: 62, clipHeadSelPct: 100, clipHeadSelTo: '#000000',
   clipInkTo: '#000000', clipInkPct: 78, clipText: '#0f1318', clipTextSel: '#ffffff', laneArm: '#f7eef1', gridShade: 'rgba(0,0,0,.045)',
 };
 
@@ -132,7 +134,7 @@ const SLATE_T: Tokens = {
   shade: 'rgba(0,0,0,.45)',
   keyW: '#d5d9e0', keyB: '#2c313a', keyWText: '#15171c', keyBText: '#f6f8fb', onBand: '#15171c', tint: 1,
   noteSat: 1, noteBase: '#1a1d22',
-  clipBase: '#20242a', clipBodyPct: 22, clipHeadPct: 52, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
+  clipOpen: false, clipBase: '#20242a', clipBodyPct: 22, clipHeadPct: 52, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
   clipInkTo: '#ffffff', clipInkPct: 85, clipText: '#f6f8fb', clipTextSel: '#15171c', laneArm: '#3a2c33', gridShade: 'rgba(255,255,255,.05)',
 };
 const SLATE: ThemeDef = {
@@ -209,7 +211,8 @@ const SOFT: ThemeDef = (() => {
     ink: F(88), pre: F(66), playhead: F(91), grid: L(17), gridBar: L(29), gridBeat: L(22), laneAlt: L(18.2), rulerBg: L(18.5), rulerText: F(63), clipBody: L(15.5),
     keyW: F(70), keyB: L(18), keyBText: F(91),
     noteSat: 0.7, noteBase: L(38),
-    clipBase: L(16), clipBodyPct: 14, clipHeadPct: 36, clipHeadSelPct: 58, clipHeadSelTo: '#dfe3ea', clipInkTo: '#dfe3ea', clipInkPct: 62, clipText: F(91),
+    // a pattern's notes lie straight on the grid; audio is a solid block with a pale wave
+    clipOpen: true, clipBase: '#4d525b', clipBodyPct: 42, clipHeadPct: 62, clipHeadSelPct: 45, clipHeadSelTo: '#f1f3f6', clipInkTo: '#f3f5f8', clipInkPct: 22, clipText: '#f4f6f9',
     laneArm: hsl(345, 9, 20), gridShade: 'rgba(255,255,255,.028)',
   });
   Object.assign(d.css, {

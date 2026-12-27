@@ -474,6 +474,25 @@ fn live_arpeggio_steps_through_the_held_keys_from_the_first_key() {
     assert!(peak(&run_rt(&mut rt, secs(0.5)), 0.0, 0.5) < 1e-4, "the arpeggio stops with the keys");
 }
 
+/// Keys held under an arpeggio while the song plays: the steps follow the grid, on through the
+/// loop's end. The step after one exactly on the grid used to be that same step, and the audio
+/// thread never came back.
+#[test]
+fn a_live_arpeggio_keeps_stepping_while_the_song_plays() {
+    for rate in 0..RATE_BEATS.len() as u8 {
+        let (e, mut rt) = live(&format!("live-arp-play-{rate}"), arp(1, rate, 1, 0.5));
+        e.play(0.0);
+        run_rt(&mut rt, secs(0.3));
+        e.midi_event(on(60));
+        e.midi_event(on(67));
+        let x = run_rt(&mut rt, secs(9.0));
+        assert!(peak(&x, 0.0, 4.5) > 1e-3 && peak(&x, 4.5, 9.0) > 1e-3, "rate {rate}: the steps go on");
+        e.midi_event(off(60));
+        e.midi_event(off(67));
+        run_rt(&mut rt, secs(0.3));
+    }
+}
+
 #[test]
 fn live_echo_repeats_a_released_key() {
     let f = ChanFunc { echo: Echo { on: true, times: 2, rate: 5, fade: 0.5 }, ..ChanFunc::default() };

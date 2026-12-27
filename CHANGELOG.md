@@ -22,6 +22,8 @@ shown in the app after an update and is published as the release notes (see
 - **Resample and bounce.** Right-click Record to record what the app itself plays, from the master or the selected mixer track, as an audio take that lands on the beat. In the Session view, right-click a slot and choose Bounce to audio to get its loop, effects included, in the next empty slot below. The guide has a new page on the Session view.
 - **Late plugin instruments play in time.** An instrument plugin that reports a delay now lines up with every other channel, clip and effect, alone or inside a rack, while you play and in exports.
 - **Play Warp from the keyboard.** Turn on MIDI keys in Warp, pick a source, and notes choose its Time and Volume slots, live or from a pattern: Switch keeps the slot, While held plays it only while the key is down. Right-click a slot to give it your own name.
+- **Notes on the grid.** In the Soft look a pattern in the Playlist has no block behind it: its notes lie straight
+  on the grid in their own colour, at their full length. Audio clips are solid pastel blocks.
 - **Devices that look like Ableton's.** In the Soft look every built-in synth and effect is the same flat grey
   panel with thin knob rings and dark displays. The drawn faceplates are still there in the other themes.
 - **Easier on the eyes.** The app starts in a new Soft look: mid greys instead of near-black, off-white text and muted colors. The old look is still there as Graphite, with the Pink accent, in Settings.
@@ -29,6 +31,8 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
+- **The arpeggiator no longer stops the app.** Holding a key on a channel with the arpeggiator on while the song
+  played could freeze the sound until you force quit. The steps now follow the grid for as long as you hold.
 - **No more beats you didn't make.** A Pulse drum kit starts silent and plays only the notes you give it; its
   built-in groove waits for the Sequencer switch, or use Use as notes to put it in a pattern. New song in Style
   writes its drum beat as a pattern in the Playlist, where you can see and edit it. Saved songs play as before.
