@@ -354,7 +354,11 @@ export function starterPlan(p: Project, id: StarterId, seed: number, src: Starte
   // the playlist rows the lanes play on carry the lanes' names (the sketch's clips go there)
   laneNames(style).forEach((name, i) => {
     const tr = p.tracks[i];
-    if (tr && tr.name !== name) push({ op: 'putTrack', track: { ...plain(tr), name } });
+    if (tr && tr.name !== name) {
+      // a new song's own drum track: its sound left with the sketch, the track is an ordinary one now
+      const { instrument: _i, ...rest } = plain(tr);
+      push({ op: 'putTrack', track: { ...rest, name } });
+    }
   });
   push({ op: 'setBpm', bpm: style.bpm });
   push({ op: 'setKey', key: style.key, scale: style.scale });
