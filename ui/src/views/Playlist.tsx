@@ -15,6 +15,7 @@ import * as CA from '../state/comp';
 import { compById, LANE_H, takeRow, type TakeRow } from '../state/comp';
 import * as TS from '../state/timeSel';
 import { selectTime } from '../state/timeSel';
+import { pickBest } from '../state/bestParts';
 import { redoLineAt, redoPart, redoTarget } from '../state/redoLine';
 import * as TT from '../state/timelineTools';
 import { drawInto, Stroke } from '../lib/autoDraw';
@@ -2182,6 +2183,7 @@ export function Playlist() {
     openMenu(x, y, [
       { t: 'title', label: comp.name + ' · ' + CA.takesLabel(comp.takes.length) },
       { t: 'item', label: tl('d.redo.line'), title: tl('d.redo.tip'), act: () => void redoLineAt(c, p.beat) },
+      { t: 'item', label: tl('d.best.btn'), title: tl('d.best.tip'), disabled: comp.takes.length < 2, act: () => void pickBest(comp.id) },
       { t: 'item', label: tl('a.pl.compEditor'), kbd: tl('a.pl.dblClickName'), title: tl('a.pl.compEditorTip'), act: () => A.openEditor(c.id, takeAt(c, comp, toComp(c, p.beat))) },
       { t: 'item', label: open ? tl('a.pl.hideTakes') : tl('a.pl.showTakes'), kbd: tl('a.pl.dblClick'), act: () => CA.toggleTakes(c.track) },
       { t: 'item', label: tl('a.var.menu'), act: () => openVariation(c, p.beat) },

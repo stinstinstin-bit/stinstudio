@@ -263,6 +263,13 @@ async fn redo_spot(app: St<'_>, track: usize, a: f64, b: f64, lead: f64) -> R<()
     tauri::async_runtime::spawn_blocking(move || e.redo_spot(track, a, b, lead)).await.map_err(es)?.map_err(es)
 }
 
+/// Which take sang each line of a comp best.
+#[tauri::command]
+async fn rate_takes(app: St<'_>, comp_id: u64) -> R<Vec<wave_engine::take_rate::LineRating>> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.rate_takes(comp_id)).await.map_err(es)?.map_err(es)
+}
+
 /// Turns the chosen microphone up or down by `db` (the person asked for it after a level check).
 #[tauri::command]
 async fn mic_gain(app: St<'_>, db: f32) -> R<Option<f32>> {
@@ -305,6 +312,7 @@ async fn transport_set(
     rec_automation: Option<bool>,
     rec_auto_latch: Option<bool>,
     rec_source: Option<i64>,
+    balance: Option<f64>,
 ) -> R<wave_engine::TransportDto> {
     let e = app.engine.clone();
     let t = tauri::async_runtime::spawn_blocking(move || {
@@ -316,6 +324,9 @@ async fn transport_set(
         }
         if let Some(s) = rec_source {
             e.set_rec_source(s);
+        }
+        if let Some(b) = balance {
+            e.set_balance(b);
         }
         if let Some(q) = rec_quantize {
             e.set_rec_quantize(q);
@@ -3108,6 +3119,7 @@ pub fn run(project_arg: Option<&str>) {
             transport_play,
             redo_spot,
             mic_gain,
+            rate_takes,
             transport_stop,
             transport_silence,
             transport_set,

@@ -464,10 +464,10 @@ extend what exists; no twins. The path: drop in a beat, pick a sound, press reco
 - [x] A dropped beat sets the song's tempo and key, and the live tuning follows that key.
 - [x] Before the first take: a two-second level check that sets the gain and warns before it clips.
 - [x] Redo one line: select it, press record; it plays in from just before, records only that spot and drops out again.
-- [ ] Loop takes: each pass kept, the best parts suggested, every choice changeable by hand.
-- [ ] Double and Ad-lib buttons: a new lane under the lead with the matching sound, panned and leveled.
-- [ ] One "me / beat" balance for the headphones, with reverb and tuning heard live and never printed on the take.
-- [ ] Lyrics on screen while recording, the current line lit.
+- [x] Loop takes: each pass kept, the best parts suggested, every choice changeable by hand.
+- [x] Double and Ad-lib buttons: a new lane under the lead with the matching sound, panned and leveled.
+- [x] One "me / beat" balance for the headphones, with reverb and tuning heard live and never printed on the take.
+- [x] Lyrics on screen while recording, the current line lit.
 - [x] Limiter as strong to use as Fruity Limiter: the sound as a moving wave, ceiling and gain by dragging.
 
 ## FL Studio's plugins: all here, as good or better (Austin, 2026-12-27)
@@ -577,3 +577,7 @@ auto mix, Multiband on hard hits, the 808 slide's speed, Vertex's wave against t
   The Mac's keys: straight piano keys, Z and X for octaves, Tab as the pedal, a strip with No wrong notes. "Link" in the top bar:
   any command or knob on a key, one list. Checked with a simulated keyboard only. Still open from the list: a picture of the
   keyboard, links kept in a file, a knob that jumps to a value, pads that send notes as links, several keyboards at once.
+- 2026-12-27, night: Recording 2 built. With Record on, a strip over the transport: Beat / Me (what the singer hears, never what is
+  recorded or exported), level check, Double, Ad-lib, Pick the best parts (all the words, in tune, clean, strong, line by line; one
+  undo, every line changeable in the take lanes), Lyrics. The line of the bar stands large while recording. Tested with
+  made-up voices, not a real one: Austin judges whether the picked parts are the ones they would pick.

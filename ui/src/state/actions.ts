@@ -249,6 +249,13 @@ export async function setRecAutoLatch(on: boolean) {
   try { setTransport(await be().transportSet({ recAutoLatch: on })); saveRecFilter(); say(t(on ? 'd.act.recLatchOn' : 'd.act.recLatchOff')); }
   catch (e) { say(t('d.act.err', { err: String(e) })); }
 }
+const BALANCE_KEY = 'wave.singerBalance';
+/** The singer's own mix (−1 only the beat .. 1 only the voice), kept on this computer. */
+export async function setBalance(balance: number) {
+  setTransport({ balance });
+  try { localStorage.setItem(BALANCE_KEY, String(balance)); } catch { /* private window */ }
+  try { await be().transportSet({ balance }); } catch (e) { say(t('d.act.err', { err: String(e) })); }
+}
 const saveRecFilter = () => {
   const tr = S.transport;
   try { localStorage.setItem(REC_FILTER_KEY, JSON.stringify({ audio: tr.recAudio, notes: tr.recNotes, quantize: tr.recQuantize, automation: tr.recAutomation, latch: tr.recAutoLatch })); } catch { /* private window */ }
@@ -267,6 +274,9 @@ export async function setRecQuantize(beats: number) {
 }
 /** At start-up: the filter last chosen on this computer. */
 export async function restoreRecFilter() {
+  let bal = 0;
+  try { bal = Number(localStorage.getItem(BALANCE_KEY)) || 0; } catch { /* none */ }
+  if (bal >= -1 && bal <= 1 && bal !== 0) await setBalance(bal);
   let v: { audio?: unknown; notes?: unknown; quantize?: unknown; automation?: unknown; latch?: unknown } | null = null;
   try { v = JSON.parse(localStorage.getItem(REC_FILTER_KEY) ?? 'null'); } catch { /* none or unreadable */ }
   const au = typeof v?.automation === 'boolean' ? v.automation : S.transport.recAutomation;

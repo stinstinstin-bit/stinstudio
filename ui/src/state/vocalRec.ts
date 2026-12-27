@@ -69,7 +69,7 @@ function gritFx(sound: VocalSound, id: Id): Fx | null {
 }
 
 /** The whole chain: compressor, tuner, grit. */
-const chain = (sound: VocalSound): Fx[] =>
+export const chainOf = (sound: VocalSound): Fx[] =>
   [presetFx('fet', COMP_PRESET, allocId()), lyricFx(sound, allocId()), gritFx(sound, allocId())].filter(f => f != null);
 
 /** The grit an earlier sound put there, untouched since. */
@@ -106,7 +106,7 @@ export function vocalOps(sound: VocalSound): { ops: Op[]; name: string } {
   // the sound, in front of the effects already there
   if (ready) {
     const { insert, track } = ready;
-    if (!insert.fx.length) return { ops: chain(sound).map((fx, index) => ({ op: 'putFx', insertId: insert.id, fx, index })), name: track.name };
+    if (!insert.fx.length) return { ops: chainOf(sound).map((fx, index) => ({ op: 'putFx', insertId: insert.id, fx, index })), name: track.name };
     // each part of the sound replaces the one of the sound before it
     const old = insert.fx.find(f => f.type === 'lyric'), oldGrit = insert.fx.find(isGrit);
     const lyric = lyricFx(sound, old?.id ?? allocId()), grit = gritFx(sound, oldGrit?.id ?? allocId());
@@ -133,7 +133,7 @@ export function vocalOps(sound: VocalSound): { ops: Op[]; name: string } {
     name,
     ops: [
       { op: 'putInsert', insert },
-      ...chain(sound).map(fx => ({ op: 'putFx', insertId: insert.id, fx }) as Op),
+      ...chainOf(sound).map(fx => ({ op: 'putFx', insertId: insert.id, fx }) as Op),
       ...p.tracks.filter(x => x.arm && x.id !== track.id).map(x => ({ op: 'putTrack', track: { ...plain(x), arm: false } }) as Op),
       { op: 'putTrack', track: { ...track, name, color: COLOR, insert: insert.id, arm: true } },
     ],

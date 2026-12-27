@@ -667,6 +667,17 @@ export class MockBackend implements Backend {
     }, (clock.secondsAt(b) - clock.secondsAt(from) + 0.3) * 1000);
   }
   async micGain(db: number) { return db; }
+  /** The mock hears nothing: it takes the takes in turn, two bars each. */
+  async rateTakes(compId: Id) {
+    const c = this.p.comps?.find(x => x.id === compId); if (!c) throw new Error('those takes are gone');
+    if (c.takes.length < 2) return [];
+    const a = Math.min(...c.takes.map(t => t.start)), b = Math.max(...c.takes.map(t => t.start + t.len)), out = [];
+    for (let at = a, k = 0; at < b - 1e-6; at += 8, k++) {
+      const to = Math.min(b, at + 8), here = c.takes.filter(t => t.start <= at + 0.1 && t.start + t.len >= to - 0.1);
+      if (here.length) out.push({ from: at, to, best: here[k % here.length].id, scores: here.map(t => [t.id, 0.5] as [Id, number]) });
+    }
+    return out;
+  }
   async transportStop() {
     clearTimeout(this.spotEnd);
     this.interruptChordAudition();

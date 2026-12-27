@@ -181,6 +181,10 @@ pub struct TransportDto {
     /// app's own output after the fader of the insert with this id (0 = the master).
     #[serde(default = "rec_input")]
     pub rec_source: i64,
+    /// The singer's own mix while a microphone is heard or recorded, −1 (only the beat) .. 0 (as mixed) ..
+    /// 1 (only the voice): what is heard live, never what is recorded or exported.
+    #[serde(default)]
+    pub balance: f64,
 }
 
 /// [`TransportDto::rec_source`]: record the audio input.
@@ -933,6 +937,7 @@ impl Engine {
                     rec_automation: true,
                     rec_auto_latch: false,
                     rec_source: REC_INPUT,
+                    balance: 0.0,
                 },
                 live_fx: HashMap::new(),
                 off: HashSet::new(),
@@ -1251,7 +1256,7 @@ impl Engine {
                 }
             }
         }
-        let flags = Cmd::Flags { metro: c.transport.metro, monitor: c.transport.monitor };
+        let flags = Cmd::Flags { metro: c.transport.metro, monitor: c.transport.monitor, balance: c.transport.balance as f32 };
         let watch = watch_cmd(&c.watch);
         send(&mut c, flags);
         send(&mut c, watch);
@@ -1959,6 +1964,18 @@ impl Engine {
 
     /// Input quantize of recorded notes, in beats (0 = off; 1/4 = a step). A take running
     /// uses the value it ends with.
+    pub fn set_balance(&self, b: f64) -> TransportDto {
+        let mut c = self.core.lock();
+        if b.is_finite() {
+            c.transport.balance = b.clamp(-1.0, 1.0);
+        }
+        let f = Cmd::Flags { metro: c.transport.metro, monitor: c.transport.monitor, balance: c.transport.balance as f32 };
+        send(&mut c, f);
+        let t = c.transport.clone();
+        self.changed(c);
+        t
+    }
+
     pub fn set_rec_quantize(&self, grid: f64) -> TransportDto {
         let mut c = self.core.lock();
         if grid.is_finite() && (0.0..=4.0).contains(&grid) {
@@ -2084,7 +2101,7 @@ impl Engine {
             let grow = self.begin_pat_take(&mut c).unwrap_or(false);
             send(&mut c, Cmd::PatGrow(grow, gen));
         }
-        let f = Cmd::Flags { metro: c.transport.metro, monitor: c.transport.monitor };
+        let f = Cmd::Flags { metro: c.transport.metro, monitor: c.transport.monitor, balance: c.transport.balance as f32 };
         send(&mut c, f);
         let t = c.transport.clone();
         if punch_out {

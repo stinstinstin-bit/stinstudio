@@ -211,6 +211,21 @@ impl Engine {
         written
     }
 
+    /// Which take of comp `id` sang each line best ([`crate::take_rate`]). Takes seconds on long
+    /// takes: not for the audio or UI thread.
+    pub fn rate_takes(&self, id: Id) -> Result<Vec<crate::take_rate::LineRating>, EngineError> {
+        let (comp, origin, tempo, key, audio) = {
+            let c = self.core.lock();
+            let comp = c.project.comps.iter().find(|x| x.id == id).ok_or_else(|| EngineError::Msg("those takes are gone".into()))?.clone();
+            let clip = c.project.clips.iter().find(|x| x.kind == ClipKind::Comp && x.source == id);
+            let origin = clip.map_or(0.0, |x| x.start - x.offset);
+            let key = c.project.key.map(|k| (u32::from(k), crate::pitch::scale_mask(c.project.scale)));
+            let audio = comp_audio(&c.sources, std::slice::from_ref(&comp));
+            (comp, origin, c.project.tempo_map(), key, audio)
+        };
+        Ok(crate::take_rate::rate(&comp, origin, &tempo, key, &|s| audio.get(&s).cloned()))
+    }
+
     // ------------------------------------------------------------ live MIDI
 
     /// Sets what the MIDI keyboard plays. `target`: the channel (instrument) to play, `None` =

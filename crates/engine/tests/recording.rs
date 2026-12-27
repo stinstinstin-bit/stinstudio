@@ -687,3 +687,39 @@ fn a_redo_stopped_before_its_spot_changes_nothing() {
     assert_eq!((p.comps.len(), p.clips.len(), p.sources.len()), (before.comps.len(), before.clips.len(), before.sources.len()));
     assert!(e.redo_spot(0, 5.0, 5.0, 4.0).is_err(), "an empty spot is refused");
 }
+
+#[test]
+fn the_singers_balance_moves_the_beat_against_the_voice_only_while_a_microphone_is_heard() {
+    // the beat: the old take on track 0's insert; the voice: the input through track 1's
+    let (e, mut rt, _) = with_old_take("balance");
+    let mut p = e.project();
+    p.tracks[0].arm = false;
+    p.tracks[1].arm = true;
+    e.set_project(p, None, None).unwrap();
+    let mut level = |mic: f32, balance: f64, monitor: bool| {
+        e.set_transport(None, Some(false), Some(false), Some(monitor));
+        e.set_balance(balance);
+        e.play(2.0);
+        let (mut l, mut r) = (vec![0f32; BLOCK], vec![0f32; BLOCK]);
+        let inp = vec![mic; BLOCK];
+        for _ in 0..200 {
+            rt.process(&mut l, &mut r, Some((&inp, &inp)));
+        }
+        let v = l[BLOCK - 1];
+        let _ = e.stop();
+        v
+    };
+    let (beat, both) = (level(0.0, 0.0, true), level(0.1, 0.0, true));
+    assert!(beat > 0.05 && both > beat + 0.03, "{beat} {both}");
+    let voice = both - beat;
+    let near = |a: f32, b: f32| (a - b).abs() < 0.01;
+    assert!(near(level(0.1, 1.0, true), voice), "only the voice");
+    assert!(near(level(0.1, -1.0, true), beat), "only the beat");
+    assert!(near(level(0.1, 0.5, true), voice + beat * 0.25), "the beat steps back");
+    assert!(near(level(0.1, 1.0, false), beat), "no microphone heard: the mix as it is");
+    // and never in what is exported
+    e.set_transport(None, None, None, Some(true));
+    e.set_balance(1.0);
+    let y = e.render(2.0, 3.0, 0.0, SR).unwrap();
+    assert!(near(y[y.len() / 2], beat), "{} vs {beat}", y[y.len() / 2]);
+}

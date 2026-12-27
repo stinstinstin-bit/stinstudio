@@ -2322,6 +2322,8 @@ pub enum Cmd {
     Flags {
         metro: bool,
         monitor: bool,
+        /// See `TransportDto::balance`.
+        balance: f32,
     },
     Watch {
         ids: [Id; WATCH_SLOTS],
@@ -2535,6 +2537,10 @@ pub struct Rt {
     wrapped: Option<(f64, f64)>,
     metro: bool,
     monitor: bool,
+    /// The singer's own mix (`TransportDto::balance`).
+    balance: f32,
+    /// The level of the song and of the singer's insert as they are now (they glide).
+    balance_now: (f32, f32),
     watch: [Id; WATCH_SLOTS],
     watch_n: usize,
     taps: Taps,
@@ -2771,6 +2777,8 @@ impl Rt {
             run_start: 0.0,
             wrapped: None,
             metro: false,
+            balance: 0.0,
+            balance_now: (1.0, 1.0),
             monitor: false,
             watch: [u64::MAX; WATCH_SLOTS],
             watch_n: 0,
@@ -3427,9 +3435,10 @@ impl Rt {
                     self.stop_and_release_keys();
                 }
                 Cmd::Silence => self.silence(),
-                Cmd::Flags { metro, monitor } => {
+                Cmd::Flags { metro, monitor, balance } => {
                     self.metro = metro;
                     self.monitor = monitor;
+                    self.balance = balance;
                 }
                 Cmd::Watch { ids, n } => {
                     self.watch = ids;
@@ -5130,13 +5139,30 @@ impl Rt {
                     send_level(&mut g.inserts, lv, n, &mut self.tmp_l, &mut self.tmp_r);
                 }
             }
+            // the singer's own mix: with a microphone heard or recorded, the beat steps back from
+            // the voice or the other way round (at the ends, all the way)
+            let singer = g.monitor_track.filter(|_| input.is_some() && (self.monitor || self.rec)).and_then(|t| g.tracks.get(t)).map(|t| t.insert);
+            let lower = |b: f32| if b <= 0.0 { 1.0 } else { (1.0 - b) * (1.0 - b) };
+            let want = if singer.is_some_and(|k| k > 0) { (lower(self.balance), lower(-self.balance)) } else { (1.0, 1.0) };
+            let from = self.balance_now;
+            self.balance_now = want;
             let (head, tail) = g.inserts.split_at_mut(1);
             let master = &mut head[0];
-            for ins in tail.iter().filter(|i| !i.idle && i.to_master) {
+            for (k, ins) in tail.iter().enumerate().filter(|(_, i)| !i.idle && i.to_master) {
                 master.dirty = true;
-                for i in 0..n {
-                    master.l[i] += ins.l[i];
-                    master.r[i] += ins.r[i];
+                let (a, b) = if singer == Some(k + 1) { (from.1, want.1) } else { (from.0, want.0) };
+                if a == 1.0 && b == 1.0 {
+                    for i in 0..n {
+                        master.l[i] += ins.l[i];
+                        master.r[i] += ins.r[i];
+                    }
+                } else {
+                    let step = (b - a) / n.max(1) as f32;
+                    for i in 0..n {
+                        let v = a + step * (i + 1) as f32;
+                        master.l[i] += ins.l[i] * v;
+                        master.r[i] += ins.r[i] * v;
+                    }
                 }
             }
             process_insert(master, 0, n, &ctx, aligned, enabled, watch, &mut self.taps, &self.shared, &g.keys);

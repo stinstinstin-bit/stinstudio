@@ -2044,6 +2044,16 @@ select option { background: var(--bg4); color: var(--fg); }
 /* the computer's keys play notes: a strip over the transport's right end */
 .tband { position: relative; }
 .pianostrip { position: absolute; right: 12px; bottom: calc(100% + 6px); z-index: 30; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 2px 10px rgb(0 0 0 / .18); font: 500 12px var(--sans); white-space: nowrap; }
+.recstrip { position: absolute; left: 16px; bottom: calc(100% + 6px); z-index: 30; max-width: calc(100% - 32px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; font: 500 12px var(--sans); }
+/* both strips at once: the piano's above the singer's */
+.tband:has(.recstrip) .pianostrip { bottom: calc(100% + 50px); }
+.tband:has(.recwords) .pianostrip { display: none; }
+.recrow, .recwords { pointer-events: auto; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+.recrow { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px 0 12px; white-space: nowrap; }
+.recbal { display: flex; align-items: center; gap: 8px; margin-right: 6px; }
+.recbal input { width: 110px; accent-color: var(--accent); }
+.recwords { padding: 12px 18px; max-width: min(900px, 100%); color: var(--fg4); font: 400 18px/1.35 var(--sans); }
+.recwords .now { color: var(--fg-hi); font: 600 28px/1.25 var(--sans); }
 .pianostrip .on { color: var(--accent); font-weight: 600; }
 .pianostrip kbd { margin-left: 4px; font-size: 12px; opacity: .7; }
 

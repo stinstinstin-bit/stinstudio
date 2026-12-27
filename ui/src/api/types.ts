@@ -1274,7 +1274,11 @@ export interface TransportDto {
   recAutoLatch: boolean;
   /** Where recorded audio comes from: −1 = the audio input; else a resample, the output after the fader of the insert with this id (0 = the master). */
   recSource: number;
+  /** The singer's own mix while a microphone is heard or recorded: −1 only the beat, 0 as mixed, 1 only the voice. Live only: never recorded or exported. */
+  balance?: number;
 }
+/** Which take has a line best (engine `take_rate`): `from`..`to` in comp beats, `scores` 0..1 by take. */
+export interface LineRating { from: number; to: number; best: Id; scores: [Id, number][] }
 
 export interface StateDto {
   project: Project; revision: number; canUndo: boolean; canRedo: boolean;
