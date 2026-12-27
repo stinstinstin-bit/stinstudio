@@ -1,6 +1,7 @@
 // Parametric EQ display: analyser (pre grey, post accent, peak hold), the engine-exact response
 // per channel (solid = stereo bands, dashed = L/R/M/S paths), per-band fills, dynamic ranges with
 // the live gain animated from telemetry, and spectrum-peak picking for "grab a resonance".
+import { font } from '../../ui/theme';
 import type { EqBand, Fx, Placement } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { bandCurve, design, addDesign, eqCurve, FreqGrid, fx2x, handleDb, handleShown, hasGain, isCut, placeOf, usedPlacements, x2f } from '../../lib/eq';
@@ -240,11 +241,11 @@ export class EqViz implements Viz {
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
       if (b.on) { g.fillStyle = col; g.fill(); } else { g.fillStyle = T.viz; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); }
       if (i === sel) { g.strokeStyle = T.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + 2.5, 0, Math.PI * 2); g.stroke(); }
-      g.fillStyle = b.on ? T.onBand : col; g.font = '600 9px "Geist Mono Variable", monospace'; g.fillText(String(i + 1), x, y + 0.5);
+      g.fillStyle = b.on ? T.onBand : col; g.font = font('600 11px'); g.fillText(String(i + 1), x, y + 0.5);
       const pl = placeOf(b);
       if (pl !== 'stereo' || b.dynamic) {
         const tag = (pl !== 'stereo' ? PLACE_SHORT[pl] : '') + (b.dynamic ? 'D' : '');
-        g.font = '700 8px "Geist Mono Variable", monospace';
+        g.font = font('600 11px');
         const tw = g.measureText(tag).width + 5, bx = x + r - 1, by = y - r - 6;
         g.fillStyle = pl !== 'stereo' ? PLACE_COLOR[pl] : col; g.beginPath(); g.roundRect(bx, by, tw, 10, 2.5); g.fill();
         g.fillStyle = T.onBand; g.fillText(tag, bx + tw / 2, by + 5.5);

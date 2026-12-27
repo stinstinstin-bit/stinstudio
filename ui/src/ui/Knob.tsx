@@ -31,9 +31,10 @@ export interface KnobProps {
   overridden?: () => boolean;
   /** The MIDI mappings list is locating this very control: it rings for a moment (state/locate.ts). */
   locate?: () => boolean;
-  /** Arc colour (defaults to the accent). */
+  /** The section's color, for callers that share one description with their switches. The arc itself is always the
+   *  accent: there is one knob in the app. */
   color?: string;
-  /** Size tier: `lg` 56 px for an effect's one or two main controls, `md` 38 px standard, `sm` 26 px trims,
+  /** Size tier: `lg` 56 px for an effect's one or two main controls, `md` 42 px standard, `sm` 28 px trims,
    *  `hd` a 28 px dial with its label and value beside it, for window headers. */
   size?: KnobSize;
   /** Reserve a fixed number of monospaced value characters in a window header. */
@@ -42,10 +43,10 @@ export interface KnobProps {
 
 export type KnobSize = 'lg' | 'md' | 'sm' | 'hd';
 const DIM: Record<KnobSize, { s: number; stroke: number; cap: number; ptr: number }> = {
-  lg: { s: 56, stroke: 4, cap: 30, ptr: 10 },
-  md: { s: 38, stroke: 3, cap: 19, ptr: 7 },
-  sm: { s: 26, stroke: 2.5, cap: 12, ptr: 5 },
-  hd: { s: 28, stroke: 3, cap: 16, ptr: 7 },
+  lg: { s: 56, stroke: 2, cap: 36, ptr: 8 },
+  md: { s: 42, stroke: 2, cap: 26, ptr: 6 },
+  sm: { s: 28, stroke: 2, cap: 16, ptr: 4 },
+  hd: { s: 28, stroke: 2, cap: 16, ptr: 4 },
 };
 
 /**
@@ -103,10 +104,10 @@ export function Knob(p: KnobProps) {
         title={p.title ?? t('d.ui.knob.tip')}>
         <svg width={geo().s} height={geo().s} viewBox={`0 0 ${geo().s} ${geo().s}`} style={{ position: 'absolute', inset: 0 }}>
           <circle cx={geo().c} cy={geo().c} r={geo().r} fill="none" transform={`rotate(135 ${geo().c} ${geo().c})`} style={{ stroke: 'var(--knob-track)', 'stroke-width': d().stroke + 'px', 'stroke-linecap': 'round', 'stroke-dasharray': `${geo().L}px ${geo().C}px` }} />
-          <circle cx={geo().c} cy={geo().c} r={geo().r} fill="none" transform={`rotate(135 ${geo().c} ${geo().c})`} style={{ stroke: p.color ?? 'var(--blue)', 'stroke-width': d().stroke + 'px', 'stroke-linecap': 'round', 'stroke-dasharray': arc().dash, 'stroke-dashoffset': arc().off }} />
+          <circle cx={geo().c} cy={geo().c} r={geo().r} fill="none" transform={`rotate(135 ${geo().c} ${geo().c})`} style={{ stroke: 'var(--accent)', 'stroke-width': d().stroke + 'px', 'stroke-linecap': 'round', 'stroke-dasharray': arc().dash, 'stroke-dashoffset': arc().off }} />
         </svg>
         <div class="cap" style={{ left: (geo().s - d().cap) / 2 + 'px', top: (geo().s - d().cap) / 2 + 'px', width: d().cap + 'px', height: d().cap + 'px' }} />
-        <div class="ptr" style={{ left: geo().c - 1 + 'px', top: (geo().s - d().cap) / 2 + 'px', height: `var(--knob-ptr-len, ${d().ptr}px)`, 'transform-origin': `1px ${d().cap / 2}px`, transform: `rotate(${arc().angle}deg)` }} />
+        <div class="ptr" style={{ left: geo().c - 1 + 'px', top: (geo().s - d().cap) / 2 + 2 + 'px', height: d().ptr + 'px', 'transform-origin': `1px ${d().cap / 2 - 2}px`, transform: `rotate(${arc().angle}deg)` }} />
         <Show when={p.automated?.()}><span class="autodot" title={t('d.ui.knob.auto')} /></Show>
         <Show when={!p.automated?.() && p.overridden?.()}><span class="autodot ovr" title={t('d.ui.knob.autoOvr')} /></Show>
       </div>
@@ -119,7 +120,7 @@ export function Knob(p: KnobProps) {
 
 /** Compact knob for dense rows (mixer slots, window headers): the same gestures as `Knob`. */
 export function MiniKnob(p: { size?: number; t: () => number; key: string; title: string; color?: string; onStart: () => void; onChange: (t: number) => void; onEnd: () => void; onReset: () => void; onWheel: (t: number) => void; onMenu?: (x: number, y: number) => void; automated?: () => boolean; overridden?: () => boolean; locate?: () => boolean }) {
-  const s = p.size ?? 22, c = s / 2, stroke = s >= 26 ? 2.8 : 2.5, R = c - stroke / 2 - 1.75;
+  const s = p.size ?? 22, c = s / 2, stroke = s >= 26 ? 2 : 1.75, R = c - stroke / 2 - 0.5, cap = R - stroke / 2 - 2;
   const L = 2 * Math.PI * R * 0.75, C = 2 * Math.PI * R;
   const down = (e: PointerEvent) => knobDown(e, p);
   const wheel = (e: WheelEvent) => {
@@ -134,8 +135,9 @@ export function MiniKnob(p: { size?: number; t: () => number; key: string; title
       title={p.title} onPointerDown={down} onWheel={wheel} onContextMenu={e => knobContextMenu(e, p)} onClick={e => e.stopPropagation()}>
       <svg width={s} height={s} viewBox={`0 0 ${s} ${s}`}>
         <circle cx={c} cy={c} r={R} fill="none" transform={`rotate(135 ${c} ${c})`} style={{ stroke: 'var(--knob-track)', 'stroke-width': stroke + 'px', 'stroke-linecap': 'round', 'stroke-dasharray': `${L}px ${C}px` }} />
-        <circle cx={c} cy={c} r={R} fill="none" transform={`rotate(135 ${c} ${c})`} style={{ stroke: p.color ?? 'var(--blue)', 'stroke-width': stroke + 'px', 'stroke-linecap': 'round', 'stroke-dasharray': `${t() * L}px ${C}px` }} />
-        <line x1={c} y1={c} x2={c} y2={c - R + 2} style={{ stroke: 'var(--fg-hi)', 'stroke-width': (s >= 26 ? 1.8 : 1.6) + 'px', 'stroke-linecap': 'round' }} transform={`rotate(${-135 + t() * 270} ${c} ${c})`} />
+        <circle cx={c} cy={c} r={R} fill="none" transform={`rotate(135 ${c} ${c})`} style={{ stroke: 'var(--accent)', 'stroke-width': stroke + 'px', 'stroke-linecap': 'round', 'stroke-dasharray': `${t() * L}px ${C}px` }} />
+        <circle cx={c} cy={c} r={cap} style={{ fill: 'var(--knob-cap)' }} />
+        <line x1={c} y1={c - cap + 1.5} x2={c} y2={c - cap * 0.4} style={{ stroke: 'var(--knob-ptr)', 'stroke-width': (s >= 26 ? 2 : 1.6) + 'px', 'stroke-linecap': 'round' }} transform={`rotate(${-135 + t() * 270} ${c} ${c})`} />
       </svg>
     </span>
   );

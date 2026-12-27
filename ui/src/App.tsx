@@ -83,7 +83,8 @@ import { NotebookHost } from './views/Notebook';
 import { toggleNotebook } from './state/notebook';
 import { clonePattern, closeRack, closeRoll, nextEmptyPattern, patMode, pickPatternNum, rackFloating, rollFloating, stepPattern, toggleRack, toggleRoll } from './state/pattern';
 import { anyTucked, mixFloating, topFloating, win, type Floating } from './state/winOrder';
-import { Help, Toolbar, TOOLS } from './views/Toolbar';
+import { Help, barBelow, Toolbar, TransportBar, TOOLS } from './views/Toolbar';
+import { FirstStart } from './views/FirstStart';
 import { activeSurface, focusedEl, listenAll, onSurfaceRemoved, query } from './ui/surfaces';
 import { closeDetachedSurface } from './state/detach';
 import { OnSurface } from './ui/OnSurface';
@@ -496,6 +497,7 @@ export function App() {
           <WindowBoundary name={tl('c.mv.mixer')} class="mixview" close={leaveMixView}><MixView /></WindowBoundary>
         </Show>
       </div>
+      <Show when={barBelow()}><TransportBar /></Show>
       </Show>
       {/* the sound windows (sample editor, channel settings, effects) open over the guided start
           too; its Channel Rack and Piano roll are its own, docked into its frame */}
@@ -539,6 +541,7 @@ export function App() {
       <ContextMenu />
       <CcLearnBanner />
       <SelectPopup />
+      <FirstStart />
       <Help />
       <Palette />
       <ConfirmDialog />

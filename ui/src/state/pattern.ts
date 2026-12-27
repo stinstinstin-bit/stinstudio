@@ -255,11 +255,12 @@ export function openRoll(ch?: Id) {
   }
   setU({ zTop: z, rollMax: true, rollWin: { ...fullArea(), z } });
 }
-/** Everything under the toolbar: where the maximised Piano roll goes (it covers the browser and the mixer too). */
+/** Everything between the top bar and the transport (views/Toolbar.tsx `TRANSPORT_H`), which then sits at the bottom:
+ *  where the full-size Piano roll goes (it covers the browser and the mixer too). */
 function fullArea() {
   const W = window.innerWidth, H = window.innerHeight;
   const y = Math.round(document.querySelector('.toolbar')?.getBoundingClientRect().bottom ?? 54);
-  return { x: 0, y, w: Math.max(640, W), h: Math.max(360, H - y) };
+  return { x: 0, y, w: Math.max(640, W), h: Math.max(360, H - y - 64) };
 }
 let rollRestore: { x: number; y: number; w: number; h: number } | null = null;
 /** Double-click on the floating Piano roll's title bar: go back to the size before, or fill the screen again. Docked, it has no such size. */

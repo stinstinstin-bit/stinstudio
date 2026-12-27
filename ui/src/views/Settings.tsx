@@ -1,3 +1,4 @@
+import { ThemeCard } from '../ui/ThemeCard';
 import { DemoMessage, DownloadSynkopaLink } from '../ui/DownloadSynkopa';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
@@ -16,7 +17,6 @@ import { SettingsHeading } from './SettingsHeading';
 import { prefs, resetPrefs, setPref, UI_SCALES } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
 import { ACCENTS, accentFor, accentMode, setAccent, setTheme, THEMES, themeMode, themeName, themeVersion, type ThemeDef } from '../ui/theme';
-import { mix } from '../lib/color';
 import { parseLang, t } from '../lib/i18n';
 import { UpdatesSettings } from './Updates';
 import { requestPluginScan } from '../state/pluginScan';
@@ -314,13 +314,13 @@ function GeneralSection() {
       </Show>
       <div class="setfoot">
         <span class="note">{t('d.set.reset.note')}</span>
-        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('soft'); setAccent('soft'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
+        <button class="smallbtn" onClick={() => { resetPrefs(); setTheme('light'); setAccent('pink'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
       </div>
     </>
   );
 }
 
-const pickTheme = (id: string, name: string) => { setTheme(id); say(t('d.set.say.theme', { name })); };
+const pickTheme = (id: ThemeDef['id'], name: string) => { setTheme(id); say(t('d.set.say.theme', { name })); };
 
 /** Accent colour: preset swatches plus a custom colour. Saved on this computer, never in a project. */
 function AccentPicker() {
@@ -345,45 +345,15 @@ function AccentPicker() {
   );
 }
 
-/** A theme as a miniature of the app in its own colours: toolbar, browser, playlist lanes with clips. */
-function ThemeCard(p: { th: ThemeDef }) {
-  const k = () => p.th.t;
-  return (
-    <button class={['themecard', { on: themeMode() === p.th.id }]} role="radio" aria-checked={themeMode() === p.th.id ? 'true' : 'false'}
-      onClick={() => pickTheme(p.th.id, themeName(p.th))} title={themeName(p.th)}>
-      <span class="tprev" style={{ background: k().bg1, 'border-color': k().line }}>
-        <span class="tbar" style={{ background: k().bg5 }}><i style={{ background: k().blue }} /><i style={{ background: k().fg5 }} /><i style={{ background: k().fg5 }} /></span>
-        <span class="tbody">
-          <span class="tside" style={{ background: k().bg3 }}><i style={{ background: k().fg4 }} /><i style={{ background: k().fg5 }} /><i style={{ background: k().fg5 }} /></span>
-          <span class="tlanes" style={{ background: k().grid }}>
-            <i style={{ background: mix(k().blue, 55, k().clipBase), left: '6%', width: '40%' }} />
-            <i style={{ background: mix(k().green, 55, k().clipBase), left: '30%', width: '34%' }} />
-            <i style={{ background: mix(k().amber, 55, k().clipBase), left: '14%', width: '56%' }} />
-            <b style={{ background: k().playhead }} />
-          </span>
-        </span>
-      </span>
-      <span class="nm">
-        <span class="ell">{themeName(p.th)}</span>
-        <Show when={themeMode() === p.th.id}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg></Show>
-      </span>
-    </button>
-  );
-}
-
 function LookSection() {
   let scale: HTMLSelectElement | undefined;
   let spacing: HTMLSelectElement | undefined;
   let plugIcons: HTMLSelectElement | undefined;
-  const dark = THEMES.filter(x => !x.light), light = THEMES.filter(x => x.light);
   return (
     <>
       <SettingsHeading icon="theme" label={t('d.set.sec.theme')} />
       <div class="themegroup" role="radiogroup" aria-label={t('d.set.sec.theme')}>
-        <div class="tglab">{t('d.set.theme.darkgrp')}</div>
-        <div class="themegrid"><For each={dark}>{th => <ThemeCard th={th} />}</For></div>
-        <div class="tglab">{t('d.set.theme.lightgrp')}</div>
-        <div class="themegrid"><For each={light}>{th => <ThemeCard th={th} />}</For></div>
+        <div class="themegrid"><For each={THEMES}>{th => <ThemeCard th={th} pick={() => pickTheme(th.id, themeName(th))} />}</For></div>
         <button class={['themesys', { on: themeMode() === 'system' }]} role="radio" aria-checked={themeMode() === 'system' ? 'true' : 'false'}
           onClick={() => { setTheme('system'); say(t('d.set.say.theme.sys')); }}>
           <span class="sw" />

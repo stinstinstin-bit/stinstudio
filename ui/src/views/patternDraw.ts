@@ -12,15 +12,15 @@ import { BEAT_GAP, edgeX, gridW, inScale, keyOf, loop16Of, noteWidth, stepAt, st
 import { isBlack, noteName } from '../lib/pitch';
 import type { Layer } from '../ui/frameLoop';
 import { dprOf } from '../ui/surfaces';
-import { rgba, T, theme } from '../ui/theme';
+import { rgba, T, theme, font } from '../ui/theme';
 import { FINE_MAX, fineOf } from '../lib/rollEdit';
 
 /** How a muted note (the Piano roll's Mute) shows in the Channel rack: there, but faint. */
 const MUTED_ALPHA = 0.3;
 
-const MONO8 = '600 8px "Geist Mono Variable", "Geist Mono", monospace';
-const MONO9 = '500 9px "Geist Mono Variable", "Geist Mono", monospace';
-const SANS10 = '500 10px "Geist Variable", Geist, system-ui, sans-serif';
+const MONO8 = font('600 11px');
+const MONO9 = font('500 11px');
+const SANS10 = font('500 11px');
 
 function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   r = Math.max(0, Math.min(r, w / 2, h / 2));

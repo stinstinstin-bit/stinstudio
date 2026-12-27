@@ -1,5 +1,6 @@
 // FET compressor: a backlit needle meter with VU ballistics (≈300 ms, slight overshoot) reading
 // gain reduction or output level, input/output peak bars, and a scrolling GR history strip.
+import { FONT, font } from '../../ui/theme';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -100,9 +101,9 @@ export class FetViz implements Viz {
     // readout
     const rx = fx0 + faceW + 16, val = this.needle.v;
     g.textAlign = 'left';
-    g.font = '600 9px "Geist Variable", Geist, sans-serif'; g.fillStyle = T.fg4;
+    g.font = font('600 11px'); g.fillStyle = T.fg4;
     g.fillText(mode === 'gr' ? 'GAIN REDUCTION' : 'OUTPUT', rx, fy0 + 12);
-    g.font = '600 26px "Geist Mono Variable", monospace'; g.fillStyle = mode === 'gr' && val < -0.5 ? accent : T.fgHi;
+    g.font = font('600 26px'); g.fillStyle = mode === 'gr' && val < -0.5 ? accent : T.fgHi;
     g.fillText(mode === 'gr' ? (val < -0.05 ? '−' + Math.abs(val).toFixed(1) : '0.0') : (val >= 0 ? '+' : '−') + Math.abs(val).toFixed(1), rx, fy0 + 42);
     g.font = MONO10; g.fillStyle = T.fg4; g.fillText(mode === 'gr' ? 'dB' : 'VU (0 = −18 dBFS)', rx, fy0 + 56);
     // in/out bars
@@ -176,14 +177,14 @@ function drawFace(g: CanvasRenderingContext2D, x: number, y: number, w: number, 
   for (const d of major) {
     const p = vuPos(d), [ax, ay] = pt(p, arcR), [bx, by] = pt(p, arcR + 9), [lx, ly] = pt(p, arcR + 19);
     g.lineWidth = 1.6; g.strokeStyle = d > 0 ? FACE.red : FACE.ink; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
-    g.font = '600 ' + Math.round(h * 0.075) + 'px "Geist Variable", Geist, sans-serif';
+    g.font = '600 ' + Math.round(h * 0.075) + 'px ' + FONT;
     g.fillStyle = d > 0 ? FACE.red : FACE.ink;
     g.fillText(mode === 'gr' ? (d > 0 ? '' : String(Math.abs(d))) : (d > 0 ? '+' + d : String(d)), lx, ly);
   }
   // inner percentage-style arc (decoration with meaning: the −10…0 region in finer steps)
-  g.font = '700 ' + Math.round(h * 0.085) + 'px "Geist Variable", Geist, sans-serif';
+  g.font = '700 ' + Math.round(h * 0.085) + 'px ' + FONT;
   g.fillStyle = FACE.ink; g.fillText(mode === 'gr' ? 'GR  dB' : 'VU', cx, y + h * 0.62);
-  g.font = '600 ' + Math.round(h * 0.06) + 'px "Geist Variable", Geist, sans-serif'; g.fillStyle = FACE.inkSoft;
+  g.font = '600 ' + Math.round(h * 0.06) + 'px ' + FONT; g.fillStyle = FACE.inkSoft;
   g.fillText(mode === 'gr' ? 'gain reduction' : 'output level', cx, y + h * 0.73);
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
 }

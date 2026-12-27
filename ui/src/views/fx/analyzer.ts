@@ -6,6 +6,7 @@
 // yet), [3] loudness range LU (−1 = none yet), [4] true peak max dBTP, [5] true peak now,
 // [6] correlation, [7] balance, [8] seconds measured, [9] side/mid dB. The spectrum is the
 // output's mid (specOut, bass from the long FFT), X/Y points the stereo output.
+import { font } from '../../ui/theme';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { fx2x, x2f } from '../../lib/eq';
@@ -187,7 +188,7 @@ export class AnalyzerViz implements Viz {
     const m = this.m, x = L.colX, w = L.colW;
     let y = L.specY + 10;
     g.font = SANS10; g.fillStyle = T.vizLabel; g.fillText(tr('c.an.short'), x, y);
-    g.font = '600 32px "Geist Mono Variable", "Geist Mono", monospace';
+    g.font = font('600 32px');
     const st = m[1];
     g.fillStyle = st > -69.5 ? T.fgHi : T.vizLabel;
     const big = fmtLu(st);

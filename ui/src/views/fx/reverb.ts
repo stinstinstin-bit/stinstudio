@@ -10,6 +10,7 @@
 //
 // Bottom: the tail in time: pre-delay (drag), the early reflections, the decay down to −60 dB and,
 // after a hit, the measured output traced over it.
+import { font } from '../../ui/theme';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { fx2x, x2f } from '../../lib/eq';
@@ -207,7 +208,7 @@ function drawStatic(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx, h
     g.beginPath(); g.arc(hx, hy, on ? 7 : big ? 6 : 5, 0, Math.PI * 2);
     g.fillStyle = on ? T.fgHi : big ? VERB_COLOR : T.viz; g.fill();
     g.strokeStyle = on ? T.fgHi : VERB_COLOR; g.lineWidth = 2; g.stroke();
-    g.font = big ? '600 13px "Geist Mono Variable", "Geist Mono", monospace' : MONO10;
+    g.font = big ? font('600 13px') : MONO10;
     g.fillStyle = on || big ? T.fgHi : T.fg3; g.textAlign = 'center';
     g.fillText(lab[k], hx, hy - (big ? 12 : 10));
   }

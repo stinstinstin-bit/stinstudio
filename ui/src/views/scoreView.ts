@@ -3,7 +3,7 @@
 // keeps its line. Read-only in this pass: a click selects the note under a notehead. The
 // notation itself is the engine's (notation.rs `notate_split` via the `staff_view` read);
 // this file only draws what it says, with hand-drawn glyphs so no music font is needed.
-import { rgba, T, theme } from '../ui/theme';
+import { rgba, T, theme, font } from '../ui/theme';
 import type { Channel, Id, Note, NotationEvent, NotationScore } from '../api/types';
 import { keyOf } from '../lib/pattern';
 import { rollPalette, rollX, type RollGeo } from './patternDraw';
@@ -608,7 +608,7 @@ export function drawScore(g: CanvasRenderingContext2D, W: number, H: number, sco
     const leads = !prev || !prev.tuplet || prev.tuplet !== c.tuplet || prev.staff !== c.staff || prev.voice !== c.voice
       || prev.measure !== c.measure || Math.abs(c.onset - prev.end) >= 0.26;
     if (c.tuplet && leads) {
-      g.font = 'italic 600 10px "Geist Mono Variable", "Geist Mono", monospace';
+      g.font = font('italic 600 11px');
       g.fillStyle = rgba(ink, 0.85);
       g.fillText(String(c.tuplet), first.x + (up ? GAP * 0.9 : -GAP * 1.2), tipY + (up ? -GAP * 0.6 : GAP * 1.4));
     }
@@ -690,7 +690,7 @@ export function drawScore(g: CanvasRenderingContext2D, W: number, H: number, sco
   // time signature: the two numbers stacked over the staff's halves, a slot left of them
   // for the first notehead's accidental
   const tsX = kw - 16 - GAP * 2;
-  g.font = '600 13px "Geist Mono Variable", "Geist Mono", monospace';
+  g.font = font('600 13px');
   g.fillStyle = inkHead; g.textAlign = 'center';
   for (const s of plane.staves) {
     g.fillText(String(score.timeNum), tsX, s.top + GAP * 1.9);
