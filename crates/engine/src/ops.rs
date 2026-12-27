@@ -2643,7 +2643,7 @@ mod transform_tests {
     }
 
     #[test]
-    fn select_range_touches_only_notes_in_range() {
+    fn select_range_reaches_only_the_channels_of_the_notes_in_range() {
         let mut p = project_with_notes();
         crate::ops::apply_all(
             &mut p,
@@ -2655,10 +2655,10 @@ mod transform_tests {
             }],
         )
         .unwrap();
-        let notes = &p.patterns[0].notes;
-        assert_eq!(notes[0].step, 0.0); // outside the range: untouched
-        assert_eq!(notes[1].step, 4.0); // 4.3 snapped into the range
-        assert_eq!(notes[2].step, 8.0); // range end is exclusive
+        // quantize is a setting of the channel in the pattern: the notes stay as written
+        assert_eq!(p.patterns[0].notes, project_with_notes().patterns[0].notes);
+        let q = crate::feel::Quantize { grid: 1.0, amount: 1.0, ends: false };
+        assert_eq!(p.patterns[0].feel.quantize, [(1001, q)].into());
     }
 
     #[test]

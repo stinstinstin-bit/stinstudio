@@ -654,7 +654,14 @@ fn the_computer_keyboard_records_without_a_midi_device_and_input_quantize_snaps_
     let pat = e.project().patterns.into_iter().find(|x| x.id == pid).unwrap();
     let n = pat.notes.iter().find(|n| n.p == Some(60)).expect("the typed note was recorded");
     assert_eq!(n.ch, other, "recorded on the channel the keyboard played");
-    assert!((n.step - 4.0).abs() < 1e-3, "quantized to step 4, got {}", n.step);
+    // it lands as played, and the channel gets the input quantize as its own, in one undo step
+    assert!((n.step - 4.28).abs() < 0.1 && n.step != 4.0, "played a little after step 4, got {}", n.step);
+    let q = wave_engine::feel::Quantize { grid: 1.0, amount: 1.0, ends: false };
+    assert_eq!(pat.feel.quantize, [(other, q)].into());
+    let before = pat.notes.len();
+    assert!(e.undo());
+    let back = e.project().patterns.into_iter().find(|x| x.id == pid).unwrap();
+    assert!(back.feel.is_empty() && back.notes.len() == before - 1);
     assert!((n.len - 2.0).abs() < 0.2, "length kept, got {}", n.len);
 }
 
@@ -737,7 +744,10 @@ fn pat_mode_quantize_snaps_to_the_pattern_grid_on_later_passes() {
     e.pattern_play(None, 0.0, None).unwrap();
     let pat = e.project().patterns.into_iter().find(|x| x.id == pid).unwrap();
     let n = pat.notes.iter().find(|n| n.p == Some(48)).expect("the recorded note");
-    assert!((n.step - 2.0).abs() < 1e-3, "lands at step {}", n.step);
+    assert!((n.step - 2.08).abs() < 0.1 && n.step != 2.0, "lands as played, at step {}", n.step);
+    let at = wave_engine::feel::Placed { step: f64::from(n.step), len: 1.0, vel: 1.0 };
+    let to = wave_engine::feel::Placer::new(&e.project(), &pat).place(n.ch, 48, 0.0, at);
+    assert_eq!(to.step, 2.0, "and plays on the pattern's grid");
 }
 
 #[test]
