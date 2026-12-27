@@ -69,10 +69,11 @@ describe('the mock answers autoVocal as one journey, like the engine action', ()
     expect((await backend.getState()).project.sources.filter(s => s.name.endsWith(' (rider)'))).toHaveLength(1);
   });
 
+  // track 5 of a new song plays into the master (the first four have the kit)
   it('refuses the master insert like the engine, before any analysis', async () => {
     const backend = new MockBackend();
     await backend.projectNew();
-    const take = await backend.importAudio({ paths: [libPath('triangle.flac')], track: 0, beat: 0 });
+    const take = await backend.importAudio({ paths: [libPath('triangle.flac')], track: 4, beat: 0 });
     const clip = (await backend.getState()).project.clips.find(c => c.kind === 'audio' && c.ref === take.sourceIds[0])!.id;
     const stages: string[] = [];
     await expect(backend.autoVocal({ clipId: clip }, s => stages.push(s))).rejects.toThrow(/master insert/);
