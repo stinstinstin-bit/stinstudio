@@ -15,6 +15,7 @@ pub mod content;
 pub mod demo;
 pub mod dig;
 pub mod factory;
+pub mod feel;
 pub mod harmonize;
 pub mod melody;
 pub mod midi;

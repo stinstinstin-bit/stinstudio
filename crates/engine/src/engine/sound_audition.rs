@@ -161,6 +161,11 @@ fn phrase(project: &Project, a: &SoundAudition, cand: Id) -> (SoundMode, Option<
     if let Some(m) = mode {
         p.channel_loop_modes.insert(cand, m);
     }
+    let quantize = p.feel.quantize.get(&ch.id).copied();
+    p.feel.quantize.clear();
+    if let Some(q) = quantize {
+        p.feel.quantize.insert(cand, q);
+    }
     for n in &mut p.notes {
         n.ch = cand;
     }

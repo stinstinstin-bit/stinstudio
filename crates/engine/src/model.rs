@@ -14,6 +14,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::feel::{Feel, Groove};
+
 pub type Id = u64;
 
 /// Fader position that gives unity gain.
@@ -2136,6 +2138,10 @@ pub struct Pattern {
     /// plays. They never change the pattern's length (a point past it is kept, not played).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cc: Vec<CcLane>,
+    /// The pattern's groove and its channels' non-destructive quantize (`crate::feel`): where
+    /// the notes play, never where they are written. Older patterns have none.
+    #[serde(default, skip_serializing_if = "Feel::is_empty", rename = "stinFeel")]
+    pub feel: Feel,
 }
 
 /// One channel's moves of one MIDI controller inside a pattern. `points` are in beats from
@@ -2199,7 +2205,7 @@ pub enum LoopMode {
 /// internally tagged enum (`Op` is `#[serde(tag = "op")]`): serde buffers the value first and
 /// the keys stay strings. Every `putPattern` the app sends with a channel loop failed on that.
 /// This accepts a key as a number or as a string holding one, on both paths.
-fn id_map<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<BTreeMap<Id, T>, D::Error> {
+pub(crate) fn id_map<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<BTreeMap<Id, T>, D::Error> {
     #[derive(PartialEq, Eq, PartialOrd, Ord)]
     struct Key(Id);
     impl<'de> Deserialize<'de> for Key {
@@ -3508,7 +3514,7 @@ pub const STIN_FORMAT: u32 = 1;
 /// the format number) for every project that uses no StinStudio feature: it is then not written.
 /// Two of them are equal when their data is: `format` only says how a file was written
 /// (always [`STIN_FORMAT`] on save, and after `migrate`).
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StinProject {
     /// The StinStudio format the data was written in ([`STIN_FORMAT`] once migrated).
@@ -3538,6 +3544,27 @@ pub struct StinProject {
     /// have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<crate::styles::StyleLink>,
+    /// The groove pool (`crate::feel`): the grooves the song's patterns can use.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub grooves: Vec<Groove>,
+    /// How much of every groove plays, 0..=1.3; 1 = as designed.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub groove_amount: f32,
+}
+
+impl Default for StinProject {
+    fn default() -> Self {
+        Self {
+            format: 0,
+            session: SessionGrid::default(),
+            suite: 0,
+            clip_patterns: BTreeSet::new(),
+            keystone: BTreeMap::new(),
+            style: None,
+            grooves: Vec::new(),
+            groove_amount: 1.0,
+        }
+    }
 }
 
 /// A channel's Keystone: its values by row id (`dsp::suite::keystone::params`, rows away from
@@ -3575,7 +3602,12 @@ pub const SUITE_UPGRADE_FX: u32 = 1;
 
 impl PartialEq for StinProject {
     fn eq(&self, o: &Self) -> bool {
-        self.session == o.session && self.suite == o.suite && self.keystone == o.keystone && self.style == o.style
+        self.session == o.session
+            && self.suite == o.suite
+            && self.keystone == o.keystone
+            && self.style == o.style
+            && self.grooves == o.grooves
+            && self.groove_amount == o.groove_amount
     }
 }
 
@@ -3586,7 +3618,13 @@ fn write_stin_format<S: serde::Serializer>(_: &u32, s: S) -> Result<S::Ok, S::Er
 impl StinProject {
     /// Nothing of StinStudio's to write (the format number alone is no data).
     pub fn is_empty(&self) -> bool {
-        self.session.is_empty() && self.suite == 0 && self.keystone.is_empty() && self.style.is_none() && self.clip_patterns.is_empty()
+        self.session.is_empty()
+            && self.suite == 0
+            && self.keystone.is_empty()
+            && self.style.is_none()
+            && self.clip_patterns.is_empty()
+            && self.grooves.is_empty()
+            && self.groove_amount == 1.0
     }
 }
 
@@ -4015,6 +4053,7 @@ impl Project {
         self.cc_maps = normalize_cc_maps(incoming);
         self.migrate_stin();
         crate::rack::migrate(self);
+        crate::feel::migrate(self);
         self.version = self.version.max(PROJECT_VERSION);
         // ids the file used must stay taken (the CC maps' ids too: a retained binding's
         // id must not be handed out again)
@@ -4026,6 +4065,7 @@ impl Project {
             .chain(self.cc_maps.iter().map(|m| m.id))
             .chain(self.stin.session.scenes.iter().map(|x| x.id))
             .chain(self.stin.session.slots.iter().map(|x| x.clip.id))
+            .chain(self.stin.grooves.iter().map(|g| g.id))
             .max()
             .unwrap_or(0);
         if max >= self.next_id {

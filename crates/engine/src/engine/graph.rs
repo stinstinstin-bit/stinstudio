@@ -1244,7 +1244,7 @@ fn first_pattern_tracks(p: &Project) -> HashMap<Id, (f64, u32)> {
     first
 }
 
-/// The channel table and the patterns for the audio thread. Swing is applied here (when
+/// The channel table and the patterns for the audio thread. Swing and feel are applied here (when
 /// the timeline is built, i.e. at schedule time, never written into the notes); notes of
 /// unknown channels and notes past the pattern end are left out.
 fn build_patterns(
@@ -1452,15 +1452,30 @@ fn build_patterns(
                     }
                 }
             }
-            // Swing from each note's absolute step (base notes and loop repeats alike): the
-            // pattern's plus the note's channel's own.
+            // The pattern's feel from each note's absolute step (base notes and loop repeats
+            // alike): quantize, then the groove, or without one the pattern's swing plus the
+            // channel's own (see `feel`).
+            let placer = crate::feel::Placer::new(p, pt);
+            // what the feel pushed to the pattern's end or past it: (channel, where it plays, where it is written)
+            let mut late: Vec<(usize, f64, f64)> = Vec::new();
             for n in &mut notes {
-                let step = (n.beat * 4.0) as f32;
-                let swing = (pt.swing + p.channels[n.chan].func.swing).min(1.0);
-                n.beat = (step + swing_offset(step, swing)) as f64 / 4.0;
+                let c = &p.channels[n.chan];
+                let at = crate::feel::Placed { step: n.beat * 4.0, len: n.len * 4.0, vel: n.vel };
+                let to = placer.place(c.id, n.key, c.func.swing, at);
+                let beat = to.step / 4.0;
+                if beat >= pt.len {
+                    late.push((n.chan, beat, n.beat));
+                }
+                (n.beat, n.len, n.vel) = (beat, to.len / 4.0, to.vel);
             }
             // the channels' key ranges, arpeggios, echoes and mono (see `chanfunc`)
-            let notes = crate::chanfunc::apply(notes, &funcs, &glides, &ids, pt.len);
+            let mut notes = crate::chanfunc::apply(notes, &funcs, &glides, &ids, pt.len);
+            // a late note belongs to the pass (and the clip) it is written in, as an echo to its source's
+            for n in notes.iter_mut().filter(|n| n.origin >= pt.len) {
+                if let Some(l) = late.iter().find(|l| l.0 == n.chan && l.1 == n.origin) {
+                    n.origin = l.2;
+                }
+            }
             let mut notes = fan_out(p, notes);
             let tail = notes.iter().map(|n| n.beat - n.origin).fold(0.0, f64::max);
             // in time order: the audio thread resolves the slides of one block in this order, and

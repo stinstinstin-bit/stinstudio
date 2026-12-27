@@ -480,11 +480,16 @@ impl Engine {
     /// or the pattern gone: nothing).
     fn land_pat_take(&self, c: &mut Core, played: Vec<midi::RecNote>, ccs: &[midi::RecCc], pl: &PatLoopRec, ch: Id) {
         let Some(pat) = c.project.patterns.iter().find(|p| p.id == pl.id) else { return };
-        let notes = pat_take_notes(played, pl, ch, c.transport.rec_quantize, &pat.loops_16ths());
+        let notes = pat_take_notes(played, pl, ch, &pat.loops_16ths());
         if notes.is_empty() && ccs.is_empty() {
             return;
         }
         let mut pat = pat.clone();
+        // input quantize never moves what was played: it is the channel's quantize in the
+        // pattern's feel, unless the channel already has one there
+        for (ch, q) in rec_feel(c.transport.rec_quantize, &notes) {
+            pat.feel.quantize.entry(ch).or_insert(q);
+        }
         pat.notes.extend(notes);
         pat_take_ccs(&mut pat, ccs, pl, ch);
         let before = c.project.clone();
@@ -526,12 +531,12 @@ impl Engine {
         let loops = &c.project.patterns.iter().find(|p| p.id == pl.id)?.loops_16ths();
         let done = rec.done();
         let offset = t.sent.min(done.len());
-        let fresh = pat_take_notes(done[offset..].to_vec(), pl, *ch, c.transport.rec_quantize, loops);
+        let fresh = pat_take_notes(done[offset..].to_vec(), pl, *ch, loops);
         let held = rec.held().map(|mut n| {
             n.end = now.max(n.start);
             n
         });
-        let held = pat_take_notes(held.collect(), pl, *ch, c.transport.rec_quantize, loops);
+        let held = pat_take_notes(held.collect(), pl, *ch, loops);
         t.sent = done.len();
         Some(crate::telemetry::PatRecFrame { pattern: pl.id, serial: t.serial, offset: offset as u32, done: fresh, held })
     }
@@ -563,8 +568,7 @@ impl Engine {
         }) else {
             return;
         };
-        let (mut notes, ccs) = rec.finish_all(end);
-        midi::quantize(&mut notes, c.transport.rec_quantize);
+        let (notes, ccs) = rec.finish_all(end);
         let Some(laid) = midi::layout_cc(&notes, &ccs, ch, &c.project.sig_map()) else { return };
         // knob moves past the last note keep their bars (deleting notes still shrinks to them)
         let min_len = if laid.cc.is_empty() { laid.bar } else { laid.len.max(laid.bar) };
@@ -579,13 +583,13 @@ impl Engine {
             len: laid.len,
             min_len, // derived from the notes: deleting the last ones shrinks the pattern again
             bar: laid.bar,
-            notes: laid.notes,
             swing: 0.0,
             channel_loops: std::collections::BTreeMap::new(),
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
+            feel: crate::feel::Feel { groove: None, quantize: rec_feel(c.transport.rec_quantize, &laid.notes) },
+            notes: laid.notes,
             cc: laid.cc,
-            feel: Default::default(),
         };
         let clip = Clip {
             id: cid,
@@ -628,22 +632,23 @@ fn read_before_replacement(c: &Core, since_revision: Option<u64>) -> bool {
     since_revision.is_some_and(|rev| rev < c.replaced_at)
 }
 
+/// Input quantize (`grid` in beats, ≤ 0 = off) as the feel of the channels a take played on.
+fn rec_feel(grid: f64, notes: &[Note]) -> std::collections::BTreeMap<Id, crate::feel::Quantize> {
+    if !(grid.is_finite() && grid > 0.0) {
+        return Default::default();
+    }
+    let (lo, hi) = crate::feel::QUANTIZE_GRID;
+    let q = crate::feel::Quantize { grid: ((grid * 4.0) as f32).clamp(lo, hi), amount: 1.0, ends: false };
+    notes.iter().map(|n| (n.ch, q)).collect()
+}
+
 /// Notes played over a pattern loop (beats counted on from its first pass), as they land in the
-/// pattern: input-quantized in pattern beats, folded back into the loop range (a take that
-/// extended the pattern keeps them where they were played), and into their channel's loop cell.
-fn pat_take_notes(
-    mut played: Vec<midi::RecNote>,
-    pl: &PatLoopRec,
-    ch: Id,
-    grid: f64,
-    loops: &std::collections::BTreeMap<Id, f64>,
-) -> Vec<Note> {
+/// pattern: as played, folded back into the loop range (a take that extended the pattern keeps
+/// them where they were played), and into their channel's loop cell.
+fn pat_take_notes(mut played: Vec<midi::RecNote>, pl: &PatLoopRec, ch: Id, loops: &std::collections::BTreeMap<Id, f64>) -> Vec<Note> {
     if pl.grow {
-        midi::quantize(&mut played, grid);
         return clamp_loops(midi::place(&played, ch), loops);
     }
-    // quantize in pattern beats: unwrapped beats are off the grid after the first pass
-    // whenever the loop is not a whole number of grid steps
     if pl.span > 0.0 {
         for n in &mut played {
             let at = pl.la + (n.start - pl.la).rem_euclid(pl.span);
@@ -651,7 +656,6 @@ fn pat_take_notes(
             n.start = at;
         }
     }
-    midi::quantize(&mut played, grid);
     clamp_loops(midi::fold_loop(&played, ch, pl.la, pl.span), loops)
 }
 
