@@ -197,6 +197,32 @@ jobs:
         env:
           WAVE_VST3_TEST_INSTRUMENT: ${{ github.workspace }}/app/resources/plugins/WAVE Demo Synth.vst3
 
+  # StinStudio ships on Apple Silicon Macs only, so these are the tests that decide a merge.
+  macos:
+    name: macOS (Apple Silicon) — workspace tests
+    runs-on: macos-latest
+    env:
+      # ONNX Runtime's prebuilt library is built for macOS 13.4; linking for older fails
+      MACOSX_DEPLOYMENT_TARGET: "13.4"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/sketchpad-runtime
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Apple Silicon runner
+        run: test "$(uname -m)" = arm64
+      - name: Synkopa Demo Synth
+        run: node scripts/build-demo-synth.mjs --debug
+      - name: Tests
+        run: cargo test --workspace
+        env:
+          WAVE_VST3_TEST_INSTRUMENT: ${{ github.workspace }}/app/resources/plugins/WAVE Demo Synth.vst3
+      - name: Plugin installer tests
+        run: python3 -m unittest discover -s workspace -p 'test_*.py'
+
   windows-installer:
     name: Windows — ASIO recovery and installer smoke test
     runs-on: windows-latest
