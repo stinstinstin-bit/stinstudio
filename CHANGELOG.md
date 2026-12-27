@@ -13,6 +13,7 @@ shown in the app after an update and is published as the release notes (see
 - **Scale lock in the Piano roll.** Click the padlock beside the song's key and every note you draw, drag or stamp stays in it. Chords keep their shape in the key, and a right-click puts the notes you already have in the key.
 - **Marker colors.** Right-click a marker over the Playlist and pick a color, so verses, hooks and drops stand apart on the ruler.
 - **Longer songs.** A song can be 4096 bars long (2 hours 16 minutes at 120 BPM) instead of 512.
+- **Copy between two open songs.** Notes and Playlist clips copied in one running StinStudio paste into another one with Ctrl+C and Ctrl+V. Clips bring their patterns and audio files along (macOS and Linux).
 - **Warp types.** Choose what a time-stretch is made for: Beats keeps every drum hit as sharp as it was recorded, Tones suits bass and lead lines, Texture suits pads, Full song holds whole songs steady, and Voice keeps a singer's character when you change the pitch. For clips on the Playlist and samples on channels.
 
 ## 0.9.60 — 2026-12-26

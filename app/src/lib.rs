@@ -53,6 +53,7 @@ mod sample_index;
 mod score_actions;
 mod settings;
 mod sketchpad;
+mod song_clipboard;
 mod stems_actions;
 #[cfg(test)]
 mod stems_actions_tests;
@@ -2601,6 +2602,19 @@ async fn open_new_issue(title: String, body: String, fallback: String) -> R<()> 
     links::open_browser(&links::new_issue_url(&title, &body, &fallback))
 }
 
+/// Copied notes and clips for another running copy of the app. Not async: the clipboard is the
+/// main thread's.
+#[tauri::command]
+fn song_clip_write(text: String) -> R<()> {
+    song_clipboard::write(&text)
+}
+
+/// What a copy of the app put on the clipboard last (`None`: something else is on it).
+#[tauri::command]
+fn song_clip_read() -> Option<String> {
+    song_clipboard::read()
+}
+
 #[tauri::command]
 async fn plugin_crash_suspects(app: St<'_>) -> R<Vec<plugins::CrashSuspect>> {
     Ok(app.plugins.crash_suspects())
@@ -3199,6 +3213,8 @@ pub fn run(project_arg: Option<&str>) {
             plugin_crash_suspects,
             crash_report,
             open_new_issue,
+            song_clip_write,
+            song_clip_read,
             opening_crash,
             opening_crash_dismiss,
             plugin_block,

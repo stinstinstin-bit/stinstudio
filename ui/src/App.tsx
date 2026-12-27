@@ -14,6 +14,7 @@ import { awayZone, releasesFocus } from './lib/focusZone';
 import { snapRes } from './lib/snap';
 import * as A from './state/actions';
 import * as MK from './state/markers';
+import { lookForClip } from './state/songClipboard';
 import { arrVersion, findFx, rawOf, setS, S } from './state/store';
 import { swapTake } from './state/comp';
 import { closeMenu, detached, docked, openRename, say, setU, tucked, U } from './state/ui';
@@ -408,6 +409,7 @@ export function App() {
       listenAll('pointerdown', reclaimFocus, true),
       listenAll('keyup', onKeyUp),
       listenAll('blur', onBlur),
+      listenAll('focus', () => void lookForClip()), // the user may come from another copy of the app
       onSurfaceRemoved(w => { if (activeSurface() === w) onBlur(); }),
     ];
     let offDrop: (() => void) | null = null;

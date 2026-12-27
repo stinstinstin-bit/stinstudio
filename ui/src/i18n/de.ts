@@ -3329,6 +3329,8 @@ export const de: Record<keyof typeof en, string> = {
   "d.act.copied": "{n} kopiert",
   "d.act.op.paste": "Einfügen",
   "d.act.pasted": "{n} bei {pos} eingefügt",
+  "d.act.pasteLost": "{n} ausgelassen: Audiodatei nicht auf diesem Computer",
+  "d.act.pasteMade": "neue Kanäle: {names}",
   "d.act.op.muteclips": "Clips stummschalten",
   "d.act.op.move": "Verschieben",
   "d.act.op.split": "Teilen",

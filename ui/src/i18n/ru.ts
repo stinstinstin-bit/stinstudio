@@ -3333,6 +3333,8 @@ export const ru: Record<keyof typeof en, string> = {
   "d.act.copied": "Скопировано: {n}",
   "d.act.op.paste": "Вставить",
   "d.act.pasted": "Вставлено {n} в позиции {pos}",
+  "d.act.pasteLost": "пропущено {n}: аудиофайла нет на этом компьютере",
+  "d.act.pasteMade": "новые каналы: {names}",
   "d.act.op.muteclips": "Заглушить клипы",
   "d.act.op.move": "Переместить",
   "d.act.op.split": "Разделить",

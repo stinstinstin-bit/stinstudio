@@ -611,6 +611,10 @@ export interface Backend {
   crashReport(): Promise<string | null>;
   /** Opens a new GitHub issue on StinStudio's repository with `title` and `body` filled in; `fallback` replaces a body too long for a link. */
   openNewIssue(title: string, body: string, fallback: string): Promise<void>;
+  /** Puts copied notes or clips (`lib/songClip`) on the system clipboard, for another running copy of the app. */
+  songClipWrite(text: string): Promise<void>;
+  /** What a copy of the app, this one or another, put on the system clipboard last; null when something else is on it. */
+  songClipRead(): Promise<string | null>;
   /** The project StinStudio closed on while opening it last time (it was not reopened at start), until answered; null when none. */
   openingCrash(): Promise<string | null>;
   /** The offer of `openingCrash` was answered or dismissed. */
