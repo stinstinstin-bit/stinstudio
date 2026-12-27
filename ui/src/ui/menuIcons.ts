@@ -21,7 +21,6 @@ const g = (i: IconDefinition): MenuGlyph => {
   return { vb: `0 0 ${w} ${h}`, d: Array.isArray(d) ? d.join(' ') : d };
 };
 
-/** Discord's logo (Simple Icons, CC0): Help ▸ Join the Discord. */
 
 // First match wins: put specific phrases before generic words.
 const RULES: [RegExp, IconDefinition][] = [

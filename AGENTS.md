@@ -37,7 +37,7 @@ Read [architecture](docs/architecture.md) before cross-boundary changes.
 - Define failure modes and acceptance criteria before implementation. Add regression tests for main behavior, relevant edges, failure paths and cache invalidation.
 - Verify the real end-to-end workflow; use existing Playwright tests (`pnpm --dir ui test:e2e`) for relevant UI regressions.
 - Run relevant gates from [CONTRIBUTING.md](CONTRIBUTING.md); run the full set for repository-wide or cross-boundary changes. Report failures and unrun checks explicitly.
-- Update `site/docs/` in the same PR for user-facing workflow changes, including actual steps, menu names, shortcuts, limitations and examples; refresh affected visuals/navigation. Ask ChatGPT relies on this guide.
+- Update `site/docs/` in the same PR for user-facing workflow changes, including actual steps, menu names, shortcuts, limitations and examples; refresh affected visuals/navigation. Keep `FEATURES.md` current too: Ask AI sends its feature table to the assistant.
 - PRs: describe what changed, why, verification and visual evidence when applicable. Back every claim about behavior, correctness or performance with a run of the real program, a test or a measurement; explicitly list unrun checks. AI attribution is the contributor's choice.
 - Done means the complete workflow works with realistic data, relevant edges and appropriate performance, with no placeholder or integration gap.
 

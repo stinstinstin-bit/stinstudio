@@ -3290,15 +3290,15 @@ pub fn run(project_arg: Option<&str>) {
         .build(tauri::generate_context!())
         .expect("error while building StinStudio");
     boot.mark("tauri built, entering the event loop");
-    tapp.run(|h, ev| match ev {
-        tauri::RunEvent::Exit => {
+    tapp.run(|h, ev| {
+        if let tauri::RunEvent::Exit = &ev {
             if let Some(app) = h.try_state::<Arc<App>>() {
                 shutdown(h, &app);
             }
         }
         // a song double-clicked in Finder or dropped on the Dock icon: macOS sends it as an event
         #[cfg(target_os = "macos")]
-        tauri::RunEvent::Opened { urls } => {
+        if let tauri::RunEvent::Opened { urls } = &ev {
             let paths: Vec<String> = urls
                 .iter()
                 .filter_map(|u| u.to_file_path().ok())
@@ -3309,7 +3309,6 @@ pub fn run(project_arg: Option<&str>) {
                 let _ = h.emit("project-open-requested", ());
             }
         }
-        _ => {}
     });
 }
 
