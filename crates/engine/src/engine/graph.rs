@@ -1243,7 +1243,7 @@ pub(crate) fn output_latency(p: &Project, sr: f32, hosted: &HashMap<Id, usize>, 
     let lat: Vec<usize> = p.inserts.iter().map(|m| m.fx.iter().map(|f| fx_latency(f, sr, hosted, p.bpm)).sum()).collect();
     match p.inserts.iter().position(|m| m.id == id) {
         Some(k) if k > 0 => {
-            let routes = crate::routing::latency(p, &crate::routing::order(p), &lat);
+            let routes = crate::routing::latency(p, &crate::routing::order(p), &lat, &late_instruments(p, hosted).src);
             if monitored {
                 routes.at_master
             } else {
