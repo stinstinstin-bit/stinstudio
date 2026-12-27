@@ -4566,3 +4566,4 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 :root[data-look="soft"] .face .flcd { border: 1px solid #0f1012; border-radius: 3px; box-shadow: none; }
 :root[data-look="soft"] .face-console { --res-exc: #d9a25f; --res-res: #8fc1cf; --res-life: #8dbf9c; --res-space: #a99cd2; }
 :root[data-look="soft"] .fxsec-h { border-bottom-color: var(--line2); }
+:root[data-look="soft"] .vertexface { --sec: #a598d0; }

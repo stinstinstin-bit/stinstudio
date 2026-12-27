@@ -11,7 +11,7 @@ import { chanById, chanOp } from '../state/pattern';
 import { say } from '../state/ui';
 import { Knob, Segmented } from '../ui/Knob';
 
-export const COLOR = '#a78bfa';
+export const COLOR = '#a598d0';
 
 /** A Vertex row's automation target: the channel's instrument parameter, by row index. */
 const target = (chanId: number, cat: VertexCatalog, id: string): AutoTarget | null => {

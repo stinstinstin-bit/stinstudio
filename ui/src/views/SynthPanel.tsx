@@ -49,7 +49,7 @@ const dstOptions = (all: string[], c: Pick<Channel, 'kind'>) => matrixDests(all,
 /** First wavetable (Shape is its position), the saw and square waves (params::WAVES). */
 const WT_FIRST = 8, SAW = 2, SQUARE = 3;
 const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
-export const C_OSC = '#a78bfa', C_FLT = '#f59e0b', C_ENV = '#34d399', C_LFO = '#60a5fa', C_FX = '#f472b6';
+export const C_OSC = '#a598d0', C_FLT = '#d9a25f', C_ENV = '#7fb894', C_LFO = '#86abd1', C_FX = '#cc8fa9';
 type Tab = 'osc' | 'mod' | 'fx';
 const [lastTab, setLastTab] = createSignal<Tab>('osc');
 const [browsing, setBrowsing] = createSignal(false);
