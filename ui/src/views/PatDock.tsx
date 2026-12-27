@@ -195,7 +195,7 @@ function DockEmpty(props: { which: 'rack' | 'roll'; msg: string; action?: { labe
       </div>
       <div class="dockempty">
         <span>{props.msg}</span>
-        <Show when={props.action}>{a => <button class="smallbtn" onClick={() => a().act()}>{a().label}</button>}</Show>
+        <Show when={props.action}>{a => <button title={props.msg} class="smallbtn" onClick={() => a().act()}>{a().label}</button>}</Show>
       </div>
     </div>
   );
