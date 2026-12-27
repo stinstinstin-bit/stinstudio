@@ -53,7 +53,16 @@ Making the song
 Sound
 - [ ] Vertex: Serum 2 look and abilities, moving waveform display
 - [ ] Every built-in and bundled plugin opens, sounds and can be controlled
-- [ ] Rap vocals in one click: presets (including the Yeat-style ones) and autotune, no tutorial needed
+- [ ] Rappers record straight into the app: pick a preset, press record, rap. No setup or tutorial
+- [ ] They hear themselves with autotune and effects on and feel no delay (target: under 10 ms from mic to headphones, all
+      effects in the live chain included; measure it on this Mac, wired). Live chains use only effects that add no delay;
+      heavier ones wait for playback. The take lands exactly in time with the beat
+- [ ] Bluetooth headphones add their own delay: the app notices and says to use wired ones
+- [ ] Autotune at the level of FL Studio's: key and scale, speed from natural to hard, formant, and fixing single notes by
+      hand after the take (Pitcher and NewTone are the comparison)
+- [ ] Vocal presets: rap styles including the Yeat-style ones, ad-libs, doubles, clean; each usable while recording
+- [ ] Takes: loop over a section, punch in, keep every take, pick the best parts, stack doubles and ad-libs
+- [ ] Beatmaking as in Ableton: drum pads, chopping samples, warping to tempo, clips and scenes, the timeline
 
 Look and feel
 - [ ] Easy on the eyes; devices and timeline look like Ableton and Serum in finished-song videos
@@ -105,6 +114,13 @@ The app itself
 - [ ] By script: each loads, makes or passes sound, is not silent or broken, and its settings survive save and reopen.
 - [ ] In the preview: each built-in window opens, fits, and its controls respond, in the Soft look.
 - [ ] Bundled plugins' own windows can only be seen in the real app: do these in stage 6.
+
+## Stage 5b: the vocal booth
+
+- [ ] Measure the delay from mic to headphones with each vocal preset; list what each effect adds. Get every live preset
+      under the target, or give it a live version that is.
+- [ ] Check autotune, takes and comping against the must-haves; fill gaps only.
+- [ ] Walk the whole path as a first-time rapper: open, load a beat, pick a preset, record, redo a line, add ad-libs, export.
 
 ## Stage 6: one build
 
