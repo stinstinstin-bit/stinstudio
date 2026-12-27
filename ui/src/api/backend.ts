@@ -9,7 +9,7 @@ import type { BeatRange } from '../lib/patLoop';
 import type { VertexView, CrestAssisted, LensView, MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
   ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, Relinked, RelinkSearch, StaffViewArgs, StaffViewResult,
-  KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
+  KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, ControllerFrame, ControllerInfo, ControllerInput, ControllerModel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
   AudioToMidiArgs, AudioToMidiResult, RenderVoiceResult, VoiceBanksResult, ExtractStemsResult, StemId, StemModelStatus, StemsProgress,
   CleanupAnalysis, CleanupApplyResult, CleanupModelStatus, CleanupProgress, CleanupSettings,
   ChordAnalysis, ChordDetail, ChordModelStatus, InsertChords, StructureModelStatus, StructureProgress, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult,
@@ -95,6 +95,10 @@ export interface EventMap {
   /** A controller change arrived (MIDI learn binds the next one). */
   'midi-transport': MidiTransportEvent;
   'midi-cc': { cc: number; value: number };
+  /** A known controller was plugged in or out, or its setup changed. */
+  'controllers': ControllerInfo[];
+  /** A press or a turn on a controller whose setup is on. */
+  'controller-input': { id: string; input: ControllerInput };
 }
 
 export interface VariationChoices {
@@ -501,6 +505,12 @@ export interface Backend {
   /** The MIDI learn banner is up (`true`) or gone: the app forwards controller moves as
    * `midi-cc` events only while it is. */
   midiLearnListen(on: boolean): Promise<void>;
+  /** The known controllers that are plugged in, each with a ready-made setup to switch on. */
+  controllersList(): Promise<ControllerInfo[]>;
+  /** Switches the setup of every controller of `model` on or off; saved for the next start. */
+  controllersSet(model: ControllerModel, on: boolean): Promise<ControllerInfo[]>;
+  /** What controller `id`'s lights show and its pads play from now on. */
+  controllersShow(id: string, frame: ControllerFrame): Promise<void>;
   /** The app-level global MIDI links (they survive opening another project; the mappings
    * manager's Global list). The engine normalizes like a project load and refuses targets
    * that cannot be global (only the master insert and the selected channel survive). */

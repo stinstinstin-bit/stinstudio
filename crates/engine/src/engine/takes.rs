@@ -278,10 +278,16 @@ impl Engine {
         }
     }
 
+    /// A learned binding (the project's or a global one) drives a parameter with controller `cc`.
+    /// Lock-free: a controller setup asks it on the MIDI input thread before taking a knob.
+    pub fn cc_is_bound(&self, cc: u8) -> bool {
+        cc < 128 && self.midi_fast.bound[(cc / 64) as usize].load(Relaxed) & (1 << (cc % 64)) != 0
+    }
+
     /// While a take records: controller `cc` moved to `value` (0..127) — kept as a move of
     /// the take's channel unless a learned binding drives a parameter with that CC.
     fn record_cc(&self, cc: u8, value: u8, gen: u64, song: f64, pat: f64, count: f64) {
-        if cc < 128 && self.midi_fast.bound[(cc / 64) as usize].load(Relaxed) & (1 << (cc % 64)) != 0 {
+        if self.cc_is_bound(cc) {
             return;
         }
         let mut t = self.midi_take.lock();

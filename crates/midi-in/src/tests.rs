@@ -83,6 +83,8 @@ fn rig() -> Rig {
             l.store(st.connected.is_some(), SeqCst);
         }),
         note: Arc::new(|_| {}),
+        // a controller setup on port "pads" takes key 99
+        tap: Arc::new(|id, raw| id == "pads" && raw.get(1) == Some(&99)),
     };
     // the watcher is exercised by calling `reconcile` directly: no timing in tests
     let input = MidiInput::start_with(fake.clone(), hooks, Duration::from_secs(3600));
@@ -456,4 +458,26 @@ fn learn_does_not_dispatch_and_cc_learns_only_on_a_rising_edge() {
     assert_eq!(events[0].button, button);
     assert_eq!(events[1].action, Some(Action::Undo));
     assert_eq!(r.msgs.lock().len(), 6, "shared CC remains available to the parameter path");
+}
+
+#[test]
+fn a_controller_setup_takes_its_messages_after_learned_transport_buttons() {
+    let r = rig();
+    let pads = dev("pads", "Pads");
+    *r.fake.ports.lock() = vec![pads.clone()];
+    r.input.select(Some("pads"), None);
+    r.fake.send(&[0x90, 99, 100]);
+    r.fake.send(&[0x90, 60, 100]);
+    assert_eq!(*r.msgs.lock(), [MidiMsg::NoteOn { ch: 0, key: 60, vel: 100 }], "the setup's key never sounds");
+    // a transport button learned on the same key still wins
+    r.input.set_transport_config(transport::Config {
+        input: None,
+        bindings: vec![transport::Binding {
+            action: transport::Action::Record,
+            device: pads,
+            button: transport::Button { kind: transport::Kind::Note, channel: 0, number: 99 },
+        }],
+    });
+    r.fake.send(&[0x90, 99, 100]);
+    assert_eq!(r.events.lock().len(), 1);
 }

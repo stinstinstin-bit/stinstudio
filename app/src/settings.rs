@@ -20,6 +20,9 @@ pub struct Settings {
     /// The MIDI output ports transport sync goes out on (by exact name; issue #477).
     pub midi_clock_ports: Vec<String>,
     pub midi_transport: wave_midi_in::transport::Config,
+    /// The known controllers whose ready-made setup is on.
+    #[serde(deserialize_with = "known_models")]
+    pub controllers: Vec<wave_midi_in::surface::Model>,
     pub folders: Vec<String>,
     pub last_project: Option<String>,
     /// Projects opened or saved lately, newest first, at most [`RECENT_MAX`] (File → Open recent).
@@ -37,6 +40,12 @@ pub struct Settings {
     /// Song info every new project starts with (Project info ▸ "Use for new projects"):
     /// only who made it and the license — the fields that stay the same from song to song.
     pub meta_defaults: wave_engine::ProjectMeta,
+}
+
+/// A model this version doesn't know (settings of a newer one) is skipped, not an unreadable file.
+fn known_models<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<wave_midi_in::surface::Model>, D::Error> {
+    let list = Vec::<serde_json::Value>::deserialize(d)?;
+    Ok(list.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect())
 }
 
 /// How many projects File → Open recent keeps.
@@ -138,6 +147,17 @@ mod tests {
         let content = serde_json::to_string(&settings).unwrap();
         let reread: Settings = serde_json::from_str(&content).unwrap();
         assert_eq!(reread.midi_transport, midi_transport);
+    }
+
+    #[test]
+    fn controller_setups_round_trip_and_skip_unknown_models() {
+        use wave_midi_in::surface::Model;
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert!(old.controllers.is_empty());
+        let s: Settings = serde_json::from_str(r#"{"controllers":["launchpadX","somethingNew","apc40"]}"#).unwrap();
+        assert_eq!(s.controllers, [Model::LaunchpadX, Model::Apc40]);
+        let again: Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        assert_eq!(again.controllers, s.controllers);
     }
 
     #[test]

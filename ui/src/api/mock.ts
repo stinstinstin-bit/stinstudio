@@ -64,7 +64,7 @@ import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
   AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, AudioToMidiResult,
   PreviewWave,
-  AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
+  AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, ControllerFrame, ControllerInfo, ControllerInput, ControllerModel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
   CleanupAnalysis, CleanupApplyResult, CleanupModelStatus, CleanupProgress, CleanupSettings,
   MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, NotationEvent, NotationMeasure, NotationScore, StaffViewArgs, StaffViewResult,
@@ -4103,6 +4103,33 @@ export class MockBackend implements Backend {
     }
     this.emit('midi-status', await this.midiStatus());
     return this.midiStatus();
+  }
+  // ---------- controller setups (app/src/controllers.rs): none plugged in until a test or the dev tools do
+  private controllers: ControllerInfo[] = [];
+  /** The last frame each controller was sent. */
+  controllerFrames = new Map<string, ControllerFrame>();
+  async controllersList() { return structuredClone(this.controllers); }
+  async controllersSet(model: ControllerModel, on: boolean) {
+    this.controllers = this.controllers.map(c => (c.model === model ? { ...c, on, ready: on } : c));
+    if (!on) for (const c of this.controllers) if (!c.on) this.controllerFrames.delete(c.id);
+    this.emit('controllers', structuredClone(this.controllers));
+    return this.controllersList();
+  }
+  async controllersShow(id: string, frame: ControllerFrame) {
+    if (this.controllers.some(c => c.id === id && c.on)) this.controllerFrames.set(id, structuredClone(frame));
+  }
+  /** Dev tools / tests: the known controllers that are plugged in. */
+  mockControllers(list: ControllerInfo[]) {
+    this.controllers = structuredClone(list);
+    this.controllerFrames.clear();
+    this.emit('controllers', structuredClone(list));
+  }
+  /** A press or turn on controller `id`; like the app, a pad with a note plays it and tells nobody. */
+  mockControllerInput(id: string, input: ControllerInput) {
+    if (!this.controllers.some(c => c.id === id && c.on)) return;
+    const f = this.controllerFrames.get(id);
+    if (input.kind === 'pad' && (input.vel === 0 || f?.notes[input.row * 8 + input.col])) return;
+    this.emit('controller-input', { id, input });
   }
   private control: MidiTransportConfig = { input: null, bindings: [] };
   private controlGeneration = 0;

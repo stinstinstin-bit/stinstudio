@@ -425,6 +425,8 @@ fn empty_answer(cmd: &str) -> Option<Value> {
         | "plugin_crash_suspects"
         | "global_midi_maps"
         | "midi_list_devices"
+        | "controllers_list"
+        | "controllers_set"
         | "audio_hosts" => json!([]),
         "midi_list_outputs" => json!({ "devices": [], "clock": [] }),
         "fx_chain" => json!({ "dir": "", "presets": [] }),
@@ -440,6 +442,7 @@ fn empty_answer(cmd: &str) -> Option<Value> {
         | "recent_forget"
         | "recovery_write"
         | "midi_learn_listen"
+        | "controllers_show"
         | "plugin_typing_keys"
         | "draft_keep" => Value::Null,
         _ => return None,
