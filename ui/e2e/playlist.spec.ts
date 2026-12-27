@@ -206,6 +206,61 @@ test.describe('Playlist', () => {
     expect(points(await engine(app))).toEqual(initial.slice(1));
   });
 
+  test('an 808 slides between overlapping notes: stretch over the next, Alt+click for off and on, right-click deletes', async ({ app }) => {
+    const T = 6;
+    const ch = await app.evaluate(async track => {
+      const mock = (window as unknown as { __waveMock: import('../src/api/backend').Backend }).__waveMock;
+      const load = (url: string) => import(/* @vite-ignore */ url);
+      const [P, IT, store] = await Promise.all(['pattern', 'instrumentTracks', 'store'].map(n => load(`/src/state/${n}.ts`)));
+      const [id] = await P.importSources([{ path: 'lib:Standard/bass-808-metro.flac' }]);
+      const { project } = await mock.getState(), t = project.tracks[track], c = store.allocId();
+      await mock.applyOps([{ op: 'putTrack', track: { ...t, h: 160 } }]);
+      IT.putSoundOnTrack(P.samplerChannel(c, project.sources.find(s => s.id === id)!, 36), track, 0);
+      return c as number;
+    }, T);
+    const func = async () => (await engine(app)).project.channels!.find(c => c.id === ch)?.func;
+    const notes = async () => {
+      const { project: p } = await engine(app), c = p.clips.find(c => c.track === T);
+      return (p.patterns.find(x => x.id === c?.ref)?.notes ?? []).map(n => ({ step: n.step, len: n.len, key: n.p ?? 36 })).sort((a, b) => a.step - b.step);
+    };
+    await expect.poll(async () => (await func())?.glide).toBe(100);
+    await expect.poll(async () => (await notes()).length).toBe(1);
+    const box = async (beat: number, key: number) => {
+      const p = await at(app, T, beat);
+      const r = await app.evaluate(async ([track, key]) => {
+        const load = (url: string) => import(/* @vite-ignore */ url);
+        const [L, store] = [await load('/src/lib/timelineNotes.ts'), await load('/src/state/store.ts')];
+        const h = 160 - 2 - 15, b = L.rowBox(L.laneRows(store.S.project, track), key, h);
+        return b.y + b.h / 2 - 160 / 2 + 1 + 15;
+      }, [T, key]);
+      return { x: p.x, y: p.y + r };
+    };
+    // a second note four semitones up, one beat on
+    const second = await box(1.05, 40);
+    await app.mouse.click(second.x, second.y);
+    await expect.poll(async () => (await notes()).map(n => [n.step, n.key])).toEqual([[0, 36], [4, 40]]);
+    // the first one's end dragged over the second's start: both stay whole
+    const len0 = (await notes())[0].len / 4, end = await box(len0, 36);
+    await drag(app, { x: end.x - 2, y: end.y }, { x: (await box(1.5, 36)).x, y: end.y });
+    await expect.poll(async () => (await notes()).map(n => n.step)).toEqual([0, 4]);
+    expect((await notes())[0].len).toBeGreaterThan(4);
+    expect((await notes())[1].len).toBe(2);
+    // Alt+click: off, then on; no note moved
+    const was = await notes(), on = await box(0.4, 36);
+    if (process.env.SHOT) await app.screenshot({ path: process.env.SHOT + '-on.png' });
+    for (const glide of [0, 100]) {
+      await app.keyboard.down('Alt');
+      await app.mouse.click(on.x, on.y);
+      await app.keyboard.up('Alt');
+      await expect.poll(async () => (await func())?.glide).toBe(glide);
+      expect((await func())?.mono).toBe(true);
+      if (process.env.SHOT && !glide) await app.screenshot({ path: process.env.SHOT + '-off.png' });
+    }
+    expect(await notes()).toEqual(was);
+    await app.mouse.click(on.x, on.y, { button: 'right' });
+    await expect.poll(async () => (await notes()).map(n => n.step)).toEqual([4]);
+  });
+
   test('draw a clip, move it, delete it, with undo and redo', async ({ app }) => {
     const T = 6; // "Track 7": empty in the sketch
     expect(await clipsOn(app, T)).toEqual([]);

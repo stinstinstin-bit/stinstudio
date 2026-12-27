@@ -7,6 +7,7 @@ import { asInstrumentTrack, trackInstrument } from '../lib/instrumentTracks';
 import { applyAll } from '../lib/applyOps';
 import { routeNewChannels } from '../lib/mixer';
 import { barBeatsAt, compiledSig, snapToBar } from '../lib/signatures';
+import { asTrackSound } from '../lib/slideBass';
 import { LaneGesture } from '../lib/timelineNotes';
 import { commit } from './edit';
 import { chanOp, openRoll, selectChannel, setCurPattern } from './pattern';
@@ -21,6 +22,7 @@ import { say } from './ui';
  */
 export function putInstrumentOnTrack(made: Channel, ti: number, then: Op[] = []): Id {
   const p = rawOf(S.project);
+  made = asTrackSound(made);
   const ops: Op[] = [];
   let track = p.tracks[ti];
   if (!track) {
@@ -46,6 +48,8 @@ export function putInstrumentOnTrack(made: Channel, ti: number, then: Op[] = [])
  */
 export function putSoundOnTrack(made: Channel, ti: number, beat: number) {
   const p = rawOf(S.project), ops: Op[] = [];
+  const source = made.kind === 'sample' ? made.source : null;
+  made = asTrackSound(made, p.sources.find(s => s.id === source));
   let track = p.tracks[ti];
   if (!track) { track = newTrack(allocId(), p.tracks.length); ti = p.tracks.length; }
   let insert = track.insert;

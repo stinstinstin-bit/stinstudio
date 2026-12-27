@@ -1,5 +1,6 @@
 // Canvas rendering of the playlist: lanes, grid, clips (pattern notes / waveforms), the
 // recording clip. Only the visible window is drawn; everything is in grid coordinates.
+import { slidePairs } from '../lib/slideBass';
 import { rowBox, type LaneRows } from '../lib/timelineNotes';
 import { shadeBands, shadeUnit } from '../lib/gridShade';
 import type { Automation, Channel, Clip, Comp, Id, Note, Pattern, Project, Source, Take, Track } from '../api/types';
@@ -168,6 +169,22 @@ function patRects(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, le
     if (pos > 6000) break;
   }
   return pos === out.length ? out : out.subarray(0, pos);
+}
+
+/** The slides one visible clip of a one-sound track shows, [beat, y from, y to, ms] each: the engine glides there from `beat` on. */
+export function slideMarks(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, len: number, h: number, lane: LaneRows): Float32Array {
+  const out: number[] = [];
+  if (lane.hits || !(p.len > 0)) return new Float32Array(0);
+  for (const id of new Set(p.notes.map(n => n.ch))) {
+    const c = chans.get(id), mid = (n: Note) => { const b = rowBox(lane, keyOf(n, c), h); return b.y + b.h / 2; };
+    // the same key held on: nothing to slide to
+    const pairs = slidePairs(p.notes, c, p.len).map(([a, b]) => [p.notes[a], p.notes[b]]).filter(([a, b]) => keyOf(a, c) !== keyOf(b, c));
+    if (!c || !pairs.length) continue;
+    for (let base = Math.floor(offset / p.len) * p.len - offset; base < len && out.length < 6000; base += p.len) {
+      for (const [a, b] of pairs) if (base + a.step / 4 >= -1e-6 && base + b.step / 4 < len) out.push(base + b.step / 4, mid(a), mid(b), c.func!.glide);
+    }
+  }
+  return Float32Array.from(out);
 }
 
 /** Browser previews already have a per-row memo tracking their notes and channel order. */
@@ -626,6 +643,20 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
       g.rect(x, by + r[i + 1], w, r[i + 3]);
     }
     g.fill();
+    // overlapping notes that slide: a fine line from the one to the other, as long as the glide
+    if (rows && !rows.hits) {
+      const sk = key + '|slide';
+      let m = lookups.previews.get(sk);
+      if (!m) lookups.previews.set(sk, m = slideMarks(pat, lookups.chans, offset, c.len, bh, rows));
+      if (m.length) {
+        g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath();
+        for (let i = 0; i < m.length; i += 4) {
+          const x = cx + m[i] * bw, w = Math.max(3, m[i + 3] / 1000 / v.spb * bw);
+          if (x <= vis1 && x + w >= vis0) { g.moveTo(x, by + m[i + 1]); g.lineTo(x + w, by + m[i + 2]); }
+        }
+        g.stroke();
+      }
+    }
     // where a repeated part starts over: a notch in its name strip
     if (pat.len > 0 && offset + c.len > pat.len + 1e-6) {
       g.fillStyle = rgba(color, 0.75);
