@@ -135,8 +135,15 @@ One of each thing unless a second is specifically needed. Extend what exists ins
 - [ ] **A guide that teaches while you work.** Follows what is happening in the song and offers the next step ("your 808 and
       kick are fighting: fix it?"), points at the real button, or does it for you with one undo. Never blocks, never a wall of
       text, easy to hide. Works offline and free by using the existing mix assistant, chord coach and lessons first.
-      Talking to a real AI is an optional extra: it needs internet and an account that costs money, so ask Austin first
-      (`crates/cli/src/mcp.rs` already lets an outside assistant drive the app).
+      No built-in AI (Austin's decision).
+- [ ] **Clash markers that fix themselves.** The guide marks where in the song sounds clash (kick and 808, vocal and lead, harsh
+      or muddy spots) on the timeline and the tracks. Each marker says what is wrong in one line and has **Fix**; **Fix all** does
+      the lot. Really fixes it: measure the clash again afterwards and remove the marker only if it is gone. One undo, and
+      before/after at equal loudness. Uses the same engine as auto mix and master, not a second one.
+- [ ] **The "ask ChatGPT" button.** It opens ChatGPT's website with a prompt that says Synkopa and describes an old version.
+      Rewrite: StinStudio's name, this version's real features, menus and keys, plain-language answers. Build the text from
+      the app's own feature list and version so it cannot go stale, with a test that fails on "Synkopa" or an old version.
+      Show the person what will be sent; put nothing personal in it.
 
 ## Stage 1: the freeze (first, it can stop the app)
 
