@@ -1,7 +1,7 @@
 {
  "automations": [
   {
-   "color": "#4fbda5",
+   "color": "#ffc2de",
    "id": 1273,
    "name": "Guitar tone",
    "points": [
@@ -57,7 +57,7 @@
    }
   },
   {
-   "color": "#947cf2",
+   "color": "#c4a9ee",
    "id": 1438,
    "name": "Tape echo",
    "points": [
@@ -121,7 +121,7 @@
    }
   },
   {
-   "color": "#dba35e",
+   "color": "#e0a3da",
    "id": 1461,
    "name": "Tape intro",
    "points": [
@@ -156,7 +156,7 @@
  "bpm": 91.0,
  "channels": [
   {
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -275,7 +275,7 @@
    "vol": 0.735060453414917
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -394,7 +394,7 @@
    "vol": 0.7073858976364136
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -513,7 +513,7 @@
    "vol": 0.561896562576294
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -632,7 +632,7 @@
    "vol": 0.48193639516830444
   },
   {
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -751,7 +751,7 @@
    "vol": 0.561896562576294
   },
   {
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -870,7 +870,7 @@
    "vol": 0.44633030891418457
   },
   {
-   "color": "#d69d70",
+   "color": "#eba9cf",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -989,7 +989,7 @@
    "vol": 0.6067219376564026
   },
   {
-   "color": "#d69d70",
+   "color": "#eba9cf",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -1108,7 +1108,7 @@
    "vol": 0.6067219376564026
   },
   {
-   "color": "#73cacc",
+   "color": "#f3a8d0",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -1227,7 +1227,7 @@
    "vol": 0.4295262396335602
   },
   {
-   "color": "#687cfa",
+   "color": "#b9a0ea",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -1321,7 +1321,7 @@
    "vol": 0.680753231048584
   },
   {
-   "color": "#63a1e6",
+   "color": "#c4a9ee",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -1440,7 +1440,7 @@
    "vol": 0.38999998569488525
   },
   {
-   "color": "#ef7097",
+   "color": "#ff8fc4",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -1559,7 +1559,7 @@
    "vol": 0.3930000066757202
   },
   {
-   "color": "#e4a866",
+   "color": "#d7b8f0",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -1678,7 +1678,7 @@
    "vol": 0.51
   },
   {
-   "color": "#e4a866",
+   "color": "#d7b8f0",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -1797,7 +1797,7 @@
    "vol": 0.52
   },
   {
-   "color": "#e4a866",
+   "color": "#d7b8f0",
    "func": {
     "arp": {
      "gate": 0.5,
@@ -3249,7 +3249,7 @@
  "comps": [],
  "inserts": [
   {
-   "color": "#ccd1dc",
+   "color": "#cfc4cc",
    "fx": [
     {
      "bypass": false,
@@ -3298,7 +3298,7 @@
    "width": 1.0
   },
   {
-   "color": "#40c3aa",
+   "color": "#ffd3e6",
    "fx": [
     {
      "bands": [
@@ -3442,7 +3442,7 @@
    "width": 1.0
   },
   {
-   "color": "#947cf2",
+   "color": "#c4a9ee",
    "fx": [
     {
      "bypass": false,
@@ -3512,7 +3512,7 @@
    "width": 1.0
   },
   {
-   "color": "#687cfa",
+   "color": "#b9a0ea",
    "fx": [
     {
      "bypass": false,
@@ -3565,7 +3565,7 @@
    "width": 1.0
   },
   {
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "fx": [],
    "id": 5,
    "muted": false,
@@ -3576,7 +3576,7 @@
    "width": 1.0
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "fx": [
     {
      "bypass": false,
@@ -3609,7 +3609,7 @@
    "width": 1.0
   },
   {
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "fx": [],
    "id": 7,
    "muted": false,
@@ -3620,7 +3620,7 @@
    "width": 1.0
   },
   {
-   "color": "#d69d70",
+   "color": "#eba9cf",
    "fx": [],
    "id": 8,
    "muted": false,
@@ -3631,7 +3631,7 @@
    "width": 1.0
   },
   {
-   "color": "#ef7097",
+   "color": "#ff8fc4",
    "fx": [
     {
      "bands": [
@@ -3812,7 +3812,7 @@
    "width": 1.0
   },
   {
-   "color": "#73cacc",
+   "color": "#f3a8d0",
    "fx": [],
    "id": 11,
    "muted": false,
@@ -3823,7 +3823,7 @@
    "width": 1.0
   },
   {
-   "color": "#67b6ca",
+   "color": "#b9a0ea",
    "fx": [
     {
      "bands": [
@@ -3989,7 +3989,7 @@
    "width": 1.0
   },
   {
-   "color": "#e4a866",
+   "color": "#d7b8f0",
    "fx": [
     {
      "bypass": false,
@@ -4077,7 +4077,7 @@
  },
  "patterns": [
   {
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "id": 1275,
    "len": 8.0,
    "minLen": 8.0,
@@ -4148,7 +4148,7 @@
    ]
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "id": 1278,
    "len": 8.0,
    "minLen": 8.0,
@@ -4213,7 +4213,7 @@
    ]
   },
   {
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "id": 1281,
    "len": 8.0,
    "minLen": 8.0,
@@ -4292,7 +4292,7 @@
    ]
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "id": 1284,
    "len": 8.0,
    "minLen": 8.0,
@@ -4357,7 +4357,7 @@
    ]
   },
   {
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "id": 1287,
    "len": 8.0,
    "minLen": 8.0,
@@ -4444,7 +4444,7 @@
    ]
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "id": 1290,
    "len": 8.0,
    "minLen": 8.0,
@@ -4541,7 +4541,7 @@
    ]
   },
   {
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "id": 1293,
    "len": 8.0,
    "minLen": 8.0,
@@ -4620,7 +4620,7 @@
    ]
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "id": 1296,
    "len": 8.0,
    "minLen": 8.0,
@@ -4717,7 +4717,7 @@
    ]
   },
   {
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "id": 1299,
    "len": 8.0,
    "minLen": 8.0,
@@ -4756,7 +4756,7 @@
    ]
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "id": 1301,
    "len": 8.0,
    "minLen": 8.0,
@@ -4821,7 +4821,7 @@
    ]
   },
   {
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "id": 1305,
    "len": 8.0,
    "minLen": 8.0,
@@ -4974,7 +4974,7 @@
    ]
   },
   {
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "id": 1310,
    "len": 12.0,
    "minLen": 8.0,
@@ -5175,7 +5175,7 @@
    ]
   },
   {
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "id": 1313,
    "len": 8.0,
    "minLen": 8.0,
@@ -5360,7 +5360,7 @@
    ]
   },
   {
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "id": 1316,
    "len": 8.0,
    "minLen": 8.0,
@@ -5433,7 +5433,7 @@
    ]
   },
   {
-   "color": "#d69d70",
+   "color": "#eba9cf",
    "id": 1325,
    "len": 4.0,
    "minLen": 4.0,
@@ -5482,7 +5482,7 @@
    ]
   },
   {
-   "color": "#d69d70",
+   "color": "#eba9cf",
    "id": 1329,
    "len": 4.0,
    "minLen": 4.0,
@@ -5515,7 +5515,7 @@
    ]
   },
   {
-   "color": "#73cacc",
+   "color": "#f3a8d0",
    "id": 1332,
    "len": 4.0,
    "minLen": 4.0,
@@ -5532,7 +5532,7 @@
    ]
   },
   {
-   "color": "#687cfa",
+   "color": "#b9a0ea",
    "id": 1347,
    "len": 16.0,
    "minLen": 16.0,
@@ -5669,7 +5669,7 @@
    ]
   },
   {
-   "color": "#687cfa",
+   "color": "#b9a0ea",
    "id": 1350,
    "len": 16.0,
    "minLen": 16.0,
@@ -5822,7 +5822,7 @@
    ]
   },
   {
-   "color": "#687cfa",
+   "color": "#b9a0ea",
    "id": 1353,
    "len": 16.0,
    "minLen": 16.0,
@@ -5863,7 +5863,7 @@
    ]
   },
   {
-   "color": "#687cfa",
+   "color": "#b9a0ea",
    "id": 1355,
    "len": 8.0,
    "minLen": 8.0,
@@ -5880,7 +5880,7 @@
    ]
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "id": 1372,
    "len": 4.0,
    "minLen": 4.0,
@@ -5921,7 +5921,7 @@
    ]
   },
   {
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "id": 1421,
    "len": 4.0,
    "minLen": 4.0,
@@ -5962,7 +5962,7 @@
    ]
   },
   {
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "id": 1423,
    "len": 4.0,
    "minLen": 4.0,
@@ -6002,7 +6002,7 @@
    ]
   },
   {
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "id": 1425,
    "len": 5.0,
    "minLen": 5.0,
@@ -6075,7 +6075,7 @@
    ]
   },
   {
-   "color": "#687cfa",
+   "color": "#b9a0ea",
    "id": 1427,
    "len": 4.0,
    "minLen": 4.0,
@@ -6108,7 +6108,7 @@
    ]
   },
   {
-   "color": "#ef7097",
+   "color": "#ff8fc4",
    "id": 1429,
    "len": 4.0,
    "minLen": 4.0,
@@ -6149,7 +6149,7 @@
    ]
   },
   {
-   "color": "#ef7097",
+   "color": "#ff8fc4",
    "id": 1431,
    "len": 4.0,
    "minLen": 4.0,
@@ -6182,7 +6182,7 @@
    ]
   },
   {
-   "color": "#ef7097",
+   "color": "#ff8fc4",
    "id": 1433,
    "len": 4.0,
    "minLen": 4.0,
@@ -6215,7 +6215,7 @@
    ]
   },
   {
-   "color": "#ef7097",
+   "color": "#ff8fc4",
    "id": 1435,
    "len": 4.0,
    "minLen": 4.0,
@@ -6248,7 +6248,7 @@
    ]
   },
   {
-   "color": "#e4a866",
+   "color": "#d7b8f0",
    "id": 1455,
    "len": 8,
    "minLen": 8,
@@ -6569,7 +6569,7 @@
    ]
   },
   {
-   "color": "#e4a866",
+   "color": "#d7b8f0",
    "id": 1456,
    "len": 4,
    "minLen": 4,
@@ -6734,7 +6734,7 @@
  "sources": [
   {
    "ch": 2,
-   "color": "#40c3aa",
+   "color": "#ffd3e6",
    "dur": 5.274716553287982,
    "id": 1212,
    "name": "Guitar A",
@@ -6744,7 +6744,7 @@
   },
   {
    "ch": 2,
-   "color": "#40c3aa",
+   "color": "#ffd3e6",
    "dur": 5.274716553287982,
    "id": 1213,
    "name": "Guitar B",
@@ -6754,7 +6754,7 @@
   },
   {
    "ch": 2,
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "dur": 0.2104,
    "id": 1214,
    "name": "Drive",
@@ -6764,7 +6764,7 @@
   },
   {
    "ch": 2,
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "dur": 0.2684,
    "id": 1216,
    "name": "Cut",
@@ -6774,7 +6774,7 @@
   },
   {
    "ch": 2,
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "dur": 0.9,
    "id": 1218,
    "name": "Cross stick",
@@ -6784,7 +6784,7 @@
   },
   {
    "ch": 2,
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "dur": 0.4402,
    "id": 1220,
    "name": "Hands",
@@ -6794,7 +6794,7 @@
   },
   {
    "ch": 2,
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "dur": 0.3787,
    "id": 1222,
    "name": "Closed",
@@ -6804,7 +6804,7 @@
   },
   {
    "ch": 2,
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "dur": 1.6,
    "id": 1224,
    "name": "Open",
@@ -6814,7 +6814,7 @@
   },
   {
    "ch": 2,
-   "color": "#d69d70",
+   "color": "#eba9cf",
    "dur": 1.1769,
    "id": 1228,
    "name": "Rack",
@@ -6824,7 +6824,7 @@
   },
   {
    "ch": 2,
-   "color": "#d69d70",
+   "color": "#eba9cf",
    "dur": 0.8961,
    "id": 1230,
    "name": "Floor",
@@ -6834,7 +6834,7 @@
   },
   {
    "ch": 2,
-   "color": "#73cacc",
+   "color": "#f3a8d0",
    "dur": 4.0,
    "id": 1232,
    "name": "Crash",
@@ -6844,7 +6844,7 @@
   },
   {
    "ch": 2,
-   "color": "#63a1e6",
+   "color": "#c4a9ee",
    "dur": 4.2,
    "id": 1395,
    "name": "Upright C4 pp",
@@ -6854,7 +6854,7 @@
   },
   {
    "ch": 2,
-   "color": "#ef7097",
+   "color": "#ff8fc4",
    "dur": 4.2,
    "id": 1397,
    "name": "Upright C5 mf",
@@ -6864,7 +6864,7 @@
   },
   {
    "ch": 1,
-   "color": "#67b6ca",
+   "color": "#b9a0ea",
    "dur": 1.9,
    "id": 1440,
    "name": "Ooh Em",
@@ -6874,7 +6874,7 @@
   },
   {
    "ch": 2,
-   "color": "#e4a866",
+   "color": "#d7b8f0",
    "dur": 0.7862131519274377,
    "id": 1449,
    "name": "Bongo low",
@@ -6884,7 +6884,7 @@
   },
   {
    "ch": 2,
-   "color": "#e4a866",
+   "color": "#d7b8f0",
    "dur": 0.7224036281179138,
    "id": 1451,
    "name": "Bongo high",
@@ -6894,7 +6894,7 @@
   },
   {
    "ch": 2,
-   "color": "#e4a866",
+   "color": "#d7b8f0",
    "dur": 0.6629478458049887,
    "id": 1453,
    "name": "Shaker",
@@ -6906,7 +6906,7 @@
  "tracks": [
   {
    "arm": false,
-   "color": "#40c3aa",
+   "color": "#ffd3e6",
    "h": 48.0,
    "id": 1,
    "insert": 1,
@@ -6917,7 +6917,7 @@
   },
   {
    "arm": false,
-   "color": "#947cf2",
+   "color": "#c4a9ee",
    "h": 48.0,
    "id": 2,
    "insert": 2,
@@ -6928,7 +6928,7 @@
   },
   {
    "arm": false,
-   "color": "#687cfa",
+   "color": "#b9a0ea",
    "h": 48.0,
    "id": 4,
    "insert": 4,
@@ -6939,7 +6939,7 @@
   },
   {
    "arm": false,
-   "color": "#f7aa51",
+   "color": "#eba9cf",
    "h": 48.0,
    "id": 5,
    "insert": 5,
@@ -6950,7 +6950,7 @@
   },
   {
    "arm": false,
-   "color": "#f18a5a",
+   "color": "#d7b8f0",
    "h": 48.0,
    "id": 6,
    "insert": 6,
@@ -6961,7 +6961,7 @@
   },
   {
    "arm": false,
-   "color": "#f1c562",
+   "color": "#e0a3da",
    "h": 48.0,
    "id": 7,
    "insert": 7,
@@ -6972,7 +6972,7 @@
   },
   {
    "arm": false,
-   "color": "#d69d70",
+   "color": "#eba9cf",
    "h": 48.0,
    "id": 8,
    "insert": 8,
@@ -6983,7 +6983,7 @@
   },
   {
    "arm": false,
-   "color": "#ef7097",
+   "color": "#ff8fc4",
    "h": 48.0,
    "id": 9,
    "insert": 9,
@@ -6994,7 +6994,7 @@
   },
   {
    "arm": false,
-   "color": "#73cacc",
+   "color": "#f3a8d0",
    "h": 48.0,
    "id": 11,
    "insert": 11,
@@ -7005,7 +7005,7 @@
   },
   {
    "arm": false,
-   "color": "#67b6ca",
+   "color": "#b9a0ea",
    "h": 48.0,
    "id": 14,
    "insert": 12,
@@ -7016,7 +7016,7 @@
   },
   {
    "arm": false,
-   "color": "#4fbda5",
+   "color": "#ffc2de",
    "h": 48.0,
    "id": 12,
    "insert": 1,
@@ -7027,7 +7027,7 @@
   },
   {
    "arm": false,
-   "color": "#947cf2",
+   "color": "#c4a9ee",
    "h": 48.0,
    "id": 13,
    "insert": 2,
@@ -7038,7 +7038,7 @@
   },
   {
    "arm": false,
-   "color": "#dba35e",
+   "color": "#e0a3da",
    "h": 48.0,
    "id": 15,
    "insert": 1,

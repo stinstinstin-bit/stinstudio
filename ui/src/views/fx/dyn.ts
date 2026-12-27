@@ -42,7 +42,7 @@ export class DynViz implements Viz {
       c.strokeStyle = T.vizAxis; c.strokeRect(0.5, 0.5, S - 1, S - 1);
       c.strokeStyle = T.vizGrid2; c.beginPath(); c.moveTo(0, S); c.lineTo(S, 0); c.stroke();
       c.beginPath(); for (let i = 0; i <= 120; i++) { const d = -60 + i / 2, x = u(d), y = S - u(tf(d)); i ? c.lineTo(x, y) : c.moveTo(x, y); }
-      c.strokeStyle = T.ink; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = T.curve; c.lineWidth = 2; c.stroke();
       c.setLineDash([3, 3]); c.strokeStyle = T.amber; c.lineWidth = 1;
       const tx = u(lim ? thr - p.gain : thr);
       c.beginPath(); c.moveTo(tx, 0); c.lineTo(tx, S); c.stroke();

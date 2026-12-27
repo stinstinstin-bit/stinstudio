@@ -55,7 +55,7 @@ export class GateViz implements Viz {
         const yy = S - u(Number.isFinite(y) ? y : LO - 10);
         i ? c.lineTo(u(d), yy) : c.moveTo(u(d), yy);
       }
-      c.strokeStyle = T.ink; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = T.curve; c.lineWidth = 2; c.stroke();
       // the thresholds across the history: shaded hysteresis band, solid open, dashed close
       c.fillStyle = rgba(T.curve, 0.1);
       c.fillRect(x0, yh(thr), HW, Math.max(1, yh(close) - yh(thr)));

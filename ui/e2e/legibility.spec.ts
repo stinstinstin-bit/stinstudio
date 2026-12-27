@@ -58,7 +58,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]
       expect(r.overflow, `page overflow (${view})`).toBe(false);
     }
     // the switch that decides what Space plays is a full-height target
-    const song = app.getByRole('radio', { name: /SONG/ }).or(app.getByRole('button', { name: /^SONG/ })).first();
+    const song = app.getByRole('radio', { name: /^Song/ }).or(app.getByRole('button', { name: /^Song/ })).first();
     expect((await song.boundingBox())!.height).toBeGreaterThanOrEqual(22);
   });
 }

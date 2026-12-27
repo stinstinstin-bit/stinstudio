@@ -195,7 +195,7 @@ function drawStatic(g: CanvasRenderingContext2D, W: number, H: number, fx: Fx, h
     g.strokeStyle = on ? T.fgHi : rgba(T.fg, 0.45); g.lineWidth = on ? 2 : 1;
     g.beginPath(); g.moveTo(Math.round(x) + 0.5, L.fy0 - 6); g.lineTo(Math.round(x) + 0.5, L.fy1); g.stroke();
     g.font = MONO10; g.fillStyle = on ? T.fgHi : T.vizLabel; g.textAlign = h === 'lo' ? 'left' : 'right';
-    g.fillText((h === 'lo' ? 'LO ' : 'HI ') + (f >= 1000 ? (f / 1000).toFixed(1) + 'k' : Math.round(f)), x + (h === 'lo' ? 4 : -4), L.fy0 - 8);
+    g.fillText((h === 'lo' ? 'LO ' : 'HI ') + (f >= 1000 ? (f / 1000).toFixed(1) + 'k' : Math.round(f)), x + (h === 'lo' ? 4 : -4), L.fy0 + 12);
   }
   // handles with their values
   const lab: Record<string, string> = {

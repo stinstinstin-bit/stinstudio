@@ -31,6 +31,9 @@ export function alpha(hex: string, a: number): string {
 export const FAMILY = { drums: '#e0a3da', bass: '#c4a9ee', melodic: '#ffc2de', vocals: '#ff8fc4', fx: '#cfc4cc' } as const;
 const PALE = { melodic: '#f3a8d0', vocals: '#ffb0d4' } as const;
 
+/** The same families as lines and names in a plot: strong enough to read on the light gray and the near-black screens. */
+export const VIZ = { drums: '#b55cb0', bass: '#8c6bd3', melodic: '#d65f9b', vocals: '#ee3a93', fx: '#857c86' } as const;
+
 /** Colors new channels of no known role cycle through: the families, told apart at a glance. */
 export const CHANNEL_PALETTE: string[] = [FAMILY.melodic, FAMILY.drums, FAMILY.bass, FAMILY.vocals, PALE.melodic, PALE.vocals, FAMILY.fx];
 /** The color menu's first row: the five families; the rest are one click away. */

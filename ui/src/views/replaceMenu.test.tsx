@@ -64,7 +64,7 @@ it.each([18, 19, 64, 500])('keeps %i scanned instruments reachable without long 
   addChannelMenu(10, 10);
   const add = ui.U.menu!.items;
   const section = add.slice(add.findIndex(i => i.t === 'sec' && i.label === 'Plugin instruments') + 1);
-  const plugins = section.slice(0, -2);
+  const plugins = section.slice(0, -1); // the last entry is Rescan
   expect(plugins.length).toBeLessThanOrEqual(count <= 18 ? 18 : 12);
   expect(plugins.every(i => i.t === (count <= 18 ? 'item' : 'sub'))).toBe(true);
   const names = (items: MenuItem[]): string[] => {
