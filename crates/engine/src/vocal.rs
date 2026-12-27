@@ -510,6 +510,10 @@ impl Default for Tune {
 /// target moves (switching ±0.15 st past the midpoint instead of exactly at it).
 const NOTE_HYST: f32 = 0.3;
 
+/// Readings (one per ~4 ms) after which the current note is held against the next one: a first
+/// reading that is a little off would otherwise hold the whole note a semitone out.
+const SETTLED: usize = 10;
+
 /// Pitch estimates (one per ~4 ms) in the note-centre average: one vibrato cycle, ~170 ms.
 const CENTER_WIN: usize = 43;
 
@@ -673,7 +677,11 @@ impl Processor for Tune {
                     let mut note = snap(follow, self.key, self.mask);
                     let last_in_scale = self.last_note != 0.0
                         && self.mask & (1u16 << (self.last_note.round() as i32 - self.key as i32).rem_euclid(12)) != 0;
-                    if last_in_scale && note != self.last_note && (follow - self.last_note).abs() - (follow - note).abs() < NOTE_HYST {
+                    if last_in_scale
+                        && self.cn > SETTLED
+                        && note != self.last_note
+                        && (follow - self.last_note).abs() - (follow - note).abs() < NOTE_HYST
+                    {
                         note = self.last_note;
                     }
                     if note != self.last_note {
@@ -703,7 +711,11 @@ impl Processor for Tune {
                     // Hard tuning keeps full correction: a partial one would be heard as the
                     // voice sliding off the note it is locked to.
                     let periodic = if self.retune_ms >= HARD_MS { ((det.confidence - 0.6) / 0.2).clamp(0.0, 1.0) } else { 1.0 };
-                    self.periodic += (periodic - self.periodic) * (1.0 - (-hop_s / 0.025f32).exp());
+                    self.periodic = if self.retune_ms < HARD_MS {
+                        1.0
+                    } else {
+                        self.periodic + (periodic - self.periodic) * (1.0 - (-hop_s / 0.025f32).exp())
+                    };
                     let want = if self.engaged { err * glide * self.periodic } else { 0.0 };
                     let mut tau = self.retune_ms / 1000.0;
                     if self.humanize > 0.0 && self.held > 0.25 {

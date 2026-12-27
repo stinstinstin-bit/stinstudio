@@ -17,6 +17,7 @@ pub mod dig;
 pub mod factory;
 pub mod feel;
 pub mod harmonize;
+pub mod live_shift;
 pub mod melody;
 pub mod midi;
 pub mod model;

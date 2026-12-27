@@ -14,8 +14,11 @@ use objc2_core_foundation::CFString;
 
 /// A `u32` property of `object`; None when the system refuses.
 fn get_u32(object: AudioObjectID, selector: AudioObjectPropertySelector, qualifier: Option<&CFString>) -> Option<u32> {
-    let address =
-        AudioObjectPropertyAddress { mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain };
+    let address = AudioObjectPropertyAddress {
+        mSelector: selector,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain,
+    };
     let q: Option<*const CFString> = qualifier.map(|s| s as *const _);
     let (q_size, q_ptr) = match &q {
         Some(p) => (size_of::<*const CFString>() as u32, p as *const *const CFString as *const c_void),

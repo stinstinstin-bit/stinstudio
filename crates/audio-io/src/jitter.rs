@@ -179,9 +179,15 @@ pub(crate) struct JitterBuf {
     max_margin: f64,
     /// Margin to add if starvation required rebuffering.
     refill_extra: f64,
-    /// Input periods kept in reserve: 2 for independent streams (WASAPI, CoreAudio…), 1 for
-    /// ASIO, whose input buffer arrives in step with each output callback.
+    /// Input periods kept in reserve: 2 for independent streams (WASAPI, ALSA…), 1 for ASIO,
+    /// whose input buffer arrives in step with each output callback, and for CoreAudio, whose
+    /// callbacks run on real-time threads and come within a fraction of a millisecond.
     periods: usize,
+    /// Small buffers chosen to hear oneself: a smaller jitter margin (CoreAudio).
+    prompt: bool,
+    /// The input runs on a clock of its own: now and then a callback finds no new packet, so a
+    /// whole callback is kept instead of half of one (CoreAudio; the others keep a second period).
+    drifts: bool,
 }
 
 impl JitterBuf {
@@ -211,13 +217,27 @@ impl JitterBuf {
             max_margin: rate as f64 * 0.05,
             refill_extra: 0.0,
             periods: periods.max(1),
+            prompt: false,
+            drifts: false,
         }
     }
 
-    /// Backlog aimed for: `periods` input periods + half a callback + the interpolator's
-    /// look-ahead + the jitter margin.
+    /// For CoreAudio. With a buffer under 256 frames, picked to hear oneself without delay, only
+    /// 1.4 ms is kept for lateness; every dropout adds more, as on the other systems.
+    /// `same_device`: the output plays on the device the microphone is plugged into, in step.
+    pub fn core_audio(rate: u32, same_device: bool) -> Self {
+        Self { prompt: true, drifts: !same_device, ..Self::new(rate, 1) }
+    }
+
+    /// Backlog aimed for: `periods` input periods + half a callback (a whole one, see `drifts`) + the
+    /// interpolator's look-ahead + the jitter margin.
     fn target(&self, n: usize, packet: usize) -> f64 {
-        (self.periods * packet + n / 2 + TAPS - CENTRE) as f64 + self.margin
+        let margin = if self.is_prompt(n) { self.margin * 0.7 } else { self.margin };
+        (self.periods * packet + if self.drifts { n } else { n / 2 } + TAPS - CENTRE) as f64 + margin
+    }
+
+    fn is_prompt(&self, n: usize) -> bool {
+        self.prompt && n < 256
     }
 
     /// Read position of the next output frame while real input flows (`None` while
@@ -329,6 +349,13 @@ impl JitterBuf {
             Mode::Priming if self.fill(end) >= target + self.refill_extra => {
                 // start reading at the first new frame; older history is faded in over
                 self.x = self.have as f64 + CENTRE as f64;
+                if self.is_prompt(n_ref) {
+                    // the packet that filled the buffer may have brought more than was missing:
+                    // it would be heard as delay for as long as the input runs
+                    let spare = (end as f64 - self.x - target - self.refill_extra).floor().max(0.0);
+                    self.x += spare;
+                    self.skip_before(ring, self.x as u64 - CENTRE as u64);
+                }
                 // (CENTRE frames of look-behind come from the ring too: start a little later)
                 self.fill_s = self.fill(end);
                 self.mode = Mode::Running;
@@ -360,7 +387,10 @@ impl JitterBuf {
                     } else {
                         // near the anchor nothing is steered: a shared clock stays an exact copy
                         let e = self.fill_s - self.anchor;
-                        self.corr = (KP * e.signum() * (e.abs() - self.deadband).max(0.0)).clamp(-MAX_CORR, MAX_CORR);
+                        self.corr = (KP
+                            * e.signum()
+                            * (e.abs() - if self.is_prompt(n_ref) { self.deadband * 0.25 } else { self.deadband }).max(0.0))
+                        .clamp(-MAX_CORR, MAX_CORR);
                     }
                     self.drift = self.drift * 0.995 + self.corr * 0.005;
                     stats.drift_ppm.store(((self.drift * 1e6) as f32).to_bits(), Relaxed);
@@ -387,7 +417,7 @@ impl JitterBuf {
                     if self.have < need {
                         // the input stopped delivering: fade out what was playing, refill
                         stats.underruns.fetch_add(1, Relaxed);
-                        self.refill_extra = (self.max_margin - self.margin).min(n_ref as f64 / 4.0);
+                        self.refill_extra = (self.max_margin - self.margin).min((n_ref as f64 / 4.0).max(self.deadband));
                         self.mode = Mode::FadeOut { left: self.fade, hold: true };
                         self.starved = 1;
                         *o = self.last;

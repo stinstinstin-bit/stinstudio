@@ -1125,6 +1125,10 @@ impl Processor for Saturator {
     fn process(&mut self, l: &mut [f32], r: &mut [f32], _c: &ProcessCtx) {
         self.core.process(l, Some(r));
     }
+    /// Oversampling delays it by a fraction of a millisecond: a gritty voice is heard gritty.
+    fn monitors_live(&self) -> bool {
+        true
+    }
     fn reset(&mut self) {
         self.core.reset();
     }

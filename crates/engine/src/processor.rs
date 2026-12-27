@@ -221,7 +221,7 @@ pub trait Processor: Send {
     }
 
     /// True when this processor, as it is set now, belongs in the singer's headphones although
-    /// it delays its input (Lyric's Live tuner): low-latency monitoring keeps it running and
+    /// it delays its input, or for the hair it does (Lyric's Live tuner, the Saturator): low-latency monitoring keeps it running and
     /// skips every other effect with latency. Called on the audio thread: no allocation.
     fn monitors_live(&self) -> bool {
         false

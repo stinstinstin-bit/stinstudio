@@ -10,8 +10,9 @@
 //! - **Reference pitch** (A = 415–466 Hz): targets sit on that tuning.
 //! - **Classic** flavour: the older, digital sound: no glide protection and no easing on rough
 //!   or breathy sound, so every note snaps.
-//! - **Live** detector: no alignment delay and a PSOLA sized for voices above 100 Hz: about
-//!   15 ms at any rate instead of about 42 ms (see `LIVE_MIN_HZ`).
+//! - **Live** detector: heard at once, for monitoring. Pitch from the newest 21 ms, and a shifter
+//!   without a fixed delay ([`LiveShift`]) instead of about 42 ms: consonants pass undelayed, notes
+//!   come half a cycle late on average (110 Hz: 4.5 ms).
 //! - **MIDI notes**: with Notes from MIDI, the target is the nearest held MIDI note
 //!   ([`Corrector::note_on`] / [`Corrector::note_off`]).
 //! - **Transpose, Keep in key**: transposing with Keep in key lands on scale notes.
@@ -22,15 +23,16 @@
 //! - **Formant** (throat length): moves the formants on the PSOLA grains; Formant hold off lets
 //!   the formants follow the correction (the varispeed sound).
 
+use crate::live_shift::LiveShift;
 use crate::pitch::{hz_to_midi, midi_to_hz, scale_mask, snap, Detector, Psola, MAX_HZ, MIN_HZ};
 
 /// Pitch estimates (one per ~4 ms) in the note-centre average: one vibrato cycle (as the engine).
 const CENTER_WIN: usize = 43;
 const NOTE_HYST: f32 = 0.3;
+/// Readings (4 ms each) after which a note is held against the next one.
+const SETTLED: usize = 10;
 /// A retune time below this (ms) is the hard-tune effect (as the engine).
 pub const HARD_MS: f32 = 5.0;
-/// Live mode's lowest voice: the PSOLA grain bound and so the latency follow it.
-pub const LIVE_MIN_HZ: f32 = 100.0;
 /// How much of the pull a non-chord note keeps at Chord follow 100 %.
 pub const CHORD_KEEP: f32 = 0.3;
 
@@ -114,8 +116,8 @@ pub fn studio_latency(sr: f32) -> usize {
 }
 
 /// Samples of delay the Live corrector adds.
-pub fn live_latency(sr: f32) -> usize {
-    Psola::with_min_hz(sr, LIVE_MIN_HZ).latency()
+pub fn live_latency(_sr: f32) -> usize {
+    0
 }
 
 fn align_delay(sr: f32) -> usize {
@@ -155,8 +157,9 @@ pub struct TuneMeters {
 pub struct Corrector {
     sr: f32,
     det: Option<Detector>,
+    live_det: Option<Detector>,
     psola: Option<Psola>,
-    live_psola: Option<Psola>,
+    live_shift: Option<LiveShift>,
     align: Vec<f32>,
     align_w: usize,
     set: TuneSet,
@@ -169,6 +172,8 @@ pub struct Corrector {
     counted: bool,
     last_m: f32,
     jump_t: f32,
+    /// how long the voice has been singing without a break (s)
+    sung: f32,
     smooth_m: f32,
     speed: f32,
     cbuf: [f32; CENTER_WIN],
@@ -192,8 +197,9 @@ impl Default for Corrector {
         Corrector {
             sr: 48_000.0,
             det: None,
+            live_det: None,
             psola: None,
-            live_psola: None,
+            live_shift: None,
             align: Vec::new(),
             align_w: 0,
             set: TuneSet::default(),
@@ -206,6 +212,7 @@ impl Default for Corrector {
             counted: false,
             last_m: 0.0,
             jump_t: 0.0,
+            sung: 0.0,
             smooth_m: 0.0,
             speed: 0.0,
             cbuf: [0.0; CENTER_WIN],
@@ -227,15 +234,16 @@ impl Corrector {
     pub fn prepare(&mut self, sr: f32) {
         self.sr = sr;
         self.det = Some(Detector::new(sr));
+        self.live_det = Some(Detector::live(sr));
         self.psola = Some(Psola::new(sr));
-        self.live_psola = Some(Psola::with_min_hz(sr, LIVE_MIN_HZ));
+        self.live_shift = Some(LiveShift::new(sr));
         self.align = vec![0.0; align_delay(sr)];
         self.apply_range();
         self.reset();
     }
 
     pub fn set(&mut self, s: &TuneSet) {
-        let range_changed = s.range != self.set.range || s.live != self.set.live;
+        let range_changed = s.range != self.set.range;
         self.set = *s;
         if range_changed {
             self.apply_range();
@@ -243,11 +251,8 @@ impl Corrector {
     }
 
     fn apply_range(&mut self) {
-        let (mut lo, hi) = self.set.range;
-        if self.set.live {
-            lo = lo.max(LIVE_MIN_HZ);
-        }
-        if let Some(d) = self.det.as_mut() {
+        let (lo, hi) = self.set.range;
+        for d in [self.det.as_mut(), self.live_det.as_mut()].into_iter().flatten() {
             d.set_range(lo, hi.max(lo + 50.0));
         }
     }
@@ -269,11 +274,13 @@ impl Corrector {
     }
 
     pub fn reset(&mut self) {
-        if let Some(d) = self.det.as_mut() {
+        for d in [self.det.as_mut(), self.live_det.as_mut()].into_iter().flatten() {
             d.clear();
-            d.hint = 0.0;
         }
-        for p in [self.psola.as_mut(), self.live_psola.as_mut()].into_iter().flatten() {
+        if let Some(p) = self.psola.as_mut() {
+            p.clear();
+        }
+        if let Some(p) = self.live_shift.as_mut() {
             p.clear();
         }
         self.align.fill(0.0);
@@ -287,6 +294,7 @@ impl Corrector {
         self.counted = false;
         self.last_m = 0.0;
         self.jump_t = 0.0;
+        self.sung = 0.0;
         self.smooth_m = 0.0;
         self.speed = 0.0;
         self.cn = 0;
@@ -342,7 +350,7 @@ impl Corrector {
         // MIDI pitch of the reference tuning: a voice in tune with A = ref sits on whole numbers
         let ref_off = 12.0 * (s.ref_hz.clamp(400.0, 480.0) / 440.0).log2();
         let hop_s = 0.004f32;
-        let Some(mut det) = self.det.take() else { return };
+        let Some(mut det) = (if live { self.live_det.take() } else { self.det.take() }) else { return };
         for i in 0..l.len() {
             let x = (l[i] + r[i]) * 0.5;
             let x = if x.is_finite() { x } else { 0.0 };
@@ -350,13 +358,15 @@ impl Corrector {
                 let mut glitch = false;
                 if det.hz > 0.0 && det.confidence > 0.55 && self.last_m > 0.0 && (hz_to_midi(det.hz) - ref_off - self.last_m).abs() > 5.0 {
                     self.jump_t += hop_s;
-                    glitch = self.jump_t < 0.04;
+                    // (a note just begun may have been read wrong at first: two readings settle it)
+                    glitch = self.jump_t < if live && self.sung < 0.06 { 0.006 } else { 0.04 };
                 } else {
                     self.jump_t = 0.0;
                 }
                 if glitch {
                 } else if det.hz > 0.0 && det.confidence > 0.55 {
                     let m = hz_to_midi(det.hz) - ref_off;
+                    self.sung += hop_s;
                     self.last_m = m;
                     det.hint = det.hz;
                     self.period = sr / det.hz;
@@ -393,7 +403,10 @@ impl Corrector {
                     let aim = follow + tr_in;
                     let mut note = self.target(aim);
                     let last_held = !self.midi_on() || (self.held_notes >> (self.last_note.round().clamp(0.0, 127.0) as u32)) & 1 == 1;
+                    // (not on a note's first readings: one a little off would hold the whole note
+                    // a semitone out)
                     if self.last_note != 0.0
+                        && self.cn > SETTLED
                         && last_held
                         && note != self.last_note
                         && (aim - self.last_note).abs() - (aim - note).abs() < NOTE_HYST
@@ -426,7 +439,7 @@ impl Corrector {
                     let hard = s.retune_ms < HARD_MS || s.classic;
                     let glide = if hard { 1.0 } else { (1.0 - (self.speed - 10.0) / 15.0).clamp(0.0, 1.0) };
                     let periodic = if hard { 1.0 } else { ((det.confidence - 0.6) / 0.2).clamp(0.0, 1.0) };
-                    self.periodic += (periodic - self.periodic) * (1.0 - (-hop_s / 0.025f32).exp());
+                    self.periodic = if hard { 1.0 } else { self.periodic + (periodic - self.periodic) * (1.0 - (-hop_s / 0.025f32).exp()) };
                     let mut pull = glide * self.periodic;
                     if s.chord != 0 && s.chord & (1u16 << Self::pc(note)) == 0 {
                         pull *= 1.0 - (1.0 - CHORD_KEEP) * s.chord_amt.clamp(0.0, 1.0);
@@ -447,7 +460,7 @@ impl Corrector {
                     let k = if tau <= 0.0005 { 1.0 } else { 1.0 - (-hop_s / tau).exp() };
                     self.corr += (want - self.corr) * k;
                     let wob_want = if self.engaged && !through { s.vibrato.clamp(-1.0, 1.0) * wob * self.periodic } else { 0.0 };
-                    self.wob_corr += (wob_want - self.wob_corr) * (1.0 - (-hop_s / 0.006f32).exp());
+                    self.wob_corr += (wob_want - self.wob_corr) * (1.0 - (-hop_s / if hard { 0.002 } else { 0.006f32 }).exp());
                     let total = self.corr + self.wob_corr + self.tr_out;
                     self.m.in_hz = det.hz;
                     self.m.target_hz = midi_to_hz(note + ref_off + self.tr_out);
@@ -457,6 +470,7 @@ impl Corrector {
                     self.m.corr_cents = self.corr * 100.0;
                 } else {
                     self.period = 0.0;
+                    self.sung = 0.0;
                     let tr_in = if s.keep || (s.midi && self.held_notes != 0) { s.transpose } else { 0.0 };
                     self.corr = tr_in + (self.corr - tr_in) * 0.9;
                     self.wob_corr *= 0.9;
@@ -477,7 +491,7 @@ impl Corrector {
             let fst = s.formant + if s.fhold { 0.0 } else { total };
             let formant = (fst.clamp(-12.0, 12.0) / 12.0).exp2();
             let y = if live {
-                match self.live_psola.as_mut() {
+                match self.live_shift.as_mut() {
                     Some(p) => p.process(x, self.period, ratio, formant),
                     None => x,
                 }
@@ -499,7 +513,7 @@ impl Corrector {
             l[i] = y;
             r[i] = y;
         }
-        self.det = Some(det);
+        *(if live { &mut self.live_det } else { &mut self.det }) = Some(det);
     }
 }
 

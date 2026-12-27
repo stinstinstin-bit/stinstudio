@@ -206,13 +206,13 @@ fn a_live_tuner_is_heard_while_monitoring_and_a_studio_one_is_skipped() {
 }
 
 #[test]
-fn a_live_tuner_delays_the_voice_by_its_own_latency_and_playback_stays_aligned() {
+fn a_live_tuner_lets_the_voice_through_at_once_and_playback_stays_aligned() {
     let mut p = armed();
     let bpm = p.bpm;
     add_fx(&mut p, 0, lyric(7000, bpm, true));
     // the whole mix waits for the Rider on another track; the singer does not
     let own = wave_engine::engine::playback_latency(&p, SR as f32);
-    assert!(own > 0 && own < SR as usize / 40, "the Live tuner adds {own} samples");
+    assert_eq!(own, 0, "the Live tuner has no fixed delay");
     add_fx(&mut p, 1, rider(7001, bpm));
     let pdc = rider_latency(&p);
     let e = Engine::new(p, Arc::new(NoPlugins));
@@ -224,7 +224,7 @@ fn a_live_tuner_delays_the_voice_by_its_own_latency_and_playback_stays_aligned()
     let mut at = 0;
     let out = run(&mut rt, &mut at, frames(1.0, bpm) + pdc + 4000, &|f| if (hit..hit + 200).contains(&f) { 0.9 } else { 0.0 });
     let heard = onset(&out, 0.1).expect("the voice is not heard");
-    assert!(heard >= hit && heard <= hit + own + 64, "the voice comes {} samples late, the tuner adds {own}", heard - hit);
+    assert!(heard >= hit && heard <= hit + 64, "the voice comes {} samples late", heard - hit);
     // the track's own clip still sounds where every other track's does
     let beat1 = frames(1.0, bpm) + pdc;
     let from = hit + 5000;

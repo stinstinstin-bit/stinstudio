@@ -261,6 +261,8 @@ struct Running {
     input_open: bool,
     asio: bool,
     host: cpal::Host,
+    /// The output device, to tell a microphone on the same one.
+    out_id: Option<cpal::DeviceId>,
     rate: u32,
     buffer: cpal::BufferSize,
     error: Arc<std::sync::Mutex<Option<String>>>,
@@ -382,7 +384,16 @@ impl Device for Running {
             st.input_channels = 0;
             return;
         }
-        match open_input(&self.host, cfg.input.as_deref(), cfg, self.rate, self.buffer, self.in_error.clone(), self.stats.clone()) {
+        match open_input(
+            &self.host,
+            cfg.input.as_deref(),
+            cfg,
+            self.rate,
+            self.buffer,
+            self.in_error.clone(),
+            self.stats.clone(),
+            self.out_id.as_ref(),
+        ) {
             Ok(Some(o)) => {
                 if self.swap.push(Some(o.side)).is_err() {
                     st.note = Some("Recording input could not start (the output is not running).".into());
@@ -427,6 +438,7 @@ impl From<String> for OpenError {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 /// Builds (does not start) the input stream. `name`: `None` = the system default,
 /// `Some("")` = no input.
 fn open_input(
@@ -437,6 +449,7 @@ fn open_input(
     buffer: cpal::BufferSize,
     err: Arc<std::sync::Mutex<Option<String>>>,
     stats: Arc<IoStats>,
+    out_id: Option<&cpal::DeviceId>,
 ) -> Result<Option<OpenedInput>, String> {
     let dev = match name {
         Some("") => return Ok(None),
@@ -444,7 +457,7 @@ fn open_input(
         None => host.default_input_device(),
     };
     let Some(d) = dev else { return Ok(None) };
-    build_device_input(&d, cfg, rate, buffer, err, stats, host.id().name()).map(Some)
+    build_device_input(&d, cfg, rate, buffer, err, stats, host.id().name(), out_id).map(Some)
 }
 
 fn capture_buffer_size(host: &str, buffer: cpal::BufferSize, rate: u32) -> cpal::BufferSize {
@@ -462,6 +475,7 @@ fn capture_buffer_size(host: &str, buffer: cpal::BufferSize, rate: u32) -> cpal:
     cpal::BufferSize::Fixed(requested.max(min_frames))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_device_input(
     d: &cpal::Device,
     cfg: &AudioConfig,
@@ -470,6 +484,7 @@ fn build_device_input(
     err: Arc<std::sync::Mutex<Option<String>>>,
     stats: Arc<IoStats>,
     host: &str,
+    out_id: Option<&cpal::DeviceId>,
 ) -> Result<OpenedInput, String> {
     let ic = d.default_input_config().map_err(|e| e.to_string())?;
     let ich = ic.channels().max(1);
@@ -480,8 +495,12 @@ fn build_device_input(
     let clock = Arc::new(InClock::new(host));
     let capture = InputCapture::new(tx, clock.clone(), rate);
     let stream = build_input(d, &isc, ic.sample_format(), err, pick, capture, stats)?;
-    let periods = if host.eq_ignore_ascii_case("asio") { 1 } else { 2 };
-    Ok(OpenedInput { stream, side: InputSide { ring: rx, clock, jb: JitterBuf::new(rate, periods) }, name: dev_name(d), channels: ich })
+    let jb = match host.to_ascii_lowercase().as_str() {
+        "asio" => JitterBuf::new(rate, 1),
+        "coreaudio" => JitterBuf::core_audio(rate, out_id.is_some_and(|o| d.id().is_ok_and(|i| i == *o))),
+        _ => JitterBuf::new(rate, 2),
+    };
+    Ok(OpenedInput { stream, side: InputSide { ring: rx, clock, jb }, name: dev_name(d), channels: ich })
 }
 
 fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Running, AudioStatus), OpenError> {
@@ -518,6 +537,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         )
     };
     let out_name = dev_name(&out_dev).unwrap_or_default();
+    let out_id = out_dev.id().ok();
     let def = out_dev.default_output_config().map_err(|e| format!("{out_name}: {e}"))?;
     let channels = def.channels().max(1);
     let fmt = def.sample_format();
@@ -559,12 +579,12 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         if out_dev.supports_input() {
             // ASIO delivers the input immediately before the matching output callback.
             // ... so an error of theirs is the driver's: it counts as the output's
-            build_device_input(&out_dev, cfg, rate, buffer, error.clone(), stats.clone(), &host_name).map(Some)
+            build_device_input(&out_dev, cfg, rate, buffer, error.clone(), stats.clone(), &host_name, None).map(Some)
         } else {
             Ok(None)
         }
     } else if want_input {
-        open_input(&host, cfg.input.as_deref(), cfg, rate, buffer, in_error.clone(), stats.clone())
+        open_input(&host, cfg.input.as_deref(), cfg, rate, buffer, in_error.clone(), stats.clone(), out_id.as_ref())
     } else {
         Ok(None)
     };
@@ -629,6 +649,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         input_open,
         asio: is_asio,
         host,
+        out_id,
         rate,
         buffer,
         error,
@@ -1104,6 +1125,7 @@ mod tests {
     /// `jitter_ms` at random, in order) after its last frame, from `in_start_s` on (negative
     /// = already running). The input plays `signal(frame)`, or, with `signal` = None, a click
     /// exactly when output frame `click` is heard.
+    #[derive(Clone)]
     struct Sim {
         out_period: usize,
         out_lat: u32,
@@ -1117,6 +1139,8 @@ mod tests {
         signal: Option<fn(f64) -> f32>,
         /// Packets discarded by the driver, which flags the next packet.
         dropped_packets: std::ops::Range<usize>,
+        /// The jitter buffer CoreAudio gets, else the one of WASAPI.
+        core_audio: bool,
     }
 
     impl Default for Sim {
@@ -1133,6 +1157,7 @@ mod tests {
                 secs: 3.0,
                 signal: None,
                 dropped_packets: 0..0,
+                core_audio: false,
             }
         }
     }
@@ -1162,7 +1187,8 @@ mod tests {
         let heard = t_out(jc) + (s.out_lat as f64 + (s.click - jc * s.out_period) as f64) * 1e9 / rate;
         let q_click = ((heard - in_start) * in_rate / 1e9).round() as i64;
         let (tx, rx) = rtrb::RingBuffer::new(RATE as usize);
-        let mut side = InputSide { ring: rx, clock: Arc::new(InClock::new("wasapi")), jb: JitterBuf::new(RATE, 2) };
+        let jb = if s.core_audio { JitterBuf::core_audio(RATE, s.ppm == 0.0) } else { JitterBuf::new(RATE, 2) };
+        let mut side = InputSide { ring: rx, clock: Arc::new(InClock::new("wasapi")), jb };
         let mut capture = InputCapture::new(tx, side.clock.clone(), RATE);
         let mut est = Estimator::new(RATE);
         let stats = IoStats::default();
@@ -1420,6 +1446,41 @@ mod tests {
             assert_eq!(r.stats.overruns.load(Relaxed), 0, "ppm {ppm}: overruns");
             let seen = f32::from_bits(r.stats.drift_ppm.load(Relaxed)) as f64;
             assert!((seen - ppm).abs() < 40.0, "drift measured {seen} ppm, really {ppm}");
+        }
+    }
+
+    /// CoreAudio at the buffers one records with: the sound of the microphone waits as short as it
+    /// can, on one device or two (each on its own clock), and never runs dry.
+    #[test]
+    fn core_audio_keeps_the_microphone_close_behind_without_dropouts() {
+        for (buffer, most_ms) in [(64, 8.0), (128, 14.0), (256, 26.0)] {
+            for (ppm, jitter_ms) in [(0.0, 0.1), (100.0, 0.3), (-100.0, 0.3), (0.0, 0.4)] {
+                let base = Sim {
+                    out_period: buffer,
+                    in_packet: buffer,
+                    out_lat: buffer as u32,
+                    in_delay_ms: 0.05,
+                    jitter_ms,
+                    ppm,
+                    click: 400_000,
+                    secs: 12.0,
+                    core_audio: true,
+                    ..Sim::default()
+                };
+                let new = simulate(&base);
+                let old = simulate(&Sim { core_audio: false, ..base.clone() });
+                let ms = |r: &Run| r.truth.unwrap() as f64 / MS1;
+                println!(
+                    "buffer {buffer}, {ppm:+} ppm, {jitter_ms} ms late: {:.1} ms from microphone to output (was {:.1})",
+                    ms(&new),
+                    ms(&old)
+                );
+                assert!(ms(&new) <= most_ms && ms(&new) <= ms(&old), "buffer {buffer}: {} ms", ms(&new));
+                let r = simulate(&Sim { signal: Some(sine), secs: 60.0, ..base });
+                let (zeros, jump) = damage(&r.input);
+                assert_eq!(r.stats.underruns.load(Relaxed), 0, "buffer {buffer} ppm {ppm} late {jitter_ms}");
+                assert!(zeros < 2 && jump <= CLEAN_STEP * 1.02, "buffer {buffer} ppm {ppm}: {zeros} zeros, jump {jump}");
+            }
         }
     }
 

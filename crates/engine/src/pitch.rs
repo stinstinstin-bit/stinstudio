@@ -38,6 +38,8 @@ pub struct Detector {
     /// dip nearest to it wins over a louder harmonic's.
     pub hint: f32,
     sr_dec: f32,
+    /// judge the newest audio instead of the middle of the buffer (see [`Detector::live`])
+    newest: bool,
 }
 
 impl Detector {
@@ -71,7 +73,17 @@ impl Detector {
             hint: 0.0,
             rms: 0.0,
             sr_dec,
+            newest: false,
         }
+    }
+
+    /// For hearing yourself while you sing: an estimate is about the newest sound, over half the
+    /// time (21 ms), so it is some 15 ms old instead of 30. A little less sure on rough voices.
+    pub fn live(sr: f32) -> Self {
+        let mut d = Self::new(sr);
+        d.win /= 2;
+        d.newest = true;
+        d
     }
 
     /// Back to the state right after `new` (the search range and `hint` are the caller's).
@@ -97,7 +109,8 @@ impl Detector {
     }
 
     pub fn latency(&self) -> usize {
-        (self.win + self.tau_cap) / 2 * self.dec
+        // (live: of a middling voice, 180 Hz)
+        (self.win + if self.newest { (self.sr_dec / 180.0) as usize } else { self.tau_cap }) / 2 * self.dec
     }
 
     #[inline]
@@ -120,10 +133,27 @@ impl Detector {
         false
     }
 
+    /// The difference at lag `i` as if read at the bottom of the dip there, between the lags.
+    fn depth(&self, i: usize) -> f32 {
+        let (a, b, c) = (self.d[i - 1], self.d[i], self.d[i + 1]);
+        let den = a - 2.0 * b + c;
+        if b > a || b > c || den <= 1e-9 {
+            return b;
+        }
+        (b - (a - c) * (a - c) / (8.0 * den)).max(0.0)
+    }
+
+    /// The deepest dip within 3 lags of `i`.
+    fn deepest(&self, i: usize) -> f32 {
+        (i - 3..=i + 3).map(|j| self.depth(j)).fold(f32::MAX, f32::min)
+    }
+
     fn analyze(&mut self) {
         let n = self.buf.len();
         for i in 0..n {
-            self.frame[i] = self.buf[(self.w + i) % n];
+            // newest first when only the newest counts: what is compared is the same backwards
+            let at = if self.newest { self.w + n - 1 - i } else { self.w + i };
+            self.frame[i] = self.buf[at % n];
         }
         let x = &self.frame;
         let (win, tmin, tmax) = (self.win, self.tau_min, self.tau_max);
@@ -136,6 +166,15 @@ impl Detector {
             self.hz = 0.0;
             self.confidence = 0.0;
             return;
+        }
+        // the start of a note: until it fills the window, a cycle seems shorter than it is
+        if self.newest {
+            let old: f32 = x[win / 2..win].iter().map(|v| v * v).sum();
+            if old < 0.1 * e {
+                self.hz = 0.0;
+                self.confidence = 0.0;
+                return;
+            }
         }
         // difference function + cumulative mean normalisation
         self.d[0] = 1.0;
@@ -177,6 +216,23 @@ impl Detector {
                 }
             }
         }
+        // a breathy voice repeats after two or four cycles as well as after one, and noise decides
+        // which looks best: the shortest that is nearly as good is the note
+        if self.d[best] < 0.45 {
+            let near = 1.4 * self.d[best] + 0.04;
+            let dip = |i: usize| self.d[i] < near && self.d[i] <= self.d[i - 1] && self.d[i] <= self.d[i + 1];
+            best = (tmin + 1..best).find(|&i| dip(i)).unwrap_or(best);
+            // and a sudden fall by an octave or more needs to look clearly better than the line
+            // being sung does
+            let held = if self.hint > 0.0 { (self.sr_dec / self.hint).round() as usize } else { 0 };
+            if held > tmin && best > held * 8 / 5 {
+                let (a, b) = ((held * 15 / 16).max(tmin + 1), held * 17 / 16 + 2);
+                let i = (a..b.min(best)).min_by(|&x, &y| self.d[x].total_cmp(&self.d[y])).unwrap_or(best);
+                if self.d[i] < (2.5 * self.d[best] + 0.05).min(0.35) {
+                    best = i;
+                }
+            }
+        }
         // Harmonic lock: with a weak fundamental and one loud harmonic (phone mics,
         // low male voices) YIN can stop at T/2 or T/3. Tell them apart by the dip
         // pattern at multiples of the candidate: the true period has dips at all of
@@ -198,8 +254,9 @@ impl Detector {
                 3
             } else if low(l2) && high(l3) && (l4.is_none() || low(l4)) {
                 2
-            } else if best >= 30 && self.d[best] > 0.03 && l2.is_some_and(|v| v < self.d[best] * 0.5) {
-                // loud 2nd harmonic: T/2 and 3T/2 look alike, but the true period is clearly deeper
+            } else if best >= 7 && self.depth(best) > 0.03 && l2.is_some() && self.deepest(best * 2) < self.depth(best) * 0.5 {
+                // loud 2nd harmonic (a high voice on "ah"): T/2 and 3T/2 look alike, but the true
+                // period is clearly deeper; read between the lags, which are coarse up there
                 2
             } else if high(l2) && high(l3) && low(l4) {
                 4
@@ -256,7 +313,7 @@ impl Psola {
     }
 
     /// Like [`Psola::new`], for voices that never go below `min_hz`: the grain bound (and so the
-    /// latency, 1.5 periods of `min_hz`) shrinks with it. Lyric's Live tuning uses it.
+    /// latency, 1.5 periods of `min_hz`) shrinks with it.
     pub fn with_min_hz(sr: f32, min_hz: f32) -> Self {
         let tmax = (sr / min_hz.max(MIN_HZ) * 0.75) as usize + 1; // half-grain bound
         let len = (tmax * 8).next_power_of_two();
