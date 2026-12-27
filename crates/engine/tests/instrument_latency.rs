@@ -227,6 +227,12 @@ fn the_chains_of_an_instrument_rack_line_up() {
     fx.plugin = Some(plugin("delay"));
     p.inserts[2].fx = vec![fx];
     check(p.clone(), LAT, 0.5);
+    // the built-in Gate's own 10 ms (ratio 1:1: it changes nothing but the time)
+    let mut gate = wave_engine::catalog::new_fx(7101, FxKind::Gate, p.bpm);
+    gate.params.insert("look".into(), 4.0);
+    gate.params.insert("ratio".into(), 1.0);
+    p.inserts[2].fx = vec![gate];
+    check(p.clone(), LAT, 0.5);
     // chains without inserts of their own play where the rack does
     p.inserts[2].fx.clear();
     p.channels[0].insert = None;
