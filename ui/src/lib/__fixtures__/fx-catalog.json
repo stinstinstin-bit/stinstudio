@@ -5587,6 +5587,135 @@
           "voice.loose": 45.0,
           "voice.spread": 100.0
         }
+      },
+      {
+        "name": "Melodic Ad-lib",
+        "params": {
+          "throw.duck": 6.0,
+          "throw.fb": 42.0,
+          "throw.send": 32.0,
+          "throw.style": 1.0,
+          "tune.flex": 0.0,
+          "tune.formant": 2.0,
+          "tune.speed": 4.0
+        }
+      },
+      {
+        "name": "Spacious Lead",
+        "params": {
+          "throw.duck": 10.0,
+          "throw.fb": 42.0,
+          "throw.send": 26.0,
+          "throw.style": 0.0,
+          "tune.flex": 5.0,
+          "tune.formant": -1.0,
+          "tune.speed": 5.0,
+          "tune.vibrato": -40.0
+        }
+      },
+      {
+        "name": "Spacious Ad-lib",
+        "params": {
+          "throw.duck": 6.0,
+          "throw.fb": 50.0,
+          "throw.send": 45.0,
+          "throw.style": 4.0,
+          "tune.flavour": 1.0,
+          "tune.formant": 2.0,
+          "tune.speed": 0.0
+        }
+      },
+      {
+        "name": "Blown-out Lead",
+        "params": {
+          "throw.duck": 10.0,
+          "throw.send": 9.0,
+          "throw.style": 2.0,
+          "tune.flavour": 1.0,
+          "tune.speed": 0.0,
+          "tune.vibrato": -100.0
+        }
+      },
+      {
+        "name": "Blown-out Ad-lib",
+        "params": {
+          "throw.duck": 6.0,
+          "throw.fb": 45.0,
+          "throw.send": 30.0,
+          "throw.style": 1.0,
+          "tune.flavour": 1.0,
+          "tune.formant": 2.5,
+          "tune.speed": 0.0
+        }
+      },
+      {
+        "name": "Cold Autotune",
+        "params": {
+          "throw.duck": 6.0,
+          "throw.send": 14.0,
+          "throw.style": 3.0,
+          "tune.speed": 0.0,
+          "tune.vibrato": -80.0
+        }
+      },
+      {
+        "name": "Choir Lead",
+        "params": {
+          "throw.duck": 8.0,
+          "throw.send": 30.0,
+          "throw.style": 4.0,
+          "tune.flex": 15.0,
+          "tune.humanize": 25.0,
+          "tune.speed": 25.0
+        }
+      },
+      {
+        "name": "Choir Stack",
+        "params": {
+          "h1.interval": 2.0,
+          "h1.pan": -60.0,
+          "h2.interval": 4.0,
+          "h2.pan": 60.0,
+          "h3.formant": -2.0,
+          "h3.interval": -12.0,
+          "h3.level": -5.0,
+          "h3.on": 1.0,
+          "h3.type": 1.0,
+          "h4.interval": 12.0,
+          "h4.level": -12.0,
+          "h4.on": 1.0,
+          "h4.type": 1.0,
+          "harm.attack": 40.0,
+          "harm.release": 300.0,
+          "mode": 2.0,
+          "out": -3.0,
+          "throw.duck": 4.0,
+          "throw.send": 25.0,
+          "throw.style": 4.0,
+          "voice.harmony": 75.0,
+          "voice.loose": 45.0,
+          "voice.spread": 95.0
+        }
+      },
+      {
+        "name": "Natural Rap",
+        "params": {
+          "throw.duck": 8.0,
+          "throw.send": 5.0,
+          "throw.style": 2.0,
+          "tune.flex": 60.0,
+          "tune.humanize": 45.0,
+          "tune.speed": 60.0
+        }
+      },
+      {
+        "name": "Tight Double",
+        "params": {
+          "tune.flex": 0.0,
+          "tune.formant": -1.5,
+          "tune.speed": 2.0,
+          "tune.vibrato": -60.0
+        }
       }
     ],
     "master": [],
@@ -9642,6 +9771,113 @@
             "rap",
             "voice",
             "harmony",
+            "double"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune",
+            "ad-lib",
+            "melodic"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune",
+            "spacious",
+            "psychedelic",
+            "trap"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune",
+            "ad-lib",
+            "spacious",
+            "psychedelic",
+            "trap"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune",
+            "underground",
+            "gritty",
+            "rage"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune",
+            "ad-lib",
+            "underground",
+            "gritty",
+            "rage"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune",
+            "sad",
+            "melodic",
+            "minimal"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "tune",
+            "choir",
+            "gospel",
+            "soul"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "voice",
+            "harmony",
+            "choir",
+            "gospel",
+            "soul"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune",
+            "natural",
+            "clean"
+          ]
+        },
+        {
+          "startHere": true,
+          "tags": [
+            "Start here",
+            "rap",
+            "tune",
             "double"
           ]
         }

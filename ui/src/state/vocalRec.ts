@@ -8,7 +8,7 @@ import type { Fx, Id, Insert, Op, Project, Track } from '../api/types';
 import { newTrack } from '../lib/clipOps';
 import { t, tName } from '../lib/i18n';
 import { freeInserts, routeNewChannels } from '../lib/mixer';
-import { loadPreset, newFx, presetList } from '../lib/presets';
+import { loadPreset, newFx, presetInfo, presetList } from '../lib/presets';
 import { eqOf } from '../lib/stripEq';
 import { recordStartsTake, stop, switchMode } from './actions';
 import { audioStatus, bluetoothAdvice, openAudioSettings, warnIfNoAudio } from './audioWatch';
@@ -17,31 +17,66 @@ import { notify } from './notice';
 import { allocId, plain, rawOf, S, setTransport } from './store';
 import { say, setU, U, type MenuItem } from './ui';
 
-/** Lyric presets offered, by catalog name: the ones that tune (Voice presets add too much delay to hear live). */
-export const VOCAL_SOUNDS = ['Rage Lead', 'Melodic Rap Lead', 'Dark Flow', 'Rage Ad-lib'] as const;
-export type VocalSound = (typeof VOCAL_SOUNDS)[number] | null;
+interface Sound {
+  name: string;
+  /** Lyric preset (catalog name); without one the voice is not tuned. */
+  lyric?: string;
+  /** Saturator preset after it (catalog name), for the gritty ones. */
+  grit?: string;
+  /** Sung over or under a lead, not the lead itself. */
+  extra?: boolean;
+}
+/** The sounds offered, all heard live. The ones that tune use Lyric in its Tune mode (its Voice mode adds too much delay to
+ *  rap along to: "Choir Stack", "Rage Stack" and the like go on a finished take). `vocal_tuning.rs` reads this list and
+ *  holds each to under 10 ms; one sound per line. */
+export const VOCAL_SOUNDS = [
+  { name: 'Rage Lead', lyric: 'Rage Lead' },
+  { name: 'Blown-out Lead', lyric: 'Blown-out Lead', grit: 'Rap — ziarno' },
+  { name: 'Melodic Rap Lead', lyric: 'Melodic Rap Lead' },
+  { name: 'Spacious Lead', lyric: 'Spacious Lead' },
+  { name: 'Dark Flow', lyric: 'Dark Flow' },
+  { name: 'Cold Autotune', lyric: 'Cold Autotune' },
+  { name: 'Choir Lead', lyric: 'Choir Lead' },
+  { name: 'Natural Rap', lyric: 'Natural Rap' },
+  { name: 'Raw Shout', grit: 'Rap — ziarno' },
+  { name: 'Rage Ad-lib', lyric: 'Rage Ad-lib', extra: true },
+  { name: 'Blown-out Ad-lib', lyric: 'Blown-out Ad-lib', grit: 'Rap — ziarno', extra: true },
+  { name: 'Melodic Ad-lib', lyric: 'Melodic Ad-lib', extra: true },
+  { name: 'Spacious Ad-lib', lyric: 'Spacious Ad-lib', extra: true },
+  { name: 'Tight Double', lyric: 'Tight Double', extra: true },
+] as const satisfies readonly Sound[];
+export type VocalSound = (typeof VOCAL_SOUNDS)[number]['name'] | null;
+const soundOf = (name: VocalSound): Sound | undefined => VOCAL_SOUNDS.find(s => s.name === name);
 const COLOR = FAMILY.vocals;
 /** The FET compressor's "vocal, up front" preset (catalog name). */
 const COMP_PRESET = 'Wokal — z przodu';
 
-/** The Lyric effect of a sound, on the detector that is heard live. */
-function lyricFx(sound: Exclude<VocalSound, null>, id: Id): Fx | null {
+/** An effect on one of its presets, by catalog name; null when the engine does not have it. */
+function presetFx(type: 'lyric' | 'sat' | 'fet', preset: string, id: Id): Fx | null {
   const cat = S.catalog; if (!cat) return null;
-  const i = presetList(cat, 'lyric').findIndex(p => p.name === sound);
-  if (i < 0) return null;
-  const f = loadPreset(cat, newFx(cat, id, 'lyric', S.project.bpm), i, S.project.bpm);
-  return { ...f, params: { ...f.params, 'tune.detect': 1 } };
+  const i = presetList(cat, type).findIndex(p => p.name === preset);
+  return i < 0 ? null : loadPreset(cat, newFx(cat, id, type, S.project.bpm), i, S.project.bpm);
+}
+/** The Lyric effect of a sound, on the detector that is heard live. */
+function lyricFx(sound: VocalSound, id: Id): Fx | null {
+  const preset = soundOf(sound)?.lyric, f = preset ? presetFx('lyric', preset, id) : null;
+  return f && { ...f, params: { ...f.params, 'tune.detect': 1 } };
+}
+function gritFx(sound: VocalSound, id: Id): Fx | null {
+  const preset = soundOf(sound)?.grit;
+  return preset ? presetFx('sat', preset, id) : null;
 }
 
-/** The whole chain: compressor, then the tuner. */
-function chain(sound: VocalSound): Fx[] {
-  const cat = S.catalog; if (!cat) return [];
-  const i = presetList(cat, 'fet').findIndex(p => p.name === COMP_PRESET);
-  const comp = newFx(cat, allocId(), 'fet', S.project.bpm);
-  const tune = sound && lyricFx(sound, allocId());
-  return [i > 0 ? loadPreset(cat, comp, i, S.project.bpm) : comp, ...(tune ? [tune] : [])];
-}
+/** The whole chain: compressor, tuner, grit. */
+const chain = (sound: VocalSound): Fx[] =>
+  [presetFx('fet', COMP_PRESET, allocId()), lyricFx(sound, allocId()), gritFx(sound, allocId())].filter(f => f != null);
 
+/** The grit an earlier sound put there, untouched since. */
+const isGrit = (f: Fx) => {
+  const cat = S.catalog;
+  return f.type === 'sat' && !!cat && VOCAL_SOUNDS.some((s: Sound) => s.grit === presetList(cat, 'sat')[f.preset ?? -1]?.name)
+    && !presetInfo(cat, f, S.project.bpm).mod;
+};
 const hasClips = (p: Project, i: number) => p.clips.some(c => c.track === i);
 /** A track nobody has touched: no clips, its default name, no instrument, no group. */
 const untouched = (p: Project, i: number) => {
@@ -69,12 +104,22 @@ export function vocalOps(sound: VocalSound): { ops: Op[]; name: string } {
   // armed and empty (a new song's Vocal track, or another sound picked before recording): it takes
   // the sound, in front of the effects already there
   if (ready) {
-    const { insert, track } = ready, old = insert.fx.find(f => f.type === 'lyric');
-    const put = (fx: Fx, index: number): Op => ({ op: 'putFx', insertId: insert.id, fx, index });
-    if (!insert.fx.length) return { ops: chain(sound).map(put), name: track.name };
-    const next = sound && lyricFx(sound, old?.id ?? allocId());
-    const op: Op | null = next ? put(next, old ? insert.fx.indexOf(old) : 0) : old ? { op: 'removeFx', fxId: old.id } : null;
-    return { ops: op ? [op] : [], name: track.name };
+    const { insert, track } = ready;
+    if (!insert.fx.length) return { ops: chain(sound).map((fx, index) => ({ op: 'putFx', insertId: insert.id, fx, index })), name: track.name };
+    // each part of the sound replaces the one of the sound before it
+    const old = insert.fx.find(f => f.type === 'lyric'), oldGrit = insert.fx.find(isGrit);
+    const lyric = lyricFx(sound, old?.id ?? allocId()), grit = gritFx(sound, oldGrit?.id ?? allocId());
+    const ops: Op[] = [];
+    let fx = insert.fx.map(f => f.id);
+    const put = (next: Fx | null, was: Fx | undefined, at: number) => {
+      if (next) ops.push({ op: 'putFx', insertId: insert.id, fx: next, index: was ? fx.indexOf(was.id) : at });
+      else if (was) ops.push({ op: 'removeFx', fxId: was.id });
+      if (next && !was) fx.splice(at, 0, next.id);
+      else if (!next && was) fx = fx.filter(id => id !== was.id);
+    };
+    put(lyric, old, 0);
+    put(grit, oldGrit, lyric ? fx.indexOf(lyric.id) + 1 : 0);
+    return { ops, name: track.name };
   }
   const name = freshName(p), at = p.tracks.findIndex((_, i) => untouched(p, i));
   const track = at < 0 ? newTrack(allocId(), p.tracks.length) : plain(p.tracks[at]);
@@ -113,17 +158,21 @@ export async function recordVocals(sound: VocalSound) {
   if (lost) { notify(t('d.audio.inputLost', { err: lost }), [settings], 12000); return; }
   recordStartsTake();
   // one tip at a time: headphones that lag spoil the take, a missing key only the tuning
-  const tip = bluetoothAdvice() ?? (sound && S.project.key == null ? t('d.vrec.noKey') : null);
+  const tip = bluetoothAdvice() ?? (soundOf(sound)?.lyric && S.project.key == null ? t('d.vrec.noKey') : null);
   notify(t('d.vrec.ready', { name }) + (tip ? ' ' + tip : ''), [settings], 15000);
 }
 
-/** The menu of the microphone button: one item per sound. */
+/** The menu of the microphone button: one item per sound, leads first. */
 export function vocalMenu(): MenuItem[] {
-  const have = new Set(presetList(S.catalog, 'lyric').map(p => p.name));
+  const has = (type: 'lyric' | 'sat', preset?: string) => !preset || presetList(S.catalog, type).some(p => p.name === preset);
+  const items = (extra: boolean) => VOCAL_SOUNDS.filter((s: Sound) => !!s.extra === extra && has('lyric', s.lyric) && has('sat', s.grit))
+    .map((s: Sound): MenuItem => ({ t: 'item', label: tName(s.name), title: t(s.lyric ? 'd.vrec.soundTip' : 'd.vrec.rawTip'), act: () => void recordVocals(s.name as VocalSound) }));
   return [
     { t: 'title', label: t('d.vrec.title') },
-    ...VOCAL_SOUNDS.filter(n => have.has(n)).map((n): MenuItem => ({ t: 'item', label: tName(n), title: t('d.vrec.soundTip'), act: () => void recordVocals(n) })),
+    ...items(false),
     { t: 'item', label: t('d.vrec.clean'), title: t('d.vrec.cleanTip'), act: () => void recordVocals(null) },
+    { t: 'title', label: t('d.vrec.extras') },
+    ...items(true),
     { t: 'sep' },
     { t: 'item', label: t('d.vrec.mic'), act: openAudioSettings },
   ];

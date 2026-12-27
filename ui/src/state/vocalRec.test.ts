@@ -169,4 +169,29 @@ describe('Record vocals', () => {
     const items = V.vocalMenu().filter(i => i.t === 'item');
     expect(items).toHaveLength(V.VOCAL_SOUNDS.length + 2);
   });
+
+  it('a gritty sound brings its saturator, and the next sound takes it away again', async () => {
+    await disarm();
+    const types = () => insertOf(armed()[0].insert).fx.map(f => f.type);
+    await V.recordVocals('Blown-out Lead');
+    await sync();
+    expect(types()).toEqual(['fet', 'lyric', 'sat']);
+    await V.recordVocals('Raw Shout');
+    await sync();
+    expect(types()).toEqual(['fet', 'sat']);
+    await V.recordVocals('Rage Lead');
+    await sync();
+    expect(types()).toEqual(['lyric', 'fet']);
+    await V.recordVocals('Blown-out Ad-lib');
+    await sync();
+    expect(types()).toEqual(['lyric', 'sat', 'fet']);
+    // one the user has turned is theirs and stays
+    const ins = insertOf(armed()[0].insert), sat = JSON.parse(JSON.stringify(ins.fx[1]));
+    sat.params.drive = 21;
+    await edit.commit([{ op: 'putFx', insertId: ins.id, fx: sat, index: 1 }], 'drive');
+    await sync();
+    await V.recordVocals(null);
+    await sync();
+    expect(types()).toEqual(['sat', 'fet']);
+  });
 });
