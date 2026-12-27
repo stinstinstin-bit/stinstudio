@@ -61,6 +61,10 @@ fn reopen_delay(streak: u32) -> Duration {
 pub(crate) trait Device {
     /// Why the output is gone for good, if it is.
     fn failure(&self) -> Option<String>;
+    /// Whether that is because the sound hangs in an instrument or effect.
+    fn hung(&self) -> bool {
+        false
+    }
     /// Why the recording input stopped, if it did (the output keeps playing).
     fn input_failure(&self) -> Option<String>;
     fn asio(&self) -> bool;
@@ -246,7 +250,17 @@ impl<B: Backend, F: Fn(&AudioStatus)> Control<B, F> {
             if self.opened_at.elapsed() >= STABLE {
                 self.streak = 0;
             }
+            self.status.stopped = vec![];
+            let hung = self.cur.as_ref().is_some_and(Device::hung);
+            self.status.hung = hung;
+            if hung {
+                // what hangs is switched off before a new stream is made, or it would hang too
+                self.status.stopped = self.engine.rescue();
+            }
             self.schedule_reopen(why.clone());
+            if let (true, Some(l)) = (hung, self.lost.as_mut()) {
+                l.at = now; // the device is fine: nothing to wait for
+            }
             if self.lost.is_some() {
                 self.status.running = false;
                 self.status.error = Some(format!("the device was lost ({why}); reopening…"));
@@ -282,12 +296,14 @@ impl<B: Backend, F: Fn(&AudioStatus)> Control<B, F> {
     fn reopen(&mut self, why: String) {
         drop(self.cur.take());
         self.streak += 1;
+        let (hung, stopped) = (self.status.hung, std::mem::take(&mut self.status.stopped));
         let (run, st) = self.backend.open(&self.engine, &self.cfg_now, self.want_input, self.restarts);
         if let Some(run) = run {
             self.cur = Some(run);
             self.opened_at = Instant::now();
             self.restarts += 1;
-            self.status = AudioStatus { note: Some(format!("Audio restarted by itself: {why}.")), restarts: self.restarts, ..st };
+            self.status =
+                AudioStatus { note: Some(format!("Audio restarted by itself: {why}.")), restarts: self.restarts, hung, stopped, ..st };
         } else if st.unavailable_output.is_some() && self.cfg_now.host == "asio" {
             // an ASIO driver whose device is gone is not probed again: the user switches to
             // WASAPI or retries

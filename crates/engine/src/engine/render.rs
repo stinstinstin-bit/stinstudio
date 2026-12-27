@@ -475,7 +475,9 @@ impl Engine {
             taps.output.push(c2);
             keep.push((b, d));
         }
-        let mut rt = Rt::new(sr, block, cmd_rx, gb_tx, Arc::new(Shared::new()), taps, rec_tx);
+        let shared = Arc::new(Shared::new());
+        shared.parts.set_off(self.shared.lock().parts.all_off());
+        let mut rt = Rt::new(sr, block, cmd_rx, gb_tx, shared, taps, rec_tx);
         let mut mask_rx = vec![];
         if let Some(d) = mask.as_deref_mut() {
             d.configure(&project);

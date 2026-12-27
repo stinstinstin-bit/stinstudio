@@ -1410,6 +1410,10 @@ export interface AudioStatus extends AudioConfig {
   inputDriftPpm: number;
   /** Times the output reopened by itself after the device or driver stopped it (reason in `note`). */
   restarts: number;
+  /** The last restart was because the sound hung in an instrument or effect. */
+  hung?: boolean;
+  /** What was switched off then, by name (empty: no single part was to blame). */
+  stopped?: string[];
   /** The recording input stopped by itself (unplugged) and was closed; the output plays on.
    *  Cleared when an input opens again or the devices are chosen again. */
   inputError?: string | null;

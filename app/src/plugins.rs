@@ -218,6 +218,8 @@ pub(crate) fn clap_editor_error(e: wave_clap::ClapError) -> String {
 
 pub struct Plugins {
     handles: Mutex<HashMap<Id, Handle>>,
+    /// Plugins that hung on the audio thread: not made again until the user switches them on.
+    abandoned: Mutex<std::collections::HashSet<Id>>,
     known: Mutex<Option<ScanResult>>,
     /// This session's live plugins, mirrored into the marker file (`live_loaded`).
     live: Mutex<HashMap<Id, CrashSuspect>>,
@@ -345,6 +347,7 @@ struct Factory(Arc<Plugins>);
 
 impl PluginFactory for Factory {
     fn create(&self, fx_id: Id, p: &PluginRef, sr: f32, max_block: usize, live: bool) -> Result<Box<dyn Processor>, String> {
+        self.0.not_abandoned(fx_id, p)?;
         if let Some(isolated) = self.0.open_isolated(fx_id, p, false, sr, max_block, live) {
             return match isolated? {
                 wave_plugin_sandbox::IsolatedAudio::Effect(e) => Ok(Box::new(e)),
@@ -379,6 +382,7 @@ impl PluginFactory for Factory {
         Ok(proc)
     }
     fn create_instrument(&self, chan_id: Id, p: &PluginRef, sr: f32, max_block: usize, live: bool) -> Result<Box<dyn Instrument>, String> {
+        self.0.not_abandoned(chan_id, p)?;
         if let Some(isolated) = self.0.open_isolated(chan_id, p, true, sr, max_block, live) {
             return match isolated? {
                 wave_plugin_sandbox::IsolatedAudio::Instrument(i) => Ok(Box::new(i)),
@@ -483,6 +487,17 @@ impl PluginFactory for Factory {
     fn last_state(&self, fx_id: Id) -> Option<String> {
         self.0.states.lock().get(&fx_id).cloned()
     }
+    fn abandon(&self, fx_id: Id) {
+        // never dropped: closing the instance would wait for the call that does not return
+        let handle = self.0.handles.lock().remove(&fx_id);
+        if handle.is_some() {
+            self.0.abandoned.lock().insert(fx_id);
+        }
+        std::mem::forget(handle);
+    }
+    fn allow(&self, fx_id: Id) {
+        self.0.abandoned.lock().remove(&fx_id);
+    }
 }
 
 impl Plugins {
@@ -527,6 +542,7 @@ impl Plugins {
         }
         Plugins {
             handles: Mutex::new(HashMap::new()),
+            abandoned: Default::default(),
             known: Mutex::new(None),
             live: Mutex::new(HashMap::new()),
             crash_suspects: Mutex::new(crash_suspects),
@@ -663,6 +679,13 @@ impl Plugins {
     }
 
     /// A plugin's instance went away: out of the live marker with it.
+    fn not_abandoned(&self, id: Id, p: &PluginRef) -> Result<(), String> {
+        if self.abandoned.lock().contains(&id) {
+            return Err(format!("{} stopped answering and was switched off. Switch it on or reload it to try again.", p.name));
+        }
+        Ok(())
+    }
+
     fn live_released(&self, id: Id) {
         let mut live = self.live.lock();
         if live.remove(&id).is_some() {

@@ -837,7 +837,7 @@ impl Live {
     /// count while stopped), `bps` beats per sample, `grid`: steps lock to the clock's multiples
     /// of the rate (playing), else they count from the first key. `wrap`: where the clock jumps
     /// back inside or after this block, `(start, end)`, when it plays round and round.
-    pub fn run(&mut self, o: &mut Out, chans: &[ChanRt], n: usize, live: LiveClock) {
+    pub fn run(&mut self, o: &mut Out, chans: &[ChanRt], n: usize, live: LiveClock, parts: &crate::part::Parts) {
         let LiveClock { beat, bps, grid, wrap } = live;
         let clock = self.clock;
         let end = clock + n as u64;
@@ -850,6 +850,7 @@ impl Live {
                 continue;
             };
             let ch = &chans[idx];
+            let Some(_inside) = parts.enter(ch.id) else { continue };
             let f = ch.func;
             // auditions held by the arpeggiator end by themselves
             let mut j = 0;

@@ -103,6 +103,8 @@ pub struct Shared {
     /// the beat the slot started at (f64 bits). Published once per callback.
     session: Vec<AtomicU64>,
     session_since: Vec<AtomicU64>,
+    /// What the audio threads are busy with, and the parts that are switched off.
+    pub parts: crate::part::Parts,
 }
 
 /// A landed CC value as one atomic word: the value's bits, the low 8 bits of the reset
@@ -137,6 +139,7 @@ fn fmax(a: &AtomicU32, v: f32) {
 impl Shared {
     pub fn new() -> Self {
         Self {
+            parts: Default::default(),
             beat: AtomicU64::new(0f64.to_bits()),
             heard: AtomicU64::new(0f64.to_bits()),
             playing: AtomicBool::new(false),
@@ -4869,7 +4872,7 @@ impl Rt {
         self.schedule_pattern(n, 1.0 / (pat_spb * sr as f64), pat_spb);
         {
             let mut o = crate::chanfunc::Out { voices: &mut self.voices, synths: &mut self.synths, plugs: &mut self.plugs, sr };
-            self.live.run(&mut o, &self.timeline.chans, n, live);
+            self.live.run(&mut o, &self.timeline.chans, n, live, &self.shared.parts);
         }
         self.free_beat += n as f64 * live.bps;
         self.rack_levels();
@@ -4890,6 +4893,7 @@ impl Rt {
             ctx_bpm,
             self.pool.as_ref(),
             &mut self.graph.track_dirty,
+            &self.shared.parts,
         );
         if !self.plugs.is_empty() || !self.graph.late.is_empty() {
             let ctx = match pat_ctx {
@@ -4906,6 +4910,7 @@ impl Rt {
                 &mut self.graph.track_dirty,
                 &self.graph.tracks,
                 &mut self.graph.late,
+                &self.shared.parts,
             );
         }
         // what this block played is where the next one glides from
@@ -6379,7 +6384,7 @@ fn run_slots(mut fx: &mut [FxSlot], l: &mut [f32], r: &mut [f32], dry_l: &mut [f
             }
             if let Some(rk) = rack.as_mut() {
                 rk.process(kids, l, r, run);
-            } else if let Some(p) = slot.proc.as_mut() {
+            } else if let (Some(p), Some(_inside)) = (slot.proc.as_mut(), run.shared.parts.enter(slot.id)) {
                 match slot.key.and_then(|k| run.keys.get(k)).and_then(|key| key.block(n)) {
                     Some(key) => p.process_sidechain(l, r, key, run.ctx),
                     None => p.process(l, r, run.ctx),

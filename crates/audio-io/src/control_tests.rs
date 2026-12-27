@@ -356,3 +356,195 @@ fn stopping_audio_after_giving_up_keeps_it_stopped_when_the_device_returns() {
     assert_eq!(rig.opens.load(SeqCst), opens, "a stopped engine is not reopened");
     assert!(c.gave_up.is_none());
 }
+
+// ------------------------------------------------------------------ a sound that hangs
+
+/// An instrument that plays a steady level; "Stuck" never returns once a note reaches it.
+struct Toy {
+    stuck: bool,
+    on: bool,
+}
+
+impl wave_engine::Instrument for Toy {
+    fn prepare(&mut self, _: f32, _: usize) {}
+    fn process(&mut self, events: &[wave_engine::InstEvent], l: &mut [f32], r: &mut [f32], _: &wave_engine::ProcessCtx) {
+        self.on |= events.iter().any(|e| matches!(e.msg, wave_engine::InstMsg::NoteOn { .. }));
+        while self.stuck && self.on {
+            std::hint::spin_loop();
+        }
+        let v = if self.on { 0.25 } else { 0.0 };
+        l.fill(v);
+        r.fill(v);
+    }
+}
+
+/// A host whose hung plugin never answers either, as a real one waiting for its own lock.
+#[derive(Default)]
+struct Toys {
+    abandoned: Mutex<Vec<wave_engine::Id>>,
+}
+
+impl wave_engine::PluginFactory for Toys {
+    fn create(
+        &self,
+        _: wave_engine::Id,
+        _: &wave_engine::PluginRef,
+        _: f32,
+        _: usize,
+        _: bool,
+    ) -> Result<Box<dyn wave_engine::Processor>, String> {
+        Err("no effects".into())
+    }
+    fn create_instrument(
+        &self,
+        id: wave_engine::Id,
+        p: &wave_engine::PluginRef,
+        _: f32,
+        _: usize,
+        _: bool,
+    ) -> Result<Box<dyn wave_engine::Instrument>, String> {
+        if self.abandoned.lock().unwrap().contains(&id) {
+            return Err("switched off".into());
+        }
+        Ok(Box::new(Toy { stuck: p.name == "Stuck", on: false }))
+    }
+    fn abandon(&self, id: wave_engine::Id) {
+        self.abandoned.lock().unwrap().push(id);
+    }
+    fn allow(&self, id: wave_engine::Id) {
+        self.abandoned.lock().unwrap().retain(|x| *x != id);
+    }
+}
+
+/// A device whose callbacks come from one thread for all its streams, as on macOS: a callback
+/// that did not return would hold up closing the stream and opening the next one for ever.
+struct SimDev {
+    health: crate::worker::Health,
+    quit: Arc<AtomicBool>,
+    io: Option<thread::JoinHandle<()>>,
+}
+
+impl Drop for SimDev {
+    fn drop(&mut self) {
+        self.quit.store(true, SeqCst);
+        let _ = self.io.take().expect("once").join();
+    }
+}
+
+impl Device for SimDev {
+    fn failure(&self) -> Option<String> {
+        crate::output_failure(&self.health, None)
+    }
+    fn hung(&self) -> bool {
+        self.health.hung()
+    }
+    fn input_failure(&self) -> Option<String> {
+        None
+    }
+    fn asio(&self) -> bool {
+        false
+    }
+    fn input_open(&self) -> bool {
+        false
+    }
+    fn read_stats(&self, _: &mut AudioStatus) {}
+    fn collect_garbage(&mut self) {}
+    fn set_input(&mut self, _: bool, _: &AudioConfig, _: &mut AudioStatus) {}
+    fn set_offset(&self, _: f32) {}
+    fn start_probe(&mut self, _: Box<Probe>) -> Result<(), String> {
+        Ok(())
+    }
+    fn probe_result(&mut self, _: u64) -> Option<Box<Probe>> {
+        None
+    }
+}
+
+/// The loudest sample since it was last read (f32 bits).
+struct Sim(Arc<AtomicU32>);
+
+impl Backend for Sim {
+    type Dev = SimDev;
+    fn open(&mut self, engine: &Arc<Engine>, cfg: &AudioConfig, _: bool, restarts: u32) -> (Option<SimDev>, AudioStatus) {
+        let mut rt = engine.create_rt(48000.0, 256);
+        let health = crate::worker::Health::new();
+        let mut renderer =
+            crate::worker::Renderer::start(256, health.clone(), crate::worker::HUNG, move |_, l, r| rt.process(l, r, None)).unwrap();
+        let quit = Arc::new(AtomicBool::new(false));
+        let (q, peak) = (quit.clone(), self.0.clone());
+        let io = thread::spawn(move || {
+            while !q.load(SeqCst) {
+                if let Some((l, _)) = renderer.block((256, 0, 0.0)) {
+                    let p = l.iter().fold(0f32, |a, x| a.max(x.abs()));
+                    peak.fetch_max(p.to_bits(), SeqCst);
+                }
+                thread::sleep(Duration::from_millis(3));
+            }
+        });
+        let st = AudioStatus { config: cfg.clone(), running: true, restarts, ..Default::default() };
+        (Some(SimDev { health, quit, io: Some(io) }), st)
+    }
+    fn focusrite_present(&self) -> Option<bool> {
+        None
+    }
+    fn output_listed(&self, _: &AudioConfig) -> bool {
+        true
+    }
+}
+
+#[test]
+fn a_hung_instrument_is_switched_off_and_the_rest_plays_again() {
+    use wave_engine::midi::MidiMsg;
+    let mut p = Project::empty();
+    p.inserts[0].fx.clear();
+    let mut chan = |name: &str| {
+        let id = p.alloc_id();
+        let plugin = wave_engine::PluginRef {
+            format: "vst3".into(),
+            path: "/x.vst3".into(),
+            cid: name.into(),
+            name: name.into(),
+            vendor: "Test".into(),
+            state: Some("c2F2ZWQ=".into()),
+        };
+        p.channels.push(wave_engine::Channel::new(id, name, "#4f8ef7", wave_engine::ChannelSrc::Plugin { plugin }));
+        id
+    };
+    let (stuck, fine) = (chan("Stuck"), chan("Fine"));
+    let engine = Engine::new(p, Arc::new(Toys::default()));
+    let (tx, rx) = mpsc::channel();
+    let peak = Arc::new(AtomicU32::new(0));
+    let io = AudioIo::spawn_with(engine.clone(), Sim(peak.clone()), move |s| {
+        let _ = tx.send(s.clone());
+    });
+    assert!(io.start(wasapi()).running);
+    let _ = rx.recv();
+    let play = |id| {
+        engine.midi_configure(Some(id), true);
+        engine.midi_event(MidiMsg::NoteOn { ch: 0, key: 60, vel: 127 });
+    };
+    play(stuck);
+    thread::sleep(Duration::from_millis(600));
+    // while it hangs, before anything noticed: the song can be saved, and quickly
+    let copy = std::env::temp_dir().join(format!("wave-hung-{}.stinstudio", std::process::id()));
+    let t = Instant::now();
+    engine.save_copy(&copy).unwrap();
+    assert!(t.elapsed() < Duration::from_secs(1) && std::fs::metadata(&copy).unwrap().len() > 100);
+    let _ = std::fs::remove_file(&copy);
+
+    let lost = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(!lost.running && lost.hung && lost.stopped == ["Stuck"], "{lost:?}");
+    let back = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(back.running && back.hung && back.stopped == ["Stuck"] && back.restarts == 1, "{back:?}");
+    assert!(engine.project().channel(stuck).unwrap().mute, "it shows as switched off");
+    assert!(!engine.project().channel(fine).unwrap().mute);
+
+    // everything else plays; the switched off one stays silent and hangs nothing
+    peak.store(0, SeqCst);
+    play(stuck);
+    thread::sleep(Duration::from_millis(300));
+    assert_eq!(peak.load(SeqCst), 0);
+    play(fine);
+    thread::sleep(Duration::from_millis(300));
+    assert!(f32::from_bits(peak.load(SeqCst)) > 0.01, "the other instrument sounds");
+    assert!(io.status().running);
+}

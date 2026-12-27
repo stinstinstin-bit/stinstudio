@@ -3362,6 +3362,14 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     let audio = {
         let ev = events.clone();
         AudioIo::spawn_watched(engine.clone(), move |st| {
+            // the sound hung and is about to be restarted: whatever comes next, the song is safe
+            if !st.running && st.hung {
+                if let Some(app) = ev.get().and_then(|h| h.try_state::<Arc<App>>()) {
+                    if let Err(e) = app.recovery.write(&app.engine) {
+                        log::error!("recovery copy after a hang: {e}");
+                    }
+                }
+            }
             if let Some(h) = ev.get() {
                 let _ = h.emit("audio-status", st);
             }

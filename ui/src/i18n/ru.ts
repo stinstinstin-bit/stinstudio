@@ -3407,6 +3407,8 @@ export const ru: Record<keyof typeof en, string> = {
   "d.audio.play.settings": "Настройки звука",
   "d.audio.play.back": "Аудиовыход снова работает",
   "d.audio.restarted": "Аудиоустройство остановилось и было открыто заново. {why}",
+  "d.audio.hung": "{parts}: нет ответа, поэтому отключено. Всё остальное снова играет, песня сохранена.",
+  "d.audio.hung.none": "Звук перестал отвечать и был перезапущен. Песня сохранена.",
   "d.audio.unavailable": "{device} недоступен.",
   "d.audio.wasapi": "Переключиться на WASAPI",
   "d.audio.retry": "Повторить ASIO",

@@ -27,6 +27,7 @@ pub mod nebula;
 pub mod notation;
 pub mod note_track;
 pub mod ops;
+pub mod part;
 pub mod pitch;
 pub mod plug;
 pub mod poly;

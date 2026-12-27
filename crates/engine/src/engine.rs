@@ -46,6 +46,7 @@ pub(crate) mod tempo;
 pub use preview::{PreviewWave, PREVIEW_WAVE_PAIRS};
 mod project_files;
 mod render;
+mod rescue;
 mod takes;
 mod variation;
 pub use variation::VariationInput;
@@ -137,6 +138,12 @@ pub trait PluginFactory: Send + Sync {
     fn last_state(&self, _fx_id: Id) -> Option<String> {
         None
     }
+    /// The live instance hangs inside its own code: let go of it without calling it (closing it
+    /// would wait for the hung thread) and refuse to make it again until
+    /// [`PluginFactory::allow`].
+    fn abandon(&self, _fx_id: Id) {}
+    /// An abandoned plugin may be made again: the user switched it back on.
+    fn allow(&self, _fx_id: Id) {}
 }
 
 pub struct NoPlugins;
@@ -544,6 +551,9 @@ pub(crate) struct Core {
     /// Effect ids the audio thread currently holds a processor for, with their kind: a kind
     /// change under the same id is a different effect, and its processor must be rebuilt.
     live_fx: HashMap<Id, FxKind>,
+    /// Effects and channels switched off because the sound hung in them ([`Engine::rescue`]).
+    /// Each comes back when the user switches it on again.
+    off: HashSet<Id>,
     /// Effect ids reloaded since the last graph sent: their new instance (or none) replaces
     /// the one the audio thread runs instead of being swapped for it.
     replace_fx: HashSet<Id>,
@@ -871,6 +881,7 @@ impl Engine {
                     rec_source: REC_INPUT,
                 },
                 live_fx: HashMap::new(),
+                off: HashSet::new(),
                 replace_fx: HashSet::new(),
                 reloads: HashMap::new(),
                 sent_params: HashMap::new(),
@@ -1124,6 +1135,7 @@ impl Engine {
         *self.mask.lock() = Some(MaskWires { taps: mask_rx, detector: crate::masking::Detector::new(sample_rate), rev: u64::MAX });
         self.collisions.lock().clear();
         let mut c = self.core.lock();
+        shared.parts.set_off(c.off.iter().copied());
         // everything is rebuilt for the new rate: hosted plugins keep their state through the project
         self.snapshot_plugin_states(&mut c.project);
         for id in c.live_fx.drain().map(|(id, _)| id).collect::<Vec<_>>() {

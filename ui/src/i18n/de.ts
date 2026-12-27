@@ -3403,6 +3403,8 @@ export const de: Record<keyof typeof en, string> = {
   "d.audio.play.settings": "Audioeinstellungen",
   "d.audio.play.back": "Audioausgabe funktioniert wieder",
   "d.audio.restarted": "Das Audiogerät wurde gestoppt und neu geöffnet. {why}",
+  "d.audio.hung": "{parts} hat nicht mehr reagiert und wurde ausgeschaltet. Alles andere spielt wieder, und dein Song ist sicher.",
+  "d.audio.hung.none": "Der Ton hat nicht mehr reagiert und wurde neu gestartet. Dein Song ist sicher.",
   "d.audio.unavailable": "{device} ist nicht verfügbar.",
   "d.audio.wasapi": "Zu WASAPI wechseln",
   "d.audio.retry": "ASIO erneut versuchen",

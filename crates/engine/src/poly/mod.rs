@@ -1147,11 +1147,14 @@ impl SynthBank {
         bpm: f64,
         pool: Option<&crate::pool::RtPool>,
         track_dirty: &mut [bool],
+        parts: &crate::part::Parts,
     ) {
         // an idle instance with nothing to play only advances its clock: not worth a dispatch
         let busy = || self.insts.iter().filter(|s| !s.idle || !s.events.is_empty()).nth(1).is_some();
         if let Some(pool) = pool.filter(|_| self.insts.len() > 1 && n <= OUT_CAP && busy()) {
             pool.for_each_mut(&mut self.insts, &|_, s| {
+                s.wrote = false;
+                let Some(_inside) = parts.enter(s.chan) else { return };
                 let (g, pan) =
                     chans.iter().find(|c| c.id == s.chan).map(|c| (if c.on { c.gain } else { 0.0 }, c.pan)).unwrap_or((0.0, 0.0));
                 let (pl, pr) = pan_gains(pan);
@@ -1193,6 +1196,7 @@ impl SynthBank {
             return;
         }
         for s in self.insts.iter_mut() {
+            let Some(_inside) = parts.enter(s.chan) else { continue };
             let (g, pan) = chans.iter().find(|c| c.id == s.chan).map(|c| (if c.on { c.gain } else { 0.0 }, c.pan)).unwrap_or((0.0, 0.0));
             let (pl, pr) = pan_gains(pan);
             let keys = chans.iter().find(|c| c.id == s.chan).and_then(|c| c.keys.as_deref());

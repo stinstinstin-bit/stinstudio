@@ -3,6 +3,9 @@
 
 use super::*;
 
+/// A plugin inside one block for this long is not asked for its state (see `Engine::rescue`).
+const STUCK_ASK: std::time::Duration = std::time::Duration::from_millis(250);
+
 impl Engine {
     /// Drops every plugin-instrument instance (the next sync makes new ones from the saved
     /// states). The audio thread's are removed by command (a rebuilt stream has none).
@@ -18,15 +21,21 @@ impl Engine {
     }
 
     pub(crate) fn snapshot_plugin_states(&self, project: &mut Project) {
+        // a plugin the audio thread hangs in may never answer: its last saved state stays, so
+        // that saving works while the sound does not
+        let stuck = self.shared.lock().parts.stuck(STUCK_ASK);
         let factory = &self.factory;
         project.each_fx_mut(|f| {
-            if let Some(pl) = f.plugin.as_mut() {
+            if let Some(pl) = f.plugin.as_mut().filter(|_| !stuck.contains(&f.id)) {
                 if let Some(st) = factory.state(f.id) {
                     pl.state = Some(st);
                 }
             }
         });
         for ch in project.channels.iter_mut() {
+            if stuck.contains(&ch.id) {
+                continue;
+            }
             if let ChannelSrc::Plugin { plugin } = &mut ch.src {
                 if let Some(st) = factory.state(ch.id) {
                     plugin.state = Some(st);
@@ -37,6 +46,7 @@ impl Engine {
 
     /// Pushes the project to the audio thread.
     pub(crate) fn sync(&self, c: &mut Core, mut d: Dirty) {
+        self.bring_back(c, &mut d);
         if d.timeline {
             // Evict before building the timeline and before the app checks has_keys_bank
             // to schedule a background reload. Source ids can survive relinks and project swaps.
@@ -336,6 +346,10 @@ impl Engine {
             plugin.state = Some(st);
         }
         *c.reloads.entry(id).or_default() += 1;
+        if c.off.remove(&id) {
+            self.factory.allow(id);
+            self.shared.lock().parts.set_off(c.off.iter().copied());
+        }
         c.plugin_gen += 1;
         // the old instance goes whether or not the new one starts: a replacement that fails
         // leaves the slot silent with its error, not the old instance playing on

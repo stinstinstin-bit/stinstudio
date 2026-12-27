@@ -495,12 +495,14 @@ impl PlugBank {
         track_dirty: &mut [bool],
         track_rt: &[TrackRt],
         late: &mut [LateInst],
+        parts: &crate::part::Parts,
     ) {
         for e in late.iter_mut() {
             e.l[..n].fill(0.0);
             e.r[..n].fill(0.0);
         }
         for s in self.insts.iter_mut() {
+            let Some(_inside) = parts.enter(s.chan) else { continue };
             // the insert it listens to (its last block: channels play before the inserts)
             if let Some(k) = s.input.and_then(|id| inserts.iter().position(|i| i.id == id)) {
                 let m = n.min(s.al.len());

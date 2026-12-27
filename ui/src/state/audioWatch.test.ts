@@ -17,6 +17,14 @@ describe('audio that stops or returns by itself', () => {
     const m = audioNotice(base, { ...base, restarts: 1, note: 'Audio restarted by itself: device gone.' });
     expect(m).toContain('device gone');
   });
+  it('says once what was switched off when the sound hung', () => {
+    const down = { ...base, running: false, hung: true, stopped: ['Night pad'], error: 'the device was lost (the sound stopped answering); reopening…' };
+    expect(audioNotice(base, down)).toBeNull();
+    const back = { ...base, restarts: 1, hung: true, stopped: ['Night pad'], note: 'x' };
+    expect(audioNotice(down, back)).toMatch(/^Night pad .*switched off/);
+    expect(audioNotice(down, { ...back, stopped: [] })).toContain('restarted');
+    expect(audioNotice(back, { ...back })).toBeNull();
+  });
   it('says when audio could not come back, once per error', () => {
     const down = { ...base, running: false, error: 'Audio stopped (reopening failed). Retrying…' };
     expect(audioNotice(base, down)).toContain('Retrying');

@@ -57,7 +57,11 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
    panels, dark transport bar between song and instruments, big Vertex wavetable. Desk #b3b1ab, lane #c9c7c1, panel #d6d4ce,
    display #24262a, text #25262a, accent #c8432a; Avenir Next 20/14/11; spacing 4/8/16/24/40; 44 px solid knob with dots.
    Austin then asked for it "super clean" and for light or dark to be a choice at first start (light is the default, also in
-   Settings). One layout and one set of parts; only the colour values differ.
+   Settings). One layout and one set of parts; only the colour values differ. More from Austin the same day: **pink is the main
+   colour**, no orange; few track colours; black waveforms on the clips, only the background is white; a clean, sleek font and
+   finish, nothing that looks AI-made; beautiful to look at. The values above are replaced by the B2 pictures.
+   Displays are alive like Serum's and exact: Vertex's wave, scope and meters are drawn from the sound playing now (the
+   sounding voice's real position and modulation), every screen frame, and rest when it is silent. Test: display against audio.
 3. **Timeline:** stages 2 and 3; 808s that slide.
 4. **StinStudio alone:** stage 4; the "Ask AI" button; new songs saved under StinStudio's own file ending, `.stinstudio` still opens.
 5. **Plugins and sounds:** stage 5, with the overlap list, each window put into the chosen look and hover help written in the same
@@ -218,12 +222,16 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
 
 - [x] `crates/engine/src/chanfunc.rs` `Live::run`: the arpeggio step no longer repeats forever, and goes on at every rate
       when the loop is shorter than a step or ends inside a block. Tested at every rate.
-- [ ] Search the audio thread for other loops that could fail to advance.
-- [ ] Safety net for any future freeze: every loop on the audio thread has a hard step limit, so it gives up on that note
+- [x] Search the audio thread for other loops that could fail to advance. All of `rt.rs` and the built-in sounds read: each
+      moves on by at least one step; the arpeggio was the only one that could stand still, and now has a hard limit.
+- [x] Safety net for any future freeze: every loop on the audio thread has a hard step limit, so it gives up on that note
       instead of hanging. If the sound still stops answering for about 2 seconds, the app saves a recovery copy, switches off
       the part that hung, restarts the sound and says in one plain line what it turned off. No force quit. (On 2026-12-26 the
       audio restart itself got stuck behind the hung thread, so the rescue must not wait for that thread.)
-- [ ] Prove it: a test build with a deliberately stuck instrument recovers, and autosave keeps saving while the sound is hung.
+- [x] Prove it: a deliberately stuck instrument recovers, and saving works while the sound is hung
+      (`a_hung_instrument_is_switched_off_and_the_rest_plays_again`). How: sound is rendered on its own thread
+      (`crates/audio-io/src/worker.rs`), `crates/engine/src/part.rs` knows what each thread is in, `Engine::rescue` switches it off.
+      Still to try with real speakers in stage 6.
 
 ## Stage 2: parts that can differ
 

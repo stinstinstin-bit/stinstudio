@@ -16,6 +16,7 @@ mod asio;
 mod control;
 mod jitter;
 mod probe;
+mod worker;
 
 pub use control::AudioIo;
 use control::{Backend, Device};
@@ -85,6 +86,11 @@ pub struct AudioStatus {
     /// Times the output was reopened by itself after the device or driver stopped it (or the
     /// audio callback crashed) since the app started. The last reason is in `note`.
     pub restarts: u32,
+    /// The last restart was because the sound hung; its part was switched off.
+    pub hung: bool,
+    /// The instruments and effects switched off because the sound hung in them, at the last
+    /// restart (empty: it was no hang, or in no single one).
+    pub stopped: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -255,8 +261,8 @@ struct Running {
     /// `recOffsetMs` as f32 bits, read by the output callback.
     offset_ms: Arc<AtomicU32>,
     stats: Arc<IoStats>,
-    /// Set by the output callback when the engine panicked in it; it plays silence after that.
-    crashed: Arc<AtomicBool>,
+    /// How the thread that renders is doing: after a crash or a hang the output plays silence.
+    health: worker::Health,
 }
 
 /// The real devices, through cpal.
@@ -294,7 +300,11 @@ impl Device for Running {
     /// fatal here: the output keeps playing without the microphone.
     fn failure(&self) -> Option<String> {
         let err = self.error.lock().ok().and_then(|g| g.clone());
-        output_failure(self.crashed.load(Relaxed), err.as_deref())
+        output_failure(&self.health, err.as_deref())
+    }
+
+    fn hung(&self) -> bool {
+        self.health.hung()
     }
 
     fn input_failure(&self) -> Option<String> {
@@ -560,7 +570,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     let mut rt = engine.create_rt(rate as f32, (nominal as usize).clamp(64, 2048));
     // after Play the music is heard at once, not after the plugin delay compensation
     rt.set_instant_start(Some(0.7));
-    let crashed = Arc::new(AtomicBool::new(false));
+    let health = worker::Health::new();
     let wires = OutWires {
         shared: engine.shared(),
         swap: swap_rx,
@@ -571,7 +581,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         stats: stats.clone(),
         shared_clock,
         buffer: nominal,
-        crashed: crashed.clone(),
+        health: health.clone(),
     };
     let out = build_output(&out_dev, &sc, fmt, rt, error.clone(), wires).map_err(|e| format!("{out_name}: {e}"))?;
     out.play().map_err(|e| format!("{out_name}: {e}"))?;
@@ -613,7 +623,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         probe_back: back_rx,
         offset_ms,
         stats,
-        crashed,
+        health,
     };
     Ok((run, status))
 }
@@ -759,22 +769,14 @@ fn is_xrun(e: &cpal::Error) -> bool {
 
 /// Whether the output stream is dead, and why: a crash in its callback, or one of its stream
 /// errors (the input's are kept apart).
-fn output_failure(crashed: bool, error: Option<&str>) -> Option<String> {
-    if crashed {
+fn output_failure(health: &worker::Health, error: Option<&str>) -> Option<String> {
+    if health.crashed() {
         return Some("the audio engine crashed in the output callback".into());
     }
-    error.map(str::to_string)
-}
-
-/// Runs one output callback's work; a panic in it is caught (it must not unwind into the
-/// driver: on ALSA it would end cpal's thread, and the stream with it, silently) and marks the
-/// stream `crashed`. Returns false when it panicked. Costs nothing unless one happens.
-fn guarded(crashed: &AtomicBool, work: impl FnOnce()) -> bool {
-    let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).is_ok();
-    if !ok {
-        crashed.store(true, Relaxed);
+    if health.hung() {
+        return Some("the sound stopped answering".into());
     }
-    ok
+    error.map(str::to_string)
 }
 
 /// Scales the device output by the program volume (`target`, linear), moving `cur` towards it
@@ -805,7 +807,7 @@ struct OutWires {
     stats: Arc<IoStats>,
     shared_clock: bool,
     buffer: u32,
-    crashed: Arc<AtomicBool>,
+    health: worker::Health,
 }
 
 fn build_output(
@@ -824,14 +826,13 @@ fn build_output(
     // the program volume, smoothed (~10 ms) so a knob move does not zipper
     let mut prog = w.shared.program_gain();
     let prog_k = 1.0 - (-1.0 / (0.010 * rate as f32)).exp();
-    let mut l = vec![0f32; MAX_CALLBACK];
-    let mut r = vec![0f32; MAX_CALLBACK];
     let mut il = vec![0f32; MAX_CALLBACK];
     let mut ir = vec![0f32; MAX_CALLBACK];
     let shared_clock = w.shared_clock;
-    let crashed = w.crashed.clone();
+    let health = w.health.clone();
     let xruns = w.shared.clone();
-    let mut render = move |frames: usize, out_lat: u32, now_ns: f64, write: &mut dyn FnMut(usize, f32, f32)| {
+    // on its own thread, `l` and `r` as long as the block (see `worker`)
+    let render = move |(n, out_lat, now_ns): worker::Block, l: &mut [f32], r: &mut [f32]| {
         while let Ok(next) = w.swap.pop() {
             if let Some(old) = std::mem::replace(&mut input, next) {
                 // freed by the control thread (if its trash were ever full, it drops here)
@@ -844,7 +845,7 @@ fn build_output(
         }
         let (pos, backlog) = input.as_ref().map_or((None, 0), |i| (i.jb.pos(), i.jb.fill(i.clock.end.load(Acquire)).max(0.0) as u32));
         let now = if shared_clock { now_ns } else { f64::NAN };
-        let m = est.step(out_lat, frames as u32, now, input.as_ref().map(|i| &*i.clock), pos, backlog);
+        let m = est.step(out_lat, n as u32, now, input.as_ref().map(|i| &*i.clock), pos, backlog);
         let off = f32::from_bits(w.offset_ms.load(Relaxed));
         w.shared.set_io_latency(with_offset(m.shown, off, rate));
         if let Some(raw) = m.take {
@@ -854,40 +855,32 @@ fn build_output(
                 p.reported_n += 1;
             }
         }
-        let mut done = 0;
-        while done < frames {
-            let n = (frames - done).min(MAX_CALLBACK);
-            // The jitter buffer bridges the input and output callback schedules.
-            match input.as_mut() {
-                Some(inp) => {
-                    let end = inp.clock.end.load(Acquire);
-                    let packet = inp.clock.packet.load(Relaxed) as usize;
-                    inp.jb.pull(&mut inp.ring, &mut il[..n], w.buffer as usize, packet, end, &w.stats);
-                    ir[..n].copy_from_slice(&il[..n]);
-                }
-                None => {
-                    il[..n].fill(0.0);
-                    ir[..n].fill(0.0);
-                }
+        // The jitter buffer bridges the input and output callback schedules.
+        match input.as_mut() {
+            Some(inp) => {
+                let end = inp.clock.end.load(Acquire);
+                let packet = inp.clock.packet.load(Relaxed) as usize;
+                inp.jb.pull(&mut inp.ring, &mut il[..n], w.buffer as usize, packet, end, &w.stats);
+                ir[..n].copy_from_slice(&il[..n]);
             }
-            rt.process(&mut l[..n], &mut r[..n], Some((&il[..n], &ir[..n])));
-            program_volume(&mut l[..n], &mut r[..n], &mut prog, w.shared.program_gain(), prog_k);
-            // a latency measurement plays its clicks instead of the mix and keeps the input
-            if let Some(p) = probe.as_mut() {
-                for i in 0..n {
-                    let s = p.signal.get(p.pos).copied().unwrap_or(0.0);
-                    if let Some(c) = p.cap.get_mut(p.pos) {
-                        *c = il[i];
-                    }
-                    p.pos += 1;
-                    l[i] = s;
-                    r[i] = s;
-                }
+            None => {
+                il[..n].fill(0.0);
+                ir[..n].fill(0.0);
             }
+        }
+        rt.process(l, r, Some((&il[..n], &ir[..n])));
+        program_volume(l, r, &mut prog, w.shared.program_gain(), prog_k);
+        // a latency measurement plays its clicks instead of the mix and keeps the input
+        if let Some(p) = probe.as_mut() {
             for i in 0..n {
-                write(done + i, l[i], r[i]);
+                let s = p.signal.get(p.pos).copied().unwrap_or(0.0);
+                if let Some(c) = p.cap.get_mut(p.pos) {
+                    *c = il[i];
+                }
+                p.pos += 1;
+                l[i] = s;
+                r[i] = s;
             }
-            done += n;
         }
         if probe.as_ref().is_some_and(|p| p.done()) {
             if let Some(p) = probe.take() {
@@ -895,6 +888,7 @@ fn build_output(
             }
         }
     };
+    let mut renderer = worker::Renderer::start(MAX_CALLBACK, health, worker::HUNG, render)?;
     let on_err = move |e: cpal::Error| {
         // An xrun is a glitch, not a lost stream: cpal keeps it running (and may report it
         // from the audio thread), so it is only counted, lock-free, for the underrun meter.
@@ -915,18 +909,20 @@ fn build_output(
                     if cfg!(windows) && shared_clock {
                         wave_engine::pool::pro_audio_thread();
                     }
-                    // after a crash the engine's state is unknown: silence until the audio
-                    // thread reopens the stream with a fresh one
-                    if crashed.load(Relaxed) {
-                        data.fill($conv(0.0));
-                        return;
-                    }
                     let frames = data.len() / ch;
                     let ts = info.timestamp();
                     let out_lat = frames_of(ts.playback.duration_since(ts.callback), rate);
-                    let ok = guarded(&crashed, || {
-                        render(frames, out_lat, ts.callback.as_nanos() as f64, &mut |i, a, b| {
-                            let base = i * ch;
+                    let mut done = 0;
+                    while done < frames {
+                        let n = (frames - done).min(MAX_CALLBACK);
+                        // after a crash or a hang: silence until the control thread opens a fresh
+                        // stream with a fresh engine
+                        let Some((l, r)) = renderer.block((n, out_lat, ts.callback.as_nanos() as f64)) else {
+                            data[done * ch..].fill($conv(0.0));
+                            return;
+                        };
+                        for (i, (&a, &b)) in l.iter().zip(r).enumerate() {
+                            let base = (done + i) * ch;
                             data[base] = $conv(a);
                             if ch > 1 {
                                 data[base + 1] = $conv(b);
@@ -934,10 +930,8 @@ fn build_output(
                                     data[base + k] = $conv(0.0);
                                 }
                             }
-                        })
-                    });
-                    if !ok {
-                        data.fill($conv(0.0));
+                        }
+                        done += n;
                     }
                 },
                 on_err,
@@ -1521,12 +1515,12 @@ mod tests {
 
     #[test]
     fn only_output_errors_and_crashes_kill_the_output() {
-        assert_eq!(output_failure(false, None), None);
+        let health = worker::Health::new();
+        assert_eq!(output_failure(&health, None), None);
         assert_eq!(
-            output_failure(false, Some("The requested device is no longer available")).as_deref(),
+            output_failure(&health, Some("The requested device is no longer available")).as_deref(),
             Some("The requested device is no longer available")
         );
-        assert!(output_failure(true, None).unwrap().contains("crashed"));
     }
 
     #[test]
@@ -1535,19 +1529,6 @@ mod tests {
         assert!(is_xrun(&cpal::Error::from(cpal::ErrorKind::Xrun)));
         assert!(!is_xrun(&cpal::Error::from(cpal::ErrorKind::DeviceNotAvailable)));
         assert!(!is_xrun(&cpal::Error::from(cpal::ErrorKind::BackendError)));
-    }
-
-    #[test]
-    fn a_panicking_callback_is_caught_and_marks_the_stream() {
-        let crashed = AtomicBool::new(false);
-        assert!(guarded(&crashed, || {}));
-        assert!(!crashed.load(Relaxed));
-        let prev = std::panic::take_hook();
-        std::panic::set_hook(Box::new(|_| {})); // keep the test output clean
-        let ok = guarded(&crashed, || panic!("plugin blew up"));
-        std::panic::set_hook(prev);
-        assert!(!ok);
-        assert!(crashed.load(Relaxed));
     }
 
     #[test]

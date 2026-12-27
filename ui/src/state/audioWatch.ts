@@ -11,8 +11,13 @@ export function audioNotice(prev: AudioStatus | null, next: AudioStatus): string
     return prev?.host === next.host && prev.unavailableOutput === next.unavailableOutput
       ? null : t('d.audio.unavailable', { device: next.unavailableOutput });
   }
+  // the sound hung: one message, once it plays again (a second later)
+  if (next.hung && !next.running && /reopening…$/.test(next.error ?? '')) return null;
   if (next.error && (!prev || prev.error !== next.error)) return t('d.audio.stopped', { err: next.error });
   if (next.inputError && prev?.inputError !== next.inputError) return t('d.audio.inputLost', { err: next.inputError });
+  if (prev && next.restarts > prev.restarts && next.hung) {
+    return next.stopped?.length ? t('d.audio.hung', { parts: next.stopped.join(', ') }) : t('d.audio.hung.none');
+  }
   if (prev && next.restarts > prev.restarts) return t('d.audio.restarted', { why: next.note ?? '' });
   return null;
 }
