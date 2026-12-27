@@ -1,7 +1,7 @@
 // The groove pool: taking grooves from audio clips and patterns, the factory list, how a pattern
 // uses one, and the menus that offer it (the Channel Rack's picker, the Browser's Grooves tab).
 // The pool is `stin.grooves`; a pattern's use of one is its `stinFeel` (lib/feel.ts). One undo step each.
-import { getBackendSync as be } from '../api/backend';
+import { be } from '../api/backend';
 import type { ExtractGrooveArgs, Groove, GrooveBase, GrooveUse, Id, Op, Pattern, Quantize } from '../api/types';
 import { FACTORY_GROOVES, grooveAmountOf, groovesOf, GROOVE_AMOUNT_MAX, GROOVE_NAME_MAX, quantizeOf, withGroove, withQuantize, type FactoryGroove } from '../lib/feel';
 import { clamp } from '../lib/format';

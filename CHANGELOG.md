@@ -12,6 +12,7 @@ shown in the app after an update and is published as the release notes (see
 - **Effect racks.** Put effects in a rack on the mixer and run up to eight chains side by side, each with its own volume and pan, then blend them. Drag effects between chains, and put any of their knobs on the rack's eight macros.
 - **Scale lock in the Piano roll.** Click the padlock beside the song's key and every note you draw, drag or stamp stays in it. Chords keep their shape in the key, and a right-click puts the notes you already have in the key.
 - **Warp types.** Choose what a time-stretch is made for: Beats keeps every drum hit as sharp as it was recorded, Tones suits bass and lead lines, Texture suits pads, Full song holds whole songs steady, and Voice keeps a singer's character when you change the pitch. For clips on the Playlist and samples on channels.
+- **Grooves, and quantize you can take back.** Pick a groove next to Swing in the Channel Rack and the pattern plays with its timing and accents: classic drum machine shuffles, or one taken from an audio clip or another pattern. The Browser's new Grooves tab keeps them all, with how much of each you hear. Quantizing a channel now leaves your notes as you played them, so you can change the grid, ease it off or turn it off at any time.
 
 ## 0.9.60 — 2026-12-26
 
