@@ -60,6 +60,10 @@ export function openLocateSurface(target: AutoTarget): void {
       if (target.kind === 'synth') { if (chanById(target.chanId)?.kind === 'hybrid') showHybridParam(target.param); else showSynthParam(target.param); }
       if (target.kind === 'keys') showKeysFace();
       break;
+    case 'stinMacro':
+      if (win()?.id !== target.owner) toggleChannelWindow(target.owner);
+      showInstrumentPage();
+      break;
     case 'chanVol': case 'chanPan':
       openRack();
       break;

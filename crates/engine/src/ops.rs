@@ -1186,9 +1186,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     } else {
                         d.params = true;
                     }
-                    let before = crate::rack::state(x).cloned();
                     p.channels[i] = c.clone();
-                    d.merge(crate::rack::write_through(p, c.id, before.as_ref()));
                     if let Some(to) = index {
                         let ch = p.channels.remove(i);
                         let to = (*to).min(p.channels.len());
@@ -1199,7 +1197,6 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 None => {
                     let at = index.unwrap_or(p.channels.len()).min(p.channels.len());
                     p.channels.insert(at, c.clone());
-                    d.merge(crate::rack::write_through(p, c.id, None));
                     d.timeline = true;
                 }
             }
@@ -1297,6 +1294,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             d.timeline = true;
         }
         Op::PutAutomation { automation } => {
+            crate::rack::check_free(p, &automation.target).map_err(OpError::Invalid)?;
             let mut a = automation.clone();
             if a.points.iter().any(|q| !q.t.is_finite() || !q.v.is_finite() || !q.tension.is_finite()) {
                 return Err(OpError::Invalid("automation points must be numbers".into()));
@@ -1809,6 +1807,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             }
             let mut out: Vec<crate::model::MidiMap> = vec![];
             for m in maps {
+                crate::rack::check_free(p, &m.target).map_err(OpError::Invalid)?;
                 // a non-finite endpoint reads as the default full range: clamp passes NaN
                 // through, and a NaN would glide a parameter into NaN on the audio thread.
                 // min > max stays: an inverted map (the mappings manager's swap), a rising
@@ -2203,6 +2202,7 @@ pub fn apply_all(p: &mut Project, ops: &[Op]) -> Result<Dirty, OpError> {
     if crate::rack::prune(&mut work) {
         d.timeline = true;
     }
+    d.merge(crate::rack::settle(&mut work));
     if thaw_played(&mut work) {
         d.timeline = true;
     }

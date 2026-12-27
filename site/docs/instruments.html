@@ -108,6 +108,7 @@
           <a href="#kalimba">Kalimba</a>
           <a href="#music-box">Music Box</a>
           <a href="#resonator">Resonator</a>
+          <a href="#racks">Racks and macros</a>
           <a href="#hybrid">Hybrid</a>
           <a href="#plugins">Plugin instruments</a>
           <a href="#free-plugins">Get free plugins</a>
@@ -822,6 +823,24 @@
             <li><strong>Space</strong>: <strong>Ensemble</strong> adds a 3-voice stereo chorus; <strong>Space</strong> moves smoothly from intimate body reflections into a diffuse room and ambient tail.</li>
           </ul>
           <p>Click <strong>Mutate</strong> in the top bar to nudge the current sound randomly by about ±10% in one undoable step (<strong>Ctrl+Z</strong> reverts the whole nudge). Right-click any control to automate it on the Playlist or map it to a MIDI knob. With automation recording armed during Song playback, drag <strong>Material</strong> or pick an <strong>Exciter</strong> or <strong>Motion</strong> target to record that control. A Material drag is one undo step.</p>
+        </section>
+
+        <section>
+          <h2 id="racks">Racks and macros: several channels as one instrument</h2>
+          <p>A <dfn>rack</dfn> is a channel that plays other channels. Use one to stack sounds under a single note, split the keyboard between instruments, or turn separate samples into a kit you can play. Each rack has eight <dfn>macros</dfn>: knobs that each move as many as 16 parameters at once.</p>
+          <ol>
+            <li>In the Channel Rack, <strong>Shift+click</strong> the channels you want, right-click one and choose <strong>Make a rack from the selected channels</strong> or <strong>Make a drum rack from the selected channels</strong>.</li>
+            <li>Write notes on the rack's own row, or play it from a keyboard. Its channels sit under it; the small arrow by its name hides them.</li>
+            <li>Right-click any knob or fader in the song, choose <strong>Put on a macro</strong> and pick one. In the rack's window, set how far it moves with <strong>From</strong> and <strong>To</strong>: a From above To turns the parameter down as the macro goes up.</li>
+          </ol>
+          <ul>
+            <li><strong>Layers</strong>: a note plays every channel whose zone holds it. <strong>Low key</strong> and <strong>High key</strong> make splits, <strong>Softest</strong> and <strong>Loudest</strong> switch sounds by how hard you play, and <strong>Transpose</strong> shifts one layer.</li>
+            <li><strong>Drum pads</strong>: each channel answers one key, from C2 up, and plays at its own pitch.</li>
+            <li>The rack's volume, pan, mute and solo hold for everything in it. A channel without a mixer insert of its own plays into the rack's.</li>
+            <li>A parameter on a macro is moved by the macro alone. Automate the macro, or link it to a MIDI knob, from its right-click menu. Double-click its name to rename it.</li>
+            <li><strong>Take the rack apart</strong> gives its notes and levels back to its channels, so it sounds the same.</li>
+          </ul>
+          <p>A channel can be in one rack at a time, and a rack cannot hold another rack. The rack's own arpeggiator, mono and echo (the gear) work on notes in patterns, not on keys you play live.</p>
         </section>
 
         <section>

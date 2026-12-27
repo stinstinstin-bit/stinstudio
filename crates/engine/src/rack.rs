@@ -307,19 +307,26 @@ pub fn same_routing(a: &RackState, b: &RackState) -> bool {
     a.mode == b.mode && a.chains == b.chains && a.macros.0.iter().zip(&b.macros.0).all(|(x, y)| x.maps == y.maps)
 }
 
-/// Writes what rack `id`'s macros control, for each macro whose value or map is not as `before`:
-/// the stored parameters always agree with the knob.
-pub fn write_through(p: &mut Project, id: Id, before: Option<&RackState>) -> crate::ops::Dirty {
+/// Writes what every macro controls, so a stored parameter always agrees with its knob whatever
+/// edited it (the macro, a reset, a script). Unchanged values are left alone.
+pub fn settle(p: &mut Project) -> crate::ops::Dirty {
     let mut d = crate::ops::Dirty::default();
-    let Some(now) = macros(p, id).cloned() else { return d };
-    for (i, m) in now.0.iter().enumerate() {
-        if before.is_some_and(|b| b.macros.0[i].value == m.value && b.macros.0[i].maps == m.maps) {
-            continue;
-        }
-        let t = AutoTarget::Macro { owner: id, index: i as u8 };
-        if let Some(w) = crate::engine::set_project_value(p, &t, m.value) {
+    let knobs: Vec<(AutoTarget, f32)> = all_macros(p)
+        .filter(|(_, _, m)| !m.maps.is_empty())
+        .map(|(owner, i, m)| (AutoTarget::Macro { owner, index: i as u8 }, m.value))
+        .collect();
+    for (t, v) in knobs {
+        if let Some(w) = crate::engine::set_project_value(p, &t, v) {
             d.merge(w);
         }
     }
     d
+}
+
+/// Refuses an automation or a controller link on a parameter a macro controls.
+pub fn check_free(p: &Project, t: &AutoTarget) -> Result<(), String> {
+    match driver(p, t) {
+        Some((_, i)) => Err(format!("macro {} controls this parameter: automate or link the macro instead", i + 1)),
+        None => Ok(()),
+    }
 }

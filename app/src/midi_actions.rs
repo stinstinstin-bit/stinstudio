@@ -497,6 +497,8 @@ fn voice(p: &Project, c: &Channel) -> Voice {
         ChannelSrc::Resonator { .. } => Voice { drum_key: None, program: Some(12) },
         // a hosted plugin's sound is its own: no General MIDI program stands for it
         ChannelSrc::Plugin { .. } => Voice { drum_key: None, program: None },
+        // a rack is several instruments at once
+        ChannelSrc::Rack { .. } => Voice { drum_key: None, program: None },
         ChannelSrc::Synth { synth } => {
             let cat =
                 synth.preset.as_deref().and_then(|n| wave_engine::poly::presets::all().iter().find(|x| x.name == n).map(|x| x.category));

@@ -11,10 +11,12 @@ import { ensurePluginScan, pluginScan, runPluginScan } from '../state/pluginScan
 import { isTypingKey } from '../state/typingKeys';
 import { commit } from '../state/edit';
 import { pickInsert, type InsertChoice } from '../ui/InsertPicker';
+import { isRack } from '../lib/stinRack';
+import { explodeRack, makeRack, rackOf } from '../state/racks';
 import { toggleChannelWindow } from './ChannelWindow';
 import {
   addBar, addHybrid, addKeys, addMusicBox, addPlugin, addResonator, addSynth, audition, chanKindLabel, chanOp, channels, clonePattern, cloneChannel, curPat, deleteChannel,
-  deletePattern, gradientChannels, gradientPatterns, type InstrumentPick, newPattern, nextEmptyPattern, openPattern, openRack, openRoll, putBurnLoop, putLaneRate, putLoopAll, putLoopMode, putNotes, recolorPattern, removeBar, renamePattern, scrollPattern, replaceChannel, selectedChannels, setChannel, setCurPattern, splitByChannel,
+  deletePattern, gradientChannels, gradientPatterns, type InstrumentPick, newPattern, nextEmptyPattern, openPattern, openRack, openRoll, putBurnLoop, putLaneRate, putLoopAll, putLoopMode, putNotes, recolorPattern, removeBar, renamePattern, scrollPattern, replaceChannel, selectChannel, selectedChannels, setChannel, setCurPattern, splitByChannel,
   rollMoved,
 } from '../state/pattern';
 import { insName, plain, rawOf, S } from '../state/store';
@@ -118,6 +120,16 @@ function midiOutItems(c: Channel, x: number, y: number): MenuItem[] {
   return items;
 }
 
+/** Racks: play the selected channels as one, or take this rack apart. */
+function rackItems(c: Channel): MenuItem[] {
+  if (isRack(c)) return [{ t: 'item', label: t('b.rack.explode'), title: t('b.rack.explodeTip'), act: () => explodeRack(c) }];
+  if (rackOf(c.id)) return [];
+  const make = (mode: 'layers' | 'drums') => () => { const id = makeRack(selectedChannels(), mode); if (id != null) { selectChannel(id); toggleChannelWindow(id); } };
+  return [
+    { t: 'item', label: t('b.rack.makeLayers'), title: t('b.rack.makeLayersTip'), act: make('layers') },
+    { t: 'item', label: t('b.rack.makeDrums'), title: t('b.rack.makeDrumsTip'), act: make('drums') },
+  ];
+}
 export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuItem[]) {
   const pt = curPat(); if (!pt) return;
   // Fill and Shift work inside the channel's loop cell when it has one (anything past the
@@ -166,6 +178,7 @@ export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuI
       return [{ t: 'item', label: t('a.ui.gradient'), act: () => openGradient(x, y, from, to, sel.length, cols => gradientChannels(sel.map(v => v.id), cols)) } as MenuItem];
     })()),
     { t: 'item', label: t('b.pe.clone'), act: () => cloneChannel(c) },
+    ...rackItems(c),
     // Chop's auto-sampling: the instrument played note by note into a new Chop Multi
     ...(canAutoSample(c) ? [{ t: 'item', label: t('c.as.menu'), title: t('c.as.menuTip'), act: () => openAutoSample(c.id) } as MenuItem] : []),
     { t: 'sep' },

@@ -15,6 +15,8 @@ import { clamp, panText, volText } from '../lib/format';
 import { barsText, channelStepsOf, clearChannel, copyChannelNotes, gridW, pasteChannelNotes, panOf, posAt, stepAt, stepX, stepsIn, keyOf, laneStepsOf, loopModeOf, loopStepsOf, notesText, barOf, rotate, setKeyAt, setPanAt, setShiftAt, setStep, setVelAt, shiftOf, MAX_SHIFT, stepsOf, type ChannelClip } from '../lib/pattern';
 import { moveIndex, rackRows, rackMoveIndex, rackSnapWidth } from '../lib/rack';
 import { noteName } from '../lib/pitch';
+import { isRack } from '../lib/stinRack';
+import { rackFolded, rackOf, toggleRackFold } from '../state/racks';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, paramMenu, type Tweak } from '../state/automation';
 import { locateMatches } from '../state/locate';
 import { commit, Gesture } from '../state/edit';
@@ -840,7 +842,7 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
     toggleChannelWindow(c().id);
   };
   return (
-    <div class={['crow', { sel: sel(), muted: !audible(), frozen: !!c().frozen }]} data-ch={c().id} style={{ height: RACK_ROW + 'px' }}
+    <div class={['crow', { sel: sel(), muted: !audible(), frozen: !!c().frozen, chain: !!rackOf(c().id) }]} data-ch={c().id} style={{ height: RACK_ROW + 'px' }}
       onPointerDown={e => { if (e.button === 0 && !e.shiftKey) selectChannel(c().id); }}
       onContextMenu={e => props.onMenu(c(), e)}>
       <span class="cstrip" style={{ color: c().color }} title={t('b.rk.dragChannel')} onPointerDown={e => props.onMove(c(), e)} />
@@ -862,6 +864,8 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
         title={t(c().kind === 'plugin' ? 'b.pe.cnameTitlePlugin' : 'b.pe.cnameTitle', { name: c().name, kind: chanKindLabel(c()) }) + (S.fxErrors[c().id] ? '\n' + t('c.fx.instNotLoaded', { e: loadErrorClause(S.fxErrors[c().id]) }) : '')
           + (c().frozen ? '\n' + t('b.pe.frozenTip') : '')}
         onPointerDown={nameDown} onClick={nameTap}>
+        <Show when={isRack(c())}><span class="rkfold" role="button" aria-label={t(rackFolded(c().id) ? 'b.rack.unfold' : 'b.rack.fold')} title={t(rackFolded(c().id) ? 'b.rack.unfold' : 'b.rack.fold')}
+          onPointerDown={e => { e.stopPropagation(); if (e.button === 0) toggleRackFold(c().id); }}>{rackFolded(c().id) ? '\u25B8' : '\u25BE'}</span></Show>
         <Show when={prefs().rackIcons}><span class="cicon" style={{ color: c().color }}><ChannelIcon c={c()} size={11} deviceSize={15} /></span></Show>
         <span class="ell">{c().name}</span>
         {/* the icon and the tooltip already say what kind of channel this is: the name gets the room,

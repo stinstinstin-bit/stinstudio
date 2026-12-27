@@ -1,3 +1,5 @@
+import { isRack, ownerOf } from '../lib/stinRack';
+import { chainHidden } from './racks';
 import { rememberSample } from './recentSamples';
 // Pattern commands: the current pattern (FL's pattern selector), the Channel Rack and Piano roll
 // windows, pattern and channel edits, auditions and the pattern loop preview.
@@ -500,7 +502,7 @@ const [rackFilterRaw, setRackFilter] = createSignal<RackFilter>(null);
 export const rackFilter = () => liveFilter(channels(), rackFilterRaw());
 export { setRackFilter };
 /** The channels the rack shows. */
-export const rackChannels = () => { const f = rackFilter(); return f == null ? channels() : channels().filter(c => inFilter(c, f)); };
+export const rackChannels = () => { const f = rackFilter(), cs = channels().some(isRack) ? channels().filter(c => !chainHidden(c.id)) : channels(); return f == null ? cs : cs.filter(c => inFilter(c, f)); };
 
 export function chanOp(c: Channel, patch: Partial<Channel> = {}, index?: number): Op {
   const ch = { ...plain(c), ...patch } as Channel;
@@ -512,7 +514,11 @@ export function chanOp(c: Channel, patch: Partial<Channel> = {}, index?: number)
 }
 export function setChannel(c: Channel, patch: Partial<Channel>, label: string) { commit([chanOp(c, patch)], label); }
 /** Channel audition uses the same mute and solo flags as the audio engine. */
-export const chanAudible = (c: Channel, all: readonly Channel[] = channels()) => !c.mute && (!all.some(x => x.solo) || !!c.solo);
+export const chanAudible = (c: Channel, all: readonly Channel[] = channels()) => {
+  // a rack's mute and solo hold for its chains
+  const o = ownerOf({ channels: all as Channel[] }, c.id);
+  return !c.mute && !o?.mute && (!all.some(x => x.solo) || !!c.solo || !!o?.solo || (isRack(c) && all.some(x => x.solo && c.rack.chains.some(y => y.chan === x.id))));
+};
 
 export function toggleChanMute(c: Channel) {
   const anySolo = channels().some(x => x.solo);
@@ -1010,6 +1016,7 @@ export const chanKindLabel = (c: Channel) => {
     case 'keys': return t('b.st.kindKeys');
     case 'musicbox': return t('b.st.kindMusicBox');
     case 'resonator': return t('b.st.kindResonator', { name: c.resonator.preset ?? t('b.st.kindCustom') });
+    case 'stinRack': return t(c.rack.mode === 'drums' ? 'b.rack.drums' : 'b.rack.name');
     case 'plugin': return t('b.st.kindPlugin', { name: [c.plugin.name, c.plugin.vendor].filter(Boolean).join(' · ') });
     case 'sample': return t('b.st.kindSample', { name: chanSource(c) ? baseName(chanSource(c)!.path) : t('b.cw.noFile') });
   }

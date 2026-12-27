@@ -4,7 +4,7 @@ import { restoredFx, restoreTargets } from './suite';
 // Parity with the engine is enforced by fixtures, not by discipline: ops.json
 // (`crates/engine/tests/ui_ops_fixture/main.rs`) pins both the resulting projects and the exact
 // error strings, and mockParity.test.ts fails when this port drifts.
-import { CC_CURVES, CLIP_PITCH, MAX_BANDS, MAX_CC_MAPS, MAX_CC_SMOOTH_MS, MAX_META_LEN, MAX_SIG_NUM, MAX_SIG_POINTS, MAX_TEMPO_BPM, MAX_TEMPO_POINTS, MIN_TEMPO_BPM, RESERVED_CCS, SIG_DENS, SESSION_SCENES_MAX, SESSION_SLOTS_MAX, SESSION_TRACKS_MAX, STRETCH_MAX, STRETCH_MIN, TOTAL_BEATS, WARP_MAX, WARP_SPACING, type Clip, type ClipTune, type AutoTarget, type Fx, type Id, type MidiMap, type Op, type Project, type ProjectMeta, type SessionGrid } from '../api/types';
+import { CC_CURVES, CLIP_PITCH, MAX_BANDS, MAX_CC_MAPS, MAX_CC_SMOOTH_MS, MAX_META_LEN, MAX_SIG_NUM, MAX_SIG_POINTS, MAX_TEMPO_BPM, MAX_TEMPO_POINTS, MIN_TEMPO_BPM, RESERVED_CCS, SIG_DENS, SESSION_SCENES_MAX, SESSION_SLOTS_MAX, SESSION_TRACKS_MAX, STRETCH_MAX, STRETCH_MIN, TOTAL_BEATS, WARP_MAX, WARP_SPACING, type Catalog, type Clip, type ClipTune, type AutoTarget, type Fx, type Id, type MidiMap, type Op, type Project, type ProjectMeta, type SessionGrid } from '../api/types';
 import { copyClip } from './clipOps';
 import { normalizeGroups, promoteAfterRemoval } from './trackGroups';
 import { thawPlayed } from './consolidate';
@@ -16,6 +16,7 @@ import { chopOf, withChop, withoutPartOut } from './chop';
 import { applyPatternOp, copyPattern, barOf, checkChannelLoops, fitAutoLoops, fitLenIn as fitPatternLenIn, followPatternLength, PatternOpError } from './pattern';
 import { applyTransform } from './transforms';
 import { applyTuneEdit } from './pitch';
+import { drivenError, settleRacks } from './stinRack';
 
 export class OpError extends Error {}
 
@@ -461,6 +462,7 @@ export function applyOp(p: Project, op: Op): void {
       if (op.maps.length > MAX_CC_MAPS) throw new OpError(`at most ${MAX_CC_MAPS} CC maps`);
       const out: MidiMap[] = [];
       for (const m of op.maps) {
+        { const e = drivenError(p, m.target); if (e) throw new OpError(e); }
         // a non-finite endpoint reads as the default full range: clamp passes NaN through,
         // and a NaN would glide a parameter into NaN on the audio thread. min > max stays:
         // an inverted map (the mappings manager's swap), a rising controller falls
@@ -566,6 +568,7 @@ export function applyOp(p: Project, op: Op): void {
       return;
     case 'putAutomation': {
       const a = structuredClone(op.automation);
+      { const e = drivenError(p, a.target); if (e) throw new OpError(e); }
       if (a.points.some(q => !isFinite(q.t) || !isFinite(q.v) || (q.tension != null && !isFinite(q.tension)))) throw new OpError('automation points must be numbers');
       a.points.sort((x, y) => x.t - y.t);
       for (const q of a.points) {
@@ -650,10 +653,12 @@ export function copyProject({ clips, patterns, ...rest }: Project): Project {
 }
 
 /** All ops or none. Returns the new project (the input is not modified). */
-export function applyAll(p: Project, ops: Op[]): Project {
+/** `cat`: the effect and synth ranges a rack's macros write through (absent: those are left to the engine). */
+export function applyAll(p: Project, ops: Op[], cat: Catalog | null = null): Project {
   const work = copyProject(p);
   for (const op of ops) applyOp(work, op);
   normalizeGroups(work);
+  settleRacks(work, cat, op => applyOp(work, op));
   thawPlayed(work);
   return work;
 }

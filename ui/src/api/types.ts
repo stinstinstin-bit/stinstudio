@@ -457,7 +457,19 @@ export type ChannelSrc =
   | { kind: 'keys'; keys: KeysState }
   | { kind: 'musicbox'; musicBox: MusicBoxState }
   | { kind: 'resonator'; resonator: ResonatorState }
-  | { kind: 'plugin'; plugin: PluginRef };
+  | { kind: 'plugin'; plugin: PluginRef }
+  /** StinStudio: other channels played as one instrument or kit, with eight macros. */
+  | { kind: 'stinRack'; rack: RackState };
+/** `layers`: every chain whose zone holds the note plays it. `drums`: each chain answers its pad's key. */
+export type RackMode = 'layers' | 'drums';
+/** One channel of a rack: its key and velocity zone (inclusive) and transposition, or its pad. */
+export interface RackChain { chan: Id; keyLo: number; keyHi: number; velLo: number; velHi: number; transpose?: number; pad?: number }
+/** `min`/`max`: the parameter's normalized value with the macro at 0 and 1 (min > max inverts). */
+export interface MacroMap { target: AutoTarget; min: number; max: number; curve?: CcCurve }
+/** A macro knob; no `name` reads "Macro n". */
+export interface Macro { name?: string; value: number; maps?: MacroMap[] }
+/** `macros` absent = eight untouched ones. */
+export interface RackState { mode: RackMode; chains: RackChain[]; macros?: Macro[] }
 /**
  * A Channel Rack row, global to the project (every pattern can have notes for it).
  * `vol` fader position (0.7937 = 0 dB), `pan` −1..1, `insert` null = the clip's track insert,
@@ -981,6 +993,8 @@ export type AutoTarget =
   /** An audio clip's own gain (−24..+12 dB, `CLIP_GAIN_DB`) and pan. */
   | { kind: 'clipGain'; id: Id }
   | { kind: 'clipPan'; id: Id }
+  /** StinStudio: macro knob `index` (0..7) of rack channel `owner`. */
+  | { kind: 'stinMacro'; owner: Id; index: number }
   /** Global links only (`isGlobalTarget`): the Channel Rack channel the UI selects. The
    * binding follows the selection; with none it stays dormant. A project's maps may not
    * use it (the op refuses). */

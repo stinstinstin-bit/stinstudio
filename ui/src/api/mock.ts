@@ -93,10 +93,10 @@ function viewOf(t: Track, like: Track): Track {
   return like.collapsed ? { ...rest, h: like.h, collapsed: true } : { ...rest, h: like.h };
 }
 
-function gestureFrame(prev: Project, ops: Op[]): Project {
-  if (ops.length !== 1) return applyAll(prev, ops);
+function gestureFrame(prev: Project, ops: Op[], cat: Catalog): Project {
+  if (ops.length !== 1) return applyAll(prev, ops, cat);
   const op = ops[0];
-  if (op.op !== 'putClips' && op.op !== 'putPattern') return applyAll(prev, ops);
+  if (op.op !== 'putClips' && op.op !== 'putPattern') return applyAll(prev, ops, cat);
   // putClips replaces slots. A resized pattern can also change the length of its clips.
   const next = { ...prev, clips: prev.clips.slice() };
   if (op.op === 'putPattern') {
@@ -536,7 +536,7 @@ export class MockBackend implements Backend {
     }
     const prev = this.p;
     if (opts?.ifRevision != null && opts.ifRevision !== this.revision) throw new Error(`${ERR_REVISION_CONFLICT} project changed`);
-    const next = opts?.transient && this.gesture ? gestureFrame(prev, ops) : applyAll(prev, ops);
+    const next = opts?.transient && this.gesture ? gestureFrame(prev, ops, this.cat) : applyAll(prev, ops, this.cat);
     if (projectEq(prev, next)) {
       // like the engine (engine.rs apply): an unchanged batch is not an edit — no undo
       // step, no revision, no state event
@@ -2024,7 +2024,7 @@ export class MockBackend implements Backend {
     const track = order.find(free) ?? Math.max(0, nt - 1);
     const clipId = next++;
     if (nt > 0) ops.push({ op: 'putClips', clips: [newClip(clipId, track, start, clipLen, 'pat', patternId)] });
-    try { this.p = applyAll(this.p, ops); } catch (e) { this.p = prev; throw e; }
+    try { this.p = applyAll(this.p, ops, this.cat); } catch (e) { this.p = prev; throw e; }
     this.p.nextId = Math.max(this.p.nextId, next);
     // the engine commits this through `apply_with_library_labeled` with the same label
     this.pushUndo(prev, pl.label); this.changed();
@@ -2768,7 +2768,7 @@ export class MockBackend implements Backend {
     const track = a.track != null && a.track < this.p.tracks.length ? a.track : Math.max(0, this.p.tracks.findIndex((_, i) => free(i)));
     const clipId = next++;
     ops.push({ op: 'putClips', clips: [newClip(clipId, track, beat, len, 'pat', patternId)] });
-    try { this.p = applyAll(this.p, ops); } catch (e) { this.p = prev; throw e; }
+    try { this.p = applyAll(this.p, ops, this.cat); } catch (e) { this.p = prev; throw e; }
     this.p.nextId = Math.max(this.p.nextId, next);
     // the engine commits this through `apply_with_library_labeled` with the same name
     this.pushUndo(prev, 'Import MIDI'); this.changed();
@@ -2901,7 +2901,7 @@ export class MockBackend implements Backend {
     const track = a.track != null && a.track < this.p.tracks.length ? a.track : Math.max(0, this.p.tracks.findIndex((_, i) => free(i)));
     const clipId = next++;
     ops.push({ op: 'putClips', clips: [newClip(clipId, track, beat, len, 'pat', patternId)] });
-    try { this.p = applyAll(this.p, ops); } catch (e) { this.p = prev; throw e; }
+    try { this.p = applyAll(this.p, ops, this.cat); } catch (e) { this.p = prev; throw e; }
     this.p.nextId = Math.max(this.p.nextId, next);
     // the engine commits this through `apply_with_library_labeled` with the same name
     this.pushUndo(prev, 'Import MusicXML'); this.changed();
@@ -3191,7 +3191,7 @@ export class MockBackend implements Backend {
       ...(mode === 'replace' ? m.fx.map(f => ({ op: 'removeFx' as const, fxId: f.id })) : []),
       ...c.fx.map((f, i) => ({ op: 'putFx' as const, insertId: insert, fx: { ...structuredClone(f), id: ids[i] } })),
     ];
-    this.p = applyAll(this.p, ops);
+    this.p = applyAll(this.p, ops, this.cat);
     this.p.nextId = Math.max(this.p.nextId, ids[ids.length - 1] + 1);
     this.pushUndo(prev); this.changed();
     return { revision: this.revision, fxIds: ids, replaced: mode === 'replace', failed: [] };
@@ -3555,7 +3555,7 @@ export class MockBackend implements Backend {
     await delay(10);
     const ops = unfreezeOps(this.p, track);
     const prev = this.p;
-    try { this.p = applyAll(this.p, ops); } catch (e) { this.p = prev; throw e; }
+    try { this.p = applyAll(this.p, ops, this.cat); } catch (e) { this.p = prev; throw e; }
     this.pushUndo(prev, 'Unfreeze track'); this.changed();
     return { revision: this.revision };
   }

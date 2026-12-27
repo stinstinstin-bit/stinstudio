@@ -55,6 +55,7 @@ export function targetKey(t: AutoTarget): string {
     case 'selChanPan': return 'selPan';
     case 'fx': return 'fx:' + t.fxId + ':' + t.param;
     case 'mix': return 'mix:' + t.fxId;
+    case 'stinMacro': return 'mc:' + t.owner + ':' + t.index;
     case 'insertVol': return 'iv:' + t.id;
     case 'insertPan': return 'ip:' + t.id;
     case 'insertEq': return 'ie:' + t.id + ':' + t.param;
@@ -122,7 +123,7 @@ export function normalize(p: Project, cat: Catalog | null, t: AutoTarget, x: num
   switch (t.kind) {
     case 'mix': case 'insertVol': case 'trackVol': case 'chanVol': return c01(x);
     case 'selChanVol': return c01(x);
-    case 'plugin': case 'pluginInst': return c01(x);
+    case 'plugin': case 'pluginInst': case 'stinMacro': return c01(x);
     case 'insertPan': case 'chanPan': case 'clipPan': return c01((x + 1) / 2);
     case 'selChanPan': return c01((x + 1) / 2);
     case 'insertWidth': return c01(x / 2);
@@ -152,7 +153,7 @@ export function denormalize(p: Project, cat: Catalog | null, t: AutoTarget, v: n
   switch (t.kind) {
     case 'mix': case 'insertVol': case 'trackVol': case 'chanVol': return v;
     case 'selChanVol': return v;
-    case 'plugin': case 'pluginInst': return v;
+    case 'plugin': case 'pluginInst': case 'stinMacro': return v;
     case 'insertPan': case 'chanPan': case 'clipPan': return v * 2 - 1;
     case 'selChanPan': return v * 2 - 1;
     case 'insertWidth': return v * 2;
@@ -183,6 +184,7 @@ export function readTarget(p: Project, t: AutoTarget): number | null {
   switch (t.kind) {
     case 'selChanVol': case 'selChanPan': return null; // global links only: callers resolve them to the selected channel first
     case 'plugin': case 'pluginInst': return null; // lives in the plugin, not the project; the fx window passes it
+    case 'stinMacro': { const c = chanOf(p, t.owner); return c?.kind === 'stinRack' ? c.rack.macros?.[t.index]?.value ?? 0 : null; }
     case 'mix': return fxOf(p, t.fxId)?.f.mix ?? (fxOf(p, t.fxId) ? 1 : null);
     case 'insertVol': return p.inserts.find(m => m.id === t.id)?.vol ?? null;
     case 'insertPan': return p.inserts.find(m => m.id === t.id)?.pan ?? null;
@@ -237,6 +239,8 @@ export function writeTargetOps(p: Project, t: AutoTarget, x: number): Op[] | nul
   switch (t.kind) {
     case 'selChanVol': case 'selChanPan': return null; // global links only: the engine resolves them to the selected channel
     case 'plugin': case 'pluginInst': return null;
+    case 'stinMacro': return chan(t.owner, c => (c.kind === 'stinRack'
+      ? { ...c, rack: { ...c.rack, macros: Array.from({ length: 8 }, (_, i) => ({ ...(c.rack.macros?.[i] ?? { value: 0 }), ...(i === t.index ? { value: c01(x) } : {}) })) } } : null));
     case 'mix': return fx(t.fxId, f => ({ ...f, mix: x }));
     case 'insertVol': return insert(t.id, { vol: x });
     case 'insertPan': return insert(t.id, { pan: x });
@@ -433,6 +437,7 @@ export function homeTrack(p: Project, target: AutoTarget): number | null {
     case 'trackVol': { const i = p.tracks.findIndex(t => t.id === target.id); return i >= 0 ? i : null; }
     case 'clipGain': case 'clipPan': return clipOf(p, target.id)?.track ?? null;
     case 'chanVol': case 'chanPan': return playing(target.id);
+    case 'stinMacro': return playing(target.owner);
     case 'synth': case 'keys': case 'musicBox': case 'resonator': case 'pluginInst': return playing(target.chanId);
   }
 }
@@ -515,6 +520,10 @@ export function targetLabel(p: Project, cat: Catalog | null, t: AutoTarget, para
       const pn = paramLabel ?? tl('a.au.pluginParam', { id: String(t.paramId) });
       return (chanOf(p, t.chanId)?.name ?? '?') + ' · ' + pn;
     }
+    case 'stinMacro': {
+      const c = chanOf(p, t.owner), name = c?.kind === 'stinRack' ? c.rack.macros?.[t.index]?.name : undefined;
+      return (c?.name ?? '?') + ' · ' + (name || tl('b.rack.macroN', { n: t.index + 1 }));
+    }
     case 'selChanVol': return tl('a.au.selVol');
     case 'selChanPan': return tl('a.au.selPan');
     case 'insertVol': return insName(t.id) + ' · ' + tl('a.au.vol');
@@ -569,7 +578,7 @@ export function autoValueText(p: Project, cat: Catalog | null, t: AutoTarget, v:
       if (t.param === 'motionTarget') return tl(RES_MT_KEYS[Math.round(x)] ?? RES_MT_KEYS[0]);
       return Math.round(x) + '%';
     }
-    case 'plugin': case 'pluginInst': return Math.round(x * 100) + '%';
+    case 'plugin': case 'pluginInst': case 'stinMacro': return Math.round(x * 100) + '%';
     case 'fx': {
       const b = parseBandParam(t.param);
       if (b) return b.k === 'f' ? hzText(x) : b.k === 'g' ? dbText(x) : 'Q ' + x.toFixed(2);
@@ -614,7 +623,7 @@ export function parseAutoValue(p: Project, cat: Catalog | null, t: AutoTarget, t
       if (/l\s*$/i.test(text)) x = -Math.abs(x);
       return normalize(p, cat, t, Math.max(-1, Math.min(1, x / 100)));
     }
-    case 'mix': return c01(x / 100);
+    case 'mix': case 'stinMacro': return c01(x / 100);
     case 'insertWidth': return c01(x / 200); // percent, 100 % = as is
     case 'musicBox': if (t.param === 'ring') return c01((x - MB_RING.min) / (MB_RING.max - MB_RING.min)); if (t.param !== 'release') return c01(x / 100); break;
     case 'resonator':

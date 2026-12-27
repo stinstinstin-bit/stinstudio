@@ -290,8 +290,8 @@ function Glyph(props: { target: AutoTarget }) {
   // the selected-channel targets follow whatever the rack selects: a generic glyph, not a
   // channel icon that would go stale with the selection
   if (t.kind === 'selChanVol' || t.kind === 'selChanPan') return <Icon d={t.kind === 'selChanPan' ? PAN : VOL} />;
-  const chanId = 'chanId' in t ? t.chanId : t.id;
-  const ch = t.kind === 'chanVol' || t.kind === 'chanPan' || t.kind === 'synth' || t.kind === 'keys' || t.kind === 'musicBox' || t.kind === 'resonator' || t.kind === 'pluginInst'
+  const chanId = 'chanId' in t ? t.chanId : 'owner' in t ? t.owner : t.id;
+  const ch = t.kind === 'chanVol' || t.kind === 'chanPan' || t.kind === 'synth' || t.kind === 'keys' || t.kind === 'musicBox' || t.kind === 'resonator' || t.kind === 'pluginInst' || t.kind === 'stinMacro'
     ? S.project.channels?.find(c => c.id === chanId) : undefined;
   if (ch) return <ChannelIcon c={ch} size={13} deviceSize={13} />;
   const pan = t.kind === 'insertPan' || t.kind === 'clipPan' || t.kind === 'insertWidth';

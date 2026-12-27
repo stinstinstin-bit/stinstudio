@@ -18,6 +18,7 @@ import { HYBRID_CATALOG } from '../api/hybridCatalog';
 import { hybridTexture, hybridView, synthError } from './synth';
 import { resonatorError } from './resonator';
 import { chopOf, partOuts } from './chop';
+import { rackError } from './stinRack';
 
 /** Beats per bar (4/4). */
 export const BAR = 4;
@@ -520,6 +521,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
         if (c.plugin?.format !== 'vst3' && c.plugin?.format !== 'clap') fail(`${c.plugin?.format === 'lv2' ? 'LV2' : 'these'} instruments are not supported (VST3 and CLAP only)`);
         if (!c.plugin.cid?.trim() || !c.plugin.path?.trim()) fail("a plugin instrument needs the plugin's path and class id");
       }
+      if (c.kind === 'stinRack') { const e = rackError(p, c.id, c.rack); if (e) fail(e); }
       if (c.insert != null && !p.inserts.some(m => m.id === c.insert)) fail(`no insert with id ${c.insert}`);
       // Grove's Audio in listens to another mixer insert (ops.rs PutChannel); nothing else does
       if ((c.kind === 'synth' && c.synth?.vertex?.input != null) || (c.kind === 'sample' && c.chop?.input != null)) fail("only Grove's Audio in listens to an insert");

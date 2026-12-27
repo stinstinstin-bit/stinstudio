@@ -4,6 +4,12 @@ What changed in each release of StinStudio (called WAVE up to 0.9.21). The newes
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
+## Unreleased
+
+### Added
+
+- **Racks and macros.** Select channels in the Channel Rack, right-click and make a rack: one note plays them all, with key and velocity zones for splits and layers, or make a drum rack with one pad per sound. Every rack has eight macro knobs. Right-click any knob or fader and choose Put on a macro, and one turn moves up to 16 of them together. Macros can be automated and linked to MIDI knobs.
+
 ## 0.9.60 — 2026-12-26
 
 ### Added

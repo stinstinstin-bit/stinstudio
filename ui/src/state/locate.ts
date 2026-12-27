@@ -30,6 +30,7 @@ function targetKey(t: AutoTarget): string {
   switch (t.kind) {
     case 'fx': return `fx:${t.fxId}:${t.param}`;
     case 'mix': return `mix:${t.fxId}`;
+    case 'stinMacro': return `macro:${t.owner}:${t.index}`;
     case 'synth': return `syn:${t.chanId}:${t.param}`;
     case 'keys': return `keys:${t.chanId}:${t.param}`;
     case 'musicBox': return `mb:${t.chanId}:${t.param}`;

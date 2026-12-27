@@ -2630,6 +2630,7 @@ fn channel_json(p: &wave_engine::Project, c: &wave_engine::Channel) -> Value {
             "musicbox",
             json!({ "ring": music_box.ring, "brightness": music_box.brightness, "body": music_box.body, "mechanical": music_box.mechanical, "spread": music_box.spread, "release": music_box.release }),
         ),
+        ChannelSrc::Rack { rack } => ("rack", json!(rack)),
         ChannelSrc::Resonator { resonator } => (
             "resonator",
             json!({
@@ -3053,6 +3054,12 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                         ))
                     }
                 }
+            }
+            // `macro1`..`macro8`: a rack's macro knob, 0..1
+            ChannelSrc::Rack { rack } => {
+                let i = param.strip_prefix("macro").and_then(|n| n.parse::<usize>().ok()).filter(|n| (1..=wave_engine::rack::MACROS).contains(n));
+                let i = i.ok_or(format!("a rack has no parameter `{param}` (macro1..macro{})", wave_engine::rack::MACROS))?;
+                rack.macros.0[i - 1].value = (value as f32).clamp(0.0, 1.0);
             }
             ChannelSrc::Resonator { resonator } => {
                 let v = value as f32;

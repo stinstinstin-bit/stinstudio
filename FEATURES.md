@@ -41,6 +41,6 @@ Synkopa borrows FL Studio's workflow, so that is the primary comparison. FL Stud
 - **LMMS:** Also uses an FL Studio-style pattern and beat/bassline workflow, but does not record audio. Choose Synkopa if you want that pattern workflow together with audio recording, comping, vocal pitch editing, VST3/CLAP/LV2 support on Linux/Windows/macOS, and a modern Rust engine.
 - **Nota:** Another free, open-source cross-platform desktop DAW (C++20 / Avalonia / JUCE). Nota follows a traditional linear track-based workflow; choose Synkopa if you prefer FL Studio's pattern / Channel Rack / free playlist model, built-in vocal tuning and offline stems/chords, or a scriptable live CLI.
 - **Ardour:** Mature open-source DAW built around traditional multitrack studio recording, mixing, and post-production. Choose Ardour for large acoustic/band recording sessions or film post; choose Synkopa for fast FL-style beatmaking and vocal production.
-- **Ableton Live / Bitwig Studio:** The arrangement view feels familiar, but Synkopa has no Session view or clip launcher yet. If you compose or perform by launching clips, Synkopa does not replace Live or Bitwig.
+- **Ableton Live / Bitwig Studio:** The arrangement view feels familiar, and StinStudio has a Session view for launching clips, plus instrument and drum racks with eight macros.
 - **Browser DAWs:** Synkopa is a native desktop app with direct ASIO/WASAPI/JACK/Core Audio I/O, local file storage, native VST3/CLAP/LV2 hosting, and offline operation—no browser audio sandbox or subscription.
 

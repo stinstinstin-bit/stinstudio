@@ -12,6 +12,7 @@ import { fmtPos } from '../lib/format';
 import { newClip } from '../lib/clipOps';
 import { addFrameTask } from '../ui/frameLoop';
 import { commit, enqueue, Gesture, wheelEdit } from './edit';
+import { driverOf, drivenValue, macroItems, macroName } from './racks';
 import { armCcLearn, ccMapOf, ccMapOfGlobal, globalLearnTarget, removeCcMap, removeCcMapGlobal } from './ccLearn';
 import { be } from '../api/backend';
 import { allocId, rawOf, S } from './store';
@@ -38,7 +39,11 @@ addFrameTask(now => {
 });
 
 /** Is this control driven by an automation clip? */
-export const isAutomated = (t: AutoTarget) => keys().has(targetKey(t));
+export const isAutomated = (t: AutoTarget): boolean => {
+  if (keys().has(targetKey(t))) return true;
+  const d = keys().size ? driverOf(t) : undefined;
+  return !!d && keys().has(targetKey({ kind: 'stinMacro', owner: d.owner, index: d.index }));
+};
 
 /**
  * The value (plain units) a control should display: the automated value at the playhead while
@@ -48,6 +53,9 @@ export const isAutomated = (t: AutoTarget) => keys().has(targetKey(t));
 export function autoDisplay(t: AutoTarget): number | null {
   if (!isAutomated(t)) return null;
   const beat = U.playing ? beatSig() : U.start;
+  // a parameter on an automated macro moves with it
+  const d = driverOf(t);
+  if (d) { const m = valueFor({ kind: 'stinMacro', owner: d.owner, index: d.index }, beat); return m == null ? null : drivenValue(d, t, m); }
   const v = valueFor(t, beat);
   return v == null ? null : denormalize(S.project, S.catalog, t, v);
 }
@@ -98,6 +106,10 @@ export function controlMenu(x: number, y: number, label: string, reset: () => vo
   ], 140);
 }
 
+/** Opens a rack's window; set by the window's module (which imports this one). */
+let openRackWindow: (id: Id) => void = () => {};
+export const setRackOpener = (f: (id: Id) => void) => { openRackWindow = f; };
+
 /** The shared right-click menu of an automatable control. `opts` carries a hosted
  * plugin parameter's live value and name (see `automate`). */
 export function paramMenu(x: number, y: number, target: AutoTarget, reset: (() => void) | null, color?: string, opts?: { current?: number; paramLabel?: string }) {
@@ -131,6 +143,8 @@ export function paramMenu(x: number, y: number, target: AutoTarget, reset: (() =
   const gtarget = globalLearnTarget(target);
   const gmap = gtarget ? ccMapOfGlobal(target) : undefined;
   const clipTarget = target.kind === 'clipGain' || target.kind === 'clipPan';
+  const driven = driverOf(target), toMacro = macroItems(target, auto || !!map, id => openRackWindow(id), opts);
+  if (driven) { openMenu(x, y, [{ t: 'title', label }, ...toMacro], 120); return; }
   openMenu(x, y, [
     { t: 'title', label },
     { t: 'item', label: tl('a.au.automate'), kbd: S.project.loop ? tl('a.au.loop') : tl('a.au.bars4'), act: () => automate(target, color, opts) },
@@ -153,6 +167,7 @@ export function paramMenu(x: number, y: number, target: AutoTarget, reset: (() =
       { t: 'sec' as const, label: tl('a.au.ccTagGlobal', { cc: gmap.cc }) },
       { t: 'item' as const, label: tl('a.au.ccRemoveGlobal'), act: () => gtarget && removeCcMapGlobal(gtarget, label) },
     ] : []),
+    ...(toMacro.length ? [{ t: 'sep' as const }, ...toMacro] : []),
     { t: 'sep' },
     { t: 'item', label: tl('a.au.typeIn'), disabled: !canType || auto, title: auto ? tl('a.au.typeAuto') : !canType ? tl('a.au.typePlugin') : '', act: typeIn },
     ...(reset ? [{ t: 'item' as const, label: tl('a.au.reset'), kbd: tl('a.au.altClick'), act: reset }] : []),
@@ -402,7 +417,14 @@ function startLatch(key: string, l: CaptureTweak) {
 /** Begin a control tweak (a drag): call in the knob's `onStart`; feed `onChange`/`onEnd` to
  * `move`/`end`. Capture or static is decided here, once. `target` is null for a control that
  * cannot be automated (the plain path only). */
+/** A parameter a macro controls does not move on its own (the engine would put it back): says which macro does. */
+export function heldByMacro(target: AutoTarget): boolean {
+  const d = driverOf(target);
+  if (d) say(tl('b.rack.held', { macro: macroName(d), rack: d.rack }));
+  return !!d;
+}
 export function autoTweak(target: AutoTarget | null, label: string, mkStatic: (norm: number) => Op[] | null, opts?: { current?: number; paramLabel?: string; color?: string }): Tweak {
+  if (target && heldByMacro(target)) return { move() {}, end() {} };
   if (captureArmed() && target) return new CaptureTweak(target, label, targetKey(target), opts?.color ?? '#e0a44a', opts);
   return new StaticTweak(target, label, mkStatic);
 }
@@ -423,6 +445,7 @@ let wheelTimer: ReturnType<typeof setTimeout> | null = null;
 /** Begin a control tweak from a wheel tick: like `autoTweak`, but the capture gesture closes
  * after the wheel goes quiet (450 ms), the way `wheelEdit` closes its gestures. */
 export function autoWheel(target: AutoTarget | null, key: string, label: string, norm: number, mkStatic: (norm: number) => Op[] | null, opts?: { current?: number; paramLabel?: string; color?: string }): void {
+  if (target && heldByMacro(target)) return;
   if (captureArmed() && target) {
     let w = wheelCaps.get(key);
     if (!w) {
