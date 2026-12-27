@@ -690,8 +690,8 @@ fn a_copy_leaves_the_project_unsaved_and_reopens_as_unsaved() {
 }
 
 #[test]
-fn an_arrangement_can_run_past_the_old_128_bar_limit() {
-    const { assert!(TOTAL_BEATS >= 2048.0) };
+fn an_arrangement_can_run_past_the_old_limits() {
+    const { assert!(TOTAL_BEATS >= 16_384.0) };
     let mut p = Project::sketch();
     let pat = p.patterns[0].id;
     let len = p.patterns[0].len;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TOTAL_BEATS } from '../api/types';
 import { patTakeNotes, type PlayedNote } from './patTake';
 
 const n = (start: number, end: number, key = 60, ch = 7, vel = 127): PlayedNote => ({ ch, key, vel, start, end });
@@ -24,9 +25,9 @@ describe('a pattern take laid into its pattern (like the engine)', () => {
   });
   it('a channel loop cell takes the notes in, a tap is never shorter than a quarter step, the song end bounds them', () => {
     expect(patTakeNotes([n(1, 1)], { grow: true, la: 0, span: 4 }, 0, { 7: 3 })[0]).toMatchObject({ step: 1, len: 0.25 });
-    const end = patTakeNotes([n(2047.99, 2049), n(2050, 2051)], { grow: true, la: 0, span: 4 }, 0);
+    const end = patTakeNotes([n(TOTAL_BEATS - 0.01, TOTAL_BEATS + 1), n(TOTAL_BEATS + 2, TOTAL_BEATS + 3)], { grow: true, la: 0, span: 4 }, 0);
     expect(end).toHaveLength(0);
-    const cut = patTakeNotes([n(2047, 2049)], { grow: true, la: 0, span: 4 }, 0);
-    expect(cut.map(x => [x.step, x.len])).toEqual([[8188, 4]]);
+    const cut = patTakeNotes([n(TOTAL_BEATS - 1, TOTAL_BEATS + 1)], { grow: true, la: 0, span: 4 }, 0);
+    expect(cut.map(x => [x.step, x.len])).toEqual([[TOTAL_BEATS * 4 - 4, 4]]);
   });
 });

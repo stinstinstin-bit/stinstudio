@@ -203,6 +203,8 @@ fn markers_args_keep_names_and_ids_apart() {
     assert_eq!(v, json!({ "add": "Hook", "at": 8.0 }));
     let (_, v) = sent_for(&["markers", "--marker", "3", "--name", "Intro", "--bar", "9"]);
     assert_eq!(v, json!({ "marker": 3, "name": "Intro", "bar": 9.0 }));
+    let (_, v) = sent_for(&["markers", "--marker", "Hook", "--color", "#4f8ef7"]);
+    assert_eq!(v, json!({ "marker": "Hook", "color": "#4f8ef7" }));
     let (_, v) = sent_for(&["markers", "--remove", "Hook", "--loop", "12"]);
     assert_eq!(v, json!({ "remove": "Hook", "loop": 12 }));
 }
@@ -236,6 +238,19 @@ fn pattern_edit_sends_new_clear_and_the_step_args() {
     assert_eq!(v["id"], Value::Null);
     assert_eq!(usage_of(&["pattern", "--play"]), "--play needs --id");
     assert!(usage_of(&["pattern", "--play", "--id", "1", "--loop", "x"]).contains("A:B"));
+}
+
+#[test]
+fn rack_makes_and_takes_apart() {
+    let (c, v) = sent_for(&["rack", "--channels", "Kick, 12", "--drums", "--name", "Kit"]);
+    assert_eq!(c, "rack_make");
+    assert_eq!(v, json!({ "mode": "drums", "channels": ["Kick", 12], "name": "Kit" }));
+    let (_, v) = sent_for(&["rack"]);
+    assert_eq!(v, json!({ "mode": "layers" }));
+    let (c, v) = sent_for(&["rack", "--explode", "Kit"]);
+    assert_eq!(c, "rack_explode");
+    assert_eq!(v, json!({ "id": "Kit" }));
+    assert!(usage_of(&["rack", "--explode"]).contains("--explode needs"));
 }
 
 #[test]

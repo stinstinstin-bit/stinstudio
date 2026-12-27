@@ -107,7 +107,7 @@ describe('editing', () => {
   it('move stays between neighbours and at the song bounds', () => {
     const m = pts([[4, 3, 4], [12, 7, 8]]);
     expect(moveSigPoint(m, 1, 2)[1].beat).toBe(4.000001);
-    expect(moveSigPoint(m, 1, 9999)[1].beat).toBe(2048);
+    expect(moveSigPoint(m, 1, 99999)[1].beat).toBe(TOTAL_BEATS);
     expect(moveSigPoint(m, 0, -5)[0].beat).toBe(0);
     // tied neighbours: the beat stays put
     const tied = pts([[4, 3, 4], [4, 7, 8]]);

@@ -1041,7 +1041,8 @@ suggestion folded into the limiter's gain; the insert must not be the master; a 
 `if_revision` refuses before the bake, and the apply's own guard skips the bake's own step),
 `sidechain` (key the target's Compressor or add one set up for ducking), `f0_model_install`
 (install, activate, remember the cause), `export_in_place` (waits for the Synkopa Keys piano; a
-cancelled bounce comes back as the error `"cancelled"`), `bake_rider`, `make_unique`, `sampler_from_clip`,
+cancelled bounce comes back as the error `"cancelled"`), `rack_make` and `rack_explode`
+(`rack_actions.rs`; the ops come from `engine::rack`), `bake_rider`, `make_unique`, `sampler_from_clip`,
 `flatten_comp`, and the reads that need a guard (`pitch_analyze`, `pitch_target`,
 `auto_vocal_plan`, `plugin_params` and its family ensure the model or live plugins through the
 host). Callers name the undo step: a Tauri command takes `label`, the session passes its
@@ -1750,7 +1751,7 @@ track. `Project::clip_insert` resolves where a clip is heard.
 
 ### Playlist markers
 
-`project.markers` (`[{id, at, name}]`, absent when empty so older builds read the file unchanged)
+`project.markers` (`[{id, at, name, color?}]`, absent when empty so older builds read the file unchanged)
 are FL's time markers: labels on the song timeline, never played, not part of the timeline the
 engine builds. `Project::marker_section` (and `ui/src/lib/markers.ts` `markerSection`) is the span
 from a marker to the next one further on, or to the song end (at least a bar) for the last one —

@@ -6,7 +6,7 @@ export type Id = number;
 /** Fader position that gives unity gain (gain = 2·t³). */
 export const VOL_UNITY = 0.7937;
 /** Beats shown on the playlist; the arrangement may not go past this. */
-export const TOTAL_BEATS = 2048; // engine `model::TOTAL_BEATS`: 512 bars
+export const TOTAL_BEATS = 16384; // engine `model::TOTAL_BEATS`: 4096 bars
 
 export interface LoopRange { a: number; b: number }
 
@@ -1175,8 +1175,9 @@ export type TransformSelect =
 /** One notebook page: each line of `text` is a bar counted from `startBar` (1-based); `[…]` lines are headers. */
 export interface LyricPage { id: Id; name: string; startBar: number; text: string }
 export interface Notebook { pages: LyricPage[] }
-/** A named point on the song timeline ("Intro", "Hook"): `at` in beats like a clip's `start`. Only a label, never played. */
-export interface Marker { id: Id; at: number; name: string }
+/** A named point on the song timeline ("Intro", "Hook"): `at` in beats like a clip's `start`. Only a label, never played.
+ * `color` (`#rrggbb`): absent = the ruler's own colour. */
+export interface Marker { id: Id; at: number; name: string; color?: string }
 
 export type Op =
   | { op: 'putClips'; clips: Clip[] }

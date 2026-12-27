@@ -38,7 +38,9 @@ it('Replace offers the "+ Channel" list, and a plugin picked there keeps the not
   const notes = pt.notes.filter(n => n.ch === c.id).length;
   chanMenu(c, 10, 10, []);
   const replace = ui.U.menu!.items.find(i => i.t === 'sub' && i.label === 'Replace') as Extract<MenuItem, { t: 'sub' }>;
-  expect(labels(replace.items)).toEqual(labels(add));
+  // a rack is a new channel, not a sound for this one
+  expect(labels(add)).toContain('sub:Rack');
+  expect(labels(replace.items)).toEqual(labels(add).filter(x => x !== 'sub:Rack'));
   expect(labels(replace.items)).not.toContain('sub:Kicks');
   const plugin = replace.items.find(i => i.t === 'item' && i.device?.t === 'plugin') as Extract<MenuItem, { t: 'item' }>;
   expect(plugin).toBeTruthy();
@@ -74,7 +76,7 @@ it.each([18, 19, 64, 500])('keeps %i scanned instruments reachable without long 
   expect(labels(section)).toContain('item:Rescan plugins');
   chanMenu(store.S.project.channels![0], 10, 10, []);
   const replace = ui.U.menu!.items.find(i => i.t === 'sub' && i.label === 'Replace');
-  expect(replace?.t === 'sub' && labels(replace.items)).toEqual(labels(add));
+  expect(replace?.t === 'sub' && labels(replace.items)).toEqual(labels(add).filter(x => x !== 'sub:Rack'));
 });
 
 it('keeps both imports and MIDI routing one level below the channel menu', async () => {

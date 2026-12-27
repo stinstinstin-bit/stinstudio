@@ -404,12 +404,13 @@ synkopa markers --add Intro --bar 1               # --bar N (1-based) or --at B 
 synkopa markers --add Hook --at 32
 synkopa markers --marker Hook --name "Hook 1"     # rename
 synkopa markers --marker "Hook 1" --bar 17        # move (both at once: one step)
+synkopa markers --marker "Hook 1" --color "#4f8ef7"  # its colour on the ruler (none = the default)
 synkopa markers --loop "Hook 1"                   # the loop = the section from the marker to the next one
 synkopa markers --remove Intro
 ```
 
-Through `apply` the ops are `putMarker {marker: {id, at, name}}` (add, move or rename by id;
-`at` 0..2048 beats, names up to 80 characters, at most 256 markers, kept sorted) and
+Through `apply` the ops are `putMarker {marker: {id, at, name, color?}}` (add, move, rename or recolour by id;
+`at` 0..16384 beats, names up to 80 characters, at most 256 markers, kept sorted) and
 `removeMarker {id}`.
 
 ## Listening without speakers

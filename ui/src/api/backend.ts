@@ -377,6 +377,9 @@ export interface Backend {
    *  {template?, contrast?} → the song analysis (energy per bar, sections, key, notes…); edits
    *  (`compass_blueprint` {template, replace?}, …) are one undo step each and return {revision}. */
   compass(cmd: CompassCmd, args: Record<string, unknown>): Promise<Record<string, unknown>>;
+  /** Racks (app/src/rack_actions.rs), one undo step each (`label` names it): `rack_make` {channels, mode, name}
+   *  → {id, revision}; `rack_explode` {id} → {channels, revision}. */
+  rack(cmd: 'rack_make' | 'rack_explode', args: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** Styles (app/src/styles_actions.rs): `styles` → {startHere, styles}; `style_get` {name | style}
    *  → {style}; `style_roles` → {roles}; `style_save` {name, roles?, layers?, own?} → {name};
    *  `style_mapping` {name} → {map, parts, roles}; edits (`style_restyle` {name, map?, strength?, song?,

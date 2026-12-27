@@ -71,7 +71,7 @@ export function RackPanel(props: { c: RackChannel; open: (id: Id) => void }) {
         <div class="rk-tools">
           <Segmented options={[t('b.rack.layers'), t('b.rack.drumsMode')]} value={() => (drums() ? 1 : 0)} pick={i => setRackMode(live(), i ? 'drums' : 'layers')} small />
           <button class="chip" onClick={addMenu}>{t('b.rack.addChain')}</button>
-          <button class="chip" title={t('b.rack.explodeTip')} onClick={() => explodeRack(live())}>{t('b.rack.explode')}</button>
+          <button class="chip" title={t('b.rack.explodeTip')} onClick={() => void explodeRack(live())}>{t('b.rack.explode')}</button>
         </div>
         <Show when={rack().chains.length} fallback={<p class="rk-hint">{t('b.rack.empty')}</p>}>
           <For each={rack().chains.map((_, i) => i)}>{i => <Show when={rack().chains[i]}>{x => <ChainRow x={x()} i={i} />}</Show>}</For>

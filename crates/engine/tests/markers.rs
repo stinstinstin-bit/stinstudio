@@ -6,7 +6,7 @@ use std::sync::Arc;
 use wave_engine::*;
 
 fn marker(id: Id, at: f64, name: &str) -> Marker {
-    Marker { id, at, name: name.into() }
+    Marker { id, at, name: name.into(), color: None }
 }
 
 fn names(p: &Project) -> Vec<&str> {
@@ -126,4 +126,21 @@ fn a_section_runs_to_the_next_marker_or_the_song_end() {
     // a marker past the last clip still gets a bar
     ops::apply_all(&mut p, &[Op::PutMarker { marker: marker(7003, 1000.0, "Outro") }]).unwrap();
     assert_eq!(p.marker_section(7003), Some(LoopRange { a: 1000.0, b: 1004.0 }));
+}
+
+#[test]
+fn a_marker_keeps_its_colour_and_old_songs_have_none() {
+    let e = Engine::new(Project::sketch(), Arc::new(NoPlugins));
+    let blue = Marker { color: Some("#4f8ef7".into()), ..marker(7000, 4.0, "A") };
+    e.apply(&[Op::PutMarker { marker: blue.clone() }, Op::PutMarker { marker: marker(7001, 8.0, "B") }], false, None).unwrap();
+    let json = serde_json::to_value(e.project()).unwrap();
+    assert_eq!(json["markers"][1], serde_json::json!({ "id": 7001, "at": 8.0, "name": "B" }), "no colour, nothing written");
+    assert_eq!(Project::from_json(json.clone()).unwrap().markers, [blue.clone(), marker(7001, 8.0, "B")]);
+    for bad in ["red", "#fff", "#12345g", "#4f8ef7ff", ""] {
+        let m = Marker { color: Some(bad.into()), ..blue.clone() };
+        assert!(e.apply(&[Op::PutMarker { marker: m }], false, None).is_err(), "{bad}");
+        let mut file = json.clone();
+        file["markers"][0]["color"] = bad.into();
+        assert_eq!(Project::from_json(file).unwrap().markers[0].color, None, "a file's bad colour is left out");
+    }
 }

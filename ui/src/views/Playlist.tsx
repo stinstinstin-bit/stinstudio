@@ -65,7 +65,7 @@ import { markerAtX } from '../lib/markers';
 import { isDropName } from '../lib/buildBands';
 import { BuildBands } from './BuildBands';
 import * as MK from '../state/markers';
-import { drawMarkers, drawMarkerTicks, MARKER_H, markerBoxes } from './markerDraw';
+import { drawMarkers, drawMarkerTicks, MARKER_H, markerBoxes, markerColor } from './markerDraw';
 import { addTempoPoint, bpmAt, bpmLabel, compiledTempo, deleteTempoPoint, hitTempo, moveTempoPoint, setTempoBpm, setTempoRamp, tempoClock, tempoGeom, tempoScale, TEMPO_H } from '../lib/tempoLane';
 import { addSigPoint, barBeatsAt, compiledSig, deleteSigPoint, moveSigPoint, parseSig, setSigMeter, sigAt, sigText, snapToBar, type SigPoint } from '../lib/signatures';
 import { drawTempoLane } from './tempoDraw';
@@ -460,7 +460,7 @@ export function Playlist() {
     envDrawn = ids;
   });
   effect(() => { U.bw; U.start; S.project.loop?.a; S.project.loop?.b; cw(); dirtyRuler = true; });
-  effect(() => { for (const m of S.project.markers ?? []) { void m.at; void m.name; } mkDrag(); mkHover(); dirtyRuler = true; });
+  effect(() => { for (const m of S.project.markers ?? []) { void m.at; void m.name; void m.color; } mkDrag(); mkHover(); dirtyRuler = true; });
   // the tempo lane: the map, the base tempo it hangs from, the hover focus and the frozen drag axis
   effect(() => {
     for (const p of tpShown()) { void p.beat; void p.bpm; void p.ramp; }
@@ -684,7 +684,7 @@ export function Playlist() {
     fitCanvas(mkCv, t.w, MARKER_H);
     const mg = mkCv.getContext('2d')!;
     mg.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawMarkers(mg, t.x, t.w, markerBoxes(ms, U.bw), mkDrag()?.id ?? mkHover(), MARKER_H, new Set(ms.filter(m => isDropName(m.name)).map(m => m.id)));
+    drawMarkers(mg, t.x, t.w, markerBoxes(ms, U.bw), mkDrag()?.id ?? mkHover(), MARKER_H, new Set(ms.filter(m => isDropName(m.name)).map(m => m.id)), new Map(ms.map(m => [m.id, markerColor(m)])));
     mkCv.style.width = t.w + 'px';
     mkCv.style.transform = `translateX(${t.x}px)`;
   };
@@ -2148,6 +2148,8 @@ export function Playlist() {
       { t: 'item', label: tl('a.mk.jumpHere'), act: () => MK.jumpTo(m.id) },
       { t: 'item', label: tl('a.mk.loop'), kbd: tl('a.mk.dblClick'), title: tl('a.mk.loopTip'), act: () => MK.loopSection(m.id) },
       { t: 'item', label: tl('a.mk.rename'), act: () => MK.renameMarker(m.id) },
+      { t: 'swatches', current: markerColor(m), pick: col => MK.setMarkerColor(m.id, col) },
+      ...(m.color ? [{ t: 'item', label: tl('a.mk.colorReset'), act: () => MK.setMarkerColor(m.id, null) } as MenuItem] : []),
       { t: 'sep' },
       { t: 'item', label: tl('a.mk.delete'), danger: true, act: () => MK.deleteMarker(m.id) },
     ], 200);

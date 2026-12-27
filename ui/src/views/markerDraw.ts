@@ -40,17 +40,20 @@ export function markerBoxes(markers: readonly Marker[] | undefined, bw: number):
 /** A drop marker's colour: the markers Build ends its builds at ("Drop", "Drop 2"). */
 export const DROP_COLOR = '#ff8a3d';
 
+/** The colour a marker is drawn in: its own, else a drop's, else the ruler's. */
+export const markerColor = (m: Pick<Marker, 'name' | 'color'>) => m.color ?? (isDropName(m.name) ? DROP_COLOR : T.amber);
+
 /**
  * Draws the strip `W` px wide from content x `offX`. `focus` = the marker under the pointer or
- * being dragged (drawn brighter). `drops`: the markers Build reads as drops, drawn hot and bright.
+ * being dragged (drawn brighter). `drops`: the markers Build reads as drops, drawn with a thicker flag. `colors`: each marker's `markerColor`.
  */
-export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number, boxes: readonly MarkerBox[], focus: Id | null, H = MARKER_H, drops?: ReadonlySet<Id>) {
+export function drawMarkers(g: CanvasRenderingContext2D, offX: number, W: number, boxes: readonly MarkerBox[], focus: Id | null, H = MARKER_H, drops?: ReadonlySet<Id>, colors?: ReadonlyMap<Id, string>) {
   g.fillStyle = T.rulerBg; g.fillRect(0, 0, W, H);
   g.save(); g.translate(-offX, 0);
   g.font = MARKER_FONT; g.textBaseline = 'middle';
   for (const b of boxes) {
     if (b.x1 < offX - 4 || b.x - 4 > offX + W) continue;
-    const on = b.id === focus, x = Math.round(b.x), col = drops?.has(b.id) ? DROP_COLOR : T.amber;
+    const on = b.id === focus, x = Math.round(b.x), col = colors?.get(b.id) ?? T.amber;
     if (b.text) {
       g.fillStyle = rgba(col, on ? 0.32 : 0.16);
       g.fillRect(x, 2, Math.max(0, b.x1 - x), H - 5);
@@ -67,7 +70,7 @@ export function drawMarkerTicks(g: CanvasRenderingContext2D, offX: number, W: nu
   if (!markers?.length) return;
   for (const m of markers) {
     const x = Math.round(m.at * bw - offX), drop = isDropName(m.name);
-    g.fillStyle = drop ? DROP_COLOR : rgba(T.amber, 0.7);
+    g.fillStyle = drop || m.color ? markerColor(m) : rgba(T.amber, 0.7);
     if (x >= -1 && x <= W + 1) g.fillRect(x, 0, drop ? 2 : 1, H - 1);
   }
 }

@@ -23,11 +23,11 @@ ones marked **USER DECISION** change the product and need an answer before imple
 | Design | State | Still open |
 | --- | --- | --- |
 | session-view | built | bounce a slot to audio, a guide page |
-| racks-and-macros | built | `makeRack`/`explodeRack` as shared app actions, acceptance tests 2, 4 and 6 |
+| racks-and-macros | built | acceptance test 2 |
 | project-migration | built | |
 | groove | not built | all of it (Pulse has a groove template of its own) |
 | midi-effects-and-audio-workflow | partly built: Scale and Chord | non-destructive quantize, resample |
 
 Open elsewhere: plugin instrument latency is not compensated (`docs/architecture.md`), Warp slots
-cannot be played from MIDI or renamed (`docs/warp.md`), songs end at 512 bars (`TOTAL_BEATS`),
+cannot be played from MIDI or renamed (`docs/warp.md`), songs end at 4096 bars (`TOTAL_BEATS`),
 markers have no colour, and notes and clips do not copy between two running copies of the app.

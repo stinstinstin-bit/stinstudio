@@ -1219,8 +1219,19 @@ pub fn note_spans(c: &crate::model::Clip, take: &PitchAnalysis) -> Vec<(f64, f64
     }
 }
 
+/// A WAV counts its bytes in 32 bits: past 4 GB the header would lie and the file would open
+/// cut short, so a longer one is refused before anything is written.
+fn fits_wav(samples: usize, bytes: u64, sr: u32) -> Result<(), String> {
+    if samples as u64 * bytes <= u64::from(u32::MAX) - 1024 {
+        return Ok(());
+    }
+    let hours = f64::from(u32::MAX) / (bytes * 2 * u64::from(sr.max(1))) as f64 / 3600.0;
+    Err(format!("a WAV holds at most 4 GB, {hours:.1} hours at these settings: export a shorter range, fewer bits, or FLAC or MP3"))
+}
+
 /// Writes interleaved stereo float to a 32-bit float WAV.
 pub fn write_wav(path: &Path, interleaved: &[f32], sr: u32) -> Result<(), String> {
+    fits_wav(interleaved.len(), 4, sr)?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
@@ -1254,6 +1265,7 @@ fn write_wav_pcm(path: &Path, interleaved: &[f32], sr: u32, bits: u16, dither: b
     if !interleaved.len().is_multiple_of(2) {
         return Err("stereo WAV needs complete frames".into());
     }
+    fits_wav(interleaved.len(), u64::from(bits / 8), sr)?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
@@ -1479,6 +1491,16 @@ pub fn write_flac(path: &Path, interleaved: &[f32], sr: u32, bits: u16, dither: 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_wav_past_4_gb_is_refused() {
+        // stereo at 48 kHz, 24 bits: 4 GB is a little over four hours
+        let samples = |hours: usize| hours * 3600 * 48_000 * 2;
+        assert!(fits_wav(samples(4), 3, 48_000).is_ok());
+        let e = fits_wav(samples(5), 3, 48_000).unwrap_err();
+        assert!(e.contains("4.1 hours"), "{e}");
+        assert!(fits_wav(samples(4), 4, 48_000).is_err(), "32 bits: a little over three");
+    }
+
     #[test]
     fn wave_tile_level_zero_is_the_overview() {
         // 2.5 s of a decaying tone at 44.1 kHz: 250 overview columns

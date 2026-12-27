@@ -125,6 +125,7 @@ MARKERS  (Playlist time markers: named points like Intro / Hook / Drop; never pl
   markers                                  id, name, position (beats and bar) of every marker
   markers --add NAME [--bar N | --at B]    add one (default: at the start position)
   markers --marker ID|NAME --name NEW      rename; with --bar N / --at B: move
+  markers --marker ID|NAME --color #4f8ef7 its colour on the ruler (none = the default; also with --add)
   markers --remove ID|NAME                 delete
   markers --loop ID|NAME                   loop the section from the marker to the next one (or the song end)
 
@@ -158,6 +159,9 @@ PATTERNS & CHANNELS  (steps: x = on, 1-9 = velocity 10-90 %, . = off; spaces and
                                            or of Resonator (exciter 0..3; hardness, grit, sustain, material, structure, position,
                                            brightness, dynamics, motion, life, ensemble, space %; decay 0.08..10 s; motionTarget 0..2)
   channels --remove ID|NAME                remove a channel and its notes
+  rack [--channels ID|NAME,…] [--drums] [--name NAME]   those channels play as one, under a new rack (--drums: one pad
+                                           each, from C2 up; no --channels: an empty rack)
+  rack --explode ID|NAME                   take a rack apart: its notes and levels go to its channels
   pattern [--id N]                         a pattern as step strings per channel
   pattern --id N --ch C --steps "x... x... x... x..." [--vel 0.8]   replace channel C's notes with step triggers
   pattern --id N --ch C --notes '[{"step":0,"len":4,"p":36,"v":0.9}]'  piano-roll notes (p = MIDI key, optional fine = cents -1200..1200, trig = true for a trigger)
@@ -375,6 +379,7 @@ const SWITCHES: &[&str] = &[
     "force",
     "once",
     "full",
+    "drums",
     "help",
     "install",
     "keys",
@@ -1107,9 +1112,26 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
                 _ => Err(u("session launch|launch-scene|stop|stop-all|back|bounce|quantize (see `stinstudio help`)".into())),
             }
         }
+        "rack" => match a.get("explode") {
+            Some(r) => send(cx, a, "rack_explode", json!({ "id": id_or_name(r) })),
+            None if a.has("explode") => Err(u("--explode needs a rack's channel id or name".into())),
+            None => {
+                let mode = if a.has("drums") { "drums" } else { "layers" };
+                let mut args = json!({ "mode": mode });
+                if let Some(c) = a.get("channels") {
+                    args["channels"] = c.split(',').map(|x| id_or_name(x.trim())).collect();
+                } else if a.has("channels") {
+                    return Err(u("--channels needs channel ids or names separated by commas".into()));
+                }
+                if let Some(n) = a.get("name") {
+                    args["name"] = json!(n);
+                }
+                send(cx, a, "rack_make", args)
+            }
+        },
         "markers" => {
             let mut args = json!({});
-            for k in ["add", "name"] {
+            for k in ["add", "name", "color"] {
                 if let Some(v) = a.get(k) {
                     args[k] = json!(v);
                 }

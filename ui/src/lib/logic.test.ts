@@ -229,7 +229,7 @@ describe('op builders', () => {
   it('clamps group moves to the timeline and tracks', () => {
     const cs = [clip({ id: 1, start: 2, track: 1 }), clip({ id: 2, start: 8, track: 3 })];
     expect(clampMove(cs, -5, -3, 8)).toEqual([-2, -1]);
-    expect(clampMove(cs, 5000, 10, 8)).toEqual([TOTAL_BEATS - 12, 4]);
+    expect(clampMove(cs, 99999, 10, 8)).toEqual([TOTAL_BEATS - 12, 4]);
     expect(moveClips(cs, 1, 1).map(c => [c.start, c.track])).toEqual([[3, 2], [9, 4]]);
   });
   it('slices inside only', () => {

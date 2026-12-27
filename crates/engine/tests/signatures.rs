@@ -159,7 +159,7 @@ fn the_song_ends_on_the_maps_next_bar_line() {
 fn set_sig_points_sorts_clamps_and_caps() {
     let mut p = Project::routed();
     let mut list = pts(&[(16.0, 5, 4), (0.0, 250, 3), (8.0, 7, 9)]);
-    list.push(SigPoint { beat: 4096.0, num: 1, den: 4 });
+    list.push(SigPoint { beat: TOTAL_BEATS + 1.0, num: 1, den: 4 });
     ops::apply(&mut p, &Op::SetSigPoints { points: list }).unwrap();
     let got: Vec<(f64, u8, u8)> = p.sig_points.iter().map(|s| (s.beat, s.num, s.den)).collect();
     assert_eq!(got, [(0.0, MAX_SIG_NUM, 4), (8.0, 7, 4), (16.0, 5, 4), (TOTAL_BEATS, 1, 4)], "sorted, clamped, den-snapped, beat-capped");
@@ -570,7 +570,7 @@ fn playback_started_on_a_fractional_bar_start_accents_it() {
 
 #[test]
 fn the_metronome_near_the_song_end_of_a_sixteenth_map_finishes_its_blocks() {
-    // the P1 hang: a 1/16 map has 8192 bars by beat 2048, and past that the clamped walk
+    // the P1 hang: a 1/16 map has 65536 bars by the last beat, and past that the clamped walk
     // never advanced. Playing across the end must return block after block.
     let mut p = quiet();
     p.sig_points = pts(&[(0.0, 1, 16)]);
