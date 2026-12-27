@@ -25,3 +25,6 @@ ranked list. Hand back only if B8 beats B7 side by side. Deliver look-B8-dark-ma
 "My Builds/StinStudio looks/", send both to Austin with SendUserFile (display render) and one phone notification, say plainly what
 is still weak, and ask whether to build it. Do not merge or build the look before their yes; go on with steps that do not depend
 on it meanwhile (808 slide, the nine moves, plugin list and scripts of stage 5).
+
+Note: a quick first pass was tried at 02:45 with little usage left. If look-B8-*.png exist in "My Builds/StinStudio looks/", start
+from them (source B8* in /private/tmp/claude-501/s/333305478463/scratchpad/looks/, else B7 here) with the council step.
