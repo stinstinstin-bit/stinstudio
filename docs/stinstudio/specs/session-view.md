@@ -1,6 +1,6 @@
 # Session view (clip launcher)
 
-Status: design spec, M0 lane C. Nothing here is implemented. Sections are marked
+Status: design spec, M0 lane C. Built, except where the README's table says otherwise. Sections are marked
 **Verified** (read in the code, cited `file:line` at commit of branch `m0/lane-c-specs`) or
 **Proposed** (this spec's design; assumptions are called out).
 

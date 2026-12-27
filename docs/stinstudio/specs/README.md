@@ -17,3 +17,17 @@ extensions of the existing channel functions (arpeggiator already exists), freez
 in place reused from the existing Consolidate/Export in place, a new resample source, and
 non-destructive quantize. Each spec ends with open questions and recommended defaults; the
 ones marked **USER DECISION** change the product and need an answer before implementation.
+
+## Where each design stands (checked against the code 2026-12-26)
+
+| Design | State | Still open |
+| --- | --- | --- |
+| session-view | built | bounce a slot to audio, a guide page |
+| racks-and-macros | built | `makeRack`/`explodeRack` as shared app actions, acceptance tests 2, 4 and 6 |
+| project-migration | built | |
+| groove | not built | all of it (Pulse has a groove template of its own) |
+| midi-effects-and-audio-workflow | not built | Scale and Chord functions, non-destructive quantize, resample |
+
+Open elsewhere: plugin instrument latency is not compensated (`docs/architecture.md`), Warp slots
+cannot be played from MIDI or renamed (`docs/warp.md`), songs end at 512 bars (`TOTAL_BEATS`),
+markers have no colour, and notes and clips do not copy between two running copies of the app.
