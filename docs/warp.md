@@ -59,6 +59,29 @@ list of "play the source from beat s at speed k" pieces, so it never reads the f
 | `att`, `rel`, `tns` | 0–500 ms, 0–1000 ms, ±100 % | volume smoothing and global tension |
 | `click`, `attack`, `dc` | On / On / On | de-click jumps; shorter crossfade that keeps attacks; DC blocker (5 Hz) |
 | `len` | 1/4, 1/2, 1 bar, 2 bars, 4 bars | one pass of the maps. The whole map stretches: `x` and the depth (`Y = (1 − v) · 8 · Length / 1 bar`) scale together, so a map keeps the speeds it was drawn with and the editor's maths needs no Length; only the labels and the grid convert (`lib/warp.ts mapScale`). The buffer holds 16 s (32 beats at 120 bpm); deeper reads are silent. One-shot lasts one Length, measured with the Length of the moment. Hold still loops a bar |
+| `keys` | Off / Switch / While held | what MIDI keys do (below) |
+| `keylo` | C-1 … C7 (C2) | First key: the key of time slot 1 |
+
+## Slots from MIDI keys
+
+`Fx.key` names the insert whose notes count: those of the channels playing into it, from patterns
+and from a keyboard alike (`Processor::note_events`, see *MIDI to effects*). As for any key it is
+another insert than Warp's own. Mute it to trigger silently: a muted *insert* still triggers, a
+muted *track* or channel does not. 16 keys from First key are the time slots, the next 16 the volume
+slots; others do nothing. A key works at its sample, through `trig`, and restarts its slot in
+Position: Trigger.
+
+* **Switch**: a key picks the slot and it stays until another key or a change of the parameter.
+  One-shot applies.
+* **While held**: the slot plays while its key is down, then the parameter's slot is back. The last
+  key pressed wins; letting it go returns to the one still down. A key let go before its `trig`
+  boundary plays nothing. A slot parameter changed meanwhile takes effect when the keys are up.
+
+`tslot` / `vslot` are never written by a key, so a start always begins from them (or from a key
+already down, in While held). Stopping, or moving the playhead, lets go of every key. A Channel Rack
+step of a sampler has no length, so nothing ends it: use Piano roll notes, or Switch. Ends that
+arrive while the chain is parked or bypassed are applied late, never lost. A Contour on its Classic
+Warp voice takes `c.warp.keys` / `c.warp.keylo` the same way.
 
 ## Real-time behaviour
 
@@ -94,8 +117,8 @@ the grid. Slot strip: the edited bank's 16 slots drawn as their shapes (tinted =
 dashed = queued, white frame = edited, a flat line = no change; time thumbnails show 0–4 beats
 back), the name on hover and in the header (`*` after it = a factory slot that was changed).
 Behind the map: the other bank's playing map (faint) and the input level over the map, filled in
-from `inPeak` at `meters[0]` as it plays. Under it, one row (no cards): Length, Switch at and
-Hold as dropdowns, Mix (Time and Volume mix together) and Advanced (Position, One-shot, the
+from `inPeak` at `meters[0]` as it plays. With MIDI keys on, the header and the hover text name each slot's key. Under it, one row (no
+cards): Length, Switch at, Hold and MIDI keys (then Source and First key) as dropdowns, Mix (Time and Volume mix together) and Advanced (Position, One-shot, the
 separate mixes, smoothing, clean-up). **Draw** (`lib/warpDraw.ts`) stamps a shape into every
 grid cell a drag covers (Time: Steps, Repeat, Reverse, Half speed; Volume: Steps, Gate, Fade in,
 Fade out; Steps paints the level per cell), **Erase** sets cells back to no change; one undo
@@ -104,15 +127,11 @@ add a point and drag it; drag a point (Shift = value only, Ctrl = time only, Alt
 grid is a 1/16 note in time and in depth); drag the round handle to bend a segment;
 double-click or Alt+click a point deletes it, a handle straightens it. Right-click a point:
 segment shape, and for time maps a musical speed for the segment (×1, ×½, −7 st, ±1 st, stop,
-reverse ×1; slope = 2^(n/12) − 1). Right-click a slot: copy, paste, clear, restore factory,
+reverse ×1; slope = 2^(n/12) − 1). Right-click a slot: rename (also a double-click on the name over
+the map; up to 32 characters, empty = the factory name), copy, paste, clear, restore factory,
 automate. Hovering a time map shows the speed there ("×0.50 · −12.0 st", "stopped",
 "reverse ×1.00"). Edits are `putFx` ops (a drag is one undo step), so the CLI edits maps the same
 way (`synkopa apply` with a `putFx` carrying `maps`).
-
-## Not yet
-
-Triggering slots from MIDI keys (Key-held, keyboard mapping) needs MIDI routed to effects; it
-is a follow-up. Slot names are not editable yet.
 
 ## Tests
 
@@ -121,8 +140,10 @@ octave down (220 Hz from 440); a −2 slope plays the past backwards; the factor
 beat 1; reading before the recorded past is silent; the volume map gates in time; click
 reduction keeps jump steps near the signal's own (and without it they click); trigger sync
 waits for the boundary; Hold loops the previous bar and never parks; stopped transport passes
-through; factory slots are valid. `tests/warp_and_delay.rs`: a map edit is heard at once on the
-running audio thread; ops refuse bad maps; latency is reported. UI: `ui/src/lib/warp.test.ts`.
+through; factory slots are valid; keys switch or hold slots at their sample, through trigger sync,
+and none stays down after a stop. `tests/warp_and_delay.rs`: pattern notes and a live key of the key
+insert hold a slot; a map edit is heard at once on the
+running audio thread; ops refuse bad maps; latency is reported. UI: `ui/src/lib/warp.test.ts`, `views/fx/warp.test.tsx`, `warpEdit.test.tsx`.
 
 ## Pump
 
@@ -157,7 +178,9 @@ destination through its insert) into `Graph::note_ons` (preallocated for sidecha
 hands every keyed effect its key insert's list through `Processor::note_ons` (every block, empty
 included, so an effect that did not run never fires a stale note); a note scheduled past the block
 waits for its own. A muted track's notes count for nothing; equal offsets are one onset; stopping
-or silencing clears the pending ones (`VoicePool::clear`). Pump is the only effect that uses them.
+or silencing clears the pending ones (`VoicePool::clear`), and ends the notes already reported.
+`Processor::note_events` hands over the same notes with key, velocity and end. Pump uses the
+onsets; Warp, Forge, Contour, Gyre and Lyric the events.
 
 Meters: `[0]` phase in the cycle or one-shot (−1 stopped or idle), `[1]` the gain (the low band's
 with Split), `[2]` the high band's, `[3]` the source's peak dBFS this block (the key; without one, Audio's own-input detector), `[4]` triggers so far,

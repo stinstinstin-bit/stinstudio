@@ -38,7 +38,7 @@ export async function setKey(fxId: Id, key: Id | null) {
     const k = key == null ? null : insertOf(key);
     say(!k ? t('c.sc.saidOff', { to: insName(ff.m) })
       : ff.f.type === 'plugin' ? t('c.sc.saidPlugin', { from: insName(k), fx: A.fxName(ff.f), to: insName(ff.m) })
-      : t('c.sc.saidOn', { from: insName(k), to: insName(ff.m) }));
+      : t(ff.f.type === 'warp' ? 'c.sc.saidWarp' : 'c.sc.saidOn', { from: insName(k), to: insName(ff.m) }));
   } catch (e) { say(String(e)); void resync(); }
 }
 

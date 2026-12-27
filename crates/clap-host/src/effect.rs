@@ -1543,6 +1543,10 @@ pub struct ClapInstrument {
 }
 
 impl Instrument for ClapInstrument {
+    fn latency_samples(&self) -> usize {
+        self.runner.shared.latency.load(Ordering::Acquire) as usize
+    }
+
     fn prepare(&mut self, sample_rate: f32, max_block: usize) {
         self.runner.prepare(sample_rate, max_block);
     }

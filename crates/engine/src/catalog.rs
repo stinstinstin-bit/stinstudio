@@ -232,6 +232,8 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         choice("attack", "Attack protect", 1.0, &["Off", "On"]),
         choice("dc", "DC removal", 1.0, &["Off", "On"]),
         choice("len", "Length", 2.0, &crate::dsp::warp::LENGTHS),
+        choice("keys", "MIDI keys", 0.0, &crate::dsp::warp::KEY_MODES),
+        choice("keylo", "First key", 3.0, &crate::dsp::warp::FIRST_KEYS),
     ];
     // order = dsp::modulation::chorus_idx
     const CHORUS: &[ParamDef] = &[

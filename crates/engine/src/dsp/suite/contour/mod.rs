@@ -545,6 +545,7 @@ impl Processor for Contour {
 
     fn note_events(&mut self, ev: &[(u32, u8, f32)]) {
         Contour::note_events(self, ev);
+        self.compat.warp.fx.note_events(ev);
     }
 
     fn reset(&mut self) {

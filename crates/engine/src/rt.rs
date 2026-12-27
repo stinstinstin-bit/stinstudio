@@ -636,6 +636,9 @@ pub struct InsertRt {
     /// pattern loop), where inserts must line up. Stopped, what is played live (a step click,
     /// the typing keyboard, MIDI) is heard at once instead of waiting for the slowest insert.
     pdc_on: bool,
+    /// Lines the insert's own sources up with the slowest plugin instrument playing into it
+    /// (the master's: with everything that arrives there), see `routing::Latency::own`.
+    own: AlignLine,
     dry_l: Vec<f32>,
     dry_r: Vec<f32>,
     /// Samples the insert's input has been exact digital silence (see [`gate`]).
@@ -727,6 +730,7 @@ impl InsertRt {
             pdc_r: vec![],
             pdc_w: 0,
             pdc_on: true,
+            own: AlignLine::default(),
             dry_l: vec![0.0; max_block],
             dry_r: vec![0.0; max_block],
             quiet: 0,
@@ -814,6 +818,12 @@ impl InsertRt {
         }
     }
 
+    /// Delays this insert's own sources by `samples` (allocates; call off the audio thread).
+    pub fn with_own_delay(mut self, samples: usize) -> Self {
+        self.own = AlignLine::new(samples);
+        self
+    }
+
     /// Delays this insert's output by `samples` (allocates; call off the audio thread).
     pub fn with_delay(mut self, samples: usize) -> Self {
         if samples > 0 {
@@ -847,6 +857,8 @@ pub struct Graph {
     mon: (Ring, Ring),
     /// Insert index currently in low-latency monitoring.
     mon_ins: Option<usize>,
+    /// The plugin instruments that sound late (`PlugBank::render` fills them).
+    late: Vec<LateInst>,
     /// Delays the metronome/count-in click by the playback latency, so it is heard with the music.
     click: Ring,
     /// The deepest routing level of a non-master insert (`crate::routing::Order::depth`).
@@ -921,6 +933,7 @@ impl Graph {
             monitor_track,
             mon: (Ring::default(), Ring::default()),
             mon_ins: None,
+            late: vec![],
             click: Ring::default(),
             depth,
             keys: vec![],
@@ -954,6 +967,161 @@ impl Graph {
         self.mon = (Ring::new(pdc), Ring::new(pdc));
         self.click = Ring::new(pdc + master);
         self
+    }
+
+    /// Allocates the buffers of the plugin instruments that sound late, (channel, latency)
+    /// (call off the audio thread, after [`Graph::with_latency`]).
+    pub fn with_late(mut self, chans: &[(Id, usize)], max_block: usize) -> Self {
+        let most = self.inserts.iter().map(|i| i.own.delay()).chain([self.mon.0.buf.len()]).max().unwrap_or(0);
+        self.late = chans
+            .iter()
+            .map(|&(chan, lat)| LateInst {
+                chan,
+                lat,
+                l: vec![0.0; max_block],
+                r: vec![0.0; max_block],
+                to: None,
+                line: AlignLine::new(most.saturating_sub(lat)),
+            })
+            .collect();
+        self
+    }
+
+    /// Makes every insert's own sources wait for the slowest instrument there (`aligned`: the
+    /// delays are in the path, see `InsertRt::pdc_on`). The low-latency monitored insert's wait
+    /// in `Graph::mon` instead. Audio thread.
+    fn align_own(&mut self, n: usize, aligned: bool) {
+        for (k, ins) in self.inserts.iter_mut().enumerate() {
+            if self.mon_ins != Some(k) && ins.own.runs(aligned) {
+                ins.dirty = true;
+                let want = ins.own.delay();
+                ins.own.run(&mut ins.l[..n], &mut ins.r[..n], want, aligned);
+            }
+        }
+    }
+
+    /// Mixes the late instruments into their inserts, each delayed by what is left of the
+    /// insert's wait after its own latency. Audio thread.
+    fn mix_late(&mut self, n: usize, aligned: bool) {
+        for e in self.late.iter_mut() {
+            let Some((k, gain)) = e.to else { continue };
+            let Some(ins) = self.inserts.get_mut(k) else { continue };
+            let wait = if self.mon_ins == Some(k) { self.mon.0.buf.len().saturating_sub(live_latency(&ins.fx)) } else { ins.own.delay() };
+            if e.line.runs(aligned) {
+                e.line.run(&mut e.l[..n], &mut e.r[..n], wait.saturating_sub(e.lat), aligned);
+            }
+            ins.dirty = true;
+            for i in 0..n {
+                ins.l[i] += e.l[i] * gain;
+                ins.r[i] += e.r[i] * gain;
+            }
+        }
+    }
+}
+
+/// A plugin instrument that reports latency: its sound of the block, on its way to an insert.
+pub struct LateInst {
+    pub chan: Id,
+    /// What it reports, in samples.
+    lat: usize,
+    pub(crate) l: Vec<f32>,
+    pub(crate) r: Vec<f32>,
+    /// The insert it plays into and the level there (its track's fader).
+    pub(crate) to: Option<(usize, f32)>,
+    line: AlignLine,
+}
+
+/// A stereo delay line read at a delay that may change: a change crossfades across one block.
+/// Out of the path while stopped, like `InsertRt::pdc_on`.
+#[derive(Default)]
+struct AlignLine {
+    l: Vec<f32>,
+    r: Vec<f32>,
+    /// Where the next sample goes.
+    w: usize,
+    /// The delay the last block was read at.
+    cur: usize,
+    on: bool,
+}
+
+impl AlignLine {
+    /// For delays up to `most` samples; 0 = no line (allocates).
+    fn new(most: usize) -> Self {
+        let len = if most == 0 { 0 } else { most + 1 };
+        Self { l: vec![0.0; len], r: vec![0.0; len], w: 0, cur: 0, on: false }
+    }
+
+    /// The longest delay it can give.
+    fn delay(&self) -> usize {
+        self.l.len().saturating_sub(1)
+    }
+
+    /// Whether [`AlignLine::run`] would do anything.
+    fn runs(&self, aligned: bool) -> bool {
+        !self.l.is_empty() && (aligned || self.on)
+    }
+
+    fn run(&mut self, l: &mut [f32], r: &mut [f32], want: usize, aligned: bool) {
+        let len = self.l.len();
+        if !self.runs(aligned) {
+            return;
+        }
+        let to = if aligned { want.min(len - 1) } else { 0 };
+        // a start switches at once: the line is empty then
+        let from = if self.on { self.cur } else { to };
+        let n = l.len().min(r.len());
+        for i in 0..n {
+            let w = self.w;
+            (self.l[w], self.r[w]) = (l[i], r[i]);
+            let at = |d: usize| if w >= d { w - d } else { w + len - d };
+            let a = at(to);
+            (l[i], r[i]) = (self.l[a], self.r[a]);
+            if from != to {
+                let (b, k) = (at(from), (i + 1) as f32 / n as f32);
+                l[i] = l[i] * k + self.l[b] * (1.0 - k);
+                r[i] = r[i] * k + self.r[b] * (1.0 - k);
+            }
+            self.w = if w + 1 == len { 0 } else { w + 1 };
+        }
+        (self.cur, self.on) = (to, aligned);
+        if !aligned {
+            self.clear(); // the next play starts with an empty line
+        }
+    }
+
+    fn clear(&mut self) {
+        self.l.fill(0.0);
+        self.r.fill(0.0);
+    }
+
+    /// Takes the line out of the path (monitoring moves the wait elsewhere).
+    fn stop(&mut self) {
+        self.clear();
+        (self.cur, self.on) = (0, false);
+    }
+
+    /// Goes on where `old` was over a graph swap; `playing`: sound is running, so a line that is
+    /// new fades from the undelayed signal. Audio thread: copies only.
+    fn carry(&mut self, old: Option<&mut AlignLine>, playing: bool) {
+        self.on = playing;
+        let Some(old) = old.filter(|o| o.on && !o.l.is_empty()) else { return };
+        let (len, was) = (self.l.len(), old.l.len());
+        if len == 0 {
+            return;
+        }
+        (self.on, self.cur) = (true, old.cur.min(len - 1));
+        if len == was {
+            std::mem::swap(&mut self.l, &mut old.l);
+            std::mem::swap(&mut self.r, &mut old.r);
+            self.w = old.w;
+            return;
+        }
+        // the newest samples, ending right before `w` = 0
+        for i in 1..=len.min(was) {
+            let from = (old.w + was - i) % was;
+            self.l[len - i] = old.l[from];
+            self.r[len - i] = old.r[from];
+        }
     }
 }
 
@@ -3054,6 +3222,8 @@ impl Rt {
                         // (an effect added or bypassed anywhere) must not drop up to the whole
                         // compensation delay (seconds with a long look-ahead Rider) on every insert
                         let mut pdc_carried = false;
+                        let running = self.playing || self.pat_play.is_some();
+                        ins.own.carry(self.graph.inserts.iter_mut().find(|i| i.id == ins.id).map(|i| &mut i.own), running);
                         // stopped, a new line starts out of the path (see `InsertRt::pdc_on`)
                         ins.pdc_on = self.playing || self.pat_play.is_some() || self.instant.is_none();
                         if let Some(old) = self.graph.inserts.iter_mut().find(|i| i.id == ins.id) {
@@ -3075,6 +3245,10 @@ impl Rt {
                         (ins.quiet, ins.parked) = if carried { (quiet, parked) } else { (usize::MAX / 2, true) };
                         // a parked chain is idle once its PDC line has played out (at once if it is empty)
                         ins.idle_at = if pdc_carried { ins.quiet.saturating_add(ins.pdc_l.len()) } else { 0 };
+                    }
+                    let running = self.playing || self.pat_play.is_some();
+                    for e in g.late.iter_mut() {
+                        e.line.carry(self.graph.late.iter_mut().find(|o| o.chan == e.chan).map(|o| &mut o.line), running);
                     }
                     g.click.carry(&mut self.graph.click);
                     mark_unfed(&mut g.inserts, &self.timeline.unfed);
@@ -4212,6 +4386,10 @@ impl Rt {
             }
             ins.pdc_l.fill(0.0);
             ins.pdc_r.fill(0.0);
+            ins.own.clear();
+        }
+        for e in self.graph.late.iter_mut() {
+            e.line.clear();
         }
         // what was heard last ramps to zero instead of stopping dead
         if self.last.0.abs() > 1e-6 || self.last.1.abs() > 1e-6 {
@@ -4711,7 +4889,7 @@ impl Rt {
             self.pool.as_ref(),
             &mut self.graph.track_dirty,
         );
-        if !self.plugs.is_empty() {
+        if !self.plugs.is_empty() || !self.graph.late.is_empty() {
             let ctx = match pat_ctx {
                 Some(b) => ProcessCtx { sample_rate: sr, bpm: ctx_bpm, beat: b, playing: true },
                 None => ProcessCtx { sample_rate: sr, bpm: ctx_bpm, beat: block_beat, playing: self.playing },
@@ -4724,6 +4902,8 @@ impl Rt {
                 &self.timeline.chans,
                 &ctx,
                 &mut self.graph.track_dirty,
+                &self.graph.tracks,
+                &mut self.graph.late,
             );
         }
         // what this block played is where the next one glides from
@@ -4756,6 +4936,7 @@ impl Rt {
                 if let Some(ins) = g.inserts.get_mut(k) {
                     ins.pdc_l.fill(0.0);
                     ins.pdc_r.fill(0.0);
+                    ins.own.stop();
                     ins.low_lat = mon_ins == Some(k);
                 }
             }
@@ -4766,17 +4947,6 @@ impl Rt {
         if let Some((il, ir)) = input {
             let pk = il.iter().chain(ir.iter()).fold(0f32, |a, b| a.max(b.abs()));
             fmax(&self.shared.in_level, pk);
-            if self.monitor && mon_ins.is_none() {
-                if let Some(t) = self.graph.monitor_track {
-                    if let Some((l, r)) = self.graph.track_bufs.get_mut(t) {
-                        self.graph.track_dirty[t] = true;
-                        for i in 0..n.min(il.len()) {
-                            l[i] += il[i];
-                            r[i] += ir[i];
-                        }
-                    }
-                }
-            }
         }
 
         // ---- tracks → inserts
@@ -4792,6 +4962,21 @@ impl Rt {
             for i in 0..n {
                 ins.l[i] += tl[i] * t.gain;
                 ins.r[i] += tr[i] * t.gain;
+            }
+        }
+        // the playback waits here for late instruments; the live input below does not
+        let aligned = self.playing || pat_ctx.is_some() || self.instant.is_none();
+        g.align_own(n, aligned);
+        // monitoring through a track that goes straight to the master
+        if let (true, None, Some((il, ir)), Some(t)) =
+            (self.monitor, mon_ins, input, g.monitor_track.and_then(|t| g.tracks.get(t)).filter(|t| t.on))
+        {
+            if let Some(ins) = g.inserts.get_mut(t.insert) {
+                ins.dirty = true;
+                for i in 0..n.min(il.len()) {
+                    ins.l[i] += il[i] * t.gain;
+                    ins.r[i] += ir[i] * t.gain;
+                }
             }
         }
         // monitoring with no track to monitor through (nothing armed or being recorded): dry on the master
@@ -4822,6 +5007,8 @@ impl Rt {
             }
         }
 
+        g.mix_late(n, aligned);
+
         // ---- inserts (non-master first), then master
         let ctx = match pat_ctx {
             Some(b) => ProcessCtx { sample_rate: sr, bpm: ctx_bpm, beat: b, playing: true },
@@ -4841,10 +5028,11 @@ impl Rt {
             for e in 0..taps.n {
                 let (dest, off, key, vel) = taps.ev[e];
                 if (off as usize) < n {
-                    // a muted track's notes do not play, so they trigger nothing either
+                    // a muted track's notes do not play, so they trigger nothing either (one it
+                    // was muted during still ends)
                     let k = match dest {
                         Dest::Insert(k) => Some(k),
-                        Dest::Track(t) => g.tracks.get(t).filter(|t| t.on).map(|t| t.insert),
+                        Dest::Track(t) => g.tracks.get(t).filter(|t| t.on || vel <= 0.0).map(|t| t.insert),
                         Dest::Click => None,
                     };
                     if vel > 0.0 {
@@ -4880,7 +5068,6 @@ impl Rt {
         let count = g.inserts.len();
         if count > 0 {
             let (enabled, watch) = (self.skip_silent, &self.watch[..self.watch_n]);
-            let aligned = ctx.playing || self.instant.is_none();
             // the mix assistant hears what plays (song or pattern loop), not live auditions
             let listen = ctx.playing && !self.mask_taps.is_empty() && self.shared.assist.load(Relaxed);
             let resampled = self.rec_src.filter(|_| self.rec || self.rec_drain > 0 || self.rec_tap.to > 0);

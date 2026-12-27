@@ -2122,7 +2122,7 @@ fn validate_key(p: &Project, insert_id: Id, fx: &Fx) -> Result<(), OpError> {
             )));
         }
         return Err(OpError::Invalid(
-            "only a Compressor, Gate, Filter, EQ, Pump, Vocoder or a VST3 / CLAP plugin takes a sidechain (`key`)".into(),
+            "only a Compressor, Gate, Filter, EQ, Pump, Warp, Vocoder or a VST3 / CLAP plugin takes a sidechain (`key`)".into(),
         ));
     }
     if k == 0 {

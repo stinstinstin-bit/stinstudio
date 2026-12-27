@@ -117,7 +117,8 @@ pub trait PluginFactory: Send + Sync {
     }
     /// The latency a live instance reports now, when it may have changed since it was
     /// created (a plugin switching to a look-ahead mode). `None`: unknown or unchanged
-    /// is the processor's own [`Processor::latency_samples`]. Called without the engine
+    /// is the processor's own [`Processor::latency_samples`]. `fx_id` is the channel id for an
+    /// instrument. Called without the engine
     /// lock held, from the engine's housekeeping thread (about twice a second).
     fn latency(&self, _fx_id: Id) -> Option<usize> {
         None
@@ -567,8 +568,11 @@ pub(crate) struct Core {
     /// crossfade a clip whose audio is replaced (see `graph::mark_swaps`).
     sent_clip_audio: HashMap<Id, graph::SentClipAudio>,
     fx_errors: HashMap<Id, String>,
-    /// Latency each live hosted plugin reported, by effect id (plugin delay compensation).
+    /// Latency each live hosted plugin reported, by effect id or, for an instrument, channel id
+    /// (plugin delay compensation).
     plugin_lat: HashMap<Id, usize>,
+    /// The late instruments the audio thread's graph was built for.
+    sent_late: graph::LateInstruments,
     /// The live hosted plugin effects whose instance has a sidechain input
     /// (`Processor::has_sidechain_input`): what `StateDto::fx_sidechain` reports.
     plugin_side: HashSet<Id>,
@@ -878,6 +882,7 @@ impl Engine {
                 sent_clip_audio: HashMap::new(),
                 fx_errors: HashMap::new(),
                 plugin_lat: HashMap::new(),
+                sent_late: Default::default(),
                 plugin_side: HashSet::new(),
                 plugin_gen: 0,
                 source_errors: HashMap::new(),

@@ -2,6 +2,7 @@
 import type { AutoPoint } from '../api/types';
 import { valueAt } from './automation';
 import { t as tr } from './i18n';
+import { noteName } from './pitch';
 
 /** A time map's depth and width in its own units: beats at Length 1 bar (`v` 0 = this far back).
  *  dsp::warp stretches both with the Length, so a map keeps the speeds it was drawn with. */
@@ -12,6 +13,14 @@ export const BUFFER_S = 16;
 export const LENGTH_BEATS = [1, 2, 4, 8, 16];
 /** Real beats per map unit for an effect's Length (1 at one bar). */
 export const mapScale = (len: number | undefined) => (LENGTH_BEATS[Math.round(len ?? 2)] ?? 4) / BAR;
+
+/** The longest name typed for a slot. */
+export const SLOT_NAME_MAX = 32;
+/** Whether MIDI keys pick the slots (param `keys`: Off, Switch, While held). */
+export const keysOn = (params: Record<string, number>) => (params.keys ?? 0) >= 0.5;
+/** The key that picks slot `k` (dsp::warp: 16 keys from First key are the time slots, the next 16 the volume slots); '' with keys off. */
+export const slotKey = (params: Record<string, number>, bank: 'time' | 'vol', k: number) =>
+  (keysOn(params) ? noteName(12 * Math.round(params.keylo ?? 3) + (bank === 'vol' ? 16 : 0) + k) : '');
 
 /** Playback speed of a time map at `x` (1 = normal, 0 = stopped, −1 = reverse); the same at any Length. */
 export function speedAt(pts: AutoPoint[], x: number): number {

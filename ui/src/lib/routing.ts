@@ -48,7 +48,7 @@ export function canSend(p: Pick<Project, 'inserts'>, from: Id, to: Id): boolean 
 }
 
 /** Built-in effects that can listen to another insert (`Fx.key`). Mirrors `FxKind::takes_key`. */
-export const takesKey = (type: FxKind) => type === 'comp' || type === 'gate' || type === 'filter' || type === 'eq' || type === 'pump' || type === 'vocoder' || type === 'forge' || type === 'expanse' || type === 'lens' || type === 'contour' || type === 'grip' || type === 'carve' || type === 'gyre' || type === 'lyric';
+export const takesKey = (type: FxKind) => type === 'comp' || type === 'gate' || type === 'filter' || type === 'eq' || type === 'pump' || type === 'warp' || type === 'vocoder' || type === 'forge' || type === 'expanse' || type === 'lens' || type === 'contour' || type === 'grip' || type === 'carve' || type === 'gyre' || type === 'lyric';
 
 /** Plugin formats whose effects are fed a sidechain (a VST3 aux bus, a CLAP non-main port). Mirrors `model::SIDECHAIN_FORMATS`. */
 export const SIDECHAIN_FORMATS: readonly string[] = ['vst3', 'clap'];
@@ -72,7 +72,7 @@ export function keyError(p: Pick<Project, 'inserts'>, on: Id, fx: Pick<Fx, 'type
       const format = fx.plugin ? labels[fx.plugin.format] ?? 'VST3' : 'this';
       return `${format} plugins take no sidechain here: only VST3 and CLAP plugins have their sidechain input fed (\`key\`)`;
     }
-    return 'only a Compressor, Gate, Filter, EQ, Pump, Vocoder or a VST3 / CLAP plugin takes a sidechain (`key`)';
+    return 'only a Compressor, Gate, Filter, EQ, Pump, Warp, Vocoder or a VST3 / CLAP plugin takes a sidechain (`key`)';
   }
   if (k === 0) return 'the master cannot be a sidechain: it is processed last';
   if (on === 0) return 'effects on the master cannot receive sidechains; use a bus insert instead';

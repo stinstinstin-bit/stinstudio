@@ -497,6 +497,24 @@ impl Engine {
         let watch = crate::processor::OfflineWatch::start();
         let mut errs = HashMap::new();
         let mut hosted = HashMap::new();
+        // plugin instruments: the render's own instances, from the saved state, in offline mode
+        // (a frozen channel plays nothing: its consolidated clip is what is heard). Made before
+        // the graph, which has to know how late they are
+        let mut plugs = vec![];
+        for ch in project.channels.iter().filter(|c| !c.frozen) {
+            if let ChannelSrc::Plugin { plugin } = &ch.src {
+                match self.factory.create_instrument(ch.id, plugin, sr, block, false) {
+                    Ok(inst) => {
+                        hosted.insert(ch.id, inst.latency_samples());
+                        plugs.push((ch.id, inst));
+                    }
+                    Err(e) if audition => {
+                        return Err(EngineError::Msg(format!("could not audition instrument '{}': {e}", plugin.name)));
+                    }
+                    Err(e) => log::warn!("render: plugin instrument '{}' is silent: {e}", plugin.name),
+                }
+            }
+        }
         let graph = build_graph(&project, &HashMap::new(), sr, block, &*self.factory, false, &mut errs, &mut hosted, &mut HashSet::new());
         // the offline render is the song itself: a live tweak's override does not apply to it,
         // and neither do the app-level global bindings (a render has no controller, no selection)
@@ -603,20 +621,8 @@ impl Engine {
             };
             let _ = cmd_tx.push(Cmd::SynthAdd(Box::new(crate::poly::SynthInst::new(ch.id, patch, sr))));
         }
-        // plugin instruments: the render's own instances, from the saved state, in offline mode
-        // (a frozen channel plays nothing: its consolidated clip is what is heard)
-        for ch in project.channels.iter().filter(|c| !c.frozen) {
-            if let ChannelSrc::Plugin { plugin } = &ch.src {
-                match self.factory.create_instrument(ch.id, plugin, sr, block, false) {
-                    Ok(inst) => {
-                        let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(ch.id, inst, block, &project, &link)));
-                    }
-                    Err(e) if audition => {
-                        return Err(EngineError::Msg(format!("could not audition instrument '{}': {e}", plugin.name)));
-                    }
-                    Err(e) => log::warn!("render: plugin instrument '{}' is silent: {e}", plugin.name),
-                }
-            }
+        for (id, inst) in plugs {
+            let _ = cmd_tx.push(Cmd::PlugAdd(crate::dsp::suite::kstudio::instance(id, inst, block, &project, &link)));
         }
         let _ = cmd_tx.push(Cmd::Timeline(Box::new(tl)));
         let _ = cmd_tx.push(Cmd::Play { from, count_in: 0.0, rec: false, rec_loop: false });

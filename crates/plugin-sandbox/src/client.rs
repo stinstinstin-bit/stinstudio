@@ -793,6 +793,10 @@ pub struct IsolatedInstrument {
 }
 
 impl Instrument for IsolatedInstrument {
+    fn latency_samples(&self) -> usize {
+        self.rt.latency
+    }
+
     fn prepare(&mut self, _sample_rate: f32, _max_block: usize) {}
 
     fn process(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], ctx: &ProcessCtx) {

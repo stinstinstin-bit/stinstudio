@@ -303,6 +303,14 @@ pub trait Instrument: Send {
     /// Unknown ids are ignored.
     fn set_plugin_param(&mut self, _param_id: u32, _normalized: f32) {}
 
+    /// Samples by which this instrument's sound comes after its notes, as a hosted plugin
+    /// reports it (see [`Processor::latency_samples`]): everything else in the song waits for it
+    /// (`routing::latency`). Called off the audio thread, right after creation; later changes
+    /// come through `PluginFactory::latency`.
+    fn latency_samples(&self) -> usize {
+        0
+    }
+
     /// Audio in for the next [`Instrument::process`] call: `l.len()` frames, as many as that call
     /// renders, of the insert the channel listens to (Grove's Audio in on a channel). Called on
     /// the audio thread right before `process`, and only on a channel that listens to an insert.
