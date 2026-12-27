@@ -45,6 +45,7 @@
             <li><a href="midi.html">Set up &amp; record MIDI</a></li>
             <li><a href="instruments.html">Play instruments</a></li>
             <li><a href="arrangement.html">Arrange a song</a></li>
+            <li><a href="session.html">Launch clips live</a></li>
             <li><a href="audio-editing.html">Edit audio clips</a></li>
             <li><a href="audio-analysis.html">Find chords &amp; stems</a></li>
           </ul>
@@ -81,6 +82,7 @@
         <a href="#take">3. Record a take</a>
         <a href="#comp">4. Keep the best parts of several takes</a>
         <a href="#next">5. Tune and mix the vocal</a>
+        <a href="#resample">Record the app's own output (resample)</a>
       </nav>
 
       <article class="prose">
@@ -255,6 +257,24 @@
         <section>
           <h2 id="next">5. Tune and mix the vocal</h2>
           <p>Continue with <a href="vocal-production.html#open-pitch">Produce vocals</a> to fix an off-key word, tune the take to a melody, add a vocal effect chain and export the result.</p>
+        </section>
+
+        <section>
+          <h2 id="resample">Record the app's own output (resample)</h2>
+          <p><dfn>Resampling</dfn> records what Synkopa itself plays, instead of a microphone: a build-up with its effects, a <a href="session.html">Session view</a> performance, or knobs you turn by hand. No input device is needed.</p>
+          <ol>
+            <li>To record one mixer track only, select it in the Mixer.</li>
+            <li>Right-click the round <strong>Record</strong> button. Under <strong>Record audio from</strong>, choose <strong>Resample: Master</strong>, or <strong>Resample:</strong> with the name of the selected mixer track.</li>
+            <li>Turn <strong>Record</strong> on and press <kbd>Space</kbd>. Press <kbd>Space</kbd> again to stop.<span class="result">An audio clip named <strong>Resample</strong> and a number lands where any recording would, on the beat it was played at.</span></li>
+          </ol>
+          <ul>
+            <li>The sound is taken after the fader, with all effects. The metronome and Library previews are left out.</li>
+            <li>Notes you play meanwhile are part of the audio. They are not recorded as notes too.</li>
+            <li>Audio clips already on the track you record to stay silent during the recording, so they are not recorded again.</li>
+            <li>The recording plays along with the clips it was made from. Mute one or the other.</li>
+            <li>The chosen mixer track stays chosen if you select another one later. To record a microphone again, choose <strong>Audio input</strong>. Synkopa also starts with <strong>Audio input</strong>.</li>
+          </ul>
+          <p>Resampling needs the desktop app; the web version does not record audio.</p>
         </section>
       </article>
     </main>

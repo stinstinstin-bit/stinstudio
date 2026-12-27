@@ -228,6 +228,7 @@ synkopa musicxml export --out score.musicxml --pattern 3  # the pattern as a sco
 synkopa make-unique --clip 5012                           # own copy of the sample on a new track (same routing)
 synkopa export-in-place --clip 5012,5013                 # render them (with mixer effects) to one clip on a new track below
 synkopa export-in-place --from 8 --to 24                 # everything playing in beats 8..24 (clips split at the edges)
+synkopa session bounce --clip 5012                       # a Session slot as audio in the first empty slot below it
 synkopa consolidate --track 3 [--from-song-start]         # freeze track 3: one audio clip below, clips muted, instruments off
 synkopa unfreeze --track 3                                # undo a consolidate (by either track): clips back, channels unfrozen
 synkopa stems --clip 5012 [--only vocals,drums]           # extract stems: one track per stem below the clip, clip muted

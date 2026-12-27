@@ -76,8 +76,8 @@ pub mod vocal;
 pub use engine::{
     consolidate_clips, consolidated_track, decay_hold_s, pattern_project, unfreeze_ops, AppliedCleanup, AuditionMix, AuditionRequest,
     AuditionSpan, AutoSample, ChopExport, ChopImport, CleanupTarget, ClipSample, Engine, EngineError, InPlace, KitReady, MadeUnique,
-    NoPlugins, PlacedStems, PluginFactory, PreviewWave, Relink, RelinkSearch, Relinked, RenderProgress, RenderTail, SoundAudition,
-    SlotBounce, SoundFallback, SoundMode, SoundPlayed, StateDto, StemFile, StemRegion, TailReport, TransportDto, AUTO_TAIL_MAX_S,
+    NoPlugins, PlacedStems, PluginFactory, PreviewWave, Relink, RelinkSearch, Relinked, RenderProgress, RenderTail, SlotBounce,
+    SoundAudition, SoundFallback, SoundMode, SoundPlayed, StateDto, StemFile, StemRegion, TailReport, TransportDto, AUTO_TAIL_MAX_S,
     DECAY_FLOOR, DECLICK_S, IN_PLACE_MAX_TAIL_S, PREVIEW_WAVE_PAIRS, REC_INPUT, STEMS_MAX_S,
 };
 pub use rt::{Rt, SessionTrackState};

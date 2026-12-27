@@ -1082,7 +1082,7 @@ fn slot_project(mut p: Project, x: &Clip) -> Project {
     p.bpm = p.tempo_map().bpm_at(0.0);
     p.tempo_points.clear();
     p.loop_range = None;
-    p.clips = vec![Clip { muted: false, ..x.clone() }];
+    p.clips = vec![Clip { muted: false, start: 0.0, ..x.clone() }];
     p.stin.session.slots.clear();
     in_place_mix(&mut p, &HashSet::from([x.track]));
     p

@@ -928,7 +928,7 @@ client: take them from `project.nextId` and increase locally (the engine bumps
 | `transport_play` | `{fromBeat}` | – |
 | `transport_stop` | – | – |
 | `transport_silence` | – | – — the second Stop / Ctrl+H (FL's "Stop sound"): cuts voices, the built-in effects' tails and latency lines and the preview through a 3 ms ramp (`Cmd::Silence`); hosted plugins only get note-offs |
-| `transport_set` | `{metro?, countIn?, rec?, monitor?, startBeat?, recAudio?, recNotes?, recQuantize?}` | `TransportDto` |
+| `transport_set` | `{metro?, countIn?, rec?, monitor?, startBeat?, recAudio?, recNotes?, recQuantize?, recSource?}` | `TransportDto` |
 | `telemetry_subscribe` | `{channel}` (Tauri `Channel<ArrayBuffer>`) | – |
 | `watch_fx` | `{ids: number[]}` | – (effects whose windows are open; ≤ 8) |
 | `fx_catalog` | – | `{types:{[type]:{name, params:[{id,label,min,max,def,unit,log}]}}, presets:{[type]:[{name, params?, bands?, beats?}]}}` |
@@ -964,6 +964,7 @@ client: take them from `project.nextId` and increase locally (the engine bumps
 | `make_unique` | `{clipIds}` | `{sourceId, track, insertId}` — FL's "Make unique" for audio clips (one source, one track): a copy of the source entry (same file and decoded audio, name "Name #n"), a new track right below that plays where the old track does (the master unless the user routed it; no insert is claimed), the clips move there. One undo step |
 | `clip_sample` | `{clipId}` | `{sourceId, sampler, root, name, color, rendered}` — what a sampler channel playing exactly what the audio clip plays needs (`engine/clip_sampler.rs`): a plain or turntable-stretched clip keeps its source, as the sampler's region (mirrored when reversed), `norm`, pitch (`12·log2(rate)`) and fades; a pitch-keeping stretch, warp, transposition, pitch edits or fades past the sampler's 5 s render the clip's part (fades included) into a new media file (stretch rendered outside the lock; refused if the project was replaced meanwhile). The new source is folded into the next edit (`import_base`): the GUI then adds the channel through `addChannelOps` (rack group, free-insert routing) as the one undo step. The CLI's `sampler_from_clip {clipId, index?}` action does both |
 | `export_in_place` | `{clipIds, range?}` | `{sourceId, clipId, track}` or `{cancelled}` — FL's *Export in place*: the clips rendered from the start of their span (through their inserts and effects, not the master's) into a WAV with the project's media, as one audio clip on a new track right below them routed to the master; the originals are muted. Effect tails and releases are kept: the clip runs past the span until the decay stays under -90 dBFS (at most 30 s). With `range` (`[fromBeat, toBeat]`, the playlist's time selection) only that span is rendered: the selected clips overlapping it, or with none selected every clip that plays there; a clip crossing an edge is split, its inside part rendered and muted. One undo step; a silent render is an error. `export_cancel` stops it |
+| `bounce_slot` | `{clipId}` | `{sourceId, clipId, track, sceneId, revision}` or `{cancelled}` — *Bounce to audio* of a Session slot (`Engine::bounce_slot`): the slot's loop region rendered once, alone, through its inserts and effects (not the master's, no arrangement automation, at the tempo of beat 0) into an audio clip in the first empty slot below it in the column, or in a new scene. The clip is routed to the master and its samples are divided by the track's fader, which scales it again as it plays. One undo step; a silent render or a project changed meanwhile is refused; `export_cancel` stops it |
 | `consolidate_track` | `{track, fromSongStart}` | `{sourceId, clipId, track, frozen}` or `{cancelled}` — FL's *Consolidate this track* (freezing): the track's unmuted non-automation clips bounced like `export_in_place` (from the first clip, or from beat 0 with `fromSongStart`) onto a new track `"<name> (consolidated)"` right below; the clips are muted and the channels no unmuted clip plays any more get `frozen` (no notes; a plugin instrument is unloaded after its state is saved). The new track's `consolidated` records the source track, muted clips and frozen channels. One undo step; `export_cancel` stops it |
 | `unfreeze_track` | `{track}` | `{revision}` — undoes a consolidate by either track in one undo step: unmutes the recorded clips, unfreezes their channels, removes the consolidated track and its now-unused audio source |
 | `chords_model_status` | – | `{id:"chordmini", name, bytes, installed, licenseNote, licenseUrl, path}` — the chord model (`crates/chords`: URL, size, SHA-256, licence as constants) |
@@ -1186,6 +1187,17 @@ roll draws them as they are played; nothing enters the project until it lands. A
 recording runs the song (the UI switches to SONG so the lit mode says so).
 Monitoring goes through the armed track, else the track being recorded on, else
 the input is heard dry on the master.
+
+**Resample** (`TransportDto.recSource`: −1 = the input, 0 = the master, else an insert id;
+in the Record button's menu, not kept across restarts): audio takes capture the app's own
+output after that insert's fader. The transport walk only notes which frames of the block
+belong to the take (`rt::RecTap`); once the mixer has run, they are copied from the insert's
+buffers into the same record ring, with the same pass markers, so takes land and comp as any
+other. The click and previews join after that point. The signal never passed the device, so
+neither the reported round trip nor the measured one applies: `skip` is the latency of that
+output alone (`graph::output_latency`). To keep a take out of itself, the timeline is built
+with the destination track's audio and comp clips muted while the resample runs
+(`RecBuf::hushes`). Notes played meanwhile are in the audio and are not recorded as notes.
 
 ## MIDI learn
 
