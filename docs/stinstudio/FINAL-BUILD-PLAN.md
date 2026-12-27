@@ -80,6 +80,37 @@ The app itself
 - [ ] No Synkopa links or name, apart from the legal line
 - [ ] Old songs open and sound the same
 
+## Already in the app: do not build again
+
+Seen in a quick search on 2026-12-26, not re-tested; stage 6 uses each once. Autosave and recovery after a crash, MP3/FLAC/WAV
+and stem export, MIDI export, project ZIP, vocal/stem separation, tempo, key and chord detection, tap tempo, sidechain,
+glide, freeze, count-in, mastering and loudness targets, missing-file relinking, markers, a lyrics notebook.
+
+## No duplicates (Austin's rule)
+
+One of each thing unless a second is specifically needed. Extend what exists instead of adding a twin.
+
+- [ ] Plugins: list what overlaps (several EQs, compressors, reverbs and limiters; Cardinal ships in three forms). Per job, one
+      clear default in the main list; keep another only for a reason written in the table. Removing any needs Austin's yes,
+      and songs that use it must still open.
+- [ ] Presets, menu entries and tools: merge ones that do the same job. One preset browser, one way to record vocals.
+- [ ] The stages say how, the must-haves say what: do each piece of work once and tick both.
+
+## Gaps found on 2026-12-26
+
+- [ ] **Opening it on someone else's Mac.** Check how the app is signed. Without Apple's paid developer signing (99 USD a year)
+      a downloaded copy is blocked until the person allows it in System Settings. Austin decides; until then, ship clear
+      steps. Also state which Macs it runs on (macOS 13.4 or later; check Intel).
+- [ ] **Sounds to start with.** Check there are enough good 808s, kicks, snares, hats and melodic sounds for the rap styles
+      above, all free to use in released songs, with the licence noted. Fill only real holes.
+- [ ] **808s that slide.** Check it is easy from the grid: overlap or mark a note and the 808 slides, cut by the next one.
+- [ ] **Compare with a released song.** Load a reference track, switch to it at equal loudness; it is never exported.
+      The search found nothing like it.
+- [ ] **First five minutes.** A new user gets to a beat or a vocal without reading anything; one skippable hint per step.
+- [ ] **Recording never loses a take.** Mic unplugged, disk full or app closed mid-take: what was recorded is kept.
+- [ ] **A full song stays smooth.** About 40 tracks with vocals and plugins on this Mac: no crackles, timeline stays fluid.
+- [ ] **A broken plugin does not take the song down.** Check what happens when one crashes; the song must be safe.
+
 ## Stage 1: the freeze (first, it can stop the app)
 
 - [ ] `crates/engine/src/chanfunc.rs` `Live::run`: the arpeggio step no longer repeats forever. The test
