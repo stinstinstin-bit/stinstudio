@@ -469,6 +469,7 @@ fn a_controller_setup_takes_its_messages_after_learned_transport_buttons() {
     r.fake.send(&[0x90, 99, 100]);
     r.fake.send(&[0x90, 60, 100]);
     assert_eq!(*r.msgs.lock(), [MidiMsg::NoteOn { ch: 0, key: 60, vel: 100 }], "the setup's key never sounds");
+    r.fake.send(&[0x90, 99, 0]);
     // a transport button learned on the same key still wins
     r.input.set_transport_config(transport::Config {
         input: None,

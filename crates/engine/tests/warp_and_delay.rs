@@ -92,7 +92,7 @@ fn warp_reports_its_latency() {
 fn keyed_warp(e: &Engine, notes: Vec<Note>) {
     let mut p = e.project();
     let keys = p.tracks[4].insert;
-    p.inserts.iter_mut().find(|m| m.id == keys).unwrap().mute = true;
+    p.inserts.iter_mut().find(|m| m.id == keys).unwrap().muted = true;
     let chan =
         Channel { insert: Some(keys), ..Channel::new(500, "Keys", "#4ea8c9", ChannelSrc::Resonator { resonator: Default::default() }) };
     let mut pat = p.patterns[0].clone();
@@ -126,7 +126,8 @@ fn notes_of_the_key_insert_hold_a_warp_slot_from_a_pattern_and_live() {
     let x = e.render_stem(p.tracks[2].insert, 0.0, 4.0, 0.0, SR, &std::sync::atomic::AtomicBool::new(false)).unwrap();
     let part = |a: f64, b: f64| rms(&x[2 * at(a)..2 * at(b)]);
     assert!(part(0.2, 0.9) > 0.05, "slot 1 before the note");
-    assert!(part(1.1, 1.9) < 1e-4, "the note holds the silent slot ({})", part(1.1, 1.9));
+    // past the volume's own release, which fades the slot change in and out
+    assert!(part(1.4, 1.9) < 1e-4, "the note holds the silent slot ({})", part(1.4, 1.9));
     assert!(part(2.1, 3.0) > 0.05, "back when it ends");
 
     // the same key from the MIDI keyboard
@@ -135,7 +136,8 @@ fn notes_of_the_key_insert_hold_a_warp_slot_from_a_pattern_and_live() {
     e.midi_configure(Some(500), true);
     e.midi_event(midi::MidiMsg::NoteOn { ch: 0, key: 54, vel: 100 });
     let _ = run(&mut rt, BLOCK * 8);
-    assert!(rms(&run(&mut rt, SR as usize / 4)) < 1e-4, "held");
+    let held: Vec<f32> = (0..5).map(|_| rms(&run(&mut rt, SR as usize / 20))).collect();
+    assert!(held[4] < 1e-4, "held {held:?}");
     e.midi_event(midi::MidiMsg::NoteOff { ch: 0, key: 54 });
     let _ = run(&mut rt, BLOCK * 8);
     assert!(rms(&run(&mut rt, SR as usize / 4)) > 0.05, "let go");
