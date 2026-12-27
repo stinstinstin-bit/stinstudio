@@ -6,6 +6,12 @@ shown in the app after an update and is published as the release notes (see
 
 ## Unreleased
 
+### Added
+
+- **See where sounds clash, and fix it.** Find clashes listens to the song and marks each place on the Playlist where two sounds cover each other, with one plain line on each mark. Fix, or Fix all, then listens again: a mark goes only when the clash is really gone. One undo takes it all back.
+- **A guide with the next step.** One line over the Playlist offers the next useful thing for your song and does it, or shows you the button. Skip a step, or hide the guide; Settings brings it back. It works without internet.
+- **Auto mix you can judge.** It is one undo now, with an Amount knob, a list of what changed and why, and a Before / After that plays both at the same loudness.
+
 ## 0.9.61 — 2026-12-26
 
 ### Added

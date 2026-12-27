@@ -416,6 +416,17 @@ During strong key activity (within 6 dB of its recent peak in the band), residua
 reported if both tracks are audible and the masker is less than 3 dB below the key. The review
 menu opens the existing effect; `unmask` refuses duplicate or reverse ducking.
 
+**Clash markers, guide, auto mix result** (UI only): `ui/src/state/clashes.ts` runs the `masking` action
+(`scan`, `from`, `to`) over each stretch of the song (`lib/clashes.ts`: markers, else 8 bars; at least 10 s,
+or the detector would hear nothing), one marker per pair and place. A fix is the assistant's EQ, committed
+with every other one as one batch; the same stretches are then listened to again and a pair still heard is
+undone and put again deeper (−6, −9, −12 dB), so it stays one undo step. A marker goes only when that listen
+no longer reports the pair, and an edit made meanwhile stops the check rather than being undone.
+`state/autoMix.ts` folds auto mix's steps into one batch (`lib/autoMix.ts` `mixOps`), which the Amount knob
+scales. `state/compare.ts` is Before / After for both: undo / redo, with the louder side turned down by the
+program volume (never saved) from the loudness `compass_analyze` reports. `state/guideNext.ts` picks the
+guide's one line from the project.
+
 PAT mode (L) loops the current pattern and follows
 it when it changes. The loop plays the pattern itself, not its place in the song: a channel
 goes into its own insert, or the master when it has none, never through the insert of the

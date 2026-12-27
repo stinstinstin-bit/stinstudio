@@ -1208,7 +1208,8 @@ function MixHead() {
         onPointerDown={e => e.stopPropagation()} onClick={() => void autoMix()}>
         {tr(autoMixBusy() ? 'c.am.busy' : 'c.am.btn')}
       </button>
-      <AutoMixResult />
+      {/* the Playlist's guide line has the result; here only while that is covered */}
+      <Show when={U.mixView || U.sessionView}><AutoMixResult /></Show>
       {/* the song's Style macros (Styles): one chip each, drag to move every part they map */}
       <StyleMacroChips />
       {/* channels picked in the Channel rack can be sent to the selected insert from here (Ctrl+L); nothing picked, nothing shown */}

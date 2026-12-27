@@ -22,7 +22,7 @@ export function ClashStrip(props: { top: number }) {
         title={`${clashText(x().c.c)} · ${clashBars(x().c)}\n${t('c.cl.click')}`}
         onPointerDown={e => e.stopPropagation()} onClick={e => openClashMenu(e.clientX, e.clientY, [x().c])}
         onContextMenu={e => { e.preventDefault(); openClashMenu(e.clientX, e.clientY, [x().c]); }}>
-        <span>{clashText(x().c.c)}</span>
+        <span style={{ left: U.headW + 8 + 'px' }}>{clashText(x().c.c)}</span>
       </button>
     )}</For>
   );
