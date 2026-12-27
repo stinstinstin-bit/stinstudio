@@ -863,6 +863,20 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 v.samples = old.samples.clone();
                 v.user_groove = old.user_groove.clone();
             }
+            // a kit plays the channel's own notes: its built-in groove runs only where the user has
+            // the sequencer on, so a new kit never adds a beat the pattern does not show
+            let seq = pstudio::table()[crate::dsp::suite::pulse::params::GLOBAL + crate::dsp::suite::pulse::params::g::SEQ].id;
+            match synth.pulse.as_ref().map(|old| old.params.get(seq)) {
+                Some(None) => {
+                    v.params.remove(seq);
+                }
+                Some(Some(on)) => {
+                    v.params.insert(seq.to_owned(), *on);
+                }
+                None => {
+                    v.params.insert(seq.to_owned(), 0.0);
+                }
+            }
             synth.pulse = (preset.is_some() || style.is_some()).then_some(v);
             // Pulse coming on or off moves the channel between the synth and instrument paths
             if was != synth.pulse.is_some() {

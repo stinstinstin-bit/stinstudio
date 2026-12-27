@@ -350,8 +350,11 @@ export function applyOp(p: Project, op: Op): void {
       // ops.rs PulseKit: the engine builds the kit's values; the mock keeps the choice alone
       const ch = (p.channels ?? []).find(c => c.id === op.chanId);
       if (!ch || ch.kind !== 'synth') throw new OpError(`channel ${op.chanId} is not a Synth channel`);
-      if (op.preset != null) ch.synth = { ...ch.synth, pulse: { params: {}, preset: op.preset } };
-      else if (op.style != null) ch.synth = { ...ch.synth, pulse: { params: {}, style: op.style, ...(op.kitSeed ? { kitSeed: op.kitSeed } : {}), ...(op.grooveSeed ? { grooveSeed: op.grooveSeed } : {}) } };
+      // a new kit starts with its own sequencer off; a kit that is on keeps the switch as it is
+      const was = ch.synth.pulse?.params.seq;
+      const params: Record<string, number> = !ch.synth.pulse ? { seq: 0 } : was == null ? {} : { seq: was };
+      if (op.preset != null) ch.synth = { ...ch.synth, pulse: { params, preset: op.preset } };
+      else if (op.style != null) ch.synth = { ...ch.synth, pulse: { params, style: op.style, ...(op.kitSeed ? { kitSeed: op.kitSeed } : {}), ...(op.grooveSeed ? { grooveSeed: op.grooveSeed } : {}) } };
       else { const s = { ...ch.synth }; delete s.pulse; ch.synth = s; }
       return;
     }

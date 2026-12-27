@@ -275,6 +275,7 @@ function apply(def: ThemeDef) {
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.dataset.theme = def.light ? 'light' : 'dark';
+    root.dataset.look = def.id; // the soft look draws every device as one flat grey panel (styles.css)
     for (const k of cssSet) root.style.removeProperty(k);
     cssSet = [];
     if (def.id !== 'dark' && def.id !== 'light') {

@@ -241,8 +241,10 @@ fn the_kit_op_loads_styles_presets_seeds_and_takes_pulse_off() {
     assert!(rms(&render(&e)) < 1e-4, "a Synth channel without notes is silent");
     let afro = genres::style_index("Afro house").unwrap() as u32;
     e.apply(&[Op::PulseKit { chan_id: CH, preset: None, style: Some(afro), kit_seed: 0, groove_seed: 0 }], false, None).unwrap();
-    assert_eq!(pulse_of(&e), style("Afro house"));
-    assert!(rms(&render(&e)) > 1e-3, "one click: Afro house plays");
+    let mut want = style("Afro house");
+    want.params.insert(pstudio::table()[GLOBAL + g::SEQ].id.to_string(), 0.0); // a new kit waits for notes
+    assert_eq!(pulse_of(&e), want);
+    assert!(rms(&render(&e)) < 1e-4, "the kit plays no beat of its own");
     e.apply(&[Op::PulseKit { chan_id: CH, preset: None, style: Some(afro), kit_seed: 9, groove_seed: 3 }], false, None).unwrap();
     assert_eq!((pulse_of(&e).kit_seed, pulse_of(&e).groove_seed), (9, 3));
     e.apply(&[Op::PulseKit { chan_id: CH, preset: Some(0), style: None, kit_seed: 0, groove_seed: 0 }], false, None).unwrap();
@@ -251,4 +253,27 @@ fn the_kit_op_loads_styles_presets_seeds_and_takes_pulse_off() {
     assert!(pstudio::full(e.project().channel(CH).unwrap()).is_none());
     assert!(rms(&render(&e)) < 1e-4, "Pulse off: the synth again");
     assert!(e.apply(&[Op::PulseKit { chan_id: CH, preset: None, style: Some(999), kit_seed: 0, groove_seed: 0 }], false, None).is_err());
+}
+
+/// A kit put on a channel plays only the channel's notes: its built-in groove waits for the
+/// Sequencer switch, and a later kit keeps the switch as the user left it.
+#[test]
+fn a_new_kit_does_not_play_a_beat_of_its_own() {
+    let seq = pstudio::table()[GLOBAL + g::SEQ].id;
+    let mut p = Project::demo();
+    let id = p.channels.iter().find(|c| matches!(c.src, ChannelSrc::Synth { .. })).expect("the demo has a synth").id;
+    let kit = |preset| Op::PulseKit { chan_id: id, preset: Some(preset), style: None, kit_seed: 0, groove_seed: 0 };
+    let at = |p: &Project| pstudio::full(p.channel(id).unwrap()).unwrap().params.get(seq).copied();
+    ops::apply(&mut p, &kit(0)).unwrap();
+    assert_eq!(at(&p), Some(0.0), "a new kit is silent until it gets notes");
+    ops::apply(&mut p, &kit(1)).unwrap();
+    assert_eq!(at(&p), Some(0.0), "the next kit too");
+    // the switch turned on (the default, so not stored), as in songs saved before
+    for c in p.channels.iter_mut().filter(|c| c.id == id) {
+        if let ChannelSrc::Synth { synth } = &mut c.src {
+            synth.pulse.as_mut().unwrap().params.remove(seq);
+        }
+    }
+    ops::apply(&mut p, &kit(2)).unwrap();
+    assert_eq!(at(&p), None, "a running sequencer keeps running through a kit change");
 }

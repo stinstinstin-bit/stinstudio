@@ -301,6 +301,13 @@ fn every_factory_style_applies_and_renders_finite_in_key_and_in_tempo() {
         }
         assert!(notes > 0, "{name}: Keystone plays");
         assert!(in_key as f32 >= notes as f32 * 0.9, "{name}: {in_key} of {notes} notes in key");
+        // the drums are notes on the grid, not a beat hidden in the kit
+        for c in p.channels.iter().filter(|c| pstudio::full(c).is_some()) {
+            assert_eq!(pstudio::full(c).unwrap().params.get("seq"), Some(&0.0), "{name}: {} plays its notes", c.name);
+            let pat =
+                p.patterns.iter().find(|x| x.notes.iter().any(|n| n.ch == c.id)).unwrap_or_else(|| panic!("{name}: {} has notes", c.name));
+            assert!(p.clips.iter().any(|x| x.kind == ClipKind::Pat && x.source == pat.id), "{name}: and a clip plays them");
+        }
         let e = Engine::new(p, Arc::new(NoPlugins));
         let a = e.render(0.0, 16.0, 0.5, SR).unwrap();
         assert!(a.iter().all(|x| x.is_finite()), "{name}: finite");

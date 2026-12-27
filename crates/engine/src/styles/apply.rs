@@ -19,7 +19,7 @@ use super::{
 };
 use crate::catalog::ParamDef;
 use crate::dsp::suite::{cstudio, gstudio, kstudio, pstudio, studio, vstudio};
-use crate::model::{Channel, ChannelSrc, Fx, FxKind, Id, Insert, KeystoneState, LoopRange, Project};
+use crate::model::{Channel, ChannelSrc, Clip, ClipKind, Fx, FxKind, Id, Insert, KeystoneState, LoopRange, Project};
 use crate::ops::Op;
 
 /// Which channel (or insert) plays a Style part.
@@ -338,7 +338,8 @@ impl Work<'_> {
                 None => Some(inst.src.clone()),
             };
             if let Some(c) = self.chan_mut(chan) {
-                if let Some(src) = src {
+                if let Some(mut src) = src {
+                    keep_sequencer(&c.src, &mut src);
                     c.src = src;
                     c.root = inst.root;
                 }
@@ -725,6 +726,88 @@ fn add_channel(k: &mut Work, part: &Part, next_insert: &mut usize) -> Id {
     id
 }
 
+/// Pulse's own sequencer switch.
+fn seq_id() -> &'static str {
+    use crate::dsp::suite::pulse::params::{g, GLOBAL};
+    pstudio::table()[GLOBAL + g::SEQ].id
+}
+
+/// A drum part going onto a channel leaves the channel's sequencer switch as it was, off where it
+/// had no Pulse: the kit plays the channel's notes and brings no beat the patterns do not show.
+fn keep_sequencer(old: &ChannelSrc, new: &mut ChannelSrc) {
+    let pulse = |s: &ChannelSrc| match s {
+        ChannelSrc::Synth { synth } => synth.pulse.as_ref().map(|v| v.params.get(seq_id()).copied()),
+        _ => None,
+    };
+    let was = pulse(old).unwrap_or(Some(0.0));
+    if let ChannelSrc::Synth { synth } = new {
+        if let Some(v) = synth.pulse.as_mut() {
+            match was {
+                Some(x) => v.params.insert(seq_id().to_owned(), x),
+                None => v.params.remove(seq_id()),
+            };
+        }
+    }
+}
+
+/// A plain pattern clip at the start of the song.
+fn pattern_clip(id: Id, track: u32, len: f64, pat: Id) -> Clip {
+    let start = 0.0;
+    Clip {
+        id,
+        track,
+        start,
+        len,
+        offset: 0.0,
+        kind: ClipKind::Pat,
+        source: pat,
+        muted: false,
+        gain: 0.0,
+        fade_in: 0.0,
+        fade_out: 0.0,
+        pan: 0.0,
+        norm: false,
+        rev: false,
+        tune: None,
+        stretch: 1.0,
+        resample: false,
+        stretch_mode: Default::default(),
+        stretch_amount: crate::model::STRETCH_AMOUNT,
+        follow_tempo: false,
+        pitch: 0.0,
+        insert: None,
+        root: crate::model::CLIP_ROOT,
+        warp: Vec::new(),
+        polarity: false,
+        swap_stereo: false,
+        group: None,
+    }
+}
+
+/// Writes the beat of every drum kit that would play its own as notes: a pattern of the kit's
+/// groove on the kit's track, for as long as the song is laid out. The beat is then on the grid
+/// like any other, and the kit's sequencer goes off.
+fn beats_as_patterns(p: &mut Project) -> Result<(), String> {
+    let bar = p.sig_map().bar_beats_at(0.0);
+    let end = p.markers.iter().map(|m| m.at + 8.0 * bar).fold(8.0 * bar, f64::max);
+    let kits: Vec<(usize, Id)> = p
+        .channels
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| pstudio::full(c).is_some_and(|v| v.params.get(seq_id()).copied().unwrap_or(1.0) >= 0.5))
+        .map(|(i, c)| (i, c.id))
+        .collect();
+    for (track, chan_id) in kits {
+        let pattern_id = p.alloc_id();
+        if crate::ops::apply(p, &Op::PulseGroove { chan_id, pattern_id, var: 0, bars: 2 }).is_err() {
+            continue; // a kit without a groove of its own has no beat to write
+        }
+        let clip = pattern_clip(p.alloc_id(), track as u32, end, pattern_id);
+        crate::ops::apply(p, &Op::PutClips { clips: vec![clip] }).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// The song settings: tempo (kept within the Style's range unless `exact`), key and scale.
 fn put_song(w: &mut Project, style: &Style, exact: bool) {
     if let Some(s) = &style.song {
@@ -821,6 +904,7 @@ pub fn new_song(style: &Style, finder: &dyn SoundFinder) -> Result<(Project, Rep
         let ops = crate::dsp::suite::compass::marker_ops(&out, &laid, true);
         crate::ops::apply_all(&mut out, &ops).map_err(|e| e.to_string())?;
     }
+    beats_as_patterns(&mut out)?;
     Ok((out, k.report))
 }
 
