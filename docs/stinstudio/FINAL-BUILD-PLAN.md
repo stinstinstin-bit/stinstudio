@@ -8,6 +8,12 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 - Work in a fresh chat that reads this file, not in the long old one.
 - Check usage at the start and after every stage. At 80% of the 5-hour limit finish the step in hand, commit, tick it
   here and stop. Never start a stage above 70%.
+- Pacing (Austin's choice): start a sitting only after the 5-hour limit has fully reset. One sitting does one numbered step
+  of the order below, or a clean part of a big one. Then stop, even with usage left over, unless Austin says to go on.
+- Watch the weekly limit too: note both numbers in the log below at the start and end, and spread the rest of the work over
+  the days left. If the week passes 80%, stop until it resets and tell Austin the date.
+- End each sitting with: work committed, items ticked, a log line, and one plain message saying what is done, what is next
+  and when the limit resets. Nothing restarts by itself unless Austin asks for it.
 - One commit per ticked step, so a stop loses nothing.
 - Before building anything, spend one search on what already exists; fill gaps only.
 - While working run only the tests of the files touched. The full run (`full.sh` steps: clippy, fmt, all Rust tests, doc
@@ -254,3 +260,9 @@ One of each thing unless a second is specifically needed. Extend what exists ins
 - [ ] Collect everything they find, fix it together, build once more only if something needed fixing.
 - [ ] Clean up: preview server, `My Builds/.claude/launch.json`, `My Builds/StinStudio-0.9.60-backup.app`.
 - [ ] Ask Austin before publishing. The source must be published with the app.
+
+## Log
+
+| Date | Step | Done | 5-hour limit | Week | Next |
+|---|---|---|---|---|---|
+| 2026-12-26 | Plan | Plan written; freeze fix started, its test still fails; notes-on-grid look written, not seen on screen | 91% before planning | 27% | Step 1, freeze |
