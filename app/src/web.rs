@@ -774,7 +774,7 @@ fn check_zip(path: &Path) -> R<()> {
 }
 
 fn open(ss: &Session, a: &Value) -> R<Value> {
-    let name = s(a, "name").unwrap_or("song.synkopa");
+    let name = s(a, "name").unwrap_or("song.stinstudio");
     let file = ss.store(name, &upload(a)?)?;
     let project = if file.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
         check_zip(&file)?;
@@ -788,7 +788,7 @@ fn open(ss: &Session, a: &Value) -> R<Value> {
     Ok(json!({ "state": e.state(), "warnings": warnings }))
 }
 
-/// `[kind u8][file]`: kind 0 = a `.synkopa` (every sound is from the library), 1 = a project
+/// `[kind u8][file]`: kind 0 = a `.stinstudio` (every sound is from the library), 1 = a project
 /// ZIP that carries the visitor's own audio with it.
 fn save(ss: &Session) -> R<Reply> {
     let e = ss.host.engine();
@@ -799,7 +799,7 @@ fn save(ss: &Session) -> R<Reply> {
         e.export_project_zip(&p, None).map_err(es)?;
         (1u8, p)
     } else {
-        let p = dir.path().join("Song.synkopa");
+        let p = dir.path().join("Song.stinstudio");
         e.save(&p).map_err(es)?;
         (0u8, p)
     };

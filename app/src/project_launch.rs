@@ -6,8 +6,8 @@ use std::path::{Component, Path, PathBuf};
 /// the UI compares it with the open project's path to avoid reopening it.
 pub fn project_path(arg: &str, cwd: Option<&Path>) -> Option<String> {
     let path = Path::new(arg);
-    if arg.starts_with('-') || !path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("synkopa") || ext.eq_ignore_ascii_case("wave"))
-    {
+    let song = |ext: &std::ffi::OsStr| wave_engine::PROJECT_EXTENSIONS.iter().any(|e| ext.eq_ignore_ascii_case(e));
+    if arg.starts_with('-') || !path.extension().is_some_and(song) {
         return None;
     }
     let absolute = if path.is_absolute() { path.to_path_buf() } else { cwd?.join(path) };
@@ -82,10 +82,11 @@ mod tests {
     #[test]
     fn opens_projects_saved_before_and_after_the_rename() {
         let cwd = std::env::temp_dir();
-        for name in ["Song.synkopa", "Song.SYNKOPA", "Song.wave"] {
+        for name in ["Song.stinstudio", "Song.StinStudio", "Song.synkopa", "Song.SYNKOPA", "Song.wave"] {
             assert_eq!(project_path(name, Some(&cwd)).as_deref(), cwd.join(name).to_str(), "{name}");
         }
         assert_eq!(project_path("Song.synkopa.bak", Some(&cwd)), None);
+        assert_eq!(project_path("Song.stinstudio.bak", Some(&cwd)), None);
     }
 
     #[test]

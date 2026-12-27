@@ -85,7 +85,7 @@ fn markers_survive_save_open_and_the_zip_copy() {
     let zip_path = dir.join("song.zip");
     e.export_project_zip(&zip_path, None).unwrap();
     let mut zip = zip::ZipArchive::new(std::fs::File::open(&zip_path).unwrap()).unwrap();
-    let name = (0..zip.len()).map(|i| zip.by_index(i).unwrap().name().unwrap().to_string()).find(|n| n.ends_with(".synkopa")).unwrap();
+    let name = (0..zip.len()).map(|i| zip.by_index(i).unwrap().name().unwrap().to_string()).find(|n| n.ends_with(".stinstudio")).unwrap();
     let mut text = String::new();
     zip.by_name(&name).unwrap().read_to_string(&mut text).unwrap();
     let v: serde_json::Value = serde_json::from_str(&text).unwrap();

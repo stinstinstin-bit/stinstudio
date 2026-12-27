@@ -2129,7 +2129,7 @@ pub fn safe_file_stem(name: &str) -> String {
     }
 }
 
-/// Where "save new version" writes next to `current`: `Beat.synkopa` → `Beat_2.synkopa`,
+/// Where "save new version" writes next to `current`: `Beat.stinstudio` → `Beat_2.stinstudio`,
 /// `Beat_2` → `Beat_3` (FL Studio's Ctrl+N). A name already taken is skipped, so an earlier
 /// version is never overwritten; `taken` says whether a path exists.
 pub fn next_version_path(current: &Path, taken: impl Fn(&Path) -> bool) -> PathBuf {

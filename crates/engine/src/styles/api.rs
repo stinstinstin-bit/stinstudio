@@ -266,7 +266,7 @@ fn new_song(e: &Engine, dirs: &Dirs, finder: &dyn SoundFinder, a: &Value, label:
     let s = load(dirs, a, "name")?;
     let (p, rep) = apply::new_song(&s, finder)?;
     // a fresh, unnamed song first (like New from template), then the Style as one undo step
-    let tmp = tempfile::Builder::new().suffix(".synkopa").tempfile().map_err(|er| er.to_string())?;
+    let tmp = tempfile::Builder::new().suffix(".stinstudio").tempfile().map_err(|er| er.to_string())?;
     let probe = Engine::new(apply::blank_song(), std::sync::Arc::new(crate::NoPlugins));
     probe.save_copy(tmp.path()).map_err(|er| er.to_string())?;
     e.open_draft(tmp.path(), e.revision()).map_err(|er| er.to_string())?;

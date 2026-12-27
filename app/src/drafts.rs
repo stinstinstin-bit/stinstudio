@@ -7,6 +7,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use wave_engine::Engine;
 
+/// New sketches are written as the first; `.synkopa` ones are from earlier versions.
+const DRAFT_EXTENSIONS: [&str; 2] = ["stinstudio", "synkopa"];
+
 #[derive(Serialize, Deserialize)]
 pub struct Details {
     bpm: f64,
@@ -35,7 +38,9 @@ impl Drafts {
         if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit() || b == b'-') {
             return Err("invalid draft id".into());
         }
-        Ok(self.dir.join(id).with_extension("synkopa"))
+        // a sketch kept by an earlier version stays in its own file
+        let file = |ext: &str| self.dir.join(id).with_extension(ext);
+        Ok(DRAFT_EXTENSIONS.iter().map(|ext| file(ext)).find(|p| p.is_file()).unwrap_or_else(|| file(DRAFT_EXTENSIONS[0])))
     }
 
     pub fn list(&self) -> std::io::Result<Vec<Draft>> {
@@ -54,7 +59,7 @@ impl Drafts {
         let mut rows = Vec::new();
         for entry in entries {
             let path = entry?.path();
-            if path.extension().and_then(|s| s.to_str()) != Some("synkopa") {
+            if !path.extension().and_then(|s| s.to_str()).is_some_and(|x| DRAFT_EXTENSIONS.contains(&x)) {
                 continue;
             }
             let Some(id) = path.file_stem().and_then(|s| s.to_str()).filter(|id| self.path(id).is_ok()) else { continue };
@@ -166,6 +171,26 @@ mod tests {
     use super::*;
     use std::sync::Arc;
     use wave_engine::{NoPlugins, Op, Project};
+
+    #[test]
+    fn a_sketch_kept_by_an_earlier_version_is_listed_opened_and_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let drafts = Drafts::new(dir.path().into());
+        let e = Engine::new(Project::empty(), Arc::new(NoPlugins));
+        e.apply(&[Op::SetBpm { bpm: 97.0 }], false, None).unwrap();
+        let old = dir.path().join("12-3-0.synkopa");
+        e.save_copy(&old).unwrap();
+        assert_eq!(drafts.list().unwrap().iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["12-3-0"]);
+        let again = Engine::new(Project::empty(), Arc::new(NoPlugins));
+        drafts.open(&again, "12-3-0", again.revision()).unwrap();
+        assert_eq!(again.project().bpm, 97.0);
+        drafts.remove("12-3-0").unwrap();
+        assert!(!old.exists());
+        // a new one gets the app's own ending
+        drafts.keep(&e).unwrap();
+        let row = &drafts.read_all().unwrap()[0];
+        assert!(dir.path().join(format!("{}.stinstudio", row.id)).is_file());
+    }
 
     #[test]
     fn unnamed_sketches_survive_restart_and_reopen_without_a_save_path() {
