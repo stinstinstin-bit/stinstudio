@@ -115,7 +115,7 @@ export interface UiState {
   browserSec: Record<'std' | 'kits' | 'folders', boolean | undefined>;
   ghost: { x: number; y: number; name: string; color: string } | null;
   dragOver: boolean;
-  /** The files being dragged in include a project (.synkopa / .zip): dropping opens it instead of adding audio. */
+  /** The files being dragged in include a project (.stinstudio / .synkopa / .zip): dropping opens it instead of adding audio. */
   dragProject: boolean;
   eqSel: Record<number, number>;
   fetMode: Record<number, 'gr' | 'out'>;

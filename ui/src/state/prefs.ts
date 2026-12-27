@@ -1,6 +1,7 @@
 // User preferences kept on this computer (localStorage), applied live. The theme lives in
 // ui/theme.ts; audio and MIDI devices are saved by the engine.
 import { createSignal } from '../lib/reactive';
+import type { AskService } from '../lib/askLink';
 import { parseLang, setLang, type Lang } from '../lib/i18n';
 import { getBackend } from '../api/backend';
 import * as A from './actions';
@@ -50,6 +51,8 @@ export interface Prefs {
   mixAssistant: boolean;
   /** the Ask ChatGPT button in the toolbar (F1 and Help → Ask ChatGPT work either way) */
   askButton: boolean;
+  /** The AI app "Ask AI" opened last ('' = none yet): offered first. */
+  askApp: AskService | '';
   /** the toolbar clock shows minutes:seconds:centiseconds instead of bar:beat:16th (FL: click the time display) */
   clockTime: boolean;
   /** FL's "Edit patterns in > Piano roll": double-click on a playlist pattern clip that plays
@@ -96,7 +99,7 @@ export const MIX_STRIPS: MixStrip[] = ['compact', 'normal', 'wide'];
 export const UI_SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5] as const;
 
 const KEY = 'wave.prefs';
-const DEFAULTS: Prefs = { variationModel: 'acestep-v15-turbo-Q4_K_M.gguf', variationDevice: '', lang: 'en', uiScale: 1, clipIcons: true, rollKeyHl: true, scaleLock: false, noteAudition: true, autosaveMin: 2, hints: true, cpuMeter: true, startFullscreen: false, rackLabelWidth: RACK_LABELS.initial, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, askButton: true, clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false, shortcuts: 'fl' };
+const DEFAULTS: Prefs = { variationModel: 'acestep-v15-turbo-Q4_K_M.gguf', variationDevice: '', lang: 'en', uiScale: 1, clipIcons: true, rollKeyHl: true, scaleLock: false, noteAudition: true, autosaveMin: 2, hints: true, cpuMeter: true, startFullscreen: false, rackLabelWidth: RACK_LABELS.initial, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, askButton: true, askApp: '', clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false, shortcuts: 'fl' };
 
 function load(): Prefs {
   try {

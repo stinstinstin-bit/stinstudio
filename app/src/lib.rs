@@ -2472,8 +2472,8 @@ async fn store_uninstall(app: St<'_>, id: String) -> R<plugin_store::StoreCatalo
     tauri::async_runtime::spawn_blocking(move || actions::store_uninstall(&*a, &id)).await.map_err(es)?
 }
 
-/// Plugin Store: opens a plugin's `homepage`, `source`, `donate` or `download` page (or the
-/// catalog's own `list` page) in the system browser. The link is taken from the catalog.
+/// Plugin Store: opens a plugin's `homepage`, `source`, `donate` or `download` page in the
+/// system browser. The link is taken from the catalog.
 #[tauri::command]
 async fn store_open(id: String, which: String) -> R<()> {
     let url = tauri::async_runtime::spawn_blocking(move || plugin_store::link(&id, &which)).await.map_err(es)??;

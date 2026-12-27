@@ -763,7 +763,7 @@ export interface StoreCatalog {
   /** Where the store installs plugins. */
   folder: string;
 }
-export type StoreLink = 'homepage' | 'source' | 'donate' | 'download' | 'list';
+export type StoreLink = 'homepage' | 'source' | 'donate' | 'download';
 
 /** The stems HTDemucs separates, in its order. */
 export type StemId = 'drums' | 'bass' | 'other' | 'vocals';

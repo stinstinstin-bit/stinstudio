@@ -71,6 +71,9 @@ export function t(key: TranslationKey, vars: Record<string, string | number> = {
     Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match);
 }
 
+/** Whether `text` is one of the app's own words in the current language, not something the user or a file named. */
+export const isOwnText = (text: string): boolean => Object.values<string>(dictionaries[lang()] ?? en).includes(text);
+
 export function tName(name: string): string {
   const l = lang();
   const dictionary = names[l] ?? names.en!;

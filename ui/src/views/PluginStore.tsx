@@ -214,7 +214,6 @@ export function PluginStore() {
             </Show>
             <div class="pstore-foot">
               <span class="ell mono sel-text" title={STORE.cat?.folder}>{STORE.cat?.folder ? t('d.store.folder', { dir: STORE.cat.folder }) : ''}</span>
-              <button class="fxp-link" onClick={() => openStoreLink('', 'list')}>{t('d.store.about')} ↗</button>
             </div>
           </div>
         </div>

@@ -4,8 +4,6 @@ import { createSignal, onCleanup } from '../lib/reactive';
 import { dateLocale, lang, t } from '../lib/i18n';
 import { parseNotes, type Block, type Inline } from '../lib/changelog';
 import type { Release } from '../lib/changelog';
-import { be } from '../api/backend';
-import { notify } from '../state/notice';
 import { projectNew } from '../state/actions';
 import { setU } from '../state/ui';
 import { checkUpdates, closeUpdateDialog, closeWelcome, closeWhatsNew, installUpdate, openReleasePage, openUpdateDialog, setAutoUpdate, showWhatsNew, startUpdate, upd } from '../state/updates';
@@ -204,8 +202,6 @@ function WhatsNew(p: { news: Release[]; from: string | null }) {
         </div>
         <footer class="newsfoot dlgfoot">
           <ReleaseLink version={active() || (p.news[0]?.version ?? null)} />
-          <button class="smallbtn" title={t('d.news.discord.tip')}
-            onClick={() => void be().openDiscord().catch(e => notify(t('a.mn.discordFailed', { error: String(e) })))}>{t('d.news.discord')}</button>
           <Show when={lang() !== 'en'}><span class="newsen">{t('d.news.enonly')}</span></Show>
           <div style={{ flex: 1 }} />
           <button class="smallbtn primary" data-autofocus onClick={() => void closeWhatsNew()}>{t('d.news.ok')}</button>

@@ -93,7 +93,7 @@ function SettingsDialog() {
               <span>{t(x.label)}</span>
             </button>
           )}</For>
-          <Show when={isWebDemo()}><p class="setwebnote">{t('d.web.title')}. {t('d.web.settingsNote')} <DownloadSynkopaLink /> · <a href="https://miskibin.github.io/synkopa/" target="_blank" rel="noopener">{t('d.web.website')}</a> · {t('d.web.sponsored')} <a href="https://www.simafri.com/en/managed-vps/" target="_blank" rel="noopener">Simafri</a> · <a href="privacy.html" target="_blank" rel="noopener">{t('d.web.privacy')}</a></p></Show>
+          <Show when={isWebDemo()}><p class="setwebnote">{t('d.web.title')}. {t('d.web.settingsNote')} <DownloadSynkopaLink /> · <a href="privacy.html" target="_blank" rel="noopener">{t('d.web.privacy')}</a></p></Show>
         </nav>
         <div class="setmain">
           <header class="setph">

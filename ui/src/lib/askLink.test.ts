@@ -1,57 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import { askPrompt, askUrl, DEEPWIKI_URL, encodeComponent, MAX_ASK_URL } from './askLink';
+import tauriConf from '../../../app/tauri.conf.json?raw';
+import { askPrompt, ASK_SITES, DOCS_URL, featureLines, REPO_URL } from './askLink';
+import { setLang, loadLang, type Lang } from './i18n';
+import { shortcuts } from './shortcutList';
 
-describe('encodeComponent', () => {
-  // the same vectors as app/src/links.rs: both sides must agree on a link's length
-  it('matches the engine', () => {
-    expect(encodeComponent('a-z_0.9~')).toBe('a-z_0.9~');
-    expect(encodeComponent('jak dodać efekt?')).toBe('jak%20doda%C4%87%20efekt%3F');
-    expect(encodeComponent('a&b=c/d#e\n')).toBe('a%26b%3Dc%2Fd%23e%0A');
-    expect(encodeComponent("(x)!*'")).toBe('%28x%29%21%2A%27');
+const VERSION = (JSON.parse(tauriConf) as { version: string }).version;
+const ctx = () => ({ version: VERSION, view: 'Playlist, Piano roll', menus: [{ menu: 'File', items: ['Save', 'Export › Audio…'] }], keys: shortcuts() });
+
+describe('featureLines', () => {
+  it('reads the app\'s own feature list, one plain line per area', () => {
+    const l = featureLines();
+    expect(l.length).toBeGreaterThanOrEqual(8);
+    expect(l.find(x => x.startsWith('Arranging: '))).toContain('warp markers');
+    expect(l.join('\n')).not.toMatch(/\]\(|\*\*|`/);
   });
-  it('decodes back to the text', () => {
-    const s = 'Czy da się przestawić efekty w mikserze? 🎛️ "x" & y';
-    expect(decodeURIComponent(encodeComponent(s))).toBe(s);
+  it('keeps whole items when an area is long', () => {
+    const long = featureLines(`| **Area** | ${'one thing; '.repeat(100)}last |`)[0];
+    expect(long.length).toBeLessThan(350);
+    expect(long.endsWith('one thing')).toBe(true);
   });
 });
 
 describe('askPrompt', () => {
-  it('names the version, the user guide, the view and the question', () => {
-    const p = askPrompt('  jak dodać kanał?  ', { version: '0.4.0', view: 'Mixer' });
-    expect(p).toContain('StinStudio 0.4.0');
-    expect(p).toContain('https://miskibin.github.io/synkopa/docs/');
-    expect(p).toContain('Read the official user guide and relevant linked pages before answering.');
-    expect(p).toContain('rather than guessing');
-    expect(p).not.toContain('Check its source code');
-    expect(p).toContain('Open in StinStudio right now: Mixer.');
-    expect(p.endsWith('Question: jak dodać kanał?')).toBe(true);
+  it('names this version, what is open, the lists and the question last', () => {
+    const p = askPrompt('  jak dodać kanał?  ', ctx());
+    expect(p).toContain(`StinStudio ${VERSION}`);
+    expect(p).toContain('Open on my screen now: Playlist, Piano roll.');
+    expect(p).toContain('- File: Save, Export › Audio…');
+    expect(p).toContain(': F9');
+    expect(p.endsWith('MY QUESTION: jak dodać kanał?')).toBe(true);
   });
+
+  it.each(['en', 'pl', 'de', 'ru'] as Lang[])('%s: never names Synkopa, its links or an old version, and fits in Claude\'s link', async lang => {
+    await loadLang(lang); setLang(lang);
+    try {
+      const p = askPrompt('how?', ctx());
+      expect(p).not.toMatch(/synkopa|miskibin|discord|deepwiki/i);
+      // the version is the one being shipped, and no other version is mentioned
+      expect(p.match(/StinStudio \d[\d.]*\d/g)).toEqual([`StinStudio ${VERSION}`]);
+      expect([...new Set(p.match(/\b\d+\.\d+\.\d+\b/g))]).toEqual([VERSION]);
+      // the real one also lists the menus (about 3,000 characters)
+      expect(p.length).toBeLessThan(10_000);
+    } finally { setLang('en'); }
+  });
+
   it('leaves out what it does not know', () => {
-    const p = askPrompt('x', { version: null, view: null });
+    const p = askPrompt('x', { version: null, view: null, menus: [], keys: [] });
     expect(p).toContain('I use StinStudio, ');
-    expect(p).not.toContain('right now');
+    expect(p).not.toMatch(/on my screen|MENUS|KEYS/);
   });
 });
 
-describe('askUrl', () => {
-  it('puts the prompt in a ChatGPT link', () => {
-    expect(askUrl('chatgpt', 'how?')).toBe('https://chatgpt.com/?q=how%3F');
-  });
-  it('gives up on a prompt past the link limit', () => {
-    const base = 'https://chatgpt.com/?q='.length;
-    expect(askUrl('chatgpt', 'a'.repeat(MAX_ASK_URL - base))!.length).toBe(MAX_ASK_URL);
-    expect(askUrl('chatgpt', 'a'.repeat(MAX_ASK_URL - base + 1))).toBeNull();
-    expect(askUrl('chatgpt', 'ą'.repeat(400))).toBeNull(); // 2400 characters encoded
-  });
-  it('a real question with the full prompt fits', () => {
-    const p = askPrompt('Czy da się przestawić kolejność efektów w mikserze i jak to zrobić myszką albo klawiaturą?', { version: '0.4.0', view: 'Mixer' });
-    expect(askUrl('chatgpt', p)).not.toBeNull();
-  });
-  it('no prompt opens a new ChatGPT chat', () => {
-    expect(askUrl('chatgpt', null)).toBe('https://chatgpt.com/');
-    expect(askUrl('chatgpt', '  ')).toBe('https://chatgpt.com/');
-  });
-  it('DeepWiki always opens the repository', () => {
-    expect(askUrl('deepwiki', 'x'.repeat(5000))).toBe(DEEPWIKI_URL);
-  });
+it('links go to StinStudio\'s own page and the two AI sites only', () => {
+  expect(REPO_URL).toBe('https://github.com/stinstinstin-bit/stinstudio');
+  expect(DOCS_URL.startsWith(REPO_URL)).toBe(true);
+  expect(ASK_SITES).toEqual({ claude: 'https://claude.ai/new', chatgpt: 'https://chatgpt.com/' });
 });

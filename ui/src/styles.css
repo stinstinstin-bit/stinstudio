@@ -2278,6 +2278,10 @@ select option { background: var(--bg4); color: var(--fg); }
 .askbtn:hover { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--fg-hi); }
 .askbtn:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .askbtn.askslot { visibility: hidden; pointer-events: none; }
+.askdlg { width: min(620px, calc(100vw - 32px)); }
+.askfield { display: flex; flex-direction: column; gap: 5px; margin: 10px 0 0; color: var(--fg3); }
+.askfield textarea { width: 100%; height: auto; box-sizing: border-box; padding: 7px 9px; resize: vertical; line-height: 1.45; }
+.askfield .askwhole { color: var(--fg3); font-size: 11px; }
 
 /* an effect (or a whole chain) dragged over a mixer strip: where it lands */
 .strip[data-fx-drop] { outline: 2px solid var(--blue); outline-offset: -2px; background: color-mix(in srgb, var(--blue) 10%, transparent); }

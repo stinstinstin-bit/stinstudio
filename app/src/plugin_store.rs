@@ -30,8 +30,6 @@ use sha2::{Digest, Sha256};
 
 /// The catalog the store reads.
 pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/miskibin/awesome-free-vst/main/catalog.json";
-/// The catalog's own page (the store's "About this list" link).
-pub const LIST_URL: &str = "https://miskibin.github.io/awesome-free-vst/";
 /// How long a downloaded catalog is used before it is fetched again.
 const FRESH: Duration = Duration::from_secs(24 * 3600);
 const MAX_CATALOG: u64 = 8 << 20;
@@ -373,9 +371,6 @@ pub fn catalog(refresh: bool) -> Result<StoreCatalog, String> {
 /// The developer's site, the source code, the donation page or the download page of a plugin:
 /// the link comes from the catalog, never from the UI, and only `https://` links are opened.
 pub fn link(id: &str, which: &str) -> Result<String, String> {
-    if which == "list" {
-        return Ok(LIST_URL.to_string());
-    }
     let (raw, _, _) = raw_catalog(false)?;
     let p = raw.iter().find(|p| p.id == id).ok_or_else(|| format!("{id} is not in the plugin catalog"))?;
     let url = match which {
