@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AudioStatus } from '../api/types';
 import { MockBackend } from '../api/mock';
-import { audioNotice, audioStatus, audioToast, defaultAudioConfig, dismissAudioToast, watchAudio } from './audioWatch';
+import { audioNotice, audioStatus, audioToast, bluetoothOutput, defaultAudioConfig, dismissAudioToast, watchAudio } from './audioWatch';
 
 beforeAll(() => { (globalThis as { window?: unknown }).window ??= {}; });
 
@@ -152,5 +152,17 @@ describe('Audio settings from a notice', () => {
     expect(takeAudioTabRequest()).toBe(true);
     expect(audioTabRequested()).toBe(false);
     expect(takeAudioTabRequest()).toBe(false);
+  });
+});
+
+describe('Bluetooth output', () => {
+  const on = (actualOutput: string, more: Partial<AudioStatus> = {}) => bluetoothOutput({ ...base, output: null, actualOutput, ...more } as AudioStatus);
+  it('knows common Bluetooth headphones by the name of the device that plays', () => {
+    for (const n of ["Sam's AirPods Pro", 'AirPods Max', 'Beats Studio Pro', 'WH-1000XM5', 'Galaxy Buds2 Pro', 'Bose QuietComfort 45']) expect(on(n), n).toBe(n);
+  });
+  it('says nothing about wired ones, speakers, or an output that is not open', () => {
+    for (const n of ['External Headphones', 'MacBook Pro Speakers', 'Scarlett 2i2 USB', 'Beats Mixer', '']) expect(on(n), n).toBeNull();
+    expect(on('AirPods', { running: false })).toBeNull();
+    expect(bluetoothOutput(null)).toBeNull();
   });
 });

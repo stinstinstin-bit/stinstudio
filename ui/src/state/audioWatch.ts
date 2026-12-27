@@ -80,6 +80,28 @@ export function noAudioReason(s: AudioStatus | null): string | null {
   return s.error ?? s.unavailableOutput ?? null;
 }
 
+/** Names of headphones and speakers that play over Bluetooth. The engine reports a device's name, not how it is
+ *  connected, so one with a name of its owner's making is missed. */
+const BLUETOOTH = /airpods|bluetooth|\bbeats (studio|solo|fit|flex|x\b)|powerbeats|\bbuds\d*\b|\bW[HF]-\d|quietcomfort|\bBT\b/i;
+/** The output's name when it looks like Bluetooth (heard too late to rap along to), else null. */
+export function bluetoothOutput(s: AudioStatus | null): string | null {
+  const name = s?.running ? s.actualOutput || s.output || '' : '';
+  return BLUETOOTH.test(name) ? name : null;
+}
+let btTold: string | null = null;
+/** The advice to use wired headphones, when the output looks like Bluetooth. `once`: null if this device was already told about. */
+export function bluetoothAdvice(once = false): string | null {
+  const name = bluetoothOutput(audioStatus());
+  const told = name != null && name === btTold;
+  btTold = name;
+  return name == null || (once && told) ? null : t('d.audio.bluetooth', { device: name });
+}
+/** Before a take of the microphone: says it once per device. */
+export function warnIfBluetooth() {
+  const msg = bluetoothAdvice(true);
+  if (msg) notify(msg, [{ label: t('d.audio.play.settings'), act: openAudioSettings }], 15000);
+}
+
 const [audioTabWanted, setAudioTabWanted] = createSignal(false);
 /** "Audio settings" on a notice asked for the Audio tab (a signal: Settings may already be open). */
 export const audioTabRequested = audioTabWanted;

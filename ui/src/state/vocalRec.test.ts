@@ -120,6 +120,51 @@ describe('Record vocals', () => {
     expect(store.S.transport.playing).toBe(false);
   });
 
+  it('pick a sound, press Record: the take starts; pressed again it punches out', async () => {
+    await disarm();
+    await V.recordVocals('Rage Lead');
+    await sync();
+    A.switchMode(true); // back in PAT meanwhile: a vocal still records in the song
+    const play = vi.spyOn(mock, 'transportPlay');
+    await A.toggleRec();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(store.S.transport).toMatchObject({ rec: true, playing: true });
+    await A.toggleRec();
+    expect(store.S.transport.rec).toBe(false);
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('Record keeps its usual meaning after that take, and without a picked sound', async () => {
+    const play = vi.spyOn(mock, 'transportPlay');
+    await A.toggleRec();
+    expect(store.S.transport.rec).toBe(true);
+    await A.toggleRec();
+    expect(store.S.transport.rec).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+    await V.recordVocals('Rage Lead');
+    await A.play();
+    await A.stop();
+    await A.toggleRec();
+    expect(store.S.transport.rec).toBe(false);
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('Bluetooth headphones: says to use wired ones with the set-up, and once per device before a take', async () => {
+    const watch = await import('./audioWatch'), N = await import('./notice');
+    await mock.audioSetConfig({ ...(await mock.audioGetConfig()), output: "Sam's AirPods Pro" });
+    await watch.refreshAudioStatus();
+    await A.toggleRec();
+    expect(N.notice()?.msg).toContain('AirPods Pro');
+    expect(N.notice()?.msg).toContain('wired');
+    await A.toggleRec();
+    N.dismissNotice();
+    await A.toggleRec();
+    expect(N.notice()).toBeNull();
+    await V.recordVocals('Rage Lead');
+    expect(N.notice()?.msg).toContain('is ready');
+    expect(N.notice()?.msg).toContain('wired');
+  });
+
   it('offers only sounds the engine has', () => {
     const items = V.vocalMenu().filter(i => i.t === 'item');
     expect(items).toHaveLength(V.VOCAL_SOUNDS.length + 2);
