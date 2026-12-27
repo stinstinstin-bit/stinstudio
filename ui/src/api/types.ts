@@ -448,7 +448,16 @@ export interface ChanFunc {
   echo: { on: boolean; times: number; rate: number; fade: number };
   /** 0..1 on top of the pattern's swing. */
   swing: number;
+  /** StinStudio: Scale, then Chord, before all of the above; absent = the defaults (`lib/noteFx.ts`), off. */
+  stinScale?: ScaleFx;
+  stinChord?: ChordFx;
 }
+/** Moves each note into a scale: the song's (`follow`), or `key` (0 = C) and `scale` (an engine scale id). */
+export interface ScaleFx { on: boolean; follow: boolean; key: number; scale: number; mode: 'nearest' | 'up' | 'down' }
+/** A note Chord adds: semitones from the played key (-36..36, not 0), and its share of the velocity 0..1. */
+export interface ChordNote { semi: number; vel: number }
+/** Plays each note with the first `n` of `notes` (always six places) on top. */
+export interface ChordFx { on: boolean; notes: ChordNote[]; n: number }
 export const chanFuncDefault = (): ChanFunc => ({
   keyLo: 0, keyHi: 127, mono: false, glide: 0, arp: { mode: 0, rate: 6, range: 1, gate: 0.5 }, echo: { on: false, times: 3, rate: 5, fade: 0.5 }, swing: 0,
 });

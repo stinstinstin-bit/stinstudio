@@ -1,29 +1,33 @@
 // A channel's Functions page (FL Studio's Channel settings ▸ Miscellaneous): what the channel does
-// to its notes before they sound, the same for every kind of channel. Cards with a switch and a
+// to its notes before they sound, the same for every kind of channel. Scale and Chord come first, as
+// they do in the sound (channels whose keys pick sounds have neither). Cards with a switch and a
 // picture of what happens to the notes — the slide between two notes, the arpeggio's order, the echo's
 // repeats fading, the swung off-beats — the key range as a keyboard to drag, and quick setups on top.
 // A sampler adds its cut group.
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
-import { chanFuncDefault, RATES, type ChanFunc, type Channel } from '../api/types';
+import { chanFuncDefault, RATES, type ChanFunc, type Channel, type ChordFx, type ScaleFx } from '../api/types';
 import { clamp } from '../lib/format';
 import { t, type TranslationKey } from '../lib/i18n';
-import { noteName } from '../lib/pitch';
+import { CHORD_NOTES_MAX, CHORD_PRESETS, CHORD_SEMI_MAX, chordFx, chordFxDefault, chordPresetOf, freeSemi, keysPickSounds, presetChord, scaleFxDefault, snapKey, usedNotes } from '../lib/noteFx';
+import { SCALES } from '../lib/pattern';
+import { NOTE_NAMES, noteName } from '../lib/pitch';
 import { commit, Gesture, wheelEdit } from '../state/edit';
 import { chanOp } from '../state/pattern';
+import { keyName, songKey } from '../state/songKey';
 import { say } from '../state/ui';
 import { track } from '../ui/drag';
 import { Knob } from '../ui/Knob';
 
 /** The channel's functions, with the defaults filled in. */
-export const funcOf = (c: Channel): ChanFunc => {
-  const d = chanFuncDefault(), f = c.func;
-  return f ? { ...d, ...f, arp: { ...d.arp, ...f.arp }, echo: { ...d.echo, ...f.echo } } : d;
+export const funcOf = (c: Channel): Required<ChanFunc> => {
+  const d = { ...chanFuncDefault(), stinScale: scaleFxDefault(), stinChord: chordFxDefault() }, f = c.func;
+  return f ? { ...d, ...f, arp: { ...d.arp, ...f.arp }, echo: { ...d.echo, ...f.echo }, stinScale: { ...d.stinScale, ...f.stinScale }, stinChord: f.stinChord ? chordFx(f.stinChord.on, usedNotes(f.stinChord)) : d.stinChord } : d;
 };
 /** Whether any function changes how the channel's notes play (the tab's light). */
 export function funcActive(c: Channel): boolean {
   const f = funcOf(c);
-  return f.keyLo > 0 || f.keyHi < 127 || f.mono || f.arp.mode > 0 || f.echo.on || f.swing > 0;
+  return f.keyLo > 0 || f.keyHi < 127 || f.mono || f.arp.mode > 0 || f.echo.on || f.swing > 0 || ((f.stinScale.on || f.stinChord.on) && !keysPickSounds(c));
 }
 /** The key range for the keyboard, when the channel does not play every key. */
 export const funcRange = (c: Channel): readonly [number, number] | undefined => {
@@ -75,6 +79,27 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
     return id === 'slide' ? { mono: false, glide: d.glide } : id === 'arp' ? { arp: d.arp } : id === 'echo' ? { echo: { ...f().echo, on: false } } : { swing: 0 };
   };
 
+  // Scale and Chord
+  const sc = () => f().stinScale, ch = () => f().stinChord;
+  const setScale = (p: Partial<ScaleFx>, heard?: string) => set({ stinScale: { ...sc(), ...p } }, 'b.fn.scale', heard);
+  const setChord = (c: ChordFx, heard?: string) => set({ stinChord: c }, 'b.fn.chord', heard);
+  /** The key Scale puts notes in, or null while it follows a song without one (the engine then moves nothing). */
+  const scaleKey = () => {
+    if (!sc().follow) return { root: sc().key, scale: sc().scale };
+    const k = songKey();
+    return k.from === 'set' ? k : null;
+  };
+  const SNAPS: { mode: ScaleFx['mode']; label: TranslationKey }[] = [
+    { mode: 'nearest', label: 'b.fn.scNearest' }, { mode: 'up', label: 'b.fn.scUp' }, { mode: 'down', label: 'b.fn.scDown' },
+  ];
+  const withNote = (i: number, p: { semi?: number; vel?: number }) => ({ stinChord: { ...ch(), notes: ch().notes.map((x, k) => (k === i ? { ...x, ...p } : x)) } });
+  const semiText = (s: number) => (s > 0 ? '+' : '') + s;
+  const addNote = () => {
+    const u = usedNotes(ch()), top = Math.max(0, ...u.map(x => x.semi)), at = u.length;
+    const semi = freeSemi(ch(), at, Math.min(CHORD_SEMI_MAX, top + 3));
+    setChord(chordFx(ch().on, [...u, { semi, vel: 0.8 }]), semiText(semi));
+  };
+
   return (
     <div class="fnpage">
       <div class="shquick">
@@ -93,6 +118,65 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
         </div>
         <KeyRange lo={() => f().keyLo} hi={() => f().keyHi} commit={(lo, hi, g) => g.update([op({ keyLo: lo, keyHi: hi })])} />
       </div>
+
+      <Show when={!keysPickSounds(c())} fallback={<span class="fnhint" data-fn-pads>{t('b.fn.padsHint')}</span>}>
+        <div class="fncards">
+          <div class={['fncard', { off: !sc().on }]} data-fn="scale">
+            <div class="fnct">{t('b.fn.scale')}{power(() => sc().on, () => setScale({ on: !sc().on }, t(sc().on ? 'b.fn.off' : 'b.fn.on')), 'b.fn.scale')}</div>
+            <div class="fnbody">
+              <div class="fnpick" role="radiogroup" aria-label={t('b.fn.scWhich')}>
+                <button role="radio" aria-checked={sc().follow ? 'true' : 'false'} class={{ on: sc().follow }} onClick={() => setScale({ follow: true }, t('b.fn.scSong'))}>{t('b.fn.scSong')}</button>
+                <button role="radio" aria-checked={sc().follow ? 'false' : 'true'} class={{ on: !sc().follow }}
+                  onClick={() => { const k = scaleKey(); setScale({ follow: false, ...(k && sc().follow ? { key: k.root, scale: k.scale } : {}) }, t('b.fn.scOwn')); }}>{t('b.fn.scOwn')}</button>
+              </div>
+              <Show when={!sc().follow} fallback={<span class="fnhint">{songKey().from === 'set' ? t('b.fn.scFollows', { key: keyName(songKey()) }) : t('b.fn.scNoKey')}</span>}>
+                <div class="fnsels">
+                  <select class="sel" aria-label={t('b.fn.scKey')} value={String(sc().key)} onChange={e => setScale({ key: +e.currentTarget.value })}>
+                    <For each={NOTE_NAMES}>{(n, i) => <option value={String(i())}>{n}</option>}</For>
+                  </select>
+                  <select class="sel" aria-label={t('b.fn.scale')} value={String(sc().scale)} onChange={e => setScale({ scale: +e.currentTarget.value })}>
+                    <For each={SCALES}>{s => <option value={String(s[1])}>{t(s[0])}</option>}</For>
+                  </select>
+                </div>
+              </Show>
+              <ScalePic at={k => { const s = scaleKey(); return s ? snapKey(s.root, s.scale, sc().mode, k) : k; }} />
+              <div class="fnpick" role="radiogroup" aria-label={t('b.fn.scMove')} title={t('b.fn.scMoveTip')}>
+                <For each={SNAPS}>{m => (
+                  <button role="radio" aria-checked={sc().mode === m.mode ? 'true' : 'false'} class={{ on: sc().mode === m.mode }} onClick={() => setScale({ mode: m.mode }, t(m.label))}>{t(m.label)}</button>
+                )}</For>
+              </div>
+            </div>
+          </div>
+
+          <div class={['fncard', { off: !ch().on }]} data-fn="chord">
+            <div class="fnct">{t('b.fn.chord')}{power(() => ch().on, () => setChord({ ...ch(), on: !ch().on }, t(ch().on ? 'b.fn.off' : 'b.fn.on')), 'b.fn.chord')}</div>
+            <div class="fnbody">
+              <div class="fnpick wrap" role="radiogroup" aria-label={t('b.fn.chPreset')}>
+                <For each={CHORD_PRESETS}>{p => {
+                  const on = () => chordPresetOf(ch()) === p.id;
+                  return <button role="radio" aria-checked={on() ? 'true' : 'false'} class={{ on: on() }} onClick={() => setChord(presetChord(p.id), t(p.label))}>{t(p.label)}</button>;
+                }}</For>
+              </div>
+              <ChordPic chord={ch} />
+              <div class="fnchnotes">
+                <For each={Array.from({ length: CHORD_NOTES_MAX }, (_, i) => i)}>{i => (
+                  <Show when={i < ch().n}>
+                    <div class="fnchnote" data-chord-note={i}>
+                      {knob({ key: 'cs' + i, label: 'b.fn.chNote', title: 'b.fn.chNoteTip', position: () => (ch().notes[i].semi + CHORD_SEMI_MAX) / (2 * CHORD_SEMI_MAX), text: () => semiText(ch().notes[i].semi),
+                        patch: v => withNote(i, { semi: freeSemi(ch(), i, Math.round(clamp(v, 0, 1) * 2 * CHORD_SEMI_MAX) - CHORD_SEMI_MAX) }), def: (12 + CHORD_SEMI_MAX) / (2 * CHORD_SEMI_MAX) })}
+                      {knob({ key: 'cv' + i, label: 'b.fn.chLoud', title: 'b.fn.chLoudTip', position: () => ch().notes[i].vel, text: () => Math.round(ch().notes[i].vel * 100) + ' %',
+                        patch: v => withNote(i, { vel: Math.round(clamp(v, 0, 1) * 100) / 100 }), def: 0.8 })}
+                      <button class="smallbtn" aria-label={t('b.fn.chRemove')} title={t('b.fn.chRemove')}
+                        onClick={() => setChord(chordFx(ch().on, usedNotes(ch()).filter((_, k) => k !== i)), t('b.fn.chRemove'))}>×</button>
+                    </div>
+                  </Show>
+                )}</For>
+                <Show when={ch().n < CHORD_NOTES_MAX}><button class="smallbtn" data-chord-add onClick={addNote}>{t('b.fn.chAdd')}</button></Show>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Show>
 
       <div class="fncards">
         <div class={['fncard', { off: !f().mono }]}>
@@ -198,6 +282,29 @@ function KeyRange(props: { lo: () => number; hi: () => number; commit: (lo: numb
 }
 
 const W = 240, H = 46;
+/** An octave of keys (below) and where the scale puts each (above). */
+function ScalePic(props: { at: (key: number) => number }) {
+  const x = (k: number) => 14 + (k - 60) * 18;
+  return <svg class="fnviz" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+    <For each={Array.from({ length: 12 }, (_, i) => 60 + i)}>{k => <>
+      <line x1={x(k)} y1="36" x2={x(props.at(k))} y2="12" class={props.at(k) === k ? 'fnsep' : 'fnmove'} />
+      <rect x={x(k) - 4} y="34" width="8" height="5" rx="1" class="fnon" />
+      <rect x={x(props.at(k)) - 5} y="8" width="10" height="6" rx="1.5" class="fnn" />
+    </>}</For>
+  </svg>;
+}
+/** The played note, then the chord it plays, each note as bright as it is loud. */
+function ChordPic(props: { chord: () => ChordFx }) {
+  const notes = createMemo(() => {
+    const u = [{ semi: 0, vel: 1 }, ...usedNotes(props.chord())], lo = Math.min(...u.map(x => x.semi)), hi = Math.max(lo + 12, ...u.map(x => x.semi));
+    return u.map(x => ({ y: 40 - (x.semi - lo) / (hi - lo) * 34, v: x.vel }));
+  });
+  return <svg class="fnviz" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+    <rect x="8" y={notes()[0].y - 2} width="60" height="4" rx="1" class="fnchord" />
+    <line x1="80" x2="80" y1="4" y2="42" class="fnsep" />
+    <For each={notes()}>{n => <rect x="92" y={n.y - 2} width="140" height="4" rx="1" class="fnn" opacity={0.25 + 0.75 * n.v} />}</For>
+  </svg>;
+}
 /** Two notes, the second sliding in from the first's pitch over the glide. */
 function SlidePic(props: { glide: () => number }) {
   const g = () => Math.min(90, props.glide() / 2000 * 220);

@@ -19,6 +19,7 @@ import { hybridTexture, hybridView, synthError } from './synth';
 import { resonatorError } from './resonator';
 import { chopOf, partOuts } from './chop';
 import { rackError } from './stinRack';
+import { noteFxError, stripFuncDefaults } from './noteFx';
 
 /** Beats per bar (4/4). */
 export const BAR = 4;
@@ -66,7 +67,7 @@ export function chanFuncError(f: ChanFunc | undefined): string | null {
   const a = f.arp, e = f.echo;
   if (!([a.mode, a.rate, a.range].every(Number.isInteger) && within(a.mode, 0, 4) && within(a.rate, 0, RATES.length - 1) && within(a.range, 1, 4) && within(a.gate, 0.05, 1))) return 'arpeggiator: mode 0..4, rate 0..7, range 1..4 octaves, gate 0.05..1';
   if (!(Number.isInteger(e.times) && Number.isInteger(e.rate) && within(e.times, 1, 8) && within(e.rate, 0, RATES.length - 1) && within(e.fade, 0, 1))) return 'echo: 1..8 times, rate 0..7, fade 0..1';
-  return null;
+  return noteFxError(f);
 }
 export const keyOf = (n: Note, c: Channel | undefined) => n.p ?? c?.root ?? SAMPLE_ROOT;
 export const velOf = (n: Note) => n.v ?? 1;
@@ -485,6 +486,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
       }
       if (c.harmonyOf != null && !p.patterns.some(x => x.id === c.harmonyOf)) fail(`no pattern with id ${c.harmonyOf}`);
       { const e = chanFuncError(c.func); if (e) fail(e); }
+      stripFuncDefaults(c.func);
       if (c.kind === 'sample') {
         if (!p.sources.some(s => s.id === c.source)) fail(`no source with id ${c.source}`);
         const e = samplerError(c.sampler); if (e) fail(e);

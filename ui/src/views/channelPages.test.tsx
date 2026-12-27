@@ -85,6 +85,32 @@ describe('Functions', () => {
     expect(win.querySelector('.fnpage')).toBeNull();
     cw.closeChannelWindow(); settle();
   });
+  it('Scale and Chord: the song key or its own, presets and single notes', async () => {
+    const cw = await import('./ChannelWindow');
+    cw.toggleChannelWindow(synth().id, true); settle();
+    const win = document.querySelector('.chanwin')!;
+    fireEvent.click(win.querySelector<HTMLElement>('.winhd [data-func-gear]')!); settle();
+    const scale = () => win.querySelector<HTMLElement>('[data-fn="scale"]')!, chord = () => win.querySelector<HTMLElement>('[data-fn="chord"]')!;
+    // before the arpeggiator, as in the sound
+    const cards = [...win.querySelectorAll<HTMLElement>('.fncards .fnct')].map(e => e.textContent!.trim());
+    expect(cards.slice(0, 2)).toEqual(['Scale', 'Chord']);
+    fireEvent.click(scale().querySelector<HTMLElement>('.fnpw')!); await sync();
+    expect(synth().func?.stinScale).toMatchObject({ on: true, follow: true });
+    fireEvent.click(byText(scale(), '.fnpick button', 'Own key')); await sync();
+    const pick = scale().querySelector<HTMLSelectElement>('select[aria-label="Scale"]')!;
+    fireEvent.change(pick, { target: { value: '2' } }); await sync();
+    fireEvent.click(byText(scale(), '.fnpick button', 'Up')); await sync();
+    expect(synth().func?.stinScale).toMatchObject({ follow: false, scale: 2, mode: 'up' });
+    fireEvent.click(byText(chord(), '.fnpick button', 'Sus 4')); await sync();
+    expect(synth().func?.stinChord).toMatchObject({ on: true, n: 2 });
+    expect(chord().querySelectorAll('[data-chord-note]')).toHaveLength(2);
+    fireEvent.click(chord().querySelector<HTMLElement>('[data-chord-add]')!); await sync();
+    expect(synth().func?.stinChord?.notes.slice(0, 3).map(x => x.semi)).toEqual([5, 7, 10]);
+    fireEvent.click(chord().querySelector<HTMLElement>('[data-chord-note="0"] button')!); await sync();
+    expect(synth().func?.stinChord).toMatchObject({ n: 2 });
+    fireEvent.click(win.querySelector<HTMLElement>('.winhd [data-func-gear]')!); settle();
+    cw.closeChannelWindow(); settle();
+  });
 });
 
 describe('the keyboard of an instrument window', () => {

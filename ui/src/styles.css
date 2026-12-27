@@ -3405,6 +3405,14 @@ button.chip { color: var(--fg); }
 .fnpick button { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border-radius: 5px; border: 1px solid var(--line); background: var(--bg1); color: var(--fg4); font: 600 11px var(--sans); cursor: pointer; display: grid; place-items: center; }
 .fnpick button:hover { color: var(--fg-hi); }
 .fnpick button.on { border-color: var(--blue); color: var(--fg-hi); background: color-mix(in oklab, var(--blue) 16%, var(--bg1)); }
+.fnpick.wrap { flex-wrap: wrap; }
+.fnpick.wrap button { flex: 1 0 30%; height: 24px; }
+.fnsels { display: flex; gap: 6px; }
+.fnsels .sel { flex: 1; min-width: 0; }
+.fnchnotes { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.fnchnote { display: flex; align-items: center; gap: 12px; width: 100%; }
+.fnchnote .smallbtn { margin-left: auto; }
+.fnmove { stroke: var(--amber); stroke-width: 1.5; }
 .fncut { flex-direction: row; align-items: center; flex-wrap: wrap; }
 .fncut .fnhint { flex: 1; min-width: 160px; }
 .fncutg { width: 270px; }
