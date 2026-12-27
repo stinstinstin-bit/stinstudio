@@ -8,6 +8,7 @@ import { createSignal } from '../lib/reactive';
 import { SESSION_TRACKS_MAX, type Id, type LaunchQuantize, type Scene } from '../api/types';
 import { t } from '../lib/i18n';
 import * as SV from '../state/session';
+import { extractMenu } from '../state/grooves';
 import { openMenu, openRename, setU, U } from '../state/ui';
 import { dropSlotClipAt } from './Playlist';
 import { S, srcOf } from '../state/store';
@@ -100,7 +101,12 @@ function Slot(props: { track: number; scene: Scene }): JSX.Element {
       };
       return (
         <div class={['sesslot filled', { playing: playing(), queued: queued(), picked: SV.picked() === s().clip.id }]} style={{ '--c': color() }}
-          data-clip={s().clip.id} title={name()} onPointerDown={e => slotDown(e, s().clip.id, name(), color())} onDblClick={open}>
+          data-clip={s().clip.id} title={name()} onPointerDown={e => slotDown(e, s().clip.id, name(), color())} onDblClick={open}
+          onContextMenu={e => {
+            const c = s().clip; if (c.kind !== 'audio' || c.ref in S.missing) return;
+            e.preventDefault(); e.stopPropagation(); SV.setPicked(c.id);
+            openMenu(e.clientX, e.clientY, [{ t: 'title', label: name() }, extractMenu(t('b.gv.extract'), () => ({ clipId: c.id }))]);
+          }}>
           <button class="seslaunch" title={t('d.ses.launchTip')} aria-label={t('d.ses.launchTip')}
             onPointerDown={e => e.stopPropagation()} onClick={() => launchSlot(s().clip.id, props.track)}><Triangle /></button>
           <span class="sesname">{name()}</span>

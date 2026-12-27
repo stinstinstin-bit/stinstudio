@@ -110,7 +110,7 @@ export interface UiState {
   /** The "Import MusicXML" dialog: the file, where a new pattern goes, or the channel a part goes into. */
   musicxmlWin: { path: string; beat?: number; track?: number; into?: { pattern: Id; ch: Id } } | null;
   readout: string;
-  headW: number; pickW: number; pickOpen: boolean; browserTab: 'patterns' | 'audio' | 'library' | 'plugins';
+  headW: number; pickW: number; pickOpen: boolean; browserTab: 'patterns' | 'audio' | 'library' | 'plugins' | 'grooves';
   /** Whole Library sections the user closed (STANDARD LIBRARY, KITS, FOLDERS); absent = open. Survives a restart. */
   browserSec: Record<'std' | 'kits' | 'folders', boolean | undefined>;
   ghost: { x: number; y: number; name: string; color: string } | null;

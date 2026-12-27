@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Channel, Note } from '../api/types';
 import {
   applyProps, noteChannels, setNoteChannel, fitRange, fmtLen, fmtStart, followPage, invertSelection, legato, MAX_STEP, notesOfKey, nudgeNotes, nudgeVelocity, pasteStart,
-  parseKey, parseLen, parseStart, panLine, quantizeStarts, readProps, velocityLine, wheelNotches,
+  parseKey, parseLen, parseStart, panLine, readProps, velocityLine, wheelNotches,
   fineLine, fineText, laneStemAt, notesSpan, stretchNotes,
 } from './rollEdit';
 
@@ -13,28 +13,6 @@ const N: Note[] = [
   { ch: 2, step: 5.2, len: 4, p: 67 },
   { ch: 1, step: 8, len: 3 },
 ];
-
-describe('quantizeStarts', () => {
-  it('rounds starts to the unit, keeps lengths, leaves other notes alone', () => {
-    const r = quantizeStarts(N, [0, 1, 3], 1);
-    expect(r.notes.map(n => n.step)).toEqual([0, 4, 5.2, 8]);
-    expect(r.notes.map(n => n.len)).toEqual([2, 1, 4, 3]);
-    expect(r.moved).toBe(2);
-    expect(r.notes[3]).toBe(N[3]); // untouched notes are the same objects
-  });
-  it('uses coarser units and never goes below 0', () => {
-    expect(quantizeStarts(N, [0, 1], 4).notes.slice(0, 2).map(n => n.step)).toEqual([0, 4]);
-    expect(quantizeStarts([{ ch: 1, step: 0.2, len: 1 }], [0], 0.5).notes[0].step).toBe(0);
-  });
-  it('keeps a note that would end past the song inside it', () => {
-    const r = quantizeStarts([{ ch: 1, step: MAX_STEP - 2.2, len: 2.2 }], [0], 4);
-    expect(r.notes[0].step + r.notes[0].len).toBeLessThanOrEqual(MAX_STEP);
-    expect(r.notes[0].step % 4).toBe(0);
-  });
-  it('reports nothing moved on the grid already', () => {
-    expect(quantizeStarts(N, [3], 1).moved).toBe(0);
-  });
-});
 
 describe('legato', () => {
   it('extends each note to the next later start; chords together; the last keep their length', () => {

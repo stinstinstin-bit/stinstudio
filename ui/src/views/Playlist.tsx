@@ -38,6 +38,7 @@ import { openVariation } from '../state/variation';
 import { openStems } from '../state/stems';
 import { openCleanup } from '../state/cleanup';
 import { openAudioMidi } from '../state/audioMidi';
+import { extractMenu } from '../state/grooves';
 import { autoChordsRange, HarmonizeDialog, type HarmonizeRequest } from './HarmonizeDialog';
 import { dblCheck, dragCursor, edgeScroller, escCancels, fineMul, panDrag, track } from '../ui/drag';
 import { fitRows, fitSpan, rowsInSpan, zoomScroll, zoomToRange } from '../lib/viewNav';
@@ -1873,6 +1874,7 @@ export function Playlist() {
             { t: 'item', label: tl('a.pl.extractStems'), title: tl('a.pl.extractStemsTip'), act: () => openStems(c.id) },
             { t: 'item', label: tl('a.pl.cleanup'), title: tl('a.pl.cleanupTip'), disabled: c.ref in S.missing, act: () => openCleanup(c.id) },
             { t: 'item', label: tl('a.var.menu'), act: () => openVariation(c, p.beat) },
+            ...(c.ref in S.missing ? [] : [extractMenu(tl('b.gv.extract'), () => ({ clipId: c.id }))]),
             { t: 'sep' },
             { t: 'item', label: tl('a.pl.autoVocalSing'), act: () => void A.autoVocal(c.id, 'natural'), title: tl('a.pl.autoVocalSingTip') },
             { t: 'item', label: tl('a.pl.autoVocalRap'), act: () => void A.autoVocal(c.id, 'hard'), title: tl('a.pl.autoVocalRapTip') },

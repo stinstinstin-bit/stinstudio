@@ -30,7 +30,7 @@ import { HarmonizeDialog, type HarmonizeRequest } from './HarmonizeDialog';
 /** The project key/scale as a setKey op (the roll header's key selectors commit it). */
 import {
   applyProps, fineLine, fineOf, fineText, fitRange, fmtLen, fmtStart, followPage, invertSelection, laneStemAt, legato, MAX_STEP, noteChannels, notesSpan, nudgeNotes, nudgeVelocity, panLine, pasteStart, setNoteChannel, stretchNotes, velocityLine,
-  parseKey, parseLen, parseStart, quantizeStarts, readProps, wheelNotches,
+  parseKey, parseLen, parseStart, readProps, wheelNotches,
 } from '../lib/rollEdit';
 import { commit, Gesture, wheelEdit } from '../state/edit';
 import { audition, chanKindLabel, channels, closeRoll, curPat, moveNotesToNewPattern, patFrom, patLoopOf, patMode, patPlayhead, putLane, putNotes, rollFront, selChan,
@@ -70,6 +70,8 @@ import { KW, type RollCtx, type RollPtr, type Tool } from './roll/types';
 import { rollDown, rollMove } from './roll/grid';
 import { pointerAudition } from './roll/pointerAudition';
 import { muteNotes } from './roll/mute';
+import { quantizeOf } from '../lib/feel';
+import { gridName, quantizeMenu, setQuantize } from '../state/grooves';
 import { buildTransformOp, TOOL_META, type ToolId } from './roll/noteTools';
 import type { NotationScore, TransformVerb } from '../api/types';
 import { STAMP_INVS, STAMP_TYPES } from './roll/stamp';
@@ -1064,11 +1066,9 @@ function Roll(props: { z: number; docked?: boolean }) {
       if (!idx.length) return;
       if (k === 'q') {
         const unit = snapNow() || 1; // Explicit quantize still uses sixteenths with Snap off.
-        const grid = rollSnapName(unit) ?? '1/16';
-        const r = quantizeStarts(notesRaw(), idx, unit);
-        if (!r.moved) return say(t('b.pr.onGrid', { grid }));
-        commitNotes(r.notes, t('b.pr.quantize'));
-        say(t('b.pr.quantized', { x: notesText(r.moved), grid }));
+        // a setting of the channel in this pattern: the notes play on the grid and stay as written
+        const q = quantizeOf(pt(), ch().id);
+        setQuantize(pt(), ch().id, { grid: Math.min(16, Math.max(0.25, unit)), amount: q?.amount ?? 1, ends: q?.ends });
       } else {
         const r = legato(notesRaw(), idx);
         if (!r.changed) return say(t('b.pr.legatoNone'));
@@ -1389,6 +1389,12 @@ function Roll(props: { z: number; docked?: boolean }) {
         <SnapChip value={rollSnap()} auto={autoRollSnap(geo().pps)} unitName={rollSnapName} disabled={scoreMode()}
           options={ROLL_SNAPS} triplets={ROLL_SNAPS_TRIPLET}
           onChange={(v, el) => { setRollSnap(v); backToRoll(el); }} />
+        <Show when={!scoreMode()}>
+          <button class={['chip', { on: !!quantizeOf(pt(), ch().id) }]} data-quantize aria-haspopup="menu" title={t('b.pr.quantizeTip')}
+            onClick={e => { const r = e.currentTarget.getBoundingClientRect(); quantizeMenu(pt(), ch().id, Math.min(16, Math.max(0.25, snapNow() || 1)), r.left, r.bottom + 4); }}>
+            {t('b.pr.quantize')}<Show when={quantizeOf(pt(), ch().id)}>{q => <b class="gcval">{gridName(q().grid)}{q().amount < 1 ? ' · ' + Math.round(q().amount * 100) + '%' : ''}</b>}</Show>
+          </button>
+        </Show>
         <Show when={scoreMode()}>
           {/* which staves the notation spreads over (the engine's split point) */}
           <select class="sel" title={t('b.pr.staffLayoutTip')} value={scoreLayout()}

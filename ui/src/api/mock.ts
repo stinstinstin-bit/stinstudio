@@ -6,7 +6,7 @@ import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, Harm
 import { filterEnvStep, gateStep } from './mockGateFilter';
 import { MOCK_STORE, mockStoreCatalog } from './mockStore';
 import { askUrl, DISCORD_URL, DOCS_URL, MAX_ASK_URL, REPO_URL, type AskService } from '../lib/askLink';
-import { newClip } from '../lib/clipOps';
+import { newClip, warpedTo } from '../lib/clipOps';
 import { foldTempo } from '../lib/loopFit';
 import { loop16Of } from '../lib/pattern';
 import { modeOf, projectKeyFromNotes } from '../lib/projectKey';
@@ -63,7 +63,7 @@ import { comparedPairs, fixFx, keyedFrom } from '../lib/mixAssist';
 import type { Collision } from './telemetry';
 import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
-  AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, AudioToMidiResult,
+  AudioToMidiArgs, ExtractGrooveArgs, Groove, ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, AudioToMidiResult,
   PreviewWave,
   AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
@@ -2039,10 +2039,8 @@ export class MockBackend implements Backend {
     const c = [...this.p.clips, ...(this.p.stin?.session?.slots ?? []).map(s => s.clip)].find(x => x.id === a.clipId);
     if (!c) throw new Error(`no clip with id ${a.clipId}`);
     if (c.kind !== 'audio') throw new Error('pick an audio clip to take the groove from');
-    const src = this.p.sources.find(s => s.id === c.ref), peaks = await this.sourcePeaks(c.ref), frames = Math.max(1, peaks.length / 2);
+    const src = this.p.sources.find(s => s.id === c.ref), peaks = await this.sourcePeaks(c.ref), found = onsetsFromPeaks(peaks);
     const dur = src?.dur ?? 0, spb = this.spb(), sig = compiledSig(this.p.sigPoints);
-    const level = (pos: number) => { const i = Math.floor(pos * frames); let m = 0; for (let k = i; k < Math.min(frames, i + 4); k++) m = Math.max(m, Math.abs(peaks[2 * k]), Math.abs(peaks[2 * k + 1])); return m; };
-    const found = [...onsetsFromPeaks(peaks)].map(pos => ({ pos, strength: level(pos) }));
     const top = Math.max(1e-6, ...found.map(o => o.strength)), anchor = beatAtBar(sig, barAt(sig, c.start)), bar = beatAtBar(sig, barAt(sig, c.start) + 1) - anchor;
     const hits = found.flatMap(o => {
       const at = warpedTo(c, (c.rev ? 1 - o.pos : o.pos) * dur, dur) / spb - c.offset, strength = o.strength / top;

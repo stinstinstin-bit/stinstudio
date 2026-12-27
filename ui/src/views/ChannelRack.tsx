@@ -26,6 +26,7 @@ import {
   rackChannels, rackFilter, setRackFilter,
 } from '../state/pattern';
 import { patternDataVersion, rawOf, S } from '../state/store';
+import { grooveMenu, patGroove } from '../state/grooves';
 import { ensurePluginScan } from '../state/pluginScan';
 import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
 import { edgeScroller, track } from '../ui/drag';
@@ -721,8 +722,13 @@ function Rack(props: { z: number; docked?: boolean }) {
         </div>
         <div>
           <NumField label="SWING" width={58} value={() => Math.round((pt().swing ?? 0) * 100)} text={v => Math.round(v) + '%'} parse={parseNum}
-            drag={(v, d) => clamp(Math.round(v + d * 0.5), 0, 100)} apply={applySwing} title={t('b.pe.swingTitle')} />
+            drag={(v, d) => clamp(Math.round(v + d * 0.5), 0, 100)} apply={applySwing} title={t(pt().stinFeel?.groove ? 'b.gv.swingOff' : 'b.pe.swingTitle')} disabled={() => !!pt().stinFeel?.groove} />
         </div>
+        <button class={['chip groupchip', { on: !!patGroove(pt()) }]} data-groove title={t('b.gv.pickTip')} aria-haspopup="menu"
+          onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); grooveMenu(pt(), r.left, r.bottom + 4); }}>
+          <span>{patGroove(pt())?.name ?? t('b.gv.title')}</span>
+          <svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
+        </button>
         <button class={['iconbtn', { on: loopingAll() }]} title={t('b.rk.loopAllTip')} aria-pressed={loopingAll() ? 'true' : 'false'}
           onClick={() => toggleLoopAll(pt())} onContextMenu={e => { e.preventDefault(); loopAllMenu(pt(), e.clientX, e.clientY); }}><Icon d={LOOP_ICON} size={15} /></button>
         <button class={['iconbtn', { on: !!graph() }]} title={t('b.rk.graphTitle')} onClick={toggleGraph}><Icon d={GRAPH_ICON} size={15} sw={2.6} /></button>
