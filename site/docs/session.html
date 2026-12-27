@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Launch clips and scenes in the Session view, move ideas to the Playlist and bounce a slot to audio.">
+  <title>Launch clips live · Synkopa Docs</title>
+  <link rel="icon" href="images/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <button type="button" class="search" data-search hidden aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+      Search <kbd data-search-key>Ctrl K</kbd>
+    </button>
+    <nav class="toplinks" aria-label="Synkopa">
+      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
+      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    </nav>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <details class="menu" open>
+        <summary>Guides</summary>
+        <nav aria-label="Guides">
+          <p><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#start"/></svg>Start here</p>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="setup.html">Install &amp; set up</a></li>
+            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="first-song.html">First song</a></li>
+            <li><a href="projects.html">Save &amp; recover projects</a></li>
+          </ul>
+          <p><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#build"/></svg>Build a song</p>
+          <ul>
+            <li><a href="patterns.html">Write patterns</a></li>
+            <li><a href="midi.html">Set up &amp; record MIDI</a></li>
+            <li><a href="instruments.html">Play instruments</a></li>
+            <li><a href="arrangement.html">Arrange a song</a></li>
+            <li><a href="session.html" aria-current="page">Launch clips live</a></li>
+            <li><a href="audio-editing.html">Edit audio clips</a></li>
+            <li><a href="audio-analysis.html">Find chords &amp; stems</a></li>
+          </ul>
+          <p><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#record"/></svg>Record &amp; finish</p>
+          <ul>
+            <li><a href="record.html">Record &amp; comp</a></li>
+            <li><a href="vocal-production.html">Produce vocals</a></li>
+            <li><a href="voice.html">Bake sung lyrics</a></li>
+            <li><a href="mix.html">Mix &amp; route</a></li>
+            <li><a href="automation.html">Automate controls</a></li>
+            <li><a href="mastering.html">Master &amp; measure</a></li>
+            <li><a href="export.html">Export &amp; share</a></li>
+          </ul>
+          <p><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#reference"/></svg>Reference</p>
+          <ul>
+            <li><a href="plugins.html">Plugin guide</a></li>
+            <li><a href="dynamics.html">EQ &amp; dynamics</a></li>
+            <li><a href="creative-effects.html">Creative &amp; repair effects</a></li>
+            <li><a href="cli.html">CLI &amp; coding agents</a></li>
+            <li><a href="reference.html">Shortcuts &amp; help</a></li>
+          </ul>
+        </nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <header class="intro">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Docs</a><span aria-hidden="true">›</span><span>Build a song</span></nav>
+        <h1>Launch clips live</h1>
+        <p class="lede">The <strong>Session view</strong> is a grid of loops you start and stop while the song runs. Use it to try which parts work together, or to play a set, before you lay anything out on the Playlist.</p>
+      </header>
+      <nav class="contents" aria-label="On this page">
+        <a href="#grid">Open the view and fill it</a>
+        <a href="#launch">Launch clips and scenes</a>
+        <a href="#timing">Choose when a launch starts</a>
+        <a href="#stop">Stop, and go back to the arrangement</a>
+        <a href="#edit">Edit slots and scenes</a>
+        <a href="#playlist">Move clips to and from the Playlist</a>
+        <a href="#bounce">Bounce a slot to audio</a>
+      </nav>
+
+      <article class="prose">
+        <section>
+          <h2 id="grid">Open the view and fill it</h2>
+          <p>Each column is a Playlist track, with its name, color, mixer insert and volume. Each row is a <dfn>scene</dfn>. A <dfn>slot</dfn>, the cell where they meet, holds one pattern or audio clip that loops while it plays.</p>
+          <ol>
+            <li>Press <kbd>Tab</kbd>, or choose <strong>View → Session view</strong>.<span class="result">The Session view takes the Playlist's place. <kbd>Tab</kbd> switches back.</span></li>
+            <li>Click <strong>Add scene</strong>.</li>
+            <li>Drag a pattern or a sound from the <strong>Project</strong> tab onto an empty slot. With several selected, they also fill the empty slots to its right.</li>
+          </ol>
+        </section>
+
+        <section>
+          <h2 id="launch">Launch clips and scenes</h2>
+          <ul>
+            <li><strong>One clip:</strong> click the triangle in its slot. It replaces whatever plays on that track; the other tracks go on.</li>
+            <li><strong>A whole row:</strong> click the triangle beside the scene's name on the right. Every track plays its slot in that scene, and a track whose slot is empty stops its clip.</li>
+          </ul>
+          <p>A clip waiting for its moment blinks, and a playing one is lit. If the song is stopped, a launch starts it from the playhead and the clip starts at once.</p>
+          <p>From the first launch on, the track plays its slots instead of its Playlist clips. Tracks you did not launch keep following the Playlist.</p>
+        </section>
+
+        <section>
+          <h2 id="timing">Choose when a launch starts</h2>
+          <p><strong>Launch quantize</strong>, at the top left, makes launches and stops wait for the next point of a grid, so they stay in time: <strong>None</strong>, <strong>1/16</strong>, <strong>1/8</strong>, <strong>1/4</strong>, <strong>1/2</strong>, <strong>1 bar</strong> (the default), <strong>2 bars</strong> or <strong>4 bars</strong>. The setting is saved with the song.</p>
+        </section>
+
+        <section>
+          <h2 id="stop">Stop, and go back to the arrangement</h2>
+          <ul>
+            <li>The square under a column stops that track's clip.</li>
+            <li><strong>Stop all</strong> stops every Session clip. The song keeps running.</li>
+            <li><strong>Back to Arrangement</strong> stops the Session clips and lets every track follow the Playlist again. It is highlighted while any track does not.</li>
+          </ul>
+          <p>All three wait for the launch quantize point. A stopped track stays silent, even after you stop and start the song, until you launch a slot on it or click <strong>Back to Arrangement</strong>. If the Playlist seems to have lost a track, check that button first.</p>
+        </section>
+
+        <section>
+          <h2 id="edit">Edit slots and scenes</h2>
+          <ul>
+            <li><strong>Edit the sound:</strong> double-click a slot. A pattern opens in the Piano roll, audio in the sample editor.</li>
+            <li><strong>Move or copy:</strong> drag a slot to an empty one. Hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on a Mac) when you drop it to copy. A filled slot is never replaced.</li>
+            <li><strong>Delete:</strong> click a slot and press <kbd>Delete</kbd> or <kbd>Backspace</kbd>, or right-click it and choose <strong>Delete Session slot</strong>.</li>
+            <li><strong>Scenes:</strong> right-click a scene's name to rename, color, move or delete it, or to insert one above. Double-click also renames it.</li>
+          </ul>
+          <p>Each of these is one step of <kbd>Ctrl</kbd> + <kbd>Z</kbd>. Launching and stopping are not edits, so undo leaves them alone.</p>
+        </section>
+
+        <section>
+          <h2 id="playlist">Move clips to and from the Playlist</h2>
+          <p>Both directions make a copy; the original stays where it was.</p>
+          <ol>
+            <li>Start dragging the clip or the slot, and keep the mouse button down.</li>
+            <li>Hold it over the <strong>Session</strong> button above the Playlist, or the <strong>Playlist</strong> button at the top right of the Session view, for about half a second. Or press <kbd>Tab</kbd>.<span class="result">The other view opens.</span></li>
+            <li>Drop it on an empty slot, or on the Playlist track and beat you want.</li>
+          </ol>
+          <p>What you launch is not recorded onto the Playlist as clips. To keep a performance, <a href="record.html#resample">resample it</a> as audio.</p>
+        </section>
+
+        <section>
+          <h2 id="bounce">Bounce a slot to audio</h2>
+          <p>Turn a slot into an audio loop to chop it, reverse it or compare it with the original.</p>
+          <ol>
+            <li>Right-click a filled slot and choose <strong>Bounce to audio</strong>.<span class="result">The audio lands in the first empty slot below it on the same track. If there is none, a new scene is added for it.</span></li>
+            <li>Launch either slot to compare. The original is unchanged, and <kbd>Ctrl</kbd> + <kbd>Z</kbd> removes the bounce.</li>
+          </ol>
+          <p>The audio holds one pass of the loop with the track's mixer effects, but not the master's. The new clip therefore plays straight to the master, past the track's insert: changing those effects later does not change it, and the insert's fader does not move it. The track's own volume still does.</p>
+          <ul>
+            <li>Automation on the Playlist is left out, and the audio is made at the tempo of the song's start. It does not follow later tempo changes.</li>
+            <li>A long reverb or echo stops where the loop repeats instead of ringing into the next pass.</li>
+            <li>A slot that makes no sound, or a track turned all the way down, is refused with a message.</li>
+          </ul>
+          <p>Next: <a href="arrangement.html">arrange the song</a> or <a href="record.html#resample">resample the output</a>.</p>
+        </section>
+      </article>
+    </main>
+  </div>
+</body>
+</html>

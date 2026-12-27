@@ -357,7 +357,7 @@ export class MockBackend implements Backend {
   private gesture: Project | null = null;
   /** A gesture's transient batches changed the project without a state event (engine.rs gesture_unreported). */
   private gestureUnreported = false;
-  private tr: TransportDto = { playing: false, rec: false, monitor: false, metro: false, countIn: true, startBeat: 0, recAudio: true, recNotes: true, recQuantize: 0, recAutomation: true, recAutoLatch: false };
+  private tr: TransportDto = { playing: false, rec: false, monitor: false, metro: false, countIn: true, startBeat: 0, recAudio: true, recNotes: true, recQuantize: 0, recAutomation: true, recAutoLatch: false, recSource: -1 };
   /** Automations a manual tweak overrode while playing (engine.rs `auto_overrides`). */
   private overriddenAutos = new Set<Id>();
   private listeners = new Map<string, Set<(p: unknown) => void>>();
@@ -672,6 +672,9 @@ export class MockBackend implements Backend {
   async transportSet(patch: Partial<TransportDto>) {
     const wasRec = this.tr.rec;
     // like the engine: one capturer stays on (audio, notes or automation)
+    // an insert that is not there is refused, like the engine
+    const src = patch.recSource;
+    if (src != null && (src < -1 || (src > 0 && !this.p.inserts.some(m => m.id === src)))) patch = { ...patch, recSource: this.tr.recSource };
     const ra = patch.recAudio ?? this.tr.recAudio, rn = patch.recNotes ?? this.tr.recNotes;
     const au = patch.recAutomation ?? this.tr.recAutomation;
     if (!ra && !rn && !au) patch = { ...patch, recAudio: this.tr.recAudio, recNotes: this.tr.recNotes, recAutomation: this.tr.recAutomation };
@@ -751,11 +754,11 @@ export class MockBackend implements Backend {
       passes.push([Float32Array.from(r.peaks.slice(a * 2, b * 2)), k === 0 ? r.clipStart : r.lap![0], n, bounds[k] - a]);
     }
     if (!passes.length) return this.settleRecTrack();
-    const prev = structuredClone(this.p);
+    const prev = structuredClone(this.p), word = this.tr.recSource >= 0 ? 'Resample ' : 'Take ';
     const landed: [Id, number, number, number][] = [];
     for (const [pk, start, n, lead] of passes) {
       const id = this.p.nextId++, dur = pk.length / 2 / 100;
-      const src: MockSource = { id, name: 'Take ' + (++this.takeN), color: '#d9678f', path: 'recordings/take' + this.takeN + '.wav', dur, sr: 48000, ch: 1, peakDb: -6, seed: id };
+      const src: MockSource = { id, name: word + (++this.takeN), color: '#d9678f', path: 'recordings/take' + this.takeN + '.wav', dur, sr: 48000, ch: 1, peakDb: -6, seed: id };
       this.srcMeta.set(id, src);
       this.recPeaks.set(id, pk);
       this.p.sources.push(strip(src));
@@ -3533,6 +3536,27 @@ export class MockBackend implements Backend {
     await delay(30);
     const { sourceId, clipId, track } = this.bounceInPlace(clipIds, range);
     return { sourceId, clipId, track };
+  }
+  /** engine render.rs `bounce_slot`: the slot's loop region as audio in the first empty slot below it (else a new scene). */
+  async bounceSlot(clipId: Id) {
+    await delay(30);
+    const s = this.p.stin?.session?.slots?.find(x => x.clip.id === clipId);
+    if (!s) throw new Error(`no Session slot holds clip ${clipId}`);
+    const prev = structuredClone(this.p), g = this.p.stin!.session!, scenes = g.scenes ?? [], slots = g.slots ?? [];
+    const from = (s.clip.kind === 'pat' ? this.p.patterns : this.p.sources).find(x => x.id === s.clip.ref);
+    const name = (from?.name ?? 'Render') + ' (bounce)', color = from?.color ?? '#47b8a8', sourceId = this.p.nextId++;
+    const src: MockSource = { id: sourceId, name, color, path: 'C:\\Users\\michal\\Music\\' + name + '.wav', dur: s.clip.len * this.spb(), sr: 48000, ch: 2, peakDb: -3, seed: hash(name) };
+    this.srcMeta.set(sourceId, src); this.p.sources.push(strip(src));
+    const below = scenes.slice(scenes.findIndex(x => x.id === s.scene) + 1);
+    let sceneId = below.find(x => !slots.some(o => o.scene === x.id && o.clip.track === s.clip.track))?.id;
+    if (sceneId == null) {
+      sceneId = this.p.nextId++;
+      g.scenes = [...scenes, { id: sceneId, name: `Scene ${scenes.length + 1}`, color }];
+    }
+    const id = this.p.nextId++;
+    g.slots = [...slots, { scene: sceneId, clip: { ...newClip(id, s.clip.track, 0, s.clip.len, 'audio', sourceId), insert: 0 } }];
+    this.pushUndo(prev, 'Bounce slot to audio'); this.changed();
+    return { sourceId, clipId: id, track: s.clip.track, sceneId };
   }
   /** engine render.rs `consolidate_track`: the track's playing clips bounced like `exportInPlace` (from bar 1 with
    *  `fromSongStart`), muted, and the channels only they played frozen; the new track remembers what it replaced. */

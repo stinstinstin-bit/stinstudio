@@ -135,3 +135,25 @@ describe('recFilterName describes what Record captures', () => {
     expect(A.recFilterName()).toBe('audio and notes + automation');
   });
 });
+
+describe('the audio source: the input or a resample', () => {
+  it('picks an insert, names it, ticks Audio and is not kept for the next start', async () => {
+    const ins = store.S.project.inserts.find(m => m.id !== 0)!;
+    setTr({ recAudio: false, recNotes: true });
+    await mock.transportSet({ recAudio: false, recNotes: true, recAutomation: false });
+    await A.setRecSource(ins.id);
+    expect(store.S.transport).toMatchObject({ recSource: ins.id, recAudio: true });
+    expect(A.resampling()).toBe(true);
+    expect(A.recFilterName()).toBe(`the output of ${A.resampleName(ins.id)}`);
+    expect(saved['wave.recFilter']).not.toContain('ource');
+    await A.setRecSource(0);
+    expect(A.recFilterName()).toBe('the output of Master');
+    await A.setRecSource(-1);
+    expect(A.resampling()).toBe(false);
+  });
+
+  it('an insert that is not there is refused, like the engine does', async () => {
+    await A.setRecSource(0);
+    expect((await mock.transportSet({ recSource: 999_999 })).recSource).toBe(0);
+  });
+});

@@ -60,7 +60,10 @@ impl Engine {
 }
 pub use clip_sampler::ClipSample;
 pub(crate) use graph::target_exists;
-use graph::{build_graph, build_timeline, c_watch, comp_audio, live_audition, mix_state, monitor_of, playback_latency_with, sample_audio};
+use graph::{
+    build_graph, build_timeline, c_watch, comp_audio, live_audition, mix_state, monitor_of, output_latency, playback_latency_with,
+    sample_audio,
+};
 pub use graph::{playback_latency, DECLICK_S};
 pub use import::{Fitted, ImportFileError, Imported};
 pub(crate) use midi_cc::set_project_value;
@@ -69,7 +72,7 @@ use project_files::{audio_dir, fresh_path, load_library_sources, sanitize};
 pub use project_files::{backup_path, scratch_dir};
 pub use render::{
     consolidate_clips, consolidated_track, decay_hold_s, pattern_project, unfreeze_ops, AppliedCleanup, CleanupTarget, InPlace,
-    PlacedStems, StemFile, StemRegion, TailReport, IN_PLACE_MAX_TAIL_S, STEMS_MAX_S,
+    PlacedStems, SlotBounce, StemFile, StemRegion, TailReport, IN_PLACE_MAX_TAIL_S, STEMS_MAX_S,
 };
 
 use crate::processor::{ParamBlock, Processor};
@@ -164,6 +167,24 @@ pub struct TransportDto {
     /// Automation capture keeps writing the held value after the control is released, until
     /// the transport stops (Ableton's latch; the default is touch).
     pub rec_auto_latch: bool,
+    /// Where recorded audio comes from: [`REC_INPUT`] = the audio input; else a resample, the
+    /// app's own output after the fader of the insert with this id (0 = the master).
+    #[serde(default = "rec_input")]
+    pub rec_source: i64,
+}
+
+/// [`TransportDto::rec_source`]: record the audio input.
+pub const REC_INPUT: i64 = -1;
+fn rec_input() -> i64 {
+    REC_INPUT
+}
+
+impl TransportDto {
+    /// The insert a recording resamples (0 = the master), `None` when it records the input or
+    /// no audio.
+    pub fn resamples(&self) -> Option<Id> {
+        self.rec_audio.then(|| Id::try_from(self.rec_source).ok()).flatten()
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -331,11 +352,19 @@ struct RecBuf {
     /// The take reached [`TAKE_MAX_SECONDS`]: input is dropped from here on and the take
     /// ends at the next housekeeping tick.
     full: bool,
+    /// Resample: the app's own output, not the input. It never went through the device, so the
+    /// round trip does not apply and `skip` is only the mixer's latency.
+    resample: bool,
 }
 
 impl RecBuf {
     fn frames(&self) -> usize {
         self.data.len() / 2
+    }
+    /// A resample onto a track that holds audio already: that audio stays silent meanwhile, or
+    /// it would be recorded into the take again.
+    fn hushes(&self, p: &Project) -> bool {
+        self.resample && p.clips.iter().any(|x| x.track as usize == self.track && matches!(x.kind, ClipKind::Audio | ClipKind::Comp))
     }
     fn pass_start_frame(&self) -> usize {
         self.marks.last().copied().unwrap_or(0)
@@ -353,7 +382,7 @@ impl RecBuf {
         if self.start.is_nan() {
             self.start = shared.rec_start();
         }
-        if let Some(io) = shared.take_latency() {
+        if let Some(io) = shared.take_latency().filter(|_| !self.resample) {
             self.skip = io as usize + self.pdc;
         }
     }
@@ -834,6 +863,7 @@ impl Engine {
                     rec_quantize: 0.0,
                     rec_automation: true,
                     rec_auto_latch: false,
+                    rec_source: REC_INPUT,
                 },
                 live_fx: HashMap::new(),
                 replace_fx: HashSet::new(),
@@ -1710,6 +1740,7 @@ impl Engine {
                 c.take = self.new_take(&c, track, from, lap);
                 self.send_monitor(&mut c);
             }
+            self.begin_resample(&mut c);
             self.begin_midi_take(&mut c, track, from);
         }
         c.transport.start_beat = from;
@@ -1769,6 +1800,20 @@ impl Engine {
         }
         if let Some(v) = auto_latch {
             c.transport.rec_auto_latch = v;
+        }
+        let t = c.transport.clone();
+        self.changed(c);
+        t
+    }
+
+    /// Where recorded audio comes from: [`REC_INPUT`], or a resample of the output of the insert
+    /// with this id (0 = the master). An insert that is not there is refused (nothing changes).
+    /// A recording running keeps what it started with.
+    pub fn set_rec_source(&self, source: i64) -> TransportDto {
+        let mut c = self.core.lock();
+        let known = source <= 0 || c.project.inserts.iter().any(|m| i64::try_from(m.id) == Ok(source));
+        if source >= REC_INPUT && known {
+            c.transport.rec_source = source;
         }
         let t = c.transport.clone();
         self.changed(c);
@@ -1908,6 +1953,7 @@ impl Engine {
                 self.shared().set_rec_start(f64::NAN);
                 c.take = Some(t);
                 self.send_monitor(&mut c);
+                self.begin_resample(&mut c);
                 send(&mut c, Cmd::PunchIn { rec_loop: lap.is_some() });
             }
             self.begin_midi_take(&mut c, track, at);
@@ -1982,6 +2028,16 @@ impl Engine {
         }
     }
 
+    /// Tells the audio thread what the take just made captures, and silences the audio already
+    /// on its track while a resample runs. Before the `Play` / `PunchIn` that starts it.
+    fn begin_resample(&self, c: &mut Core) {
+        let src = c.take.as_ref().filter(|t| t.resample).map(|_| resampled_insert(c));
+        send(c, Cmd::RecSource(src));
+        if c.take.as_ref().is_some_and(|t| t.hushes(&c.project)) {
+            self.sync(c, Dirty { timeline: true, ..Default::default() });
+        }
+    }
+
     fn end_take(&self, c: &mut Core, stop: bool) -> Option<(Arc<Shared>, Duration)> {
         let take = c.take.as_ref()?;
         let shared = self.shared();
@@ -2000,7 +2056,19 @@ impl Engine {
         let sr = w.sr as u32;
         let pdc = playback_latency_with(&c.project, w.sr, &c.plugin_lat);
         let shared = self.shared();
-        let skip = shared.io_latency() as usize + pdc;
+        let resample = c.transport.resamples().is_some();
+        let skip = if resample {
+            let ins = resampled_insert(c);
+            // the insert the input is monitored through is compensated before its chain, so its
+            // output is as late as the mix at the master's input (`InsertRt::low_lat`)
+            let monitored = c.transport.monitor && {
+                let at = c.project.tracks.iter().find(|t| t.arm).or_else(|| c.project.tracks.get(track));
+                ins != 0 && at.is_some_and(|t| t.insert == ins)
+            };
+            output_latency(&c.project, w.sr, &c.plugin_lat, ins, monitored)
+        } else {
+            shared.io_latency() as usize + pdc
+        };
         shared.reset_take_latency();
         Some(RecBuf {
             track,
@@ -2016,6 +2084,7 @@ impl Engine {
             peaks_sent: 0,
             acc: (0.0, 0.0, 0),
             full: false,
+            resample,
         })
     }
 
@@ -2809,6 +2878,11 @@ fn send(c: &mut Core, cmd: Cmd) {
     }
 }
 
+/// The insert a resample records: the chosen one, or the master when it is gone.
+fn resampled_insert(c: &Core) -> Id {
+    c.transport.resamples().filter(|id| c.project.inserts.iter().any(|m| m.id == *id)).unwrap_or(0)
+}
+
 fn wait_for_take_input(shared: &Shared, timeout: Duration) {
     let start = std::time::Instant::now();
     while shared.finishing_take.load(Acquire) {
@@ -2867,6 +2941,7 @@ mod rec_cap_tests {
             peaks_sent: 0,
             acc: (0.0, 0.0, 0),
             full: false,
+            resample: false,
         };
         let cap = TAKE_MAX_SECONDS * 48000;
         for _ in 0..(cap - 10) * 2 {

@@ -18,6 +18,7 @@ GROUPS = {
         ("midi", "Set up & record MIDI"),
         ("instruments", "Play instruments"),
         ("arrangement", "Arrange a song"),
+        ("session", "Launch clips live"),
         ("audio-editing", "Edit audio clips"),
         ("audio-analysis", "Find chords & stems"),
     ],

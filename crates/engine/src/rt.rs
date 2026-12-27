@@ -2136,6 +2136,9 @@ pub enum Cmd {
     },
     /// Start another offline loop pass while keeping voices and effects running.
     LoopTo(f64),
+    /// What the next take captures: `None` the device input, else the post-fader output of the
+    /// insert with this id (0 = the master). Sent before the `Play` / `PunchIn` that records.
+    RecSource(Option<Id>),
     /// Starts capturing input at the current beat while playing. `rec_loop`: wrap at the
     /// loop end in passes (one take per pass), like loop recording.
     PunchIn {
@@ -2350,6 +2353,10 @@ pub struct Rt {
     rec_loop: bool,
     rec_start: f64,
     rec_drain: usize,
+    /// Resample: the insert (by id, 0 = the master) whose output the take captures instead of
+    /// the device input, and the part of the block being rendered that belongs to it.
+    rec_src: Option<Id>,
+    rec_tap: RecTap,
     count_end: f64,
     /// Where this playback run began (count-in included) and the loop it last wrapped
     /// around: the heard position is clamped to / wrapped by them.
@@ -2587,6 +2594,8 @@ impl Rt {
             rec_loop: false,
             rec_start: 0.0,
             rec_drain: 0,
+            rec_src: None,
+            rec_tap: RecTap::default(),
             count_end: f64::NEG_INFINITY,
             run_start: 0.0,
             wrapped: None,
@@ -3215,6 +3224,11 @@ impl Rt {
                     self.jump();
                 }
                 Cmd::EndTake { stop, fallback_skip, pdc } => self.end_take(stop, fallback_skip, pdc),
+                Cmd::RecSource(src) => {
+                    self.rec_src = src;
+                    self.rec_tap = RecTap::default();
+                    self.rec_drain = 0;
+                }
                 Cmd::LoopTo(from) => {
                     if self.playing {
                         self.session_shift(from - self.beat);
@@ -4208,7 +4222,9 @@ impl Rt {
 
     fn end_take(&mut self, stop: bool, fallback_skip: usize, pdc: usize) {
         if self.shared.recording.swap(false, Relaxed) {
-            self.rec_drain = self.shared.take_latency().map_or(fallback_skip, |io| io as usize + pdc);
+            // a resample never went through the device: only the mixer's own latency is to come
+            let io = self.shared.take_latency().filter(|_| self.rec_src.is_none());
+            self.rec_drain = io.map_or(fallback_skip, |io| io as usize + pdc);
         }
         // While playing after punch-out, keep the run's extent until the take has landed.
         self.rec_start = f64::INFINITY;
@@ -4437,7 +4453,7 @@ impl Rt {
         // where live arpeggios and echoes are at this block's start
         let (live_beat, live_bps, live_grid) = self.live_clock();
 
-        if self.rec_drain > 0 && !ahead {
+        if self.rec_drain > 0 && !ahead && self.rec_src.is_none() {
             if self.shared.finishing_take.load(Acquire) {
                 let frames = self.rec_drain.min(n);
                 self.capture_input(input, 0, frames);
@@ -4586,13 +4602,18 @@ impl Rt {
                     }
                 }
                 // record input
-                if self.rec && b1 > self.rec_start && input.is_some() {
+                if self.rec && b1 > self.rec_start && (input.is_some() || self.rec_src.is_some()) {
                     let first = if b0 >= self.rec_start { 0 } else { (((self.rec_start - b0) / bps).ceil() as usize).min(seg) };
                     if first < seg {
                         // The punch-in beat only gates the first pass (and the count-in).
                         self.rec_start = f64::NEG_INFINITY;
                         self.shared.recording.store(true, Relaxed);
-                        self.capture_input(input, p + first, p + seg);
+                        if self.rec_src.is_some() {
+                            // the mixer has not run yet: the block's end takes it from there
+                            self.rec_tap.add(p + first, p + seg);
+                        } else {
+                            self.capture_input(input, p + first, p + seg);
+                        }
                     }
                 }
                 self.beat = b1;
@@ -4609,7 +4630,11 @@ impl Rt {
                         // the loop's start: the lanes' values there, sent where the next pass begins
                         self.chase_ccs(ls, p as u32);
                         // loop recording: a NaN frame tells the engine a new pass (take) begins
-                        if self.shared.recording.load(Relaxed) && self.record.slots() >= 2 {
+                        if self.rec_src.is_some() {
+                            if self.shared.recording.load(Relaxed) {
+                                self.rec_tap.mark(p);
+                            }
+                        } else if self.shared.recording.load(Relaxed) && self.record.slots() >= 2 {
                             let _ = self.record.push(f32::NAN);
                             let _ = self.record.push(f32::NAN);
                         }
@@ -4858,8 +4883,9 @@ impl Rt {
             let aligned = ctx.playing || self.instant.is_none();
             // the mix assistant hears what plays (song or pattern loop), not live auditions
             let listen = ctx.playing && !self.mask_taps.is_empty() && self.shared.assist.load(Relaxed);
+            let resampled = self.rec_src.filter(|_| self.rec || self.rec_drain > 0 || self.rec_tap.to > 0);
             for ins in g.inserts.iter_mut() {
-                ins.want_post = !ins.sends.is_empty() || ins.is_key || listen || ins.audio_in;
+                ins.want_post = !ins.sends.is_empty() || ins.is_key || listen || ins.audio_in || resampled == Some(ins.id);
                 ins.audio_in = false;
             }
             // level by level (`crate::routing`): an insert runs once everything sending into it
@@ -4931,6 +4957,25 @@ impl Rt {
                         chunk.commit_all();
                     }
                 }
+            }
+        }
+
+        // ---- resample: this block's part of the take, from the chosen insert's output (the click
+        // and the preview join only below, so they stay out of it)
+        if let Some(src) = self.rec_src {
+            let draining = self.rec_drain > 0;
+            if draining {
+                if self.shared.finishing_take.load(Acquire) {
+                    let frames = self.rec_drain.min(n);
+                    self.rec_tap.add(0, frames);
+                    self.rec_drain -= frames;
+                } else {
+                    self.rec_drain = 0;
+                }
+            }
+            std::mem::take(&mut self.rec_tap).capture(&mut self.record, &g.inserts, src);
+            if draining && self.rec_drain == 0 {
+                self.shared.finishing_take.store(false, Release);
             }
         }
 
@@ -5758,6 +5803,71 @@ fn process_insert(
             ins.pdc_w = 0;
         }
         ins.pdc_on = aligned;
+    }
+}
+
+/// Most loop wraps of one block a resample marks (a loop shorter than a sixteenth of a block is
+/// not a take anyway). Fixed, so nothing is allocated.
+const TAP_MARKS: usize = 16;
+
+/// The frames of the block being rendered that belong to a resample take. The transport walk
+/// notes them; the output they stand for exists only once the mixer has run.
+#[derive(Default)]
+struct RecTap {
+    /// `from..to`, one stretch (a take starts once in a block and then goes on). Empty: `to` 0.
+    from: usize,
+    to: usize,
+    /// Frames where a loop pass ended, in order; `n` used.
+    marks: [usize; TAP_MARKS],
+    n: usize,
+}
+
+impl RecTap {
+    fn add(&mut self, from: usize, to: usize) {
+        if self.to == 0 {
+            self.from = from;
+        }
+        self.to = to;
+    }
+
+    fn mark(&mut self, at: usize) {
+        if self.n < TAP_MARKS {
+            self.marks[self.n] = at;
+            self.n += 1;
+        }
+    }
+
+    /// Copies the stretch from the output of insert `src` (0 = the master) after its fader into
+    /// the record ring, a NaN frame at each pass end. A full ring drops frames, as input
+    /// recording does. No allocation.
+    fn capture(self, ring: &mut rtrb::Producer<f32>, inserts: &[InsertRt], src: Id) {
+        if self.to == 0 {
+            return;
+        }
+        let ins = inserts.iter().position(|i| i.id == src);
+        // the master has no compensation line: its buffers are its output. Another insert's
+        // buffers went through its line by now, `post` did not. An idle or removed insert: silence.
+        let out = match ins {
+            Some(0) => Some((&inserts[0].l, &inserts[0].r)),
+            Some(k) if !inserts[k].idle => Some((&inserts[k].post_l, &inserts[k].post_r)),
+            _ => None,
+        };
+        let mut marks = self.marks[..self.n].iter().copied().peekable();
+        for i in self.from..=self.to {
+            while marks.next_if(|&m| m <= i).is_some() {
+                if ring.slots() >= 2 {
+                    let _ = ring.push(f32::NAN);
+                    let _ = ring.push(f32::NAN);
+                }
+            }
+            if i == self.to || ring.slots() < 2 {
+                continue;
+            }
+            // NaN is the pass marker: never let one in from an effect
+            let (l, r) = out.map_or((0.0, 0.0), |(l, r)| (l[i], r[i]));
+            let _ = ring.push(if l.is_finite() { l } else { 0.0 });
+            let _ = ring.push(if r.is_finite() { r } else { 0.0 });
+        }
     }
 }
 

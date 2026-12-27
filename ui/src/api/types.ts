@@ -1248,6 +1248,8 @@ export interface TransportDto {
   recAutomation: boolean;
   /** Automation capture keeps writing the held value after release, until the transport stops (else touch: stop at release). */
   recAutoLatch: boolean;
+  /** Where recorded audio comes from: −1 = the audio input; else a resample, the output after the fader of the insert with this id (0 = the master). */
+  recSource: number;
 }
 
 export interface StateDto {

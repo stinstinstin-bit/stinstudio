@@ -7,9 +7,9 @@ import { createSignal } from '../lib/reactive';
 import { t } from '../lib/i18n';
 import { newClip, sharedSound } from '../lib/clipOps';
 import { SWATCHES } from '../lib/color';
-import { commit } from './edit';
+import { commit, endWheelGestures, enqueue, resync } from './edit';
 import { leaveMixView } from './mixView';
-import { allocId, plain, rawOf, S, srcLenBeats } from './store';
+import { allocId, plain, rawOf, S, srcLenBeats, srcOf } from './store';
 import { say, setU, U } from './ui';
 
 /** The launch quantize choices, in the selector's order (engine `LaunchQuantize`). */
@@ -110,6 +110,24 @@ export function moveScene(id: Id, to: number) {
 export function removeSlot(id: Id) {
   if (picked() === id) setPicked(null);
   void commit([{ op: 'removeSessionSlots', ids: [id] }], t('d.ses.removeSlot'));
+}
+
+/** *Bounce to audio*: the slot's loop rendered into the first empty slot below it (one undo step, made by the engine). */
+export async function bounceSlot(id: Id) {
+  const s = slots().find(x => x.clip.id === id); if (!s) return;
+  const name = srcOf(s.clip)?.name ?? '';
+  endWheelGestures();
+  say(t('d.ses.bounceBusy', { name }));
+  try {
+    const r = await enqueue(() => be().bounceSlot(id));
+    if ('cancelled' in r) { say(t('d.ses.bounceCancelled')); return; }
+    await resync();
+    setPicked(r.clipId);
+    say(t('d.ses.bounceDone', { name, scene: scenes().find(x => x.id === r.sceneId)?.name ?? '' }));
+  } catch (e) {
+    say(t('d.ses.bounceFail', { err: String(e instanceof Error ? e.message : e) }));
+    void resync();
+  }
 }
 
 /** The slot a pattern or a project sound fills: the whole of it, from 0 (a sound's clips share its edits). */

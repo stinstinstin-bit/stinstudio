@@ -272,6 +272,7 @@ pub const ALL_COMMANDS: &[&str] = &[
     "make_unique",
     "sampler_from_clip",
     "export_in_place",
+    "bounce_slot",
     "consolidate_track",
     "unfreeze_track",
     "stems_model",
@@ -1120,6 +1121,19 @@ pub fn export_in_place(
     app.wait_keys()?;
     let r = app.engine().export_in_place(ids, range, IN_PLACE_RATE, cancel, progress).map_err(|x| x.to_string())?;
     Ok(json!({ "sourceId": r.source_id, "clipId": r.clip_id, "track": r.track, "revision": app.engine().revision() }))
+}
+
+/// *Bounce to audio* of the Session slot holding clip `clip`: its loop region rendered into the first
+/// empty slot below it (one undo step; the slot itself stays).
+pub fn bounce_slot(
+    app: &dyn Host,
+    clip: u64,
+    cancel: &std::sync::atomic::AtomicBool,
+    progress: &mut dyn FnMut(wave_engine::RenderProgress),
+) -> R<Value> {
+    app.wait_keys()?;
+    let r = app.engine().bounce_slot(clip, IN_PLACE_RATE, cancel, progress).map_err(|x| x.to_string())?;
+    Ok(json!({ "sourceId": r.source_id, "clipId": r.clip_id, "track": r.track, "sceneId": r.scene, "revision": app.engine().revision() }))
 }
 
 /// FL's *Consolidate this track* with Ableton's Freeze: what plays on `track` (0-based) rendered
@@ -3894,6 +3908,7 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
             };
             export_in_place(app, &ids, range, &std::sync::atomic::AtomicBool::new(false), &mut |_| {})
         }
+        "bounce_slot" => bounce_slot(app, need_u64(a, "clipId")?, &std::sync::atomic::AtomicBool::new(false), &mut |_| {}),
         "consolidate_track" => {
             let track = need_u64(a, "track")? as u32;
             let from_song_start = arg(a, "fromSongStart").and_then(Value::as_bool).unwrap_or(false);

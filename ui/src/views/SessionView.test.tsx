@@ -148,6 +148,35 @@ describe('Session view', () => {
     expect(SV.slotAt(0, scene)?.clip.id).toBe(clip);
   });
 
+  it('a slot\'s menu bounces it into the first empty slot below, else into a new scene, and undoes in one step', async () => {
+    const { scene, clip } = await sceneWithSlot();
+    const before = SV.scenes().length;
+    render(() => <SessionView />);
+    settle();
+    fireEvent.contextMenu(document.querySelector(`.sesslot.filled[data-clip="${clip}"]`)!);
+    settle();
+    const item = ui.U.menu!.items.find(m => m.t === 'item' && m.label === 'Bounce to audio');
+    expect(item).toBeDefined();
+    // the only scene below nothing: a new one holds the audio
+    await SV.bounceSlot(clip);
+    await sync();
+    expect(SV.scenes().length).toBe(before + 1);
+    const made = SV.slotAt(0, SV.scenes().at(-1)!.id)!;
+    expect(made.clip).toMatchObject({ kind: 'audio', insert: 0, start: 0, len: SV.slotAt(0, scene)!.clip.len });
+    expect(SV.slotAt(0, scene)!.clip.id).toBe(clip);
+    expect(SV.picked()).toBe(made.clip.id);
+    await A.undo();
+    await sync();
+    expect(SV.scenes().length).toBe(before);
+    // an empty slot below is used first
+    SV.addScene();
+    await sync();
+    await SV.bounceSlot(clip);
+    await sync();
+    expect(SV.scenes().length).toBe(before + 1);
+    expect(SV.slotAt(0, SV.scenes().at(-1)!.id)?.clip.kind).toBe('audio');
+  });
+
   it('the quantize selector sends setLaunchQuantize', async () => {
     render(() => <SessionView />);
     settle();

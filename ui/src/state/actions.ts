@@ -100,7 +100,7 @@ export async function silence(rewound = false) {
  * something to play them on (a MIDI keyboard, or the computer keyboard as piano) (FL); any other
  * recording runs the song.
  */
-export const patRecords = () => patMode() && S.transport.rec && S.transport.recNotes && (!!midiStatus()?.connected || typingOn());
+export const patRecords: () => boolean = () => patMode() && S.transport.rec && S.transport.recNotes && !resampling() && (!!midiStatus()?.connected || typingOn());
 /** Space: stop whatever plays; else PAT mode loops the current pattern, SONG mode plays the song
  * (a recording that is not PAT-mode notes runs the song, and the lit mode says so). */
 export function togglePlay() {
@@ -202,6 +202,19 @@ export async function setRecFilter(kind: 'audio' | 'notes', on: boolean) {
     say(t('d.act.recFilter', { what: recFilterName() }));
   } catch (e) { say(t('d.act.err', { err: String(e) })); }
 }
+/** Whether Record captures the app's own output (a resample) instead of the audio input. */
+export const resampling = () => S.transport.recAudio && S.transport.recSource >= 0;
+/** The output a resample records: the chosen insert's name, else the master. */
+export const resampleName = (id: Id) => { const m = id > 0 ? S.project.inserts.find(x => x.id === id) : undefined; return m ? insName(m) : t('a.tb.resMaster'); };
+/** Where recorded audio comes from: −1 the audio input, else a resample of that insert (0 = the master). Ticks Audio with it.
+ *  Not kept for the next start: a forgotten resample would record no microphone. */
+export async function setRecSource(id: number) {
+  try {
+    setTransport(await be().transportSet({ recSource: id, recAudio: true }));
+    saveRecFilter();
+    say(t('d.act.recFilter', { what: recFilterName() }));
+  } catch (e) { say(t('d.act.err', { err: String(e) })); }
+}
 /** The recording filter's automation: control tweaks during playback become envelope points. */
 export async function setRecAutomation(on: boolean) {
   if (!on && !S.transport.recAudio && !S.transport.recNotes) return say(t('d.act.recFilterLast'));
@@ -243,7 +256,7 @@ export async function restoreRecFilter() {
 /** "audio and notes", "automation only", "+ automation": what Record captures. */
 export function recFilterName() {
   const a = S.transport.recAudio, n = S.transport.recNotes;
-  const base = a && n ? t('d.act.recWhat.both') : a ? t('d.act.recWhat.audio') : n ? t('d.act.recWhat.notes') : t('d.act.recWhat.none');
+  const base = resampling() ? t('d.act.recWhat.resample', { name: resampleName(S.transport.recSource) }) : a && n ? t('d.act.recWhat.both') : a ? t('d.act.recWhat.audio') : n ? t('d.act.recWhat.notes') : t('d.act.recWhat.none');
   return S.transport.recAutomation ? base + t('d.act.recWhat.autoSuffix') : base;
 }
 

@@ -13,6 +13,7 @@ shown in the app after an update and is published as the release notes (see
 - **Scale and Chord on every instrument.** In a channel's Functions, Scale keeps every note you play or draw in the song's key, and Chord turns one note into a whole chord, with presets from minor 7 to house stab. Add the arpeggiator and one key plays the chord note by note.
 - **Scale lock in the Piano roll.** Click the padlock beside the song's key and every note you draw, drag or stamp stays in it. Chords keep their shape in the key, and a right-click puts the notes you already have in the key.
 - **Warp types.** Choose what a time-stretch is made for: Beats keeps every drum hit as sharp as it was recorded, Tones suits bass and lead lines, Texture suits pads, Full song holds whole songs steady, and Voice keeps a singer's character when you change the pitch. For clips on the Playlist and samples on channels.
+- **Resample and bounce.** Right-click Record to record what the app itself plays, from the master or the selected mixer track, as an audio take that lands on the beat. In the Session view, right-click a slot and choose Bounce to audio to get its loop, effects included, in the next empty slot below. The guide has a new page on the Session view.
 
 ## 0.9.60 — 2026-12-26
 

@@ -109,7 +109,7 @@ describe('MusicXmlImport', () => {
     // the state read recovers: the retry confirms freshness and the dialog closes
     const dto = {
       project: emptyProject(), revision: 99, canUndo: false, canRedo: false, undoLabel: null, redoLabel: null,
-      transport: { playing: false, rec: false, monitor: false, metro: false, countIn: false, startBeat: 0, recAudio: false, recNotes: false, recQuantize: 0, recAutomation: false, recAutoLatch: false },
+      transport: { playing: false, rec: false, monitor: false, metro: false, countIn: false, startBeat: 0, recAudio: false, recNotes: false, recQuantize: 0, recAutomation: false, recAutoLatch: false, recSource: -1 },
       path: null, dirty: true,
     };
     fake.getState.mockImplementation(async () => dto as never);

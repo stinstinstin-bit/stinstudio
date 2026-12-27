@@ -104,7 +104,7 @@ export async function recordVocals(sound: VocalSound) {
   const tr = rawOf(S.project).tracks.find(x => x.arm);
   if (tr) setU('mixSel', tr.insert);
   try {
-    setTransport(await be().transportSet({ rec: true, recAudio: true, monitor: true }));
+    setTransport(await be().transportSet({ rec: true, recAudio: true, recSource: -1, monitor: true }));
   } catch (e) { say(t('d.act.err', { err: String(e) })); return; }
   if (warnIfNoAudio()) return;
   const settings = { label: t('d.vrec.mic'), act: openAudioSettings };

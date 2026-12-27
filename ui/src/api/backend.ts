@@ -133,7 +133,7 @@ export interface Backend {
   sessionBackToArrangement(): Promise<void>;
   /** A second Stop (panic): cut every tail still ringing — voices, effect tails, the preview. Not an edit. */
   transportSilence(): Promise<void>;
-  transportSet(patch: Partial<Pick<TransportDto, 'metro' | 'countIn' | 'rec' | 'monitor' | 'recAudio' | 'recNotes' | 'recQuantize' | 'recAutomation' | 'recAutoLatch'>>): Promise<TransportDto>;
+  transportSet(patch: Partial<Pick<TransportDto, 'metro' | 'countIn' | 'rec' | 'monitor' | 'recAudio' | 'recNotes' | 'recQuantize' | 'recAutomation' | 'recAutoLatch' | 'recSource'>>): Promise<TransportDto>;
   /** Whether automation `id` drives its target while playing; `on: false` re-enables it (a tweak had overridden it). */
   automationOverride(id: Id, on: boolean): Promise<TransportDto>;
   subscribeTelemetry(onFrame: (buf: ArrayBuffer) => void): Promise<void>;
@@ -312,6 +312,10 @@ export interface Backend {
    *  it, or with none given every clip that plays there; a clip crossing an edge is split and only its inside part muted.
    *  One undo step. Rejects a selection that renders silent; `exportCancel` stops it (`cancelled`). */
   exportInPlace(clipIds: Id[], range?: [number, number]): Promise<{ sourceId: Id; clipId: Id; track: number } | { cancelled: true }>;
+  /** *Bounce to audio* of the Session slot holding clip `clipId`: its loop region rendered once (through the inserts and
+   *  effects, not the master's) into the first empty slot below it in its column, or a new scene when there is none; the
+   *  slot itself stays. One undo step. Rejects a slot that renders silent; `exportCancel` stops it (`cancelled`). */
+  bounceSlot(clipId: Id): Promise<{ sourceId: Id; clipId: Id; track: number; sceneId: Id } | { cancelled: true }>;
   /** FL's *Consolidate this track* with Ableton's Freeze: every clip that plays on `track` rendered like
    *  `exportInPlace` into one audio clip on a new track right below (from the track's first clip, or from bar 1 with
    *  `fromSongStart`); the clips are muted and the channels no unmuted clip plays any more are frozen (`frozen`): a
