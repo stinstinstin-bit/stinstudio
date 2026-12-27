@@ -56,6 +56,8 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
    **Chosen by Austin on 2026-12-27: Stone, the light one** (pictures and source in `docs/stinstudio/look/`): rounded light-stone
    panels, dark transport bar between song and instruments, big Vertex wavetable. Desk #b3b1ab, lane #c9c7c1, panel #d6d4ce,
    display #24262a, text #25262a, accent #c8432a; Avenir Next 20/14/11; spacing 4/8/16/24/40; 44 px solid knob with dots.
+   Austin then asked for it "super clean" and for light or dark to be a choice at first start (light is the default, also in
+   Settings). One layout and one set of parts; only the colour values differ.
 3. **Timeline:** stages 2 and 3; 808s that slide.
 4. **StinStudio alone:** stage 4; the "Ask AI" button; new songs saved under StinStudio's own file ending, `.synkopa` still opens.
 5. **Plugins and sounds:** stage 5, with the overlap list, each window put into the chosen look and hover help written in the same
