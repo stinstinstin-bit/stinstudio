@@ -664,14 +664,8 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     if (pk && wave) {
       g.fillStyle = ink; g.beginPath();
       const n = pk.length / 2, half = bh / 2 * 0.92, w = 1 / dpr;
-      // the wave's edge, a hairline in full ink over a body a touch lighter: every peak stays sharp
-      const edge = new Path2D(), hair = Math.max(w, 0.75);
-      const column = (x: number, ya: number, yb: number) => {
-        const tall = Math.max(0.8, yb - ya);
-        g.rect(x, ya, w, tall);
-        if (tall > 3 * hair) { edge.rect(x, ya, w, hair); edge.rect(x, ya + tall - hair, w, hair); }
-        else edge.rect(x, ya, w, tall);
-      };
+      // solid lines, one per device pixel from peak to peak, as a track's waveform is drawn: no outline, no lighter body
+      const column = (x: number, ya: number, yb: number) => g.rect(x, ya, w, Math.max(0.8, yb - ya));
       const k0 = Math.floor(vis0 * dpr), ke = Math.ceil(vis1 * dpr);
       if (!warping) {
         const invBw = rate / v.bw, cStep = invBw * w;
@@ -695,9 +689,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
           column(x, ya, yb);
         }
       }
-      const was = g.globalAlpha;
-      g.globalAlpha = was * 0.86; g.fill();
-      g.globalAlpha = was; g.fill(edge);
+      g.fill();
     } else { g.fillStyle = mix(color, 30, T.clipBase); g.fillRect(cx, mid, cw, 1); }
     // warp pins: a triangle at the top of the wave and a hairline where the moment lands
     if (warping) {

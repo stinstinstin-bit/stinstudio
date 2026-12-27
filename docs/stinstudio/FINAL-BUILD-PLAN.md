@@ -60,10 +60,10 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
    Settings). One layout and one set of parts; only the colour values differ. More from Austin the same day: **pink is the main
    colour**, no orange; few track colours; black waveforms on the clips, only the background is white; a clean, sleek font and
    finish, nothing that looks AI-made; beautiful to look at. The values above are replaced by the B2 pictures.
-   Drawn lines and curves (automation, EQ, filter, envelope) are pink. Waveforms on clips: solid black, detailed, with a thin
-   crisp edge (the soft gray fill of the B3 pictures looked blobby to Austin). Dark mode's grid lines bolder than pictured. Later the same
-   day: dark mode must be **black, pink and white**, no gray surfaces; the fonts so far were not sleek or beautiful enough: six
-   very different ones are being shown (B4 pictures).
+   Drawn lines and curves (automation, EQ, filter, envelope) are pink. Waveforms on clips: dense, sharp, solid black
+   lines like a real track's waveform, no outline and no gray fill, in both modes. **Font (final): Unbounded for the large
+   things, Hanken Grotesk for small text.** Dark mode: near-black with one refined charcoal gray and clear steps between
+   surfaces, white text, pink; neither muddy gray nor pure black everywhere. (B5 pictures.)
    Displays are alive like Serum's and exact: Vertex's wave, scope and meters are drawn from the sound playing now (the
    sounding voice's real position and modulation), every screen frame, and rest when it is silent. Test: display against audio.
 3. **Timeline:** stages 2 and 3; 808s that slide.
