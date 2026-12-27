@@ -306,6 +306,11 @@ and transport profiles. Not tried with a real keyboard in this build.
       what should do it: a MIDI knob, fader, pad, button, note or a key on the Mac. Extend MIDI learn and the shortcut sets, no
       second system. One list shows every binding, with search, change, remove and reset; a key already in use says what has it
       and asks. Bindings are kept per keyboard on this Mac, can be saved to a file, and a song may add its own.
+- [ ] The Mac's keys as a piano (Austin: "just be the straight keys"): one plain layout by default, A S D F G H J K L ; in a row for
+      the white keys, W E T Y U O P above them for the black ones, Z and X an octave down and up. Extend typingKeys' layouts.
+- [ ] A pedal on the Mac's keyboard (Austin: "the foot buttons to extend the length ... would be a cool feature"): while piano mode
+      is on, holding Tab lets notes ring until it is released, as a sustain pedal does; a double tap keeps it down. Same path as
+      a real pedal (CC 64), recorded with the take, shown lit on the screen piano, and it can be bound to another key.
 - [ ] January 3: Austin tries their own keyboard in the real app.
 
 ## External inputs (Austin, 2026-12-27: "if i have external inputs they should be able to be implemented")
