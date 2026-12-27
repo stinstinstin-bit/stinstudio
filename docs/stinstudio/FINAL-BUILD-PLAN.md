@@ -329,6 +329,20 @@ The MIDI keyboard comes first (section above); then audio. Today: one input devi
 - [ ] Hardware synth: notes out over MIDI, its sound back in on a track, lined up by a measured round trip.
 - [ ] Tested with a simulated 8-input device; January 3 with what Austin has.
 
+## No reason not to use it (Austin, 2026-12-27)
+
+The bar: "to anyone that has access they would have no reason not to use it instead of ableton". So work from the reasons people
+would give, and on January 2 answer each with works, partly or not yet, honestly, in one table Austin can read:
+
+1. "It might crash or lose my song": recovery, take safety, a hung plugin switched off; a two-hour run without a glitch.
+2. "My plugins won't load": every format it hosts, tried with well-known plugins.
+3. "I'd have to learn it again": the Ableton key set, one click at first start; the nine moves need no more steps than there.
+4. "I can't bring my work over": audio stems, MIDI, and what of an Ableton song could be read (.als: not planned for this build).
+5. "I play live": the Session view, with a keyboard's pads starting clips on time.
+6. "It's slow on my Mac": 40 tracks smooth on this one.
+7. "macOS says it can't be opened": clear steps now; signing with an Apple account needs Austin's decision and 99 dollars a year.
+8. "It's missing X": the table of what is still behind, kept up to date, never hidden.
+
 ## Obvious, and nothing forced (Austin, 2026-12-27: "make everything obvious and no handicaps forced")
 
 A rule for every screen, checked on January 2:
