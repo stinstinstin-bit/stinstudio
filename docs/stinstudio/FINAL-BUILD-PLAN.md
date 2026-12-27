@@ -52,7 +52,10 @@ Making the song
 
 Sound
 - [ ] Vertex: Serum 2 look and abilities, moving waveform display
-- [ ] Every built-in and bundled plugin opens, sounds and can be controlled
+- [ ] Every built-in and bundled plugin opens, makes a real, usable sound straight away (no silent or empty start), and can be
+      controlled
+- [ ] Any instrument goes straight onto the grid: drag it (or one of its sounds) to a track, place notes, hear that sound.
+      Same path for built-in and bundled ones. Effects drop onto a track the same way
 - [ ] Rappers record straight into the app: pick a preset, press record, rap. No setup or tutorial
 - [ ] They hear themselves with autotune and effects on and feel no delay (target: under 10 ms from mic to headphones, all
       effects in the live chain included; measure it on this Mac, wired). Live chains use only effects that add no delay;
@@ -116,6 +119,10 @@ The app itself
 - [ ] List every built-in instrument and effect and every bundled plugin.
 - [ ] By script: each loads, makes or passes sound, is not silent or broken, and its settings survive save and reopen.
 - [ ] In the preview: each built-in window opens, fits, and its controls respond, in the Soft look.
+- [ ] For each instrument: drag to an empty track, place notes on the grid, play, and export. The export must contain that
+      sound at the right notes and times. A plugin that starts silent gets a good starting sound.
+- [ ] Keep a table here, one row per plugin: loads, sounds, onto the grid, window, controls, saves. No blanks at the end.
+      One that cannot be made to work is reported to Austin, never hidden or dropped quietly.
 - [ ] Bundled plugins' own windows can only be seen in the real app: do these in stage 6.
 
 ## Stage 5b: the vocal booth
