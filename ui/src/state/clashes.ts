@@ -3,12 +3,14 @@
 // only when a new listen over the same stretches no longer hears it.
 import { createSignal } from '../lib/reactive';
 import { be } from '../api/backend';
-import type { Collision } from '../api/telemetry';
+import type { Collision, Spot } from '../api/telemetry';
 import type { Id, Insert } from '../api/types';
-import { acceptable, clashFx, clashSpans, FIX_DEPTHS, groupClashes, pairHits, pairKey, regionOf, type Clash, type Planned, type Span } from '../lib/clashes';
+import { acceptable, clashFx, clashSpans, FIX_DEPTHS, groupClashes, muddy, pairHits, pairKey, regionOf, worstSpots, type Clash, type Planned, type Span } from '../lib/clashes';
 import { fmtBbs } from '../lib/format';
 import { t, tName } from '../lib/i18n';
 import { keyedEffects } from '../lib/mixAssist';
+import { hzRange } from './mixAssist';
+import { showMixer } from './mixView';
 import { barAt, compiledSig } from '../lib/signatures';
 import * as A from './actions';
 import { offerCompare } from './compare';
@@ -16,7 +18,7 @@ import { acceptReply, commit, enqueue, onProjectLanded, projectRevision, resync 
 import { allocId, insName, plain, S } from './store';
 import { openMenu, say, type MenuItem } from './ui';
 
-interface Heard { rev: number; spans: Span[]; hits: Collision[][] }
+interface Heard { rev: number; spans: Span[]; hits: Collision[][]; spots: Spot[] }
 const [heard, setHeard] = createSignal<Heard | null>(null);
 const [busy, setBusy] = createSignal<{ what: 'find' | 'fix'; at: number; of: number } | null>(null);
 export { busy as clashBusy };
@@ -25,6 +27,8 @@ onProjectLanded(() => { token++; setHeard(null); setBusy(null); });
 
 /** The clashes heard last, in song order. */
 export const clashes = (): Clash[] => { const h = heard(); return h ? groupClashes(h.spans, h.hits) : []; };
+/** Single sounds heard as muddy or harsh by themselves, worst first; gone from the mixer = left out. */
+export const spots = (): Spot[] => (heard()?.spots ?? []).filter(s => !!insertOf(s.insert));
 /** The song was listened to, and whether it changed since. */
 export const clashesHeard = () => heard() != null;
 export const clashesOld = () => { const h = heard(); return h != null && h.rev !== S.revision; };
@@ -36,6 +40,8 @@ export const nameOf = (id: Id) => { const m = insertOf(id); return m ? tName(m.n
 /** "808 and Kick fight in the low end". */
 export const clashText = (c: Pick<Collision, 'masker' | 'protect' | 'center' | 'lo' | 'hi'>) =>
   t('c.cl.line', { a: nameOf(c.masker), b: nameOf(c.protect), where: t(`c.cl.${regionOf(c.center || Math.sqrt(c.lo * c.hi))}`) });
+/** "Vox sounds harsh around 2.2–4.5 kHz". */
+export const spotText = (s: Spot) => t(muddy(s) ? 'c.cl.muddy' : 'c.cl.harsh', { a: nameOf(s.insert), hz: hzRange(s.lo, s.hi) });
 /** "bars 9–16". */
 export function clashBars(s: Span): string {
   const sig = compiledSig(S.project.sigPoints);
@@ -49,7 +55,10 @@ export function duckers(c: Pick<Collision, 'masker' | 'protect'>) {
 }
 export const fixable = (c: Clash) => !!insertOf(c.c.masker) && !!insertOf(c.c.protect) && !duckers(c.c).length;
 
-const listen = async (s: Span) => ((await be().mixAssist('masking', { scan: true, from: s.a, to: s.b })).collisions as Collision[] | undefined) ?? [];
+const hear = async (s: Span) => {
+  const r = await be().mixAssist('masking', { scan: true, from: s.a, to: s.b });
+  return { hits: (r.collisions as Collision[] | undefined) ?? [], spots: (r.spots as Spot[] | undefined) ?? [] };
+};
 const why = (e: unknown) => String((e as Error)?.message ?? e).replace(/^Error: /, '');
 
 /** Listens to the whole song, one stretch at a time; editing and playing go on meanwhile. */
@@ -59,18 +68,19 @@ export async function findClashes() {
   if (busy()) return;
   const spans = clashSpans(plain(S.project));
   if (!spans.length) { say(t('c.cl.empty')); return; }
-  const mine = ++token, rev = projectRevision(), hits: Collision[][] = [];
+  const mine = ++token, rev = projectRevision(), hits: Collision[][] = [], single: Spot[][] = [];
   setHeard(null);
   try {
     for (const [i, s] of spans.entries()) {
       setBusy({ what: 'find', at: i + 1, of: spans.length });
-      hits.push(await listen(s));
+      const h = await hear(s);
+      hits.push(h.hits); single.push(h.spots);
       if (mine !== token) return;
       if (projectRevision() !== rev) { say(t('c.cl.changed')); return; }
     }
-    setHeard({ rev, spans, hits });
-    const n = clashes().length;
-    say(n ? t('c.cl.found', { n }) : t('c.cl.none'));
+    setHeard({ rev, spans, hits, spots: worstSpots(single) });
+    const n = clashes().length, first = spots()[0];
+    say(n ? t('c.cl.found', { n }) : first ? spotText(first) : t('c.cl.none'));
   } catch (e) {
     if (mine === token) say(t('c.mask.failed', { why: why(e) }));
   } finally { if (mine === token) setBusy(null); }
@@ -117,7 +127,7 @@ export async function fixClashes(list: Clash[]) {
     const at = [...new Set([...pairs.values()].flatMap(x => x.spans))].sort((x, y) => x - y), next = [...h.hits];
     for (const [k, i] of at.entries()) {
       setBusy({ what: 'fix', at: k + 1, of: at.length });
-      next[i] = await listen(h.spans[i]);
+      next[i] = (await hear(h.spans[i])).hits;
       if (mine !== token || projectRevision() !== left) return false;
     }
     hits = next;
@@ -146,7 +156,7 @@ export async function fixClashes(list: Clash[]) {
     await resync(); // the screen is at the revision these results are for
     if (mine !== token) return;
     if (left != null && S.revision !== left) { say(t('c.cl.unmeasured')); return; }
-    setHeard({ rev: S.revision, spans: h.spans, hits });
+    setHeard({ rev: S.revision, spans: h.spans, hits, spots: h.spots });
     if (left != null) offerCompare('clash');
     const gone = pairs.size - open;
     say(gone === wanted ? t('c.cl.fixed', { n: gone }) : t('c.cl.partly', { n: gone, left: wanted - gone }));
@@ -177,12 +187,18 @@ function itemsFor(c: Clash): MenuItem[] {
     { t: 'item', label: t('c.mask.ignore'), title: t('c.mask.ignoreTip'), act: () => void ignoreClash(c) },
   ];
 }
-/** One clash's menu, or every clash's (`list`). */
-export function openClashMenu(x: number, y: number, list: Clash[] = clashes()) {
+const spotItems = (s: Spot): MenuItem[] => [
+  { t: 'sec', label: spotText(s) },
+  { t: 'item', label: t('c.cl.strip', { a: nameOf(s.insert) }), title: t('c.cl.stripTip', { hz: hzRange(s.lo, s.hi), db: Math.round(s.excessDb) }), act: () => { A.selectInsert(s.insert); showMixer(); } },
+];
+/** One clash's menu, or every clash's (`list`) and the single sounds that stick out. */
+export function openClashMenu(x: number, y: number, only?: Clash[]) {
+  const list = only ?? clashes(), single = only ? [] : spots();
   const many = list.length > 1;
   openMenu(x, y, [
     { t: 'title', label: t('c.cl.title') },
     ...(many ? [{ t: 'item' as const, label: t('c.cl.fixAll'), title: t('c.cl.fixAllTip'), disabled: !!busy() || !list.some(fixable), act: () => void fixClashes(list) }] : []),
     ...list.flatMap(itemsFor),
-  ], Math.min(420, 120 + list.length * 90));
+    ...single.flatMap(spotItems),
+  ], Math.min(420, 120 + list.length * 90 + single.length * 50));
 }

@@ -2,7 +2,7 @@
 // (`masking` with `from`/`to`, crates/engine/src/masking.rs) says as one clash per pair and place, and
 // the EQ that fixes a pair. Pure; state/clashes.ts asks the engine.
 import type { Catalog, Fx, Id, Project } from '../api/types';
-import type { Collision } from '../api/telemetry';
+import type { Collision, Spot } from '../api/telemetry';
 import { exportSeconds, songEnd } from './export';
 import { fixBand, fixFx } from './mixAssist';
 import { keyError } from './routing';
@@ -75,6 +75,17 @@ export function groupClashes(spans: readonly Span[], hits: readonly (readonly Co
   }
   return out.sort((x, y) => x.a - y.a || y.c.overlap - x.c.overlap);
 }
+
+/** The single sounds that stick out, each once per place in the sound (its loudest reading), worst first. */
+export function worstSpots(heard: readonly (readonly Spot[])[]): Spot[] {
+  const by = new Map<string, Spot>();
+  for (const s of heard.flat()) {
+    const key = `${s.insert}-${muddy(s)}`, was = by.get(key);
+    if (!was || s.excessDb > was.excessDb) by.set(key, s);
+  }
+  return [...by.values()].sort((x, y) => y.excessDb - x.excessDb);
+}
+export const muddy = (s: Pick<Spot, 'lo' | 'hi'>) => Math.sqrt(s.lo * s.hi) < 1000;
 
 /** The direction most of a pair's hits agree on, and only those hits. */
 export function pairHits(hits: readonly Collision[]): Collision[] {

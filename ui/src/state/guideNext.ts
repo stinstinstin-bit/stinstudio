@@ -10,7 +10,7 @@ import { barAt, compiledSig } from '../lib/signatures';
 import { createSignal } from '../lib/reactive';
 import type { Project } from '../api/types';
 import { autoMix, autoMixBusy } from './autoMix';
-import { clashBusy, clashes, clashesHeard, clashesOld, clashText, duckers, findClashes, fixable, fixClashes, openClashMenu, stopClashes } from './clashes';
+import { clashBusy, clashes, clashesHeard, clashesOld, clashText, duckers, findClashes, fixable, fixClashes, openClashMenu, spots, spotText, stopClashes } from './clashes';
 import { compassOpen, setCompassMode, toggleCompass } from './compass';
 import { commit, onProjectLanded } from './edit';
 import { G } from './guide';
@@ -88,6 +88,10 @@ function steps(): GuideStep[] {
     else if (found.some(fixable)) out.push({ id: 'fixAll', text: t('c.cl.found', { n: found.length }), act: { label: t('c.cl.fixAll'), run: () => void fixClashes(clashes()) }, more: all });
     else out.push({ id: 'left', text: t('c.cl.left', { n: found.length }), more: all });
   }
+  const single = spots();
+  if (single.length && !found.length) {
+    out.push({ id: 'spots', text: spotText(single[0]), more: { label: t('c.cl.list'), run: e => openClashMenu(e.clientX, e.clientY) } });
+  }
   const c = live();
   if (c && !found.length) {
     out.push({ id: `live:${c.masker}-${c.protect}`, text: t('c.gd.live', { line: clashText(c) }), act: { label: t('c.cl.fix'), run: () => void fixCollision(c) },
@@ -115,7 +119,7 @@ export function guideStep(): GuideStep | null {
   const list = steps(), busy = list.find(x => x.id === 'busy');
   if (busy) return busy;
   // the clash strip is on screen because the user asked for it: its line stays with it
-  const asked = list.find(x => ['again', 'fixAll', 'left'].includes(x.id));
+  const asked = list.find(x => ['again', 'fixAll', 'left', 'spots'].includes(x.id));
   if (asked) return asked;
   if (!prefs().songGuide) return null;
   return list.find(x => !skipped().has(x.id)) ?? null;

@@ -378,7 +378,7 @@ export interface Backend {
   /** One channel's played notes as a notation layout for the Piano Roll's Score view — a read, no undo step. */
   staffView(args: StaffViewArgs): Promise<StaffViewResult>;
   /** Mix assistant (app/src/mix_assist.rs): `mix_assistant` {on?} → {on}; `masking` {from?, to?, scan?}
-   *  → {collisions}; `unmask` {masker, protect, lo, hi, keyDb} → {fxId, insert, revision} (one undo
+   *  → {collisions, spots (with scan)}; `unmask` {masker, protect, lo, hi, keyDb} → {fxId, insert, revision} (one undo
    *  step); `mask_ignore` {a, b} → {revision}. */
   mixAssist(cmd: 'mix_assistant' | 'masking' | 'unmask' | 'mask_ignore' | 'auto_mix', args: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** Compass (app/src/compass_actions.rs): `compass_templates` → {templates}; `compass_analyze`

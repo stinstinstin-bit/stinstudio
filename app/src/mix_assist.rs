@@ -3,7 +3,8 @@
 //! * `mix_assistant` — `{on?}`: read or switch the live detector (the app's setting).
 //! * `masking` — what collides. In the app: what the detector heard while playing. On a project
 //!   file (no stream), or with `scan: true`: an offline pass over `from`..`to` beats (default:
-//!   the song or the loop).
+//!   the song or the loop), which also reports `spots`: single sounds that are muddy or harsh by
+//!   themselves (`{insert, insertName, lo, hi, excessDb}`).
 //! * `unmask` — `{masker, protect, lo, hi, keyDb}` (a collision as `masking` reports it): adds
 //!   the fix at the end of `masker`'s chain: an EQ with one dynamic band, keyed from `protect`
 //!   through the standard sidechain (`Fx::key`, the same route a ducking Compressor takes). Only
@@ -95,8 +96,16 @@ fn masking(app: &dyn Host, a: &Value) -> R<Value> {
         (None, None) => Engine::export_range(&p, p.loop_range.is_some()),
         _ => return Err("give both `from` and `to` (beats), or neither".into()),
     };
-    let found = e.masking_scan(from, to, &AtomicBool::new(false)).map_err(|er| er.to_string())?;
-    Ok(json!({ "live": false, "from": from, "to": to, "collisions": found.iter().map(names).collect::<Vec<_>>() }))
+    let heard = e.listen_scan(from, to, &AtomicBool::new(false)).map_err(|er| er.to_string())?;
+    let spots: Vec<Value> = heard
+        .spots()
+        .iter()
+        .map(|s| {
+            let name = p.insert(s.insert).map(|m| m.name.clone()).unwrap_or_default();
+            json!({ "insert": s.insert, "insertName": name, "lo": s.lo, "hi": s.hi, "excessDb": s.excess_db })
+        })
+        .collect();
+    Ok(json!({ "live": false, "from": from, "to": to, "spots": spots, "collisions": heard.collisions().iter().map(names).collect::<Vec<_>>() }))
 }
 
 fn collision(a: &Value) -> R<Collision> {

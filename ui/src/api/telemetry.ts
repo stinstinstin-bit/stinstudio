@@ -54,6 +54,8 @@ export interface PatRecF { pattern: number; serial: number; offset: number; done
  *  whether a launch / stop / Back to Arrangement waits for its quantize point, whether it follows the arrangement. */
 export interface SessionTrackF { track: number; clip: number; queued: boolean; follows: boolean }
 
+/** One sound that is muddy or harsh by itself: `excessDb` louder in `lo`..`hi` Hz than around it (`masking` with `scan`). */
+export interface Spot { insert: number; lo: number; hi: number; excessDb: number }
 /** A mix assistant collision: `masker` covers `protect` in `lo`..`hi` Hz (crates/engine/src/masking.rs). */
 export interface Collision { masker: number; protect: number; lo: number; hi: number; center: number; overlap: number; keyDb: number }
 

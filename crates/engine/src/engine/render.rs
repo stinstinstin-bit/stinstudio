@@ -191,7 +191,7 @@ impl Engine {
     /// that span once): renders the project at 48 kHz and analyses every insert. For the CLI and
     /// the agent API, where no stream is running.
     pub fn masking_scan(&self, from: f64, to: f64, cancel: &AtomicBool) -> Result<Vec<crate::masking::Collision>, EngineError> {
-        self.mix_scan(from, to, cancel).map(|(c, _)| c)
+        self.listen_scan(from, to, cancel).map(|d| d.collisions())
     }
 
     /// One offline listen over `from`..`to`: what collides (as [`Self::masking_scan`]) and each
@@ -203,9 +203,15 @@ impl Engine {
         to: f64,
         cancel: &AtomicBool,
     ) -> Result<(Vec<crate::masking::Collision>, Vec<(Id, f32)>), EngineError> {
+        self.listen_scan(from, to, cancel).map(|d| (d.collisions(), d.levels()))
+    }
+
+    /// One offline listen over `from`..`to`, as the detector that heard it: collisions, levels and
+    /// single sounds that are muddy or harsh ([`crate::masking::Detector::spots`]).
+    pub fn listen_scan(&self, from: f64, to: f64, cancel: &AtomicBool) -> Result<crate::masking::Detector, EngineError> {
         let mut d = crate::masking::Detector::new(48000.0);
         self.render_scoped(&|p| p, from, to, RenderTail::Seconds(0.0), 48000, cancel, &mut |_| {}, Some(&mut d))?;
-        Ok((d.collisions(), d.levels()))
+        Ok(d)
     }
 
     /// What reaches effect `fx_id` over the whole song (`0..song_end`, 2 s of tail): the project

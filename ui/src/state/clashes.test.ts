@@ -75,6 +75,25 @@ it('finds, fixes all in one undo step, and the marker goes because the new liste
   expect(fxCount()).toBe(n);
 });
 
+it('shows a single harsh sound in the list, its loudest reading once, and in the guide line when nothing clashes', async () => {
+  overlap = () => 0;
+  let db = 6;
+  const scripted = vi.mocked(mock.mixAssist).getMockImplementation()!;
+  vi.mocked(mock.mixAssist).mockImplementation(async (cmd, args) =>
+    cmd === 'masking' ? { ...(await scripted(cmd, args)), spots: [{ insert: a, lo: 2200, hi: 4500, excessDb: ++db }, { insert: 999, lo: 200, hi: 400, excessDb: 12 }] } : scripted(cmd, args));
+  await CL.findClashes();
+  expect(CL.clashes()).toEqual([]);
+  expect(CL.spots()).toEqual([{ insert: a, lo: 2200, hi: 4500, excessDb: db }]);
+  expect(CL.spotText(CL.spots()[0])).toBe(`${CL.nameOf(a)} sounds harsh around 2.2–4.5 kHz`);
+  const step = GN.guideStep()!;
+  expect(step.id).toBe('spots');
+  step.more!.run({ clientX: 0, clientY: 0 } as MouseEvent);
+  const go = ui.U.menu!.items.find(i => i.t === 'item')!;
+  expect(go.t === 'item' && go.label).toContain(CL.nameOf(a));
+  if (go.t === 'item') go.act!();
+  expect(ui.U.mixSel).toBe(a);
+});
+
 it('ducks deeper only while the clash is still there, and it is still one undo step', async () => {
   overlap = d => (d <= -9 ? 0 : 0.9);
   await CL.findClashes();
