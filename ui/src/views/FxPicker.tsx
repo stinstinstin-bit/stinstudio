@@ -6,7 +6,6 @@
 // forgives typos. A preset column follows the focused effect; anything can be dragged onto a
 // mixer strip. Right-click pins an effect to Suggested.
 import { createMemo, For, Show } from 'solid-js';
-import { openPluginStore } from '../state/pluginStore';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { PLUGIN_FORMAT_LABEL, type BuiltinKind, type Fx, type Id, type PluginInfo } from '../api/types';
 import { t as tr, tName, type TranslationKey } from '../lib/i18n';
@@ -375,7 +374,6 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
                 <div class="fxp-h">
                   {tr('c.picker.cat.vst')}<Show when={pluginScan()}><span> · {plugins().length}</span></Show>
                   <span class="grow" />
-                  <button class="fxp-link" title={tr('d.store.menuTip')} onClick={() => openPluginStore('effect')} data-fxp-store>{tr('d.store.getFree')}</button>
                   <button class="fxp-link" disabled={!pluginScan()} title={tr('d.set.rescan.tip')} onClick={() => void runPluginScan(true)}>{tr('d.set.rescan')}</button>
                 </div>
                 <For each={unavailable()}>{s => <div class="fxp-note" title={s}>{s}</div>}</For>

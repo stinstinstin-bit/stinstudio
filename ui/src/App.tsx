@@ -61,7 +61,6 @@ import { isMobile } from './state/mobile';
 import { MobileShell, MobileWindows } from './views/MobileShell';
 import { StemsDialog } from './views/StemsDialog';
 import { AutoSampleDialog } from './views/AutoSampleDialog';
-import { PluginStore } from './views/PluginStore';
 import { Nebula } from './views/Nebula';
 import { Dig } from './views/Dig';
 import { TrackPad } from './views/TrackPad';
@@ -569,7 +568,6 @@ export function App() {
       <NewProjectDialog />
       <StemsDialog />
       <AutoSampleDialog />
-      <PluginStore />
       <Nebula />
       <Dig />
       <TrackPad />

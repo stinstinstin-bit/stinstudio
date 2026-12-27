@@ -66,8 +66,17 @@ export function withChopKitPreset(cat: SuiteInstCatalog, c: Channel, i: number, 
   return v ? withChop(c, { params: v.params, preset: i, multi }) : c;
 }
 
-/** Chop put on a sampler channel that has none: Slice mode, the first preset. */
-export const withChopOn = (cat: SuiteInstCatalog, c: Channel) => withChopPreset(cat, c, 0);
+/** The key the first slice is on (chop/data.rs `base_key`). */
+export const CHOP_FIRST_KEY = 36;
+
+/**
+ * Chop put on a sampler channel that has none: Slice mode, the first preset. Its root becomes the first slice's key, so
+ * a hit placed on the grid plays a slice: a short recording has none as high as the sampler's middle C.
+ */
+export const withChopOn = (cat: SuiteInstCatalog, c: Channel): Channel => {
+  const on = withChopPreset(cat, c, 0);
+  return on === c ? c : { ...on, root: CHOP_FIRST_KEY };
+};
 
 /** Instrument channels that can be auto-sampled into a Chop Multi (anything that plays notes with its own sound). */
 export const canAutoSample = (c: Channel) =>

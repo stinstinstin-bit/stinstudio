@@ -80,13 +80,12 @@ export function noAudioReason(s: AudioStatus | null): string | null {
   return s.error ?? s.unavailableOutput ?? null;
 }
 
-/** Names of headphones and speakers that play over Bluetooth. The engine reports a device's name, not how it is
- *  connected, so one with a name of its owner's making is missed. */
+/** Names of headphones and speakers that play over Bluetooth, for when the system does not say how one is connected. */
 const BLUETOOTH = /airpods|bluetooth|\bbeats (studio|solo|fit|flex|x\b)|powerbeats|\bbuds\d*\b|\bW[HF]-\d|quietcomfort|\bBT\b/i;
-/** The output's name when it looks like Bluetooth (heard too late to rap along to), else null. */
+/** The output's name when it plays over Bluetooth (heard too late to rap along to), else null. */
 export function bluetoothOutput(s: AudioStatus | null): string | null {
   const name = s?.running ? s.actualOutput || s.output || '' : '';
-  return BLUETOOTH.test(name) ? name : null;
+  return name && (s?.outputBluetooth ?? BLUETOOTH.test(name)) ? name : null;
 }
 let btTold: string | null = null;
 /** The advice to use wired headphones, when the output looks like Bluetooth. `once`: null if this device was already told about. */

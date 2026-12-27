@@ -1,7 +1,7 @@
 import { PanelIcon, panels } from '../ui/PanelIcon';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 import { isFullscreen, setFullscreen, toggleFullscreen } from '../state/fullscreen';
-import { openPluginStore } from '../state/pluginStore';
+import { matchColors } from '../state/matchColors';
 import { openNebula } from '../state/nebula';
 import { openDig } from '../state/dig';
 import { curPat, newPattern, openRack, patMode, rackFloating, rollFloating, scrollPattern, toggleRackShown, toggleRollShown } from '../state/pattern';
@@ -654,6 +654,7 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.selAll'), glyph: G.selAll, kbd: 'Ctrl+A', disabled: !S.project.clips.length, act: A.selectAll },
       { t: 'sep' },
       { t: 'item', label: t('a.pl.smartTracks'), title: t('a.pl.smartTracksTip'), act: () => A.smartOrganizeTracks() },
+      { t: 'item', label: t('a.mn.matchColors'), title: t('a.mn.matchColorsTip'), act: matchColors },
       { t: 'sub', label: t('a.mk.menu'), items: markerItems() },
     ]],
     ['a.mn.view', () => [
@@ -701,7 +702,6 @@ function MenuBar() {
       { t: 'item', label: t('g.menu'), glyph: G.whatsNew, act: () => openGuide() },
       { t: 'item', label: t('a.mn.updates'), glyph: G.updates, act: () => void checkUpdates() },
       { t: 'item', label: t('a.mn.whatsNew'), glyph: G.whatsNew, act: () => void showWhatsNew() },
-      { t: 'item', label: t('d.store.menu'), glyph: G.midiImport, title: t('d.store.menuTip'), act: () => openPluginStore() },
       { t: 'sep' },
       { t: 'item', label: t('a.mn.about'), glyph: G.about, act: () => openAbout() },
     ]],

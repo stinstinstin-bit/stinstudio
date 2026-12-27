@@ -177,3 +177,16 @@ export function noteInk(hex: string, light: boolean): string {
   }
   return v;
 }
+
+/**
+ * An older song's color as one of the look's families, by what it was: oranges and yellows (drums) to orchid, blues and
+ * purples to lilac, greens and teals to blush, reds and pinks to pink, grays to gray. A color of the look stays.
+ */
+export function lookColor(hex: string): string {
+  const c = hex.toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(c) || SWATCHES.includes(c)) return hex;
+  const n = parseInt(c.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  if (d < 32) return FAMILY.fx;
+  const h = 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  return h < 15 || h >= 320 ? FAMILY.vocals : h < 75 ? FAMILY.drums : h < 190 ? FAMILY.melodic : h < 285 ? FAMILY.bass : FAMILY.drums;
+}
