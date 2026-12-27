@@ -54,6 +54,26 @@ fn load(c: &Class, state: Option<&[u8]>, sr: f32, block: usize) -> Result<(Live,
     r.map_err(|e| e.to_string())
 }
 
+/// The first parameter (of 100) that changes the test signal when it is turned to either end, on
+/// an instance of its own.
+fn first_control_that_changes(c: &Class, idle: &dyn Fn(Duration)) -> Option<String> {
+    let (mut live, handle) = load(c, None, SR, BLOCK).ok()?;
+    let mut by = None;
+    'all: for p in handle.params().iter().take(100) {
+        for v in [0.0, 1.0] {
+            let _ = handle.set_param(p.id, v);
+            if play(&mut live, SR, BLOCK, 1.0, CHORD, handle.latency()).change > 1e-3 {
+                by = Some(p.name.clone());
+                break 'all;
+            }
+        }
+        let _ = handle.set_param(p.id, p.value);
+        play(&mut live, SR, BLOCK, 0.1, CHORD, 0);
+    }
+    idle(IDLE);
+    by
+}
+
 struct Audio {
     finite: bool,
     peak: f32,
@@ -324,12 +344,18 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
     }
     emit(if bad.is_empty() { check("rates", true, "44.1 kHz / 64 and 96 kHz / 1024 run") } else { check("rates", false, &bad.join("; ")) });
 
+    // an effect that leaves the signal alone as it loads: one of its controls must change it
+    let changed_by = (!c.instrument && main.change < 1e-4).then(|| first_control_that_changes(c, idle)).flatten();
+
     // state: move some parameters off their defaults (a restore that ignores the saved bytes
     // would otherwise pass), save, load into a fresh instance, compare
     stage("state");
     let params = handle.params();
     for p in params.iter().filter(|p| p.value > 0.0 && p.value < 1.0).take(8) {
-        let _ = handle.set_param(p.id, if p.value < 0.5 { p.value + 0.3 } else { p.value - 0.3 });
+        let v = if p.value < 0.5 { p.value + 0.3 } else { p.value - 0.3 };
+        // a choice moves to one of its positions, as its control does
+        let v = p.steps.filter(|&n| n > 1).map_or(v, |n| (v * f64::from(n - 1)).round() / f64::from(n - 1));
+        let _ = handle.set_param(p.id, v);
     }
     play(&mut live, SR, BLOCK, 0.1, CHORD, 0); // the changes reach the processor
     let now = handle.params();
@@ -349,7 +375,8 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
                 // when restored, so its normalized value may move while its text does not
                 let same = |want: &wave_vst3::ParamInfo, got: &wave_vst3::ParamInfo| {
                     if !want.display.is_empty() && !got.display.is_empty() {
-                        want.display == got.display
+                        // a count may round to a whole number when restored (140.5 voices, 140)
+                        want.display == got.display || (want.value - got.value).abs() <= 0.005
                     } else {
                         (want.value - got.value).abs() <= 0.02
                     }
@@ -409,6 +436,9 @@ fn scan_and_load(args: &Args, idle: &dyn Fn(Duration)) -> Option<(Class, Vst3Han
                 s["metrics"] = json!({ "params": params.len(), "state_bytes": state.len() });
                 if !c.instrument {
                     // an effect that is neutral as it loads must do something once it is set
+                    if let Some(name) = &changed_by {
+                        s["metrics"]["changed_by"] = json!(name);
+                    }
                     s["metrics"]["change_when_set"] = json!((f64::from(was.change) * 10_000.0).round() / 10_000.0);
                 }
                 emit(s);
