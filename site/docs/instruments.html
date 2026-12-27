@@ -829,7 +829,7 @@
           <h2 id="racks">Racks and macros: several channels as one instrument</h2>
           <p>A <dfn>rack</dfn> is a channel that plays other channels. Use one to stack sounds under a single note, split the keyboard between instruments, or turn separate samples into a kit you can play. Each rack has eight <dfn>macros</dfn>: knobs that each move as many as 16 parameters at once.</p>
           <ol>
-            <li>In the Channel Rack, <strong>Shift+click</strong> the channels you want, right-click one and choose <strong>Make a rack from the selected channels</strong> or <strong>Make a drum rack from the selected channels</strong>.</li>
+            <li>In the Channel Rack, <strong>Shift+click</strong> the channels you want, right-click one and choose <strong>Make a rack from the selected channels</strong> or <strong>Make a drum rack from the selected channels</strong>. To start from nothing, click <strong>+ Channel</strong>, choose <strong>Rack → Empty rack</strong> or <strong>Empty drum rack</strong>, and use <strong>Add a channel</strong> in its window.</li>
             <li>Write notes on the rack's own row, or play it from a keyboard. Its channels sit under it; the small arrow by its name hides them.</li>
             <li>Right-click any knob or fader in the song, choose <strong>Put on a macro</strong> and pick one. In the rack's window, set how far it moves with <strong>From</strong> and <strong>To</strong>: a From above To turns the parameter down as the macro goes up.</li>
           </ol>
@@ -839,6 +839,7 @@
             <li>The rack's volume, pan, mute and solo hold for everything in it. A channel without a mixer insert of its own plays into the rack's.</li>
             <li>A parameter on a macro is moved by the macro alone. Automate the macro, or link it to a MIDI knob, from its right-click menu. Double-click its name to rename it.</li>
             <li><strong>Take the rack apart</strong> gives its notes and levels back to its channels, so it sounds the same.</li>
+            <li><strong>Clone channel</strong> on a rack copies its channels and notes too, and the copy's macros move the copied channels. A macro that also moves something outside the rack, such as a mixer fader, keeps that in the original only.</li>
           </ul>
           <p>A channel can be in one rack at a time, and a rack cannot hold another rack. The rack's own arpeggiator, mono and echo (the gear) work on notes in patterns, not on keys you play live.</p>
           <p>Effects have racks too: see <a href="mix.html#effect-racks">Effect racks</a>.</p>

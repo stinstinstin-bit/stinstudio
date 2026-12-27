@@ -1,4 +1,4 @@
-import { isRack, ownerOf } from '../lib/stinRack';
+import { cloneRack, isRack, newRack, ownerOf } from '../lib/stinRack';
 import { chainHidden } from './racks';
 import { rememberSample } from './recentSamples';
 // Pattern commands: the current pattern (FL's pattern selector), the Channel Rack and Piano roll
@@ -17,7 +17,7 @@ import { planSplitByChannel } from '../lib/splitPattern';
 import { prefs } from './prefs';
 import { be } from '../api/backend';
 import { keysInstrument } from '../lib/keysCatalog';
-import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project, type LoopMode, type AutoTarget, type AutoSampleSpec, type AutoPoint } from '../api/types';
+import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECHANICAL, MB_RELEASE, MB_RING, MB_SPREAD, SAMPLE_ROOT, samplerDefault, TOTAL_BEATS, tuneActive, VOL_UNITY, type Channel, type Id, type LibFile, type Note, type Op, type Pattern, type PluginInfo, type Project, type LoopMode, type AutoTarget, type AutoSampleSpec, type AutoPoint, type RackMode } from '../api/types';
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { listedPatterns } from '../lib/instrumentTracks';
@@ -879,6 +879,14 @@ export function addResonator() {
   selectChannel(c.id);
   say(t('b.st.resonatorSay'));
 }
+/** An empty rack (its channels are added in its window). Returns its id. */
+export function addRack(mode: RackMode): Id {
+  const name = t(mode === 'drums' ? 'b.rack.drums' : 'b.rack.name'), c = newRack(allocId(), name, freshColor(), mode);
+  commit(addChannelOps([c]), t('b.rack.make'));
+  selectChannel(c.id);
+  say(t('b.rack.added', { name }));
+  return c.id;
+}
 /** A new sampler channel of a project source, at `index` in the rack (default: the end). Without a `root` it starts at
  *  the root its audio clips were given in the sample editor (FL: the audio clip channel's root note). */
 export function addSampler(sourceId: Id, root?: number, index?: number) {
@@ -973,30 +981,37 @@ export async function addSamplerFiles(files?: SampleFile[] | null, index?: () =>
     return made.length;
   } catch (e) { say(t('b.st.samplerErr', { err: String(e) })); return 0; }
 }
+/** Clones a channel with its notes; a rack with the channels it plays, its macros on the copies. */
 export async function cloneChannel(c: Channel) {
+  const own = isRack(c) ? channels().filter(x => c.rack.chains.some(k => k.chan === x.id)) : [];
   // a plugin's sound lives in its running instance until the project is saved: the copy starts from that
-  let src = c;
-  if (c.kind === 'plugin' && !S.fxErrors[c.id]) {
-    try { src = { ...c, plugin: { ...c.plugin, state: await be().pluginState(c.id) } }; } catch (e) { console.warn(e); }
-  }
-  const id = allocId(), idx = channels().findIndex(x => x.id === c.id) + 1;
-  // the copy is a channel of its own, not the chords Harmonize replaces on its next run
-  const { harmonyOf: _harmonyOf, ...own } = src;
-  const ops: Op[] = [chanOp({ ...own, id, name: c.name + ' 2', mute: false, solo: false }, {}, idx)];
+  const live = async (x: Channel): Promise<Channel> => {
+    if (x.kind !== 'plugin' || S.fxErrors[x.id]) return x;
+    try { return { ...x, plugin: { ...x.plugin, state: await be().pluginState(x.id) } }; } catch (e) { console.warn(e); return x; }
+  };
+  const src = await Promise.all([c, ...own].map(live));
+  const ids = new Map<Id, Id>(src.map(x => [x.id, allocId()]));
+  const id = ids.get(c.id)!, last = Math.max(...src.map(x => channels().findIndex(y => y.id === x.id)));
+  const made = isRack(c) ? cloneRack(c, src, ids) : [{ ...src[0], id, mute: false, solo: false }];
+  // a copy is a channel of its own, not the chords Harmonize replaces on its next run
+  const puts = made.map((x): Op => { const { harmonyOf: _harmonyOf, ...rest } = x; return chanOp({ ...rest, name: x.name + ' 2' } as Channel, {}, last + 1); });
+  // the rack goes in last, in front of its channels: they must exist before it can play them
+  const ops: Op[] = puts.reverse();
   // FL clones the channel's steps too: in every pattern — and the clone keeps the loop, so
   // it plays exactly like the original
   for (const pt of S.project.patterns) {
-    // the clone keeps the loop and the lane step size too
-    const f = laneFieldsOf(rawOf(pt), c.id, id);
-    const lane = { ...(f.channelLoops ? { channelLoops: { ...rawOf(pt).channelLoops, ...f.channelLoops } } : {}), ...(f.channelRates ? { channelRates: { ...rawOf(pt).channelRates, ...f.channelRates } } : {}), ...(f.channelLoopModes ? { channelLoopModes: { ...rawOf(pt).channelLoopModes, ...f.channelLoopModes } } : {}) };
-    if (pt.notes.some(n => n.ch === c.id)) {
-      const notes = cloneNotes(pt.notes, c.id, id);
+    let notes = pt.notes, lane: Partial<Pattern> = {};
+    for (const [from, to] of ids) {
+      // the clone keeps the loop and the lane step size too
+      const f = laneFieldsOf(rawOf(pt), from, to);
+      for (const k of ['channelLoops', 'channelRates', 'channelLoopModes'] as const) if (f[k]) lane = { ...lane, [k]: { ...rawOf(pt)[k], ...lane[k], ...f[k] } };
+      if (pt.notes.some(n => n.ch === from)) notes = cloneNotes(notes, from, to);
+    }
+    if (notes !== pt.notes) {
       const op = putNotes(pt, notes) as Extract<Op, { op: 'putPattern' }>;
       Object.assign(op.pattern, lane);
       ops.push(op);
-    } else if (f.channelLoops || f.channelRates || f.channelLoopModes) {
-      ops.push(patOp(pt, lane));
-    }
+    } else if (Object.keys(lane).length) ops.push(patOp(pt, lane));
   }
   commit(ops, t('b.st.cloneCh'));
   selectChannel(id);

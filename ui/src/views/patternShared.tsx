@@ -4,7 +4,7 @@ import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import { openPluginStore } from '../state/pluginStore';
 import { openNebula } from '../state/nebula';
 import { t, tName } from '../lib/i18n';
-import type { Channel, LoopMode, Note, Pattern } from '../api/types';
+import type { Channel, LoopMode, Note, Pattern, RackMode } from '../api/types';
 import { barOf, barsText, burnChannelLoop, channelStepsOf, clearChannel, fillEvery, LANE_RATES, laneRateName, laneRateOf, laneStepsOf, laneUnitOf, loopModeOf, loopStepsOf, notesText, rotate, setChannelLoop } from '../lib/pattern';
 import { cleanGroup, rackGroups } from '../lib/rackGroups';
 import { ensurePluginScan, pluginScan, runPluginScan } from '../state/pluginScan';
@@ -15,7 +15,7 @@ import { isRack } from '../lib/stinRack';
 import { explodeRack, makeRack, rackOf } from '../state/racks';
 import { toggleChannelWindow } from './ChannelWindow';
 import {
-  addBar, addHybrid, addKeys, addMusicBox, addPlugin, addResonator, addSynth, audition, chanKindLabel, chanOp, channels, clonePattern, cloneChannel, curPat, deleteChannel,
+  addBar, addRack, addHybrid, addKeys, addMusicBox, addPlugin, addResonator, addSynth, audition, chanKindLabel, chanOp, channels, clonePattern, cloneChannel, curPat, deleteChannel,
   deletePattern, gradientChannels, gradientPatterns, type InstrumentPick, newPattern, nextEmptyPattern, openPattern, openRack, openRoll, putBurnLoop, putLaneRate, putLoopAll, putLoopMode, putNotes, recolorPattern, removeBar, renamePattern, scrollPattern, replaceChannel, selectChannel, selectedChannels, setChannel, setCurPattern, splitByChannel,
   rollMoved,
 } from '../state/pattern';
@@ -122,9 +122,9 @@ function midiOutItems(c: Channel, x: number, y: number): MenuItem[] {
 
 /** Racks: play the selected channels as one, or take this rack apart. */
 function rackItems(c: Channel): MenuItem[] {
-  if (isRack(c)) return [{ t: 'item', label: t('b.rack.explode'), title: t('b.rack.explodeTip'), act: () => explodeRack(c) }];
+  if (isRack(c)) return [{ t: 'item', label: t('b.rack.explode'), title: t('b.rack.explodeTip'), act: () => void explodeRack(c) }];
   if (rackOf(c.id)) return [];
-  const make = (mode: 'layers' | 'drums') => () => { const id = makeRack(selectedChannels(), mode); if (id != null) { selectChannel(id); toggleChannelWindow(id); } };
+  const make = (mode: 'layers' | 'drums') => async () => { const id = await makeRack(selectedChannels(), mode); if (id != null) { selectChannel(id); toggleChannelWindow(id); } };
   return [
     { t: 'item', label: t('b.rack.makeLayers'), title: t('b.rack.makeLayersTip'), act: make('layers') },
     { t: 'item', label: t('b.rack.makeDrums'), title: t('b.rack.makeDrumsTip'), act: make('drums') },
@@ -359,8 +359,8 @@ function findFrom(open: (opener: HTMLElement | null) => void): () => void {
   return () => open(opener?.isConnected ? opener : null);
 }
 /** `find`: opens Nebula for this menu (to add a channel, or to replace one); `chop`: makes a Chop channel (an instrument
- *  file, a folder of samples or one sample) where this menu adds or replaces one. */
-function stockInstrumentItems(pick: (p: InstrumentPick) => void, find?: () => void, chop?: (how: ChopHow) => void): MenuItem[] {
+ *  file, a folder of samples or one sample) where this menu adds or replaces one; `rack`: adds an empty rack. */
+function stockInstrumentItems(pick: (p: InstrumentPick) => void, find?: () => void, chop?: (how: ChopHow) => void, rack?: (mode: RackMode) => void): MenuItem[] {
   const stock: MenuItem[] = [];
   if (find) stock.push({ t: 'item', label: t('d.neb.menu'), glyph: APP_GLYPH.findSound, title: t('d.neb.menuTip'), act: find }, { t: 'sep' });
   const synth = presetItems('synth', pick);
@@ -372,6 +372,10 @@ function stockInstrumentItems(pick: (p: InstrumentPick) => void, find?: () => vo
     { t: 'item', label: t('b.pe.menuMusicBoxShort'), device: { t: 'inst', kind: 'musicbox' }, act: () => pick({ kind: 'musicbox' }) },
     { t: 'item', label: t('b.pe.menuResonatorShort'), device: { t: 'inst', kind: 'resonator' }, act: () => pick({ kind: 'resonator' }) },
     ...(chop ? [{ t: 'sub', label: t('c.ci.menu'), items: chopMenuItems(chop) } as MenuItem] : []),
+    ...(rack ? [{ t: 'sub', label: t('b.rack.name'), device: { t: 'fx', kind: 'stinRack' }, items: [
+      { t: 'item', label: t('b.rack.addLayers'), title: t('b.rack.addLayersTip'), act: () => rack('layers') },
+      { t: 'item', label: t('b.rack.addDrums'), title: t('b.rack.addDrumsTip'), act: () => rack('drums') },
+    ] } as MenuItem] : []),
     { t: 'sep' },
     { t: 'item', label: t('b.pe.menuBrowseSamples'), glyph: APP_GLYPH.open, act: () => setU({ pickOpen: true, browserTab: 'library' }) },
     { t: 'sep' },
@@ -398,7 +402,7 @@ export function addChannelMenu(x: number, y: number) {
   };
   // a Chop channel opens like any new channel once its instrument has loaded
   const chop = (how: ChopHow) => void chopBy(how, {}, { x, y }).then(id => { if (id != null) toggleChannelWindow(id); });
-  const stock = stockInstrumentItems(add, findFrom(opener => void openNebula(undefined, opener)), chop);
+  const stock = stockInstrumentItems(add, findFrom(opener => void openNebula(undefined, opener)), chop, mode => toggleChannelWindow(addRack(mode)));
   openMenu(x, y, [...stock, ...pluginItems(add)], 0);
   const menu = U.menu;
   if (!pluginScan()) {

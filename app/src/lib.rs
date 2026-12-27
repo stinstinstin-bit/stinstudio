@@ -45,6 +45,9 @@ mod plugin_snapshot;
 mod plugin_store;
 mod plugins;
 mod project_launch;
+mod rack_actions;
+#[cfg(test)]
+mod rack_actions_tests;
 mod recovery;
 mod sample_index;
 mod score_actions;
@@ -777,6 +780,16 @@ async fn mix_assist(app: St<'_>, cmd: String, args: Value) -> R<Value> {
 async fn compass(app: St<'_>, cmd: String, args: Value) -> R<Value> {
     if !compass_actions::COMMANDS.contains(&cmd.as_str()) {
         return Err(format!("not a Compass command: {cmd}"));
+    }
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || actions::control(&*a, &cmd, &args, None, None)).await.map_err(es)?
+}
+
+/// Racks (`rack_actions.rs`): make one from channels, take one apart. The undo label rides in `args.label`.
+#[tauri::command]
+async fn rack(app: St<'_>, cmd: String, args: Value) -> R<Value> {
+    if !rack_actions::COMMANDS.contains(&cmd.as_str()) {
+        return Err(format!("not a rack command: {cmd}"));
     }
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || actions::control(&*a, &cmd, &args, None, None)).await.map_err(es)?
@@ -3091,6 +3104,7 @@ pub fn run(project_arg: Option<&str>) {
             style,
             mix_assist,
             compass,
+            rack,
             flatten_comp,
             export_in_place,
             consolidate_track,

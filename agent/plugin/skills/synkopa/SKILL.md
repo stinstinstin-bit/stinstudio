@@ -84,6 +84,8 @@ beat. `--steps` writes triggers (drums); `--notes` writes held notes (bass, chor
   `notes chord --pattern ID --type diatonic`, `notes stamp … --root A3 --type min7`.
 - **Arrangement**: clips on the Playlist are `apply` ops (see `schema`); name sections with
   `markers --add Hook --bar 17`.
+- **Racks**: `rack --channels Kick,Clap,Hat --drums` plays channels as one kit, without `--drums` as
+  layers; `rack --explode NAME` undoes it.
 - **Mix**: `add-fx --insert ID --type eq|comp|reverb|… [--preset N]`, `set-param --fx ID --param
   NAME --value V`, `route --from ID --to ID`, `sidechain --from KICK --to BASS`, `mix` (finds
   inserts that mask each other) and `mix fix N`.

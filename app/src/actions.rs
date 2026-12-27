@@ -287,6 +287,8 @@ pub const ALL_COMMANDS: &[&str] = &[
     "generate_variation",
     "comp_audition",
     "channels",
+    "rack_make",
+    "rack_explode",
     "markers",
     "pattern",
     "pattern_play",
@@ -2762,7 +2764,7 @@ pub fn markers(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> 
 }
 
 /// A channel by id, by name (case-insensitive) or by built-in instrument name.
-fn find_channel<'a>(p: &'a wave_engine::Project, v: &Value) -> R<&'a wave_engine::Channel> {
+pub(crate) fn find_channel<'a>(p: &'a wave_engine::Project, v: &Value) -> R<&'a wave_engine::Channel> {
     if let Some(id) = as_index(v) {
         return p.channel(id).ok_or(format!("no channel {id} (see `stinstudio channels`)"));
     }
@@ -3743,6 +3745,9 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
         return r;
     }
     if let Some(r) = crate::styles_actions::control(app, cmd, a, if_revision, label) {
+        return r;
+    }
+    if let Some(r) = crate::rack_actions::control(app, cmd, a, if_revision, label) {
         return r;
     }
     if let Some(r) = crate::stems_actions::control(app, cmd, a, if_revision) {

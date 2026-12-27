@@ -1,12 +1,13 @@
 // Racks in the UI: making and taking apart a rack, its chains, and putting parameters on macros.
 import { createMemo, createRoot } from 'solid-js';
 import { createSignal } from '../lib/reactive';
-import { VOL_UNITY, type AutoTarget, type Channel, type Fx, type FxChain, type Id, type Insert, type Macro, type Note, type Op, type Pattern, type RackChain, type RackMode, type RackState } from '../api/types';
+import { be } from '../api/backend';
+import { VOL_UNITY, type AutoTarget, type Channel, type Fx, type FxChain, type Id, type Insert, type Macro, type Op, type RackChain, type RackMode, type RackState } from '../api/types';
 import { denormalize, normalize, readTarget, targetKey, targetLabel } from '../lib/automation';
 import { t } from '../lib/i18n';
-import { chainPlays, foldTargets, fxRackName, isRack, macroDrivers, macrosOf, MACRO_MAPS_MAX, mapAt, mappable, newChain, ownerOf, PAD_FIRST, RACK_CHAINS_MAX, setsLatency, type MacroDriver, type RackChannel } from '../lib/stinRack';
+import { foldTargets, fxRackName, isRack, macroDrivers, macrosOf, MACRO_MAPS_MAX, mapAt, mappable, newChain, ownerOf, PAD_FIRST, RACK_CHAINS_MAX, setsLatency, type MacroDriver, type RackChannel } from '../lib/stinRack';
 import { clamp } from '../lib/format';
-import { commit } from './edit';
+import { commit, enqueue, resync } from './edit';
 import { allocId, findFx, rawOf, S } from './store';
 import { say, type MenuItem } from './ui';
 
@@ -29,42 +30,26 @@ export const chainHidden = (id: Id) => { const o = folded().length ? rackOf(id) 
 
 const freeFor = (list: readonly Channel[]) => list.filter(c => !isRack(c) && !rackOf(c.id));
 
-/** One rack playing `list`, in front of its first channel, the channels under it. Returns its id. */
-export function makeRack(list: readonly Channel[], mode: RackMode): Id | null {
+/** One rack playing `list` in front of its first channel, the channels under it (the shared action
+ *  `rack_make`). One undo step; resolves to the rack's id, null when it could not be made. */
+export async function makeRack(list: readonly Channel[], mode: RackMode): Promise<Id | null> {
   const free = freeFor(list).slice(0, RACK_CHAINS_MAX);
   if (!free.length) { say(t('b.rack.noFree')); return null; }
-  const id = allocId(), at = chans().findIndex(c => c.id === free[0].id);
-  const chains = free.map((c, i): RackChain => ({ ...newChain(c.id), ...(mode === 'drums' ? { pad: PAD_FIRST + i } : {}) }));
   const name = t(mode === 'drums' ? 'b.rack.drums' : 'b.rack.name');
-  const rack: Channel = { id, name, color: free[0].color, vol: VOL_UNITY, pan: 0, mute: false, solo: false, insert: null, root: 60, kind: 'stinRack', rack: { mode, chains } };
-  // the rack in place of its first channel, then the chains in order right under it
-  commit([put(rack, at), ...free.map((c, i) => put(c, at + 1 + i))], t('b.rack.make'));
-  say(t('b.rack.made', { name, n: free.length }));
-  return id;
+  try {
+    const r = await enqueue(() => be().rack('rack_make', { channels: free.map(c => c.id), mode, name, label: t('b.rack.make') }));
+    await resync();
+    say(t('b.rack.made', { name, n: free.length }));
+    return r.id as Id;
+  } catch (e) { void resync(e); return null; }
 }
-
-/** The rack's notes become its chains' own, its level, pan and insert theirs: it sounds the same. */
-export function explodeOps(c: RackChannel, patterns: readonly Pattern[], all: readonly Channel[]): Op[] {
-  const ops: Op[] = [];
-  const by = new Map(all.map(x => [x.id, x]));
-  for (const pt of patterns) {
-    if (!pt.notes.some(n => n.ch === c.id)) continue;
-    const notes = pt.notes.flatMap((n): Note[] => (n.ch !== c.id ? [n] : c.rack.chains.flatMap(x => {
-      const p = chainPlays(x, c.rack.mode, n.p ?? c.root, n.v ?? 1, by.get(x.chan)?.root ?? 60);
-      return p == null ? [] : [{ ...n, ch: x.chan, p }];
-    })));
-    ops.push({ op: 'putPattern', pattern: plain({ ...pt, notes }) });
-  }
-  ops.push({ op: 'removeChannel', id: c.id });
-  for (const x of c.rack.chains) {
-    const ch = by.get(x.chan); if (!ch) continue;
-    ops.push(put({ ...ch, vol: clamp(ch.vol * c.vol / VOL_UNITY, 0, 1), pan: clamp(ch.pan + c.pan, -1, 1), mute: ch.mute || c.mute, solo: ch.solo || c.solo, insert: ch.insert ?? c.insert }));
-  }
-  return ops;
-}
-export function explodeRack(c: RackChannel): void {
-  commit(explodeOps(c, rawOf(S.project.patterns), rawOf(chans())), t('b.rack.explode'));
-  say(t('b.rack.exploded', { name: c.name }));
+/** The rack's notes and levels go to its channels: it sounds the same (`rack_explode`). One undo step. */
+export async function explodeRack(c: RackChannel): Promise<void> {
+  try {
+    await enqueue(() => be().rack('rack_explode', { id: c.id, label: t('b.rack.explode') }));
+    await resync();
+    say(t('b.rack.exploded', { name: c.name }));
+  } catch (e) { void resync(e); }
 }
 
 export const setRack = (c: RackChannel, patch: Partial<RackState>, label: string) => commit([put({ ...c, rack: { ...c.rack, ...patch } } as Channel)], label);

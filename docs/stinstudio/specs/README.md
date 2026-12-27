@@ -23,7 +23,7 @@ ones marked **USER DECISION** change the product and need an answer before imple
 | Design | State | Still open |
 | --- | --- | --- |
 | session-view | built | bounce a slot to audio, a guide page |
-| racks-and-macros | built | `makeRack`/`explodeRack` as shared app actions, acceptance tests 2, 4 and 6 |
+| racks-and-macros | built | acceptance test 2 |
 | project-migration | built | |
 | groove | not built | all of it (Pulse has a groove template of its own) |
 | midi-effects-and-audio-workflow | not built | Scale and Chord functions, non-destructive quantize, resample |

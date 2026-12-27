@@ -1,7 +1,8 @@
 //! StinStudio racks: channels played as one instrument (or kit), and the eight macro knobs that
 //! each move several parameters. See `docs/stinstudio/specs/racks-and-macros.md`.
 
-use crate::model::{AutoTarget, CcCurve, Channel, ChannelSrc, Fx, FxKind, Id, Project};
+use crate::model::{AutoTarget, CcCurve, Channel, ChannelSrc, Fx, FxKind, Id, Note, Project};
+use crate::ops::Op;
 use serde::{Deserialize, Serialize};
 
 pub const MACROS: usize = 8;
@@ -9,6 +10,8 @@ pub const MACROS: usize = 8;
 pub const MACRO_MAPS_MAX: usize = 16;
 pub const RACK_CHAINS_MAX: usize = 16;
 pub const MACRO_NAME_MAX: usize = 24;
+/// The first pad of a drum rack: C2, the kick of a General MIDI kit.
+pub const PAD_FIRST: u8 = 36;
 
 /// Channels played as one: the state of a channel of kind `stinRack`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -364,6 +367,62 @@ pub fn renumber(fx: &mut Fx, alloc: &mut impl FnMut() -> Id) {
             }
         });
     }
+}
+
+/// A new rack playing `chans` in that order, and the ops that store it: the rack in front of the
+/// first of them, the channels right under it. No `chans`: an empty rack at the end. A drum rack's
+/// pads go up from [`PAD_FIRST`]. `ops::apply` refuses a channel that cannot be in a rack.
+pub fn make_ops(p: &Project, chans: &[Id], mode: RackMode, name: &str, color: &str) -> Result<(Id, Vec<Op>), String> {
+    if chans.len() > RACK_CHAINS_MAX {
+        return Err(format!("a rack holds at most {RACK_CHAINS_MAX} chains"));
+    }
+    let list =
+        chans.iter().map(|&id| p.channel(id).ok_or(format!("channel {id} does not exist"))).collect::<Result<Vec<&Channel>, String>>()?;
+    let pad = |i: usize| (mode == RackMode::Drums).then_some(PAD_FIRST + i as u8);
+    let chains = list.iter().enumerate().map(|(i, c)| RackChain { pad: pad(i), ..RackChain::new(c.id) }).collect();
+    let rack = RackState { mode, chains, macros: Macros::default() };
+    let color = list.first().map_or(color, |c| &c.color);
+    let id = p.next_id;
+    let at = p.channels.iter().position(|c| chans.contains(&c.id));
+    let mut ops = vec![Op::PutChannel { channel: Channel::new(id, name, color, ChannelSrc::Rack { rack }), index: at }];
+    ops.extend(list.iter().zip(at.unwrap_or(0) + 1..).map(|(c, i)| Op::PutChannel { channel: (*c).clone(), index: Some(i) }));
+    Ok((id, ops))
+}
+
+/// The ops that turn rack `id` back into ordinary channels: its notes become its chains' own, its
+/// level, pan, mute, solo and insert theirs, so it sounds the same. Its macros go.
+pub fn explode_ops(p: &Project, id: Id) -> Result<Vec<Op>, String> {
+    let c = p.channel(id).ok_or(format!("channel {id} does not exist"))?;
+    let r = state(c).ok_or(format!("\"{}\" is not a rack", c.name))?;
+    let mut ops = vec![];
+    for pt in p.patterns.iter().filter(|pt| pt.notes.iter().any(|n| n.ch == id)) {
+        let mut pattern = pt.clone();
+        pattern.notes = vec![];
+        for n in &pt.notes {
+            if n.ch != id {
+                pattern.notes.push(n.clone());
+                continue;
+            }
+            for x in &r.chains {
+                let root = p.channel(x.chan).map_or(60, |ch| ch.root);
+                if let Some(k) = x.plays(r.mode, n.p.unwrap_or(c.root), n.v, root) {
+                    pattern.notes.push(Note { ch: x.chan, p: Some(k), ..n.clone() });
+                }
+            }
+        }
+        ops.push(Op::PutPattern { pattern });
+    }
+    ops.push(Op::RemoveChannel { id });
+    for ch in r.chains.iter().filter_map(|x| p.channel(x.chan)) {
+        let mut ch = ch.clone();
+        ch.vol = (ch.vol * (c.vol / unity())).clamp(0.0, 1.0);
+        ch.pan = (ch.pan + c.pan).clamp(-1.0, 1.0);
+        ch.mute |= c.mute;
+        ch.solo |= c.solo;
+        ch.insert = ch.insert.or(c.insert);
+        ops.push(Op::PutChannel { channel: ch, index: None });
+    }
+    Ok(ops)
 }
 
 /// The rack channel that plays `chan`.

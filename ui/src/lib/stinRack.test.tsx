@@ -5,8 +5,7 @@ import { applyAll } from './applyOps';
 import { targetKey } from './automation';
 import { chainParam, renumberFx } from './fxTree';
 import { newFx } from './presets';
-import { foldTargets, isRack, macroDrivers, mapAt, newChain, setsLatency } from './stinRack';
-import { explodeOps } from '../state/racks';
+import { explodeOps, foldTargets, isRack, macroDrivers, mapAt, newChain, setsLatency } from './stinRack';
 
 const cat = mockCatalog();
 const setup = () => {

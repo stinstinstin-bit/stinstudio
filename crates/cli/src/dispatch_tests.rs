@@ -238,6 +238,19 @@ fn pattern_edit_sends_new_clear_and_the_step_args() {
 }
 
 #[test]
+fn rack_makes_and_takes_apart() {
+    let (c, v) = sent_for(&["rack", "--channels", "Kick, 12", "--drums", "--name", "Kit"]);
+    assert_eq!(c, "rack_make");
+    assert_eq!(v, json!({ "mode": "drums", "channels": ["Kick", 12], "name": "Kit" }));
+    let (_, v) = sent_for(&["rack"]);
+    assert_eq!(v, json!({ "mode": "layers" }));
+    let (c, v) = sent_for(&["rack", "--explode", "Kit"]);
+    assert_eq!(c, "rack_explode");
+    assert_eq!(v, json!({ "id": "Kit" }));
+    assert!(usage_of(&["rack", "--explode"]).contains("--explode needs"));
+}
+
+#[test]
 fn relink_takes_a_folder_or_a_source_and_a_path() {
     let (c, v) = sent_for(&["relink", "--folder", "samples"]);
     assert_eq!(c, "relink");

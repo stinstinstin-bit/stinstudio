@@ -589,6 +589,14 @@ fn dispatch(ss: &Session, cmd: &str, a: &Value) -> R<Reply> {
             let ids: Vec<u64> = serde_json::from_value(a.get("clipIds").cloned().unwrap_or(json!([]))).map_err(es)?;
             actions::make_unique(host, &ids)?
         }
+        "rack" => {
+            let args = a.get("args").cloned().unwrap_or(json!({}));
+            let verb = s(a, "cmd").unwrap_or("");
+            match crate::rack_actions::control(host, verb, &args, None, arg(&args, "label").and_then(Value::as_str)) {
+                Some(r) => r?,
+                None => return Err(format!("not a rack command: {verb}")),
+            }
+        }
         "flatten_comp" => actions::flatten_comp(host, u(a, "clipId")?)?,
         "project_key" => return to_json(e.project_key()),
         "harmonize_plan" | "harmonize_preview" | "harmonize_song" | "harmonize_song_preview" => {

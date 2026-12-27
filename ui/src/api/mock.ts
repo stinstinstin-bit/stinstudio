@@ -72,6 +72,7 @@ import type {
 import { exportRange, exportSeconds, patternProject, patternSilent, safeFileStem, stemInserts, uniqueFileStems } from '../lib/export';
 import { MockUpdates } from './mockUpdates';
 import { MOCK_LV2 } from './mockPlugins';
+import { explodeOps, isRack, makeRackOps } from '../lib/stinRack';
 import { MAX_CC_MAPS, MAX_CC_SMOOTH_MS, RESERVED_CCS, SESSION_TRACKS_MAX, STRETCH_MAX, STRETCH_MIN, TOTAL_BEATS, PLUGIN_STOPPED, UNSAFE_PLUGIN, VOL_UNITY, isGlobalTarget } from './types';
 /** engine `sample_info::FIT_MAX_BEATS`: the longest file a drop stretches to the song. */
 const FIT_MAX_BEATS = 64.5;
@@ -3094,6 +3095,26 @@ export class MockBackend implements Backend {
       }
       default: return mockCompassRead(this.p, cmd, args);
     }
+  }
+
+  /** rack_actions.rs: the same ops, composed here. */
+  async rack(cmd: 'rack_make' | 'rack_explode', args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const all = this.p.channels ?? [], label = typeof args.label === 'string' ? args.label : undefined;
+    const find = (v: unknown) => {
+      const c = all.find(x => x.id === v || (typeof v === 'string' && x.name.toLowerCase() === v.toLowerCase()));
+      if (!c) throw new Error(`no channel ${String(v)}`);
+      return c;
+    };
+    if (cmd === 'rack_explode') {
+      const c = find(args.id);
+      if (!isRack(c)) throw new Error(`"${c.name}" is not a rack`);
+      const r = await this.applyOps(explodeOps(c, this.p.patterns, all), { label });
+      return { ...r, channels: c.rack.chains.map(x => x.chan) };
+    }
+    const mode = args.mode === 'drums' ? 'drums' : 'layers', id = this.p.nextId;
+    const list = ((args.channels ?? []) as unknown[]).map(find);
+    const r = await this.applyOps(makeRackOps(id, all, list, mode, String(args.name || (mode === 'drums' ? 'Drum rack' : 'Rack')), '#9b7cf8'), { label });
+    return { ...r, id };
   }
 
   // your Styles (styles/file.rs): kept in memory by name

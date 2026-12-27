@@ -1,6 +1,6 @@
 // StinStudio racks: channels played as one instrument or kit, or effects side by side on an insert,
 // with eight macros that each move several parameters. Mirrors crates/engine/src/rack.rs (the optimistic store and the mock).
-import type { AutoTarget, Catalog, CcCurve, Channel, Fx, Id, Insert, Macro, MacroMap, Op, Project, RackChain, RackMode, RackState } from '../api/types';
+import { VOL_UNITY, type AutoTarget, type Catalog, type CcCurve, type Channel, type Fx, type Id, type Insert, type Macro, type MacroMap, type Note, type Op, type Project, type RackChain, type RackMode, type RackState } from '../api/types';
 import { FX_CHAINS_MAX, fxIn, fxListOf, parseChainParam, rackHolding } from './fxTree';
 import { t, tName } from './i18n';
 import { denormalize, readTarget, setsLatency as movesLatency, targetKey, writeTargetOps } from './automation';
@@ -31,6 +31,56 @@ export function chainPlays(x: RackChain, mode: RackMode, key: number, vel: numbe
   return key >= x.keyLo && key <= x.keyHi && vel >= x.velLo && vel <= x.velHi && k >= 0 && k <= 127 ? k : null;
 }
 
+const c01 = (v: number) => Math.min(1, Math.max(0, v));
+const putOp = (channel: Channel, index?: number): Op => ({ op: 'putChannel', channel: JSON.parse(JSON.stringify(channel)) as Channel, ...(index != null ? { index } : {}) });
+/** The ops of rack `id` playing `list`: in front of the first of them, the channels right under it (rack.rs `make_ops`). */
+export function makeRackOps(id: Id, all: readonly Channel[], list: readonly Channel[], mode: RackMode, name: string, color: string): Op[] {
+  const at = all.findIndex(c => list.some(x => x.id === c.id));
+  const chains = list.map((c, i): RackChain => ({ ...newChain(c.id), ...(mode === 'drums' ? { pad: PAD_FIRST + i } : {}) }));
+  return [putOp(newRack(id, name, list[0]?.color ?? color, mode, chains), at < 0 ? undefined : at), ...list.map((c, i) => putOp(c, at + 1 + i))];
+}
+export const newRack = (id: Id, name: string, color: string, mode: RackMode, chains: RackChain[] = []): Channel =>
+  ({ id, name, color, vol: VOL_UNITY, pan: 0, mute: false, solo: false, insert: null, root: 60, kind: 'stinRack', rack: { mode, chains } });
+/** The ops that take a rack apart: its notes become its chains' own, its level, pan and insert theirs (rack.rs `explode_ops`). */
+export function explodeOps(c: RackChannel, patterns: Project['patterns'], all: readonly Channel[]): Op[] {
+  const ops: Op[] = [];
+  const by = new Map(all.map(x => [x.id, x]));
+  for (const pt of patterns) {
+    if (!pt.notes.some(n => n.ch === c.id)) continue;
+    const notes = pt.notes.flatMap((n): Note[] => (n.ch !== c.id ? [n] : c.rack.chains.flatMap(x => {
+      const p = chainPlays(x, c.rack.mode, n.p ?? c.root, n.v ?? 1, by.get(x.chan)?.root ?? 60);
+      return p == null ? [] : [{ ...n, ch: x.chan, p }];
+    })));
+    ops.push({ op: 'putPattern', pattern: JSON.parse(JSON.stringify({ ...pt, notes })) as typeof pt });
+  }
+  ops.push({ op: 'removeChannel', id: c.id });
+  for (const x of c.rack.chains) {
+    const ch = by.get(x.chan); if (!ch) continue;
+    ops.push(putOp({ ...ch, vol: c01(ch.vol * (c.vol / VOL_UNITY)), pan: Math.min(1, Math.max(-1, ch.pan + c.pan)), mute: ch.mute || c.mute, solo: ch.solo || c.solo, insert: ch.insert ?? c.insert }));
+  }
+  return ops;
+}
+/**
+ * The channels a copy of rack `c` is made of, in rack order (the rack first): each chain's channel copied too, and the
+ * macros controlling the copies. `ids`: old channel id → new. A macro's parameter outside the rack (a mixer fader, say)
+ * stays with the original: only one macro can control it.
+ */
+export function cloneRack(c: RackChannel, chans: readonly Channel[], ids: ReadonlyMap<Id, Id>): Channel[] {
+  const follow = (m: MacroMap): MacroMap[] => {
+    const x = m.target;
+    if (x.kind === 'chanVol' || x.kind === 'chanPan') { const id = ids.get(x.id); return id == null ? [] : [{ ...m, target: { ...x, id } }]; }
+    if ('chanId' in x) { const chanId = ids.get(x.chanId); return chanId == null ? [] : [{ ...m, target: { ...x, chanId } }]; }
+    return [];
+  };
+  const macros = c.rack.macros?.map(m => { const { maps, ...rest } = m, kept = maps?.flatMap(follow); return kept?.length ? { ...rest, maps: kept } : rest; });
+  const chains = c.rack.chains.flatMap(x => { const chan = ids.get(x.chan); return chan == null ? [] : [{ ...x, chan }]; });
+  return [
+    { ...c, id: ids.get(c.id)!, solo: false, mute: false, rack: { ...c.rack, chains, ...(macros ? { macros } : {}) } },
+    // a chain muted in the rack stays muted in the copy: it is part of its sound
+    ...chans.filter(x => x.id !== c.id && ids.has(x.id)).map(x => ({ ...x, id: ids.get(x.id)!, solo: false })),
+  ];
+}
+
 /** CcCurve::apply (model.rs). */
 export function curveAt(c: CcCurve | undefined, v: number): number {
   switch (c) {
@@ -44,7 +94,6 @@ export function curveAt(c: CcCurve | undefined, v: number): number {
     default: return v;
   }
 }
-const c01 = (v: number) => Math.min(1, Math.max(0, v));
 /** The normalized value a mapped parameter has with its macro at `v`. */
 export const mapAt = (m: MacroMap, v: number) => c01(m.min + (m.max - m.min) * curveAt(m.curve, c01(v)));
 
