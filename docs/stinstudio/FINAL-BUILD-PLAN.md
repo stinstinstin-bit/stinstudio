@@ -293,6 +293,11 @@ and transport profiles. Not tried with a real keyboard in this build.
 - [ ] Pull it out and back in while the song plays: nothing hangs, no stuck note, it works again by itself.
 - [ ] Notes recorded from it land in time; pitch wheel, mod wheel, sustain pedal and velocity work.
 - [ ] Turn a knob on the keyboard, touch a knob on screen: linked. Bluetooth MIDI keyboards appear too.
+- [ ] "Full usage" (Austin): every part of the keyboard does something useful without setup. Check what exists, fill the gaps:
+      keys play the selected track; pads play Pulse's drums and Chop's slices; the first 8 knobs move the main controls of
+      whatever is selected (Vertex's macros, an effect's big knobs), faders the mixer; play, stop, record and loop buttons;
+      pitch and mod wheels, sustain, aftertouch, octave and transpose; splits and several keyboards at once. Knobs pick up
+      without a jump. A small picture of the keyboard shows what each part does now, and any part can be changed by touching it.
 - [ ] January 3: Austin tries their own keyboard in the real app.
 
 ## No waste (Austin, 2026-12-27)
@@ -315,6 +320,7 @@ No build before January 3.
 | Dec 27 to 28 | Recording 1: a dropped beat sets tempo and key and the tuning follows; level check; redo one line | Each works start to finish with a test, no setup screen |
 | Dec 28 to 29 | Recording 2: loop takes with the best parts suggested; Double and Ad-lib buttons; me / beat balance; lyrics while recording | Same; the take on disk stays dry; delay table under 10 ms |
 | Dec 29 to 30 | Pitch Correct and vocal presets; vocal screen in the new look; auto mix never turns the vocal down | Test voices pass; every preset has a live version |
+| Dec 30 | MIDI keyboards: plug in and play, every key, pad, knob, fader and button | The checklist below passes with a simulated keyboard |
 | Dec 30 to 31 | Enhancer: one knob, Clean, Warm, Bright, Smash, before and after at equal loudness | Never clips, level-matched compare within 0.5 dB, found by "Soundgoodizer" |
 | Jan 1, after 11 AM | Displays like the Limiter's: Compressor, Equalizer, Multiband, Gate, De-esser; then Reverb, Delay, Saturator | Moving with the sound, main value draggable, one undo, both modes looked at |
 | Jan 1 to 2 | One tool per job: main list and "More"; FL names in the search; instrument windows; start screen with a real picture of Light and Dark | No two tools for one job in the main list; old songs open the same |
