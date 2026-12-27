@@ -125,6 +125,13 @@ The app itself
 - [ ] For each artist direction: read up on how those vocals are made (published engineer interviews and breakdowns), list which
       existing presets already cover it, then fill gaps. Name presets by sound, not by artist, as the app already does; the
       search finds them by style words. They shape the user's own voice and never imitate a person's. Austin judges by ear.
+- [ ] Preset quality: professional, clearly better than BandLab's. A few excellent ones beat many average ones; drop any that
+      is not. Build and check them on dry rap takes: Austin's own voice first, plus quiet, loud, low, high and noisy-room
+      takes that are free to use. Each must: match loudness when switched on and off (so louder is not mistaken for better),
+      set its own input level, keep words clear, tame harsh S sounds and room noise, never clip, tune without clicks or
+      warbles, and sit over a loud beat without being turned up by hand.
+- [ ] Blind test: the same take through ours and through BandLab's closest preset (Austin makes that one), at equal loudness,
+      without names. Rework ours until Austin picks it.
 - [ ] Walk the whole path as a first-time rapper: open, load a beat, pick a preset, record, redo a line, add ad-libs, export.
 
 ## Stage 6: one build
