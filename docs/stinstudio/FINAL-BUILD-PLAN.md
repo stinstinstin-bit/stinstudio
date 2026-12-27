@@ -302,6 +302,10 @@ and transport profiles. Not tried with a real keyboard in this build.
       plays pitch and expression (both exist: typingKeys, TrackPad), a piano and pads on screen can be clicked; one visible
       button turns it on, and it never types into a text field or blocks a shortcut without saying so. The Mac's own
       microphone works for a vocal. Plugging something in takes over by itself, unplugging falls back.
+- [ ] Binding (Austin: "allow for binding too"): right click any knob, button or action, choose Bind, then turn, press or type
+      what should do it: a MIDI knob, fader, pad, button, note or a key on the Mac. Extend MIDI learn and the shortcut sets, no
+      second system. One list shows every binding, with search, change, remove and reset; a key already in use says what has it
+      and asks. Bindings are kept per keyboard on this Mac, can be saved to a file, and a song may add its own.
 - [ ] January 3: Austin tries their own keyboard in the real app.
 
 ## External inputs (Austin, 2026-12-27: "if i have external inputs they should be able to be implemented")
