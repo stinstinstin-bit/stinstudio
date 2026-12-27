@@ -50,10 +50,12 @@ describe('optimistic editing covers every op', () => {
     store.replaceState(await mock.getState());
     edit.commit([{ op: 'transformNotes', pattern: pat.id, verb: { kind: 'quantize', grid: 1 } }], 'test: quantize');
     const pt = S.project.patterns.find(x => x.id === pat.id)!;
-    expect(Math.abs(pt.notes[0].step - 1)).toBeLessThan(1e-6); // snapped locally: the button feels instant
+    expect(pt.stinFeel?.quantize?.[ch]).toEqual({ grid: 1, amount: 1 }); // set locally: the button feels instant
+    expect(pt.notes[0].step).toBeCloseTo(1.37); // the note stays as written
     await edit.settled();
     const engine = (await mock.getState()).project.patterns.find(x => x.id === pat.id)!;
-    expect(Math.abs(engine.notes[0].step - 1)).toBeLessThan(1e-6);
+    expect(engine.stinFeel?.quantize?.[ch]).toEqual({ grid: 1, amount: 1 });
+    expect(engine.notes[0].step).toBeCloseTo(1.37);
   });
 
   it('sets key and scale immediately', async () => {

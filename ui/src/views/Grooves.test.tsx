@@ -25,11 +25,13 @@ beforeEach(async () => {
   grooves = await import('../state/grooves');
   pattern = await import('../state/pattern');
   await syncEngine(mock, store, edit);
+  for (const g of [...grooves.pool()]) grooves.removeGroove(g); // the mock's project lives across tests
+  await syncEngine(mock, store, edit);
   ui.setU({ menu: null, mixView: false });
 }, 30000);
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-const engine = async () => { settle(); await new Promise(r => setTimeout(r, 0)); return (await mock.getState()).project; };
+const engine = async () => { await syncEngine(mock, store, edit); return (await mock.getState()).project; };
 const pick = (items: MenuItem[], ...path: string[]): Extract<MenuItem, { t: 'item' }> => {
   const it = items.find(i => 'label' in i && i.label === path[0]) as Extract<MenuItem, { t: 'item' | 'sub' }>;
   if (!it) throw new Error(`no ${path[0]}`);
@@ -63,6 +65,7 @@ describe('grooves', () => {
     const { GroovesTab } = await import('./GroovesTab');
     const { FACTORY_GROOVES } = await import('../lib/feel');
     grooves.addFactory(FACTORY_GROOVES[0]);
+    await engine();
     render(() => <GroovesTab />);
     settle();
     const row = document.querySelector<HTMLElement>('.gvitem')!;
