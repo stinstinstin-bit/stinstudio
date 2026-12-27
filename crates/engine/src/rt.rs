@@ -3279,11 +3279,14 @@ impl Rt {
                 }
                 Cmd::Audition { chan, key, vel, len, pattern } => {
                     if let Some(r) = self.rack_at(chan) {
-                        for k in 0..self.timeline.chans[r].rack.len() {
-                            let x = &self.timeline.chans[r].rack[k];
-                            if let Some(key) = x.chain.plays(x.mode, key, vel, x.root) {
-                                let chan = x.chain.chan;
-                                self.apply(Cmd::Audition { chan, key, vel, len, pattern });
+                        let v = crate::chanfunc::voice(&self.timeline.chans[r].func, key, vel);
+                        for &(key, vel) in v.as_slice() {
+                            for k in 0..self.timeline.chans[r].rack.len() {
+                                let x = &self.timeline.chans[r].rack[k];
+                                if let Some(key) = x.chain.plays(x.mode, key, vel, x.root) {
+                                    let chan = x.chain.chan;
+                                    self.apply(Cmd::Audition { chan, key, vel, len, pattern });
+                                }
                             }
                         }
                         return;
@@ -3295,29 +3298,31 @@ impl Rt {
                         // the channel plays OUT: a short blip over MIDI (held sounds audition
                         // as a 0.35 s note, like the local one)
                         if let Some(och) = ch.midi_out {
-                            let v = (vel * 127.0).round().clamp(1.0, 127.0) as u8;
-                            if self.mout_offs.len() < MOUT_OFFS_MAX
-                                && mout(
-                                    &mut self.midi_out_tx,
-                                    self.block_t0,
-                                    self.sr,
-                                    0,
-                                    chan,
-                                    crate::midi::MidiOutEv::note_on(och, key, v),
-                                )
-                            {
-                                self.mout_offs.push((
-                                    self.abs_frames + (len * self.sr) as u64,
-                                    chan,
-                                    crate::midi::MidiOutEv::note_off(och, key),
-                                ));
+                            for &(key, vel) in crate::chanfunc::voice(&ch.func, key, vel).as_slice() {
+                                let v = (vel * 127.0).round().clamp(1.0, 127.0) as u8;
+                                if self.mout_offs.len() < MOUT_OFFS_MAX
+                                    && mout(
+                                        &mut self.midi_out_tx,
+                                        self.block_t0,
+                                        self.sr,
+                                        0,
+                                        chan,
+                                        crate::midi::MidiOutEv::note_on(och, key, v),
+                                    )
+                                {
+                                    self.mout_offs.push((
+                                        self.abs_frames + (len * self.sr) as u64,
+                                        chan,
+                                        crate::midi::MidiOutEv::note_off(och, key),
+                                    ));
+                                }
                             }
                             return;
                         }
                         let home = pattern.and_then(|id| tl.pats.iter().find(|p| p.id == id)).and_then(|p| p.home);
                         // over a pattern loop it sounds like the loop: no playlist track's insert
                         let ins = if self.pat_play.is_some() { ch.insert.unwrap_or(0) } else { ch.insert.or(home).unwrap_or(ch.home) };
-                        if crate::chanfunc::follows(&ch.func) && crate::chanfunc::in_range(&ch.func, key) {
+                        if crate::chanfunc::follows(&ch.func) {
                             let bps = self.live_bps();
                             let mut o = crate::chanfunc::Out {
                                 voices: &mut self.voices,
@@ -3325,7 +3330,7 @@ impl Rt {
                                 plugs: &mut self.plugs,
                                 sr: self.sr,
                             };
-                            if self.live.key_down(&mut o, &tl.chans, i, Dest::Insert(ins), key, vel, Some(len), bps) {
+                            if self.live.key_down(&mut o, &tl.chans, i, Dest::Insert(ins), key, vel, Some(len), 0, bps) {
                                 return;
                             }
                         }
@@ -3350,16 +3355,25 @@ impl Rt {
                 }
                 Cmd::MidiNote { chan, key, vel, on, ins, mch } => {
                     if let Some(r) = self.rack_at(chan) {
-                        if on && !crate::chanfunc::in_range(&self.timeline.chans[r].func, key) {
-                            return;
-                        }
-                        for k in 0..self.timeline.chans[r].rack.len() {
-                            let x = &self.timeline.chans[r].rack[k];
-                            // a key-up carries no velocity: it reaches every chain of its key
-                            let v = if on { vel } else { x.chain.vel_lo };
-                            if let Some(key) = x.chain.plays(x.mode, key, v, x.root) {
-                                let chan = x.chain.chan;
-                                self.apply(Cmd::MidiNote { chan, key, vel, on, ins, mch });
+                        // the rack's own Scale and Chord, then its chains; a key-up ends what its
+                        // key-down started, whatever they became since
+                        let notes = if on {
+                            if self.live.holds(chan, key) {
+                                self.apply(Cmd::MidiNote { chan, key, vel, on: false, ins, mch });
+                            }
+                            self.live.hold(chan, &self.timeline.chans[r].func, key, vel)
+                        } else {
+                            self.live.let_go(chan, key)
+                        };
+                        for &(key, vel) in notes.as_slice() {
+                            for k in 0..self.timeline.chans[r].rack.len() {
+                                let x = &self.timeline.chans[r].rack[k];
+                                // a key-up carries no velocity: it reaches every chain of its key
+                                let v = if on { vel } else { x.chain.vel_lo };
+                                if let Some(key) = x.chain.plays(x.mode, key, v, x.root) {
+                                    let chan = x.chain.chan;
+                                    self.apply(Cmd::MidiNote { chan, key, vel, on, ins, mch });
+                                }
                             }
                         }
                         return;
@@ -3370,8 +3384,17 @@ impl Rt {
                             let ch = &tl.chans[i];
                             // the channel plays OUT: the key leaves as MIDI instead of a voice
                             if let Some(och) = ch.midi_out {
-                                let v = (vel * 127.0).round().clamp(1.0, 127.0) as u8;
-                                mout(&mut self.midi_out_tx, self.block_t0, self.sr, 0, chan, crate::midi::MidiOutEv::note_on(och, key, v));
+                                if self.live.holds(chan, key) {
+                                    for &(key, _) in self.live.let_go(chan, key).as_slice() {
+                                        let off = crate::midi::MidiOutEv::note_off(och, key);
+                                        mout(&mut self.midi_out_tx, self.block_t0, self.sr, 0, chan, off);
+                                    }
+                                }
+                                for &(key, vel) in self.live.hold(chan, &ch.func, key, vel).as_slice() {
+                                    let v = (vel * 127.0).round().clamp(1.0, 127.0) as u8;
+                                    let ev = crate::midi::MidiOutEv::note_on(och, key, v);
+                                    mout(&mut self.midi_out_tx, self.block_t0, self.sr, 0, chan, ev);
+                                }
                                 return;
                             }
                             // never through an unrelated armed track: a vocal chain (compressor, pitch
@@ -3381,9 +3404,6 @@ impl Rt {
                             } else {
                                 ch.insert.or(ch.heard).or(ins).unwrap_or(ch.home)
                             };
-                            if !crate::chanfunc::in_range(&ch.func, key) {
-                                return;
-                            }
                             if crate::chanfunc::follows(&ch.func) {
                                 let bps = self.live_bps();
                                 let mut o = crate::chanfunc::Out {
@@ -3392,9 +3412,12 @@ impl Rt {
                                     plugs: &mut self.plugs,
                                     sr: self.sr,
                                 };
-                                if self.live.key_down(&mut o, &tl.chans, i, Dest::Insert(ins), key, vel, None, bps) {
+                                if self.live.key_down(&mut o, &tl.chans, i, Dest::Insert(ins), key, vel, None, mch, bps) {
                                     return;
                                 }
+                            }
+                            if !crate::chanfunc::in_range(&ch.func, key) {
+                                return;
                             }
                             self.voices.taps.push(Dest::Insert(ins), 0, key, vel);
                             if ch.kind == VoiceKind::Synth {
@@ -3413,7 +3436,10 @@ impl Rt {
                         // a routed channel's key-up leaves as MIDI (no local voice to release)
                         if let Some(ch) = tl.chans.iter().find(|c| c.id == chan) {
                             if let Some(och) = ch.midi_out {
-                                mout(&mut self.midi_out_tx, self.block_t0, self.sr, 0, chan, crate::midi::MidiOutEv::note_off(och, key));
+                                for &(key, _) in self.live.let_go(chan, key).as_slice() {
+                                    let off = crate::midi::MidiOutEv::note_off(och, key);
+                                    mout(&mut self.midi_out_tx, self.block_t0, self.sr, 0, chan, off);
+                                }
                                 return;
                             }
                             // the key's end, where its note-on went, for effects following held notes
@@ -3422,7 +3448,9 @@ impl Rt {
                             } else {
                                 ch.insert.or(ch.heard).or(ins).unwrap_or(ch.home)
                             };
-                            self.voices.taps.push_off(Dest::Insert(to), 0, key);
+                            if !self.live.owns(chan) {
+                                self.voices.taps.push_off(Dest::Insert(to), 0, key);
+                            }
                         }
                         if self.live.owns(chan) {
                             let mut o = crate::chanfunc::Out {

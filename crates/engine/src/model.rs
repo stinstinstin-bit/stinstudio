@@ -1106,11 +1106,17 @@ pub struct ChanFunc {
     pub echo: Echo,
     /// Swing of the channel's notes 0..1, on top of the pattern's.
     pub swing: f32,
+    /// StinStudio: the notes put in a key, then chords built on them, before everything above
+    /// (see `chanfunc`). Songs without them carry neither.
+    #[serde(rename = "stinScale", skip_serializing_if = "ScaleFx::is_default")]
+    pub scale: ScaleFx,
+    #[serde(rename = "stinChord", skip_serializing_if = "ChordFx::is_default")]
+    pub chord: ChordFx,
 }
 
 impl Default for ChanFunc {
     fn default() -> Self {
-        Self { key_lo: 0, key_hi: 127, mono: false, glide: 0.0, arp: Arp::default(), echo: Echo::default(), swing: 0.0 }
+        Self { key_lo: 0, key_hi: 127, mono: false, glide: 0.0, arp: Arp::default(), echo: Echo::default(), swing: 0.0, scale: ScaleFx::default(), chord: ChordFx::default() }
     }
 }
 
@@ -1133,7 +1139,97 @@ impl ChanFunc {
         if !(1..=8).contains(&e.times) || e.rate as usize >= RATE_BEATS.len() || !within(e.fade, (0.0, 1.0)) {
             return Err("echo: 1..8 times, rate 0..7, fade 0..1".into());
         }
+        let s = &self.scale;
+        if s.key > 11 || s.scale > crate::pitch::LAST_SCALE {
+            return Err("scale: key 0..11 (0 = C), scale 0..11".into());
+        }
+        let c = &self.chord;
+        let used = c.used();
+        let semis = |n: &ChordNote| (-36..=36).contains(&n.semi);
+        if c.n as usize > c.notes.len()
+            || !c.notes.iter().all(|n| semis(n) && within(n.vel, (0.0, 1.0)))
+            || used.iter().enumerate().any(|(i, n)| n.semi == 0 || used[..i].iter().any(|m| m.semi == n.semi))
+        {
+            return Err("chord: up to 6 different notes, -36..36 semitones (not 0), velocity 0..1".into());
+        }
         Ok(())
+    }
+}
+
+/// Which key of the scale a note outside it moves to.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SnapMode {
+    /// The nearest one; the lower of two as near.
+    #[default]
+    Nearest,
+    Up,
+    Down,
+}
+
+/// The Scale note effect: every note a channel is given moves into a scale.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ScaleFx {
+    pub on: bool,
+    /// Follow the song's key and scale ([`Project::key`]; none set: notes pass unchanged); off:
+    /// `key` and `scale` below.
+    pub follow: bool,
+    /// 0 = C .. 11 = B.
+    pub key: u8,
+    /// A `pitch::scale_mask` id, as [`Project::scale`].
+    pub scale: u32,
+    pub mode: SnapMode,
+}
+
+impl Default for ScaleFx {
+    fn default() -> Self {
+        Self { on: false, follow: true, key: 0, scale: 1, mode: SnapMode::Nearest }
+    }
+}
+
+impl ScaleFx {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// The Chord note effect: every note plays with up to six more (the first `n` of `notes`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ChordFx {
+    pub on: bool,
+    pub notes: [ChordNote; 6],
+    pub n: u8,
+}
+
+/// An added note: semitones from the played key (-36..=36, not 0) and its share of the
+/// played velocity, 0..1.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ChordNote {
+    pub semi: i8,
+    pub vel: f32,
+}
+
+impl Default for ChordFx {
+    /// Off, holding a minor seventh: switching it on is heard at once.
+    fn default() -> Self {
+        let mut notes = [ChordNote::default(); 6];
+        for (n, semi) in notes.iter_mut().zip([3, 7, 10]) {
+            *n = ChordNote { semi, vel: 0.8 };
+        }
+        Self { on: false, notes, n: 3 }
+    }
+}
+
+impl ChordFx {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+    /// The notes in use.
+    pub fn used(&self) -> &[ChordNote] {
+        &self.notes[..(self.n as usize).min(self.notes.len())]
     }
 }
 

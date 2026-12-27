@@ -82,6 +82,17 @@ fn plays_map(v: &ChopState, mode: usize) -> bool {
     mode == cp::MODE_MULTI && v.multi.as_deref().is_some_and(parts::has_zones)
 }
 
+/// Whether the keys of sampler channel `c` pick slices of the recording instead of pitches.
+pub fn keys_are_slices(c: &Channel) -> bool {
+    let ChannelSrc::Sample { slices, chop, .. } = &c.src else { return false };
+    let Some(v) = chop else { return !slices.is_empty() };
+    match kit::choice(value(v, cp::MODE), cp::MODES.len()) {
+        cp::MODE_SLICE => true,
+        mode @ (cp::MODE_CLASSIC | cp::MODE_MULTI) => !slices.is_empty() && !plays_map(v, mode),
+        _ => false,
+    }
+}
+
 /// The project sources channel `c`'s zone maps play, every part's (none without a map).
 pub fn multi_sources(c: &Channel) -> Vec<Id> {
     chop_state(c).and_then(|v| v.multi.as_deref()).map(parts::sources).unwrap_or_default()
@@ -242,22 +253,23 @@ impl DataKey {
 }
 
 /// The keys channel `c` plays in `p` (what Purge keeps): every note of its patterns (muted ones
-/// too: unmuting one must not wait for a load), an arpeggio's octaves above them, inside its key
-/// range. Every key when a Keystone plays it (Keystone writes its notes as it plays).
+/// too: unmuting one must not wait for a load) with its Scale and Chord, an arpeggio's octaves above
+/// them, inside its key range. Every key when a Keystone plays it (Keystone writes its notes as it plays).
 pub fn song_keys(p: &Project, c: &Channel) -> Box<[bool; 128]> {
     let mut k = Box::new([false; 128]);
     if p.stin.keystone.contains_key(&c.id) {
         k.fill(true);
         return k;
     }
-    let f = &c.func;
+    let f = &crate::chanfunc::resolved(p, c);
     let octaves = if f.arp.mode != 0 { f.arp.range.clamp(1, 4) } else { 1 };
     for n in p.patterns.iter().flat_map(|pt| pt.notes.iter()).filter(|n| n.ch == c.id) {
-        let key = n.p.unwrap_or(c.root);
-        for o in 0..octaves {
-            let x = key as usize + 12 * o as usize;
-            if x <= 127 && (f.key_lo..=f.key_hi).contains(&(x as u8)) {
-                k[x] = true;
+        for &(key, _) in crate::chanfunc::voice(f, n.p.unwrap_or(c.root), 1.0).as_slice() {
+            for o in 0..octaves {
+                let x = key as usize + 12 * o as usize;
+                if x <= 127 && (f.key_lo..=f.key_hi).contains(&(x as u8)) {
+                    k[x] = true;
+                }
             }
         }
     }

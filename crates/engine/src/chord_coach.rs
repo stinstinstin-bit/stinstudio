@@ -128,19 +128,19 @@ pub fn sounding_notes(p: &Project, target: Id) -> (Vec<Sounding>, usize) {
                 if ch.mute || (any_chan_solo && !ch.solo) {
                     continue;
                 }
-                // outside the channel's key range a note never sounds (`chanfunc::in_range`)
-                let played = n.p.unwrap_or(ch.root);
-                if !crate::chanfunc::in_range(&ch.func, played) {
-                    continue;
-                }
                 if !feeds(p, &heard, ch.insert.filter(|id| p.insert(*id).is_some()).unwrap_or(tr.insert), target) {
                     continue;
                 }
-                let Some(key) = sounding_key(p, ch, played) else { continue };
                 // a note is cut at its clip's end like playback cuts it
                 let start = c.start + at - from;
                 let end = (start + (f64::from(n.len) / 4.0).max(1.0 / 16.0)).min(c.start + c.len);
-                out.push(Sounding { start, end, key, vel: n.v.max(0.05) });
+                // what the channel's Scale and Chord make of it; outside its key range a note
+                // never sounds
+                let f = crate::chanfunc::resolved(p, ch);
+                for &(played, vel) in crate::chanfunc::voice(&f, n.p.unwrap_or(ch.root), n.v).as_slice() {
+                    let Some(key) = sounding_key(p, ch, played) else { continue };
+                    out.push(Sounding { start, end, key, vel: vel.max(0.05) });
+                }
             }
             k += 1.0;
         }

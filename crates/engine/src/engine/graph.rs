@@ -1375,7 +1375,7 @@ fn build_patterns(
                 heard,
                 midi_out: c.midi_out.as_ref().map(|o| o.chan),
                 home: insert.or(heard).unwrap_or(0),
-                func: c.func,
+                func: crate::chanfunc::resolved(p, c),
                 frozen: c.frozen,
                 owner,
                 own: (gain, pan),
@@ -1392,7 +1392,7 @@ fn build_patterns(
         })
         .collect();
     // what the channels' functions need, once for every pattern (see `chanfunc`)
-    let funcs: Vec<_> = p.channels.iter().map(|c| c.func).collect();
+    let funcs: Vec<_> = p.channels.iter().map(|c| crate::chanfunc::resolved(p, c)).collect();
     let glides: Vec<bool> = chans.iter().map(|c| crate::chanfunc::can_glide(c.kind)).collect();
     let ids: Vec<Id> = p.channels.iter().map(|c| c.id).collect();
     let pats = p
@@ -1461,7 +1461,7 @@ fn build_patterns(
             }
             // the channels' key ranges, arpeggios, echoes and mono (see `chanfunc`)
             let notes = crate::chanfunc::apply(notes, &funcs, &glides, &ids, pt.len);
-            let mut notes = fan_out(p, notes);
+            let mut notes = fan_out(p, notes, &funcs);
             let tail = notes.iter().map(|n| n.beat - n.origin).fold(0.0, f64::max);
             // in time order: the audio thread resolves the slides of one block in this order, and
             // a later slide must build on an earlier one (stable, so notes at one time keep theirs)
@@ -1483,12 +1483,14 @@ fn build_patterns(
     (chans, pats)
 }
 
-/// Plays a rack channel's notes (after its own key range, arpeggio, echo and mono) on its chains.
-fn fan_out(p: &Project, notes: Vec<NoteRt>) -> Vec<NoteRt> {
+/// Plays a rack channel's notes (after its own functions) on its chains, each through the chain
+/// channel's own Scale and Chord. `funcs`: as `chanfunc::apply` takes them.
+fn fan_out(p: &Project, notes: Vec<NoteRt>, funcs: &[crate::model::ChanFunc]) -> Vec<NoteRt> {
     if !p.channels.iter().any(|c| crate::rack::state(c).is_some()) {
         return notes;
     }
     let mut out = Vec::with_capacity(notes.len());
+    let mut fanned = Vec::new();
     for n in notes {
         let Some(r) = crate::rack::state(&p.channels[n.chan]) else {
             out.push(n);
@@ -1497,10 +1499,11 @@ fn fan_out(p: &Project, notes: Vec<NoteRt>) -> Vec<NoteRt> {
         for x in &r.chains {
             let Some(ci) = p.channels.iter().position(|c| c.id == x.chan) else { continue };
             if let Some(key) = x.plays(r.mode, n.key, n.vel, p.channels[ci].root) {
-                out.push(NoteRt { chan: ci, key, ..n.clone() });
+                fanned.push(NoteRt { chan: ci, key, ..n.clone() });
             }
         }
     }
+    out.append(&mut crate::chanfunc::voiced(fanned, funcs));
     out
 }
 
