@@ -17,6 +17,9 @@ mod crash_report;
 mod detach;
 mod dig;
 mod drafts;
+mod feel_actions;
+#[cfg(test)]
+mod feel_actions_tests;
 mod fx_chains;
 mod global_maps;
 mod harmonize_actions;
@@ -1228,6 +1231,13 @@ async fn sketch_audition(app: St<'_>, id: String, index: Option<usize>, anchor: 
 async fn sketch_place(app: St<'_>, id: String, index: usize, track: u32, beat: f64) -> R<Value> {
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || sketchpad::place(&*a, &id, index, track, beat)).await.map_err(es)?
+}
+
+/// The groove of an audio clip or a pattern, not yet in the pool: see `feel_actions::extract`.
+#[tauri::command]
+async fn extract_groove(app: St<'_>, args: Value) -> R<wave_engine::feel::Groove> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || feel_actions::extract(&*a, &args)).await.map_err(es)?
 }
 
 /// Convert to MIDI (preview or convert): see `audio_midi_actions::audio_to_midi`.
@@ -3053,6 +3063,7 @@ pub fn run(project_arg: Option<&str>) {
             sketch_slip,
             sketch_place,
             audio_to_midi,
+            extract_groove,
             stems_model_status,
             stems_model_install,
             extract_stems,
