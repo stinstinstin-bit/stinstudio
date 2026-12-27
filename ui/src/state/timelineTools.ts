@@ -74,7 +74,9 @@ const barAt = (beat: number) => {
 export async function buildSelection() {
   const r = U.timeSel; if (!r) return;
   try {
-    const riser = await factorySource('Drone Riser'), p = rawOf(S.project), ops: Op[] = [], sel: Id[] = [];
+    // the longest swell that fits the time selected
+    const secs = (r.b - r.a) * 60 / S.project.bpm;
+    const riser = await factorySource(secs >= 6 ? 'Cymbal Swell Long' : secs >= 4 ? 'Cymbal Swell' : 'Drone Riser'), p = rawOf(S.project), ops: Op[] = [], sel: Id[] = [];
     const si = snareTrack(p), ch = si >= 0 ? trackInstrument(p, si) : undefined;
     if (ch != null) {
       ops.push(...clearTime(p, { ...r, t0: si, t1: si }, allocId));

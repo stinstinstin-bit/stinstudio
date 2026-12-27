@@ -59,6 +59,10 @@ describe('one-click tools', () => {
     expect(c.offset + c.len).toBeCloseTo(src.dur * p.bpm / 60, 6);
     expect(c.pitch).toBe(5);
     expect(q.tracks[c.track].name).toBe('Reversed sub');
+    // a note octaves away: the same note, within what a clip can be pitched
+    const far = applyAll(p, [{ op: 'putPattern', pattern: { ...pat, notes: [{ ch: bass.id, step: 0, len: 4, p: bass.root - 29 }] } }]);
+    const x = reversedSub(far, src, bass.root, bass.id, 0, 16, 0, id);
+    expect(applyAll(far, x.ops).clips.find(k => k.id === x.sel[0])!.pitch).toBe(-5);
   });
 
   it('a snare roll gets faster and louder up to the end', () => {

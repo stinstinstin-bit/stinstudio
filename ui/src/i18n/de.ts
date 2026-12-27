@@ -766,7 +766,7 @@ export const de: Record<keyof typeof en, string> = {
   "a.about.system": "System",
   "a.about.license": "Lizenz",
   "a.about.licenseText": "Frei und quelloffen, {license}",
-  "a.about.basedOn": "Eine veränderte Version von Synkopa, © die ursprünglichen Autoren, lizenziert unter AGPL-3.0. Quellcode: github.com/stinstinstin-bit/stinstudio",
+  "a.about.basedOn": "Eine veränderte Version freier Software, © die ursprünglichen Autoren, lizenziert unter AGPL-3.0. Nachweise und Lizenz: THIRD_PARTY_NOTICES im Quellcode auf github.com/stinstinstin-bit/stinstudio",
   "a.about.docsTip": "Öffnet das StinStudio-Handbuch im Browser",
   "a.about.notes": "Versionshinweise",
   "a.about.notesTip": "Öffnet die Veröffentlichung dieser Version auf GitHub im Browser",

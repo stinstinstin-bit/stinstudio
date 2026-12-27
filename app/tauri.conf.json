@@ -61,7 +61,9 @@
       "resources/sketchpad/": "sketchpad/",
       "resources/keys/": "keys/",
       "resources/plugins/": "plugins/",
-      "../site/docs/": "guide/"
+      "../site/docs/": "guide/",
+      "../LICENSE": "LICENSE",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
     },
     "linux": {
       "deb": {

@@ -264,6 +264,8 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
       author's GitHub. Moving them to StinStudio's own releases needs Austin's yes to publish.
 - [x] Keep `LICENSE`, `THIRD_PARTY_NOTICES.md`, the copyright notices, and one line on the Licenses page: a modified version of
       Synkopa, © its original authors, AGPL-3.0, with where to get the source. The licence requires these.
+- [x] Austin, 2026-12-27: the name goes from the app's screens altogether. The credit stays only in `THIRD_PARTY_NOTICES.md` (which
+      ships with the app); About says "modified open-source software, © its original authors". Do not remove the file's credit.
 - [x] `.synkopa` songs still open; new songs are `.stinstudio`.
 
 ## Stage 5: every plugin usable

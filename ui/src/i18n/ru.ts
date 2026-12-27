@@ -770,7 +770,7 @@ export const ru: Record<keyof typeof en, string> = {
   "a.about.system": "Система",
   "a.about.license": "Лицензия",
   "a.about.licenseText": "Свободное ПО с открытым исходным кодом, {license}",
-  "a.about.basedOn": "Изменённая версия Synkopa, © её первоначальные авторы, лицензия AGPL-3.0. Исходный код: github.com/stinstinstin-bit/stinstudio",
+  "a.about.basedOn": "Изменённая версия свободной программы, © её первоначальные авторы, лицензия AGPL-3.0. Авторы и лицензия: THIRD_PARTY_NOTICES в исходном коде на github.com/stinstinstin-bit/stinstudio",
   "a.about.docsTip": "Открывает руководство StinStudio в браузере",
   "a.about.notes": "Список изменений",
   "a.about.notesTip": "Открывает выпуск этой версии на GitHub в браузере",

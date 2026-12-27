@@ -88,6 +88,9 @@ export function subSource(p: Project): { source: Source; root: number; key: numb
   return null;
 }
 
+/** Semitones `d` brought within an octave of the sample's own pitch: the same note, as a clip may be pitched. */
+const nearPitch = (d: number) => (Math.abs(d) <= 12 ? d : d % 12);
+
 /** The first note channel `ch` plays at or after `b` on the timeline. */
 function keyFrom(p: Project, ch: Id, b: number, root: number): number | null {
   let best: { at: number; key: number } | null = null;
@@ -107,7 +110,7 @@ function keyFrom(p: Project, ch: Id, b: number, root: number): number | null {
  * the bass note that follows (`ch`: whose), on a track of its own. At most from `a` on.
  */
 export function reversedSub(p: Project, src: Source, root: number, ch: Id | null, a: number, b: number, near: number, alloc: Alloc): ToolResult {
-  const key = ch != null ? keyFrom(p, ch, b, root) : null, pitch = key == null ? 0 : Math.max(-24, Math.min(24, key - root));
+  const key = ch != null ? keyFrom(p, ch, b, root) : null, pitch = key == null ? 0 : nearPitch(key - root);
   const dur = src.dur * p.bpm / 60, len = Math.min(b - a, dur, b), t = freeTrack(p, b - len, b, near, 'Reversed sub', '#8ccb84', alloc);
   const clip: Clip = { ...newClip(alloc(), t.track, b - len, len, 'audio', src.id), rev: true, offset: Math.max(0, dur - len), fadeIn: Math.min(len, 1) * 30 / p.bpm, ...(pitch ? { pitch, resample: false } : {}) };
   return { ops: [...t.ops, { op: 'putClips', clips: [clip] }], sel: [clip.id], track: t.track };

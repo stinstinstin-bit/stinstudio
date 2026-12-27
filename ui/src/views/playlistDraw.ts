@@ -253,7 +253,7 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
       if (c.kind === 'comp') { const cp = comps.get(c.ref); if (cp) drawComp(g, v, c, cp, tr.color, cx, cy, cw, ch, x0, x1); continue; }
       const src = c.kind === 'pat' ? pats.get(c.ref) : c.kind === 'auto' ? autos.get(c.ref) : srcs.get(c.ref);
       if (!src) continue;
-      drawClip(g, v, c, src, lookups, cx, cy, cw, ch, x0, x1, iconOf(c, tr, src), v.noteRows?.[ti] ?? null);
+      drawClip(g, v, c, src, lookups, cx, cy, cw, ch, x0, x1, iconOf(c, tr, src), v.noteRows?.[ti] ?? null, tr.color);
     }
   }
   g.globalAlpha = 1;
@@ -524,8 +524,9 @@ function drawGroupMark(g: CanvasRenderingContext2D, x: number, cy: number): numb
   return x + 14;
 }
 
-function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | Source | Automation, lookups: ReturnType<typeof gridLookups>, cx: number, cy: number, cw: number, ch: number, vx0: number, vx1: number, icon: string | null = null, rows: LaneRows | null = null) {
-  const sel = v.sel.has(c.id), color = src.color, bh = ch - 15, prevAlpha = g.globalAlpha;
+function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | Source | Automation, lookups: ReturnType<typeof gridLookups>, cx: number, cy: number, cw: number, ch: number, vx0: number, vx1: number, icon: string | null = null, rows: LaneRows | null = null, own: string | null = null) {
+  // a track that plays one sound draws its notes in its own colour
+  const sel = v.sel.has(c.id), color = (rows && own) || src.color, bh = ch - 15, prevAlpha = g.globalAlpha;
   g.save();
   if (c.muted) g.globalAlpha = 0.38;
   const isAuto = c.kind === 'auto';
