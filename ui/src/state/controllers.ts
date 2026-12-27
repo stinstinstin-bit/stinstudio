@@ -13,7 +13,7 @@ import { isRack, MACROS, PAD_FIRST, type RackChannel } from '../lib/stinRack';
 import { catalogFor, synthParam } from '../lib/synth';
 import { modalOpen } from '../ui/modal';
 import * as A from './actions';
-import { autoDisplay, autoWheel } from './automation';
+import { autoDisplay, autoWheel, heldByMacro } from './automation';
 import { midiStatus, selectMidiDevice } from './midi';
 import { selectChannel } from './pattern';
 import { macroOps } from './racks';
@@ -28,6 +28,8 @@ const KEYS: readonly ControllerModel[] = ['launchkey3', 'launchkey4', 'launchkey
 /** The keys of the pads in the drum layout Novation prints for these keyboards, top row first. */
 const DRUM_ROWS = [40, 41, 42, 43, 48, 49, 50, 51, 36, 37, 38, 39, 44, 45, 46, 47];
 const NOTE_MODELS: readonly ControllerModel[] = ['launchpadMini3', 'launchpadX', 'launchpadPro3', 'push1', 'push2'];
+/** These show or take over where their knobs stand. */
+const KNOB_RINGS: readonly ControllerModel[] = ['apc40', 'apc40Mk2', 'launchkey4', 'launchkeyMini4'];
 /** The legend each model shows (`d.ctl.use.*`). */
 export const legendOf = (m: ControllerModel) => (m === 'launchpadPro3' ? 'launchpadPro' : m.startsWith('launchpad') ? 'launchpad' : m.startsWith('push') ? 'push'
   : m.startsWith('apcMini') ? 'apcMini' : m.startsWith('apc40') ? 'apc40' : m.startsWith('launchkey') ? 'launchkey' : 'mpk') as
@@ -95,26 +97,38 @@ function turnTo(target: AutoTarget, v: number) {
 
 // A fader or knob that is not where its parameter stands does nothing until it gets there
 // (as learned links do), so touching one never makes the mix jump.
-interface Hold { target: string; last: number; left: number | null }
-const holds = new Map<string, Hold>();
-const NEAR = 0.03;
-function moveTo(control: string, target: AutoTarget | undefined, v: number) {
-  if (!target) return;
-  const now = position(target); if (now == null) return;
-  const key = targetKey(target), h = holds.get(control), same = h?.target === key ? h : undefined;
-  const has = same?.left != null && Math.abs(same.left - now) < 0.002;
-  const met = Math.abs(v - now) <= NEAR || (!!same && (same.last - now) * (v - now) <= 0);
-  if (!has && !met) {
-    holds.set(control, { target: key, last: v, left: null });
-    say(t('d.ctl.pickup', { name: targetLabel(S.project, S.catalog, target) }));
-    return;
-  }
-  turnTo(target, v);
-  holds.set(control, { target: key, last: v, left: position(target) });
+interface Hold {
+  target: string;
+  /** Where the control stands, and where that puts its parameter (null: it has no hold yet). */
+  last: number; put: number | null;
+  /** The song takes a move on the next frame: until then the parameter still reads this. */
+  before: number; at: number;
 }
-function nudge(target: AutoTarget | undefined, by: number) {
-  const now = target && position(target);
-  if (target && now != null) turnTo(target, Math.min(1, Math.max(0, now + by / 200)));
+const holds = new Map<string, Hold>();
+const NEAR = 0.03, FRESH_MS = 100;
+const close = (a: number | null, b: number) => a != null && Math.abs(a - b) < 0.002;
+const waiting = (h: Hold | undefined, now: number) => !!h && h.put != null && close(h.before, now) && performance.now() - h.at < FRESH_MS;
+function hold(control: string, target: AutoTarget, v: number, before: number) {
+  const put = normalize(S.project, S.catalog, target, denormalize(S.project, S.catalog, target, v));
+  holds.set(control, { target: targetKey(target), last: v, put, before, at: performance.now() });
+  turnTo(target, v);
+}
+const holdOn = (control: string, target: AutoTarget) => { const h = holds.get(control); return h?.target === targetKey(target) ? h : undefined; };
+function moveTo(control: string, target: AutoTarget | undefined, v: number) {
+  if (!target || heldByMacro(target)) return;
+  const now = position(target); if (now == null) return;
+  const h = holdOn(control, target);
+  const has = !!h && (close(h.put, now) || waiting(h, now));
+  if (has || Math.abs(v - now) <= NEAR || (h && (h.last - now) * (v - now) <= 0)) return hold(control, target, v, now);
+  holds.set(control, { target: targetKey(target), last: v, put: null, before: now, at: 0 });
+  say(t('d.ctl.pickup', { name: targetLabel(S.project, S.catalog, target) }));
+}
+function nudge(control: string, target: AutoTarget | undefined, by: number) {
+  if (!target || heldByMacro(target)) return;
+  const now = position(target); if (now == null) return;
+  // a parameter with steps keeps the turns that did not reach the next one
+  const h = holdOn(control, target), from = h && (close(h.put, now) || waiting(h, now)) ? h.last : now;
+  hold(control, target, Math.min(1, Math.max(0, from + by / 200)), now);
 }
 
 /** The mixer strip a fader moves: 0..7 from the controller's first column on, 8 the master. */
@@ -130,7 +144,7 @@ export function frameOf(c: Pick<ControllerInfo, 'id' | 'model'>): ControllerFram
   const v = viewOf(c.id), [rows, cols] = GRID[c.model] ?? [8, 8];
   const f: ControllerFrame = {
     pads: [], notes: [], drum: null, scenes: [], stops: [], play: U.playing || U.patPlaying, record: S.transport.rec, notesMode: v.notes,
-    knobs: knobTargets(chan()).map(x => Math.round((position(x) ?? 0) * 127)),
+    knobs: KNOB_RINGS.includes(c.model) ? knobTargets(chan()).map(x => Math.round((position(x) ?? 0) * 127)) : [],
   };
   const rack = drumRack();
   if (c.model === 'mpkMini3') { f.drum = rack?.id ?? null; return f; }
@@ -204,7 +218,7 @@ function press(c: ControllerInfo, input: ControllerInput) {
     }
     case 'fader': return moveTo(c.id + ' f' + input.index, strip(input.index, v.col), input.value / 127);
     case 'knob': return moveTo(c.id + ' k' + input.index, knobTargets(chan())[input.index], input.value / 127);
-    case 'turn': return nudge(input.index === 8 ? strip(8, 0) : knobTargets(chan())[input.index], input.by);
+    case 'turn': return nudge(c.id + ' t' + input.index, input.index === 8 ? strip(8, 0) : knobTargets(chan())[input.index], input.by);
   }
 }
 function octave(id: string, v: View, by: number) {
