@@ -53,6 +53,9 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 1. **Freeze:** stage 1; a broken plugin does not take the song down; recording never loses a take.
 2. **Look, decided early** so nothing is checked twice: show Austin two pictures, they choose; then the shared parts (spacing,
    type, knob, panel, colours, icon, start screen). Every later screen is made in that look.
+   **Chosen by Austin on 2026-12-27: Stone, the light one** (pictures and source in `docs/stinstudio/look/`): rounded light-stone
+   panels, dark transport bar between song and instruments, big Vertex wavetable. Desk #b3b1ab, lane #c9c7c1, panel #d6d4ce,
+   display #24262a, text #25262a, accent #c8432a; Avenir Next 20/14/11; spacing 4/8/16/24/40; 44 px solid knob with dots.
 3. **Timeline:** stages 2 and 3; 808s that slide.
 4. **StinStudio alone:** stage 4; the "Ask AI" button; new songs saved under StinStudio's own file ending, `.synkopa` still opens.
 5. **Plugins and sounds:** stage 5, with the overlap list, each window put into the chosen look and hover help written in the same
@@ -211,9 +214,8 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
 
 ## Stage 1: the freeze (first, it can stop the app)
 
-- [ ] `crates/engine/src/chanfunc.rs` `Live::run`: the arpeggio step no longer repeats forever. The test
-      `a_live_arpeggio_keeps_stepping_while_the_song_plays` (`tests/chan_functions.rs`) ends but fails at rate 0, "the steps
-      go on". Find out whether the test or the fix is wrong; it must pass at every rate.
+- [x] `crates/engine/src/chanfunc.rs` `Live::run`: the arpeggio step no longer repeats forever, and goes on at every rate
+      when the loop is shorter than a step or ends inside a block. Tested at every rate.
 - [ ] Search the audio thread for other loops that could fail to advance.
 - [ ] Safety net for any future freeze: every loop on the audio thread has a hard step limit, so it gives up on that note
       instead of hanging. If the sound still stops answering for about 2 seconds, the app saves a recovery copy, switches off
