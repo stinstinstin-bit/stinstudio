@@ -34,6 +34,7 @@ fn one_pattern(notes: Vec<Note>, len: f64, swing: f32) -> Project {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     }];
     p.clips = vec![clip(1, 0, 0.0, len, 1)];
     p
@@ -206,6 +207,7 @@ fn notes_of_unknown_channels_are_refused() {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     assert!(e.apply(&[Op::PutPattern { pattern: bad }], false, None).is_err());
 }
@@ -276,6 +278,7 @@ fn sampler_channel_plays_its_sample_at_the_note_pitch() {
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: Vec::new(),
+            feel: Default::default(),
         };
         let c = clip(60 + k as Id, 0, 0.0, 4.0, pat.id);
         e.apply(
@@ -830,6 +833,7 @@ fn channel_loop_rules_are_checked() {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     // zero steps refused
     let mut bad = std::collections::BTreeMap::new();
@@ -973,6 +977,7 @@ fn lane_rates_are_checked_and_stretch_the_notes() {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     let with = |rate: u32, lp: Option<u32>| {
         let mut p = base.clone();
@@ -1299,6 +1304,7 @@ fn a_held_note_ends_where_its_beats_really_are() {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     let mut ops: Vec<Op> = p0.inserts[0].fx.iter().map(|f| Op::RemoveFx { fx_id: f.id }).collect();
     ops.extend([
@@ -1483,6 +1489,7 @@ fn an_automatic_loop_follows_the_channels_notes() {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::from([(h, wave_engine::LoopMode::Bar)]),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     e.apply(&[Op::PutPattern { pattern: pt.clone() }], false, None).unwrap();
     let got = |e: &Engine| e.project().patterns.iter().find(|p| p.id == 41).unwrap().channel_loops.clone();
@@ -1529,6 +1536,7 @@ fn the_loop_bound_counts_a_part_step_at_the_pattern_end() {
         channel_rates: std::collections::BTreeMap::from([(h, 3)]),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     let err = e.apply(&[Op::PutPattern { pattern: pt(6000) }], false, None).unwrap_err().to_string();
     assert!(err.contains("may not repeat into more than"), "{err}");

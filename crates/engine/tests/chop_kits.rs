@@ -86,6 +86,7 @@ fn add_kit_channel(e: &Engine, name: &str, notes: &[(f32, f32, u8, f32)]) -> (Id
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     let clip = Clip {
         warp: Vec::new(),

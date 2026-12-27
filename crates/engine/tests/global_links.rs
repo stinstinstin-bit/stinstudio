@@ -73,6 +73,7 @@ fn routed_pair(e: &Engine, wav: &std::path::Path) -> (Id, Id) {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     let lim: Vec<Op> = p.inserts[0].fx.iter().map(|f| Op::RemoveFx { fx_id: f.id }).collect();
     let clip = Clip {

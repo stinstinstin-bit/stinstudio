@@ -87,6 +87,7 @@ fn pattern(notes: &[(u8, f32)]) -> Pattern {
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
         cc: Vec::new(),
+        feel: Default::default(),
     }
 }
 

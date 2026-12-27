@@ -180,6 +180,7 @@ fn unarmed(busy: &[u32], at: f64) -> Project {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     }];
     for (k, &t) in busy.iter().enumerate() {
         p.clips.push(Clip {

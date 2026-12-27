@@ -585,6 +585,7 @@ impl Engine {
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: laid.cc,
+            feel: Default::default(),
         };
         let clip = Clip {
             id: cid,

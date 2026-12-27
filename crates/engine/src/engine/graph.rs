@@ -2417,6 +2417,7 @@ mod resonator_route_tests {
             channel_loop_modes: Default::default(),
             cc: Vec::new(),
             channel_rates: Default::default(),
+            feel: Default::default(),
         }
     }
 

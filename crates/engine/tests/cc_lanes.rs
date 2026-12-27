@@ -117,6 +117,7 @@ fn studio(tag: &str) -> (Arc<Engine>, PathBuf) {
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     let clip = clip(NOTES + 1, 0, NOTES, 0.0, 16.0);
     e.apply(

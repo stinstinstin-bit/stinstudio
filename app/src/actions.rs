@@ -3301,6 +3301,7 @@ pub fn pattern(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> 
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: Vec::new(),
+            feel: Default::default(),
         }
     } else {
         let id = match arg(a, "id").and_then(as_index) {

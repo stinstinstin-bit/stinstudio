@@ -53,6 +53,7 @@ fn hit_lane(e: &Engine, lane: usize) {
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     let clip = Clip {
         warp: Vec::new(),
@@ -244,6 +245,7 @@ fn extract_groove_takes_a_patterns_feel_as_the_user_template() {
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     e.apply(&[Op::PutPattern { pattern: pat }], false, None).unwrap();
     assert_eq!(e.pulse_extract_groove(CH, Some(9100), None).unwrap(), 16);
