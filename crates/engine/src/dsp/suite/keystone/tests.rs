@@ -1006,6 +1006,11 @@ fn print_with_tools_verbs_equals_transform_notes() {
             let q = project();
             let ctx = tools::ToolsCtx::of(&q, 0);
             let mut target = q.patterns[0].notes.clone();
+            // on a pattern, quantize's timing becomes the channel's feel; only its key snap is written
+            let verb = &match verb.clone() {
+                V::Quantize { grid, scale_aware, .. } => V::Quantize { grid, amount: 0.0, scale_aware },
+                other => other,
+            };
             tools::apply_verb(verb, &mut target, &q.patterns[0].notes, &ctx, Some(seed));
             let a = serde_json::to_vec(&p.patterns[0].notes).unwrap();
             let b = serde_json::to_vec(&target).unwrap();

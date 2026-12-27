@@ -22,12 +22,12 @@ ones marked **USER DECISION** change the product and need an answer before imple
 
 | Design | State | Still open |
 | --- | --- | --- |
-| session-view | built | bounce a slot to audio, a guide page |
+| session-view | built | |
 | racks-and-macros | built | acceptance test 2 |
-| project-migration | built | |
-| groove | not built | all of it (Pulse has a groove template of its own) |
-| midi-effects-and-audio-workflow | partly built: Scale and Chord | non-destructive quantize, resample |
+| project-migration | built, except the version guard | the guard was left out on purpose: files need not open in Synkopa |
+| groove | built | grooves as files outside a project, a groove on an audio clip |
+| midi-effects-and-audio-workflow | built | |
 
-Open elsewhere: plugin instrument latency is not compensated (`docs/architecture.md`), Warp slots
-cannot be played from MIDI or renamed (`docs/warp.md`), songs end at 4096 bars (`TOTAL_BEATS`),
-markers have no colour, and notes and clips do not copy between two running copies of the app.
+Open elsewhere: controller setups were written from published protocols and not tried on the
+hardware, automation clips do not copy between two running copies of the app, and Windows runs
+one copy at a time.

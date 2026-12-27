@@ -1546,7 +1546,12 @@ fn build_patterns(
                 let c = &p.channels[n.chan];
                 let at = crate::feel::Placed { step: n.beat * 4.0, len: n.len * 4.0, vel: n.vel };
                 let to = placer.place(c.id, n.key, c.func.swing, at);
-                let beat = to.step / 4.0;
+                let mut beat = to.step / 4.0;
+                // on the pattern's end up to rounding is on it: a hair before, the clip's end
+                // (exclusive) would swallow the note
+                if (beat - pt.len).abs() < 1e-5 {
+                    beat = pt.len;
+                }
                 if beat >= pt.len {
                     late.push((n.chan, beat, n.beat));
                 }
@@ -2573,7 +2578,8 @@ mod resonator_route_tests {
         assert_eq!(got.chans, vec![(500, 90)]);
         let fed: Vec<usize> = (0..got.src.len()).filter(|&i| got.src[i] == 90).collect();
         assert_eq!(fed, vec![0, k(1), k(3)]);
-        assert_eq!(playback_latency_with(&p, 48_000.0, &hosted), 90);
+        // on top of what the mixer's own effects take
+        assert_eq!(playback_latency_with(&p, 48_000.0, &hosted), playback_latency_with(&p, 48_000.0, &HashMap::new()) + 90);
         p.channels[0].frozen = true;
         assert_eq!(late_instruments(&p, &hosted), LateInstruments::default(), "a frozen channel is unloaded");
     }

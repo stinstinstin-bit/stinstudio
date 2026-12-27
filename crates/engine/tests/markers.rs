@@ -141,6 +141,8 @@ fn a_marker_keeps_its_colour_and_old_songs_have_none() {
         assert!(e.apply(&[Op::PutMarker { marker: m }], false, None).is_err(), "{bad}");
         let mut file = json.clone();
         file["markers"][0]["color"] = bad.into();
-        assert_eq!(Project::from_json(file).unwrap().markers[0].color, None, "a file's bad colour is left out");
+        let mut p = Project::from_json(file).unwrap();
+        p.migrate(); // as opening a file does
+        assert_eq!(p.markers[0].color, None, "a file's bad colour is left out");
     }
 }

@@ -99,7 +99,7 @@ a { color: var(--blue); }
 .linkbtn { font: 500 11px var(--sans); letter-spacing: 0; color: var(--blue); cursor: pointer; background: none; border: 0; padding: 0; }
 .linkbtn:hover { color: var(--blue-hi); }
 .btabs { height: 30px; flex: none; display: flex; border-bottom: 1px solid var(--sep); background: var(--bg5); }
-.btabs > button { flex: 1; min-width: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: var(--fg4); font: 600 10px var(--sans); letter-spacing: .08em; cursor: pointer; border-bottom: 2px solid transparent; }
+.btabs > button { flex: 1 1 auto; min-width: 0; padding: 0 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: var(--fg4); font: 600 9.5px var(--sans); letter-spacing: 0; cursor: pointer; border-bottom: 2px solid transparent; }
 .btabs > button:hover { color: var(--fg2); }
 .btabs > button.on { color: var(--fg-hi); border-bottom-color: var(--blue); }
 /* patterns: coloured blocks (FL's picker panel), drag one onto the playlist */
@@ -2551,6 +2551,10 @@ button.chip { color: var(--fg); }
 .toolbar .cmdbtn { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 7px; border: 0; border-radius: 6px; background: transparent; color: var(--fg3); cursor: pointer; }
 .toolbar .cmdbtn:hover { background: var(--line); color: var(--fg-hi); }
 .toolbar .cmdbtn:hover { background: color-mix(in srgb, var(--fg) 13%, transparent); color: var(--fg-hi); }
+/* a narrow Channel Rack keeps its pattern's name readable: the icon says which window it is */
+.rackwin .winhd { container: rackhd / inline-size; }
+.rackwin .winhd .patname { min-width: 74px; }
+@container rackhd (max-width: 760px) { .rackwin .winhd > .wintitle { display: none; } }
 @container toolbar (max-width: 1300px) { .toolbar .cmdbtn kbd { display: none; } }
 
 /* mixer: fader dB scale, and the route button in the title bar */

@@ -77,7 +77,9 @@ fn hats(name: &str, steps: &[f32], bars: f64) -> (Arc<Engine>, Id) {
         "id": PAT, "name": "Hats", "color": "#4f8ef7", "len": len, "minLen": len, "notes": []
     }))
     .unwrap();
-    let pattern = Pattern { notes: steps.iter().map(|&s| Note::trigger(ch, s, None)).collect(), ..pattern };
+    // a note past the end would make the pattern a bar longer than its clip
+    let note = |s: f32| Note { len: (len as f32 * 4.0 - s).min(1.0), ..Note::trigger(ch, s, None) };
+    let pattern = Pattern { notes: steps.iter().map(|&s| note(s)).collect(), ..pattern };
     e.apply(
         &[
             Op::PutChannel { channel: Channel::new(ch, "Hat", "#4f8ef7", src), index: None },
@@ -125,6 +127,14 @@ fn at_frames(got: &[usize], want: &[f64]) {
     for (g, w) in got.iter().zip(want) {
         assert!((*g as f64 - w).abs() <= 2.0, "a click at frame {g}, expected {w}");
     }
+}
+
+/// The starter song with one note in its (empty) first pattern.
+fn with_a_note() -> Project {
+    let mut p = Project::routed();
+    let ch = p.channels[0].id;
+    p.patterns[0].notes = vec![Note::new(ch, 0.0, 1.0, Some(60))];
+    p
 }
 
 fn sixteen() -> Vec<f32> {
@@ -251,6 +261,11 @@ fn a_note_pushed_to_the_pattern_end_still_plays_in_its_pass() {
     let (e, ch) = hats("late", &[15.8], 1.0);
     set_feel(&e, Feel { groove: None, quantize: [(ch, q(4.0, 1.0))].into() });
     at_frames(&onsets(&render(&e, 8.0)), &[16.0 * STEP]);
+    // triplet grids do not divide into exact numbers: up to rounding on the line is on it
+    for grid in [2.0 / 3.0, 4.0 / 3.0, 8.0 / 3.0] {
+        set_feel(&e, Feel { groove: None, quantize: [(ch, q(grid, 1.0))].into() });
+        at_frames(&onsets(&render(&e, 8.0)), &[16.0 * STEP]);
+    }
 }
 
 #[test]
@@ -392,7 +407,7 @@ fn the_factory_grooves_are_valid_and_named_once() {
 
 #[test]
 fn the_ops_refuse_what_cannot_play() {
-    let mut p = Project::routed();
+    let mut p = with_a_note();
     let pt = p.patterns[0].clone();
     let mut refused = |op: Op| assert!(apply_all(&mut p, std::slice::from_ref(&op)).is_err(), "{op:?}");
     refused(Op::PutGroove { groove: groove(1, vec![]) });
@@ -414,7 +429,7 @@ fn the_ops_refuse_what_cannot_play() {
 #[test]
 fn a_feel_arrives_in_json_ops_and_leaves_with_its_channel() {
     // the channel ids are string keys inside a tagged op, as the UI sends them
-    let mut p = Project::routed();
+    let mut p = with_a_note();
     let ch = p.patterns[0].notes[0].ch;
     let mut pt = serde_json::to_value(&p.patterns[0]).unwrap();
     pt["stinFeel"] = serde_json::json!({ "groove": { "groove": 500 }, "quantize": { ch.to_string(): { "grid": 2.0, "amount": 0.5 } } });
@@ -436,6 +451,8 @@ fn a_feel_arrives_in_json_ops_and_leaves_with_its_channel() {
 fn a_hand_edited_file_is_brought_to_what_the_ops_accept() {
     let mut p = Project::routed();
     let ch = p.channels[0].id;
+    let second = Pattern { id: p.alloc_id(), ..p.patterns[0].clone() };
+    p.patterns.push(second);
     p.stin.groove_amount = 9.0;
     p.stin.grooves = vec![
         groove(500, vec![point(3.0, -1.0); 80]),

@@ -230,6 +230,8 @@ fn loop_passes_of_a_resample_hold_the_same_beats() {
     let e = engine(p, "loop");
     click(&e, "loop", 2, 9.0);
     let mut rt = e.create_rt(SR as f32, BLOCK);
+    // the workers have started: a thread allocates as it starts, which is not the resampling's
+    std::thread::sleep(std::time::Duration::from_millis(300));
     e.set_transport(Some(false), Some(false), Some(true), None);
     e.set_rec_source(0);
     e.play(8.0);

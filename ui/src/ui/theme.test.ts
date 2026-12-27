@@ -24,12 +24,16 @@ describe('themes', () => {
   it('have unique ids', () => {
     expect(new Set(THEMES.map(t => t.id)).size).toBe(THEMES.length);
   });
+  it('start with the soft theme and keep Graphite', () => {
+    expect(THEMES[0].id).toBe('soft');
+    expect(THEMES.some(t => t.id === 'dark')).toBe(true);
+  });
   it('offer mid-grey variants on both sides', () => {
     for (const id of ['slate', 'dim', 'fog', 'sand']) expect(THEMES.some(t => t.id === id)).toBe(true);
   });
-  it('default to a pink accent, with green kept as an option', () => {
+  it('default to a soft accent, with pink and green kept as options', () => {
     expect(accentFor('pink', false)).toBe('#ff5c9e');
-    expect(accentFor('unknown', false)).toBe('#ff5c9e');
+    expect(accentFor('unknown', false)).toBe('#cf8ea2');
     expect(accentFor('green', false)).toBe('#4ec08a');
     expect(accentFor('green', true)).toBe('#1f9461');
     expect(accentFor('#ABCDEF')).toBe('#abcdef');

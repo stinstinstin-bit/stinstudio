@@ -256,7 +256,7 @@ the kit and its mixer routing in every pattern.
   both swings.
   * `quantize: {"<channel id>": {grid, amount, ends?}}`: grid in steps (0.25..16), amount 0..1.
     `transformNotes` with `quantize` sets this for the channels it selects (amount 0 clears it) and
-    leaves the notes alone; so do Ctrl+Q and recording with input quantize.
+    leaves the notes alone; so do Ctrl+Q with nothing selected (selected notes are moved instead) and recording with input quantize.
   * `groove: {groove, timing, velocity, random}`: a groove of the pool by id; timing and random
     0..1, velocity -1..1. Random timing comes from the pattern, channel, key and step, so live
     playback and export agree.

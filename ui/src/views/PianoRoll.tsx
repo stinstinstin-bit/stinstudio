@@ -30,7 +30,7 @@ import { HarmonizeDialog, type HarmonizeRequest } from './HarmonizeDialog';
 /** The project key/scale as a setKey op (the roll header's key selectors commit it). */
 import {
   applyProps, fineLine, fineOf, fineText, fitRange, fmtLen, fmtStart, followPage, invertSelection, laneStemAt, legato, MAX_STEP, noteChannels, notesSpan, nudgeNotes, nudgeVelocity, panLine, pasteStart, setNoteChannel, stretchNotes, velocityLine,
-  parseKey, parseLen, parseStart, readProps, wheelNotches,
+  parseKey, parseLen, parseStart, quantizeStarts, readProps, wheelNotches,
 } from '../lib/rollEdit';
 import { commit, Gesture, wheelEdit } from '../state/edit';
 import { audition, chanKindLabel, channels, closeRoll, curPat, moveNotesToNewPattern, patFrom, patLoopOf, patMode, patPlayhead, putLane, putNotes, rollFront, selChan,
@@ -1089,7 +1089,14 @@ function Roll(props: { z: number; docked?: boolean }) {
       if (!idx.length) return;
       if (k === 'q') {
         const unit = snapNow() || 1; // Explicit quantize still uses sixteenths with Snap off.
-        // a setting of the channel in this pattern: the notes play on the grid and stay as written
+        if (s.length) {
+          // selected notes alone: they move, as in FL Studio and Ableton
+          const grid = gridName(unit), r = quantizeStarts(notesRaw(), idx, unit);
+          if (!r.moved) return say(t('b.pr.onGrid', { grid }));
+          commitNotes(r.notes, t('b.pr.quantize'));
+          return say(t('b.pr.snapped', { x: notesText(r.moved), grid }));
+        }
+        // nothing selected: a setting of the channel in this pattern, the notes stay as written
         const q = quantizeOf(pt(), ch().id);
         setQuantize(pt(), ch().id, { grid: Math.min(16, Math.max(0.25, unit)), amount: q?.amount ?? 1, ends: q?.ends });
       } else {

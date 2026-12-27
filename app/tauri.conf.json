@@ -22,7 +22,7 @@
         "resizable": true,
         "center": true,
         "dragDropEnabled": true,
-        "backgroundColor": "#0e1013",
+        "backgroundColor": "#1d1f22",
         "decorations": false
       }
     ],

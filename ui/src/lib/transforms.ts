@@ -447,7 +447,6 @@ export function applyTransform(notes: Note[], verb: TransformVerb, seed: number,
       for (const n of target) {
         const tgt = Math.fround(Math.round(Math.fround(n.step / grid)) * grid);
         n.step = Math.fround(n.step + Math.fround((tgt - n.step) * amount));
-        n.v = n.v ?? 1;
         if (ks) {
           const root = roots.find(r => r.id === n.ch)?.root ?? 60;
           n.p = snapMidi(n.p ?? root, ks.key, ks.mask);

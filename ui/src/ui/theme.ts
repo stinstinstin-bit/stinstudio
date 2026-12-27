@@ -191,8 +191,33 @@ function midLightTheme(id: string, name: string, h: number, s: number, accent: [
   return { id, name, light: true, t, css, swatch: [t.bg2, t.bg6, accent[0]] };
 }
 
+/** The default: mid greys, off-white text and muted colours, for long sessions. */
+const SOFT: ThemeDef = (() => {
+  const d = midDarkTheme('soft', 'Miękki', 220, 6, ['#86a9d4', '#b3cae6']);
+  const h = 220, L = (l: number) => hsl(h, 6, l), F = (l: number) => hsl(h, 7, l);
+  Object.assign(d.t, {
+    bg0: L(12), bg1: L(14.5), bg2: L(17), bg3: L(18.5), bg4: L(19.5), bg5: L(20.5), bg6: L(23.5), bg7: L(27),
+    line: L(27.5), line2: L(31.5), line3: L(36),
+    fg: F(84), fgHi: F(91), fg2: F(77), fg3: F(70), fg4: F(63), fg5: F(55), fg6: F(46),
+    green: '#7db692', amber: '#d2ab6e', pan: '#a99cd2', red: '#d06f78', onBg: hsl(215, 18, 32),
+    viz: L(13), vizPanel: L(15.5), vizGrid: L(19.5), vizGrid2: L(23.5), vizAxis: L(31.5), vizLabel: F(55),
+    ink: F(88), pre: F(66), playhead: F(91), grid: L(17), gridBar: L(29), gridBeat: L(22), laneAlt: L(18.2), rulerBg: L(18.5), rulerText: F(63), clipBody: L(15.5),
+    keyW: F(70), keyB: L(18), keyBText: F(91),
+    clipBase: L(16), clipBodyPct: 14, clipHeadPct: 36, clipHeadSelPct: 58, clipHeadSelTo: '#dfe3ea', clipInkTo: '#dfe3ea', clipInkPct: 62, clipText: F(91),
+    laneArm: hsl(345, 9, 20), gridShade: 'rgba(255,255,255,.028)',
+  });
+  Object.assign(d.css, {
+    '--sel-bg': hsl(215, 13, 28), '--sel-bg2': hsl(215, 11, 25), '--sel-ring': hsl(215, 18, 46), '--drag-bg': hsl(215, 13, 33),
+    '--mixer-bg': L(16), '--dialog-bg': L(20.5), '--danger': '#dc8089', '--arm-bg': hsl(345, 10, 21), '--playhead': d.t.playhead,
+    '--knob-track': L(31), '--knob-cap': L(34), '--knob-ptr': F(91), '--fader-cap': F(74), '--viz': d.t.viz, '--meter-clip': '#dd5a62',
+  });
+  d.swatch = [d.t.bg2, d.t.bg6, d.t.blue];
+  return d;
+})();
+
 /** Every theme the settings offer. Ids are saved on this computer, never rename them. */
 export const THEMES: ThemeDef[] = [
+  SOFT,
   { id: 'dark', name: 'Grafit', light: false, t: DARK, css: {}, swatch: [DARK.bg2, DARK.bg6, DARK.blue] },
   SLATE,
   midDarkTheme('dim', 'Przyciemniony', 220, 5, ['#6fa3ff', '#b0ccff']),
@@ -210,7 +235,7 @@ export const THEMES: ThemeDef[] = [
 ];
 
 const THEME_NAME_KEYS: Record<string, TranslationKey> = {
-  dark: 'd.theme.dark', slate: 'd.theme.slate', midnight: 'd.theme.midnight', violet: 'd.theme.violet', forest: 'd.theme.forest', studio: 'd.theme.studio',
+  soft: 'd.theme.soft', dark: 'd.theme.dark', slate: 'd.theme.slate', midnight: 'd.theme.midnight', violet: 'd.theme.violet', forest: 'd.theme.forest', studio: 'd.theme.studio',
   rose: 'd.theme.rose', oled: 'd.theme.oled', light: 'd.theme.light', paper: 'd.theme.paper', sky: 'd.theme.sky',
   dim: 'd.theme.dim', fog: 'd.theme.fog', sand: 'd.theme.sand',
 };
@@ -218,12 +243,12 @@ const THEME_NAME_KEYS: Record<string, TranslationKey> = {
 export function themeName(th: ThemeDef): string { const k = THEME_NAME_KEYS[th.id]; return k ? t(k) : th.name; }
 
 /** Current tokens (mutated in place on theme change; read at draw time). */
-export const T: Tokens = { ...DARK };
-/** A theme id from THEMES, or 'system' (Grafit / Jasny following the OS). */
+export const T: Tokens = { ...SOFT.t };
+/** A theme id from THEMES, or 'system' (Soft / Jasny following the OS). */
 export type ThemeMode = string;
 export const theme = { epoch: 0, light: false };
 const [themeVersion, setThemeVersion] = createSignal(0);
-const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('dark');
+const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('soft');
 export { themeMode, themeVersion };
 
 const KEY = 'wave.theme';
@@ -231,7 +256,7 @@ let mq: MediaQueryList | null = null;
 let cssSet: string[] = [];
 
 function resolve(mode: ThemeMode): ThemeDef {
-  const id = mode === 'system' ? (mq?.matches ? 'light' : 'dark') : mode;
+  const id = mode === 'system' ? (mq?.matches ? 'light' : 'soft') : mode;
   return THEMES.find(t => t.id === id) ?? THEMES[0];
 }
 
@@ -268,7 +293,7 @@ export function initTheme() {
   if (typeof window === 'undefined') return;
   mq = window.matchMedia?.('(prefers-color-scheme: light)') ?? null;
   loadAccent();
-  let mode: ThemeMode = 'dark';
+  let mode: ThemeMode = 'soft';
   try { const v = localStorage.getItem(KEY); if (v && (v === 'system' || THEMES.some(t => t.id === v))) mode = v; } catch { /* ignore */ }
   setThemeModeSig(mode);
   apply(resolve(mode));
@@ -278,6 +303,7 @@ export function initTheme() {
 // ---- accent colour: play buttons, active switches, highlights (not the grid, not status colours) ----
 /** Accent presets as [dark-theme colour, light-theme colour]. Ids are saved on this computer, never rename them. */
 export const ACCENTS: { id: string; c: [string, string] }[] = [
+  { id: 'soft', c: ['#cf8ea2', '#a8506a'] },
   { id: 'pink', c: ['#ff5c9e', '#d6336f'] },
   { id: 'green', c: ['#4ec08a', '#1f9461'] },
   { id: 'blue', c: ['#4f8ef7', '#2563d9'] },
@@ -288,7 +314,7 @@ export const ACCENTS: { id: string; c: [string, string] }[] = [
 /** Current accent for canvas code (read at draw time). */
 export const accent = { color: ACCENTS[0].c[0] };
 const ACCENT_KEY = 'wave.accent';
-const [accentMode, setAccentModeSig] = createSignal<string>('pink');
+const [accentMode, setAccentModeSig] = createSignal<string>('soft');
 export { accentMode };
 const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
 
@@ -321,7 +347,7 @@ function applyAccent() {
 
 /** Switch the accent colour (persisted on this computer, never in a project). */
 export function setAccent(mode: string) {
-  const m = isHex(mode) || ACCENTS.some(a => a.id === mode) ? mode : 'pink';
+  const m = isHex(mode) || ACCENTS.some(a => a.id === mode) ? mode : 'soft';
   try { localStorage.setItem(ACCENT_KEY, m); } catch { /* private mode */ }
   setAccentModeSig(m);
   theme.epoch++;
