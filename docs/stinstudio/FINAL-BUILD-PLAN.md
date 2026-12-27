@@ -61,7 +61,9 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
    colour**, no orange; few track colours; black waveforms on the clips, only the background is white; a clean, sleek font and
    finish, nothing that looks AI-made; beautiful to look at. The values above are replaced by the B2 pictures.
    Drawn lines and curves (automation, EQ, filter, envelope) are pink. Waveforms on clips: solid black, detailed, with a thin
-   crisp edge (the soft gray fill of the B3 pictures looked blobby to Austin). Dark mode's grid lines bolder than pictured.
+   crisp edge (the soft gray fill of the B3 pictures looked blobby to Austin). Dark mode's grid lines bolder than pictured. Later the same
+   day: dark mode must be **black, pink and white**, no gray surfaces; the fonts so far were not sleek or beautiful enough: six
+   very different ones are being shown (B4 pictures).
    Displays are alive like Serum's and exact: Vertex's wave, scope and meters are drawn from the sound playing now (the
    sounding voice's real position and modulation), every screen frame, and rest when it is silent. Test: display against audio.
 3. **Timeline:** stages 2 and 3; 808s that slide.
@@ -239,21 +241,22 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
 
 ## Stage 2: parts that can differ
 
-- [ ] See the Soft-look Playlist on screen: notes on the grid in their own colour, no block behind (`clipOpen`).
+- [x] See the Soft-look Playlist on screen: notes on the grid in their own colour, no block behind (`clipOpen`).
 - [x] Copying, pasting, duplicating and splitting a pattern clip gives each piece its own notes (`ownCopies`, `clipPatterns`
       in `ui/src/lib/instrumentTracks.ts`), kept out of the pattern list. "Linked copy" stays as a choice.
 - [x] Opening such a clip shows the notes of every channel in it. Old songs open unchanged.
 
 ## Stage 3: make the song on the timeline
 
-- [ ] Each track can be one sound. Click its lane to place a hit or note on the grid; drag, stretch, delete. No pattern
+- [x] Each track can be one sound. Click its lane to place a hit or note on the grid; drag, stretch, delete. No pattern
       to make first. Builds on instrument tracks and `newNoteClip`.
-- [ ] Pencil: hold and drag to paint hits and notes.
-- [ ] Lines on a track for volume, filter, pan or any knob: freehand, straight, curved.
-- [ ] Fades by dragging the corners of audio.
-- [ ] Select a stretch of time across tracks: copy, cut, repeat, delete.
-- [ ] Drag a part's edge to loop it.
-- [ ] One-click tools on a track or selection: high-pass sweep, reversed sub into the drop, bassline (Keystone's Bass
+- [x] Pencil: hold and drag to paint hits and notes. (`lib/timelineNotes.ts`; new songs open with Kick, Clap, Hat, Snare tracks;
+      a one-shot dropped on an empty track becomes its sound.)
+- [x] Lines on a track for volume, filter, pan or any knob: freehand (pencil), straight (Shift), curved (the handles).
+- [x] Fades by dragging the corners of audio. (Was there; check by hand in stage 6.)
+- [x] Select a stretch of time across tracks: copy, cut, repeat, delete. (Select tool; `lib/timeRange.ts`.)
+- [x] Drag a part's edge to loop it. (Notes; audio repeats with the time selection.)
+- [x] One-click tools on a track or selection (Tools on the time selection; try them with real sound in stage 6): high-pass sweep, reversed sub into the drop, bassline (Keystone's Bass
       written as notes on the track), build (snare roll, riser, filter sweep). All leave ordinary, editable parts.
 
 ## Stage 4: StinStudio stands alone
@@ -321,3 +324,4 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
 | Date | Step | Done | 5-hour limit | Week | Next |
 |---|---|---|---|---|---|
 | 2026-12-26 | Plan | Plan written; freeze fix started, its test still fails; notes-on-grid look written, not seen on screen | 91% before planning | 27% | Step 1, freeze |
+| 2026-12-27 night | 1 to 3 | Freeze fixed at every rate; sound on its own thread, a hung part is switched off and the sound restarts; takes keep a safety copy; crashed plugins run apart. StinStudio alone, `.stinstudio`, Ask AI. Look chosen (B4: white, or black with pink). Timeline: notes by hand, own copies, time selection, tools, lines. A helper builds the look in a worktree | 2% to 66% | 28% to 38% | Merge the look; the nine moves in the preview; 808 slide; then plugins (stage 5) |

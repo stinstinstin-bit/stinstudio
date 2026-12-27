@@ -22,6 +22,7 @@ import type { VertexView } from './types';
 import type { Backend, CompassCmd, EventMap, OsDropEvent, PluginChan, PluginStrip, StyleCmd } from './backend';
 import { MOCK_START_HERE, mockApplyOps, mockMacroOps, mockMapping, mockRoles, mockSlots, type MockStyle } from './mockStyles';
 import { encodeFrame, SCOPE_LEN, SPEC_BANDS, type EncFx } from './telemetry';
+import { starterProject } from '../lib/factory';
 import { BUILTIN, demoProject, emptyProject, mockCatalog, sketchProject } from './mockData';
 import { FACTORY_FILES, FACTORY_KIT, FACTORY_LISTED_FILES, factoryFile, LIB_SCHEME, libPath } from '../lib/factory';
 
@@ -5051,7 +5052,7 @@ export class MockBackend implements Backend {
   /** An empty project that already carries the user's creator and license (the engine's
    *  `Settings::new_project`). */
   private freshProject() {
-    const p = emptyProject();
+    const p = starterProject();
     if (this.metaDefs.creator || this.metaDefs.license) p.meta = { ...this.metaDefs };
     return p;
   }

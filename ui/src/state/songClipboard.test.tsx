@@ -1,3 +1,4 @@
+import { listedPatterns } from '../lib/instrumentTracks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockBackend } from '../api/mock';
 import type { Channel, Clip, Project } from '../api/types';
@@ -45,7 +46,7 @@ const foreign = (over: Partial<ClipsClip> = {}): ClipsClip => ({
 });
 
 describe('one copy hands over to another', () => {
-  it('clips bring their pattern and a channel; the next paste repeats them without another pattern', async () => {
+  it('clips bring their pattern and a channel; the next paste repeats them with notes of their own', async () => {
     const pats = P().patterns.length, chans = P().channels!.length, clips = P().clips.length;
     mock.songClip = packSongClip('other', foreign());
     await C.lookForClip();
@@ -60,8 +61,10 @@ describe('one copy hands over to another', () => {
     expect(P().clips.find(c => c.id === ui.U.sel[0])).toMatchObject({ start: 32, len: 4, track: 1, ref: pt.id });
     A.paste();
     await settle();
-    expect(P().clips.find(c => c.id === ui.U.sel[0])).toMatchObject({ start: 36, ref: pt.id });
-    expect(P().patterns).toHaveLength(pats + 1);
+    const again = P().clips.find(c => c.id === ui.U.sel[0])!;
+    expect(again.start).toBe(36);
+    expect(P().patterns.find(x => x.id === again.ref)!.notes).toEqual(pt.notes);
+    expect(listedPatterns(P())).toHaveLength(pats + 1);
     await mock.undo(); await mock.undo();
     await settle();
     expect([P().patterns.length, P().channels!.length, P().clips.length]).toEqual([pats, chans, clips]);
@@ -100,8 +103,9 @@ describe('one copy hands over to another', () => {
     await C.lookForClip();
     const src = P().clips.find(c => c.kind === 'pat')!, pats = P().patterns.length;
     ui.setU('sel', [src.id]); A.copy(); A.paste(); await settle();
-    expect(P().patterns).toHaveLength(pats);
-    expect(P().clips.find(c => c.id === ui.U.sel[0])!.ref).toBe(src.ref);
+    expect(listedPatterns(P())).toHaveLength(pats);
+    const notes = (ref: number) => P().patterns.find(x => x.id === ref)!.notes;
+    expect(notes(P().clips.find(c => c.id === ui.U.sel[0])!.ref)).toEqual(notes(src.ref));
   });
 });
 

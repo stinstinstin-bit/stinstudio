@@ -161,6 +161,18 @@ pub fn empty_project() -> Project {
     p
 }
 
+/// What a new song opens with: the empty project, its first tracks playing the starter kit, so a
+/// click on the timeline places a hit at once.
+pub fn starter_project() -> Project {
+    let mut p = empty_project();
+    let kit: Vec<(Id, String, String, Option<Id>)> =
+        p.channels.iter().take(STARTER_KIT.len()).map(|c| (c.id, c.name.clone(), c.color.clone(), c.insert)).collect();
+    for (t, (id, name, color, insert)) in p.tracks.iter_mut().zip(kit) {
+        (t.instrument, t.name, t.color, t.insert) = (Some(id), name, color, insert.unwrap_or(0));
+    }
+    p
+}
+
 /// A sketch of a song: three short patterns (beat, hats, bass line) on the starter kit plus
 /// a gated 808 bass, with a vocal chain and a drum-bus compressor. Small and fixed: tests,
 /// benchmarks and examples build on it.

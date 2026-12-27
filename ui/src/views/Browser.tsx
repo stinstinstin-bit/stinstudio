@@ -13,7 +13,7 @@ import { rackSampleDrop } from '../lib/rack';
 import { snapFloor } from '../lib/snap';
 import * as A from '../state/actions';
 import { getPeaks, peaksVersion, waveRange } from '../state/peaks';
-import { patternDataVersion, rawOf, S } from '../state/store';
+import { allocId, patternDataVersion, rawOf, S } from '../state/store';
 import { barOf, barsText } from '../lib/pattern';
 import { openMenu, say, setU, U, type MenuItem } from '../state/ui';
 import { track } from '../ui/drag';
@@ -24,7 +24,7 @@ import { patternPreview } from './playlistDraw';
 import { commit } from '../state/edit';
 import { GroovesTab } from './GroovesTab';
 import { setPreviewWave } from '../state/previewWave';
-import { addSampler, addSamplerFiles, chanById, channels, curPat, importSources, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, hybridSampleFile, hybridSampleSource, replaceWithFile, replaceWithSource, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
+import { addSampler, addSamplerFiles, chanById, channels, curPat, importSources, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, hybridSampleFile, hybridSampleSource, replaceWithFile, replaceWithSource, samplerChannel, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
 import { chopDropZones, chopZoneTarget } from './ChopZones';
 import { libGroup, STD_KIT } from '../state/library';
 import { browserSources, FACTORY_FILES } from '../lib/factory';
@@ -41,6 +41,7 @@ import { bpmText, fitsSong, relativeKey, shortKey, songMode } from '../lib/loopF
 import { songKey } from '../state/songKey';
 import { PluginsTab } from './PluginsTab';
 import { listedPatterns } from '../lib/instrumentTracks';
+import { putSoundOnTrack } from '../state/instrumentTracks';
 
 /**
  * A sample row's middle button (FL): load the sample into the open sampler window, else into the
@@ -151,8 +152,29 @@ export function importAt(paths: string[], x: number, y: number, alt = false, sam
     paths = paths.filter(f => !isScore(f));
     if (!paths.length) return;
   }
+  if (paths.length === 1 && p.inside && !U.sessionView && soundTrack(p.track)) return void dropSound(samples[0] ?? { path: paths[0] }, p.track, Math.max(0, snapFloor(p.beat, A.snapUnit(alt))), fit);
   if (!p.inside || p.track < 0) return importFiles(paths, undefined, samples);
   return importFiles(paths, { track: p.track, beat: Math.max(0, snapFloor(p.beat, A.snapUnit(alt))) }, samples, fit);
+}
+
+/** A one-shot is a sound to play (a hit, an 808), a longer file is audio to lay down (a loop, a vocal). */
+const ONE_SHOT_S = 3.2;
+/** Whether a one-shot dropped on track `ti` becomes its sound: nothing lies on it, or it plays a sample already. */
+function soundTrack(ti: number): boolean {
+  const tr = S.project.tracks[ti]; if (!tr) return true;
+  return tr.instrument != null ? chanById(tr.instrument)?.kind === 'sample' : !S.project.clips.some(c => c.track === ti);
+}
+async function dropSound(f: SampleFile, ti: number, beat: number, fit: boolean) {
+  // a file known to be long goes down as audio, as ever
+  const audio = () => (ti < 0 ? importFiles([f.path], undefined, [f]) : importFiles([f.path], { track: ti, beat }, [f], fit));
+  if (/loop/i.test(f.path)) return audio();
+  try {
+    const [id] = await importSources([f]), src = S.project.sources.find(s => s.id === id);
+    if (!src || src.dur > ONE_SHOT_S) return audio();
+    const tr = S.project.tracks[ti], had = tr?.instrument != null ? chanById(tr.instrument) : undefined;
+    if (had) return replaceWithSource(had, src.id, f.root);
+    putSoundOnTrack(samplerChannel(allocId(), src, f.root), tr ? ti : S.project.tracks.length, beat);
+  } catch (e) { say(t('b.st.samplerErr', { err: String(e) })); }
 }
 
 function Thumb(props: { src: Source }) {

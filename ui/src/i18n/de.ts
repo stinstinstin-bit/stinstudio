@@ -508,6 +508,7 @@ export const de: Record<keyof typeof en, string> = {
   "a.pl.patEnd": "Start {pos} · Länge {len} Schläge · der Clip endet, wo „{name}“ endet",
   "a.it.putUndo": "{name} auf eine Spur gelegt",
   "a.it.putSay": "{name} spielt diese Spur · Doppelklick oder Klick auf die Spur für einen Noten-Clip",
+  "a.it.soundSay": "„{name}“ ist der Sound dieser Spur: auf die Spur klicken, um mehr Schläge zu setzen",
   "a.it.clipUndo": "Neuer Noten-Clip",
   "a.it.clipSay": "Neuer Noten-Clip · Doppelklick darauf, um seine Noten zu schreiben",
   "a.it.iconTip": "Doppelklick: das Instrument dieser Spur öffnen",

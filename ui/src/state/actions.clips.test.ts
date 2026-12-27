@@ -73,7 +73,11 @@ describe('copy and paste chains', () => {
     const pasted = trackClips(5);
     expect(pasted.length).toBe(1);
     expect(pasted[0]).toMatchObject({ start: 100, len: src.len });
-    expect(trackClips(5)[0].ref).toBe(src.ref);
+    // the copy plays the same notes from a pattern of its own: changing one leaves the other
+    const notes = (ref: number) => store.S.project.patterns.find(p => p.id === ref)!.notes;
+    expect(pasted[0].ref).not.toBe(src.ref);
+    expect(notes(pasted[0].ref)).toEqual(notes(src.ref));
+    expect(store.S.project.stin?.clipPatterns).toContain(pasted[0].ref);
   });
 });
 

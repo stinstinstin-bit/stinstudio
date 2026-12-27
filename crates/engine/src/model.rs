@@ -4399,6 +4399,11 @@ impl Project {
         crate::demo::sketch_project()
     }
 
+    /// What a new song opens with ([`crate::demo::starter_project`]).
+    pub fn starter() -> Self {
+        crate::demo::starter_project()
+    }
+
     pub fn empty() -> Self {
         crate::demo::empty_project()
     }
@@ -4422,6 +4427,17 @@ mod instrument_track_tests {
         assert_eq!(back.tracks[0].instrument, Some(7));
         assert!(back.stin.clip_patterns.contains(&42), "the clip's own notes stay out of the pattern lists after a reload");
         assert!(!p.stin.is_empty());
+    }
+
+    #[test]
+    fn a_new_song_opens_with_the_kit_on_its_first_tracks_and_records_elsewhere() {
+        let p = Project::starter();
+        for (i, name) in ["Kick", "Clap", "Hat", "Snare"].iter().enumerate() {
+            let c = p.channel(p.tracks[i].instrument.unwrap()).unwrap();
+            assert_eq!((p.tracks[i].name.as_str(), c.name.as_str(), Some(p.tracks[i].insert)), (*name, *name, c.insert));
+        }
+        // a vocal take does not land on the kick's track
+        assert_eq!(crate::engine::free_track(&p, 0.0, f64::INFINITY), Some(4));
     }
 
     /// Deleting a clip leaves its own notes for undo; opening the song again drops them.

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { MockBackend } from './mock';
-import { demoProject, emptyProject, FACTORY_KIT, FACTORY_LISTED_FILES, factoryFile, libPath } from '../lib/factory';
+import { demoProject, emptyProject, starterProject, FACTORY_KIT, FACTORY_LISTED_FILES, factoryFile, libPath } from '../lib/factory';
 import { migrateProject } from '../lib/pattern';
 import type { Channel, ExportProgress, ExportStemsResult } from './types';
 
@@ -44,7 +44,10 @@ describe('standard library in the mock', () => {
   it('starts new projects like the engine: empty with the starter kit, or the demo project', async () => {
     const be = new MockBackend();
     const empty = (await be.projectNew()).project;
-    expect(empty).toEqual(emptyProject());
+    expect(empty).toEqual(starterProject());
+    // its first tracks play the kit; everything else is the empty project
+    expect(empty.tracks.slice(0, 5).map(t => t.instrument ?? null)).toEqual([...empty.channels!.map(c => c.id), null]);
+    expect({ ...empty, tracks: [] }).toEqual({ ...emptyProject(), tracks: [] });
     expect(empty.channels!.map(c => c.name)).toEqual(['Kick', 'Clap', 'Hat', 'Snare']);
     const demo = (await be.projectNew(true)).project;
     expect(demo).toEqual(demoProject());
@@ -157,6 +160,8 @@ describe('make unique (audio) in the mock', () => {
   async function setup() {
     const be = new MockBackend();
     await be.projectNew();
+    // plain audio tracks on the master
+    await be.applyOps((await be.getState()).project.tracks.slice(0, 2).map((t, i) => ({ op: 'putTrack' as const, track: { ...t, name: `Track ${i + 1}`, insert: 0, instrument: undefined } })));
     const r = await be.importAudio({ paths: ['C:\\loops\\guitar.wav'], track: 0, beat: 0 });
     const a = (await be.getState()).project.clips.find(c => c.id === r.clipIds[0])!;
     await be.applyOps([{ op: 'putClips', clips: [{ ...a, id: 70001, start: 4 }, { ...a, id: 70002, track: 1 }] }]);

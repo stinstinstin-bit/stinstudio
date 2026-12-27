@@ -2940,7 +2940,11 @@ fn watch_cmd(ids: &[Id]) -> Cmd {
 
 /// The first track with no clip between beats `from` and `until`.
 pub fn free_track(p: &Project, from: f64, until: f64) -> Option<usize> {
-    (0..p.tracks.len()).find(|&i| !p.clips.iter().any(|c| c.track as usize == i && c.start < until - 1e-9 && c.start + c.len > from + 1e-9))
+    // a track that plays an instrument is for its notes, not for recordings
+    (0..p.tracks.len()).find(|&i| {
+        p.tracks[i].instrument.is_none()
+            && !p.clips.iter().any(|c| c.track as usize == i && c.start < until - 1e-9 && c.start + c.len > from + 1e-9)
+    })
 }
 
 /// Removes track `id` if no clip is on it (the tracks below move up). True when it did.

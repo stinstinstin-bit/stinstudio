@@ -14,7 +14,8 @@ export function recTarget(p: Project, from: number, until = Infinity): number | 
 
 /** The first track with no clip between beats `from` and `until`, or −1. */
 export function freeTrack(p: Project, from: number, until: number): number {
-  return p.tracks.findIndex((_, i) => !p.clips.some(c => c.track === i && c.start < until - 1e-9 && c.start + c.len > from + 1e-9));
+  // a track that plays an instrument is for its notes, not for recordings
+  return p.tracks.findIndex((t, i) => t.instrument == null && !p.clips.some(c => c.track === i && c.start < until - 1e-9 && c.start + c.len > from + 1e-9));
 }
 
 /** The loop end a recording from `from` cycles to (recording always loops over a set loop), else Infinity. */

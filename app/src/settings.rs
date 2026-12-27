@@ -90,7 +90,7 @@ impl Settings {
     }
     /// An empty project that already carries the user's creator and license.
     pub fn new_project(&self) -> wave_engine::Project {
-        let mut p = wave_engine::Project::empty();
+        let mut p = wave_engine::Project::starter();
         p.meta = wave_engine::ProjectMeta { title: None, ..self.meta_defaults.clone() }.sanitized();
         p
     }
