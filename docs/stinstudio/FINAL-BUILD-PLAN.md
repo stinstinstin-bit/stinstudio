@@ -333,7 +333,8 @@ tool for the same job goes under "More" (songs that use it still open and sound 
 unless it does something the first cannot: then that goes into the first. Work in this order:
 
 1. Pitch Correct, 2. Equalizer, 3. Compressor, 4. Limiter (done), 5. Reverb, 6. Delay, 7. Saturator, 8. Multiband,
-9. De-esser, 10. Gate, 11. Warp (time and volume curves drawn by hand), 12. Loud (new: one knob, four characters),
+9. De-esser, 10. Gate, 11. Warp (time and volume curves drawn by hand), 12. Loud (new: our Soundgoodizer, one big knob, four characters; Austin asked for it twice, so build it first, right after the
+recording work),
 13. Filter, 14. Chorus and Phaser, 15. Stereo, 16. Master. Instruments: Vertex, Pulse (drums), Chop (samples), Keys.
 
 - [ ] The main list shows only these; "More" holds the rest; the search finds both.
