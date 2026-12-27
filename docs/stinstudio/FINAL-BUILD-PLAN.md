@@ -63,7 +63,9 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
    Drawn lines and curves (automation, EQ, filter, envelope) are pink. Waveforms on clips: dense, sharp, solid black
    lines like a real track's waveform, no outline and no gray fill, in both modes. **Font (final): Unbounded for the large
    things, Hanken Grotesk for small text.** Dark mode: near-black with one refined charcoal gray and clear steps between
-   surfaces, white text, pink; neither muddy gray nor pure black everywhere. (B5 pictures.)
+   surfaces, white text, pink; neither muddy gray nor pure black everywhere. Then B6: pink
+   signal lines, panel outlines and vocals ("a lot better"), but finer and less bold, finished like the black and the white
+   Pioneer DJ boards (their qualities, not their logos or layouts): B7.
    Displays are alive like Serum's and exact: Vertex's wave, scope and meters are drawn from the sound playing now (the
    sounding voice's real position and modulation), every screen frame, and rest when it is silent. Test: display against audio.
 3. **Timeline:** stages 2 and 3; 808s that slide.
