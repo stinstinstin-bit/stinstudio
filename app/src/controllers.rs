@@ -527,7 +527,7 @@ mod tests {
 
     #[test]
     fn a_controller_plugged_in_again_gets_its_mode_and_lights_back() {
-        let b = bench("LPX MIDI");
+        let b = bench(if cfg!(windows) { "MIDIIN2 (LPX MIDI)" } else { "LPX MIDI" });
         b.c.set_on(vec![Model::LaunchpadX]);
         let (ins, outs) = (std::mem::take(&mut *b.rig.ins.lock()), std::mem::take(&mut *b.rig.outs.lock()));
         assert!(b.c.reconcile().is_empty());
