@@ -27,7 +27,7 @@ Delay compensation must hold through every chain.
   dry/wet delays its dry path by its latency (`FxSlot::delay_dry`,
   `crates/engine/src/rt.rs:378-388`). Parameters that change latency cannot be automated
   (`catalog::sets_latency`, `catalog.rs:2216`; `docs/architecture.md:429-432`).
-- Plugin *instrument* latency is reported but not compensated
+- Plugin *instrument* latency was reported but not compensated when this was written; it is now
   (`docs/architecture.md:848-849`).
 - Effect parameters reach the audio thread as a fixed-size `ParamBlock`
   (`crates/engine/src/processor.rs:275-280`, `MAX_PARAMS = 48` at `processor.rs:270`) in

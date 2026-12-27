@@ -342,8 +342,8 @@ right-click menu, disabled with the reason while nothing is selected). It is one
 default true) and/or to other inserts through `Insert.sends` [{to, gain 0..2}]. The routing is
 a DAG: `putInsert` refuses a loop, a send to itself or to the master. Rewiring rebuilds the
 graph; a send level is a fast-path `MixState` value, smoothed per block. Delay compensation
-follows the paths: each insert's own input waits for its slowest source, each send and each
-master path has its own delay line (`routing::latency`). Solo follows the routing (a soloed
+follows the paths: each insert's own input waits for its slowest source (late plugin instruments
+included), each send and each master path has its own delay line (`routing::latency`). Solo follows the routing (a soloed
 bus keeps its sources, a soloed source its way out). In the maximized mixer a cable lane under
 the strips shows every send (`RouteLane`): drag a strip's dot onto another strip to add one,
 drag or wheel a cable's level, right-click it for 100 % / only here / remove; the strip's M
@@ -841,12 +841,22 @@ Channel Rack's "+" and "Replace" menus list the scanned instruments (`plugin_sca
   which the Channel Rack's Clone copies). Clicking the channel shows the plugin's own window
   (see Plugin windows); its gear shows the channel window with the window button and the
   parameter list. Saving stores each live instance's state in `plugin.state` (base64 of the
-  component and controller streams, as for effects). Automating an instrument's parameters is
-  not supported yet (the parameter menu says so).
+  component and controller streams, as for effects). Right-clicking a parameter automates it or
+  links it to a MIDI controller, as an effect's (see Parameters above).
 * **Offline render.** An export makes its own instance per plugin channel from the saved state,
   activated in VST3's `kOffline` processing mode and fed the same events; the live instance is
-  not touched. One that does not load renders silent (logged). Plugin latency of an instrument
-  is reported by the plugin but not compensated yet.
+  not touched. One that does not load renders silent (logged).
+* **Latency.** An instrument reports its delay (`Instrument::latency_samples`) and everything
+  else waits for it, live and offline. `graph::late_instruments` finds where each late one plays
+  (its insert, its rack's, or the inserts of the tracks its clips and Session slots are on) and
+  `routing::latency` counts it as a source of those inserts: ordinary sources get a delay
+  (`InsertRt::own`, an `AlignLine`) up to the slowest instrument in front of the chain, the
+  late ones their own shorter one (`LateInst`), so what one insert mixes is aligned before its
+  effects; sources playing straight into the master wait for every path. The housekeeping
+  thread polls the latency as for effects (`refresh_plugin_latency`); a change, or a clip moved to
+  another insert, re-plans the graph around the running instances, and the lines crossfade to
+  their new length. Stopped, the lines are out of the way, so live keys and monitoring are not
+  delayed. Not compensated: sidechain signals, notes handed to effects, and automation.
 * **CLI.** `synkopa channels --plugin NAME|CID` adds a scanned instrument; `channels` lists a
   plugin channel with kind `plugin` and its plugin.
 

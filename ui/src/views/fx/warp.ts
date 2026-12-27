@@ -11,13 +11,13 @@ import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
 import { t as tr, tName } from '../../lib/i18n';
 import { valueAt } from '../../lib/automation';
-import { BAR, BUFFER_S, DEPTH, mapScale, speedAt, speedText } from '../../lib/warp';
+import { BAR, BUFFER_S, DEPTH, mapScale, SLOT_NAME_MAX, slotKey, speedAt, speedText } from '../../lib/warp';
 import { cellAt, drawCells, eraseCells, isNeutral, paintLevels, type Bank, type DrawShape } from '../../lib/warpDraw';
 import { addPoint, deletePoints, dragTension, handleAt, hitEnv, movePoints, setShape, type EnvGeom } from '../../lib/envEdit';
 import * as A from '../../state/actions';
 import { commit, Gesture } from '../../state/edit';
 import { findFx, plain, S } from '../../state/store';
-import { openMenu, say, type MenuItem } from '../../state/ui';
+import { openMenu, openRename, say, type MenuItem } from '../../state/ui';
 import { paramMenu } from '../../state/automation';
 import { dblCheck, track } from '../../ui/drag';
 import { FXMETA } from '../../ui/icons';
@@ -45,7 +45,7 @@ function envGeom(W: number, H: number): EnvGeom {
   };
 }
 
-type Hit = { kind: 'slot'; k: number } | { kind: 'point'; i: number } | { kind: 'handle'; i: number } | { kind: 'plot' } | null;
+type Hit = { kind: 'slot'; k: number } | { kind: 'name' } | { kind: 'point'; i: number } | { kind: 'handle'; i: number } | { kind: 'plot' } | null;
 export const bankColor = (b: Bank) => (b === 'time' ? FXMETA.warp.color : VOL_COLOR);
 
 export class WarpViz implements Viz {
@@ -116,6 +116,8 @@ export class WarpViz implements Viz {
       const k = Math.floor((x - g.slotsX) / g.slotW);
       return k >= 0 && k < SLOTS ? { kind: 'slot', k } : null;
     }
+    // the edited slot's name over the map
+    if (y > g.stripY + g.stripH && y < g.y0 - 8 && x >= g.x0 && x < g.x0 + g.w / 2) return { kind: 'name' };
     if (x < g.x0 - 8 || x > g.x1 + 8 || y < g.y0 - 8 || y > g.y1 + 8) return null;
     if (this.tool !== 'point') return { kind: 'plot' };
     const h = hitEnv(this.points(fx), envGeom(W, H), x, y);
@@ -152,7 +154,8 @@ export class WarpViz implements Viz {
     // "*": a factory slot that was edited (the slot menu restores it)
     const fac = S.catalog?.warp?.[bank][this.edit[bank]];
     const edited = !!slot && !!fac && fac.name === slot.name && JSON.stringify(fac.points) !== JSON.stringify(slot.points);
-    gc.fillText((this.edit[bank] + 1) + ' · ' + (slot ? tName(slot.name) : '') + (edited ? ' *' : '') + ' · ' + state, g.x0, g.y0 - 9);
+    const key = slotKey(fx.params, bank, this.edit[bank]);
+    gc.fillText((this.edit[bank] + 1) + ' · ' + (slot ? tName(slot.name) : '') + (edited ? ' *' : '') + ' · ' + (key ? key + ' · ' : '') + state, g.x0, g.y0 - 9);
     if (bank === 'time' && this.hoverX != null && pts.length) {
       gc.textAlign = 'right'; gc.fillStyle = col; gc.font = MONO10;
       gc.fillText(speedText(speedAt(pts, this.hoverX)), g.x1, g.y0 - 9); gc.textAlign = 'left';
@@ -285,6 +288,21 @@ const snapV = (v: number, bank: Bank, free: boolean) => clamp(free || bank === '
 /** A map value as said in the status line: time maps in real beats back (`scale`: the Length). */
 function valText(bank: Bank, v: number, scale = 1) { return bank === 'time' ? (v >= 0.9999 ? tr('c.fx.warp.now') : '−' + ((1 - v) * DEPTH * scale).toFixed(2) + ' ' + tr('c.fx.warp.beatsShort')) : Math.round(v * 100) + '%'; }
 
+/** Type a new name for slot `k` (one undo step); an empty one brings the factory name back. */
+export function renameSlot(cx: number, cy: number, fxId: number, viz: WarpViz, k: number) {
+  const bank = viz.bank, s = findFx(fxId)?.f.maps?.[bank][k]; if (!s) return;
+  openRename(cx, cy, tName(s.name), v => {
+    const typed = [...v.trim()].slice(0, SLOT_NAME_MAX).join('');
+    const cur = findFx(fxId)?.f.maps?.[bank][k]; if (!cur || typed === tName(cur.name)) return;
+    const name = typed || (S.catalog?.warp?.[bank][k]?.name ?? '');
+    if (name === cur.name) return;
+    const op = slotOp(fxId, bank, k, structuredClone(plain(cur.points)), name); if (!op) return;
+    commit([op], tr('c.fx.warp.renameSlot'));
+    viz.set({ slot: k });
+    say((k + 1) + ' · ' + tName(name));
+  }, tr('c.fx.warp.renameSlot'));
+}
+
 /** Click a slot: edit it and play it (one undo step), like picking a pattern. */
 export function pickSlot(fxId: number, viz: WarpViz, k: number) {
   const f = findFx(fxId)?.f; if (!f) return;
@@ -305,6 +323,11 @@ export function warpDown(e: PointerEvent, cv: HTMLCanvasElement, fxId: number, v
   if (h.kind === 'slot') {
     if (e.button === 2) { slotMenu(e.clientX, e.clientY, fxId, viz, h.k, bump); return; }
     if (e.button === 0) pickSlot(fxId, viz, h.k);
+    return;
+  }
+  if (h.kind === 'name') {
+    if (e.button === 2) slotMenu(e.clientX, e.clientY, fxId, viz, k, bump);
+    else if (e.button === 0 && dblCheck('warp' + fxId + bank + k + 'name')) renameSlot(e.clientX, e.clientY, fxId, viz, k);
     return;
   }
   const pts = viz.points(f); if (!pts.length) return;
@@ -426,6 +449,7 @@ function slotMenu(cx: number, cy: number, fxId: number, viz: WarpViz, k: number,
   openMenu(cx, cy, [
     { t: 'title', label: (k + 1) + ' · ' + tName(s?.name ?? '') },
     ...(libItems.length ? [{ t: 'sec', label: tr('c.fx.warp.library') } as MenuItem, ...libItems, { t: 'sep' } as MenuItem] : []),
+    { t: 'item', label: tr('c.fx.warp.renameSlot') + '…', act: () => queueMicrotask(() => renameSlot(cx, cy, fxId, viz, k)) },
     { t: 'item', label: tr('c.fx.warp.copySlot'), act: () => { clip = { bank, slot: structuredClone(plain(s)) }; } },
     { t: 'item', label: tr('c.fx.warp.pasteSlot'), disabled: !clip, act: () => { if (clip) put(clip.slot, tr('c.fx.warp.pasteSlot')); } },
     { t: 'item', label: tr('c.fx.warp.clearSlot'), act: () => put({ name: s?.name ?? '', points: [{ t: 0, v: 1 }, { t: BAR, v: 1 }] }, tr('c.fx.warp.clearSlot')) },
@@ -433,7 +457,7 @@ function slotMenu(cx: number, cy: number, fxId: number, viz: WarpViz, k: number,
     { t: 'sep' },
     // switching slots over the song: an automation clip of the slot parameter (hold points)
     { t: 'item', label: tr('c.fx.warp.automateSlots'), act: () => queueMicrotask(() => paramMenu(cx, cy, { kind: 'fx', fxId, param: bank === 'time' ? 'tslot' : 'vslot' }, null, FXMETA.warp.color)) },
-  ], 230 + (libItems.length + 2) * 26);
+  ], 256 + (libItems.length + 2) * 26);
 }
 
 /** Pointer move without buttons: hover state and cursor. */
@@ -445,6 +469,10 @@ export function warpHover(e: PointerEvent, cv: HTMLCanvasElement, fxId: number, 
   const same = JSON.stringify(h) === JSON.stringify(viz.hover) && hx === viz.hoverX;
   viz.hover = h; viz.hoverX = hx;
   cv.style.cursor = !h ? 'default' : h.kind === 'point' ? 'grab' : h.kind === 'handle' ? 'ns-resize' : h.kind === 'plot' ? (viz.tool === 'erase' ? 'cell' : 'crosshair') : 'pointer';
-  if (h?.kind === 'slot' && !same) say((h.k + 1) + ' · ' + tName(f.maps?.[viz.bank][h.k]?.name ?? ''));
+  if (h?.kind === 'slot' && !same) {
+    const key = slotKey(f.params, viz.bank, h.k);
+    say((h.k + 1) + ' · ' + tName(f.maps?.[viz.bank][h.k]?.name ?? '') + (key ? ' · ' + key : ''));
+  }
+  if (h?.kind === 'name' && !same) say(tr('c.fx.warp.nameTip'));
   return !same;
 }

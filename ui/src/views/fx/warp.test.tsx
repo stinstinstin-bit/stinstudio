@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { flush } from 'solid-js';
 import type { FxFrame } from '../../api/telemetry';
 import type { AutoPoint, Fx } from '../../api/types';
-import { BAR, DEPTH, speedAt, speedText } from '../../lib/warp';
+import { BAR, DEPTH, slotKey, speedAt, speedText } from '../../lib/warp';
 import { t } from '../../lib/i18n';
 import { patchCanvasRecording, texts } from '../../test/canvasRecorder';
 import { WarpViz } from './warp';
@@ -156,6 +156,20 @@ describe('WarpViz.draw', () => {
   it('the grid depth stays inside what the time axis spans', () => {
     // the y axis runs 0..1 = DEPTH beats back over one BAR; the maths the guides draw on
     expect(DEPTH / BAR).toBe(2); // the reverse guides' slope
+  });
+});
+
+describe('MIDI keys and slot names', () => {
+  it('32 keys from First key: the time slots, then the volume slots; none with keys off', () => {
+    expect(slotKey({ keys: 1, keylo: 3 }, 'time', 0)).toBe('C2');
+    expect(slotKey({ keys: 2, keylo: 3 }, 'vol', 2)).toBe('F#3');
+    expect(slotKey({ keys: 2 }, 'time', 15)).toBe('D#3');
+    expect(slotKey({ keylo: 3 }, 'time', 0)).toBe('');
+  });
+  it('the header shows the edited slot\'s key and can be pressed to rename it', () => {
+    const f = fx({ params: { keys: 1, keylo: 4 } });
+    expect(texts(draw(f)).some(s => s.startsWith('1 · Map 0 · C3 · '))).toBe(true);
+    expect(new WarpViz().hit(f, 60, 45, 600, 300)).toEqual({ kind: 'name' });
   });
 });
 

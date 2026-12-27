@@ -50165,6 +50165,40 @@
             "4 takty"
           ],
           "unit": ""
+        },
+        {
+          "def": 0.0,
+          "id": "keys",
+          "label": "MIDI keys",
+          "log": false,
+          "max": 2.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "Switch",
+            "While held"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 3.0,
+          "id": "keylo",
+          "label": "First key",
+          "log": false,
+          "max": 8.0,
+          "min": 0.0,
+          "options": [
+            "C-1",
+            "C0",
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7"
+          ],
+          "unit": ""
         }
       ]
     }

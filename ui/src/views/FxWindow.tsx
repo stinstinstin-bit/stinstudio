@@ -49,6 +49,7 @@ import { GateViz } from './fx/gate';
 import { FilterViz } from './fx/filter';
 import { warpDown, warpHover, WarpViz } from './fx/warp';
 import { WarpToolbar } from './fx/WarpToolbar';
+import { keysOn } from '../lib/warp';
 import { pumpCurve, pumpGeom, pumpSlope, PumpViz } from './fx/pump';
 import { PumpCurves } from './fx/PumpCurves';
 import { PumpFollow, PumpLows } from './fx/PumpFollow';
@@ -661,9 +662,12 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
 /** `when`: shown only while it applies (Pump's source with a trigger, its band amounts with Split). */
 type BarItem = ({ dd: string; label?: string; labels?: string[]; danger?: number } | { knob: string; size?: KnobSize } | { x: 'pumpCurves' | 'warpMix' | 'key' | 'pumpFollow' | 'pumpLows' } | { gap: true } | { br: true }) & { when?: (fx: Fx) => boolean };
 const pumpTrig = (fx: Fx) => Math.round(fx.params.trig ?? 0);
+const warpKeys = (fx: Fx) => fx.type === 'warp' && keysOn(fx.params);
 const pumpSplit = (fx: Fx) => (fx.params.split ?? 0) >= 0.5;
 const BAR: Partial<Record<FxKind, BarItem[]>> = {
-  warp: [{ dd: 'len' }, { dd: 'trig', label: 'c.fx.warp.switchAt', labels: ['c.fx.warp.swNow', '1/16', '1/8', '1/4', '1/2', 'c.fx.warp.swBar'] }, { dd: 'hold', danger: 1 }, { gap: true }, { x: 'warpMix' }],
+  warp: [{ dd: 'len' }, { dd: 'trig', label: 'c.fx.warp.switchAt', labels: ['c.fx.warp.swNow', '1/16', '1/8', '1/4', '1/2', 'c.fx.warp.swBar'] }, { dd: 'hold', danger: 1 },
+    { dd: 'keys', label: 'c.fx.warp.keys', labels: ['c.fx.warp.keysOff', 'c.fx.warp.keysSwitch', 'c.fx.warp.keysHeld'] }, { x: 'key', when: warpKeys }, { dd: 'keylo', label: 'c.fx.warp.firstKey', when: warpKeys },
+    { gap: true }, { x: 'warpMix' }],
   pump: [
     { x: 'pumpCurves' }, { dd: 'len' }, { gap: true }, { knob: 'mix', size: 'lg' }, { br: true },
     { x: 'pumpFollow' }, { x: 'pumpLows' }, { knob: 'xover', size: 'sm', when: pumpSplit },
@@ -774,6 +778,7 @@ function keyText(fx: Fx): { tip: TranslationKey; on: TranslationKey } {
   if (fx.type === 'gate') return { tip: 'c.sc.tipGate', on: (fx.params.mode ?? 0) >= 0.5 ? 'c.sc.duckOn' : 'c.sc.gateOn' };
   if (fx.type === 'filter') return { tip: 'c.sc.tipFilter', on: 'c.sc.filterOn' };
   if (fx.type === 'pump') return { tip: Math.round(fx.params.trig ?? 0) === 2 ? 'c.sc.tipPumpMidi' : 'c.sc.tipPump', on: 'c.sc.pumpOn' };
+  if (fx.type === 'warp') return { tip: 'c.sc.tipWarp', on: 'c.sc.warpOn' };
   if (fx.type === 'eq') return { tip: 'c.sc.tipEq', on: (fx.bands ?? []).some(b => b.on && b.dynamic) ? 'c.sc.eqOn' : 'c.sc.eqIdle' };
   if (fx.type === 'vocoder') return { tip: 'c.sc.tipVocoder', on: Math.round(fx.params.source ?? 0) === 2 ? 'c.sc.vocModOn' : 'c.sc.vocCarrierOn' };
   return { tip: 'c.sc.tip', on: 'c.sc.ducks' };
@@ -786,7 +791,8 @@ function KeyPicker(props: { fx: Fx; compact?: boolean }) {
   const open = (e: MouseEvent) => { openChoice(e, keyMenu(props.fx.id)); };
   // a dropdown in a one-row bar (Pump): "Source  Kick ▾"; MIDI has no own input to fall back to
   if (props.compact) {
-    const none = () => (props.fx.type === 'pump' && Math.round(props.fx.params.trig ?? 0) === 2 ? t('c.sc.pickSource') : t('c.sc.own'));
+    // Warp's keys likewise: they come from another insert's notes
+    const none = () => (warpKeys(props.fx) || props.fx.type === 'pump' && Math.round(props.fx.params.trig ?? 0) === 2 ? t('c.sc.pickSource') : t('c.sc.own'));
     return (
       <button class={['smallbtn fxdd', { warn: !src() && none() === t('c.sc.pickSource') }]} aria-haspopup="listbox" data-sidechain title={t(keyText(props.fx).tip)} onClick={open}>
         <span class="lab">{t('c.sc.source')}</span>

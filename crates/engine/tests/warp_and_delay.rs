@@ -87,6 +87,60 @@ fn warp_reports_its_latency() {
     assert_eq!(catalog::latency(&f, 48000.0), dsp::warp::LATENCY);
 }
 
+/// Warp on the tone's insert, keyed to a muted insert that channel 500 plays into; volume slot 3
+/// (key F#3 with First key at C2) is silence.
+fn keyed_warp(e: &Engine, notes: Vec<Note>) {
+    let mut p = e.project();
+    let keys = p.tracks[4].insert;
+    p.inserts.iter_mut().find(|m| m.id == keys).unwrap().mute = true;
+    let chan =
+        Channel { insert: Some(keys), ..Channel::new(500, "Keys", "#4ea8c9", ChannelSrc::Resonator { resonator: Default::default() }) };
+    let mut pat = p.patterns[0].clone();
+    pat.notes = notes;
+    let clip = serde_json::from_value(serde_json::json!({
+        "id": 9900, "track": 4, "start": 0.0, "len": 4.0, "offset": 0, "kind": "pat", "ref": pat.id, "muted": false, "gain": 0
+    }))
+    .unwrap();
+    let insert = p.inserts.iter().find(|m| m.id == keys).unwrap().clone();
+    let ops = [
+        Op::PutInsert { insert },
+        Op::PutChannel { channel: chan, index: None },
+        Op::PutPattern { pattern: pat },
+        Op::PutClips { clips: vec![clip] },
+    ];
+    e.apply(&ops, false, None).unwrap();
+    let mut f = new_fx(9300, FxKind::Warp, p.bpm);
+    f.params.insert("keys".into(), 2.0);
+    f.key = Some(keys);
+    f.maps.as_mut().unwrap().vol[2].points = vec![AutoPoint::at(0.0, 0.0), AutoPoint::at(4.0, 0.0)];
+    put(e, f).unwrap();
+}
+
+#[test]
+fn notes_of_the_key_insert_hold_a_warp_slot_from_a_pattern_and_live() {
+    let (e, mut rt) = setup("keys");
+    keyed_warp(&e, vec![Note::new(500, 4.0, 4.0, Some(54))]);
+    let p = e.project();
+    let spb = 60.0 / p.bpm * SR as f64;
+    let at = |b: f64| (b * spb) as usize;
+    let x = e.render_stem(p.tracks[2].insert, 0.0, 4.0, 0.0, SR, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+    let part = |a: f64, b: f64| rms(&x[2 * at(a)..2 * at(b)]);
+    assert!(part(0.2, 0.9) > 0.05, "slot 1 before the note");
+    assert!(part(1.1, 1.9) < 1e-4, "the note holds the silent slot ({})", part(1.1, 1.9));
+    assert!(part(2.1, 3.0) > 0.05, "back when it ends");
+
+    // the same key from the MIDI keyboard
+    e.play(4.0);
+    let _ = run(&mut rt, SR as usize / 2);
+    e.midi_configure(Some(500), true);
+    e.midi_event(midi::MidiMsg::NoteOn { ch: 0, key: 54, vel: 100 });
+    let _ = run(&mut rt, BLOCK * 8);
+    assert!(rms(&run(&mut rt, SR as usize / 4)) < 1e-4, "held");
+    e.midi_event(midi::MidiMsg::NoteOff { ch: 0, key: 54 });
+    let _ = run(&mut rt, BLOCK * 8);
+    assert!(rms(&run(&mut rt, SR as usize / 4)) > 0.05, "let go");
+}
+
 #[test]
 fn a_project_with_the_first_delay_loads_as_the_same_echo() {
     // the first delay stored only time / fb / mix, and automation of time in its 10..1500 ms range

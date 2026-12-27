@@ -85,7 +85,8 @@ const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = {
     choice('pos', 'Position', 0, ['Song', 'Trigger']), choice('oneshot', 'One-shot', 0, ['Off', 'On']), choice('hold', 'Hold', 0, ['Off', 'Poprzedni takt', 'Następny takt']),
     p('tmix', 'Time mix', 0, 100, 100, '%'), p('vmix', 'Volume mix', 0, 100, 100, '%'), p('att', 'Attack', 0, 500, 0, 'ms'), p('rel', 'Release', 0, 1000, 0, 'ms'),
     p('tns', 'Tension', -100, 100, 0, '%'), choice('click', 'Click reduction', 1, ['Off', 'On']), choice('attack', 'Attack protect', 1, ['Off', 'On']), choice('dc', 'DC removal', 1, ['Off', 'On']),
-    choice('len', 'Length', 2, ['1/4', '1/2', '1 takt', '2 takty', '4 takty'])],
+    choice('len', 'Length', 2, ['1/4', '1/2', '1 takt', '2 takty', '4 takty']),
+    choice('keys', 'MIDI keys', 0, ['Off', 'Switch', 'While held']), choice('keylo', 'First key', 3, ['C-1', 'C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'])],
   // catalog.rs PUMP (dsp::pump::idx order)
   pump: [choice('curve', 'Curve', 0, ['Punch', 'Dip', 'Classic', 'Smooth', 'Linear', 'Late', 'Tight', 'Wide', 'Sub', 'Sub hold', 'Trim', 'Trim fade', 'Suck', 'Swell', 'Pulse', 'Bounce']),
     choice('len', 'Length', 1, ['1/8', '1/4', '1/2', '1/1']), p('mix', 'Mix', 0, 100, 80, '%'), p('slope', 'Slope', -100, 100, 0, '%'),
