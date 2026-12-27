@@ -6,7 +6,7 @@ export type Id = number;
 /** Fader position that gives unity gain (gain = 2·t³). */
 export const VOL_UNITY = 0.7937;
 /** Beats shown on the playlist; the arrangement may not go past this. */
-export const TOTAL_BEATS = 2048; // engine `model::TOTAL_BEATS`: 512 bars
+export const TOTAL_BEATS = 16384; // engine `model::TOTAL_BEATS`: 4096 bars
 
 export interface LoopRange { a: number; b: number }
 

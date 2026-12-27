@@ -890,8 +890,8 @@ mod tests {
 
     #[test]
     fn the_last_slot_clips_at_the_arrangement_on_odd_bars() {
-        // a 3.5-beat bar rounds the final slot past 2048: the chord itself must clip
-        let melody = vec![n(2047.5, 0.5, 60)];
+        // a 3.5-beat bar rounds the final slot past the end: the chord itself must clip
+        let melody = vec![n(crate::model::TOTAL_BEATS - 0.5, 0.5, 60)];
         let p = plan(&melody, (0, false), &MAJOR_OFFSETS, HarmonyStyle::Basic, 1, 3.5).unwrap();
         for alt in &p.alternatives {
             for x in &alt.notes {

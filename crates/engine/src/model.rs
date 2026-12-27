@@ -18,10 +18,11 @@ pub type Id = u64;
 
 /// Fader position that gives unity gain.
 pub const VOL_UNITY: f32 = 0.7937;
-/// Beats shown on the playlist. The arrangement may not go past this: 512 bars of 4/4,
-/// 11:46 at 174 BPM, 17 minutes at 120. Nothing is allocated per beat, so the limit
-/// only bounds the playlist's scroll width (≈200k px at the deepest zoom).
-pub const TOTAL_BEATS: f64 = 2048.0;
+/// Beats shown on the playlist. The arrangement may not go past this: 4096 bars of 4/4,
+/// 1:34 h at 174 BPM, 2:16 h at 120. Nothing is allocated per beat. What bounds it: the
+/// playlist's scroll width at the deepest zoom (1024 px a beat = 16.8M px; WebKit lays out at
+/// most 33.5M) and a note's `step`, an `f32` (still within half a millisecond at the end).
+pub const TOTAL_BEATS: f64 = 16_384.0;
 /// How far (beats) a clip may run past a bar line before the song gets that extra bar: a 16th.
 pub const SONG_END_SLACK: f64 = 0.25;
 

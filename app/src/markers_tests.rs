@@ -52,7 +52,7 @@ fn bad_requests_say_what_is_wrong() {
     assert!(err(json!({"add": "A", "at": 4, "bar": 2})).contains("not both"));
     assert!(err(json!({"add": "A", "bar": 0})).contains("bars count from 1"));
     assert!(err(json!({"add": "x".repeat(81)})).contains("at most 80"));
-    assert!(err(json!({"add": "Far", "at": 5000})).contains("position must be"));
+    assert!(err(json!({"add": "Far", "at": 50000})).contains("position must be"));
     call(&*doc, "markers", json!({"add": "A"}));
     assert!(err(json!({"marker": "A"})).contains("say what changes"));
 }

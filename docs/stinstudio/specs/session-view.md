@@ -312,7 +312,7 @@ audio helpers.
    **Default: yes** (Ableton).
 2. Back to Arrangement: immediate or quantized? **Default: quantized to the global setting**
    (musical; Ableton users can press it a bar early).
-3. Transport wrap while session plays: wrap at `TOTAL_BEATS` (2048 beats ≈ 17 min at 120
+3. Transport wrap while session plays: wrap at `TOTAL_BEATS` (16384 beats ≈ 2 h 16 min at 120
    BPM)? **Default: yes**; at the limit it wraps to 0 and session loops keep phase.
 4. Empty slot in a launched scene stops its track? **Default: yes** (Ableton's default stop
    button). Per-slot "no stop button" deferred.

@@ -12,6 +12,7 @@ shown in the app after an update and is published as the release notes (see
 - **Effect racks.** Put effects in a rack on the mixer and run up to eight chains side by side, each with its own volume and pan, then blend them. Drag effects between chains, and put any of their knobs on the rack's eight macros.
 - **Scale lock in the Piano roll.** Click the padlock beside the song's key and every note you draw, drag or stamp stays in it. Chords keep their shape in the key, and a right-click puts the notes you already have in the key.
 - **Marker colors.** Right-click a marker over the Playlist and pick a color, so verses, hooks and drops stand apart on the ruler.
+- **Longer songs.** A song can be 4096 bars long (2 hours 16 minutes at 120 BPM) instead of 512.
 - **Warp types.** Choose what a time-stretch is made for: Beats keeps every drum hit as sharp as it was recorded, Tones suits bass and lead lines, Texture suits pads, Full song holds whole songs steady, and Voice keeps a singer's character when you change the pitch. For clips on the Playlist and samples on channels.
 
 ## 0.9.60 — 2026-12-26

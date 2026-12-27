@@ -1,14 +1,12 @@
 // Controller lanes (engine `model::CcLane`): a pattern's recorded or drawn MIDI CC moves of one
 // channel, edited in the Piano roll's lane (FL's event editor CC lanes, Live's clip envelopes).
-import type { AutoPoint, Channel, CcLane, Id, Pattern } from '../api/types';
+import { TOTAL_BEATS, type AutoPoint, type Channel, type CcLane, type Id, type Pattern } from '../api/types';
 import { valueAt } from './automation';
 import { t, type TranslationKey } from './i18n';
 
 /** Model.rs `CC_LANE_POINTS_MAX` / `CC_LANES_MAX`. */
 export const CC_LANE_POINTS_MAX = 16384;
 export const CC_LANES_MAX = 256;
-/** The song's length in beats (model.rs `TOTAL_BEATS`): a lane point's time stays inside it. */
-const SONG_BEATS = 2048;
 
 /** Whether CC `cc` may have a lane (model.rs `cc_lane_ok`): not the pedal (64, it is in the notes) nor 120..127. */
 export const ccLaneOk = (cc: number) => Number.isInteger(cc) && cc >= 0 && cc < 120 && cc !== 64;
@@ -21,7 +19,7 @@ export function ccLanesError(pt: Pattern, known: (ch: Id) => boolean): string | 
     if (!ccLaneOk(l.cc)) return `controller lane CC ${l.cc}: 0..119, not 64 (the pedal is in the notes)`;
     if (!known(l.ch)) return `no channel with id ${l.ch}`;
     if (l.points.length > CC_LANE_POINTS_MAX) return `controller lane: at most ${CC_LANE_POINTS_MAX} points`;
-    if (l.points.some(q => !(Number.isFinite(q.t) && q.t >= 0 && q.t <= SONG_BEATS && Number.isFinite(q.v) && q.v >= 0 && q.v <= 1)))
+    if (l.points.some(q => !(Number.isFinite(q.t) && q.t >= 0 && q.t <= TOTAL_BEATS && Number.isFinite(q.v) && q.v >= 0 && q.v <= 1)))
       return 'controller lane points: t within the song (beats), v 0..1';
     if (l.points.some(q => q.tension != null && !(q.tension >= -1 && q.tension <= 1))) return 'controller lane point tension must be -1..1';
   }
@@ -30,7 +28,7 @@ export function ccLanesError(pt: Pattern, known: (ch: Id) => boolean): string | 
 
 /** A point as the engine stores it: no default tension or shape. */
 function plain(q: AutoPoint): AutoPoint {
-  const o: AutoPoint = { t: Math.min(SONG_BEATS, Math.max(0, q.t)), v: Math.min(1, Math.max(0, q.v)) };
+  const o: AutoPoint = { t: Math.min(TOTAL_BEATS, Math.max(0, q.t)), v: Math.min(1, Math.max(0, q.v)) };
   if (q.tension) o.tension = Math.min(1, Math.max(-1, q.tension));
   if (q.shape && q.shape !== 'curve') o.shape = q.shape;
   return o;
@@ -93,7 +91,7 @@ export function strokeLane(points: AutoPoint[], a: { t: number; v: number }, b: 
 /** Point `i` moved to (`t`, `v`), kept between its neighbours. */
 export function movePoint(points: AutoPoint[], i: number, t: number, v: number): AutoPoint[] {
   if (!points[i]) return points;
-  const lo = i > 0 ? points[i - 1].t : 0, hi = i + 1 < points.length ? points[i + 1].t : SONG_BEATS;
+  const lo = i > 0 ? points[i - 1].t : 0, hi = i + 1 < points.length ? points[i + 1].t : TOTAL_BEATS;
   const out = points.slice();
   out[i] = { ...points[i], t: Math.min(hi, Math.max(lo, t)), v: Math.min(1, Math.max(0, v)) };
   return out;

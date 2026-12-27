@@ -29,5 +29,5 @@ ones marked **USER DECISION** change the product and need an answer before imple
 | midi-effects-and-audio-workflow | not built | Scale and Chord functions, non-destructive quantize, resample |
 
 Open elsewhere: plugin instrument latency is not compensated (`docs/architecture.md`), Warp slots
-cannot be played from MIDI or renamed (`docs/warp.md`), songs end at 512 bars (`TOTAL_BEATS`),
+cannot be played from MIDI or renamed (`docs/warp.md`), songs end at 4096 bars (`TOTAL_BEATS`),
 markers have no colour, and notes and clips do not copy between two running copies of the app.

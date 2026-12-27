@@ -1868,7 +1868,7 @@ pub fn cases() -> Vec<Case> {
         vec![Op::PutMarker { marker: marker(90, 16.0, "B") }, Op::PutMarker { marker: marker(85, 16.0, "A") }],
     ));
     c.push(("main", "putMarker refuses a negative position", vec![Op::PutMarker { marker: marker(82, -1.0, "x") }]));
-    c.push(("main", "putMarker refuses a position past the playlist", vec![Op::PutMarker { marker: marker(82, 4096.0, "x") }]));
+    c.push(("main", "putMarker refuses a position past the playlist", vec![Op::PutMarker { marker: marker(82, 20_000.0, "x") }]));
     c.push((
         "main",
         "putMarker refuses a name longer than 80 characters",

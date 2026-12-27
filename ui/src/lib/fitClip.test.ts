@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Clip } from '../api/types';
+import { TOTAL_BEATS, type Clip } from '../api/types';
 import { fitClip, nearestFit } from './clipOps';
 
 const clip = (p: Partial<Clip> = {}): Clip => ({ id: 1, track: 0, start: 4, len: 3, offset: 0, kind: 'audio', ref: 9, muted: false, gain: 0, fadeIn: 0, fadeOut: 0, pan: 0, norm: false, rev: false, ...p });
@@ -26,7 +26,7 @@ describe('fitClip', () => {
   it('refuses lengths outside the stretch range or past the song end', () => {
     expect(fitClip(clip({ len: 1 }), 8, 0)).toBeNull(); // ×8
     expect(fitClip(clip({ len: 32 }), 4, 0)).toBeNull(); // ×⅛
-    expect(fitClip(clip({ start: 2040, len: 4 }), 16, 0)).toBeNull();
+    expect(fitClip(clip({ start: TOTAL_BEATS - 8, len: 4 }), 16, 0)).toBeNull();
     expect(fitClip(clip({ kind: 'pat' }), 4, 0)).toBeNull();
   });
 });

@@ -844,7 +844,7 @@ fn channel_loop_rules_are_checked() {
     bad.insert(424242, 3);
     assert!(e.apply(&[Op::PutPattern { pattern: pt(bad, 4.0, vec![]) }], false, None).is_err());
     // a loop that would expand into too many notes refused (1-step cell, 9 notes in it,
-    // a full-length pattern: 8191 repeats x 9 > MAX_LOOP_NOTES)
+    // a full-length pattern: 65535 repeats x 9 > MAX_LOOP_NOTES)
     let notes: Vec<Note> = (0..9).map(|i| Note::trigger(k, i as f32 / 8.0, None)).collect();
     let mut big = std::collections::BTreeMap::new();
     big.insert(k, 1);

@@ -409,7 +409,7 @@ synkopa markers --remove Intro
 ```
 
 Through `apply` the ops are `putMarker {marker: {id, at, name, color?}}` (add, move, rename or recolour by id;
-`at` 0..2048 beats, names up to 80 characters, at most 256 markers, kept sorted) and
+`at` 0..16384 beats, names up to 80 characters, at most 256 markers, kept sorted) and
 `removeMarker {id}`.
 
 ## Listening without speakers

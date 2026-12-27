@@ -23,7 +23,7 @@ describe('marker ops (the engine port; ops.json pins the parity)', () => {
   });
   it('refuses what the engine refuses, with its words', () => {
     const p = proj([]);
-    expect(() => putMarker(p, mk(5, -1))).toThrow('marker 5: position must be 0..2048 beats');
+    expect(() => putMarker(p, mk(5, -1))).toThrow('marker 5: position must be 0..16384 beats');
     expect(() => putMarker(p, mk(5, 0, 'ż'.repeat(81)))).toThrow('marker 5: name is longer than 80 characters');
     putMarker(p, mk(5, 0, 'ż'.repeat(80)));
   });
