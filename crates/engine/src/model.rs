@@ -891,6 +891,12 @@ pub enum ChannelSrc {
     /// A hosted plugin instrument (VST3): its notes, live keys and auditions go to one
     /// instance of the plugin, whose stereo output plays like any channel's.
     Plugin { plugin: PluginRef },
+    /// StinStudio: other channels played as one instrument or kit, with eight macros (`crate::rack`).
+    #[serde(rename = "stinRack")]
+    Rack {
+        #[serde(default)]
+        rack: crate::rack::RackState,
+    },
 }
 
 /// How a sampler channel plays its sample (FL Studio's Sampler, Ableton's Simpler).
@@ -2689,6 +2695,12 @@ pub enum AutoTarget {
     ClipPan {
         id: Id,
     },
+    /// StinStudio: macro knob `index` (0..8) of rack channel `owner` (`crate::rack`).
+    #[serde(rename = "stinMacro")]
+    Macro {
+        owner: Id,
+        index: u8,
+    },
     /// Global-scope bindings only ([`is_global_target`]): the Channel Rack channel the UI
     /// currently selects. The binding follows the selection — with none, or a selected
     /// channel that no longer exists, it stays dormant. A project's own maps may not use
@@ -3930,6 +3942,7 @@ impl Project {
             .collect();
         self.cc_maps = normalize_cc_maps(incoming);
         self.migrate_stin();
+        crate::rack::migrate(self);
         self.version = self.version.max(PROJECT_VERSION);
         // ids the file used must stay taken (the CC maps' ids too: a retained binding's
         // id must not be handed out again)

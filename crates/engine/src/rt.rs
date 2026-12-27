@@ -948,6 +948,21 @@ pub enum TargetRt {
     /// An audio clip (index into `Timeline::clips`; `usize::MAX` while it does not play).
     ClipGain(usize),
     ClipPan(usize),
+    /// A rack's macro knob (index into `Timeline::macros`).
+    Macro(usize),
+}
+
+/// One macro knob: the parameters it moves. Built off the audio thread, never another macro.
+pub struct MacroRt {
+    pub maps: Vec<MacroMapRt>,
+}
+
+#[derive(Clone, Copy)]
+pub struct MacroMapRt {
+    pub target: TargetRt,
+    pub min: f32,
+    pub max: f32,
+    pub curve: crate::model::CcCurve,
 }
 
 pub struct AutoRt {
@@ -1573,6 +1588,14 @@ pub fn tone_gain(tone: f32) -> f32 {
     10f32.powf(tone / 100.0 * crate::keys::TONE_DB / 20.0)
 }
 
+/// One chain of a rack channel, for live keys.
+pub struct RackChainRt {
+    pub chain: crate::rack::RackChain,
+    pub mode: crate::rack::RackMode,
+    /// The chain channel's root key.
+    pub root: u8,
+}
+
 /// A Channel Rack channel, resolved for the audio thread.
 pub struct ChanRt {
     pub id: Id,
@@ -1632,6 +1655,12 @@ pub struct ChanRt {
     /// Frozen by *Consolidate track* ([`crate::model::Channel::frozen`]): the channel plays no
     /// notes — pattern, live or audition — and a plugin instrument has no instance at all.
     pub frozen: bool,
+    /// The rack channel (index) this one is a chain of: its level and pan apply on top.
+    pub owner: Option<usize>,
+    /// The channel's own gain and pan while a block sounds with its rack's on top.
+    pub own: (f32, f32),
+    /// A rack channel's chains: a live key plays them (pattern notes are already theirs).
+    pub rack: Vec<RackChainRt>,
     /// The mixer insert (by index) each extra output of the channel's instrument plays into
     /// ([`crate::processor::Instrument::aux_out`]: Chop's parts with their own outputs); `None`
     /// plays it where the main output plays.
@@ -1651,6 +1680,8 @@ pub struct Timeline {
     pub chans: Vec<ChanRt>,
     pub autos: Vec<AutoRt>,
     /// The automated targets, each with its clips.
+    /// Every rack's macros (`crate::rack::all_macros` order).
+    pub macros: Vec<MacroRt>,
     pub drives: Vec<Drive>,
     /// The learned MIDI CC bindings (one per CC number), resolved against this graph.
     pub ccs: Vec<CcMapRt>,
@@ -2333,6 +2364,7 @@ impl Rt {
                 chans: vec![],
                 autos: vec![],
                 drives: vec![],
+                macros: vec![],
                 ccs: vec![],
                 cc_slots: vec![],
                 loop_range: None,
@@ -2456,6 +2488,27 @@ impl Rt {
     /// assumes the delayed start (`RecBuf::skip` drops the playback latency).
     /// Moves every automated target to its value at the playhead at once (no glide from the
     /// previous value). Allocation-free.
+    /// The index of rack channel `chan`, or `None` for an ordinary channel.
+    fn rack_at(&self, chan: Id) -> Option<usize> {
+        self.timeline.chans.iter().position(|c| c.id == chan && !c.rack.is_empty())
+    }
+
+    /// A chain sounds at its own level and pan under its rack's: puts the product where the
+    /// instruments read it for one block; the block's end gives the
+    /// channels their own back. Allocation-free.
+    fn rack_levels(&mut self) {
+        let ch = &mut self.timeline.chans;
+        for i in 0..ch.len() {
+            let Some(o) = ch[i].owner.and_then(|o| ch.get(o)).map(|o| (o.gain, o.gain0, o.pan, o.pan0)) else { continue };
+            let c = &mut ch[i];
+            c.own = (c.gain, c.pan);
+            c.gain *= o.0;
+            c.gain0 *= o.1;
+            c.pan = (c.pan + o.2).clamp(-1.0, 1.0);
+            c.pan0 = (c.pan0 + o.3).clamp(-1.0, 1.0);
+        }
+    }
+
     fn settle_automation(&mut self) {
         apply_automation(&mut self.timeline, &mut self.graph, &mut self.synths, &mut self.plugs, self.beat);
         for c in self.timeline.chans.iter_mut() {
@@ -3029,6 +3082,16 @@ impl Rt {
                     self.loop_preview = Some((beats, anchor));
                 }
                 Cmd::Audition { chan, key, vel, len, pattern } => {
+                    if let Some(r) = self.rack_at(chan) {
+                        for k in 0..self.timeline.chans[r].rack.len() {
+                            let x = &self.timeline.chans[r].rack[k];
+                            if let Some(key) = x.chain.plays(x.mode, key, vel, x.root) {
+                                let chan = x.chain.chan;
+                                self.apply(Cmd::Audition { chan, key, vel, len, pattern });
+                            }
+                        }
+                        return;
+                    }
                     let tl = &*self.timeline;
                     // a frozen channel's instrument is off: its sound is the consolidated clip
                     if let Some(i) = tl.chans.iter().position(|c| c.id == chan && !c.frozen) {
@@ -3090,6 +3153,21 @@ impl Rt {
                     }
                 }
                 Cmd::MidiNote { chan, key, vel, on, ins, mch } => {
+                    if let Some(r) = self.rack_at(chan) {
+                        if on && !crate::chanfunc::in_range(&self.timeline.chans[r].func, key) {
+                            return;
+                        }
+                        for k in 0..self.timeline.chans[r].rack.len() {
+                            let x = &self.timeline.chans[r].rack[k];
+                            // a key-up carries no velocity: it reaches every chain of its key
+                            let v = if on { vel } else { x.chain.vel_lo };
+                            if let Some(key) = x.chain.plays(x.mode, key, v, x.root) {
+                                let chan = x.chain.chan;
+                                self.apply(Cmd::MidiNote { chan, key, vel, on, ins, mch });
+                            }
+                        }
+                        return;
+                    }
                     let tl = &*self.timeline;
                     if on {
                         if let Some(i) = tl.chans.iter().position(|c| c.id == chan && !c.frozen) {
@@ -4362,6 +4440,7 @@ impl Rt {
             self.live.run(&mut o, &self.timeline.chans, n, live_beat, live_bps, live_grid);
         }
         self.free_beat += n as f64 * live_bps;
+        self.rack_levels();
         self.voices.render(
             n,
             &mut self.graph.track_bufs,
@@ -4397,6 +4476,9 @@ impl Rt {
         }
         // what this block played is where the next one glides from
         for c in self.timeline.chans.iter_mut() {
+            if c.owner.is_some() {
+                (c.gain, c.pan) = c.own;
+            }
             c.gain0 = c.gain;
             c.pan0 = c.pan;
         }
@@ -5931,64 +6013,78 @@ fn carry_launch(new: &Timeline, old: &Timeline, launch: &mut [TrackLaunch]) -> O
 }
 
 fn carry_automated(new: &mut Timeline, old: &Timeline) {
-    for a in new.autos.iter() {
-        match a.target {
-            TargetRt::ChanVol(i)
-            | TargetRt::ChanPan(i)
-            | TargetRt::KeysRelease(i)
-            | TargetRt::KeysDynamics(i)
-            | TargetRt::KeysKnob(i, _)
-            | TargetRt::MbRing(i)
-            | TargetRt::MbBrightness(i)
-            | TargetRt::MbBody(i)
-            | TargetRt::MbMechanical(i)
-            | TargetRt::MbSpread(i)
-            | TargetRt::MbRelease(i)
-            | TargetRt::ResKnob(i, _) => {
-                let Some(c) = new.chans.get_mut(i) else { continue };
-                // a Music Box or Resonator envelope with no clips drives nothing: carrying the old runtime
-                // value here would keep overriding a manual knob edit on every rebuild (only a
-                // Drive — automation that actually plays — owns the runtime value)
-                if (is_mb_target(a.target) || matches!(a.target, TargetRt::ResKnob(_, _)))
-                    && !new.drives.iter().any(|d| d.target == a.target)
-                {
-                    continue;
-                }
-                let Some(o) = old.chans.iter().find(|o| o.id == c.id) else { continue };
-                match a.target {
-                    TargetRt::ChanVol(_) => (c.gain, c.gain0) = (o.gain, o.gain0),
-                    TargetRt::ChanPan(_) => (c.pan, c.pan0) = (o.pan, o.pan0),
-                    TargetRt::KeysRelease(_) => c.keys_release = o.keys_release,
-                    TargetRt::KeysKnob(_, k) => c.keys_knobs.carry(&o.keys_knobs, k),
-                    TargetRt::KeysDynamics(_) => c.keys_dynamics = o.keys_dynamics,
-                    TargetRt::MbRing(_) => c.mb_ring = o.mb_ring,
-                    TargetRt::MbBrightness(_) => c.mb_brightness = o.mb_brightness,
-                    TargetRt::MbBody(_) => c.mb_body = o.mb_body,
-                    TargetRt::MbMechanical(_) => c.mb_mechanical = o.mb_mechanical,
-                    TargetRt::MbSpread(_) => c.mb_spread = o.mb_spread,
-                    TargetRt::MbRelease(_) => c.mb_release = o.mb_release,
-                    TargetRt::ResKnob(_, k) => k.carry(&mut c.res, &o.res),
-                    // a new knob forgotten in this match carries nothing (it must not land in
-                    // some unrelated field, which a catch-all write would do)
-                    _ => {}
-                }
+    for i in 0..new.autos.len() {
+        let t = new.autos[i].target;
+        let TargetRt::Macro(k) = t else {
+            carry_target(new, old, t);
+            continue;
+        };
+        // what an automated macro moves is automated too
+        if new.drives.iter().any(|d| d.target == t) {
+            for j in 0..new.macros.get(k).map_or(0, |m| m.maps.len()) {
+                carry_target(new, old, new.macros[k].maps[j].target);
             }
-            TargetRt::ClipGain(k) | TargetRt::ClipPan(k) => {
-                let Some(id) = new.clips.get(k).map(|c| c.id) else { continue };
-                let found = old.autos.iter().find_map(|oa| match oa.target {
-                    TargetRt::ClipGain(j) | TargetRt::ClipPan(j) => old.clips.get(j).filter(|c| c.id == id),
-                    _ => None,
-                });
-                let Some(o) = found else { continue };
-                let c = &mut new.clips[k];
-                if matches!(a.target, TargetRt::ClipGain(_)) {
-                    (c.gain, c.gain0) = (o.gain, o.gain0);
-                } else {
-                    (c.pan, c.pan0) = (o.pan, o.pan0);
-                }
-            }
-            _ => {}
         }
+    }
+}
+
+fn carry_target(new: &mut Timeline, old: &Timeline, target: TargetRt) {
+    match target {
+        TargetRt::ChanVol(i)
+        | TargetRt::ChanPan(i)
+        | TargetRt::KeysRelease(i)
+        | TargetRt::KeysDynamics(i)
+        | TargetRt::KeysKnob(i, _)
+        | TargetRt::MbRing(i)
+        | TargetRt::MbBrightness(i)
+        | TargetRt::MbBody(i)
+        | TargetRt::MbMechanical(i)
+        | TargetRt::MbSpread(i)
+        | TargetRt::MbRelease(i)
+        | TargetRt::ResKnob(i, _) => {
+            let Some(c) = new.chans.get_mut(i) else { return };
+            // a Music Box or Resonator envelope with no clips drives nothing: carrying the old runtime
+            // value here would keep overriding a manual knob edit on every rebuild (only a
+            // Drive — automation that actually plays — owns the runtime value)
+            if (is_mb_target(target) || matches!(target, TargetRt::ResKnob(_, _)))
+                && !new.drives.iter().any(|d| d.target == target || matches!(d.target, TargetRt::Macro(_)))
+            {
+                return;
+            }
+            let Some(o) = old.chans.iter().find(|o| o.id == c.id) else { return };
+            match target {
+                TargetRt::ChanVol(_) => (c.gain, c.gain0) = (o.gain, o.gain0),
+                TargetRt::ChanPan(_) => (c.pan, c.pan0) = (o.pan, o.pan0),
+                TargetRt::KeysRelease(_) => c.keys_release = o.keys_release,
+                TargetRt::KeysKnob(_, k) => c.keys_knobs.carry(&o.keys_knobs, k),
+                TargetRt::KeysDynamics(_) => c.keys_dynamics = o.keys_dynamics,
+                TargetRt::MbRing(_) => c.mb_ring = o.mb_ring,
+                TargetRt::MbBrightness(_) => c.mb_brightness = o.mb_brightness,
+                TargetRt::MbBody(_) => c.mb_body = o.mb_body,
+                TargetRt::MbMechanical(_) => c.mb_mechanical = o.mb_mechanical,
+                TargetRt::MbSpread(_) => c.mb_spread = o.mb_spread,
+                TargetRt::MbRelease(_) => c.mb_release = o.mb_release,
+                TargetRt::ResKnob(_, k) => k.carry(&mut c.res, &o.res),
+                // a new knob forgotten in this match carries nothing (it must not land in
+                // some unrelated field, which a catch-all write would do)
+                _ => {}
+            }
+        }
+        TargetRt::ClipGain(k) | TargetRt::ClipPan(k) => {
+            let Some(id) = new.clips.get(k).map(|c| c.id) else { return };
+            let found = old.autos.iter().find_map(|oa| match oa.target {
+                TargetRt::ClipGain(j) | TargetRt::ClipPan(j) => old.clips.get(j).filter(|c| c.id == id),
+                _ => None,
+            });
+            let Some(o) = found else { return };
+            let c = &mut new.clips[k];
+            if matches!(target, TargetRt::ClipGain(_)) {
+                (c.gain, c.gain0) = (o.gain, o.gain0);
+            } else {
+                (c.pan, c.pan0) = (o.pan, o.pan0);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -6181,6 +6277,15 @@ fn write_target(tl: &mut Timeline, g: &mut Graph, synths: &mut crate::poly::Synt
         TargetRt::ResKnob(i, k) => {
             if let Some(ch) = tl.chans.get_mut(i) {
                 k.set(&mut ch.res, v);
+            }
+        }
+        TargetRt::Macro(k) => {
+            for i in 0..tl.macros.get(k).map_or(0, |m| m.maps.len()) {
+                let m = tl.macros[k].maps[i];
+                // one level: a macro never controls a macro
+                if !matches!(m.target, TargetRt::Macro(_)) {
+                    write_target(tl, g, synths, plugs, m.target, crate::rack::map_at(m.min, m.max, m.curve, v));
+                }
             }
         }
         TargetRt::ClipGain(k) => {

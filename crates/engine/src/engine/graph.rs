@@ -386,6 +386,7 @@ pub(crate) fn sample_audio(store: &SourceStore, chans: &[Channel]) -> HashMap<Id
             | ChannelSrc::MusicBox { .. }
             | ChannelSrc::Resonator { .. }
             | ChannelSrc::Hybrid { .. }
+            | ChannelSrc::Rack { .. }
             | ChannelSrc::Plugin { .. } => None,
         })
         // Chop Multi's zone maps play more recordings of the project (one held as its stream
@@ -1205,9 +1206,32 @@ pub(crate) fn mix_state(p: &Project) -> MixState {
 
 /// (gain, pan, audible) of every channel, in project order. Solo works like the mixer's:
 /// with any channel soloed, only soloed channels play.
+/// For each channel, the index of the rack channel that plays it.
+fn rack_owners(p: &Project) -> Vec<Option<usize>> {
+    let mut out = vec![None; p.channels.len()];
+    for (k, r) in p.channels.iter().enumerate().filter_map(|(k, c)| Some((k, crate::rack::state(c)?))) {
+        for x in &r.chains {
+            if let Some(i) = p.channels.iter().position(|c| c.id == x.chan) {
+                out[i] = Some(k);
+            }
+        }
+    }
+    out
+}
+
 fn audible_channels(p: &Project) -> Vec<(f32, f32, bool)> {
     let any_solo = p.channels.iter().any(|c| c.solo);
-    p.channels.iter().map(|c| (c.gain(), c.pan.clamp(-1.0, 1.0), !c.mute && (!any_solo || c.solo))).collect()
+    let racks = rack_owners(p);
+    p.channels
+        .iter()
+        .zip(&racks)
+        .map(|(c, owner)| {
+            // a rack's mute and solo hold for its chains (its level and pan: `Rt::rack_levels`)
+            let o = owner.map(|i| &p.channels[i]);
+            let on = !c.mute && !o.is_some_and(|o| o.mute) && (!any_solo || c.solo || o.is_some_and(|o| o.solo));
+            (c.gain(), c.pan.clamp(-1.0, 1.0), on)
+        })
+        .collect()
 }
 
 /// The earliest clip of each pattern decides where its live auditions go.
@@ -1240,9 +1264,13 @@ fn build_patterns(
         .channels
         .iter()
         .zip(gains)
-        .map(|(c, (gain, pan, on))| {
-            let insert = c.insert.and_then(ins_idx);
-            let heard = p.patterns.iter().filter(|pt| pt.notes.iter().any(|n| n.ch == c.id)).find_map(|pt| pat_home(pt.id));
+        .zip(rack_owners(p))
+        .map(|((c, (gain, pan, on)), owner)| {
+            // a chain without an insert of its own plays where its rack does
+            let rack_ch = owner.map(|i| &p.channels[i]);
+            let insert = c.insert.or(rack_ch.and_then(|o| o.insert)).and_then(ins_idx);
+            let plays = |id: Id| id == c.id || rack_ch.is_some_and(|o| o.id == id);
+            let heard = p.patterns.iter().filter(|pt| pt.notes.iter().any(|n| plays(n.ch))).find_map(|pt| pat_home(pt.id));
             // a sampler fitted to the tempo at its own pitch plays its stretched part once it is rendered
             let stretch = stretched.get(&c.id).filter(|_| matches!(&c.src, ChannelSrc::Sample { slices, .. } if slices.is_empty()));
             let (kind, sample) = match c.src {
@@ -1270,6 +1298,8 @@ fn build_patterns(
                 // a Hybrid is a synth instance that also reads its instrument's recordings
                 ChannelSrc::Hybrid { .. } => (crate::synth::VoiceKind::Synth, None),
                 ChannelSrc::Plugin { .. } => (crate::synth::VoiceKind::Plugin, None),
+                // a rack makes no sound itself: its notes play its chains (`fan_out`)
+                ChannelSrc::Rack { .. } => (crate::synth::VoiceKind::Sample, None),
             };
             let ks = match &c.src {
                 ChannelSrc::Keys { keys: k } => Some(k),
@@ -1349,6 +1379,16 @@ fn build_patterns(
                 home: insert.or(heard).unwrap_or(0),
                 func: c.func,
                 frozen: c.frozen,
+                owner,
+                own: (gain, pan),
+                rack: crate::rack::state(c)
+                    .into_iter()
+                    .flat_map(|r| r.chains.iter().map(move |x| (r.mode, x)))
+                    .filter_map(|(mode, x)| {
+                        let ch = p.channel(x.chan)?;
+                        Some(crate::rt::RackChainRt { chain: x.clone(), mode, root: ch.root })
+                    })
+                    .collect(),
                 outs: crate::dsp::suite::cstudio::part_outs(c, p),
             }
         })
@@ -1422,7 +1462,8 @@ fn build_patterns(
                 n.beat = (step + swing_offset(step, swing)) as f64 / 4.0;
             }
             // the channels' key ranges, arpeggios, echoes and mono (see `chanfunc`)
-            let mut notes = crate::chanfunc::apply(notes, &funcs, &glides, &ids, pt.len);
+            let notes = crate::chanfunc::apply(notes, &funcs, &glides, &ids, pt.len);
+            let mut notes = fan_out(p, notes);
             let tail = notes.iter().map(|n| n.beat - n.origin).fold(0.0, f64::max);
             // in time order: the audio thread resolves the slides of one block in this order, and
             // a later slide must build on an earlier one (stable, so notes at one time keep theirs)
@@ -1442,6 +1483,27 @@ fn build_patterns(
         })
         .collect();
     (chans, pats)
+}
+
+/// Plays a rack channel's notes (after its own key range, arpeggio, echo and mono) on its chains.
+fn fan_out(p: &Project, notes: Vec<NoteRt>) -> Vec<NoteRt> {
+    if !p.channels.iter().any(|c| crate::rack::state(c).is_some()) {
+        return notes;
+    }
+    let mut out = Vec::with_capacity(notes.len());
+    for n in notes {
+        let Some(r) = crate::rack::state(&p.channels[n.chan]) else {
+            out.push(n);
+            continue;
+        };
+        for x in &r.chains {
+            let Some(ci) = p.channels.iter().position(|c| c.id == x.chan) else { continue };
+            if let Some(key) = x.plays(r.mode, n.key, n.vel, p.channels[ci].root) {
+                out.push(NoteRt { chan: ci, key, ..n.clone() });
+            }
+        }
+    }
+    out
 }
 
 /// Builds the mixer graph. Effects in `live` are left as `proc: None` so the audio
@@ -1710,6 +1772,28 @@ pub(crate) fn mark_swaps(tl: &mut Timeline, p: &Project, sent: &mut HashMap<Id, 
 /// What the live timeline played for an audio clip: its audio, read rate and source id.
 pub(crate) type SentClipAudio = (Arc<Audio>, f64, Id, bool, bool);
 
+/// Whether `t` names something of the project the audio thread can move. Clips and the
+/// selected channel are resolved elsewhere and read as missing here.
+pub(crate) fn target_exists(p: &Project, t: &AutoTarget) -> bool {
+    crate::rack::mappable(t) && resolve_target(p, t).is_some()
+}
+
+/// Every rack's macros with the parameters they control, as `TargetRt::Macro` indexes them.
+fn build_macros(p: &Project) -> Vec<crate::rt::MacroRt> {
+    crate::rack::all_macros(p)
+        .map(|(_, _, m)| crate::rt::MacroRt {
+            maps: m
+                .maps
+                .iter()
+                .filter(|x| crate::rack::mappable(&x.target))
+                .filter_map(|x| {
+                    Some(crate::rt::MacroMapRt { target: resolve_target(p, &x.target)?, min: x.min, max: x.max, curve: x.curve })
+                })
+                .collect(),
+        })
+        .collect()
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_timeline(
     p: &Project,
@@ -1847,6 +1931,7 @@ pub(crate) fn build_timeline(
         chans,
         autos,
         drives,
+        macros: build_macros(p),
         ccs,
         cc_slots,
         loop_range: p.loop_range.map(|l| (l.a, l.b)),
@@ -2033,6 +2118,9 @@ pub(super) fn resolve_target(p: &Project, t: &AutoTarget) -> Option<TargetRt> {
         AutoTarget::Mix { fx_id } => {
             p.find_fx(*fx_id)?;
             TargetRt::Mix { fx: *fx_id }
+        }
+        AutoTarget::Macro { owner, index } => {
+            TargetRt::Macro(crate::rack::all_macros(p).position(|(id, i, _)| id == *owner && i == *index as usize)?)
         }
         AutoTarget::InsertVol { id } => TargetRt::InsVol(p.inserts.iter().position(|m| m.id == *id)?),
         AutoTarget::InsertPan { id } => TargetRt::InsPan(p.inserts.iter().position(|m| m.id == *id)?),

@@ -1139,6 +1139,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     return Err(OpError::Missing { what: "insert", id: ins });
                 }
             }
+            if let ChannelSrc::Rack { rack } = &c.src {
+                crate::rack::check(p, c.id, rack).map_err(OpError::Invalid)?;
+            }
             // a Chop part's own output names a mixer insert
             for ins in crate::dsp::suite::cstudio::part_out_ids(c) {
                 if p.insert(ins).is_none() {
@@ -1167,6 +1170,8 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                         (ChannelSrc::Hybrid { hybrid: a }, ChannelSrc::Hybrid { hybrid: b }) => a.layer_source() == b.layer_source(),
                         // a plugin's saved state is not what its notes play: the live instance is
                         (ChannelSrc::Plugin { plugin: a }, ChannelSrc::Plugin { plugin: b }) => a.same_class(b),
+                        // turning a macro moves parameters; its map and the chains are in the timeline
+                        (ChannelSrc::Rack { rack: a }, ChannelSrc::Rack { rack: b }) => crate::rack::same_routing(a, b),
                         _ => false,
                     };
                     // (a piano's knobs are read from the channel table, which the timeline carries)
@@ -1181,7 +1186,9 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     } else {
                         d.params = true;
                     }
+                    let before = crate::rack::state(x).cloned();
                     p.channels[i] = c.clone();
+                    d.merge(crate::rack::write_through(p, c.id, before.as_ref()));
                     if let Some(to) = index {
                         let ch = p.channels.remove(i);
                         let to = (*to).min(p.channels.len());
@@ -1192,6 +1199,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 None => {
                     let at = index.unwrap_or(p.channels.len()).min(p.channels.len());
                     p.channels.insert(at, c.clone());
+                    d.merge(crate::rack::write_through(p, c.id, None));
                     d.timeline = true;
                 }
             }
@@ -2192,6 +2200,9 @@ pub fn apply_all(p: &mut Project, ops: &[Op]) -> Result<Dirty, OpError> {
         d.merge(apply(&mut work, op)?);
     }
     normalize_groups(&mut work);
+    if crate::rack::prune(&mut work) {
+        d.timeline = true;
+    }
     if thaw_played(&mut work) {
         d.timeline = true;
     }

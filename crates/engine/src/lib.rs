@@ -32,6 +32,7 @@ pub mod poly;
 pub mod pool;
 pub mod processor;
 pub mod project_key;
+pub mod rack;
 pub mod reference;
 pub mod resonator;
 pub mod rider;

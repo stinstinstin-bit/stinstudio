@@ -59,9 +59,11 @@ impl Engine {
     }
 }
 pub use clip_sampler::ClipSample;
+pub(crate) use graph::target_exists;
 use graph::{build_graph, build_timeline, c_watch, comp_audio, live_audition, mix_state, monitor_of, playback_latency_with, sample_audio};
 pub use graph::{playback_latency, DECLICK_S};
 pub use import::{Fitted, ImportFileError, Imported};
+pub(crate) use midi_cc::set_project_value;
 pub(crate) use project_files::project_document;
 use project_files::{audio_dir, fresh_path, load_library_sources, sanitize};
 pub use project_files::{backup_path, scratch_dir};

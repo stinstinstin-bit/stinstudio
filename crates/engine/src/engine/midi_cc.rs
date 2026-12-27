@@ -89,6 +89,7 @@ fn project_value(p: &Project, target: &AutoTarget) -> Option<f32> {
             // the selected-channel targets are global-scope only: callers resolve them to
             // a channel's own target first, so a raw one has no project value
             AutoTarget::SelChanVol | AutoTarget::SelChanPan => return None,
+            AutoTarget::Macro { owner, index } => crate::rack::macros(p, *owner)?.0.get(*index as usize)?.value,
             AutoTarget::InsertVol { id } => p.insert(*id)?.vol,
             AutoTarget::InsertPan { id } => pan(p.insert(*id)?.pan),
             AutoTarget::InsertEq { id, param } => {
@@ -346,7 +347,15 @@ pub(super) fn resend_unbound(c: &mut Core) -> bool {
     let gone: Vec<AutoTarget> = c.cc_bound.iter().filter(|t| !now.contains(t)).cloned().collect();
     c.cc_bound = now;
     let mut params = false;
-    for t in gone {
+    // a macro that lost its binding leaves what it controls: those go back too
+    let gone = gone.into_iter().flat_map(|t| match t {
+        AutoTarget::Macro { owner, index } => {
+            let m = crate::rack::macros(&c.project, owner).and_then(|m| m.0.get(index as usize));
+            m.map(|m| m.maps.iter().map(|x| x.target.clone()).collect()).unwrap_or_default()
+        }
+        t => vec![t],
+    });
+    for t in gone.collect::<Vec<_>>() {
         match t {
             AutoTarget::Fx { fx_id, .. } | AutoTarget::Mix { fx_id } => {
                 c.sent_params.remove(&fx_id);
@@ -376,7 +385,7 @@ pub(super) fn resend_unbound(c: &mut Core) -> bool {
 /// Writes a target's normalized value (0..1, the automation domain) into the project, with
 /// the laws the audio thread uses (`rt::write_target`). `None` when nothing changed or the
 /// target keeps its value outside the project (a hosted plugin's parameter).
-pub(super) fn set_project_value(p: &mut Project, target: &AutoTarget, v: f32) -> Option<Dirty> {
+pub(crate) fn set_project_value(p: &mut Project, target: &AutoTarget, v: f32) -> Option<Dirty> {
     use crate::{keys, musicbox, resonator};
     fn put<T: PartialEq>(slot: &mut T, x: T, d: Dirty) -> Option<Dirty> {
         if *slot == x {
@@ -397,6 +406,17 @@ pub(super) fn set_project_value(p: &mut Project, target: &AutoTarget, v: f32) ->
         // the selected-channel targets are global-scope only: the landed-value write-back
         // resolves them to a channel's own target first (see `resolve_scope_target`)
         AutoTarget::SelChanVol | AutoTarget::SelChanPan => None,
+        // a macro keeps its own value and writes every parameter it controls (never another macro)
+        AutoTarget::Macro { owner, index } => {
+            let m = crate::rack::macros_mut(p, *owner)?.0.get_mut(*index as usize)?;
+            let mut d = put(&mut m.value, v, params_d);
+            for x in m.maps.clone() {
+                if let Some(w) = crate::rack::mappable(&x.target).then(|| set_project_value(p, &x.target, x.at(v))).flatten() {
+                    d.get_or_insert_with(Dirty::default).merge(w);
+                }
+            }
+            d
+        }
         AutoTarget::InsertVol { id } => put(&mut p.inserts.iter_mut().find(|m| m.id == *id)?.vol, v, params_d),
         AutoTarget::InsertPan { id } => put(&mut p.inserts.iter_mut().find(|m| m.id == *id)?.pan, pan, params_d),
         AutoTarget::InsertWidth { id } => put(&mut p.inserts.iter_mut().find(|m| m.id == *id)?.width, v * 2.0, params_d),

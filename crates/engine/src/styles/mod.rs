@@ -387,6 +387,7 @@ impl Instrument {
             ChannelSrc::Resonator { .. } => "resonator",
             ChannelSrc::Hybrid { .. } => "hybrid",
             ChannelSrc::Plugin { .. } => "plugin",
+            ChannelSrc::Rack { .. } => "rack",
         }
     }
 }

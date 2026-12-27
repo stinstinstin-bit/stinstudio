@@ -1898,6 +1898,9 @@ mod resonator_pool_tests {
             home: 0,
             func: crate::model::ChanFunc::default(),
             frozen: false,
+            owner: None,
+            own: (1.0, 0.0),
+            rack: vec![],
             outs: [None; crate::processor::MAX_AUX_OUTS],
         }
     }
