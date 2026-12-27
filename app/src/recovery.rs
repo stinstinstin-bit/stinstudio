@@ -278,9 +278,9 @@ mod tests {
         assert_eq!(orphans.len(), 1);
         let e2 = Engine::new(Project::routed(), Arc::new(NoPlugins));
         assert_eq!(b.restore(&e2, &orphans[0].id).unwrap(), Vec::<String>::new());
-        let p = e2.project();
-        assert_eq!(p.sources.len(), 1, "the recording is in the song");
-        assert!((p.sources[0].dur - 1.0).abs() < 0.1, "{}", p.sources[0].dur);
+        let (p, had) = (e2.project(), Project::routed().sources.len());
+        assert_eq!(p.sources.len(), had + 1, "the recording is in the song");
+        assert!((p.sources[had].dur - 1.0).abs() < 0.1, "{}", p.sources[had].dur);
         assert!(e2.state().dirty, "and asks to be saved");
         let _ = std::fs::remove_dir_all(&dir);
     }

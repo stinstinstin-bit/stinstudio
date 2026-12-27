@@ -30,7 +30,10 @@ import { recTarget, recUntil } from '../lib/recTarget';
 import { closeMenu, openGradient, openMenu, openRename, revealReq, say, setU, U, type MenuItem } from '../state/ui';
 import { clipToSlot, dropOnSession, overridden, springAt, springStop } from '../state/session';
 import { growClipPattern, isClipPattern, ownCopies, ownPieces, trackInstrument } from '../lib/instrumentTracks';
-import { newNoteClip, openNoteClip } from '../state/instrumentTracks';
+import { openNoteClip } from '../state/instrumentTracks';
+import { keyAtY, laneKey, LaneGesture, laneNotes, laneRows, rowBox, type LaneNote, type LaneRows, type NewNote } from '../lib/timelineNotes';
+import { audition, selectChannel } from '../state/pattern';
+import { noteName } from '../lib/pitch';
 import { toggleChannelWindow } from './ChannelWindow';
 import { showInsert } from '../state/mixView';
 import { tempoLaneMenuItem, tempoLaneOn as tpOn } from '../state/tempoLaneView';
@@ -221,6 +224,8 @@ export function Playlist() {
     t.push(y); return t;
   });
   /** `P` as the grid draws it: lanes at the heights they are shown at (the same project when no group is folded). */
+  /** The rows each one-sound track shows its notes on; `heldRows` keeps one lane still while a note is dragged on it. */
+  let noteRows: (LaneRows | null)[] = [], heldRows: { ti: number; rows: LaneRows } | null = null;
   const viewOf = (P: Project): Project => {
     const hs = laneHs(); let ts: Track[] | null = null;
     P.tracks.forEach((t, i) => { if (hs[i] !== undefined && hs[i] !== t.h) (ts ??= P.tracks.slice())[i] = { ...t, h: hs[i] }; });
@@ -472,7 +477,7 @@ export function Playlist() {
   /** The grid view of one frame; `at` places it on a region of the tile (tile-local CSS px). */
   const frameView = (): View => ({
     offX: 0, offY: 0, W: 0, H: 0, bw: U.bw, snap: U.snap, spb: 60 / S.project.bpm, tops: tops(), sel: new Set(U.sel), editable: editable(), recArmedBg: S.transport.rec, env: envHover(), autoSel: U.autoSel ? { clip: U.autoSel.clip, idx: [...U.autoSel.idx] } : null,
-    rows: rows().map(r => r && { clip: rawOf(r.clip), comp: rawOf(r.comp) }), laneH: LANE_H, audition: { ...S.audition }, stretching: { ...S.stretching }, missing: { ...S.missing }, compSel: U.compSel ? { ...U.compSel } : null, bndHover: bndHover(), compTempo: compTempo(),
+    rows: rows().map(r => r && { clip: rawOf(r.clip), comp: rawOf(r.comp) }), laneH: LANE_H, audition: { ...S.audition }, stretching: { ...S.stretching }, missing: { ...S.missing }, compSel: U.compSel ? { ...U.compSel } : null, bndHover: bndHover(), compTempo: compTempo(), noteRows,
   });
   const at = (v: View, t: Tile, r: Rect): View => ({ ...v, offX: t.x + r.x, offY: t.y + r.y, W: r.w, H: r.h });
   /** Draws the grid into `r` of the grid canvas only (clipped to whole device pixels: nothing is painted twice). */
@@ -565,6 +570,15 @@ export function Playlist() {
         for (const c of P.clips) if (c.kind === 'pat' && c.ref === id) damageClip(c, P);
       }
       editedPats.clear();
+    }
+    if (dirtyGrid || damage.length) {
+      // a note above or below what a lane showed moves its other notes too: repaint the lane
+      const P = rawOf(S.project), tp = tops(), hs = laneHs();
+      noteRows = P.tracks.map((_, ti) => {
+        const now = trackInstrument(P, ti) == null ? null : heldRows?.ti === ti ? heldRows.rows : laneRows(P, ti), was = noteRows[ti];
+        if ((now && `${now.hits}${now.lo}-${now.hi}`) !== (was && `${was.hits}${was.lo}-${was.hi}`) && tp[ti] != null) damage.push({ x: 0, y: tp[ti] + 1, w: gridW(), h: (hs[ti] ?? 0) - 2 });
+        return now;
+      });
     }
     const beat = curBeat();
     follow(beat);
@@ -978,6 +992,8 @@ export function Playlist() {
       if (!prevEnv || prevEnv.clip !== h.c.id) say(tl('a.pl.autoEditHint'));
       if (hv) { const c = hv.kind === 'point' ? 'move' : 'ns-resize'; if (gridCv.style.cursor !== c) gridCv.style.cursor = c; return; }
     } else if (prevEnv) setEnvHover(null);
+    const nh = L ? null : noteHover(p);
+    if (nh) { if (gridCv.style.cursor !== nh) gridCv.style.cursor = nh; return; }
     // the first time the pointer is on a clip: where its menu is and where a right-click deletes
     if (h0 && h0.c.kind !== 'auto' && !clipHinted && editable()) { clipHinted = true; say(tl('a.pl.clipRmbHint')); }
     let cur = toolCursor();
@@ -991,6 +1007,179 @@ export function Playlist() {
     }
     if (gridCv.style.cursor !== cur) gridCv.style.cursor = cur;
   };
+
+  // ---------- notes on a track that plays one sound ----------
+  /** The least a lane shows of itself (px under the name bar) for its notes to be edited by hand. */
+  const NOTE_LANE_MIN = 12;
+  /** The length a new note gets (beats): what the last one was stretched to. */
+  let noteLen = 0.5;
+  /** The note lane under a point: its body's top and height; null off one, on a name bar, or on a lane too low. */
+  function noteLane(p: { track: number; y: number }): { ti: number; y: number; h: number; rows: LaneRows } | null {
+    const ti = p.track; if (ti < 0 || trackInstrument(S.project, ti) == null) return null;
+    const y = p.y - tops()[ti] - 1 - CLIP_HEAD, h = laneHs()[ti] - 2 - CLIP_HEAD;
+    return y >= 0 && y <= h && h >= NOTE_LANE_MIN ? { ti, y, h, rows: laneRows(rawOf(S.project), ti) } : null;
+  }
+  let laneMemo: { ti: number; clips: unknown; pats: unknown; v: number; notes: LaneNote[] } | null = null;
+  const notesOf = (ti: number): LaneNote[] => {
+    const P = rawOf(S.project), v = arrVersion();
+    if (!laneMemo || laneMemo.ti !== ti || laneMemo.clips !== P.clips || laneMemo.pats !== P.patterns || laneMemo.v !== v) laneMemo = { ti, clips: P.clips, pats: P.patterns, v, notes: laneNotes(P, ti) };
+    return laneMemo.notes;
+  };
+  /** The note under a point of lane `L`, the last drawn first; `edge`: on its end, where it stretches. */
+  function noteAt(L: NonNullable<ReturnType<typeof noteLane>>, x: number): { n: LaneNote; edge: boolean } | null {
+    const ns = notesOf(L.ti);
+    for (let i = ns.length - 1; i >= 0; i--) {
+      const n = ns[i], x0 = n.beat * U.bw, w = Math.max(6, n.len * U.bw), b = rowBox(L.rows, n.key, L.h);
+      if (x < x0 - 1 || x > x0 + w || L.y < b.y - 1 || L.y > b.y + Math.max(b.h, 4) + 1) continue;
+      return { n, edge: w >= 12 && x > x0 + w - Math.min(6, w / 3) };
+    }
+    return null;
+  }
+  const drawing = () => U.tool === 'draw' || U.tool === 'paint';
+  /** The cursor over a note lane, or null when the clips under it decide. */
+  function noteHover(p: ReturnType<typeof pt>): string | null {
+    if (!editable() && U.tool !== 'erase') return null;
+    const L = noteLane(p); if (!L) return null;
+    const on = noteAt(L, p.x);
+    if (U.tool === 'erase') return null;
+    return on ? (on.edge ? 'ew-resize' : 'move') : drawing() ? 'crosshair' : null;
+  }
+  const barAt = (beat: number) => {
+    const sig = compiledSig(S.project.sigPoints), len = barBeatsAt(sig, beat + 1e-6);
+    let start = Math.min(snapToBar(sig, beat), beat);
+    if (beat - start >= len - 1e-6) start = snapToBar(sig, beat - len / 2 + 1e-6);
+    if (start > beat + 1e-6 || beat - start >= len) start = Math.floor(beat / len) * len;
+    return { start, len };
+  };
+  /** A press on a note lane: place, paint, move, stretch or delete notes. False when it is not for the notes. */
+  function noteDown(e: PointerEvent, p: ReturnType<typeof pt>, h: Hit | null): boolean {
+    const L = noteLane(p); if (!L || (h && h.c.kind !== 'pat')) return false;
+    if (e.ctrlKey || e.metaKey) return false;
+    const on = noteAt(L, p.x), chId = trackInstrument(S.project, L.ti)!, chan = chanById(chId);
+    if (!chan) return false;
+    if (e.button === 2 || (e.button === 0 && U.tool === 'erase')) {
+      if (!on) { if (e.button !== 2 || !h) return e.button === 0; e.preventDefault(); closeMenu(); openClipMenu(e.clientX, e.clientY, h.c, p); return true; }
+      e.preventDefault(); closeMenu();
+      eraseNotes(L, on.n);
+      return true;
+    }
+    if (e.button !== 0 || !(on ? editable() : drawing())) return false;
+    e.preventDefault(); closeMenu(); A.songHere();
+    selectChannel(chId);
+    if (U.sel.length) setU('sel', []);
+    if (on) { if (on.edge) stretchNote(e, L, on.n); else if (e.shiftKey) velocityNote(e, L, on.n); else moveNote(e, L, on.n); return true; }
+    placeNotes(e, p, L, chan.root);
+    return true;
+  }
+  const noteGesture = (L: { ti: number; rows: LaneRows }, label: string) => {
+    const g = new Gesture(label), lane = new LaneGesture(rawOf(S.project), L.ti, barAt, allocId);
+    heldRows = { ti: L.ti, rows: L.rows };
+    return {
+      show: (edit: Parameters<LaneGesture['ops']>[0]) => { const ops = lane.ops(edit); if (ops.length) g.update(ops); },
+      end: () => { g.end(); heldRows = null; damageLane(L.ti); },
+    };
+  };
+  const damageLane = (ti: number) => { damage.push({ x: 0, y: tops()[ti] + 1, w: gridW(), h: laneHs()[ti] - 2 }); };
+  const noteSay = (key: number, beat: number, hits: boolean) => (hits ? '' : noteName(key) + ' · ') + fmtPos(beat, sigShown());
+
+  function placeNotes(e: PointerEvent, p: ReturnType<typeof pt>, L: NonNullable<ReturnType<typeof noteLane>>, root: number) {
+    const ch = trackInstrument(S.project, L.ti)!, u = unit(e.altKey), step = Math.max(0.0625, u || 0.25), hits = L.rows.hits;
+    const g = noteGesture(L, tl('a.pl.noteAdd'));
+    const keyAt = (y: number) => keyAtY(L.rows, y - tops()[L.ti] - 1 - CLIP_HEAD, L.h) ?? root;
+    const make = (beat: number, key: number, len: number): NewNote => ({ beat, len, note: { ch, ...(hits ? {} : { p: key }) } });
+    const start = Math.max(0, snapFloor(p.beat, u)), len0 = hits ? Math.min(step, 0.25) : Math.max(noteLen, u || 0.0625);
+    const painting = hits || U.tool === 'paint', put = new Map<number, NewNote>();
+    let key = keyAt(p.y), last = p.beat;
+    const add = (beat: number, k: number) => { put.set(Math.round(beat * 1e4), make(beat, k, painting && !hits ? Math.min(len0, step) : len0)); };
+    add(start, key);
+    g.show({ add: [...put.values()] });
+    audition(ch, hits ? undefined : key);
+    say(noteSay(key, start, hits));
+    trackEdge(ev => {
+      const q = pt(ev), k = keyAt(q.y);
+      if (painting) {
+        // every grid step the pencil passed since the last sample, so a fast stroke leaves no gaps
+        const a = Math.min(last, q.beat), b = Math.max(last, q.beat), was = put.size;
+        for (let s = snapFloor(a, step); s <= b + 1e-9; s += step) if (s >= 0 && s < TOTAL && !put.has(Math.round(s * 1e4))) add(s, k);
+        last = q.beat;
+        if (put.size === was) return;
+        if (!hits && k !== key) audition(ch, k);
+        key = k;
+        g.show({ add: [...put.values()] });
+        say(tl('a.pl.notesPainted', { n: put.size }));
+        return;
+      }
+      // drawn longer by dragging on, to another key by dragging up or down
+      const end = Math.max(start + (u || 0.0625), snapAt(q.beat, ev.altKey)), l = q.beat > start + len0 || Math.abs(ev.clientX - e.clientX) > 4 ? end - start : len0;
+      if (k !== key) audition(ch, k);
+      key = k; noteLen = l;
+      g.show({ add: [make(start, key, l)] });
+      say(noteSay(key, start, false));
+    }, () => g.end(), 'crosshair', { x: true });
+  }
+
+  function moveNote(e: PointerEvent, L: NonNullable<ReturnType<typeof noteLane>>, n: LaneNote) {
+    const ch = trackInstrument(S.project, L.ti)!, sx = e.clientX, sy = e.clientY, gx0 = sx - gridLeft(), rh = L.h / (L.rows.hi - L.rows.lo + 1);
+    let g: ReturnType<typeof noteGesture> | null = null, lastKey = n.key, at = '';
+    audition(ch, L.rows.hits ? undefined : n.key);
+    say(noteSay(n.key, n.beat, L.rows.hits));
+    trackEdge(ev => {
+      if (!g && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 3) return;
+      g ??= noteGesture(L, tl('a.pl.noteMove'));
+      const raw = (ev.clientX - gridLeft() - gx0) / U.bw, beat = clamp(n.beat + (ev.altKey ? raw : snapRound(raw, unit(false))), 0, TOTAL - 0.0625);
+      const key = L.rows.hits ? n.key : clamp(n.key - Math.round((ev.clientY - sy) / rh), L.rows.lo, L.rows.hi), now = beat + ':' + key;
+      if (now === at) return;
+      at = now;
+      if (key !== lastKey) { audition(ch, key); lastKey = key; }
+      const { step: _s, len: _l, ...rest } = n.note;
+      g.show({ remove: [n], add: [{ beat, len: n.note.len / 4, note: key === n.key ? rest : { ...rest, p: key } }] });
+      say(noteSay(key, beat, L.rows.hits));
+    }, () => g?.end(), 'move', { x: true });
+  }
+
+  function stretchNote(e: PointerEvent, L: NonNullable<ReturnType<typeof noteLane>>, n: LaneNote) {
+    const sx = e.clientX;
+    let g: ReturnType<typeof noteGesture> | null = null;
+    trackEdge(ev => {
+      if (!g && Math.abs(ev.clientX - sx) < 3) return;
+      g ??= noteGesture(L, tl('a.pl.noteStretch'));
+      const len = Math.max(ev.altKey ? 0.03 : Math.max(0.0625, unit(false) || 0.0625), snapAt(pt(ev).beat, ev.altKey) - n.beat);
+      noteLen = len;
+      const { step: _s, len: _l, ...rest } = n.note;
+      g.show({ remove: [n], add: [{ beat: n.beat, len, note: rest }] });
+      say(tl('a.pl.noteLen', { n: len.toFixed(2) }));
+    }, () => g?.end(), 'ew-resize', { x: true });
+  }
+
+  function velocityNote(e: PointerEvent, L: NonNullable<ReturnType<typeof noteLane>>, n: LaneNote) {
+    const sy = e.clientY, v0 = n.note.v ?? 0.8, ch = trackInstrument(S.project, L.ti)!;
+    let g: ReturnType<typeof noteGesture> | null = null, v = v0;
+    trackEdge(ev => {
+      if (!g && Math.abs(ev.clientY - sy) < 3) return;
+      g ??= noteGesture(L, tl('a.pl.noteVel'));
+      v = clamp(v0 + (sy - ev.clientY) / 120, 0.05, 1);
+      const { step: _s, len: _l, ...rest } = n.note;
+      g.show({ remove: [n], add: [{ beat: n.beat, len: n.note.len / 4, note: { ...rest, v } }] });
+      say(tl('a.pl.noteVelSay', { n: Math.round(v * 100) }));
+    }, () => { g?.end(); audition(ch, L.rows.hits ? undefined : n.key, v); }, 'ns-resize');
+  }
+
+  /** Deletes the note pressed and every note the pointer then crosses on the lane. */
+  function eraseNotes(L: NonNullable<ReturnType<typeof noteLane>>, first: LaneNote) {
+    const all = notesOf(L.ti), gone = new Map([[laneKey(first), first]]), g = noteGesture(L, tl('a.pl.noteDelete'));
+    g.show({ remove: [first] });
+    let last = first.beat;
+    track(ev => {
+      const q = pt(ev); if (q.track !== L.ti) return;
+      const y = q.y - tops()[L.ti] - 1 - CLIP_HEAD, a = Math.min(last, q.beat), b = Math.max(last, q.beat), was = gone.size;
+      last = q.beat;
+      for (const n of all) {
+        const box = rowBox(L.rows, n.key, L.h);
+        if (n.beat <= b && n.beat + Math.max(n.len, 4 / U.bw) >= a && y >= box.y - 2 && y <= box.y + box.h + 2) gone.set(laneKey(n), n);
+      }
+      if (gone.size !== was) g.show({ remove: [...gone.values()] });
+    }, () => { g.end(); say(tl('a.pl.notesDeleted', { n: gone.size })); }, 'not-allowed');
+  }
 
   // ---------- pointer interactions ----------
   const gridDown = (e: PointerEvent) => {
@@ -1039,6 +1228,7 @@ export function Playlist() {
     }
     if (U.compSel && e.button === 0) setU('compSel', null);
     if (e.button === 2 && h?.edge === 'menu') { e.preventDefault(); closeMenu(); return openClipMenu(e.clientX, e.clientY, h.c, p); }
+    if (noteDown(e, p, h)) return;
     if (e.button === 2) return rightDown(e, h);
     if (e.button !== 0) return;
     e.preventDefault(); closeMenu();
@@ -1060,11 +1250,6 @@ export function Playlist() {
       return moveDrag(e, clip, e.shiftKey);
     }
     if (p.track < 0) { setU('sel', []); return; }
-    // an instrument track (Ableton style) takes no pattern brush: a click there starts a note clip of its own
-    if (trackInstrument(S.project, p.track) != null && U.cur?.kind !== 'audio') {
-      newNoteClip(p.track, clamp(snapFloor(p.beat, unit(e.altKey)), 0, TOTAL - 1), false);
-      return;
-    }
     const cur = U.cur; if (!cur || !srcOf({ kind: cur.kind, ref: cur.ref } as Clip)) return;
     // Picking an existing clip chooses that region, not just its underlying source.
     // The ID is resolved at draw time, so trimming it after the first click is respected.
@@ -1476,8 +1661,6 @@ export function Playlist() {
   const gridDbl = (e: MouseEvent) => {
     const p = pt(e), h = hit(p.x, p.y);
     if (!h) {
-      // empty space on an instrument track: a note clip of its own (Ableton)
-      if (p.track >= 0 && trackInstrument(S.project, p.track) != null) newNoteClip(p.track, clamp(snapFloor(p.beat, unit(e.altKey)), 0, TOTAL - 1));
       return;
     }
     if (h.c.kind === 'comp') {

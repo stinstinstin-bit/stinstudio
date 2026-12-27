@@ -1,5 +1,6 @@
 // Canvas rendering of the playlist: lanes, grid, clips (pattern notes / waveforms), the
 // recording clip. Only the visible window is drawn; everything is in grid coordinates.
+import { rowBox, type LaneRows } from '../lib/timelineNotes';
 import { shadeBands, shadeUnit } from '../lib/gridShade';
 import type { Automation, Channel, Clip, Comp, Id, Note, Pattern, Project, Source, Take, Track } from '../api/types';
 import { keyOf } from '../lib/pattern';
@@ -46,6 +47,8 @@ export interface View {
   /** device pixels per CSS pixel of the canvas: waveforms draw one column per device pixel */
   dpr?: number;
   compTempo?: ReturnType<typeof tempoClock>;
+  /** per track: the rows its own sound's notes are drawn on (null: not a track that plays one sound) */
+  noteRows?: (LaneRows | null)[];
 }
 
 /** Owned by one Playlist and discarded when sources, patterns or channel order change. */
@@ -112,7 +115,7 @@ function melodic(p: PreviewPattern, chans: Map<Id, Channel>): Set<Id> {
 /** Row key of a note in the clip preview: >= 0 for drum channel id, < 0 (-1 - key) for melodic pitch. */
 const rowKeyInt = (n: Note, chans: Map<Id, Channel>, multi: Set<Id>) => (multi.has(n.ch) ? -1 - keyOf(n, chans.get(n.ch)) : n.ch);
 /** Zoom-independent note rectangles [beat, y, lenBeats, h] for one visible clip. */
-function patRects(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, len: number, h: number, maxRow = 5): Float32Array {
+function patRects(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, len: number, h: number, maxRow = 5, lane: LaneRows | null = null): Float32Array {
   // notes past the pattern end are kept in the project but hidden (and silent); muted notes
   // stay in the Piano roll only: the clip shows what plays
   const maxStep = p.len * 4 - 1e-4;
@@ -155,10 +158,12 @@ function patRects(p: PreviewPattern, chans: Map<Id, Channel>, offset: number, le
       const b = base + n.step * 0.25;
       if (b < 0 || b >= len) continue;
       const ri = rows.get(rowKeyInt(n, chans, multi))!;
+      // a track of one sound: its notes on the lane's own rows, where they are placed by hand
+      const box = lane && rowBox(lane, keyOf(n, chans.get(n.ch)), h);
       out[pos++] = b;
-      out[pos++] = top + ri * rh;
+      out[pos++] = box ? box.y : top + ri * rh;
       out[pos++] = Math.min(n.len * 0.25, len - b);
-      out[pos++] = boxH;
+      out[pos++] = box ? box.h : boxH;
     }
     if (pos > 6000) break;
   }
@@ -248,7 +253,7 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
       if (c.kind === 'comp') { const cp = comps.get(c.ref); if (cp) drawComp(g, v, c, cp, tr.color, cx, cy, cw, ch, x0, x1); continue; }
       const src = c.kind === 'pat' ? pats.get(c.ref) : c.kind === 'auto' ? autos.get(c.ref) : srcs.get(c.ref);
       if (!src) continue;
-      drawClip(g, v, c, src, lookups, cx, cy, cw, ch, x0, x1, iconOf(c, tr, src));
+      drawClip(g, v, c, src, lookups, cx, cy, cw, ch, x0, x1, iconOf(c, tr, src), v.noteRows?.[ti] ?? null);
     }
   }
   g.globalAlpha = 1;
@@ -519,7 +524,7 @@ function drawGroupMark(g: CanvasRenderingContext2D, x: number, cy: number): numb
   return x + 14;
 }
 
-function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | Source | Automation, lookups: ReturnType<typeof gridLookups>, cx: number, cy: number, cw: number, ch: number, vx0: number, vx1: number, icon: string | null = null) {
+function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | Source | Automation, lookups: ReturnType<typeof gridLookups>, cx: number, cy: number, cw: number, ch: number, vx0: number, vx1: number, icon: string | null = null, rows: LaneRows | null = null) {
   const sel = v.sel.has(c.id), color = src.color, bh = ch - 15, prevAlpha = g.globalAlpha;
   g.save();
   if (c.muted) g.globalAlpha = 0.38;
@@ -527,7 +532,8 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   const deleteLeft = isAuto && v.editable ? autoClipDeleteLeft(cw) : null;
   const open = T.clipOpen && c.kind === 'pat';
   const bodyFill = open ? rgba(color, sel ? 0.1 : 0) : mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase);
-  const headFill = open ? rgba(color, sel ? 0.5 : 0.2) : sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase);
+  // notes lie on the grid itself: no block, no frame, only the part's name above them (a strip when selected)
+  const headFill = open ? rgba(color, sel ? 0.5 : 0) : sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase);
   if (cw >= 8 && ch >= 18) {
     // Rounded fills + axis-aligned rect clip avoids Skia's expensive anti-aliased rounded-rect clip mask.
     g.fillStyle = bodyFill;
@@ -548,7 +554,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     if (deleteLeft !== null) {
       g.save(); g.beginPath(); g.rect(cx, cy, deleteLeft - 1, 15); g.clip();
     }
-    g.fillStyle = textCol;
+    g.fillStyle = open && !sel ? rgba(T.clipText, 0.6) : textCol;
     let tx = cx + 5;
     if (c.muted) { g.font = '600 10px "Geist Mono Variable", monospace'; g.fillText('M', tx, cy + 11); tx += 10; }
     if (c.group != null && cw > 24) tx = drawGroupMark(g, tx, cy);
@@ -605,10 +611,10 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
   } else if (!isAudio) {
     const pat = src as Pattern;
     const offset = mod(c.offset, pat.len), bw = v.bw;
-    const key = `${pat.id}|${offset}|${c.len}|${bh}|${open}`;
+    const key = `${pat.id}|${offset}|${c.len}|${bh}|${open}|${rows ? `${rows.hits}${rows.lo}-${rows.hi}` : ''}`;
     let r = lookups.previews.get(key);
     if (!r) {
-      r = patRects(pat, lookups.chans, offset, c.len, bh, open ? 8 : 5);
+      r = patRects(pat, lookups.chans, offset, c.len, bh, open ? 8 : 5, rows);
       if (lookups.previews.size >= 600) lookups.previews.clear();
       lookups.previews.set(key, r);
     }
@@ -652,6 +658,14 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     if (pk && wave) {
       g.fillStyle = ink; g.beginPath();
       const n = pk.length / 2, half = bh / 2 * 0.92, w = 1 / dpr;
+      // the wave's edge, a hairline in full ink over a body a touch lighter: every peak stays sharp
+      const edge = new Path2D(), hair = Math.max(w, 0.75);
+      const column = (x: number, ya: number, yb: number) => {
+        const tall = Math.max(0.8, yb - ya);
+        g.rect(x, ya, w, tall);
+        if (tall > 3 * hair) { edge.rect(x, ya, w, hair); edge.rect(x, ya + tall - hair, w, hair); }
+        else edge.rect(x, ya, w, tall);
+      };
       const k0 = Math.floor(vis0 * dpr), ke = Math.ceil(vis1 * dpr);
       if (!warping) {
         const invBw = rate / v.bw, cStep = invBw * w;
@@ -663,7 +677,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
           const c1 = c.offset * rate + (x - cx) * invBw + cStep;
           const [mn, mx] = wave(c0, c1);
           const ya = mid - clamp(mx * gain, 0, 1) * half, yb = mid - clamp(mn * gain, -1, 0) * half;
-          g.rect(x, ya, w, Math.max(0.6, yb - ya));
+          column(x, ya, yb);
         }
       } else {
         const at = (x: number) => fromAt((c.offset + (x - cx) / v.bw) * v.spb) * 100;
@@ -672,10 +686,12 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
           if (c0 >= n) break;
           const [mn, mx] = wave(c0, at(x + w));
           const ya = mid - clamp(mx * gain, 0, 1) * half, yb = mid - clamp(mn * gain, -1, 0) * half;
-          g.rect(x, ya, w, Math.max(0.6, yb - ya));
+          column(x, ya, yb);
         }
       }
-      g.fill();
+      const was = g.globalAlpha;
+      g.globalAlpha = was * 0.86; g.fill();
+      g.globalAlpha = was; g.fill(edge);
     } else { g.fillStyle = mix(color, 30, T.clipBase); g.fillRect(cx, mid, cw, 1); }
     // warp pins: a triangle at the top of the wave and a hairline where the moment lands
     if (warping) {
@@ -689,8 +705,15 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     }
   }
   g.restore();
+  if (open && !sel) {
+    // where a part begins: a hairline in its colour beside the name, nothing around the notes
+    g.fillStyle = rgba(color, c.muted ? 0.3 : 0.8);
+    g.fillRect(cx, cy + 3, 2, 9);
+    g.globalAlpha = 1;
+    return;
+  }
   // ring
-  g.strokeStyle = sel ? T.ink : open ? rgba(color, 0.28) : mix(color, 55, T.clipBase);
+  g.strokeStyle = sel ? T.ink : mix(color, 55, T.clipBase);
   g.lineWidth = 1;
   if (c.muted) g.globalAlpha = 0.38;
   g.beginPath(); g.roundRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1, 3); g.stroke();
