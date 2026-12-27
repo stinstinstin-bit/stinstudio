@@ -18,6 +18,12 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
   Jan 4 spare day (Austin is fine with it), at normal usage: small fixes only.
 - On January 1 say plainly whether all of it will make January 3. If not, Austin chooses: a later date, or what waits. Never
   drop, shrink or rush a check to meet the date.
+- It runs by itself: Austin should never have to type "go". One worker at a time: at the start of a sitting, and after every
+  commit, write the time and the chat's name to `/Users/austinmaina/My Builds/build-tools/stinstudio-working.txt`; write
+  "stopped, resumes at <time>" when stopping. If the file shows someone else working within the last 90 minutes, or a resume
+  that is not yet due, do nothing and end.
+- Ask Austin only for: the look, removing a plugin, their voice and ears, the final test, publishing. Put open questions at
+  the top of the message and go on with other steps meanwhile.
 - Watch the weekly limit too: note both numbers in the log below at the start and end, and use most of this week's
   before it resets on January 1. If the week passes 90%, stop until it resets and tell Austin the date.
 - End each sitting with: work committed, items ticked, a log line, and one plain message saying what is done, what is next
