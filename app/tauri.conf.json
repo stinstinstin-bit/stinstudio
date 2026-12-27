@@ -60,7 +60,8 @@
     "resources": {
       "resources/sketchpad/": "sketchpad/",
       "resources/keys/": "keys/",
-      "resources/plugins/": "plugins/"
+      "resources/plugins/": "plugins/",
+      "../site/docs/": "guide/"
     },
     "linux": {
       "deb": {

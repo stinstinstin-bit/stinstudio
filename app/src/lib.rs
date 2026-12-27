@@ -3,6 +3,7 @@
 //! sample library, VST3 plugins and the live session the `wave` CLI talks to.
 
 mod actions;
+mod ask;
 mod audio_midi_actions;
 #[cfg(test)]
 mod audio_midi_actions_tests;
@@ -2014,7 +2015,7 @@ async fn project_save(app: St<'_>, handle: AppHandle, save_as: Option<bool>, ver
         (Some(p), false) => Some(p),
         (cur, _) => {
             // start from the project's own name and folder, not a fixed "Song"
-            let mut dialog = handle.dialog().file().add_filter("StinStudio project", &["stinstudio", "synkopa", "wave"]);
+            let mut dialog = handle.dialog().file().add_filter("StinStudio project", &wave_engine::PROJECT_EXTENSIONS);
             let name = cur.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
             dialog = dialog.set_file_name(name.unwrap_or_else(|| "Song.stinstudio".into()));
             if let Some(dir) = cur.as_ref().and_then(|p| p.parent()).filter(|d| d.is_dir()) {
@@ -2857,22 +2858,28 @@ async fn open_release_page(version: Option<String>) -> R<()> {
     updater::open_release(version.as_deref())
 }
 
-/// "Ask AI": opens `service` in the system browser, with `prompt` when the service takes one.
+/// "Ask AI": which of the AI apps are installed on this computer.
 #[tauri::command]
-async fn open_ask(service: links::AskService, prompt: Option<String>) -> R<()> {
-    links::open_browser(&links::ask_url(service, prompt.as_deref())?)
+async fn ask_apps() -> R<ask::Installed> {
+    tauri::async_runtime::spawn_blocking(ask::installed).await.map_err(es)
 }
 
-/// Help ▸ User guide: opens the published documentation in the system browser.
+/// "Ask AI": opens `service`'s app, or its website when `website` is set. The UI has already put
+/// `prompt` on the clipboard; `true` when the app was also handed it to fill in.
 #[tauri::command]
-async fn open_docs() -> R<()> {
-    links::open_browser(links::DOCS_URL)
+async fn open_ask(service: ask::AskService, prompt: String, website: bool) -> R<bool> {
+    tauri::async_runtime::spawn_blocking(move || ask::open(service, &prompt, website)).await.map_err(es)?
 }
 
-/// Help ▸ Join the Discord: opens the community server in the system browser.
+/// Help ▸ User guide: opens the guide that ships inside the app, in the system browser. A build
+/// without it opens the project's page instead.
 #[tauri::command]
-async fn open_discord() -> R<()> {
-    links::open_browser(links::DISCORD_URL)
+async fn open_docs(handle: AppHandle) -> R<()> {
+    let guide = handle.path().resource_dir().ok().map(|d| d.join("guide").join("index.html")).filter(|p| p.is_file());
+    match guide {
+        Some(page) => links::open_file(&page),
+        None => links::open_browser(links::DOCS_URL),
+    }
 }
 
 /// Help ▸ About StinStudio ▸ Source code: opens the GitHub repository in the system browser.
@@ -3276,19 +3283,33 @@ pub fn run(project_arg: Option<&str>) {
             update_install,
             open_release_page,
             open_ask,
-            open_discord,
+            ask_apps,
             open_docs,
             open_source_code
         ])
         .build(tauri::generate_context!())
         .expect("error while building StinStudio");
     boot.mark("tauri built, entering the event loop");
-    tapp.run(|h, ev| {
-        if let tauri::RunEvent::Exit = ev {
+    tapp.run(|h, ev| match ev {
+        tauri::RunEvent::Exit => {
             if let Some(app) = h.try_state::<Arc<App>>() {
                 shutdown(h, &app);
             }
         }
+        // a song double-clicked in Finder or dropped on the Dock icon: macOS sends it as an event
+        #[cfg(target_os = "macos")]
+        tauri::RunEvent::Opened { urls } => {
+            let paths: Vec<String> = urls
+                .iter()
+                .filter_map(|u| u.to_file_path().ok())
+                .filter_map(|p| project_launch::project_path(&p.to_string_lossy(), None))
+                .collect();
+            if !paths.is_empty() {
+                h.state::<ProjectOpenRequests>().0.lock().extend(paths);
+                let _ = h.emit("project-open-requested", ());
+            }
+        }
+        _ => {}
     });
 }
 
