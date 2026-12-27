@@ -147,6 +147,7 @@ fn invalid_stretches_are_rejected() {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     p.patterns.push(pat.clone());
     e.apply(&[Op::PutPattern { pattern: pat }], false, None).unwrap();

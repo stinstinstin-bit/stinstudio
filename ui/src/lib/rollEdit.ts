@@ -14,24 +14,6 @@ export const MAX_STEP = TOTAL_BEATS * 4;
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 
 /**
- * Ctrl+Q: note starts `idx` rounded to the nearest multiple of `unit` steps; lengths stay. A note
- * that would then end past the song moves back by whole units. `moved` = notes that changed.
- */
-export function quantizeStarts(notes: readonly Note[], idx: readonly number[], unit: number): { notes: Note[]; moved: number } {
-  const out = notes.slice();
-  let moved = 0;
-  if (!(unit > 0)) return { notes: out, moved };
-  for (const i of idx) {
-    const n = notes[i]; if (!n) continue;
-    let s = Math.max(0, r6(Math.round(n.step / unit) * unit));
-    if (s + n.len > MAX_STEP + 1e-9) s = Math.max(0, r6(Math.floor((MAX_STEP - n.len) / unit + 1e-9) * unit));
-    // 1e-4: the engine keeps steps as f32, so a triplet start read back is off by ~1e-5
-    if (Math.abs(s - n.step) > 1e-4) { out[i] = { ...n, step: s }; moved++; }
-  }
-  return { notes: out, moved };
-}
-
-/**
  * Ctrl+L: each note of `idx` lasts until the next later start among `idx` (notes starting
  * together, a chord, are one start and all reach the next one); the notes of the last start keep
  * their length. `changed` = notes whose length changed.

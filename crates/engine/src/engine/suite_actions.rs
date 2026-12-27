@@ -150,6 +150,7 @@ impl Engine {
                 channel_rates: Default::default(),
                 channel_loop_modes: Default::default(),
                 cc: Vec::new(),
+                feel: Default::default(),
             }
         };
         let id = pattern.id;

@@ -22,6 +22,7 @@ import { dropClipAt, dropPatternsAt, gridPoint } from './Playlist';
 import { rangeSelect, toggleSelect } from '../lib/mixer';
 import { patternPreview } from './playlistDraw';
 import { commit } from '../state/edit';
+import { GroovesTab } from './GroovesTab';
 import { setPreviewWave } from '../state/previewWave';
 import { addSampler, addSamplerFiles, chanById, channels, curPat, importSources, loadIntoSampler, selChan, newPattern, samplerTarget, openPattern, hybridSampleFile, hybridSampleSource, replaceWithFile, replaceWithSource, showPatternWindow, type SampleFile, type SamplerLoad } from '../state/pattern';
 import { chopDropZones, chopZoneTarget } from './ChopZones';
@@ -1301,7 +1302,7 @@ function LibraryTab() {
   );
 }
 
-const BROWSER_TABS = ['patterns', 'audio', 'library', 'plugins'] as const;
+const BROWSER_TABS = ['patterns', 'audio', 'library', 'plugins', 'grooves'] as const;
 /** A tab as a failure names it: "Browser (Library)" (the tab's label is in capitals). */
 const tabName = (k: typeof BROWSER_TABS[number]) => { const l = t(`d.br.tab.${k}`); return t('d.ui.pn.browserTab', { tab: l[0] + l.slice(1).toLowerCase() }); };
 
@@ -1328,6 +1329,7 @@ export function Browser() {
           <Match when={U.browserTab === 'patterns'}><PanelBoundary name={tabName('patterns')}><PatternsTab /></PanelBoundary></Match>
           <Match when={U.browserTab === 'audio'}><PanelBoundary name={tabName('audio')}><AudioTab /></PanelBoundary></Match>
           <Match when={U.browserTab === 'plugins'}><PanelBoundary name={tabName('plugins')}><PluginsTab /></PanelBoundary></Match>
+          <Match when={U.browserTab === 'grooves'}><PanelBoundary name={tabName('grooves')}><GroovesTab /></PanelBoundary></Match>
         </Switch>
       </div>
       <div class="vsplit" onPointerDown={split} onDblClick={() => setU('pickOpen', false)} title={t('d.br.resize')} />

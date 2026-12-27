@@ -361,6 +361,7 @@ pub fn build_song(dir: &Path) -> Project {
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: Vec::new(),
+            feel: Default::default(),
         });
     }
 
@@ -668,6 +669,7 @@ pub fn build(spec: &Spec, dir: &Path) -> Project {
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: Vec::new(),
+            feel: Default::default(),
         });
         pats.push(id);
     }
@@ -692,6 +694,7 @@ pub fn build(spec: &Spec, dir: &Path) -> Project {
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: Vec::new(),
+            feel: Default::default(),
         });
     }
 

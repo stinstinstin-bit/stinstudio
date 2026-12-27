@@ -129,6 +129,7 @@ fn phrase(project: &Project, a: &SoundAudition, cand: Id) -> (SoundMode, Option<
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
             cc: Vec::new(),
+            feel: Default::default(),
         };
         p.id = 0;
         (SoundMode::Note, fallback, Some(p), NOTE_HOLD_BEATS)
@@ -159,6 +160,11 @@ fn phrase(project: &Project, a: &SoundAudition, cand: Id) -> (SoundMode, Option<
     p.channel_loop_modes.clear();
     if let Some(m) = mode {
         p.channel_loop_modes.insert(cand, m);
+    }
+    let quantize = p.feel.quantize.get(&ch.id).copied();
+    p.feel.quantize.clear();
+    if let Some(q) = quantize {
+        p.feel.quantize.insert(cand, q);
     }
     for n in &mut p.notes {
         n.ch = cand;
@@ -366,6 +372,7 @@ impl Engine {
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
             cc: Vec::new(),
+            feel: Default::default(),
         };
         let mut project = dry_project(project, candidate, id, pattern);
         project.next_id = project.next_id.max(id + 2);
@@ -447,6 +454,7 @@ mod tests {
             channel_rates: Default::default(),
             channel_loop_modes: Default::default(),
             cc: Vec::new(),
+            feel: Default::default(),
         });
         (Engine::new(project, Arc::new(NoPlugins)), ch, pat)
     }

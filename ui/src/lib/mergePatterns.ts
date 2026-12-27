@@ -11,6 +11,7 @@
 import type { Channel, Clip, Id, Note, Op, Pattern, Project } from '../api/types';
 import { TOTAL_BEATS } from '../api/types';
 import { barOf, laneRateOf, loops16Of, DEFAULT_LANE_RATE, MAX_LOOP_NOTES, swingOffset } from './pattern';
+import { placer } from './feel';
 
 export interface MergePlan {
   ops: Op[];
@@ -112,6 +113,7 @@ export function planMergePatternClips(
     if (pt.len <= 0) continue;
     const pass = passNotes(pt, chans);
     if (!pass.length) continue;
+    const place = pt.stinFeel ? placer(project, pt) : null;
     const base = c.start - c.offset, cEnd = c.start + c.len;
     const r0 = Math.floor((c.start - base) / pt.len) - 1, r1 = Math.floor((cEnd - base) / pt.len);
     for (let r = r0; r <= r1 && !tooMany; r++) {
@@ -124,9 +126,19 @@ export function planMergePatternClips(
         // where the new pattern would swing it differently, move it so it still plays where it did: at
         // `step + was`, which the new pattern reaches as `step' + now` (off the grid `now` is 0)
         if (Math.abs(was - now) > 1e-9) step = r6(step + was - now);
-        const len = r6(Math.min(n.len, (cEnd - at) * 4));
+        let len = Math.min(n.len, (cEnd - at) * 4), v = n.v;
+        if (place) {
+          // a groove counts from its own pattern's start and quantize belongs to it: what they do goes
+          // into the merged notes, kept just off an odd step the merged pattern would swing
+          const key = n.p ?? chans.get(n.ch)?.root ?? 60, to = place(n.ch, key, chSwing(n.ch), { step: n.step, len: n.len, vel: n.v ?? 1 });
+          step = Math.max(0, r6((at - start) * 4 + to.step - n.step));
+          if (swingOffset(step, Math.min(1, swing + chSwing(n.ch))) > 0) step = r6(Math.round(step) + 2e-3);
+          len = Math.min(to.len, (cEnd - start) * 4 - step); v = to.vel === 1 ? undefined : to.vel;
+        }
+        len = r6(len);
         if (len <= 0) continue;
         const nn: Note = { ...n, step, len };
+        if (place) { if (v == null) delete nn.v; else nn.v = v; }
         // a muted clip's notes come along silent, unless the whole merge is of muted clips
         if (c.muted && !allMuted) nn.muted = true;
         // the same note of one pattern twice (overlapping clips of that pattern) is kept once, at the longer

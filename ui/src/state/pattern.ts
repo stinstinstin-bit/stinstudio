@@ -21,6 +21,7 @@ import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECH
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { listedPatterns } from '../lib/instrumentTracks';
+import { withQuantize } from '../lib/feel';
 import { barOf, barsText, burnChannelLoop, loopModeOf, cloneNotes, copyPattern, fitAutoLoops, laneFieldsOf, loops16Of, loopStepsOf, notesText, setChannelLoop, setLaneRate, setLoopMode, stepsOf } from '../lib/pattern';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
 import { withLane } from '../lib/ccLanes';
@@ -1005,6 +1006,7 @@ export async function cloneChannel(c: Channel) {
       // the clone keeps the loop and the lane step size too
       const f = laneFieldsOf(rawOf(pt), from, to);
       for (const k of ['channelLoops', 'channelRates', 'channelLoopModes'] as const) if (f[k]) lane = { ...lane, [k]: { ...rawOf(pt)[k], ...lane[k], ...f[k] } };
+      if (f.stinFeel?.quantize) lane = { ...lane, stinFeel: withQuantize(lane.stinFeel ?? rawOf(pt).stinFeel, [to], f.stinFeel.quantize[String(to)]) };
       if (pt.notes.some(n => n.ch === from)) notes = cloneNotes(notes, from, to);
     }
     if (notes !== pt.notes) {

@@ -6,7 +6,7 @@ import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, Harm
 import { filterEnvStep, gateStep } from './mockGateFilter';
 import { MOCK_STORE, mockStoreCatalog } from './mockStore';
 import { askUrl, DISCORD_URL, DOCS_URL, MAX_ASK_URL, REPO_URL, type AskService } from '../lib/askLink';
-import { newClip } from '../lib/clipOps';
+import { newClip, warpedTo } from '../lib/clipOps';
 import { foldTempo } from '../lib/loopFit';
 import { loop16Of } from '../lib/pattern';
 import { modeOf, projectKeyFromNotes } from '../lib/projectKey';
@@ -16,7 +16,7 @@ import { mockSampleInfo, mockSimilar, nameTags } from './mockSamples';
 import { mockDig } from './mockDig';
 import { delayMs, loopGain } from '../lib/delay';
 import { loopPos, loopSpan, type BeatRange } from '../lib/patLoop';
-import { patTakeNotes, type PlayedNote } from '../lib/patTake';
+import { patTakeNotes, takeFeel, type PlayedNote } from '../lib/patTake';
 import { isFull, layerState, vertexCatalog, vertexOf, vertexValue } from '../lib/vertex';
 import type { VertexView } from './types';
 import type { Backend, CompassCmd, EventMap, OsDropEvent, PluginChan, PluginStrip, StyleCmd } from './backend';
@@ -46,6 +46,7 @@ import { satDriveDb } from '../lib/saturator';
 import { notesReach, PUMP_LEN_BEATS, pumpGain } from '../lib/pump';
 import { WarpSim } from './mockWarp';
 import { onsetsFromPeaks } from '../lib/slicer';
+import { defaultGrooveBars, extractGroove, grooveFromPattern } from '../lib/feel';
 import { songEnd } from '../lib/export';
 import { MASTER_TARGETS, THIRDS, toneDb } from '../lib/master';
 import { eqCurve } from '../lib/eq';
@@ -62,7 +63,7 @@ import { comparedPairs, fixFx, keyedFrom } from '../lib/mixAssist';
 import type { Collision } from './telemetry';
 import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
-  AudioToMidiArgs, ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, AudioToMidiResult,
+  AudioToMidiArgs, ExtractGrooveArgs, Groove, ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, AudioToMidiResult,
   PreviewWave,
   AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, ControllerFrame, ControllerInfo, ControllerInput, ControllerModel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
@@ -855,8 +856,8 @@ export class MockBackend implements Backend {
     const pt = this.p.patterns.find(x => x.id === r.id); if (!pt) return null;
     const now = this.patRecBeat(), loops = loops16Of(pt), offset = r.sent;
     const f = (ns: Note[]) => ns.map(n => ({ ch: n.ch, key: n.p ?? 60, vel: n.v ?? 1, step: n.step, len: n.len }));
-    const done = f(patTakeNotes(r.done.slice(offset), r, this.tr.recQuantize, loops));
-    const held = f(patTakeNotes(r.open.map(n => ({ ...n, end: Math.max(n.start, now) })), r, this.tr.recQuantize, loops));
+    const done = f(patTakeNotes(r.done.slice(offset), r, loops));
+    const held = f(patTakeNotes(r.open.map(n => ({ ...n, end: Math.max(n.start, now) })), r, loops));
     r.sent = r.done.length;
     return { pattern: r.id, serial: r.serial, offset, done, held };
   }
@@ -2034,6 +2035,23 @@ export class MockBackend implements Backend {
     // the engine commits this through `apply_with_library_labeled` with the same label
     this.pushUndo(prev, pl.label); this.changed();
     return { patternId, channelId: ch, newChannel: pl.channel == null, clipId: nt > 0 ? clipId : null, track, start, revision: this.revision };
+  }
+  /** The engine's `extract_groove` (engine/feel.rs): the clip's hits, found in the mock's peak envelope, on the song's grid. */
+  async extractGroove(a: ExtractGrooveArgs): Promise<Groove> {
+    const base = a.base ?? 'sixteenth';
+    if ('patternId' in a) return grooveFromPattern(this.p, a.patternId, a.ch ?? null, base, a.bars);
+    const c = [...this.p.clips, ...(this.p.stin?.session?.slots ?? []).map(s => s.clip)].find(x => x.id === a.clipId);
+    if (!c) throw new Error(`no clip with id ${a.clipId}`);
+    if (c.kind !== 'audio') throw new Error('pick an audio clip to take the groove from');
+    const src = this.p.sources.find(s => s.id === c.ref), peaks = await this.sourcePeaks(c.ref), found = onsetsFromPeaks(peaks);
+    const dur = src?.dur ?? 0, spb = this.spb(), sig = compiledSig(this.p.sigPoints);
+    const top = Math.max(1e-6, ...found.map(o => o.strength)), anchor = beatAtBar(sig, barAt(sig, c.start)), bar = beatAtBar(sig, barAt(sig, c.start) + 1) - anchor;
+    const hits = found.flatMap(o => {
+      const at = warpedTo(c, (c.rev ? 1 - o.pos : o.pos) * dur, dur) / spb - c.offset, strength = o.strength / top;
+      return strength >= (a.threshold ?? 0.25) && at > -0.01 && at < c.len ? [{ step: (c.start + at - anchor) * 4, strength }] : [];
+    });
+    const name = (src?.name ?? 'Audio').replace(/\.(wav|mp3|flac|ogg|aiff?|m4a)$/i, '');
+    return extractGroove(hits, base, a.bars ?? defaultGrooveBars(Math.floor(c.len / bar + 1e-6), base, bar * 4), bar * 4, `${name} groove`);
   }
   /** The engine's `audio_to_midi` (app/src/audio_midi_actions.rs) on the mock's synthetic vocal: the clip's notes
    *  (its own edited notes when it has some) through the same conversion (`lib/audioMidi.ts`). */
@@ -4014,10 +4032,10 @@ export class MockBackend implements Backend {
     const pt = this.p.patterns.find(x => x.id === r.id);
     if (pp && r.grow && pt) this.patPlay = { ...pp, ...this.patNow(pt.len), grow: false };
     if (!pt || !played.length) return;
-    const notes = patTakeNotes(played, r, this.tr.recQuantize, loops16Of(pt));
+    const notes = patTakeNotes(played, r, loops16Of(pt));
     if (!notes.length) return;
     const prev = this.p;
-    this.p = applyAll(this.p, [{ op: 'putPattern', pattern: { ...structuredClone(pt), notes: [...pt.notes, ...notes] } }]);
+    this.p = applyAll(this.p, [{ op: 'putPattern', pattern: { ...structuredClone(pt), notes: [...pt.notes, ...notes], stinFeel: takeFeel(pt.stinFeel, this.tr.recQuantize, notes) } }]);
     this.pushUndo(prev, 'Record notes');
     this.changed();
   }

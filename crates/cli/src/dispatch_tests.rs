@@ -210,6 +210,17 @@ fn markers_args_keep_names_and_ids_apart() {
 }
 
 #[test]
+fn grooves_args_reach_the_pool_command() {
+    assert_eq!(sent_for(&["grooves"]), ("grooves".into(), json!({})));
+    let (_, v) = sent_for(&["grooves", "--extract-clip", "12", "--bars", "1", "--base", "eighth", "--pattern", "3", "--timing", "80"]);
+    assert_eq!(v, json!({ "extractClip": 12, "bars": 1, "base": "eighth", "pattern": 3, "timing": 80.0 }));
+    let (_, v) = sent_for(&["grooves", "--pattern", "3", "--groove", "Lazy", "--velocity", "-50"]);
+    assert_eq!(v, json!({ "pattern": 3, "groove": "Lazy", "velocity": -50.0 }));
+    let (_, v) = sent_for(&["grooves", "--remove", "7", "--amount", "120"]);
+    assert_eq!(v, json!({ "remove": 7, "amount": 120.0 }));
+}
+
+#[test]
 fn pattern_edit_sends_new_clear_and_the_step_args() {
     let (c, v) = sent_for(&["pattern", "--new", "--name", "Drop", "--color", "#fff", "--bars", "2", "--swing", "12"]);
     assert_eq!(c, "pattern");

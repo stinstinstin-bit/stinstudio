@@ -20,6 +20,7 @@ import { resonatorError } from './resonator';
 import { chopOf, partOuts } from './chop';
 import { rackError } from './stinRack';
 import { noteFxError, stripFuncDefaults } from './noteFx';
+import { feelError, feelFor, swingOffset, tidyFeel, withQuantize } from './feel';
 
 /** Beats per bar (4/4). */
 export const BAR = 4;
@@ -105,10 +106,10 @@ export function loops16Of(p: Pattern): Record<string, number> {
   for (const k of Object.keys(p.channelLoops ?? {})) { const l = loop16Of(p, Number(k)); if (l > 0) out[k] = l; }
   return out;
 }
-/** A channel's loop and lane step size as pattern fields, for a copy of its notes elsewhere (split, clone, move). */
-export function laneFieldsOf(p: Pattern, from: Id, to: Id = from): Pick<Pattern, 'channelLoops' | 'channelRates' | 'channelLoopModes'> {
-  const l = loopStepsOf(p, from), r = laneRateOf(p, from), m = loopModeOf(p, from);
-  return { ...(l > 0 ? { channelLoops: { [String(to)]: l } } : {}), ...(r !== DEFAULT_LANE_RATE ? { channelRates: { [String(to)]: r } } : {}), ...(m ? { channelLoopModes: { [String(to)]: m } } : {}) };
+/** A channel's loop, lane step size and feel as pattern fields, for a copy of its notes elsewhere (split, clone, move). */
+export function laneFieldsOf(p: Pattern, from: Id, to: Id = from): Pick<Pattern, 'channelLoops' | 'channelRates' | 'channelLoopModes' | 'stinFeel'> {
+  const l = loopStepsOf(p, from), r = laneRateOf(p, from), m = loopModeOf(p, from), feel = feelFor(p.stinFeel, [[from, to]]);
+  return { ...(l > 0 ? { channelLoops: { [String(to)]: l } } : {}), ...(r !== DEFAULT_LANE_RATE ? { channelRates: { [String(to)]: r } } : {}), ...(m ? { channelLoopModes: { [String(to)]: m } } : {}), ...(feel ? { stinFeel: feel } : {}) };
 }
 /** The 16ths a channel's own grid occupies: its loop when looped, else the whole pattern. */
 export const channelStepsOf = (p: Pattern, ch: Id) => { const l = loop16Of(p, ch); return l > 0 ? l : stepsOf(p); };
@@ -266,12 +267,7 @@ export const barOf = (pt: Pick<Pattern, 'bar'>): number => (pt.bar != null && pt
  *  (the piano roll, a PAT readout) passes where the song's map would go. */
 export const barLenMap = (barBeats: number): SigPoint[] => [{ beat: 0, num: Math.max(1, Math.round(barBeats * 4)), den: 16 }];
 
-/** Swing in steps added to a note on an odd 16th (crates/engine/src/model.rs `swing_offset`). */
-export function swingOffset(step: number, swing: number): number {
-  const r = Math.round(step);
-  if (swing <= 0 || Math.abs(step - r) > EPS || ((r % 2) + 2) % 2 !== 1) return 0;
-  return 0.5 * Math.min(1, swing);
-}
+export { swingOffset };
 
 // ---------------------------------------------------------------- engine mirror
 
@@ -291,6 +287,8 @@ export function stripPatternDefaults(pt: Pattern): void {
   if (pt.channelLoops && !Object.keys(pt.channelLoops).length) delete pt.channelLoops;
   if (pt.channelRates && !Object.keys(pt.channelRates).length) delete pt.channelRates;
   if (pt.channelLoopModes && !Object.keys(pt.channelLoopModes).length) delete pt.channelLoopModes;
+  const feel = tidyFeel(pt.stinFeel);
+  if (feel) pt.stinFeel = feel; else delete pt.stinFeel;
 }
 
 /** Project.migrate: derived pattern lengths, the starter kit when the Channel Rack is empty. */
@@ -432,7 +430,15 @@ export function copyPattern(pt: Pattern, notes = pt.notes.map(n => ({ ...n }))):
   if (pt.channelRates) copy.channelRates = { ...pt.channelRates };
   if (pt.channelLoopModes) copy.channelLoopModes = { ...pt.channelLoopModes };
   if (pt.cc) copy.cc = pt.cc.map(l => ({ ...l, points: l.points.map(q => ({ ...q })) }));
+  if (pt.stinFeel) copy.stinFeel = tidyFeel(pt.stinFeel);
   return copy;
+}
+
+/** A removed channel's quantize goes with it. */
+function dropQuantize(pt: Pattern, chans: Iterable<Id>): void {
+  if (!pt.stinFeel?.quantize) return;
+  const feel = withQuantize(pt.stinFeel, chans, null);
+  if (feel) pt.stinFeel = feel; else delete pt.stinFeel;
 }
 
 /** Apply in place. The optimistic store leaves rejection to the engine. */
@@ -456,7 +462,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
         const known = new Set(p.channels?.map(c => c.id));
         const bad = pt.notes.find(n => !known.has(n.ch));
         if (bad) fail(`no channel with id ${bad.ch}`);
-        const e = ccLanesError(pt, ch => known.has(ch));
+        const e = ccLanesError(pt, ch => known.has(ch)) ?? feelError(p, pt.stinFeel);
         if (e) fail(e);
       }
       // controller lanes sorted, clamped and merged as the engine keeps them (ops.rs `tidy_cc`)
@@ -553,6 +559,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
         if (pt.channelLoops) { delete pt.channelLoops[op.id]; if (!Object.keys(pt.channelLoops).length) delete pt.channelLoops; }
         if (pt.channelRates) { delete pt.channelRates[op.id]; if (!Object.keys(pt.channelRates).length) delete pt.channelRates; }
         if (pt.channelLoopModes) { delete pt.channelLoopModes[op.id]; if (!Object.keys(pt.channelLoopModes).length) delete pt.channelLoopModes; }
+        dropQuantize(pt, [op.id]);
       }
       return true;
     }
@@ -587,6 +594,7 @@ export function applyPatternOp(p: Project, op: Op, strict: boolean): boolean {
             for (const id of gone) delete m[String(id)];
             if (!Object.keys(m).length) delete pt[k];
           }
+          dropQuantize(pt, gone);
         }
       }
       return false;

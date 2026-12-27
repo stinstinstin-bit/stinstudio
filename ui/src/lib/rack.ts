@@ -1,6 +1,7 @@
 // Channel Rack window logic: how wide the window wants to be, where a channel moves.
-import type { Channel, Id, Note, Pattern } from '../api/types';
-import { gridW, isRollRow, keyOf, laneUnitOf, loop16Of, stepSpans, swingOffset } from './pattern';
+import type { Channel, Id, Note, Pattern, StinProject } from '../api/types';
+import { gridW, isRollRow, keyOf, laneUnitOf, loop16Of, stepSpans } from './pattern';
+import { placer } from './feel';
 
 /**
  * The widest grid the window grows to on its own, in steps (16 bars). In practice the screen is
@@ -80,15 +81,16 @@ export function rackSampleDrop(offset: number, height: number): 'before' | 'afte
 
 /** Sorted activity intervals, built lazily for visible rows. Prefix ends keep a held
  * note lit through shorter overlapping notes without scanning chords every frame. */
-function activityIndex(notes: Note[], channel: Channel, swing: number, loop: number, unit: number) {
+function activityIndex(notes: Note[], channel: Channel, place: ReturnType<typeof placer>, loop: number, unit: number) {
   const events: { start: number; end: number }[] = [];
   for (const n of notes) {
     if (n.muted || n.slide || n.v === 0 || (loop && n.step >= loop - 1e-4)) continue;
     const key = keyOf(n, channel), f = channel.func;
     if (f && (key < f.keyLo || key > f.keyHi)) continue;
-    const start = n.step + swingOffset(n.step, swing + (f?.swing ?? 0));
+    const { step: start, len, vel } = place(channel.id, key, f?.swing ?? 0, { step: n.step, len: n.len, vel: n.v ?? 1 });
+    if (vel === 0) continue;
     // Give step triggers a short pulse, even for adjacent hits.
-    events.push({ start, end: start + (n.trig ? Math.min(unit * .65, .65) : n.len) });
+    events.push({ start, end: start + (n.trig ? Math.min(unit * .65, .65) : len) });
   }
   events.sort((a, b) => a.start - b.start);
   for (let i = 1; i < events.length; i++) events[i].end = Math.max(events[i].end, events[i - 1].end);
@@ -105,7 +107,8 @@ function activityIndex(notes: Note[], channel: Channel, swing: number, loop: num
 }
 
 /** One snapshot per pattern edit. Scrolling and graph changes reuse the visible rows' widths. */
-export function rackRows(p: Pattern, channels: readonly Channel[]) {
+export function rackRows(p: Pattern, channels: readonly Channel[], stin?: StinProject) {
+  const place = placer({ stin }, p);
   const grouped = new Map<Id, Note[]>();
   for (const n of p.notes) {
     const row = grouped.get(n.ch);
@@ -119,7 +122,7 @@ export function rackRows(p: Pattern, channels: readonly Channel[]) {
     const loop = loop16Of(p, c.id);
     let activity: ReturnType<typeof activityIndex> | undefined;
     const activeAt = (pos: number) => pos >= 0 && notes.length > 0 &&
-      (activity ??= activityIndex(notes, c, p.swing ?? 0, loop, unit))(pos);
+      (activity ??= activityIndex(notes, c, place, loop, unit))(pos);
     return [c.id, { notes, unit, roll, loop, activeAt, spans: () => spans ??= stepSpans(notes, unit) }];
   }));
 }

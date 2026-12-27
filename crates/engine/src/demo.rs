@@ -110,6 +110,7 @@ pub fn routed_project() -> Project {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     });
     p
 }
@@ -195,6 +196,7 @@ pub fn sketch_project() -> Project {
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: Vec::new(),
+            feel: Default::default(),
         },
         Pattern {
             id: 2,
@@ -209,6 +211,7 @@ pub fn sketch_project() -> Project {
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: Vec::new(),
+            feel: Default::default(),
         },
         Pattern {
             id: 3,
@@ -237,6 +240,7 @@ pub fn sketch_project() -> Project {
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: Vec::new(),
+            feel: Default::default(),
         },
     ];
     let clip = |id, track, start, len, pat| Clip {

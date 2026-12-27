@@ -94,6 +94,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     harmonizeSongPreview: a => invoke('harmonize_song_preview', { args: a }),
 
     chordsToPattern: args => invoke('chords_to_pattern', { args }),
+    extractGroove: args => invoke('extract_groove', { args }),
     audioToMidi: args => invoke('audio_to_midi', { args }),
     autoVocalPlan: a => invoke('auto_vocal_plan', { clipId: a.clipId, beatClipId: a.beatClipId ?? null, style: a.style ?? null, bakeRider: a.bakeRider ?? null }),
     bakeRider: a => invoke('bake_rider', { clipId: a.clipId, params: a.params }),

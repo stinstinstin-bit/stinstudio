@@ -24,6 +24,7 @@ import { audibleInserts, forgetInsert } from '../lib/routing';
 import { isDefaultInsertName } from '../lib/mixer';
 import { applyNotebookOp } from '../lib/notebook';
 import { putMarker, removeMarker } from '../lib/markers';
+import { applyGrooveOp } from '../lib/feel';
 import { applyPatternOp, copyPattern, followChanges, type FollowReport } from '../lib/pattern';
 import { applyTuneEdit } from '../lib/pitch';
 import { dropSourcePeaks } from './peaks';
@@ -97,7 +98,7 @@ const bumpProject = (arrangement: boolean, patternData: boolean) => batch(() => 
   if (arrangement) setArrVersion(v => v + 1);
   if (patternData) setPatternDataVersion(v => v + 1);
 });
-const PATTERN_DATA_OPS = new Set<Op['op']>(['putPattern', 'removePattern', 'transformNotes', 'putChannel', 'removeChannel', 'removeSource']);
+const PATTERN_DATA_OPS = new Set<Op['op']>(['putPattern', 'removePattern', 'transformNotes', 'putChannel', 'removeChannel', 'removeSource', 'putGroove', 'removeGroove', 'setGrooveAmount']);
 const MIXER_ONLY = new Set<Op['op']>(['putFx', 'removeFx', 'moveFx', 'putInsert', 'removeInsert', 'moveInsert', 'putNotebook']);
 /** Not mixer edits, but nothing an arrangement canvas draws from the clip list either: the loop
  *  range is read directly by the views that show it (a loop drag must not redraw every clip). */
@@ -616,6 +617,9 @@ function applyInPlace(p: Project, op: OtherOp, raw: Project = p) {
     }
     case 'putSessionSlots': case 'removeSessionSlots': case 'putScene': case 'removeScene': case 'moveScene': case 'setLaunchQuantize':
       try { applySessionOp(p, op); } catch { /* the reply resyncs */ }
+      return;
+    case 'putGroove': case 'removeGroove': case 'setGrooveAmount':
+      try { applyGrooveOp(p, op); } catch { /* the reply resyncs */ }
       return;
     case 'setStyleLink': {
       // the Style macros' knob values show at once while a macro moves

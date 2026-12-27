@@ -14,10 +14,11 @@ import { applyNotebookOp } from './notebook';
 import { putMarker, removeMarker } from './markers';
 import { chopOf, withChop, withoutPartOut } from './chop';
 import { applyPatternOp, copyPattern, barOf, checkChannelLoops, fitAutoLoops, fitLenIn as fitPatternLenIn, followPatternLength, PatternOpError } from './pattern';
-import { applyTransform } from './transforms';
+import { applyTransform, selectedIndices } from './transforms';
 import { applyTuneEdit } from './pitch';
 import { allFx, fxListOf, innerFx } from './fxTree';
 import { drivenError, fxRackError, settleRacks } from './stinRack';
+import { applyGrooveOp, quantizeError, withQuantize } from './feel';
 
 export class OpError extends Error {}
 
@@ -114,7 +115,7 @@ export function tidySession(p: Project): void {
     if (g.quantize === 'bar') delete g.quantize;
     if (!g.scenes && !g.slots && !g.quantize) delete p.stin!.session;
   }
-  if (p.stin && !p.stin.session && !p.stin.keystone && !p.stin.style && !p.stin.clipPatterns?.length) delete p.stin;
+  if (p.stin && !p.stin.session && !p.stin.keystone && !p.stin.style && !p.stin.clipPatterns?.length && !p.stin.grooves?.length && p.stin.grooveAmount == null) delete p.stin;
 }
 
 /** Drops the Session slots `gone` matches (a removed pattern or source). */
@@ -541,11 +542,14 @@ export function applyOp(p: Project, op: Op): void {
         if ((v.phase !== undefined && !Number.isFinite(v.phase)) || (v.fade !== undefined && !Number.isFinite(v.fade))) throw new OpError('lfo phase and fade must be numbers');
       }
       const roots = (p.channels ?? []).map(c => ({ id: c.id, root: c.root ?? 60 }));
+      // quantize never writes timing into the notes: it sets the feel of the channels it reaches
+      const q = v.kind === 'quantize' ? { grid: v.grid ?? 1, amount: v.amount ?? 1 } : null;
+      const qe = q && quantizeError(q); if (qe) throw new OpError(qe);
       const notes = pt.notes.map(n => ({ ...n }));
       // generator bars are bars of the signature where the pattern plays (steps per bar is
       // always a whole number: the den ladder keeps bars on the step grid)
       const spb = Math.max(1, Math.round(barOf(pt) * 4));
-      applyTransform(notes, op.verb, op.seed ?? 0, op.select ?? null, roots, p.key ?? null, p.scale ?? 1, Math.max(spb, Math.round(pt.len * 4)), spb);
+      applyTransform(notes, v.kind === 'quantize' ? { ...v, amount: 0 } : v, op.seed ?? 0, op.select ?? null, roots, p.key ?? null, p.scale ?? 1, Math.max(spb, Math.round(pt.len * 4)), spb);
       for (const n of notes) {
         if (!(isFinite(n.step) && n.step >= 0 && isFinite(n.len) && n.len > 0)) throw new OpError(`pattern ${op.pattern}: a note has an invalid step/len`);
         const vel = n.v ?? 1;
@@ -559,6 +563,11 @@ export function applyOp(p: Project, op: Op): void {
       // Validate before publishing. The optimistic mirror must survive a rejected transform too.
       const next = fitAutoLoops(fitPatternLenIn({ ...pt, notes }, barOf(pt)));
       checkChannelLoops(p, next);
+      if (q) for (const ch of new Set(selectedIndices(pt.notes, op.select ?? null).map(i => pt.notes[i].ch))) {
+        // "also note ends" is the channel's own setting: a new grid leaves it
+        next.stinFeel = withQuantize(next.stinFeel, [ch], q.amount > 0 ? { ...q, ends: next.stinFeel?.quantize?.[String(ch)]?.ends } : null);
+      }
+      if (!next.stinFeel) { delete next.stinFeel; delete pt.stinFeel; }
       const oldLen = pt.len;
       Object.assign(pt, next);
       if (Math.abs(oldLen - pt.len) > 1e-9) followPatternLength(p, op.pattern, oldLen, pt.len);
@@ -622,6 +631,10 @@ export function applyOp(p: Project, op: Op): void {
       return;
     case 'putSessionSlots': case 'removeSessionSlots': case 'putScene': case 'removeScene': case 'moveScene': case 'setLaunchQuantize':
       applySessionOp(p, op);
+      return;
+    case 'putGroove': case 'removeGroove': case 'setGrooveAmount':
+      try { applyGrooveOp(p, op); } catch (e) { throw new OpError((e as Error).message); }
+      tidySession(p);
       return;
     case 'removeAutomation':
       p.automations = (p.automations ?? []).filter(a => a.id !== op.id);

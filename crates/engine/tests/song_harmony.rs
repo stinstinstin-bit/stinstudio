@@ -19,6 +19,7 @@ fn pattern(id: Id, len: f64, notes: Vec<Note>) -> Pattern {
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
         cc: Vec::new(),
+        feel: Default::default(),
     }
 }
 

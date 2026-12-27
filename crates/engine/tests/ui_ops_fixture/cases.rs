@@ -2095,6 +2095,72 @@ pub fn cases() -> Vec<Case> {
         ops
     }));
 
+    // ---- the groove pool and patterns' feel
+    let gp = |shift: f32, vel: f32| wave_engine::feel::GroovePoint { shift, vel };
+    let groove = |id: Id, name: &str| wave_engine::feel::Groove {
+        id,
+        name: name.into(),
+        base: wave_engine::feel::GrooveBase::Sixteenth,
+        points: vec![gp(0.0, 1.0), gp(0.25, 0.5)],
+    };
+    let felt = |quantize: Vec<(Id, wave_engine::feel::Quantize)>, uses: Option<Id>| Op::PutPattern {
+        pattern: Pattern {
+            feel: wave_engine::feel::Feel {
+                groove: uses.map(|groove| wave_engine::feel::GrooveUse { groove, timing: 1.0, velocity: 0.5, random: 0.0 }),
+                quantize: quantize.into_iter().collect(),
+            },
+            ..pat(21, "Hook", 8.0, 8.0, vec![Note::new(30, 1.25, 1.0, None), Note::new(31, 2.0, 1.0, Some(60))])
+        },
+    };
+    let quant = |grid: f32, amount: f32| wave_engine::feel::Quantize { grid, amount, ends: false };
+    c.push(("main", "putGroove adds a groove", vec![Op::PutGroove { groove: groove(500, "Shuffle") }]));
+    c.push((
+        "main",
+        "putGroove replaces a groove by id",
+        vec![Op::PutGroove { groove: groove(500, "Shuffle") }, Op::PutGroove { groove: groove(500, "Late") }],
+    ));
+    c.push((
+        "main",
+        "putGroove refuses a shift past half a step",
+        vec![Op::PutGroove { groove: wave_engine::feel::Groove { points: vec![gp(0.75, 1.0)], ..groove(500, "Far") } }],
+    ));
+    c.push((
+        "main",
+        "putGroove refuses a groove without points",
+        vec![Op::PutGroove { groove: wave_engine::feel::Groove { points: vec![], ..groove(500, "None") } }],
+    ));
+    c.push((
+        "main",
+        "removeGroove clears the feels that use it",
+        vec![Op::PutGroove { groove: groove(500, "Shuffle") }, felt(vec![(30, quant(1.0, 1.0))], Some(500)), Op::RemoveGroove { id: 500 }],
+    ));
+    c.push(("main", "removeGroove refuses a missing groove", vec![Op::RemoveGroove { id: 500 }]));
+    c.push(("main", "setGrooveAmount stores the amount", vec![Op::SetGrooveAmount { amount: 1.25 }]));
+    c.push((
+        "main",
+        "setGrooveAmount back to 100 % writes nothing",
+        vec![Op::SetGrooveAmount { amount: 0.5 }, Op::SetGrooveAmount { amount: 1.0 }],
+    ));
+    c.push(("main", "setGrooveAmount refuses more than 130 %", vec![Op::SetGrooveAmount { amount: 1.5 }]));
+    c.push(("main", "putPattern keeps a channel's quantize", vec![felt(vec![(30, quant(2.0, 0.5))], None)]));
+    c.push(("main", "putPattern refuses a groove that is not in the pool", vec![felt(vec![], Some(500))]));
+    c.push(("main", "putPattern refuses a quantize grid under a 64th", vec![felt(vec![(30, quant(0.125, 1.0))], None)]));
+    c.push(("main", "putPattern refuses quantize on a missing channel", vec![felt(vec![(999, quant(1.0, 1.0))], None)]));
+    c.push(("main", "removeChannel drops its quantize", vec![felt(vec![(30, quant(1.0, 1.0))], None), Op::RemoveChannel { id: 30 }]));
+    let snap = |amount: f32, select| Op::TransformNotes {
+        pattern: 21,
+        verb: TransformVerb::Quantize { grid: 2.0, amount, scale_aware: false },
+        seed: None,
+        select,
+    };
+    c.push(("main", "quantize sets the feel of every channel with notes", vec![felt(vec![], None), snap(0.5, None)]));
+    c.push((
+        "main",
+        "quantize with a selection reaches the selected notes' channels",
+        vec![felt(vec![], None), snap(1.0, Some(TransformSelect::Indices { indices: vec![1] }))],
+    ));
+    c.push(("main", "quantize by nothing takes the quantize off", vec![felt(vec![(30, quant(1.0, 1.0))], None), snap(0.0, None)]));
+
     // ---- the song's Style link (the mixer header's Style macros)
     let link = |value: f32| wave_engine::styles::StyleLink {
         name: "Two-Step Garage 132".into(),

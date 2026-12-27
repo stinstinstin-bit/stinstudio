@@ -350,7 +350,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
             let len = ((end / bar - 1e-6).ceil().max(1.0) * bar).max(bar);
             // the pattern INHERITS the signature where it lands (creation-time) and keeps it
             lanes.truncate(wave_engine::model::CC_LANES_MAX);
-            let pattern = Pattern { id: pattern_id, name: stem.clone(), color: "#7c8cf8".into(), len, min_len: bar, bar, notes, swing: 0.0, channel_loops: std::collections::BTreeMap::new(), channel_rates: std::collections::BTreeMap::new(), channel_loop_modes: std::collections::BTreeMap::new(), cc: lanes };
+            let pattern = Pattern { id: pattern_id, name: stem.clone(), color: "#7c8cf8".into(), len, min_len: bar, bar, notes, swing: 0.0, channel_loops: std::collections::BTreeMap::new(), channel_rates: std::collections::BTreeMap::new(), channel_loop_modes: std::collections::BTreeMap::new(), cc: lanes, feel: Default::default() };
             ops.push(Op::PutPattern { pattern: pattern.clone() });
             // the first track with nothing where the pattern goes (else the chosen or first one)
             let free = |t: u32| !p.clips.iter().any(|c| c.track == t && c.start < beat + len && c.start + c.len > beat);

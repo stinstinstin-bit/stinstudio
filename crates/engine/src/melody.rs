@@ -39,6 +39,7 @@ pub fn collect(p: &Project, clip: &Clip, channel: Id, span: Option<[f64; 2]>) ->
         if pat.len <= 0.0 {
             continue;
         }
+        let placer = crate::feel::Placer::new(p, pat);
         let base = pc.start - pc.offset;
         let end_steps = (pat.len * crate::midi::STEPS_PER_BEAT) as f32;
         // the same repeats the sequencer plays (rt.rs), notes past the pattern end left out
@@ -46,12 +47,13 @@ pub fn collect(p: &Project, clip: &Clip, channel: Id, span: Option<[f64; 2]>) ->
         for k in k0..=k1 {
             // slide notes make no sound of their own: they are not part of the melody
             for n in pat.notes.iter().filter(|n| n.ch == channel && !n.slide && !n.muted && n.step < end_steps - 1e-4) {
-                let step = n.step + crate::model::swing_offset(n.step, pat.swing);
-                let nb = base + k as f64 * pat.len + step as f64 / crate::midi::STEPS_PER_BEAT;
+                let at = crate::feel::Placed { step: f64::from(n.step), len: f64::from(n.len), vel: n.v };
+                let at = placer.place(n.ch, n.p.unwrap_or(root), 0.0, at);
+                let nb = base + k as f64 * pat.len + at.step / crate::midi::STEPS_PER_BEAT;
                 if nb < pc.start || nb >= pc.start + pc.len {
                     continue; // the clip does not play this repeat's note
                 }
-                let ne = (nb + n.len as f64 / crate::midi::STEPS_PER_BEAT).min(pc.start + pc.len);
+                let ne = (nb + at.len / crate::midi::STEPS_PER_BEAT).min(pc.start + pc.len);
                 let (a, b) = (to_src(nb).max(r0), to_src(ne).min(r1));
                 if b - a < 0.01 {
                     continue;

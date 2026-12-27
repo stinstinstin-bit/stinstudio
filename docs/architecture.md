@@ -250,6 +250,23 @@ the kit and its mixer routing in every pattern.
   delayed by `swing × ½` step. 100 % puts the off-beat 16th at 75 % of its 8th (MPC 75 %),
   ~67 % is close to triplet feel; 0 is straight. Even 16ths and off-grid notes never move.
   Swing is applied when the timeline is built (schedule time), never written into the notes.
+* **Feel** (`pattern.stinFeel`, `crates/engine/src/feel.rs`, mirrored by `ui/src/lib/feel.ts`):
+  what a pattern plays with on top of its written notes, also only at timeline build. Order:
+  quantize, then the groove, or (no groove) pattern swing plus channel swing. A groove replaces
+  both swings.
+  * `quantize: {"<channel id>": {grid, amount, ends?}}`: grid in steps (0.25..16), amount 0..1.
+    `transformNotes` with `quantize` sets this for the channels it selects (amount 0 clears it) and
+    leaves the notes alone; so do Ctrl+Q and recording with input quantize.
+  * `groove: {groove, timing, velocity, random}`: a groove of the pool by id; timing and random
+    0..1, velocity -1..1. Random timing comes from the pattern, channel, key and step, so live
+    playback and export agree.
+  * The pool is `project.stin.grooves` (`{id, name, base, points: [{shift?, vel?}]}`, one point per
+    step of `base`, shift -0.5..0.5 steps, vel 0..2), at most 64, and `project.stin.grooveAmount`
+    (0..1.3, left out at 1) scales every groove. Ops: `putGroove{groove}`, `removeGroove{id}` (the
+    patterns using it go back to their swing), `setGrooveAmount{amount}`. The factory list is
+    `crates/engine/src/grooves.json`; using one copies it into the pool.
+  * The command `extract_groove {clipId | patternId, ch?, bars?, base?, name?, threshold?}` returns
+    a groove read from an audio clip's onsets or a pattern's notes and changes nothing.
 * `pattern.channelRates` `{channel id: steps per beat}` — the channel's lane step size in the
   Channel Rack (Studio One's lane resolution): 2 (1/8), 3 (1/8T), 6 (1/16T) or 8 (1/32);
   1/16 is the default and never stored. Notes stay at absolute 16ths, so playback, the Piano

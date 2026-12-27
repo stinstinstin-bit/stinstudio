@@ -300,6 +300,18 @@ pub enum Op {
     SetLaunchQuantize {
         quantize: LaunchQuantize,
     },
+    /// Insert or replace a groove of the project's groove pool (`crate::feel`) by id.
+    PutGroove {
+        groove: crate::feel::Groove,
+    },
+    /// Remove a groove; the patterns that used it swing again.
+    RemoveGroove {
+        id: Id,
+    },
+    /// How much of every groove plays, 0..=1.3 (1 = as designed).
+    SetGrooveAmount {
+        amount: f32,
+    },
     /// The Style the song was last given (`crate::styles`): its name and its macros resolved to
     /// the song's channels, effects and inserts (the mixer header's Style macros); `None`
     /// forgets it. Never touches the audio.
@@ -936,6 +948,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             let mut pt = pattern.clone();
             check_notes(p, &pt)?;
             check_cc_lanes(p, &pt)?;
+            pt.feel.check(p)?;
             // sorted, clamped and merged as a file load keeps them
             pt.tidy_cc(|_| true);
             // a pattern keeps the bar length it was created with: the fit rounds to whole
@@ -1236,6 +1249,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 pt.channel_loops.remove(id);
                 pt.channel_rates.remove(id);
                 pt.channel_loop_modes.remove(id);
+                pt.feel.quantize.remove(id);
             }
             drop_plugin_inst_targets(p, *id);
             d.timeline = true;
@@ -1291,6 +1305,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 pt.channel_loops.retain(|ch, _| !gone.contains(ch));
                 pt.channel_rates.retain(|ch, _| !gone.contains(ch));
                 pt.channel_loop_modes.retain(|ch, _| !gone.contains(ch));
+                pt.feel.quantize.retain(|ch, _| !gone.contains(ch));
             }
             p.clips.retain(|c| !(c.kind == ClipKind::Audio && c.source == *id));
             p.stin.session.slots.retain(|s| !(s.clip.kind == ClipKind::Audio && s.clip.source == *id));
@@ -1538,6 +1553,7 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 )));
             }
             let rng = &mut crate::transform::SplitMix64::new(seed.unwrap_or(0));
+            let mut quantized = None;
             match verb {
                 crate::transform::TransformVerb::Humanize { timing, velocity } => {
                     crate::transform::humanize(&mut target, *timing, *velocity, rng);
@@ -1546,7 +1562,12 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                     crate::transform::lfo(&mut target, *shape, *rate, *depth, *center, *phase, *fade, *lane, seed.unwrap_or(0));
                 }
                 crate::transform::TransformVerb::Quantize { grid, amount, scale_aware } => {
-                    crate::transform::quantize(&mut target, *grid, *amount, if *scale_aware { ks } else { None }, &roots);
+                    // timing is never written into the notes: it becomes the channels' quantize in
+                    // the pattern's feel. The key snap is a pitch edit of the notes themselves
+                    let q = crate::feel::Quantize { grid: *grid, amount: *amount, ends: false };
+                    q.check().map_err(OpError::Invalid)?;
+                    quantized = Some((q, target.iter().map(|n| n.ch).collect::<HashSet<Id>>()));
+                    crate::transform::quantize(&mut target, *grid, 0.0, if *scale_aware { ks } else { None }, &roots);
                 }
                 crate::transform::TransformVerb::EuclidFill { ch, k, n, rotate, vel } => {
                     crate::transform::euclidean_fill(&mut target, *ch, *k, *n, *rotate, *vel, len_steps);
@@ -1648,6 +1669,19 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
             p.patterns[pi].fit_len();
             // and a longer pattern (or rewritten channels) re-validates the loops' bounds
             check_channel_loops(p, &p.patterns[pi])?;
+            if let Some((q, chans)) = quantized {
+                let feel = &mut p.patterns[pi].feel.quantize;
+                for ch in chans {
+                    if q.amount > 0.0 {
+                        // "also note ends" is the channel's own setting: a script that sets the
+                        // grid leaves it
+                        let ends = feel.get(&ch).is_some_and(|x| x.ends);
+                        feel.insert(ch, crate::feel::Quantize { ends, ..q });
+                    } else {
+                        feel.remove(&ch);
+                    }
+                }
+            }
             let new_len = p.patterns[pi].len;
             if (old_len - new_len).abs() > 1e-9 {
                 follow_pattern_length(p, *pid, old_len, new_len);
@@ -1969,6 +2003,36 @@ pub fn apply(p: &mut Project, op: &Op) -> Result<Dirty, OpError> {
                 return Err(OpError::Invalid("a Style macro is not between 0 and 1, or a range is not a number".into()));
             }
             p.stin.style = link.clone();
+        }
+        Op::PutGroove { groove } => {
+            groove.check().map_err(OpError::Invalid)?;
+            let pool = &mut p.stin.grooves;
+            match pool.iter().position(|g| g.id == groove.id) {
+                Some(k) => pool[k] = groove.clone(),
+                None if pool.len() >= crate::feel::GROOVES_MAX => {
+                    return Err(OpError::Invalid(format!("the groove pool has at most {} grooves", crate::feel::GROOVES_MAX)));
+                }
+                None => pool.push(groove.clone()),
+            }
+            bump(p, groove.id);
+            d.timeline = true;
+        }
+        Op::RemoveGroove { id } => {
+            if !p.stin.grooves.iter().any(|g| g.id == *id) {
+                return Err(OpError::Missing { what: "groove", id: *id });
+            }
+            p.stin.grooves.retain(|g| g.id != *id);
+            for pt in p.patterns.iter_mut().filter(|pt| pt.feel.groove.is_some_and(|u| u.groove == *id)) {
+                pt.feel.groove = None;
+            }
+            d.timeline = true;
+        }
+        Op::SetGrooveAmount { amount } => {
+            if !(amount.is_finite() && (0.0..=crate::feel::GROOVE_AMOUNT_MAX).contains(amount)) {
+                return Err(OpError::Invalid("the groove amount is 0..1.3".into()));
+            }
+            p.stin.groove_amount = *amount;
+            d.timeline = true;
         }
         Op::SetLaunchQuantize { quantize } => {
             p.stin.session.quantize = *quantize;
@@ -2582,7 +2646,7 @@ mod transform_tests {
     }
 
     #[test]
-    fn select_range_touches_only_notes_in_range() {
+    fn select_range_reaches_only_the_channels_of_the_notes_in_range() {
         let mut p = project_with_notes();
         crate::ops::apply_all(
             &mut p,
@@ -2594,10 +2658,10 @@ mod transform_tests {
             }],
         )
         .unwrap();
-        let notes = &p.patterns[0].notes;
-        assert_eq!(notes[0].step, 0.0); // outside the range: untouched
-        assert_eq!(notes[1].step, 4.0); // 4.3 snapped into the range
-        assert_eq!(notes[2].step, 8.0); // range end is exclusive
+        // quantize is a setting of the channel in the pattern: the notes stay as written
+        assert_eq!(p.patterns[0].notes, project_with_notes().patterns[0].notes);
+        let q = crate::feel::Quantize { grid: 1.0, amount: 1.0, ends: false };
+        assert_eq!(p.patterns[0].feel.quantize, [(1001, q)].into());
     }
 
     #[test]

@@ -13,7 +13,7 @@ import { CHORD_NOTES_MAX, CHORD_PRESETS, CHORD_SEMI_MAX, chordFx, chordFxDefault
 import { SCALES } from '../lib/pattern';
 import { NOTE_NAMES, noteName } from '../lib/pitch';
 import { commit, Gesture, wheelEdit } from '../state/edit';
-import { chanOp } from '../state/pattern';
+import { chanOp, curPat } from '../state/pattern';
 import { keyName, songKey } from '../state/songKey';
 import { say } from '../state/ui';
 import { track } from '../ui/drag';
@@ -230,6 +230,7 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
             <SwingPic swing={() => f().swing} />
             {knob({ key: 'swing', label: 'b.fn.amount', title: 'b.fn.swingTip', color: 'var(--amber)', position: () => f().swing, text: () => Math.round(f().swing * 100) + ' %',
               patch: v => ({ swing: Math.round(clamp(v, 0, 1) * 100) / 100 }), def: 0 })}
+            <Show when={curPat()?.stinFeel?.groove}><span class="fnhint">{t('b.gv.swingOff')}</span></Show>
           </div>
         </div>
       </div>

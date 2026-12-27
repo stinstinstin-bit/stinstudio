@@ -232,6 +232,7 @@ pub fn groove_pattern(v: &PulseState, ch: Id, id: Id, var: usize, bars: u32) -> 
         channel_rates: BTreeMap::new(),
         channel_loop_modes: BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     })
 }
 
@@ -271,6 +272,7 @@ pub fn take_pattern(v: &PulseState, ch: Id, id: Id, hits: &[super::pulse::RecHit
         channel_rates: BTreeMap::new(),
         channel_loop_modes: BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     })
 }
 

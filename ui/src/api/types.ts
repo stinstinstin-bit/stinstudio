@@ -581,7 +581,21 @@ export interface Pattern { id: Id; name: string; color: string; len: number; min
   /** The pattern's own bar length in beats: the signature where it was created (4/4 default). Kept stable afterwards (engine `Pattern::bar`). */
   bar?: number
   /** Controller lanes (engine `Pattern::cc`): recorded or drawn CC moves, one lane per channel and CC; never change the length. */
-  cc?: CcLane[] }
+  cc?: CcLane[]
+  /** Groove and non-destructive quantize (engine `Pattern::feel`, lib/feel.ts): applied while playing, the notes stay as written. */
+  stinFeel?: Feel }
+
+/** A pattern's feel. `quantize` by channel id. */
+export interface Feel { groove?: GrooveUse; quantize?: Record<string, Quantize> }
+/** How a pattern uses a groove: `timing` 0..1 (absent = 1), `velocity` -1..1 (0), `random` 0..1 (0). */
+export interface GrooveUse { groove: Id; timing?: number; velocity?: number; random?: number }
+/** Non-destructive quantize of a channel in a pattern: `grid` in 16th steps (0.25..16), `amount` 0..1, `ends`: note ends too. */
+export interface Quantize { grid: number; amount: number; ends?: boolean }
+/** A timing and velocity template (engine `feel::Groove`): one point per grid step of its cycle, 1..64. */
+export interface Groove { id: Id; name: string; base: GrooveBase; points: GroovePoint[] }
+export type GrooveBase = 'sixteenth' | 'eighth' | 'sixteenthTriplet' | 'eighthTriplet';
+/** `shift` -0.5..0.5 of a grid step (absent = 0), `vel` 0..2 times the velocity (absent = 1). */
+export interface GroovePoint { shift?: number; vel?: number }
 
 /** One channel's moves of one MIDI controller in a pattern (engine `CcLane`): `points` in beats from the pattern start
  *  (sorted), values 0..1 (the CC value / 127), each segment shaped like an automation segment. `cc` 0..119, not 64. */
@@ -875,6 +889,9 @@ export interface AudioToMidiResult {
   /** After a convert: the new pattern, its channel (new or the one picked), its Playlist clip. */
   patternId?: Id; channelId?: Id; newChannel?: boolean; patternClipId?: Id | null; track?: number; revision?: number;
 }
+/** `extract_groove`: the groove of an audio clip's hits or of a pattern's notes (of channel `ch` alone, when given).
+ *  Changes nothing; the answer has id 0 until `putGroove` adds it. */
+export type ExtractGrooveArgs = ({ clipId: Id } | { patternId: Id; ch?: Id }) & { base?: GrooveBase; bars?: number; threshold?: number };
 /** A curated downloadable voicebank (the Library's voicebank section): its licence shows before the download starts. */
 export interface VoiceBankDownload {
   name: string; bytes: number;
@@ -1107,6 +1124,8 @@ export interface StinProject {
   format?: number; session?: SessionGrid; keystone?: Record<string, KeystoneState>; style?: StyleLink;
   /** Patterns that are an instrument track's clip notes (sorted ids): the pattern lists leave them out. */
   clipPatterns?: Id[];
+  /** The groove pool, and how much of every groove plays: 0..1.3 (absent = 1). */
+  grooves?: Groove[]; grooveAmount?: number;
 }
 /** The Style the song was last given (engine `styles::StyleLink`): its name and its macros,
  *  each target resolved to a channel row, an effect row or an insert (the mixer header's knobs). */
@@ -1223,6 +1242,10 @@ export type Op =
   | { op: 'removeScene'; id: Id }
   | { op: 'moveScene'; id: Id; to: number }
   | { op: 'setLaunchQuantize'; quantize: LaunchQuantize }
+  /** The groove pool: insert or replace by id; removing one takes it off its patterns. */
+  | { op: 'putGroove'; groove: Groove }
+  | { op: 'removeGroove'; id: Id }
+  | { op: 'setGrooveAmount'; amount: number }
   /** The song's Style link (its macros); null forgets it. Never touches the audio. */
   | { op: 'setStyleLink'; link?: StyleLink | null }
   | { op: 'putAutomation'; automation: Automation }

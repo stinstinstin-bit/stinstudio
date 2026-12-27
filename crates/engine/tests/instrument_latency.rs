@@ -108,6 +108,7 @@ fn song(channels: Vec<Channel>, play: &[Id]) -> Project {
     p.channels = channels;
     p.next_id = 9000;
     p.patterns = vec![Pattern {
+        feel: Default::default(),
         id: 8000,
         name: "P".into(),
         color: "#4f8ef7".into(),

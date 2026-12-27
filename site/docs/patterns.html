@@ -79,6 +79,7 @@
       <nav class="contents" aria-label="On this page">
         <a href="#patterns">Program a beat</a>
         <a href="#rack-variation">Loop one row</a>
+        <a href="#grooves">Play with a groove</a>
         <a href="#step-graph">Shape single steps</a>
         <a href="#piano-roll">Draw notes</a>
         <a href="#clips">Use patterns in a song</a>
@@ -132,7 +133,7 @@
             <li><strong>Fill a row:</strong> right-click the channel name and choose <strong>2</strong>, <strong>4</strong> or <strong>8</strong> under <strong>Fill every … steps</strong>. Click the pencil next to the name in the same menu to rename the channel.</li>
             <li><strong>Hear one sound:</strong> <kbd>Ctrl</kbd>-click the channel's name.</li>
             <li><strong>Turn channels off and on:</strong> click the light to toggle the channel. Green means on and dim red means manually muted. Right-click, middle-click or <kbd>Ctrl</kbd>-click the light to <dfn>solo</dfn> the channel. Its light turns amber with a ring, and channels silenced by the solo turn grey. Click another dark light to add that channel. Right-click the last soloed channel to release solo. Your other manual mutes stay in place.</li>
-            <li><strong>Add groove:</strong> drag <strong>SWING</strong> in the Rack's title bar. <dfn>Swing</dfn> delays every second sixteenth, so straight hats start to bounce.</li>
+            <li><strong>Add groove:</strong> drag <strong>SWING</strong> in the Rack's title bar. <dfn>Swing</dfn> delays every second sixteenth, so straight hats start to bounce. For a real drummer's or drum machine's timing, pick a <a href="#grooves">groove</a> next to it.</li>
           </ul>
 
           <p>The line at the bottom of the Rack counts channels, notes and bars and repeats the basic clicks. To hide it (and the Piano roll's), turn off <strong>File → Settings… → Hints</strong>.</p>
@@ -168,6 +169,21 @@
             <li><strong>Steps keep their numbers:</strong> switching step size keeps the pattern you drew and changes its speed. Step 3 stays step 3, so a 1/16 figure becomes a 1/16T figure. If a slower step makes the row longer than the pattern, the pattern grows to fit.</li>
             <li><strong>The loop counts the row's own steps:</strong> 3 steps of 1/8T is three eighth triplets. The graph editor, <strong>Fill every … steps</strong> and the step shift (<kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>←</kbd> / <kbd>→</kbd>) work in the row's steps too.</li>
             <li><strong>Limit:</strong> one step size per row and pattern. Odd tuplets such as 5:4 are not offered; write them in the Piano roll.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 id="grooves">Play a pattern with a groove</h2>
+          <p>A <dfn>groove</dfn> is the timing and the accents of a performance: which steps come a little early or late, and which are louder. A pattern plays with one groove. Your notes stay as written, so you can change it or take it off at any time.</p>
+          <ol>
+            <li>Click <strong>Groove</strong> next to <strong>SWING</strong> in the Rack's title bar.</li>
+            <li>Choose <strong>Factory grooves</strong> and pick one, for example <em>MPC 16 swing 58%</em>.<span class="result">The pattern plays with it at once, and the project keeps the groove for your other patterns. The groove now sets the swing, so <strong>SWING</strong> is greyed out.</span></li>
+            <li>To use the feel of a recording, select an audio clip on the Playlist and choose <strong>Take from the selected audio clip</strong>, then the grid its hits follow (1/16 suits most drum loops). You can also right-click an audio clip and choose <strong>Extract groove</strong>, or take the groove from a pattern you played yourself.</li>
+          </ol>
+          <p>The <strong>GROOVES</strong> tab of the Browser lists the project's grooves. Click one and the current pattern plays with it; right-click to rename or remove it. The fields above the list set how much you hear:</p>
+          <ul>
+            <li><strong>Timing</strong>, <strong>Velocity</strong> and <strong>Random</strong> belong to the current pattern. Velocity starts at 0, so raise it to hear the groove's accents. Random adds small timing differences that are the same on every play.</li>
+            <li><strong>Amount</strong> covers every groove in the song: 0% plays straight, 100% as made, and it goes up to 130%.</li>
           </ul>
         </section>
 
@@ -210,7 +226,7 @@
             <li>Each note keeps its channel, pitch, length, velocity, pan, fine pitch, slide and lyric, at the time it played on the Playlist. A note that two overlapping clips of the same pattern both play is kept once; the same note from two different patterns is a layer and stays twice.</li>
             <li>Only what you heard: notes a clip hid by being trimmed (its start trimmed, or its end before the pattern's end) are left out, and notes are cut at the clip's end. A clip longer than its pattern repeats the pattern, and the merge writes out every repeat.</li>
             <li>Channel loops become the notes they played, since the merged pattern no longer starts where each loop did. A lane's step size (1/8, 1/16T…) is kept when every merged pattern uses the same one for that channel.</li>
-            <li>When all merged patterns have the same swing, the new pattern gets it. With different swings, each note is moved to where its swing played it.</li>
+            <li>When all merged patterns have the same swing, the new pattern gets it. With different swings, or when a pattern has a groove or is quantized, each note is moved to where it played.</li>
             <li>The notes of a muted clip come along muted, so the result sounds the same. If every selected clip is muted, the merged clip is muted instead.</li>
           </ul>
           <p>Good to know:</p>
@@ -286,12 +302,13 @@
               <tr><td>Rotate notes one grid step within their own bars, wrapping at either edge</td><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>←</kbd> or <kbd>→</kbd> (use <kbd>Cmd</kbd> on macOS). Select notes first, or rotate the whole current channel.</td></tr>
               <tr><td>Center the Piano roll on the playhead once</td><td><kbd>Shift</kbd> + <kbd>0</kbd> (top number row). When stopped, this centers the start marker.</td></tr>
               <tr><td>Repeat the selection immediately after its last note</td><td><kbd>Ctrl</kbd> + <kbd>B</kbd> (<kbd>Cmd</kbd> + <kbd>B</kbd> on macOS). The copies stay selected for the next repeat.</td></tr>
-              <tr><td>Pull note starts onto the grid</td><td><kbd>Ctrl</kbd> + <kbd>Q</kbd> (<dfn>quantize</dfn>)</td></tr>
+              <tr><td>Play the channel on the grid, notes stay as written</td><td><kbd>Ctrl</kbd> + <kbd>Q</kbd> (<dfn>quantize</dfn>)</td></tr>
               <tr><td>Make a note softer or louder</td><td>Drag its bar in the <strong>Vel</strong> lane under the notes</td></tr>
               <tr><td>Make the selected notes take more or less time</td><td>Drag the <strong>stretch handle</strong>: the double arrow that appears right of the selected notes (see <a href="#stretch-notes">below</a>)</td></tr>
             </tbody>
           </table>
-          <div class="note"><p>With nothing selected, <kbd>Ctrl</kbd> + <kbd>B</kbd>, <kbd>Ctrl</kbd> + <kbd>Q</kbd> and the arrow-key moves act on every note of the channel in this pattern. If quantize moved too much, undo, select only the notes to fix and try again.</p></div>
+          <div class="note"><p>With nothing selected, <kbd>Ctrl</kbd> + <kbd>B</kbd>, <kbd>Ctrl</kbd> + <kbd>Q</kbd> and the arrow-key moves act on every note of the channel in this pattern. Quantize always covers the whole channel.</p></div>
+          <p><strong>Quantize</strong> is a setting, not an edit: the notes play on the grid and stay drawn where you played them. Click the <strong>Quantize</strong> button beside Snap to change the grid, choose how far notes move to it (<strong>Amount</strong>), quantize <strong>note ends too</strong>, or turn it off to hear the original timing again.</p>
           <p>To edit a later bar while a pattern loops, scroll or zoom horizontally to that bar during playback. The Piano roll stays there across repeats. Restart playback or switch Follow off and on to follow the playhead again. In both the Piano roll and Playlist, hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on macOS) and scroll the wheel down to zoom out around the pointer.</p>
           <h3 id="note-lane">Set each note's velocity, pan and fine pitch</h3>
           <p>The lane under the notes shows one bar per note. The switch at its left picks what the bars set: <strong>Vel</strong> (how hard the note is played), <strong>Pan</strong> (the note's own place between left and right, added to the channel's pan) or <strong>Fine</strong> (the note's tuning, up to an octave sharper or flatter; the middle line is in tune).</p>

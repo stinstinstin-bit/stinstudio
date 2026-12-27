@@ -407,6 +407,7 @@ pub fn put_pattern_under_clip(e: &Engine, plan: &PatternPlan, if_revision: Optio
                     channel_rates: std::collections::BTreeMap::new(),
                     channel_loop_modes: std::collections::BTreeMap::new(),
                     cc: Vec::new(),
+                    feel: Default::default(),
                 },
             });
             let ntracks = p.tracks.len() as u32;

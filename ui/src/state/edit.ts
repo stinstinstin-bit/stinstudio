@@ -231,6 +231,7 @@ function opKey(op: Op): string {
     case 'putAutomation': return 'a' + op.automation.id;
     case 'putComp': return 'c' + op.comp.id;
     case 'putNotebook': return 'nb';
+    case 'putGroove': return 'gv' + op.groove.id;
     case 'putMarker': return 'mk' + op.marker.id;
     case 'editTune': return 'et' + op.clip;
     case 'putSessionSlots': return 'ss' + op.slots.map(s => s.clip.id).join(',');

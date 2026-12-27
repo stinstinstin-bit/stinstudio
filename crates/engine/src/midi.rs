@@ -533,19 +533,6 @@ type Pass = Vec<(f64, f32)>;
 /// How far back (beats) a controller move must land to start a new pass of a loop recording.
 pub const CC_PASS_BACK: f64 = 0.25;
 
-/// Input quantize (FL: notes recorded with the snap on Step / Beat): each note's start moves
-/// to the nearest multiple of `grid` beats, its length kept. `grid` ≤ 0 leaves them as played.
-pub fn quantize(notes: &mut [RecNote], grid: f64) {
-    if grid <= 0.0 || !grid.is_finite() {
-        return;
-    }
-    for n in notes {
-        let s = (n.start / grid).round() * grid;
-        n.end += s - n.start;
-        n.start = s;
-    }
-}
-
 /// A recorded take laid out as a pattern clip.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RecordedClip {
@@ -650,18 +637,11 @@ fn pattern_note(n: &RecNote, ch: Id, at: f64, len: f64) -> Note {
 mod tests {
     use super::*;
     #[test]
-    fn input_quantize_moves_starts_to_the_grid_and_keeps_lengths() {
-        let mut n = vec![
+    fn a_take_keeps_the_channel_each_note_was_played_on() {
+        let n = vec![
             RecNote { key: 60, vel: 100, start: 1.1, end: 1.6, ch: None, mch: 0 },
             RecNote { key: 62, vel: 100, start: 2.13, end: 2.2, ch: Some(9), mch: 0 },
         ];
-        quantize(&mut n, 0.25);
-        assert!((n[0].start - 1.0).abs() < 1e-9 && (n[0].end - 1.5).abs() < 1e-9);
-        assert!((n[1].start - 2.25).abs() < 1e-9 && (n[1].end - 2.32).abs() < 1e-9);
-        // off: as played
-        let mut m = vec![RecNote { key: 60, vel: 100, start: 1.1, end: 1.6, ch: None, mch: 0 }];
-        quantize(&mut m, 0.0);
-        assert_eq!(m[0].start, 1.1);
         // a note on another channel keeps it in the pattern
         let laid = layout(&n, 5, &crate::model::SigMap::constant()).unwrap();
         assert_eq!((laid.notes[0].ch, laid.notes[1].ch), (5, 9));

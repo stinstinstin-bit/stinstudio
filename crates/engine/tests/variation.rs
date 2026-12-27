@@ -179,6 +179,7 @@ fn a_pattern_range_is_replaced_by_audio_and_the_pattern_keeps_playing_around_it(
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
         cc: Vec::new(),
+        feel: Default::default(),
     }];
     let mut pc = audio_clip(1, 1, 0.0, 8.0);
     pc.kind = ClipKind::Pat;
@@ -350,6 +351,7 @@ fn a_pattern_edited_since_generating_refuses_the_replace() {
         channel_rates: Default::default(),
         channel_loop_modes: Default::default(),
         cc: Vec::new(),
+        feel: Default::default(),
     }];
     p.clips = vec![Clip { kind: ClipKind::Pat, ..audio_clip(1, 1, 0.0, 8.0) }];
     let e = Engine::new(p, Arc::new(NoPlugins));

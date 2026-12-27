@@ -367,6 +367,7 @@ fn slide_notes_are_left_out_of_a_midi_file() {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     let mut out = vec![];
     super::clip_notes(&wave_engine::Clip { len: 4.0, ..super::placeholder_clip(1) }, &pat, &mut out);

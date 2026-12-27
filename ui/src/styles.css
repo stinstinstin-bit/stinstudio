@@ -109,6 +109,11 @@ a { color: var(--blue); }
 .pitem.on { background: color-mix(in srgb, var(--c) 38%, var(--bg3)); color: var(--fg-hi); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); }
 .pitem .prow { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pitem .pprev { display: block; width: 100%; height: 18px; contain: strict; }
+.gvfields { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; }
+.gvitem { cursor: pointer; }
+.gvshape { display: block; width: 100%; height: 22px; }
+.gvshape .grid { fill: var(--line2); }
+.gvshape .hit { fill: var(--amber); }
 .pitem .nm { flex: 1; font: 500 12px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pitem .meta { font: 500 10px var(--mono); color: var(--fg4); }
 .sitem { display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; cursor: grab; color: var(--fg2); }

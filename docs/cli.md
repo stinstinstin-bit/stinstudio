@@ -392,6 +392,25 @@ page (one undo step):
 synkopa apply --json '[{"op":"putNotebook","notebook":{"pages":[{"id":3000,"name":"Refren","startBar":17,"text":"[Refren]\nto jest nasz czas\nnasza noc"}]}}]'
 ```
 
+## Grooves
+
+A groove is the timing and accents a pattern plays with. The project keeps a pool of them; the notes
+stay as written, and a groove replaces the pattern's and the channels' swing.
+
+```bash
+synkopa grooves                                                  # the pool, who uses what, the factory list
+synkopa grooves --factory mpc58 --pattern 2                      # copy a factory groove in and use it
+synkopa grooves --extract-clip 412 --base sixteenth --name Break  # from an audio clip's hits
+synkopa grooves --extract-pattern 3 --ch 30                       # from a pattern's notes
+synkopa grooves --pattern 2 --timing 80 --velocity 50 --random 10 # how much of it the pattern takes
+synkopa grooves --pattern 2 --groove none                         # back to swing
+synkopa grooves --amount 120                                      # every groove in the song, 0..130 %
+synkopa grooves --remove Break
+```
+
+`notes quantize` works the same way: it sets the quantize of the channels it selects and leaves the
+notes as written; `--amount 0` takes it off.
+
 ## Markers (song sections)
 
 Named points on the Playlist timeline (FL Studio's time markers): labels only, they never change

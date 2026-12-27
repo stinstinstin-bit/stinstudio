@@ -7,6 +7,7 @@ import type { JSX } from '@solidjs/web';
 import { SESSION_TRACKS_MAX, type Id, type LaunchQuantize, type Scene } from '../api/types';
 import { t } from '../lib/i18n';
 import * as SV from '../state/session';
+import { extractMenu } from '../state/grooves';
 import { openMenu, openRename, setU, U } from '../state/ui';
 import { dropSlotClipAt } from './Playlist';
 import { S, srcOf } from '../state/store';
@@ -42,9 +43,11 @@ function sceneMenu(e: MouseEvent, sc: Scene, i: number) {
 function slotMenu(e: MouseEvent, clipId: Id, name: string) {
   e.preventDefault();
   SV.setPicked(clipId);
+  const clip = S.project.stin?.session?.slots?.find(s => s.clip.id === clipId)?.clip;
   openMenu(e.clientX, e.clientY, [
     { t: 'title', label: name },
     { t: 'item', label: t('d.ses.bounce'), title: t('d.ses.bounceTip'), act: () => void SV.bounceSlot(clipId) },
+    ...(clip?.kind === 'audio' && !(clip.ref in S.missing) ? [extractMenu(t('b.gv.extract'), () => ({ clipId }))] : []),
     { t: 'sep' },
     { t: 'item', label: t('d.ses.removeSlot'), kbd: 'Del', danger: true, act: () => SV.removeSlot(clipId) },
   ]);

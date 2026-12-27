@@ -240,6 +240,7 @@ fn slicer_demo(out: &Path) {
         channel_rates: std::collections::BTreeMap::new(),
         channel_loop_modes: std::collections::BTreeMap::new(),
         cc: Vec::new(),
+        feel: Default::default(),
     };
     let mut clip = e2.project().clips.first().cloned();
     let _ = clip.take();

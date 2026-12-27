@@ -24,6 +24,7 @@ use crate::synth::MetronomeSound;
 mod analysis;
 mod autosample;
 mod chop_memory;
+mod feel;
 mod suite_actions;
 pub use autosample::{AutoSample, AUTOSAMPLE_SR};
 pub use chop_memory::ChopMemory;
@@ -158,8 +159,8 @@ pub struct TransportDto {
     pub rec_audio: bool,
     /// The recording filter: notes played on a MIDI keyboard become a pattern.
     pub rec_notes: bool,
-    /// Input quantize of recorded notes: their starts move to multiples of this many beats
-    /// (lengths kept); 0 = as played.
+    /// Input quantize of recorded notes: they land as played, and their channel gets this grid
+    /// (in beats) as its quantize in the pattern's feel; 0 = none.
     pub rec_quantize: f64,
     /// The recording filter: control tweaks during playback are captured into automation
     /// envelopes. The UI's capture reads this; the MIDI-controller capture to come reads it

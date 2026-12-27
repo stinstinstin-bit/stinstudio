@@ -173,6 +173,18 @@ PATTERNS & CHANNELS  (steps: x = on, 1-9 = velocity 10-90 %, . = off; spaces and
                                            loop the pattern on its own (stops the song), from
                                            beat B, only beats A..B of it
 
+GROOVES  (the groove pool: timing and velocity templates a pattern plays with; the notes stay as written)
+  grooves                                  the pool, which patterns use each groove, the global amount, the factory grooves
+  grooves --factory ID                     add a factory groove (mpc54 .. mpc75, shuffle8, push, lazyHats)
+  grooves --extract-clip ID | --extract-pattern ID [--ch C]  [--bars N] [--base sixteenth|eighth|sixteenthTriplet|eighthTriplet]
+                                           add the groove of an audio clip's hits or of a pattern's notes ([--name TEXT];
+                                           --threshold 0..1: the weakest hit that counts, default 0.25)
+  grooves --pattern N [--groove ID|NAME|none] [--timing 0..100] [--velocity -100..100] [--random 0..100]
+                                           the pattern plays with this groove (or the one the same command added);
+                                           it replaces the pattern's swing
+  grooves --amount 0..130                  how much of every groove plays
+  grooves --remove ID|NAME                 take a groove out of the pool
+
 TAKES & COMPING  (times in timeline beats; add --clip ID when a track has several comps)
   takes --track N                          takes, comp regions and crossfades of the track
   comp --track N --set '[{"take":ID,"from":B,"to":B,"xfadeMs":20},...]'   replace the comp
@@ -327,7 +339,8 @@ PLUGINS  (VST3 everywhere, LV2 on Linux)
 
 NOTES  (deterministic transforms and generators for a pattern's notes)
   notes humanize --pattern ID [--timing 0..1 --velocity 0..1]
-  notes quantize --pattern ID [--grid 1|2|4 --amount 0..1 --scale]
+  notes quantize --pattern ID [--grid 1|2|4 --amount 0..1 --scale]    the channels play on the grid, the notes stay as written;
+                                                                      --amount 0 takes it off
   notes euclid --pattern ID --ch CH --k K --n N [--rotate INT --vel 0..1]
   notes strum --pattern ID [--width STEPS --ramp VEL --move-ends]   delayed notes get shorter (ends stay); --move-ends keeps lengths
   notes drums --pattern ID --bars N --seed S --voice "CH:K:N[:ROT[:VEL]]" (repeatable)
@@ -1342,6 +1355,32 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
                     "channel": a.num("channel").map_err(u)?.map(|v| v as u64),
                 }),
             )
+        }
+        "grooves" => {
+            let mut args = json!({});
+            for (k, to) in
+                [("extract-clip", "extractClip"), ("extract-pattern", "extractPattern"), ("bars", "bars"), ("pattern", "pattern")]
+            {
+                if let Some(v) = a.num(k).map_err(u)? {
+                    args[to] = json!(v as u64);
+                }
+            }
+            for k in ["threshold", "amount", "timing", "velocity", "random"] {
+                if let Some(v) = a.num(k).map_err(u)? {
+                    args[k] = json!(v);
+                }
+            }
+            for k in ["base", "name", "factory"] {
+                if let Some(v) = a.get(k) {
+                    args[k] = json!(v);
+                }
+            }
+            for k in ["ch", "remove", "groove"] {
+                if let Some(v) = a.get(k) {
+                    args[k] = id_or_name(v);
+                }
+            }
+            send(cx, a, "grooves", args)
         }
         "variation" => {
             let clip = a.need("clip").map_err(u)?.parse::<u64>().map_err(|_| u("--clip requires a whole number".into()))?;

@@ -215,6 +215,8 @@ pub const ALL_COMMANDS: &[&str] = &[
     "chords_audition",
     "preview_stop",
     "audio_to_midi",
+    "extract_groove",
+    "grooves",
     "auto_vocal_plan",
     "auto_vocal",
     "master_listen",
@@ -2486,7 +2488,11 @@ pub fn schema() -> Value {
             "putNotebook": {"notebook": {"pages": [{"id": 0, "name": "Zwrotka 1", "startBar": 1, "text": "[Zwrotka]\nfirst bar\n\nthird bar"}]}},
             "putMarker": {"marker": {"id": 0, "at": 32, "name": "Hook", "color": "#4f8ef7"}},
             "removeMarker": {"id": 0},
+            "putGroove": {"groove": {"id": 0, "name": "Shuffle", "base": "sixteenth|eighth|sixteenthTriplet|eighthTriplet", "points": [{"shift": 0, "vel": 1}, {"shift": 0.25, "vel": 0.8}]}},
+            "removeGroove": {"id": 0},
+            "setGrooveAmount": {"amount": 1},
         },
+        "grooves": "the groove pool: timing and velocity templates applied while playing, never written into the notes. A point per grid step of the cycle (1..64): `shift` -0.5..0.5 of a grid step, `vel` 0..2 times the velocity. A pattern uses at most one, in putPattern: `stinFeel`: {groove: {groove: id, timing 0..1, velocity -1..1, random 0..1}, quantize: {channel id: {grid (16th steps, 0.25..16), amount 0..1, ends: also move note ends}}}; a groove replaces the pattern's and channels' swing. setGrooveAmount scales every groove, 0..1.3. Easier: `stinstudio grooves --factory mpc62 --pattern 1`, `stinstudio grooves --extract-clip 412`",
         "markers": "Playlist time markers (labels only, never played): `at` in beats on the song timeline (0..16384), name up to 80 characters, `color` optional (`#rrggbb`), at most 256; kept sorted by `at`. putMarker adds, moves, renames or recolours (by id), removeMarker deletes. A marker's section runs to the next marker (the last one: to the song end). Easier: `stinstudio markers --add Hook --bar 9`, `stinstudio markers --loop Hook`",
         "notebook": "lyrics notebook (text only, never played): pages in tab order; each line of `text` is one bar counted from `startBar` (1-based, a bar is the signature's length at that bar), an empty line is a bar of rest, a line wrapped in [brackets] is a header and takes no bar. putNotebook replaces all pages; the full text is in `stinstudio context --full`",
         "comps": "take lanes: a clip of kind `comp` plays comp `ref`; takes/regions are in comp beats (comp beat = clip.offset + timeline beat − clip.start); regions sorted, non-overlapping, gaps are silent; xfade in seconds (equal-power crossfade centred on each region start, default 0.01). Easier: `stinstudio takes --track N`, `stinstudio comp --track N --set '[{\"take\":ID,\"from\":B,\"to\":B}]'` (timeline beats)",
@@ -3337,6 +3343,7 @@ pub fn pattern(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> 
             channel_rates: std::collections::BTreeMap::new(),
             channel_loop_modes: std::collections::BTreeMap::new(),
             cc: Vec::new(),
+            feel: Default::default(),
         }
     } else {
         let id = match arg(a, "id").and_then(as_index) {
@@ -3794,6 +3801,9 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
         return r;
     }
     if let Some(r) = crate::chords_actions::control(app, cmd, a, if_revision) {
+        return r;
+    }
+    if let Some(r) = crate::feel_actions::control(app, cmd, a, if_revision) {
         return r;
     }
     if let Some(r) = crate::audio_midi_actions::control(app, cmd, a, if_revision) {
