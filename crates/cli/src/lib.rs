@@ -134,6 +134,7 @@ SESSION VIEW  (clip launcher: one column per Playlist track, one row per scene; 
   session launch-scene --scene ID          launch every slot of the scene; tracks with none in it stop
   session stop --track N                   stop track N's Session clip at the next quantize point
   session stop-all                         stop every Session clip
+  session bounce --clip ID                 render the slot's loop to audio into the first empty slot below it
   session back                             Back to Arrangement: every track follows the Playlist again
   session quantize none|sixteenth|eighth|quarter|half|bar|twoBars|fourBars
                                            the launch quantization (saved with the song; one undo step)
@@ -1093,6 +1094,7 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
                     let track = a.track().map_err(u)?.ok_or_else(|| u("session stop needs --track N".into()))?;
                     send(cx, a, "session_stop", json!({ "track": track }))
                 }
+                Some("bounce") => send(cx, a, "bounce_slot", json!({ "clipId": need("clip")? })),
                 Some("stop-all") => send(cx, a, "session_stop_all", json!({})),
                 Some("back") => send(cx, a, "session_back_to_arrangement", json!({})),
                 Some("quantize") => {
@@ -1102,7 +1104,7 @@ fn run(cx: &Cx, cmd: &str, a: &Args) -> Result<Value, Fail> {
                         .ok_or_else(|| u("session quantize <none|sixteenth|eighth|quarter|half|bar|twoBars|fourBars>".into()))?;
                     send(cx, a, "session_quantize", json!({ "quantize": q }))
                 }
-                _ => Err(u("session launch|launch-scene|stop|stop-all|back|quantize (see `stinstudio help`)".into())),
+                _ => Err(u("session launch|launch-scene|stop|stop-all|back|bounce|quantize (see `stinstudio help`)".into())),
             }
         }
         "markers" => {

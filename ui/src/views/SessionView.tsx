@@ -53,6 +53,17 @@ function sceneMenu(e: MouseEvent, sc: Scene, i: number) {
   ]);
 }
 
+function slotMenu(e: MouseEvent, clipId: Id, name: string) {
+  e.preventDefault();
+  SV.setPicked(clipId);
+  openMenu(e.clientX, e.clientY, [
+    { t: 'title', label: name },
+    { t: 'item', label: t('d.ses.bounce'), title: t('d.ses.bounceTip'), act: () => void SV.bounceSlot(clipId) },
+    { t: 'sep' },
+    { t: 'item', label: t('d.ses.removeSlot'), kbd: 'Del', danger: true, act: () => SV.removeSlot(clipId) },
+  ]);
+}
+
 /**
  * A filled slot: a press picks it, a drag moves it to an empty slot (Ctrl / Cmd: copies it). Held
  * on the Playlist switch (or with Tab) the Playlist comes back, and the drop puts a copy of the
@@ -100,7 +111,8 @@ function Slot(props: { track: number; scene: Scene }): JSX.Element {
       };
       return (
         <div class={['sesslot filled', { playing: playing(), queued: queued(), picked: SV.picked() === s().clip.id }]} style={{ '--c': color() }}
-          data-clip={s().clip.id} title={name()} onPointerDown={e => slotDown(e, s().clip.id, name(), color())} onDblClick={open}>
+          data-clip={s().clip.id} title={name()} onPointerDown={e => slotDown(e, s().clip.id, name(), color())} onDblClick={open}
+          onContextMenu={e => slotMenu(e, s().clip.id, name())}>
           <button class="seslaunch" title={t('d.ses.launchTip')} aria-label={t('d.ses.launchTip')}
             onPointerDown={e => e.stopPropagation()} onClick={() => launchSlot(s().clip.id, props.track)}><Triangle /></button>
           <span class="sesname">{name()}</span>

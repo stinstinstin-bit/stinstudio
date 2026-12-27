@@ -945,6 +945,22 @@ async fn export_in_place(app: St<'_>, clip_ids: Vec<u64>, range: Option<(f64, f6
     }
 }
 
+/// *Bounce to audio* of a Session slot: see [`actions::bounce_slot`]. Off the IPC thread;
+/// `export_cancel` stops it, and a cancelled one changes nothing.
+#[tauri::command]
+async fn bounce_slot(app: St<'_>, clip_id: u64) -> R<Value> {
+    app.export_cancel.store(false, Ordering::Relaxed);
+    let a = app.inner().clone();
+    let r = tauri::async_runtime::spawn_blocking(move || actions::bounce_slot(&*a, clip_id, &a.export_cancel, &mut |_| {}))
+        .await
+        .map_err(es)?;
+    match r {
+        Ok(v) => Ok(v),
+        Err(e) if e == wave_engine::errors::ERR_CANCELLED => Ok(json!({ "cancelled": true })),
+        Err(e) => Err(e),
+    }
+}
+
 /// FL's *Consolidate this track* (freezing): see [`actions::consolidate_track`]. Off the IPC
 /// thread; `export_cancel` stops it, and a cancelled one changes nothing.
 #[tauri::command]
@@ -3097,6 +3113,7 @@ pub fn run(project_arg: Option<&str>) {
             compass,
             flatten_comp,
             export_in_place,
+            bounce_slot,
             consolidate_track,
             unfreeze_track,
             comp_audition,

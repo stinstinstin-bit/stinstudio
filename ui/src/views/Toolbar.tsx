@@ -21,7 +21,7 @@ import { vocalMenu } from '../state/vocalRec';
 import { tempoLaneMenuItem } from '../state/tempoLaneView';
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount, watch } from '../lib/reactive';
-import { be } from '../api/backend';
+import { be, isWebDemo } from '../api/backend';
 import { notify } from '../state/notice';
 import { baseName, clamp, fmtPos, TapTracker } from '../lib/format';
 import { compiledSig } from '../lib/signatures';
@@ -215,15 +215,31 @@ export function Toolbar() {
     const dest = A.recTargetName(U.start);
     return { label: dest, tip: t('d.rec.dest', { what: A.recFilterName(), dest }) };
   };
+  // where recorded audio comes from: the input, or the app's own output (the master, the selected mixer strip)
+  const recSources = (): MenuItem[] => {
+    const src = T().recSource, sel = U.mixSel, web = isWebDemo();
+    const outs = [0, ...(S.project.inserts.some(m => m.id === sel && m.id !== 0) ? [sel] : [])];
+    if (src > 0 && !outs.includes(src) && S.project.inserts.some(m => m.id === src)) outs.push(src);
+    return [
+      { t: 'title', label: t('a.tb.recFrom') },
+      { t: 'item', label: t('a.tb.recInput'), title: t('a.tb.recAudioTip'), checked: src < 0, disabled: web, act: () => void A.setRecSource(-1) },
+      ...outs.map((id): MenuItem => ({
+        t: 'item', label: t('a.tb.recResample', { name: A.resampleName(id) }), title: t(web ? 'a.tb.recResampleWeb' : 'a.tb.recResampleTip'),
+        checked: src === id, disabled: web, act: () => void A.setRecSource(id),
+      })),
+    ];
+  };
   // FL: right-click on Record chooses what a recording captures
   const recMenu = (e: MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
     openMenu(e.clientX, e.clientY, [
       { t: 'title', label: t('a.tb.recWhat') },
       { t: 'item', label: t('a.tb.recAudio'), title: t('a.tb.recAudioTip'), checked: T().recAudio, act: () => void A.setRecFilter('audio', !T().recAudio) },
-      { t: 'item', label: t('a.tb.recNotes'), title: t('a.tb.recNotesTip'), checked: T().recNotes, act: () => void A.setRecFilter('notes', !T().recNotes) },
+      { t: 'item', label: t('a.tb.recNotes'), title: t(A.resampling() ? 'a.tb.recNotesResample' : 'a.tb.recNotesTip'), checked: T().recNotes && !A.resampling(), disabled: A.resampling(), act: () => void A.setRecFilter('notes', !T().recNotes) },
       { t: 'item', label: t('a.tb.recAutomation'), title: t('a.tb.recAutomationTip'), checked: T().recAutomation, act: () => void A.setRecAutomation(!T().recAutomation) },
       { t: 'item', label: t('a.tb.recAutoLatch'), title: t('a.tb.recAutoLatchTip'), disabled: !T().recAutomation, checked: T().recAutoLatch, act: () => void A.setRecAutoLatch(!T().recAutoLatch) },
+      { t: 'sep' },
+      ...recSources(),
       { t: 'sep' },
       { t: 'sub', label: t('a.tb.recQuantize'), items: A.REC_QUANTIZE.map(q => ({ t: 'item' as const, label: t(q.label), checked: T().recQuantize === q.beats, act: () => void A.setRecQuantize(q.beats) })) },
       { t: 'item', label: t('a.tb.recTyping'), kbd: 'Ctrl+T', title: t('a.tb.typOff'), checked: typingOn(), act: () => setTypingOn(!typingOn()) },

@@ -163,6 +163,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     chopKitPrepare: (kit, onProgress) => withKitProgress(kit, onProgress, () => invoke('chop_kit_prepare', { kit })),
     chopKitLoad: (kit, onProgress) => withKitProgress(kit, onProgress, () => invoke('chop_kit_load', { kit })),
     chopExportSfz: (chanId, path, part) => invoke('chop_export_sfz', { chanId, path, part: part ?? null }),
+    bounceSlot: clipId => invoke('bounce_slot', { clipId }),
     exportInPlace: (clipIds, range) => invoke('export_in_place', { clipIds, range: range ?? null }),
     consolidateTrack: (track, fromSongStart) => invoke('consolidate_track', { track, fromSongStart }),
     unfreezeTrack: track => invoke('unfreeze_track', { track }),

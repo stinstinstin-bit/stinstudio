@@ -904,26 +904,7 @@ impl Engine {
                     }
                 }
             }
-            for (i, t) in p.tracks.iter_mut().enumerate() {
-                t.solo = false;
-                if tracks.contains(&(i as u32)) {
-                    t.muted = false;
-                }
-            }
-            for ch in p.channels.iter_mut() {
-                ch.solo = false;
-            }
-            // the result plays into the master: rendering the master's chain too would apply it twice
-            for m in p.inserts.iter_mut() {
-                m.solo = false;
-                if m.id == 0 {
-                    m.fx.clear();
-                    m.vol = crate::model::VOL_UNITY;
-                    m.pan = 0.0;
-                    m.width = 1.0;
-                    m.muted = false;
-                }
-            }
+            in_place_mix(&mut p, &tracks);
             p
         };
         let tail = RenderTail::Decay { max: IN_PLACE_MAX_TAIL_S };
@@ -1068,6 +1049,170 @@ impl Engine {
         self.sync(&mut c, Dirty { timeline: true, mixer: true, ..Default::default() });
         self.changed(c);
         Ok(InPlace { source_id, clip_id, track: at, frozen })
+    }
+}
+
+/// The mix a bounce in place renders: nothing soloed, the bounced `tracks` on, and the master a
+/// plain sum. The result plays into the master: rendering its chain too would apply it twice.
+fn in_place_mix(p: &mut Project, tracks: &HashSet<u32>) {
+    for (i, t) in p.tracks.iter_mut().enumerate() {
+        t.solo = false;
+        if tracks.contains(&(i as u32)) {
+            t.muted = false;
+        }
+    }
+    for ch in p.channels.iter_mut() {
+        ch.solo = false;
+    }
+    for m in p.inserts.iter_mut() {
+        m.solo = false;
+        if m.id == 0 {
+            m.fx.clear();
+            m.vol = crate::model::VOL_UNITY;
+            m.pan = 0.0;
+            m.width = 1.0;
+            m.muted = false;
+        }
+    }
+}
+
+/// What a slot bounce renders: slot clip `x` alone, once from beat 0, at the song's opening tempo.
+/// The arrangement and its automation have no fixed place against a launched clip: left out.
+fn slot_project(mut p: Project, x: &Clip) -> Project {
+    p.bpm = p.tempo_map().bpm_at(0.0);
+    p.tempo_points.clear();
+    p.loop_range = None;
+    p.clips = vec![Clip { muted: false, ..x.clone() }];
+    p.stin.session.slots.clear();
+    in_place_mix(&mut p, &HashSet::from([x.track]));
+    p
+}
+
+/// What [`Engine::bounce_slot`] made: the new source, its slot's clip, track and scene.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SlotBounce {
+    pub source_id: Id,
+    pub clip_id: Id,
+    pub track: u32,
+    pub scene: Id,
+}
+
+impl Engine {
+    /// *Bounce to audio* of the Session slot holding clip `clip_id`: [`Self::export_in_place`]
+    /// for a slot. Its loop region is rendered once, through the mixer inserts and effects but not
+    /// the master's, into the first empty slot below it in the same column (a new scene when there
+    /// is none); the slot itself stays as it is. The new slot plays into the master past the
+    /// track's insert, whose sound it holds already; the track's volume fader still moves it. It
+    /// loops over the same region (what rings on after it stays in the file). One undo step.
+    pub fn bounce_slot(
+        &self,
+        clip_id: Id,
+        sample_rate: u32,
+        cancel: &AtomicBool,
+        progress: &mut dyn FnMut(RenderProgress),
+    ) -> Result<SlotBounce, EngineError> {
+        let err = |m: &str| EngineError::Msg(m.into());
+        let (slot, gain, at_rev) = {
+            let c = self.core.lock();
+            let slot = c.project.stin.session.slots.iter().find(|s| s.clip.id == clip_id).cloned();
+            let slot = slot.ok_or_else(|| EngineError::Msg(format!("no Session slot holds clip {clip_id}")))?;
+            let track = c.project.tracks.get(slot.clip.track as usize).ok_or(err("the slot's track is gone"))?;
+            (slot, crate::model::fader_gain(track.vol), c.revision)
+        };
+        if gain < 1e-4 {
+            return Err(err("the track's volume is all the way down: nothing to bounce"));
+        }
+        let x = &slot.clip;
+        let tail = RenderTail::Decay { max: IN_PLACE_MAX_TAIL_S };
+        let scope = |p: Project| slot_project(p, x);
+        let mut data = self.render_scoped(&scope, 0.0, x.len, tail, sample_rate, cancel, progress, None)?.0;
+        // the track scales the new clip as it scaled this render: once is enough
+        for v in data.iter_mut() {
+            *v /= gain;
+        }
+        let audio = Audio::from_stereo(data.clone(), sample_rate, 2);
+        if audio.peak() < 1e-6 {
+            return Err(err("the slot renders silent: nothing to bounce"));
+        }
+        let mut c = self.core.lock();
+        // as an export in place: the audio answers for the project it was rendered from
+        if c.revision != at_rev {
+            return Err(err("the project changed while the slot was rendered; bounce it again"));
+        }
+        let g = &c.project.stin.session;
+        let row = g.scenes.iter().position(|s| s.id == slot.scene).ok_or(err("the slot's scene is gone"))?;
+        let filled = |scene: Id| g.slots.iter().any(|s| s.scene == scene && s.clip.track == x.track);
+        let free = g.scenes[row + 1..].iter().map(|s| s.id).find(|&s| !filled(s));
+        if free.is_none() && g.scenes.len() >= crate::model::SESSION_SCENES_MAX {
+            return Err(err("no empty slot below, and the Session view has no room for another scene"));
+        }
+        if g.slots.len() >= crate::model::SESSION_SLOTS_MAX {
+            return Err(err("the Session view has no room for another clip"));
+        }
+        let name = format!("{} (bounce)", clip_name(&c.project, x));
+        let color = clip_color(&c.project, x);
+        let path = fresh_path(&audio_dir(&c), &sanitize(&name));
+        write_wav(&path, &data, sample_rate)?;
+        let before = c.project.clone();
+        let source_id = c.project.alloc_id();
+        c.project.sources.push(Source {
+            id: source_id,
+            name,
+            color: color.clone(),
+            path: path.display().to_string(),
+            dur: audio.seconds(),
+            sr: sample_rate,
+            ch: 2,
+            peak_db: crate::dsp::gain_to_db(audio.peak()),
+        });
+        c.sources.insert(source_id, Arc::new(audio));
+        let scene = match free {
+            Some(s) => s,
+            None => {
+                let id = c.project.alloc_id();
+                let n = c.project.stin.session.scenes.len() + 1;
+                c.project.stin.session.scenes.push(crate::model::Scene { id, name: format!("Scene {n}"), color });
+                id
+            }
+        };
+        let new_id = c.project.alloc_id();
+        c.project.stin.session.slots.push(crate::model::SessionSlot {
+            scene,
+            clip: Clip {
+                id: new_id,
+                track: x.track,
+                start: 0.0,
+                len: x.len,
+                offset: 0.0,
+                kind: ClipKind::Audio,
+                source: source_id,
+                muted: false,
+                gain: 0.0,
+                fade_in: 0.0,
+                fade_out: 0.0,
+                pan: 0.0,
+                norm: false,
+                rev: false,
+                tune: None,
+                stretch: 1.0,
+                resample: false,
+                stretch_mode: Default::default(),
+                stretch_amount: crate::model::STRETCH_AMOUNT,
+                follow_tempo: false,
+                pitch: 0.0,
+                insert: Some(0),
+                root: crate::model::CLIP_ROOT,
+                warp: Vec::new(),
+                polarity: false,
+                swap_stereo: false,
+                group: None,
+            },
+        });
+        push_undo(&mut c, before, Some("Bounce slot to audio".into()));
+        c.revision += 1;
+        self.sync(&mut c, Dirty { timeline: true, ..Default::default() });
+        self.changed(c);
+        Ok(SlotBounce { source_id, clip_id: new_id, track: x.track, scene })
     }
 }
 
