@@ -29,7 +29,7 @@ import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
 import { closeMenu, openGradient, openMenu, openRename, revealReq, say, setU, U, type MenuItem } from '../state/ui';
 import { clipToSlot, dropOnSession, overridden, springAt, springStop } from '../state/session';
-import { growClipPattern, isClipPattern, ownCopies, trackInstrument } from '../lib/instrumentTracks';
+import { growClipPattern, isClipPattern, ownCopies, ownPieces, trackInstrument } from '../lib/instrumentTracks';
 import { newNoteClip, openNoteClip } from '../state/instrumentTracks';
 import { toggleChannelWindow } from './ChannelWindow';
 import { showInsert } from '../state/mixView';
@@ -1391,9 +1391,9 @@ export function Playlist() {
       if (ev.type !== 'pointerup') return;
       if (!dragged) { if (id) splitClip(id, b, false); return; }
       if (t0 < 0) return;
-      const cut = sliceAcross(rawOf(S.project).clips, b, t0, t1, allocId).map(copyClip);
+      const own = ownPieces(rawOf(S.project), sliceAcross(rawOf(S.project).clips, b, t0, t1, allocId).map(copyClip), allocId), cut = own.clips;
       if (!cut.length) return;
-      commit([{ op: 'putClips', clips: cut }], tl('a.pl.sliceClips'));
+      commit([...own.before, { op: 'putClips', clips: cut }], tl('a.pl.sliceClips'));
       markCuts(cut, b);
       say(tl('a.pl.sliceLine', { pos: fmtPos(b, sigShown()), n: cut.length / 2 }));
     }, 'col-resize', { y: true });
@@ -1841,6 +1841,7 @@ export function Playlist() {
       ...(isPat ? [
         { t: 'sec', label: 'Pattern' } as MenuItem,
         { t: 'item', label: tl('a.pl.editPattern'), kbd: tl('a.pl.dblClick'), act: () => openPattern(c.ref, true) } as MenuItem,
+        { t: 'item', label: tl('a.pl.dupLinked'), title: tl('a.pl.dupLinkedTip'), act: () => { if (!U.sel.includes(c.id)) setU('sel', [c.id]); A.duplicate(true); } } as MenuItem,
         { t: 'item', label: tl('a.pl.makeUnique'), act: () => A.makeUnique(c) } as MenuItem,
         // FL's pattern restructuring: many clips into one pattern, one pattern into one per channel
         ...((() => {

@@ -3,8 +3,8 @@
 use super::*;
 
 impl Engine {
-    /// Finishes the running take. `Err`: at least one recorded pass could not be written to
-    /// disk and is not in the project (passes that did write still landed, as one undo step).
+    /// Finishes the running take: it is in the project as one undo step. `Err`: at least one
+    /// recorded pass could not be written to disk yet (it plays from memory meanwhile).
     pub(crate) fn finish_take(&self) -> Result<(), EngineError> {
         let shared = self.shared();
         let mut c = self.core.lock();
@@ -19,8 +19,14 @@ impl Engine {
     }
 
     pub(crate) fn finalize_take(&self, c: &mut Core) -> Result<(), EngineError> {
+        if c.take.is_none() {
+            return Ok(());
+        }
         let hushed = c.take.as_ref().is_some_and(|t| t.hushes(&c.project));
         let landed = self.land_take(c);
+        if c.unwritten.is_empty() {
+            self.take_safety.lock().done();
+        }
         if hushed {
             // what a resample kept silent on its track plays again, whether or not a take landed
             self.sync(c, Dirty { timeline: true, ..Default::default() });
@@ -87,7 +93,6 @@ impl Engine {
         let before = c.project.clone();
         let dir = audio_dir(c);
         let mut landed = vec![];
-        let mut failed = 0usize;
         let mut failures = vec![];
         // A loop recording is one continuous performance cut at the wraps. Each pass's file
         // keeps up to a handle of it on both sides (the end of the pass before, the start
@@ -152,16 +157,15 @@ impl Engine {
             let name = format!("{take_name_prefix} {n}");
             let stem = sanitize(&format!("{name} {id}"));
             let path = fresh_path(&dir, &stem);
-            if let Err(e) = write_wav(&path, &data, take.sr) {
-                // a pass whose file did not land is not published either: a source that
-                // points at a missing file would only be discovered at the next save or
-                // reopen, while it plays from memory until then. Passes that did land stay.
+            let written = write_wav(&path, &data, take.sr);
+            let audio = Arc::new(Audio::from_stereo(data, take.sr, 1));
+            if let Err(e) = written {
+                // the take is in the project and plays from memory; its file is written as soon
+                // as that is possible, and the safety copy stays until then
                 log::error!("could not write recording {}: {e}", path.display());
-                failures.push(format!("{} ({e})", path.display()));
-                failed += 1;
-                continue;
+                failures.push(e);
+                c.unwritten.push((path.clone(), audio.clone(), take.sr));
             }
-            let audio = Audio::from_stereo(data, take.sr, 1);
             c.project.sources.push(Source {
                 id,
                 name,
@@ -172,16 +176,12 @@ impl Engine {
                 ch: 1,
                 peak_db: crate::dsp::gain_to_db(audio.peak()),
             });
-            c.sources.insert(id, Arc::new(audio));
+            c.sources.insert(id, audio);
             // the take's length in beats: its seconds laid on the map from where it plays
             let beats = exact
                 .map_or(tempo.beat_at(tempo.seconds_at(start.max(0.0)) + pass_secs) - start.max(0.0), |(beats, _)| beats)
                 .min(TOTAL_BEATS - start);
             landed.push((id, start, beats, offset));
-        }
-        if landed.is_empty() {
-            // nothing landed: no undo step for a recording that never made it to disk
-            return Err(EngineError::Msg(format!("could not write the recording: {}", failures.join("; "))));
         }
         if let Some((new_name, col, icon)) = pending_track_update {
             if let Some(tr) = c.project.tracks.get_mut(take.track) {
@@ -193,15 +193,11 @@ impl Engine {
             }
         }
         crate::comp::land_takes(&mut c.project, take.track as u32, &landed);
-        let written = if failed > 0 {
-            Err(EngineError::Msg(format!(
-                "could not write {} of {} recording pass(es): {}; the rest is in the project",
-                failed,
-                failed + landed.len(),
-                failures.join("; ")
-            )))
-        } else {
-            Ok(())
+        let written = match failures.first() {
+            Some(e) => Err(EngineError::Msg(format!(
+                "The recording is in the song, but it could not be saved to disk yet ({e}). Free some space and keep StinStudio open: it keeps trying."
+            ))),
+            None => Ok(()),
         };
         push_undo(c, before, Some("Record take".into()));
         c.revision += 1;

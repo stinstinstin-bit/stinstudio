@@ -49,16 +49,16 @@ export function growClipPattern(p: Project, c: Clip): Op | null {
 }
 
 /**
- * Copies of clips that play their own patterns (Ableton: a copied clip's notes are its own):
- * each such clip gets a copy of its pattern under a new id (`newId`). Returns the clips to put and
- * the ops that must come first (the new patterns and their marks).
+ * Copied clips play notes of their own (Ableton): each pattern clip among `clips` gets a copy of
+ * its pattern under a new id (`newId`), left out of the pattern lists, so a change to one never
+ * changes the other. Returns the clips to put and the ops that must come first (the new patterns
+ * and their marks). A linked copy is the clip put without this.
  */
 export function ownCopies(p: Project, clips: Clip[], newId: () => Id): { clips: Clip[]; before: Op[] } {
   const before: Op[] = [];
   const made: Id[] = [];
   const out = clips.map(c => {
-    if (c.kind !== 'pat' || !isClipPattern(p, c.ref)) return c;
-    const pt = p.patterns.find(x => x.id === c.ref);
+    const pt = c.kind === 'pat' ? p.patterns.find(x => x.id === c.ref) : undefined;
     if (!pt) return c;
     const id = newId();
     before.push({ op: 'putPattern', pattern: { ...structuredClone(pt), id } });
@@ -67,6 +67,12 @@ export function ownCopies(p: Project, clips: Clip[], newId: () => Id): { clips: 
   });
   if (made.length) before.push({ op: 'markClipPatterns', ids: made });
   return { clips: out, before };
+}
+
+/** The pieces of split clips, left and right in turn (`sliceClip`), the right ones with notes of their own. */
+export function ownPieces(p: Project, pieces: Clip[], newId: () => Id): { clips: Clip[]; before: Op[] } {
+  const own = ownCopies(p, pieces.filter((_, i) => i % 2 === 1), newId);
+  return { clips: pieces.map((c, i) => (i % 2 === 1 ? own.clips[(i - 1) / 2] : c)), before: own.before };
 }
 
 /** Track `t` made the track of channel `ch` (named, coloured and routed after it). */

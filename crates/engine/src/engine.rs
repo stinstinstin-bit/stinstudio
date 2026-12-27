@@ -47,6 +47,7 @@ pub use preview::{PreviewWave, PREVIEW_WAVE_PAIRS};
 mod project_files;
 mod render;
 mod rescue;
+mod take_safety;
 mod takes;
 mod variation;
 pub use variation::VariationInput;
@@ -367,6 +368,24 @@ struct RecBuf {
 }
 
 impl RecBuf {
+    fn empty(track: usize, start: f64, skip: usize, pdc: usize, lap: Option<(f64, f64)>, sr: u32, resample: bool) -> Self {
+        Self {
+            track,
+            start,
+            skip,
+            pdc,
+            lap,
+            sr,
+            data: Vec::with_capacity(sr as usize * 2 * 60),
+            marks: vec![],
+            nans: 0,
+            peaks: vec![],
+            peaks_sent: 0,
+            acc: (0.0, 0.0, 0),
+            full: false,
+            resample,
+        }
+    }
     fn frames(&self) -> usize {
         self.data.len() / 2
     }
@@ -554,6 +573,9 @@ pub(crate) struct Core {
     /// Effects and channels switched off because the sound hung in them ([`Engine::rescue`]).
     /// Each comes back when the user switches it on again.
     off: HashSet<Id>,
+    /// Recorded audio in the project whose file could not be written yet (a full disk): path,
+    /// audio, sample rate. Tried again until it is ([`Engine::write_waiting_takes`]).
+    unwritten: Vec<(PathBuf, Arc<Audio>, u32)>,
     /// Effect ids reloaded since the last graph sent: their new instance (or none) replaces
     /// the one the audio thread runs instead of being swapped for it.
     replace_fx: HashSet<Id>,
@@ -814,6 +836,8 @@ pub struct Engine {
     midi_out_sink: MidiOutSink,
     /// Serializes transport changes while the callback drains a stopped take.
     transport_control: Mutex<()>,
+    /// The running take's safety copy on disk.
+    take_safety: Mutex<take_safety::Safety>,
     /// Threads an offline render may use for the insert chains.
     render_workers: std::sync::atomic::AtomicUsize,
     chord_auditions: Mutex<chord_audition::AuditionCache>,
@@ -882,6 +906,7 @@ impl Engine {
                 },
                 live_fx: HashMap::new(),
                 off: HashSet::new(),
+                unwritten: vec![],
                 replace_fx: HashSet::new(),
                 reloads: HashMap::new(),
                 sent_params: HashMap::new(),
@@ -951,6 +976,7 @@ impl Engine {
             midi_take: Mutex::new(MidiTake::default()),
             midi_out_rx: Mutex::new(None),
             midi_out_sink: Mutex::new(None),
+            take_safety: Mutex::new(take_safety::Safety::new()),
             transport_control: Mutex::new(()),
             chord_auditions: Mutex::default(),
             sound_auditions: Mutex::default(),
@@ -2088,22 +2114,7 @@ impl Engine {
             shared.io_latency() as usize + pdc
         };
         shared.reset_take_latency();
-        Some(RecBuf {
-            track,
-            start,
-            skip,
-            pdc,
-            lap,
-            sr,
-            data: Vec::with_capacity(sr as usize * 2 * 60),
-            marks: vec![],
-            nans: 0,
-            peaks: vec![],
-            peaks_sent: 0,
-            acc: (0.0, 0.0, 0),
-            full: false,
-            resample,
-        })
+        Some(RecBuf::empty(track, start, skip, pdc, lap, sr, resample))
     }
 
     /// Turns the mix assistant on or off (on by default). Off, nothing is tapped or analysed
@@ -2484,6 +2495,9 @@ impl Engine {
         if tick.is_multiple_of(midi_cc::COMMIT_TICKS) {
             self.cc_feedback(false);
         }
+        if tick % 60 == 45 {
+            self.write_waiting_takes();
+        }
         // a plugin may change its latency (a look-ahead switch): re-plan the compensation
         if tick % 30 == 15 {
             self.refresh_plugin_latency();
@@ -2515,6 +2529,7 @@ impl Engine {
             };
             let w = c.wires.as_mut().unwrap();
             // drain recorded input
+            let mut came_in = vec![];
             let n = w.record.slots();
             if n > 0 {
                 if let Ok(chunk) = w.record.read_chunk(n) {
@@ -2523,6 +2538,7 @@ impl Engine {
                         for &x in a.iter().chain(b.iter()) {
                             t.push(x);
                         }
+                        came_in = [a, b].concat();
                         take_capped = t.full;
                     }
                     chunk.commit_all();
@@ -2531,6 +2547,7 @@ impl Engine {
             let ids: Vec<Id> = c.project.inserts.iter().map(|m| m.id).collect();
             if let Some(t) = c.take.as_mut() {
                 t.resolve(&shared);
+                self.take_safety.lock().feed(take_safety::Meta::of(t), came_in);
             }
             let rec = c.take.as_mut().filter(|t| !t.start.is_nan()).map(|t| {
                 let new = t.peaks[t.peaks_sent..].to_vec();

@@ -27,6 +27,7 @@ import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
 import { clipsClip, localAudio, missingSources, planClips, sameSource, type ClipsClip } from '../lib/songClip';
 import { newSynthChannel } from '../lib/synth';
 import { shareClip, takeClips, whenLooked } from './songClipboard';
+import { ownCopies, ownPieces } from '../lib/instrumentTracks';
 import { groupOps, regroupCopies, ungroupOps, withGroups } from '../lib/clipGroups';
 import { groupHeads, groupLanes, leads, planStep, planTrackMove, reorderTrackOps, setFolded, toggleGroupAbove } from '../lib/trackGroups';
 import { keyError } from '../lib/routing';
@@ -580,6 +581,12 @@ let pasteAt: number | null = null;
 /** Clips another running copy of the app copied: the next paste brings them into this song. */
 let handedOver: ClipsClip | null = null;
 takeClips('clips', c => { handedOver = c; });
+/** The ops that put copied clips: their notes are their own, or the originals' when `linked`. */
+function putCopies(copies: Clip[], linked = false): Op[] {
+  if (linked) return [{ op: 'putClips', clips: copies }];
+  const own = ownCopies(rawOf(S.project), copies, allocId);
+  return [...own.before, { op: 'putClips', clips: own.clips }];
+}
 export const hasClipboard = () => clipboard.length > 0 || handedOver != null;
 
 /** Delete / Backspace with envelope points selected: they go (one undo step; one point always stays). */
@@ -599,12 +606,13 @@ export function delIds(ids: Id[]) {
   const s = new Set(ids);
   setU('sel', U.sel.filter(x => !s.has(x)));
 }
-export function duplicate() {
+/** Copies the selection right after itself. `linked`: pattern clips play the same notes as the originals. */
+export function duplicate(linked = false) {
   const cs = selClips(); if (!cs.length) return;
   const span = duplicateSpan(cs, snapUnit());
   if (clipBounds(cs).end + span > TOTAL) return say(t('d.act.nospace'));
   const copies = regroupCopies(cs.map(c => ({ ...c, id: allocId(), start: c.start + span })), allocId);
-  commit([{ op: 'putClips', clips: copies }], t('d.act.op.dup'));
+  commit(putCopies(copies, linked), t('d.act.op.dup'));
   setU('sel', copies.map(c => c.id));
   say(t('d.act.duplicated', { n: copies.length }));
 }
@@ -618,7 +626,7 @@ function pasteHere(at?: { beat: number; track: number }) {
   const beat = at ? at.beat : pasteAt ?? U.start;
   const copies = regroupCopies(pasteClips(clipboard, beat, at ? at.track : null, S.project.tracks.length, allocId), allocId);
   if (!at) pasteAt = clipBounds(copies).end;
-  commit([{ op: 'putClips', clips: copies }], t('d.act.op.paste'));
+  commit(putCopies(copies), t('d.act.op.paste'));
   setU('sel', copies.map(c => c.id));
   say(t('d.act.pasted', { n: copies.length, pos: fmtPos(beat, sigs()) }));
 }
@@ -688,9 +696,9 @@ export function nudge(db: number, dt: number) {
 /** Split clip `id` at beat `b`; with `withSel`, when it is part of the selection, every selected clip that crosses `b` (one undo step). */
 export function sliceAt(id: Id, b: number, withSel = true) {
   const ids = withSel && U.sel.includes(id) ? U.sel : [id];
-  const r = selClips(ids).flatMap(c => sliceClip(c, b, allocId()) ?? []);
+  const own = ownPieces(rawOf(S.project), selClips(ids).flatMap(c => sliceClip(c, b, allocId()) ?? []), allocId), r = own.clips;
   if (!r.length) return r;
-  commit([{ op: 'putClips', clips: r }], t('d.act.op.split'));
+  commit([...own.before, { op: 'putClips', clips: r }], t('d.act.op.split'));
   say(t('d.act.cut', { pos: fmtPos(b, sigs()) }));
   return r;
 }

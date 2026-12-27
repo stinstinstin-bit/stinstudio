@@ -23,6 +23,11 @@ pub struct Audio {
 pub const PEAK_RATE: f64 = 100.0;
 
 impl Audio {
+    /// The interleaved frames without the silence kept around them.
+    pub fn samples(&self) -> &[f32] {
+        &self.data[wave_audio_file::PAD_LEAD * 2..][..self.frames * 2]
+    }
+
     pub fn from_stereo(interleaved: Vec<f32>, sr: u32, channels: u16) -> Self {
         let frames = interleaved.len() / 2;
         let peaks = peaks_of(&interleaved, sr);

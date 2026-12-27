@@ -4050,6 +4050,18 @@ impl Project {
             pt.bar = pt.bar_beats();
             pt.fit_len();
         }
+        // a clip's own notes go with the clip: kept while a session can still undo its removal,
+        // dropped when the song is opened again
+        let used: std::collections::HashSet<Id> = self
+            .clips
+            .iter()
+            .chain(self.stin.session.slots.iter().map(|s| &s.clip))
+            .filter(|c| c.kind == ClipKind::Pat)
+            .map(|c| c.source)
+            .collect();
+        let gone: Vec<Id> = self.stin.clip_patterns.iter().copied().filter(|id| !used.contains(id)).collect();
+        self.patterns.retain(|p| !gone.contains(&p.id));
+        self.stin.clip_patterns.retain(|id| used.contains(id));
         if self.channels.is_empty() {
             self.add_starter_kit();
         }
@@ -4410,5 +4422,24 @@ mod instrument_track_tests {
         assert_eq!(back.tracks[0].instrument, Some(7));
         assert!(back.stin.clip_patterns.contains(&42), "the clip's own notes stay out of the pattern lists after a reload");
         assert!(!p.stin.is_empty());
+    }
+
+    /// Deleting a clip leaves its own notes for undo; opening the song again drops them.
+    #[test]
+    fn notes_of_deleted_clips_go_when_the_song_is_opened_again() {
+        let mut p = Project::sketch();
+        let clip = p.clips.iter().find(|c| c.kind == ClipKind::Pat).expect("a pattern clip").clone();
+        let of = p.patterns.iter().find(|x| x.id == clip.source).unwrap().clone();
+        let (kept, orphan, listed) = (p.alloc_id(), p.alloc_id(), p.alloc_id());
+        for id in [kept, orphan, listed] {
+            p.patterns.push(Pattern { id, ..of.clone() });
+        }
+        p.stin.clip_patterns.extend([kept, orphan]);
+        let id = p.alloc_id();
+        p.clips.push(Clip { id, source: kept, ..clip });
+        p.migrate();
+        let has = |id| p.patterns.iter().any(|x| x.id == id);
+        assert!(has(kept) && !has(orphan) && has(listed), "only unlisted notes that no clip plays go");
+        assert_eq!(p.stin.clip_patterns.iter().copied().collect::<Vec<_>>(), vec![kept]);
     }
 }

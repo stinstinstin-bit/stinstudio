@@ -3496,6 +3496,23 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         boot: boot.clone(),
     });
     boot.mark("app state built");
+    // a take's safety copy goes back into a snapshot of the project: there is one from the
+    // take's first moment, whether or not anything was unsaved
+    app.recovery.guard_takes(&app.engine);
+    let a = app.clone();
+    let _ = std::thread::Builder::new().name("take-snapshot".into()).spawn(move || {
+        let mut had = false;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            let taking = a.engine.taking();
+            if taking && !had {
+                if let Err(e) = a.recovery.write(&a.engine) {
+                    log::warn!("snapshot for the running take: {e}");
+                }
+            }
+            had = taking;
+        }
+    });
     // the pitch model loads in the background; analysis uses YIN until it is ready
     let a = app.clone();
     std::thread::spawn(move || {

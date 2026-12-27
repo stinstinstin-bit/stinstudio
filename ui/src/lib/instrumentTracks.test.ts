@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Clip, Project } from '../api/types';
 import { applyAll } from './applyOps';
+import { newClip, sliceClip } from './clipOps';
 import { emptyProject } from './factory';
-import { asInstrumentTrack, growClipPattern, isClipPattern, listedPatterns, newNoteClipOps, ownCopies, wholeBars } from './instrumentTracks';
+import { asInstrumentTrack, growClipPattern, isClipPattern, listedPatterns, newNoteClipOps, ownCopies, ownPieces, wholeBars } from './instrumentTracks';
 
 // a song whose first track plays its first channel (what a drop from the Plugins tab makes)
 function song(): Project {
@@ -59,6 +60,33 @@ describe('instrument tracks (Ableton style, no patterns)', () => {
     p = applyAll(p, [...before, { op: 'putClips', clips }]);
     expect(isClipPattern(p, clips[0].ref)).toBe(true);
     expect(p.patterns.some(x => x.id === clips[0].ref)).toBe(true);
+  });
+
+  it('a copy of an ordinary pattern clip is separate too, and the pattern list does not grow', () => {
+    let p = song();
+    const clip = newClip(id(), 0, 0, 4, 'pat', p.patterns[0].id), listed = listedPatterns(p).length;
+    p = applyAll(p, [{ op: 'putClips', clips: [clip] }]);
+    const { clips, before } = ownCopies(p, [{ ...clip, id: id(), start: 4 }, { ...clip, id: id(), start: 8 }], id);
+    p = applyAll(p, [...before, { op: 'putClips', clips }]);
+    expect(new Set([clip.ref, clips[0].ref, clips[1].ref]).size).toBe(3);
+    expect(listedPatterns(p)).toHaveLength(listed);
+    // a change to the copy leaves the first and the other copy alone
+    const first = structuredClone(p.patterns.find(x => x.id === clip.ref)!.notes);
+    p = applyAll(p, [{ op: 'putPattern', pattern: { ...p.patterns.find(x => x.id === clips[0].ref)!, notes: [] } }]);
+    expect(p.patterns.find(x => x.id === clip.ref)!.notes).toEqual(first);
+    expect(p.patterns.find(x => x.id === clips[1].ref)!.notes).toEqual(first);
+  });
+
+  it('a split clip: the left piece keeps its notes, the right one gets its own', () => {
+    let p = song();
+    const clip = newClip(id(), 0, 0, 8, 'pat', p.patterns[0].id);
+    p = applyAll(p, [{ op: 'putClips', clips: [clip] }]);
+    const { clips, before } = ownPieces(p, sliceClip(clip, 4, id())!, id);
+    p = applyAll(p, [...before, { op: 'putClips', clips }]);
+    expect(clips[0]).toMatchObject({ id: clip.id, ref: clip.ref, len: 4 });
+    expect(clips[1]).toMatchObject({ start: 4, offset: 4, len: 4 });
+    expect(clips[1].ref).not.toBe(clip.ref);
+    expect(isClipPattern(p, clips[1].ref)).toBe(true);
   });
 
   it('removing the instrument leaves an ordinary track; removing a clip pattern unmarks it', () => {

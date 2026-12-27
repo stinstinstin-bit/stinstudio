@@ -736,6 +736,8 @@ export const de: Record<keyof typeof en, string> = {
   "a.pl.stacked": "{n} Clips liegen hier übereinander: Ziehen Sie diesen weg, um die darunter zu sehen",
   "a.pl.takeHint": " · Strg+↑/↓ = anderer Take",
   "a.pl.makeUnique": "Eindeutig machen",
+  "a.pl.dupLinked": "Verknüpft duplizieren",
+  "a.pl.dupLinkedTip": "Eine Kopie mit denselben Noten: Änderst du eine, ändern sich beide. Eine normale Kopie hat eigene Noten.",
   "a.pl.merge": "Pattern-Clips zusammenführen",
   "a.pl.mergeTip": "Ein Clip eines neuen Patterns ersetzt die ausgewählten Pattern-Clips und spielt dieselben Noten, ab dem frühesten Start auf der obersten Spur. Die ursprünglichen Patterns bleiben in der Pattern-Liste.",
   "a.pl.mergeNeedTwo": "Wähle zwei oder mehr Pattern-Clips aus, um sie zusammenzuführen",

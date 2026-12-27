@@ -328,6 +328,17 @@ fn blame(record: &wave_crash_record::Record, suspects: &mut [CrashSuspect]) {
     }
 }
 
+/// A plugin whose own code took StinStudio down runs in a process of its own from now on: the
+/// next time only its slot goes silent. The user can undo it in the plugin's window.
+fn separate_after_crash(isolation: &crate::plugin_isolation::Isolation, suspects: &[CrashSuspect]) {
+    for s in suspects.iter().filter(|s| s.cause.as_ref().is_some_and(|c| c.certain)) {
+        match isolation.set(&s.format, &s.cid, &s.path, true) {
+            Ok(()) => log::warn!("{} crashed StinStudio; it runs in a separate process from now on", s.name),
+            Err(e) => log::warn!("{}: {e}", s.name),
+        }
+    }
+}
+
 /// The file naming every live plugin; its absence or emptiness means a normal exit.
 fn live_marker() -> Option<std::path::PathBuf> {
     wave_plugin_scan::data_file("live-plugins.json")
@@ -540,6 +551,8 @@ impl Plugins {
         for s in &crash_suspects {
             safety.distrust_after_crash(&s.format, &s.cid, &s.path);
         }
+        let isolation = crate::plugin_isolation::Isolation::load();
+        separate_after_crash(&isolation, &crash_suspects);
         Plugins {
             handles: Mutex::new(HashMap::new()),
             abandoned: Default::default(),
@@ -548,7 +561,7 @@ impl Plugins {
             crash_suspects: Mutex::new(crash_suspects),
             marker,
             safety: Arc::new(safety),
-            isolation: crate::plugin_isolation::Isolation::load(),
+            isolation,
             spawn: wave_plugin_sandbox::Spawn::Auto,
             states: Mutex::new(HashMap::new()),
             instances: Mutex::new(HashMap::new()),
@@ -1295,6 +1308,11 @@ mod tests {
         assert_eq!(s[0].name, "BBC Symphony Orchestra");
         let cause = s[0].cause.clone().unwrap();
         assert!(cause.certain);
+        // and it alone runs apart from now on
+        let apart = crate::plugin_isolation::Isolation::with(None);
+        separate_after_crash(&apart, &s);
+        let on = |x: &CrashSuspect| apart.is_isolated(&x.format, &x.cid, &x.path);
+        assert!(on(&s[0]) && !on(&s[1]) && !on(&s[2]));
         assert_eq!((cause.what.as_str(), cause.thread.as_deref()), ("EXC_BAD_ACCESS (SIGSEGV)", Some("Work Thread 5")));
         assert_eq!(s[1..].iter().map(|s| (s.name.as_str(), s.cause.is_none())).collect::<Vec<_>>(), [("SINE Player", true), ("BBC", true)]);
 

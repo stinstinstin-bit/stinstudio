@@ -546,3 +546,63 @@ fn a_take_lands_on_the_beats_its_seconds_really_are() {
     let take = p.clips.iter().find(|c| c.kind == ClipKind::Audio).expect("the take clip");
     assert!((take.len - 8.0).abs() < 0.1, "the take is {} beats, want 8 (8 beats at the mapped 90)", take.len);
 }
+
+// ------------------------------------------------------------------ a take is never lost
+
+fn stem(tag: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("wave-take-safety-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d.join("1-2-3")
+}
+
+fn wait(what: &str, ok: impl Fn() -> bool) {
+    let t = std::time::Instant::now();
+    while !ok() {
+        assert!(t.elapsed().as_secs() < 10, "waited too long: {what}");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn a_take_survives_the_app_being_killed_in_the_middle_of_it() {
+    let stem = stem("killed");
+    let song = unarmed(&[], 0.0);
+    {
+        let e = engine(song.clone(), "safety-killed");
+        e.set_take_safety(stem.clone());
+        let mut rt = e.create_rt(SR as f32, BLOCK);
+        e.set_transport(None, Some(false), Some(true), None);
+        e.play(0.0);
+        let mut at = 0;
+        feed(&mut rt, &mut at, SR as usize, &|i| (i as f32 * 0.05).sin() * 0.4);
+        assert!(e.taking());
+        let f = stem.with_extension("take");
+        // one second in stereo, 4 bytes a sample
+        wait("the copy on disk", || std::fs::metadata(&f).is_ok_and(|m| m.len() >= SR as u64 * 8));
+        // no stop: the app is gone
+        std::mem::forget(e);
+    }
+    let e = engine(song, "safety-back");
+    assert!(e.recover_take(&stem).unwrap());
+    let p = e.project();
+    let clip = p.clips.iter().find(|c| c.kind == ClipKind::Audio).expect("the take is on the timeline");
+    assert_eq!(clip.start, 0.0);
+    let got = take_audio(&p, clip.source);
+    assert!((got.len() as i64 - SR as i64).abs() < SR as i64 / 10, "{} frames", got.len());
+    assert!((got[1000] - (1000.0f32 * 0.05).sin() * 0.4).abs() < 1e-6, "sample for sample what was sung");
+    assert!(!stem.with_extension("take").exists() && !stem.with_extension("take.json").exists());
+    assert!(!e.recover_take(&stem).unwrap(), "only once");
+}
+
+#[test]
+fn the_safety_copy_goes_when_the_take_has_landed_and_the_next_take_gets_its_own() {
+    let stem = stem("landed");
+    let e = engine(unarmed(&[], 0.0), "safety-landed");
+    e.set_take_safety(stem.clone());
+    for _ in 0..2 {
+        record_second(&e);
+        assert!(take_track(&e.project()).is_some() && !e.taking());
+        assert!(!stem.with_extension("take").exists());
+    }
+}

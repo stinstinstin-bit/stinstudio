@@ -92,6 +92,13 @@ impl Recovery {
         Self { dir, file, lock: Mutex::new(lock) }
     }
 
+    /// Every take keeps a safety copy beside this session's snapshot.
+    pub fn guard_takes(&self, engine: &Engine) {
+        if self.enabled() {
+            engine.set_take_safety(self.file.with_extension(""));
+        }
+    }
+
     fn enabled(&self) -> bool {
         self.lock.lock().is_some()
     }
@@ -105,7 +112,9 @@ impl Recovery {
             return Ok(false);
         }
         let st = engine.state();
-        if !st.dirty {
+        // while a take is recorded there is a snapshot even with nothing unsaved: the take's safety
+        // copy is given back into it
+        if !st.dirty && !engine.taking() {
             self.clear();
             return Ok(false);
         }
@@ -194,7 +203,11 @@ impl Recovery {
     pub fn restore(&self, engine: &Engine, id: &str) -> Result<Vec<String>, String> {
         let p = self.orphan_path(id)?;
         let project = read_meta(&p).map(PathBuf::from);
-        let warnings = engine.open_recovered_for(&p, project.as_deref()).map_err(|e| e.to_string())?;
+        let mut warnings = engine.open_recovered_for(&p, project.as_deref()).map_err(|e| e.to_string())?;
+        // a take was being recorded: it goes where it was
+        if let Err(e) = engine.recover_take(&p.with_extension("")) {
+            warnings.push(format!("The recording that was running could not be brought back: {e}"));
+        }
         if std::fs::rename(&p, &self.file).is_err() {
             // another file system or a locked file: write a fresh copy, then drop the old one
             engine.save_copy(&self.file).map_err(|e| e.to_string())?;
@@ -211,6 +224,8 @@ impl Recovery {
     pub fn discard(&self, id: &str) -> Result<(), String> {
         let p = self.orphan_path(id)?;
         std::fs::remove_file(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+        let _ = std::fs::remove_file(p.with_extension("take"));
+        let _ = std::fs::remove_file(p.with_extension("take.json"));
         let _ = std::fs::remove_file(meta_path(&p));
         let _ = std::fs::remove_file(self.dir.join(format!("{id}.lock")));
         Ok(())
@@ -230,6 +245,45 @@ mod tests {
     use super::*;
     use std::sync::Arc;
     use wave_engine::{NoPlugins, Op, Project};
+
+    /// The app is killed while a first take is recorded into a project with nothing unsaved.
+    #[test]
+    fn a_take_that_was_running_when_the_app_was_killed_is_offered_and_comes_back() {
+        let dir = tmp("take");
+        let e = Engine::new(Project::routed(), Arc::new(NoPlugins));
+        {
+            let a = Recovery::start(dir.clone());
+            a.guard_takes(&e);
+            assert!(!a.write(&e).unwrap(), "nothing unsaved, nothing recorded: no copy");
+            let mut rt = e.create_rt(48_000.0, 256);
+            e.set_transport(None, Some(false), Some(true), None);
+            e.play(0.0);
+            let (mut l, mut r) = ([0f32; 256], [0f32; 256]);
+            let input = [0.3f32; 256];
+            for _ in 0..188 {
+                rt.process(&mut l, &mut r, Some((&input, &input)));
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            assert!(a.write(&e).unwrap(), "a take is running: there is a copy of the project");
+            let f = a.file.with_extension("take");
+            let t = std::time::Instant::now();
+            while std::fs::metadata(&f).map_or(0, |m| m.len()) < 188 * 256 * 8 {
+                assert!(t.elapsed().as_secs() < 10, "the take never reached the disk");
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            // dropped without `close`: the app was killed
+        }
+        let b = Recovery::start(dir.clone());
+        let orphans = b.orphans();
+        assert_eq!(orphans.len(), 1);
+        let e2 = Engine::new(Project::routed(), Arc::new(NoPlugins));
+        assert_eq!(b.restore(&e2, &orphans[0].id).unwrap(), Vec::<String>::new());
+        let p = e2.project();
+        assert_eq!(p.sources.len(), 1, "the recording is in the song");
+        assert!((p.sources[0].dur - 1.0).abs() < 0.1, "{}", p.sources[0].dur);
+        assert!(e2.state().dirty, "and asks to be saved");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     fn tmp(tag: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("wave-recovery-{tag}-{}-{}", std::process::id(), now_ms(SystemTime::now())));

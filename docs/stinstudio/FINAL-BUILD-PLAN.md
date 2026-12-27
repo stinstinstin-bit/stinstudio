@@ -60,6 +60,7 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
    Settings). One layout and one set of parts; only the colour values differ. More from Austin the same day: **pink is the main
    colour**, no orange; few track colours; black waveforms on the clips, only the background is white; a clean, sleek font and
    finish, nothing that looks AI-made; beautiful to look at. The values above are replaced by the B2 pictures.
+   Drawn lines and curves (automation, EQ, filter, envelope) are pink. Waveforms have a crisp outline over a softer fill.
    Displays are alive like Serum's and exact: Vertex's wave, scope and meters are drawn from the sound playing now (the
    sounding voice's real position and modulation), every screen frame, and rest when it is silent. Test: display against audio.
 3. **Timeline:** stages 2 and 3; 808s that slide.
