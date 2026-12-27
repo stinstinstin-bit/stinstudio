@@ -275,7 +275,9 @@ export class Gesture {
   /** The ops `take()` would send, without taking them. */
   private peek(): Op[] {
     const ops: Op[] = [];
-    for (const k of this.order) {
+    // clips last: a clip may play a pattern this very frame brings
+    const isClips = (k: string) => k === 'clips' || k === 'remove';
+    for (const k of [...this.order.filter(k => !isClips(k)), ...this.order.filter(isClips)]) {
       if (k === 'clips') { if (this.putClips.size) ops.push({ op: 'putClips', clips: [...this.putClips.values()] }); }
       else if (k === 'remove') { if (this.removed.size) ops.push({ op: 'removeClips', ids: [...this.removed] }); }
       else { const op = this.other.get(k); if (op) ops.push(op); }
