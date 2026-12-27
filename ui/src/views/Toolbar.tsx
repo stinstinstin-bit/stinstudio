@@ -459,7 +459,7 @@ export function TransportBar() {
               <button class={['pat', { on: patMode() }]} onClick={() => A.switchMode(true)}>Pat</button>
               <button class={['song', { on: !patMode() }]} onClick={() => A.switchMode(false)}>Song</button>
             </div>
-            <div class="pval tbtime"><PosReadout /><span class="plab">{t(prefs().clockTime ? 'a.tb.lblTime' : 'a.tb.lblBar')}</span></div>
+            <div class="pval tbtime"><PosReadout /><span class="pvlab">{t(prefs().clockTime ? 'a.tb.lblTime' : 'a.tb.lblBar')}</span></div>
             <div class="seg tport">
               <button title={patMode() ? t('a.tb.playPat') : t('a.tb.playSong')} data-act="play" class={{ play: U.playing || U.patPlaying }} onClick={() => void A.togglePlay()}>
                 <svg width="11" height="11" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>
@@ -493,10 +493,10 @@ export function TransportBar() {
               <span class="tag9">BPM</span>
               <button class={['tapbtn', { on: tapping() }]} data-tap title={t('a.tb.tapTip')} onClick={e => doTap(e)}>TAP</button>
             </div>
-              <span class="plab">{t('a.tb.lblTempo')}</span>
+              <span class="pvlab">{t('a.tb.lblTempo')}</span>
               </ChipBoundary>
             </div>
-            <div class="pval pkey"><ChipBoundary name={t('d.ui.pn.transport')}><KeyBadge /><span class="plab">{t('a.tb.lblKey')}</span></ChipBoundary></div>
+            <div class="pval pkey"><ChipBoundary name={t('d.ui.pn.transport')}><KeyBadge /><span class="pvlab">{t('a.tb.lblKey')}</span></ChipBoundary></div>
             <SongPos />
           </ChipBoundary>
         </div>

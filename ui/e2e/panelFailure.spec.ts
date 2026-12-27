@@ -6,7 +6,7 @@
 // page without its text (the engine's validation lets it through), which the Notebook cannot lay out.
 import { expect, test as base } from '@playwright/test';
 import type { StateDto } from '../src/api/types';
-import { boxStays, MOD, pollEngine } from './fixtures';
+import { boxStays, MOD, pollEngine, pickLight } from './fixtures';
 
 /** The booted app (welcome closed), with the page's uncaught errors collected instead of failing the test. */
 const test = base.extend<{ errors: string[] }>({
@@ -14,6 +14,7 @@ const test = base.extend<{ errors: string[] }>({
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto('/');
+    await pickLight(page);
     const welcome = page.getByRole('dialog', { name: 'Make your first beat' });
     await welcome.getByRole('button', { name: 'Full studio' }).first().click();
     await expect(welcome).toBeHidden();

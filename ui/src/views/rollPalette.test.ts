@@ -23,7 +23,7 @@ describe('Piano roll grid palette', () => {
       const P = rollPalette();
       expect(lum(P.black)).toBeLessThan(lum(P.white));
       // the old rows were nearly one tone (#250); the step is the picture's (docs/stinstudio/look, mixer-notes)
-      expect(lstar(P.white) - lstar(P.black)).toBeGreaterThanOrEqual(2.4);
+      expect(lstar(P.white) - lstar(P.black)).toBeGreaterThanOrEqual(th.light ? 2.4 : 1.9); // dark: the two blacks Austin chose
     });
 
     it(`${th.id}: the song's key reads: rows out of it under a clear veil, its own lifted less`, () => {

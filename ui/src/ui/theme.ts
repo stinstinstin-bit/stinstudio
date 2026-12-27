@@ -28,7 +28,10 @@ export interface Tokens {
   /** text drawn on a saturated fill */
   onFill: string;
   /** playlist */
-  grid: string; gridBar: string; gridBeat: string; laneAlt: string; rulerBg: string; rulerText: string; clipBody: string;
+  grid: string; gridBar: string; gridBeat: string;
+  /** the line between two lanes, the selected lane, a black key's row */
+  gridRow: string; gridSel: string; gridBlack: string;
+  laneAlt: string; rulerBg: string; rulerText: string; clipBody: string;
   shade: string;
   /** piano keys (pitch views) */
   keyW: string; keyB: string; keyWText: string; keyBText: string;
@@ -48,33 +51,35 @@ export interface Tokens {
 // One look, two sets of values (docs/stinstudio/look). Only the values differ: every name exists in both,
 // and nothing outside this file may write a surface, text or line color of its own (hardColors.test.ts).
 export const LIGHT: Tokens = {
-  bg0: '#e7e9ec', bg1: '#fdfdfe', bg2: '#fdfdfe', bg3: '#eff0f2', bg4: '#fdfdfe', bg5: '#fdfdfe', bg6: '#eef0f2', bg7: '#ffffff',
-  line: '#e2e4e8', line2: '#d6d9dd', line3: '#cfd2d7',
-  fg: '#1f2124', fgHi: '#1f2124', fg2: '#34373c', fg3: '#4b4f55', fg4: '#5c6067', fg5: '#5c6067', fg6: '#7e828a',
-  blue: '#d9127a', blueHi: '#1f2124', green: '#2f7a2a', amber: '#8a5d00', pan: '#d9127a', red: '#c8223a', onBg: '#e0e3e7',
-  viz: '#fdfdfe', vizPanel: '#f3f4f6', vizGrid: '#eff0f2', vizGrid2: '#e2e4e8', vizAxis: '#cfd2d7', vizLabel: '#5c6067',
-  ink: '#1f2124', curve: '#d9127a', pre: '#a9adb4', post: '#d9127a', playhead: '#d9127a', onFill: '#ffffff',
-  grid: '#f1f2f5', gridBar: '#c6cad1', gridBeat: '#e2e4e9', laneAlt: '#f1f2f5', rulerBg: '#fdfdfe', rulerText: '#5c6067', clipBody: '#ffffff',
-  shade: 'rgba(253,253,254,.65)',
-  keyW: '#ffffff', keyB: '#3a3d42', keyWText: '#4d5157', keyBText: '#ffffff', onBand: '#1d1f22', tint: 1.4,
-  noteSat: 1, noteBase: '#fdfdfe',
-  clipOpen: true, clipBase: '#fdfdfe', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
+  bg0: '#ececef', bg1: '#ffffff', bg2: '#ffffff', bg3: '#f8f8f9', bg4: '#ffffff', bg5: '#ffffff', bg6: '#fdeef6', bg7: '#ffffff',
+  line: '#dcdce1', line2: '#d5d5db', line3: '#c4c4cc',
+  fg: '#0b0b0c', fgHi: '#0b0b0c', fg2: '#34373c', fg3: '#4b4f55', fg4: '#5d5d65', fg5: '#5d5d65', fg6: '#7e828a',
+  blue: '#d9127a', blueHi: '#0b0b0c', green: '#2f7a2a', amber: '#8a5d00', pan: '#d9127a', red: '#c8223a', onBg: '#fde4f1',
+  viz: '#ffffff', vizPanel: '#f8f8f9', vizGrid: '#ededf0', vizGrid2: '#dcdce1', vizAxis: '#c4c4cc', vizLabel: '#5d5d65',
+  ink: '#0b0b0c', curve: '#d9127a', pre: '#a9adb4', post: '#d9127a', playhead: '#d9127a', onFill: '#ffffff',
+  grid: '#f4f4f6', gridBar: '#a9a9b2', gridBeat: '#dedee3', gridRow: '#e9e9ed', gridSel: '#fdeaf4', gridBlack: '#eaeaee', laneAlt: '#f4f4f6', rulerBg: '#ffffff', rulerText: '#5d5d65', clipBody: '#ffffff',
+  shade: 'rgba(255,255,255,.65)',
+  keyW: '#ffffff', keyB: '#0b0b0c', keyWText: '#4d5157', keyBText: '#ffffff', onBand: '#1d1f22', tint: 1.4,
+  noteSat: 1, noteBase: '#ffffff',
+  clipOpen: true, clipBase: '#ffffff', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
   clipInkTo: '#1d1f22', clipInkPct: 0, clipText: '#1d1f22', clipTextSel: '#1d1f22', laneArm: '#fbeaf2', gridShade: 'rgba(31,33,36,.022)',
 };
 
+// black, pink and white: no gray surface anywhere (Austin, 2026-12-27); grays are lines and quiet text only
+// black, pink and white: no gray surface anywhere (Austin, 2026-12-27); grays are lines and quiet text only
 export const DARK: Tokens = {
-  bg0: '#3d4046', bg1: '#26272b', bg2: '#26272b', bg3: '#1f2023', bg4: '#26272b', bg5: '#26272b', bg6: '#34363c', bg7: '#2f3136',
-  line: '#42454b', line2: '#484b52', line3: '#4b4e55',
-  fg: '#edeeef', fgHi: '#edeeef', fg2: '#dcdee1', fg3: '#c2c5ca', fg4: '#a8acb3', fg5: '#a8acb3', fg6: '#7f838b',
-  blue: '#ff5cab', blueHi: '#edeeef', green: '#8ccb84', amber: '#ecbb5c', pan: '#ff5cab', red: '#ff7083', onBg: '#3b3e44',
-  viz: '#26272b', vizPanel: '#232428', vizGrid: '#313338', vizGrid2: '#3b3e44', vizAxis: '#4b4e55', vizLabel: '#a8acb3',
-  ink: '#edeeef', curve: '#ff5cab', pre: '#7f838b', post: '#ff5cab', playhead: '#ff5cab', onFill: '#1b1c1e',
-  grid: '#313339', gridBar: '#6b6f7a', gridBeat: '#474a53', laneAlt: '#313339', rulerBg: '#26272b', rulerText: '#a8acb3', clipBody: '#232428',
-  shade: 'rgba(38,39,43,.65)',
-  keyW: '#c9ccd1', keyB: '#17181a', keyWText: '#3a3d42', keyBText: '#edeeef', onBand: '#1d1f22', tint: 1,
-  noteSat: 1, noteBase: '#26272b',
-  clipOpen: true, clipBase: '#26272b', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
-  clipInkTo: '#1d1f22', clipInkPct: 0, clipText: '#1d1f22', clipTextSel: '#1d1f22', laneArm: '#40303a', gridShade: 'rgba(255,255,255,.02)',
+  bg0: '#1b1b1e', bg1: '#000000', bg2: '#000000', bg3: '#000000', bg4: '#000000', bg5: '#000000', bg6: '#1c0813', bg7: '#0c0c0e',
+  line: '#2c2c31', line2: '#34343a', line3: '#5c5c66',
+  fg: '#ffffff', fgHi: '#ffffff', fg2: '#ececf0', fg3: '#d2d2d8', fg4: '#b2b2ba', fg5: '#b2b2ba', fg6: '#7a7a83',
+  blue: '#ff3d9a', blueHi: '#ffffff', green: '#8ccb84', amber: '#ecbb5c', pan: '#ff3d9a', red: '#ff7083', onBg: '#2b0a1b',
+  viz: '#000000', vizPanel: '#0c0c0e', vizGrid: '#1c1c20', vizGrid2: '#2c2c31', vizAxis: '#5c5c66', vizLabel: '#b2b2ba',
+  ink: '#ffffff', curve: '#ff3d9a', pre: '#7a7a83', post: '#ff3d9a', playhead: '#ff3d9a', onFill: '#000000',
+  grid: '#0c0c0e', gridBar: '#5c5c66', gridBeat: '#36363e', gridRow: '#1d1d21', gridSel: '#240a18', gridBlack: '#050506', laneAlt: '#0c0c0e', rulerBg: '#000000', rulerText: '#b2b2ba', clipBody: '#0c0c0e',
+  shade: 'rgba(0,0,0,.65)',
+  keyW: '#f2f2f5', keyB: '#000000', keyWText: '#3a3a41', keyBText: '#ffffff', onBand: '#1d1f22', tint: 1,
+  noteSat: 1, noteBase: '#000000',
+  clipOpen: true, clipBase: '#000000', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
+  clipInkTo: '#1d1f22', clipInkPct: 0, clipText: '#1d1f22', clipTextSel: '#1d1f22', laneArm: '#260f1b', gridShade: 'rgba(255,255,255,.016)',
 };
 
 /** CSS variables that are not canvas tokens. Both themes list the same names. */
@@ -82,18 +87,19 @@ type Css = Record<string, string>;
 export interface ThemeDef { id: 'light' | 'dark'; light: boolean; t: Tokens; css: Css }
 
 const LIGHT_CSS: Css = {
-  '--sel-bg': '#e0e3e7', '--sel-bg2': '#eef0f2', '--sel-ring': '#cfd2d7', '--drag-bg': '#d6d9dd', '--mixer-bg': '#fdfdfe', '--dialog-bg': '#ffffff',
+  '--sel-bg': '#fde4f1', '--sel-bg2': '#fdeef6', '--sel-ring': '#c4c4cc', '--drag-bg': '#fde4f1', '--mixer-bg': '#ffffff', '--dialog-bg': '#ffffff',
   '--on-warm': '#ffffff', '--danger': '#c8223a', '--arm-bg': '#fbeaf2', '--meter-clip': '#d0202f',
-  '--knob-track': '#d6d9dd', '--knob-cap': '#1f2124', '--knob-ptr': '#ffffff', '--fader-cap': '#1f2124', '--fader-line': '#ffffff',
-  '--shadow': 'rgba(32,34,38,.16)', '--shadow2': 'rgba(32,34,38,.10)', '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#fdfdfe', '--sys-dark': '#26272b',
+  '--knob-track': '#d5d5db', '--knob-cap': '#0b0b0c', '--knob-ptr': '#ffffff', '--fader-cap': '#0b0b0c', '--fader-line': '#ffffff',
+  '--shadow': 'rgba(32,34,38,.16)', '--shadow2': 'rgba(32,34,38,.10)', '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#ffffff', '--sys-dark': '#000000',
   '--logo-tile': '#1b1c1e', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
 };
 const DARK_CSS: Css = {
-  '--sel-bg': '#3b3e44', '--sel-bg2': '#34363c', '--sel-ring': '#4b4e55', '--drag-bg': '#484b52', '--mixer-bg': '#26272b', '--dialog-bg': '#2b2c31',
-  '--on-warm': '#1b1c1e', '--danger': '#ff7083', '--arm-bg': '#40303a', '--meter-clip': '#ff4d5e',
-  '--knob-track': '#484b52', '--knob-cap': '#5d6169', '--knob-ptr': '#ffffff', '--fader-cap': '#5d6169', '--fader-line': '#ffffff',
-  '--shadow': 'rgba(0,0,0,.45)', '--shadow2': 'rgba(0,0,0,.30)', '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#fdfdfe', '--sys-dark': '#26272b',
-  '--logo-tile': '#1b1c1e', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
+  '--sel-bg': '#2b0a1b', '--sel-bg2': '#1c0813', '--sel-ring': '#5c5c66', '--drag-bg': '#2b0a1b', '--mixer-bg': '#000000', '--dialog-bg': '#0c0c0e',
+  '--on-warm': '#000000', '--danger': '#ff7083', '--arm-bg': '#260f1b', '--meter-clip': '#ff4d5e',
+  '--knob-track': '#34343a', '--knob-cap': '#ffffff', '--knob-ptr': '#000000', '--fader-cap': '#ffffff', '--fader-line': '#000000',
+  '--shadow': 'rgba(0,0,0,.6)', '--shadow2': 'rgba(0,0,0,.4)',
+  '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#ffffff', '--sys-dark': '#000000',
+  '--logo-tile': '#1b1b1e', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
 };
 
 /** The two themes Settings offers. Ids are saved on this computer, never rename them. */
@@ -113,9 +119,12 @@ export function savedTheme(v: string | null): ThemeMode | null {
   return Object.hasOwn(OLD_THEMES, v) ? OLD_THEMES[v] : null;
 }
 
-/** The interface typeface: the one place it is named (its file: styles.css `@font-face`). Geist stands in for what it
- *  lacks (Cyrillic). CSS reads this as `--font`, canvases through `font()`. */
-export const FONT = "'Instrument Sans', 'Geist Variable', system-ui, sans-serif";
+/** The interface typeface: the one place it is named (its file: styles.css `@font-face`). Geist stands in for a
+ *  letter it lacks. CSS reads this as `--font`, canvases through `font()`. */
+export const FONT = "'Jost', 'Geist Variable', system-ui, sans-serif";
+/** The display face: the app's and songs' names, window titles, section names, the big numbers. Today the same face, light;
+ *  CSS reads it as `--font-display`. */
+export const FONT_DISPLAY = FONT;
 /** A canvas font: `font('600 11px')`. */
 export const font = (spec: string) => `${spec} ${FONT}`;
 
@@ -148,7 +157,7 @@ function apply(def: ThemeDef) {
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.dataset.theme = def.light ? 'light' : 'dark';
-    root.style.setProperty('--font', FONT);
+    root.style.setProperty('--font', FONT); root.style.setProperty('--font-display', FONT_DISPLAY);
     root.style.setProperty('--key-w', def.t.keyW); root.style.setProperty('--key-b', def.t.keyB); root.style.setProperty('--key-w-text', def.t.keyWText);
     root.style.setProperty('--lane', def.t.grid); // the timeline's and the piano roll's grid, a step apart from the page
     for (const k of VAR_TOKENS) root.style.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), def.t[k]);
@@ -187,7 +196,7 @@ export function initTheme() {
 // ---- accent colour: play buttons, active switches, highlights (not the grid, not status colours) ----
 /** Accent presets as [dark-theme colour, light-theme colour]. Ids are saved on this computer, never rename them. */
 export const ACCENTS: { id: string; c: [string, string] }[] = [
-  { id: 'pink', c: ['#ff5cab', '#d9127a'] },
+  { id: 'pink', c: ['#ff3d9a', '#d9127a'] },
   { id: 'green', c: ['#4ec08a', '#1a7f52'] },
   { id: 'blue', c: ['#4f8ef7', '#2563d9'] },
   { id: 'purple', c: ['#b18cf5', '#7446d6'] },
@@ -209,7 +218,7 @@ function lum(hex: string): number {
 }
 
 /** Text colour drawn on an accent fill: dark ink on bright accents, white on deep ones. */
-export const accentInk = (hex: string) => (lum(hex) > 0.18 ? '#1b1c1e' : '#ffffff');
+export const accentInk = (hex: string) => (lum(hex) > 0.18 ? '#000000' : '#ffffff');
 
 /** The accent colour for a mode ('pink', a preset id, or a custom #rrggbb) in the current theme brightness. */
 export function accentFor(mode: string, light = theme.light): string {
@@ -227,7 +236,7 @@ function applyAccent() {
   const root = document.documentElement;
   for (const k of ['--accent', '--curve', '--playhead', '--blue', '--pan']) root.style.setProperty(k, c);
   // the play button is the one solid color on the bar: a deeper shade than the lines, so its icon is white
-  const play = accentMode() === 'pink' ? (theme.light ? '#e0157f' : '#ec2f8a') : accentFor(accentMode(), true);
+  const play = accentMode() === 'pink' ? (theme.light ? '#e8127f' : '#ff2e93') : accentFor(accentMode(), true);
   root.style.setProperty('--play', play);
   root.style.setProperty('--on-play', '#ffffff');
   root.style.setProperty('--on-accent', accentInk(c));

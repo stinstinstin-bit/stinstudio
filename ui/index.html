@@ -11,12 +11,12 @@
     </script>
     <!-- Painted before any script runs: the window shows this while the app loads its last project. -->
     <style>
-      html, body { margin: 0; height: 100%; background: #fdfdfe; }
-      html.dark, html.dark body { background: #26272b; }
+      html, body { margin: 0; height: 100%; background: #ffffff; }
+      html.dark, html.dark body { background: #000000; }
       .boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 28px; }
       .boot svg { width: 72px; height: auto; }
-      .boot i { display: block; width: 120px; height: 3px; border-radius: 3px; background: #d6d9dd; overflow: hidden; }
-      .boot i::after { content: ""; display: block; width: 40%; height: 100%; background: #e0157f; animation: boot 1.1s ease-in-out infinite; }
+      .boot i { display: block; width: 120px; height: 3px; border-radius: 3px; background: #d5d5db; overflow: hidden; }
+      .boot i::after { content: ""; display: block; width: 40%; height: 100%; background: #e8127f; animation: boot 1.1s ease-in-out infinite; }
       @keyframes boot { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
       @media (prefers-reduced-motion: reduce) { .boot i::after { animation: none; width: 100%; } }
     </style>

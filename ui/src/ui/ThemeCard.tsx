@@ -29,7 +29,7 @@ export function ThemePreview(p: { th: ThemeDef }) {
       </>}</For>
       <rect x="112" y="12" width=".7" height="48" fill={acc()} />
       <For each={[70, 80, 122, 132]}>{x => <rect x={x} y="67" width="6" height="2" rx="1" fill={k().fg} />}</For>
-      <circle cx="101" cy="68" r="4.400" fill={acc()} /><path d="M99.800 66v4l3.200-2z" fill={k().keyW} />
+      <circle cx="101" cy="68" r="4.400" fill={acc()} /><path d="M99.800 66v4l3.200-2z" fill={p.th.css['--logo-top']} />
       <path d={WAVE} fill="none" stroke={acc()} stroke-width="1.200" stroke-linecap="round" stroke-linejoin="round" />
       <For each={[124, 138, 152, 166]}>{(x, i) => <>
         <circle cx={x} cy="90" r="4" fill={p.th.css['--knob-cap']} />

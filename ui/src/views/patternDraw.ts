@@ -113,7 +113,7 @@ export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: R
     const { notes, unit: u, loop } = lane;
     const vpad = lane.roll ? 5 : STEP_VPAD; // Retain the full height of melodic previews.
     if (Math.abs(u - 1) > 1e-6) laneCells(g, W, G, y, u);
-    if (c.id === selCh) { g.fillStyle = rgba(T.blue, theme.light ? 0.07 : 0.06); g.fillRect(0, y, W, G.rh); }
+    if (c.id === selCh) { g.fillStyle = rgba(T.ink, 0.05); g.fillRect(0, y, W, G.rh); }
     // a muted or solo-excluded row fades back as a whole: its beat groups flatten toward the
     // background (lit steps are drawn over this, so they keep their own dim)
     if (dim) { g.fillStyle = rgba(T.bg2, 0.4); g.fillRect(0, y, W, G.rh); }
@@ -457,14 +457,14 @@ export function rollPalette() {
   const ink = T.fgHi;
   return {
     white: T.grid,
-    black: theme.light ? mix(ink, 4, T.grid) : mix(T.bg1, 65, T.grid),
+    black: T.gridBlack,
     // the song's key (Settings → Look → Highlight the key): rows out of it go back under a veil
     // (black and white keep their order beneath it) and its own rows come up a touch, so the
     // scale reads as a pattern without hiding a note written out of it on purpose
     outKey: rgba(theme.light ? ink : T.bg1, theme.light ? 0.04 : 0.3),
     inKey: rgba(ink, 0.012),
     root: rgba(ink, 0.055),
-    seam: rgba(T.gridBeat, 0.45),
+    seam: T.gridRow,
     octave: T.gridBar,
     // bars count at a glance, beats a step quieter, the snap grid a texture
     sub: rgba(T.gridBeat, theme.light ? 0.7 : 0.55),
