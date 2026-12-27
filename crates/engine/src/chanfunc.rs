@@ -448,6 +448,8 @@ struct Slot {
     /// NaN = at once).
     step_i: u64,
     next: f64,
+    /// The live clock at the start of the last block: going back means a loop or a jump.
+    seen: f64,
     /// Mono: the key label of the sounding live note (it keeps its first key while it glides),
     /// and the key that note plays now.
     voice: Option<u8>,
@@ -468,6 +470,7 @@ impl Slot {
             n: 0,
             step_i: 0,
             next: f64::NAN,
+            seen: 0.0,
             voice: None,
             sounding: None,
             echoes: [e; ECHOES],
@@ -519,6 +522,19 @@ pub struct Live {
     /// Samples rendered so far.
     clock: u64,
 }
+
+/// Where the live arpeggios are at a block's start (see [`Live::run`]).
+#[derive(Clone, Copy)]
+pub struct LiveClock {
+    pub beat: f64,
+    pub bps: f64,
+    pub grid: bool,
+    pub wrap: Option<(f64, f64)>,
+}
+
+/// The most arpeggio steps a channel starts in one block. Never reached by a real tempo and
+/// rate; whatever goes wrong with the numbers, the audio thread gets out of the loop.
+const MAX_STEPS: u32 = 256;
 
 impl Default for Live {
     fn default() -> Self {
@@ -819,8 +835,10 @@ impl Live {
     /// One block of `n` samples: arpeggio steps and echoes due in it. `beat`: the live clock at
     /// the block start in beats (the song or pattern position while playing; a free-running
     /// count while stopped), `bps` beats per sample, `grid`: steps lock to the clock's multiples
-    /// of the rate (playing), else they count from the first key.
-    pub fn run(&mut self, o: &mut Out, chans: &[ChanRt], n: usize, beat: f64, bps: f64, grid: bool) {
+    /// of the rate (playing), else they count from the first key. `wrap`: where the clock jumps
+    /// back inside or after this block, `(start, end)`, when it plays round and round.
+    pub fn run(&mut self, o: &mut Out, chans: &[ChanRt], n: usize, live: LiveClock) {
+        let LiveClock { beat, bps, grid, wrap } = live;
         let clock = self.clock;
         let end = clock + n as u64;
         for si in 0..self.slots.len() {
@@ -858,7 +876,11 @@ impl Live {
             }
             if f.arp.mode != 0 && s.n > 0 {
                 let step = step_beats(f.arp.rate);
-                let b1 = beat + n as f64 * bps;
+                // this pass of the loop: from beat `b0`, `at` samples into the block, up to `b1`
+                let (mut b0, mut at) = (beat, 0.0);
+                let mut b1 = beat + n as f64 * bps;
+                let wrap = wrap.filter(|&(ls, le)| grid && le > ls && beat < le);
+                let mut left = MAX_STEPS;
                 // the first grid step at or after `b`, and the first one after it. The second must
                 // move on from a step it is given exactly, else the loop below never ends and the
                 // whole engine stops with it
@@ -866,13 +888,31 @@ impl Live {
                 let grid_after = |b: f64| ((b / step + 1e-6).floor() + 1.0) * step;
                 if s.next.is_nan() {
                     s.next = beat;
-                } else if s.next < beat - 1e-9 || s.next > beat + step + 1e-9 {
-                    // the clock jumped (a loop, a start, a stop): back in step with it
+                } else if beat < s.seen || s.next < beat - 1e-9 || s.next > beat + step + 1e-9 {
+                    // the clock jumped (a loop, a start, a stop): back in step with it. Going back
+                    // counts by itself: a loop shorter than a step never reaches the next one
                     s.next = if grid { grid_from(beat) } else { beat };
                 }
+                s.seen = beat;
                 let gate_s = (f.arp.gate.clamp(0.05, 1.0) as f64 * step / bps / o.sr as f64) as f32;
-                while s.next < b1 {
-                    let delay = (((s.next - beat) / bps).max(0.0) as u32).min(n as u32 - 1);
+                while left > 0 {
+                    left -= 1;
+                    let pass_end = wrap.map_or(b1, |(_, le)| b1.min(le));
+                    if s.next.is_nan() || s.next >= pass_end {
+                        // the loop ends inside this block: on from its start, where a step may be due
+                        match wrap.filter(|&(_, le)| b1 > le) {
+                            Some((ls, le)) => {
+                                at += (le - b0) / bps;
+                                b1 = ls + (b1 - le);
+                                b0 = ls;
+                                s.next = grid_from(ls);
+                                s.seen = ls;
+                                continue;
+                            }
+                            None => break,
+                        }
+                    }
+                    let delay = ((at + (s.next - b0) / bps).max(0.0) as u32).min(n as u32 - 1);
                     // the held keys, lowest first, over the octaves of the range
                     let mut seq = [(0u8, 0f32); HELD * VOICES * 4];
                     let mut m = 0;

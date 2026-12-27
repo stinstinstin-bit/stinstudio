@@ -487,6 +487,10 @@ fn a_live_arpeggio_keeps_stepping_while_the_song_plays() {
         e.midi_event(on(67));
         let x = run_rt(&mut rt, secs(9.0));
         assert!(peak(&x, 0.0, 4.5) > 1e-3 && peak(&x, 4.5, 9.0) > 1e-3, "rate {rate}: the steps go on");
+        // the song is 8 beats (4 s) long and loops: a step on its start plays there, at every
+        // rate, also when the loop ends in the middle of a block
+        let onset = peak(&x, 3.7, 3.76);
+        assert!(onset > 0.1, "rate {rate}: the step on the loop's start ({onset})");
         e.midi_event(off(60));
         e.midi_event(off(67));
         run_rt(&mut rt, secs(0.3));

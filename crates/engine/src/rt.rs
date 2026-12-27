@@ -4038,21 +4038,23 @@ impl Rt {
 
     /// Beats per sample of the clock live notes follow now (see [`Self::live_clock`]).
     fn live_bps(&self) -> f64 {
-        self.live_clock().1
+        self.live_clock().bps
     }
 
     /// The clock live arpeggios and echoes follow: the song position while it plays, the
     /// pattern loop's while that plays (at the base tempo, as it does), else a free-running
     /// count at the base tempo. (beat now, beats per sample, steps locked to its grid)
-    fn live_clock(&self) -> (f64, f64, bool) {
+    fn live_clock(&self) -> crate::chanfunc::LiveClock {
         let sr = f64::from(self.sr);
-        if self.playing {
-            (self.beat, self.timeline.tempo.bpm_at(self.beat) / 60.0 / sr, true)
-        } else if self.pat_play.is_some() {
-            (self.pat_beat, self.timeline.bpm / 60.0 / sr, true)
+        let (beat, bpm, grid, wrap) = if self.playing {
+            (self.beat, self.timeline.tempo.bpm_at(self.beat), true, Some(self.wrap_range()))
+        } else if let Some(id) = self.pat_play {
+            let pat = self.timeline.pats.iter().find(|p| p.id == id);
+            (self.pat_beat, self.timeline.bpm, true, pat.map(|p| pat_span(self.pat_range, p.len, self.pat_grow)))
         } else {
-            (self.free_beat, self.timeline.bpm / 60.0 / sr, false)
-        }
+            (self.free_beat, self.timeline.bpm, false, None)
+        };
+        crate::chanfunc::LiveClock { beat, bps: bpm / 60.0 / sr, grid, wrap }
     }
 
     fn set_pat_play(&mut self, id: Option<Id>) {
@@ -4629,7 +4631,7 @@ impl Rt {
         // own playhead's tempo below; time itself flows through the map, not this value)
         let bpm = self.timeline.tempo.bpm_at(block_beat);
         // where live arpeggios and echoes are at this block's start
-        let (live_beat, live_bps, live_grid) = self.live_clock();
+        let live = self.live_clock();
 
         if self.rec_drain > 0 && !ahead && self.rec_src.is_none() {
             if self.shared.finishing_take.load(Acquire) {
@@ -4867,9 +4869,9 @@ impl Rt {
         self.schedule_pattern(n, 1.0 / (pat_spb * sr as f64), pat_spb);
         {
             let mut o = crate::chanfunc::Out { voices: &mut self.voices, synths: &mut self.synths, plugs: &mut self.plugs, sr };
-            self.live.run(&mut o, &self.timeline.chans, n, live_beat, live_bps, live_grid);
+            self.live.run(&mut o, &self.timeline.chans, n, live);
         }
-        self.free_beat += n as f64 * live_bps;
+        self.free_beat += n as f64 * live.bps;
         self.rack_levels();
         self.voices.render(
             n,
