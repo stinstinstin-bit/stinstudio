@@ -139,18 +139,18 @@ function Agents() {
         <div className="tools">
           <p className="agents-lead">Connect Claude Code, Codex or any MCP client. Ask for one specific change, hear it in the app, and undo it if you don’t like it. Nothing is saved until you save.</p>
           <ol className="agent-steps">
-            <li><strong>Read</strong><code>synkopa context --pretty</code></li>
-            <li><strong>Edit</strong><code>synkopa apply --file edits.json</code></li>
-            <li><strong>Listen</strong><code>synkopa render --out preview.wav</code></li>
+            <li><strong>Read</strong><code>stinstudio context --pretty</code></li>
+            <li><strong>Edit</strong><code>stinstudio apply --file edits.json</code></li>
+            <li><strong>Listen</strong><code>stinstudio render --out preview.wav</code></li>
           </ol>
           <a className="guide" href={docs + 'cli.html'}>MCP & CLI guide<ArrowUpRight size={14} /></a>
         </div>
         <div className="ai-demo agent-box">
           <p className="agent-ask">“Make the hi-hats in pattern 2 less repetitive.”</p>
           <p className="kicker small">Connect your agent</p>
-          <CopyCommand command="claude mcp add --scope user synkopa -- synkopa mcp" />
-          <CopyCommand command="codex mcp add synkopa -- synkopa mcp" />
-          <p className="tool-note">Cursor or VS Code: run the command <code>synkopa</code> with the argument <code>mcp</code>.</p>
+          <CopyCommand command="claude mcp add --scope user stinstudio -- stinstudio mcp" />
+          <CopyCommand command="codex mcp add stinstudio -- stinstudio mcp" />
+          <p className="tool-note">Cursor or VS Code: run the command <code>stinstudio</code> with the argument <code>mcp</code>.</p>
         </div>
       </div>
     </section>
@@ -163,7 +163,7 @@ export function AISection({AB}) {
     <section id="ai" className="band band-dark">
       <div className="page">
         <header className="ai-head">
-          <p className="kicker"><i aria-hidden="true" />Synkopa · AI & smart tools</p>
+          <p className="kicker"><i aria-hidden="true" />StinStudio · AI & smart tools</p>
           <h1>AI in music production<span>.</span></h1>
           <p className="lead">Understand, edit and improve music. Or generate something new. You choose how far to go.</p>
         </header>

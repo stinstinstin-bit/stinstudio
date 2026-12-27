@@ -92,11 +92,11 @@ shown in the app after an update and is published as the release notes (see
 
 - **Nebula: find a sound by describing it.** View → Find a sound… (or + Channel / Replace → Find a sound… in the Channel Rack) puts every factory sound on one map. Type what you are after, such as "warm soft keys without bells", click a result and it plays your pattern on that sound. Nothing changes until you press Add channel or Replace channel.
 
-![Nebula: every factory sound on one map, searched by description](https://raw.githubusercontent.com/miskibin/synkopa/main/site/img/releases/0.9.59/nebula.jpg)
+![Nebula: every factory sound on one map, searched by description](https://raw.githubusercontent.com/stinstinstin-bit/stinstudio/main/site/img/releases/0.9.59/nebula.jpg)
 
 - **Chords under your music.** Right-click a Playlist clip → Auto chords… listens to what plays there, audio loops included, and offers three progressions. Audition each one, then Write chords puts it on a new piano channel in one undo step. In the Piano roll, Tools → Harmonize… (Alt+H) does the same for a single melody.
 
-![Auto chords on the Night Tram demo: three progressions in E minor](https://raw.githubusercontent.com/miskibin/synkopa/main/site/img/releases/0.9.59/autochords.jpg)
+![Auto chords on the Night Tram demo: three progressions in E minor](https://raw.githubusercontent.com/stinstinstin-bit/stinstudio/main/site/img/releases/0.9.59/autochords.jpg)
 
 ### Added
 
@@ -226,7 +226,7 @@ shown in the app after an update and is published as the release notes (see
 - **MusicXML scores.** **File → Import → MusicXML file…** brings in a score from MuseScore, Sibelius or Finale as a pattern with a Keys channel per part (optionally with the score's key, meter and tempo). The Piano roll menu's **Export pattern as MusicXML…** writes a pattern as a piano score, ready to open in notation software.
 - **Project info.** **File → Project info…** sets the song's title, creator and license. Video and MP3 exports carry them as tags, so an upload shows the song's name instead of the file's.
 - **Drag a project into the window to open it.** Drop a shared project ZIP (from **File →
-  Export → Project as ZIP…**) or a `.synkopa` file on StinStudio. A ZIP unpacks into a new folder
+  Export → Project as ZIP…**) or a `.stinstudio` file on StinStudio. A ZIP unpacks into a new folder
   beside it and the project opens; nothing existing is overwritten. **File → Open…** takes
   ZIPs too.
 
@@ -235,7 +235,6 @@ shown in the app after an update and is published as the release notes (see
 - **A shorter File menu.** **Import ›** and **Export ›** submenus hold the import and export commands, as in FL Studio. **New project…** is now **New from template…**, the demo project is at the bottom of **Open recent ›**, and **Get free plugins…** moved to **Help**.
 - **Song Starter sounds better and keeps two genres.** **Trap** is a two-bar loop at 103 BPM in C minor with a layered snare and clap, hat rolls and an 808 that plays at an audible pitch; **Lo-Fi** has swung tape drums, FM electric piano chords and a warm bass. Pop, House and Ambient are gone.
 - **Chords effect: name chords by the capo shape.** With a capo set, **Names → Capo shapes** shows the grip you finger (a Cm with a capo on fret 3 reads Am, "Sounds as Cm").
-- **What's new** has a Discord button.
 - **Replace shows the same short list as + Channel.** Right-click a channel → **Replace** now lists Synth, StinStudio Instruments, Hybrid, Music Box, Resonator, **Browse Samples…** and your plugin instruments with **Get free plugins…**, instead of every sample folder first and the plugins at the very bottom. To swap in a sample, drag it from the browser onto the channel.
 
 ### Fixed
@@ -911,9 +910,9 @@ shown in the app after an update and is published as the release notes (see
   Model Context Protocol, so Claude Code, Cursor, VS Code or Codex can read your project, write
   patterns and notes, mix and render without a terminal. Nothing more to install: add a server
   with the command `stinstudio` and the argument `mcp` (Claude Code:
-  `claude mcp add --scope user synkopa -- synkopa mcp`). Every edit is still one undo step in
+  `claude mcp add --scope user stinstudio -- stinstudio mcp`). Every edit is still one undo step in
   the app. For Claude Code there is also a plugin with a skill that teaches the workflow:
-  `/plugin marketplace add miskibin/synkopa`.
+  `/plugin marketplace add stinstinstin-bit/stinstudio`.
 
 ### Changed
 
@@ -1498,7 +1497,7 @@ shown in the app after an update and is published as the release notes (see
   builds (pitch correction, vocal rider rendered into the audio, compressors, de-esser, reverb,
   limiter), with `--style hard` for rap tuning, `--beat-clip` to take key and level from the
   beat, and `--plan` to only print the proposal. It works without the app open
-  (`stinstudio -p song.synkopa …`), so scripts and agents can tune vocals too. `stinstudio f0-model --install`
+  (`stinstudio -p song.stinstudio …`), so scripts and agents can tune vocals too. `stinstudio f0-model --install`
   downloads the RMVPE pitch model (after printing its licence note) and switches the pitch
   detector to it.
 - **Add a playlist sound to the Channel Rack from its clip.** Dragging a sample into the Playlist

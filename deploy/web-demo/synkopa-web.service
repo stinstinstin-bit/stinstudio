@@ -1,5 +1,5 @@
 [Unit]
-Description=Synkopa browser demo engine server
+Description=StinStudio browser demo engine server
 After=network.target
 
 [Service]

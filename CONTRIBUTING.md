@@ -1,4 +1,4 @@
-# Contributing to Synkopa
+# Contributing to StinStudio
 
 Thanks for helping. Pull requests are welcome.
 
@@ -35,5 +35,5 @@ Tip: for a clean one-off full run, `CARGO_INCREMENTAL=0 cargo test --workspace` 
 
 ## License
 
-Synkopa is licensed under [AGPL-3.0-only](LICENSE). By opening a pull request, you agree that your
+StinStudio is licensed under [AGPL-3.0-only](LICENSE). By opening a pull request, you agree that your
 contribution is licensed under the same terms.

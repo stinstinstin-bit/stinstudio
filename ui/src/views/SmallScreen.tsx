@@ -12,8 +12,6 @@ export const MIN_W = 960;
 export const MIN_H = 540;
 export const tooSmall = (w: number, h: number) => w < MIN_W || h < MIN_H;
 
-const SITE = 'https://miskibin.github.io/synkopa/';
-
 export function SmallScreen(props: { onOpen: (anyway: boolean, mobile?: boolean) => void }) {
   const [sent, setSent] = createSignal<'copied' | 'failed' | null>(null);
   const roomy = () => { if (!tooSmall(innerWidth, innerHeight)) props.onOpen(false); };
@@ -33,10 +31,8 @@ export function SmallScreen(props: { onOpen: (anyway: boolean, mobile?: boolean)
       <svg viewBox="207 232 610 560" aria-hidden="true"><defs><linearGradient id="ssbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4da6"/><stop offset="1" stop-color="#2878ff"/></linearGradient></defs><g fill="url(#ssbg)"><rect x="207" y="371" width="58" height="150" rx="29"/><rect x="299" y="301" width="58" height="290" rx="29"/><rect x="391" y="264" width="58" height="430" rx="29"/><rect x="483" y="232" width="58" height="560" rx="29"/><rect x="575" y="330" width="58" height="430" rx="29"/><rect x="667" y="433" width="58" height="290" rx="29"/><rect x="759" y="503" width="58" height="150" rx="29"/></g></svg>
       <h1>{t('d.web.small.title')}</h1>
       <p>{t('d.web.small.body', { w: MIN_W })}</p>
-      <p>{t('d.web.title')} · {t('d.web.sponsored')} <a href="https://www.simafri.com/en/managed-vps/" target="_blank" rel="noopener">Simafri</a></p>
       <div class="smallscreenbtns">
         <button class="smallbtn" onClick={() => void send()}>{t('d.web.small.send')}</button>
-        <a class="smallbtn" href={SITE}>{t('d.web.small.site')}</a>
         <button class="smallbtn primary" data-testid="show-mobile" onClick={() => { enterMobile(); props.onOpen(true, true); }}>{t('d.web.mobile.show')}</button>
         <button class="smallbtn" onClick={() => props.onOpen(true)}>{t('d.web.small.anyway')}</button>
       </div>

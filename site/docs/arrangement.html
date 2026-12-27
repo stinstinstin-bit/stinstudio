@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Place patterns, create a variation, mark sections, and set tempo, key and lyric pages.">
-  <title>Arrange a song · Synkopa Docs</title>
+  <title>Arrange a song · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -249,7 +248,7 @@
             <li>Right-click it for preset tempos and half or double tempo.</li>
             <li>Know the feel but not the number? Click <strong>TAP</strong> on every beat.</li>
           </ul>
-          <p>Press <kbd>Ctrl</kbd> + <kbd>M</kbd> to turn on the metronome, then play a few bars to check the speed. Right-click the metronome in the toolbar and choose <strong>Classic</strong>, <strong>Wood</strong>, or <strong>Soft pulse</strong>. Synkopa remembers the sound across projects and uses it for the recording count-in as well.</p>
+          <p>Press <kbd>Ctrl</kbd> + <kbd>M</kbd> to turn on the metronome, then play a few bars to check the speed. Right-click the metronome in the toolbar and choose <strong>Classic</strong>, <strong>Wood</strong>, or <strong>Soft pulse</strong>. StinStudio remembers the sound across projects and uses it for the recording count-in as well.</p>
           <h3>Song key</h3>
           <ol>
             <li>Click <strong>No key</strong> next to the BPM.</li>
@@ -258,18 +257,18 @@
           </ol>
           <p>In the Piano roll, the rows of notes outside the key are dimmed and the rows of the key are lifted a little. On the roll's keyboard, the notes of the key are lettered and the root (C in C minor) is tinted blue. Notes you write outside the key keep their full colour, so a passing note is easy to see but never looks like a mistake. To turn the highlight off, open <strong>File → Settings… → Look</strong> and switch off <strong>Highlight the key in the Piano roll</strong>.</p>
           <p>To remove the guide (the Piano roll then shows every note the same), open the picker again and choose <strong>No key</strong>.</p>
-          <h3 id="key-update">Let Synkopa notice the key</h3>
-          <p>As you write, Synkopa listens to the song a moment after each edit: the notes of melodic channels (synths, instruments, plugins and pitched library samples) in the patterns on the Playlist, or in all patterns while the Playlist is still empty, and the audio clips on audible tracks. Drums are left out. An audio clip whose file name states a key, as sample packs name their loops (<strong>Pluck 140 Am</strong>, <strong>Lead (90, Bm)</strong>, <strong>Pad_Ebmin</strong>), counts in that key, moved by the clip's transposition, unless its audio clearly plays another key (a render that kept its source's name); rename a file to correct it. When the song clearly sounds in a key other than the one set, or when no key is set yet, a blue update arrow appears on the key badge.</p>
+          <h3 id="key-update">Let StinStudio notice the key</h3>
+          <p>As you write, StinStudio listens to the song a moment after each edit: the notes of melodic channels (synths, instruments, plugins and pitched library samples) in the patterns on the Playlist, or in all patterns while the Playlist is still empty, and the audio clips on audible tracks. Drums are left out. An audio clip whose file name states a key, as sample packs name their loops (<strong>Pluck 140 Am</strong>, <strong>Lead (90, Bm)</strong>, <strong>Pad_Ebmin</strong>), counts in that key, moved by the clip's transposition, unless its audio clearly plays another key (a render that kept its source's name); rename a file to correct it. When the song clearly sounds in a key other than the one set, or when no key is set yet, a blue update arrow appears on the key badge.</p>
           <ol>
             <li>Click the key badge with the arrow.<span class="result">The picker opens with <strong>Sounds like A minor</strong> at the top and what it was heard in, for example <strong>From 34 notes and 2 audio clips</strong>.</span></li>
             <li>Click <strong>Use A minor</strong> to make it the song key (<kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes it), or <strong>Keep</strong> to stay with yours.<span class="result">The arrow goes. After <strong>Keep</strong> the same suggestion does not come back for this project; a different key the song moves to later does.</span></li>
           </ol>
-          <p>Synkopa never changes the key on its own. A key of the same notes (C major for a song set to A minor) is only suggested when the music clearly leans there, and a few notes or a drum beat are not enough to suggest anything. From the command line, <code>synkopa key</code> without a note prints the same analysis.</p>
+          <p>StinStudio never changes the key on its own. A key of the same notes (C major for a song set to A minor) is only suggested when the music clearly leans there, and a few notes or a drum beat are not enough to suggest anything. From the command line, <code>stinstudio key</code> without a note prints the same analysis.</p>
         </section>
 
         <section>
           <h2 id="time-signatures">Change time signature</h2>
-          <p>A new song starts in 4/4. Use a time signature change to put a section of three quarter notes or seven eighth notes per bar on its own grid. Time signatures and tempo maps are available in Synkopa 0.9.37 and later.</p>
+          <p>A new song starts in 4/4. Use a time signature change to put a section of three quarter notes or seven eighth notes per bar on its own grid. Time signatures and tempo maps are available in StinStudio 0.9.37 and later.</p>
           <ol>
             <li>If a loop is highlighted, double-click the ruler to clear it so a right-click opens the ruler menu.</li>
             <li>Set the Playlist's <strong>Snap</strong> to <strong>bar</strong> if the change should land on an existing bar line.</li>
@@ -301,7 +300,7 @@
           <details>
             <summary>Set the same tempo map from the command line</summary>
             <p>On a copy of a 4/4 project that is closed in the app, run the following command. It holds 110 BPM from the start, then ramps from bar 5 to bar 9. The positions are measured in quarter notes from the start.</p>
-            <pre><code>synkopa -p song.synkopa apply --json '[{"op":"setTempoPoints","points":[{"beat":0,"bpm":110},{"beat":16,"bpm":110,"ramp":true},{"beat":32,"bpm":140}]}]' --label "Raise tempo into chorus"</code></pre>
+            <pre><code>stinstudio -p song.stinstudio apply --json '[{"op":"setTempoPoints","points":[{"beat":0,"bpm":110},{"beat":16,"bpm":110,"ramp":true},{"beat":32,"bpm":140}]}]' --label "Raise tempo into chorus"</code></pre>
             <p>Add <code>--dry-run</code> to preview the edit. See <a href="cli.html">Work from the command line</a> for more on editing project files.</p>
           </details>
         </section>
@@ -336,7 +335,7 @@
         </section>
         <section id="auto-chords">
           <h2>Add chords under what plays (Auto chords)</h2>
-          <p>Right-click a clip in the Playlist and choose <strong>Auto chords…</strong>. Synkopa listens to everything that plays in the loop region (or, with no loop region over the clip, in the clip’s bars): the notes of pattern clips and the pitched audio loops, such as a pluck or a piano sample. Drums, muted or soloed-away tracks and channels, slides and chord channels written before are left out, so they do not pull the progression. Audio clips are heard as they play: transposed, warped or slowed down by resampling. The range is widened to whole bars, up to 512 bars at one chord per bar (256 at two).</p>
+          <p>Right-click a clip in the Playlist and choose <strong>Auto chords…</strong>. StinStudio listens to everything that plays in the loop region (or, with no loop region over the clip, in the clip’s bars): the notes of pattern clips and the pitched audio loops, such as a pluck or a piano sample. Drums, muted or soloed-away tracks and channels, slides and chord channels written before are left out, so they do not pull the progression. Audio clips are heard as they play: transposed, warped or slowed down by resampling. The range is widened to whole bars, up to 512 bars at one chord per bar (256 at two).</p>
           <p>The window is the one <a href="patterns.html#harmonize">Harmonize</a> uses: pick the key (the song key, which hears key-named loops such as “Pluck Eerie 140 Am”, the key heard from the melody, or one you pick), the style and one or two chords per bar, then compare the three progressions. The ▶ button loops that part of the song with the chords on a piano. <strong>Write chords</strong> adds a new <em>Harmony</em> piano channel, a pattern with the chords as editable MIDI and its clip at the start of the range on the first track with room that plays (a new track if none has; while a track is soloed, the new track is soloed too), in one undo step.</p>
           <p>Run <strong>Auto chords…</strong> again over the same range and the new chords replace the ones written before, on the same channel; the old chords are muted while you audition. To keep both versions, move or resize the chord clip first. A range where nothing melodic plays says so instead of guessing. Audio is read as the notes it holds most clearly, so a dense full mix gives a rougher result than a single melodic loop.</p>
         </section>
@@ -351,7 +350,7 @@
           <h3 id="generate-variation">Generate a variation of a clip</h3>
           <p>Right-click an audio clip in the Playlist and choose <strong>Audio tools → Generate variation…</strong>. For a comp or pattern clip, choose <strong>Generate variation…</strong> directly. The <strong>Generate audio</strong> window opens on its <strong>Variation</strong> tab with the clip’s name, the range and the tempo as chips. The range is the bar you clicked, or the loop selection (or comp selection) you clicked inside. You can also select one clip, click <strong>Generate audio…</strong> at the bottom of the Library and switch to <strong>Variation</strong>.</p>
           <p>To change the variation source, choose <strong>Audio tools → Generate variation…</strong> on the new clip or range. Wait for the current job or cancel it first. Changing the source clears the previous variations and keeps any takes in <strong>New loop</strong>.</p>
-          <p>Leave the prompt empty for a variation that keeps the part’s instrument and groove, or describe the change (“busier hi-hats”, “darker tone”). With an empty prompt, Synkopa tells the model what the part is when the track, clip or pattern channel names say so (“Bass”, “Kick”, “Rhodes”), or calls a part with mostly low energy a bass line. A clear name helps: without one the model sometimes drops a quiet part, and such a take is rendered again (up to twice) before an error is shown. Press <kbd>Enter</kbd> or click <strong>Generate 3 takes</strong>. Synkopa first renders the clip on its own around the range, then ACE-Step repaints the range three times. The list shows <strong>Original</strong> followed by <strong>Variation 1</strong>, <strong>2</strong>, <strong>3</strong> as each finishes. Click a row to play it alone, looped, at the same level as the others, so you can compare it with the original; click it again to stop. <strong>One more</strong> adds another take (up to 16). <strong>Cancel</strong> stops a render and keeps the finished takes.</p>
+          <p>Leave the prompt empty for a variation that keeps the part’s instrument and groove, or describe the change (“busier hi-hats”, “darker tone”). With an empty prompt, StinStudio tells the model what the part is when the track, clip or pattern channel names say so (“Bass”, “Kick”, “Rhodes”), or calls a part with mostly low energy a bass line. A clear name helps: without one the model sometimes drops a quiet part, and such a take is rendered again (up to twice) before an error is shown. Press <kbd>Enter</kbd> or click <strong>Generate 3 takes</strong>. StinStudio first renders the clip on its own around the range, then ACE-Step repaints the range three times. The list shows <strong>Original</strong> followed by <strong>Variation 1</strong>, <strong>2</strong>, <strong>3</strong> as each finishes. Click a row to play it alone, looped, at the same level as the others, so you can compare it with the original; click it again to stop. <strong>One more</strong> adds another take (up to 16). <strong>Cancel</strong> stops a render and keeps the finished takes.</p>
           <figure><a class="shot" href="images/variation-takes.png"><img src="images/variation-takes.png" width="560" height="410" alt="The Variation tab lists the original and three variations with their waveforms, and a Replace button." loading="lazy"></a><figcaption>Compare the variations with the original, then Replace.</figcaption></figure>
           <p>Select a variation and click <strong>Replace</strong>. The clip is cut at the range’s edges and the variation plays there as an audio clip on the same track, with a 3 ms fade at each seam. Everything outside the range stays as it was; a pattern keeps playing its notes before and after. <kbd>Ctrl</kbd> + <kbd>Z</kbd> brings the original back in one step.</p>
           <p>The render is taken before the clip’s mixer insert, and the variation plays into the same insert, so its effects, fader and sends apply once, as they did to the original. A pattern whose channels play into different inserts is rendered through them, and its variation plays straight into the master. The model and device lists at the bottom work as described for the first install below; the list marks a recommended model (XL Turbo with a GPU, otherwise Turbo). Every take carries some typical AI artifacts (a slightly watery or metallic sheen, softer attacks); in listening tests on drums, bass and keys, XL Turbo had the fewest, and Base the most on drums and keys. Each take comes back at the loudness of the range it replaces. The range must be 0.1–60 seconds. If you edit the clip after generating, <strong>Replace</strong> refuses and the next <strong>Generate</strong> starts from the edited clip.</p>

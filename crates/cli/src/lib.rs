@@ -14,7 +14,7 @@ mod mcp;
 mod watch;
 
 const HELP: &str = r#"stinstudio — edit, render and inspect StinStudio projects
-docs: https://github.com/miskibin/synkopa/blob/main/docs/cli.md
+docs: https://github.com/stinstinstin-bit/stinstudio/blob/main/docs/cli.md
 
 USAGE
   stinstudio <command> [options]              the project open in the running app (--session ID if several are open)
@@ -542,15 +542,15 @@ pub fn run_cli_with(raw: Vec<String>, files: Option<&dyn Files>) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(Fail::Usage(m)) => {
-            eprintln!("synkopa: {m}\n(run `stinstudio help`)");
+            eprintln!("stinstudio: {m}\n(run `stinstudio help`)");
             ExitCode::from(1)
         }
         Err(Fail::Conn(m)) => {
-            eprintln!("synkopa: {m}");
+            eprintln!("stinstudio: {m}");
             ExitCode::from(2)
         }
         Err(Fail::App(m)) => {
-            eprintln!("synkopa: {m}");
+            eprintln!("stinstudio: {m}");
             ExitCode::from(3)
         }
     }
@@ -644,7 +644,7 @@ fn on_file(files: Option<&dyn Files>, cmd: &str, a: &Args) -> Result<Value, Fail
     }
     let (doc, warnings) = files.open(&path).map_err(|e| Fail::App(format!("OPEN_FAILED: {e}")))?;
     for w in &warnings {
-        eprintln!("synkopa: warning: {w}");
+        eprintln!("stinstudio: warning: {w}");
     }
     let cx = Cx { doc: Some(&*doc) };
     let mut out = run(&cx, cmd, a)?;
@@ -720,9 +720,9 @@ fn session(a: &Args) -> Result<ws::Endpoint, Fail> {
             all.into_iter().find(|e| e.session_id.starts_with(id)).ok_or_else(|| Fail::Conn(format!("no running StinStudio session {id}")))
         }
         None => match all.len() {
-            0 => {
-                Err(Fail::Conn("StinStudio is not running (start the app, or work on a file: stinstudio --project song.synkopa …)".into()))
-            }
+            0 => Err(Fail::Conn(
+                "StinStudio is not running (start the app, or work on a file: stinstudio --project song.stinstudio …)".into(),
+            )),
             1 => Ok(all.into_iter().next().unwrap()),
             n => Err(Fail::Conn(format!("{n} StinStudio apps are open; pick one with --session ID (see `stinstudio sessions`)"))),
         },

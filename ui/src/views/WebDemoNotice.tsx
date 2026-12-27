@@ -19,7 +19,6 @@ export function WebDemoNotice() {
       <aside class="webnotice" role="note" aria-label={t('d.web.title')} data-testid="web-demo-notice">
         <b>{t('d.web.title')}</b>
         <p>{t('d.web.body')}</p>
-        <p><a href="https://miskibin.github.io/synkopa/" target="_blank" rel="noopener">{t('d.web.website')}</a> · {t('d.web.sponsored')} <a href="https://www.simafri.com/en/managed-vps/" target="_blank" rel="noopener">Simafri</a></p>
         <div class="webnoticebtns">
           <a class="webnoticelink" href="privacy.html" target="_blank" rel="noopener">{t('d.web.privacy')}</a>
           <DownloadSynkopaLink class="smallbtn primary" />

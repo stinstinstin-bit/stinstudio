@@ -5,7 +5,7 @@ import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, Harm
 // streams binary telemetry frames (encoded exactly like the real ones).
 import { filterEnvStep, gateStep } from './mockGateFilter';
 import { MOCK_STORE, mockStoreCatalog } from './mockStore';
-import { askUrl, DISCORD_URL, DOCS_URL, MAX_ASK_URL, REPO_URL, type AskService } from '../lib/askLink';
+import { ASK_SITES, DOCS_URL, REPO_URL, type AskApps, type AskService } from '../lib/askLink';
 import { newClip, warpedTo } from '../lib/clipOps';
 import { foldTempo } from '../lib/loopFit';
 import { loop16Of } from '../lib/pattern';
@@ -4449,8 +4449,8 @@ export class MockBackend implements Backend {
     this.activeDraft = undefined;
     // a shared project (.zip) unpacks into a folder of its name beside it (engine project_zip::extract)
     const zip = path && /^(.*[\\/])?([^\\/]+)\.zip$/i.exec(path);
-    if (zip) path = `${zip[1] ?? ''}${zip[2]}\\${zip[2]}.synkopa`;
-    this.resetTo(sketchProject(this.cat), path ?? 'C:\\Users\\michal\\Music\\Demo.synkopa');
+    if (zip) path = `${zip[1] ?? ''}${zip[2]}\\${zip[2]}.stinstudio`;
+    this.resetTo(sketchProject(this.cat), path ?? 'C:\\Users\\michal\\Music\\Demo.stinstudio');
     if (withoutPlugins) this.holdProject();
     this.remember(this.path!);
     this.recovery = null;
@@ -4459,7 +4459,7 @@ export class MockBackend implements Backend {
   async takeProjectOpenRequests(): Promise<string[]> { return []; }
   // ---------- File → Open recent (app/src/settings.rs `remember` / `forget`) ----------
   /** Newest first, at most 10. The mock pretends a user who has worked on a few songs, one since deleted. */
-  private recent: string[] = ['C:\\Users\\michal\\Music\\Demo.synkopa', 'C:\\Users\\michal\\Music\\Night drive.synkopa',
+  private recent: string[] = ['C:\\Users\\michal\\Music\\Demo.stinstudio', 'C:\\Users\\michal\\Music\\Night drive.stinstudio',
     'D:\\Beats\\2026\\Beat.synkopa', 'C:\\Users\\michal\\Music\\Beat.synkopa', 'E:\\Old\\idea 3.synkopa'];
   /** Files the mock's pretend disk no longer has. */
   private gone = new Set(['E:\\Old\\idea 3.synkopa']);
@@ -4482,11 +4482,11 @@ export class MockBackend implements Backend {
     // save new version: Name → Name_2 → Name_3 beside the current file (actions.rs next_version_path)
     if (this.path && !saveAs && version) {
       const m = /^(.*[\\/])?(.+?)(\.[^.\\/]+)?$/.exec(this.path)!, v = /^(.+)_(\d{1,6})$/.exec(m[2]);
-      this.path = (m[1] ?? '') + (v ? v[1] + '_' + Math.max(2, +v[2] + 1) : m[2] + '_2') + (m[3] ?? '.synkopa');
+      this.path = (m[1] ?? '') + (v ? v[1] + '_' + Math.max(2, +v[2] + 1) : m[2] + '_2') + (m[3] ?? '.stinstudio');
     }
     if (!this.path || saveAs) {
       if (!this.dialog()) return { cancelled: true };
-      this.path = 'C:\\Users\\michal\\Music\\Projekt ' + (1 + (this.revision % 9)) + '.synkopa';
+      this.path = 'C:\\Users\\michal\\Music\\Projekt ' + (1 + (this.revision % 9)) + '.stinstudio';
     }
     if (this.activeDraft) this.drafts.delete(this.activeDraft);
     this.activeDraft = undefined;
@@ -4772,10 +4772,10 @@ export class MockBackend implements Backend {
   }
   async storeOpen(id: string, which: StoreLink) {
     const p = MOCK_STORE.find(x => x.id === id);
-    if (!p && which !== 'list') throw new Error(`${id} is not in the plugin catalog`);
-    const has = which === 'list' || which === 'download' || (which === 'homepage' ? p!.hasHomepage : which === 'source' ? p!.hasSource : p!.hasDonate);
-    if (!has) throw new Error(`${p!.name} has no ${which} link`);
-    const url = which === 'list' ? 'https://miskibin.github.io/awesome-free-vst/' : `https://miskibin.github.io/awesome-free-vst/#${id}`;
+    if (!p) throw new Error(`${id} is not in the plugin catalog`);
+    const has = which === 'download' || (which === 'homepage' ? p.hasHomepage : which === 'source' ? p.hasSource : p.hasDonate);
+    if (!has) throw new Error(`${p.name} has no ${which} link`);
+    const url = `https://example.com/${id}/${which}`;
     try { window.open(url, '_blank', 'noopener'); } catch { /* no window */ }
   }
   /** A loaded hosted plugin by id, like the engine's handles: an effect slot, or a plugin channel that loaded. */
@@ -5098,17 +5098,17 @@ export class MockBackend implements Backend {
   }
   updateMarkSeen(version: string) { return this.upd.updateMarkSeen(version); }
   openReleasePage(version?: string | null) { return this.upd.openReleasePage(version); }
-  async openAsk(service: AskService, prompt: string | null) {
-    // like links::ask_url: a ChatGPT question must fit in the link
-    const url = askUrl(service, prompt);
-    if (!url) throw new Error(`the question is too long for a link (> ${MAX_ASK_URL} characters)`);
-    try { window.open(url, '_blank', 'noopener'); } catch { /* no window */ }
+  /** Dev and test hook: the AI apps this pretend computer has. A browser cannot look, so none. */
+  aiApps: AskApps = { claude: false, chatgpt: false };
+  async askApps(): Promise<AskApps> { return { ...this.aiApps }; }
+  /** Like ask.rs: Claude's link fills the prompt in, ChatGPT and the websites have it pasted. */
+  async openAsk(service: AskService, _prompt: string, website: boolean) {
+    if (website) { try { window.open(ASK_SITES[service], '_blank', 'noopener'); } catch { /* no window */ } return false; }
+    if (!this.aiApps[service]) throw new Error('the app is not installed any more');
+    return service === 'claude';
   }
   async openDocs() {
     window.open(DOCS_URL, '_blank', 'noopener');
-  }
-  async openDiscord() {
-    try { window.open(DISCORD_URL, '_blank', 'noopener'); } catch { /* no window */ }
   }
   async openSourceCode() {
     try { window.open(REPO_URL, '_blank', 'noopener'); } catch { /* no window */ }
@@ -5125,7 +5125,7 @@ export class MockBackend implements Backend {
     const leave = (e: DragEvent) => { if (!e.relatedTarget) cb({ type: 'leave', paths: [], x: 0, y: 0 }); };
     const drop = (e: DragEvent) => {
       e.preventDefault();
-      const files = [...(e.dataTransfer?.files ?? [])].filter(f => f.type.startsWith('audio') || /\.(wav|mp3|ogg|flac|m4a|aif+|synkopa|zip)$/i.test(f.name));
+      const files = [...(e.dataTransfer?.files ?? [])].filter(f => f.type.startsWith('audio') || /\.(wav|mp3|ogg|flac|m4a|aif+|stinstudio|synkopa|wave|zip)$/i.test(f.name));
       cb({ type: 'drop', paths: files.map(f => f.name), x: e.clientX, y: e.clientY });
     };
     window.addEventListener('dragover', over); window.addEventListener('dragleave', leave); window.addEventListener('drop', drop);

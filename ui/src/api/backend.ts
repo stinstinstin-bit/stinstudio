@@ -1,7 +1,7 @@
 // Typed wrappers over the Tauri commands/events in docs/architecture.md.
 // When `window.__TAURI_INTERNALS__` is absent (plain browser) the in-browser mock is used.
 import { autoMobile } from '../state/mobile';
-import type { AskService } from '../lib/askLink';
+import type { AskApps, AskService } from '../lib/askLink';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { createCommandBackend, toF32 } from './commandBackend';
@@ -676,13 +676,13 @@ export interface Backend {
   updateMarkSeen(version: string): Promise<void>;
   /** Opens the release page of `version` (null = the releases list) in the system browser. */
   openReleasePage(version?: string | null): Promise<void>;
-  /** "Ask AI": opens `service` in the system browser (ChatGPT with `prompt` in the link, DeepWiki on the
-   *  repository). No ChatGPT prompt opens a new chat; one whose link is past MAX_ASK_URL (lib/askLink) is rejected. */
-  openAsk(service: AskService, prompt: string | null): Promise<void>;
-  /** Opens the published StinStudio user guide in the system browser. */
+  /** "Ask AI": which AI apps are installed on this computer. */
+  askApps(): Promise<AskApps>;
+  /** "Ask AI": opens `service`'s app (its website with `website`). True when the app was handed `prompt` to
+   *  fill in, false when it has to be pasted. Neither sends it. */
+  openAsk(service: AskService, prompt: string, website: boolean): Promise<boolean>;
+  /** Opens the StinStudio user guide that ships with the app. */
   openDocs(): Promise<void>;
-  /** Opens the StinStudio Discord server in the system browser. */
-  openDiscord(): Promise<void>;
   /** Opens StinStudio's source repository on GitHub in the system browser. */
   openSourceCode(): Promise<void>;
   on<K extends keyof EventMap>(ev: K, cb: (payload: EventMap[K]) => void): Promise<() => void>;
@@ -838,8 +838,8 @@ export function tauriBackend(): Backend {
     exportVideo: opts => invoke('export_video', { ...opts }),
     pickCoverArt: () => invoke('pick_cover_art'),
     openReleasePage: version => invoke('open_release_page', { version: version ?? null }),
-    openAsk: (service, prompt) => invoke('open_ask', { service, prompt }),
-    openDiscord: () => invoke('open_discord'),
+    askApps: () => invoke('ask_apps'),
+    openAsk: (service, prompt, website) => invoke('open_ask', { service, prompt, website }),
     openDocs: () => invoke('open_docs'),
     openSourceCode: () => invoke('open_source_code'),
     async onOsDrop(cb) {

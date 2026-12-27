@@ -1,4 +1,4 @@
-# Synkopa website preview
+# StinStudio website preview
 
 React + Vite + Tailwind CSS 4. Button, Toggle, Toggle Group and Carousel come from the shadcn/ui registry; the carousel uses Embla.
 

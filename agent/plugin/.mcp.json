@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "synkopa": {
-      "command": "synkopa",
+    "stinstudio": {
+      "command": "stinstudio",
       "args": ["mcp"]
     }
   }

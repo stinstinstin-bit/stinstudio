@@ -1,5 +1,5 @@
 import { SelectPopup } from './ui/SelectPopup';
-import { askChatGPT } from './views/Ask';
+import { askAI, AskDialog } from './views/Ask';
 import { t as tl } from './lib/i18n';
 import { closeNotebook, NB } from './state/notebook';
 import { ConfirmDialog } from './ui/Confirm';
@@ -240,7 +240,7 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault();
     return rackKeys.move(e.key === 'ArrowUp' ? -1 : 1);
   }
-  if (e.key === 'F1') { e.preventDefault(); if (!e.repeat) void askChatGPT(); return; }
+  if (e.key === 'F1') { e.preventDefault(); if (!e.repeat) askAI(); return; }
   if (e.key === 'F8') { e.preventDefault(); return e.altKey ? setU('pickOpen', !U.pickOpen) : toggleNotebook(); }
   // FL Studio's window keys: F6 Channel rack, F7 Piano roll; the effect picker sits next to the mixer (Shift+F9)
   if (e.key === 'F9' && e.shiftKey) { e.preventDefault(); return U.fxPicker ? setU('fxPicker', null) : openFxPicker(U.mixSel); }
@@ -425,7 +425,7 @@ export function App() {
         try { if (!w || w.closed) return; doc = w.document; } catch { return; }
       }
       const inMain = doc === document;
-      // a project (.synkopa, or a shared project .zip) opens wherever it lands: no rack row, no audio hint.
+      // a project (.stinstudio or .synkopa, or a shared project .zip) opens wherever it lands: no rack row, no audio hint.
       // The system names what is dragged only when it enters; the moves that follow may carry no paths.
       if (ev.type === 'over') {
         if (ev.paths.length) dragged = ev.paths;
@@ -549,6 +549,7 @@ export function App() {
       <Show when={!isMobile()}><WebDemoNotice /></Show>
       <Updates />
       <About />
+      <AskDialog />
       <ProjectInfo />
       <VstPicker />
       <FxPickerHost />

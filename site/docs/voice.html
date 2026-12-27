@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Type syllables on notes and bake them into a sung vocal clip with a DiffSinger voicebank in Synkopa.">
-  <title>Bake sung lyrics · Synkopa Docs</title>
+  <meta name="description" content="Type syllables on notes and bake them into a sung vocal clip with a DiffSinger voicebank in StinStudio.">
+  <title>Bake sung lyrics · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -74,7 +73,7 @@
       <header class="intro">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Docs</a><span aria-hidden="true">›</span><span>Record &amp; finish</span></nav>
         <h1>Bake sung lyrics</h1>
-        <p class="lede"><dfn>Bake voice</dfn> sings a pattern's lyrics: type one syllable on each note in the Piano roll, right-click the pattern clip on the Playlist and choose <strong>Bake voice</strong>, and Synkopa renders the line through an installed <dfn>DiffSinger voicebank</dfn> into an ordinary audio clip. The pattern with its lyrics stays — edit the notes and bake again any time.</p>
+        <p class="lede"><dfn>Bake voice</dfn> sings a pattern's lyrics: type one syllable on each note in the Piano roll, right-click the pattern clip on the Playlist and choose <strong>Bake voice</strong>, and StinStudio renders the line through an installed <dfn>DiffSinger voicebank</dfn> into an ordinary audio clip. The pattern with its lyrics stays — edit the notes and bake again any time.</p>
       </header>
       <nav class="contents" aria-label="On this page">
         <a href="#bank">Install a voicebank</a>
@@ -87,8 +86,8 @@
       <article class="prose">
         <section>
           <h2 id="bank">Install a voicebank</h2>
-          <p>A voicebank is a DiffSinger singer folder (an <code>acoustic</code> model, a duration model, a variance model and a bundled vocoder). Banks are not bundled with Synkopa and each carries its own licence — read it before you install; several banks allow commercial use with attribution (CHiAKi, for one, asks for <em>“Vocal: CHiAKi (DiffSinger)”</em>), others forbid it.</p>
-          <p>The Library's <strong>Voicebanks</strong> section downloads and installs the curated banks: each entry names its size and shows the bank's licence before the download starts, and the credit to carry (<em>“Vocal: Chiaki (DiffSinger)”</em>) is written into the installed folder as <code>ATTRIBUTION.txt</code>. From the command line, <code>synkopa voice-bank</code> lists them and <code>synkopa voice-bank --install Chiaki</code> installs one (the English g2p pack comes along when it is missing). Banks you already have as a zip install by placing the folder — the one with <code>dsconfig.yaml</code> — here, one folder per bank:</p>
+          <p>A voicebank is a DiffSinger singer folder (an <code>acoustic</code> model, a duration model, a variance model and a bundled vocoder). Banks are not bundled with StinStudio and each carries its own licence — read it before you install; several banks allow commercial use with attribution (CHiAKi, for one, asks for <em>“Vocal: CHiAKi (DiffSinger)”</em>), others forbid it.</p>
+          <p>The Library's <strong>Voicebanks</strong> section downloads and installs the curated banks: each entry names its size and shows the bank's licence before the download starts, and the credit to carry (<em>“Vocal: Chiaki (DiffSinger)”</em>) is written into the installed folder as <code>ATTRIBUTION.txt</code>. From the command line, <code>stinstudio voice-bank</code> lists them and <code>stinstudio voice-bank --install Chiaki</code> installs one (the English g2p pack comes along when it is missing). Banks you already have as a zip install by placing the folder — the one with <code>dsconfig.yaml</code> — here, one folder per bank:</p>
           <div class="table">
             <table>
               <tbody>
@@ -108,7 +107,7 @@
             <li>A note with no lyric <dfn>carries</dfn> the previous note's vowel — it is sung inside that syllable (OpenUtau's <code>+</code>).</li>
             <li><code>-</code> makes the note a rest (silence for its length); <code>br</code> makes it a breath.</li>
             <li>A chord sings only its top note — the singing line is monophonic (a warning tells you when this happened).</li>
-            <li>A muted note holds its length as silence and a slide note starts no sound of its own, like anywhere else in Synkopa.</li>
+            <li>A muted note holds its length as silence and a slide note starts no sound of its own, like anywhere else in StinStudio.</li>
             <li>Unknown words are pronounced by the small neural model in the g2p pack. A spelling it cannot pronounce (an acronym, a name) fails the bake with the word named — retype it the way it sounds, or split it into syllables across notes.</li>
           </ul>
         </section>
@@ -148,7 +147,7 @@
               </audio>
             </p>
           </details>
-          <p>The bake is one undo step (<kbd>Ctrl+Z</kbd> brings the pattern clip back). Baking the same notes again plays the same take for as long as the render cache holds the phrase (the cache lives in the running app and evicts past 256 MiB) — after a restart the same notes render a fresh performance. To sing a second copy of the phrase, duplicate the pattern clip first (<kbd>Ctrl+B</kbd>) and bake the copy: each bake turns its own clip into audio. From the command line the same journey is <code>synkopa bake-voice --clip ID [--bank NAME] [--language CODE]</code> (see <a href="cli.html">CLI &amp; coding agents</a>).</p>
+          <p>The bake is one undo step (<kbd>Ctrl+Z</kbd> brings the pattern clip back). Baking the same notes again plays the same take for as long as the render cache holds the phrase (the cache lives in the running app and evicts past 256 MiB) — after a restart the same notes render a fresh performance. To sing a second copy of the phrase, duplicate the pattern clip first (<kbd>Ctrl+B</kbd>) and bake the copy: each bake turns its own clip into audio. From the command line the same journey is <code>stinstudio bake-voice --clip ID [--bank NAME] [--language CODE]</code> (see <a href="cli.html">CLI &amp; coding agents</a>).</p>
         </section>
 
         <section>

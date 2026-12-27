@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Program a beat, loop single rows, shape steps, draw notes in the Piano roll and load samples.">
-  <title>Write patterns · Synkopa Docs</title>
+  <title>Write patterns · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -74,7 +73,7 @@
       <header class="intro">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Docs</a><span aria-hidden="true">›</span><span>Build a song</span></nav>
         <h1>Write patterns</h1>
-        <p class="lede">A <dfn>pattern</dfn> is a short loop of notes: a drum beat, a bass line, a chord part. This page shows how to click in a beat, give single rows their own loop length, draw melodies in the Piano roll and load your own samples. New to patterns? Read <a href="basics.html">How Synkopa works</a> first.</p>
+        <p class="lede">A <dfn>pattern</dfn> is a short loop of notes: a drum beat, a bass line, a chord part. This page shows how to click in a beat, give single rows their own loop length, draw melodies in the Piano roll and load your own samples. New to patterns? Read <a href="basics.html">How StinStudio works</a> first.</p>
       </header>
       <nav class="contents" aria-label="On this page">
         <a href="#patterns">Program a beat</a>
@@ -89,7 +88,7 @@
       <article class="prose">
         <section>
           <h2 id="patterns">Program a beat in the Channel Rack</h2>
-          <p>The <strong>Channel Rack</strong> is the fastest way to write drums. Each row is one sound (a <dfn>channel</dfn>), and each of its 16 buttons (<dfn>steps</dfn>) is one sixteenth note of a bar. A lit step plays the sound at that moment. Each row also shows the channel's <strong>icon</strong> before its name. If long names are tight — a hosted plugin such as <em>Kontakt 7</em> — right-click the Rack's title bar and turn off <strong>Icons</strong>: the name takes the icon's room and is centred, and the choice is remembered for the next time you start Synkopa.</p>
+          <p>The <strong>Channel Rack</strong> is the fastest way to write drums. Each row is one sound (a <dfn>channel</dfn>), and each of its 16 buttons (<dfn>steps</dfn>) is one sixteenth note of a bar. A lit step plays the sound at that moment. Each row also shows the channel's <strong>icon</strong> before its name. If long names are tight — a hosted plugin such as <em>Kontakt 7</em> — right-click the Rack's title bar and turn off <strong>Icons</strong>: the name takes the icon's room and is centred, and the choice is remembered for the next time you start StinStudio.</p>
           <p>During playback, channel names light up as notes play in the current pattern. Click a bordered note preview to open that channel in the Piano roll.</p>
           <figure class="annotated-shot">
             <div class="shot-frame">
@@ -200,7 +199,7 @@
             <tbody>
               <tr><td><strong>Vel</strong></td><td>How hard each step hits</td><td>Softer offbeat hats</td></tr>
               <tr><td><strong>Key</strong></td><td>The pitch of each step</td><td>An 808 that follows the chords</td></tr>
-              <tr><td><strong>Pan</strong></td><td>Left–right position of each step (sampler, Synth and Synkopa Instruments channels)</td><td>Hats that move across the speakers</td></tr>
+              <tr><td><strong>Pan</strong></td><td>Left–right position of each step (sampler, Synth and StinStudio Instruments channels)</td><td>Hats that move across the speakers</td></tr>
               <tr><td><strong>Shift</strong></td><td>Starts a step slightly late</td><td>Pushed hats, flams</td></tr>
             </tbody>
           </table>
@@ -323,7 +322,7 @@
               <tr><td>Make the lane taller or shorter</td><td>Drag its top edge. Right-click the edge for the default height</td></tr>
             </tbody>
           </table>
-          <p>Synkopa's own instruments (sampler, Synth, Hybrid, Music Box, Synkopa Instruments) always play <strong>Fine</strong>. A VST3 or CLAP instrument is sent it as the note's tuning, which not every plugin follows: if a plugin's notes stay in tune, it ignores note tuning. <strong>Pan</strong> for single notes is not available on a plugin channel, because a plugin mixes its own notes.</p>
+          <p>StinStudio's own instruments (sampler, Synth, Hybrid, Music Box, StinStudio Instruments) always play <strong>Fine</strong>. A VST3 or CLAP instrument is sent it as the note's tuning, which not every plugin follows: if a plugin's notes stay in tune, it ignores note tuning. <strong>Pan</strong> for single notes is not available on a plugin channel, because a plugin mixes its own notes.</p>
           <h3 id="cc-lanes">Draw and edit controller moves (CC lanes)</h3>
           <p>The lane switch's last button, <strong>CC</strong>, shows a controller lane instead of the notes' bars: the moves of one MIDI controller (a filter knob, the mod wheel, expression) on this channel in this pattern. They play into the channel's instrument wherever the pattern plays: a Chop instrument's zones that follow that CC, a plugin's MIDI-mapped controls, or the CC itself on a channel routed to hardware.</p>
           <table class="windows">
@@ -354,7 +353,7 @@
           <h3 id="strum">Strum a chord</h3>
           <p>Select the chords (or nothing, for the whole channel), open the roll's <strong>Tools</strong> menu and choose <strong>Strum</strong>. Notes that start together are spread from the lowest to the highest: <strong>Width</strong> is the delay between one note and the next in steps, <strong>Velocity ramp</strong> makes each later note louder or softer. <strong>Keep note ends</strong> is on by default, as FL Studio's <em>Preserve end</em> does: a delayed note gets shorter, so the chord still ends together and does not run into the next one. Turn it off to keep every note's length and let the ends move with the starts.</p>
           <h3 id="harmonize">Harmonize a melody</h3>
-          <p>Chord progressions under a melody you recorded or drew. Select the melody notes (or nothing, for the whole channel), open the roll's <strong>Tools</strong> menu and choose <strong>Harmonize…</strong>, or press <kbd>Alt</kbd> + <kbd>H</kbd>. Synkopa listens to the notes of the roll's channel and offers three progressions, each scored against the melody, the rhythm and the progression so far: short off-beat notes read as passing tones and do not derail the choice, and a key you never set is heard from the melody itself.</p>
+          <p>Chord progressions under a melody you recorded or drew. Select the melody notes (or nothing, for the whole channel), open the roll's <strong>Tools</strong> menu and choose <strong>Harmonize…</strong>, or press <kbd>Alt</kbd> + <kbd>H</kbd>. StinStudio listens to the notes of the roll's channel and offers three progressions, each scored against the melody, the rhythm and the progression so far: short off-beat notes read as passing tones and do not derail the choice, and a key you never set is heard from the melody itself.</p>
           <ul>
             <li><strong>Key</strong> — the song's key, one heard from the melody, or a key you pick.</li>
             <li><strong>Style</strong> — <em>Basic</em> (diatonic triads), <em>Emotional</em> (borrowed chords like bVII and iv, add9 and sus colours) or <em>Jazz &amp; R&amp;B</em> (sevenths, secondary dominants, the backdoor bVII7 and a tritone sub).</li>
@@ -378,7 +377,7 @@
             <li>Draw a short note at the key to glide to, starting where the bend should begin.<span class="result">It is drawn with a small ramp triangle. Play the pattern: the long note bends to the new key.</span></li>
             <li>Press <kbd>S</kbd> again to draw normal notes.</li>
           </ol>
-          <p>To turn existing notes into slide notes (or back), double-click a note to open its properties and use <strong>Slide</strong>. Slide notes bend Synkopa's sampler, Synth and Synkopa Instruments; a VST3 or CLAP instrument ignores them, as in FL Studio. For a synth that slides whenever notes overlap, see <a href="instruments.html#glide">808 and bass slides</a>.</p>
+          <p>To turn existing notes into slide notes (or back), double-click a note to open its properties and use <strong>Slide</strong>. Slide notes bend StinStudio's sampler, Synth and StinStudio Instruments; a VST3 or CLAP instrument ignores them, as in FL Studio. For a synth that slides whenever notes overlap, see <a href="instruments.html#glide">808 and bass slides</a>.</p>
           <h3 id="score-view">Read the notes as notation</h3>
           <p>The <strong>Score</strong> toggle at the right of the Piano roll's toolbar shows the current channel's notes as notation on a staff, laid out on the same time axis as the roll: measure 1 is where the ruler's <strong>1</strong> is, barlines line up with the ruler's bars, and the playhead keeps its line. The note sounding under the playhead lights in the channel's colour. The staff next to the keyboard column is drawn where the piano keys are: brace, clef, key signature and time signature, then the music.</p>
           <p>Pick the layout in the selector that replaces <strong>Snap</strong> while the score shows: <strong>Grand staff</strong> (notes from middle C up on the treble staff, the rest on the bass — a chord straddling middle C stays whole on the staff of its lowest note), <strong>Treble</strong> or <strong>Bass</strong> put everything on one staff. Accidentals, ties, rests and tuplets (triplets, quintuplets and their kin) are worked out for you — the same notation the <a href="midi.html#musicxml">MusicXML export</a> writes — eighth notes beam for as far as they run on and shorter notes by the beat, and a melody that climbs over middle C walks itself up to the treble staff.</p>
@@ -394,14 +393,14 @@
 
         <section>
           <h2 id="audio">Find and load samples</h2>
-          <p>Every drum hit is a <dfn>sample</dfn>: a short audio recording. Synkopa ships with a standard library, offers free kits to download, and can browse your own sample folders. All of it is in the Browser's <strong>LIBRARY</strong> tab (<kbd>Alt</kbd> + <kbd>F8</kbd> shows the Browser).</p>
+          <p>Every drum hit is a <dfn>sample</dfn>: a short audio recording. StinStudio ships with a standard library, offers free kits to download, and can browse your own sample folders. All of it is in the Browser's <strong>LIBRARY</strong> tab (<kbd>Alt</kbd> + <kbd>F8</kbd> shows the Browser).</p>
           <h3>Install a kit or add your own folder</h3>
           <ol>
             <li>In <strong>LIBRARY</strong>, click <strong>+</strong> (<strong>More sounds to download</strong>) at the bottom of the list.</li>
             <li>Click <strong>Install</strong> on a kit.<span class="result">When it finishes, the kit appears in the list next to <strong>Standard library</strong>.</span></li>
             <li>For your own samples, click <strong>Add</strong> under <strong>FOLDERS</strong> and choose the folder.<span class="result">Click the folder to open it. Its sub-folders show as a tree, as in FL Studio's browser: each level opens and closes on its own, sub-folders come first in name order, then the folder's own files. The number beside a folder counts every sample inside it, sub-folders included; point at a nested folder to see its whole path.</span></li>
           </ol>
-          <p>To play an instrument such as Upright Piano, choose it in <a href="instruments.html#synkopa-instruments">Synkopa Instruments</a>. To browse its individual recordings, expand <strong>Instrument samples</strong> at the bottom of the Library. This section starts closed. Opening it also includes installed instrument samples in searches and <strong>Find similar</strong>.</p>
+          <p>To play an instrument such as Upright Piano, choose it in <a href="instruments.html#stinstudio-instruments">StinStudio Instruments</a>. To browse its individual recordings, expand <strong>Instrument samples</strong> at the bottom of the Library. This section starts closed. Opening it also includes installed instrument samples in searches and <strong>Find similar</strong>.</p>
           <p>A folder lists up to 50,000 audio files. A bigger one (a whole drive, say) shows the first 50,000 and says so under the list; add its sub-folders separately to browse the rest.</p>
           <figure class="annotated-shot">
             <div class="shot-frame">
@@ -445,7 +444,7 @@
             <li><strong>Chop a loop into hits:</strong> see the <a href="instruments.html#slice-pattern">Sampler's Slice page</a>.</li>
           </ul>
           <h3 id="loops-fit">Find loops that fit the song</h3>
-          <p>Synkopa listens to every library list you open (the standard library, installed kits and your folders) in the background and remembers the result, so it is done once per file. It reads the file name first: <code>Drums_124_Am.wav</code> or <code>Keys 128bpm C#m.wav</code> give the tempo and key directly. A file whose name says nothing is a <dfn>loop</dfn> when its length is a whole number of bars at a tempo it pulses at; anything else is a <dfn>one-shot</dfn>. A loop's row shows its tempo and key, for example <strong>124 Am</strong>; point at it to see whether they came from the name or from listening.</p>
+          <p>StinStudio listens to every library list you open (the standard library, installed kits and your folders) in the background and remembers the result, so it is done once per file. It reads the file name first: <code>Drums_124_Am.wav</code> or <code>Keys 128bpm C#m.wav</code> give the tempo and key directly. A file whose name says nothing is a <dfn>loop</dfn> when its length is a whole number of bars at a tempo it pulses at; anything else is a <dfn>one-shot</dfn>. A loop's row shows its tempo and key, for example <strong>124 Am</strong>; point at it to see whether they came from the name or from listening.</p>
           <ol>
             <li>Under the search, click <strong>Loops</strong> or <strong>One-shots</strong> to see only those. <strong>All</strong> shows everything again.</li>
             <li>Click <strong>Fits</strong> (it shows the song tempo and key, for example <strong>Fits 128 · Am</strong>).<span class="result">Only loops within 5 % of the song tempo stay, half and double time included (a 64 BPM loop fits a 128 BPM song). If the song has a key, a loop must be in that key or its relative (A minor or C major); loops with no key, such as drum loops, always fit. One-shots stay.</span></li>

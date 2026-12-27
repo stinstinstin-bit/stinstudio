@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://miskibin.github.io/synkopa/sitemap.xml
-Sitemap: https://miskibin.github.io/synkopa/docs/sitemap.xml
+Sitemap: https://stinstinstin-bit.github.io/stinstudio/sitemap.xml
+Sitemap: https://stinstinstin-bit.github.io/stinstudio/docs/sitemap.xml

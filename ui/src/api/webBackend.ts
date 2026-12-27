@@ -81,8 +81,8 @@ class Player {
 
 // App.tsx sets the title to the project basename, an optional dirty marker and the app name.
 export function downloadStem(title: string): string {
-  return title.replace(/(?: •)? — (?:StinStudio|StinStudio)$/, '')
-    .replace(/\.(?:synkopa|zip)$/i, '')
+  return title.replace(/(?: •)? — StinStudio$/, '')
+    .replace(/\.(?:stinstudio|synkopa|wave|zip)$/i, '')
     .replace(/[^\p{L}\p{M}\p{N}_ —.-]+/gu, '')
     .trim().replace(/[. ]+$/, '') || 'Song';
 }
@@ -270,17 +270,17 @@ export async function webBackend(url: string): Promise<Backend> {
     pickCoverArt: () => unavailable('Cover art'),
     async projectOpen(path) {
       if (path) return unavailable('Opening a project by path');
-      const files = await pickFiles('.synkopa,.zip,application/json,application/zip', false);
+      const files = await pickFiles('.stinstudio,.synkopa,.wave,.zip,application/json,application/zip', false);
       if (!files) return { cancelled: true } as OpenResult;
       const f = files[0];
       return invoke<OpenResult>('web_project_open', { name: f.name, data: await base64(f) });
     },
     async projectSave() {
-      // [kind][file]: 0 = a .synkopa, 1 = a project ZIP carrying the audio you imported
+      // [kind][file]: 0 = a .stinstudio, 1 = a project ZIP carrying the audio you imported
       const buf = await invoke<ArrayBuffer>('web_project_save');
       const zip = new Uint8Array(buf, 0, 1)[0] === 1;
       const stem = downloadStem(document.title);
-      const name = `${stem}.${zip ? 'zip' : 'synkopa'}`;
+      const name = `${stem}.${zip ? 'zip' : 'stinstudio'}`;
       download(new Uint8Array(buf.slice(1)), name, zip ? 'application/zip' : 'application/json');
       return { path: name } as SaveResult;
     },
@@ -299,8 +299,8 @@ export async function webBackend(url: string): Promise<Backend> {
     },
     exportStems: () => unavailable('Stem export'),
     exportVideo: () => unavailable('Video export'),
-    openAsk: (service, prompt) => host.openAsk(service, prompt),
-    openDiscord: () => host.openDiscord(),
+    askApps: () => host.askApps(),
+    openAsk: (service, prompt, website) => host.openAsk(service, prompt, website),
     openDocs: () => host.openDocs(),
     openSourceCode: () => host.openSourceCode(),
     openReleasePage: version => host.openReleasePage(version),

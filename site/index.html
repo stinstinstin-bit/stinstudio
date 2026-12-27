@@ -3,31 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Synkopa: a free, open-source DAW that works the FL Studio way</title>
-<meta name="description" content="Synkopa is a free, open-source DAW for Windows, macOS and Linux that works the FL Studio way: patterns, Channel Rack, piano roll and playlist. Audio recording with comping and vocal pitch editing are included, and an AI agent can edit the open project through the synkopa command line. Rust audio engine, AGPL-3.0.">
-<link rel="canonical" href="https://miskibin.github.io/synkopa/">
+<title>StinStudio: a free, open-source DAW that works the FL Studio way</title>
+<meta name="description" content="StinStudio is a free, open-source DAW for Windows, macOS and Linux that works the FL Studio way: patterns, Channel Rack, piano roll and playlist. Audio recording with comping and vocal pitch editing are included, and an AI agent can edit the open project through the stinstudio command line. Rust audio engine, AGPL-3.0.">
+<link rel="canonical" href="https://stinstinstin-bit.github.io/stinstudio/">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://miskibin.github.io/synkopa/">
-<meta property="og:title" content="Synkopa: a free, open-source DAW that works the FL Studio way">
+<meta property="og:url" content="https://stinstinstin-bit.github.io/stinstudio/">
+<meta property="og:title" content="StinStudio: a free, open-source DAW that works the FL Studio way">
 <meta property="og:description" content="Patterns, Channel Rack, piano roll, playlist. Recording with comping and vocal tuning included. An AI agent can edit the open project. Windows, macOS and Linux, AGPL-3.0.">
-<meta property="og:image" content="https://miskibin.github.io/synkopa/img/social-preview.png">
+<meta property="og:image" content="https://stinstinstin-bit.github.io/stinstudio/img/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "Synkopa",
+  "name": "StinStudio",
   "applicationCategory": "MultimediaApplication",
   "applicationSubCategory": "Digital audio workstation",
   "operatingSystem": "Windows, macOS, Linux",
-  "description": "Synkopa is a free, open-source DAW for Windows, macOS and Linux that works the FL Studio way: patterns, Channel Rack, piano roll and playlist. Audio recording with comping and vocal pitch editing are included, and an AI agent can edit the open project through the synkopa command line. Rust audio engine, AGPL-3.0.",
-  "url": "https://miskibin.github.io/synkopa/",
-  "downloadUrl": "https://github.com/miskibin/synkopa/releases/latest",
-  "codeRepository": "https://github.com/miskibin/synkopa",
-  "license": "https://github.com/miskibin/synkopa/blob/main/LICENSE",
+  "description": "StinStudio is a free, open-source DAW for Windows, macOS and Linux that works the FL Studio way: patterns, Channel Rack, piano roll and playlist. Audio recording with comping and vocal pitch editing are included, and an AI agent can edit the open project through the stinstudio command line. Rust audio engine, AGPL-3.0.",
+  "url": "https://stinstinstin-bit.github.io/stinstudio/",
+  "downloadUrl": "https://github.com/stinstinstin-bit/stinstudio/releases/latest",
+  "codeRepository": "https://github.com/stinstinstin-bit/stinstudio",
+  "license": "https://github.com/stinstinstin-bit/stinstudio/blob/main/LICENSE",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "screenshot": "https://miskibin.github.io/synkopa/img/hero.png"
+  "screenshot": "https://stinstinstin-bit.github.io/stinstudio/img/hero.png"
 }
 </script>
 <link rel="icon" type="image/png" href="img/icon.png">
@@ -83,12 +83,6 @@
   .tag { max-width: 22em; margin-top: 26px; font: 600 clamp(22px, 3.1vw, 34px)/1.2 var(--display); letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
   .tag mark { background: var(--amber); color: var(--on-amber); padding: 0 .14em; }
   .hero .label { margin-top: 16px; }
-  .video { position: relative; aspect-ratio: 16 / 9; max-width: 100%; margin-top: 38px; border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; background: var(--screen); box-shadow: 0 5px 0 var(--ink); }
-  .video button { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: var(--screen); cursor: pointer; display: grid; place-items: center; }
-  .video button img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; opacity: .38; }
-  .video button .key { position: relative; text-align: left; }
-  .video button:hover .key { transform: translateY(1px); box-shadow: 0 2px 0 var(--ink); }
-  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
   .ask { background: var(--amber); border-block: 2px solid var(--ink); padding: 52px 0 56px; }
   .ask .label { color: var(--ink); }
@@ -225,7 +219,6 @@
     header.top .long { display: none; }
     /* Phones rarely install a desktop DAW: the trailer leads, downloads shrink to one row of chips. */
     .hero { display: flex; flex-direction: column; }
-    .hero .video { order: 1; margin-top: 26px; }
     .hero .cap { order: 2; margin-top: 10px; }
     .hero .keys.dl { order: 3; }
     .keys.dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 22px; }
@@ -233,8 +226,6 @@
     .keys.dl .key { min-height: 40px; padding: 0 6px; align-items: center; text-align: center; font-size: 14.5px; box-shadow: 0 2px 0 var(--ink); }
     .keys.dl small { display: none; }
     .keys.dl .dl-for { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .video button .key { min-height: 0; padding: 8px 14px; font-size: 15px; }
-    .video button .key small { font-size: 10.5px; }
     .star .keys { flex-direction: column; gap: 10px; }
     .star .key { width: 100%; min-height: 46px; }
     .hero { padding: 26px 0 44px; }
@@ -261,8 +252,6 @@
   }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 </style>
-<script data-goatcounter="https://miskibin.goatcounter.com/count"
-        async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 
@@ -274,11 +263,10 @@
       <a class="opt" href="#speed">Speed</a>
       <a class="opt" href="#rules">Philosophy</a>
       <a class="opt" href="#compare">Compare</a>
-      <a class="opt" href="https://github.com/miskibin/synkopa/blob/main/CHANGELOG.md">Changelog</a>
+      <a class="opt" href="https://github.com/stinstinstin-bit/stinstudio/blob/main/CHANGELOG.md">Changelog</a>
       <a href="docs/">Docs</a>
     </nav>
-    <a class="key sm icon" href="https://discord.gg/zHMjE3fCY" title="Join the Synkopa Discord" aria-label="Discord"><svg class="dc" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
-    <a class="key sm" href="https://github.com/miskibin/synkopa" aria-label="Star on GitHub"><svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.03 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>★<span class="long">&nbsp;Star on GitHub</span><span data-stars></span></a>
+    <a class="key sm" href="https://github.com/stinstinstin-bit/stinstudio" aria-label="Star on GitHub"><svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.03 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>★<span class="long">&nbsp;Star on GitHub</span><span data-stars></span></a>
     <a class="key sm amber" href="#download">Download</a>
   </header>
 
@@ -292,28 +280,22 @@
         <rect x="378" y="828" width="578" height="96" fill="#FDB400"/>
         <rect x="298" y="968" width="436" height="96" fill="#FDB400"/>
       </svg>
-      <h1>Synkopa</h1>
+      <h1>StinStudio</h1>
     </div>
     <p class="tag">A free, open-source DAW that works <mark>the FL Studio way.</mark></p>
     <p class="label">Patterns · Channel Rack · piano roll · playlist · recording · vocal tuning</p>
     <div class="keys dl" id="download">
-      <a class="key amber" data-installer="_x64-setup.exe" href="https://github.com/miskibin/synkopa/releases/latest"><span><span class="dl-for">Download for </span>Windows</span><small>x64 · installer with ASIO</small></a>
-      <a class="key" data-installer="_aarch64.dmg" href="https://github.com/miskibin/synkopa/releases/latest"><span><span class="dl-for">Download for </span>macOS</span><small>Apple Silicon · .dmg</small></a>
-      <a class="key" href="https://github.com/miskibin/synkopa/releases/latest"><span><span class="dl-for">Download for </span>Linux</span><small>deb · rpm · AppImage</small></a>
+      <a class="key amber" data-installer="_x64-setup.exe" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><span><span class="dl-for">Download for </span>Windows</span><small>x64 · installer with ASIO</small></a>
+      <a class="key" data-installer="_aarch64.dmg" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><span><span class="dl-for">Download for </span>macOS</span><small>Apple Silicon · .dmg</small></a>
+      <a class="key" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><span><span class="dl-for">Download for </span>Linux</span><small>deb · rpm · AppImage</small></a>
     </div>
-    <div class="video" id="video">
-      <button type="button" id="video-play" aria-label="Play the Synkopa video">
-        <img src="img/hero.png" alt="" width="1918" height="1032">
-        <span class="key amber">▶ Watch the video<small>48 seconds · plays here, from YouTube</small></span>
-      </button>
-    </div>
-    <p class="cap"><a href="https://www.youtube.com/watch?v=wtuHDyIQpYk" rel="noopener">Open on YouTube</a></p>
+    <figure class="screen"><img src="img/hero.png" alt="StinStudio with a song open" width="1918" height="1032"></figure>
   </div>
 </div>
 
 <div class="ask">
   <div class="wrap">
-    <div class="label">The first comment under every post about Synkopa</div>
+    <div class="label">The first comment under every post about StinStudio</div>
     <h2>“Another FL&nbsp;Studio clone. Why?”</h2>
     <p class="answer">Fair. The workflow is copied on purpose: patterns, Channel Rack, piano roll, playlist, down to right-click-deletes. I have made beats in FL Studio since 2010 and I did not want to relearn my hands.</p>
     <p class="answer">The reasons to install it are the parts that are not copied. There are six. Each one is below with something you can click, hear or check.</p>
@@ -336,14 +318,14 @@
     <div class="rows" id="rows"></div>
     <div class="cmds" id="cmds"></div>
   </div>
-  <p class="cap"><b>The dark strip is reason 3 arriving early.</b> Those are real <code>synkopa</code> commands for the pattern you see. Edit a step string and the grid follows. In the app a terminal does the same thing to the project on your screen.</p>
+  <p class="cap"><b>The dark strip is reason 3 arriving early.</b> Those are real <code>stinstudio</code> commands for the pattern you see. Edit a step string and the grid follows. In the app a terminal does the same thing to the project on your screen.</p>
 
-  <figure class="screen"><img src="img/demo-beat.png" width="1913" height="1137" loading="lazy" alt="Synkopa with a trap beat open: the pattern list on the left, drum and 808 patterns and audio clips on the playlist, and the mixer docked below with eight inserts and a limiter on the master"></figure>
+  <figure class="screen"><img src="img/demo-beat.png" width="1913" height="1137" loading="lazy" alt="StinStudio with a trap beat open: the pattern list on the left, drum and 808 patterns and audio clips on the playlist, and the mixer docked below with eight inserts and a limiter on the master"></figure>
   <div class="tape">
     <div>
       <div class="label">The project in this screenshot</div>
       <h3>Trap beat, 130 BPM</h3>
-      <p>Made in Synkopa: trap drums and an 808 from patterns, an audio loop, eight mixer inserts and the built-in effects. A finished song also ships with the app: File → Open demo project.</p>
+      <p>Made in StinStudio: trap drums and an 808 from patterns, an audio loop, eight mixer inserts and the built-in effects. A finished song also ships with the app: File → Open demo project.</p>
     </div>
     <audio id="a-demo" controls preload="none" src="audio/demo-beat.mp3"></audio>
   </div>
@@ -354,20 +336,20 @@
   <div>
     <div class="label">Reason one</div>
     <h2>Nothing is locked behind an edition.</h2>
-    <p class="body">FL Studio sells four editions, and the cheapest one cannot record audio. Synkopa has one build and no account.</p>
+    <p class="body">FL Studio sells four editions, and the cheapest one cannot record audio. StinStudio has one build and no account.</p>
     <div class="tw"><table>
-      <thead><tr><th>You want to</th><th>Synkopa</th><th>FL Studio</th></tr></thead>
+      <thead><tr><th>You want to</th><th>StinStudio</th><th>FL Studio</th></tr></thead>
       <tbody>
         <tr><th>Record a vocal over the beat</th><td><b>Included</b>, with takes, comping and measured latency</td><td>Producer edition ($179) or higher</td></tr>
         <tr><th>Fix its pitch note by note</th><td><b>Included</b>, plus live correction and Tune to Reference</td><td>NewTone and Pitcher, in Signature ($269) or higher</td></tr>
         <tr><th>Pull stems out of a finished track</th><td><b>Included</b>, running on your own computer</td><td>Producer edition or higher</td></tr>
         <tr><th>Run it on Linux</th><td><b>Yes</b>: deb, rpm and AppImage</td><td>No Linux build</td></tr>
-        <tr><th>Let a script or an AI agent edit the song</th><td><b>Included</b>: the <code>synkopa</code> command line, also as MCP tools</td><td>Gopher, an in-app assistant (experimental); the command line only renders</td></tr>
+        <tr><th>Let a script or an AI agent edit the song</th><td><b>Included</b>: the <code>stinstudio</code> command line, also as MCP tools</td><td>Gopher, an in-app assistant (experimental); the command line only renders</td></tr>
         <tr><th>Pay</th><td><b>Nothing</b></td><td>$99 to $449, by edition</td></tr>
         <tr><th>Read the source</th><td><b>AGPL-3.0</b>, on GitHub</td><td>Closed</td></tr>
       </tbody>
     </table></div>
-    <p class="cap">FL Studio 2026 at its regular prices, checked 26 November 2026; see <a href="https://www.image-line.com/fl-studio/compare-editions/" rel="noopener">Image-Line's edition comparison</a>. <a href="compare.html">The full table, with LMMS and Zrythm</a>. FL Studio is a trademark of Image-Line, and Synkopa is not affiliated with it.</p>
+    <p class="cap">FL Studio 2026 at its regular prices, checked 26 November 2026; see <a href="https://www.image-line.com/fl-studio/compare-editions/" rel="noopener">Image-Line's edition comparison</a>. <a href="compare.html">The full table, with LMMS and Zrythm</a>. FL Studio is a trademark of Image-Line, and StinStudio is not affiliated with it.</p>
   </div>
 </section>
 
@@ -376,7 +358,7 @@
   <div>
     <div class="label">Reason two</div>
     <h2>It runs on Linux. Natively.</h2>
-    <p class="body">FL Studio has no Linux build. The usual open-source answer for the FL workflow is LMMS, which does not record audio. Synkopa is that workflow on Linux with recording: ALSA and JACK, including PipeWire's JACK, VST3 and CLAP instruments and effects, LV2 effects, packaged as deb, rpm and AppImage.</p>
+    <p class="body">FL Studio has no Linux build. The usual open-source answer for the FL workflow is LMMS, which does not record audio. StinStudio is that workflow on Linux with recording: ALSA and JACK, including PipeWire's JACK, VST3 and CLAP instruments and effects, LV2 effects, packaged as deb, rpm and AppImage.</p>
     <p class="body">On Windows it speaks WASAPI and ASIO. On a Mac (Apple Silicon, macOS 13.4 or newer) it plays through Core Audio and hosts Apple Silicon and Universal VST3 and CLAP plugins.</p>
   </div>
 </section>
@@ -386,13 +368,13 @@
   <div>
     <div class="label">Reason three</div>
     <h2>A terminal can play it. So can an AI agent.</h2>
-    <p class="body">Synkopa installs a <code>synkopa</code> command that edits the project you have open. Notes, clips, effects and knobs change on your screen, and every command is one step in your undo history. An agent cannot hear, so it bounces offline and reads the numbers back.</p>
-<pre class="term"><span class="d">$</span> synkopa context --pretty              <span class="d"># the song, as JSON</span>
-<span class="d">$</span> synkopa pattern --id 2 --ch hat --steps <span class="a">"x.x. x.x. x.x5 x.x9"</span>
-<span class="d">$</span> synkopa add-fx --insert 3 --type sat --preset 5
-<span class="d">$</span> synkopa render --out check.mp3 --from 0 --to 32
+    <p class="body">StinStudio installs a <code>stinstudio</code> command that edits the project you have open. Notes, clips, effects and knobs change on your screen, and every command is one step in your undo history. An agent cannot hear, so it bounces offline and reads the numbers back.</p>
+<pre class="term"><span class="d">$</span> stinstudio context --pretty              <span class="d"># the song, as JSON</span>
+<span class="d">$</span> stinstudio pattern --id 2 --ch hat --steps <span class="a">"x.x. x.x. x.x5 x.x9"</span>
+<span class="d">$</span> stinstudio add-fx --insert 3 --type sat --preset 5
+<span class="d">$</span> stinstudio render --out check.mp3 --from 0 --to 32
 { "peakDbfs": -1.1, "rmsDbfs": -12.3, "clippedSamples": 0 }
-<span class="d">$</span> synkopa watch song.txt                <span class="d"># the file is the song: save, and the loop changes</span></pre>
+<span class="d">$</span> stinstudio watch song.txt                <span class="d"># the file is the song: save, and the loop changes</span></pre>
     <div class="tape" id="listen">
       <div>
         <div class="label">Nobody touched a mouse</div>
@@ -401,7 +383,7 @@
       </div>
       <audio id="a-pazur" controls preload="none" src="audio/pazur-trap.mp3"></audio>
     </div>
-    <p class="cap">You do not need an agent. It is a normal DAW with a mouse and a keyboard. <a href="https://github.com/miskibin/synkopa/blob/main/docs/cli.md">Command line reference</a></p>
+    <p class="cap">You do not need an agent. It is a normal DAW with a mouse and a keyboard. <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/docs/cli.md">Command line reference</a></p>
   </div>
 </section>
 
@@ -417,10 +399,10 @@
       <figure><img src="img/reverb-live.gif" loading="lazy" alt="Reverb window on a piano"><figcaption><b>Reverb.</b> Each line is the tail at a later moment. The orange surface is the decay the knobs ask for.</figcaption></figure>
       <figure><img src="img/eq-live.gif" loading="lazy" alt="Parametric EQ with a live spectrum"><figcaption><b>EQ.</b> The spectrum before and after moves under the curve you drag.</figcaption></figure>
     </div>
-    <p class="cap">16 effects, a wavetable synth, a sampled grand piano and a sampler are built in. The audio thread does not allocate or lock, and a benchmark checks that on every change. <a href="blog/rust-audio-engine-web-ui.html">How the engine and the interface talk</a> · <a href="https://github.com/miskibin/synkopa/blob/main/docs/architecture.md">Architecture notes</a></p>
-    <p class="body more"><b>Need a plugin it doesn't have? Get it in one click.</b> <b>File ▸ Get free plugins…</b> lists free VST3 instruments and effects from <a href="https://miskibin.github.io/awesome-free-vst/">awesome-free-vst</a>, an open catalog where every plugin is installed and played in Synkopa on Windows and Linux before it is listed. You see whether it works on your system, what its editor looks like and how many GitHub stars it has. Click <b>Install</b> and it is in the plugin picker a few seconds later.</p>
-    <figure class="screen"><img src="img/plugin-store.webp" width="1600" height="1109" loading="lazy" alt="The Free plugins window: a list of 32 free VST3 plugins with their editor screenshots and GitHub stars, and OB-Xf selected with its editor, a Works in Synkopa result and an Install button"></figure>
-    <p class="cap"><a href="https://miskibin.github.io/awesome-free-vst/">Browse the catalog</a> · <a href="docs/instruments.html#free-plugins">How installing works</a> · <a href="https://github.com/miskibin/awesome-free-vst/issues/new?template=submit-plugin.yml">Submit a plugin</a></p>
+    <p class="cap">16 effects, a wavetable synth, a sampled grand piano and a sampler are built in. The audio thread does not allocate or lock, and a benchmark checks that on every change. <a href="blog/rust-audio-engine-web-ui.html">How the engine and the interface talk</a> · <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/docs/architecture.md">Architecture notes</a></p>
+    <p class="body more"><b>Need a plugin it doesn't have? Get it in one click.</b> <b>File ▸ Get free plugins…</b> lists free VST3 instruments and effects from awesome-free-vst, an open catalog where every plugin is installed and played in StinStudio on Windows and Linux before it is listed. You see whether it works on your system, what its editor looks like and how many GitHub stars it has. Click <b>Install</b> and it is in the plugin picker a few seconds later.</p>
+    <figure class="screen"><img src="img/plugin-store.webp" width="1600" height="1109" loading="lazy" alt="The Free plugins window: a list of 32 free VST3 plugins with their editor screenshots and GitHub stars, and OB-Xf selected with its editor, a Works in StinStudio result and an Install button"></figure>
+    <p class="cap"><a href="docs/instruments.html#free-plugins">How installing works</a></p>
   </div>
 </section>
 
@@ -429,26 +411,26 @@
   <div>
     <div class="label">Reason five</div>
     <h2>It does not make you wait.</h2>
-    <p class="body">I timed both apps on the same PC, the way you wait for them: from the key press or click to the moment the screen stops changing. FL Studio opened its demo song <i>WiseLabs – Nahash</i>; Synkopa opened a song generated to the same size: 89 channels, 82 patterns, about 5,500 notes, 440 playlist clips and 120 mixer effects.</p>
+    <p class="body">I timed both apps on the same PC, the way you wait for them: from the key press or click to the moment the screen stops changing. FL Studio opened its demo song <i>WiseLabs – Nahash</i>; StinStudio opened a song generated to the same size: 89 channels, 82 patterns, about 5,500 notes, 440 playlist clips and 120 mixer effects.</p>
     <div class="race">
       <div class="task"><p>Open a large song<small>24× faster</small></p>
-        <div class="bar us"><span>Synkopa</span><i style="--w:4.2%"></i><b>0.44 s</b></div>
+        <div class="bar us"><span>StinStudio</span><i style="--w:4.2%"></i><b>0.44 s</b></div>
         <div class="bar"><span>FL Studio</span><i style="--w:100.0%"></i><b>10.57 s</b></div></div>
       <div class="task"><p>Open the piano roll<small>16× faster</small></p>
-        <div class="bar us"><span>Synkopa</span><i style="--w:6.1%"></i><b>39 ms</b></div>
+        <div class="bar us"><span>StinStudio</span><i style="--w:6.1%"></i><b>39 ms</b></div>
         <div class="bar"><span>FL Studio</span><i style="--w:100.0%"></i><b>639 ms</b></div></div>
       <div class="task"><p>Add an effect and open its window<small>10× faster</small></p>
-        <div class="bar us"><span>Synkopa</span><i style="--w:10.3%"></i><b>59 ms</b></div>
+        <div class="bar us"><span>StinStudio</span><i style="--w:10.3%"></i><b>59 ms</b></div>
         <div class="bar"><span>FL Studio</span><i style="--w:100.0%"></i><b>575 ms</b></div></div>
       <div class="task"><p>Start the app<small>to an idle window</small></p>
-        <div class="bar us"><span>Synkopa</span><i style="--w:80.5%"></i><b>1.32 s</b></div>
+        <div class="bar us"><span>StinStudio</span><i style="--w:80.5%"></i><b>1.32 s</b></div>
         <div class="bar"><span>FL Studio</span><i style="--w:100.0%"></i><b>1.64 s</b></div></div>
       <div class="task"><p>Drag a clip<small>mouse to screen, median · FL is ahead here</small></p>
-        <div class="bar us"><span>Synkopa</span><i style="--w:100.0%"></i><b>17 ms</b></div>
+        <div class="bar us"><span>StinStudio</span><i style="--w:100.0%"></i><b>17 ms</b></div>
         <div class="bar"><span>FL Studio</span><i style="--w:94.1%"></i><b>16 ms</b></div></div>
     </div>
-    <p class="body" style="margin-top:22px">Neither app dropped audio during ten minutes of editing while the song played at a 512-sample buffer. Synkopa renders instruments and mixer chains on every CPU core, and its output is bit-identical to a single thread.</p>
-    <p class="cap">Medians of 5 runs (3 for the effect, 60 moves for the drag) on Windows 11, Intel i5-12400F, 32 GB, 1920×1080 at 144 Hz; Synkopa 0.9.17 against FL Studio 20.7.2, 16 November 2026. The two songs are the same size, not the same sound: FL's Harmor patches cost more to load than Synkopa's synth presets. A script drove both apps through the same mouse, keyboard and screen capture code. <a href="https://github.com/miskibin/synkopa/blob/main/perf/realworld/README.md">Method, raw numbers and how to rerun it</a></p>
+    <p class="body" style="margin-top:22px">Neither app dropped audio during ten minutes of editing while the song played at a 512-sample buffer. StinStudio renders instruments and mixer chains on every CPU core, and its output is bit-identical to a single thread.</p>
+    <p class="cap">Medians of 5 runs (3 for the effect, 60 moves for the drag) on Windows 11, Intel i5-12400F, 32 GB, 1920×1080 at 144 Hz; StinStudio 0.9.17 against FL Studio 20.7.2, 16 November 2026. The two songs are the same size, not the same sound: FL's Harmor patches cost more to load than StinStudio's synth presets. A script drove both apps through the same mouse, keyboard and screen capture code. <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/perf/realworld/README.md">Method, raw numbers and how to rerun it</a></p>
   </div>
 </section>
 
@@ -457,15 +439,15 @@
   <div>
     <div class="label">Reason six</div>
     <h2>It started in August 2026, and you can still change where it goes.</h2>
-    <p class="body">New versions come out most weeks, and the app updates itself. The latest is <b data-ver>in the changelog</b>; every one is described in the <a href="https://github.com/miskibin/synkopa/blob/main/CHANGELOG.md">changelog</a>. An issue you open is read by the person who writes the code.</p>
-    <p class="body" style="margin-top:24px">It is version 0.9, so expect rough edges. It is written with AI coding tools, by a musician who knows what the code is doing, together with contributors. Thank you <a href="https://github.com/rebizu">@rebizu</a> for the architecture reviews and the Piano Roll work, and <a href="https://github.com/miskibin/synkopa/graphs/contributors">everyone who has contributed</a>.</p>
+    <p class="body">New versions come out most weeks, and the app updates itself. The latest is <b data-ver>in the changelog</b>; every one is described in the <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/CHANGELOG.md">changelog</a>. An issue you open is read by the person who writes the code.</p>
+    <p class="body" style="margin-top:24px">It is version 0.9, so expect rough edges. It is written with AI coding tools, by a musician who knows what the code is doing, together with contributors. Thank you <a href="https://github.com/rebizu">@rebizu</a> for the architecture reviews and the Piano Roll work, and <a href="https://github.com/stinstinstin-bit/stinstudio/graphs/contributors">everyone who has contributed</a>.</p>
   </div>
 </section>
 
 <section id="rules">
   <div class="label">Where it goes from here</div>
   <h2>The filter every feature has to pass.</h2>
-  <p class="body">Six rules decide which features, built-in plugins, factory sounds and pull requests get into Synkopa. Throw an idea at them and see which pad stops it.</p>
+  <p class="body">Six rules decide which features, built-in plugins, factory sounds and pull requests get into StinStudio. Throw an idea at them and see which pad stops it.</p>
   <div class="gate" id="gate">
     <div class="ideas" id="ideas"><span class="label">Throw in an idea</span></div>
     <ol class="pads" id="pads">
@@ -495,14 +477,14 @@
       </ul>
     </div>
   </div>
-  <p class="cap">Sending a pull request? This is what it is measured against. <a href="https://github.com/miskibin/synkopa/blob/main/CONTRIBUTING.md">Contributing guide</a></p>
+  <p class="cap">Sending a pull request? This is what it is measured against. <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/CONTRIBUTING.md">Contributing guide</a></p>
 </section>
 
 <section id="compare">
   <div class="label">Next to the others</div>
-  <h2>Synkopa, FL&nbsp;Studio, LMMS and Zrythm, side by side.</h2>
+  <h2>StinStudio, FL&nbsp;Studio, LMMS and Zrythm, side by side.</h2>
   <div class="tw"><table class="four">
-    <thead><tr><th></th><th>Synkopa</th><th>FL Studio</th><th>LMMS</th><th>Zrythm</th></tr></thead>
+    <thead><tr><th></th><th>StinStudio</th><th>FL Studio</th><th>LMMS</th><th>Zrythm</th></tr></thead>
     <tbody>
       <tr><th>Runs on</th><td><b>Windows, Linux, macOS</b> (Apple Silicon)</td><td>Windows, macOS</td><td>Windows, Linux, macOS</td><td>Linux, Windows, macOS</td></tr>
       <tr><th>Licence and price</th><td><b>Open source</b> (AGPL-3.0), free</td><td>Closed, $99 to $449 by edition</td><td>Open source (GPL-2.0), free</td><td>Open source (AGPL-3.0); free installer limited to 25 tracks</td></tr>
@@ -511,10 +493,10 @@
       <tr><th>VST3 and CLAP plugins</th><td><b>Yes</b>, on Windows, macOS and Linux (plus LV2 effects on Linux)</td><td>Yes (VST3 and CLAP)</td><td>No, VST2 only</td><td>Yes</td></tr>
       <tr><th>Vocal pitch editing</th><td><b>Built in</b></td><td>Signature edition or higher</td><td>No</td><td>No</td></tr>
       <tr><th>Stem separation</th><td><b>Built in</b>, on your own computer</td><td>Producer edition or higher</td><td>No</td><td>No</td></tr>
-      <tr><th>Edited by a script or an AI agent</th><td><b>Yes</b>: the <code>synkopa</code> command line and MCP tools</td><td>Gopher, an in-app assistant; the command line only renders</td><td>The command line only renders</td><td>No</td></tr>
+      <tr><th>Edited by a script or an AI agent</th><td><b>Yes</b>: the <code>stinstudio</code> command line and MCP tools</td><td>Gopher, an in-app assistant; the command line only renders</td><td>The command line only renders</td><td>No</td></tr>
     </tbody>
   </table></div>
-  <p class="cap">Stable releases, checked 26 November 2026: FL Studio 2026.1, LMMS 1.2.2, Zrythm 1.0. <a href="compare.html">Every cell with its source, and more rows</a>. The names belong to their projects; Synkopa is not affiliated with any of them.</p>
+  <p class="cap">Stable releases, checked 26 November 2026: FL Studio 2026.1, LMMS 1.2.2, Zrythm 1.0. <a href="compare.html">Every cell with its source, and more rows</a>. The names belong to their projects; StinStudio is not affiliated with any of them.</p>
 </section>
 
 <div class="star" id="star">
@@ -522,16 +504,14 @@
   <h2>A star is how a new DAW gets found.</h2>
   <p>There is no marketing budget and nothing to buy. On GitHub, stars decide whether the next musician looking for a free FL-style DAW ever sees this one. It takes one click, and it tells me to keep going.</p>
   <div class="keys">
-    <a class="key amber" href="https://github.com/miskibin/synkopa">★ Star Synkopa on GitHub</a>
+    <a class="key amber" href="https://github.com/stinstinstin-bit/stinstudio">★ Star StinStudio on GitHub</a>
     <a class="key" href="#download">Download<small><span data-ver>latest release</span> · Windows · macOS · Linux</small></a>
-    <a class="key ghost" href="https://github.com/miskibin/synkopa/issues">Tell me what is missing</a>
-    <a class="key ghost" href="https://discord.gg/zHMjE3fCY"><span class="row"><svg class="dc" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>Join the Discord</span></a>
+    <a class="key ghost" href="https://github.com/stinstinstin-bit/stinstudio/issues">Tell me what is missing</a>
   </div>
 </div>
-<p class="sign"><a href="https://github.com/miskibin">@miskibin</a></p>
 </main>
 
-<footer class="wrap">Synkopa is community-developed free software under AGPL-3.0. <a href="https://github.com/miskibin/synkopa">github.com/miskibin/synkopa</a> · <a href="https://github.com/miskibin/synkopa/blob/main/BUILDING.md">Build from source</a> · <a href="https://github.com/miskibin/synkopa/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a> · <a href="https://discord.gg/zHMjE3fCY"><svg class="dc" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>Discord</a><br>TR-808 samples by Michael Fischer (CC0). Synkopa Instruments plays the Salamander Grand Piano V3 by Alexander Holm (CC-BY-3.0).</footer>
+<footer class="wrap">StinStudio is community-developed free software under AGPL-3.0. <a href="https://github.com/stinstinstin-bit/stinstudio">github.com/stinstinstin-bit/stinstudio</a> · <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/BUILDING.md">Build from source</a> · <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a><br>TR-808 samples by Michael Fischer (CC0). StinStudio Instruments plays the Salamander Grand Piano V3 by Alexander Holm (CC-BY-3.0).</footer>
 
 <script>
 (function () {
@@ -543,7 +523,7 @@
     { id: 'open',  name: 'Open',  s: '.... ..x. .... ....' }
   ];
   var $ = function (id) { return document.getElementById(id); };
-  // The step-string format of `synkopa pattern --steps`: x = full velocity, 1-9 = 10-90 %, . = empty.
+  // The step-string format of `stinstudio pattern --steps`: x = full velocity, 1-9 = 10-90 %, . = empty.
   function parse(str) {
     var t = str.replace(/\s+/g, '');
     if (t.length !== 16 || /[^x.1-9]/.test(t)) return null;
@@ -570,7 +550,7 @@
     })(i);
     row.appendChild(steps); rowsEl.appendChild(row);
     var line = document.createElement('div');
-    var pre = document.createElement('span'); pre.innerHTML = '<span class="d">$</span> synkopa pattern --id 1 --ch ' + r.id + ' --steps "';
+    var pre = document.createElement('span'); pre.innerHTML = '<span class="d">$</span> stinstudio pattern --id 1 --ch ' + r.id + ' --steps "';
     var inp = document.createElement('input'); inp.id = 'cmd-' + r.id; inp.spellcheck = false; inp.autocomplete = 'off';
     inp.setAttribute('aria-label', r.name + ' step string: x full velocity, 1 to 9 for 10 to 90 percent, dot empty');
     inp.addEventListener('input', function () {
@@ -637,27 +617,16 @@
   document.addEventListener('keyup', function (e) { if (e.code === 'Space' && !typing(e)) e.preventDefault(); });
   ['a-demo', 'a-pazur'].forEach(function (id) { $(id).addEventListener('play', function () { if (playing) toggle(); }); });
 
-  // The video loads from YouTube only when asked for, so the page itself makes no request to it.
-  $('video-play').addEventListener('click', function () {
-    var f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/wtuHDyIQpYk?autoplay=1';
-    f.title = 'Synkopa video on YouTube';
-    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    f.allowFullscreen = true;
-    f.referrerPolicy = 'strict-origin-when-cross-origin';
-    if (playing) toggle();
-    $('video').replaceChildren(f);
-  });
 
   // The philosophy filter. An idea is played through the six rule pads like a step through the rack:
   // each pad it clears goes down, and the rule that names it cuts it. `at` is the rule that decides.
   var IDEAS = [
     { n: 'Five more reverbs', at: 0, cut: 1, why: 'One reverb worth reaching for beats five that pad the list.' },
     { n: 'A tuner that reads the song key', at: 1, why: 'The project already knows the key, so the tuner should not ask for it.' },
-    { n: 'AI song generator', at: 1, cut: 1, why: 'AI drives Synkopa from the command line. It does not write the song inside the app.' },
+    { n: 'AI song generator', at: 1, cut: 1, why: 'AI drives StinStudio from the command line. It does not write the song inside the app.' },
     { n: 'Chat sidebar', at: 1, cut: 1, why: 'Agents get a terminal and the whole project, not a chat panel in the corner.' },
     { n: 'Auto-named, auto-coloured tracks', at: 2, why: 'Naming and colouring are housekeeping, so the app does them.' },
-    { n: 'DJ mode', at: 3, cut: 1, why: 'A DJ deck plays finished songs. Synkopa is for finishing them.' },
+    { n: 'DJ mode', at: 3, cut: 1, why: 'A DJ deck plays finished songs. StinStudio is for finishing them.' },
     { n: 'Take comping', at: 3, why: 'Recording and comping are half of finishing a song, so they live in the same app.' },
     { n: 'Wood-grain knob skin', at: 4, cut: 1, why: 'Visuals are there to show the audio. Curves and meters, not furniture.' },
     { n: 'Pro edition', at: 5, cut: 1, why: 'No accounts, no subscriptions, no paywalled core features.' }
@@ -710,7 +679,7 @@
 
   // Refresh the installers, version and star count from GitHub. The HTML links work immediately.
   function gh(path, done) {
-    fetch('https://api.github.com/repos/miskibin/synkopa' + path).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) done(j); }).catch(function () {});
+    fetch('https://api.github.com/repos/stinstinstin-bit/stinstudio' + path).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) done(j); }).catch(function () {});
   }
   gh('/releases/latest', function (j) {
     if (!j.tag_name) return;

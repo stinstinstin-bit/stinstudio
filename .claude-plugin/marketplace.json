@@ -1,12 +1,12 @@
 {
-  "name": "synkopa",
-  "owner": { "name": "miskibin" },
-  "description": "Synkopa, the open-source DAW, for coding agents",
+  "name": "stinstudio",
+  "owner": { "name": "stinstinstin-bit" },
+  "description": "StinStudio, the open-source DAW, for coding agents",
   "plugins": [
     {
-      "name": "synkopa",
+      "name": "stinstudio",
       "source": "./agent/plugin",
-      "description": "Make and edit music in Synkopa: the `synkopa mcp` tools and a skill that teaches the workflow"
+      "description": "Make and edit music in StinStudio: the `stinstudio mcp` tools and a skill that teaches the workflow"
     }
   ]
 }

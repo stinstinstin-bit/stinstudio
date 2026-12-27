@@ -4,7 +4,7 @@
     {
       "id": "salamander-piano",
       "name": "Salamander Grand Piano",
-      "description": "Yamaha C5 grand for Synkopa Instruments: 30 notes x 4 dynamics, 88 key-release noises",
+      "description": "Yamaha C5 grand for StinStudio Instruments: 30 notes x 4 dynamics, 88 key-release noises",
       "attribution": "Salamander Grand Piano V3 by Alexander Holm, licensed CC-BY-3.0. Source: https://github.com/sfzinstruments/SalamanderGrandPiano",
       "source": {
         "repo": "https://github.com/sfzinstruments/SalamanderGrandPiano",
@@ -3475,7 +3475,7 @@
     {
       "id": "e-pianos",
       "name": "Electric Pianos",
-      "description": "Wurlitzer EP200, Yamaha CP80 and Hohner Pianet T for Synkopa Instruments",
+      "description": "Wurlitzer EP200, Yamaha CP80 and Hohner Pianet T for StinStudio Instruments",
       "attribution": "Greg Sullivan's E-Pianos (Wurlitzer EP200, Yamaha CP80, Hohner Pianet T) by Greg Sullivan, SFZ mapping by kinwie, licensed CC-BY-3.0. Source: https://github.com/sfzinstruments/GregSullivan.E-Pianos",
       "source": {
         "repo": "https://github.com/sfzinstruments/GregSullivan.E-Pianos",
@@ -4522,7 +4522,7 @@
     {
       "id": "upright-piano",
       "name": "Upright Piano",
-      "description": "VSCO 2 upright piano for Synkopa Instruments: C and G of every octave, 3 dynamics, 2 round robins",
+      "description": "VSCO 2 upright piano for StinStudio Instruments: C and G of every octave, 3 dynamics, 2 round robins",
       "attribution": "Upright Nr1 from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VSCO-2-CE",
@@ -5011,7 +5011,7 @@
     {
       "id": "string-section",
       "name": "String Section",
-      "description": "VSCO 2 violin, viola and cello sections for Synkopa Instruments: sustain, tremolo, pizzicato, spiccato",
+      "description": "VSCO 2 violin, viola and cello sections for StinStudio Instruments: sustain, tremolo, pizzicato, spiccato",
       "attribution": "Violin, viola and cello sections from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VSCO-2-CE",
@@ -6250,7 +6250,7 @@
     {
       "id": "harp",
       "name": "Concert Harp",
-      "description": "VSCO 2 concert harp for Synkopa Instruments: 23 notes across seven octaves",
+      "description": "VSCO 2 concert harp for StinStudio Instruments: 23 notes across seven octaves",
       "attribution": "Harp from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VSCO-2-CE",
@@ -6403,7 +6403,7 @@
     {
       "id": "vibraphone",
       "name": "Vibraphone",
-      "description": "VCSL soft-mallet vibraphone for Synkopa Instruments: 11 notes x 2 dynamics",
+      "description": "VCSL soft-mallet vibraphone for StinStudio Instruments: 11 notes x 2 dynamics",
       "attribution": "Vibraphone from the Versilian Community Sample Library (VCSL) by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VCSL",
@@ -6550,7 +6550,7 @@
     {
       "id": "solo-violin",
       "name": "Solo Violin",
-      "description": "VSCO 2 solo violin for Synkopa Instruments: arco with vibrato, tremolo, pizzicato, spiccato",
+      "description": "VSCO 2 solo violin for StinStudio Instruments: arco with vibrato, tremolo, pizzicato, spiccato",
       "attribution": "Solo violin from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VSCO-2-CE",
@@ -17233,7 +17233,7 @@
     {
       "id": "flute",
       "name": "Flute",
-      "description": "VSCO 2 concert flute for Synkopa Instruments: sustain, sustain with vibrato, staccato",
+      "description": "VSCO 2 concert flute for StinStudio Instruments: sustain, sustain with vibrato, staccato",
       "attribution": "Flute from VSCO 2 Community Edition by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VSCO-2-CE",
@@ -17727,8 +17727,8 @@
     },
     {
       "id": "glockenspiel-keys",
-      "name": "Glockenspiel (Synkopa Instruments)",
-      "description": "VCSL glockenspiel for Synkopa Instruments: 7 notes x 3 dynamics",
+      "name": "Glockenspiel (StinStudio Instruments)",
+      "description": "VCSL glockenspiel for StinStudio Instruments: 7 notes x 3 dynamics",
       "attribution": "Glockenspiel from the Versilian Community Sample Library (VCSL) by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VCSL",
@@ -17851,7 +17851,7 @@
     {
       "id": "tubular-bells",
       "name": "Tubular Bells",
-      "description": "VCSL tubular bells for Synkopa Instruments: 11 notes x 2 dynamics",
+      "description": "VCSL tubular bells for StinStudio Instruments: 11 notes x 2 dynamics",
       "attribution": "Tubular Bells from the Versilian Community Sample Library (VCSL) by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VCSL",
@@ -17998,7 +17998,7 @@
     {
       "id": "kalimba",
       "name": "Kalimba",
-      "description": "VCSL Tanzanian kalimba for Synkopa Instruments: its 27 tines",
+      "description": "VCSL Tanzanian kalimba for StinStudio Instruments: its 27 tines",
       "attribution": "Kalimba (Tanzania) from the Versilian Community Sample Library (VCSL) by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VCSL",
@@ -18162,8 +18162,8 @@
     },
     {
       "id": "marimba-keys",
-      "name": "Marimba (Synkopa Instruments)",
-      "description": "VCSL marimba for Synkopa Instruments: 10 notes x 3 dynamics",
+      "name": "Marimba (StinStudio Instruments)",
+      "description": "VCSL marimba for StinStudio Instruments: 10 notes x 3 dynamics",
       "attribution": "Marimba from the Versilian Community Sample Library (VCSL) by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VCSL",
@@ -18358,7 +18358,7 @@
     {
       "id": "fm-piano",
       "name": "FM Electric Piano",
-      "description": "Yamaha TX81Z FM electric piano for Synkopa Instruments: 19 notes x 3 dynamics",
+      "description": "Yamaha TX81Z FM electric piano for StinStudio Instruments: 19 notes x 3 dynamics",
       "attribution": "TX81Z FM Piano from the Versilian Community Sample Library (VCSL) by Versilian Studios LLC, released to the public domain under CC0-1.0.",
       "source": {
         "repo": "https://github.com/sgossner/VCSL",

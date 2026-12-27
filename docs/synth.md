@@ -17,10 +17,10 @@ by `putChannel`. Projects without synth channels load unchanged (serde defaults)
 - New channel: `newSynthChannel(catalog.synth, id, presetName | null)` then the `putChannel` op.
   Knob edit: `withSynthParam(...)` + `putChannel` (fast path, no timeline rebuild, held notes
   follow). Preset: `withSynthPreset(...)` + `putChannel`.
-- CLI: `synkopa channels --synth "808 Deep"`, `--ch ID --preset NAME`, `--ch ID --param ID --value V`.
+- CLI: `stinstudio channels --synth "808 Deep"`, `--ch ID --preset NAME`, `--ch ID --param ID --value V`.
 
 A `hybrid` channel runs the same engine with one more source in the voice, the recordings of a
-Synkopa Instruments instrument, and five parameters of its own (`smp_*`, which a synth channel
+StinStudio Instruments instrument, and five parameters of its own (`smp_*`, which a synth channel
 does not have): see [hybrid.md](hybrid.md).
 
 ## Signal flow
@@ -108,7 +108,7 @@ chord of a pluck or keys patch (8–13 dB above one note) still lands near full 
 limits or compresses the instrument output: every note sounds in a chord exactly as it does
 alone (`a_chord_is_the_sum_of_its_notes`). The global drive works on the sum of all notes, so
 on a chord it adds intermodulation (−8 to −17 dB residual on a four-note chord at 12–40 %); poly
-factory presets therefore get their grit from the per-voice drive instead. Synkopa Instruments plays its
+factory presets therefore get their grit from the per-voice drive instead. StinStudio Instruments plays its
 recordings 12 dB lower for the same reason (one loud note −11 dBFS, six −5.7, ten −1.8 dBFS on
 the Salamander bank).
 

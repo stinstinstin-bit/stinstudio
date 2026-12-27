@@ -1,5 +1,7 @@
 Var WavePreviousAssociation
 Var WaveKeepAssociation
+Var StinStudioPreviousAssociation
+Var StinStudioKeepAssociation
 Var SynkopaPreviousAssociation
 Var SynkopaKeepAssociation
 Var WaveOldStartMenu
@@ -10,7 +12,7 @@ Var WaveOldDesktop
 ; installed beside StinStudio.
 !define WAVE_OLD_UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\WAVE"
 
-; Both project extensions (`.synkopa`, and `.wave` from before the rename) share one class,
+; The project extensions (`.stinstudio`, and `.synkopa` and `.wave` from earlier versions) share one class,
 ; WAVE.Project. Tauri backs up an extension's previous owner on every install, so an in-place
 ; update would record WAVE.Project as its own predecessor and an uninstall would leave the
 ; extension pointing at a class that no longer exists. These keep the owner from before the
@@ -76,12 +78,14 @@ Var WaveOldDesktop
 
   !insertmacro PROJECT_ASSOC_BEFORE_INSTALL ".wave" $WavePreviousAssociation $WaveKeepAssociation
   !insertmacro PROJECT_ASSOC_BEFORE_INSTALL ".synkopa" $SynkopaPreviousAssociation $SynkopaKeepAssociation
+  !insertmacro PROJECT_ASSOC_BEFORE_INSTALL ".stinstudio" $StinStudioPreviousAssociation $StinStudioKeepAssociation
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
   ; Tauri registers WAVE.Project and copies the icon resource before this hook.
   !insertmacro PROJECT_ASSOC_AFTER_INSTALL ".wave" $WavePreviousAssociation $WaveKeepAssociation
   !insertmacro PROJECT_ASSOC_AFTER_INSTALL ".synkopa" $SynkopaPreviousAssociation $SynkopaKeepAssociation
+  !insertmacro PROJECT_ASSOC_AFTER_INSTALL ".stinstudio" $StinStudioPreviousAssociation $StinStudioKeepAssociation
   WriteRegStr SHCTX "Software\Classes\WAVE.Project\DefaultIcon" "" '$\"$INSTDIR\wave-project.ico$\",0'
   !insertmacro UPDATEFILEASSOC
 
@@ -102,6 +106,7 @@ Var WaveOldDesktop
   ; Preserve any replacement association when Tauri restores the backed-up default.
   !insertmacro PROJECT_ASSOC_BEFORE_UNINSTALL ".wave" $WavePreviousAssociation
   !insertmacro PROJECT_ASSOC_BEFORE_UNINSTALL ".synkopa" $SynkopaPreviousAssociation
+  !insertmacro PROJECT_ASSOC_BEFORE_UNINSTALL ".stinstudio" $StinStudioPreviousAssociation
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL

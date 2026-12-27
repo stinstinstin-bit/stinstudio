@@ -59,7 +59,7 @@ check (its counter restarts when a release re-uploads it); \`signature\` \`.sig\
 A manual download is not a unique installation, and an update download is not a finished update.
 `;
 
-const REPO =process.env.GITHUB_REPOSITORY || 'miskibin/synkopa';
+const REPO =process.env.GITHUB_REPOSITORY || 'stinstinstin-bit/stinstudio';
 const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
 
 async function api(path, init = {}) {

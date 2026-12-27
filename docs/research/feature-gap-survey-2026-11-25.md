@@ -1,4 +1,4 @@
-# Feature gap survey — Synkopa 0.9.34 (2026-11-25)
+# Feature gap survey — StinStudio 0.9.34 (2026-11-25)
 
 > **Superseded by `feature-gap-survey-2026-12-04.md`** — most gaps below shipped
 > between 2026-11-25 and 2026-12-04 (tempo map, time signatures, channel loops,
@@ -6,8 +6,8 @@
 > PDC, plugin-instrument automation, MIDI file import/export). Read that file for
 > the current list; this one is kept for method and competitor research.
 
-What Synkopa is missing compared with the products it competes with. Written as input
-for roadmap planning; every Synkopa verdict is code-sourced on main as of
+What StinStudio is missing compared with the products it competes with. Written as input
+for roadmap planning; every StinStudio verdict is code-sourced on main as of
 2026-11-25 (`file:line`). Competitor claims come from official pages and manuals,
 linked at the bottom. The priority ranking at the end is judgment, not evidence.
 
@@ -36,7 +36,7 @@ Two of the top-priority gaps are now in PRs from this survey's slate:
 
 Still open from gap A1: **time signatures**, toolbar BPM-at-playhead (the lane's head cell
 shows the playhead BPM; the toolbar knob still shows the base), MIDI tempo-event import/export
-and fixture rows — tracked as [issue #292](https://github.com/miskibin/synkopa/issues/292)
+and fixture rows — tracked as [issue #292](https://github.com/stinstinstin-bit/stinstudio/issues/292)
 follow-ups. The **playlist tempo-lane editor is implemented** (2026-11-26, branch
 `feat/tempo-lane` stacked on #297: editable strip, automation-clip idioms, live BPM-at-playhead
 readout; awaiting the user's push approval), pending #297's merge.
@@ -63,7 +63,7 @@ libraries. The gaps below are what separates it from the FL/Live class.
 |---|-----|-------|---------|----------|
 | 1 | Tempo automation / tempo map — **engine half in PR #297; signatures + UI lane still open (#292)** | Was: one project-wide BPM scalar (`Project.bpm`); a `SetBpm` op existed, no bpm automation target | FL: tempo automation in the playlist. Live: global tempo track. Builds, drops, ritardandi are standard | `crates/engine/src/model.rs:40`, `crates/engine/src/ops.rs:157`, no bpm `AutoTarget` in `model.rs:941-998` |
 | 2 | Time signatures | `BAR_BEATS = 4.0` hardcoded; odd-meter MIDI import only warns, export stamps 4/4 | Live 12 has signature changes; FL always has; MIDI fidelity breaks for non-4/4 | `model.rs:908`, `midi_file.rs:126`, `midi_file.rs:197` |
-| 3 | Per-channel pattern lengths in the Channel Rack — **shipped: PR #291 (FL 20.1 channel looping)** | Was: one shared length per pattern | FL's step sequencer has per-channel step counts — the signature FL layering move (a 3-step shaker under a 16-step kick). Synkopa's stated identity is FL-style | `stepsOf(pattern)` used throughout `views/ChannelRack.tsx`; no per-channel length |
+| 3 | Per-channel pattern lengths in the Channel Rack — **shipped: PR #291 (FL 20.1 channel looping)** | Was: one shared length per pattern | FL's step sequencer has per-channel step counts — the signature FL layering move (a 3-step shaker under a 16-step kick). StinStudio's stated identity is FL-style | `stepsOf(pattern)` used throughout `views/ChannelRack.tsx`; no per-channel length |
 | 4 | Song length cap | `TOTAL_BEATS = 2048` ≈ 17 min at 120 BPM | Long-form projects hit a hard wall | `model.rs:24` |
 
 These four are the last hard *model* gaps; the rest is breadth or polish.

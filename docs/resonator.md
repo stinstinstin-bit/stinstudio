@@ -61,9 +61,9 @@ Every control is automatable (`AutoTarget::Resonator`, fast-path `putChannel`), 
 editable from the CLI:
 
 ```sh
-synkopa channels --resonator
-synkopa channels --ch "Resonator" --preset "Midnight Kalimba"
-synkopa channels --ch "Resonator" --param material --value 50
+stinstudio channels --resonator
+stinstudio channels --ch "Resonator" --preset "Midnight Kalimba"
+stinstudio channels --ch "Resonator" --param material --value 50
 ```
 
 ## Tests

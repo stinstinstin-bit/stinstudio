@@ -1,6 +1,6 @@
 /* Layout follows modern product docs: a fixed top bar, a quiet sidebar with
    section headings, one reading column and an "On this page" rail. Colours,
-   type and the amber accent come from the Synkopa landing page. */
+   type and the amber accent come from the StinStudio landing page. */
 :root {
   color-scheme: light;
   --display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;

@@ -69,7 +69,7 @@ pub(crate) fn write(mut project: Project, destination: &Path, origin: Option<&Pa
         names.insert(key, name);
     }
 
-    zip.start_file(format!("{}.synkopa", portable_name(project_name)), options).map_err(|e| output_error(&e))?;
+    zip.start_file(format!("{}.stinstudio", portable_name(project_name)), options).map_err(|e| output_error(&e))?;
     let document = serde_json::to_vec_pretty(&project_document(&project)).map_err(|e| output_error(&e))?;
     zip.write_all(&document).map_err(|e| output_error(&e))?;
     zip.finish().map_err(|e| output_error(&e))?;
@@ -81,9 +81,12 @@ pub(crate) fn write(mut project: Project, destination: &Path, origin: Option<&Pa
 const MAX_ENTRIES: usize = 100_000;
 const MAX_UNPACKED: u64 = 64 << 30;
 
+/// The file endings a song can have: new songs are saved as the first, the others are what
+/// earlier versions wrote. A song keeps the ending it was opened with.
+pub const PROJECT_EXTENSIONS: [&str; 3] = ["stinstudio", "synkopa", "wave"];
+
 fn is_project_file(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("stinstudio") || e.eq_ignore_ascii_case("synkopa") || e.eq_ignore_ascii_case("wave"))
+    path.extension().is_some_and(|e| PROJECT_EXTENSIONS.iter().any(|x| e.eq_ignore_ascii_case(x)))
 }
 
 /// What [`extract`] made: the folder it created (the caller's to remove if the project then fails
@@ -121,7 +124,7 @@ pub fn extract(archive: &Path) -> Result<Unpacked, String> {
         return Err(fail(&"the archive unpacks to more than 64 GiB"));
     }
     let project = match found.len() {
-        0 => return Err(fail(&"it holds no StinStudio project (.synkopa)")),
+        0 => return Err(fail(&"it holds no StinStudio project (.stinstudio or .synkopa)")),
         1 => found.remove(0),
         _ => return Err(fail(&"it holds several projects; unzip it yourself and open the one you want")),
     };
@@ -242,7 +245,7 @@ mod tests {
         archive.extract(&unpacked).unwrap();
         fs::rename(&original, root.path().join("offline")).unwrap();
         let reopened = Engine::new(Project::empty(), Arc::new(NoPlugins));
-        assert!(reopened.open(&unpacked.join("Song.synkopa")).unwrap().is_empty());
+        assert!(reopened.open(&unpacked.join("Song.stinstudio")).unwrap().is_empty());
         let mut recovered = reopened.project();
         let path_for = |id| &recovered.sources.iter().find(|s| s.id == id).unwrap().path;
         assert_eq!(path_for(imported[0]), path_for(imported[2]));

@@ -1,5 +1,5 @@
 # The browser demo: the UI as static files, the engine server behind /engine (WebSocket).
-{$DEMO_DOMAIN:synkopa.vps3.simafri.cloud} {
+{$DEMO_DOMAIN} {
 	encode zstd gzip
 	handle /engine {
 		reverse_proxy 127.0.0.1:8787

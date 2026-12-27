@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Connect a MIDI keyboard or use the computer keyboard, record notes into patterns, and import and export .mid and .musicxml files.">
-  <title>Set up and record MIDI · Synkopa Docs</title>
+  <title>Set up and record MIDI · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -74,7 +73,7 @@
       <header class="intro">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Docs</a><span aria-hidden="true">›</span><span>Build a song</span></nav>
         <h1>Set up and record MIDI</h1>
-        <p class="lede">Play instruments from a MIDI keyboard or pad controller (or your computer keyboard), record what you play as editable notes, play channels out over hardware with MIDI clock sync, and move note data in and out of Synkopa as <code>.mid</code> files. <dfn>MIDI</dfn> is note data, not sound: which keys were played, when, and how hard.</p>
+        <p class="lede">Play instruments from a MIDI keyboard or pad controller (or your computer keyboard), record what you play as editable notes, play channels out over hardware with MIDI clock sync, and move note data in and out of StinStudio as <code>.mid</code> files. <dfn>MIDI</dfn> is note data, not sound: which keys were played, when, and how hard.</p>
       </header>
       <nav class="contents" aria-label="On this page">
         <a href="#keyboard">Connect a controller</a>
@@ -93,7 +92,7 @@
       <article class="prose">
         <section>
           <h2 id="keyboard">Connect a MIDI keyboard or pad controller</h2>
-          <p>Playing parts in by hand is faster and more musical than clicking every note. Tell Synkopa which device to listen to and which channel it should play.</p>
+          <p>Playing parts in by hand is faster and more musical than clicking every note. Tell StinStudio which device to listen to and which channel it should play.</p>
           <ol>
             <li>Plug in the controller and choose <strong>File → Settings… → MIDI</strong>.</li>
             <li>In <strong>Device</strong>, pick your controller. Plugged it in after opening Settings? Click <strong>Refresh</strong>.</li>
@@ -143,7 +142,7 @@
             <li><strong>Back to normal:</strong> double-click the slider to make the curve linear, or click <strong>Reset</strong> to restore both the curve and the full range (1–127).</li>
             <li><strong>It applies to the keyboard only:</strong> notes you draw in the piano roll, typing-piano notes and imported MIDI files keep their own velocities. Recorded notes store the velocity after the curve, which is the velocity you heard.</li>
             <li><strong>Fixed wins:</strong> with <strong>Velocity</strong> set to <strong>Fixed</strong>, every key plays at that one value and the curve rows are hidden.</li>
-            <li>The curve is an app setting, not part of a project: it stays when you open another song and when you restart Synkopa.</li>
+            <li>The curve is an app setting, not part of a project: it stays when you open another song and when you restart StinStudio.</li>
             <li>Many keyboards also have velocity curves of their own (the Nektar Impact LX+ offers soft, linear and hard ones, for example). Use one or the other, not both, so you know which one is shaping your playing.</li>
           </ul>
           <h3>If it doesn't work</h3>
@@ -152,7 +151,7 @@
             <li><strong>Notes arrive but nothing sounds:</strong> check <strong>Plays on</strong>, that the channel is not muted, and that the master meter moves.</li>
           </ul>
           <h3 id="typing-piano">No controller? Use the computer keyboard</h3>
-          <p>Press <kbd>Ctrl</kbd> + <kbd>T</kbd> or click <strong>Typing piano</strong> in the toolbar. The bottom letter row plays from C4 (<kbd>Z</kbd> = C4, <kbd>S</kbd> = C♯4, <kbd>X</kbd> = D4…) and the top row an octave higher, starting at <kbd>Q</kbd>. <kbd>Page Up</kbd> and <kbd>Page Down</kbd> change the octave. While it is on, those letters play notes instead of running their shortcuts, so turn it off when you are done. It stays on or off the way you left it the next time you start Synkopa.</p>
+          <p>Press <kbd>Ctrl</kbd> + <kbd>T</kbd> or click <strong>Typing piano</strong> in the toolbar. The bottom letter row plays from C4 (<kbd>Z</kbd> = C4, <kbd>S</kbd> = C♯4, <kbd>X</kbd> = D4…) and the top row an octave higher, starting at <kbd>Q</kbd>. <kbd>Page Up</kbd> and <kbd>Page Down</kbd> change the octave. While it is on, those letters play notes instead of running their shortcuts, so turn it off when you are done. It stays on or off the way you left it the next time you start StinStudio.</p>
           <p><strong>Play only notes of the song's scale:</strong> right-click <strong>Typing piano</strong> and choose <strong>Song scale</strong>. Every key then plays a note of the song key (set it on the key badge next to the BPM), so no key plays a wrong note. Each letter row climbs the scale from its root: in A minor, <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> <kbd>V</kbd>… play A B C D…, the <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> row starts an octave higher and the <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> row two octaves higher. Pentatonics, Blues and the modes work the same way, and the layout follows the song key when you change it. With no song key it plays C major. <strong>Piano layout</strong> in the same menu brings every note back.</p>
           <p>The letters keep playing while a plugin's own window is in front (on Windows and macOS), unless you lit the keyboard button in its header to give that plugin every key: see <a href="instruments.html#plugin-window-keys">Play and use shortcuts while a plugin window is in front</a>.</p>
         </section>
@@ -203,7 +202,7 @@
             right-click a row of the list.</li>
             <li>Pick <strong>Learn MIDI CC…</strong>.</li>
             <li>Move the knob or slider on your controller. A banner names the parameter while
-            Synkopa waits; <kbd>Esc</kbd> or <strong>Cancel</strong> backs out.</li>
+            StinStudio waits; <kbd>Esc</kbd> or <strong>Cancel</strong> backs out.</li>
           </ol>
           <p><span class="result">A toast confirms the link ("Drums volume ← CC 7"), and the parameter's
           menu now shows <strong>MIDI: CC 7</strong> with <strong>Remove MIDI link</strong>.</span></p>
@@ -335,15 +334,15 @@
         </section>
 
         <section>
-          <h2 id="midi-out">Play a channel out over hardware, and sync gear to Synkopa</h2>
-          <p>A channel can leave Synkopa entirely: its notes go out as MIDI to a hardware synth and the built-in instrument stays silent, so you play the real thing (FL Studio's MIDI Out). Separately, Synkopa can send <dfn>MIDI clock</dfn>, so drum machines and other sequencers follow Synkopa's transport.</p>
+          <h2 id="midi-out">Play a channel out over hardware, and sync gear to StinStudio</h2>
+          <p>A channel can leave StinStudio entirely: its notes go out as MIDI to a hardware synth and the built-in instrument stays silent, so you play the real thing (FL Studio's MIDI Out). Separately, StinStudio can send <dfn>MIDI clock</dfn>, so drum machines and other sequencers follow StinStudio's transport.</p>
           <h3>Route a channel out</h3>
           <ol>
             <li>Open <strong>Settings</strong> and find <strong>Outputs</strong> under the keyboard section: every MIDI output the system offers is listed there (with a <strong>Refresh</strong> button for devices plugged in after the start).</li>
             <li>Right-click the channel in the Channel Rack, choose <strong>MIDI / MusicXML</strong>, then pick the device under <strong>Output over MIDI</strong>.<span class="result">From now on the channel plays nothing itself: its notes leave as MIDI instead — the ones in patterns and clips as they play, notes you click in the Piano roll, and the live keyboard.</span></li>
           </ol>
-          <p><strong>MIDI / MusicXML → MIDI channel…</strong> sets the number (1–16) the notes speak on, so a multitimbral synth can take several Synkopa channels on one device at different numbers. <strong>Play locally</strong> goes back to the built-in instrument.</p>
-          <p>The route is saved in the project under the device's exact name. If the device is missing when the project opens — or you unplug it mid-play — nothing is sent, and a similarly named device never takes the route over. Reconnect it and Synkopa picks the route up again, releasing whatever notes the gear still holds first (all-notes-off and sustain off, then your notes).</p>
+          <p><strong>MIDI / MusicXML → MIDI channel…</strong> sets the number (1–16) the notes speak on, so a multitimbral synth can take several StinStudio channels on one device at different numbers. <strong>Play locally</strong> goes back to the built-in instrument.</p>
+          <p>The route is saved in the project under the device's exact name. If the device is missing when the project opens — or you unplug it mid-play — nothing is sent, and a similarly named device never takes the route over. Reconnect it and StinStudio picks the route up again, releasing whatever notes the gear still holds first (all-notes-off and sustain off, then your notes).</p>
           <h3>Sync gear with MIDI clock</h3>
           <p>Tick a port in <strong>Outputs</strong> to send it the transport: start and stop, the song position when you start from the middle, and 24 pulses per beat while playing — through every tempo change, so the gear follows a tempo map just like the audio does. A count-in runs first without any clock: the slave starts exactly on the downbeat with the music. On stop the port receives stop and all-notes-off on every channel, so nothing hangs.</p>
           <p>Notes and clock are independent: a port can carry just the clock (a drum machine following along while the song plays on built-in instruments), just notes, or both.</p>
@@ -405,7 +404,7 @@
 
         <section>
           <h2 id="import-midi">Import a MIDI file</h2>
-          <p>A <code>.mid</code> file from another DAW, a chord pack or a website brings its notes in as an editable pattern, played by Synkopa instruments.</p>
+          <p>A <code>.mid</code> file from another DAW, a chord pack or a website brings its notes in as an editable pattern, played by StinStudio instruments.</p>
           <ol>
             <li>Click the Playlist ruler where the file should start.</li>
             <li>Choose <strong>File → Import → MIDI file…</strong> and pick the file. (Or drop the <code>.mid</code> on a Playlist track at the bar you want.)</li>
@@ -443,7 +442,7 @@
           <p>When you use the file's time, its tempo changes and time signatures move with the notes to the point where you import the clip. The imported time can replace your existing tempo or meter map. If the grid or tempo changes unexpectedly, undo the import and try again with the option off.</p>
           <p>With <strong>Route new channels to a free mixer insert</strong> on (<strong>File → Settings… → General → Editing</strong>), every part the import turns into a channel also gets a mixer insert of its own, named after the part — inside the same import, so one <kbd>Ctrl</kbd> + <kbd>Z</kbd> takes the channels, the routing and the pattern back together.</p>
           <h3>Import one part into an instrument you already set up</h3>
-          <p>Use this when the instrument is already loaded (a VST, a sampler) and you only want the notes — no new <em>Synkopa Piano</em> channel to copy from and delete.</p>
+          <p>Use this when the instrument is already loaded (a VST, a sampler) and you only want the notes — no new <em>StinStudio Piano</em> channel to copy from and delete.</p>
           <ol>
             <li>Open the channel in the Piano roll and choose <strong>MIDI → Import MIDI file into …</strong> in its title bar. Or drop the <code>.mid</code> from Explorer onto the Piano roll, or onto the channel's row in the Channel Rack (the label says <em>MIDI notes into …</em> while you hover). Or right-click the channel in the Channel Rack and choose <strong>MIDI / MusicXML → Import MIDI into this channel…</strong>.</li>
             <li>Pick one part of the file.</li>
@@ -465,7 +464,7 @@
 
         <section>
           <h2 id="musicxml">Scores: MusicXML in and out</h2>
-          <p>MusicXML (<code>.musicxml</code>) is the file format notation programs exchange: MuseScore, Dorico and Sibelius all open and write it. Synkopa reads and writes the common notation of a part — pitches with spelled accidentals, durations, ties, tuplets, rests — so a sketch can be checked on a staff, or a written part can come home as notes. It is not a full engraving export: layout, part transposition and score formatting stay the notation program's job.</p>
+          <p>MusicXML (<code>.musicxml</code>) is the file format notation programs exchange: MuseScore, Dorico and Sibelius all open and write it. StinStudio reads and writes the common notation of a part — pitches with spelled accidentals, durations, ties, tuplets, rests — so a sketch can be checked on a staff, or a written part can come home as notes. It is not a full engraving export: layout, part transposition and score formatting stay the notation program's job.</p>
           <h3 id="musicxml-import">Import a MusicXML file</h3>
           <p>Drag a <code>.musicxml</code> file into the Browser, or choose <strong>File → Import → MusicXML file…</strong> (also in the Piano roll's channel <strong>MIDI</strong> menu). To target one channel, right-click it in the Channel Rack and choose <strong>MIDI / MusicXML → Import MusicXML into this channel…</strong>. The dialog lists the file's parts. Import:</p>
           <ul>
@@ -474,7 +473,7 @@
           </ul>
           <p>With <strong>Take the score's key, meters and tempo</strong> ticked, the import also sets the project key from the score's key signature, its time-signature changes, and its tempo marks — one undo step covers everything. The pattern itself carries the score's meter either way — a 3/4 score lands as a 3/4 pattern, so its barlines line up even with the tick left off. Notes that sit between the grid (a rubato part, say) import where they land; run the Piano roll's Quantize tool afterwards to snap them. A pickup measure (an anacrusis — marked <code>implicit</code> or just a first measure shorter than half the meter) imports as an upbeat: its notes end at the first barline, so the score's bar numbers line up with the pattern's bars. Grace notes land on the beat as short notes before the note they decorate, taking part of its time. Tuplets keep their timing — each note is placed on the nearest 1/48 division, so a quintuplet neither runs long nor drifts — and the notation reads them back as tuplets.</p>
           <h3 id="musicxml-export">Export a pattern as MusicXML</h3>
-          <p>Right-click a pattern in the Browser's <strong>PATTERNS</strong> tab and choose <strong>Export pattern as MusicXML…</strong> (also in the Piano roll's <strong>MIDI</strong> menu). The pattern's notes are written as a piano-style grand staff — melody notes on the treble staff, notes below middle C on the bass, and a chord that straddles middle C reads whole on the staff of its lowest note — with the project's key signature and tempo. The notation is derived automatically: durations are read as the longest notehead the meter allows (a held note that hides a strong beat is written tied), rests are inferred from the gaps, and accidentals follow the key signature. Tuplets are written exactly: five notes in the time of four each get their true length (the file states finer divisions for them). On the command line, <code>synkopa --project FILE musicxml export --out SCORE.musicxml --pattern P</code> writes the same file.</p>
+          <p>Right-click a pattern in the Browser's <strong>PATTERNS</strong> tab and choose <strong>Export pattern as MusicXML…</strong> (also in the Piano roll's <strong>MIDI</strong> menu). The pattern's notes are written as a piano-style grand staff — melody notes on the treble staff, notes below middle C on the bass, and a chord that straddles middle C reads whole on the staff of its lowest note — with the project's key signature and tempo. The notation is derived automatically: durations are read as the longest notehead the meter allows (a held note that hides a strong beat is written tied), rests are inferred from the gaps, and accidentals follow the key signature. Tuplets are written exactly: five notes in the time of four each get their true length (the file states finer divisions for them). On the command line, <code>stinstudio --project FILE musicxml export --out SCORE.musicxml --pattern P</code> writes the same file.</p>
           <p>Compressed <code>.mxl</code> archives are not read yet — save the score as plain <code>.musicxml</code>.</p>
           <p>The same notation also shows in the app itself: the Piano roll's <strong>Score</strong> view (<a href="patterns.html#score-view">Read the notes as notation</a>) draws the current channel's notes on a staff without leaving the roll.</p>
         </section>

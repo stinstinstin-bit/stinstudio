@@ -81,14 +81,14 @@ runs:
         npx --yes @tauri-apps/cli@2 bundle --ci --no-binary-patching --bundles nsis --config $config --features "${{ inputs.features }}"
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         Pop-Location
-        $setup = "target/release/bundle/nsis/Synkopa_${{ inputs.version }}_x64-setup.exe"
+        $setup = "target/release/bundle/nsis/StinStudio_${{ inputs.version }}_x64-setup.exe"
         if (-not (Test-Path $setup)) { Write-Error "$setup was not built"; exit 1 }
     - name: Upload the installer for signing
       id: unsigned-installer
       uses: actions/upload-artifact@v4
       with:
         name: unsigned-installer
-        path: target/release/bundle/nsis/Synkopa_${{ inputs.version }}_x64-setup.exe
+        path: target/release/bundle/nsis/StinStudio_${{ inputs.version }}_x64-setup.exe
         if-no-files-found: error
         retention-days: 7
     - name: Sign the installer (approve it in SignPath)
@@ -112,11 +112,11 @@ runs:
         TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.updater-key }}
         TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.updater-key-password }}
       run: |
-        $name = "Synkopa_${{ inputs.version }}_x64-setup.exe"
+        $name = "StinStudio_${{ inputs.version }}_x64-setup.exe"
         New-Item -ItemType Directory -Force publish | Out-Null
         Copy-Item "signed-installer/$name" "publish/$name" -Force
-        Copy-Item target/release/wave-app.exe publish/Synkopa.exe -Force
-        foreach ($f in @("publish/$name", "publish/Synkopa.exe")) {
+        Copy-Item target/release/wave-app.exe publish/StinStudio.exe -Force
+        foreach ($f in @("publish/$name", "publish/StinStudio.exe")) {
           $sig = Get-AuthenticodeSignature $f
           Write-Host "$f : $($sig.Status) ($($sig.StatusMessage)), signer $($sig.SignerCertificate.Subject)"
           $ok = if ("${{ inputs.trusted }}" -eq "true") { $sig.Status -eq 'Valid' } else { $sig.SignerCertificate -and $sig.Status -notin @('NotSigned', 'HashMismatch') }

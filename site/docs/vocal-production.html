@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Choose between Pitch Correct, the pitch editor and Tune to Reference, fix an off-key word, and give a vocal its own effects in Synkopa.">
-  <title>Edit and mix a vocal · Synkopa Docs</title>
+  <meta name="description" content="Choose between Pitch Correct, the pitch editor and Tune to Reference, fix an off-key word, and give a vocal its own effects in StinStudio.">
+  <title>Edit and mix a vocal · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -88,7 +87,7 @@
       <article class="prose">
         <section>
           <h2 id="tools">Choose a pitch tool</h2>
-          <p>Synkopa has three ways to fix pitch. They solve different problems, and you can combine them.</p>
+          <p>StinStudio has three ways to fix pitch. They solve different problems, and you can combine them.</p>
           <table class="windows">
             <thead><tr><th>Tool</th><th>What it does</th><th>Use it when</th></tr></thead>
             <tbody>
@@ -176,7 +175,7 @@
             </figcaption>
           </figure>
 
-          <h3>Let Synkopa pull a note into tune</h3>
+          <h3>Let StinStudio pull a note into tune</h3>
           <p>If the nearest note of the key is the right target, you do not need to drag. Click the block, pick the <strong>Natural</strong> style in the toolbar (beside <strong>STRENGTH</strong>), then click <strong>Correct 1 selected</strong>. With nothing selected, the button reads <strong>Correct all</strong>.</p>
           <dl class="terms">
             <dt>STRENGTH</dt>
@@ -222,7 +221,7 @@
         <section>
           <h2 id="reference">Tune a take to a melody</h2>
           <p>When many notes miss, fixing them one by one is slow, and Pitch Correct may pick the wrong targets. <strong>To reference</strong> instead pulls the take onto the melody it should follow. The take keeps its own timing; only the pitch changes.</p>
-          <p>First give Synkopa the melody, in one of two ways:</p>
+          <p>First give StinStudio the melody, in one of two ways:</p>
           <ul>
             <li><strong>Notes in a pattern:</strong> write or play the melody in the Piano roll and place that pattern on the Playlist at the same time as the vocal. It can sit on its own muted track.</li>
             <li><strong>Another recording:</strong> a guide vocal or an a cappella of the same melody, placed on the Playlist.</li>
@@ -257,13 +256,13 @@
               </audio>
             </p>
             <p><strong>Tuned take</strong>
-              <audio controls preload="none" aria-label="Take after Synkopa reference tuning" style="display: block; width: min(100%, 30rem);">
+              <audio controls preload="none" aria-label="Take after StinStudio reference tuning" style="display: block; width: min(100%, 30rem);">
                 <source src="audio/pitch-example-tuned.mp3" type="audio/mpeg">
               </audio>
             </p>
             <p>The example uses three synthesized vowel-like notes, tuned with the built-in detector. The tuned notes measured within 1 cent of the targets.</p>
             <p>To reproduce it from the command line, download the <a href="audio/pitch-example-take.mp3" download>original take</a> and the <a href="audio/pitch-example-reference.mp3" download>guide melody</a> and run this command in that folder.</p>
-            <pre style="overflow-x: auto;"><code>synkopa tune-file --yin --take pitch-example-take.mp3 --reference pitch-example-reference.mp3 --out pitch-example-tuned.wav</code></pre>
+            <pre style="overflow-x: auto;"><code>stinstudio tune-file --yin --take pitch-example-take.mp3 --reference pitch-example-reference.mp3 --out pitch-example-tuned.wav</code></pre>
           </details>
           <p>The other way round: <strong>Copy notes</strong> (<kbd>Ctrl</kbd> + <kbd>C</kbd>) copies the sung notes, and <kbd>Ctrl</kbd> + <kbd>V</kbd> in the Piano roll pastes them into a pattern, for example to double the vocal line with a synth.</p>
         </section>
@@ -280,7 +279,7 @@
           <h3>Start from a ready vocal chain</h3>
           <p><strong>Auto vocal</strong> builds a typical vocal chain for you, which is a good starting point to adjust by ear.</p>
           <ol>
-            <li>Right-click the vocal clip's name, open <strong>Audio tools</strong> (or <strong>Auto vocal</strong> on a comp) and choose <strong>Auto vocal — singing</strong>, or <strong>Auto vocal — rap</strong> for faster leveling and harder tuning.<span class="result">Synkopa analyzes the take, may even out its volume in the recording itself, and adds effects to the insert: leveling, compression, a de-esser, pitch correction in the song's key, a little reverb and a limiter.</span></li>
+            <li>Right-click the vocal clip's name, open <strong>Audio tools</strong> (or <strong>Auto vocal</strong> on a comp) and choose <strong>Auto vocal — singing</strong>, or <strong>Auto vocal — rap</strong> for faster leveling and harder tuning.<span class="result">StinStudio analyzes the take, may even out its volume in the recording itself, and adds effects to the insert: leveling, compression, a de-esser, pitch correction in the song's key, a little reverb and a limiter.</span></li>
             <li>Play the vocal in the full mix and adjust or bypass effects you do not need.</li>
           </ol>
           <p>The track must play through its own insert, not the Master. On a comp, Auto vocal flattens it first. When it bakes the volume-evening — normally the first time on a clip — it adds <strong>two undo steps</strong>: the bake, and the inserted effect chain, so <kbd>Ctrl</kbd> + <kbd>Z</kbd> removes the chain first and a second press removes the bake. When the audio was already baked, only the chain changes and a single <kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes it.</p>

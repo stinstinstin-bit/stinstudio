@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Save a Synkopa song, keep versions, recover work after a crash, relink missing audio and move a project to another computer.">
-  <title>Save and recover projects · Synkopa Docs</title>
+  <meta name="description" content="Save a StinStudio song, keep versions, recover work after a crash, relink missing audio and move a project to another computer.">
+  <title>Save and recover projects · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html" aria-current="page">Save &amp; recover projects</a></li>
           </ul>
@@ -86,14 +85,14 @@
       <article class="prose">
         <section>
           <h2 id="save">Save and reopen a song</h2>
-          <p>A song is saved as one <code>.synkopa</code> project file. It holds your patterns, the Playlist, the Mixer and every setting. Audio files are not inside it: the project points to them where they are on disk.</p>
+          <p>A song is saved as one <code>.stinstudio</code> project file. It holds your patterns, the Playlist, the Mixer and every setting. Audio files are not inside it: the project points to them where they are on disk.</p>
           <ol>
             <li>Press <kbd>Ctrl</kbd> + <kbd>S</kbd> (or choose <strong>File → Save</strong>).</li>
             <li>Choose a folder for the song, type a name and confirm.<span class="result">The status line under the menus says <strong>Saved</strong> with the file's path.</span></li>
           </ol>
-          <p>On save, audio you recorded moves from a temporary folder into a folder next to the project named after it: <code>Song.synkopa</code> keeps its takes in <code>Song Audio</code>. Samples you imported stay where they were.</p>
+          <p>On save, audio you recorded moves from a temporary folder into a folder next to the project named after it: <code>Song.stinstudio</code> keeps its takes in <code>Song Audio</code>. Samples you imported stay where they were.</p>
           <p>To open a song again, choose <strong>File → Open…</strong> (<kbd>Ctrl</kbd> + <kbd>O</kbd>) or pick it from <strong>File → Open recent</strong>. A project marked <em>(missing)</em> in that list was moved or deleted; find it with <strong>Open…</strong>. Projects saved by older versions as <code>.wave</code> files still open.</p>
-          <p>If the open song has unsaved changes, Synkopa asks before it opens another one.</p>
+          <p>If the open song has unsaved changes, StinStudio asks before it opens another one.</p>
           <h3 id="info">Name the song: title, creator, license</h3>
           <p>Choose <strong>File → Project info…</strong> and say what the song is: its <strong>title</strong>, who made it (<strong>creator</strong>) and its <strong>license</strong>, for example <code>CC BY 4.0</code> or <code>All rights reserved</code>. The info is saved with the project, and <kbd>Ctrl</kbd> + <kbd>Z</kbd> takes an edit back.</p>
           <p>Exported files carry this info as their tags: an MP3 mix carries the title and creator (the license rides in its comment tag), and a video export carries title, creator and license — so YouTube and media players show the song's name instead of the file's. An MP3 whose song has no title falls back to the project file's name. WAV and FLAC exports carry no tags.</p>
@@ -104,7 +103,7 @@
           <h2 id="versions">Try an idea without losing the old one</h2>
           <p>Before a big change, such as a new arrangement or a different drum sound, keep the current version as it is.</p>
           <ol>
-            <li>Press <kbd>Ctrl</kbd> + <kbd>N</kbd> (<strong>File → Save new version</strong>).<span class="result">Synkopa saves a copy next to the current file with the next number (<code>Beat</code> becomes <code>Beat_2</code>) and you continue working in the copy. The earlier file stays as it was.</span></li>
+            <li>Press <kbd>Ctrl</kbd> + <kbd>N</kbd> (<strong>File → Save new version</strong>).<span class="result">StinStudio saves a copy next to the current file with the next number (<code>Beat</code> becomes <code>Beat_2</code>) and you continue working in the copy. The earlier file stays as it was.</span></li>
           </ol>
           <p>To pick a name or folder yourself, use <strong>File → Save as…</strong> (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>). A new, empty project is <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd>.</p>
           <h3 id="templates">Start from a template</h3>
@@ -113,7 +112,7 @@
             <li>Build the starting point, then choose <strong>File → Save as template…</strong>, type a name and press <kbd>Enter</kbd>.<span class="result">The status line says the template was saved.</span></li>
             <li>To start a song from it, choose <strong>File → New from template…</strong>, pick the name under <strong>My templates</strong> and click <strong>Create project</strong>.<span class="result">A new, unnamed project opens with the template's content. The template itself stays as it was.</span></li>
           </ol>
-          <p>Saving a template under a name that already exists replaces that template. If the open project has unsaved changes, Synkopa asks before it opens a template. Audio the template uses stays where it is on disk, so a template that points to moved or deleted files opens with them missing.</p>
+          <p>Saving a template under a name that already exists replaces that template. If the open project has unsaved changes, StinStudio asks before it opens a template. Audio the template uses stays where it is on disk, so a template that points to moved or deleted files opens with them missing.</p>
         </section>
 
         <section>
@@ -123,9 +122,9 @@
             <dt>Undo</dt>
             <dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> takes back any edit, one step at a time. <strong>Edit → Undo</strong> names the step.</dd>
             <dt>Autosave</dt>
-            <dd>Every 2 minutes Synkopa keeps a recovery copy of your unsaved changes. It never writes over your project file: that changes only when you save.</dd>
+            <dd>Every 2 minutes StinStudio keeps a recovery copy of your unsaved changes. It never writes over your project file: that changes only when you save.</dd>
             <dt>Backup file</dt>
-            <dd>Each save keeps the previous save next to the project as <code>Song (backup).synkopa</code>.</dd>
+            <dd>Each save keeps the previous save next to the project as <code>Song (backup).stinstudio</code>.</dd>
           </dl>
 
           <h3>After closing an unnamed project</h3>
@@ -134,7 +133,7 @@
 
           <h3>After a crash</h3>
           <ol>
-            <li>Start Synkopa again.<span class="result">It asks <strong>Recover unsaved project?</strong> and says when the copy was made.</span></li>
+            <li>Start StinStudio again.<span class="result">It asks <strong>Recover unsaved project?</strong> and says when the copy was made.</span></li>
             <li>Click <strong>Recover</strong>.<span class="result">The song opens with your autosaved changes, still unsaved.</span></li>
             <li>Play it to check it, then press <kbd>Ctrl</kbd> + <kbd>S</kbd> to keep it. To keep the old file untouched, use <strong>Save as…</strong> instead.</li>
           </ol>
@@ -149,7 +148,7 @@
 
           <h3>After saving something you did not want</h3>
           <ol>
-            <li>Choose <strong>File → Open…</strong> and open <code>Song (backup).synkopa</code> next to your project.<span class="result">You get the song as it was one save earlier.</span></li>
+            <li>Choose <strong>File → Open…</strong> and open <code>Song (backup).stinstudio</code> next to your project.<span class="result">You get the song as it was one save earlier.</span></li>
             <li>Choose <strong>File → Save as…</strong> and give it a new name before you continue.</li>
           </ol>
 
@@ -166,15 +165,15 @@
 
         <section>
           <h2 id="relink">Fix missing audio</h2>
-          <p>If you move, rename or delete an audio file a project uses, its clips play silence and show <strong>FILE MISSING</strong>. Synkopa opens the <strong>Missing audio</strong> window when you open such a project, and the toolbar shows a <strong>missing</strong> count until you fix it. Point Synkopa at the files and the song plays again.</p>
+          <p>If you move, rename or delete an audio file a project uses, its clips play silence and show <strong>FILE MISSING</strong>. StinStudio opens the <strong>Missing audio</strong> window when you open such a project, and the toolbar shows a <strong>missing</strong> count until you fix it. Point StinStudio at the files and the song plays again.</p>
           <ol>
             <li>If the window is closed, click the <strong>missing</strong> count in the toolbar.<span class="result">The <strong>Missing audio</strong> window lists each missing file and how many clips use it.</span></li>
-            <li>If you moved a whole folder, click <strong>Search folder…</strong> and choose the folder the files are in now.<span class="result">Synkopa looks through it and its subfolders and relinks each file it finds once, with the right length.</span></li>
+            <li>If you moved a whole folder, click <strong>Search folder…</strong> and choose the folder the files are in now.<span class="result">StinStudio looks through it and its subfolders and relinks each file it finds once, with the right length.</span></li>
             <li>If a file matched more than once, choose the right one and click <strong>Use</strong>.</li>
             <li>For a file you renamed, click <strong>Locate…</strong> next to it and pick the file yourself.</li>
             <li>Play the song, then save.</li>
           </ol>
-          <p>A missing <em>library sample</em> needs its kit installed in the Browser's Library instead. If a relinked file has a different length, Synkopa warns you: check the ends of its clips. Relinked the wrong file? <kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes it. You can also relink one clip: open its menu and choose <strong>Relink missing file…</strong>.</p>
+          <p>A missing <em>library sample</em> needs its kit installed in the Browser's Library instead. If a relinked file has a different length, StinStudio warns you: check the ends of its clips. Relinked the wrong file? <kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes it. You can also relink one clip: open its menu and choose <strong>Relink missing file…</strong>.</p>
           <figure class="annotated-shot">
             <div class="shot-frame">
               <a class="shot" href="images/project-relink.webp"><img src="images/project-relink.webp" width="800" height="373" alt="Missing audio dialog with two missing takes, a folder search, and a Locate button for each take." loading="lazy"></a>
@@ -190,14 +189,14 @@
 
         <section>
           <h2 id="portable">Move a project to another computer</h2>
-          <p>Because audio files live outside the project file, copying only the <code>.synkopa</code> file leaves its audio behind. Export a ZIP that collects everything.</p>
+          <p>Because audio files live outside the project file, copying only the <code>.stinstudio</code> file leaves its audio behind. Export a ZIP that collects everything.</p>
           <ol>
-            <li>If the project uses <a href="arrangement.html#tempo-map">tempo changes</a> or <a href="arrangement.html#time-signatures">time signatures</a>, confirm the other computer runs Synkopa 0.9.37 or newer. Saving the project in 0.9.36 or older drops those changes.</li>
+            <li>If the project uses <a href="arrangement.html#tempo-map">tempo changes</a> or <a href="arrangement.html#time-signatures">time signatures</a>, confirm the other computer runs StinStudio 0.9.37 or newer. Saving the project in 0.9.36 or older drops those changes.</li>
             <li>Fix any <a href="#relink">missing audio</a> first.</li>
             <li>Choose <strong>File → Export → Project as ZIP…</strong> and pick where to save it.<span class="result">The status line says <strong>ZIP exported</strong>. The ZIP holds the project and an <code>Audio</code> folder with every sample and take.</span></li>
-            <li>On the other computer, drag the ZIP into the Synkopa window (or choose <strong>File → Open…</strong> and pick the ZIP).<span class="result">Synkopa unpacks it into a new folder named after the ZIP, next to the ZIP, and opens the project inside. The song plays with all its audio.</span></li>
+            <li>On the other computer, drag the ZIP into the StinStudio window (or choose <strong>File → Open…</strong> and pick the ZIP).<span class="result">StinStudio unpacks it into a new folder named after the ZIP, next to the ZIP, and opens the project inside. The song plays with all its audio.</span></li>
           </ol>
-          <p>Dropping a <code>.synkopa</code> file on the window opens it the same way. A folder with that name that already exists is never overwritten: Synkopa uses <code>Name 2</code> instead. Save changes inside the unpacked folder and keep its <code>Audio</code> folder next to the project file. A ZIP without a project (a sample pack, say), with several projects, or with unsafe file paths is refused and nothing is unpacked. You can also unzip it yourself and open the <code>.synkopa</code> file.</p>
+          <p>Dropping a <code>.stinstudio</code> file on the window opens it the same way. A folder with that name that already exists is never overwritten: StinStudio uses <code>Name 2</code> instead. Save changes inside the unpacked folder and keep its <code>Audio</code> folder next to the project file. A ZIP without a project (a sample pack, say), with several projects, or with unsafe file paths is refused and nothing is unpacked. You can also unzip it yourself and open the <code>.stinstudio</code> file.</p>
           <p>Third-party plugins are not in the ZIP: install them on the other computer too. Samples loaded inside a third-party plugin are not collected either. A plugin that is missing keeps its slot and settings, so the project opens and saves unchanged and plays again once the plugin is installed.</p>
           <p>Sending the song to someone with different plugins? Add a <a href="export.html#mix">rendered mix</a> so they can hear how it should sound.</p>
         </section>

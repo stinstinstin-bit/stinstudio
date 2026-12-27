@@ -27,6 +27,7 @@ describe('web download names', () => {
     ['Żółć - take 2.synkopa • — StinStudio', 'Żółć - take 2'],
     ['Lato — noc.ZIP — StinStudio', 'Lato — noc'],
     ['Song.synkopa — StinStudio', 'Song'],
+    ['Song.stinstudio — StinStudio', 'Song'],
     ['ビート.v2 — StinStudio', 'ビート.v2'],
     ['...?.zip — StinStudio', 'Song'],
   ])('uses the project name from %s only once', async (title, stem) => {

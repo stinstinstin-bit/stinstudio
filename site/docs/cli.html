@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Use the synkopa command to edit the running app, render project files without it, let a coding agent work on a song, or live-code a beat.">
-  <title>CLI and coding agents · Synkopa Docs</title>
+  <meta name="description" content="Use the stinstudio command to edit the running app, render project files without it, let a coding agent work on a song, or live-code a beat.">
+  <title>CLI and coding agents · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -74,7 +73,7 @@
       <header class="intro">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Docs</a><span aria-hidden="true">›</span><span>Reference</span></nav>
         <h1>CLI and coding agents</h1>
-        <p class="lede"><code>synkopa</code> is a command you type in a terminal to read, edit and render a Synkopa project. Use it to script repetitive edits, render variations without opening the app, or let a coding agent work on your song. You never need it to make music: everything it does is also in the app.</p>
+        <p class="lede"><code>stinstudio</code> is a command you type in a terminal to read, edit and render a StinStudio project. Use it to script repetitive edits, render variations without opening the app, or let a coding agent work on your song. You never need it to make music: everything it does is also in the app.</p>
       </header>
       <nav class="contents" aria-label="On this page">
         <a href="#connect">Talk to the running app</a>
@@ -85,73 +84,73 @@
       <article class="prose">
         <section>
           <h2 id="connect">Talk to the running app</h2>
-          <p>By default the command edits the song open in Synkopa. You watch each change appear, and each command is one <dfn>undo step</dfn>, so <kbd>Ctrl</kbd> + <kbd>Z</kbd> in the app takes it back. Nothing is saved until you save.</p>
+          <p>By default the command edits the song open in StinStudio. You watch each change appear, and each command is one <dfn>undo step</dfn>, so <kbd>Ctrl</kbd> + <kbd>Z</kbd> in the app takes it back. Nothing is saved until you save.</p>
           <ol>
-            <li>Start Synkopa once. It installs the <code>synkopa</code> command for you.</li>
-            <li>Open a <em>new</em> terminal (one that was already open does not see the command yet) and run <code>synkopa status</code>.<span class="result">It prints the transport state, the project's file and the audio device.</span></li>
-            <li>Run <code>synkopa context --pretty</code>.<span class="result">You get a map of the song: tracks, mixer inserts, patterns and channels, each with the number (ID) other commands use. Tracks are numbered as in the Playlist: <code>--track 1</code> is Track 1.</span></li>
-            <li>Run <code>synkopa bpm 128</code>.<span class="result">The tempo in the toolbar changes to 128.</span></li>
-            <li>Run <code>synkopa undo</code>, or press <kbd>Ctrl</kbd> + <kbd>Z</kbd> in the app.<span class="result">The tempo goes back.</span></li>
+            <li>Start StinStudio once. It installs the <code>stinstudio</code> command for you.</li>
+            <li>Open a <em>new</em> terminal (one that was already open does not see the command yet) and run <code>stinstudio status</code>.<span class="result">It prints the transport state, the project's file and the audio device.</span></li>
+            <li>Run <code>stinstudio context --pretty</code>.<span class="result">You get a map of the song: tracks, mixer inserts, patterns and channels, each with the number (ID) other commands use. Tracks are numbered as in the Playlist: <code>--track 1</code> is Track 1.</span></li>
+            <li>Run <code>stinstudio bpm 128</code>.<span class="result">The tempo in the toolbar changes to 128.</span></li>
+            <li>Run <code>stinstudio undo</code>, or press <kbd>Ctrl</kbd> + <kbd>Z</kbd> in the app.<span class="result">The tempo goes back.</span></li>
           </ol>
-          <pre tabindex="0" data-copy-command><code>synkopa status
-synkopa context --pretty
-synkopa bpm 128
-synkopa undo</code></pre>
+          <pre tabindex="0" data-copy-command><code>stinstudio status
+stinstudio context --pretty
+stinstudio bpm 128
+stinstudio undo</code></pre>
           <h3>If it does not work</h3>
           <ul>
-            <li><strong>The terminal does not know <code>synkopa</code>:</strong> open <strong>File → Settings… → Audio</strong> and scroll to <strong>Command line</strong>. It says whether the command is in your PATH, the list of folders your terminal searches for commands.</li>
-            <li><strong>It says Synkopa is not running:</strong> start the app and try again.</li>
-            <li><strong>Several Synkopa windows are open:</strong> run <code>synkopa sessions</code> and add <code>--session</code> with the ID of the one you mean.</li>
+            <li><strong>The terminal does not know <code>stinstudio</code>:</strong> open <strong>File → Settings… → Audio</strong> and scroll to <strong>Command line</strong>. It says whether the command is in your PATH, the list of folders your terminal searches for commands.</li>
+            <li><strong>It says StinStudio is not running:</strong> start the app and try again.</li>
+            <li><strong>Several StinStudio windows are open:</strong> run <code>stinstudio sessions</code> and add <code>--session</code> with the ID of the one you mean.</li>
           </ul>
-          <p>For scripts: the result is printed as <dfn>JSON</dfn> (structured text programs can read), and messages go to the error stream. Add <code>--pretty</code> to make it readable. Run <code>synkopa help</code> for every command.</p>
+          <p>For scripts: the result is printed as <dfn>JSON</dfn> (structured text programs can read), and messages go to the error stream. Add <code>--pretty</code> to make it readable. Run <code>stinstudio help</code> for every command.</p>
         </section>
 
         <section>
           <h2 id="headless">Render a project without the app</h2>
           <p>With <code>-p</code> and a file name, the command works on a project file directly. The app does not need to be running and no audio device is used. This is useful for rendering variations in a batch.</p>
           <ol>
-            <li>In an empty folder, create a project from the Night Tram demo: <code>synkopa new walkthrough.synkopa --template demo</code>. Use <code>--template obsidian</code> for OBSIDIAN 2093.</li>
-            <li>Render it to a WAV file: <code>synkopa -p walkthrough.synkopa render --out walkthrough.wav</code>.<span class="result">The result lists the peak, RMS and crest of the file and whether it clipped.</span></li>
-            <li>Make a faster copy without touching the original: <code>synkopa -p walkthrough.synkopa bpm 96 --save-as faster.synkopa</code>.</li>
+            <li>In an empty folder, create a project from the Night Tram demo: <code>stinstudio new walkthrough.stinstudio --template demo</code>. Use <code>--template obsidian</code> for OBSIDIAN 2093.</li>
+            <li>Render it to a WAV file: <code>stinstudio -p walkthrough.stinstudio render --out walkthrough.wav</code>.<span class="result">The result lists the peak, RMS and crest of the file and whether it clipped.</span></li>
+            <li>Make a faster copy without touching the original: <code>stinstudio -p walkthrough.stinstudio bpm 96 --save-as faster.stinstudio</code>.</li>
             <li>Render the copy and listen to both files.</li>
           </ol>
-          <pre tabindex="0" data-copy-command><code>synkopa new walkthrough.synkopa --template demo
-synkopa -p walkthrough.synkopa render --out walkthrough.wav
-synkopa -p walkthrough.synkopa bpm 96 --save-as faster.synkopa
-synkopa -p faster.synkopa render --out faster.wav</code></pre>
-          <div class="note"><p>An edit with <code>-p</code> saves the file right away; there is no undo. Add <code>--save-as</code> to write a copy, or <code>--dry-run</code> to save nothing. Synkopa refuses to edit a file the app has open, because the app would overwrite the change on its next save.</p></div>
+          <pre tabindex="0" data-copy-command><code>stinstudio new walkthrough.stinstudio --template demo
+stinstudio -p walkthrough.stinstudio render --out walkthrough.wav
+stinstudio -p walkthrough.stinstudio bpm 96 --save-as faster.stinstudio
+stinstudio -p faster.stinstudio render --out faster.wav</code></pre>
+          <div class="note"><p>An edit with <code>-p</code> saves the file right away; there is no undo. Add <code>--save-as</code> to write a copy, or <code>--dry-run</code> to save nothing. StinStudio refuses to edit a file the app has open, because the app would overwrite the change on its next save.</p></div>
           <p>If the render reports missing audio, <a href="projects.html#relink">relink it in the app</a> or work from a <a href="projects.html#portable">project ZIP</a>.</p>
-          <p><code>render --video</code> renders a <a href="export.html#video">visualizer video</a> instead of audio: <code>synkopa -p walkthrough.synkopa render --video --out walkthrough.webm</code>. The output extension picks WebM or MP4 (<code>--container mp4</code> works too); <code>--portrait</code> for 9:16, <code>--cover art.jpg</code> for the background image. The video's soundtrack is the mixdown, so the same level stats are reported, and the file carries the project's song info (<strong>File → Project info…</strong>) as its title, creator and license tags.</p>
+          <p><code>render --video</code> renders a <a href="export.html#video">visualizer video</a> instead of audio: <code>stinstudio -p walkthrough.stinstudio render --video --out walkthrough.webm</code>. The output extension picks WebM or MP4 (<code>--container mp4</code> works too); <code>--portrait</code> for 9:16, <code>--cover art.jpg</code> for the background image. The video's soundtrack is the mixdown, so the same level stats are reported, and the file carries the project's song info (<strong>File → Project info…</strong>) as its title, creator and license tags.</p>
         </section>
 
         <section>
           <h2 id="agent">Let a coding agent edit your song</h2>
-          <p>A coding agent can run <code>synkopa</code> like you do: read the song, make an edit, render it and check the levels. Every edit lands in your undo history, so you stay in control.</p>
+          <p>A coding agent can run <code>stinstudio</code> like you do: read the song, make an edit, render it and check the levels. Every edit lands in your undo history, so you stay in control.</p>
           <ol>
-            <li>Open the song in Synkopa and save it.</li>
-            <li>Start the agent in any folder and tell it to run <code>synkopa context --pretty</code> first, to find the right pattern and channel.</li>
+            <li>Open the song in StinStudio and save it.</li>
+            <li>Start the agent in any folder and tell it to run <code>stinstudio context --pretty</code> first, to find the right pattern and channel.</li>
             <li>Give it one small, clear task, for example: “make the hi-hats in pattern 2 less repetitive”.</li>
-            <li>Ask it to render a preview and report peaks or clipping: <code>synkopa render --out preview.wav</code>.</li>
+            <li>Ask it to render a preview and report peaks or clipping: <code>stinstudio render --out preview.wav</code>.</li>
             <li>Listen in the app. Keep the change with <kbd>Ctrl</kbd> + <kbd>S</kbd>, or take it back with <kbd>Ctrl</kbd> + <kbd>Z</kbd>.</li>
           </ol>
-          <p>Tips for the agent: <code>synkopa catalog</code> lists every effect with its parameters and ranges, and <code>synkopa schema</code> lists the edits <code>apply --file</code> accepts as one all-or-nothing step. Every edit raises the project's <dfn>revision</dfn> number; with <code>--if-revision</code> an edit is refused with <code>REVISION_CONFLICT</code> if you changed the song in the meantime, and the agent should read it again.</p>
+          <p>Tips for the agent: <code>stinstudio catalog</code> lists every effect with its parameters and ranges, and <code>stinstudio schema</code> lists the edits <code>apply --file</code> accepts as one all-or-nothing step. Every edit raises the project's <dfn>revision</dfn> number; with <code>--if-revision</code> an edit is refused with <code>REVISION_CONFLICT</code> if you changed the song in the meantime, and the agent should read it again.</p>
           <h3>Connect it as tools</h3>
-          <p>Most agent apps can also call Synkopa directly, through <dfn>MCP</dfn> (Model Context Protocol, the common way to give an agent tools). The agent then sees four tools: read the project, run a command, apply several edits as one undo step, and run a list of commands. There is nothing more to install.</p>
+          <p>Most agent apps can also call StinStudio directly, through <dfn>MCP</dfn> (Model Context Protocol, the common way to give an agent tools). The agent then sees four tools: read the project, run a command, apply several edits as one undo step, and run a list of commands. There is nothing more to install.</p>
           <ol>
-            <li>In a terminal, add Synkopa to your agent. For Claude Code: <code>claude mcp add --scope user synkopa -- synkopa mcp</code>. For Codex: <code>codex mcp add synkopa -- synkopa mcp</code>. In Cursor or VS Code, add a server with the command <code>synkopa</code> and the argument <code>mcp</code>.</li>
-            <li>Start the agent again and ask it to read your Synkopa project.<span class="result">It calls <code>synkopa_context</code> and describes the song open in the app.</span></li>
+            <li>In a terminal, add StinStudio to your agent. For Claude Code: <code>claude mcp add --scope user stinstudio -- stinstudio mcp</code>. For Codex: <code>codex mcp add stinstudio -- stinstudio mcp</code>. In Cursor or VS Code, add a server with the command <code>stinstudio</code> and the argument <code>mcp</code>.</li>
+            <li>Start the agent again and ask it to read your StinStudio project.<span class="result">It calls <code>synkopa_context</code> and describes the song open in the app.</span></li>
           </ol>
-          <pre tabindex="0" data-copy-command><code>claude mcp add --scope user synkopa -- synkopa mcp</code></pre>
-          <p>The <a href="https://github.com/miskibin/synkopa/blob/main/docs/cli.md">complete CLI reference</a> covers notes, chords, stems, vocals, mixing, MIDI and exit codes.</p>
+          <pre tabindex="0" data-copy-command><code>claude mcp add --scope user stinstudio -- stinstudio mcp</code></pre>
+          <p>The <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/docs/cli.md">complete CLI reference</a> covers notes, chords, stems, vocals, mixing, MIDI and exit codes.</p>
         </section>
 
         <section>
           <h2 id="live-coding">Live-code a beat from a text file</h2>
-          <p>Write the song as a text file, one command per line. Each time you save the file, Synkopa applies it to the loop that is playing, so you hear the change at once.</p>
+          <p>Write the song as a text file, one command per line. Each time you save the file, StinStudio applies it to the loop that is playing, so you hear the change at once.</p>
           <ol>
             <li>Start a loop playing in the app.</li>
-            <li>Find the pattern ID and channel names with <code>synkopa context</code>, and save a file such as <code>song.txt</code> with your commands.</li>
-            <li>Run <code>synkopa watch song.txt</code> in a terminal.</li>
+            <li>Find the pattern ID and channel names with <code>stinstudio context</code>, and save a file such as <code>song.txt</code> with your commands.</li>
+            <li>Run <code>stinstudio watch song.txt</code> in a terminal.</li>
             <li>Change a step or the tempo in your editor and save.<span class="result">The loop changes. Each save is one undo step.</span></li>
             <li>Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the terminal to stop watching.</li>
           </ol>
@@ -159,7 +158,7 @@ synkopa -p faster.synkopa render --out faster.wav</code></pre>
 bpm 128
 pattern --id 1 --ch hat --steps "x.x. x.x. x.x5 x.x9"</code></pre>
           <p>In a step string each character is one sixteenth note: <code>x</code> is a full hit, <code>1</code>–<code>9</code> a softer one (10–90 %), and <code>.</code> a rest. Spaces only help reading.</p>
-          <p>Every save applies the file to the song as it was when <code>watch</code> started, so deleting a line removes its change. If you edit the song in the app meanwhile, restart <code>watch</code>. To run a file once instead, use <code>synkopa script song.txt</code>.</p>
+          <p>Every save applies the file to the song as it was when <code>watch</code> started, so deleting a line removes its change. If you edit the song in the app meanwhile, restart <code>watch</code>. To run a file once instead, use <code>stinstudio script song.txt</code>.</p>
         </section>
       </article>
     </main>

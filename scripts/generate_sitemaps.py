@@ -7,7 +7,7 @@ import re
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
-BASE = "https://miskibin.github.io/synkopa/"
+BASE = "https://stinstinstin-bit.github.io/stinstudio/"
 NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 
 class Metadata(HTMLParser):
@@ -36,10 +36,10 @@ def prepare_doc(page, html, meta, url, tracker):
     tags = []
     if not meta.canonical:
         tags.append(f'<link rel="canonical" href="{escape(url, quote=True)}">')
-    if not meta.goatcounter:
+    if tracker and not meta.goatcounter:
         endpoint, src = tracker
         tags.append(f'<script data-goatcounter="{escape(endpoint, quote=True)}" async src="{escape(src, quote=True)}"></script>')
-    elif meta.goatcounter != [tracker]:
+    elif meta.goatcounter != ([tracker] if tracker else []):
         raise ValueError(f"{page}: expected exactly one matching GoatCounter tracker")
     if tags:
         head, separator, body = html.partition("</head>")
@@ -51,9 +51,9 @@ def generate(root, prepare_docs=False):
     tracker = None
     if prepare_docs:
         trackers = read_metadata((root / "index.html").read_text(encoding="utf-8")).goatcounter
-        if len(trackers) != 1 or not all(trackers[0]):
-            raise ValueError("Expected one GoatCounter tracker with an endpoint and script URL on the Pages homepage")
-        tracker = trackers[0]
+        if len(trackers) > 1 or not all(all(t) for t in trackers):
+            raise ValueError("Expected at most one GoatCounter tracker, with an endpoint and script URL on the Pages homepage")
+        tracker = trackers[0] if trackers else None
     urls = []
     docs = []
     for page in sorted(root.rglob("*.html")):
@@ -74,7 +74,7 @@ def generate(root, prepare_docs=False):
         urls.append(url)
         if relative.parts[0] == "docs":
             docs.append(url)
-            if tracker:
+            if prepare_docs:
                 prepare_doc(page, html, meta, url, tracker)
 
     for target, entries in [(root / "sitemap.xml", urls), (root / "docs/sitemap.xml", docs)]:

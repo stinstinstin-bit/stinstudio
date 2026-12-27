@@ -59,6 +59,14 @@ class SitemapTests(unittest.TestCase):
                     generate(self.root, prepare_docs=True)
                 self.assertEqual(page.read_bytes(), before)
 
+    def test_a_site_without_a_tracker_gets_canonical_urls_only(self):
+        self.page("index.html")
+        page = self.page("docs/guide.html")
+        generate(self.root, prepare_docs=True)
+        meta = read_metadata(page.read_text(encoding="utf-8"))
+        self.assertEqual(meta.canonical, BASE + "docs/guide.html")
+        self.assertEqual(meta.goatcounter, [])
+
 
 if __name__ == "__main__":
     unittest.main()

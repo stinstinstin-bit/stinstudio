@@ -2,6 +2,13 @@
 
 StinStudio is licensed AGPL-3.0-only (see [`LICENSE`](LICENSE)). It links or bundles the following components whose licences differ.
 
+## Synkopa (the program StinStudio is made from)
+
+StinStudio is a modified version of Synkopa, © its original authors, licensed under the
+[GNU AGPL-3.0](LICENSE). StinStudio's own changes are under the same licence. The complete source,
+with the full history of who wrote what, is at
+<https://github.com/stinstinstin-bit/stinstudio>.
+
 ## LAME (MP3 encoding)
 
 MP3 export uses the [`mp3lame-encoder`](https://crates.io/crates/mp3lame-encoder) Rust bindings

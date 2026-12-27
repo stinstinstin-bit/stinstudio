@@ -25,7 +25,7 @@ function client() {
     pickInstrumentFile: unexpected, pickSfzSave: unexpected,
     pickMusicXmlFile: unexpected, pickMusicXmlSave: unexpected, pickCoverArt: unexpected, pickStyleFile: unexpected, pickStyleSave: unexpected, pickTuningFile: unexpected,
     projectOpen: unexpected, projectSave: unexpected, exportAudio: unexpected, exportStems: unexpected,
-    exportVideo: unexpected, openAsk: unexpected, openDiscord: unexpected, openDocs: unexpected,
+    exportVideo: unexpected, askApps: unexpected, openAsk: unexpected, openDocs: unexpected,
     openSourceCode: unexpected, openReleasePage: unexpected,
   };
   const backend = createCommandBackend(transport, platform);

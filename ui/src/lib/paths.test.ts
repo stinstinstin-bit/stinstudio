@@ -24,7 +24,7 @@ describe('samePath', () => {
 
 describe('isProjectPath', () => {
   it('takes project files and shared project ZIPs, in any case, and nothing else', () => {
-    for (const p of ['C:/Music/Beat.synkopa', 'C:/Music/Beat.WAVE', '/home/a/Beat.ZIP']) expect(isProjectPath(p)).toBe(true);
+    for (const p of ['C:/Music/Beat.stinstudio', 'C:/Music/Beat.synkopa', 'C:/Music/Beat.WAVE', '/home/a/Beat.ZIP']) expect(isProjectPath(p)).toBe(true);
     for (const p of ['C:/Music/kick.wav', 'a.mid', 'Beat.synkopa.bak', 'zip']) expect(isProjectPath(p)).toBe(false);
   });
 });

@@ -71,6 +71,6 @@ Formant & Bandwidth modulation stability up to 192 kHz, Traces/Freeze sustain, a
 preservation in On Carrier mode.
 
 Listening demos and CPU: `cargo run -p wave-engine --release --example vocoder_demos -- <out dir>`
-renders dry/wet MP3 comparisons across real vocal takes, an external Synkopa Synth sidechain
+renders dry/wet MP3 comparisons across real vocal takes, an external StinStudio Synth sidechain
 carrier, LPC talkbox, Choir Pad Traces, and drum self-vocoding, and prints RMS levels and real-time
 CPU load at 128-sample blocks.

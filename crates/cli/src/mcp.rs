@@ -48,7 +48,7 @@ StinStudio is a digital audio workstation with the FL Studio workflow: Channel R
 
 Where a call acts:
 - Without `project`: the project open in the running StinStudio app. Every edit is one step in the app's undo history, so the musician can take it back with Ctrl+Z. If the app is not running the call fails and says so.
-- With `project` (absolute path of a .synkopa file): the file is loaded, the command runs, and the file is saved back if it changed. No app, window or audio device is needed. Create a file with synkopa_run [\"new\", \"/abs/song.synkopa\", \"--template\", \"demo\"].
+- With `project` (absolute path of a .stinstudio or .synkopa file): the file is loaded, the command runs, and the file is saved back if it changed. No app, window or audio device is needed. Create a file with synkopa_run [\"new\", \"/abs/song.stinstudio\", \"--template\", \"demo\"].
 
 How to work:
 1. Read first: synkopa_context. Its `revision` and `nextId` are needed for edits.
@@ -104,7 +104,7 @@ fn supported_versions() -> Vec<&'static str> {
 fn tools() -> Value {
     let project = json!({
         "type": "string",
-        "description": "Absolute path of a .synkopa project file to work on without the app (loaded, edited, saved back). Omit to act on the project open in the running StinStudio app."
+        "description": "Absolute path of a .stinstudio (or .synkopa) project file to work on without the app (loaded, edited, saved back). Omit to act on the project open in the running StinStudio app."
     });
     let session = json!({
         "type": "string",
@@ -237,7 +237,7 @@ fn tool_result(o: &Outcome) -> Value {
     }
     // exit 2: no running app answered. The command's own hint names a shell flag; say it in tool terms
     if o.code == Some(2) {
-        text.push_str("\nTo work without the app, pass `project`: the absolute path of a .synkopa file.");
+        text.push_str("\nTo work without the app, pass `project`: the absolute path of a .stinstudio file.");
     }
     tool_error(text)
 }
@@ -518,7 +518,7 @@ fn execute(job_key: &str, inv: &Invocation, running: &Mutex<Running>) -> Result<
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| format!("cannot start synkopa: {e}"))
+            .map_err(|e| format!("cannot start stinstudio: {e}"))
     });
     let outcome = spawned.map(|mut child| {
         if let (Some(mut pipe), Some(text)) = (child.stdin.take(), inv.stdin.clone()) {
@@ -838,18 +838,20 @@ mod tests {
         assert_eq!(ok["isError"], json!(false));
         assert_eq!(ok["content"][0]["text"], json!("{\"bpm\":140}"));
 
-        let warned = tool_result(&Outcome { code: Some(0), stdout: "{}".into(), stderr: "synkopa: warning: kick.wav is missing\n".into() });
+        let warned =
+            tool_result(&Outcome { code: Some(0), stdout: "{}".into(), stderr: "stinstudio: warning: kick.wav is missing\n".into() });
         assert!(warned["content"][1]["text"].as_str().unwrap().contains("kick.wav"));
 
         let refused = tool_result(&Outcome {
             code: Some(3),
             stdout: String::new(),
-            stderr: "synkopa: REVISION_CONFLICT: the project is at 32\n".into(),
+            stderr: "stinstudio: REVISION_CONFLICT: the project is at 32\n".into(),
         });
         assert_eq!(refused["isError"], json!(true));
         assert!(refused["content"][0]["text"].as_str().unwrap().contains("REVISION_CONFLICT"));
 
-        let no_app = tool_result(&Outcome { code: Some(2), stdout: String::new(), stderr: "synkopa: StinStudio is not running\n".into() });
+        let no_app =
+            tool_result(&Outcome { code: Some(2), stdout: String::new(), stderr: "stinstudio: StinStudio is not running\n".into() });
         assert!(no_app["content"][0]["text"].as_str().unwrap().contains("pass `project`"));
 
         let silent = tool_result(&Outcome { code: None, stdout: String::new(), stderr: String::new() });

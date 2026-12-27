@@ -22,6 +22,9 @@ pub struct Templates {
 
 /// The comparison key for "same template name": Unicode-aware lowercasing, so `Łódź` and
 /// `ŁÓDŹ` are the same template on a case-sensitive filesystem, like the user expects.
+/// New templates are written as the first; `.synkopa` ones are from earlier versions and keep their file.
+const TEMPLATE_EXTENSIONS: [&str; 2] = ["stinstudio", "synkopa"];
+
 fn same_name(a: &str, b: &str) -> bool {
     a.to_lowercase() == b.to_lowercase()
 }
@@ -31,8 +34,8 @@ impl Templates {
         Self { dir }
     }
 
-    /// The template's file: its name made a safe stem with `.synkopa` appended whole, so
-    /// `Kick.v2` stays `Kick.v2.synkopa` (`with_extension` would strip the user's own dot),
+    /// The template's file: its name made a safe stem with `.stinstudio` appended whole, so
+    /// `Kick.v2` stays `Kick.v2.stinstudio` (`with_extension` would strip the user's own dot),
     /// a duplicate name (any casing) replaces the existing file, and `My Track/` cannot
     /// escape the folder.
     fn path_for(&self, name: &str) -> Result<PathBuf, String> {
@@ -45,13 +48,14 @@ impl Templates {
             // safe_file_stem makes every unusable character an underscore: nothing left is a name
             return Err("template name is empty".into());
         }
-        Ok(self.existing(&stem).unwrap_or_else(|| self.dir.join(format!("{stem}.synkopa"))))
+        Ok(self.existing(&stem).unwrap_or_else(|| self.dir.join(format!("{stem}.{}", TEMPLATE_EXTENSIONS[0]))))
     }
 
     /// The file of an existing template named `stem` (any casing), if there is one. The
     /// match keeps its existing filename, so a second save never splits into two files.
     fn existing(&self, stem: &str) -> Option<PathBuf> {
-        self.list().ok()?.into_iter().find(|t| same_name(&t.name, stem)).map(|t| self.dir.join(format!("{}.synkopa", t.name)))
+        let name = self.list().ok()?.into_iter().find(|t| same_name(&t.name, stem))?.name;
+        TEMPLATE_EXTENSIONS.iter().map(|ext| self.dir.join(format!("{name}.{ext}"))).find(|p| p.is_file())
     }
 
     /// The template's metadata, read from the saved project file — the one source that
@@ -73,7 +77,7 @@ impl Templates {
         let mut rows = Vec::new();
         for entry in entries {
             let path = entry?.path();
-            if path.extension().and_then(|s| s.to_str()) != Some("synkopa") {
+            if !path.extension().and_then(|s| s.to_str()).is_some_and(|x| TEMPLATE_EXTENSIONS.contains(&x)) {
                 continue;
             }
             let Some(name) = path.file_stem().and_then(|s| s.to_str()) else { continue };
@@ -144,8 +148,24 @@ mod tests {
     }
 
     #[test]
+    fn a_template_from_an_earlier_version_still_opens_and_saves_to_its_own_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let t = Templates::new(dir.path().into());
+        let old = dir.path().join("Old Beat.synkopa");
+        engine_with(91.0).save_copy(&old).unwrap();
+        let e = engine_with(88.0);
+        t.open(&e, "Old Beat", e.revision()).unwrap();
+        assert_eq!(e.project().bpm, 91.0);
+        t.save(&engine_with(133.0), "old beat").unwrap();
+        assert_eq!(t.list().unwrap().len(), 1, "one template, not two files");
+        assert_eq!(t.list().unwrap()[0].bpm, Some(133.0));
+        t.save(&e, "New Beat").unwrap();
+        assert!(old.is_file() && dir.path().join("New Beat.stinstudio").is_file());
+    }
+
+    #[test]
     fn dotted_template_names_stay_distinct() {
-        // `with_extension` would turn Kick.v2 into Kick.synkopa and fold the two together
+        // `with_extension` would turn Kick.v2 into Kick.stinstudio and fold the two together
         let dir = tempfile::tempdir().unwrap();
         let t = Templates::new(dir.path().into());
         t.save(&engine_with(96.0), "Kick.v2").unwrap();

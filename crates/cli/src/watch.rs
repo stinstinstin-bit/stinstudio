@@ -74,7 +74,7 @@ pub(super) fn watch(files: Option<&dyn Files>, a: &Args) -> Result<Value, Fail> 
             }
             let (doc, warnings) = files.open(&path).map_err(|e| Fail::App(format!("OPEN_FAILED: {e}")))?;
             for w in &warnings {
-                eprintln!("synkopa: warning: {w}");
+                eprintln!("stinstudio: warning: {w}");
             }
             let base = full(&*doc)?;
             (doc, base, Target::File)
@@ -98,14 +98,14 @@ pub(super) fn watch(files: Option<&dyn Files>, a: &Args) -> Result<Value, Fail> 
         let ev = w.run_once()?;
         return Ok(ev);
     }
-    eprintln!("synkopa: watching {} (Ctrl+C stops; every save replaces the song)", w.file.display());
+    eprintln!("stinstudio: watching {} (Ctrl+C stops; every save replaces the song)", w.file.display());
     let mut applied: Option<Stamp> = None;
     let mut told_missing = false;
     loop {
         match stamp(&w.file) {
             None => {
                 if !told_missing {
-                    eprintln!("synkopa: waiting for {} to exist", w.file.display());
+                    eprintln!("stinstudio: waiting for {} to exist", w.file.display());
                     told_missing = true;
                 }
             }
@@ -120,7 +120,7 @@ pub(super) fn watch(files: Option<&dyn Files>, a: &Args) -> Result<Value, Fail> 
                             let m = match e {
                                 Fail::Usage(m) | Fail::Conn(m) | Fail::App(m) => m,
                             };
-                            eprintln!("synkopa: {m}");
+                            eprintln!("stinstudio: {m}");
                             json!({ "event": "failed", "file": w.file.display().to_string(), "error": m })
                         }
                     };

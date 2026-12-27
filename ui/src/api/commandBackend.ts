@@ -13,7 +13,7 @@ export type BackendPlatform = Pick<Backend,
   | 'pickAudioFiles' | 'pickAudioFile' | 'pickFolder' | 'pickMidiFile' | 'pickMidiSave' | 'pickInstrumentFile' | 'pickSfzSave'
   | 'pickMusicXmlFile' | 'pickMusicXmlSave' | 'pickCoverArt' | 'pickStyleFile' | 'pickStyleSave' | 'pickTuningFile'
   | 'projectOpen' | 'projectSave' | 'projectExportZip' | 'exportAudio' | 'exportStems' | 'exportVideo'
-  | 'openAsk' | 'openDiscord' | 'openDocs' | 'openSourceCode' | 'openReleasePage'
+  | 'askApps' | 'openAsk' | 'openDocs' | 'openSourceCode' | 'openReleasePage'
 >;
 
 export const toF32 = (r: unknown): Float32Array => {

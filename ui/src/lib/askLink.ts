@@ -1,49 +1,61 @@
-// "Ask AI": the prompt sent to ChatGPT and the link that carries it. The engine builds the
-// same link (app/src/links.rs) and refuses one past MAX_ASK_URL, so the UI decides with the
-// same arithmetic whether the question fits in a link or goes through the clipboard.
+// "Ask AI": the message for the Claude or ChatGPT app. It is built from what this version of the
+// app has (its feature list, menus and keys), shown in full before it goes anywhere, and holds
+// nothing personal: no song, track, file or folder names. app/src/ask.rs opens the apps.
+import features from '../../../FEATURES.md?raw';
 
-export type AskService = 'chatgpt' | 'deepwiki';
+export type AskService = 'claude' | 'chatgpt';
+export const ASK_SERVICES: readonly AskService[] = ['claude', 'chatgpt'];
+/** Which AI apps are installed on this computer (`ask::Installed`). */
+export type AskApps = Record<AskService, boolean>;
+export const ASK_NAMES: Record<AskService, string> = { claude: 'Claude', chatgpt: 'ChatGPT' };
+/** Opened only when neither app is installed and the person picks one; `ask.rs` has the same addresses. */
+export const ASK_SITES: Record<AskService, string> = { claude: 'https://claude.ai/new', chatgpt: 'https://chatgpt.com/' };
 
-export const DOCS_URL = 'https://miskibin.github.io/synkopa/docs/';
-export const MAX_ASK_URL = 2000;
-const CHATGPT_URL = 'https://chatgpt.com/?q=';
-const CHATGPT_HOME = 'https://chatgpt.com/';
-export const DEEPWIKI_URL = 'https://deepwiki.com/miskibin/synkopa';
-/** The community server (Help ▸ Join the Discord); `links::DISCORD_URL` in the engine. */
-export const DISCORD_URL = 'https://discord.gg/zHMjE3fCY';
 /** The source repository (Help ▸ About StinStudio ▸ Source code); `links::REPO_URL` in the engine. */
 export const REPO_URL = 'https://github.com/stinstinstin-bit/stinstudio';
+/** What Help ▸ User guide opens where the guide is not bundled; `links::DOCS_URL` in the engine. */
+export const DOCS_URL = `${REPO_URL}#readme`;
 
-/** Percent-encodes everything but RFC 3986 unreserved characters, like `links::encode_component`. */
-export function encodeComponent(s: string): string {
-  let out = '';
-  for (const b of new TextEncoder().encode(s)) {
-    const c = String.fromCharCode(b);
-    out += /[A-Za-z0-9\-._~]/.test(c) ? c : '%' + b.toString(16).toUpperCase().padStart(2, '0');
+/** The most of one area's features the message lists: enough to know what exists, short enough to read. */
+const AREA_CHARS = 320;
+
+/** The "What is in the box" table of FEATURES.md as one plain line per area. */
+export function featureLines(md: string = features): string[] {
+  const out: string[] = [];
+  for (const row of md.matchAll(/^\| \*\*(.+?)\*\* \| (.+) \|$/gm)) {
+    const text = row[2].replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '');
+    // whole items only (they are separated by ";", or by "," in a plain list)
+    let line = '';
+    for (const item of text.split(/(?<=[;,]) /)) {
+      if (line && line.length + item.length > AREA_CHARS) break;
+      line += (line ? ' ' : '') + item;
+    }
+    out.push(`${row[1]}: ${line.replace(/[;,]$/, '')}`);
   }
   return out;
 }
 
-/**
- * What ChatGPT gets: which app, where its user guide is, how to answer, then the question. The
- * instructions are English (the model follows them best) and ask for the question's language.
- */
-export function askPrompt(question: string, ctx: { version: string | null; view: string | null }): string {
-  const app = ctx.version ? `StinStudio ${ctx.version}` : 'StinStudio';
-  const lines = [
-    `I use ${app}, an open-source DAW. Official user guide: ${DOCS_URL}`,
-    'Read the official user guide and relevant linked pages before answering. Give concrete steps in its interface (menus, buttons, right-click menus, shortcuts), with links to the relevant guide pages.',
-    "If the guide does not confirm a feature for my version, say so rather than guessing. If StinStudio cannot do it yet, say so plainly. Answer in the language of my question.",
-  ];
-  if (ctx.view) lines.push(`Open in StinStudio right now: ${ctx.view}.`);
-  return `${lines.join(' ')}\n\nQuestion: ${question.trim()}`;
+export interface AskContext {
+  version: string | null;
+  /** The windows open right now, by their names in the menus. */
+  view: string | null;
+  /** The app's menus: a name and its commands. */
+  menus: { menu: string; items: string[] }[];
+  /** [what it does, keys] */
+  keys: [string, string][];
 }
 
-/** The link for `service`, or null when the prompt is too long for one (ChatGPT only). No
- *  prompt opens a new ChatGPT chat (the question was copied to the clipboard instead). */
-export function askUrl(service: AskService, prompt: string | null): string | null {
-  if (service === 'deepwiki') return DEEPWIKI_URL;
-  if (!prompt?.trim()) return CHATGPT_HOME;
-  const url = CHATGPT_URL + encodeComponent(prompt.trim());
-  return url.length <= MAX_ASK_URL ? url : null;
+/** The whole message. The instructions are English (the models follow them best) and ask for the question's language. */
+export function askPrompt(question: string, ctx: AskContext): string {
+  const lines = [
+    `I use ${ctx.version ? `StinStudio ${ctx.version}` : 'StinStudio'}, a free, open-source music studio (a DAW). Help me with the question at the end.`,
+    'I am not a technical person: answer in plain language, in short steps, and name the exact menu, button or key. Answer in the language of my question.',
+    'Go by the lists below, which come from my version of the app. If they do not show that StinStudio can do something, say you are not sure or that it cannot, instead of guessing. Do not describe another program\'s menus.',
+  ];
+  if (ctx.view) lines.push(`Open on my screen now: ${ctx.view}.`);
+  lines.push('', 'WHAT IT HAS', ...featureLines().map(l => `- ${l}`));
+  if (ctx.menus.length) lines.push('', 'MENUS', ...ctx.menus.map(m => `- ${m.menu}: ${m.items.join(', ')}`));
+  if (ctx.keys.length) lines.push('', 'KEYS (on a Mac, Cmd works where this says Ctrl)', ...ctx.keys.map(([what, key]) => `- ${what}: ${key}`));
+  lines.push('', `MY QUESTION: ${question.trim()}`);
+  return lines.join('\n');
 }

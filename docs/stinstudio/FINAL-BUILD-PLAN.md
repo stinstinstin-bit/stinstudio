@@ -59,7 +59,7 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
    Austin then asked for it "super clean" and for light or dark to be a choice at first start (light is the default, also in
    Settings). One layout and one set of parts; only the colour values differ.
 3. **Timeline:** stages 2 and 3; 808s that slide.
-4. **StinStudio alone:** stage 4; the "Ask AI" button; new songs saved under StinStudio's own file ending, `.synkopa` still opens.
+4. **StinStudio alone:** stage 4; the "Ask AI" button; new songs saved under StinStudio's own file ending, `.stinstudio` still opens.
 5. **Plugins and sounds:** stage 5, with the overlap list, each window put into the chosen look and hover help written in the same
    visit; then nothing to download, sounds to start with, keys.
 6. **Vocals:** stage 5b; the clean version.
@@ -133,7 +133,7 @@ Look and feel
 
 The app itself
 - [ ] No freezes: arpeggiator held while the song plays
-- [ ] No Synkopa links or name, apart from the legal line
+- [ ] No StinStudio links or name, apart from the legal line
 - [ ] Old songs open and sound the same
 
 ## Already in the app: do not build again
@@ -192,7 +192,7 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
 - [ ] **Looks designed, not generated.** One spacing scale, one type scale, one knob, one panel style; aligned edges, nothing
       cramped or cut off, no random glows, gradients or colours, no filler text. Review every plugin window side by side
       as one set and fix the outliers. Motion is quick and only where it helps.
-- [ ] **StinStudio's own identity.** Not a recoloured Synkopa: its own icon, start screen, layout proportions, device
+- [ ] **StinStudio's own identity.** Not a recoloured StinStudio: its own icon, start screen, layout proportions, device
       design, names and wording. Put old and new side by side; if someone would call it the same app, it is not done. Show
       Austin two directions as pictures and let them choose before changing the whole app.
 - [ ] **Hover tells you.** Every plugin, knob and button: what it does and when to use it, in one or two short plain
@@ -206,12 +206,12 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
       the lot. Really fixes it: measure the clash again afterwards and remove the marker only if it is gone. One undo, and
       before/after at equal loudness. Uses the same engine as auto mix and master, not a second one.
 - [ ] **The "Ask AI" button opens an app, not a website.** Now (`app/src/links.rs`, `ui/src/lib/askLink.ts`) it opens
-      chatgpt.com, or DeepWiki's page about Synkopa: remove both. Offer the Claude and ChatGPT desktop apps, whichever is
+      chatgpt.com, or DeepWiki's page about StinStudio: remove both. Offer the Claude and ChatGPT desktop apps, whichever is
       installed, and remember the choice. On Austin's Mac both are installed; Claude registers `claude://` links, the ChatGPT
       app lists only `codex://`. Test whether a link can fill in the prompt; where it cannot, copy the prompt, open the app
       and say "press Cmd+V". The website only if neither app is installed, and only when the person picks it.
       Rewrite the prompt: StinStudio's name, this version's real features, menus and keys, plain-language answers. Build it
-      from the app's own feature list and version, with a test that fails on "Synkopa" or an old version. Show what will be
+      from the app's own feature list and version, with a test that fails on "StinStudio" or an old version. Show what will be
       sent; nothing personal in it.
 
 ## Stage 1: the freeze (first, it can stop the app)
@@ -246,11 +246,11 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
 
 ## Stage 4: StinStudio stands alone
 
-- [ ] Remove Synkopa's Discord, website and GitHub links and its name from the app, site and docs.
-- [ ] Check update checks and server calls: none may go to Synkopa.
+- [ ] Remove StinStudio's Discord, website and GitHub links and its name from the app, site and docs.
+- [ ] Check update checks and server calls: none may go to StinStudio.
 - [ ] Keep `LICENSE`, `THIRD_PARTY_NOTICES.md`, the copyright notices, and one line on the Licenses page: a modified version of
-      Synkopa, © its original authors, AGPL-3.0, with where to get the source. The licence requires these.
-- [ ] `.synkopa` songs still open.
+      StinStudio, © its original authors, AGPL-3.0, with where to get the source. The licence requires these.
+- [ ] `.stinstudio` songs still open.
 
 ## Stage 5: every plugin usable
 

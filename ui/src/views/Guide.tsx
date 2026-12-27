@@ -14,7 +14,7 @@ import { setU, U } from '../state/ui';
 import { S } from '../state/store';
 import { G, GUIDE_STAGES, backingNames, closeGuide, melodyLimits, guideHeard, goStage, guideBackToPicker, guideClear, guideFill, guidePlay, guideStart, stageDone, tasks, type GuideStage } from '../state/guide';
 import { STYLES, starterStyle, type StarterId } from '../state/starter';
-import { askChatGPT } from './Ask';
+import { askAI } from './Ask';
 import { PaneBody } from './PatDock';
 import { Playlist } from './Playlist';
 import { APP_GLYPH } from '../ui/menuIcons';
@@ -22,7 +22,6 @@ import factory from '../api/factory.json';
 import { watch, createSignal, onMount } from '../lib/reactive';
 
 const openSource = () => void be().openSourceCode().catch(e => notify(t('a.about.sourceFailed', { error: String(e) })));
-const discord = () => void be().openDiscord().catch(e => notify(t('a.mn.discordFailed', { error: String(e) })));
 
 /** A miniature of the actual bundled arrangement, measured in beats. */
 function DemoArrangement() {
@@ -114,7 +113,7 @@ export function GuidePicker() {
 function HelpButtons() {
   const ask = () => {
     const st = G.stage, cur = st ? tasks(st).find(x => !x.done) : undefined;
-    void askChatGPT(st && G.genre
+    askAI(st && G.genre
       ? t('g.ask.step', { genre: t(`d.starter.${G.genre}`), step: t(`g.st.${st}`), task: cur?.label ?? t('g.done') })
       : t('d.ask.starter'));
   };
@@ -124,7 +123,6 @@ function HelpButtons() {
         <svg width="13" height="13" viewBox={APP_GLYPH.ask.vb} aria-hidden="true"><path d={APP_GLYPH.ask.d} fill="currentColor" /></svg>
         <span>{t('g.askBtn')}</span>
       </button>
-      <button class="smallbtn" title={t('d.news.discord.tip')} onClick={discord}>{t('d.news.discord')}</button>
     </>
   );
 }

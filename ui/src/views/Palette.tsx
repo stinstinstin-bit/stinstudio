@@ -2,11 +2,11 @@ import { Glyph } from '../ui/Glyph';
 // The command palette (Ctrl+K): every menu command, found by typing what you want to do instead of
 // knowing which menu holds it. It reads the app menus themselves, so a command added to a menu is
 // here too, with the same shortcut, the same disabled state and the same action. A question that is
-// not a command can be sent to ChatGPT from the palette.
+// not a command can be taken to the Claude or ChatGPT app from the palette.
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect } from '../lib/reactive';
 import { matchCommand } from '../lib/commandMatch';
-import { t, type TranslationKey } from '../lib/i18n';
+import { isOwnText, t, type TranslationKey } from '../lib/i18n';
 import type { MenuItem } from '../state/ui';
 import { Icon } from '../ui/icons';
 import { APP_GLYPH, menuGlyph, type MenuGlyph } from '../ui/menuIcons';
@@ -14,7 +14,7 @@ import * as A from '../state/actions';
 import { curPat } from '../state/pattern';
 import { S } from '../state/store';
 import { setU, U } from '../state/ui';
-import { askChatGPT } from './Ask';
+import { askAI } from './Ask';
 import { patItems } from './patternShared';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
@@ -33,6 +33,16 @@ function flatten(items: MenuItem[], menu: string, sub: string, out: Cmd[]) {
     if (it.t === 'item') out.push({ menu, sub, label: it.paletteLabel ?? it.label, danger: it.danger, glyph: it.glyph ?? menuGlyph(it.label) ?? null, kbd: it.kbd, disabled: it.disabled, act: it.act });
     else if (it.t === 'sub') flatten(it.items, menu, sub ? sub + ' › ' + it.label : it.label, out);
   }
+}
+
+/** The app's menus for "Ask AI": the commands the app itself names. Rows named after songs, tracks,
+ *  markers or devices are left out. */
+export function fixedMenus(): { menu: string; items: string[] }[] {
+  return source.map(([name, items]) => {
+    const all: Cmd[] = [];
+    flatten(items(), '', '', all);
+    return { menu: t(name), items: all.filter(c => isOwnText(c.label)).map(c => (c.sub ? c.sub + ' › ' : '') + c.label) };
+  });
 }
 
 export function Palette() {
@@ -77,10 +87,7 @@ export function Palette() {
   effect(() => { q(); setAt(0); });
   const close = () => setPaletteOpen(false);
   const run = (c: Cmd | undefined) => { if (!c || c.disabled) return; close(); c.act(); };
-  const ask = async () => {
-    const text = q().trim();
-    if (await askChatGPT(text) && q().trim() === text) close();
-  };
+  const ask = () => { const text = q().trim(); close(); askAI(text); };
   const enter = () => (at() < shown().length ? run(shown()[at()]) : asks() ? ask() : undefined);
   const move = (d: number) => {
     const n = rows(); if (!n) return;

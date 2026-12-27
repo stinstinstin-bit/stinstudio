@@ -556,7 +556,7 @@ mod tests {
     #[test]
     #[ignore = "needs the internet"]
     fn github_continues_a_release_download_after_its_redirect() {
-        const URL: &str = "https://github.com/miskibin/synkopa/releases/download/v0.9.42/latest.json";
+        const URL: &str = "https://github.com/stinstinstin-bit/stinstudio/releases/latest/download/latest.json";
         let mut whole = Vec::new();
         fetch_resumable(crate::net::agent(), URL, &mut whole, |_, _| {}, |_| {}).unwrap();
         let mut have = whole[..100].to_vec();

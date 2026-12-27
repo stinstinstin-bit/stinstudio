@@ -43,7 +43,7 @@ beforeEach(async () => {
 describe('opening a project', () => {
   it('loads the state the open command replies with', async () => {
     await A.projectOpen();
-    expect(store.S.path).toContain('Demo.synkopa');
+    expect(store.S.path).toContain('Demo.stinstudio');
     expect(store.S.project.clips.length).toBeGreaterThan(0);
     expect(store.S.dirty).toBe(false);
   });
@@ -63,7 +63,7 @@ describe('opening a project', () => {
   });
   it('opens a shared project ZIP as the project unpacked beside it', async () => {
     await A.projectOpen('C:\\Downloads\\Night drive.zip');
-    expect(store.S.path).toBe('C:\\Downloads\\Night drive\\Night drive.synkopa');
+    expect(store.S.path).toBe('C:\\Downloads\\Night drive\\Night drive.stinstudio');
   });
   it('keeps unsaved edits when an Explorer open is cancelled', async () => {
     const current = 'C:\\Muzyka\\First.wave';
@@ -248,7 +248,7 @@ describe('saving a project', () => {
   });
   it('saves and returns true when a path is chosen', async () => {
     expect(await A.projectSave(false)).toBe(true);
-    expect(store.S.path).toMatch(/\.synkopa$/);
+    expect(store.S.path).toMatch(/\.stinstudio$/);
   });
 });
 
