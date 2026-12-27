@@ -144,6 +144,11 @@ One of each thing unless a second is specifically needed. Extend what exists ins
       `a_live_arpeggio_keeps_stepping_while_the_song_plays` (`tests/chan_functions.rs`) ends but fails at rate 0, "the steps
       go on". Find out whether the test or the fix is wrong; it must pass at every rate.
 - [ ] Search the audio thread for other loops that could fail to advance.
+- [ ] Safety net for any future freeze: every loop on the audio thread has a hard step limit, so it gives up on that note
+      instead of hanging. If the sound still stops answering for about 2 seconds, the app saves a recovery copy, switches off
+      the part that hung, restarts the sound and says in one plain line what it turned off. No force quit. (On 2026-12-26 the
+      audio restart itself got stuck behind the hung thread, so the rescue must not wait for that thread.)
+- [ ] Prove it: a test build with a deliberately stuck instrument recovers, and autosave keeps saving while the sound is hung.
 
 ## Stage 2: parts that can differ
 
