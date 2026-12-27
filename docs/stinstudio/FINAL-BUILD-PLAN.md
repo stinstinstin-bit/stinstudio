@@ -284,6 +284,17 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
       One that cannot be made to work is reported to Austin, never hidden or dropped quietly.
 - [ ] Bundled plugins' own windows can only be seen in the real app: do these in stage 6.
 
+## MIDI keyboards (Austin, 2026-12-27: "should also connect MIDI keyboards in the final build")
+
+Already in the code: choosing a keyboard, reopening it when it is plugged back in, touch curve, MIDI learn for knobs, pad
+and transport profiles. Not tried with a real keyboard in this build.
+
+- [ ] Plug one in for the first time and play: it is picked by itself, one line says so, and it plays the selected track.
+- [ ] Pull it out and back in while the song plays: nothing hangs, no stuck note, it works again by itself.
+- [ ] Notes recorded from it land in time; pitch wheel, mod wheel, sustain pedal and velocity work.
+- [ ] Turn a knob on the keyboard, touch a knob on screen: linked. Bluetooth MIDI keyboards appear too.
+- [ ] January 3: Austin tries their own keyboard in the real app.
+
 ## No waste (Austin, 2026-12-27)
 
 One worker per file; helpers only for work that shares no files, 3 at most, each with a finish line. Look in the code before building:
