@@ -393,6 +393,12 @@ What may not be bundled gets a link instead, as the original app did: a short li
 removed because 50 of its 54 entries had no Mac version; its installer code (app/src/plugin_store.rs) is still there to reuse. A link
 that stops working hides itself. No two entries for one job, none for a job the app already does well.
 
+The same for sound packs (Austin): 808s, kicks, snares, claps, hats, percussion, melody loops, vocal chops, risers and impacts for rage,
+underground, trap and melodic rap. Public domain (CC0) or equally free: built in, a small hand-picked set, not thousands. Free but not
+allowed inside an app: a link to the maker's page; a downloaded pack dropped on the app is unpacked, sorted by kind, key and tempo, and
+its license note kept with it. Every sound says whether it may be used in a released song without asking or credit; one that is
+unclear is left out. First count what is there (the "Sounds to start with" item) and fill only real holes.
+
 First thing after the reset, one search round for everything still to be built:
 
 | To build | Look for | Known so far |
@@ -405,6 +411,7 @@ First thing after the reset, one search round for everything still to be built:
 | Keyboard profiles | open MIDI maps for common keyboards and pads | Ardour's maps already used for two models |
 | Beat's key and tempo | better open detectors than ours, if any | |
 | Playing live | open looper and clip launch designs | |
+| Sound packs | CC0 and free rap drums, 808s, loops, vocal chops | |
 | Audio Units | an open AU host in Rust or C++ | |
 
 ## No waste (Austin, 2026-12-27)
