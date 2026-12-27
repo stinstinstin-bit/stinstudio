@@ -163,6 +163,8 @@ export interface UiState {
   /** next z for plugin windows (monotonic) */
   zTop: number;
   marquee: { x0: number; y0: number; x1: number; y1: number } | null;
+  /** the time selection on the Playlist: beats a..b on the tracks t0..t1 */
+  timeSel: { a: number; b: number; t0: number; t1: number } | null;
   /** True while the engine reports playback (from telemetry flags / transport replies). */
   playing: boolean;
   previewing: boolean;
@@ -191,7 +193,7 @@ export const [U, setU] = createStore<UiState>({
   browserSec: { std: undefined, kits: undefined, folders: undefined },
   ghost: null, dragOver: false, dragProject: false, eqSel: {}, fetMode: {}, pitchEd: null, pat: 1, selCh: null, chSel: [], patSel: [], srcSel: [], rackWin: null, rollWin: null,
   dock: defaultDock(), paneSize: defaultSizes(), dockHome: defaultHomes(), detached: [], detachRect: {}, rackFloat: null, rollFloat: null, rollMax: true, mixWin: { x: 120, y: 140, w: 1100, h: 420, z: 0 },
-  rackGraph: null, rollLaneH: 110, patPlaying: false, takesOpen: {}, compSel: null, autoSel: null, zTop: 1, marquee: null,
+  rackGraph: null, rollLaneH: 110, patPlaying: false, takesOpen: {}, compSel: null, autoSel: null, zTop: 1, marquee: null, timeSel: null,
   playing: false, previewing: false, previewPath: null, stretchMode: false,
 });
 

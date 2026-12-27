@@ -1,29 +1,11 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+StinStudio's packages are not signed with a certificate from Apple or Microsoft. The first time you
+open it, macOS or Windows asks you to confirm; the steps are in the user guide. Download it only from
+this repository's [releases page](https://github.com/stinstinstin-bit/stinstudio/releases).
 
-## What is signed
-
-The Windows release of StinStudio: the application (`StinStudio.exe`) and its installer
-(`StinStudio_<version>_x64-setup.exe`), published on the
-[GitHub releases page](https://github.com/stinstinstin-bit/stinstudio/releases). Only binaries built by
-the release workflow ([`.github/workflows/release.yml`](.github/workflows/release.yml)) from
-this repository's source, on GitHub-hosted runners, are submitted for signing. Third-party
-binaries are never signed with this certificate.
-
-The macOS and Linux packages are not covered by this policy. Every package, on every system,
-also carries a separate updater signature that the in-app updater checks (see
-[docs/releasing.md](docs/releasing.md)).
-
-## Team and roles
-
-- Committers and reviewers: the [repository's maintainers](https://github.com/stinstinstin-bit/stinstudio/graphs/contributors)
-  with write access. Changes from anyone
-  without write access are reviewed in a pull request before they are merged.
-- Approvers: the repository's owner. Every signing request is approved by hand
-  in SignPath before anything is signed.
-
-All team members use multi-factor authentication for GitHub and SignPath.
+Every package carries a separate updater signature that the in-app updater checks before it installs
+anything (see [docs/releasing.md](docs/releasing.md)).
 
 ## Privacy
 
@@ -41,6 +23,5 @@ Nothing about you, your projects or your audio is sent anywhere.
 
 ## Reporting
 
-Report a signed binary that you think was not built from this repository, or any other misuse
-of the certificate, in a [GitHub issue](https://github.com/stinstinstin-bit/stinstudio/issues) or to
-[SignPath Foundation](https://signpath.org).
+Report a package that you think was not built from this repository in a
+[GitHub issue](https://github.com/stinstinstin-bit/stinstudio/issues).

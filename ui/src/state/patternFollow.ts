@@ -5,6 +5,7 @@ import { createRoot } from 'solid-js';
 import type { Id } from '../api/types';
 import { t } from '../lib/i18n';
 import { barOf, barsText, type FollowReport } from '../lib/pattern';
+import { isClipPattern } from '../lib/instrumentTracks';
 import { createSignal, watch } from '../lib/reactive';
 import { undo } from './actions';
 import { dismissNotice, notice, notify, type Notice } from './notice';
@@ -30,7 +31,10 @@ export function followMessage(reports: readonly FollowReport[], name: (id: Id) =
 createRoot(() => {
   let shown: Notice | null = null, lens = new Map<Id, number>();
   const close = () => { if (shown && notice() === shown) dismissNotice(); shown = null; };
-  onPatternFollow(reports => {
+  onPatternFollow(all => {
+    // a part's own notes grew with what was drawn on it: nothing to report
+    const reports = all.filter(r => !isClipPattern(S.project, r.pattern));
+    if (!reports.length) return;
     const stopped = reports.flatMap(r => r.stopped);
     setFollowFlash({ ids: new Set([...reports.flatMap(r => r.followed), ...stopped]), stopped: new Set(stopped), at: performance.now() });
     const name = (id: Id) => S.project.patterns.find(x => x.id === id)?.name ?? '?';

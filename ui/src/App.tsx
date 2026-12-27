@@ -12,6 +12,7 @@ import { isProjectPath } from './lib/paths';
 import { typingIn } from './lib/keys';
 import { awayZone, releasesFocus } from './lib/focusZone';
 import { snapRes } from './lib/snap';
+import * as TS from './state/timeSel';
 import * as A from './state/actions';
 import * as MK from './state/markers';
 import { lookForClip } from './state/songClipboard';
@@ -191,6 +192,7 @@ function onKey(e: KeyboardEvent) {
   if (m && !e.shiftKey && !e.altKey && e.code === 'KeyH') { e.preventDefault(); return void (U.playing || U.patPlaying ? A.stop().then(() => A.silence()) : A.silence()); }
   if (typingDown(e, typingTarget)) return;
   if (e.key === 'Escape') {
+    if (U.timeSel) { TS.selectTime(null); return; }
     if (U.menu) return closeMenu();
     // MIDI learn armed (after the menu: Esc closes the menu first, then the learn)
     if (ccLearning()) return cancelCcLearn();
@@ -289,6 +291,11 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault(); // also stops Ctrl+D / Ctrl+B reaching the browser (bookmarks)
     if (!U.mixView && !U.sessionView && (U.sel.length || (m && (k === 'v' || k === 'a')))) say(tl('a.app.clipKeysAway'));
     return;
+  }
+  // a stretch of time selected on the Playlist: the clip keys work on it
+  if (clipKey && !e.shiftKey && !e.altKey && (U.timeSel || (m && k === 'v' && TS.holdsTime()))) {
+    const act = m ? { c: TS.copyTimeSel, x: TS.cutTimeSel, v: () => TS.pasteTime(), b: TS.repeatTimeSel, d: TS.repeatTimeSel }[k] : e.key === 'Delete' || e.key === 'Backspace' ? () => TS.deleteTimeSel() : undefined;
+    if (act) { e.preventDefault(); return act(); }
   }
   if (m && k === 'a') { e.preventDefault(); return A.selectAll(); }
   if (m && k === 'b') { e.preventDefault(); return A.duplicate(); }

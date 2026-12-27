@@ -28,6 +28,7 @@ import { clipsClip, localAudio, missingSources, planClips, sameSource, type Clip
 import { newSynthChannel } from '../lib/synth';
 import { shareClip, takeClips, whenLooked } from './songClipboard';
 import { ownCopies, ownPieces } from '../lib/instrumentTracks';
+import { forgetTime } from './timeSel';
 import { groupOps, regroupCopies, ungroupOps, withGroups } from '../lib/clipGroups';
 import { groupHeads, groupLanes, leads, planStep, planTrackMove, reorderTrackOps, setFolded, toggleGroupAbove } from '../lib/trackGroups';
 import { keyError } from '../lib/routing';
@@ -556,7 +557,7 @@ export function afterProjectLoad() {
   batch(() => {
     // back where this project was last saved (FL): its pattern, channel and start marker; else the first ones
     const v = viewFor(loadProjViews(), S.path, S.project, TOTAL);
-    setU({ sel: [], chSel: [], srcSel: [], plugs: [], editor: null, start: v.start, menu: null, mixMulti: [] });
+    setU({ sel: [], timeSel: null, chSel: [], srcSel: [], plugs: [], editor: null, start: v.start, menu: null, mixMulti: [] });
     const m = S.project.inserts[1] ?? S.project.inserts[0];
     if (m) setU({ mixSel: m.id, fxSel: m.fx[0]?.id ?? null });
     setU({ cur: v.pat != null ? { kind: 'pat', ref: v.pat, clipId: null } : null, pat: v.pat, selCh: v.selCh });
@@ -616,7 +617,7 @@ export function duplicate(linked = false) {
   setU('sel', copies.map(c => c.id));
   say(t('d.act.duplicated', { n: copies.length }));
 }
-export function copy() { const cs = selClips(); if (!cs.length) return; clipboard = cs; pasteAt = clipBounds(cs).end; handedOver = null; shareClip(clipsClip(rawOf(S.project), cs)); say(t('d.act.copied', { n: cs.length })); }
+export function copy() { const cs = selClips(); if (!cs.length) return; forgetTime(); clipboard = cs; pasteAt = clipBounds(cs).end; handedOver = null; shareClip(clipsClip(rawOf(S.project), cs)); say(t('d.act.copied', { n: cs.length })); }
 export function cut() { copy(); delIds(U.sel); }
 export function paste(at?: { beat: number; track: number }) {
   whenLooked(() => { if (handedOver) void pasteHandedOver(handedOver, at); else pasteHere(at); });

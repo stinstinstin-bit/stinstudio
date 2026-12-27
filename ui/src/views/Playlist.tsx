@@ -13,6 +13,8 @@ import { VOL_UNITY, type Automation, type AutoPoint, type Channel, type Clip, ty
 import { boundaries, boundaryXfade, moveBoundary, setBoundaryXfade, slipTakes, takeAt, takeEnd, toComp, toTimeline, unusedTakes, usedBeats, writeRange } from '../lib/comp';
 import * as CA from '../state/comp';
 import { compById, LANE_H, takeRow, type TakeRow } from '../state/comp';
+import * as TS from '../state/timeSel';
+import { selectTime } from '../state/timeSel';
 import { clipBounds, copyClip, DEFAULT_TRACK_HEIGHT, markersAtTransients, MIN_CLIP_LEN, moveClips, moveWarp, newClip, newTrack, paintCells, pinWarp, quantizeWarp, snapWarpTime, placeClipCopy, removeWarp, resizeClip, resizeClips, sliceAcross, slipClips, slipRange, stackPatternClips, stretchClip, stretchClips, sharedSound, TOTAL, warpActive, warpDragBounds, warpedFrom } from '../lib/clipOps';
 import { be } from '../api/backend';
 import { clamp, fmtPos, volText } from '../lib/format';
@@ -1208,6 +1210,9 @@ export function Playlist() {
       // Short lanes still reserve the envelope for editing points.
       if (e.button === 2) { e.preventDefault(); closeMenu(); return; }
     }
+    if (U.timeSel && U.tool !== 'select') selectTime(null);
+    // before the trim zone beside a part: a hit placed right after one is a hit
+    if (noteDown(e, p, h)) return;
     const near = h || modK || laneHit(p.x, p.y) ? null : nearEdge(p.x, p.y);
     if (near && (e.button === 0 || e.button === 2)) {
       // an automation point drawn on the clip's edge reaches past it: the point, not a trim
@@ -1228,7 +1233,6 @@ export function Playlist() {
     }
     if (U.compSel && e.button === 0) setU('compSel', null);
     if (e.button === 2 && h?.edge === 'menu') { e.preventDefault(); closeMenu(); return openClipMenu(e.clientX, e.clientY, h.c, p); }
-    if (noteDown(e, p, h)) return;
     if (e.button === 2) return rightDown(e, h);
     if (e.button !== 0) return;
     e.preventDefault(); closeMenu();
@@ -1237,7 +1241,8 @@ export function Playlist() {
     if (tool === 'erase') return eraseDrag(id);
     if (tool === 'mute') return muteDrag(id);
     if (tool === 'slice') return sliceDrag(e, p, id);
-    if (modK || (tool === 'select' && id == null)) return marqueeDrag(e, p, id);
+    if (tool === 'select' && !modK && (id == null || U.timeSel || h?.c.kind === 'pat' && !h.head && noteLane(p))) return timeDrag(e, p);
+    if (modK) return marqueeDrag(e, p, id);
     if (tool === 'slip') { if (h) slipDrag(e, h.c); else setU('sel', []); return; }
     if (h) {
       const clip = h.c;
@@ -1607,6 +1612,23 @@ export function Playlist() {
     };
     set(id);
     track(ev => { const p = pt(ev); set(hit(p.x, p.y)?.c.id); }, () => g.end());
+  }
+
+  /** The Select tool on the grid: a stretch of time across the tracks passed, on the snap (Alt: free). A click lets go of it. */
+  function timeDrag(e: PointerEvent, p: { beat: number; track: number }) {
+    const a0 = Math.max(0, snapAt(p.beat, e.altKey)), n = S.project.tracks.length, t0 = clamp(p.track < 0 ? n - 1 : p.track, 0, n - 1);
+    const had = e.shiftKey ? U.timeSel : null;
+    if (!had) selectTime(null);
+    if (U.sel.length) setU('sel', []);
+    trackEdge(ev => {
+      const q = pt(ev), b0 = clamp(snapAt(q.beat, ev.altKey), 0, TOTAL), t1 = clamp(trackAtYClamped(q.y), 0, n - 1);
+      const a = had ? Math.min(had.a, b0) : Math.min(a0, b0), b = had ? Math.max(had.b, b0) : Math.max(a0, b0);
+      if (b - a < 1e-6) { if (!had) selectTime(null); return; }
+      const r = { a, b, t0: had ? Math.min(had.t0, t1) : Math.min(t0, t1), t1: had ? Math.max(had.t1, t1) : Math.max(t0, t1) }, was = U.timeSel;
+      if (was && was.a === r.a && was.b === r.b && was.t0 === r.t0 && was.t1 === r.t1) return;
+      selectTime(r);
+      say(tl('a.ts.say', { a: fmtPos(r.a, sigShown()), b: fmtPos(r.b, sigShown()), n: r.t1 - r.t0 + 1 }));
+    }, null, 'text');
   }
 
   function marqueeDrag(e: PointerEvent, p: { x: number; y: number }, clickId: Id | null) {
@@ -2465,6 +2487,12 @@ export function Playlist() {
     track(ev => setU('headW', clamp(w0 + ev.clientX - sx, 150, 360)), null, 'col-resize');
   };
 
+  /** The time selection's box, and where its bar of actions stays in view (`pin` px from the box's left). */
+  const tsBox = () => {
+    const r = U.timeSel, tp = tops(); if (!r || tp[r.t0] == null) return null;
+    const x = r.a * U.bw, w = (r.b - r.a) * U.bw, y = tp[r.t0];
+    return { x, y, w, h: (tp[Math.min(r.t1 + 1, tp.length - 1)] ?? y) - y, pin: clamp(scroll().x - x + 8, 0, Math.max(0, w - 40)) };
+  };
   const mq = () => { const m = U.marquee; return m && { x: Math.min(m.x0, m.x1), y: Math.min(m.y0, m.y1), w: Math.abs(m.x1 - m.x0), h: Math.abs(m.y1 - m.y0) }; };
 
   // ---------- overview bar (FL-style: on top, a minimap of the song under the view's thumb) ----------
@@ -2571,6 +2599,16 @@ export function Playlist() {
               <For each={S.project.tracks}>{(_, i) => (
                 <Show when={overridden(i())}><div class="lanedim" style={{ top: tops()[i()] + 'px', height: (laneHs()[i()] ?? 0) + 'px' }} /></Show>
               )}</For>
+              <Show when={tsBox()}>{b => (
+                <div class="timesel" style={{ left: b().x + 'px', top: b().y + 'px', width: b().w + 'px', height: b().h + 'px' }}>
+                  <div class="tsbar" style={{ transform: `translateX(${b().pin}px)` }} onPointerDown={e => e.stopPropagation()}>
+                    <button onClick={() => TS.repeatTimeSel()} title={tl('a.ts.repeatTip')}>{tl('a.ts.repeat')}</button>
+                    <button onClick={() => TS.copyTimeSel()} title={tl('a.ts.copyTip')}>{tl('a.ts.copy')}</button>
+                    <button onClick={() => TS.deleteTimeSel()} title={tl('a.ts.deleteTip')}>{tl('a.ts.delete')}</button>
+                    <button onClick={() => TS.loopTimeSel()} title={tl('a.ts.loopTip')}>{tl('a.ts.loop')}</button>
+                  </div>
+                </div>
+              )}</Show>
               <Show when={mq()}>{m => <div class="marquee" style={{ left: m().x + 'px', top: m().y + 'px', width: m().w + 'px', height: m().h + 'px' }} />}</Show>
               <Show when={zbox()}>{z => <div class="zoombox" style={{ left: Math.min(z().x0, z().x1) + 'px', top: Math.min(z().y0, z().y1) + 'px', width: Math.abs(z().x1 - z().x0) + 'px', height: Math.abs(z().y1 - z().y0) + 'px' }} />}</Show>
             </div>
