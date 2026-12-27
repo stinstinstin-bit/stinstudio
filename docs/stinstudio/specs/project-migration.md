@@ -1,4 +1,4 @@
-# Project migration: new fields without breaking Synkopa projects
+# Project migration: new fields without breaking StinStudio projects
 
 Status: design spec, M0 lane C. **Verified** = read in the code (`file:line`); **Proposed** =
 this spec's design.
@@ -6,10 +6,10 @@ this spec's design.
 ## Goal
 
 StinStudio projects gain Session, rack, groove, feel and MIDI-effect data. Requirements:
-1. Every Synkopa project opens in StinStudio and plays identically.
-2. A Synkopa project saved by StinStudio **without** using fork features is byte-for-byte
-   what Synkopa would write (so the fork never perturbs upstream files or tests).
-3. A StinStudio project opened in upstream Synkopa never loses fork data silently.
+1. Every StinStudio project opens in StinStudio and plays identically.
+2. A StinStudio project saved by StinStudio **without** using fork features is byte-for-byte
+   what StinStudio would write (so the fork never perturbs upstream files or tests).
+3. A StinStudio project opened in upstream StinStudio never loses fork data silently.
 4. Rebasing on upstream (which will keep bumping its own format) never collides with fork
    numbers or JSON keys.
 
@@ -32,7 +32,7 @@ StinStudio projects gain Session, rack, groove, feel and MIDI-effect data. Requi
   higher than the build's (`project_files.rs:169-173`, `project_files.rs:197-201`), tested by
   `a_file_from_a_newer_app_opens_with_a_warning` (`crates/engine/tests/engine.rs:161-184`).
   Unknown **enum variants** (a new `ChannelSrc` kind, a new `FxKind`) are not dropped: they
-  make `from_json` fail, so the file does not open at all ("not a Synkopa project").
+  make `from_json` fail, so the file does not open at all ("not a StinStudio project").
 - One serializer for files: `project_document` writes
   `{"format":"wave-project","version":2,"project":…}` (`project_files.rs:304-306`), used by
   save/save copy (`project_files.rs:313`) and ZIP export (`crates/engine/src/project_zip.rs:73`);
@@ -99,7 +99,7 @@ by matching braces of each occurrence:
    | `ChanFunc::{scale, chord}` (MIDI effects) | `"stinScale"`, `"stinChord"` |
 
    The other specs show unprefixed names for readability; this table is normative.
-   Reason: FEATURES.md says Synkopa has "no Session view or clip launcher yet"
+   Reason: FEATURES.md says StinStudio has "no Session view or clip launcher yet"
    (`FEATURES.md:44`), so upstream may add its own `session`; a prefix makes a key collision
    impossible and makes the fork's footprint greppable (`grep -n '"stin'`).
 4. **Validation on the load path too**: `migrate` brings fork data to what the ops accept
@@ -137,7 +137,7 @@ pub stin: StinProject,
 - **On load**, first thing in `migrate` (every path calls it): `if version >= 1000 { version -= 1000 }`.
   The newer-file check in `open_inner` (`project_files.rs:197`) decodes the same way, and
   also warns when `stin.format > STIN_FORMAT` ("saved by a newer StinStudio").
-- **Effect in upstream Synkopa**: a fork file with fork data shows
+- **Effect in upstream StinStudio**: a fork file with fork data shows
   "saved by a newer app (project format 1009 > 9)" before a save could drop anything
   (requirement 3); a file that uses a fork enum variant (rack channel, rack effect) fails to
   open instead — also no silent loss.
@@ -186,11 +186,11 @@ parity covers it. The UI never writes `version`.
 
 ## Open questions
 
-1. **USER DECISION** — Interop with upstream Synkopa: write the version guard (upstream warns
+1. **USER DECISION** — Interop with upstream StinStudio: write the version guard (upstream warns
    "newer app" and a save there drops fork data; rack projects do not open there) — or skip
    the guard and let upstream open fork files silently, losing fork data on save? Default:
    guard on; StinStudio files are meant to be opened in StinStudio.
-2. A distinct file extension (`.stin`)? **Default: no** — keep `.synkopa`, the guard already
+2. A distinct file extension (`.stin`)? **Default: no** — keep `.stinstudio`, the guard already
    protects the data, and a second extension doubles open/save dialogs (`app/src/lib.rs:1659`).
 3. Store fork data inside `Project` or in the document envelope? **Default: inside
    `Project`** — `set_project`, the CLI `context --full` and undo snapshots carry only the

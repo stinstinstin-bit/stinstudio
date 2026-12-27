@@ -1,4 +1,4 @@
-# `synkopa` — the command line
+# `stinstudio` — the command line
 
 The CLI works in two ways, with the same commands:
 
@@ -9,45 +9,45 @@ The CLI works in two ways, with the same commands:
 
 The old `wave` command still works as an alias.
 
-There is nothing to install: on start the app puts a `synkopa` launcher on your PATH
-(`%LOCALAPPDATA%\Microsoft\WindowsApps\synkopa.cmd` on Windows, plus an extensionless `synkopa`
-script there for Git Bash / MSYS, the shell coding agents use; `~/.local/bin/synkopa` elsewhere).
+There is nothing to install: on start the app puts a `stinstudio` launcher on your PATH
+(`%LOCALAPPDATA%\Microsoft\WindowsApps\stinstudio.cmd` on Windows, plus an extensionless `stinstudio`
+script there for Git Bash / MSYS, the shell coding agents use; `~/.local/bin/stinstudio` elsewhere).
 Settings → CLI shows where it went. Open a new terminal after the first start and run:
 
 ```sh
-synkopa status
-synkopa context --pretty
+stinstudio status
+stinstudio context --pretty
 ```
 
 stdout is only JSON (`--pretty` to indent), with numbers rounded to at most four decimal places
 (0.47, not 0.4699999988); messages go to stderr. Exit codes:
-`0` ok, `1` bad usage, `2` Synkopa not running / unreachable, `3` refused, as
+`0` ok, `1` bad usage, `2` StinStudio not running / unreachable, `3` refused, as
 `CODE: message` (`BAD_OPS`, `REVISION_CONFLICT`, `NEEDS_APP`, `FILE_OPEN` …).
 
-## Agent hosts: `synkopa mcp`
+## Agent hosts: `stinstudio mcp`
 
-`synkopa mcp` serves the same commands as [Model Context Protocol](https://modelcontextprotocol.io)
-tools over stdin/stdout, so an agent host calls Synkopa directly, with typed arguments and no
-shell quoting. There is nothing else to install: the host starts the command `synkopa` with the
+`stinstudio mcp` serves the same commands as [Model Context Protocol](https://modelcontextprotocol.io)
+tools over stdin/stdout, so an agent host calls StinStudio directly, with typed arguments and no
+shell quoting. There is nothing else to install: the host starts the command `stinstudio` with the
 argument `mcp`.
 
 ```sh
-claude mcp add --scope user synkopa -- synkopa mcp       # Claude Code
-codex mcp add synkopa -- synkopa mcp                     # Codex CLI
+claude mcp add --scope user stinstudio -- stinstudio mcp       # Claude Code
+codex mcp add stinstudio -- stinstudio mcp                     # Codex CLI
 ```
 
 Cursor (`.cursor/mcp.json` or `~/.cursor/mcp.json`); VS Code uses the same entry under
 `"servers"` in `.vscode/mcp.json`:
 
 ```json
-{ "mcpServers": { "synkopa": { "command": "synkopa", "args": ["mcp"] } } }
+{ "mcpServers": { "stinstudio": { "command": "stinstudio", "args": ["mcp"] } } }
 ```
 
 In Claude Code the plugin adds the server together with a skill that teaches the workflow:
 
 ```text
-/plugin marketplace add miskibin/synkopa
-/plugin install synkopa@synkopa
+/plugin marketplace add stinstinstin-bit/stinstudio
+/plugin install stinstudio@stinstudio
 ```
 
 | tool | what it does |
@@ -58,30 +58,30 @@ In Claude Code the plugin adds the server together with a skill that teaches the
 | `synkopa_script` | several commands, one per item of `lines`; on a file: one load, one save, nothing saved if a line fails |
 
 - **Where a call acts.** Without `project`, on the project open in the running app: each edit is
-  one undo step there. With `project` (the absolute path of a `.synkopa` file), on that file,
+  one undo step there. With `project` (the absolute path of a `.stinstudio` file), on that file,
   with no app. `session` picks one of several open apps. Relative paths are relative to the
   folder the host started the server in, so pass absolute ones.
 - **Results.** A tool returns what the command prints: its JSON as text. A command that fails
   returns a tool error with the same `CODE: message`; warnings follow the result.
 - **One at a time.** Calls run in the order received. A call the host cancels is stopped.
   `watch` without `--once` cannot be a tool call (it never ends).
-- **The reference** (`synkopa help`) is also the resource `synkopa://cli-help`.
+- **The reference** (`stinstudio help`) is also the resource `synkopa://cli-help`.
 - **Protocol.** The `initialize` handshake of revisions 2024-11-05 to 2025-11-25, and the
   stateless form of 2026-07-28 (`server/discover`, the version in each request's `_meta`).
 
 ## Project files without the app
 
-Projects saved as `.wave` by earlier versions still open.
+Projects saved as `.synkopa` or `.wave` by earlier versions still open, and keep saving to their own file.
 
 ```sh
-synkopa new song.synkopa --template demo                  # or --template empty (default) / sketch; --force replaces a file
-synkopa -p song.synkopa context                           # any read: nothing is written
-synkopa -p song.synkopa pattern --id 1 --ch kick --steps "x... x... x... x..."   # saved back to song.synkopa
-synkopa -p song.synkopa render --out song.wav             # or --stems --out stems/
-synkopa -p song.synkopa render --pattern 1 --out beat.wav # one pattern alone, as PAT mode plays it
-synkopa -p song.synkopa export-project --out song.zip      # without saving changes to song.synkopa
-synkopa -p song.synkopa bpm 150 --save-as song-150.synkopa   # song.synkopa stays as it was
-synkopa -p song.synkopa apply --file ops.json --dry-run   # try it: the reply has dryRun.changed, nothing is saved
+stinstudio new song.stinstudio --template demo                  # or --template empty (default) / sketch; --force replaces a file
+stinstudio -p song.stinstudio context                           # any read: nothing is written
+stinstudio -p song.stinstudio pattern --id 1 --ch kick --steps "x... x... x... x..."   # saved back to song.stinstudio
+stinstudio -p song.stinstudio render --out song.wav             # or --stems --out stems/
+stinstudio -p song.stinstudio render --pattern 1 --out beat.wav # one pattern alone, as PAT mode plays it
+stinstudio -p song.stinstudio export-project --out song.zip      # without saving changes to song.stinstudio
+stinstudio -p song.stinstudio bpm 150 --save-as song-150.stinstudio   # song.stinstudio stays as it was
+stinstudio -p song.stinstudio apply --file ops.json --dry-run   # try it: the reply has dryRun.changed, nothing is saved
 ```
 
 Every reply on a file has `saved`: the path written, or `null`. Audio that could not be loaded
@@ -91,14 +91,14 @@ missing sources play silence, as in the app).
 - **What is refused.** `play`, `stop`, `pattern --play`, `comp --audition`, `undo`, `redo` and
   `open` answer `NEEDS_APP`: they need the audio device or the app's undo history, which a file
   does not have. Listen by rendering; try edits with `--dry-run` or `--save-as`.
-- **A file the app has open.** An edit to a file that a running Synkopa has open is refused with
+- **A file the app has open.** An edit to a file that a running StinStudio has open is refused with
   `FILE_OPEN`: the app keeps its own copy and would overwrite the edit on its next save. Edit it
   in the app (drop `--project`), close it there, or pass `--force`. Reading and rendering it are
   fine.
 - **Saving.** The save works as it does in the app: a `(backup)` copy of the previous file, and
   recordings moved next to the project. `save` saves even an unchanged file; `save --path` is
   the same as `--save-as`.
-- **What is the same.** Renders and stems are the same bounce as the app's export (the Synkopa Instruments
+- **What is the same.** Renders and stems are the same bounce as the app's export (the StinStudio Instruments
   piano is loaded, or the command fails with `KEYS_MISSING` instead of rendering silence;
   pitch-edited clips use the installed RMVPE model as the app does). VST3 effects load from the
   scan cache, LV2 effects (Linux) from the installed bundles. `plugin-params` and `plugin-set`
@@ -106,16 +106,16 @@ missing sources play silence, as in the app).
 
 ### Share an editable project
 
-Run `synkopa export-project --out song.zip` to package the current project in the running app,
-including unsaved edits. Use `-p song.synkopa` to package a saved file. Unzip the archive and open
-the `.synkopa` project with its adjacent `Audio` folder. Plugin settings travel in the project.
+Run `stinstudio export-project --out song.zip` to package the current project in the running app,
+including unsaved edits. Use `-p song.stinstudio` to package a saved file. Unzip the archive and open
+the `.stinstudio` project with its adjacent `Audio` folder. Plugin settings travel in the project.
 Install the plugins separately at the locations stored in the project. A missing audio source
 fails the export and any existing output ZIP is preserved.
 
 ### Scripts: many commands, one load
 
 ```sh
-synkopa -p song.synkopa script edits.txt      # or `script -` to read stdin
+stinstudio -p song.stinstudio script edits.txt      # or `script -` to read stdin
 ```
 
 ```text
@@ -132,44 +132,44 @@ ZIP exports write their own output when their line runs. For ZIP export, omit `-
 The reply lists each line's result. Without `--project`, a script runs against the running app line
 by line: lines before a failing one stay applied, each as its own undo step. Options of the whole
 run (`--project`, `--session`, `--save-as`, `--dry-run`, `--force`, `--pretty`) go before
-`script`, not on its lines; a leading `synkopa` on a line is ignored. Relative paths in a line are
+`script`, not on its lines; a leading `stinstudio` on a line is ignored. Relative paths in a line are
 relative to the current folder.
 
-### Live coding: `synkopa watch`
+### Live coding: `stinstudio watch`
 
 ```sh
-synkopa watch song.txt                                    # the running app: every save replaces the song
-synkopa -p song.synkopa watch song.txt --render preview.wav  # no app: every save bounces preview.wav
+stinstudio watch song.txt                                    # the running app: every save replaces the song
+stinstudio -p song.stinstudio watch song.txt --render preview.wav  # no app: every save bounces preview.wav
 ```
 
 ```text
-# song.txt — the song, as `synkopa script` lines
+# song.txt — the song, as `stinstudio script` lines
 bpm 128
 pattern --id 1 --ch kick --steps "x... x... x... x..."
 pattern --id 1 --ch hat  --steps "..x. ..x. ..x. ..x5"
 add-fx --insert 3 --type reverb --preset 2
 ```
 
-Start the loop in Synkopa (or `synkopa play`), open the file in your editor (or let an agent write it)
+Start the loop in StinStudio (or `stinstudio play`), open the file in your editor (or let an agent write it)
 and save: the song changes while the loop plays. The file is the song, as a buffer in Sonic Pi
 or Strudel: each save runs the whole file again on a copy of the project *as it was when the
 watch started*, and the result replaces the open project. Delete a line and its effect is gone;
 a line that adds something (an effect, a channel) adds it once, not once per save.
 
-- **One undo step per save** ("synkopa watch: song.txt"); a save that changes nothing adds none.
+- **One undo step per save** ("stinstudio watch: song.txt"); a save that changes nothing adds none.
   The transport is not stopped, effects keep their tails, plugin instruments keep their sound.
 - **A failing line changes nothing**: the open project stays as the last good save, and the
   error names the line. Transport and undo commands (`play`, `undo` …) do not belong in the
   file: they answer `NEEDS_APP` there.
-- **An edit in the app is not overwritten.** After you change the project in Synkopa (or with
-  another `synkopa` command), the next save is refused with `REVISION_CONFLICT`. Restart `synkopa watch`
+- **An edit in the app is not overwritten.** After you change the project in StinStudio (or with
+  another `stinstudio` command), the next save is refused with `REVISION_CONFLICT`. Restart `stinstudio watch`
   to build on the project as it is now, or pass `--force` to let the file win (what it replaces
   stays one undo away).
 - **Output**: one JSON line per save on stdout: `{"event":"applied","lines":4,"revision":57,
   "changed":true}` (plus `render` with `--render`) or `{"event":"failed","error":"line 3 …"}`.
   `--once` runs the file once, prints that line and exits. Ctrl+C stops watching.
 - **With `-p FILE`** the copy is the file's project: it is never saved (bounce with `--render`,
-  or save the result with `synkopa -p song.synkopa script song.txt`).
+  or save the result with `stinstudio -p song.stinstudio script song.txt`).
 
 The file is checked every 150 ms and read once it holds still, so an editor that writes in
 steps is read once.
@@ -178,22 +178,22 @@ steps is read once.
 
 | command | what you get |
 | --- | --- |
-| `synkopa status` | transport, revision, file, audio device, CLI path |
-| `synkopa context` | summary: tracks (`number` as the Playlist shows it and the 0-based `index`, insert, volume, clip count), inserts with effects and parameters, patterns, channels, sources, markers, `nextId` |
-| `synkopa markers` | the Playlist markers in song order: id, name, `at` (beats) and `bar` (1-based; 9.5 = the middle of bar 9) |
-| `synkopa channels` | the Channel Rack: id, name, `sample` (+ source and sampler settings)/`synth` (+ preset)/`keys`, volume, pan, mute/solo, mixer insert (`null` = the clip's track), root key, note count |
-| `synkopa pattern [--id N]` | a pattern as one step string per channel (`x` full velocity, `1`–`9` = 10–90 %, `.` empty, a space every beat) plus `notes` for melodic rows, bars, minimum bars, swing % |
-| `synkopa context --full` | the whole project JSON (every clip, note, parameter) |
-| `synkopa catalog` | effect types, parameter ids/ranges/units, presets, command list |
-| `synkopa schema` | every op `apply` accepts, with units and an example |
-| `synkopa analyze [--clip ID] [--exclude-fx ID]` | detect tempo (BPM, ½×/2× candidates) and musical key (top 3 candidates, 12-note chroma, tuning offset) |
-| `synkopa chords --clip ID [--simple]` | the chords of an audio clip on the project's beats: per chord `start`/`end` (beats), `root` (0 = C), `quality` (`maj`, `min`, `7`, `maj7`, `m7`, `sus2`, `sus4`, `dim`), `name` ("Bbmaj7", spelled for the clip's key) and `confidence`; transposed with the clip's own pitch shift. `--simple`: major and minor only. Needs the ChordMini model (`synkopa chords --install`, ~17 MB, MIT) |
-| `synkopa chords --fx ID \| --insert ID [--simple]` | the chords a mixer insert plays, as the Chords effect shows them: its pattern notes (read exactly) and its audio clips (with the chord model; without it `needsModel` is true and pattern chords still come back). Per chord `start`/`end`, `root`, `quality`, `name`, `confidence`, `keys` (the piano voicing, bass first) and `from` (`notes` or `audio`). `--fx`: the effect's own Chords setting is the detail unless `--simple` |
-| `synkopa chords --clip ID --to-pattern [--from B --to B \| --loop N] [--channel ID] [--simple] [--structure]` | those chords as block chords in a new pattern on the Playlist (default: the whole clip, on a new piano channel); `--loop N`: loop N of the analysis (0 = the longest-playing) once, in a pattern of its length whose clip repeats it where it plays; one undo step |
-| `synkopa chords --clip ID --play [--loop N \| --from B --to B] [--channel ID] [--mix song\|chords\|both] [--once] [--structure] [--simple]` | Audition in the running app. `--loop N` plays the first full repetition of the detected loop. The beat range defaults to the whole analyzed clip. The mix defaults to `both`, and the instrument defaults to the Synkopa Keys grand piano. Use `--once` to play a single pass. Returns `from`, `to`, `beats`, and `secs` without editing the project. |
-| `synkopa preview-stop` | Stop the active preview in the running app. |
-| `synkopa chords --clip ID --structure` | also the song's sections and downbeats (all-in-one model): `structure.sections` (`start`/`end` in beats, `label` `intro`/`verse`/`chorus`/`bridge`/`inst`/`solo`/`break`/`outro`, `confidence`) and `structure.downbeats`; the `loops` are then found on the detected bars and carry a `name` ("Verse", "Chorus 2") when one section covers at least 60% of where they play. Audio not separated yet is separated first (needs the HTDemucs model). Pass `--structure` with `--to-pattern --loop N` too, so N refers to these loops |
-| `synkopa structure-model [--install]` | the song structure model's status, or download it (`--install`, ~12 MB, SHA-256 checked) |
+| `stinstudio status` | transport, revision, file, audio device, CLI path |
+| `stinstudio context` | summary: tracks (`number` as the Playlist shows it and the 0-based `index`, insert, volume, clip count), inserts with effects and parameters, patterns, channels, sources, markers, `nextId` |
+| `stinstudio markers` | the Playlist markers in song order: id, name, `at` (beats) and `bar` (1-based; 9.5 = the middle of bar 9) |
+| `stinstudio channels` | the Channel Rack: id, name, `sample` (+ source and sampler settings)/`synth` (+ preset)/`keys`, volume, pan, mute/solo, mixer insert (`null` = the clip's track), root key, note count |
+| `stinstudio pattern [--id N]` | a pattern as one step string per channel (`x` full velocity, `1`–`9` = 10–90 %, `.` empty, a space every beat) plus `notes` for melodic rows, bars, minimum bars, swing % |
+| `stinstudio context --full` | the whole project JSON (every clip, note, parameter) |
+| `stinstudio catalog` | effect types, parameter ids/ranges/units, presets, command list |
+| `stinstudio schema` | every op `apply` accepts, with units and an example |
+| `stinstudio analyze [--clip ID] [--exclude-fx ID]` | detect tempo (BPM, ½×/2× candidates) and musical key (top 3 candidates, 12-note chroma, tuning offset) |
+| `stinstudio chords --clip ID [--simple]` | the chords of an audio clip on the project's beats: per chord `start`/`end` (beats), `root` (0 = C), `quality` (`maj`, `min`, `7`, `maj7`, `m7`, `sus2`, `sus4`, `dim`), `name` ("Bbmaj7", spelled for the clip's key) and `confidence`; transposed with the clip's own pitch shift. `--simple`: major and minor only. Needs the ChordMini model (`stinstudio chords --install`, ~17 MB, MIT) |
+| `stinstudio chords --fx ID \| --insert ID [--simple]` | the chords a mixer insert plays, as the Chords effect shows them: its pattern notes (read exactly) and its audio clips (with the chord model; without it `needsModel` is true and pattern chords still come back). Per chord `start`/`end`, `root`, `quality`, `name`, `confidence`, `keys` (the piano voicing, bass first) and `from` (`notes` or `audio`). `--fx`: the effect's own Chords setting is the detail unless `--simple` |
+| `stinstudio chords --clip ID --to-pattern [--from B --to B \| --loop N] [--channel ID] [--simple] [--structure]` | those chords as block chords in a new pattern on the Playlist (default: the whole clip, on a new piano channel); `--loop N`: loop N of the analysis (0 = the longest-playing) once, in a pattern of its length whose clip repeats it where it plays; one undo step |
+| `stinstudio chords --clip ID --play [--loop N \| --from B --to B] [--channel ID] [--mix song\|chords\|both] [--once] [--structure] [--simple]` | Audition in the running app. `--loop N` plays the first full repetition of the detected loop. The beat range defaults to the whole analyzed clip. The mix defaults to `both`, and the instrument defaults to the StinStudio Keys grand piano. Use `--once` to play a single pass. Returns `from`, `to`, `beats`, and `secs` without editing the project. |
+| `stinstudio preview-stop` | Stop the active preview in the running app. |
+| `stinstudio chords --clip ID --structure` | also the song's sections and downbeats (all-in-one model): `structure.sections` (`start`/`end` in beats, `label` `intro`/`verse`/`chorus`/`bridge`/`inst`/`solo`/`break`/`outro`, `confidence`) and `structure.downbeats`; the `loops` are then found on the detected bars and carry a `name` ("Verse", "Chorus 2") when one section covers at least 60% of where they play. Audio not separated yet is separated first (needs the HTDemucs model). Pass `--structure` with `--to-pattern --loop N` too, so N refers to these loops |
+| `stinstudio structure-model [--install]` | the song structure model's status, or download it (`--install`, ~12 MB, SHA-256 checked) |
 
 ## Editing
 
@@ -202,42 +202,42 @@ last read) and the edit is refused with `REVISION_CONFLICT` if the musician
 changed something meanwhile — re-read and decide, don't blindly retry.
 
 ```sh
-synkopa bpm 140
-synkopa add-fx --insert 6 --type reverb --preset 3          # → {"fxId":1203,…}
-synkopa route --from 2 --to 1 --only                        # Hats only into the Drums bus
-synkopa route --from 6 --to 8 --gain 0.35                   # Vocal also sends to a reverb bus
-synkopa unroute --from 6 --to 8
-synkopa sidechain --from 1 --to 3                           # the kick (1) ducks the bass (3): keys its compressor or adds one
-synkopa sidechain --from 1 --to 3 --off                     # the bass's compressor hears itself again
-synkopa sidechain --fx 1204 --from 1                        # this compressor (or gate, filter, EQ's dynamic bands) listens to insert 1
-synkopa sidechain --from 1 --to 3 --label "Duck the bass"   # names the undo step (defaults to "Sidechain")
-synkopa set-param --fx 1203 --param mix --value 30
-synkopa preset --fx 1203 --index 4
-synkopa import kick.wav loop.wav --track 3 --beat 16       # Track 3 in the Playlist, from beat 16
-synkopa missing                                          # sources whose audio file is missing (they play silence)
-synkopa relink --folder D:/Backup/Samples                # find them there by name; relinks unambiguous matches of the same length
-synkopa relink --source 1010 --path D:/new/pad.wav       # point one source at another file (one undo step)
-synkopa midi inspect song.mid                             # parts, channels, instruments, what each becomes
-synkopa midi import song.mid --parts 0,2 --tempo --beat 16   # a new pattern on the Playlist (one undo step)
-synkopa midi import lead.mid --parts 1 --pattern 3 --ch 1004 --replace   # one part into a channel
-synkopa midi export --out song.mid [--pattern 3]         # the song or one pattern, with tempo
-synkopa musicxml inspect score.musicxml                   # parts (measures, staves, notes), key, tempo marks
-synkopa musicxml import score.musicxml --parts 0 --tempo  # a new pattern, one Keys channel per part (one undo step)
-synkopa musicxml import lead.musicxml --parts 0 --pattern 3 --ch 1004    # one part into a channel (--replace to swap)
-synkopa musicxml export --out score.musicxml --pattern 3  # the pattern as a score (grand staff, ties, tuplets)
-synkopa make-unique --clip 5012                           # own copy of the sample on a new track (same routing)
-synkopa export-in-place --clip 5012,5013                 # render them (with mixer effects) to one clip on a new track below
-synkopa export-in-place --from 8 --to 24                 # everything playing in beats 8..24 (clips split at the edges)
-synkopa session bounce --clip 5012                       # a Session slot as audio in the first empty slot below it
-synkopa consolidate --track 3 [--from-song-start]         # freeze track 3: one audio clip below, clips muted, instruments off
-synkopa unfreeze --track 3                                # undo a consolidate (by either track): clips back, channels unfrozen
-synkopa stems --clip 5012 [--only vocals,drums]           # extract stems: one track per stem below the clip, clip muted
-synkopa stems [--install]                                 # stem model state; --install downloads it (90 MB, MIT, SHA-256 checked)
-synkopa apply --file edit.json --label "Busier hats"
-synkopa undo
+stinstudio bpm 140
+stinstudio add-fx --insert 6 --type reverb --preset 3          # → {"fxId":1203,…}
+stinstudio route --from 2 --to 1 --only                        # Hats only into the Drums bus
+stinstudio route --from 6 --to 8 --gain 0.35                   # Vocal also sends to a reverb bus
+stinstudio unroute --from 6 --to 8
+stinstudio sidechain --from 1 --to 3                           # the kick (1) ducks the bass (3): keys its compressor or adds one
+stinstudio sidechain --from 1 --to 3 --off                     # the bass's compressor hears itself again
+stinstudio sidechain --fx 1204 --from 1                        # this compressor (or gate, filter, EQ's dynamic bands) listens to insert 1
+stinstudio sidechain --from 1 --to 3 --label "Duck the bass"   # names the undo step (defaults to "Sidechain")
+stinstudio set-param --fx 1203 --param mix --value 30
+stinstudio preset --fx 1203 --index 4
+stinstudio import kick.wav loop.wav --track 3 --beat 16       # Track 3 in the Playlist, from beat 16
+stinstudio missing                                          # sources whose audio file is missing (they play silence)
+stinstudio relink --folder D:/Backup/Samples                # find them there by name; relinks unambiguous matches of the same length
+stinstudio relink --source 1010 --path D:/new/pad.wav       # point one source at another file (one undo step)
+stinstudio midi inspect song.mid                             # parts, channels, instruments, what each becomes
+stinstudio midi import song.mid --parts 0,2 --tempo --beat 16   # a new pattern on the Playlist (one undo step)
+stinstudio midi import lead.mid --parts 1 --pattern 3 --ch 1004 --replace   # one part into a channel
+stinstudio midi export --out song.mid [--pattern 3]         # the song or one pattern, with tempo
+stinstudio musicxml inspect score.musicxml                   # parts (measures, staves, notes), key, tempo marks
+stinstudio musicxml import score.musicxml --parts 0 --tempo  # a new pattern, one Keys channel per part (one undo step)
+stinstudio musicxml import lead.musicxml --parts 0 --pattern 3 --ch 1004    # one part into a channel (--replace to swap)
+stinstudio musicxml export --out score.musicxml --pattern 3  # the pattern as a score (grand staff, ties, tuplets)
+stinstudio make-unique --clip 5012                           # own copy of the sample on a new track (same routing)
+stinstudio export-in-place --clip 5012,5013                 # render them (with mixer effects) to one clip on a new track below
+stinstudio export-in-place --from 8 --to 24                 # everything playing in beats 8..24 (clips split at the edges)
+stinstudio session bounce --clip 5012                       # a Session slot as audio in the first empty slot below it
+stinstudio consolidate --track 3 [--from-song-start]         # freeze track 3: one audio clip below, clips muted, instruments off
+stinstudio unfreeze --track 3                                # undo a consolidate (by either track): clips back, channels unfrozen
+stinstudio stems --clip 5012 [--only vocals,drums]           # extract stems: one track per stem below the clip, clip muted
+stinstudio stems [--install]                                 # stem model state; --install downloads it (90 MB, MIT, SHA-256 checked)
+stinstudio apply --file edit.json --label "Busier hats"
+stinstudio undo
 ```
 
-`edit.json` is an array of ops (see `synkopa schema`), applied atomically:
+`edit.json` is an array of ops (see `stinstudio schema`), applied atomically:
 
 ```json
 [
@@ -247,7 +247,7 @@ synkopa undo
 ]
 ```
 
-Every note names its channel with `ch` (see `synkopa channels`).
+Every note names its channel with `ch` (see `stinstudio channels`).
 
 Units: playlist time in **beats**; pattern `step`/`len` in **sixteenths**;
 fades in seconds; track/insert `vol` is a fader position, gain = 2·vol³
@@ -266,51 +266,51 @@ purpose (a crash every second bar). Swing 0–100 % (delays every odd 16th by up
 step). Each edit is one undo step.
 
 ```sh
-synkopa channels                                     # ids, kinds, routing
-synkopa channels --add snare-studio                  # a sampler of a standard-library sample (file or display name, or the start of one: "kick")
-synkopa channels --ch "Studio Snare" --param cut --value 1   # one sampler setting: start, end, reverse, norm, semi, fine, env, delay, attack, hold, decay, sustain, release, attackTension, decayTension, releaseTension, fadeInMs, fadeOutMs, cut
-synkopa channels --ch "Studio Snare" --param fadeOutMs --value 80   # fadeInMs and fadeOutMs in source milliseconds
-synkopa channels --sample 1001                       # a sampler channel playing source 1001
-synkopa channels --synth "808 Deep"                # a synth channel with a factory preset ("" = blank patch)
-synkopa channels --ch 1005 --preset "Pad Warm"     # load a synth preset (ids/names in `synkopa catalog` → effects.synth)
-synkopa channels --ch 1005 --param flt_cutoff --value 900   # one synth knob
-synkopa channels --keys                              # Synkopa Instruments: the sampled grand piano (see docs/keys.md)
-synkopa channels --keys --instrument strings         # another Keys instrument (ids: `synkopa catalog`, "keys")
-synkopa channels --ch "String Section" --articulation pizzicato   # a Keys channel's instrument / articulation
-synkopa channels --ch "Grand Piano" --param release --value 600    # its knobs: release, attack (ms), dynamics, width, noise (%), tone (−100..100), tune (cents)
-synkopa channels --musicbox                          # the Music Box: the modeled tine instrument (see docs/musicbox.md)
-synkopa channels --ch "Music Box" --param ring --value 140     # its knobs: ring, brightness, body, mechanical, spread (%); release (ms)
-synkopa channels --resonator                         # Resonator: the physical-modeling instrument (see docs/resonator.md)
-synkopa channels --ch "Resonator" --preset "Midnight Kalimba"  # load one of the 22 starter presets
-synkopa channels --ch "Resonator" --param material --value 50  # its knobs: exciter 0..3; hardness, grit, sustain, material, structure, position, brightness, dynamics, motion, life, ensemble, space (%); decay (0.08..10 s); motionTarget 0..2
-synkopa channels --hybrid "Glass Bell"               # a Hybrid: an instrument's recordings layered with the synth (see docs/hybrid.md; "" = the grand piano alone)
-synkopa channels --ch "Glass Bell" --instrument vibraphone    # other recordings under the same patch; --preset and --param work as on a synth (plus smp_level, smp_coarse, smp_fine, smp_start, smp_oscfade)
-synkopa channels --plugin serum                      # a scanned VST3 instrument (name, start of one, or class id; `synkopa plugins --rescan` first)
-synkopa plugin-params --fx 1007                      # its parameters: a plugin channel's id works wherever an effect id does
-synkopa channels --ch Kick --group Drums             # the Channel Rack filter group ("" = none, unsorted)
-synkopa channels --remove 1004                       # (or a name) — also removes its notes
-synkopa pattern --id 2                               # step strings per channel
-synkopa pattern --id 2 --ch hat --steps "x.x. x.x. x.x5 x.x9"     # replace the hat's notes
-synkopa pattern --id 2 --ch kick --steps "x... x... x... x..." --vel 0.9
-synkopa pattern --id 3 --ch bass --notes '[{"step":0,"len":3,"p":33},{"step":4,"len":2,"p":40,"v":0.8}]'
-synkopa pattern --id 2 --ch hat --clear
-synkopa pattern --id 2 --ch shaker --steps "x.x" --loop 3    # the first 3 steps loop to fill the
+stinstudio channels                                     # ids, kinds, routing
+stinstudio channels --add snare-studio                  # a sampler of a standard-library sample (file or display name, or the start of one: "kick")
+stinstudio channels --ch "Studio Snare" --param cut --value 1   # one sampler setting: start, end, reverse, norm, semi, fine, env, delay, attack, hold, decay, sustain, release, attackTension, decayTension, releaseTension, fadeInMs, fadeOutMs, cut
+stinstudio channels --ch "Studio Snare" --param fadeOutMs --value 80   # fadeInMs and fadeOutMs in source milliseconds
+stinstudio channels --sample 1001                       # a sampler channel playing source 1001
+stinstudio channels --synth "808 Deep"                # a synth channel with a factory preset ("" = blank patch)
+stinstudio channels --ch 1005 --preset "Pad Warm"     # load a synth preset (ids/names in `stinstudio catalog` → effects.synth)
+stinstudio channels --ch 1005 --param flt_cutoff --value 900   # one synth knob
+stinstudio channels --keys                              # StinStudio Instruments: the sampled grand piano (see docs/keys.md)
+stinstudio channels --keys --instrument strings         # another Keys instrument (ids: `stinstudio catalog`, "keys")
+stinstudio channels --ch "String Section" --articulation pizzicato   # a Keys channel's instrument / articulation
+stinstudio channels --ch "Grand Piano" --param release --value 600    # its knobs: release, attack (ms), dynamics, width, noise (%), tone (−100..100), tune (cents)
+stinstudio channels --musicbox                          # the Music Box: the modeled tine instrument (see docs/musicbox.md)
+stinstudio channels --ch "Music Box" --param ring --value 140     # its knobs: ring, brightness, body, mechanical, spread (%); release (ms)
+stinstudio channels --resonator                         # Resonator: the physical-modeling instrument (see docs/resonator.md)
+stinstudio channels --ch "Resonator" --preset "Midnight Kalimba"  # load one of the 22 starter presets
+stinstudio channels --ch "Resonator" --param material --value 50  # its knobs: exciter 0..3; hardness, grit, sustain, material, structure, position, brightness, dynamics, motion, life, ensemble, space (%); decay (0.08..10 s); motionTarget 0..2
+stinstudio channels --hybrid "Glass Bell"               # a Hybrid: an instrument's recordings layered with the synth (see docs/hybrid.md; "" = the grand piano alone)
+stinstudio channels --ch "Glass Bell" --instrument vibraphone    # other recordings under the same patch; --preset and --param work as on a synth (plus smp_level, smp_coarse, smp_fine, smp_start, smp_oscfade)
+stinstudio channels --plugin serum                      # a scanned VST3 instrument (name, start of one, or class id; `stinstudio plugins --rescan` first)
+stinstudio plugin-params --fx 1007                      # its parameters: a plugin channel's id works wherever an effect id does
+stinstudio channels --ch Kick --group Drums             # the Channel Rack filter group ("" = none, unsorted)
+stinstudio channels --remove 1004                       # (or a name) — also removes its notes
+stinstudio pattern --id 2                               # step strings per channel
+stinstudio pattern --id 2 --ch hat --steps "x.x. x.x. x.x5 x.x9"     # replace the hat's notes
+stinstudio pattern --id 2 --ch kick --steps "x... x... x... x..." --vel 0.9
+stinstudio pattern --id 3 --ch bass --notes '[{"step":0,"len":3,"p":33},{"step":4,"len":2,"p":40,"v":0.8}]'
+stinstudio pattern --id 2 --ch hat --clear
+stinstudio pattern --id 2 --ch shaker --steps "x.x" --loop 3    # the first 3 steps loop to fill the
                                              # pattern (FL 20.1's channel looping); the notes
                                              # from step 3 on go; --loop 0 or "off" clears it
-synkopa pattern --id 2 --ch hat --rate 1/16T --steps "x.xx.x x.xx.x"    # the hat's lane in 16th
+stinstudio pattern --id 2 --ch hat --rate 1/16T --steps "x.xx.x x.xx.x"    # the hat's lane in 16th
                                              # triplets (1/8, 1/8T, 1/16, 1/16T, 1/32): its steps
                                              # are sixths of a beat, --steps and --loop count them
-synkopa pattern --id 2 --ch hat --loop bar             # loop at the next bar after its notes
+stinstudio pattern --id 2 --ch hat --loop bar             # loop at the next bar after its notes
                                              # (FL's loop points: bar, beat or step); it
                                              # follows the notes as you write more
-synkopa pattern --id 2 --bars 2 --swing 55 --name "Hats B"
-synkopa pattern --new --name Fill --bars 1           # → its id in the reply
-synkopa pattern --id 2 --play                        # loop it on its own (stops the song); --stop
-synkopa pattern --id 2 --play --from 4 --loop 4:8    # from beat 4, looping beats 4–8 of it
+stinstudio pattern --id 2 --bars 2 --swing 55 --name "Hats B"
+stinstudio pattern --new --name Fill --bars 1           # → its id in the reply
+stinstudio pattern --id 2 --play                        # loop it on its own (stops the song); --stop
+stinstudio pattern --id 2 --play --from 4 --loop 4:8    # from beat 4, looping beats 4–8 of it
 ```
 
 `--ch` takes a channel id or name (`kick`, `Hats 2` …). With `apply`, the ops are
-`putPattern` / `putChannel` / `removeChannel` (see `synkopa schema`). When a pattern's
+`putPattern` / `putChannel` / `removeChannel` (see `stinstudio schema`). When a pattern's
 length changes (notes added past its end or removed, `--bars`), clips that show exactly one
 whole pass of it follow, but a growing clip stops at the next clip on its track (never
 overlapping it); a shrinking pattern cuts back clips that would otherwise loop it. Clips sized
@@ -341,21 +341,21 @@ at a time. Notes themselves stay in 16ths (`--notes` and `apply` use absolute 16
 
 `"slide":true` makes an FL slide note: it starts no sound; the channel's notes sounding when it
 starts glide by the distance from the highest of them to its key `p`, over its `len`, and keep
-that pitch until they end (sampler, Synkopa Instruments and Synth channels; plugin instruments ignore
+that pitch until they end (sampler, StinStudio Instruments and Synth channels; plugin instruments ignore
 it; MIDI export leaves it out). An 808 jumping an octave up for an eighth note:
 
 ```sh
-synkopa pattern --id 3 --ch 808 --notes '[{"step":0,"len":8,"p":36},{"step":4,"len":2,"p":48,"slide":true}]'
+stinstudio pattern --id 3 --ch 808 --notes '[{"step":0,"len":8,"p":36},{"step":4,"len":2,"p":48,"slide":true}]'
 ```
 
 `"fine":N` is a note's fine pitch in cents (FL's per-note fine pitch), -1200..1200: the note
 sounds that far off its key `p` for its whole length, on top of slides and pitch bend (sampler,
-Synkopa Instruments and Synth channels; a plugin instrument gets it as the note-on's tuning,
+StinStudio Instruments and Synth channels; a plugin instrument gets it as the note-on's tuning,
 which most plugins ignore; MIDI export leaves it out). A slide note's own `fine` is ignored.
 The reply's `notes` carry `fine` when it is not 0. A quarter tone flat:
 
 ```sh
-synkopa pattern --id 3 --ch lead --notes '[{"step":0,"len":4,"p":64,"fine":-50}]'
+stinstudio pattern --id 3 --ch lead --notes '[{"step":0,"len":4,"p":64,"fine":-50}]'
 ```
 
 `"muted":true` makes a muted note (FL's Mute tool): it stays in the pattern and keeps counting
@@ -369,27 +369,27 @@ an existing clip, has a comp clip. Times here are **timeline beats**,
 crossfades **milliseconds**; add `--clip ID` when a track has several comps.
 
 ```sh
-synkopa takes --track 5                       # takes, comp regions, crossfades
-synkopa comp --track 5 --set '[{"take":2001,"from":32,"to":36},{"take":2002,"from":36,"to":40,"xfadeMs":20}]'
-synkopa comp --track 5 --take 2003            # one whole take
-synkopa comp --track 5 --xfade 10             # default crossfade at region boundaries
-synkopa comp --track 5 --remove-unused        # drop takes the comp does not play
-synkopa comp --track 5 --audition 2002        # hear one take instead of the comp (`off` to stop; not an edit)
-synkopa comp --track 5 --flatten              # render to one audio clip, takes removed (undo brings them back)
+stinstudio takes --track 5                       # takes, comp regions, crossfades
+stinstudio comp --track 5 --set '[{"take":2001,"from":32,"to":36},{"take":2002,"from":36,"to":40,"xfadeMs":20}]'
+stinstudio comp --track 5 --take 2003            # one whole take
+stinstudio comp --track 5 --xfade 10             # default crossfade at region boundaries
+stinstudio comp --track 5 --remove-unused        # drop takes the comp does not play
+stinstudio comp --track 5 --audition 2002        # hear one take instead of the comp (`off` to stop; not an edit)
+stinstudio comp --track 5 --flatten              # render to one audio clip, takes removed (undo brings them back)
 ```
 
 Each edit is one undo step. Through `apply`, the ops are `putComp` /
-`removeComp` with comp-beat times and crossfades in seconds (see `synkopa schema`).
+`removeComp` with comp-beat times and crossfades in seconds (see `stinstudio schema`).
 
 ## Lyrics (the notebook)
 
-`synkopa context` lists the notebook pages (`id`, `name`, `startBar`, `lines`);
-`synkopa context --full` includes their text. Each line of a page is one bar from
+`stinstudio context` lists the notebook pages (`id`, `name`, `startBar`, `lines`);
+`stinstudio context --full` includes their text. Each line of a page is one bar from
 `startBar`, `[…]` lines are headers. Write them with one op that replaces every
 page (one undo step):
 
 ```sh
-synkopa apply --json '[{"op":"putNotebook","notebook":{"pages":[{"id":3000,"name":"Refren","startBar":17,"text":"[Refren]\nto jest nasz czas\nnasza noc"}]}}]'
+stinstudio apply --json '[{"op":"putNotebook","notebook":{"pages":[{"id":3000,"name":"Refren","startBar":17,"text":"[Refren]\nto jest nasz czas\nnasza noc"}]}}]'
 ```
 
 ## Grooves
@@ -398,14 +398,14 @@ A groove is the timing and accents a pattern plays with. The project keeps a poo
 stay as written, and a groove replaces the pattern's and the channels' swing.
 
 ```bash
-synkopa grooves                                                  # the pool, who uses what, the factory list
-synkopa grooves --factory mpc58 --pattern 2                      # copy a factory groove in and use it
-synkopa grooves --extract-clip 412 --base sixteenth --name Break  # from an audio clip's hits
-synkopa grooves --extract-pattern 3 --ch 30                       # from a pattern's notes
-synkopa grooves --pattern 2 --timing 80 --velocity 50 --random 10 # how much of it the pattern takes
-synkopa grooves --pattern 2 --groove none                         # back to swing
-synkopa grooves --amount 120                                      # every groove in the song, 0..130 %
-synkopa grooves --remove Break
+stinstudio grooves                                                  # the pool, who uses what, the factory list
+stinstudio grooves --factory mpc58 --pattern 2                      # copy a factory groove in and use it
+stinstudio grooves --extract-clip 412 --base sixteenth --name Break  # from an audio clip's hits
+stinstudio grooves --extract-pattern 3 --ch 30                       # from a pattern's notes
+stinstudio grooves --pattern 2 --timing 80 --velocity 50 --random 10 # how much of it the pattern takes
+stinstudio grooves --pattern 2 --groove none                         # back to swing
+stinstudio grooves --amount 120                                      # every groove in the song, 0..130 %
+stinstudio grooves --remove Break
 ```
 
 `notes quantize` works the same way: it sets the quantize of the channels it selects and leaves the
@@ -418,14 +418,14 @@ what plays. A marker's *section* runs to the next marker (the last one: to the s
 marker by its id or its name (case-insensitive). Each edit is one undo step.
 
 ```sh
-synkopa markers                                   # [{id, name, at, bar}] in song order
-synkopa markers --add Intro --bar 1               # --bar N (1-based) or --at B (beats); default: the start position
-synkopa markers --add Hook --at 32
-synkopa markers --marker Hook --name "Hook 1"     # rename
-synkopa markers --marker "Hook 1" --bar 17        # move (both at once: one step)
-synkopa markers --marker "Hook 1" --color "#4f8ef7"  # its colour on the ruler (none = the default)
-synkopa markers --loop "Hook 1"                   # the loop = the section from the marker to the next one
-synkopa markers --remove Intro
+stinstudio markers                                   # [{id, name, at, bar}] in song order
+stinstudio markers --add Intro --bar 1               # --bar N (1-based) or --at B (beats); default: the start position
+stinstudio markers --add Hook --at 32
+stinstudio markers --marker Hook --name "Hook 1"     # rename
+stinstudio markers --marker "Hook 1" --bar 17        # move (both at once: one step)
+stinstudio markers --marker "Hook 1" --color "#4f8ef7"  # its colour on the ruler (none = the default)
+stinstudio markers --loop "Hook 1"                   # the loop = the section from the marker to the next one
+stinstudio markers --remove Intro
 ```
 
 Through `apply` the ops are `putMarker {marker: {id, at, name, color?}}` (add, move, rename or recolour by id;
@@ -435,7 +435,7 @@ Through `apply` the ops are `putMarker {marker: {id, at, name, color?}}` (add, m
 ## Listening without speakers
 
 ```sh
-synkopa render --out bounce.wav --from 0 --to 32
+stinstudio render --out bounce.wav --from 0 --to 32
 ```
 
 renders offline (independent of the audio device, so it works while the
@@ -459,11 +459,11 @@ what distributors and streaming platforms want. Wrap tail is WAV-only.
 ### Stems
 
 ```sh
-synkopa render --stems --out stems/ --from 0 --to 32     # a folder, created if needed
-synkopa render --stems --out stems/ --no-master          # without Master.wav
-synkopa render --stems --out stems/ --wav-bits 24 --dither
-synkopa render --out cd.wav --wav-bits 16 --dither --rate 44100
-synkopa render --stems --out stems/ --format mp3 --kbps 192
+stinstudio render --stems --out stems/ --from 0 --to 32     # a folder, created if needed
+stinstudio render --stems --out stems/ --no-master          # without Master.wav
+stinstudio render --stems --out stems/ --wav-bits 24 --dither
+stinstudio render --out cd.wav --wav-bits 16 --dither --rate 44100
+stinstudio render --stems --out stems/ --format mp3 --kbps 192
 ```
 
 writes one stereo file per mixer insert that has sound, named after the insert
@@ -482,7 +482,7 @@ writes one stereo file per mixer insert that has sound, named after the insert
   turns out silent in the range (the reply lists those under `skipped`). Solo is ignored, so a
   soloed insert does not silence the other stems; a muted track or channel stays silent.
 - WAV is the default. MP3 supports 128, 192, 256 and 320 kbps (default 320).
-- `synkopa render --out song.mp3 --cover art.jpg` embeds a JPEG or PNG as the MP3's front cover
+- `stinstudio render --out song.mp3 --cover art.jpg` embeds a JPEG or PNG as the MP3's front cover
   (ID3 `APIC`). An image within 1400 px and 2 MB rides byte for byte; a larger one is scaled to
   1400 px and stored as JPEG. WAV, FLAC and stems take no cover.
   Files are staged during export and moved into place after all stems are encoded.
@@ -500,13 +500,13 @@ Where the alignment is not trusted (another song, a different part) the take
 is left as sung.
 
 ```sh
-synkopa tune-ref --clip 412 --reference 7                       # source 7 = the guide vocal
-synkopa tune-ref --clip 412 --reference 7 --correction 80 --vibrato 100 --influence 100 --octave auto
-synkopa pitch-target --clip 412            # score, octave, the reference's notes, low-confidence stretches
-synkopa pitch-target --clip 412 --full     # plus every curve (source, reference, target, confidence)
-synkopa tune-ref --clip 412 --off          # back to manual pitch edits
-synkopa f0-model                           # which pitch detector runs (RMVPE or YIN) and its install state
-synkopa note-model                         # what finds the notes (GAME or the note tracker) and its install state
+stinstudio tune-ref --clip 412 --reference 7                       # source 7 = the guide vocal
+stinstudio tune-ref --clip 412 --reference 7 --correction 80 --vibrato 100 --influence 100 --octave auto
+stinstudio pitch-target --clip 412            # score, octave, the reference's notes, low-confidence stretches
+stinstudio pitch-target --clip 412 --full     # plus every curve (source, reference, target, confidence)
+stinstudio tune-ref --clip 412 --off          # back to manual pitch edits
+stinstudio f0-model                           # which pitch detector runs (RMVPE or YIN) and its install state
+stinstudio note-model                         # what finds the notes (GAME or the note tracker) and its install state
 ```
 
 A melody you played in the piano roll can be the reference instead: the notes a
@@ -516,8 +516,8 @@ keeps its own timing; the octave nearest the voice is used unless `--octave`
 says otherwise; stretches nothing is played under stay as sung.
 
 ```sh
-synkopa melody-channels --clip 412         # [{channel, name, notes, fit}] — fit = share of the singing it matches
-synkopa tune-ref --clip 412 --melody 1003 --speed 40      # follow the Piano channel, 40 ms to reach each note
+stinstudio melody-channels --clip 412         # [{channel, name, notes, fit}] — fit = share of the singing it matches
+stinstudio tune-ref --clip 412 --melody 1003 --speed 40      # follow the Piano channel, 40 ms to reach each note
 ```
 
 `--speed` is the retune speed in ms: how long the voice takes to reach each
@@ -531,23 +531,23 @@ edits on the clip still apply on top.
 Without a running app, a whole file:
 
 ```sh
-synkopa tune-file --take take.wav --reference guide.wav --out tuned.wav --json target.json
+stinstudio tune-file --take take.wav --reference guide.wav --out tuned.wav --json target.json
 ```
 
 uses the installed RMVPE model, or `--model rmvpe.onnx`, or `--yin`.
 
-**Pitch detector.** Synkopa detects pitch with YIN out of the box. The RMVPE
+**Pitch detector.** StinStudio detects pitch with YIN out of the box. The RMVPE
 model (362 MB, from the RVC project; read its licence first) is better on
 real voices: Pitch Editor → *Pobierz RMVPE* downloads it after showing the
 licence, checks its SHA-256 and switches to it — or from the command line:
 
 ```sh
-synkopa f0-model --install
+stinstudio f0-model --install
 ```
 
 prints the licence note, downloads the model (a few minutes, no live progress),
 checks its SHA-256 and switches the detector to it; works without the app too
-(`synkopa -p song.synkopa f0-model --install`). `WAVE_RMVPE_MODEL=path` points at a
+(`stinstudio -p song.stinstudio f0-model --install`). `WAVE_RMVPE_MODEL=path` points at a
 copy you already have.
 
 **Note model.** The notes of a vocal (the pitch editor's note blobs, what *Copy notes*
@@ -557,7 +557,7 @@ sung again on the same pitch and ends notes where the singing does. Pitch Editor
 notes* downloads it after showing the licence, or:
 
 ```sh
-synkopa note-model --install
+stinstudio note-model --install
 ```
 
 `WAVE_GAME_MODEL=dir` points at an unpacked copy. `tune-bench … --game [DIR]` scores any suite
@@ -568,20 +568,20 @@ does: a new pattern under the clip, on a new piano channel or `--channel ID`, in
 the pitch editor's (GAME's when installed), with the clip's pitch edits.
 
 ```sh
-synkopa audio-to-midi --clip 412 --preview                 # the notes it would write; nothing changes
-synkopa audio-to-midi --clip 412 --quantize 1 --low 48 --high 84   # snapped to 1/16, keys C3–C6 only
-synkopa audio-to-midi --clip 412 --channel 1003 --velocity 0.8     # onto an existing channel, flat velocity
+stinstudio audio-to-midi --clip 412 --preview                 # the notes it would write; nothing changes
+stinstudio audio-to-midi --clip 412 --quantize 1 --low 48 --high 84   # snapped to 1/16, keys C3–C6 only
+stinstudio audio-to-midi --clip 412 --channel 1003 --velocity 0.8     # onto an existing channel, flat velocity
 ```
 
 `--shortest` (seconds, default 0.06) leaves out shorter notes; `--quantize` is in steps (0 = as sung).
 
-**Stems.** `synkopa stems --clip ID` splits an audio clip with HTDemucs into drums, bass, other and vocals
+**Stems.** `stinstudio stems --clip ID` splits an audio clip with HTDemucs into drums, bass, other and vocals
 (`--only` picks some) exactly as the Playlist's *Extract stems…* does: the region the clip plays plus 3 s either
 side is separated, each stem is written next to the project's audio as a WAV (44.1 kHz, 32-bit float), goes on
 a new track right below the clip and gets a clip at the same place playing the same part with the same
 stretch, pitch, gain, fades and pan; the clip is muted; one undo step. It takes about 25 s per minute of
 audio on a 6-core CPU and up to ~2.7 GB of memory while it runs. The model is downloaded once
-(`synkopa stems --install`); `WAVE_STEMS_MODEL=path` points at a copy you already have.
+(`stinstudio stems --install`); `WAVE_STEMS_MODEL=path` points at a copy you already have.
 
 **Benchmark.** `cargo run --release -p wave-tune-bench -- synth` (synthetic
 takes with ±25…400 ct errors and drift against references in other voices,
@@ -652,13 +652,13 @@ project like any manual edit. Tune to Reference (`tune-ref`) is unchanged and in
 both can be used on one clip (note edits apply on top of a reference).
 
 ```sh
-synkopa pitch inspect --clip 412                     # notes, tuning, range; `base` fingerprint
-synkopa pitch inspect --clip 412 --full --from 10 --to 14   # plus 5 ms frame curves for 4 s
-synkopa pitch compare --clip 412 --source 7          # read-only: against another singer's take
-synkopa pitch suggest --clip 412 --source 7          # a proposal with a reason per note; changes nothing
-synkopa pitch edit --clip 412 --base 9d0cbbba3b9fc299 --note 3 --cents -25
-synkopa pitch edit --clip 412 --file edit.json       # several notes at once; also a `pitch suggest` result or its `op`
-synkopa pitch render --clip 412 --out take.wav       # the clip alone with its edits (--original: without)
+stinstudio pitch inspect --clip 412                     # notes, tuning, range; `base` fingerprint
+stinstudio pitch inspect --clip 412 --full --from 10 --to 14   # plus 5 ms frame curves for 4 s
+stinstudio pitch compare --clip 412 --source 7          # read-only: against another singer's take
+stinstudio pitch suggest --clip 412 --source 7          # a proposal with a reason per note; changes nothing
+stinstudio pitch edit --clip 412 --base 9d0cbbba3b9fc299 --note 3 --cents -25
+stinstudio pitch edit --clip 412 --file edit.json       # several notes at once; also a `pitch suggest` result or its `op`
+stinstudio pitch render --clip 412 --out take.wav       # the clip alone with its edits (--original: without)
 ```
 
 Times are **seconds of the clip's source**; pitch is **MIDI** (60 = C4, fractional), changes in
@@ -722,7 +722,7 @@ itself in tune is what a deliberate variation looks like, so it is kept; without
 the nearest note of the key (`--key C --scale minor`, or the project's key) or the nearest
 semitone, unless the take is near the middle between two notes. Within `--min-cents` (15) a note
 is left alone. `--strength 50` goes half the way; `--tuning 8` puts the grid at A = 442 Hz (use the
-backing track's `synkopa analyze` tuning offset). The result's `op` is a ready `editTune` op.
+backing track's `stinstudio analyze` tuning offset). The result's `op` is a ready `editTune` op.
 
 ### `pitch edit`
 
@@ -752,10 +752,10 @@ Your recording is clip 412; the original singer (another key, range and phrasing
 the instrumental is clip 300.
 
 ```sh
-synkopa analyze --clip 300                                # key and tuning offset of the backing
-synkopa pitch inspect --clip 412 > take.json              # what you sang: kinds, cents, tuning, range
-synkopa pitch compare --clip 412 --source 7 > cmp.json    # related? interval? which notes match?
-synkopa pitch suggest --clip 412 --source 7 --key A --scale minor --max-cents 60 > plan.json
+stinstudio analyze --clip 300                                # key and tuning offset of the backing
+stinstudio pitch inspect --clip 412 > take.json              # what you sang: kinds, cents, tuning, range
+stinstudio pitch compare --clip 412 --source 7 > cmp.json    # related? interval? which notes match?
+stinstudio pitch suggest --clip 412 --source 7 --key A --scale minor --max-cents 60 > plan.json
 ```
 
 Then decide, note by note: accept the plan's edits that make sense, drop the ones that touch a
@@ -764,10 +764,10 @@ apply them as one edit:
 
 ```sh
 jq 'del(.op.edit.notes[] | select(.i == 21))' plan.json > edit.json   # e.g. drop note 21's change
-synkopa pitch edit --clip 412 --file edit.json --if-revision "$(jq .revision plan.json)" --max-cents 80
-synkopa pitch render --clip 412 --out after.wav && synkopa pitch render --clip 412 --out before.wav --original
-synkopa pitch inspect --clip 412                          # `out` per note: did it land?
-synkopa pitch edit --clip 412 --reset 7                   # put back a note that sounds worse; or `synkopa undo`
+stinstudio pitch edit --clip 412 --file edit.json --if-revision "$(jq .revision plan.json)" --max-cents 80
+stinstudio pitch render --clip 412 --out after.wav && stinstudio pitch render --clip 412 --out before.wav --original
+stinstudio pitch inspect --clip 412                          # `out` per note: did it land?
+stinstudio pitch edit --clip 412 --reset 7                   # put back a note that sounds worse; or `stinstudio undo`
 ```
 
 What the defaults protect: a different note, an ornament the reference has and you do not (or
@@ -786,22 +786,22 @@ notes render a fresh take. Banks live in
 `<data>/WAVE/Voicebanks/<Name>` (a folder with its `dsconfig.yaml`), the English g2p pack in
 `<data>/WAVE/G2P/g2p-arpabet-plus`; a missing g2p file is reported with its exact path — an
 absent bank names the installed ones instead. Banks
-carry their own licences — read them before installing (`synkopa voice-bank` lists the
-curated downloads with their licence notes; `synkopa voice-bank --install Chiaki` downloads
-and unpacks one, the g2p pack comes along when missing, `synkopa voice-bank --g2p` fetches
+carry their own licences — read them before installing (`stinstudio voice-bank` lists the
+curated downloads with their licence notes; `stinstudio voice-bank --install Chiaki` downloads
+and unpacks one, the g2p pack comes along when missing, `stinstudio voice-bank --g2p` fetches
 the pack alone). In the app this is the Library's Voicebanks section and the Playlist clip
 menu's **Bake voice**.
 
 ```sh
-synkopa bake-voice --clip 901                              # sing with the only installed bank
-synkopa bake-voice --clip 901 --bank Chiaki --language en  # name the bank and the dictionary
+stinstudio bake-voice --clip 901                              # sing with the only installed bank
+stinstudio bake-voice --clip 901 --bank Chiaki --language en  # name the bank and the dictionary
 ```
 
 Muted notes sing as rests, a chord sings its top note (the reply's `warnings` says so),
 slide notes are skipped, a note without a lyric carries the previous vowel, and a note
 starting in the clip sings to its full length. Rendering uses English g2p only —
 `--language` is accepted today but only `en` works. After a bake the clip is audio; run
-`synkopa undo` (or bake another instance of the pattern) to sing it again. The reply:
+`stinstudio undo` (or bake another instance of the pattern) to sing it again. The reply:
 
 ```jsonc
 {
@@ -821,11 +821,11 @@ limiter — tuned to that measurement. On the Playlist the clip must sit on a la
 own insert (a lane that plays into the master is refused; route it in the mixer first).
 
 ```sh
-synkopa auto-vocal --clip 412                              # measure, and put the chain on the insert
-synkopa auto-vocal --clip 412 --style hard                 # rap / hard-tune windows
-synkopa auto-vocal --clip 412 --beat-clip 300              # take the key and level from the beat
-synkopa auto-vocal --clip 412 --plan > plan.json           # read-only: the plan, nothing changes
-synkopa auto-vocal --clip 412 --label "Tune verse"         # names the undo steps (defaults to "Auto Vocal")
+stinstudio auto-vocal --clip 412                              # measure, and put the chain on the insert
+stinstudio auto-vocal --clip 412 --style hard                 # rap / hard-tune windows
+stinstudio auto-vocal --clip 412 --beat-clip 300              # take the key and level from the beat
+stinstudio auto-vocal --clip 412 --plan > plan.json           # read-only: the plan, nothing changes
+stinstudio auto-vocal --clip 412 --label "Tune verse"         # names the undo steps (defaults to "Auto Vocal")
 ```
 
 The rider (a long look-ahead, so seconds of delay if it ran live) is rendered into the clip's
@@ -848,16 +848,16 @@ The bake and the chain are two undo steps. `--plan` prints the plan itself: the 
 every stage's parameters and a one-line reason (`note`), `riderBake` when the rider would be
 baked, the measured `analysis`, the `trackGainDb` level suggestion and `stages` (what each
 stage achieved). Slow: a few seconds per minute of audio. Works without the app
-(`synkopa -p song.synkopa auto-vocal --clip 412`), like every offline command.
+(`stinstudio -p song.stinstudio auto-vocal --clip 412`), like every offline command.
 
 ## Mix assistant
 
 ```sh
-synkopa mix                           # collisions, worst first (0, 1, …)
-synkopa mix --from 64 --to 128        # only those 16 bars (offline pass)
-synkopa mix fix 0                     # fix collision 0
-synkopa mix ignore 1                  # stop reporting pair 1
-synkopa mix off                       # the app's live detector (on by default)
+stinstudio mix                           # collisions, worst first (0, 1, …)
+stinstudio mix --from 64 --to 128        # only those 16 bars (offline pass)
+stinstudio mix fix 0                     # fix collision 0
+stinstudio mix ignore 1                  # stop reporting pair 1
+stinstudio mix off                       # the app's live detector (on by default)
 ```
 
 finds pairs of mixer inserts that cover each other: both loud in the same third-octave bands at
@@ -869,7 +869,7 @@ detector listens while you play; on a project file, or with `--scan`, it renders
 
 `fix` adds an ordinary EQ to the end of the masker's chain: one bell over the range, flat until
 the protected insert gets loud there, then down by up to 6 dB. It is keyed through the standard
-sidechain (`fx.key` = the protected insert, as `synkopa sidechain --fx ID --from ID` sets it), so it
+sidechain (`fx.key` = the protected insert, as `stinstudio sidechain --fx ID --from ID` sets it), so it
 shows in the chain and the mixer's SC cables and is edited, bypassed or removed like any EQ; a
 pair handled this way (or by a Compressor keyed from the other insert) is not reported again.
 `ignore` keeps the pair out of the report (`project.maskIgnore`, undoable).
@@ -877,11 +877,11 @@ pair handled this way (or by a Compressor keyed from the other insert) is not re
 ## FX chain presets
 
 ```sh
-synkopa fxchain list
-synkopa fxchain save "Vocal chain" --insert 3            # --force replaces a preset of that name
-synkopa fxchain load "Vocal chain" --insert 5 --mode replace
-synkopa fxchain rename "Vocal chain" --to "Lead vocal"
-synkopa fxchain delete "Lead vocal"
+stinstudio fxchain list
+stinstudio fxchain save "Vocal chain" --insert 3            # --force replaces a preset of that name
+stinstudio fxchain load "Vocal chain" --insert 5 --mode replace
+stinstudio fxchain rename "Vocal chain" --to "Lead vocal"
+stinstudio fxchain delete "Lead vocal"
 ```
 
 saves a mixer insert's effects, in order and with their settings and VST3 state, to your
@@ -894,26 +894,26 @@ right-click menu.
 ## Plugins
 
 ```sh
-synkopa plugins                    # installed effects: VST3 (cached scan), LV2 on Linux; VST3 instruments under `instruments`; --rescan
+stinstudio plugins                    # installed effects: VST3 (cached scan), LV2 on Linux; VST3 instruments under `instruments`; --rescan
                                 # {plugins:[{format,path,cid,name,vendor,category,unsupported?}],
                                 #  unavailable:{lv2:"why"}}
-synkopa plugin-add --insert 2 --path "C:\…\Pro-Q 3.vst3" --cid 72C4DB…            # VST3
-synkopa plugin-add --insert 2 --format lv2 --cid http://gareus.org/oss/lv2/dpl#stereo   # LV2: the URI
-synkopa plugin-params --fx 1210 --query freq
+stinstudio plugin-add --insert 2 --path "C:\…\Pro-Q 3.vst3" --cid 72C4DB…            # VST3
+stinstudio plugin-add --insert 2 --format lv2 --cid http://gareus.org/oss/lv2/dpl#stereo   # LV2: the URI
+stinstudio plugin-params --fx 1210 --query freq
                 # VST3: {id,name,value,display,def}; LV2 also {symbol,real,min,max,unit,
                 # steps,toggle,integer,log,options}: id is the control port index
-synkopa plugin-set --fx 1210 --id 42 --value 0.3   # normalised 0..1 (LV2: over the port's range)
-synkopa plugin-load-anyway --fx 1210               # load a plugin Synkopa's safety check refused (it crashed or hung in a test process)
-synkopa plugin-isolate --fx 1210                   # run it in a separate process from now on: a crash or hang stops only the plugin
-synkopa plugin-in-process --fx 1210                # back inside Synkopa; --status with either only reports {isolated}
-synkopa plugin-isolate --format vst3 --cid 72C4DB… --path "C:\…\Pro-Q 3.vst3"   # a plugin in no slot
-synkopa plugin-reload --fx 1210                    # a new instance from its latest state, after its process stopped
+stinstudio plugin-set --fx 1210 --id 42 --value 0.3   # normalised 0..1 (LV2: over the port's range)
+stinstudio plugin-load-anyway --fx 1210               # load a plugin StinStudio's safety check refused (it crashed or hung in a test process)
+stinstudio plugin-isolate --fx 1210                   # run it in a separate process from now on: a crash or hang stops only the plugin
+stinstudio plugin-in-process --fx 1210                # back inside StinStudio; --status with either only reports {isolated}
+stinstudio plugin-isolate --format vst3 --cid 72C4DB… --path "C:\…\Pro-Q 3.vst3"   # a plugin in no slot
+stinstudio plugin-reload --fx 1210                    # a new instance from its latest state, after its process stopped
                 # vst3, vst3-add, vst3-params, vst3-set: the older names, VST3 only
-synkopa auto-add --fx 1210 --param 42 --points "0:0.2,8:0.8" --name "Reverb decay"
+stinstudio auto-add --fx 1210 --param 42 --points "0:0.2,8:0.8" --name "Reverb decay"
                 # automate a hosted plugin parameter: an envelope plus the
                 # playlist clip that plays it; ids come from context.nextId
-synkopa auto-add --target insertVol --id 3 --points "0:0.2,8:0.8"
-synkopa auto-add --target mix --fx 1210 --value 0.4
+stinstudio auto-add --target insertVol --id 3 --points "0:0.2,8:0.8"
+stinstudio auto-add --target mix --fx 1210 --value 0.4
                 # the same for an insert/track/channel fader, pan or insert width (--target
                 # insertVol|insertPan|insertWidth|trackVol|chanVol|chanPan --id, or mix --fx)
 ```
@@ -925,23 +925,23 @@ pattern produces identical notes, so agents can generate variants, render each a
 a favourite.
 
 ```sh
-synkopa notes humanize --pattern 1 --timing 0.3 --velocity 0.2
-synkopa notes quantize --pattern 1 --grid 1 --amount 1 --scale      # --scale: into the project key
-synkopa notes euclid --pattern 1 --ch 1001 --k 5 --n 16 --rotate 2  # E(k,n) fill for one channel
-synkopa notes strum --pattern 1 --width 0.5 --ramp 0.05   # the chord still ends together (delayed notes get shorter); --move-ends keeps the lengths
-synkopa notes chop --pattern 1 --len 1 --select "0:64@1001"         # FL's chop: pieces a 16th long
-synkopa notes glue --pattern 1                                       # FL's glue: touching notes of one key join
-synkopa notes arp --pattern 3 --mode upDown --rate 1 --gate 0.9 --octaves 2   # chords become arpeggios
-synkopa notes drums --pattern 2 --bars 2 --seed 42 --voice "1001:4:16:0" --voice "1002:2:16:8"
-synkopa notes melody --pattern 3 --ch 1003 --bars 2 --seed 7 --density 0.5
-synkopa notes chord --pattern 3 --type diatonic                      # harmonize single notes (A3 → Am)
-synkopa notes chord --pattern 3 --select "0:16" --type min7          # spelled by interval, any key
-synkopa notes progression --pattern 4 --ch 1003 --bars 4 --template minloop --seed 7
-synkopa notes progression --pattern 4 --ch 1003 --degrees "0:5:2:6" --no-voice-lead
-synkopa notes stamp --pattern 3 --ch 1003 --step 0 --root A3 --type min7 --inv 1
-synkopa notes humanize --pattern 1 --select "0:16"                  # limit to a step range
-synkopa key A minor                                                  # project key for --scale / diatonic spelling
-synkopa key --off
+stinstudio notes humanize --pattern 1 --timing 0.3 --velocity 0.2
+stinstudio notes quantize --pattern 1 --grid 1 --amount 1 --scale      # --scale: into the project key
+stinstudio notes euclid --pattern 1 --ch 1001 --k 5 --n 16 --rotate 2  # E(k,n) fill for one channel
+stinstudio notes strum --pattern 1 --width 0.5 --ramp 0.05   # the chord still ends together (delayed notes get shorter); --move-ends keeps the lengths
+stinstudio notes chop --pattern 1 --len 1 --select "0:64@1001"         # FL's chop: pieces a 16th long
+stinstudio notes glue --pattern 1                                       # FL's glue: touching notes of one key join
+stinstudio notes arp --pattern 3 --mode upDown --rate 1 --gate 0.9 --octaves 2   # chords become arpeggios
+stinstudio notes drums --pattern 2 --bars 2 --seed 42 --voice "1001:4:16:0" --voice "1002:2:16:8"
+stinstudio notes melody --pattern 3 --ch 1003 --bars 2 --seed 7 --density 0.5
+stinstudio notes chord --pattern 3 --type diatonic                      # harmonize single notes (A3 → Am)
+stinstudio notes chord --pattern 3 --select "0:16" --type min7          # spelled by interval, any key
+stinstudio notes progression --pattern 4 --ch 1003 --bars 4 --template minloop --seed 7
+stinstudio notes progression --pattern 4 --ch 1003 --degrees "0:5:2:6" --no-voice-lead
+stinstudio notes stamp --pattern 3 --ch 1003 --step 0 --root A3 --type min7 --inv 1
+stinstudio notes humanize --pattern 1 --select "0:16"                  # limit to a step range
+stinstudio key A minor                                                  # project key for --scale / diatonic spelling
+stinstudio key --off
 ```
 
 Chord tools: `stamp` writes one chord (18 types, optional inversion; `--root` takes a MIDI
@@ -962,4 +962,4 @@ One run makes at most 20 000 notes.
 
 ## Several apps open
 
-`synkopa sessions` lists them; pass `--session ID` (a prefix is enough).
+`stinstudio sessions` lists them; pass `--session ID` (a prefix is enough).

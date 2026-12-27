@@ -34,7 +34,7 @@ minutes apart. SignPath emails the approvers when a request waits.
 
 ## Setup
 
-SignPath Foundation creates the organization "Synkopa [OSS]" with the project `synkopa`, the
+SignPath Foundation creates the organization "StinStudio [OSS]" with the project `stinstudio`, the
 GitHub.com trusted build system, a CI user ("CI builds") and two signing policies:
 `test-signing` (SignPath's test certificate, usable at once) and `release-signing` (the
 Foundation's certificate, ordered only after a test signing has worked). Then:
@@ -43,7 +43,7 @@ Foundation's certificate, ordered only after a test signing has worked). Then:
 2. In the project, add two artifact configurations, pasting the files from
    `.signpath/artifact-configurations/`: slug `app` (`app.xml`) and slug `installer`
    (`installer.xml`). Both require the release's version, which the workflow passes, and check
-   that the file says "Synkopa" and that version.
+   that the file says "StinStudio" and that version.
 3. Install the SignPath GitHub App on the repository, if SignPath asks for it.
 4. Create an API token for the CI user (Users → CI builds → API token) and save it as the
    repository secret `SIGNPATH_API_TOKEN` (GitHub: Settings → Secrets and variables → Actions).

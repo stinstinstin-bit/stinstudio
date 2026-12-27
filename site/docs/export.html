@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Export a song as WAV, FLAC or MP3, a seamless loop, or stems, a visualizer video for YouTube and Shorts, and share the editable project as a ZIP.">
-  <title>Export &amp; share · Synkopa Docs</title>
+  <title>Export &amp; share · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -113,7 +112,7 @@
           </dl>
           <figure class="annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/export.webp"><img src="images/export.webp" width="500" height="401" alt="Synkopa Export dialog set to a WAV 24-bit mix of the whole song with an Auto tail." loading="lazy"></a>
+              <a class="shot" href="images/export.webp"><img src="images/export.webp" width="500" height="401" alt="StinStudio Export dialog set to a WAV 24-bit mix of the whole song with an Auto tail." loading="lazy"></a>
               <span class="shot-pin" style="--x: 50%; --y: 17%" aria-hidden="true">1</span>
               <span class="shot-pin" style="--x: 13.7%; --y: 42.6%" aria-hidden="true">2</span>
               <span class="shot-pin" style="--x: 79%; --y: 63%" aria-hidden="true">3</span>
@@ -199,25 +198,25 @@
             <li>Optionally pick <strong>Cover art…</strong> — an image drawn dimmed behind the visuals.</li>
             <li>Click <strong>Export…</strong> and save the <code>.webm</code> or <code>.mp4</code> file.<span class="result">A three-minute song renders in about two minutes at 1080p; the dialog shows the progress and the peak level while it works.</span></li>
           </ol>
-          <div class="note"><p>Encoding a video needs <strong>ffmpeg</strong>. Synkopa uses the one already installed on your computer; when there is none, the first video export downloads a copy once into Synkopa's application-data folder (under <code>Tools/ffmpeg</code>) and reuses it from then on. On an offline machine, install ffmpeg with your system's package manager and the download is skipped. The download stage is shown in the dialog, and a failed download is reported with how to install ffmpeg yourself.</p></div>
-          <video controls preload="none" playsinline width="1920" height="1080" poster="images/export-video-demo-poster.webp" aria-label="A visualizer video of the demo song, exported from Synkopa" style="display: block; max-width: 100%; height: auto">
+          <div class="note"><p>Encoding a video needs <strong>ffmpeg</strong>. StinStudio uses the one already installed on your computer; when there is none, the first video export downloads a copy once into StinStudio's application-data folder (under <code>Tools/ffmpeg</code>) and reuses it from then on. On an offline machine, install ffmpeg with your system's package manager and the download is skipped. The download stage is shown in the dialog, and a failed download is reported with how to install ffmpeg yourself.</p></div>
+          <video controls preload="none" playsinline width="1920" height="1080" poster="images/export-video-demo-poster.webp" aria-label="A visualizer video of the demo song, exported from StinStudio" style="display: block; max-width: 100%; height: auto">
             <source src="videos/export-video-demo.mp4" type="video/mp4">
           </video>
           <p>The demo song's middle section, exported as MP4 exactly as the dialog writes it — the bars follow the spectrum, the ribbon is the waveform, and the line at the bottom is the progress.</p>
           <p>The finished file carries the song's <strong>title, creator and license</strong> as its tags — YouTube and media players read them, so the upload shows the song's name. Set them under <strong>File → Project info…</strong>; the same tags ride on an MP3 mix (see <a href="projects.html#info">Projects</a>).</p>
-          <p>The same render works from the terminal: <code>synkopa --cli -p Song.synkopa render --video --out Song.webm</code>. Write an <code>.mp4</code> name (or pass <code>--container mp4</code>) for MP4, add <code>--portrait</code> for 9:16, and <code>--cover art.jpg</code> for the background image.</p>
+          <p>The same render works from the terminal: <code>stinstudio --cli -p Song.stinstudio render --video --out Song.webm</code>. Write an <code>.mp4</code> name (or pass <code>--container mp4</code>) for MP4, add <code>--portrait</code> for 9:16, and <code>--cover art.jpg</code> for the background image.</p>
           <div class="note"><p>The visuals follow the app's accent colors; there is no title text on the video yet. Cover art stays as chosen per export and is remembered next time.</p></div>
         </section>
 
         <section>
           <h2 id="project">Share the editable project</h2>
-          <p>A <code>.synkopa</code> file refers to samples and recordings stored elsewhere on your computer. To send the project to another computer, pack everything into one ZIP.</p>
+          <p>A <code>.stinstudio</code> file refers to samples and recordings stored elsewhere on your computer. To send the project to another computer, pack everything into one ZIP.</p>
           <ol>
             <li>Save the project (<kbd>Ctrl</kbd> + <kbd>S</kbd>).</li>
             <li>Choose <strong>File → Export → Project as ZIP…</strong> and save the file.<span class="result">The ZIP holds the project, its samples and its recorded takes.</span></li>
-            <li>To test it, drag the ZIP into the Synkopa window.<span class="result">It unpacks beside the ZIP, opens, and the audio plays.</span></li>
+            <li>To test it, drag the ZIP into the StinStudio window.<span class="result">It unpacks beside the ZIP, opens, and the audio plays.</span></li>
           </ol>
-          <p>Tell the recipient to drag the ZIP into Synkopa (or extract the whole ZIP and open the <code>.synkopa</code> file), and to keep the <code>Audio</code> folder next to the project file. Third-party plugins are not included, nor files loaded inside them: list them separately, and send a mix or stems too, so the song can be heard without those plugins.</p>
+          <p>Tell the recipient to drag the ZIP into StinStudio (or extract the whole ZIP and open the <code>.stinstudio</code> file), and to keep the <code>Audio</code> folder next to the project file. Third-party plugins are not included, nor files loaded inside them: list them separately, and send a mix or stems too, so the song can be heard without those plugins.</p>
         </section>
 
         <section>

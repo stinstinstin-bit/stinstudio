@@ -7,7 +7,7 @@ reviews:
     enabled: true
     # The maintainer's own PRs are not reviewed.
     ignore_usernames:
-      - miskibin
+      - stinstinstin-bit
     # Review once when the PR opens, not on every push, so the free
     # open-source quota lasts. Comment `@coderabbitai review` to re-run.
     auto_incremental_review: false

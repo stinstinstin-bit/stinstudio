@@ -14,4 +14,4 @@ section, then rename this folder to the version number.
 | Mixer | `mixer.png` |
 
 In a release body, link them by their raw URL on the release tag, for example
-`https://raw.githubusercontent.com/miskibin/synkopa/<tag>/docs/release-notes/<version>/playlist.png`.
+`https://raw.githubusercontent.com/stinstinstin-bit/stinstudio/<tag>/docs/release-notes/<version>/playlist.png`.

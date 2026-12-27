@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes a project saved in StinStudio the built-in demo project.
 
-    python scripts/update-demo.py path/to/demo.synkopa
+    python scripts/update-demo.py path/to/demo.stinstudio
 
 Save the edited demo with File -> Save (or its zip export, unpacked), then run this. It writes
 crates/engine/src/night_tram.json: the project with every sample named by its standard-library

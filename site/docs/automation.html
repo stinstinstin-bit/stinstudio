@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Make knobs and faders move by themselves: draw or record automation in Synkopa.">
-  <title>Automate a mix · Synkopa Docs</title>
+  <meta name="description" content="Make knobs and faders move by themselves: draw or record automation in StinStudio.">
+  <title>Automate a mix · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -135,7 +134,7 @@
           <h3 id="plugin-instruments">Automate a plugin instrument (Serum, Vital, Surge XT…)</h3>
           <p>A VST3 or CLAP instrument in the Channel Rack is automated from its parameter list, as a plugin effect is:</p>
           <ol>
-            <li>Click the channel's name to open the plugin, then click the gear in its window's header to show Synkopa's parameter list.</li>
+            <li>Click the channel's name to open the plugin, then click the gear in its window's header to show StinStudio's parameter list.</li>
             <li>Type part of the parameter's name (<em>cutoff</em>, <em>macro</em>, <em>wt pos</em>) in the search box.</li>
             <li>Right-click the parameter's row and choose <strong>Automate on the playlist</strong>.<span class="result">An automation clip named after the channel and the parameter ("Serum · Filter Cutoff") appears on the lane right below the track that plays the channel, starting at the parameter's current value. A ● in the row shows the parameter is automated.</span></li>
           </ol>
@@ -169,7 +168,7 @@
 
         <section>
           <h2 id="lfo">Draw an LFO</h2>
-          <p>An LFO (low-frequency oscillator) moves a control up and down on its own — a tremolo, a wobble, a filter pulse. Synkopa writes the shape as ordinary automation points, so what you see is exactly what plays, and every point stays editable afterwards.</p>
+          <p>An LFO (low-frequency oscillator) moves a control up and down on its own — a tremolo, a wobble, a filter pulse. StinStudio writes the shape as ordinary automation points, so what you see is exactly what plays, and every point stays editable afterwards.</p>
           <ol>
             <li>Right-click any automatable control and choose <strong>Create LFO automation…</strong> (right under <strong>Automate</strong>).<span class="result">The LFO dialog opens with a preview drawn from the points that will be written.</span></li>
             <li>Pick a <strong>shape</strong>: sine, triangle, saw up, saw down, square or random (a new value each cycle — <strong>Shuffle</strong> redraws it).</li>
@@ -184,7 +183,7 @@
 
         <section>
           <h2 id="record">Record a knob move</h2>
-          <p>Recording is faster than drawing when you want a performed, human feel: you turn the knob while the song plays, and Synkopa writes the movement into an automation clip.</p>
+          <p>Recording is faster than drawing when you want a performed, human feel: you turn the knob while the song plays, and StinStudio writes the movement into an automation clip.</p>
           <ol>
             <li>Right-click the <strong>Record</strong> button in the toolbar and tick <strong>Automation</strong>. Untick <strong>Audio</strong> and <strong>Notes</strong> if you only want the knob move.</li>
             <li>Choose how writing stops. With <strong>Latch</strong> off, writing stops as soon as you let go of the knob. With <strong>Latch</strong> on, the last value keeps being written until playback stops.</li>

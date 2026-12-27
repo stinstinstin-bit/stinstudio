@@ -37,7 +37,7 @@ export function RealStemDemo() {
   const current = parts.find(p => p[0] === selected)
   return (
     <div className="stems">
-      <Annotated variant="tags" src="media/real-ai/stems-native.png" alt="Synkopa Playlist with the original mix muted on top and four extracted stems below" spots={stemSpots} />
+      <Annotated variant="tags" src="media/real-ai/stems-native.png" alt="StinStudio Playlist with the original mix muted on top and four extracted stems below" spots={stemSpots} />
       <div className="stem-player">
         <p className="kicker small">Hear the actual output · 12 s of the demo beat</p>
         <audio ref={ref} preload="metadata" src={root + 'media/real-ai/' + selected + '.mp3'}
@@ -76,12 +76,12 @@ export function RealStemDemo() {
   )
 }
 
-/** Tempo, key and chords as returned by Synkopa for the demo beat. */
+/** Tempo, key and chords as returned by StinStudio for the demo beat. */
 export function RealAnalysis() {
   const key = names[analysis.key.root] + ' ' + (analysis.key.minor ? 'minor' : 'major')
   return (
     <div className="panel analysis">
-      <p className="kicker small">Synkopa’s reading of the demo beat</p>
+      <p className="kicker small">StinStudio’s reading of the demo beat</p>
       <div className="analysis-numbers">
         <div><strong>{Math.round(analysis.tempo.bpm)}</strong><span>BPM</span></div>
         <div><strong>{key}</strong><span>Key</span></div>

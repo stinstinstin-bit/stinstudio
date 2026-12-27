@@ -1,12 +1,12 @@
 # Hybrid
 
 Channel Rack channels of kind `hybrid`: a sample layer and the built-in synth's oscillators in one
-voice. The layer plays the recordings of a Synkopa Instruments instrument, a built-in texture
+voice. The layer plays the recordings of a StinStudio Instruments instrument, a built-in texture
 (rendered by the engine, no download) or a recording of the project (the user's own sample). It
 goes through the synth's filter and envelope with the oscillators, or takes its own path (its own
 filter, envelope and pan), and plays straight or as a grain cloud. Add it from the Channel Rack's
 **+** menu (**Hybrid**, presets by what the sound is for) or with
-`synkopa channels --hybrid "Glass Bell"`.
+`stinstudio channels --hybrid "Glass Bell"`.
 
 Project format:
 
@@ -15,7 +15,7 @@ Project format:
  "preset": "Crystal Bells", "params": {"smp_route": 1, "smp_play": 1, "gr_size": 90}}}
 ```
 
-- `instrument`: a Synkopa Instruments catalog id (default `grand-piano`) or a texture, `tex:<id>`
+- `instrument`: a StinStudio Instruments catalog id (default `grand-piano`) or a texture, `tex:<id>`
   (`Catalog.hybrid.textures`).
 - `sample` (optional): a source of the project. It overrides `instrument` while set; removing the
   source clears it (`RemoveSource`).
@@ -49,7 +49,7 @@ own ADSR (`la_*`), velocity, voice pan plus `smp_pan`. The voice lives while eit
 so a layer can ring past a short synth release.
 
 **Which recording plays.** At note-on the voice asks the bank for the regions of the key and
-velocity, as Synkopa Instruments does, and reads up to two of them (velocity layers that
+velocity, as StinStudio Instruments does, and reads up to two of them (velocity layers that
 crossfade). A texture or a user's sample is one region across the keyboard with its root at C4
 (`KeysBank::single`); a held texture loops seamlessly, an attack plays once.
 
@@ -80,7 +80,7 @@ slides, mono and legato, the parallel render and the offline bounce are the synt
 
 The layer's `KeysBank` is keyed by `HybridState::layer_source()`: the instrument's id, `tex:<id>`
 or `smp:<source id>`. `Engine::keys_instruments` lists it, so the app loads a catalog instrument
-as Synkopa Instruments does. `Engine::load_layer_banks` builds the other two off the audio thread:
+as StinStudio Instruments does. `Engine::load_layer_banks` builds the other two off the audio thread:
 textures with `poly::textures::render` (procedural, deterministic, a few tens of ms each) and user
 samples from the source's audio (at most 60 s).
 
@@ -112,12 +112,12 @@ weak: the textures whisper, rain, tape hiss and reed drone, and six presets.
 ## CLI
 
 ```sh
-synkopa channels --hybrid "Glass Bell"                  # "" = the grand piano's recordings alone
-synkopa channels --hybrid "" --instrument glass-rim     # a texture (id, tex:id or name) or an instrument
-synkopa channels --ch "Glass Bell" --preset "Frozen Oo"
-synkopa channels --ch "Glass Bell" --sample "my loop"   # a source of the project; none = back to the instrument
-synkopa channels --ch "Glass Bell" --param gr_size --value 120
-synkopa catalog                                          # "hybrid": sections, base values, textures, presets
+stinstudio channels --hybrid "Glass Bell"                  # "" = the grand piano's recordings alone
+stinstudio channels --hybrid "" --instrument glass-rim     # a texture (id, tex:id or name) or an instrument
+stinstudio channels --ch "Glass Bell" --preset "Frozen Oo"
+stinstudio channels --ch "Glass Bell" --sample "my loop"   # a source of the project; none = back to the instrument
+stinstudio channels --ch "Glass Bell" --param gr_size --value 120
+stinstudio catalog                                          # "hybrid": sections, base values, textures, presets
 ```
 
 ## Not there (yet)

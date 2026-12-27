@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Pick the right instrument for a part, then shape the Sampler, Synthesizer, Synkopa Instruments, Music Box and Resonator.">
-  <title>Play instruments · Synkopa Docs</title>
+  <meta name="description" content="Pick the right instrument for a part, then shape the Sampler, Synthesizer, StinStudio Instruments, Music Box and Resonator.">
+  <title>Play instruments · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,15 +16,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -36,7 +35,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -89,7 +88,7 @@
           <a href="#synth-analog">Analog warmth</a>
           <a href="#vertex">Vertex</a>
           <a href="#glide">808 and bass slides</a>
-          <a href="#synkopa-instruments">Synkopa Instruments</a>
+          <a href="#stinstudio-instruments">StinStudio Instruments</a>
           <a href="#grand-piano">Grand Piano</a>
           <a href="#upright-piano">Upright Piano</a>
           <a href="#wurlitzer">Wurlitzer EP200</a>
@@ -124,7 +123,7 @@
             <tbody>
               <tr><td><a href="#sampler"><strong>Sampler</strong></a></td><td>Drums and one-shots, one sound per channel. Also a loop chopped into slices you can replay.</td><td><strong>Browse Samples…</strong> opens the Library</td></tr>
               <tr><td><a href="#synthesizer"><strong>Synthesizer</strong></a></td><td>808s, basses, leads, pads, plucks, arps and risers. Electronic sounds you can reshape.</td><td>A preset or <strong>Empty synth</strong> under <strong>Synthesizer</strong></td></tr>
-              <tr><td><a href="#synkopa-instruments"><strong>Synkopa Instruments</strong></a></td><td>Parts that should sound played by a person: pianos, electric pianos, strings, guitars, harp, vibraphone.</td><td><strong>Synkopa Instruments</strong></td></tr>
+              <tr><td><a href="#stinstudio-instruments"><strong>StinStudio Instruments</strong></a></td><td>Parts that should sound played by a person: pianos, electric pianos, strings, guitars, harp, vibraphone.</td><td><strong>StinStudio Instruments</strong></td></tr>
               <tr><td><a href="#music-box"><strong>Music Box</strong></a></td><td>Delicate bell-like melodies for intros and lullabies. Nothing to download.</td><td><strong>Music Box</strong></td></tr>
               <tr><td><a href="#resonator"><strong>Resonator</strong></a></td><td>Physical modeling: strike, pluck, bow or dust strings, wood bars, glass bells, metal plates and membranes on one screen. Nothing to download.</td><td><strong>Resonator</strong></td></tr>
               <tr><td><a href="#hybrid"><strong>Hybrid</strong></a></td><td>Keys, pads, bells, textures, basses and leads that mix a recorded instrument, a built-in texture or your own sample with the synth, played straight or as a grain cloud.</td><td>A preset under <strong>Hybrid</strong></td></tr>
@@ -138,12 +137,12 @@
             <li>Pick an instrument from the menu.<span class="result">A new channel appears at the bottom of the Rack.</span></li>
             <li>The new channel's window opens. Later, click the channel's name to open it again, or press <kbd>F7</kbd> to write notes in the <a href="patterns.html#piano-roll">Piano roll</a>.</li>
           </ol>
-          <p>Every instrument plays from steps, the Piano roll and a <a href="midi.html#keyboard">MIDI keyboard</a>. To click notes and hear the sound, press the <strong>keyboard</strong> button in the title bar of the Synth, Hybrid, Synkopa Instruments, a Music Box or a plugin's settings window: a keyboard appears along the bottom of every such window, and the same button hides it again. A Sampler's window always shows its keyboard, which also sets the root note. A Music Box or a plugin's settings window — Synkopa's own window for the channel, not the vendor's editor — has a <strong>ROOT</strong> knob in its title bar, beside <strong>PAN</strong> and <strong>VOL</strong>, that sets the channel's root note: drag it up or down, hold <kbd>Shift</kbd> for fine steps, double-click to reset. Not sure which preset? <a href="#find-a-sound">Find a sound</a> searches all of them at once. To swap the sound of a channel and keep its notes and mixer routing, right-click the channel and choose <strong>Replace</strong>: it lists the same instruments as <strong>+ Channel</strong>, including your plugin instruments and <strong>Get free plugins…</strong>. To replace it with a sample, drag the sample from the browser onto the channel.</p>
+          <p>Every instrument plays from steps, the Piano roll and a <a href="midi.html#keyboard">MIDI keyboard</a>. To click notes and hear the sound, press the <strong>keyboard</strong> button in the title bar of the Synth, Hybrid, StinStudio Instruments, a Music Box or a plugin's settings window: a keyboard appears along the bottom of every such window, and the same button hides it again. A Sampler's window always shows its keyboard, which also sets the root note. A Music Box or a plugin's settings window — StinStudio's own window for the channel, not the vendor's editor — has a <strong>ROOT</strong> knob in its title bar, beside <strong>PAN</strong> and <strong>VOL</strong>, that sets the channel's root note: drag it up or down, hold <kbd>Shift</kbd> for fine steps, double-click to reset. Not sure which preset? <a href="#find-a-sound">Find a sound</a> searches all of them at once. To swap the sound of a channel and keep its notes and mixer routing, right-click the channel and choose <strong>Replace</strong>: it lists the same instruments as <strong>+ Channel</strong>, including your plugin instruments and <strong>Get free plugins…</strong>. To replace it with a sample, drag the sample from the browser onto the channel.</p>
         </section>
 
         <section>
           <h2 id="find-a-sound">Find a sound by describing it: Nebula</h2>
-          <p><dfn>Nebula</dfn> lists every factory sound of the Synthesizer, Hybrid, Synkopa Instruments, Resonator and Music Box in one window and places them on a map by how they sound: sounds close together sound alike, even when they come from different instruments. Type what you want to hear, then listen to the results playing your own melody. Plugin instruments and samples are not in Nebula.</p>
+          <p><dfn>Nebula</dfn> lists every factory sound of the Synthesizer, Hybrid, StinStudio Instruments, Resonator and Music Box in one window and places them on a map by how they sound: sounds close together sound alike, even when they come from different instruments. Type what you want to hear, then listen to the results playing your own melody. Plugin instruments and samples are not in Nebula.</p>
           <figure class="plugin-shot">
             <div class="shot-frame">
               <a class="shot" href="images/nebula.webp"><img src="images/nebula.webp" width="1366" height="768" alt="Nebula window: a search box with “warm soft keys without bells”, role chips, the sound map coloured by role with labelled regions, the result list, and the selected sound with what matched and the five sounds it is closest to." loading="lazy"></a>
@@ -158,7 +157,7 @@
           <p><strong>My pattern</strong> and <strong>Note</strong>, at the bottom of the window, choose what you hear. If no channel is selected, or the selected one has no notes in the open pattern, Nebula plays a single held C4 and says why in the status line. Press <kbd>Esc</kbd> to stop listening, and <kbd>Esc</kbd> again to close the window.</p>
           <p>Listening changes nothing: the project is not marked as changed and nothing goes into the undo history until you click <strong>Add channel</strong> or <strong>Replace</strong>. Every sound is played through its own instrument, outside the mixer, at the same loudness as the others, so a louder preset does not sound better just because it is louder. <strong>Replace</strong> keeps the channel's notes, name, colour, level, pan, mixer insert and routing. If automation or a MIDI controller is linked to a knob the new instrument does not have, Nebula says how many links would stop working and asks before it replaces.</p>
           <p>Next to the selected sound, <strong>Sounds like</strong> lists the five sounds nearest to it on the map and which instrument each comes from. Click the star to keep a sound in <strong>Favourites</strong>. Scroll over the map to zoom, drag to move it and double-click it to see the whole map again.</p>
-          <p>Nebula understands a fixed set of words for roles (bass, keys, pads, plucks, leads, bells, strings, textures, effects) and how a sound behaves (bright, dark, warm, airy, metallic, soft, punchy, short, long, evolving, wide, deep, noisy, sustained, plucked), with their usual synonyms, instrument words (<em>synth</em>, <em>hybrid</em>, <em>resonator</em>, <em>acoustic</em> for Synkopa Instruments) that keep only that instrument's sounds, and <em>without</em>/<em>no</em>/<em>bez</em> to leave something out. Descriptions in other languages are not understood: describe the sound in English or Polish. It does not understand moods or comparisons such as <em>nostalgic</em> or <em>like rain</em>. The map was measured once from recordings of every sound; no AI model runs in Synkopa and nothing is downloaded. If the map does not match the instruments of your version of Synkopa, Nebula shows the list only: every sound your version has, with a sound added or changed since the map was measured listed by name and marked as not on the map.</p>
+          <p>Nebula understands a fixed set of words for roles (bass, keys, pads, plucks, leads, bells, strings, textures, effects) and how a sound behaves (bright, dark, warm, airy, metallic, soft, punchy, short, long, evolving, wide, deep, noisy, sustained, plucked), with their usual synonyms, instrument words (<em>synth</em>, <em>hybrid</em>, <em>resonator</em>, <em>acoustic</em> for StinStudio Instruments) that keep only that instrument's sounds, and <em>without</em>/<em>no</em>/<em>bez</em> to leave something out. Descriptions in other languages are not understood: describe the sound in English or Polish. It does not understand moods or comparisons such as <em>nostalgic</em> or <em>like rain</em>. The map was measured once from recordings of every sound; no AI model runs in StinStudio and nothing is downloaded. If the map does not match the instruments of your version of StinStudio, Nebula shows the list only: every sound your version has, with a sound added or changed since the map was measured listed by name and marked as not on the map.</p>
         </section>
 
         <section>
@@ -203,7 +202,7 @@
             <li><strong>Choke group (both ways), or an 808 that cuts itself:</strong> set only <strong>Cut</strong>. <strong>Cut by</strong> follows it to the same number, so every channel in the group stops the others and a new note stops the channel's own previous one (an 808 tail never overlaps the next 808). This is how cut groups worked before the two rows existed: projects saved then still play the same.</li>
             <li><strong>Linked rows:</strong> while <strong>Cut by</strong> shows the same number as <strong>Cut</strong>, picking a new <strong>Cut</strong> moves both. Once you pick a different <strong>Cut by</strong>, it stays where you put it.</li>
             <li>Groups are <strong>1</strong> to <strong>8</strong>. Live keyboard notes and auditions follow the same cuts as the song.</li>
-            <li>Cut and Cut by are on Sampler channels only. On synths, Synkopa Instruments and plugins, use <strong>Mono</strong> on the same tab to stop a channel's own notes overlapping.</li>
+            <li>Cut and Cut by are on Sampler channels only. On synths, StinStudio Instruments and plugins, use <strong>Mono</strong> on the same tab to stop a channel's own notes overlapping.</li>
           </ul>
 
           <h3>Play a sample up and down the keyboard</h3>
@@ -260,7 +259,7 @@
 
         <section>
           <h2 id="functions">What a channel does to its notes: Functions</h2>
-          <p>Every channel has <strong>Functions</strong>, whatever plays the sound: a Sampler, the Synth, Synkopa Instruments, a Music Box or a plugin. It changes the notes before the instrument hears them, so it works the same for all of them. Each card has a switch and a picture of what it does to the notes; <strong>Quick</strong> at the top sets up the common ones (<strong>Slide bass</strong>, <strong>Arp up</strong>, <strong>Echo 1/8</strong>, <strong>Shuffle</strong>; click again to undo). A Sampler has it as its <strong>Functions</strong> tab. An instrument with an interface of its own (the Synth, Hybrid, Synkopa Instruments, a Music Box, a plugin's settings window) has a <strong>gear</strong> in its title bar instead: click it for Functions, click it again for the instrument. A dot lights on the tab or the gear when something there is on.</p>
+          <p>Every channel has <strong>Functions</strong>, whatever plays the sound: a Sampler, the Synth, StinStudio Instruments, a Music Box or a plugin. It changes the notes before the instrument hears them, so it works the same for all of them. Each card has a switch and a picture of what it does to the notes; <strong>Quick</strong> at the top sets up the common ones (<strong>Slide bass</strong>, <strong>Arp up</strong>, <strong>Echo 1/8</strong>, <strong>Shuffle</strong>; click again to undo). A Sampler has it as its <strong>Functions</strong> tab. An instrument with an interface of its own (the Synth, Hybrid, StinStudio Instruments, a Music Box, a plugin's settings window) has a <strong>gear</strong> in its title bar instead: click it for Functions, click it again for the instrument. A dot lights on the tab or the gear when something there is on.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
               <a class="shot" href="images/sampler-functions.webp"><img src="images/sampler-functions.webp" width="620" height="484" alt="Functions tab: Quick setups, the key range over a keyboard, and the cards One note at a time, Arpeggiator, Repeat notes, Swing and Stops other sounds." loading="lazy"></a>
@@ -452,10 +451,10 @@
           </ul>
           <p>To play your own wavetable, load it into <strong>User 1</strong> to <strong>8</strong> under the main screen, then pick it in an oscillator. Vertex does not open Serum presets, and wavetables cannot be drawn or edited inside it.</p>
 
-          <h2 id="synkopa-instruments" class="plugin-title"><svg class="plugin-icon" aria-hidden="true" width="24" height="24"><use href="images/plugin-icons.svg#piano"></use></svg>Synkopa Instruments</h2>
-          <p>Synkopa Instruments plays real recordings of acoustic and electric instruments from one channel. Use it when a part should sound played rather than synthesized. One channel plays one instrument; switch it at any time.</p>
+          <h2 id="stinstudio-instruments" class="plugin-title"><svg class="plugin-icon" aria-hidden="true" width="24" height="24"><use href="images/plugin-icons.svg#piano"></use></svg>StinStudio Instruments</h2>
+          <p>StinStudio Instruments plays real recordings of acoustic and electric instruments from one channel. Use it when a part should sound played rather than synthesized. One channel plays one instrument; switch it at any time.</p>
           <ol>
-            <li>Click <strong>+ Channel → Synkopa Instruments</strong>.<span class="result">A channel named <strong>Grand Piano</strong> appears.</span></li>
+            <li>Click <strong>+ Channel → StinStudio Instruments</strong>.<span class="result">A channel named <strong>Grand Piano</strong> appears.</span></li>
             <li>Click its name, then click <strong>Instruments</strong>.<span class="result">Every instrument shows as a card.</span></li>
             <li>Click a card.<span class="result">The channel plays that instrument at once, and the library stays open so you can try the next one.</span></li>
             <li>If a card shows <strong>Download</strong> with a size, click it. The instrument is saved into your sample library for every project.</li>
@@ -463,7 +462,7 @@
           </ol>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/plugin-keys.webp"><img src="images/plugin-keys.webp" width="980" height="590" alt="Synkopa Instruments library with the Grand Piano selected and download buttons for other kits." loading="lazy"></a>
+              <a class="shot" href="images/plugin-keys.webp"><img src="images/plugin-keys.webp" width="980" height="590" alt="StinStudio Instruments library with the Grand Piano selected and download buttons for other kits." loading="lazy"></a>
               <span class="shot-pin" style="--x: 28.1%; --y: 25.6%" aria-hidden="true">1</span>
               <span class="shot-pin" style="--x: 56.8%; --y: 26.4%" aria-hidden="true">2</span>
             </div>
@@ -567,7 +566,7 @@
           <p>Yamaha's stringed electric grand: a bright, glassy attack that cuts through a mix.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-cp80.webp"><img src="images/instrument-cp80.webp" width="1323" height="797" alt="Electric Grand CP80 selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-cp80.webp"><img src="images/instrument-cp80.webp" width="1323" height="797" alt="Electric Grand CP80 selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 4.4%; --y: 67.0%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -583,7 +582,7 @@
           <p>A plucked-reed electric piano: soft, woody and short.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-pianet.webp"><img src="images/instrument-pianet.webp" width="980" height="590" alt="Pianet T selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-pianet.webp"><img src="images/instrument-pianet.webp" width="980" height="590" alt="Pianet T selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 27.1%; --y: 67.0%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -599,7 +598,7 @@
           <p>A Yamaha TX81Z FM electric piano in three dynamics: the glassy, bell-like piano of 80s ballads and R&amp;B. It is recorded in mono, so <strong>Width</strong> is dimmed; place it with <strong>Pan</strong>.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-fm-piano.webp"><img src="images/instrument-fm-piano.webp" width="980" height="590" alt="FM Electric Piano selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-fm-piano.webp"><img src="images/instrument-fm-piano.webp" width="980" height="590" alt="FM Electric Piano selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 43.2%; --y: 67.0%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -649,7 +648,7 @@
           <p>A plucked harp whose strings keep ringing after a short note ends.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-harp.webp"><img src="images/instrument-harp.webp" width="980" height="590" alt="Concert Harp selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-harp.webp"><img src="images/instrument-harp.webp" width="980" height="590" alt="Concert Harp selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 45.4%; --y: 87.6%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -665,7 +664,7 @@
           <p>A concert flute with three articulations: <strong>Sustain</strong> (a straight tone), <strong>Vibrato</strong> and <strong>Staccato</strong>. On <strong>Auto</strong>, a note shorter than 0.13 s plays staccato and a longer one plays the straight sustain. A held note lasts as long as its recording, a few seconds. Write it as one line at a time: several <strong>Vibrato</strong> notes together waver against each other.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-flute.webp"><img src="images/instrument-flute.webp" width="980" height="590" alt="Flute selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-flute.webp"><img src="images/instrument-flute.webp" width="980" height="590" alt="Flute selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 13.0%; --y: 55.5%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -714,7 +713,7 @@
           <p>A soft-mallet vibraphone recorded with the motor off, in two dynamics.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-vibraphone.webp"><img src="images/instrument-vibraphone.webp" width="980" height="590" alt="Vibraphone selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-vibraphone.webp"><img src="images/instrument-vibraphone.webp" width="980" height="590" alt="Vibraphone selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 34.0%; --y: 67.0%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -730,7 +729,7 @@
           <p>A concert marimba in three dynamics: warm wooden bars with a round, short tone that dies away by itself.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-marimba.webp"><img src="images/instrument-marimba.webp" width="980" height="590" alt="Marimba selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-marimba.webp"><img src="images/instrument-marimba.webp" width="980" height="590" alt="Marimba selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 4.4%; --y: 67.0%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -746,7 +745,7 @@
           <p>An orchestral glockenspiel in three dynamics. It sounds from F5 to C8: the keys below are dimmed on the keyboard and play the lowest bar pitched down.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-glockenspiel.webp"><img src="images/instrument-glockenspiel.webp" width="980" height="590" alt="Glockenspiel selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-glockenspiel.webp"><img src="images/instrument-glockenspiel.webp" width="980" height="590" alt="Glockenspiel selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 4.4%; --y: 67.0%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -762,7 +761,7 @@
           <p>Orchestral chimes in two dynamics. A bell rings for many seconds and its overtones are not those of a string, so chords sound sour: play it one note at a time. Letting a key go damps the bell over about a second and a half.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-tubular-bells.webp"><img src="images/instrument-tubular-bells.webp" width="980" height="590" alt="Tubular Bells selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-tubular-bells.webp"><img src="images/instrument-tubular-bells.webp" width="980" height="590" alt="Tubular Bells selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 34.0%; --y: 67.0%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -778,7 +777,7 @@
           <p>A Tanzanian kalimba (thumb piano): every tine recorded once and brought onto its key, so it plays in tune with the rest of the song.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/instrument-kalimba.webp"><img src="images/instrument-kalimba.webp" width="980" height="590" alt="Kalimba selected in Synkopa Instruments." loading="lazy"></a>
+              <a class="shot" href="images/instrument-kalimba.webp"><img src="images/instrument-kalimba.webp" width="980" height="590" alt="Kalimba selected in StinStudio Instruments." loading="lazy"></a>
               <span class="shot-pin" style="--x: 43.2%; --y: 67.0%" aria-hidden="true">1</span>
             </div>
             <figcaption>
@@ -853,7 +852,7 @@
 
         <section>
           <h2 id="hybrid" class="plugin-title"><svg class="plugin-icon" aria-hidden="true" width="24" height="24"><use href="images/plugin-icons.svg#synth"></use></svg>Hybrid</h2>
-          <p>Hybrid plays a <strong>sample layer</strong> and the <a href="#synthesizer">Synthesizer</a>'s oscillators together, as one sound. The sample layer is a <a href="#synkopa-instruments">Synkopa Instruments</a> instrument, one of 24 built-in <strong>textures</strong> (glass, bowls, choirs, air, strings, vinyl, wood and metal hits…) or <strong>your own sample</strong>. It can play straight or as a <strong>grain cloud</strong> that turns any sound into a pad. Add it with <strong>+ Channel → Hybrid</strong> and pick a preset from <strong>Keys</strong>, <strong>Pads</strong>, <strong>Plucks &amp; Bells</strong>, <strong>Textures</strong>, <strong>Bass</strong>, <strong>Leads &amp; Winds</strong> or <strong>FX</strong>.</p>
+          <p>Hybrid plays a <strong>sample layer</strong> and the <a href="#synthesizer">Synthesizer</a>'s oscillators together, as one sound. The sample layer is a <a href="#stinstudio-instruments">StinStudio Instruments</a> instrument, one of 24 built-in <strong>textures</strong> (glass, bowls, choirs, air, strings, vinyl, wood and metal hits…) or <strong>your own sample</strong>. It can play straight or as a <strong>grain cloud</strong> that turns any sound into a pad. Add it with <strong>+ Channel → Hybrid</strong> and pick a preset from <strong>Keys</strong>, <strong>Pads</strong>, <strong>Plucks &amp; Bells</strong>, <strong>Textures</strong>, <strong>Bass</strong>, <strong>Leads &amp; Winds</strong> or <strong>FX</strong>.</p>
           <figure class="plugin-shot annotated-shot">
             <div class="shot-frame">
               <a class="shot" href="images/plugin-hybrid.webp"><img src="images/plugin-hybrid.webp" alt="Hybrid window in its Play view: the preset browser on the left, the sample source, its display and the Sculpt knobs in the middle, the four macros and the XY pad on the right." loading="lazy"></a>
@@ -867,7 +866,7 @@
             <li><strong>Macros:</strong> four big knobs, named by the preset for what they do (<em>Tone</em>, <em>Drift</em>, <em>Grain</em>…); hover over a knob to see what it changes. Double-click a name to rename it.</li>
             <li><strong>XY pad:</strong> drags Macro 1 left to right and Macro 2 up and down at once, the same values as the knobs. Double-click it to reset both.</li>
             <li><strong>Sculpt</strong> works the same on every preset: <strong>Tone</strong> tilts the sound darker or brighter, <strong>Space</strong> sets how much delay and reverb it has (0 % = dry, 200 % = twice the preset's), <strong>Envelope</strong> makes every attack and release tighter or slower, and <strong>Balance</strong> moves between only the synth and only the sample layer.</li>
-            <li>Click the name next to <strong>Source</strong> to browse sounds. Click it again or press <kbd>Esc</kbd> to return to the display. <strong>Instruments</strong> lists the Synkopa Instruments; all but the Grand Piano are downloaded the first time (<strong>Download</strong> shows the size; until then only the oscillators sound). <strong>Textures</strong> are made by Synkopa itself and need no download. <strong>Your sample</strong>: click <strong>Choose file…</strong> or drag an audio file from the <a href="setup.html#browser">Browser</a> onto the window. It plays at its own pitch on C4 (up to 60 s of it), and leaves the project's audio with it: remove the file from the project and the layer goes back to its instrument or texture.</li>
+            <li>Click the name next to <strong>Source</strong> to browse sounds. Click it again or press <kbd>Esc</kbd> to return to the display. <strong>Instruments</strong> lists the StinStudio Instruments; all but the Grand Piano are downloaded the first time (<strong>Download</strong> shows the size; until then only the oscillators sound). <strong>Textures</strong> are made by StinStudio itself and need no download. <strong>Your sample</strong>: click <strong>Choose file…</strong> or drag an audio file from the Browser onto the window. It plays at its own pitch on C4 (up to 60 s of it), and leaves the project's audio with it: remove the file from the project and the layer goes back to its instrument or texture.</li>
             <li>Switch between <strong>Sample</strong> and <strong>Granular</strong> beside the source name. In Sample mode, drag the envelope points below the display to shape the layer (or the shared amp envelope when routed through the synth filter). The <strong>display</strong> shows what the layer does: where the grains read and how far they scatter, their size and shape, or how much of a recording's start is skipped. Drag across it to move the grain position (or the start).</li>
           </ul>
           <h3>Edit</h3>
@@ -888,44 +887,44 @@
             <li><strong>Modulation matrix:</strong> besides the synth's targets, a Hybrid can modulate <strong>Layer level</strong>, <strong>Layer cutoff</strong>, <strong>Grain position</strong>, <strong>Grain size</strong>, <strong>Grain density</strong> and <strong>Balance</strong>.</li>
             <li><strong>Glides and vibrato</strong> move the sample layer together with the oscillators.</li>
           </ul>
-          <p>Projects made with an earlier Hybrid sound the same: their layer stays on the <strong>Synth filter</strong> route and plays as a sample. From the command line, <code>synkopa channels --ch C --instrument glass-rim</code> picks a texture and <code>synkopa channels --ch C --sample "my loop"</code> plays a sample of the project (<code>none</code> to go back).</p>
+          <p>Projects made with an earlier Hybrid sound the same: their layer stays on the <strong>Synth filter</strong> route and plays as a sample. From the command line, <code>stinstudio channels --ch C --instrument glass-rim</code> picks a texture and <code>stinstudio channels --ch C --sample "my loop"</code> plays a sample of the project (<code>none</code> to go back).</p>
         </section>
 
         <section>
           <h2 id="free-plugins">Get free plugins</h2>
-          <p>Synkopa can download and install free VST3 instruments and effects for you. The list comes from <a href="https://miskibin.github.io/awesome-free-vst/">awesome-free-vst</a>, an open catalog of free plugins (most of them open source). Each plugin there is installed and run automatically in Synkopa on Windows and Linux, so you can see whether it works before you install it. The check covers whether a plugin works, not what its code does: a plugin is a program by another developer and runs with your permissions, like in any DAW. Install only plugins you trust.</p>
+          <p>StinStudio can download and install free VST3 instruments and effects for you. The list comes from awesome-free-vst, an open catalog of free plugins (most of them open source). Each plugin there is installed and run automatically in StinStudio on Windows and Linux, so you can see whether it works before you install it. The check covers whether a plugin works, not what its code does: a plugin is a program by another developer and runs with your permissions, like in any DAW. Install only plugins you trust.</p>
           <ol>
             <li>Open <strong>Help → Get free plugins…</strong>. You can also click <strong>Get free plugins</strong> next to <strong>Rescan</strong> in the effect picker (<kbd>Shift</kbd> + <kbd>F9</kbd>), or choose <strong>Get free plugins…</strong> at the end of the plugin instruments in <strong>+ Channel</strong>.<span class="result">The list shows every plugin with a dot for the check on your system: green works, amber works with notes, red failed the check, grey not tested.</span></li>
             <li>Type in the search box, or choose <strong>Instruments</strong>, <strong>Effects</strong> or <strong>Installed</strong>. Use <kbd>↑</kbd> and <kbd>↓</kbd> in the search box to move through the list.</li>
             <li>Click a plugin to see its editor screenshot, what it does, its license, and what the check found. <strong>★ 3.7K</strong> next to the developer is how many stars the plugin's repository has on GitHub (counted weekly), a rough sign of how widely it is used. <strong>Website</strong> opens the developer's page, <strong>Source code</strong> its repository, and <strong>Support the developer</strong> their donation page when they have one.</li>
-            <li>Click <strong>Install</strong>.<span class="result">Synkopa downloads the plugin, checks that the file is exactly the one the catalog lists (size and SHA-256), and installs it. When it is done, instruments are in <strong>+ Channel</strong> and effects in the effect picker. You can keep working while it downloads; <strong>Cancel</strong> stops it and changes nothing.</span></li>
+            <li>Click <strong>Install</strong>.<span class="result">StinStudio downloads the plugin, checks that the file is exactly the one the catalog lists (size and SHA-256), and installs it. When it is done, instruments are in <strong>+ Channel</strong> and effects in the effect picker. You can keep working while it downloads; <strong>Cancel</strong> stops it and changes nothing.</span></li>
           </ol>
-          <p>Plugins are installed for your user only, into a <strong>Synkopa Store</strong> folder inside your VST3 folder (<code>%LOCALAPPDATA%\Programs\Common\VST3</code> on Windows, <code>~/.vst3</code> on Linux), so other DAWs find them too. The folder is shown at the bottom of the window. <strong>Remove</strong> deletes only what the store installed. When a newer version is listed, the button says <strong>Update to …</strong>.</p>
+          <p>Plugins are installed for your user only, into a <strong>StinStudio Store</strong> folder inside your VST3 folder (<code>%LOCALAPPDATA%\Programs\Common\VST3</code> on Windows, <code>~/.vst3</code> on Linux), so other DAWs find them too. The folder is shown at the bottom of the window. <strong>Remove</strong> deletes only what the store installed. When a newer version is listed, the button says <strong>Update to …</strong>.</p>
           <ul>
             <li><strong>Open download page:</strong> some plugins only come with their own installer. Install it from the developer's page, then rescan plugins.</li>
-            <li><strong>Install anyway:</strong> the plugin failed Synkopa's check on your system (the reason is shown). It may still work for you, but expect problems such as a crash when its window opens.</li>
+            <li><strong>Install anyway:</strong> the plugin failed StinStudio's check on your system (the reason is shown). It may still work for you, but expect problems such as a crash when its window opens.</li>
             <li><strong>Not available for…:</strong> the catalog has no download of that plugin for your system. macOS downloads are not in the catalog yet.</li>
             <li><strong>Offline:</strong> without a connection the store shows the list it saved last time; installing needs a connection. The list refreshes once a day, or now with <strong>Refresh</strong>.</li>
-            <li><strong>In use:</strong> on Windows a plugin that is loaded in the project cannot be updated or removed. Remove it from the project, or restart Synkopa, and try again.</li>
+            <li><strong>In use:</strong> on Windows a plugin that is loaded in the project cannot be updated or removed. Remove it from the project, or restart StinStudio, and try again.</li>
           </ul>
-          <p>A passing check means the plugin works in Synkopa's host. It is not a security review: these are other people's programs, so install what you trust. From the command line, <code>synkopa store</code> lists the plugins, and <code>synkopa store install &lt;id&gt;</code> and <code>synkopa store remove &lt;id&gt;</code> install and remove them.</p>
+          <p>A passing check means the plugin works in StinStudio's host. It is not a security review: these are other people's programs, so install what you trust. From the command line, <code>stinstudio store</code> lists the plugins, and <code>stinstudio store install &lt;id&gt;</code> and <code>stinstudio store remove &lt;id&gt;</code> install and remove them.</p>
         </section>
 
         <section>
           <h2 id="plugins">Use a VST3 or CLAP instrument you own</h2>
-          <p>Open <strong>File → Settings… → Plugins → Find installed plugins</strong>. Instruments appear in the Channel Rack and effects in the mixer. Synkopa scans the standard VST3 and CLAP folders (plus <code>CLAP_PATH</code>). For a nonstandard VST3 location, expand <strong>VST3 search folders → Add folder…</strong>. Adding or removing a folder refreshes the list. Removing a folder leaves its files on disk. Linux LV2 effects use the system LV2 search path.</p>
-          <p>If a VST3 or CLAP module cannot be scanned, expand <strong>Scan problems</strong> in the same tab. It shows the module path and any available failure reason. A regular scan keeps blocks in place and reuses failures for unchanged files. Use <strong>Retry</strong> beside one module after addressing its error. Only that module is reopened, in a separate scanner process. A VST3 retry allows 60 seconds instead of the usual 15. If the scanner crashes or times out again, the module stays blocked. Include the last reported stage, when available, in a bug report. A module blocked with the last stage <em>worker shutdown</em> (for example Waves <code>WaveShell1-VST3</code> or JS_Inflator) was read correctly and only crashed while the scanner closed; Synkopa no longer counts that as a failure, so click <strong>Retry</strong> once to list its plugins.</p>
+          <p>Open <strong>File → Settings… → Plugins → Find installed plugins</strong>. Instruments appear in the Channel Rack and effects in the mixer. StinStudio scans the standard VST3 and CLAP folders (plus <code>CLAP_PATH</code>). For a nonstandard VST3 location, expand <strong>VST3 search folders → Add folder…</strong>. Adding or removing a folder refreshes the list. Removing a folder leaves its files on disk. Linux LV2 effects use the system LV2 search path.</p>
+          <p>If a VST3 or CLAP module cannot be scanned, expand <strong>Scan problems</strong> in the same tab. It shows the module path and any available failure reason. A regular scan keeps blocks in place and reuses failures for unchanged files. Use <strong>Retry</strong> beside one module after addressing its error. Only that module is reopened, in a separate scanner process. A VST3 retry allows 60 seconds instead of the usual 15. If the scanner crashes or times out again, the module stays blocked. Include the last reported stage, when available, in a bug report. A module blocked with the last stage <em>worker shutdown</em> (for example Waves <code>WaveShell1-VST3</code> or JS_Inflator) was read correctly and only crashed while the scanner closed; StinStudio no longer counts that as a failure, so click <strong>Retry</strong> once to list its plugins.</p>
           <p>Search by name, vendor, format or category. Instruments and effects are listed separately.</p>
-          <p>Each plugin has the same icon in Settings, <strong>+ Channel</strong>, the Channel Rack, the effect picker and the mixer. The shape says what it is: a <strong>circle</strong> is an instrument and a <strong>square</strong> is an effect. Synkopa's own instruments and effects use colour artwork. Other makers' plugins use a thin grey outline with a symbol for their kind (synth, sampler, EQ, delay, reverb…), taken from the category the plugin reports. To show plugin initials instead (EB for EchoBoy), open <strong>File → Settings… → Look → Plugin icons</strong> and choose <strong>Initials</strong>. Samples have no outline, so a sample never looks like a plugin. A Channel Rack row shows what it plays when its name says so (Kick, Lead), and its instrument's icon otherwise. If a VST3 plugin includes a picture of its interface, the effect picker shows it in the side panel when you select that plugin.</p>
+          <p>Each plugin has the same icon in Settings, <strong>+ Channel</strong>, the Channel Rack, the effect picker and the mixer. The shape says what it is: a <strong>circle</strong> is an instrument and a <strong>square</strong> is an effect. StinStudio's own instruments and effects use colour artwork. Other makers' plugins use a thin grey outline with a symbol for their kind (synth, sampler, EQ, delay, reverb…), taken from the category the plugin reports. To show plugin initials instead (EB for EchoBoy), open <strong>File → Settings… → Look → Plugin icons</strong> and choose <strong>Initials</strong>. Samples have no outline, so a sample never looks like a plugin. A Channel Rack row shows what it plays when its name says so (Kick, Lead), and its instrument's icon otherwise. If a VST3 plugin includes a picture of its interface, the effect picker shows it in the side panel when you select that plugin.</p>
           <figure><a class="shot" href="images/settings-plugins.webp"><img src="images/settings-plugins.webp" width="1360" height="947" alt="Plugins settings with searchable instruments and effects." loading="lazy"></a></figure>
-          <p>Synkopa lists each VST3 and CLAP instrument it finds directly under <strong>Plugin instruments</strong> in <strong>+ Channel</strong>. Scroll the menu if the list extends below the window.</p>
+          <p>StinStudio lists each VST3 and CLAP instrument it finds directly under <strong>Plugin instruments</strong> in <strong>+ Channel</strong>. Scroll the menu if the list extends below the window.</p>
           <ul>
             <li><strong>Just installed one?</strong> Click <strong>Rescan plugins</strong> at the end of that list.</li>
             <li><strong>No plugin instruments found:</strong> install a VST3 or CLAP instrument in a standard folder or add its folder in Plugins settings, then rescan.</li>
           </ul>
-          <p>Click the plugin channel’s name. A plugin with its own editor opens it in a window under Synkopa’s header; click the gear in the header for Synkopa’s parameter view. A plugin without an editor opens the parameter view directly. The project saves the plugin’s settings. Right-click a parameter to <a href="automation.html#plugin-instruments">automate it on the playlist</a> or <a href="midi.html#midi-learn">link it to a hardware knob</a>. For effect plugins, see the <a href="plugins.html">Plugin guide</a>.</p>
+          <p>Click the plugin channel’s name. A plugin with its own editor opens it in a window under StinStudio’s header; click the gear in the header for StinStudio’s parameter view. A plugin without an editor opens the parameter view directly. The project saves the plugin’s settings. Right-click a parameter to <a href="automation.html#plugin-instruments">automate it on the playlist</a> or <a href="midi.html#midi-learn">link it to a hardware knob</a>. For effect plugins, see the <a href="plugins.html">Plugin guide</a>.</p>
           <h3 id="plugin-parameters">Hosted plugin parameters (Knobs &amp; List)</h3>
-          <p>Both hosted effects (VST3, CLAP and LV2) and plugin instruments share the same parameter view inside Synkopa’s window. Click <strong>Show plugin window</strong> / <strong>Close plugin window</strong> at the top left to toggle the plugin’s own editor, or <strong>Separate process</strong> on the right to isolate it.</p>
+          <p>Both hosted effects (VST3, CLAP and LV2) and plugin instruments share the same parameter view inside StinStudio’s window. Click <strong>Show plugin window</strong> / <strong>Close plugin window</strong> at the top left to toggle the plugin’s own editor, or <strong>Separate process</strong> on the right to isolate it.</p>
           <ul>
             <li><strong>Grouped controls:</strong> parameters are grouped into sections using the plugin’s own modules or units (CLAP modules, VST3 units) when provided, or otherwise by name prefixes, band numbers and audio categories. Continuous and stepped parameters use rotary knobs (with bipolar arcs for ±dB, pan and tone), short option lists use segmented buttons, longer option lists use dropdowns, and switches use LED toggles.</li>
             <li><strong>Search, filters and views:</strong> type in <strong>Search parameter…</strong> (<kbd>Esc</kbd> or <strong>×</strong> clears it), filter by <strong>All</strong>, <strong>Auto</strong> (parameters driven by an automation clip) or <strong>Edited</strong> (moved from their default), and switch between <strong>Knobs</strong> (grouped sections) and <strong>List</strong> (compact horizontal bar faders for plugins with many parameters).</li>
@@ -933,19 +932,19 @@
             <li><strong>Limitations:</strong> parameters marked hidden or read-only by the plugin are omitted; plugins that do not declare native groups fall back to name-based or semantic grouping.</li>
           </ul>
           <h3 id="plugin-window-header">The plugin window's header</h3>
-          <p>Synkopa's header above the plugin carries the channel's controls, as FL Studio's plugin wrapper does, so you can mix the instrument without leaving its window. Right of the name:</p>
+          <p>StinStudio's header above the plugin carries the channel's controls, as FL Studio's plugin wrapper does, so you can mix the instrument without leaving its window. Right of the name:</p>
           <ul>
             <li><strong>LED</strong>: lit while the channel plays. Click it to mute or unmute the channel; right-click (or <kbd>Ctrl</kbd> + click) to solo it, as in the Channel Rack.</li>
             <li><strong>PAN</strong> and <strong>VOL</strong>: drag up or down (hold <kbd>Shift</kbd> for fine steps), turn the mouse wheel, or <kbd>Alt</kbd> + click (or middle-click) to reset. A whole drag is one undo step. With automation the knobs show the automated value, and they follow undo and edits made elsewhere.</li>
             <li><strong>Mixer box</strong>: the mixer insert the channel plays into (a number, <strong>M</strong> for the master, <strong>—</strong> for "like the clip's track"). Drag it up or down or turn the wheel to step through the inserts; click it for the list of inserts (it opens in the main window, beside the plugin window); double-click it to show that insert in the mixer, or to give the channel a free insert of its own when it has none.</li>
           </ul>
           <p>An effect plugin's window has its <strong>MIX</strong> (dry/wet) knob there instead. On a narrow plugin window the knobs drop their labels; on a very narrow one the controls make room for the name.</p>
-          <p>The <strong>gear</strong> switches the window to Synkopa's settings for the channel (its parameters, keyboard and routing) in the same place and width; the plugin window hides meanwhile. <strong>Plugin</strong> in the settings window's header switches back, to where the settings window is. Closing either one closes the channel's window. A plugin without a window of its own opens the settings window only.</p>
-          <p>A VST3 or CLAP effect in a mixer insert opens its own window the same way when you click it. The <strong>gear</strong> in that window's header switches to Synkopa's window for the effect, with the plugin's parameter list: right-click a parameter there to automate it or link a MIDI controller. The plugin's window closes meanwhile, because it would cover Synkopa's window; <strong>Show plugin window</strong> at the top of the parameter list opens it again.</p>
+          <p>The <strong>gear</strong> switches the window to StinStudio's settings for the channel (its parameters, keyboard and routing) in the same place and width; the plugin window hides meanwhile. <strong>Plugin</strong> in the settings window's header switches back, to where the settings window is. Closing either one closes the channel's window. A plugin without a window of its own opens the settings window only.</p>
+          <p>A VST3 or CLAP effect in a mixer insert opens its own window the same way when you click it. The <strong>gear</strong> in that window's header switches to StinStudio's window for the effect, with the plugin's parameter list: right-click a parameter there to automate it or link a MIDI controller. The plugin's window closes meanwhile, because it would cover StinStudio's window; <strong>Show plugin window</strong> at the top of the parameter list opens it again.</p>
           <h3 id="plugin-window-keys">Play and use shortcuts while a plugin window is in front</h3>
-          <p>Clicking a knob in a plugin's window gives that window the keyboard, but Synkopa still answers its own keys there first, as FL Studio's plugin wrapper does: with the <a href="midi.html#typing-piano">typing piano</a> on (<kbd>Ctrl</kbd> + <kbd>T</kbd>) the letter rows play the selected channel and <kbd>Page Up</kbd> / <kbd>Page Down</kbd> change the octave; <kbd>Space</kbd> plays or stops; <kbd>Ctrl</kbd> + <kbd>T</kbd>, <kbd>Ctrl</kbd> + <kbd>H</kbd>, <kbd>Ctrl</kbd> + <kbd>S</kbd> and <kbd>F5</kbd>, <kbd>F6</kbd>, <kbd>F7</kbd>, <kbd>F9</kbd> work as in the main window. Every other key, including <kbd>Ctrl</kbd> + <kbd>Z</kbd> (the plugin's own undo), arrows, <kbd>Enter</kbd> and <kbd>Esc</kbd>, goes to the plugin. A note you hold when you click another window stops then.</p>
-          <p>For a plugin with text fields (a preset name, a search box) or keys of its own, click the <strong>keyboard button</strong> in its window's header, left of the pin. While it is lit every key goes to the plugin and none to Synkopa; the status bar says which way the keys go. Synkopa remembers the choice for that plugin and opens its next window the same way. This works on Windows and macOS (where <kbd>Cmd</kbd> stands in for <kbd>Ctrl</kbd>); on Linux, keys in a plugin window still go to the plugin only.</p>
-          <p>On macOS, plugin windows float above Synkopa's windows and hide while you work in another app. Click the <strong>pin</strong> in the header to keep a plugin window visible on top of other apps too.</p>
+          <p>Clicking a knob in a plugin's window gives that window the keyboard, but StinStudio still answers its own keys there first, as FL Studio's plugin wrapper does: with the <a href="midi.html#typing-piano">typing piano</a> on (<kbd>Ctrl</kbd> + <kbd>T</kbd>) the letter rows play the selected channel and <kbd>Page Up</kbd> / <kbd>Page Down</kbd> change the octave; <kbd>Space</kbd> plays or stops; <kbd>Ctrl</kbd> + <kbd>T</kbd>, <kbd>Ctrl</kbd> + <kbd>H</kbd>, <kbd>Ctrl</kbd> + <kbd>S</kbd> and <kbd>F5</kbd>, <kbd>F6</kbd>, <kbd>F7</kbd>, <kbd>F9</kbd> work as in the main window. Every other key, including <kbd>Ctrl</kbd> + <kbd>Z</kbd> (the plugin's own undo), arrows, <kbd>Enter</kbd> and <kbd>Esc</kbd>, goes to the plugin. A note you hold when you click another window stops then.</p>
+          <p>For a plugin with text fields (a preset name, a search box) or keys of its own, click the <strong>keyboard button</strong> in its window's header, left of the pin. While it is lit every key goes to the plugin and none to StinStudio; the status bar says which way the keys go. StinStudio remembers the choice for that plugin and opens its next window the same way. This works on Windows and macOS (where <kbd>Cmd</kbd> stands in for <kbd>Ctrl</kbd>); on Linux, keys in a plugin window still go to the plugin only.</p>
+          <p>On macOS, plugin windows float above StinStudio's windows and hide while you work in another app. Click the <strong>pin</strong> in the header to keep a plugin window visible on top of other apps too.</p>
         </section>
       </article>
     </main>

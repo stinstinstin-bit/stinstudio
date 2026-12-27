@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Connect a microphone, hear yourself without delay, record takes and combine the best parts into one comp in Synkopa.">
-  <title>Record audio · Synkopa Docs</title>
+  <meta name="description" content="Connect a microphone, hear yourself without delay, record takes and combine the best parts into one comp in StinStudio.">
+  <title>Record audio · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -88,7 +87,7 @@
       <article class="prose">
         <section>
           <h2 id="input">1. Connect your microphone</h2>
-          <p>Synkopa records one input of your audio interface, in mono. First tell it which device to listen to, which socket the microphone is in and which track the recording goes to.</p>
+          <p>StinStudio records one input of your audio interface, in mono. First tell it which device to listen to, which socket the microphone is in and which track the recording goes to.</p>
           <ol>
             <li>Plug the microphone into your audio interface and put on headphones. With speakers, the backing track would leak into the microphone.</li>
             <li>Choose <strong>File → Settings… → Audio</strong>. Set <strong>Input</strong> to your interface and <strong>Output</strong> to the device your headphones are plugged into.</li>
@@ -98,9 +97,9 @@
             <li>Back in <strong>Settings → Audio</strong>, set <strong>Input channel</strong> to the socket your microphone uses: <strong>Input 1</strong> for the first one. The list fills only while Record or monitoring is on.</li>
             <li>Sing the loudest line of the song.<span class="result">The <strong>IN</strong> meter moves. If it reaches the top, turn down the gain knob on your interface.</span></li>
           </ol>
-          <p>Both <strong>Audio</strong> and <strong>Notes</strong> can be selected, but when Synkopa captures MIDI notes in a take it keeps the notes in place of the audio. Record the audio and the MIDI performance in separate passes to keep both.</p>
+          <p>Both <strong>Audio</strong> and <strong>Notes</strong> can be selected, but when StinStudio captures MIDI notes in a take it keeps the notes in place of the audio. Record the audio and the MIDI performance in separate passes to keep both.</p>
           <p>Without <strong>Record into this track</strong>, a recording goes to the first track that is empty from the playhead on, or to a new track below the others.</p>
-          <div class="note"><p>The <strong>IN</strong> meter stays empty? Check the signal light on the interface, the socket you chose and that your operating system allows Synkopa to use the microphone. After changing the input, turn <strong>Record</strong> off and on again.</p></div>
+          <div class="note"><p>The <strong>IN</strong> meter stays empty? Check the signal light on the interface, the socket you chose and that your operating system allows StinStudio to use the microphone. After changing the input, turn <strong>Record</strong> off and on again.</p></div>
         </section>
 
         <section>
@@ -121,21 +120,21 @@
             <li>Click the microphone button in the toolbar and pick a sound: <strong>Rage Lead</strong>, <strong>Melodic Rap Lead</strong>, <strong>Dark Flow</strong> or <strong>Rage Ad-lib</strong>, or <strong>No autotune</strong>. The first time, macOS asks to use the microphone: allow it.</li>
             <li>Press <kbd>Space</kbd> and perform. Press <kbd>Space</kbd> again to stop.</li>
           </ol>
-          <p>Synkopa puts the autotune on the armed track when it is still empty (a new song has a <strong>Vocal</strong> track ready). Otherwise it adds a <strong>Vocals</strong> track with a low cut, a compressor and the autotune, and arms it. Then it turns Record and monitoring on. You hear the sound live, and the take is saved clean, so you can change it later on the track's mixer insert. For ad-libs, click the button again and pick another sound: they get a track of their own. Set the song's key in the toolbar first, so the autotune picks notes that fit the beat.</p>
+          <p>StinStudio puts the autotune on the armed track when it is still empty (a new song has a <strong>Vocal</strong> track ready). Otherwise it adds a <strong>Vocals</strong> track with a low cut, a compressor and the autotune, and arms it. Then it turns Record and monitoring on. You hear the sound live, and the take is saved clean, so you can change it later on the track's mixer insert. For ad-libs, click the button again and pick another sound: they get a track of their own. Set the song's key in the toolbar first, so the autotune picks notes that fit the beat.</p>
 
           <h3>Choose one way to hear yourself</h3>
           <ul>
-            <li><strong>Through your interface.</strong> Many interfaces have a direct-monitor knob or switch. You hear yourself with no delay, but without Synkopa's effects. Leave Synkopa's monitoring off, or you hear a second, late copy of your voice.</li>
-            <li><strong>Through Synkopa.</strong> Click the headphones button in the toolbar, or choose <strong>View → Monitor input</strong>. Your voice plays through the track you record on, with the effects on its mixer insert. Effects that add delay (Vocal Leveler, Pitch Correct, Denoiser, Limiter, De-esser) are skipped while you monitor. Lyric's autotune is the exception: in <strong>Tune</strong> with <strong>Detector</strong> set to <strong>Live</strong> you hear it as you perform, about 15 ms late. The recording itself is always your clean input.</li>
+            <li><strong>Through your interface.</strong> Many interfaces have a direct-monitor knob or switch. You hear yourself with no delay, but without StinStudio's effects. Leave StinStudio's monitoring off, or you hear a second, late copy of your voice.</li>
+            <li><strong>Through StinStudio.</strong> Click the headphones button in the toolbar, or choose <strong>View → Monitor input</strong>. Your voice plays through the track you record on, with the effects on its mixer insert. Effects that add delay (Vocal Leveler, Pitch Correct, Denoiser, Limiter, De-esser) are skipped while you monitor. Lyric's autotune is the exception: in <strong>Tune</strong> with <strong>Detector</strong> set to <strong>Live</strong> you hear it as you perform, about 15 ms late. The recording itself is always your clean input.</li>
           </ul>
-          <p>If your voice sounds late when monitoring through Synkopa, choose a smaller <strong>Buffer</strong> in <strong>Settings → Audio</strong>: 128 or 256 samples works for most recording. If you then hear clicks, or the <strong>Underruns</strong> or <strong>Input dropouts</strong> count rises, go one size up. Switch back to a larger buffer for mixing.</p>
-          <p>On Windows with WASAPI, <strong>Input dropouts</strong> also includes gaps reported by the capture driver. When the driver provides usable timing, Synkopa keeps the gap in the take so the rest stays in time, and fades its edges to soften clicks. If you hear a missing part when you play the take back, record that part again.</p>
+          <p>If your voice sounds late when monitoring through StinStudio, choose a smaller <strong>Buffer</strong> in <strong>Settings → Audio</strong>: 128 or 256 samples works for most recording. If you then hear clicks, or the <strong>Underruns</strong> or <strong>Input dropouts</strong> count rises, go one size up. Switch back to a larger buffer for mixing.</p>
+          <p>On Windows with WASAPI, <strong>Input dropouts</strong> also includes gaps reported by the capture driver. When the driver provides usable timing, StinStudio keeps the gap in the take so the rest stays in time, and fades its edges to soften clicks. If you hear a missing part when you play the take back, record that part again.</p>
 
           <h3>Make takes land on the beat</h3>
           <p>Your audio driver does not always report its full delay, so takes can land a few milliseconds late. Measure it once for each device and buffer setting.</p>
           <ol>
             <li>In <strong>Settings → Audio</strong>, click <strong>Measure latency</strong>.</li>
-            <li>Hold the microphone close to a speaker or one headphone cup for about five seconds, in a quiet room.<span class="result">Synkopa plays a few clicks, records them and fills in <strong>Recording offset</strong>.</span></li>
+            <li>Hold the microphone close to a speaker or one headphone cup for about five seconds, in a quiet room.<span class="result">StinStudio plays a few clicks, records them and fills in <strong>Recording offset</strong>.</span></li>
             <li>If it reports an uncertain measurement, try again louder and closer.</li>
           </ol>
           <p><strong>Recording offset</strong> is how far each new take is moved; a positive value moves it earlier. Measure again after changing the device or the buffer.</p>
@@ -170,7 +169,7 @@
           </ol>
           <figure class="annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/record-armed.webp"><img src="images/record-armed.webp" width="1124" height="90" alt="Synkopa transport during a recording, with the red Record button and input meter." loading="lazy"></a>
+              <a class="shot" href="images/record-armed.webp"><img src="images/record-armed.webp" width="1124" height="90" alt="StinStudio transport during a recording, with the red Record button and input meter." loading="lazy"></a>
               <span class="shot-pin" style="--x: 76.5%; --y: 28%" aria-hidden="true">1</span>
               <span class="shot-pin" style="--x: 44.8%; --y: 75%" aria-hidden="true">2</span>
             </div>
@@ -194,7 +193,7 @@
 
         <section>
           <h2 id="comp">4. Keep the best parts of several takes</h2>
-          <p>Few singers get a whole line right in one pass. <dfn>Comping</dfn> (short for compiling) means recording the same part several times, then picking the best moment of each pass: the first words from take 2, the last word from take 3. The result is the <dfn>comp</dfn>. Synkopa keeps every take, so you can change your picks at any time.</p>
+          <p>Few singers get a whole line right in one pass. <dfn>Comping</dfn> (short for compiling) means recording the same part several times, then picking the best moment of each pass: the first words from take 2, the last word from take 3. The result is the <dfn>comp</dfn>. StinStudio keeps every take, so you can change your picks at any time.</p>
 
           <h3>Record several takes in a loop</h3>
           <ol>
@@ -203,8 +202,8 @@
             <li>Perform the phrase each time the loop comes round, two or three times.</li>
             <li>After a full pass, press <kbd>Space</kbd> to stop, then <kbd>R</kbd> to turn Record off.<span class="result">One comp clip holds the recorded takes.</span></li>
           </ol>
-          <p>When reusing a loop, make sure the playhead is at the left edge before you start. If you start partway through, the first pass begins there. Synkopa drops the final partial pass if it lasts less than a quarter note.</p>
-          <p>A loop recording is one continuous performance. Each take plays its own pass, but Synkopa also keeps up to one second of available audio before and after each pass. A note held over the end of the loop is still there, and joins between takes blend real audio instead of silence.</p>
+          <p>When reusing a loop, make sure the playhead is at the left edge before you start. If you start partway through, the first pass begins there. StinStudio drops the final partial pass if it lasts less than a quarter note.</p>
+          <p>A loop recording is one continuous performance. Each take plays its own pass, but StinStudio also keeps up to one second of available audio before and after each pass. A note held over the end of the loop is still there, and joins between takes blend real audio instead of silence.</p>
 
           <h3>Pick the best parts</h3>
           <ol>
@@ -261,7 +260,7 @@
 
         <section>
           <h2 id="resample">Record the app's own output (resample)</h2>
-          <p><dfn>Resampling</dfn> records what Synkopa itself plays, instead of a microphone: a build-up with its effects, a <a href="session.html">Session view</a> performance, or knobs you turn by hand. No input device is needed.</p>
+          <p><dfn>Resampling</dfn> records what StinStudio itself plays, instead of a microphone: a build-up with its effects, a <a href="session.html">Session view</a> performance, or knobs you turn by hand. No input device is needed.</p>
           <ol>
             <li>To record one mixer track only, select it in the Mixer.</li>
             <li>Right-click the round <strong>Record</strong> button. Under <strong>Record audio from</strong>, choose <strong>Resample: Master</strong>, or <strong>Resample:</strong> with the name of the selected mixer track.</li>
@@ -272,7 +271,7 @@
             <li>Notes you play meanwhile are part of the audio. They are not recorded as notes too.</li>
             <li>Audio clips already on the track you record to stay silent during the recording, so they are not recorded again.</li>
             <li>The recording plays along with the clips it was made from. Mute one or the other.</li>
-            <li>The chosen mixer track stays chosen if you select another one later. To record a microphone again, choose <strong>Audio input</strong>. Synkopa also starts with <strong>Audio input</strong>.</li>
+            <li>The chosen mixer track stays chosen if you select another one later. To record a microphone again, choose <strong>Audio input</strong>. StinStudio also starts with <strong>Audio input</strong>.</li>
           </ul>
           <p>Resampling needs the desktop app; the web version does not record audio.</p>
         </section>

@@ -103,8 +103,6 @@ code { font-family: var(--mono); }
 .hero-copy { animation: enter .7s var(--ease) both; }
 .hero .lead { margin: 22px 0 30px; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; }
-.browser-preview { margin-top: 16px; max-width: 45ch; }
-.browser-preview p, .final .browser-preview p { margin: 5px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .ai-teaser { text-align: left; width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 14px; margin-top: 36px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; color: var(--muted); transition: border-color .2s, background .2s; max-width: 520px; }
 .ai-teaser:hover { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, transparent); color: var(--ink); }
 .ai-teaser-label { font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--on-brand); background: var(--brand); padding: 6px 8px; border-radius: 5px; }

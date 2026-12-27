@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A real-time Rust audio engine behind a SolidJS UI: how Synkopa's two halves talk</title>
+<title>A real-time Rust audio engine behind a SolidJS UI: how StinStudio's two halves talk</title>
 <meta name="description" content="How a DAW keeps a lock-free, allocation-free Rust audio callback while its interface is a web view: command rings, graph swaps, a binary telemetry frame at 60 Hz, and one requestAnimationFrame loop in SolidJS 2.">
-<link rel="canonical" href="https://miskibin.github.io/synkopa/blog/rust-audio-engine-web-ui.html">
+<link rel="canonical" href="https://stinstinstin-bit.github.io/stinstudio/blog/rust-audio-engine-web-ui.html">
 <meta property="og:type" content="article">
-<meta property="og:url" content="https://miskibin.github.io/synkopa/blog/rust-audio-engine-web-ui.html">
+<meta property="og:url" content="https://stinstinstin-bit.github.io/stinstudio/blog/rust-audio-engine-web-ui.html">
 <meta property="og:title" content="A real-time Rust audio engine behind a SolidJS UI">
-<meta property="og:description" content="Command rings, graph swaps, a binary telemetry frame at 60 Hz and one requestAnimationFrame loop: how Synkopa's audio engine and web UI talk.">
-<meta property="og:image" content="https://miskibin.github.io/synkopa/img/social-preview.png">
+<meta property="og:description" content="Command rings, graph swaps, a binary telemetry frame at 60 Hz and one requestAnimationFrame loop: how StinStudio's audio engine and web UI talk.">
+<meta property="og:image" content="https://stinstinstin-bit.github.io/stinstudio/img/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "A real-time Rust audio engine behind a SolidJS UI: how Synkopa's two halves talk",
+  "headline": "A real-time Rust audio engine behind a SolidJS UI: how StinStudio's two halves talk",
   "datePublished": "2026-11-26",
   "about": ["Rust", "real-time audio", "SolidJS", "Tauri", "digital audio workstation"],
-  "url": "https://miskibin.github.io/synkopa/blog/rust-audio-engine-web-ui.html",
-  "isPartOf": { "@type": "WebSite", "name": "Synkopa", "url": "https://miskibin.github.io/synkopa/" }
+  "url": "https://stinstinstin-bit.github.io/stinstudio/blog/rust-audio-engine-web-ui.html",
+  "isPartOf": { "@type": "WebSite", "name": "StinStudio", "url": "https://stinstinstin-bit.github.io/stinstudio/" }
 }
 </script>
 <link rel="icon" type="image/png" href="../img/icon.png">
@@ -63,16 +63,16 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="../"><img src="../img/icon.png" width="24" height="24" alt="">Synkopa</a>
+    <a class="brand" href="../"><img src="../img/icon.png" width="24" height="24" alt="">StinStudio</a>
     <a href="../docs/">Docs</a>
-    <a href="https://github.com/miskibin/synkopa">GitHub</a>
+    <a href="https://github.com/stinstinstin-bit/stinstudio">GitHub</a>
     <a href="../#download">Download</a>
   </header>
 
   <main>
     <h1>A real-time Rust audio engine behind a SolidJS UI</h1>
-    <p class="meta">26 November 2026 · file and line references are to <a href="https://github.com/miskibin/synkopa/tree/b3a49c37">commit b3a49c37</a></p>
-    <p class="lede"><a href="../">Synkopa</a> is an open-source DAW. Its audio engine is Rust; its interface is SolidJS in a Tauri web view. The two halves have opposite needs: the audio callback has about 2.7 ms per block at 128 frames and must never wait, while the interface runs in a garbage-collected runtime that pauses when it likes. This is how they talk without either one stalling the other.</p>
+    <p class="meta">26 November 2026 · file and line references are to <a href="https://github.com/stinstinstin-bit/stinstudio/tree/b3a49c37">commit b3a49c37</a></p>
+    <p class="lede"><a href="../">StinStudio</a> is an open-source DAW. Its audio engine is Rust; its interface is SolidJS in a Tauri web view. The two halves have opposite needs: the audio callback has about 2.7 ms per block at 128 frames and must never wait, while the interface runs in a garbage-collected runtime that pauses when it likes. This is how they talk without either one stalling the other.</p>
 
     <h2>The rule, and what it rules out</h2>
     <p>The audio callback does not allocate, lock, or do I/O. That removes every ordinary way of sharing data: no mutex around the project, no <code>Arc</code> whose last reference might drop on the audio thread, no channel that allocates a node per message.</p>
@@ -200,7 +200,7 @@ assert_eq!(allocs, 0, "the audio thread or a worker allocated");</code></pre>
     <p>Measured on 16 November 2026 against FL Studio 20.7.2 on the same PC (i5-12400F, 32 GB, Windows 11, both at a 512-sample buffer), with songs of matched size, medians of five runs:</p>
     <div class="table">
       <table>
-        <thead><tr><th>Task</th><th class="n">Synkopa</th><th class="n">FL Studio</th></tr></thead>
+        <thead><tr><th>Task</th><th class="n">StinStudio</th><th class="n">FL Studio</th></tr></thead>
         <tbody>
           <tr><td>Open a large project</td><td class="n">0.44 s</td><td class="n">10.57 s</td></tr>
           <tr><td>Open the piano roll</td><td class="n">39 ms</td><td class="n">639 ms</td></tr>
@@ -211,11 +211,11 @@ assert_eq!(allocs, 0, "the audio thread or a worker allocated");</code></pre>
         </tbody>
       </table>
     </div>
-    <p>FL Studio is ahead on raw drag latency, and its demo song loads heavier synth patches than the Synkopa one, so the loading row flatters Synkopa. The <a href="https://github.com/miskibin/synkopa/blob/main/perf/realworld/README.md">method and scripts</a> are in the repository.</p>
+    <p>FL Studio is ahead on raw drag latency, and its demo song loads heavier synth patches than the StinStudio one, so the loading row flatters StinStudio. The <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/perf/realworld/README.md">method and scripts</a> are in the repository.</p>
     <p>None of the pieces here is new. Lock-free rings, graph swapping and deferred frees are how real-time audio has been written for decades. The useful finding is how little the web view costs once it is kept to its own side: it never holds anything the audio thread needs, and nothing that moves at frame rate goes through JSON or a reactive graph.</p>
 
     <footer>
-      <p>Synkopa is free software under AGPL-3.0. <a href="https://github.com/miskibin/synkopa">Source on GitHub</a> · <a href="https://github.com/miskibin/synkopa/blob/main/docs/architecture.md">Full architecture notes</a> · <a href="../#download">Download</a></p>
+      <p>StinStudio is free software under AGPL-3.0. <a href="https://github.com/stinstinstin-bit/stinstudio">Source on GitHub</a> · <a href="https://github.com/stinstinstin-bit/stinstudio/blob/main/docs/architecture.md">Full architecture notes</a> · <a href="../#download">Download</a></p>
     </footer>
   </main>
 </div>

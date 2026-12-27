@@ -2,7 +2,7 @@
 
 ## Product and workflow
 
-- Synkopa is a professional DAW. Solve the musician's actual problem; prefer a small complete feature over a broad shallow one. No placeholders, dead controls or disconnected mock UI.
+- StinStudio is a professional DAW. Solve the musician's actual problem; prefer a small complete feature over a broad shallow one. No placeholders, dead controls or disconnected mock UI.
 - Before claiming an issue, check comments and open PRs; comment on the issue to avoid duplicate work.
 - When an issue would benefit from a second opinion, you can ask CodeRabbit for a plan or targeted input in the issue thread. Keep the question open-ended; if the answer is vague, ask for exact code references, trade-offs, or tests. Verify suggestions against the current code and evidence rather than making assumptions about the model. CodeRabbit is optional and should not block progress.
 - For substantial changes (workflow, DSP, API/model, integration, dependency, UX, architecture or performance), research first, define acceptance criteria, then implement autonomously. Ask only about unresolved, costly trade-offs requiring the user's judgment. Keep unrelated ideas out of the PR.
@@ -13,7 +13,7 @@
 
 ## UI
 
-- Use [Impeccable](https://impeccable.style/) for visual critique and polish when available. Check suggestions against Synkopa’s compact DAW layout, real project data and keyboard workflows. Keep feedback brief and respect reduced motion.
+- Use [Impeccable](https://impeccable.style/) for visual critique and polish when available. Check suggestions against StinStudio’s compact DAW layout, real project data and keyboard workflows. Keep feedback brief and respect reduced motion.
 - Implement the same feature once across views. Share its component, labels, states, shortcuts and interaction model. Pass editor-specific data and capabilities as inputs. Verify changes in every consuming view.
 - Reuse existing components, tokens, terminology and interaction patterns. Extend shared components instead of restyling or duplicating them locally.
 - Every visible control must earn its space and work, or be disabled with a truthful explanation. Prefer useful visuals over decoration.

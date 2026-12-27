@@ -2,9 +2,9 @@
 
 Status: design spec, M0 lane C. **Verified** = read in the code (`file:line`); **Proposed** =
 this spec's design. Covers live MIDI effects (scale, chord, arpeggiator), freeze, bounce in
-place, resample and non-destructive quantize — building on what Synkopa already has.
+place, resample and non-destructive quantize — building on what StinStudio already has.
 
-## Verified: what Synkopa already has (build on it, do not duplicate)
+## Verified: what StinStudio already has (build on it, do not duplicate)
 
 | feature | where | notes |
 | --- | --- | --- |

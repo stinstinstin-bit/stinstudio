@@ -1,6 +1,6 @@
 # StinStudio M0 design specs
 
-These specs plan StinStudio's Ableton-style additions on top of Synkopa's FL-style engine,
+These specs plan StinStudio's Ableton-style additions on top of StinStudio's FL-style engine,
 each split into what was verified in the code (with `file:line`) and what is proposed:
 [session-view.md](session-view.md) — a clip launcher grid with scenes, bar-quantized launching
 that reaches the audio thread through prebuilt timeline slots and fixed-size `rtrb` commands,
@@ -10,7 +10,7 @@ and 8 macro knobs, with delay compensation through every chain;
 [groove.md](groove.md) — a project groove pool applied at timeline build, never written into
 notes, and extractable from an audio clip's transients;
 [project-migration.md](project-migration.md) — serde defaults, `stin`-prefixed wire names, a
-fork format number and a version guard so old Synkopa projects open unchanged and upstream
+fork format number and a version guard so old StinStudio projects open unchanged and upstream
 never drops fork data silently, with round-trip tests and literal-count data; and
 [midi-effects-and-audio-workflow.md](midi-effects-and-audio-workflow.md) — Scale and Chord as
 extensions of the existing channel functions (arpeggiator already exists), freeze and bounce
@@ -24,7 +24,7 @@ ones marked **USER DECISION** change the product and need an answer before imple
 | --- | --- | --- |
 | session-view | built | |
 | racks-and-macros | built | acceptance test 2 |
-| project-migration | built, except the version guard | the guard was left out on purpose: files need not open in Synkopa |
+| project-migration | built, except the version guard | the guard was left out on purpose: files need not open in StinStudio |
 | groove | built | grooves as files outside a project, a groove on an audio clip |
 | midi-effects-and-audio-workflow | built | |
 

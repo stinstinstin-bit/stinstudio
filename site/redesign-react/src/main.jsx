@@ -11,7 +11,6 @@ import {Annotated} from './Annotated'
 import {AISection} from './AISection'
 import {repo, docs, download, overview, workflow, plugins, inventory} from './content'
 
-const browserDemo = 'https://synkopa.vps3.simafri.cloud'
 const url = p => import.meta.env.BASE_URL + p
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const smooth = () => (reducedMotion() ? 'auto' : 'smooth')
@@ -35,7 +34,7 @@ function useInstaller() {
   const [href, setHref] = useState(() => { try { return sessionStorage.getItem('synkopa-installer') || download } catch { return download } })
   useEffect(() => {
     if (!platform?.suffix || href !== download) return
-    installerReq ??= fetch('https://api.github.com/repos/miskibin/synkopa/releases/latest')
+    installerReq ??= fetch('https://api.github.com/repos/stinstinstin-bit/stinstudio/releases/latest')
       .then(r => (r.ok ? r.json() : null))
       .then(j => j?.assets?.find(a => a.state === 'uploaded' && !a.name.startsWith('updater-') && a.name.endsWith(platform.suffix))?.browser_download_url ?? null)
       .catch(() => null)
@@ -51,7 +50,7 @@ function useInstaller() {
 }
 const Download = ({children}) => {
   const href = useInstaller()
-  return <a className="download" href={href}>{children ?? (platform ? 'Download for ' + platform.name : 'Download Synkopa')}<ArrowDown size={17} /></a>
+  return <a className="download" href={href}>{children ?? (platform ? 'Download for ' + platform.name : 'Download StinStudio')}<ArrowDown size={17} /></a>
 }
 
 /** The id of the last listed section whose top has passed the reading line. */
@@ -94,7 +93,7 @@ function GitHubStars() {
   useEffect(() => {
     if (stars != null) return
     const ctl = new AbortController()
-    fetch('https://api.github.com/repos/miskibin/synkopa', {signal: ctl.signal})
+    fetch('https://api.github.com/repos/stinstinstin-bit/stinstudio', {signal: ctl.signal})
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         if (typeof d?.stargazers_count !== 'number') return
@@ -105,7 +104,7 @@ function GitHubStars() {
     return () => ctl.abort()
   }, [])
   return (
-    <a className="gh" href={repo} aria-label={stars != null ? `Star Synkopa on GitHub, ${stars} stars` : 'Synkopa on GitHub'}>
+    <a className="gh" href={repo} aria-label={stars != null ? `Star StinStudio on GitHub, ${stars} stars` : 'StinStudio on GitHub'}>
       <GitHubMark /><span className="gh-label">GitHub</span>
       {stars != null && <span className="gh-count"><Star size={12} fill="currentColor" aria-hidden="true" />{compact(stars)}</span>}
     </a>
@@ -166,8 +165,8 @@ function Header({mode, onMode}) {
     <header className="top" ref={ref}>
       <div className="page nav">
         <div className="nav-left">
-          <a href="#top" className="logo" aria-label="Synkopa, back to top" onClick={e => { e.preventDefault(); scrollTo({top: 0, behavior: smooth()}) }}>
-            <img src={url('img/icon.png')} width="28" height="28" alt="" /><span className="logo-word">synkopa<span>.</span></span>
+          <a href="#top" className="logo" aria-label="StinStudio, back to top" onClick={e => { e.preventDefault(); scrollTo({top: 0, behavior: smooth()}) }}>
+            <img src={url('img/icon.png')} width="28" height="28" alt="" /><span className="logo-word">stinstudio<span>.</span></span>
           </a>
           <nav aria-label="Sections">
             {links.map(([id, name]) => <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined}>{name}</a>)}
@@ -184,10 +183,6 @@ function Header({mode, onMode}) {
   )
 }
 
-function BrowserPreview() {
-  return <div className="browser-preview"><Guide href={browserDemo}>Try in browser (Early Preview)</Guide><p>Not all features work yet. Download the desktop app for the full experience.</p></div>
-}
-
 function Hero({onAI}) {
   return (
     <section className="hero page" id="top">
@@ -196,7 +191,6 @@ function Hero({onAI}) {
         <h1>Make a whole song in one free DAW<span>.</span></h1>
         <p className="lead">Program beats, record takes, arrange, mix and master in a workflow that will feel familiar if you know FL Studio. No account, no paid tiers.</p>
         <div className="actions"><Download /><Guide href={repo}>Source on GitHub</Guide></div>
-        <BrowserPreview />
         <button type="button" className="ai-teaser" onClick={onAI}>
           <span className="ai-teaser-label">AI mode</span>
           <span>Stems, audio to MIDI, pitch editing, mix and master assistants</span>
@@ -204,7 +198,7 @@ function Hero({onAI}) {
         </button>
       </div>
       <div className="hero-art">
-        <Annotated variant="tags" priority src="media/arrangement-native.png" alt="Synkopa with the Midnight Groove demo song: browser, playlist, mixer and effects" spots={overview} />
+        <Annotated variant="tags" priority src="media/arrangement-native.png" alt="StinStudio with the Midnight Groove demo song: browser, playlist, mixer and effects" spots={overview} />
       </div>
     </section>
   )
@@ -442,11 +436,11 @@ function App() {
         {mode === 'traditional' ? <Traditional onAI={target => switchMode('ai', target)} /> : <AISection AB={AB} />}
         <section className="final page">
           <h2>Start your next track tonight<span>.</span></h2>
-          <div id="download"><Download /><p>Windows · macOS · Linux · AGPL-3.0</p><BrowserPreview /></div>
+          <div id="download"><Download /><p>Windows · macOS · Linux · AGPL-3.0</p></div>
         </section>
       </main>
       <footer className="page">
-        <span className="logo small">synkopa<span>.</span></span>
+        <span className="logo small">stinstudio<span>.</span></span>
         <nav aria-label="Footer"><a href={docs}>Docs</a><a href={repo}>GitHub</a><a href={repo + '/releases'}>Releases</a></nav>
       </footer>
     </>

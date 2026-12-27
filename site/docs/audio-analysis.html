@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Find the tempo, key and chords of a recording, turn a melody into notes and split a song into stems in Synkopa.">
-  <title>Analyze and extract from audio · Synkopa Docs</title>
+  <meta name="description" content="Find the tempo, key and chords of a recording, turn a melody into notes and split a song into stems in StinStudio.">
+  <title>Analyze and extract from audio · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -74,7 +73,7 @@
       <header class="intro">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Docs</a><span aria-hidden="true">›</span><span>Build a song</span></nav>
         <h1>Analyze and extract from audio</h1>
-        <p class="lede">Got a sample, a demo or a finished song and want to build on it? Synkopa can tell you its tempo and key, write its chords into a pattern, turn a sung melody into notes, and split a mixed song into drums, bass, vocals and the rest. Every result is a starting point: check it by ear before you build on it.</p>
+        <p class="lede">Got a sample, a demo or a finished song and want to build on it? StinStudio can tell you its tempo and key, write its chords into a pattern, turn a sung melody into notes, and split a mixed song into drums, bass, vocals and the rest. Every result is a starting point: check it by ear before you build on it.</p>
       </header>
       <nav class="contents" aria-label="On this page">
         <a href="#tempo-key">Find the tempo and key</a>
@@ -195,7 +194,7 @@
             <li>Wait while the dialog shows what it is doing, such as <em>Separating the instruments… 40%</em>. The chords stay usable meanwhile. Click <strong>Cancel</strong> to stop; the chords stay as they were.<span class="result">On the <strong>Whole clip</strong> timeline, the sections replace the loop letters, coloured by role. The loops are now found on the bars the model heard, even where the project's grid drifts from the recording, and each card is named after the section it plays in, for example <strong>Verse</strong> and <strong>Chorus</strong>. A loop that plays across several sections keeps its letter.</span></li>
             <li>Click a section on the timeline to pick its bars, then send them with <strong>Send to piano roll</strong>.</li>
           </ol>
-          <p>The first run on a song takes a while: about 15 seconds for a four-minute song that is already split into stems, about two minutes when it has to be split first. While Synkopa runs, the result is kept, so opening the dialog again, switching Simple and Detailed or moving the clip is quick. Sections are an estimate: check a boundary by ear before you rely on it. The project's tempo and bars are not changed. Click <strong>Sections</strong> again to switch them off.</p>
+          <p>The first run on a song takes a while: about 15 seconds for a four-minute song that is already split into stems, about two minutes when it has to be split first. While StinStudio runs, the result is kept, so opening the dialog again, switching Simple and Detailed or moving the clip is quick. Sections are an estimate: check a boundary by ear before you rely on it. The project's tempo and bars are not changed. Click <strong>Sections</strong> again to switch them off.</p>
         </section>
 
         <section>
@@ -213,7 +212,7 @@
             <li>The effect reads everything its insert plays: audio clips through the chord model, and the notes of patterns played by channels routed to it exactly (a drum sample says nothing about chords). On the Master it reads the whole song. Where a pattern plays chords, its notes win over the audio.</li>
             <li>A beat with no chord (a rest, a melody alone) keeps the chord before it for up to a bar. Detected chords from audio are an estimate: check them by ear, like in <a href="#chords">Turn chords into a pattern</a>.</li>
             <li>The effect does not change the sound. Moving clips, changing the tempo or editing notes updates the chords within a moment.</li>
-            <li>From the command line: <code>synkopa chords --fx ID</code> prints the chords the effect shows (add <code>--simple</code> for major and minor only).</li>
+            <li>From the command line: <code>stinstudio chords --fx ID</code> prints the chords the effect shows (add <code>--simple</code> for major and minor only).</li>
           </ul>
           <figure>
             <a class="shot" href="images/chords-effect.webp"><img src="images/chords-effect.webp" width="1800" height="730" alt="The Chords effect playing a song: Cm7 now with its piano keys and guitar box, Abmaj7 next in 4 beats, and the strip of chords around the playhead." loading="lazy"></a>
@@ -310,7 +309,7 @@
           <h2 id="cleanup">Clean up a noisy recording</h2>
           <p>Got a mic take with room hiss, 50/60 Hz mains hum, or mouth clicks and pops? <strong>Clean up recording…</strong> removes them offline and writes a new cleaned WAV file while leaving your original file untouched.</p>
           <ol>
-            <li>Right-click an audio clip in the Playlist and choose <strong>Audio tools → Clean up recording…</strong>, or open the clip's Sample Editor and click <strong>Clean up…</strong>.<span class="result">Synkopa analyzes the recording and reports its noise floor, SNR, any detected mains hum, and clicks.</span></li>
+            <li>Right-click an audio clip in the Playlist and choose <strong>Audio tools → Clean up recording…</strong>, or open the clip's Sample Editor and click <strong>Clean up…</strong>.<span class="result">StinStudio analyzes the recording and reports its noise floor, SNR, any detected mains hum, and clicks.</span></li>
             <li>Choose the <strong>Material</strong> mode: <strong>Auto</strong> (uses the detected type), <strong>Music &amp; singing</strong> (built-in spectral denoising that preserves musical harmonics), or <strong>Speech</strong> (uses DeepFilterNet3 for spoken voice).</li>
             <li>Toggle <strong>De-click</strong>, <strong>De-hum</strong>, and <strong>Denoise</strong> as needed, and dial in the <strong>Strength</strong> slider.</li>
             <li>Click <strong>Original</strong> and <strong>Cleaned</strong> (or press <kbd>Space</kbd>) to A/B the result before committing.</li>

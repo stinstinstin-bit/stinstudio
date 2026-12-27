@@ -39,7 +39,7 @@ GROUPS = {
     ],
 }
 NAV_PATTERN = re.compile(r'<nav aria-label="Guides">.*?</nav>', flags=re.S)
-SITE_URL = "https://miskibin.github.io/synkopa/"
+SITE_URL = "https://stinstinstin-bit.github.io/stinstudio/"
 
 
 def navigation(current_page):

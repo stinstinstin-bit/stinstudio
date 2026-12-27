@@ -1,4 +1,4 @@
-# Synkopa user guide
+# StinStudio user guide
 
 The guide uses static HTML and CSS with optional JavaScript, published as part of the existing GitHub Pages site.
 Run `python3 -m http.server 8000 --directory site` from the repository root and open
@@ -14,9 +14,9 @@ select `site/docs` as the project root.
   the Mixer docked below and the Tempo lane hidden (its default).
 - `mixer.webp` shows the Mix view in browser development mode with the demo project, Normal
   track width, **EQ on tracks** switched on and three strip EQs set on the graph.
-- `rack.webp` shows the first-song drum pattern entered through Synkopa’s Channel Rack
+- `rack.webp` shows the first-song drum pattern entered through StinStudio’s Channel Rack
   in browser development mode at `aa7215f`.
-- `roll.webp` and `export.webp` show the actual Synkopa frontend with the built-in
+- `roll.webp` and `export.webp` show the actual StinStudio frontend with the built-in
   OBSIDIAN 2093 demo, captured using the repository's browser development mode at
   `aa7215f`. Development mode uses the browser mock backend.
 - `playlist-tempo-meter.webp` shows the Playlist in browser development mode at `cb4fb9f`.
@@ -26,7 +26,7 @@ select `site/docs` as the project root.
   the Velvet bass channel selected and the query “warm soft keys without bells”. The map and
   the measurements come from `ui/src/data/nebula.json` (`node scripts/nebula-data.mjs`).
 
-Effects, instruments, library sounds, and recording steps use captures of the Synkopa
+Effects, instruments, library sounds, and recording steps use captures of the StinStudio
 frontend at `a672f09` in browser development mode. The demo inputs, plugin values,
 and meters shown in these captures illustrate the controls.
 
@@ -51,14 +51,14 @@ instrument thumbnails come from `ui/src/art/keys`. Two Channel Rack glyphs come 
 ## Workflow media
 
 Setup, project preferences, and the production walkthrough captures use the
-Synkopa frontend in browser development mode. This mode simulates device and
+StinStudio frontend in browser development mode. This mode simulates device and
 analysis results. Its controls match the app, but audio input, plugin
 processing, model output, and device measurements in captures are illustrative.
 Motion examples require a play action and have a static poster or nearby
 annotated frames. Keep a text walkthrough available beside the recording.
 
 The vocal pitch video shows a manual D4 to D♯4 note edit in the browser frontend.
-Its separate listening example uses the Synkopa 0.9.35 Linux CLI with
+Its separate listening example uses the StinStudio 0.9.35 Linux CLI with
 `tune-file --yin` on a synthetic three-note take and reference (A3, C4, D4).
 The input take was roughly 47 cents sharp and the rendered pitches landed
 within 1 cent of the intended notes.
@@ -67,5 +67,5 @@ within 1 cent of the intended notes.
 
 When adding or renaming a guide, update `scripts/update-doc-navigation.py` and run
 `python3 scripts/update-doc-navigation.py` to refresh the static sidebars and sitemap.
-GitHub Pages adds the production canonical URLs and the homepage’s GoatCounter tracker to the
+GitHub Pages adds the production canonical URLs to the
 assembled guide before generating its sitemap. Source HTML and local previews are unchanged.

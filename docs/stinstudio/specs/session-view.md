@@ -6,7 +6,7 @@ Status: design spec, M0 lane C. Built, except where the README's table says othe
 
 ## Goal
 
-An Ableton-style Session view next to Synkopa's Playlist: a grid of clip slots (one column per
+An Ableton-style Session view next to StinStudio's Playlist: a grid of clip slots (one column per
 playlist track, one row per scene), clips that loop until stopped, launching quantized to the
 bar by one global setting, per-track stop buttons, Stop All, and Ableton's "Back to
 Arrangement" rule. Follow actions, per-scene tempo/signature, clip launch modes (gate, toggle,
@@ -160,7 +160,7 @@ Existing ops gain session cases (same batch, same undo step):
 lanes. Every new op is ported to `ui/src/lib/applyOps.ts` with fixture cases.
 
 Launching is **not** an op and not an undo step (like Play). Engine commands
-(Tauri + CLI `synkopa session …`, shared in `app/src/actions.rs`):
+(Tauri + CLI `stinstudio session …`, shared in `app/src/actions.rs`):
 `session_launch {clipId}`, `session_launch_scene {sceneId}`, `session_stop {track}`,
 `session_stop_all`, `session_back_to_arrangement`.
 
@@ -318,7 +318,7 @@ audio helpers.
    button). Per-slot "no stop button" deferred.
 5. Session column for a track with automation clips: automation on the playlist keeps
    playing even when the track is overridden? **Default: yes** — automation clips are not
-   track-bound in Synkopa's model (they target parameters); only pattern/audio/comp clips on
+   track-bound in StinStudio's model (they target parameters); only pattern/audio/comp clips on
    an overridden lane are muted.
 6. Shortcut to switch views. **Default: Tab, if the keymap has it free; otherwise F10.**
    Verify in `ui/src/keys*` before implementing.

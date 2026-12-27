@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Shorten, cut, fade, stretch, reverse or chop an audio clip in Synkopa.">
-  <title>Edit audio clips · Synkopa Docs</title>
+  <meta name="description" content="Shorten, cut, fade, stretch, reverse or chop an audio clip in StinStudio.">
+  <title>Edit audio clips · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -136,7 +135,7 @@
             <li>Switch back to the <strong>Draw</strong> tool.</li>
           </ol>
           <p>Drag up or down with the Slice tool to cut every track the line crosses at the same point. Hold <kbd>Alt</kbd> to cut off the grid.</p>
-          <p>Cuts do not click. Wherever a clip starts or stops in the middle of its recording, after a cut or a trim, Synkopa fades it in or out over 4 ms while it plays. Two halves left side by side play exactly as the clip did before the cut, and a clip that starts at the very start of its file keeps its sharp attack. The 4 ms fade is not drawn on the clip and does not change its own fades: a longer fade you drag yourself replaces it.</p>
+          <p>Cuts do not click. Wherever a clip starts or stops in the middle of its recording, after a cut or a trim, StinStudio fades it in or out over 4 ms while it plays. Two halves left side by side play exactly as the clip did before the cut, and a clip that starts at the very start of its file keeps its sharp attack. The 4 ms fade is not drawn on the clip and does not change its own fades: a longer fade you drag yourself replaces it.</p>
 
           <h3 id="slip">Slide the audio inside a clip</h3>
           <p>A trimmed clip plays only part of its file. The <strong>Slip</strong> tool changes which part, without moving the clip: its start and end stay where they are on the timeline and the audio slides underneath. Use it to bring a late snare onto the beat, to choose a different word of a vocal take for the same gap, or to fix a loop that was cut a little early.</p>
@@ -162,7 +161,7 @@
           </ol>
           <p>Can't grab the handle? Zoom in so the clip is wider, or set <strong>FADE IN</strong> and <strong>FADE OUT</strong> in the Sample editor (double-click the clip).</p>
           <figure class="annotated-shot">
-            <video controls preload="none" playsinline width="1350" height="252" poster="images/audio-edit-animation-poster.webp" aria-label="Clip editing in Synkopa" style="display: block; max-width: 100%; height: auto">
+            <video controls preload="none" playsinline width="1350" height="252" poster="images/audio-edit-animation-poster.webp" aria-label="Clip editing in StinStudio" style="display: block; max-width: 100%; height: auto">
               <source src="images/audio-edit-fade-slice.webm" type="video/webm">
             </video>
             <figcaption>Both fade handles are dragged inward, then the Slice tool cuts the clip at bar 3. The pictures below show the result.</figcaption>
@@ -211,7 +210,7 @@
 
           <h3>Follow project tempo</h3>
           <p>Double-click an audio clip and enable <strong>Follow project tempo</strong> to keep its length in bars and the same selected source region when changing the global BPM. With <strong>Keep pitch</strong>, a vocal or guitar recording changes speed without transposition. When Follow project tempo is off, the audio keeps its playback duration and its width in bars changes instead.</p>
-          <p>New single recordings, clips stretched by their edges, and clips fitted to beats enable this automatically. Imported clips start off. This setting applies to constant project tempo, not tempo automation or comp clips. Synkopa rejects a tempo change if it would exceed the stretch range or push an audio clip beyond the end of the Playlist.</p>
+          <p>New single recordings, clips stretched by their edges, and clips fitted to beats enable this automatically. Imported clips start off. This setting applies to constant project tempo, not tempo automation or comp clips. StinStudio rejects a tempo change if it would exceed the stretch range or push an audio clip beyond the end of the Playlist.</p>
           <h3>Choose how a stretch sounds</h3>
           <p>Double-click the clip to open the <strong>Sample editor</strong>. Under <strong>How a stretch plays</strong>:</p>
           <ul>
@@ -255,7 +254,7 @@
             <li>Set the clip to <strong>Keep pitch</strong> (warp markers do not work with <strong>Resample</strong>).</li>
             <li>Right-click the clip and choose <strong>Timing &amp; quantize → Pin markers at transients</strong>, or right-click where a hit sounds and choose <strong>Timing &amp; quantize → Add warp marker here</strong>.<span class="result">A small triangle at the top of the clip and a thin line mark each pinned moment. Pinning does not move the audio.</span></li>
             <li>Drag a triangle to snap the hit to the Playlist grid. Hold <kbd>Alt</kbd> or set <strong>Snap: off</strong> to place it by ear. The status bar shows where it lands.</li>
-            <li>To align several hits, right-click the clip's name bar, choose <strong>Timing &amp; quantize → Quantize audio to grid</strong> and select a note value. For example, 1/16 always uses sixteenth notes at any zoom. Only markers in the playable part participate. With no markers, Synkopa detects prominent transients there first and uses gentler stretch limits to preserve attacks and sustained notes. When hits compete for a grid line, the closest has priority. Hits that cannot safely move stay in place. Undo restores the previous markers in one step.</li>
+            <li>To align several hits, right-click the clip's name bar, choose <strong>Timing &amp; quantize → Quantize audio to grid</strong> and select a note value. For example, 1/16 always uses sixteenth notes at any zoom. Only markers in the playable part participate. With no markers, StinStudio detects prominent transients there first and uses gentler stretch limits to preserve attacks and sustained notes. When hits compete for a grid line, the closest has priority. Hits that cannot safely move stay in place. Undo restores the previous markers in one step.</li>
             <li>Double-click a triangle to remove it, or choose <strong>Timing &amp; quantize → Clear warp markers</strong> to remove them all.</li>
           </ol>
           <p>Listen to <a href="audio/warp-belting.mp3">belting</a> and <a href="audio/warp-vocal-fry.mp3">vocal fry</a> before and after quantizing to 1/16 at 100 BPM. Each MP3 plays the original phrase first, then repeats it with the timing correction. Excerpts adapted from <a href="https://doi.org/10.5281/zenodo.1193957">VocalSet</a> by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>

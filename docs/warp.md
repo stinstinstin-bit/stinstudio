@@ -131,7 +131,7 @@ reverse ×1; slope = 2^(n/12) − 1). Right-click a slot: rename (also a double-
 the map; up to 32 characters, empty = the factory name), copy, paste, clear, restore factory,
 automate. Hovering a time map shows the speed there ("×0.50 · −12.0 st", "stopped",
 "reverse ×1.00"). Edits are `putFx` ops (a drag is one undo step), so the CLI edits maps the same
-way (`synkopa apply` with a `putFx` carrying `maps`).
+way (`stinstudio apply` with a `putFx` carrying `maps`).
 
 ## Tests
 

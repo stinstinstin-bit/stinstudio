@@ -75,8 +75,8 @@ It leaves a Gate or Filter alone.
 From the command line:
 
 ```
-synkopa add-fx --insert 3 --type gate --preset 7
-synkopa sidechain --fx ID --from 1
+stinstudio add-fx --insert 3 --type gate --preset 7
+stinstudio sidechain --fx ID --from 1
 ```
 
 The first command adds a trance gate on the bass. The second makes the kick on insert 1 drive it.

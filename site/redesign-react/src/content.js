@@ -1,8 +1,8 @@
 // Page copy and screenshot annotations. Regions are percentages of each image
 // (x, y, w, h), measured on the committed captures in public/media.
 
-export const repo = 'https://github.com/miskibin/synkopa'
-export const docs = 'https://miskibin.github.io/synkopa/docs/'
+export const repo = 'https://github.com/stinstinstin-bit/stinstudio'
+export const docs = 'https://stinstinstin-bit.github.io/stinstudio/docs/'
 export const download = repo + '/releases/latest'
 
 // The hero: one window, labelled by area.

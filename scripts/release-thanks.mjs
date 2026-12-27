@@ -10,7 +10,7 @@
 
 import { fileURLToPath } from 'node:url';
 
-export const MAINTAINERS = new Set(['miskibin']);
+export const MAINTAINERS = new Set(['miskibin', 'stinstinstin-bit']);
 
 const loginLink = login => `[${login}](https://github.com/${login})`;
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Give each sound its own fader, balance levels, add effects, build a drum bus or shared reverb, fix clashing sounds and duck the bass under the kick.">
-  <title>Mix &amp; route · Synkopa Docs</title>
+  <title>Mix &amp; route · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html">How Synkopa works</a></li>
+            <li><a href="basics.html">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -101,7 +100,7 @@
           <p>Building a beat of many channels? Turn on <strong>Route new channels to a free mixer insert</strong> (<strong>File → Settings… → General → Editing</strong>): every channel you add then lands on the first <em>free</em> insert — unused (nothing plays into it, no sidechain listens to it) and still pristine (its default name, no effects, EQ or automation on it, fader and knobs untouched) — renamed and coloured after the channel, or on a new insert after the last, in the same undo step as the channel itself. Off (the default), a new channel follows the Playlist track until you route it.</p>
           <figure class="annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/mixer.webp"><img src="images/mixer.webp" width="1600" height="900" alt="Synkopa Mixer in the Mix view: strips with their effects, EQ curves, lights, meters and faders, the selected insert's effects and track EQ on the right." loading="lazy"></a>
+              <a class="shot" href="images/mixer.webp"><img src="images/mixer.webp" width="1600" height="900" alt="StinStudio Mixer in the Mix view: strips with their effects, EQ curves, lights, meters and faders, the selected insert's effects and track EQ on the right." loading="lazy"></a>
               <span class="shot-pin" style="--x: 3.2%; --y: 60%" aria-hidden="true">1</span>
               <span class="shot-pin" style="--x: 8.5%; --y: 60%" aria-hidden="true">2</span>
               <span class="shot-pin" style="--x: 85%; --y: 26.5%" aria-hidden="true">3</span>
@@ -143,7 +142,7 @@
             <li>Choose how steep both filters are: <strong>12</strong>, <strong>24</strong> or <strong>48</strong> dB per octave. 48 cuts hardest.</li>
           </ol>
           <p>Hold <kbd>Ctrl</kbd> or <kbd>Shift</kbd> while dragging for fine moves; the pointer hides during the drag and comes back on the point. <kbd>Alt</kbd>-click a point to reset it, or right-click it to automate its gain or frequency. The arrow keys move the point that has focus. The green light beside <strong>EQ</strong> bypasses the whole section, so you can compare with and without it. <strong>Flat</strong> sets every band back to 0 dB and turns both filters off. A filter sweep automated on the Playlist (a low-pass closing into a drop, for example) moves smoothly. Every change is one undo step.</p>
-          <p>The EQ starts folded: its header shows the bypass light and a small curve. Click the header to open or fold the editor; Synkopa remembers the choice. A short docked Mixer keeps the effect list's room for the effects: the graph needs a Mixer about 440 px tall, or less when the insert has only a few effects. Below that the EQ is its header alone (its bypass light still works), and it leaves the list only when the effects and <strong>Add effect</strong> would no longer fit above it.</p>
+          <p>The EQ starts folded: its header shows the bypass light and a small curve. Click the header to open or fold the editor; StinStudio remembers the choice. A short docked Mixer keeps the effect list's room for the effects: the graph needs a Mixer about 440 px tall, or less when the insert has only a few effects. Below that the EQ is its header alone (its bypass light still works), and it leaves the list only when the effects and <strong>Add effect</strong> would no longer fit above it.</p>
           <h3 id="mixer-layout">Strip width and what the strips show</h3>
           <p>Right-click the Mixer's title bar, or right-click a strip and open <strong>Mixer layout</strong>. Pick a width under <strong>Track width</strong>:</p>
           <ul>
@@ -175,7 +174,7 @@
           </ol>
           <p>To try other settings, step through presets with <strong>‹</strong> and <strong>›</strong> at the top right of the effect window, or click the preset name for the full list.</p>
           <p class="why">Order matters. With an EQ before a reverb, the reverb receives the already-shaped sound. With the EQ after it, the EQ shapes the voice and its tail together. Drag an effect up or down to change the order.</p>
-          <p class="why">Effects keep the mix on the beat. Some effects report that they delay the audio (a look-ahead limiter, a convolution reverb); Synkopa reads that number and holds the other tracks back by the same amount, so a plugin-heavy mix stays in time with the recordings. Reverbs and delays keep their tails. The compensation covers effects on mixer inserts; a hosted instrument's own latency is not compensated.</p>
+          <p class="why">Effects keep the mix on the beat. Some effects report that they delay the audio (a look-ahead limiter, a convolution reverb); StinStudio reads that number and holds the other tracks back by the same amount, so a plugin-heavy mix stays in time with the recordings. Reverbs and delays keep their tails. The compensation covers effects on mixer inserts; a hosted instrument's own latency is not compensated.</p>
           <h3 id="find-effect">Find an effect fast</h3>
           <figure class="annotated-shot">
             <div class="shot-frame">
@@ -195,7 +194,7 @@
           <ul>
             <li><strong>Suggested</strong> reads what the insert carries from its name and from the channels and clips that play into it, for example <em>vocals</em> or <em>drums</em>. It starts from what engineers commonly use on that sound and learns what you add: an effect you keep putting on drums moves up on every drum insert (<em>used 5× on drums</em>), recent habits count more than old ones, and effects already on the insert are left out. Press <kbd>Enter</kbd> to add the first suggestion, or <kbd>Alt</kbd> + <kbd>1</kbd>…<kbd>6</kbd> for any of them.</li>
             <li><strong>Right-click</strong> any effect or plugin, or press <kbd>Alt</kbd> + <kbd>P</kbd> on the highlighted one, to pin it to Suggested on every insert. Do it again to unpin it.</li>
-            <li><strong>Type to search</strong> effects, your plugins and presets in one list. Type the name of a plugin you know from elsewhere and Synkopa's counterpart comes up: <em>gross beat</em> finds Warp, <em>melodyne</em> finds Pitch Correct, <em>rc-20</em> finds Patina, <em>ott</em> finds Multiband. Plugins you own come first: <em>fabfilter</em> lists your FabFilter plugins, then the Synkopa effects that do the same job.</li>
+            <li><strong>Type to search</strong> effects, your plugins and presets in one list. Type the name of a plugin you know from elsewhere and StinStudio's counterpart comes up: <em>gross beat</em> finds Warp, <em>melodyne</em> finds Pitch Correct, <em>rc-20</em> finds Patina, <em>ott</em> finds Multiband. Plugins you own come first: <em>fabfilter</em> lists your FabFilter plugins, then the StinStudio effects that do the same job.</li>
             <li>Search forgives typos and spelling by ear: <em>grosbit</em> finds Warp and <em>kompresr</em> finds the Compressor, always after any exact matches.</li>
             <li>A preset is found by its name: <em>snare no bleed</em> lists <strong>Gate › Snare — no bleed</strong>, and <kbd>Enter</kbd> adds the Gate with that preset. To pick from any effect's presets, press <kbd>Shift</kbd> + <kbd>Enter</kbd> on it, or <kbd>→</kbd> when it is in the rightmost column, then <kbd>↑</kbd> / <kbd>↓</kbd> and <kbd>Enter</kbd>.</li>
             <li>Drag any row onto a mixer strip to add it there.</li>
@@ -234,7 +233,7 @@
             <li>Click a drum strip to select it: a cable from it to the <strong>Master</strong> shows its direct output (only the selected insert's, so the lane stays readable). It looks like every other cable, with a <strong>Master</strong> tag: click or right-click it → <strong>Disconnect from the Master</strong>, or right-click its cable to the bus → <strong>Only here (not to the Master)</strong>. Do the same for each drum.<span class="result">The drums now reach the Master only through the bus.</span></li>
             <li>Pull the Drum Bus fader down.<span class="result">All the drums get quieter together. If one stays loud, select it: its cable to the Master is still there.</span></li>
           </ol>
-          <p>Right-click a cable for <strong>Only here (not to the Master)</strong>, which does the same as disconnecting its cable to the Master, or for <strong>Remove send</strong>. Drag a cable up or down to change how much is sent. Synkopa refuses a send that would loop back on itself.</p>
+          <p>Right-click a cable for <strong>Only here (not to the Master)</strong>, which does the same as disconnecting its cable to the Master, or for <strong>Remove send</strong>. Drag a cable up or down to change how much is sent. StinStudio refuses a send that would loop back on itself.</p>
           <p>The cables show while the Mixer is docked as well, in a shallower lane: hover a cable to read the route, and select an insert to see level chips on its cables (drag or wheel them as in the maximized Mixer). Docked, the lane asks for room first: it appears once the Mixer is tall enough that the strips keep their knobs, and hands that room back below that height. The <strong>Cables</strong> chip in the Mixer's title bar — the same switch as the Show menu's <strong>Cables in docked Mixer</strong> and <strong>File → Settings… → General</strong> — hides the docked cables when you would rather have the strips' room back; the routing dots go with them. The maximized Mixer always shows its cables. One click brings them back.</p>
           <p>You can disconnect any insert from the Master, even one that sends nowhere else. It is then unrouted and heard nowhere, as in FL Studio: its routing dot turns red, and the insert's header reads <strong>→ nowhere</strong>. This is useful for a kick that only drives a sidechain compressor. Drag its dot onto the Master strip (or right-click the strip → <strong>Send to</strong> → <strong>Master</strong>) to route it back.</p>
           <h3>Share one reverb between several sounds</h3>
@@ -255,7 +254,7 @@
             <li>Play the section where both parts sound together.</li>
             <li>Click the amber badge on the strip.<span class="result">A menu names the pair and the frequency, for example <em>808 covers Kick at 45–56 Hz</em>.</span></li>
             <li>Listen to the two parts together and check that you hear the problem.</li>
-            <li>Choose <strong>Make room for</strong> the other sound.<span class="result">Synkopa adds a Parametric EQ at the end of the strip's chain. Its one band dips that range only while the other sound plays.</span></li>
+            <li>Choose <strong>Make room for</strong> the other sound.<span class="result">StinStudio adds a Parametric EQ at the end of the strip's chain. Its one band dips that range only while the other sound plays.</span></li>
             <li>Bypass the new EQ and compare.<span class="result">The covered sound should come through more clearly, while the other keeps its body between hits.</span></li>
           </ol>
           <p>If the dip is too strong, open the EQ and make its cut smaller. If you preferred it before, undo with <kbd>Ctrl</kbd> + <kbd>Z</kbd>. When the menu offers <strong>Review existing</strong>, an effect already ducks that pair: open it and adjust it instead.</p>
@@ -333,19 +332,19 @@
             </figcaption>
           </figure>
           <h3 id="sidechain-plugin">Sidechain into a plugin (Pro-C 2, Trackspacer)</h3>
-          <p>Third-party VST3 and CLAP effects with a sidechain input — compressors such as FabFilter Pro-C 2, Trackspacer, soothe2, dynamic EQs — can listen to another insert too. Synkopa feeds that insert's sound, after its fader, to the plugin's sidechain input in stereo.</p>
+          <p>Third-party VST3 and CLAP effects with a sidechain input — compressors such as FabFilter Pro-C 2, Trackspacer, soothe2, dynamic EQs — can listen to another insert too. StinStudio feeds that insert's sound, after its fader, to the plugin's sidechain input in stereo.</p>
           <ol>
             <li>Add the plugin to the bass insert (<strong>Add effect…</strong> → <strong>Plugins</strong>).</li>
             <li>Right-click the kick's strip and choose <strong>Sidechain to</strong>.<span class="result">Under <strong>Plugin sidechain inputs</strong> the menu lists every plugin with a sidechain input on the other inserts, such as <strong>Pro-C 2 on Bass</strong>.</span></li>
             <li>Click the plugin.<span class="result">A tick marks it, and a sidechain cable is drawn from the kick to the bass. Click it again to stop feeding the plugin.</span></li>
             <li>Inside the plugin, switch its sidechain to external. In Pro-C 2: open the side chain section with its <strong>Side Chain</strong> expert button and click <strong>Ext</strong> (the setting only counts while that section is shown). Trackspacer always listens to its sidechain.</li>
           </ol>
-          <p>You can also pick the source in the plugin's own Synkopa window (click its slot in the mixer, or the gear in its header): the <strong>Sidechain</strong> row under the plugin's name lists the inserts, and <strong>None</strong> feeds it silence. A plugin without a sidechain input says <strong>No sidechain input</strong> there and is not listed in <strong>Sidechain to</strong>. From the command line: <code>synkopa sidechain --fx ID --from INSERT</code> (and <code>--off</code>).</p>
+          <p>You can also pick the source in the plugin's own StinStudio window (click its slot in the mixer, or the gear in its header): the <strong>Sidechain</strong> row under the plugin's name lists the inserts, and <strong>None</strong> feeds it silence. A plugin without a sidechain input says <strong>No sidechain input</strong> there and is not listed in <strong>Sidechain to</strong>. From the command line: <code>stinstudio sidechain --fx ID --from INSERT</code> (and <code>--off</code>).</p>
           <p>Limitations:</p>
           <ul>
             <li>Only VST3 and CLAP plugins: an LV2 plugin's side inputs stay silent.</li>
             <li>The first sidechain input is fed (a VST3 plugin's first aux input bus, a CLAP plugin's first auxiliary input port). A mono sidechain input gets the left and right channels mixed together; extra side inputs stay silent.</li>
-            <li>Synkopa turns a plugin's sidechain input on when it loads the plugin, and feeds it silence until you pick a source.</li>
+            <li>StinStudio turns a plugin's sidechain input on when it loads the plugin, and feeds it silence until you pick a source.</li>
             <li>The sidechain is not delay-compensated: a plugin with look-ahead or other latency on the kick's insert, or before this plugin on the bass's insert, makes the kick reach the sidechain that many samples early or late. Keep look-ahead plugins after the sidechained one when the timing matters.</li>
           </ul>
         </section>

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Channels, patterns, the Playlist and the Mixer: how a Synkopa song is built and which window does what.">
-  <title>How Synkopa works · Synkopa Docs</title>
+  <meta name="description" content="Channels, patterns, the Playlist and the Mixer: how a StinStudio song is built and which window does what.">
+  <title>How StinStudio works · StinStudio Docs</title>
   <link rel="icon" href="images/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,15 +15,14 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">Synkopa <span>Docs</span></a>
+    <a class="brand" href="index.html"><img src="images/icon.png" width="24" height="24" alt="">StinStudio <span>Docs</span></a>
     <button type="button" class="search" data-search hidden aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       Search <kbd data-search-key>Ctrl K</kbd>
     </button>
-    <nav class="toplinks" aria-label="Synkopa">
-      <a href="https://miskibin.github.io/synkopa/">Website<svg class="i sm" aria-hidden="true"><use href="images/ui-icons.svg#external"/></svg></a>
-      <a href="https://github.com/miskibin/synkopa"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
-      <a class="get" href="https://github.com/miskibin/synkopa/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
+    <nav class="toplinks" aria-label="StinStudio">
+      <a href="https://github.com/stinstinstin-bit/stinstudio"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#github"/></svg>GitHub</a>
+      <a class="get" href="https://github.com/stinstinstin-bit/stinstudio/releases/latest"><svg class="i" aria-hidden="true"><use href="images/ui-icons.svg#download"/></svg>Download</a>
     </nav>
   </header>
   <div class="shell">
@@ -35,7 +34,7 @@
           <ul>
             <li><a href="index.html">Overview</a></li>
             <li><a href="setup.html">Install &amp; set up</a></li>
-            <li><a href="basics.html" aria-current="page">How Synkopa works</a></li>
+            <li><a href="basics.html" aria-current="page">How StinStudio works</a></li>
             <li><a href="first-song.html">First song</a></li>
             <li><a href="projects.html">Save &amp; recover projects</a></li>
           </ul>
@@ -73,9 +72,9 @@
     <main id="main" tabindex="-1">
       <header class="intro">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Docs</a><span aria-hidden="true">›</span><span>Start here</span></nav>
-        <h1>How Synkopa works</h1>
-        <p class="lede">A song in Synkopa is built from four things: <strong>channels</strong> make sound, <strong>patterns</strong> hold notes, the <strong>Playlist</strong> arranges patterns into a song, and the <strong>Mixer</strong> shapes what you hear. Read this page once and every other guide will make sense.</p>
-        <p>To change the interface language, open <strong>File → Settings… → General → Language</strong> and choose English, Polski, Deutsch, or Русский. Synkopa remembers the choice on this computer. See the General tab in <a href="images/settings-general-de.webp" lang="de">Deutsch</a> or <a href="images/settings-general-ru.webp" lang="ru">Русский</a>.</p>
+        <h1>How StinStudio works</h1>
+        <p class="lede">A song in StinStudio is built from four things: <strong>channels</strong> make sound, <strong>patterns</strong> hold notes, the <strong>Playlist</strong> arranges patterns into a song, and the <strong>Mixer</strong> shapes what you hear. Read this page once and every other guide will make sense.</p>
+        <p>To change the interface language, open <strong>File → Settings… → General → Language</strong> and choose English, Polski, Deutsch, or Русский. StinStudio remembers the choice on this computer. See the General tab in <a href="images/settings-general-de.webp" lang="de">Deutsch</a> or <a href="images/settings-general-ru.webp" lang="ru">Русский</a>.</p>
       </header>
       <nav class="contents" aria-label="On this page">
         <a href="#model">The four building blocks</a>
@@ -131,7 +130,7 @@
           </table>
           <figure class="annotated-shot">
             <div class="shot-frame">
-              <a class="shot" href="images/overview.webp"><img src="images/overview.webp" width="1600" height="900" alt="Synkopa with the Browser on the left, the Playlist in the center, and the Mixer docked below." loading="lazy"></a>
+              <a class="shot" href="images/overview.webp"><img src="images/overview.webp" width="1600" height="900" alt="StinStudio with the Browser on the left, the Playlist in the center, and the Mixer docked below." loading="lazy"></a>
             </div>
             <figcaption>The Browser on the left, the Playlist in the middle, the Mixer docked at the bottom.</figcaption>
           </figure>
@@ -143,7 +142,7 @@
         <section>
           <h2 id="pat-song">PAT and SONG: what Space plays</h2>
           <p>The <strong>PAT / SONG</strong> switch in the toolbar decides what <kbd>Space</kbd> plays. Press <kbd>L</kbd> to flip it.</p>
-          <p>The position next to the tempo reads <strong>bar:beat:16th</strong>. Click it to show <strong>minutes:seconds:hundredths</strong> instead, and click again to switch back; Synkopa remembers your choice. The <strong>Browser</strong>, <strong>Piano roll</strong>, <strong>Channel rack</strong> and <strong>Mixer</strong> buttons at the right of the toolbar show or hide those windows. <strong>Piano roll</strong> opens the notes of the selected channel, like <kbd>F7</kbd>. In a narrow window (a 1366-pixel laptop screen) the toolbar makes room by hiding the Piano roll button first; <kbd>F7</kbd> and <strong>View → Piano roll</strong> still open it.</p>
+          <p>The position next to the tempo reads <strong>bar:beat:16th</strong>. Click it to show <strong>minutes:seconds:hundredths</strong> instead, and click again to switch back; StinStudio remembers your choice. The <strong>Browser</strong>, <strong>Piano roll</strong>, <strong>Channel rack</strong> and <strong>Mixer</strong> buttons at the right of the toolbar show or hide those windows. <strong>Piano roll</strong> opens the notes of the selected channel, like <kbd>F7</kbd>. In a narrow window (a 1366-pixel laptop screen) the toolbar makes room by hiding the Piano roll button first; <kbd>F7</kbd> and <strong>View → Piano roll</strong> still open it.</p>
           <ul>
             <li><strong>PAT</strong> loops the current pattern only. Use it while you write a beat or a melody.</li>
             <li><strong>SONG</strong> plays the Playlist. Clicking the Playlist's ruler or grid switches to SONG for you.</li>
@@ -180,9 +179,9 @@
           <h2 id="safety">Undo, save and recover</h2>
           <ul>
             <li><kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes any edit; <kbd>Ctrl</kbd> + <kbd>Y</kbd> redoes it. <strong>Edit → Undo</strong> names the step it will undo.</li>
-            <li><kbd>Ctrl</kbd> + <kbd>S</kbd> saves a <code>.synkopa</code> project. Each save keeps the previous file as a backup next to it.</li>
+            <li><kbd>Ctrl</kbd> + <kbd>S</kbd> saves a <code>.stinstudio</code> project. Each save keeps the previous file as a backup next to it.</li>
             <li><kbd>Ctrl</kbd> + <kbd>N</kbd> saves a new version beside the current file (<code>Beat_2</code>, <code>Beat_3</code>…), so you can try an idea without losing the old one.</li>
-            <li>Autosave keeps a recovery copy every few minutes. If Synkopa closes unexpectedly, it offers that copy the next time it starts.</li>
+            <li>Autosave keeps a recovery copy every few minutes. If StinStudio closes unexpectedly, it offers that copy the next time it starts.</li>
           </ul>
           <p>More in <a href="projects.html">Save and recover projects</a>.</p>
         </section>

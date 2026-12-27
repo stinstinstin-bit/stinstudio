@@ -1,9 +1,9 @@
-# Synkopa Instruments
+# StinStudio Instruments
 
 A sampled-instrument player as a Channel Rack channel (`kind: "keys"`), laid out like a sampler
 plugin: the chosen instrument's face (its artwork, knobs and articulations) and a library of every
 instrument as cards. Add it from the
-Channel Rack's **+** menu or with `synkopa channels --keys`; it plays from the piano roll, the
+Channel Rack's **+** menu or with `stinstudio channels --keys`; it plays from the piano roll, the
 typing keyboard and a MIDI keyboard (with the sustain pedal) like every other pitched channel, and
 slide notes glide it.
 
@@ -91,11 +91,11 @@ the instrument's first one. Projects made before there was a choice (`{"release"
 100}`) play the grand piano with their saved release, as they did.
 
 ```sh
-synkopa channels --keys --instrument wurlitzer
-synkopa channels --ch "String Section" --articulation pizzicato
-synkopa channels --ch "Grand Piano" --param release --value 600    # 0 = Auto
-synkopa channels --ch "Grand Piano" --param tone --value -30        # attack, tone, width, tune, noise too
-synkopa catalog                                                       # "keys": the instruments and their articulations
+stinstudio channels --keys --instrument wurlitzer
+stinstudio channels --ch "String Section" --articulation pizzicato
+stinstudio channels --ch "Grand Piano" --param release --value 600    # 0 = Auto
+stinstudio channels --ch "Grand Piano" --param tone --value -30        # attack, tone, width, tune, noise too
+stinstudio catalog                                                       # "keys": the instruments and their articulations
 ```
 
 ## How it works
@@ -123,7 +123,7 @@ the callback.
 
 The app loads an instrument the first time a channel plays it and drops it when none does, so
 browsing does not pile them up in memory (about 190 MB for the piano, 140 MB the strings, under
-40 MB the others). An offline bounce (`synkopa render`, Export) waits for every instrument the
+40 MB the others). An offline bounce (`stinstudio render`, Export) waits for every instrument the
 project plays and refuses to start silently when one is missing.
 
 Levels: the same four-bar phrase rendered on every instrument sits at −28 ± 1.5 dBFS RMS
