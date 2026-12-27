@@ -15,6 +15,8 @@ import * as CA from '../state/comp';
 import { compById, LANE_H, takeRow, type TakeRow } from '../state/comp';
 import * as TS from '../state/timeSel';
 import { selectTime } from '../state/timeSel';
+import * as TT from '../state/timelineTools';
+import { drawInto, Stroke } from '../lib/autoDraw';
 import { clipBounds, copyClip, DEFAULT_TRACK_HEIGHT, markersAtTransients, MIN_CLIP_LEN, moveClips, moveWarp, newClip, newTrack, paintCells, pinWarp, quantizeWarp, snapWarpTime, placeClipCopy, removeWarp, resizeClip, resizeClips, sliceAcross, slipClips, slipRange, stackPatternClips, stretchClip, stretchClips, sharedSound, TOTAL, warpActive, warpDragBounds, warpedFrom } from '../lib/clipOps';
 import { be } from '../api/backend';
 import { clamp, fmtPos, volText } from '../lib/format';
@@ -31,7 +33,7 @@ import { curBeat, recState, tele } from '../state/telemetry';
 import { recTarget, recUntil } from '../lib/recTarget';
 import { closeMenu, openGradient, openMenu, openRename, revealReq, say, setU, U, type MenuItem } from '../state/ui';
 import { clipToSlot, dropOnSession, overridden, springAt, springStop } from '../state/session';
-import { growClipPattern, isClipPattern, ownCopies, ownPieces, trackInstrument } from '../lib/instrumentTracks';
+import { growClipPattern, ownCopies, ownPieces, trackInstrument } from '../lib/instrumentTracks';
 import { openNoteClip } from '../state/instrumentTracks';
 import { keyAtY, laneKey, LaneGesture, laneNotes, laneRows, rowBox, type LaneNote, type LaneRows, type NewNote } from '../lib/timelineNotes';
 import { audition, selectChannel } from '../state/pattern';
@@ -1372,10 +1374,8 @@ export function Playlist() {
     }
     const g = new Gesture(tl('a.pl.resizeClip'));
     const o = plain(clip), sx = e.clientX, gx0 = sx - gridLeft();
-    // what a clip shows: its audio, its comp, its pattern (a pattern clip stops at the pattern's end, #245)
-    // (an instrument track's clip has notes of its own: it grows its pattern instead of stopping)
-    const patLen = (c: Clip) => (isClipPattern(S.project, c.ref) ? Infinity : S.project.patterns.find(x => x.id === c.ref)?.len ?? Infinity);
-    const srcLenOf = (c: Clip) => (c.kind === 'audio' || c.kind === 'comp' ? clipSrcLen(c) : c.kind === 'pat' ? patLen(c) : Infinity);
+    // what a clip shows: its audio, its comp; a part of notes plays round and round as far as its edge is dragged
+    const srcLenOf = (c: Clip) => (c.kind === 'audio' || c.kind === 'comp' ? clipSrcLen(c) : Infinity);
     // the shortest a trim leaves a clip: one grid unit; with Alt (off the grid) a 128th, whatever the zoom
     const minOf = (alt: boolean) => (alt ? MIN_CLIP_LEN : Math.max(MIN_CLIP_LEN, snapRes(U.snap, U.bw) || MIN_CLIP_LEN));
     // the edge of a selected clip trims the whole selection by the same amount (FL / Ableton)
@@ -1404,7 +1404,8 @@ export function Playlist() {
       const key = all.map(c => c.start + ':' + c.len).join('|');
       if (key === last) { if (held) say(text); return; }
       last = key;
-      const grow = all.map(c => growClipPattern(rawOf(S.project), c)).filter((x): x is Op => !!x);
+      // a part with nothing in it yet has nothing to repeat: it gets room for notes instead
+      const grow = all.map(c => (S.project.patterns.find(x => x.id === c.ref)?.notes.length ? null : growClipPattern(rawOf(S.project), c))).filter((x): x is Op => !!x);
       g.update([...grow, { op: 'putClips', clips: all }]);
       say(text);
     }, () => g.end(), 'ew-resize', { x: true });
@@ -1777,8 +1778,27 @@ export function Playlist() {
     if (modK) { pointMarquee(e, c, a, G, e.shiftKey); return true; }
     if (right || dblCheck('ab' + c.id)) { addAndDrag(e, c, a, G, x, y); return true; }
     setU('autoSel', null);
+    // the pencil draws the line freehand; the clip moves by its name bar
+    if (e.button === 0 && drawing()) { drawEnv(e, c, a, G, x, y); return true; }
     return false;
   };
+  /** The pencil on an automation clip: the line follows the pointer; with Shift it is straight from where it began. */
+  function drawEnv(e: PointerEvent, c: Clip, a: Automation, G: ReturnType<typeof envGeom>, x: number, y: number) {
+    const pts0 = plain(a.points), T = (px: number) => clamp(G.T(px), c.offset, c.offset + c.len), t0 = T(x), v0 = G.V(y), s = new Stroke();
+    let g: Gesture | null = null;
+    s.start(t0, v0);
+    trackEdge(ev => {
+      if (!g && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 3) return;
+      g ??= new Gesture(tl('a.pl.autoDraw'));
+      const q = pt(ev), t1 = T(ev.shiftKey ? envX(c, G, q.x, ev.altKey) : q.x), v = G.V(q.y);
+      s.add(t1, v);
+      const path = ev.shiftKey ? [{ t: t0, v: v0 }, { t: t1, v }].sort((p, r) => p.t - r.t) : s.path;
+      g.update([putEnv(a, drawInto(pts0, path))]);
+      say(a.name + ' · ' + valText(a, v));
+    }, () => g?.end(), 'crosshair', { x: true });
+  }
+  /** Grid x moved to the snap (Alt: as it is). */
+  const envX = (c: Clip, G: ReturnType<typeof envGeom>, x: number, free: boolean) => G.X(envT(c, G, x, free));
   /** Envelope time at grid x, on the playlist's snap (Alt: free). */
   const envT = (c: Clip, G: ReturnType<typeof envGeom>, x: number, free: boolean) => snapAt(G.T(x) + c.start - c.offset, free) - c.start + c.offset;
   function pointDrag(e: PointerEvent, c: Clip, a: Automation, G: ReturnType<typeof envGeom>, pts0: AutoPoint[], sel: number[], lead: number, g: Gesture) {
@@ -2487,6 +2507,20 @@ export function Playlist() {
     track(ev => setU('headW', clamp(w0 + ev.clientX - sx, 150, 360)), null, 'col-resize');
   };
 
+  /** The one-click tools for the time selected. */
+  const timeTools = (e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), s = U.timeSel; if (!s) return;
+    const bass = TT.bassTarget() != null, line = (kind: 'vol' | 'pan' | 'filter', label: string): MenuItem => ({ t: 'item', label, act: () => TT.drawTrackLine(s.t0, kind) });
+    openMenu(r.left, r.bottom + 4, [
+      { t: 'title', label: S.project.tracks[s.t0]?.name ?? '' },
+      { t: 'item', label: tl('a.tt.sweep'), title: tl('a.tt.sweepTip'), act: () => TT.sweepSelection() },
+      { t: 'item', label: tl('a.tt.revSub'), title: tl('a.tt.revSubTip'), act: () => void TT.reverseSubSelection() },
+      { t: 'item', label: tl('a.tt.build'), title: tl('a.tt.buildTip'), act: () => void TT.buildSelection() },
+      { t: 'sub', label: tl('a.tt.bass'), disabled: !bass, title: tl(bass ? 'a.tt.bassTip' : 'a.tt.bassWhere'), items: TT.bassStyles().map(x => ({ t: 'item', label: x.name, act: () => void TT.basslineSelection(x.i) }) as MenuItem) } as MenuItem,
+      { t: 'sep' },
+      line('vol', tl('a.tt.vol')), line('pan', tl('a.tt.pan')), line('filter', tl('a.tt.filter')),
+    ], 220);
+  };
   /** The time selection's box, and where its bar of actions stays in view (`pin` px from the box's left). */
   const tsBox = () => {
     const r = U.timeSel, tp = tops(); if (!r || tp[r.t0] == null) return null;
@@ -2606,6 +2640,7 @@ export function Playlist() {
                     <button onClick={() => TS.copyTimeSel()} title={tl('a.ts.copyTip')}>{tl('a.ts.copy')}</button>
                     <button onClick={() => TS.deleteTimeSel()} title={tl('a.ts.deleteTip')}>{tl('a.ts.delete')}</button>
                     <button onClick={() => TS.loopTimeSel()} title={tl('a.ts.loopTip')}>{tl('a.ts.loop')}</button>
+                    <button onClick={timeTools} title={tl('a.tt.toolsTip')}>{tl('a.tt.tools')} ▾</button>
                   </div>
                 </div>
               )}</Show>
@@ -2700,6 +2735,7 @@ function consolidateItems(i: number): MenuItem[] {
   const empty = consolidateClips(S.project, i).length === 0;
   const why = empty ? tl('a.pl.consEmpty') : undefined;
   const items: MenuItem[] = [
+    { t: 'sub', label: tl('a.tt.line'), items: (['vol', 'pan', 'filter'] as const).map(k => ({ t: 'item', label: tl(`a.tt.${k}`), act: () => TT.drawTrackLine(i, k) }) as MenuItem) } as MenuItem,
     { t: 'item', label: tl('a.pl.consTrack'), title: why ?? tl('a.pl.consTrackTip'), disabled: empty, act: () => void A.consolidateTrack(i, false) },
     { t: 'item', label: tl('a.pl.consSong'), title: why ?? tl('a.pl.consSongTip'), disabled: empty, act: () => void A.consolidateTrack(i, true) },
   ];

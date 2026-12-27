@@ -625,6 +625,11 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
       g.rect(x, by + r[i + 1], w, r[i + 3]);
     }
     g.fill();
+    // where a repeated part starts over: a notch in its name strip
+    if (pat.len > 0 && offset + c.len > pat.len + 1e-6) {
+      g.fillStyle = rgba(color, 0.75);
+      for (let b = pat.len - offset; b < c.len - 1e-6; b += pat.len) { const x = cx + b * bw; if (x >= vis0 && x <= vis1) g.fillRect(x, cy + 3, 1, 9); }
+    }
   } else if (v.missing && c.ref in v.missing) {
     // the file is missing: no waveform, a dashed centre line and the word, in the warning colour
     const mid = by + bh / 2;
