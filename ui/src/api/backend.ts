@@ -204,6 +204,8 @@ export interface Backend {
   harmonizeSong(args: HarmonizeSongArgs): Promise<HarmonyPlan>;
   /** Hear an Auto chords alternative with the Playlist range, looped. Not an edit; `previewStop` stops it. */
   harmonizeSongPreview(args: HarmonizeSongPreviewArgs): Promise<{ beats: number }>;
+  /** The groove of an audio clip or a pattern (`putGroove` adds it to the pool). Read-only. */
+  extractGroove(args: ExtractGrooveArgs): Promise<Groove>;
   /** Convert to MIDI (melody): the clip's notes as a new pattern under it in one undo step; `preview` changes nothing. */
   audioToMidi(args: AudioToMidiArgs): Promise<AudioToMidiResult>;
   /** "Auto wokal": measures a vocal clip (key from `beatClipId`, else from the other tracks) and returns the calibrated

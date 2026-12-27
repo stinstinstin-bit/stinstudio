@@ -4,6 +4,7 @@
 // doing it by hand silently drops the part from every place the pattern is used.
 import type { Clip, Id, Note, Op, Pattern, Project } from '../api/types';
 import { barOf, copyPattern, laneFieldsOf, minLenOfIn } from './pattern';
+import { feelFor } from './feel';
 import { newTrack } from './clipOps';
 
 const EPS = 1e-6;
@@ -39,7 +40,8 @@ export function planMoveNotes(p: Project, src: Pattern, idx: readonly number[], 
   // (and its lane step size: the loop counts those steps)
   const loops: Record<string, number> = {}, rates: Record<string, number> = {};
   for (const id of movedChs) { const f = laneFieldsOf(src, id); Object.assign(loops, f.channelLoops); Object.assign(rates, f.channelRates); }
-  const pattern: Pattern = { id: newId(), name, color, len: src.len, minLen, notes: moved, ...(src.bar != null ? { bar: src.bar } : {}), ...(src.swing != null ? { swing: src.swing } : {}), ...(Object.keys(loops).length ? { channelLoops: loops } : {}), ...(Object.keys(rates).length ? { channelRates: rates } : {}) };
+  const feel = feelFor(src.stinFeel, [...movedChs].map(id => [id, id] as const));
+  const pattern: Pattern = { id: newId(), name, color, len: src.len, minLen, notes: moved, ...(src.bar != null ? { bar: src.bar } : {}), ...(src.swing != null ? { swing: src.swing } : {}), ...(Object.keys(loops).length ? { channelLoops: loops } : {}), ...(Object.keys(rates).length ? { channelRates: rates } : {}), ...(feel ? { stinFeel: feel } : {}) };
   // an automatic loop would refit to the notes left behind and change how they repeat: the
   // source keeps the length it has now (the new pattern gets that fixed length too)
   const modes = { ...(src.channelLoopModes ?? {}) };

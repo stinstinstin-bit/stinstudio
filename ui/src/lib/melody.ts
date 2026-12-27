@@ -4,7 +4,7 @@
 // button (which vocals a pattern plays under, and the source seconds a note selection covers).
 import type { Clip, Id, MelodyNote, PitchAnalysis, PitchTarget, Project, RefTune } from '../api/types';
 import { STRETCH_MIN } from '../api/types';
-import { swingOffset } from './pattern';
+import { placer } from './feel';
 import { curveCenter } from './pitch';
 
 const SPB_STEPS = 4;
@@ -26,15 +26,17 @@ function placements(p: Project, clip: Clip, channel: Id, only?: { pattern: Id; i
     if (hi <= lo) continue;
     const pat = p.patterns.find(x => x.id === pc.ref);
     if (!pat || pat.len <= 0) continue;
+    const place = placer(p, pat);
     const base = pc.start - pc.offset, endSteps = pat.len * SPB_STEPS;
     for (let k = Math.floor((lo - base) / pat.len) - 1; k <= Math.floor((hi - base) / pat.len); k++) {
       pat.notes.forEach((n, i) => {
         // slide and muted notes make no sound of their own (engine `melody.rs`)
         if (n.ch !== channel || n.slide || n.muted || n.step >= endSteps - 1e-4) return;
         if (only && !only.idx.has(i)) return;
-        const nb = base + k * pat.len + (n.step + swingOffset(n.step, pat.swing ?? 0)) / SPB_STEPS;
+        const at = place(channel, n.p ?? root, 0, { step: n.step, len: n.len, vel: n.v ?? 1 });
+        const nb = base + k * pat.len + at.step / SPB_STEPS;
         if (nb < pc.start || nb >= pc.start + pc.len) return;
-        const ne = Math.min(nb + n.len / SPB_STEPS, pc.start + pc.len);
+        const ne = Math.min(nb + at.len / SPB_STEPS, pc.start + pc.len);
         const a = Math.max(toSrc(nb), r0), b = Math.min(toSrc(ne), r1);
         if (b - a < 0.01) return;
         out.push({ start: a, end: b, key: n.p ?? root });

@@ -155,7 +155,7 @@ function PitchBody(props: { clipId: number }) {
   // drum channels match no singing: hidden while something fits at least a little
   const melodies = () => { const all = melAll(), fit = all.filter(m => m.fit >= 0.1); return fit.length ? fit : all; };
   const [melStale, setMelStale] = createSignal<Melody | null>(null);
-  const melKey = () => JSON.stringify([S.project.patterns.map(pt => [pt.id, pt.len, pt.swing, pt.notes]), S.project.clips.filter(x => x.kind === 'pat').map(x => [x.ref, x.start, x.len, x.offset, x.muted]),
+  const melKey = () => JSON.stringify([S.project.patterns.map(pt => [pt.id, pt.len, pt.swing, pt.notes, pt.stinFeel]), S.project.stin?.grooves, S.project.stin?.grooveAmount, S.project.clips.filter(x => x.kind === 'pat').map(x => [x.ref, x.start, x.len, x.offset, x.muted]),
     c().start, c().len, c().offset, c().stretch, S.project.bpm, (S.project.channels ?? []).map(ch => [ch.id, ch.root, ch.name]),
     // the stored melody too: Apply, Update and undo change it without touching the piano roll
     applied()?.melody ?? null]);

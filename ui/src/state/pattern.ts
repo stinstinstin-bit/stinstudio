@@ -21,6 +21,7 @@ import { KEYS_DEFAULT_INSTRUMENT, KEYS_DYNAMICS, MB_BODY, MB_BRIGHTNESS, MB_MECH
 import { baseName, clamp, mod } from '../lib/format';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { listedPatterns } from '../lib/instrumentTracks';
+import { withQuantize } from '../lib/feel';
 import { barOf, barsText, burnChannelLoop, loopModeOf, cloneNotes, copyPattern, fitAutoLoops, laneFieldsOf, loops16Of, loopStepsOf, notesText, setChannelLoop, setLaneRate, setLoopMode, stepsOf } from '../lib/pattern';
 import { exclusiveSoloOps, toggleLight } from '../lib/audibility';
 import { withLane } from '../lib/ccLanes';
@@ -988,13 +989,14 @@ export async function cloneChannel(c: Channel) {
   for (const pt of S.project.patterns) {
     // the clone keeps the loop and the lane step size too
     const f = laneFieldsOf(rawOf(pt), c.id, id);
-    const lane = { ...(f.channelLoops ? { channelLoops: { ...rawOf(pt).channelLoops, ...f.channelLoops } } : {}), ...(f.channelRates ? { channelRates: { ...rawOf(pt).channelRates, ...f.channelRates } } : {}), ...(f.channelLoopModes ? { channelLoopModes: { ...rawOf(pt).channelLoopModes, ...f.channelLoopModes } } : {}) };
+    const lane = { ...(f.channelLoops ? { channelLoops: { ...rawOf(pt).channelLoops, ...f.channelLoops } } : {}), ...(f.channelRates ? { channelRates: { ...rawOf(pt).channelRates, ...f.channelRates } } : {}), ...(f.channelLoopModes ? { channelLoopModes: { ...rawOf(pt).channelLoopModes, ...f.channelLoopModes } } : {}),
+      ...(f.stinFeel?.quantize ? { stinFeel: withQuantize(rawOf(pt).stinFeel, [id], f.stinFeel.quantize[String(id)]) } : {}) };
     if (pt.notes.some(n => n.ch === c.id)) {
       const notes = cloneNotes(pt.notes, c.id, id);
       const op = putNotes(pt, notes) as Extract<Op, { op: 'putPattern' }>;
       Object.assign(op.pattern, lane);
       ops.push(op);
-    } else if (f.channelLoops || f.channelRates || f.channelLoopModes) {
+    } else if (f.channelLoops || f.channelRates || f.channelLoopModes || f.stinFeel?.quantize) {
       ops.push(patOp(pt, lane));
     }
   }

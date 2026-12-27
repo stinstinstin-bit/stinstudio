@@ -290,6 +290,14 @@ function arpeggiateNotes(notes: Note[], roots: { id: number; root: number }[], m
   return out;
 }
 
+/** The notes a selection names (null = all), as the engine lists them. */
+export function selectedIndices(notes: readonly Note[], select: TransformSelect | null): number[] {
+  if (!select) return notes.map((_, i) => i);
+  if (select.kind === 'indices') return [...select.indices];
+  return notes.map((n, i) => (n.step >= Math.min(select.from, select.to) && n.step < Math.max(select.from, select.to) && (!select.ch || n.ch === select.ch) ? i : -1))
+    .filter(i => i >= 0);
+}
+
 /** One `transformNotes` op against a pattern's notes; mutates `notes` in place. Throws on invalid params. */
 export function applyTransform(notes: Note[], verb: TransformVerb, seed: number, select: TransformSelect | null, roots: { id: number; root: number }[], key: number | null, scale: number, lenSteps: number, spb = 16): void {
   const rng = new SplitMix64(seed);
@@ -304,11 +312,7 @@ export function applyTransform(notes: Note[], verb: TransformVerb, seed: number,
   // the notes the verb sees — the engine builds the same index list
   if (select?.kind === 'indices' && select.indices.some(i => !Number.isInteger(i) || i < 0 || i >= notes.length))
     throw new Error('select: a note index is out of range');
-  const idx = generative || !select
-    ? notes.map((_, i) => i)
-    : select.kind === 'indices' ? [...select.indices]
-      : notes.map((n, i) => (n.step >= Math.min(select.from, select.to) && n.step < Math.max(select.from, select.to) && (!select.ch || n.ch === select.ch) ? i : -1))
-          .filter(i => i >= 0);
+  const idx = selectedIndices(notes, generative ? null : select);
   let target: Note[] = idx.map(i => ({ ...notes[i] }));
   if (verb.kind === 'chop' && !(Number.isFinite(verb.len ?? 1) && (verb.len ?? 1) >= MIN_PIECE)) throw new Error('chop len must be at least 0.25 steps (a 64th)');
   if (verb.kind === 'arpeggiate') {

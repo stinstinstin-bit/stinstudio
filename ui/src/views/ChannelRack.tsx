@@ -151,7 +151,7 @@ function Rack(props: { z: number; docked?: boolean }) {
   });
   const rows = createMemo(() => {
     patternDataVersion();
-    return rackRows(rawOf(pt()), rawOf(channels()));
+    return rackRows(rawOf(pt()), rawOf(channels()), rawOf(S.project).stin);
   });
   const unitOf = (id: number) => rows().get(id)?.unit ?? 1;
   const isRoll = (id: number) => rows().get(id)?.roll ?? false;
