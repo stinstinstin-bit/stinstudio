@@ -284,6 +284,30 @@ Not found, and not in this build unless Austin asks; none is needed to make a so
       One that cannot be made to work is reported to Austin, never hidden or dropped quietly.
 - [ ] Bundled plugins' own windows can only be seen in the real app: do these in stage 6.
 
+## Schedule, December 27 to January 4 (complete; locked with Austin's "everything should be planned out")
+
+Everything below is in. Order = importance: if a day runs over, the next one starts where it stopped, and only the last lines of
+January 2 can slip to after the build. Austin says usage is 2x until January 3; pace by the measured percentages all the same (stop
+at 80% of a 5-hour window and 90% of the week; the week resets January 1, 11 AM Pacific). One Rust helper at a time, 3 helpers at most.
+No build before January 3.
+
+| When | Work | Done when |
+|---|---|---|
+| Dec 27, after 2:10 PM | Merge hover help (branch swarm/hover-tips) and the vocals work; UI and engine tests on the result | Tests pass, one line of history, helper folders removed |
+| Dec 27 to 28 | Recording 1: a dropped beat sets tempo and key and the tuning follows; level check; redo one line | Each works start to finish with a test, no setup screen |
+| Dec 28 to 29 | Recording 2: loop takes with the best parts suggested; Double and Ad-lib buttons; me / beat balance; lyrics while recording | Same; the take on disk stays dry; delay table under 10 ms |
+| Dec 29 to 30 | Pitch Correct and vocal presets; vocal screen in the new look; auto mix never turns the vocal down | Test voices pass; every preset has a live version |
+| Dec 30 to 31 | Enhancer: one knob, Clean, Warm, Bright, Smash, before and after at equal loudness | Never clips, level-matched compare within 0.5 dB, found by "Soundgoodizer" |
+| Jan 1, after 11 AM | Displays like the Limiter's: Compressor, Equalizer, Multiband, Gate, De-esser; then Reverb, Delay, Saturator | Moving with the sound, main value draggable, one undo, both modes looked at |
+| Jan 1 to 2 | One tool per job: main list and "More"; FL names in the search; instrument windows; start screen with a real picture of Light and Dark | No two tools for one job in the main list; old songs open the same |
+| Jan 2 | Warp curves drawn by hand; displays for Filter, Chorus and Phaser, Stereo, Master | As above |
+| Jan 2, evening | Full UI, engine and browser tests; 40-track song; version, changelog, help pages, steps for a friend's Mac | All pass, or each exception written down |
+| Jan 3 | The one build; install while StinStudio is closed; open every bundled plugin window; Austin listens | Multiband, 808 slides, Vertex's wave, a recorded vocal, Enhancer judged by ear |
+| Jan 4 (spare) | Fix what Austin heard; a second build only if something needs it | Austin says it is good |
+
+Needs a yes from Austin when its turn comes: moving Cardinal's two extra versions out (about 0.8 GB), hosting the other downloads
+ourselves, publishing.
+
 ## Recording must beat FL Studio (Austin, 2026-12-27)
 
 Austin: "ultimate daw, like it should be better to record on stin studio rather than fl". Check each in the code first and
