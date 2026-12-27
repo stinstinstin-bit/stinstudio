@@ -7,11 +7,11 @@ use std::ptr::{null, NonNull};
 use objc2_core_audio::{
     kAudioDevicePropertyTransportType, kAudioDevicePropertyVolumeDecibels, kAudioDevicePropertyVolumeRangeDecibels,
     kAudioDevicePropertyScopeInput, kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE,
-    kAudioDeviceTransportTypeUnknown, kAudioHardwarePropertyTranslateUIDToDevice, kAudioObjectPropertyElementMain,
+    kAudioDeviceTransportTypeUnknown, kAudioHardwarePropertyTranslateUIDToDevice, kAudioHardwarePropertyDevices, kAudioObjectPropertyElementMain, kAudioObjectPropertyElementName,
     kAudioObjectPropertyScopeGlobal, kAudioObjectSystemObject, kAudioObjectUnknown, AudioObjectGetPropertyData, AudioObjectGetPropertyDataSize, AudioObjectID, AudioObjectIsPropertySettable, AudioObjectSetPropertyData,
     AudioObjectPropertyAddress, AudioObjectPropertySelector,
 };
-use objc2_core_foundation::CFString;
+use objc2_core_foundation::{CFRetained, CFString};
 
 /// A `u32` property of `object`; None when the system refuses.
 fn get_u32(object: AudioObjectID, selector: AudioObjectPropertySelector, qualifier: Option<&CFString>) -> Option<u32> {
@@ -50,6 +50,47 @@ fn device_of(uid: &str) -> Option<AudioObjectID> {
 /// Whether the device with this unique id is connected over Bluetooth; None when not known.
 pub fn bluetooth(uid: &str) -> Option<bool> {
     is_bluetooth(get_u32(device_of(uid)?, kAudioDevicePropertyTransportType, None)?)
+}
+
+/// The ids of every device the system has now: a cheap way to see that one came or went.
+pub fn device_ids() -> Vec<AudioObjectID> {
+    let address = AudioObjectPropertyAddress {
+        mSelector: kAudioHardwarePropertyDevices,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain,
+    };
+    let system = kAudioObjectSystemObject as AudioObjectID;
+    let mut size = 0u32;
+    // SAFETY: both pointers are to live locals; no qualifier.
+    if unsafe { AudioObjectGetPropertyDataSize(system, NonNull::from(&address), 0, null(), NonNull::from(&mut size)) } != 0 {
+        return vec![];
+    }
+    // room for one more than there were, never less than one
+    let mut out = vec![0 as AudioObjectID; size as usize / size_of::<AudioObjectID>() + 1];
+    let mut size = (out.len() * size_of::<AudioObjectID>()) as u32;
+    let data = NonNull::new(out.as_mut_ptr()).expect("a vector's buffer").cast();
+    // SAFETY: `data` has room for `size` bytes.
+    if unsafe { AudioObjectGetPropertyData(system, NonNull::from(&address), 0, null(), NonNull::from(&mut size), data) } != 0 {
+        return vec![];
+    }
+    out.truncate(size as usize / size_of::<AudioObjectID>());
+    out
+}
+
+/// The maker's name of input `channel` (1-based) of a device, when it gives one.
+pub fn input_name(uid: &str, channel: u32) -> Option<String> {
+    let device = device_of(uid)?;
+    let address = input_address(kAudioObjectPropertyElementName, channel);
+    let mut out: *const CFString = null();
+    let mut size = size_of::<*const CFString>() as u32;
+    // SAFETY: the property is a CFStringRef handed over to the caller (+1), written into `out`.
+    let status = unsafe { AudioObjectGetPropertyData(device, NonNull::from(&address), 0, null(), NonNull::from(&mut size), NonNull::from(&mut out).cast()) };
+    if status != 0 {
+        return None;
+    }
+    // SAFETY: a non-null result is a CFString we own.
+    let name = unsafe { CFRetained::from_raw(NonNull::new(out.cast_mut())?) }.to_string();
+    Some(name.trim().to_string()).filter(|n| !n.is_empty())
 }
 
 fn input_address(selector: AudioObjectPropertySelector, element: u32) -> AudioObjectPropertyAddress {
@@ -145,6 +186,18 @@ mod tests {
         assert_eq!(within(3.4, 0.0, -12.0, 0.0), 3.4, "asked for nothing, does nothing");
         assert_eq!(within(3.4, 2.0, -12.0, 0.0), 3.4, "never the other way");
         assert_eq!(within(3.4, 2.0, 0.0, -2.6), 3.4, "limits that make no sense");
+    }
+
+    /// Every input of this computer's devices can be asked for its name (opens no device).
+    #[test]
+    fn the_real_devices_and_their_input_names_are_read() {
+        use cpal::traits::{DeviceTrait, HostTrait};
+        assert!(!device_ids().is_empty());
+        for d in cpal::default_host().input_devices().into_iter().flatten() {
+            let Ok(id) = d.id() else { continue };
+            println!("{:?} {:?}", input_name(id.id(), 1), input_name(id.id(), 2));
+        }
+        assert_eq!(input_name("no such device", 1), None);
     }
 
     /// Asks every microphone of this computer for a change of nothing: that writes nothing.

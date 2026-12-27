@@ -293,6 +293,7 @@ pub fn track(id: Id, name: &str, insert: Id) -> Track {
         collapsed: false,
         consolidated: None,
         instrument: None,
+        input: None,
     }
 }
 

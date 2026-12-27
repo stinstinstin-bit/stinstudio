@@ -1,7 +1,7 @@
 import { SelectPopup } from './ui/SelectPopup';
 import { askAI, AskDialog } from './views/Ask';
 import { t as tl } from './lib/i18n';
-import { closeNotebook, NB } from './state/notebook';
+import { closeNotebook, NB, sideRoom } from './state/notebook';
 import { ConfirmDialog } from './ui/Confirm';
 import { modalOpen, modalOwnsKey } from './ui/modal';
 import { For, Show } from 'solid-js';
@@ -48,6 +48,9 @@ import { midiStatus, startMidi } from './state/midi';
 import { maintainTransportLearn, startMidiTransport } from './state/midiTransport';
 import { startControllers } from './state/controllers';
 import { armingName, cancelKeyLink, followSong, keyArming, linkKeyDown, linkKeyUp, releaseLinks } from './state/keyLinks';
+import { stackVocal } from './state/stackVocal';
+import { hearLast, punchIn, redoLast } from './state/redoLine';
+import { startInputs } from './state/trackInput';
 import { startAnyKeyboard } from './state/anyKeyboard';
 import { cancelCcLearn, ccLearning, startCcLearn } from './state/ccLearn';
 import { pluginKeyEvent, releaseAll, setTypingOn, syncTypingToPlugins, typingDown, typingOn, typingUp } from './state/typingKeys';
@@ -334,6 +337,9 @@ function onKey(e: KeyboardEvent) {
   // FL's Shift+M: dragging a clip edge stretches instead of trimming
   if (e.shiftKey && !m && !e.altKey && e.code === 'KeyM' && !patWinFocused()) { e.preventDefault(); return A.toggleStretchMode(); }
   if (!m && !e.altKey) {
+    // recording by the keyboard: punch in / next line, redo the line, hear it, a double, an ad-lib
+    const vocal = e.shiftKey ? { r: punchIn, e: redoLast, h: hearLast, d: () => stackVocal('double'), a: () => stackVocal('adlib') }[k] : undefined;
+    if (vocal) { e.preventDefault(); if (!e.repeat) void vocal(); return; }
     if (k === 'r') return A.toggleRec();
     if (k === 'l') return A.switchMode(!patMode());
     if (k === 'f') { setU('follow', !U.follow); return say(U.follow ? tl('a.app.followOn') : tl('a.app.followOff')); }
@@ -391,6 +397,7 @@ export function App() {
     onCleanup(startMidiTransport());
     onCleanup(startControllers());
     onCleanup(startAnyKeyboard());
+    onCleanup(startInputs());
     startCcLearn();
     // the global MIDI links (they survive projects): load the app-level list once; a
     // failed read leaves it empty and the mappings manager explains how learn works
@@ -503,7 +510,7 @@ export function App() {
 
   return (
     <>
-    <div class="app" inert={U.openingProject} onContextMenu={e => e.preventDefault()}>
+    <div class="app" style={{ 'padding-right': !isMobile() && sideRoom() ? sideRoom() + 'px' : undefined }} inert={U.openingProject} onContextMenu={e => e.preventDefault()}>
       <Show when={G.open && !isMobile()}>
         <Show when={G.stage} fallback={<GuidePicker />}><GuideShell /></Show>
       </Show>

@@ -483,29 +483,46 @@ impl AudioIo {
         self.snapshot.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
+    /// Listens to the chosen input channel for `secs` while the output is silent; nothing is
+    /// recorded into the song. The input must be open and the transport stopped. Blocks that long.
+    pub fn listen(&self, secs: f64) -> Result<(Vec<f32>, u32), String> {
+        let st = self.status();
+        if !st.running {
+            return Err(st.error.unwrap_or_else(|| "Audio is not running.".into()));
+        }
+        let rate = st.actual_rate.max(1);
+        let p = self.run_probe(vec![0.0; (secs.clamp(1.0, 60.0) * f64::from(rate)) as usize], rate)?;
+        Ok((p.cap, rate))
+    }
+
     /// Measures the real round trip: plays a few clicks on the output (instead of the mix)
     /// while recording the input, then finds them by cross-correlation. The input must be
     /// open ([`AudioIo::set_input`]) and the transport stopped. Blocks for about 6 s; the
     /// analysis runs on the calling thread, never on the audio thread.
     pub fn measure_latency(&self) -> Result<LatencyReport, String> {
-        static NEXT: AtomicU64 = AtomicU64::new(1);
         let st = self.status();
         if !st.running {
             return Err(st.error.unwrap_or_else(|| "Audio is not running.".into()));
         }
         let rate = st.actual_rate.max(1);
         let plan = probe::click_plan(rate);
+        probe::report(&plan, &self.run_probe(plan.signal.clone(), rate)?, rate)
+    }
+
+    /// Plays `signal` instead of the mix and returns what the input heard meanwhile.
+    fn run_probe(&self, signal: Vec<f32>, rate: u32) -> Result<Probe, String> {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
         let id = NEXT.fetch_add(1, Relaxed);
+        let deadline = Instant::now() + Duration::from_secs_f64(signal.len() as f64 / f64::from(rate) + 3.0);
         let (tx, rx) = mpsc::channel();
-        let _ = self.tx.send(Req::Probe(Box::new(Probe::new(id, plan.signal.clone())), tx));
+        let _ = self.tx.send(Req::Probe(Box::new(Probe::new(id, signal)), tx));
         rx.recv().map_err(|_| "The audio thread is gone.".to_string())??;
-        let deadline = Instant::now() + Duration::from_secs_f64(plan.signal.len() as f64 / rate as f64 + 3.0);
         loop {
             thread::sleep(Duration::from_millis(50));
             let (tx, rx) = mpsc::channel();
             let _ = self.tx.send(Req::ProbeResult(id, tx));
             if let Ok(Some(p)) = rx.recv() {
-                return probe::report(&plan, &p, rate);
+                return Ok(*p);
             }
             if Instant::now() > deadline {
                 return Err("The measurement did not finish (the audio device stopped or restarted).".into());

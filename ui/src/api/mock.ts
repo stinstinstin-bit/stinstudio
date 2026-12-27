@@ -66,7 +66,7 @@ import { synthVocal, vocalAt, vocalPeaks, type VocalSample } from './mockVocal';
 import type {
   AudioToMidiArgs, ExtractGrooveArgs, Groove, ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, AudioToMidiResult,
   PreviewWave,
-  AudioConfig, AudioStatus, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, ControllerFrame, ControllerInfo, ControllerInput, ControllerModel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
+  AudioConfig, AudioStatus, InputInfo, VoiceFit, LatencyReport, AnyBuiltinKind, AutoVocalPlan, AutoVocalResult, RenderVoiceResult, VoiceBanksResult, AutoVocalStyle, Catalog, MasterListenResult, Clip, ExportAudioOptions, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, Fx, Id, KeysStatus, LibraryFiles, LibraryList, Melody, MelodyChannel, ControllerFrame, ControllerInfo, ControllerInput, ControllerModel, MidiDevice, MidiStatus, MidiTransportConfig, MidiTransportButton, VelocityCurve, MusicAnalysis, ChordAnalysis, ChordDetail, InsertChords, CoachChord, ChordModelStatus, StructureModelStatus, Structure, Section, ChordQuality, ChordSegment, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult, SoundFallback, Op, OpenResult, PitchAnalysis, PitchTarget, Project, RefTune, MidiBecomes, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, Channel, Note, Pattern, SaveResult, RecentProject, Source, StateDto, Track, TransportDto, PluginInfo, PluginParam, PluginRef, PluginScan, PluginScanProblem, PluginScanTarget, PluginCrashSuspect, PluginWho, RelinkCandidate, StoreCatalog, StoreLink,
   ExtractStemsResult, StemId, StemModelStatus, StemsProgress, SampleAnalyzed, SampleInfo, ProjectKey, MidiMap,
   CleanupAnalysis, CleanupApplyResult, CleanupModelStatus, CleanupProgress, CleanupSettings,
   MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, NotationEvent, NotationMeasure, NotationScore, StaffViewArgs, StaffViewResult,
@@ -667,6 +667,13 @@ export class MockBackend implements Backend {
     }, (clock.secondsAt(b) - clock.secondsAt(from) + 0.3) * 1000);
   }
   async micGain(db: number) { return db; }
+  /** Test hook: what the recording device offers, and a device plugged in. */
+  mockInputs: InputInfo = { name: 'Microphone', channels: 2, names: ['', ''] };
+  mockPlugIn(name: string) { this.emit('audio-inputs', [name]); }
+  async fitVoice(secs: number, _comp: Record<string, number>): Promise<VoiceFit> { await delay(secs * 100); return { peakDb: -9, voiceDb: -21, roomDb: -58, lowNote: 45, highNote: 58, lowCutHz: 82, compIn: 9.5, compOut: -3.2, deessThr: -14 }; }
+  async inputInfo() { return this.mockInputs; }
+  async inputLevels() { return Array.from({ length: this.mockInputs.channels }, (_, i) => 0.3 + 0.25 * Math.sin(performance.now() / 180 + i)); }
+  async measureSynth(_track: Id, _chan: Id) { await delay(50); return 12.34; }
   /** The mock hears nothing: it takes the takes in turn, two bars each. */
   async rateTakes(compId: Id) {
     const c = this.p.comps?.find(x => x.id === compId); if (!c) throw new Error('those takes are gone');

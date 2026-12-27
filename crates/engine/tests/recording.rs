@@ -723,3 +723,209 @@ fn the_singers_balance_moves_the_beat_against_the_voice_only_while_a_microphone_
     let y = e.render(2.0, 3.0, 0.0, SR).unwrap();
     assert!(near(y[y.len() / 2], beat), "{} vs {beat}", y[y.len() / 2]);
 }
+
+/// Input `c` of an 8-input device carries `level(c, frame)`.
+fn feed8(rt: &mut Rt, at: &mut usize, total: usize, level: &dyn Fn(usize, usize) -> f32) {
+    let (mut l, mut r) = (vec![0f32; BLOCK], vec![0f32; BLOCK]);
+    let end = *at + total;
+    while *at < end {
+        let n = BLOCK.min(end - *at);
+        let ch: Vec<Vec<f32>> = (0..8).map(|c| (0..n).map(|i| level(c, *at + i)).collect()).collect();
+        rt.process_inputs(&mut l[..n], &mut r[..n], Some(wave_engine::rt::Inputs::device(&ch, n, 2)));
+        *at += n;
+    }
+}
+
+fn inputs_project() -> Project {
+    let mut p = armed();
+    let set = |t: &mut Track, ch, stereo| (t.arm, t.input) = (true, Some(TrackInput { ch, stereo, synth_ms: None }));
+    set(&mut p.tracks[0], 0, false);
+    set(&mut p.tracks[1], 4, true);
+    p.tracks[2].arm = true; // no input of its own: the one from the settings (channel 2 here)
+    p
+}
+
+/// Every channel at its own level, from the frame the singer heard beat 0 on.
+fn eight(io: usize) -> impl Fn(usize, usize) -> f32 {
+    move |c, f| if f < io { 0.0 } else { 0.05 * (c + 1) as f32 }
+}
+
+fn stereo_of(p: &Project, track: u32) -> (Vec<f32>, f64) {
+    let c = p.clips.iter().find(|c| c.track == track && c.kind == ClipKind::Audio).unwrap_or_else(|| panic!("no take on track {track}"));
+    let s = p.sources.iter().find(|s| s.id == c.source).unwrap();
+    (Audio::load(Path::new(&s.path)).unwrap().content().to_vec(), c.start)
+}
+
+#[test]
+fn every_armed_track_records_its_own_input_at_once_in_time_and_one_undo_takes_all_away() {
+    let e = engine(inputs_project(), "eight");
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    let io = 900;
+    e.shared().set_io_latency(io as u32);
+    e.set_transport(None, Some(false), Some(true), None);
+    let before = e.project();
+    e.play(0.0);
+    let mut at = 0;
+    feed8(&mut rt, &mut at, frames(4.0, before.bpm), &eight(io));
+    let _ = e.stop();
+    let p = e.project();
+    for (track, l, r) in [(0, 0.05, 0.05), (1, 0.25, 0.30), (2, 0.15, 0.15)] {
+        let (a, start) = stereo_of(&p, track);
+        assert_eq!(start, 0.0);
+        // from its very first frame: nothing of another input, nothing from before it was heard
+        let bad = a.chunks(2).position(|f| (f[0] - l).abs() > 1e-3 || (f[1] - r).abs() > 1e-3);
+        assert_eq!(bad.map(|i| (track, i, a[i * 2], a[i * 2 + 1])), None);
+        assert!(a.len() / 2 > frames(3.5, p.bpm));
+    }
+    e.undo();
+    assert_eq!(e.project().clips, before.clips);
+}
+
+#[test]
+fn several_tracks_keep_their_passes_apart_in_a_loop() {
+    let mut p = inputs_project();
+    p.loop_range = Some(LoopRange { a: 0.0, b: 2.0 });
+    let e = engine(p, "eight-loop");
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.shared().set_io_latency(0);
+    e.set_transport(None, Some(false), Some(true), None);
+    e.play(0.0);
+    let bpm = e.project().bpm;
+    let mut at = 0;
+    feed8(&mut rt, &mut at, frames(6.0, bpm) + 500, &eight(0));
+    let _ = e.stop();
+    let p = e.project();
+    assert_eq!(p.comps.iter().map(|c| c.takes.len()).collect::<Vec<_>>(), [3, 3, 3]);
+}
+
+#[test]
+fn a_crash_gives_every_tracks_take_back() {
+    let stem = stem("eight-crash");
+    let e = engine(inputs_project(), "eight-crash");
+    e.set_take_safety(stem.clone());
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.set_transport(None, Some(false), Some(true), None);
+    e.play(0.0);
+    let mut at = 0;
+    for _ in 0..40 {
+        feed8(&mut rt, &mut at, BLOCK * 8, &eight(0));
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    // another start finds the copies (the first engine never stopped)
+    let e2 = engine(inputs_project(), "eight-crash2");
+    assert!(e2.recover_take(&stem).unwrap());
+    let p = e2.project();
+    for (track, l) in [(0, 0.05), (1, 0.25), (2, 0.15)] {
+        let (a, _) = stereo_of(&p, track);
+        assert!(a.len() > SR as usize && a.iter().step_by(2).skip(200).all(|v| (v - l).abs() < 1e-3), "track {track}");
+    }
+    assert!(!e2.recover_take(&stem).unwrap(), "given back once");
+}
+
+#[test]
+fn a_hardware_synths_take_is_lined_up_by_its_own_measured_delay() {
+    let mut p = armed();
+    let sent = 1500; // frames from the note sent to its sound arriving
+    p.tracks[0].input = Some(TrackInput { ch: 3, stereo: false, synth_ms: Some(sent as f32 / SR as f32 * 1000.0) });
+    let e = engine(p, "synth");
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.shared().set_io_latency(700);
+    e.set_transport(None, Some(false), Some(true), None);
+    e.play(0.0);
+    let bpm = e.project().bpm;
+    let hit = frames(1.0, bpm) + sent;
+    let mut at = 0;
+    feed8(&mut rt, &mut at, frames(3.0, bpm), &|c, f| if c == 3 && f == hit { 0.9 } else { 0.0 });
+    let _ = e.stop();
+    let (a, _) = stereo_of(&e.project(), 0);
+    assert_eq!(a.chunks(2).position(|f| f[0] > 0.5), Some(frames(1.0, bpm)), "the note sent on beat 1 lies on beat 1");
+}
+
+#[test]
+fn every_armed_track_is_heard_through_its_own_effects_and_only_its_own_input() {
+    let mut p = inputs_project();
+    // track 1 turned all the way down: its input is not heard
+    let quiet = p.tracks[1].insert;
+    p.inserts.iter_mut().find(|m| m.id == quiet).unwrap().vol = 0.0;
+    let e = engine(p, "hear-eight");
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.set_transport(None, None, None, Some(true));
+    let ch: Vec<Vec<f32>> = (0..8).map(|c| vec![0.05 * (c + 1) as f32; BLOCK]).collect();
+    let (mut l, mut r) = (vec![0f32; BLOCK], vec![0f32; BLOCK]);
+    let mut hear = |ch: &[Vec<f32>]| {
+        for _ in 0..200 {
+            rt.process_inputs(&mut l, &mut r, Some(wave_engine::rt::Inputs::device(ch, BLOCK, 2)));
+        }
+        l[BLOCK - 1]
+    };
+    // channel 1 on track 0 (0.05) and the settings' channel 3 on track 2 (0.15)
+    let v = hear(&ch);
+    assert!((v - 0.20).abs() < 0.02, "{v}");
+    // a device with fewer channels: the missing ones are silence, nothing breaks
+    let v = hear(&ch[..1]);
+    assert!(v.is_finite() && v < 0.2);
+}
+
+#[test]
+fn a_hardware_synth_is_timed_by_its_own_notes() {
+    use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
+    let mut p = armed();
+    p.tracks[0].input = Some(TrackInput { ch: 1, stereo: false, synth_ms: None });
+    let (track, chan) = (p.tracks[0].id, p.channels[0].id);
+    let e = engine(p, "synth-time");
+    assert!(e.measure_synth(track, chan).is_err(), "it plays no synth yet");
+    let mut c = e.project().channels[0].clone();
+    c.midi_out = Some(MidiOut { device: "Synth".into(), chan: 0 });
+    e.apply(&[Op::PutChannel { channel: c, index: None }], false, None).unwrap();
+    // the synth: every note-on that leaves sounds 1000 frames later on input 2, for 50 ms
+    let notes = Arc::new(AtomicU64::new(0));
+    let n = notes.clone();
+    e.set_midi_out_sink(Box::new(move |ev| {
+        if ev.bytes[0] & 0xF0 == 0x90 && ev.bytes[2] > 0 {
+            n.fetch_add(1, SeqCst);
+        }
+    }));
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (stop, heard) = (done.clone(), notes.clone());
+    let device = std::thread::spawn(move || {
+        let (mut l, mut r) = (vec![0f32; BLOCK], vec![0f32; BLOCK]);
+        let (mut seen, mut since) = (0, usize::MAX / 2);
+        while !stop.load(SeqCst) {
+            let sound: Vec<f32> = (0..BLOCK).map(|i| if (1000..3400).contains(&(since + i)) { 0.3 } else { 0.0 }).collect();
+            rt.process_inputs(&mut l, &mut r, Some(wave_engine::rt::Inputs::device(&[vec![0.0; BLOCK], sound], BLOCK, 0)));
+            // (the note leaves a moment after the block it was played in)
+            std::thread::sleep(std::time::Duration::from_micros(5333));
+            since = since.saturating_add(BLOCK);
+            if heard.load(SeqCst) > seen {
+                seen = heard.load(SeqCst);
+                since = BLOCK;
+            }
+        }
+    });
+    let ms = e.measure_synth(track, chan);
+    done.store(true, SeqCst);
+    device.join().unwrap();
+    let (ms, want) = (ms.unwrap(), 1000.0 / SR as f32 * 1000.0);
+    assert!((ms - want).abs() < 2.5 * BLOCK as f32 / SR as f32 * 1000.0, "{ms} ms, not {want}");
+}
+
+#[test]
+fn a_punch_in_goes_on_until_it_is_stopped_and_keeps_what_lies_after_it() {
+    let (e, mut rt, _) = with_old_take("punch");
+    let bpm = e.project().bpm;
+    e.shared().set_io_latency(0);
+    e.redo_spot(0, 8.0, 4000.0, 4.0).unwrap();
+    let mut at = 0;
+    // four beats in, then three beats of a line
+    feed(&mut rt, &mut at, frames(7.0, bpm), &|_| 0.5);
+    assert!(e.state().transport.playing, "it does not stop by itself");
+    let _ = e.stop();
+    let p = e.project();
+    let comp = &p.comps[0];
+    let new = &comp.takes[1];
+    assert!((new.start - 8.0).abs() < 1e-6 && (new.len - 3.0).abs() < 0.05, "{} + {}", new.start, new.len);
+    let plays = |beat: f64| comp.regions.iter().find(|r| beat >= r.from && beat < r.to).map(|r| r.take);
+    assert_eq!([plays(7.9), plays(9.0), plays(12.0)], [Some(comp.takes[0].id), Some(new.id), Some(comp.takes[0].id)]);
+}

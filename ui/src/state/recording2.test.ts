@@ -102,11 +102,60 @@ describe('the singer\u2019s mix', () => {
   });
 });
 
-it('the words: the line of this bar and the next two, headers and empty lines left out', async () => {
-  const { wordsAt } = await import('../views/RecordStrip');
-  const page = { id: 1, startBar: 5, text: '[Verse]\nfirst line\n\nthird line\n[Hook]\nhook line\nlast' };
-  expect(wordsAt([page], 5)).toEqual(['first line', 'third line', 'hook line']);
-  expect(wordsAt([page], 6)).toEqual(['', 'third line', 'hook line']);
-  expect(wordsAt([page], 4)).toBeNull();
-  expect(wordsAt([page], 40)).toBeNull();
+describe('punching in', () => {
+  it('records from the playhead until it is stopped, then moves on to the end of the line', async () => {
+    const { setU, U } = await import('./ui'), { recState } = await import('./telemetry'), R = await import('./redoLine'), i = await lead('Rage Lead');
+    setU('start', 8);
+    const spy = vi.spyOn(mock, 'redoSpot').mockImplementation(async () => {
+      // two seconds of voice, then one of silence
+      recState.nPeaks = 300; recState.peaks = new Float32Array(600).map((_, k) => (k < 400 ? 0.4 : 0.001));
+    });
+    const done = R.punchIn();
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled());
+    const [track, a, b, before] = spy.mock.calls[0];
+    expect([track, a]).toEqual([i, 8]);
+    expect(b).toBeGreaterThan(1000);
+    expect(before).toBeGreaterThanOrEqual(4);
+    store.setS('project', 'sources', s => [...s, { ...s[0], id: 987654 }]);
+    setU('playing', false);
+    await done;
+    const end = 8 + 2 * P().bpm / 60;
+    expect(U.start).toBeGreaterThanOrEqual(end - 0.1);
+    expect(U.start).toBeLessThan(end + 0.5);
+    expect(N.notice()!.actions.map(x => x.label)).toEqual(['Next line', 'Redo it', 'Hear it', 'Undo']);
+  });
+  it('pressed again while a line is recorded, it ends that one and goes on with the next', async () => {
+    const { setU, U } = await import('./ui'), { recState } = await import('./telemetry'), R = await import('./redoLine');
+    await lead('Rage Lead'); setU('start', 8);
+    const spy = vi.spyOn(mock, 'redoSpot').mockImplementation(async () => { recState.nPeaks = 200; recState.peaks = new Float32Array(400).fill(0.4); });
+    vi.spyOn(mock, 'transportStop').mockImplementation(async () => { if (spy.mock.calls.length === 1) store.setS('project', 'sources', s => [...s, { ...s[0], id: 987655 }]); });
+    void R.punchIn();
+    await vi.waitFor(() => expect(U.playing).toBe(true));
+    await R.punchIn();
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(2), 4000);
+    expect(spy.mock.calls[1][1]).toBeGreaterThan(11); // where the first line ended
+    await A.stop();
+  });
+});
+
+describe('fit to my voice', () => {
+  it('sets the armed vocal track, and every one made after it; without it they are as they come', async () => {
+    const F = await import('./voiceFit'), W = await import('./voices'), fx = (i: number) => P().inserts.find(m => m.id === P().tracks[i].insert)!;
+    for (const x of P().tracks.flatMap((t, i) => (t.arm ? [i] : []))) A.armTrack(x);
+    await sync();
+    const i = await lead('Rage Lead'), plainIn = fx(i).fx.find(f => f.type === 'fet')!.params.input;
+    vi.spyOn(mock, 'fitVoice').mockResolvedValue({ peakDb: -9, voiceDb: -21, roomDb: -40, lowNote: 45, highNote: 58, lowCutHz: 82, compIn: 21.5, compOut: -7, deessThr: -14 });
+    await F.fitVoice(); await sync();
+    const comp = () => fx(i).fx.find(f => f.type === 'fet')!.params, order = fx(i).fx.map(f => f.type);
+    expect([comp().input, comp().output, fx(i).eq!.hp]).toEqual([21.5, -7, 82]);
+    expect(order.slice(0, 2)).toEqual(['fet', 'deess']);
+    expect(fx(i).fx.find(f => f.type === 'deess')!.params).toMatchObject({ thr: -14, look: 0 });
+    expect(N.notice()!.msg).toContain('room is loud');
+    await F.fitVoice(W.voice()!.name); await sync();
+    expect([W.voices().length, fx(i).fx.filter(f => f.type === 'deess').length]).toEqual([1, 1]); // done again, not twice
+    await K.stackVocal('double'); await sync();
+    expect(fx(i + 1).fx.find(f => f.type === 'fet')!.params.input).toBe(21.5);
+    W.useVoice(null);
+    expect(V.chainOf('Rage Lead').find(f => f.type === 'fet')!.params.input).toBe(plainIn);
+  });
 });

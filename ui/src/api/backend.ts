@@ -9,7 +9,7 @@ import type { BeatRange } from '../lib/patLoop';
 import type { VertexView, CrestAssisted, LensView, MidiMap, ProjectMeta, MidiTransportConfig, MidiTransportEvent,
   ClipSample, AutoSample, AutoSampleSpec, ChopExport, ChopImport, ChopKitReady, ChopMemory, SoundFontPreset, PreviewWave,
   AudioConfig, AudioDevices, AudioHost, AudioStatus, LatencyReport, Catalog, CliStatus, ExportAudioOptions, ExportProgress, ExportResult, ExportStemsOptions, ExportStemsResult, ExportVideoOptions, ExportVideoResult, F0ModelStatus, FxChainLoadResult, FxChainPreset, Id, ImportResult, MidiExportResult, MidiImportArgs, MidiImportResult, MidiInfo, MusicXmlExportResult, MusicXmlImportArgs, MusicXmlImportResult, MusicXmlInfo, Relinked, RelinkSearch, StaffViewArgs, StaffViewResult,
-  LineRating, KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, ControllerFrame, ControllerInfo, ControllerInput, ControllerModel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
+  InputInfo, LineRating, VoiceFit, KeysStatus, LibraryFiles, LibraryList, LibraryProgress, SampleAnalysisBatch, SampleAnalyzed, DigArgs, ProjectKey, Melody, MelodyChannel, ControllerFrame, ControllerInfo, ControllerInput, ControllerModel, MidiDevice, MidiNoteEvent, MidiOutputs, MidiStatus, VelocityCurve, ModelProgress, AppInfo, UpdateInfo, UpdateProgress, MusicAnalysis, MetronomeSound, AutoVocalPlan, AutoVocalResult, AutoVocalStyle, MasterListenResult, Op, OpenResult, PitchAnalysis, ProjectTemplate, RecentDraft, RecentProject, PitchTarget, RecoveredProject, RefTune, SaveResult, StateDto, TransportDto, PluginFolders, PluginScan, PluginScanTarget, PluginParam, PluginCrashSuspect, PluginWho, StoreCatalog, StoreLink,
   AudioToMidiArgs, AudioToMidiResult, ExtractGrooveArgs, Groove, RenderVoiceResult, VoiceBanksResult, ExtractStemsResult, StemId, StemModelStatus, StemsProgress,
   CleanupAnalysis, CleanupApplyResult, CleanupModelStatus, CleanupProgress, CleanupSettings,
   ChordAnalysis, ChordDetail, ChordModelStatus, InsertChords, StructureModelStatus, StructureProgress, ChordsToPatternArgs, ChordsToPatternResult, ChordAuditionArgs, ChordAuditionResult, SoundAuditionArgs, SoundAuditionResult,
@@ -88,6 +88,8 @@ export interface EventMap {
   /** The update installer is downloading (`updateDownload`). `total` is 0 when the size is unknown. */
   'update-progress': UpdateProgress;
   'audio-status': AudioStatus;
+  /** Recording devices that were plugged in while the app runs, by name. */
+  'audio-inputs': string[];
   /** Keyboard connected, unplugged or failed, or the choice changed. */
   'midi-status': MidiStatus;
   /** A key went down or up on the MIDI keyboard. */
@@ -141,6 +143,14 @@ export interface Backend {
   transportSilence(): Promise<void>;
   /** Records beats `a`..`b` of a track again: plays in from `lead` beats before, keeps only the spot (a new take) and stops by itself. Record must be on. */
   redoSpot(track: number, a: number, b: number, lead: number): Promise<void>;
+  /** Listens to the microphone for `secs` without the song and fits the vocal sounds to the voice; keeps no sound. */
+  fitVoice(secs: number, comp: Record<string, number>): Promise<VoiceFit>;
+  /** Which inputs the chosen recording device has (it is not opened for this). */
+  inputInfo(): Promise<InputInfo>;
+  /** The peak of every input channel since the last call, linear. */
+  inputLevels(): Promise<number[]>;
+  /** Plays a few notes on the hardware synth of channel `chan` and times their sound on `track`'s input, ms. */
+  measureSynth(track: Id, chan: Id): Promise<number>;
   /** Which take has each line of a comp best; empty when there is nothing to compare. */
   rateTakes(compId: Id): Promise<LineRating[]>;
   /** Turns the microphone up or down by `db` with the system's input volume; the change made, null when it has none. */

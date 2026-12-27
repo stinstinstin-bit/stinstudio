@@ -111,6 +111,7 @@ impl Engine {
             let mut side = std::mem::take(&mut c.plugin_side);
             let mut graph = build_graph(&c.project, &c.live_fx, sr, max_block, &*self.factory, true, &mut errs, &mut hosted, &mut side);
             graph.monitor_track = monitor_of(c);
+            graph.live = live_lanes(c);
             for s in graph.inserts.iter_mut().flat_map(|i| i.fx.iter_mut()) {
                 s.fresh = c.replace_fx.contains(&s.id);
             }
@@ -546,6 +547,7 @@ fn send_suite(c: &mut Core) {
 fn send_mix(c: &mut Core) {
     let mut m = mix_state(&c.project);
     m.monitor_track = monitor_of(c);
+    m.live = live_lanes(c);
     send(c, Cmd::Mix(Box::new(m)));
     let changed: Vec<(Id, (Option<ParamBlock>, f32))> = c
         .project
@@ -1309,6 +1311,23 @@ fn around_spot(x: Clip, track: u32, a: f64, b: f64) -> Vec<Clip> {
     out
 }
 
+/// Every track that takes live input, the monitored one first, the other armed ones after it.
+pub(crate) fn live_lanes(c: &Core) -> Lanes {
+    let first = monitor_of(c);
+    lanes_from(&c.project, first)
+}
+
+fn lanes_from(p: &Project, first: Option<usize>) -> Lanes {
+    let mut l = Lanes::default();
+    let armed = p.tracks.iter().enumerate().filter(|(i, t)| t.arm && Some(*i) != first).map(|(i, _)| i);
+    for i in first.into_iter().chain(armed) {
+        if let Some(t) = p.tracks.get(i) {
+            l.add(i, t.in_src());
+        }
+    }
+    l
+}
+
 /// The track the live input is monitored through: the armed one, else the one being recorded
 /// on. `None`: the input is heard dry on the master.
 pub(crate) fn monitor_of(c: &Core) -> Option<usize> {
@@ -1323,7 +1342,7 @@ pub(crate) fn mix_state(p: &Project) -> MixState {
             m.sends.iter().map(move |s| (m.id, s.to, if s.gain.is_finite() { s.gain.clamp(0.0, crate::routing::SEND_MAX) } else { 1.0 }))
         })
         .collect();
-    MixState { inserts: audible_inserts(p), sends, tracks: audible_tracks(p), monitor_track: monitor_track(p), chans: audible_channels(p) }
+    MixState { inserts: audible_inserts(p), sends, tracks: audible_tracks(p), monitor_track: monitor_track(p), live: Lanes::default(), chans: audible_channels(p) }
 }
 
 /// (gain, pan, audible) of every channel, in project order. Solo works like the mixer's:

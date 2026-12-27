@@ -15,6 +15,7 @@ import * as CA from '../state/comp';
 import { compById, LANE_H, takeRow, type TakeRow } from '../state/comp';
 import * as TS from '../state/timeSel';
 import { selectTime } from '../state/timeSel';
+import { inputItems, inputName, levelOf, settingsInput } from '../state/trackInput';
 import { pickBest } from '../state/bestParts';
 import { redoLineAt, redoPart, redoTarget } from '../state/redoLine';
 import * as TT from '../state/timelineTools';
@@ -172,7 +173,7 @@ export function dropPatternsAt(clientX: number, clientY: number, refs: readonly 
 
 /** True when `b` changes nothing of `a` that the grid draws (a fader or routing move repaints no clip). */
 function sameDrawnTrack(a: Track | undefined, b: Track): boolean {
-  return !!a && a.name === b.name && a.color === b.color && a.muted === b.muted && a.solo === b.solo && a.arm === b.arm && a.h === b.h && !a.grouped === !b.grouped && !a.collapsed === !b.collapsed && (a.icon ?? null) === (b.icon ?? null);
+  return !!a && a.name === b.name && a.color === b.color && a.muted === b.muted && a.solo === b.solo && a.arm === b.arm && a.h === b.h && !a.grouped === !b.grouped && !a.collapsed === !b.collapsed && a.input?.ch === b.input?.ch && !a.input?.stereo === !b.input?.stereo && a.input?.synthMs === b.input?.synthMs && (a.icon ?? null) === (b.icon ?? null);
 }
 /** Same for a channel: pattern clips show its notes' rows (kind, root) and an icon (name, instrument), not its knobs. */
 function sameDrawnChannel(a: Channel | undefined, b: Channel): boolean {
@@ -2735,6 +2736,7 @@ function openLaneMenu(x: number, y: number, i: number, suggestedIcon: string | n
     { t: 'item', label: t.muted ? tl('a.pl.unmute') : tl('a.pl.mute'), act: () => A.toggleTrackMute(i) },
     { t: 'item', label: t.solo ? tl('a.pl.soloOff') : 'Solo', act: () => A.toggleTrackSolo(i) },
     { t: 'item', label: t.arm ? tl('a.pl.disarm') : tl('a.pl.arm'), act: () => A.armTrack(i) },
+    { t: 'sub', label: tl('d.in.menu'), items: inputItems(i) },
     { t: 'sub', label: tl('a.pl.routeItem'), items: routeItems(i) },
     { t: 'item', label: tl('a.pl.selTrackClips'), act: () => setU('sel', S.project.clips.filter(c => c.track === i).map(c => c.id)) },
     ...consolidateItems(i),
@@ -2876,8 +2878,12 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null; h: number
               onToggle={() => A.toggleTrackLed(props.i)} onSolo={() => A.soloTrackLed(props.i)} />
             {/* recordings go to the first free track (FL); only a track picked with "Record into this track" shows it */}
             <Show when={t().arm}>
-              <button class="mini r on" title={tl('a.pl.armedTip')} onPointerDown={stop} onClick={() => A.armTrack(props.i)}>
+              <button class="inchip ell" title={tl('d.in.chipTip')} onPointerDown={stop}
+                onClick={e => { const r = e.currentTarget.getBoundingClientRect(); openMenu(r.left, r.bottom + 4, inputItems(props.i)); }}>{inputName(t().input ?? { ch: settingsInput() })}</button>
+              <button class={['mini r on', { hot: levelOf(t()).clip }]} onPointerDown={stop} onClick={() => A.armTrack(props.i)}
+                title={levelOf(t()).clip ? tl('d.in.clip') : tl('a.pl.armedTip') + (t().input ? '\n' + inputName(t().input!) : '')}>
                 <svg width="7" height="7" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3.5" fill="currentColor" /></svg>
+                <i class="armlvl" style={{ transform: `scaleX(${Math.min(1, Math.sqrt(levelOf(t()).v)).toFixed(2)})` }} />
               </button>
             </Show>
           </div>

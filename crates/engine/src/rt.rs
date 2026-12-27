@@ -50,6 +50,10 @@ pub struct Shared {
     pub(crate) finishing_take: AtomicBool,
     pub stopped_at_end: AtomicBool,
     in_level: AtomicU32,
+    /// Peak of every input channel since last read.
+    in_levels: [AtomicU32; INPUTS],
+    /// Frames a probe waited (`Cmd::InProbe`); `u32::MAX`: nothing heard yet.
+    in_probe: AtomicU32,
     cpu: AtomicU32,
     /// Output underruns since the engine started: callbacks that took longer than the audio
     /// they rendered lasts (the device ran dry, a click), plus xruns the driver reported.
@@ -147,6 +151,8 @@ impl Shared {
             finishing_take: AtomicBool::new(false),
             stopped_at_end: AtomicBool::new(false),
             in_level: AtomicU32::new(0),
+            in_levels: std::array::from_fn(|_| AtomicU32::new(0)),
+            in_probe: AtomicU32::new(u32::MAX),
             assist: AtomicBool::new(true),
             cpu: AtomicU32::new(0),
             underruns: AtomicU32::new(0),
@@ -238,6 +244,12 @@ impl Shared {
     }
     pub fn take_in_level(&self) -> f32 {
         f32::from_bits(self.in_level.swap(0, Relaxed))
+    }
+    pub(crate) fn take_probe(&self) -> Option<u32> {
+        Some(self.in_probe.swap(u32::MAX, Acquire)).filter(|v| *v != u32::MAX)
+    }
+    pub fn take_in_levels(&self) -> [f32; INPUTS] {
+        std::array::from_fn(|i| f32::from_bits(self.in_levels[i].swap(0, Relaxed)))
     }
     pub fn cpu(&self) -> f32 {
         fget(&self.cpu)
@@ -856,6 +868,8 @@ pub struct Graph {
     cleared_n: usize,
     /// Track index whose insert receives the live input when monitoring.
     pub monitor_track: Option<usize>,
+    /// Every track that takes live input, with its channels (`monitor_track` first).
+    pub live: Lanes,
     /// Pre-chain PDC line of the low-latency monitored insert (`pdc` frames, see `InsertRt::low_lat`).
     mon: (Ring, Ring),
     /// Insert index currently in low-latency monitoring.
@@ -934,6 +948,7 @@ impl Graph {
             track_dirty,
             cleared_n: 0,
             monitor_track,
+            live: Lanes::default(),
             mon: (Ring::default(), Ring::default()),
             mon_ins: None,
             late: vec![],
@@ -1220,6 +1235,92 @@ fn carry_pdc(new: &mut InsertRt, old: &mut InsertRt) -> bool {
 }
 
 /// Fader/pan/mute for everything, sent when only those changed.
+/// What counts as a hardware synth's note arriving (−34 dBFS: over the hiss of a cable).
+const PROBE_LEVEL: f32 = 0.02;
+
+/// The most input channels of a device the engine takes (the first ones).
+pub const INPUTS: usize = 16;
+/// The most tracks recorded or heard live at once.
+pub const LANES: usize = 8;
+
+/// Which input channels a track takes, left and right (the same for a mono one).
+/// [`InSrc::SETTINGS`]: the channel chosen in the settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InSrc(pub u8, pub u8);
+
+impl InSrc {
+    pub const SETTINGS: InSrc = InSrc(u8::MAX, u8::MAX);
+}
+
+/// The tracks that take live input: `track` index and channels, the first `n`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Lanes {
+    pub n: usize,
+    pub of: [(usize, InSrc); LANES],
+}
+
+impl Default for Lanes {
+    fn default() -> Self {
+        Self { n: 0, of: [(0, InSrc::SETTINGS); LANES] }
+    }
+}
+
+impl Lanes {
+    /// Adds a track; false when all lanes are taken.
+    pub fn add(&mut self, track: usize, src: InSrc) -> bool {
+        if self.n == LANES {
+            return false;
+        }
+        self.of[self.n] = (track, src);
+        self.n += 1;
+        true
+    }
+    fn iter(&self) -> impl Iterator<Item = &(usize, InSrc)> {
+        self.of[..self.n].iter()
+    }
+    fn src(&self, track: Option<usize>) -> InSrc {
+        track.and_then(|t| self.iter().find(|l| l.0 == t)).map_or(InSrc::SETTINGS, |l| l.1)
+    }
+}
+
+/// A block of device input, channel by channel.
+#[derive(Clone, Copy)]
+pub struct Inputs<'a> {
+    ch: [&'a [f32]; INPUTS],
+    n: usize,
+    /// What [`InSrc::SETTINGS`] means.
+    pick: InSrc,
+}
+
+impl<'a> Inputs<'a> {
+    /// One stereo input.
+    pub fn pair(l: &'a [f32], r: &'a [f32]) -> Self {
+        let mut ch: [&[f32]; INPUTS] = [&[]; INPUTS];
+        (ch[0], ch[1]) = (l, r);
+        Self { ch, n: 2, pick: InSrc(0, 1) }
+    }
+    /// The first `frames` of a device's channels; `pick`: the one chosen in the settings.
+    pub fn device(chans: &'a [Vec<f32>], frames: usize, pick: usize) -> Self {
+        let mut ch: [&[f32]; INPUTS] = [&[]; INPUTS];
+        for (o, c) in ch.iter_mut().zip(chans) {
+            *o = &c[..frames.min(c.len())];
+        }
+        Self { ch, n: chans.len().min(INPUTS), pick: InSrc(pick as u8, pick as u8) }
+    }
+    fn slice(mut self, a: usize, b: usize) -> Self {
+        for c in self.ch[..self.n].iter_mut() {
+            *c = &c[a.min(c.len())..b.min(c.len())];
+        }
+        self
+    }
+    /// The left and right a track hears; a channel the device does not have is silence (empty).
+    pub fn get(&self, src: InSrc) -> (&'a [f32], &'a [f32]) {
+        let s = if src == InSrc::SETTINGS { self.pick } else { src };
+        let c = |i: u8| if usize::from(i) < self.n { self.ch[usize::from(i)] } else { &[] };
+        (c(s.0), c(s.1))
+    }
+}
+
 pub struct MixState {
     /// (id, gain, pan, width, audible, strip EQ).
     pub inserts: Vec<(Id, f32, f32, f32, bool, crate::model::StripEq)>,
@@ -1227,6 +1328,8 @@ pub struct MixState {
     pub sends: Vec<(Id, Id, f32)>,
     pub tracks: Vec<(f32, bool)>,
     pub monitor_track: Option<usize>,
+    /// Every track that takes live input, `monitor_track` first.
+    pub live: Lanes,
     /// Channel (gain, pan, on), in the timeline's channel order.
     pub chans: Vec<(f32, f32, bool)>,
 }
@@ -2312,6 +2415,10 @@ pub enum Cmd {
     RecSource(Option<Id>),
     /// Starts capturing input at the current beat while playing. `rec_loop`: wrap at the
     /// loop end in passes (one take per pass), like loop recording.
+    /// Counts the frames from here until something is heard on these channels (`Shared::take_probe`).
+    InProbe(InSrc),
+    /// The tracks the next take records, with their channels. Sent before the `Play` / `PunchIn`.
+    RecLanes(Lanes),
     PunchIn {
         rec_loop: bool,
     },
@@ -2526,6 +2633,9 @@ pub struct Rt {
     rec_loop: bool,
     rec_start: f64,
     rec_drain: usize,
+    /// What a take records (see `Cmd::RecLanes`).
+    rec_lanes: Lanes,
+    in_probe: Option<(InSrc, u32)>,
     /// Resample: the insert (by id, 0 = the master) whose output the take captures instead of
     /// the device input, and the part of the block being rendered that belongs to it.
     rec_src: Option<Id>,
@@ -2771,6 +2881,8 @@ impl Rt {
             rec_loop: false,
             rec_start: 0.0,
             rec_drain: 0,
+            rec_lanes: Lanes::default(),
+            in_probe: None,
             rec_src: None,
             rec_tap: RecTap::default(),
             count_end: f64::NEG_INFINITY,
@@ -3311,6 +3423,7 @@ impl Rt {
                         t.on = on;
                     }
                     self.graph.monitor_track = m.monitor_track;
+                    self.graph.live = m.live;
                     if m.chans.len() == self.timeline.chans.len() {
                         for (c, &(gain, pan, on)) in self.timeline.chans.iter_mut().zip(m.chans.iter()) {
                             c.gain = gain;
@@ -3409,6 +3522,8 @@ impl Rt {
                     self.jump();
                 }
                 Cmd::EndTake { stop, fallback_skip, pdc } => self.end_take(stop, fallback_skip, pdc),
+                Cmd::RecLanes(l) => self.rec_lanes = l,
+                Cmd::InProbe(src) => self.in_probe = Some((src, 0)),
                 Cmd::RecSource(src) => {
                     self.rec_src = src;
                     self.rec_tap = RecTap::default();
@@ -4428,21 +4543,35 @@ impl Rt {
         }
     }
 
-    fn capture_input(&mut self, input: Option<(&[f32], &[f32])>, start: usize, end: usize) {
-        if let Some((left, right)) = input {
-            for (&l, &r) in left.iter().zip(right).take(end).skip(start) {
-                if self.record.slots() < 2 {
-                    break;
-                }
-                // NaN is the pass marker: never let it in from the device.
-                let _ = self.record.push(if l.is_finite() { l } else { 0.0 });
-                let _ = self.record.push(if r.is_finite() { r } else { 0.0 });
+    /// Frames `start`..`end` of every recorded track into the ring, side by side.
+    fn capture_input(&mut self, input: Option<Inputs>, start: usize, end: usize) {
+        let Some(input) = input else { return };
+        let lanes = self.rec_lanes;
+        let mut from = [(&[] as &[f32], &[] as &[f32]); LANES];
+        let n = lanes.n.max(1);
+        for (o, l) in from.iter_mut().zip(&lanes.of[..n]) {
+            *o = input.get(l.1);
+        }
+        // NaN is the pass marker: never let it in from the device. A channel that is not there is silence.
+        let at = |x: &[f32], i: usize| x.get(i).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+        for i in start..end {
+            if self.record.slots() < 2 * n {
+                break;
+            }
+            for (l, r) in &from[..n] {
+                let _ = self.record.push(at(l, i));
+                let _ = self.record.push(at(r, i));
             }
         }
     }
 
     /// Renders `out_l.len()` frames. `input` is the device input for the same period, if any.
     pub fn process(&mut self, out_l: &mut [f32], out_r: &mut [f32], input: Option<(&[f32], &[f32])>) {
+        self.process_inputs(out_l, out_r, input.map(|(l, r)| Inputs::pair(l, r)));
+    }
+
+    /// [`Self::process`] with every channel of the device.
+    pub fn process_inputs(&mut self, out_l: &mut [f32], out_r: &mut [f32], input: Option<Inputs>) {
         let t0 = Instant::now();
         self.block_t0 = t0;
         // device callback and offline render alike: decaying filters must not crawl through denormals
@@ -4465,7 +4594,7 @@ impl Rt {
         let own = Instant::now();
         while pos < n {
             let m = self.grid_cap((n - pos).min(self.max_block));
-            let inp = input.map(|(l, r)| (&l[pos.min(l.len())..(pos + m).min(l.len())], &r[pos.min(r.len())..(pos + m).min(r.len())]));
+            let inp = input.map(|i| i.slice(pos, pos + m));
             let mute = self.preroll.min(m);
             self.block(pos, m, out_l, out_r, inp, mute, false);
             self.grid_advance(m);
@@ -4610,10 +4739,12 @@ impl Rt {
         n: usize,
         out_l: &mut [f32],
         out_r: &mut [f32],
-        input: Option<(&[f32], &[f32])>,
+        inputs: Option<Inputs>,
         mute: usize,
         ahead: bool,
     ) {
+        // what the armed track hears
+        let input = inputs.map(|i| i.get(self.graph.live.src(self.graph.monitor_track)));
         let sr = self.sr;
         // only buffers written during the last block have to be cleared; while nothing wrote
         // into a buffer it is known zeros, and its writers are the only ones who can say when
@@ -4648,7 +4779,7 @@ impl Rt {
         if self.rec_drain > 0 && !ahead && self.rec_src.is_none() {
             if self.shared.finishing_take.load(Acquire) {
                 let frames = self.rec_drain.min(n);
-                self.capture_input(input, 0, frames);
+                self.capture_input(inputs, 0, frames);
                 self.rec_drain -= frames;
             } else {
                 self.rec_drain = 0;
@@ -4804,7 +4935,7 @@ impl Rt {
                             // the mixer has not run yet: the block's end takes it from there
                             self.rec_tap.add(p + first, p + seg);
                         } else {
-                            self.capture_input(input, p + first, p + seg);
+                            self.capture_input(inputs, p + first, p + seg);
                         }
                     }
                 }
@@ -4826,9 +4957,10 @@ impl Rt {
                             if self.shared.recording.load(Relaxed) {
                                 self.rec_tap.mark(p);
                             }
-                        } else if self.shared.recording.load(Relaxed) && self.record.slots() >= 2 {
-                            let _ = self.record.push(f32::NAN);
-                            let _ = self.record.push(f32::NAN);
+                        } else if self.shared.recording.load(Relaxed) && self.record.slots() >= 2 * self.rec_lanes.n.max(1) {
+                            for _ in 0..2 * self.rec_lanes.n.max(1) {
+                                let _ = self.record.push(f32::NAN);
+                            }
                         }
                     }
                 }
@@ -4964,6 +5096,21 @@ impl Rt {
             let pk = il.iter().chain(ir.iter()).fold(0f32, |a, b| a.max(b.abs()));
             fmax(&self.shared.in_level, pk);
         }
+        if let (Some((src, waited)), Some(i)) = (self.in_probe, inputs) {
+            let (il, ir) = i.get(src);
+            self.in_probe = match il.iter().zip(ir).position(|(l, r)| l.abs().max(r.abs()) > PROBE_LEVEL) {
+                Some(at) => {
+                    self.shared.in_probe.store(waited + at as u32, Release);
+                    None
+                }
+                None => Some((src, waited + n as u32)),
+            };
+        }
+        if let Some(i) = inputs {
+            for (c, level) in i.ch[..i.n].iter().zip(&self.shared.in_levels) {
+                fmax(level, c.iter().fold(0f32, |a, b| a.max(b.abs())));
+            }
+        }
 
         // ---- tracks → inserts
         let g = &mut *self.graph;
@@ -4989,9 +5136,25 @@ impl Rt {
         {
             if let Some(ins) = g.inserts.get_mut(t.insert) {
                 ins.dirty = true;
-                for i in 0..n.min(il.len()) {
+                for i in 0..n.min(il.len()).min(ir.len()) {
                     ins.l[i] += il[i] * t.gain;
                     ins.r[i] += ir[i] * t.gain;
+                }
+            }
+        }
+        // the other armed tracks are heard through their own effects too, in step with the song
+        if let (true, Some(i)) = (self.monitor, inputs) {
+            for &(t, src) in g.live.iter().filter(|l| Some(l.0) != g.monitor_track) {
+                let Some(tr) = g.tracks.get(t).filter(|t| t.on) else { continue };
+                let (gain, (il, ir)) = (tr.gain, i.get(src));
+                if let Some(ins) = g.inserts.get_mut(tr.insert) {
+                    ins.dirty = true;
+                    for (o, x) in ins.l[..n].iter_mut().zip(il) {
+                        *o += x * gain;
+                    }
+                    for (o, x) in ins.r[..n].iter_mut().zip(ir) {
+                        *o += x * gain;
+                    }
                 }
             }
         }
@@ -4999,7 +5162,7 @@ impl Rt {
         if self.monitor && g.monitor_track.is_none() {
             if let (Some((il, ir)), Some(m)) = (input, g.inserts.first_mut()) {
                 m.dirty = true;
-                for i in 0..n.min(il.len()) {
+                for i in 0..n.min(il.len()).min(ir.len()) {
                     m.l[i] += il[i];
                     m.r[i] += ir[i];
                 }
@@ -5016,7 +5179,7 @@ impl Rt {
             g.mon.0.run_early(&mut ins.l[..n], live);
             g.mon.1.run_early(&mut ins.r[..n], live);
             if let (Some(t), Some((il, ir))) = (g.monitor_track.and_then(|t| g.tracks.get(t)).filter(|t| t.on), input) {
-                for i in 0..n.min(il.len()) {
+                for i in 0..n.min(il.len()).min(ir.len()) {
                     ins.l[i] += il[i] * t.gain;
                     ins.r[i] += ir[i] * t.gain;
                 }
@@ -5146,11 +5309,14 @@ impl Rt {
             let want = if singer.is_some_and(|k| k > 0) { (lower(self.balance), lower(-self.balance)) } else { (1.0, 1.0) };
             let from = self.balance_now;
             self.balance_now = want;
+            // every armed track is the singer's own
+            let (live, tracks) = (g.live, &g.tracks);
+            let mine = |k: usize| singer == Some(k) || live.iter().any(|l| tracks.get(l.0).is_some_and(|t| t.insert == k));
             let (head, tail) = g.inserts.split_at_mut(1);
             let master = &mut head[0];
             for (k, ins) in tail.iter().enumerate().filter(|(_, i)| !i.idle && i.to_master) {
                 master.dirty = true;
-                let (a, b) = if singer == Some(k + 1) { (from.1, want.1) } else { (from.0, want.0) };
+                let (a, b) = if mine(k + 1) { (from.1, want.1) } else { (from.0, want.0) };
                 if a == 1.0 && b == 1.0 {
                     for i in 0..n {
                         master.l[i] += ins.l[i];

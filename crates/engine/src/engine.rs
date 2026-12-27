@@ -64,7 +64,7 @@ impl Engine {
 pub use clip_sampler::ClipSample;
 pub(crate) use graph::target_exists;
 use graph::{
-    build_graph, build_timeline, c_watch, comp_audio, live_audition, mix_state, monitor_of, output_latency, playback_latency_with,
+    build_graph, build_timeline, c_watch, comp_audio, live_audition, live_lanes, mix_state, monitor_of, output_latency, playback_latency_with,
     sample_audio,
 };
 pub use graph::{playback_latency, DECLICK_S};
@@ -372,6 +372,8 @@ struct RecBuf {
     /// Redo of one spot ([`Engine::redo_spot`]): only these beats land in the song, the lead-in
     /// before them and what follows are heard but not kept.
     keep: Option<Keep>,
+    /// A hardware synth's track: the frames its sound takes to come back, instead of the round trip.
+    synth: Option<usize>,
 }
 
 /// The spot a redo records, in beats and in frames after the take's start.
@@ -401,6 +403,7 @@ impl RecBuf {
             full: false,
             resample,
             keep: None,
+            synth: None,
         }
     }
     fn frames(&self) -> usize {
@@ -441,6 +444,9 @@ impl RecBuf {
         if let Some(io) = shared.take_latency().filter(|_| !self.resample) {
             self.skip = io as usize + self.pdc;
         }
+        if let Some(s) = self.synth {
+            self.skip = s;
+        }
     }
     fn push(&mut self, x: f32) {
         if self.full {
@@ -478,6 +484,27 @@ impl RecBuf {
             self.peaks.push(self.acc.1);
             self.acc.0 = 0.0;
             self.acc.1 = 0.0;
+        }
+    }
+}
+
+/// The recordings running, their input side by side in the ring: hands each its own samples.
+#[derive(Default)]
+struct TakeLanes {
+    /// The other armed tracks' recordings; the first one is `Core::take`.
+    more: Vec<RecBuf>,
+    /// Where in the ring's frame the next sample belongs.
+    at: usize,
+}
+
+impl TakeLanes {
+    fn push(&mut self, take: &mut RecBuf, x: f32) {
+        let lane = self.at / 2;
+        self.at = (self.at + 1) % (2 * (self.more.len() + 1));
+        if lane == 0 {
+            take.push(x);
+        } else {
+            self.more[lane - 1].push(x);
         }
     }
 }
@@ -653,6 +680,7 @@ pub(crate) struct Core {
     chord_preview_token: Option<u64>,
     stopped_chord_tokens: std::collections::VecDeque<u64>,
     take: Option<RecBuf>,
+    lanes: TakeLanes,
     /// The pattern the loop preview plays and the part of it that loops (PAT mode).
     pat_loop: Option<(Id, Option<(f64, f64)>)>,
     /// The loop generation to hand the next pattern loop (see `Shared::pat_gen`).
@@ -964,6 +992,7 @@ impl Engine {
                 chord_preview_token: None,
                 stopped_chord_tokens: Default::default(),
                 take: None,
+                lanes: TakeLanes::default(),
                 pat_loop: None,
                 pat_gen: 0,
                 rec_added: None,
@@ -2145,6 +2174,7 @@ impl Engine {
     fn send_monitor(&self, c: &mut Core) {
         let mut m = mix_state(&c.project);
         m.monitor_track = monitor_of(c);
+        m.live = live_lanes(c);
         send(c, Cmd::Mix(Box::new(m)));
     }
 
@@ -2165,6 +2195,31 @@ impl Engine {
     /// Tells the audio thread what the take just made captures, and silences the audio already
     /// on its track while a resample runs. Before the `Play` / `PunchIn` that starts it.
     fn begin_resample(&self, c: &mut Core) {
+        // every other armed track records beside the first one, from its own input
+        let mut lanes = Lanes::default();
+        c.lanes = TakeLanes::default();
+        if let Some(first) = c.take.as_ref() {
+            let (track, start, pdc, lap, sr) = (first.track, first.start, first.pdc, first.lap, first.sr);
+            let (alone, skip) = (first.resample || first.keep.is_some(), first.skip);
+            let synth = |c: &Core, t: usize| {
+                c.project.tracks[t].input.and_then(|i| i.synth_ms).map(|ms| (f64::from(ms.max(0.0)) / 1000.0 * f64::from(sr)).round() as usize)
+            };
+            lanes.add(track, c.project.tracks.get(track).map_or(InSrc::SETTINGS, |t| t.in_src()));
+            let armed: Vec<usize> = c.project.tracks.iter().enumerate().filter(|(i, t)| t.arm && *i != track && !alone).map(|(i, _)| i).collect();
+            for i in armed {
+                if !lanes.add(i, c.project.tracks[i].in_src()) {
+                    break;
+                }
+                let mut b = RecBuf::empty(i, start, skip, pdc, lap, sr, false);
+                b.synth = synth(c, i);
+                c.lanes.more.push(b);
+            }
+            let own = if alone || track >= c.project.tracks.len() { None } else { synth(c, track) };
+            if let Some(t) = c.take.as_mut() {
+                t.synth = own;
+            }
+        }
+        send(c, Cmd::RecLanes(lanes));
         let src = c.take.as_ref().filter(|t| t.resample).map(|_| resampled_insert(c));
         send(c, Cmd::RecSource(src));
         if c.take.as_ref().is_some_and(|t| t.hushes(&c.project)) {
@@ -2176,8 +2231,11 @@ impl Engine {
         let take = c.take.as_ref()?;
         let shared = self.shared();
         let frames = take.skip.max(shared.take_latency().unwrap_or_else(|| shared.io_latency()) as usize + take.pdc);
+        // a synth whose sound takes longer to come back than the round trip is waited for
+        let late = c.lanes.more.iter().chain([take]).filter_map(|t| t.synth).max().unwrap_or(0).saturating_sub(frames);
+        let frames = frames + late;
         let timeout = Duration::from_millis(100) + Duration::from_secs_f64((frames as f64 / f64::from(take.sr)).min(2.0));
-        let cmd = Cmd::EndTake { stop, fallback_skip: take.skip, pdc: take.pdc };
+        let cmd = Cmd::EndTake { stop, fallback_skip: take.skip.max(frames), pdc: take.pdc + late };
         shared.finishing_take.store(true, Release);
         send(c, cmd);
         Some((shared, timeout))
@@ -2627,7 +2685,7 @@ impl Engine {
                     let (a, b) = chunk.as_slices();
                     if let Some(t) = c.take.as_mut() {
                         for &x in a.iter().chain(b.iter()) {
-                            t.push(x);
+                            c.lanes.push(t, x);
                         }
                         came_in = [a, b].concat();
                         take_capped = t.full;
@@ -2638,8 +2696,11 @@ impl Engine {
             let ids: Vec<Id> = c.project.inserts.iter().map(|m| m.id).collect();
             if let Some(t) = c.take.as_mut() {
                 t.resolve(&shared);
+                for m in c.lanes.more.iter_mut() {
+                    m.resolve(&shared);
+                }
                 spot_done = t.kept_all();
-                self.take_safety.lock().feed(take_safety::Meta::of(t), came_in);
+                self.take_safety.lock().feed_all(t, &c.lanes.more, came_in);
             }
             let rec = c.take.as_mut().filter(|t| !t.start.is_nan() && t.frames() >= t.pass_start_frame()).map(|t| {
                 let new = t.peaks[t.peaks_sent..].to_vec();
@@ -3079,6 +3140,7 @@ mod rec_cap_tests {
             full: false,
             resample: false,
             keep: None,
+            synth: None,
         };
         let cap = TAKE_MAX_SECONDS * 48000;
         for _ in 0..(cap - 10) * 2 {

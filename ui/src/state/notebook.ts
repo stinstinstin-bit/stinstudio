@@ -42,7 +42,7 @@ const num = (v: unknown, d: number) => (typeof v === 'number' && isFinite(v) ? v
 
 function initialGeom(): NbGeom {
   const g = load<NbGeom>(GEOM_KEY);
-  const w = num(g.w, 460), h = num(g.h, 540);
+  const w = Math.min(num(g.w, 320), 420), h = num(g.h, 540);
   return { w, h, x: num(g.x, (typeof window !== 'undefined' ? window.innerWidth : 1400) - w - 24), y: num(g.y, 64) };
 }
 const prefs = load<{ font: number; rhymes: boolean; wrap: boolean }>(PREFS_KEY);
@@ -52,6 +52,9 @@ export const [NB, setNB] = createStore<NbState>({
   font: clamp(num(prefs.font, 16), FONT_MIN, FONT_MAX), rhymes: prefs.rhymes !== false, wrap: prefs.wrap === true,
 });
 
+/** The lyrics are a sidebar this wide at most; the app makes room for it on a wide enough window. */
+export const SIDE_MAX = 420;
+export const sideRoom = () => (NB.open && window.innerWidth - NB.geom.w >= 1040 ? NB.geom.w : 0);
 export const savePrefs = () => store(PREFS_KEY, { font: NB.font, rhymes: NB.rhymes, wrap: NB.wrap });
 export const saveGeom = () => store(GEOM_KEY, NB.geom);
 
@@ -64,7 +67,7 @@ export const curPage = (): LyricPage | undefined => pages().find(p => p.id === N
 /** Keep the window reachable after the screen (or the app window) got smaller. */
 export function fitGeom() {
   const g = NB.geom, W = window.innerWidth, H = window.innerHeight;
-  const w = clamp(g.w, 300, Math.max(300, W - 20)), h = clamp(g.h, 240, Math.max(240, H - 20));
+  const w = clamp(g.w, 280, SIDE_MAX), h = clamp(g.h, 240, Math.max(240, H - 20));
   setNB('geom', { w, h, x: clamp(g.x, 80 - w, W - 80), y: clamp(g.y, 0, H - 40) });
 }
 export function openNotebook() { fitGeom(); setNB({ open: true, front: true }); }

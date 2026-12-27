@@ -41,30 +41,64 @@ const KP: f64 = 1e-5;
 const SETTLE: u32 = 50;
 const MAX_CORR: f64 = 1e-3;
 
+/// What one captured frame holds: one channel, or all of a device's.
+pub(crate) trait Frame: Copy + Send + 'static {
+    const ZERO: Self;
+    fn scale(self, k: f32) -> Self;
+    fn plus(self, o: Self) -> Self;
+}
+
+impl Frame for f32 {
+    const ZERO: f32 = 0.0;
+    fn scale(self, k: f32) -> f32 {
+        self * k
+    }
+    fn plus(self, o: f32) -> f32 {
+        self + o
+    }
+}
+
+/// Every channel of the device, up to the engine's most.
+pub(crate) type Wide = [f32; wave_engine::rt::INPUTS];
+
+impl Frame for Wide {
+    const ZERO: Wide = [0.0; wave_engine::rt::INPUTS];
+    #[inline]
+    fn scale(mut self, k: f32) -> Wide {
+        self.iter_mut().for_each(|v| *v *= k);
+        self
+    }
+    #[inline]
+    fn plus(mut self, o: Wide) -> Wide {
+        self.iter_mut().zip(o).for_each(|(a, b)| *a += b);
+        self
+    }
+}
+
 #[derive(Clone, Copy)]
-pub(crate) struct CaptureFrame {
+pub(crate) struct CaptureFrame<S = f32> {
     pub index: u64,
-    pub sample: f32,
+    pub sample: S,
 }
 
 /// Conceal a gap using only missing frames, leaving the captured samples intact.
-struct Gap {
+struct Gap<S> {
     start: u64,
-    from: f32,
+    from: S,
 }
 
-impl Gap {
-    fn sample(&self, index: u64, next: CaptureFrame, fade: u32) -> f32 {
+impl<S: Frame> Gap<S> {
+    fn sample(&self, index: u64, next: CaptureFrame<S>, fade: u32) -> S {
         let offset = index - self.start + 1;
         let length = next.index - self.start;
         let fade = u64::from(fade);
         if length < 2 * fade {
             let mix = offset as f32 / (length + 1) as f32;
-            return self.from + mix * (next.sample - self.from);
+            return self.from.scale(1.0 - mix).plus(next.sample.scale(mix));
         }
         let out = 1.0 - offset.min(fade) as f32 / fade as f32;
         let into = fade.saturating_sub(next.index - index - 1) as f32 / fade as f32;
-        self.from * out + next.sample * into
+        self.from.scale(out).plus(next.sample.scale(into))
     }
 }
 
@@ -149,13 +183,13 @@ enum Mode {
     },
 }
 
-pub(crate) struct JitterBuf {
-    buf: [f32; HIST],
+pub(crate) struct JitterBuf<S = f32> {
+    buf: [S; HIST],
     /// Next input position to fill; earlier frames sit in `buf[i % HIST]`.
     have: u64,
-    pending: Option<CaptureFrame>,
-    gap: Option<Gap>,
-    last_input: f32,
+    pending: Option<CaptureFrame<S>>,
+    gap: Option<Gap<S>>,
+    last_input: S,
     /// Output frames already rendered while waiting for the missing input.
     starved: u64,
     /// Read position (absolute input frame, fractional) of the next output frame.
@@ -163,7 +197,7 @@ pub(crate) struct JitterBuf {
     mode: Mode,
     fade_in: u32,
     fade: u32,
-    last: f32,
+    last: S,
     corr: f64,
     fill_s: f64,
     /// Backlog the steering holds (NaN until settled after priming).
@@ -190,22 +224,22 @@ pub(crate) struct JitterBuf {
     drifts: bool,
 }
 
-impl JitterBuf {
+impl<S: Frame> JitterBuf<S> {
     pub fn new(rate: u32, periods: usize) -> Self {
         warm_up();
         let fade = (rate / 500).max(8);
         Self {
-            buf: [0.0; HIST],
+            buf: [S::ZERO; HIST],
             have: 0,
             pending: None,
             gap: None,
-            last_input: 0.0,
+            last_input: S::ZERO,
             starved: 0,
             x: 0.0,
             mode: Mode::Priming,
             fade_in: 0,
             fade,
-            last: 0.0,
+            last: S::ZERO,
             corr: 0.0,
             fill_s: 0.0,
             anchor: f64::NAN,
@@ -255,7 +289,7 @@ impl JitterBuf {
         }
     }
 
-    fn take(&mut self, ring: &mut rtrb::Consumer<CaptureFrame>) -> bool {
+    fn take(&mut self, ring: &mut rtrb::Consumer<CaptureFrame<S>>) -> bool {
         let Some(next) = self.pending.or_else(|| ring.pop().ok()) else { return false };
         let sample = if next.index > self.have {
             self.pending = Some(next);
@@ -272,7 +306,7 @@ impl JitterBuf {
         true
     }
 
-    fn skip_before(&mut self, ring: &mut rtrb::Consumer<CaptureFrame>, first: u64) {
+    fn skip_before(&mut self, ring: &mut rtrb::Consumer<CaptureFrame<S>>, first: u64) {
         if first <= self.have {
             return;
         }
@@ -286,11 +320,11 @@ impl JitterBuf {
         }
         self.have = first;
         self.gap = None;
-        self.buf.fill(0.0);
-        self.last_input = 0.0;
+        self.buf.fill(S::ZERO);
+        self.last_input = S::ZERO;
     }
 
-    fn interp(&self) -> f32 {
+    fn interp(&self) -> S {
         let i0 = self.x.floor();
         let f = (self.x - i0) * PHASES as f64;
         let p = (f.floor() as usize).min(PHASES - 1);
@@ -298,21 +332,21 @@ impl JitterBuf {
         let t = sinc();
         let (h0, h1) = (&t.h[p], &t.h[p + 1]);
         let first = i0 as u64 - CENTRE as u64;
-        let mut y = 0.0f32;
+        let mut y = S::ZERO;
         for k in 0..TAPS {
             let s = self.buf[((first + k as u64) % HIST as u64) as usize];
-            y += s * (h0[k] + a * (h1[k] - h0[k]));
+            y = y.plus(s.scale(h0[k] + a * (h1[k] - h0[k])));
         }
         y
     }
 
-    /// Fills `out` (mono) for one output callback. `n_ref`: the callback size the backlog
+    /// Fills `out` for one output callback. `n_ref`: the callback size the backlog
     /// is planned for (max of this callback and the nominal buffer); `packet`: the input
     /// period in frames. `end` is the position after the last captured frame.
     pub fn pull(
         &mut self,
-        ring: &mut rtrb::Consumer<CaptureFrame>,
-        out: &mut [f32],
+        ring: &mut rtrb::Consumer<CaptureFrame<S>>,
+        out: &mut [S],
         n_ref: usize,
         packet: usize,
         end: u64,
@@ -324,7 +358,7 @@ impl JitterBuf {
         let packet = packet.max(1);
         let target = self.target(n_ref, packet);
         if self.mode == Mode::Priming && packet_unknown {
-            out.fill(0.0); // no packet seen yet: its size sets the target
+            out.fill(S::ZERO); // no packet seen yet: its size sets the target
             return;
         }
         let recovering_gap = self.mode == Mode::Priming
@@ -401,13 +435,13 @@ impl JitterBuf {
         for o in out.iter_mut() {
             match self.mode {
                 Mode::Priming => {
-                    *o = 0.0;
+                    *o = S::ZERO;
                     if self.starved > 0 {
                         self.starved += 1;
                     }
                 }
                 Mode::FadeOut { left, hold: true } => {
-                    *o = self.last * left as f32 / self.fade as f32;
+                    *o = self.last.scale(left as f32 / self.fade as f32);
                     self.starved += 1;
                     self.step_fade(left, true, ring, target, end);
                 }
@@ -425,11 +459,11 @@ impl JitterBuf {
                     }
                     let mut y = self.interp();
                     if self.mode == Mode::Running && self.fade_in > 0 {
-                        y *= 1.0 - self.fade_in as f32 / self.fade as f32;
+                        y = y.scale(1.0 - self.fade_in as f32 / self.fade as f32);
                         self.fade_in -= 1;
                     }
                     if let Mode::FadeOut { left, .. } = self.mode {
-                        y *= left as f32 / self.fade as f32;
+                        y = y.scale(left as f32 / self.fade as f32);
                         self.step_fade(left, false, ring, target, end);
                     }
                     self.last = y;
@@ -440,12 +474,12 @@ impl JitterBuf {
         }
     }
 
-    fn step_fade(&mut self, left: u32, hold: bool, ring: &mut rtrb::Consumer<CaptureFrame>, target: f64, end: u64) {
+    fn step_fade(&mut self, left: u32, hold: bool, ring: &mut rtrb::Consumer<CaptureFrame<S>>, target: f64, end: u64) {
         if left > 1 {
             self.mode = Mode::FadeOut { left: left - 1, hold };
             return;
         }
-        self.last = 0.0;
+        self.last = S::ZERO;
         if hold {
             self.mode = Mode::Priming;
             return;

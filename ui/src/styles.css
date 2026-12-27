@@ -1450,7 +1450,10 @@ select option { background: var(--bg4); color: var(--fg); }
 .knob.sm .ends { min-width: 50px; }
 
 /* ---------- notebook (lyrics, F8) ---------- */
-.nbwin { min-width: 300px; }
+.nbwin { min-width: 280px; }
+/* the lyrics are a sidebar: the app makes room for it */
+.win.nbwin { position: fixed; left: auto !important; right: 0; top: 0 !important; height: 100vh !important; border-radius: 0; box-shadow: none; border-width: 0 0 0 1px; }
+.nbwin .nb-side { position: absolute; left: -3px; top: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 2; }
 .nb-tog { height: 22px; padding: 0 9px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--fg4); font: 500 12px var(--sans); cursor: pointer; flex: none; }
 .nb-tog:hover { color: var(--fg-hi); border-color: var(--line3); }
 .nb-tog.on { background: var(--on-bg); border-color: var(--line3); color: var(--fg-hi); }
@@ -2044,16 +2047,19 @@ select option { background: var(--bg4); color: var(--fg); }
 /* the computer's keys play notes: a strip over the transport's right end */
 .tband { position: relative; }
 .pianostrip { position: absolute; right: 12px; bottom: calc(100% + 6px); z-index: 30; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 2px 10px rgb(0 0 0 / .18); font: 500 12px var(--sans); white-space: nowrap; }
+.mini.r { position: relative; overflow: hidden; }
+.inchip { flex: 0 1 auto; min-width: 0; max-width: 84px; height: 20px; padding: 0 6px; border: 0; border-radius: 4px; background: var(--bg4, var(--bg3)); color: var(--fg); font: 500 12px var(--sans); cursor: pointer; }
+.armlvl { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; transform-origin: left; background: currentColor; pointer-events: none; }
+.mini.r.hot { outline: 2px solid var(--red); outline-offset: 1px; }
 .recstrip { position: absolute; left: 16px; bottom: calc(100% + 6px); z-index: 30; max-width: calc(100% - 32px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; font: 500 12px var(--sans); }
 /* both strips at once: the piano's above the singer's */
 .tband:has(.recstrip) .pianostrip { bottom: calc(100% + 50px); }
-.tband:has(.recwords) .pianostrip { display: none; }
-.recrow, .recwords { pointer-events: auto; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+.recrow { pointer-events: auto; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
 .recrow { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px 0 12px; white-space: nowrap; }
+.punch { height: 26px; padding: 0 12px; border: 0; border-radius: 5px; background: var(--accent); color: var(--on-accent-fill); font: 600 12px var(--sans); cursor: pointer; }
+.recstrip kbd { margin-left: 3px; border: 0; padding: 0; background: none; font: 400 12px var(--sans); opacity: .65; }
 .recbal { display: flex; align-items: center; gap: 8px; margin-right: 6px; }
 .recbal input { width: 110px; accent-color: var(--accent); }
-.recwords { padding: 12px 18px; max-width: min(900px, 100%); color: var(--fg4); font: 400 18px/1.35 var(--sans); }
-.recwords .now { color: var(--fg-hi); font: 600 28px/1.25 var(--sans); }
 .pianostrip .on { color: var(--accent); font-weight: 600; }
 .pianostrip kbd { margin-left: 4px; font-size: 12px; opacity: .7; }
 

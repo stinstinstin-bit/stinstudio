@@ -44,6 +44,20 @@ pub(crate) struct Safety {
     pub stem: Option<PathBuf>,
     tx: Option<mpsc::Sender<Msg>>,
     sent: Option<Meta>,
+    /// The copies of the tracks recorded beside the first, `<stem>-2.take` and on.
+    more: Vec<Safety>,
+    /// Where in the ring's frame the next sample belongs (as `TakeLanes::at`).
+    at: usize,
+}
+
+/// The stem of the `k`th track recorded at once (0 = the first).
+fn stem_of(stem: &Path, k: usize) -> PathBuf {
+    if k == 0 {
+        return stem.to_path_buf();
+    }
+    let mut name = stem.file_name().unwrap_or_default().to_os_string();
+    name.push(format!("-{}", k + 1));
+    stem.with_file_name(name)
 }
 
 fn files(stem: &Path) -> (PathBuf, PathBuf) {
@@ -95,7 +109,7 @@ fn writer(stem: PathBuf, rx: mpsc::Receiver<Msg>) {
 
 impl Safety {
     pub fn new() -> Self {
-        Self { stem: None, tx: None, sent: None }
+        Self { stem: None, tx: None, sent: None, more: vec![], at: 0 }
     }
 
     /// A take is running: its description when it changed, and what came in since.
@@ -118,8 +132,35 @@ impl Safety {
         }
     }
 
+    /// [`Self::feed`] for every track being recorded; `new` holds their samples side by side.
+    pub fn feed_all(&mut self, first: &RecBuf, more: &[RecBuf], new: Vec<f32>) {
+        if more.is_empty() {
+            return self.feed(Meta::of(first), new);
+        }
+        let Some(stem) = self.stem.clone() else { return };
+        while self.more.len() < more.len() {
+            let k = self.more.len() + 1;
+            self.more.push(Safety { stem: Some(stem_of(&stem, k)), ..Safety::new() });
+        }
+        let lanes = more.len() + 1;
+        let mut split: Vec<Vec<f32>> = (0..lanes).map(|_| Vec::with_capacity(new.len() / lanes + 2)).collect();
+        for x in new {
+            split[self.at / 2].push(x);
+            self.at = (self.at + 1) % (2 * lanes);
+        }
+        let mut split = split.into_iter();
+        self.feed(Meta::of(first), split.next().unwrap_or_default());
+        for ((s, t), x) in self.more.iter_mut().zip(more).zip(split) {
+            s.feed(Meta::of(t), x);
+        }
+    }
+
     /// The take is over and safe (or there was nothing in it).
     pub fn done(&mut self) {
+        for mut m in std::mem::take(&mut self.more) {
+            m.done();
+        }
+        self.at = 0;
         self.sent = None;
         if let Some(tx) = self.tx.take() {
             let (a, b) = mpsc::channel();
@@ -146,6 +187,14 @@ impl Engine {
     /// Lands the take whose safety copy lies at `stem` in the open project, where it was being
     /// recorded, and deletes the copy. `Ok(false)`: there is none, or nothing usable in it.
     pub fn recover_take(&self, stem: &Path) -> Result<bool, EngineError> {
+        let mut any = false;
+        for k in 0..LANES {
+            any |= self.recover_lane(&stem_of(stem, k))?;
+        }
+        Ok(any)
+    }
+
+    fn recover_lane(&self, stem: &Path) -> Result<bool, EngineError> {
         let (stream, meta) = files(stem);
         let Ok(text) = std::fs::read(&meta) else { return Ok(false) };
         let Ok(m) = serde_json::from_slice::<Meta>(&text) else { return Ok(false) };
@@ -158,6 +207,7 @@ impl Engine {
         }
         let mut buf = RecBuf::empty(m.track.min(c.project.tracks.len().saturating_sub(1)), start, m.skip, m.pdc, m.lap, m.sr, m.resample);
         buf.keep = m.keep;
+        c.lanes = TakeLanes::default();
         for x in bytes.chunks_exact(4) {
             buf.push(f32::from_le_bytes([x[0], x[1], x[2], x[3]]));
         }

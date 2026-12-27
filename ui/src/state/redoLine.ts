@@ -2,6 +2,7 @@
 // by itself. The old take stays under the new one (take lanes), so nothing is ever lost.
 import { be } from '../api/backend';
 import type { Clip } from '../api/types';
+import { TOTAL } from '../lib/clipOps';
 import { takeAt, takeSeconds } from '../lib/comp';
 import { fmtPos } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -9,17 +10,19 @@ import { lineAt } from '../lib/phrase';
 import { barBeatsAt, compiledSig } from '../lib/signatures';
 import { tempoClock } from '../lib/tempoLane';
 import type { TimeRange } from '../lib/timeRange';
-import { play, recordStartsTake, setRedoSelected, switchMode, undo } from './actions';
+import { play, recordStartsTake, setRedoSelected, stop, switchMode, undo } from './actions';
 import { warnIfNoAudio } from './audioWatch';
 import { compById } from './comp';
 import { commit } from './edit';
 import { notify } from './notice';
 import { getPeaks } from './peaks';
 import { plain, rawOf, S, setTransport } from './store';
-import { markPlayCmd } from './telemetry';
+import { leadTrack } from './stackVocal';
+import { markPlayCmd, recState } from './telemetry';
 import { say, setU, U } from './ui';
 
-export interface Spot { track: number; a: number; b: number }
+/** `open`: from `a` on until it is stopped (a punch-in), not up to `b`. */
+export interface Spot { track: number; a: number; b: number; open?: boolean }
 /** The song is heard for at least this long before the line. */
 const LEAD_S = 2;
 
@@ -40,13 +43,39 @@ setRedoSelected(() => {
   return !!s;
 });
 
+/** The line recorded last, to redo or hear; whether one is being recorded; whether the next follows at once. */
+let last: Spot | null = null, running = false, chain = false;
+const LEAD = (s: Spot) => {
+  const clock = tempoClock(S.project.tempoPoints, S.project.bpm);
+  return Math.max(barBeatsAt(compiledSig(S.project.sigPoints), s.a), s.a - clock.beatAt(Math.max(0, clock.secondsAt(s.a) - LEAD_S)));
+};
+/** The last line once more, from the same spot. While it is being recorded: starts it over. */
+export async function redoLast() {
+  const s = last; if (!s) return say(t('d.punch.none'));
+  if (running) { await stop(); await settled(); }
+  setU('start', s.a);
+  return redoPart(s);
+}
+/** Plays the last line, from a little before it. */
+export async function hearLast() {
+  const s = last; if (!s) return say(t('d.punch.none'));
+  if (running) { await stop(); await settled(); }
+  return play(Math.max(0, s.a - LEAD(s)));
+}
+const settled = async () => { for (let i = 0; running && i < 30; i++) await new Promise(r => setTimeout(r, 60)); };
+
 export async function redoPart(s: Spot) {
+  if (running) return;
+  running = true;
+  try { await record(s); } finally { running = false; }
+  if (chain) { chain = false; await punchIn(); }
+}
+async function record(s: Spot) {
   const tr = rawOf(S.project).tracks[s.track]; if (!tr || warnIfNoAudio()) return;
   switchMode(false);
   const was = { rec: S.transport.rec };
   if (!tr.arm && !await commit(rawOf(S.project).tracks.flatMap((x, i) => (i === s.track || x.arm ? [{ op: 'putTrack' as const, track: { ...plain(x), arm: i === s.track } }] : [])), t('d.redo.undo'))) return;
-  const sig = compiledSig(S.project.sigPoints), clock = tempoClock(S.project.tempoPoints, S.project.bpm);
-  const lead = Math.max(barBeatsAt(sig, s.a), s.a - clock.beatAt(Math.max(0, clock.secondsAt(s.a) - LEAD_S)));
+  const sig = compiledSig(S.project.sigPoints), lead = LEAD(s);
   const sources = S.project.sources.length;
   try {
     setTransport(await be().transportSet({ rec: true, recAudio: true, recSource: -1 })); // hearing yourself stays as you set it
@@ -54,13 +83,27 @@ export async function redoPart(s: Spot) {
     await be().redoSpot(s.track, s.a, s.b, lead);
     markPlayCmd(); setU('playing', true); setTransport({ playing: true });
   } catch (e) { setU('playing', false); setTransport(await be().transportSet(was)); say(t('d.act.err', { err: String(e) })); return; }
-  notify(t('d.redo.go', { name: tr.name, a: fmtPos(s.a, sig), b: fmtPos(s.b, sig) }), [], 6000);
+  if (s.open) say(t('d.punch.go', { a: fmtPos(s.a, sig) }));
+  else notify(t('d.redo.go', { name: tr.name, a: fmtPos(s.a, sig), b: fmtPos(s.b, sig) }), [], 6000);
   await stopped(() => S.project.sources.length !== sources);
   // as it was before; Record left on starts a take with the next press again
   setTransport(await be().transportSet(was));
   if (was.rec) recordStartsTake();
+  last = s;
+  if (S.project.sources.length === sources) { setU('start', s.a); return; } // stopped before the line
+  if (s.open) {
+    // on to where the voice ended: the next press takes the next line
+    setU('start', nextAfter(s.a));
+    if (chain) return;
+    notify(t('d.punch.done'), [
+      { label: t('d.punch.next'), act: () => void punchIn() },
+      { label: t('d.punch.again'), act: () => void redoLast() },
+      { label: t('d.redo.hear'), act: () => void hearLast() },
+      { label: t('d.beat.undo'), act: () => { setU('start', s.a); void undo(); } },
+    ], 20000);
+    return;
+  }
   setU('start', s.a);
-  if (S.project.sources.length === sources) return; // stopped before the line
   notify(t('d.redo.done'), [
     { label: t('d.redo.hear'), act: () => void play(Math.max(0, s.a - lead)) },
     { label: t('d.redo.again'), act: () => void redoPart(s) },
@@ -99,4 +142,26 @@ function lineOf(c: Clip, beat: number): Spot {
   if (!r) return whole;
   const beatOf = (s: number) => clock.beatAt(clock.secondsAt(c.start) + s * k - zero);
   return { track: c.track, a: Math.max(from, beatOf(r[0])), b: Math.min(to, beatOf(r[1])) };
+}
+
+/** Where the voice of the recording that just ended stopped, up to the next quarter beat. */
+function nextAfter(a: number): number {
+  const n = recState.nPeaks, clock = tempoClock(S.project.tempoPoints, S.project.bpm), amp = (i: number) => Math.max(Math.abs(recState.peaks[i * 2]), Math.abs(recState.peaks[i * 2 + 1]));
+  let top = 0; for (let i = 0; i < n; i++) top = Math.max(top, amp(i));
+  let end = n; while (end > 0 && amp(end - 1) <= Math.max(0.004, top * 0.07)) end--;
+  const beat = clock.beatAt(clock.secondsAt(a) + (end || n) / 100);
+  return Math.max(a, Math.ceil(beat * 4 - 0.05) / 4);
+}
+
+/**
+ * Punch in: the song plays in from before the playhead, recording starts there and goes on until it is
+ * stopped. Pressed again meanwhile, it ends the line and takes the next one. What was recorded before that spot is heard on the way in; what lies after it is kept as a take.
+ */
+export async function punchIn() {
+  // pressed while a line is recorded: that one ends, the next follows from there
+  if (running) { chain = true; await stop(); return; }
+  if (U.playing || U.patPlaying) await stop();
+  const p = rawOf(S.project), arm = p.tracks.findIndex(x => x.arm), track = arm >= 0 ? arm : leadTrack(p);
+  if (track < 0) return notify(t('d.punch.pick'));
+  return redoPart({ track, a: U.start, b: Math.min(TOTAL, U.start + 4000), open: true });
 }

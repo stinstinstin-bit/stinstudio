@@ -11,6 +11,9 @@ impl Engine {
         if let Some(t) = c.take.as_mut() {
             t.resolve(&shared);
         }
+        for t in c.lanes.more.iter_mut() {
+            t.resolve(&shared);
+        }
         let written = self.finalize_take(&mut c);
         if c.graph_deferred {
             self.sync(&mut c, Dirty { timeline: false, mixer: true, params: true });
@@ -36,10 +39,11 @@ impl Engine {
 
     fn land_take(&self, c: &mut Core) -> Result<(), EngineError> {
         let Some(mut take) = c.take.take() else { return Ok(()) };
+        let mut lanes = std::mem::take(&mut c.lanes);
         // whatever is still in the ring belongs to this recording
         if let Some(w) = c.wires.as_mut() {
             while let Ok(x) = w.record.pop() {
-                take.push(x);
+                lanes.push(&mut take, x);
             }
         }
         if take.start.is_nan() {
@@ -48,6 +52,29 @@ impl Engine {
         if !take.resample && self.midi_take.lock().played {
             return Ok(()); // the armed track was played on a MIDI keyboard: this is a MIDI take
         }
+        let before = c.project.clone();
+        let mut failures = vec![];
+        let mut landed = false;
+        for t in std::iter::once(take).chain(lanes.more) {
+            landed |= self.land_one(c, t, &mut failures);
+        }
+        if !landed {
+            return Ok(());
+        }
+        let written = match failures.first() {
+            Some(e) => Err(EngineError::Msg(format!(
+                "The recording is in the song, but it could not be saved to disk yet ({e}). Free some space and keep StinStudio open: it keeps trying."
+            ))),
+            None => Ok(()),
+        };
+        push_undo(c, before, Some("Record take".into()));
+        c.revision += 1;
+        self.sync(c, Dirty { timeline: true, ..Default::default() });
+        written
+    }
+
+    /// Puts one track's recording into the song. False when there is nothing in it.
+    fn land_one(&self, c: &mut Core, take: RecBuf, failures: &mut Vec<String>) -> bool {
         // one beat's worth of seconds and every beat conversion below go through the map
         // (anchored where the take plays), not the base tempo
         let tempo = c.project.tempo_map();
@@ -94,12 +121,10 @@ impl Engine {
             passes = if end as f64 >= k.fa as f64 + 0.05 * sr { vec![(k.a, whole, k.fa, end)] } else { vec![] };
         }
         if passes.is_empty() {
-            return Ok(());
+            return false;
         }
-        let before = c.project.clone();
         let dir = audio_dir(c);
         let mut landed = vec![];
-        let mut failures = vec![];
         // A loop recording is one continuous performance cut at the wraps. Each pass's file
         // keeps up to a handle of it on both sides (the end of the pass before, the start
         // of the next, what came in after the last wrap until Stop); the take plays only its
@@ -199,16 +224,57 @@ impl Engine {
             }
         }
         crate::comp::land_takes(&mut c.project, take.track as u32, &landed);
-        let written = match failures.first() {
-            Some(e) => Err(EngineError::Msg(format!(
-                "The recording is in the song, but it could not be saved to disk yet ({e}). Free some space and keep StinStudio open: it keeps trying."
-            ))),
-            None => Ok(()),
+        true
+    }
+
+    /// Plays a few notes on the hardware synth of channel `chan` and times how long their sound takes
+    /// to come back on `track`'s input, ms: what [`crate::model::TrackInput::synth_ms`] holds. Takes
+    /// about three seconds; the input must be open and the transport stopped. Not for the UI thread.
+    pub fn measure_synth(&self, track: Id, chan: Id) -> Result<f32, EngineError> {
+        let (src, sr) = {
+            let c = self.core.lock();
+            let t = c.project.tracks.iter().find(|t| t.id == track).ok_or_else(|| EngineError::Msg("that track is gone".into()))?;
+            if c.transport.playing {
+                return Err(EngineError::Msg("stop the song first".into()));
+            }
+            if c.project.channel(chan).is_none_or(|x| x.midi_out.is_none()) {
+                return Err(EngineError::Msg("that instrument does not send its notes to a synth yet".into()));
+            }
+            let sr = c.wires.as_ref().map(|w| w.sr).ok_or_else(|| EngineError::Msg("the audio is not running".into()))?;
+            (t.in_src(), sr)
         };
-        push_undo(c, before, Some("Record take".into()));
-        c.revision += 1;
-        self.sync(c, Dirty { timeline: true, ..Default::default() });
-        written
+        let shared = self.shared();
+        let mut heard: Vec<u32> = vec![];
+        for _ in 0..5 {
+            // the note before has to be gone, or it would be what is heard
+            let quiet = std::time::Instant::now();
+            let mut still = 0;
+            while still < 8 && quiet.elapsed() < Duration::from_millis(1500) {
+                shared.take_in_levels();
+                std::thread::sleep(Duration::from_millis(25));
+                let lv = shared.take_in_levels();
+                let at = |c: u8| lv.get(usize::from(c)).copied().unwrap_or(0.0);
+                let loud = if src == InSrc::SETTINGS { shared.take_in_level() } else { at(src.0).max(at(src.1)) };
+                still = if loud < 0.01 { still + 1 } else { 0 };
+            }
+            shared.take_probe();
+            send(&mut self.core.lock(), Cmd::InProbe(src));
+            self.typing_note(chan, 60, 1.0, true);
+            let t0 = std::time::Instant::now();
+            while t0.elapsed() < Duration::from_millis(800) {
+                std::thread::sleep(Duration::from_millis(5));
+                if let Some(f) = shared.take_probe() {
+                    heard.push(f);
+                    break;
+                }
+            }
+            self.typing_note(chan, 60, 0.0, false);
+        }
+        heard.sort_unstable();
+        if heard.len() < 3 {
+            return Err(EngineError::Msg("the synth was not heard on this input. Is it on, turned up and plugged into the right input?".into()));
+        }
+        Ok(heard[heard.len() / 2] as f32 * 1000.0 / sr)
     }
 
     /// Which take of comp `id` sang each line best ([`crate::take_rate`]). Takes seconds on long

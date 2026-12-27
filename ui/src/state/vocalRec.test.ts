@@ -167,7 +167,7 @@ describe('Record vocals', () => {
 
   it('offers only sounds the engine has', () => {
     const items = V.vocalMenu().filter(i => i.t === 'item');
-    expect(items).toHaveLength(V.VOCAL_SOUNDS.length + 3); // + no autotune, level check, microphone
+    expect(items).toHaveLength(V.VOCAL_SOUNDS.length + 4); // + no autotune, fit to my voice, level check, microphone
   });
 
   it('a gritty sound brings its saturator, and the next sound takes it away again', async () => {

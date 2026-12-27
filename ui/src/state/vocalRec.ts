@@ -14,6 +14,8 @@ import { recordStartsTake, stop, switchMode } from './actions';
 import { audioStatus, bluetoothAdvice, openAudioSettings, warnIfNoAudio } from './audioWatch';
 import { commit } from './edit';
 import { checkLevel } from './levelCheck';
+import { fitMenu } from './voiceFit';
+import { voice } from './voices';
 import { notify } from './notice';
 import { allocId, plain, rawOf, S, setTransport } from './store';
 import { say, setU, U, type MenuItem } from './ui';
@@ -70,7 +72,33 @@ function gritFx(sound: VocalSound, id: Id): Fx | null {
 
 /** The whole chain: compressor, tuner, grit. */
 export const chainOf = (sound: VocalSound): Fx[] =>
-  [presetFx('fet', COMP_PRESET, allocId()), lyricFx(sound, allocId()), gritFx(sound, allocId())].filter(f => f != null);
+  [...fitted(presetFx('fet', COMP_PRESET, allocId())), lyricFx(sound, allocId()), gritFx(sound, allocId())].filter(f => f != null);
+
+/** The compressor set for the voice in use, and the de-esser it needs. */
+function fitted(comp: Fx | null): Fx[] {
+  const v = voice(); if (!comp || !v) return comp ? [comp] : [];
+  const out: Fx[] = [{ ...comp, params: { ...comp.params, input: v.compIn, output: v.compOut } }];
+  if (v.deessThr != null && S.catalog) {
+    const d = newFx(S.catalog, allocId(), 'deess', S.project.bpm);
+    out.push({ ...d, params: { ...d.params, ...LIVE_DEESS, thr: v.deessThr } });
+  }
+  return out;
+}
+/** As the engine fits it (`voice_fit::live_deess`): no look-ahead, so it is heard without delay. */
+const LIVE_DEESS = { range: 10, freq: 5000, mode: 0, look: 0, listen: 0, detect: 1 };
+/** What the compressor in the sounds is set to before it is fitted. */
+export const compParams = (): Record<string, number> => ({ ...presetFx('fet', COMP_PRESET, 0)?.params });
+/** Sets a vocal track that is there already for the voice in use. */
+export function refitOps(insert: Insert): Op[] {
+  const old = insert.fx.find(f => f.type === 'fet'), v = voice(); if (!old || !v) return [];
+  const [comp, deess] = fitted(plain(old)), had = insert.fx.find(f => f.type === 'deess'), at = insert.fx.indexOf(old);
+  return [
+    { op: 'putFx', insertId: insert.id, fx: comp },
+    ...(deess ? [had ? { op: 'putFx', insertId: insert.id, fx: { ...deess, id: had.id } } as Op : { op: 'putFx', insertId: insert.id, fx: deess, index: at + 1 } as Op]
+      : had ? [{ op: 'removeFx', fxId: had.id } as Op] : []),
+    { op: 'putInsert', insert: { ...plain(insert), eq: { ...eqOf(insert), on: true, hp: v.lowCutHz } } },
+  ];
+}
 
 /** The grit an earlier sound put there, untouched since. */
 const isGrit = (f: Fx) => {
@@ -128,7 +156,7 @@ export function vocalOps(sound: VocalSound): { ops: Op[]; name: string } {
   const alone = { ...p, tracks: p.tracks.filter(x => x.id !== track.id) };
   const own = freeInserts(alone).find(m => m.id === track.insert);
   const made = own ? { ...plain(own), name, color: COLOR } : routeNewChannels(p, [{ name, color: COLOR }], allocId).inserts[0];
-  const insert: Insert = { ...plain(made), fx: [], eq: { ...eqOf(made), on: true, hp: 90 } };
+  const insert: Insert = { ...plain(made), fx: [], eq: { ...eqOf(made), on: true, hp: voice()?.lowCutHz ?? 90 } };
   return {
     name,
     ops: [
@@ -175,6 +203,7 @@ export function vocalMenu(): MenuItem[] {
     { t: 'title', label: t('d.vrec.extras') },
     ...items(true),
     { t: 'sep' },
+    ...fitMenu(),
     { t: 'item', label: t('d.lvl.btn'), title: t('d.lvl.tip'), act: () => void checkLevel() },
     { t: 'item', label: t('d.vrec.mic'), act: openAudioSettings },
   ];

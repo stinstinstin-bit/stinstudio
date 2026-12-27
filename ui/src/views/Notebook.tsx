@@ -16,15 +16,13 @@ import { compiledSig } from '../lib/signatures';
 import * as A from '../state/actions';
 import {
   addPage, closeNotebook, curPage, deletePage, FONT_MAX, FONT_MIN, flushNotebook, markSaved, NB, pages, pendingText, renamePage, reorderPage,
-  restoreBackup, saveGeom, savePrefs, selectPage, setNB, setStartBar, typeText, writeBackup,
-} from '../state/notebook';
+  restoreBackup, saveGeom, savePrefs, selectPage, setNB, setStartBar, typeText, writeBackup, SIDE_MAX } from '../state/notebook';
 import { S } from '../state/store';
 import { tele } from '../state/telemetry';
 import { openMenu, say } from '../state/ui';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
 import { Icon } from '../ui/icons';
-import { moveWindow } from './FxWindow';
 import { PanelBoundary, WindowBoundary } from '../ui/PanelBoundary';
 
 export const NOTEBOOK_ICON = 'M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z M6 3v18 M10 8h5 M10 12h5 M10 16h3';
@@ -207,16 +205,16 @@ function NotebookWindow() {
   });
   const resize = (e: PointerEvent) => {
     if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
-    const sx = e.clientX, sy = e.clientY, o = { ...G() };
-    track(ev => setNB('geom', { w: clamp(o.w + ev.clientX - sx, 300, window.innerWidth - 20), h: clamp(o.h + ev.clientY - sy, 240, window.innerHeight - 20) }), () => saveGeom(), 'nwse-resize');
+    const sx = e.clientX, w = G().w;
+    track(ev => setNB('geom', { ...G(), w: clamp(w - ev.clientX + sx, 280, SIDE_MAX) }), () => saveGeom(), 'ew-resize');
   };
-  const move = (e: PointerEvent) => moveWindow(e, () => G(), (x, y) => { setNB('geom', { x, y }); saveGeom(); });
   const goBar = (bar: number) => { A.seek(beatOfBar(bar, compiledSig(S.project.sigPoints))); say(tl('a.nb.bar', { n: bar })); };
 
   return (
     <div class={['win nbwin', { wrap: NB.wrap }]} style={{ left: G().x + 'px', top: G().y + 'px', width: G().w + 'px', height: G().h + 'px', 'z-index': NB.front ? 46 : 44, '--nb-font': NB.font + 'px', '--nb-lh': LH() + 'px' }}
       data-notebook>
-      <div class="winhd" onPointerDown={move}>
+      <div class="nb-side" onPointerDown={resize} />
+      <div class="winhd">
         <span class="tile" style={{ width: '20px', height: '20px', background: 'color-mix(in srgb, var(--blue) 18%, transparent)', color: 'var(--blue)' }}><Icon d={NOTEBOOK_ICON} size={12} /></span>
         <span class="title">{tl('a.nb.title')}</span>
         <Show when={page()}>

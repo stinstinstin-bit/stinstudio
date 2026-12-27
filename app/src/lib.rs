@@ -263,6 +263,59 @@ async fn redo_spot(app: St<'_>, track: usize, a: f64, b: f64, lead: f64) -> R<()
     tauri::async_runtime::spawn_blocking(move || e.redo_spot(track, a, b, lead)).await.map_err(es)?.map_err(es)
 }
 
+/// Times how long a hardware synth's sound takes to come back on a track's input, ms.
+#[tauri::command]
+async fn measure_synth(app: St<'_>, track: u64, chan: u64) -> R<f32> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        *a.status.lock() = a.audio.set_input(true);
+        let r = a.engine.measure_synth(track, chan);
+        let t = a.engine.state().transport;
+        if !t.rec && !t.monitor {
+            *a.status.lock() = a.audio.set_input(false);
+        }
+        r.map_err(es)
+    })
+    .await
+    .map_err(es)?
+}
+
+/// Listens to the microphone for `secs` without the song and fits the vocal sounds to the voice
+/// (`wave_engine::voice_fit`). Nothing is kept of the sound itself. `comp`: the compressor's settings.
+#[tauri::command]
+async fn fit_voice(app: St<'_>, secs: f64, comp: std::collections::BTreeMap<String, f64>) -> R<wave_engine::voice_fit::VoiceFit> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if a.engine.state().transport.playing {
+            return Err("Stop the song first.".to_string());
+        }
+        *a.status.lock() = a.audio.set_input(true);
+        let heard = a.audio.listen(secs);
+        let t = a.engine.state().transport;
+        if !t.rec && !t.monitor {
+            *a.status.lock() = a.audio.set_input(false);
+        }
+        let (x, sr) = heard?;
+        // the first moment is the input opening
+        wave_engine::voice_fit::fit(&x[(sr as usize / 3).min(x.len())..], sr as f32, &comp).map_err(String::from)
+    })
+    .await
+    .map_err(es)?
+}
+
+/// Which inputs the chosen recording device has.
+#[tauri::command]
+async fn input_info(app: St<'_>) -> R<wave_audio_io::InputInfo> {
+    let c = app.settings.lock().audio.clone();
+    tauri::async_runtime::spawn_blocking(move || wave_audio_io::input_info(&c.host, c.input.as_deref())).await.map_err(es)
+}
+
+/// The peak of every input channel since the last call.
+#[tauri::command]
+async fn input_levels(app: St<'_>) -> R<Vec<f32>> {
+    Ok(app.engine.shared().take_in_levels().to_vec())
+}
+
 /// Which take sang each line of a comp best.
 #[tauri::command]
 async fn rate_takes(app: St<'_>, comp_id: u64) -> R<Vec<wave_engine::take_rate::LineRating>> {
@@ -3120,6 +3173,10 @@ pub fn run(project_arg: Option<&str>) {
             redo_spot,
             mic_gain,
             rate_takes,
+            measure_synth,
+            input_levels,
+            input_info,
+            fit_voice,
             transport_stop,
             transport_silence,
             transport_set,
@@ -3407,6 +3464,28 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     }
     let loading = boot.loading();
     let events: Arc<std::sync::OnceLock<AppHandle>> = Arc::new(std::sync::OnceLock::new());
+    // an audio interface plugged in while the app runs: the UI offers it
+    {
+        let ev = events.clone();
+        std::thread::spawn(move || {
+            let mut stamp = wave_audio_io::devices_stamp();
+            let mut had = wave_audio_io::devices("").inputs;
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(2));
+                let now = wave_audio_io::devices_stamp();
+                if now == stamp {
+                    continue;
+                }
+                stamp = now;
+                let inputs = wave_audio_io::devices("").inputs;
+                let fresh: Vec<String> = inputs.iter().filter(|n| !had.contains(n)).cloned().collect();
+                had = inputs;
+                if let (false, Some(h)) = (fresh.is_empty(), ev.get()) {
+                    let _ = h.emit("audio-inputs", fresh);
+                }
+            }
+        });
+    }
     // Audio status changes are published in the order processed by the audio thread.
     let audio = {
         let ev = events.clone();

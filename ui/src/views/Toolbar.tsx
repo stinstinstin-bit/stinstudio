@@ -18,6 +18,8 @@ import { scaleText, shiftOctave, setTypingLayout, setTypingOn, typingBase, typin
 import { noteName } from '../lib/pitch';
 import { prefs, setPref, UI_SCALES } from '../state/prefs';
 import { RecordStrip, singing } from './RecordStrip';
+import { hearLast, punchIn, redoLast } from '../state/redoLine';
+import { stackVocal } from '../state/stackVocal';
 import { vocalMenu } from '../state/vocalRec';
 import { tempoLaneMenuItem } from '../state/tempoLaneView';
 import { createMemo, For, Show } from 'solid-js';
@@ -722,6 +724,13 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.metro'), kbd: 'Ctrl+M', checked: S.transport.metro, act: () => void A.setTransportFlag('metro', !S.transport.metro) },
       { t: 'item', label: t('a.mn.countIn'), checked: S.transport.countIn, act: () => void A.setTransportFlag('countIn', !S.transport.countIn) },
       { t: 'sub', label: t('d.vrec.title'), items: vocalMenu().slice(1) },
+      { t: 'sub', label: t('d.punch.menu'), items: [
+        { t: 'item', label: t('d.punch.btn'), kbd: 'Shift+R', title: t('d.punch.tip'), act: () => void punchIn() },
+        { t: 'item', label: t('d.punch.again'), kbd: 'Shift+E', act: () => void redoLast() },
+        { t: 'item', label: t('d.redo.hear'), kbd: 'Shift+H', act: () => void hearLast() },
+        { t: 'item', label: t('d.stk.double'), kbd: 'Shift+D', title: t('d.stk.doubleTip'), act: () => void stackVocal('double') },
+        { t: 'item', label: t('d.stk.adlib'), kbd: 'Shift+A', title: t('d.stk.adlibTip'), act: () => void stackVocal('adlib') },
+      ] },
       { t: 'item', label: t('a.mn.monitor'), checked: S.transport.monitor, act: A.toggleMonitor },
       { t: 'item', label: t('a.mn.typing'), checked: typingOn(), act: () => setTypingOn(!typingOn()) },
       { t: 'sep' },

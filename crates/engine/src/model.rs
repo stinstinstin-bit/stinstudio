@@ -208,6 +208,30 @@ pub struct Track {
     /// only. `None` on an ordinary track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Id>,
+    /// The device inputs this track records and hears; `None`: the one chosen in the settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input: Option<TrackInput>,
+}
+
+/// Where a track's sound comes in.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrackInput {
+    /// The device's channel, 0-based; with `stereo` the left one, the next is the right.
+    pub ch: u8,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub stereo: bool,
+    /// A hardware synth played over MIDI: how long after its note is sent its sound arrives here, ms
+    /// (measured, [`crate::Engine::measure_synth`]). Its takes are lined up by this instead of by
+    /// what a performer heard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub synth_ms: Option<f32>,
+}
+
+impl Track {
+    pub fn in_src(&self) -> crate::rt::InSrc {
+        self.input.map_or(crate::rt::InSrc::SETTINGS, |i| crate::rt::InSrc(i.ch, if i.stereo { i.ch.saturating_add(1) } else { i.ch }))
+    }
 }
 
 /// What a *Consolidate track* replaced (FL's "Consolidate this track", Ableton's Freeze): the
@@ -245,6 +269,7 @@ impl Track {
             collapsed: false,
             consolidated: None,
             instrument: None,
+            input: None,
         }
     }
 }

@@ -29,12 +29,13 @@ use std::sync::atomic::{
 };
 use std::sync::Arc;
 
-use jitter::{CaptureFrame, IoStats, JitterBuf};
+use jitter::{CaptureFrame, Frame, IoStats, JitterBuf, Wide};
 pub use probe::LatencyReport;
 use probe::Probe;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use serde::{Deserialize, Serialize};
+use wave_engine::rt::{Inputs, INPUTS};
 use wave_engine::Engine;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -72,6 +73,8 @@ pub struct AudioStatus {
     pub actual_buffer: u32,
     pub latency_ms: f32,
     pub input_channels: u16,
+    /// The names the device gives its inputs (empty: it gives none).
+    pub input_names: Vec<String>,
     pub error: Option<String>,
     pub note: Option<String>,
     /// The recording input stopped by itself (unplugged, driver error) and was closed; the
@@ -126,6 +129,46 @@ fn is_bluetooth(d: &cpal::Device) -> Option<bool> {
         cpal::InterfaceType::Unknown => None,
         i => Some(i == cpal::InterfaceType::Bluetooth),
     }
+}
+
+/// The input device `name` (None = the system's default), its number of channels and their names,
+/// without opening it.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct InputInfo {
+    pub name: Option<String>,
+    pub channels: u16,
+    pub names: Vec<String>,
+}
+
+pub fn input_info(host: &str, name: Option<&str>) -> InputInfo {
+    let (h, _) = pick_host(host);
+    let d = match name {
+        Some("") => None,
+        Some(n) => find(h.input_devices(), n),
+        None => h.default_input_device(),
+    };
+    let Some(d) = d else { return InputInfo::default() };
+    let channels = d.default_input_config().map_or(0, |c| c.channels()).min(INPUTS as u16);
+    InputInfo { name: dev_name(&d), channels, names: input_names(&d, channels) }
+}
+
+/// Changes when an audio device is plugged in or out (0 where the system is not asked).
+pub fn devices_stamp() -> u64 {
+    #[cfg(target_os = "macos")]
+    return transport::device_ids().iter().fold(17, |h, id| h.wrapping_mul(1_000_003) ^ u64::from(*id));
+    #[cfg(not(target_os = "macos"))]
+    0
+}
+
+/// The names the maker gave the first [`INPUTS`] inputs of a device; empty ones it did not name.
+fn input_names(d: &cpal::Device, channels: u16) -> Vec<String> {
+    let n = usize::from(channels).min(INPUTS);
+    #[cfg(target_os = "macos")]
+    if let Ok(id) = d.id() {
+        return (1..=n as u32).map(|c| transport::input_name(id.id(), c).unwrap_or_default()).collect();
+    }
+    let _ = d;
+    vec![String::new(); n]
 }
 
 /// Turns the recording microphone (`name`, None = the system's default) up or down by `db`, with
@@ -402,6 +445,7 @@ impl Device for Running {
             self.input_open = false;
             st.actual_input = None;
             st.input_channels = 0;
+            st.input_names.clear();
             return;
         }
         match open_input(
@@ -427,6 +471,7 @@ impl Device for Running {
                 self.input_open = true;
                 st.actual_input = o.name;
                 st.input_channels = o.channels;
+                st.input_names = o.names;
             }
             Ok(None) => {}
             Err(e) => st.note = Some(format!("Recording input could not open ({e}). Playback works.")),
@@ -445,6 +490,7 @@ struct OpenedInput {
     side: InputSide,
     name: Option<String>,
     channels: u16,
+    names: Vec<String>,
 }
 
 enum OpenError {
@@ -495,6 +541,12 @@ fn capture_buffer_size(host: &str, buffer: cpal::BufferSize, rate: u32) -> cpal:
     cpal::BufferSize::Fixed(requested.max(min_frames))
 }
 
+/// Where device channel `ch` sits in a captured frame: its own place; the chosen channel of a
+/// device with more than fit takes the last one.
+fn slot_of(ch: usize) -> usize {
+    ch.min(INPUTS - 1)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build_device_input(
     d: &cpal::Device,
@@ -520,7 +572,7 @@ fn build_device_input(
         "coreaudio" => JitterBuf::core_audio(rate, out_id.is_some_and(|o| d.id().is_ok_and(|i| i == *o))),
         _ => JitterBuf::new(rate, 2),
     };
-    Ok(OpenedInput { stream, side: InputSide { ring: rx, clock, jb }, name: dev_name(d), channels: ich })
+    Ok(OpenedInput { stream, side: InputSide { ring: rx, clock, jb, channels: (ich as usize).min(INPUTS), pick: slot_of(pick) }, name: dev_name(d), channels: ich, names: input_names(d, ich) })
 }
 
 fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Running, AudioStatus), OpenError> {
@@ -610,11 +662,13 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     };
     let mut in_name = None;
     let mut in_ch = 0u16;
+    let mut in_names = vec![];
     let mut inp = None;
     match input {
         Ok(Some(o)) => {
             in_name = o.name;
             in_ch = o.channels;
+            in_names = o.names;
             let _ = swap_tx.push(Some(o.side));
             inp = Some(o.stream);
         }
@@ -657,6 +711,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         actual_buffer: nominal,
         latency_ms: nominal as f32 / rate as f32 * 1000.0,
         input_channels: in_ch,
+        input_names: in_names,
         error: None,
         note,
         asio_compiled: asio_compiled(),
@@ -736,9 +791,12 @@ impl InClock {
 
 /// An input stream as the output callback sees it.
 struct InputSide {
-    ring: rtrb::Consumer<CaptureFrame>,
+    ring: rtrb::Consumer<CaptureFrame<Wide>>,
     clock: Arc<InClock>,
-    jb: JitterBuf,
+    jb: JitterBuf<Wide>,
+    /// Channels the device has (up to [`INPUTS`]), and the one chosen in the settings.
+    channels: usize,
+    pick: usize,
 }
 
 /// Round trip in frames for one output callback by the fallback rule: what the callback
@@ -883,8 +941,8 @@ fn build_output(
     // the program volume, smoothed (~10 ms) so a knob move does not zipper
     let mut prog = w.shared.program_gain();
     let prog_k = 1.0 - (-1.0 / (0.010 * rate as f32)).exp();
-    let mut il = vec![0f32; MAX_CALLBACK];
-    let mut ir = vec![0f32; MAX_CALLBACK];
+    let mut frames_in = vec![Wide::ZERO; MAX_CALLBACK];
+    let mut lanes_in: Vec<Vec<f32>> = (0..INPUTS).map(|_| vec![0f32; MAX_CALLBACK]).collect();
     let shared_clock = w.shared_clock;
     let health = w.health.clone();
     let xruns = w.shared.clone();
@@ -913,26 +971,31 @@ fn build_output(
             }
         }
         // The jitter buffer bridges the input and output callback schedules.
-        match input.as_mut() {
+        let (channels, pick) = match input.as_mut() {
             Some(inp) => {
                 let end = inp.clock.end.load(Acquire);
                 let packet = inp.clock.packet.load(Relaxed) as usize;
-                inp.jb.pull(&mut inp.ring, &mut il[..n], w.buffer as usize, packet, end, &w.stats);
-                ir[..n].copy_from_slice(&il[..n]);
+                inp.jb.pull(&mut inp.ring, &mut frames_in[..n], w.buffer as usize, packet, end, &w.stats);
+                for (c, lane) in lanes_in.iter_mut().enumerate().take(inp.channels) {
+                    for (o, f) in lane[..n].iter_mut().zip(&frames_in) {
+                        *o = f[c];
+                    }
+                }
+                (inp.channels, inp.pick.min(inp.channels - 1))
             }
             None => {
-                il[..n].fill(0.0);
-                ir[..n].fill(0.0);
+                lanes_in[0][..n].fill(0.0);
+                (1, 0)
             }
-        }
-        rt.process(l, r, Some((&il[..n], &ir[..n])));
+        };
+        rt.process_inputs(l, r, Some(Inputs::device(&lanes_in[..channels], n, pick)));
         program_volume(l, r, &mut prog, w.shared.program_gain(), prog_k);
         // a latency measurement plays its clicks instead of the mix and keeps the input
         if let Some(p) = probe.as_mut() {
             for i in 0..n {
                 let s = p.signal.get(p.pos).copied().unwrap_or(0.0);
                 if let Some(c) = p.cap.get_mut(p.pos) {
-                    *c = il[i];
+                    *c = lanes_in[pick][i];
                 }
                 p.pos += 1;
                 l[i] = s;
@@ -1008,20 +1071,20 @@ fn build_output(
     s.map_err(|e| e.to_string())
 }
 
-struct InputCapture {
-    tx: rtrb::Producer<CaptureFrame>,
+struct InputCapture<S = Wide> {
+    tx: rtrb::Producer<CaptureFrame<S>>,
     clock: Arc<InClock>,
     rate: u32,
     next: u64,
     expected_capture_ns: f64,
 }
 
-impl InputCapture {
-    fn new(tx: rtrb::Producer<CaptureFrame>, clock: Arc<InClock>, rate: u32) -> Self {
+impl<S: Frame> InputCapture<S> {
+    fn new(tx: rtrb::Producer<CaptureFrame<S>>, clock: Arc<InClock>, rate: u32) -> Self {
         Self { tx, clock, rate, next: 0, expected_capture_ns: f64::NAN }
     }
 
-    fn push(&mut self, capture_ns: f64, samples: impl ExactSizeIterator<Item = f32>) {
+    fn push(&mut self, capture_ns: f64, samples: impl ExactSizeIterator<Item = S>) {
         let count = samples.len();
         if count == 0 {
             return;
@@ -1087,7 +1150,14 @@ fn build_input(
                     capture.clock.lat.store(frames_of(ts.callback.duration_since(ts.capture), rate), Relaxed);
                     let ns = ts.capture.as_nanos();
                     let capture_ns = if capture.clock.wasapi && (ns == 0 || ns > ts.callback.as_nanos()) { f64::NAN } else { ns as f64 };
-                    capture.push(capture_ns, data.chunks_exact(ch).map(|f| $conv(f[pick])));
+                    capture.push(capture_ns, data.chunks_exact(ch).map(|f| {
+                        let mut w = Wide::ZERO;
+                        for (o, x) in w.iter_mut().zip(f) {
+                            *o = $conv(*x);
+                        }
+                        w[slot_of(pick)] = $conv(f[pick]);
+                        w
+                    }));
                 },
                 on_err,
                 None,
@@ -1208,7 +1278,7 @@ mod tests {
         let q_click = ((heard - in_start) * in_rate / 1e9).round() as i64;
         let (tx, rx) = rtrb::RingBuffer::new(RATE as usize);
         let jb = if s.core_audio { JitterBuf::core_audio(RATE, s.ppm == 0.0) } else { JitterBuf::new(RATE, 2) };
-        let mut side = InputSide { ring: rx, clock: Arc::new(InClock::new("wasapi")), jb };
+        let mut side = InputSide { ring: rx, clock: Arc::new(InClock::new("wasapi")), jb, channels: 1, pick: 0 };
         let mut capture = InputCapture::new(tx, side.clock.clone(), RATE);
         let mut est = Estimator::new(RATE);
         let stats = IoStats::default();
@@ -1224,6 +1294,7 @@ mod tests {
         let mut last_delivery = 0.0f64;
         let mut next_delivery = f64::NAN;
         let mut il = vec![0f32; s.out_period];
+        let mut wide = vec![Wide::ZERO; s.out_period];
         let mut run = Run { takes: vec![], at_click: None, truth: None, input: vec![], stats: IoStats::default() };
         for j in 0..(s.secs * rate) as usize / s.out_period {
             let now = t_out(j);
@@ -1243,10 +1314,16 @@ mod tests {
                     if !s.dropped_packets.is_empty() && packet == s.dropped_packets.end {
                         capture.clock.capture_xrun(&stats);
                     }
-                    let samples = (packet * s.in_packet..(packet + 1) * s.in_packet).map(|q| match s.signal {
-                        Some(f) => f(q as f64 / in_rate),
-                        None if q as i64 == q_click => 1.0,
-                        None => 0.0,
+                    // the signal on one channel of a wide frame, its opposite on another
+                    let samples = (packet * s.in_packet..(packet + 1) * s.in_packet).map(|q| {
+                        let v = match s.signal {
+                            Some(f) => f(q as f64 / in_rate),
+                            None if q as i64 == q_click => 1.0,
+                            None => 0.0,
+                        };
+                        let mut w = Wide::ZERO;
+                        (w[0], w[7]) = (v, -v);
+                        w
                     });
                     capture.push(cap, samples);
                 }
@@ -1258,7 +1335,9 @@ mod tests {
             if let Some(t) = m.take {
                 run.takes.push(t);
             }
-            side.jb.pull(&mut side.ring, &mut il, s.out_period, s.in_packet, end, &stats);
+            side.jb.pull(&mut side.ring, &mut wide, s.out_period, s.in_packet, end, &stats);
+            assert!(wide.iter().all(|w| w[7] == -w[0] && w[3] == 0.0), "every channel stays in step and to itself");
+            il.iter_mut().zip(&wide).for_each(|(o, w)| *o = w[0]);
             if s.signal.is_none() {
                 if let Some((i, v)) = il.iter().enumerate().max_by(|a, b| a.1.abs().total_cmp(&b.1.abs())) {
                     if v.abs() > 0.5 {

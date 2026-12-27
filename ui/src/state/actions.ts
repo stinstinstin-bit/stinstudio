@@ -30,6 +30,7 @@ import { newSynthChannel } from '../lib/synth';
 import { shareClip, takeClips, whenLooked } from './songClipboard';
 import { ownCopies, ownPieces } from '../lib/instrumentTracks';
 import { forgetTime } from './timeSel';
+import { armOps } from './trackInput';
 import { groupOps, regroupCopies, ungroupOps, withGroups } from '../lib/clipGroups';
 import { groupHeads, groupLanes, leads, planStep, planTrackMove, reorderTrackOps, setFolded, toggleGroupAbove } from '../lib/trackGroups';
 import { keyError } from '../lib/routing';
@@ -941,11 +942,10 @@ export function trackOp(i: number, patch: Partial<Track>): Op | null {
 }
 export function setTrack(i: number, patch: Partial<Track>, label = t('d.act.track')) { const op = trackOp(i, patch); if (op) commit([op], label); }
 export function armTrack(i: number) {
-  const on = !S.project.tracks[i]?.arm;
-  const ops = S.project.tracks.map((t, j) => ({ t, arm: j === i ? on : false })).filter(x => x.t.arm !== x.arm)
-    .map(x => ({ op: 'putTrack', track: { ...plain(x.t), arm: x.arm } }) as Op);
-  commit(ops, t('d.act.op.arm'));
-  say(on ? t('d.act.recon2', { name: S.project.tracks[i].name }) : t('d.act.disarmed'));
+  if (!S.project.tracks[i]) return;
+  const on = !S.project.tracks[i].arm, r = armOps(rawOf(S.project).tracks, i);
+  void commit(r.ops, t('d.act.op.arm'));
+  say(!on ? t('d.act.disarmed') : r.armed > 1 ? t('d.in.together', { n: r.armed }) : t('d.act.recon2', { name: S.project.tracks[i].name }));
 }
 /** Mute and solo are mutually exclusive per channel: turning one on clears the other (one undo step). */
 export function toggleTrackMute(i: number) {

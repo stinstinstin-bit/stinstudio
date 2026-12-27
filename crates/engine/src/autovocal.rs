@@ -637,7 +637,7 @@ fn bisect(mut lo: f64, mut hi: f64, want: f64, iters: usize, mut f: impl FnMut(f
     0.5 * (lo + hi)
 }
 
-fn params(kind: FxKind, kv: &[(&str, f64)]) -> BTreeMap<String, f64> {
+pub(crate) fn params(kind: FxKind, kv: &[(&str, f64)]) -> BTreeMap<String, f64> {
     let mut m = catalog::default_params(kind);
     for (k, v) in kv {
         m.insert((*k).to_owned(), *v);

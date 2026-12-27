@@ -28,7 +28,14 @@ export interface Track {
   /** Made by *Consolidate track*: the track it was rendered from, the clips it muted and the channels it froze
    *  (engine `model::Consolidated`), for *Unfreeze*. Absent on every other track. */
   consolidated?: Consolidated;
+  /** The device inputs it records and hears; absent: the one chosen in the settings. */
+  input?: TrackInput;
 }
+/** Where a track's sound comes in: a channel of the device (0-based), with `stereo` that one and the next. `synthMs`: a
+ *  hardware synth, and how long after its note is sent its sound arrives (measured). */
+export interface TrackInput { ch: number; stereo?: boolean; synthMs?: number }
+/** The chosen recording device's inputs; an empty name: the device gives none. */
+export interface InputInfo { name: string | null; channels: number; names: string[] }
 export interface Consolidated { track: Id; clips: Id[]; channels: Id[] }
 
 /** `plugin`: a hosted VST3 or LV2 effect (`Fx.plugin.format`); projects from before LV2 said `vst3`, which the engine reads as `plugin`. */
@@ -1276,6 +1283,13 @@ export interface TransportDto {
   recSource: number;
   /** The singer's own mix while a microphone is heard or recorded: −1 only the beat, 0 as mixed, 1 only the voice. Live only: never recorded or exported. */
   balance?: number;
+}
+/** What "Fit to my voice" measured and how it sets the vocal sounds (engine `voice_fit`). */
+export interface VoiceFit {
+  peakDb: number; voiceDb: number; roomDb: number; lowNote: number | null; highNote: number | null;
+  lowCutHz: number; compIn: number; compOut: number;
+  /** The de-esser's threshold; null: this voice needs none. */
+  deessThr: number | null;
 }
 /** Which take has a line best (engine `take_rate`): `from`..`to` in comp beats, `scores` 0..1 by take. */
 export interface LineRating { from: number; to: number; best: Id; scores: [Id, number][] }

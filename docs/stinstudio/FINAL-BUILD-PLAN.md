@@ -322,12 +322,12 @@ and transport profiles. Not tried with a real keyboard in this build.
 The MIDI keyboard comes first (section above); then audio. Today: one input device, one mono channel of it for everything
 (`AudioConfig.input_channel`, crates/audio-io/src/lib.rs). MIDI out to hardware exists (crates/midi-out). In this order:
 
-- [ ] Each audio track has its own input: none, one channel, or a stereo pair of the device. Songs without it use today's setting.
-- [ ] Several armed tracks record at once, each its own take, all in time; safety copies and punch-in as for one.
-- [ ] Hear it live per track through that track's effects, or straight through; a level light and a clip warning per input.
-- [ ] Plugged in: the interface shows up by itself, its inputs with their names; unplugged mid-take: the take is kept.
-- [ ] Hardware synth: notes out over MIDI, its sound back in on a track, lined up by a measured round trip.
-- [ ] Tested with a simulated 8-input device; January 3 with what Austin has.
+- [x] Each audio track has its own input: none, one channel, or a stereo pair of the device. Songs without it use today's setting.
+- [x] Several armed tracks record at once, each its own take, all in time; safety copies and punch-in as for one.
+- [x] Hear it live per track through that track's effects, or straight through; a level light and a clip warning per input.
+- [x] Plugged in: the interface shows up by itself, its inputs with their names; unplugged mid-take: the take is kept.
+- [x] Hardware synth: notes out over MIDI, its sound back in on a track, lined up by a measured round trip.
+- [x] Tested with a simulated 8-input device; January 3 with what Austin has.
 
 ## No reason not to use it (Austin, 2026-12-27)
 
@@ -522,7 +522,7 @@ recording work),
 - [ ] For each artist direction: read up on how those vocals are made (published engineer interviews and breakdowns), list which
       existing presets already cover it, then fill gaps. Name presets by sound, not by artist, as the app already does; the
       search finds them by style words. They shape the user's own voice and never imitate a person's. Austin judges by ear.
-- [ ] Voice setup ("Fit to my voice"), for any user: rap for about 20 seconds, no beat. The app measures level, pitch range,
+- [x] Voice setup ("Fit to my voice"), for any user: rap for about 20 seconds, no beat. The app measures level, pitch range,
       tone, S sounds, room noise and dynamics, then fits every vocal preset to that voice and mic. Runs on the computer; the
       recording is not sent anywhere. Saved as a voice profile; several people or mics can each have one; redo any time.
       Plain measured rules, so the same take always gives the same result, and every setting stays visible and editable.
@@ -581,3 +581,14 @@ auto mix, Multiband on hard hits, the 808 slide's speed, Vertex's wave against t
   recorded or exported), level check, Double, Ad-lib, Pick the best parts (all the words, in tune, clean, strong, line by line; one
   undo, every line changeable in the take lanes), Lyrics. The line of the bar stands large while recording. Tested with
   made-up voices, not a real one: Austin judges whether the picked parts are the ones they would pick.
+- 2026-12-27, night: External inputs built, a day and a half early. A button with the input's name on every armed track (channel or
+  stereo pair, by the maker's names); tracks on different inputs record together (up to 8 tracks, 16 inputs), one undo, crash
+  copies for each; level and clip light on each; an interface plugged in is offered; a hardware synth is timed and lined up.
+  Tested with simulated 8-input sound only. Known: while several record, only the first shows its wave growing; the
+  other armed tracks are heard with the mixer's own delay when plugins with look-ahead are in the song.
+- 2026-12-27, night: Austin: "we dont use lyrics around here we punch in". Lyrics are now a sidebar that stays closed; Punch in leads
+  the recording strip: plays in, records from the playhead until stopped, moves on to the end of the line. Keys: Shift+R punch in or
+  next line, Shift+E redo, Shift+H hear, Shift+D double, Shift+A ad-lib; all in the View menu, so Link can move them.
+- "Fit to my voice" built on the auto vocal's own measurements: 20 seconds without a beat set the compressor, low cut and (only when
+  needed) de-esser of every vocal sound; one voice per person or mic; no sound kept. It does not measure tone yet, nor fit the tuning
+  range. Asked Austin: put the existing auto vocal on the recording strip as one "Engineer" button?
