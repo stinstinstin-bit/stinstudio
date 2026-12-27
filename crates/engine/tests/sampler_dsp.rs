@@ -513,13 +513,14 @@ fn fit_to_tempo_keeping_the_pitch_time_stretches_the_part() {
 #[test]
 fn live_play_switches_from_resampled_to_the_stretch_once_it_is_rendered() {
     // the stretch renders in the background: the sounding note plays resampled (an octave
-    // down: one second over four beats at 120) until it is ready, then at the file's pitch
-    let file = wav("fitlive", 1, SR as usize, sine(440.0, 0.5));
+    // down: six seconds over twenty-four beats at 120) until it is ready, then at the file's pitch
+    // (six seconds of file, so that even a fast computer is not done within the first blocks)
+    let file = wav("fitlive", 1, 6 * SR as usize, sine(440.0, 0.5));
     let (e, _) = engine_with(
         file,
         120.0,
         |s| {
-            s.length = 4.0;
+            s.length = 24.0;
             s.keep_pitch = true;
         },
         &[held(0.0, 120.0)],

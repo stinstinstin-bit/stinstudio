@@ -994,3 +994,19 @@ fn beats_keeps_each_hit_on_its_beat_at_half_and_double_tempo() {
         }
     }
 }
+
+#[test]
+fn a_recording_without_words_is_cut_at_its_hits() {
+    // noise hits twice a second: nothing a pitch reader calls a voice
+    let (sr, mut seed) = (48000u32, 7u32);
+    let x: Vec<f32> = (0..sr as usize * 4)
+        .flat_map(|i| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let v = (-((i as f32 / sr as f32) % 0.5) * 40.0).exp() * (seed as f32 / u32::MAX as f32 - 0.5);
+            [v, v]
+        })
+        .collect();
+    let d = analysis::analyze(std::sync::Arc::new(crate::sources::Audio::from_stereo(x, sr, 1)), &SliceBy::Syllable, 0.0);
+    assert!((6..=10).contains(&d.slices.len()), "{} slices", d.slices.len());
+    assert!(d.check().is_ok());
+}

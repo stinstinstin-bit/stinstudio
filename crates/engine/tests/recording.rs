@@ -606,3 +606,84 @@ fn the_safety_copy_goes_when_the_take_has_landed_and_the_next_take_gets_its_own(
         assert!(!stem.with_extension("take").exists());
     }
 }
+
+/// Beats 0..16 of track 0 hold one earlier take: a constant 0.2.
+fn with_old_take(tag: &str) -> (Arc<Engine>, Rt, usize) {
+    let e = engine(armed(), tag);
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.set_transport(None, Some(false), Some(true), None);
+    e.play(0.0);
+    let mut at = 0;
+    let bpm = e.project().bpm;
+    feed(&mut rt, &mut at, frames(16.0, bpm), &|_| 0.2);
+    let _ = e.stop();
+    (e, rt, at)
+}
+
+#[test]
+fn a_redo_keeps_only_its_spot_and_stops_by_itself() {
+    let (e, mut rt, _) = with_old_take("redo");
+    let (io, bpm) = (777usize, e.project().bpm);
+    e.shared().set_io_latency(io as u32);
+    // a loop range elsewhere must not pull the song away
+    e.apply(&[Op::SetLoop { range: Some(LoopRange { a: 0.0, b: 2.0 }) }], false, None).unwrap();
+    e.redo_spot(0, 8.0, 10.0, 4.0).unwrap();
+    // the singer raps 0.5 on the spot (heard `io` later) and coughs 0.9 before and after it
+    let (f0, f1) = (frames(4.0, bpm) + io, frames(6.0, bpm) + io);
+    let mut at = 0;
+    for _ in 0..4000 {
+        feed(&mut rt, &mut at, BLOCK, &|f| if f < f0 || f >= f1 { 0.9 } else { 0.5 });
+        // the engine's own housekeeping notices that the spot is over
+        std::thread::sleep(std::time::Duration::from_millis(1));
+        // (the transport stops first, the take lands a moment later)
+        if !e.state().transport.playing && !e.project().comps.is_empty() {
+            break;
+        }
+    }
+    assert!(!e.state().transport.playing, "it stops by itself");
+    let p = e.project();
+    let comp = &p.comps[0];
+    assert_eq!(comp.takes.len(), 2, "the old take stays");
+    let new = &comp.takes[1];
+    assert!((new.start - 8.0).abs() < 1e-6 && (new.len - 2.0).abs() < 1e-6, "{} + {}", new.start, new.len);
+    let a = played_audio(&p, new, bpm);
+    let bad = (4..a.len() - 4).find(|&i| (a[i] - 0.5).abs() > 1e-3);
+    assert_eq!(bad.map(|i| (i, a[i])), None, "the take holds something from outside the spot");
+    // the old take still plays before and after it
+    let plays = |beat: f64| comp.regions.iter().find(|r| beat >= r.from && beat < r.to).map(|r| r.take);
+    assert_eq!([plays(7.9), plays(9.0), plays(10.1)], [Some(comp.takes[0].id), Some(new.id), Some(comp.takes[0].id)]);
+    assert_eq!(e.state().transport.start_beat, 8.0);
+}
+
+#[test]
+fn the_old_take_is_silent_only_while_its_spot_is_recorded() {
+    let (e, mut rt, _) = with_old_take("redo-quiet");
+    let bpm = e.project().bpm;
+    e.redo_spot(0, 8.0, 10.0, 4.0).unwrap();
+    // beats 4..11, without a tick: the transport goes on past the spot
+    let n = frames(7.0, bpm);
+    let (mut out, zero) = (vec![0f32; n], vec![0f32; BLOCK]);
+    let mut r = vec![0f32; BLOCK];
+    for ch in out.chunks_mut(BLOCK) {
+        let k = ch.len();
+        rt.process(ch, &mut r[..k], Some((&zero[..k], &zero[..k])));
+    }
+    let peak = |a: f64, b: f64| out[frames(a - 4.0, bpm)..frames(b - 4.0, bpm)].iter().fold(0f32, |m, x| m.max(x.abs()));
+    assert!(peak(6.0, 7.5) > 0.05, "heard on the way in: {}", peak(6.0, 7.5));
+    assert!(peak(8.5, 9.8) < 0.01, "silent on the spot: {}", peak(8.5, 9.8));
+    assert!(peak(10.4, 10.9) > 0.05, "heard again after it: {}", peak(10.4, 10.9));
+    let _ = e.stop();
+}
+
+#[test]
+fn a_redo_stopped_before_its_spot_changes_nothing() {
+    let (e, mut rt, _) = with_old_take("redo-early");
+    let before = e.project();
+    e.redo_spot(0, 8.0, 10.0, 4.0).unwrap();
+    let mut at = 0;
+    feed(&mut rt, &mut at, frames(2.0, before.bpm), &|_| 0.5);
+    let _ = e.stop();
+    let p = e.project();
+    assert_eq!((p.comps.len(), p.clips.len(), p.sources.len()), (before.comps.len(), before.clips.len(), before.sources.len()));
+    assert!(e.redo_spot(0, 5.0, 5.0, 4.0).is_err(), "an empty spot is refused");
+}

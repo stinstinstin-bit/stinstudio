@@ -15,6 +15,7 @@ import * as CA from '../state/comp';
 import { compById, LANE_H, takeRow, type TakeRow } from '../state/comp';
 import * as TS from '../state/timeSel';
 import { selectTime } from '../state/timeSel';
+import { redoLineAt, redoPart, redoTarget } from '../state/redoLine';
 import * as TT from '../state/timelineTools';
 import { drawInto, Stroke } from '../lib/autoDraw';
 import { clipBounds, copyClip, DEFAULT_TRACK_HEIGHT, markersAtTransients, MIN_CLIP_LEN, moveClips, moveWarp, newClip, newTrack, paintCells, pinWarp, quantizeWarp, snapWarpTime, placeClipCopy, removeWarp, resizeClip, resizeClips, sliceAcross, slipClips, slipRange, stackPatternClips, stretchClip, stretchClips, sharedSound, TOTAL, warpActive, warpDragBounds, warpedFrom } from '../lib/clipOps';
@@ -2109,6 +2110,7 @@ export function Playlist() {
         { t: 'sep' } as MenuItem,
         ...(c.kind === 'audio' ? [
           ...(c.ref in S.missing ? [{ t: 'item', label: tl('d.miss.menu'), title: S.missing[c.ref], act: () => setU('missingOpen', true) } as MenuItem] : []),
+          { t: 'item', label: tl('d.redo.line'), title: tl('d.redo.tip'), act: () => void redoLineAt(c, p.beat) } as MenuItem,
           { t: 'item', label: tl('a.pl.makeUnique'), title: tl('a.pl.makeUniqueAudioTip'), act: () => A.makeUnique(c) } as MenuItem,
           { t: 'item', label: tl('a.pl.editPitch'), kbd: c.tune?.notes.length ? tl('a.pl.edited') : '', act: () => A.openPitchEditor(c.id) } as MenuItem,
           ...(S.stretching[c.id] ? [{ t: 'item', label: tl('a.pl.stretchFailed'), title: S.stretching[c.id], disabled: true, act: () => {} } as MenuItem] : []),
@@ -2179,6 +2181,7 @@ export function Playlist() {
     const aud = S.audition[comp.id], unused = unusedTakes(comp).length;
     openMenu(x, y, [
       { t: 'title', label: comp.name + ' · ' + CA.takesLabel(comp.takes.length) },
+      { t: 'item', label: tl('d.redo.line'), title: tl('d.redo.tip'), act: () => void redoLineAt(c, p.beat) },
       { t: 'item', label: tl('a.pl.compEditor'), kbd: tl('a.pl.dblClickName'), title: tl('a.pl.compEditorTip'), act: () => A.openEditor(c.id, takeAt(c, comp, toComp(c, p.beat))) },
       { t: 'item', label: open ? tl('a.pl.hideTakes') : tl('a.pl.showTakes'), kbd: tl('a.pl.dblClick'), act: () => CA.toggleTakes(c.track) },
       { t: 'item', label: tl('a.var.menu'), act: () => openVariation(c, p.beat) },
@@ -2658,6 +2661,7 @@ export function Playlist() {
               <Show when={tsBox()}>{b => (
                 <div class="timesel" style={{ left: b().x + 'px', top: b().y + 'px', width: b().w + 'px', height: b().h + 'px' }}>
                   <div class="tsbar" style={{ transform: `translateX(${b().pin}px)` }} onPointerDown={e => e.stopPropagation()}>
+                    <Show when={redoTarget()}>{r => <button class="recagain" onClick={() => void redoPart(r())} title={tl('d.redo.tip')}>{tl('d.redo.btn')}</button>}</Show>
                     <button onClick={() => TS.repeatTimeSel()} title={tl('a.ts.repeatTip')}>{tl('a.ts.repeat')}</button>
                     <button onClick={() => TS.copyTimeSel()} title={tl('a.ts.copyTip')}>{tl('a.ts.copy')}</button>
                     <button onClick={() => TS.deleteTimeSel()} title={tl('a.ts.deleteTip')}>{tl('a.ts.delete')}</button>

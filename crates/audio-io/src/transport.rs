@@ -1,13 +1,14 @@
-//! How a macOS audio device is connected, from CoreAudio's transport type (cpal does not report it).
+//! What cpal does not report about a macOS audio device: how it is connected (CoreAudio's transport type) and its input volume.
 
 use std::ffi::c_void;
 use std::mem::size_of;
 use std::ptr::{null, NonNull};
 
 use objc2_core_audio::{
-    kAudioDevicePropertyTransportType, kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE,
+    kAudioDevicePropertyTransportType, kAudioDevicePropertyVolumeDecibels, kAudioDevicePropertyVolumeRangeDecibels,
+    kAudioDevicePropertyScopeInput, kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE,
     kAudioDeviceTransportTypeUnknown, kAudioHardwarePropertyTranslateUIDToDevice, kAudioObjectPropertyElementMain,
-    kAudioObjectPropertyScopeGlobal, kAudioObjectSystemObject, kAudioObjectUnknown, AudioObjectGetPropertyData, AudioObjectID,
+    kAudioObjectPropertyScopeGlobal, kAudioObjectSystemObject, kAudioObjectUnknown, AudioObjectGetPropertyData, AudioObjectGetPropertyDataSize, AudioObjectID, AudioObjectIsPropertySettable, AudioObjectSetPropertyData,
     AudioObjectPropertyAddress, AudioObjectPropertySelector,
 };
 use objc2_core_foundation::CFString;
@@ -40,14 +41,80 @@ fn is_bluetooth(kind: u32) -> Option<bool> {
         .then_some(kind == kAudioDeviceTransportTypeBluetooth || kind == kAudioDeviceTransportTypeBluetoothLE)
 }
 
+/// The device with this unique id.
+fn device_of(uid: &str) -> Option<AudioObjectID> {
+    let uid = CFString::from_str(uid);
+    get_u32(kAudioObjectSystemObject as AudioObjectID, kAudioHardwarePropertyTranslateUIDToDevice, Some(&uid)).filter(|d| *d != kAudioObjectUnknown)
+}
+
 /// Whether the device with this unique id is connected over Bluetooth; None when not known.
 pub fn bluetooth(uid: &str) -> Option<bool> {
-    let uid = CFString::from_str(uid);
-    let device = get_u32(kAudioObjectSystemObject as AudioObjectID, kAudioHardwarePropertyTranslateUIDToDevice, Some(&uid))?;
-    if device == kAudioObjectUnknown {
+    is_bluetooth(get_u32(device_of(uid)?, kAudioDevicePropertyTransportType, None)?)
+}
+
+fn input_address(selector: AudioObjectPropertySelector, element: u32) -> AudioObjectPropertyAddress {
+    AudioObjectPropertyAddress { mSelector: selector, mScope: kAudioDevicePropertyScopeInput, mElement: element }
+}
+
+/// A property holding one `T` (a number, or an array of them); None when the device does not have it or it has another size.
+fn get_value<T: Copy + Default>(device: AudioObjectID, address: &AudioObjectPropertyAddress) -> Option<T> {
+    let mut out = T::default();
+    let mut size = size_of::<T>() as u32;
+    let mut has = 0u32;
+    // SAFETY: both pointers are to live locals; no qualifier.
+    if unsafe { AudioObjectGetPropertyDataSize(device, NonNull::from(address), 0, null(), NonNull::from(&mut has)) } != 0 || has != size {
         return None;
     }
-    is_bluetooth(get_u32(device, kAudioDevicePropertyTransportType, None)?)
+    // SAFETY: every pointer is to a live local and `size` is the size of `out`; no qualifier.
+    let status = unsafe {
+        AudioObjectGetPropertyData(device, NonNull::from(address), 0, null(), NonNull::from(&mut size), NonNull::from(&mut out).cast())
+    };
+    (status == 0 && size as usize == size_of::<T>()).then_some(out)
+}
+
+/// `now` moved by `db` inside `lo`..`hi`; never the other way than asked, whatever the limits say.
+fn within(now: f32, db: f32, lo: f32, hi: f32) -> f32 {
+    if !(lo < hi) || !(now + db).is_finite() {
+        return now;
+    }
+    let want = (now + db).clamp(lo, hi);
+    if db > 0.0 { want.max(now) } else if db < 0.0 { want.min(now) } else { now }
+}
+
+/// Changes a microphone's input volume (the slider in System Settings > Sound > Input) by `db`,
+/// as far as it goes. The change made in dB; None when the device has no such volume, as many
+/// interfaces with a gain knob.
+pub fn nudge_input(uid: &str, db: f32) -> Option<f32> {
+    let device = device_of(uid)?;
+    let mut done: Option<f32> = None;
+    // one volume for the device, or one per channel
+    for element in [kAudioObjectPropertyElementMain, 1, 2] {
+        let address = input_address(kAudioDevicePropertyVolumeDecibels, element);
+        let Some(now) = get_value::<f32>(device, &address) else { continue };
+        let mut settable = 0u8;
+        // SAFETY: both pointers are to live locals.
+        if unsafe { AudioObjectIsPropertySettable(device, NonNull::from(&address), NonNull::from(&mut settable)) } != 0 || settable == 0 {
+            continue;
+        }
+        // (an AudioValueRange: two doubles)
+        let Some([lo, hi]) = get_value::<[f64; 2]>(device, &input_address(kAudioDevicePropertyVolumeRangeDecibels, element)) else { continue };
+        let want = within(now, db, lo as f32, hi as f32);
+        if want == now {
+            done = Some(0.0);
+            continue;
+        }
+        // SAFETY: `want` is a live Float32 and the size says so.
+        let status = unsafe {
+            AudioObjectSetPropertyData(device, NonNull::from(&address), 0, null(), size_of::<f32>() as u32, NonNull::from(&want).cast())
+        };
+        if status == 0 {
+            done = Some(want - now);
+            if element == kAudioObjectPropertyElementMain {
+                break;
+            }
+        }
+    }
+    done
 }
 
 #[cfg(test)]
@@ -67,6 +134,29 @@ mod tests {
     #[test]
     fn a_device_that_is_not_there_is_not_known() {
         assert_eq!(bluetooth("no such device"), None);
+        assert_eq!(nudge_input("no such device", 1.0), None);
+    }
+
+    #[test]
+    fn a_volume_moves_as_asked_and_stays_in_its_limits() {
+        assert_eq!(within(3.4, 4.0, -12.0, 12.0), 7.4);
+        assert_eq!(within(3.4, 20.0, -12.0, 12.0), 12.0);
+        assert_eq!(within(3.4, -30.0, -12.0, 12.0), -12.0);
+        assert_eq!(within(3.4, 0.0, -12.0, 0.0), 3.4, "asked for nothing, does nothing");
+        assert_eq!(within(3.4, 2.0, -12.0, 0.0), 3.4, "never the other way");
+        assert_eq!(within(3.4, 2.0, 0.0, -2.6), 3.4, "limits that make no sense");
+    }
+
+    /// Asks every microphone of this computer for a change of nothing: that writes nothing.
+    #[test]
+    fn a_change_of_nothing_leaves_the_real_microphones_alone() {
+        use cpal::traits::{DeviceTrait, HostTrait};
+        for d in cpal::default_host().input_devices().into_iter().flatten() {
+            let (Ok(id), Ok(desc)) = (d.id(), d.description()) else { continue };
+            let r = nudge_input(id.id(), 0.0);
+            println!("{}: {r:?}", desc.name());
+            assert!(r.is_none_or(|x| x == 0.0));
+        }
     }
 
     /// Every output of this computer answers, as the system's own report does (opens no device).

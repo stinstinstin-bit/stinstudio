@@ -461,9 +461,9 @@ ourselves, publishing.
 Austin: "ultimate daw, like it should be better to record on stin studio rather than fl". Check each in the code first and
 extend what exists; no twins. The path: drop in a beat, pick a sound, press record.
 
-- [ ] A dropped beat sets the song's tempo and key, and the live tuning follows that key.
-- [ ] Before the first take: a two-second level check that sets the gain and warns before it clips.
-- [ ] Redo one line: select it, press record; it plays in from just before, records only that spot and drops out again.
+- [x] A dropped beat sets the song's tempo and key, and the live tuning follows that key.
+- [x] Before the first take: a two-second level check that sets the gain and warns before it clips.
+- [x] Redo one line: select it, press record; it plays in from just before, records only that spot and drops out again.
 - [ ] Loop takes: each pass kept, the best parts suggested, every choice changeable by hand.
 - [ ] Double and Ad-lib buttons: a new lane under the lead with the matching sound, panned and leveled.
 - [ ] One "me / beat" balance for the headphones, with reverb and tuning heard live and never printed on the take.
@@ -566,3 +566,8 @@ recording work),
 
 For Austin's ears on January 3: warble on held tuned notes, low and breathy voices, Blown-out's grit, echo amounts, Choir Stack, vocal level after
 auto mix, Multiband on hard hits, the 808 slide's speed, Vertex's wave against the sound, takes without gaps at a buffer of 64.
+- 2026-12-27, afternoon: full tests on the merged version. Fixed: Chop was silent on any recording without sung words (drums,
+  chords, a beat) because its first preset cuts by words; it now cuts at the hits then. Updated comparison files after the color
+  change; one test assumed a slow computer. Recording 1 built: a beat dropped into a blank song sets tempo and key; mic level
+  check that can set the Mac's mic volume; "Record again" for a selected part, and "Record this line again" by right-click
+  (plays in, records only the spot, stops by itself, old take kept). Not tried with a real microphone. Austin: no Grok.

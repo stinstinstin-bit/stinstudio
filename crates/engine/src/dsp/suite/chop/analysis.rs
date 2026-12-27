@@ -485,6 +485,9 @@ pub fn tidy(a: &Audio, pa: &PitchAnalysis) -> Tidy {
     Tidy { start, end, gain_db, root: v.get(v.len() / 2).copied() }
 }
 
+/// How readily a recording without words is cut at its hits (the Sensitivity row's default).
+const WORDLESS_SENS: f32 = 0.5;
+
 /// Everything at once: slices by `by`, notes, word ends, marks, hits, key and the hosted
 /// sampler for Classic. `loop_beats`: the recording's length in beats (0 = unknown).
 pub fn analyze(audio: Arc<Audio>, by: &SliceBy, loop_beats: f64) -> ChopData {
@@ -504,7 +507,12 @@ pub fn analyze(audio: Arc<Audio>, by: &SliceBy, loop_beats: f64) -> ChopData {
         }
         SliceBy::Syllable => syllable_slices(&audio, &pa),
     };
-    if *by != SliceBy::Syllable {
+    // nothing sung in it (drums, chords, a whole beat): it is cut at its hits, not left silent
+    let no_words = *by == SliceBy::Syllable && slices.is_empty();
+    if no_words {
+        slices = points_to_slices(&transient_points(&audio, WORDLESS_SENS), frames, sr);
+    }
+    if *by != SliceBy::Syllable || no_words {
         slice_notes(&audio, &mut slices, &pa);
         if let Some(l) = slices.last_mut() {
             l.word_end = true;

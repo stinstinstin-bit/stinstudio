@@ -17,7 +17,7 @@ export const REPO_URL = 'https://github.com/stinstinstin-bit/stinstudio';
 export const DOCS_URL = `${REPO_URL}#readme`;
 
 /** The most of one area's features the message lists: enough to know what exists, short enough to read. */
-const AREA_CHARS = 320;
+const AREA_CHARS = 290;
 
 /** The "What is in the box" table of FEATURES.md as one plain line per area. */
 export function featureLines(md: string = features): string[] {

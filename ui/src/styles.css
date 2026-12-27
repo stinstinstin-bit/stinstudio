@@ -253,6 +253,7 @@ a { color: var(--blue); }
 .tsbar { position: absolute; left: 0; top: 4px; display: flex; gap: 1px; padding: 2px; border-radius: 6px; background: var(--bg2, var(--bg1)); box-shadow: 0 1px 6px rgb(0 0 0 / .25); pointer-events: auto; width: max-content; }
 .tsbar button { height: 24px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--fg1, inherit); font: inherit; font-size: 12px; cursor: pointer; }
 .tsbar button:hover { background: var(--bg4, var(--bg3)); }
+.tsbar .recagain { color: var(--accent-text, var(--accent)); font-weight: 600; }
 .marquee { position: absolute; border: 1px solid var(--blue); background: color-mix(in srgb, var(--blue) 10%, transparent); pointer-events: none; }
 /* Ctrl + right-drag: the range the playlist zooms to (amber: not a selection) */
 .zoombox { position: absolute; border: 1px dashed var(--amber); background: color-mix(in srgb, var(--amber) 8%, transparent); pointer-events: none; }

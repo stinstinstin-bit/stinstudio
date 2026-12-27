@@ -182,10 +182,16 @@ impl Engine {
             let gesture_open = c.gesture.is_some();
             let audition = live_audition(c);
             // a resample does not hear the takes already on the track it records to
-            let hushed = c.take.as_ref().filter(|t| t.hushes(&c.project)).map(|t| t.track as u32);
+            let hushed = c.take.as_ref().filter(|t| t.hushes(&c.project)).map(|t| (t.track as u32, t.keep));
             let Core { project, sources, keys, auto_overrides, .. } = c;
-            let quiet = hushed.map(|track| {
+            let quiet = hushed.map(|(track, keep)| {
                 let mut p = project.clone();
+                if let Some(k) = keep {
+                    // a redo: the old take drops out for the spot, and the song runs through it
+                    p.loop_range = None;
+                    p.clips = p.clips.into_iter().flat_map(|x| around_spot(x, track, k.a, k.b)).collect();
+                    return p;
+                }
                 for x in p.clips.iter_mut().filter(|x| x.track == track && matches!(x.kind, ClipKind::Audio | ClipKind::Comp)) {
                     x.muted = true;
                 }
@@ -1284,6 +1290,23 @@ fn fx_latency(f: &crate::model::Fx, sr: f32, hosted: &HashMap<Id, usize>, bpm: f
 
 fn monitor_track(p: &Project) -> Option<usize> {
     p.tracks.iter().position(|t| t.arm)
+}
+
+/// What stays audible of clip `x` while beats `a`..`b` of `track` are recorded again: all of it on
+/// another track, else the parts before and after the spot.
+fn around_spot(x: Clip, track: u32, a: f64, b: f64) -> Vec<Clip> {
+    let end = x.start + x.len;
+    if x.track != track || !matches!(x.kind, ClipKind::Audio | ClipKind::Comp) || x.start >= b || end <= a {
+        return vec![x];
+    }
+    let mut out = vec![];
+    if x.start < a {
+        out.push(Clip { len: a - x.start, fade_out: 0.0, ..x.clone() });
+    }
+    if end > b {
+        out.push(Clip { start: b, len: end - b, offset: x.offset + b - x.start, fade_in: 0.0, ..x });
+    }
+    out
 }
 
 /// The track the live input is monitored through: the armed one, else the one being recorded

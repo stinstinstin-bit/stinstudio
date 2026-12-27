@@ -649,7 +649,26 @@ export class MockBackend implements Backend {
     if (this.tr.rec) this.startRec(fromBeat);
     this.changedTransport();
   }
+  private spotEnd: ReturnType<typeof setTimeout> | undefined;
+  async redoSpot(track: number, a: number, b: number, lead: number) {
+    if (!(b > a) || !(a >= 0)) throw new Error('there is nothing selected to record again');
+    if (!this.tr.rec || !this.tr.recAudio) throw new Error('the microphone is not on');
+    if (this.tr.playing) await this.transportStop();
+    const from = Math.max(0, a - lead);
+    this.tr = { ...this.tr, playing: true, startBeat: a };
+    this.playFrom = from; this.playT0 = performance.now();
+    if (this.audio.running) this.rec = { track, clipStart: a, t0: 0, peaks: [], sent: 0, lap: null, pass: 0 };
+    this.changedTransport();
+    const clock = tempoClock(this.p.tempoPoints, this.p.bpm);
+    this.spotEnd = setTimeout(() => {
+      const r = this.rec;
+      if (r) r.peaks.length = Math.min(r.peaks.length, Math.round((clock.secondsAt(b) - clock.secondsAt(a)) * 100) * 2);
+      void this.transportStop();
+    }, (clock.secondsAt(b) - clock.secondsAt(from) + 0.3) * 1000);
+  }
+  async micGain(db: number) { return db; }
   async transportStop() {
+    clearTimeout(this.spotEnd);
     this.interruptChordAudition();
     this.finishRec();
     this.tr = { ...this.tr, playing: false };

@@ -137,6 +137,10 @@ export interface Backend {
   sessionBackToArrangement(): Promise<void>;
   /** A second Stop (panic): cut every tail still ringing — voices, effect tails, the preview. Not an edit. */
   transportSilence(): Promise<void>;
+  /** Records beats `a`..`b` of a track again: plays in from `lead` beats before, keeps only the spot (a new take) and stops by itself. Record must be on. */
+  redoSpot(track: number, a: number, b: number, lead: number): Promise<void>;
+  /** Turns the microphone up or down by `db` with the system's input volume; the change made, null when it has none. */
+  micGain(db: number): Promise<number | null>;
   transportSet(patch: Partial<Pick<TransportDto, 'metro' | 'countIn' | 'rec' | 'monitor' | 'recAudio' | 'recNotes' | 'recQuantize' | 'recAutomation' | 'recAutoLatch' | 'recSource'>>): Promise<TransportDto>;
   /** Whether automation `id` drives its target while playing; `on: false` re-enables it (a tweak had overridden it). */
   automationOverride(id: Id, on: boolean): Promise<TransportDto>;

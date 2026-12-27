@@ -21,12 +21,14 @@ pub(crate) struct Meta {
     lap: Option<(f64, f64)>,
     sr: u32,
     resample: bool,
+    #[serde(default)]
+    keep: Option<Keep>,
 }
 
 impl Meta {
     pub fn of(t: &RecBuf) -> Self {
         let start = Some(t.start).filter(|b| b.is_finite());
-        Self { track: t.track, start, skip: t.skip, pdc: t.pdc, lap: t.lap, sr: t.sr, resample: t.resample }
+        Self { track: t.track, start, skip: t.skip, pdc: t.pdc, lap: t.lap, sr: t.sr, resample: t.resample, keep: t.keep }
     }
 }
 
@@ -155,6 +157,7 @@ impl Engine {
             return Err(EngineError::Msg("recording: stop it first".into()));
         }
         let mut buf = RecBuf::empty(m.track.min(c.project.tracks.len().saturating_sub(1)), start, m.skip, m.pdc, m.lap, m.sr, m.resample);
+        buf.keep = m.keep;
         for x in bytes.chunks_exact(4) {
             buf.push(f32::from_le_bytes([x[0], x[1], x[2], x[3]]));
         }

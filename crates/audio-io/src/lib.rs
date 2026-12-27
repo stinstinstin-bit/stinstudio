@@ -128,6 +128,26 @@ fn is_bluetooth(d: &cpal::Device) -> Option<bool> {
     }
 }
 
+/// Turns the recording microphone (`name`, None = the system's default) up or down by `db`, with
+/// the system's own input volume. The change made in dB; None when it has none that can be set.
+pub fn nudge_mic(host: &str, name: Option<&str>, db: f32) -> Option<f32> {
+    #[cfg(target_os = "macos")]
+    {
+        let (h, _) = pick_host(host);
+        let d = match name {
+            Some("") => None,
+            Some(n) => find(h.input_devices(), n),
+            None => h.default_input_device(),
+        }?;
+        transport::nudge_input(d.id().ok()?.id(), db)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (host, name, db);
+        None
+    }
+}
+
 fn host_key(id: cpal::HostId) -> String {
     id.name().to_ascii_lowercase()
 }

@@ -12,6 +12,7 @@ import { clamp, fmtBytes, baseName } from '../lib/format';
 import { t } from '../lib/i18n';
 import { rackSampleDrop } from '../lib/rack';
 import { snapFloor } from '../lib/snap';
+import { blankSong, followBeat } from '../state/followBeat';
 import * as A from '../state/actions';
 import { getPeaks, peaksVersion, waveRange } from '../state/peaks';
 import { allocId, patternDataVersion, rawOf, S } from '../state/store';
@@ -108,11 +109,13 @@ function previewSource(s: Source) {
  *  (a stem, a bounce) lands as it is. */
 export async function importFiles(paths: string[], at?: { track: number; beat: number }, samples: SampleFile[] = [], fit = false) {
   if (!paths.length) return;
+  const blank = blankSong();
   try {
     const r = await be().importAudio({ paths, track: at?.track, beat: at?.beat, fit: fit && !!at });
     if (r.sourceIds.length) for (const f of samples) if (!r.errors.some(e => e.path === f.path)) rememberSample(f);
     if (r.sourceIds.length) setU('cur', { kind: 'audio', ref: r.sourceIds[r.sourceIds.length - 1], clipId: null });
     if (r.clipIds.length) setU('sel', r.clipIds);
+    if (blank && r.clipIds.length === 1 && paths.length === 1) void followBeat(r.clipIds[0]);
     // the failed files are named, not swallowed: everything else imported
     const placed = r.fitted?.[0];
     if (r.errors.length) say(t('d.br.partial', { names: r.errors.map(e => baseName(e.path)).join(', ') }));

@@ -87,6 +87,12 @@ impl Engine {
                 .filter(|(_, frames)| *frames > 0 && frames.abs_diff(f1 - f0) <= 1);
             passes.push((start, exact, f0, f1));
         }
+        // a redo: its spot is the one pass, the lead-in and what follows stay in the file's handles
+        if let Some(k) = take.keep {
+            let end = k.fb.min(total);
+            let whole = (end == k.fb).then(|| (k.b - k.a, k.fb - k.fa));
+            passes = if end as f64 >= k.fa as f64 + 0.05 * sr { vec![(k.a, whole, k.fa, end)] } else { vec![] };
+        }
         if passes.is_empty() {
             return Ok(());
         }
@@ -100,7 +106,7 @@ impl Engine {
         // pass (`offset` skips the lead-in). A note held over the loop end, a crossfade at a
         // comp boundary and a take slipped to fix its timing then read what was really
         // recorded there instead of silence.
-        let handle = if take.lap.is_some() { (TAKE_HANDLE_SECONDS * sr).round() as usize } else { 0 };
+        let handle = if take.lap.is_some() || take.keep.is_some() { (TAKE_HANDLE_SECONDS * sr).round() as usize } else { 0 };
         // Resolve the take's naming & colour once from the track context (if manually named) or
         // from the recorded audio itself (Vocal vs Instrument) when recording onto a default track.
         let mut resolved_track_color: Option<String> = None;

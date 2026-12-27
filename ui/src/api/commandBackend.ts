@@ -62,6 +62,8 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     sessionStopAll: () => invoke('session_stop_all'),
     sessionBackToArrangement: () => invoke('session_back_to_arrangement'),
     transportSilence: () => invoke('transport_silence'),
+    redoSpot: (track, a, b, lead) => invoke('redo_spot', { track, a, b, lead }),
+    micGain: db => invoke('mic_gain', { db }),
     transportSet: patch => invoke('transport_set', patch),
     automationOverride: (id, on) => invoke('automation_override', { id, on }),
     watchFx: ids => invoke('watch_fx', { ids }),

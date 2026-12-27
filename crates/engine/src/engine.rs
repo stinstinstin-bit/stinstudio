@@ -365,6 +365,18 @@ struct RecBuf {
     /// Resample: the app's own output, not the input. It never went through the device, so the
     /// round trip does not apply and `skip` is only the mixer's latency.
     resample: bool,
+    /// Redo of one spot ([`Engine::redo_spot`]): only these beats land in the song, the lead-in
+    /// before them and what follows are heard but not kept.
+    keep: Option<Keep>,
+}
+
+/// The spot a redo records, in beats and in frames after the take's start.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+struct Keep {
+    a: f64,
+    b: f64,
+    fa: usize,
+    fb: usize,
 }
 
 impl RecBuf {
@@ -384,20 +396,32 @@ impl RecBuf {
             acc: (0.0, 0.0, 0),
             full: false,
             resample,
+            keep: None,
         }
     }
     fn frames(&self) -> usize {
         self.data.len() / 2
     }
     /// A resample onto a track that holds audio already: that audio stays silent meanwhile, or
-    /// it would be recorded into the take again.
+    /// it would be recorded into the take again. A redo silences the old take in its spot only.
     fn hushes(&self, p: &Project) -> bool {
-        self.resample && p.clips.iter().any(|x| x.track as usize == self.track && matches!(x.kind, ClipKind::Audio | ClipKind::Comp))
+        self.keep.is_some()
+            || self.resample && p.clips.iter().any(|x| x.track as usize == self.track && matches!(x.kind, ClipKind::Audio | ClipKind::Comp))
     }
     fn pass_start_frame(&self) -> usize {
+        if let Some(k) = self.keep {
+            return self.skip + k.fa;
+        }
         self.marks.last().copied().unwrap_or(0)
     }
+    /// A redo has all of its spot, and a moment after it to fade out over.
+    fn kept_all(&self) -> bool {
+        self.keep.is_some_and(|k| self.frames() >= self.skip + k.fb + (TAKE_HANDLE_SECONDS * f64::from(self.sr)) as usize)
+    }
     fn pass_start_beat(&self) -> f64 {
+        if let Some(k) = self.keep {
+            return k.a;
+        }
         match (self.lap, self.marks.is_empty()) {
             (Some((a, _)), false) => a,
             _ => self.start,
@@ -437,6 +461,10 @@ impl RecBuf {
             return;
         }
         let f = self.frames() - 1;
+        // the live clip of a redo shows its spot only
+        if self.keep.is_some_and(|k| f < self.skip + k.fa || f >= self.skip + k.fb) {
+            return;
+        }
         let v = (self.data[f * 2] + self.data[f * 2 + 1]) * 0.5;
         self.acc.0 = self.acc.0.min(v);
         self.acc.1 = self.acc.1.max(v);
@@ -1753,6 +1781,34 @@ impl Engine {
     // ------------------------------------------------------------ transport
 
     pub fn play(&self, from: f64) {
+        self.start_play(from, None);
+    }
+
+    /// Records beats `a`..`b` of `track` again: the song plays in from `lead` beats before, the
+    /// old take is heard up to `a` and after `b`, only the spot is kept (as a new take over the
+    /// old one, which stays), and the transport stops by itself just after it. Record must be on.
+    pub fn redo_spot(&self, track: usize, a: f64, b: f64, lead: f64) -> Result<(), EngineError> {
+        let ok = a.is_finite() && b.is_finite() && lead.is_finite() && a >= 0.0 && b > a;
+        if !ok {
+            return Err(EngineError::Msg("there is nothing selected to record again".into()));
+        }
+        {
+            let c = self.core.lock();
+            if track >= c.project.tracks.len() {
+                return Err(EngineError::Msg("that track is gone".into()));
+            }
+            if !c.transport.rec || !c.transport.rec_audio || c.wires.is_none() {
+                return Err(EngineError::Msg("the microphone is not on".into()));
+            }
+        }
+        if self.state().transport.playing {
+            self.stop()?;
+        }
+        self.start_play((a - lead.max(0.0)).max(0.0), Some((track, a, b)));
+        Ok(())
+    }
+
+    fn start_play(&self, from: f64, redo: Option<(usize, f64, f64)>) {
         let control = self.transport_control.lock();
         let mut c = self.core.lock();
         // starting the song stops the pattern loop: notes recorded over it join their pattern
@@ -1769,28 +1825,42 @@ impl Engine {
         let rec = c.transport.rec;
         // StinStudio: while a track plays the Session, the song runs to the timeline's end
         let end = if self.shared().session_overridden() { TOTAL_BEATS } else { p.song_end() };
-        let (ls, le) = p.loop_range.map(|l| (l.a, l.b)).unwrap_or((0.0, end));
+        let loop_range = p.loop_range.filter(|_| redo.is_none());
+        let (ls, le) = loop_range.map(|l| (l.a, l.b)).unwrap_or((0.0, end));
         // with a loop set, recording cycles over it: one take per pass
-        let lap = p.loop_range.filter(|l| rec && l.b > l.a).map(|l| (l.a, l.b));
+        let lap = loop_range.filter(|l| rec && l.b > l.a).map(|l| (l.a, l.b));
         let from = match lap {
             Some((a, b)) if from < a || from >= b => a,
             Some(_) => from,
-            None if !rec && (from >= le || from < ls && p.loop_range.is_some()) => ls,
+            None if !rec && (from >= le || from < ls && loop_range.is_some()) => ls,
             None => from,
         };
         c.pat_loop = None; // the song and the pattern loop are exclusive
-        let rec_track = rec.then(|| self.rec_target(&mut c, from, lap.map_or(f64::INFINITY, |l| l.1)));
+        let rec_track = rec.then(|| match redo {
+            Some((track, ..)) => track,
+            None => self.rec_target(&mut c, from, lap.map_or(f64::INFINITY, |l| l.1)),
+        });
         // one bar of count-in — the signature at the record start (3/4 counts three, 7/8 counts its 3.5)
-        let count_in = if rec_track.is_some() && c.transport.count_in { c.project.sig_map().bar_beats_at(from) } else { 0.0 };
+        // (a redo plays in from before its spot instead; only one at the very start is counted in)
+        let counted = redo.map_or(c.transport.count_in, |(_, a, _)| a - from < 1.0);
+        let count_in = if rec_track.is_some() && counted { c.project.sig_map().bar_beats_at(from) } else { 0.0 };
         if let Some(track) = rec_track {
             if c.transport.rec_audio {
                 c.take = self.new_take(&c, track, from, lap);
+                let tempo = c.project.tempo_map();
+                if let (Some((_, a, b)), Some(t)) = (redo, c.take.as_mut()) {
+                    let at = |beat: f64| (tempo.seconds_between(from, beat) * f64::from(t.sr)).round() as usize;
+                    t.keep = Some(Keep { a, b, fa: at(a), fb: at(b) });
+                }
                 self.send_monitor(&mut c);
             }
             self.begin_resample(&mut c);
-            self.begin_midi_take(&mut c, track, from);
+            if redo.is_none() {
+                self.begin_midi_take(&mut c, track, from);
+            }
         }
-        c.transport.start_beat = from;
+        // after a redo the song is back at the spot, ready to hear it
+        c.transport.start_beat = redo.map_or(from, |r| r.1);
         c.transport.playing = true;
         send(&mut c, Cmd::Play { from, count_in, rec: rec_track.is_some(), rec_loop: lap.is_some() });
         drop(control);
@@ -2513,6 +2583,7 @@ impl Engine {
         self.track_pat_take();
         let frame_parts;
         let mut take_capped = false;
+        let mut spot_done = false;
         {
             let mut guard = self.core.lock();
             let c = &mut *guard;
@@ -2550,9 +2621,10 @@ impl Engine {
             let ids: Vec<Id> = c.project.inserts.iter().map(|m| m.id).collect();
             if let Some(t) = c.take.as_mut() {
                 t.resolve(&shared);
+                spot_done = t.kept_all();
                 self.take_safety.lock().feed(take_safety::Meta::of(t), came_in);
             }
-            let rec = c.take.as_mut().filter(|t| !t.start.is_nan()).map(|t| {
+            let rec = c.take.as_mut().filter(|t| !t.start.is_nan() && t.frames() >= t.pass_start_frame()).map(|t| {
                 let new = t.peaks[t.peaks_sent..].to_vec();
                 let off = t.peaks_sent / 2;
                 t.peaks_sent = t.peaks.len();
@@ -2597,6 +2669,11 @@ impl Engine {
             self.finish_midi_take();
             let c = self.core.lock();
             self.changed(c);
+        }
+        if spot_done {
+            if let Err(e) = self.stop() {
+                log::error!("{e}");
+            }
         }
         if take_capped {
             // the take hit the RAM cap: it ends here (as at the song's end), the transport
@@ -2984,6 +3061,7 @@ mod rec_cap_tests {
             acc: (0.0, 0.0, 0),
             full: false,
             resample: false,
+            keep: None,
         };
         let cap = TAKE_MAX_SECONDS * 48000;
         for _ in 0..(cap - 10) * 2 {

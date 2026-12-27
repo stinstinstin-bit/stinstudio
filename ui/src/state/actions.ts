@@ -190,8 +190,12 @@ export async function setTransportFlag(k: 'metro' | 'countIn' | 'rec' | 'monitor
 let recStarts = false;
 export const recordStartsTake = () => { recStarts = true; };
 /** Record is on and captures the microphone. */
+/** Record pressed with a part of a take selected: records just that part again (state/redoLine.ts). True when it did. */
+let redoSelected: () => boolean = () => false;
+export const setRedoSelected = (f: () => boolean) => { redoSelected = f; };
 const recordsMic = () => S.transport.rec && S.transport.recAudio && !resampling();
 export async function toggleRec() {
+  if (!U.playing && !U.patPlaying && !(patMode() && (midiStatus()?.connected || typingOn())) && redoSelected()) return;
   if (recStarts && S.transport.rec && !U.playing && !U.patPlaying) {
     if (patMode()) setPatMode(false);
     return play();

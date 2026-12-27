@@ -255,6 +255,23 @@ async fn transport_play(app: St<'_>, from_beat: f64) -> R<()> {
     Ok(())
 }
 
+/// Records a spot of a track again ([`Engine::redo_spot`]); Record was turned on before, so the
+/// microphone is open.
+#[tauri::command]
+async fn redo_spot(app: St<'_>, track: usize, a: f64, b: f64, lead: f64) -> R<()> {
+    let e = app.engine.clone();
+    tauri::async_runtime::spawn_blocking(move || e.redo_spot(track, a, b, lead)).await.map_err(es)?.map_err(es)
+}
+
+/// Turns the chosen microphone up or down by `db` (the person asked for it after a level check).
+#[tauri::command]
+async fn mic_gain(app: St<'_>, db: f32) -> R<Option<f32>> {
+    let c = app.settings.lock().audio.clone();
+    tauri::async_runtime::spawn_blocking(move || wave_audio_io::nudge_mic(&c.host, c.input.as_deref(), db.clamp(-40.0, 40.0)))
+        .await
+        .map_err(es)
+}
+
 #[tauri::command]
 async fn transport_stop(app: St<'_>) -> R<()> {
     let a = app.inner().clone();
@@ -3079,6 +3096,8 @@ pub fn run(project_arg: Option<&str>) {
             crest_assist,
             sidechain,
             transport_play,
+            redo_spot,
+            mic_gain,
             transport_stop,
             transport_silence,
             transport_set,

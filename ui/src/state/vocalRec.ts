@@ -13,6 +13,7 @@ import { eqOf } from '../lib/stripEq';
 import { recordStartsTake, stop, switchMode } from './actions';
 import { audioStatus, bluetoothAdvice, openAudioSettings, warnIfNoAudio } from './audioWatch';
 import { commit } from './edit';
+import { checkLevel } from './levelCheck';
 import { notify } from './notice';
 import { allocId, plain, rawOf, S, setTransport } from './store';
 import { say, setU, U, type MenuItem } from './ui';
@@ -159,7 +160,7 @@ export async function recordVocals(sound: VocalSound) {
   recordStartsTake();
   // one tip at a time: headphones that lag spoil the take, a missing key only the tuning
   const tip = bluetoothAdvice() ?? (soundOf(sound)?.lyric && S.project.key == null ? t('d.vrec.noKey') : null);
-  notify(t('d.vrec.ready', { name }) + (tip ? ' ' + tip : ''), [settings], 15000);
+  notify(t('d.vrec.ready', { name }) + (tip ? ' ' + tip : ''), [{ label: t('d.lvl.btn'), act: () => void checkLevel() }, settings], 15000);
 }
 
 /** The menu of the microphone button: one item per sound, leads first. */
@@ -174,6 +175,7 @@ export function vocalMenu(): MenuItem[] {
     { t: 'title', label: t('d.vrec.extras') },
     ...items(true),
     { t: 'sep' },
+    { t: 'item', label: t('d.lvl.btn'), title: t('d.lvl.tip'), act: () => void checkLevel() },
     { t: 'item', label: t('d.vrec.mic'), act: openAudioSettings },
   ];
 }
