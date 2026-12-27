@@ -337,11 +337,35 @@ would give, and on January 2 answer each with works, partly or not yet, honestly
 1. "It might crash or lose my song": recovery, take safety, a hung plugin switched off; a two-hour run without a glitch.
 2. "My plugins won't load": every format it hosts, tried with well-known plugins.
 3. "I'd have to learn it again": the Ableton key set, one click at first start; the nine moves need no more steps than there.
-4. "I can't bring my work over": audio stems, MIDI, and what of an Ableton song could be read (.als: not planned for this build).
-5. "I play live": the Session view, with a keyboard's pads starting clips on time.
+4. "I can't bring my work over": drop in one WAV and get the song back as tracks (below). Project files of other apps: not wanted (Austin).
+5. "I play live": a must (Austin: "it will need to play live"), see below.
 6. "It's slow on my Mac": 40 tracks smooth on this one.
-7. "macOS says it can't be opened": clear steps now; signing with an Apple account needs Austin's decision and 99 dollars a year.
+7. "macOS says it can't be opened": fine as it is, it happens once (Austin). Clear steps ship with the app.
 8. "It's missing X": the table of what is still behind, kept up to date, never hidden.
+
+### One WAV in, the whole song mapped out
+
+Austin: "they can submit a wav and have the stems and everything mapped out on MIDI". The parts exist one by one (stems, chords, sung
+melody, tempo, key, sections): make them one action, extend, build no twin.
+
+- [ ] Drop a song file, choose Map it out: tempo, key and sections; stems on their own tracks; notes under each: kick, snare and hats
+      from the drums, the bass line, chords, melody, vocal melody. Each stem lined up with its notes, one undo for all of it.
+- [ ] Shows progress per step, can be stopped, keeps what is finished. Says plainly which notes it is unsure of; never presents them
+      as exact. Tested on made songs whose notes are known, with the hit rate written down per instrument.
+- [ ] Nothing to look for: the stem and section models are offered once, with their size. Hosting them ourselves needs a yes.
+
+### Playing live
+
+- [ ] Session view: clips and scenes start on the beat from pads, keys or the mouse, with no gap or click; stop, loop, follow actions.
+- [ ] A live screen: large, readable from a step away, nothing that can be hit by mistake; tempo by tap and nudge; panic button.
+- [ ] Effects by hand on knobs and pads; a set of songs in a row without a stop in the sound; the show can be recorded.
+- [ ] Safe on stage: no pop-ups, no update prompts, the Mac kept awake, a lost keyboard or interface comes back by itself.
+- [ ] Two simulated hours without a glitch, with clips started all the time.
+
+### Audio Units (AU)
+
+Not there because nobody built it: only VST3, CLAP and (Linux) LV2 have a host. Most plugins also ship as VST3. Right after January 3
+(a new host crate beside vst3-host, run in the plugin sandbox), unless Austin wants it sooner.
 
 ## Obvious, and nothing forced (Austin, 2026-12-27: "make everything obvious and no handicaps forced")
 
@@ -376,9 +400,11 @@ No build before January 3.
 | Dec 28 to 29 | Recording 2: loop takes with the best parts suggested; Double and Ad-lib buttons; me / beat balance; lyrics while recording | Same; the take on disk stays dry; delay table under 10 ms |
 | Dec 29 | External inputs: an input per track, stereo, several at once, hardware synths | The checklist below passes with a simulated 8-input device |
 | Dec 29 to 30 | Pitch Correct and vocal presets; vocal screen in the new look; auto mix never turns the vocal down | Test voices pass; every preset has a live version |
+| Dec 30 | One WAV in, the whole song mapped out | The checklist below passes on songs with known notes |
 | Dec 30 to 31 | Enhancer: one knob, Clean, Warm, Bright, Smash, before and after at equal loudness | Never clips, level-matched compare within 0.5 dB, found by "Soundgoodizer" |
 | Jan 1, after 11 AM | Displays like the Limiter's: Compressor, Equalizer, Multiband, Gate, De-esser; then Reverb, Delay, Saturator | Moving with the sound, main value draggable, one undo, both modes looked at |
 | Jan 1 to 2 | One tool per job: main list and "More"; FL names in the search; instrument windows; start screen with a real picture of Light and Dark | No two tools for one job in the main list; old songs open the same |
+| Jan 1 to 2 | Playing live: Session view, live screen, two-hour run | The checklist below passes with simulated pads |
 | Jan 2 | Displays for Filter, Chorus and Phaser, Stereo, Master | As above |
 | Jan 2, evening | Full UI, engine and browser tests; 40-track song; version, changelog, help pages, steps for a friend's Mac | All pass, or each exception written down |
 | Jan 3 | The one build; install while StinStudio is closed; open every bundled plugin window; Austin listens | Multiband, 808 slides, Vertex's wave, a recorded vocal, Enhancer judged by ear |
