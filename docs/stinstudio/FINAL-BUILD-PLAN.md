@@ -63,6 +63,7 @@ Sound
 - [ ] Vocal presets in the direction of: Nine Vicious, underground rap, Yeat, Drake, Travis Scott, Kanye West (his different
       eras differ), plus ad-libs, doubles and clean. Each is a whole chain (autotune, EQ, compression, saturation, space,
       ad-lib version), usable while recording, with a few big knobs to make it your own
+- [ ] Presets fit whoever is on the mic (voice setup), and anyone can make, save and share their own
 - [ ] Takes: loop over a section, punch in, keep every take, pick the best parts, stack doubles and ad-libs
 - [ ] Beatmaking as in Ableton: drum pads, chopping samples, warping to tempo, clips and scenes, the timeline
 
@@ -125,9 +126,16 @@ The app itself
 - [ ] For each artist direction: read up on how those vocals are made (published engineer interviews and breakdowns), list which
       existing presets already cover it, then fill gaps. Name presets by sound, not by artist, as the app already does; the
       search finds them by style words. They shape the user's own voice and never imitate a person's. Austin judges by ear.
+- [ ] Voice setup ("Fit to my voice"), for any user: rap for about 20 seconds, no beat. The app measures level, pitch range,
+      tone, S sounds, room noise and dynamics, then fits every vocal preset to that voice and mic. Runs on the computer; the
+      recording is not sent anywhere. Saved as a voice profile; several people or mics can each have one; redo any time.
+      Plain measured rules, so the same take always gives the same result, and every setting stays visible and editable.
+- [ ] Preset maker: pick a direction (hard tune, smooth, dark and wide, blown out, clean), move a few big knobs (Tune, Grit,
+      Space, Bright, Width) while hearing yourself, save with a name. Save it as a file to share; opening one fits it to the
+      person who opens it. Check the existing preset, Style and chain-saving code first and build on it.
 - [ ] Preset quality: professional, clearly better than BandLab's. A few excellent ones beat many average ones; drop any that
-      is not. Build and check them on dry rap takes: Austin's own voice first, plus quiet, loud, low, high and noisy-room
-      takes that are free to use. Each must: match loudness when switched on and off (so louder is not mistaken for better),
+      is not. Build and check them on dry rap takes: many different voices (quiet, loud, low, high, noisy room;
+      free to use), with Austin's as one of them, never tuned to one person. Test each with and without the voice setup. Each must: match loudness when switched on and off (so louder is not mistaken for better),
       set its own input level, keep words clear, tame harsh S sounds and room noise, never clip, tune without clicks or
       warbles, and sit over a loud beat without being turned up by hand.
 - [ ] Blind test: the same take through ours and through BandLab's closest preset (Austin makes that one), at equal loudness,
