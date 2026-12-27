@@ -59,27 +59,26 @@ export const LIGHT: Tokens = {
   ink: '#0b0b0c', curve: '#d9127a', pre: '#a9adb4', post: '#d9127a', playhead: '#d9127a', onFill: '#ffffff',
   grid: '#f4f4f6', gridBar: '#a9a9b2', gridBeat: '#dedee3', gridRow: '#e9e9ed', gridSel: '#fdeaf4', gridBlack: '#eaeaee', laneAlt: '#f4f4f6', rulerBg: '#ffffff', rulerText: '#5d5d65', clipBody: '#ffffff',
   shade: 'rgba(255,255,255,.65)',
-  keyW: '#ffffff', keyB: '#0b0b0c', keyWText: '#4d5157', keyBText: '#ffffff', onBand: '#1d1f22', tint: 1.4,
+  keyW: '#ffffff', keyB: '#0b0b0c', keyWText: '#4d5157', keyBText: '#ffffff', onBand: '#0b0b0c', tint: 1.4,
   noteSat: 1, noteBase: '#ffffff',
   clipOpen: true, clipBase: '#ffffff', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
-  clipInkTo: '#1d1f22', clipInkPct: 0, clipText: '#1d1f22', clipTextSel: '#1d1f22', laneArm: '#fbeaf2', gridShade: 'rgba(31,33,36,.022)',
+  clipInkTo: '#000000', clipInkPct: 0, clipText: '#000000', clipTextSel: '#000000', laneArm: '#fbeaf2', gridShade: 'rgba(31,33,36,.022)',
 };
 
-// black, pink and white: no gray surface anywhere (Austin, 2026-12-27); grays are lines and quiet text only
-// black, pink and white: no gray surface anywhere (Austin, 2026-12-27); grays are lines and quiet text only
+// black and one charcoal in clear steps: page, sidebar, lane, panel, control; pink for what is on (Austin, 2026-12-27)
 export const DARK: Tokens = {
-  bg0: '#1b1b1e', bg1: '#000000', bg2: '#000000', bg3: '#000000', bg4: '#000000', bg5: '#000000', bg6: '#1c0813', bg7: '#0c0c0e',
-  line: '#2c2c31', line2: '#34343a', line3: '#5c5c66',
-  fg: '#ffffff', fgHi: '#ffffff', fg2: '#ececf0', fg3: '#d2d2d8', fg4: '#b2b2ba', fg5: '#b2b2ba', fg6: '#7a7a83',
-  blue: '#ff3d9a', blueHi: '#ffffff', green: '#8ccb84', amber: '#ecbb5c', pan: '#ff3d9a', red: '#ff7083', onBg: '#2b0a1b',
-  viz: '#000000', vizPanel: '#0c0c0e', vizGrid: '#1c1c20', vizGrid2: '#2c2c31', vizAxis: '#5c5c66', vizLabel: '#b2b2ba',
-  ink: '#ffffff', curve: '#ff3d9a', pre: '#7a7a83', post: '#ff3d9a', playhead: '#ff3d9a', onFill: '#000000',
-  grid: '#0c0c0e', gridBar: '#5c5c66', gridBeat: '#36363e', gridRow: '#1d1d21', gridSel: '#240a18', gridBlack: '#050506', laneAlt: '#0c0c0e', rulerBg: '#000000', rulerText: '#b2b2ba', clipBody: '#0c0c0e',
-  shade: 'rgba(0,0,0,.65)',
-  keyW: '#f2f2f5', keyB: '#000000', keyWText: '#3a3a41', keyBText: '#ffffff', onBand: '#1d1f22', tint: 1,
-  noteSat: 1, noteBase: '#000000',
-  clipOpen: true, clipBase: '#000000', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
-  clipInkTo: '#1d1f22', clipInkPct: 0, clipText: '#1d1f22', clipTextSel: '#1d1f22', laneArm: '#260f1b', gridShade: 'rgba(255,255,255,.016)',
+  bg0: '#2e2e34', bg1: '#0b0b0d', bg2: '#0b0b0d', bg3: '#131316', bg4: '#0b0b0d', bg5: '#0b0b0d', bg6: '#232328', bg7: '#1d1d20',
+  line: '#2d2d33', line2: '#404047', line3: '#60606a',
+  fg: '#ffffff', fgHi: '#ffffff', fg2: '#ececf0', fg3: '#d2d2d8', fg4: '#b0b0b8', fg5: '#b0b0b8', fg6: '#7f7f89',
+  blue: '#ff3d9a', blueHi: '#ffffff', green: '#8ccb84', amber: '#ecbb5c', pan: '#ff3d9a', red: '#ff7083', onBg: '#27272c',
+  viz: '#0b0b0d', vizPanel: '#131316', vizGrid: '#212126', vizGrid2: '#2d2d33', vizAxis: '#60606a', vizLabel: '#b0b0b8',
+  ink: '#ffffff', curve: '#ff3d9a', pre: '#7f7f89', post: '#ff3d9a', playhead: '#ff3d9a', onFill: '#000000',
+  grid: '#17171a', gridBar: '#60606a', gridBeat: '#36363c', gridRow: '#212126', gridSel: '#232328', gridBlack: '#101013', laneAlt: '#17171a', rulerBg: '#0b0b0d', rulerText: '#b0b0b8', clipBody: '#131316',
+  shade: 'rgba(11,11,13,.65)',
+  keyW: '#f2f2f5', keyB: '#0b0b0d', keyWText: '#3a3a41', keyBText: '#ffffff', onBand: '#0b0b0c', tint: 1,
+  noteSat: 1, noteBase: '#0b0b0d',
+  clipOpen: true, clipBase: '#0b0b0d', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 78, clipHeadSelTo: '#ffffff',
+  clipInkTo: '#000000', clipInkPct: 0, clipText: '#000000', clipTextSel: '#000000', laneArm: '#33142a', gridShade: 'rgba(255,255,255,.016)',
 };
 
 /** CSS variables that are not canvas tokens. Both themes list the same names. */
@@ -87,19 +86,21 @@ type Css = Record<string, string>;
 export interface ThemeDef { id: 'light' | 'dark'; light: boolean; t: Tokens; css: Css }
 
 const LIGHT_CSS: Css = {
+  '--outline': '#d5d5db', // the rim of windows, menus, buttons, fields
   '--sel-bg': '#fde4f1', '--sel-bg2': '#fdeef6', '--sel-ring': '#c4c4cc', '--drag-bg': '#fde4f1', '--mixer-bg': '#ffffff', '--dialog-bg': '#ffffff',
   '--on-warm': '#ffffff', '--danger': '#c8223a', '--arm-bg': '#fbeaf2', '--meter-clip': '#d0202f',
   '--knob-track': '#d5d5db', '--knob-cap': '#0b0b0c', '--knob-ptr': '#ffffff', '--fader-cap': '#0b0b0c', '--fader-line': '#ffffff',
-  '--shadow': 'rgba(32,34,38,.16)', '--shadow2': 'rgba(32,34,38,.10)', '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#ffffff', '--sys-dark': '#000000',
+  '--shadow': 'rgba(32,34,38,.16)', '--shadow2': 'rgba(32,34,38,.10)', '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#ffffff', '--sys-dark': '#0b0b0d',
   '--logo-tile': '#1b1c1e', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
 };
 const DARK_CSS: Css = {
-  '--sel-bg': '#2b0a1b', '--sel-bg2': '#1c0813', '--sel-ring': '#5c5c66', '--drag-bg': '#2b0a1b', '--mixer-bg': '#000000', '--dialog-bg': '#0c0c0e',
-  '--on-warm': '#000000', '--danger': '#ff7083', '--arm-bg': '#260f1b', '--meter-clip': '#ff4d5e',
-  '--knob-track': '#34343a', '--knob-cap': '#ffffff', '--knob-ptr': '#000000', '--fader-cap': '#ffffff', '--fader-line': '#000000',
+  '--outline': '#404047',
+  '--sel-bg': '#27272c', '--sel-bg2': '#232328', '--sel-ring': '#60606a', '--drag-bg': '#2e2e34', '--mixer-bg': '#0b0b0d', '--dialog-bg': '#1d1d20',
+  '--on-warm': '#000000', '--danger': '#ff7083', '--arm-bg': '#33142a', '--meter-clip': '#ff4d5e',
+  '--knob-track': '#404047', '--knob-cap': '#ffffff', '--knob-ptr': '#0b0b0d', '--fader-cap': '#ffffff', '--fader-line': '#000000',
   '--shadow': 'rgba(0,0,0,.6)', '--shadow2': 'rgba(0,0,0,.4)',
-  '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#ffffff', '--sys-dark': '#000000',
-  '--logo-tile': '#1b1b1e', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
+  '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#ffffff', '--sys-dark': '#0b0b0d',
+  '--logo-tile': '#2e2e34', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
 };
 
 /** The two themes Settings offers. Ids are saved on this computer, never rename them. */
@@ -121,10 +122,10 @@ export function savedTheme(v: string | null): ThemeMode | null {
 
 /** The interface typeface: the one place it is named (its file: styles.css `@font-face`). Geist stands in for a
  *  letter it lacks. CSS reads this as `--font`, canvases through `font()`. */
-export const FONT = "'Jost', 'Geist Variable', system-ui, sans-serif";
-/** The display face: the app's and songs' names, window titles, section names, the big numbers. Today the same face, light;
- *  CSS reads it as `--font-display`. */
-export const FONT_DISPLAY = FONT;
+export const FONT = "'Hanken Grotesk', 'Geist Variable', system-ui, sans-serif";
+/** The display face, wide and light: only the few large things (the app's and the song's name, window titles, the
+ *  transport's numbers). CSS reads it as `--font-display`. */
+export const FONT_DISPLAY = "'Unbounded', " + FONT;
 /** A canvas font: `font('600 11px')`. */
 export const font = (spec: string) => `${spec} ${FONT}`;
 
@@ -159,6 +160,7 @@ function apply(def: ThemeDef) {
     root.dataset.theme = def.light ? 'light' : 'dark';
     root.style.setProperty('--font', FONT); root.style.setProperty('--font-display', FONT_DISPLAY);
     root.style.setProperty('--key-w', def.t.keyW); root.style.setProperty('--key-b', def.t.keyB); root.style.setProperty('--key-w-text', def.t.keyWText);
+    root.style.setProperty('--grid', def.t.gridBeat); root.style.setProperty('--bar', def.t.gridBar);
     root.style.setProperty('--lane', def.t.grid); // the timeline's and the piano roll's grid, a step apart from the page
     for (const k of VAR_TOKENS) root.style.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), def.t[k]);
     for (const [k, v] of Object.entries(def.css)) root.style.setProperty(k, v);
