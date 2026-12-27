@@ -13,8 +13,27 @@ Austin has never coded: speak plainly, run everything for them, ask before publi
 - While working run only the tests of the files touched. The full run (`full.sh` steps: clippy, fmt, all Rust tests, doc
   tests, tsc, both UI halves) happens once, in stage 6. Repeat it only for what a fix touches.
 - No release build before stage 6. Look at screens in the preview until then.
-- Stages 2 and 3 all touch `Playlist.tsx`, `playlistDraw.ts` and `applyOps.ts`: one worker, in order. Only stage 4 and
-  stage 5's list-making are independent; use a helper for them only if it saves time without repeating reading.
+- Stages 2 and 3 all touch `Playlist.tsx`, `playlistDraw.ts` and `applyOps.ts`: one worker, in order. Steps run in the
+  order below; use a helper only for a part that shares no files and saves time without repeating reading.
+
+## Order of work (every item below has one place here)
+
+1. **Freeze:** stage 1; a broken plugin does not take the song down; recording never loses a take.
+2. **Look, decided early** so nothing is checked twice: show Austin two pictures, they choose; then the shared parts (spacing,
+   type, knob, panel, colours, icon, start screen). Every later screen is made in that look.
+3. **Timeline:** stages 2 and 3; 808s that slide.
+4. **StinStudio alone:** stage 4; the "Ask AI" button; new songs saved under StinStudio's own file ending, `.synkopa` still opens.
+5. **Plugins and sounds:** stage 5, with the overlap list, each window put into the chosen look and hover help written in the same
+   visit; then nothing to download, sounds to start with, keys.
+6. **Vocals:** stage 5b.
+7. **Finishing:** one button to finish a song, clash markers, compare with a released song.
+8. **Teaching:** the guide, first five minutes, a check that no hover text is missing.
+9. **Ship:** a full song stays smooth; stage 6; steps for opening it on someone else's Mac.
+
+This does not fit in one usage window. Expect several sittings; each ends committed and ticked. If two items ask for the
+same thing, do it once. Where the plan and something Austin says later differ, Austin wins: update the plan.
+Needs Austin: the look (2), removing plugins (5), a voice and BandLab's take (6), listening (5 to 7), the final test (9).
+Keep going on other items while waiting for them.
 
 ## The bar: it flows like Ableton
 
@@ -140,10 +159,14 @@ One of each thing unless a second is specifically needed. Extend what exists ins
       or muddy spots) on the timeline and the tracks. Each marker says what is wrong in one line and has **Fix**; **Fix all** does
       the lot. Really fixes it: measure the clash again afterwards and remove the marker only if it is gone. One undo, and
       before/after at equal loudness. Uses the same engine as auto mix and master, not a second one.
-- [ ] **The "ask ChatGPT" button.** It opens ChatGPT's website with a prompt that says Synkopa and describes an old version.
-      Rewrite: StinStudio's name, this version's real features, menus and keys, plain-language answers. Build the text from
-      the app's own feature list and version so it cannot go stale, with a test that fails on "Synkopa" or an old version.
-      Show the person what will be sent; put nothing personal in it.
+- [ ] **The "Ask AI" button opens an app, not a website.** Now (`app/src/links.rs`, `ui/src/lib/askLink.ts`) it opens
+      chatgpt.com, or DeepWiki's page about Synkopa: remove both. Offer the Claude and ChatGPT desktop apps, whichever is
+      installed, and remember the choice. On Austin's Mac both are installed; Claude registers `claude://` links, the ChatGPT
+      app lists only `codex://`. Test whether a link can fill in the prompt; where it cannot, copy the prompt, open the app
+      and say "press Cmd+V". The website only if neither app is installed, and only when the person picks it.
+      Rewrite the prompt: StinStudio's name, this version's real features, menus and keys, plain-language answers. Build it
+      from the app's own feature list and version, with a test that fails on "Synkopa" or an old version. Show what will be
+      sent; nothing personal in it.
 
 ## Stage 1: the freeze (first, it can stop the app)
 
@@ -212,7 +235,8 @@ One of each thing unless a second is specifically needed. Extend what exists ins
       person who opens it. Check the existing preset, Style and chain-saving code first and build on it.
 - [ ] Preset quality: professional, clearly better than BandLab's. A few excellent ones beat many average ones; drop any that
       is not. Build and check them on dry rap takes: many different voices (quiet, loud, low, high, noisy room;
-      free to use), with Austin's as one of them, never tuned to one person. Test each with and without the voice setup. Each must: match loudness when switched on and off (so louder is not mistaken for better),
+      free to use), with Austin's as one of them, never tuned to one person. Test each
+      with and without the voice setup. Each must: match loudness when switched on and off (louder is not better),
       set its own input level, keep words clear, tame harsh S sounds and room noise, never clip, tune without clicks or
       warbles, and sit over a loud beat without being turned up by hand.
 - [ ] Blind test: the same take through ours and through BandLab's closest preset (Austin makes that one), at equal loudness,
