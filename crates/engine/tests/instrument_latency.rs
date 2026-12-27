@@ -255,7 +255,7 @@ fn an_audio_clip_lines_up_with_it() {
     x.extend(std::iter::repeat_n(0.0, 2000));
     sources::write_wav(&wav, &x, SR).unwrap();
     // on the insert the instrument plays into, and on another one
-    e.import_audio(&[wav.clone()], Some((1, 1.0))).unwrap();
+    e.import_audio(std::slice::from_ref(&wav), Some((1, 1.0))).unwrap();
     e.import_audio(&[wav], Some((2, 1.0))).unwrap();
     let mut rt = e.create_rt(SR as f32, BLOCK);
     e.play(0.0);

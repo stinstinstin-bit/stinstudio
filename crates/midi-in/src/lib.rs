@@ -136,6 +136,9 @@ pub trait Backend: Send + Sync {
     fn connect(&self, id: &str, on_msg: RawSink) -> Result<Connection, String>;
 }
 
+/// Sees a device's raw messages first (device id, bytes); true keeps them from the keyboard path.
+pub type Tap = Arc<dyn Fn(&str, &[u8]) -> bool + Send + Sync>;
+
 /// Sinks the owner of the manager wires up.
 pub struct Hooks {
     /// Every decoded message, in order (the engine's `midi_event`).
@@ -148,7 +151,7 @@ pub struct Hooks {
     pub transport: Arc<dyn Fn(transport::Event) + Send + Sync>,
     /// Gets every raw message a transport button did not take, with its port's id, before the
     /// keyboard does: `true` takes it (a controller setup's pads and buttons on this port).
-    pub tap: Arc<dyn Fn(&str, &[u8]) -> bool + Send + Sync>,
+    pub tap: Tap,
 }
 
 /// What reconciling the wish against the ports requires.
@@ -478,7 +481,7 @@ struct CallbackState {
     device: MidiDevice,
     router: Arc<Mutex<transport::Router>>,
     transport: Arc<dyn Fn(transport::Event) + Send + Sync>,
-    tap: Arc<dyn Fn(&str, &[u8]) -> bool + Send + Sync>,
+    tap: Tap,
     presses: transport::Presses,
     message: Arc<dyn Fn(MidiMsg) + Send + Sync>,
     note: Arc<dyn Fn(&MidiNoteEvent) + Send + Sync>,

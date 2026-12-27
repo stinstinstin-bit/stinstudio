@@ -751,40 +751,38 @@ impl Live {
                 }
             }
             Some(c) if c.func.arp.mode != 0 => {}
-            Some(c) if c.func.mono || s.voice.is_some() => {
-                if s.sounding.is_some() && s.sounding == h.v.first().map(|n| n.0) {
-                    // the newest key still held (not an audition) takes over, as on a monosynth
-                    let back = s.held[..s.n].iter().rev().find(|h| h.until == u64::MAX).and_then(|h| h.v.first());
-                    let idx = chans.iter().position(|x| x.id == chan);
-                    match (back, idx) {
-                        // it sounds the same key: nothing changes
-                        (Some((k, _)), Some(_)) if c.func.mono && s.sounding == Some(k) => {}
-                        (Some((k, _)), Some(_)) if c.func.mono && c.func.glide > 0.0 && can_glide(c.kind) && s.voice.is_some() => {
-                            let samples = (c.func.glide / 1000.0 * o.sr) as u32;
-                            match c.kind {
-                                VoiceKind::Synth => {
-                                    if let Some(x) = o.synths.get(c.id) {
-                                        x.slide(0, k, samples);
-                                    }
+            Some(c) if (c.func.mono || s.voice.is_some()) && s.sounding.is_some() && s.sounding == h.v.first().map(|n| n.0) => {
+                // the newest key still held (not an audition) takes over, as on a monosynth
+                let back = s.held[..s.n].iter().rev().find(|h| h.until == u64::MAX).and_then(|h| h.v.first());
+                let idx = chans.iter().position(|x| x.id == chan);
+                match (back, idx) {
+                    // it sounds the same key: nothing changes
+                    (Some((k, _)), Some(_)) if c.func.mono && s.sounding == Some(k) => {}
+                    (Some((k, _)), Some(_)) if c.func.mono && c.func.glide > 0.0 && can_glide(c.kind) && s.voice.is_some() => {
+                        let samples = (c.func.glide / 1000.0 * o.sr) as u32;
+                        match c.kind {
+                            VoiceKind::Synth => {
+                                if let Some(x) = o.synths.get(c.id) {
+                                    x.slide(0, k, samples);
                                 }
-                                _ => o.voices.slide(c.id, 0, k, samples),
                             }
-                            s.sounding = Some(k);
+                            _ => o.voices.slide(c.id, 0, k, samples),
                         }
-                        (Some((k, v)), Some(i)) if c.func.mono => {
-                            if let Some(old) = s.voice.take() {
-                                release(o, chans, c, old);
-                            }
-                            key_on(o, c, i, s.dest, k, v, 0);
-                            s.voice = Some(k);
-                            s.sounding = Some(k);
+                        s.sounding = Some(k);
+                    }
+                    (Some((k, v)), Some(i)) if c.func.mono => {
+                        if let Some(old) = s.voice.take() {
+                            release(o, chans, c, old);
                         }
-                        _ => {
-                            if let Some(v) = s.voice.take() {
-                                release(o, chans, c, v);
-                            }
-                            s.sounding = None;
+                        key_on(o, c, i, s.dest, k, v, 0);
+                        s.voice = Some(k);
+                        s.sounding = Some(k);
+                    }
+                    _ => {
+                        if let Some(v) = s.voice.take() {
+                            release(o, chans, c, v);
                         }
+                        s.sounding = None;
                     }
                 }
             }

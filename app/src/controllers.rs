@@ -38,6 +38,7 @@ pub struct Event {
     pub input: Input,
 }
 
+#[allow(clippy::type_complexity)] // plain callbacks, each used once
 pub struct Hooks {
     /// Plays a note (`vel` 0 lets it go).
     pub note: Box<dyn Fn(PadNote, u8) + Send + Sync>,
