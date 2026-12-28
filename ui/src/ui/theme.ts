@@ -243,7 +243,10 @@ function applyAccent() {
   root.style.setProperty('--on-play', '#ffffff');
   root.style.setProperty('--on-accent', accentInk(c));
   // text on the accent fill: dark ink on bright accents, white on deep ones
-  root.style.setProperty('--on-accent-fill', accentInk(c));
+  // a filled button: white words on a pink deep enough to read them, the same in light and dark
+  const fill = accentMode() === 'pink' ? '#d80f75' : c;
+  root.style.setProperty('--accent-fill', fill);
+  root.style.setProperty('--on-accent-fill', accentMode() === 'pink' ? '#ffffff' : accentInk(c));
 }
 
 /** Switch the accent colour (persisted on this computer, never in a project). */

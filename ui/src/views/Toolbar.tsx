@@ -490,7 +490,7 @@ export function TransportBar() {
             </Show>
             <Show when={U.alt}><span class="offgrid">OFF GRID</span></Show>
             {/* Record armed: where the recording goes (the first free track, a new one, the looping pattern) */}
-            <Show when={T().rec}>
+            <Show when={T().rec && !S.project.tracks.some(x => x.arm)}>
               <span class="recdest" title={recDest().tip}>● {recDest().label}</span>
             </Show>
             <div class="row inrow" title={t('a.tb.inLevel')} style={{ gap: '6px', display: T().rec || T().monitor ? 'flex' : 'none' }}>
