@@ -4,7 +4,7 @@ What changed in each release of StinStudio (called WAVE up to 0.9.21). The newes
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
-## Unreleased
+## 0.9.62 — 2026-12-28
 
 ### Added
 
