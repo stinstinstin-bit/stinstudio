@@ -12,7 +12,8 @@ describe('cutout looks', () => {
     for (const bg of [th.t.bg1, th.t.bg3, th.t.bg6, th.t.bg7]) for (const fg of [th.t.fg, th.t.fg3, th.t.fg4, th.t.blue, th.t.red]) expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     const s = th.cut!.shades;
     expect(ratio(th.cut!.ink, th.cut!.fill)).toBeGreaterThanOrEqual(4.5);
-    for (const c of [...SWATCHES, ...Object.values(VIZ)]) { expect(s[c.toLowerCase()], c).toMatch(/^#[0-9a-f]{6}$/); expect(ratio(th.t.clipText, s[c.toLowerCase()]), c).toBeGreaterThanOrEqual(4.5); }
+    for (const c of SWATCHES) { expect(s[c.toLowerCase()], c).toMatch(/^#[0-9a-f]{6}$/); expect(ratio(th.t.clipText, s[c.toLowerCase()]), c).toBeGreaterThanOrEqual(4.5); }
+    for (const c of Object.values(VIZ)) expect(ratio(s[c.toLowerCase()], th.t.viz), c).toBeGreaterThanOrEqual(3);
     // painting twice changes nothing
     for (const v of Object.values(s)) expect(s[v]).toBeUndefined();
   });

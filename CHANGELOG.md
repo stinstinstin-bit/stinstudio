@@ -8,8 +8,8 @@ shown in the app after an update and is published as the release notes (see
 
 ### Added
 
-- **Two new looks: Burnt and Candy.** Cut-out letters, torn paper and printed dots, in burnt orange and black or in pink and blue. Pick one at the first start or in Settings, Look; your song keeps its own colors in the file.
-- **Your photo as a stencil.** In Burnt and Candy, Settings turns a photo into a two-tone portrait for the start screen and Visuals. It is made and kept on your computer only.
+- **Four new looks: Burnt, Candy, Newsprint and After dark.** Cut-out letters, torn paper and printed dots: burnt orange on black, a bright comic page in pink and blue, black and red newspaper, or electric blue at night. Pick one at the first start or in Settings, Look; your song keeps its own colors in the file.
+- **Your photo as a stencil.** In these looks, Settings turns a photo into a two-tone portrait for the start screen and Visuals. It is made and kept on your computer only.
 - **Visuals.** A full screen of stars and a ring that moves with your music (View, Visuals). A quiet star background sits in the sidebar; Settings turns it off.
 - **Solo on.** While a track is soloed, one button above the tracks brings all of them back.
 

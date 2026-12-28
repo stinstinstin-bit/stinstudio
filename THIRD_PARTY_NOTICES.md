@@ -9,7 +9,7 @@ StinStudio is a modified version of Synkopa, © its original authors, licensed u
 with the full history of who wrote what, is at
 <https://github.com/stinstinstin-bit/stinstudio>.
 
-## Hanken Grotesk and Unbounded (the interface typefaces)
+## The interface typefaces
 
 Bundled unchanged under the SIL Open Font License 1.1:
 
@@ -17,6 +17,12 @@ Bundled unchanged under the SIL Open Font License 1.1:
   ([copyright and full text](ui/src/assets/fonts/HankenGrotesk-OFL.txt))
 - [Unbounded](https://github.com/googlefonts/unbounded), `ui/src/assets/fonts/Unbounded.ttf`
   ([copyright and full text](ui/src/assets/fonts/Unbounded-OFL.txt))
+- [Rubik Dirt](https://fonts.google.com/specimen/Rubik+Dirt), `ui/src/assets/fonts/RubikDirt.ttf`
+  ([copyright and full text](ui/src/assets/fonts/RubikDirt-OFL.txt))
+- [Russo One](https://fonts.google.com/specimen/Russo+One), `ui/src/assets/fonts/RussoOne.ttf`
+  ([copyright and full text](ui/src/assets/fonts/RussoOne-OFL.txt))
+- [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono), `ui/src/assets/fonts/IBMPlexMono-*.ttf`
+  ([copyright and full text](ui/src/assets/fonts/IBMPlexMono-OFL.txt))
 
 A letter they lack falls back to [Geist](https://github.com/vercel/geist-font), © The Geist Project Authors, also under the SIL
 Open Font License 1.1.

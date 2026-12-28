@@ -85,7 +85,7 @@ export const DARK: Tokens = {
 /** CSS variables that are not canvas tokens. Both themes list the same names. */
 type Css = Record<string, string>;
 /** `cut`: a cutout look; it brings its own accent and shades for the music's colors. */
-export interface ThemeDef { id: 'light' | 'dark' | 'burnt' | 'candy'; light: boolean; t: Tokens; css: Css; cut?: { accent: string; fill: string; ink: string; shades: Record<string, string> } }
+export interface ThemeDef { id: 'light' | 'dark' | 'burnt' | 'candy' | 'press' | 'afterdark'; light: boolean; t: Tokens; css: Css; cut?: { accent: string; fill: string; ink: string; shades: Record<string, string> } }
 const blend = (a: string, pct: number, b: string): string => '#' + [1, 3, 5].map(i => Math.round((parseInt(a.slice(i, i + 2), 16) * pct + parseInt(b.slice(i, i + 2), 16) * (100 - pct)) / 100).toString(16).padStart(2, '0')).join('');
 
 const LIGHT_CSS: Css = {
@@ -111,40 +111,48 @@ const DARK_CSS: Css = {
  * direction of Dec 28; every text pairing is at least 4.5:1 (theme.test.tsx). `shades` repaints the music's own
  * colors for the look, on screen only: a song never changes (lib/color.ts `skin`).
  */
-interface Print { page: string; side: string; panel: string; raised: string; line: string; text: string; dim: string; accent: string; fill: string; ink: string; second: string; danger: string; screen: string; paper: string }
-const BURNT: Print = { page: '#141211', side: '#1c1816', panel: '#241e1a', raised: '#302822', line: '#92735c', text: '#f8e9d4', dim: '#c4b39f', accent: '#ff9a52', fill: '#d86b2d', ink: '#15100d', second: '#e4bd8a', danger: '#ff747a', screen: '#0e0c0b', paper: '#f1dfc3' };
-const CANDY: Print = { page: '#15131d', side: '#1d1a2a', panel: '#262338', raised: '#322d47', line: '#817399', text: '#f9eeff', dim: '#c6bad9', accent: '#ff8fc5', fill: '#ec72ba', ink: '#15101a', second: '#81cbff', danger: '#ff777d', screen: '#0f0d16', paper: '#fbe3f1' };
+interface Print { page: string; side: string; panel: string; raised: string; line: string; text: string; dim: string; accent: string; fill: string; ink: string; second: string; danger: string; screen: string; paper: string;
+  /** a title's label, its letters, the second paper, the start screen's banner */ label: string; labelInk: string; sheet: string; banner: string; light?: boolean }
+const BURNT: Print = { page: '#141211', side: '#1c1816', panel: '#241e1a', raised: '#302822', line: '#92735c', text: '#f8e9d4', dim: '#c4b39f', accent: '#ff9a52', fill: '#d86b2d', ink: '#15100d', second: '#e4bd8a', danger: '#ff747a', screen: '#0e0c0b', paper: '#f1dfc3', label: '#f1dfc3', labelInk: '#15100d', sheet: '#e4bd8a', banner: '#241e1a' };
+const CANDY: Print = { page: '#fdf8ef', side: '#f4ecdd', panel: '#f6efe2', raised: '#eae0ce', line: '#7b6f61', text: '#14100f', dim: '#574d47', accent: '#bd0a5e', fill: '#ff4a9c', ink: '#14100f', second: '#0b55bf', danger: '#b0241c', screen: '#ece3d3', paper: '#ffffff', label: '#14100f', labelInk: '#fdf8ef', sheet: '#7fc1ff', banner: '#7fc1ff', light: true };
+const PRESS: Print = { page: '#faf9f5', side: '#efede6', panel: '#f3f1ea', raised: '#e4e1d8', line: '#75706a', text: '#111111', dim: '#55514c', accent: '#b51a12', fill: '#f2453a', ink: '#111111', second: '#2f5878', danger: '#a30f2d', screen: '#e6e3da', paper: '#ffffff', label: '#111111', labelInk: '#faf9f5', sheet: '#c3d1df', banner: '#d9d5ca', light: true };
+const AFTERDARK: Print = { page: '#0d0f16', side: '#12151f', panel: '#181c29', raised: '#222839', line: '#6d7896', text: '#eef3ff', dim: '#b3bdd6', accent: '#5fb8ff', fill: '#3fa2f5', ink: '#0b0d14', second: '#ff7fbe', danger: '#ff7a7a', screen: '#090b10', paper: '#e8efff', label: '#e8efff', labelInk: '#0b0d14', sheet: '#ff8cc4', banner: '#181c29' };
 const cutTokens = (p: Print): Tokens => ({
-  ...DARK,
+  ...(p.light ? LIGHT : DARK),
   bg0: p.raised, bg1: p.page, bg2: p.page, bg3: p.side, bg4: p.page, bg5: p.page, bg6: p.raised, bg7: p.panel,
   line: p.raised, line2: blend(p.line, 45, p.page), line3: p.line,
   fg: p.text, fgHi: p.text, fg2: p.text, fg3: blend(p.text, 60, p.dim), fg4: p.dim, fg5: p.dim, fg6: p.line,
   blue: p.accent, blueHi: p.text, green: p.second, amber: p.second, pan: p.accent, red: p.danger, onBg: p.raised,
   viz: p.screen, vizPanel: p.screen, vizGrid: p.panel, vizGrid2: p.raised, vizAxis: p.line, vizLabel: p.dim,
   ink: p.text, curve: p.accent, pre: p.line, post: p.accent, playhead: p.accent, onFill: p.ink,
-  grid: p.panel, gridBar: p.line, gridBeat: blend(p.line, 28, p.panel), gridRow: p.raised, gridSel: blend(p.line, 30, p.panel), gridBlack: p.side, laneAlt: p.panel, rulerBg: p.page, rulerText: p.dim, clipBody: p.side,
-  shade: 'rgba(0,0,0,.5)', keyW: p.paper, keyB: p.screen, keyWText: p.ink, keyBText: p.text, onBand: p.ink,
-  noteBase: p.page, clipBase: p.page, clipHeadSelTo: p.text, clipInkTo: p.ink, clipText: p.ink, clipTextSel: p.ink, laneArm: blend(p.danger, 22, p.page),
+  grid: p.panel, gridBar: p.line, gridBeat: blend(p.line, 28, p.panel), gridRow: p.raised, gridSel: blend(p.line, 30, p.panel), gridBlack: p.light ? blend(p.raised, 70, p.panel) : p.side, laneAlt: p.panel, rulerBg: p.page, rulerText: p.dim, clipBody: p.side,
+  shade: p.light ? LIGHT.shade : 'rgba(0,0,0,.5)', keyW: p.paper, keyB: p.light ? p.ink : p.screen, keyWText: p.ink, keyBText: p.light ? p.page : p.text, onBand: p.ink,
+  noteBase: p.page, clipBase: p.page, clipHeadSelTo: p.text, clipInkTo: p.ink, clipText: p.ink, clipTextSel: p.light ? p.page : p.ink, laneArm: blend(p.danger, 22, p.page),
 });
 const cutCss = (p: Print): Css => ({
-  ...DARK_CSS,
+  ...(p.light ? LIGHT_CSS : DARK_CSS),
   '--outline': blend(p.line, 60, p.page), '--sel-bg': p.raised, '--sel-bg2': p.panel, '--sel-ring': p.accent, '--drag-bg': p.raised, '--mixer-bg': p.page, '--dialog-bg': p.panel,
   '--on-warm': p.ink, '--danger': p.danger, '--arm-bg': blend(p.danger, 22, p.page), '--meter-clip': p.danger,
-  '--knob-track': blend(p.line, 55, p.page), '--knob-cap': p.raised, '--knob-cap2': p.screen, '--knob-side': p.screen, '--knob-edge': p.line, '--knob-ptr': p.text, '--fader-cap': p.panel,
+  '--knob-track': blend(p.line, 55, p.page),
+  ...(p.light ? {} : { '--knob-cap': p.raised, '--knob-cap2': p.screen, '--knob-side': p.screen, '--knob-edge': p.line, '--knob-ptr': p.text, '--fader-cap': p.panel }),
+  '--label': p.label, '--label-ink': p.labelInk, '--sheet': p.sheet, '--banner': p.banner,
   '--logo-tile': p.fill, '--logo-top': p.paper, '--logo-low': p.ink, '--paper': p.paper, '--print-ink': p.ink, '--second': p.second,
 });
 /** The music's colors in a cutout look: 14 swatches, then the same five families as lines in a plot. */
 const shadesOf = (own: string): Record<string, string> => Object.fromEntries(
   '#e0a3da #c4a9ee #ffc2de #f3a8d0 #ff8fc4 #ffb0d4 #cfc4cc #ff5fa8 #ffd3e6 #eba9cf #d7b8f0 #b9a0ea #a79ea6 #eee8ec #b55cb0 #8c6bd3 #d65f9b #ee3a93 #857c86'.split(' ').map((c, i) => [c, own.split(' ')[i]]));
 
+/** One more look = one Print and its 19 shades here, a name in the texts, a picture in assets/look. */
+const cutDef = (id: ThemeDef['id'], p: Print, own: string): ThemeDef => ({ id, light: !!p.light, t: cutTokens(p), css: cutCss(p), cut: { accent: p.accent, fill: p.fill, ink: p.ink, shades: shadesOf(own) } });
+
 /** The looks Settings offers. Ids are saved on this computer, never rename them. */
 export const THEMES: ThemeDef[] = [
   { id: 'light', light: true, t: LIGHT, css: LIGHT_CSS },
   { id: 'dark', light: false, t: DARK, css: DARK_CSS },
-  { id: 'burnt', light: false, t: cutTokens(BURNT), css: cutCss(BURNT), cut: { accent: BURNT.accent, fill: BURNT.fill, ink: BURNT.ink,
-    shades: shadesOf('#f6a66f #e77b50 #d9b59a #cba384 #d4a0ad #e3b9bf #f0d3b2 #ff8a4a #f3d9c0 #e2a88a #efa27e #d58358 #b5a594 #f5e9d8 #f6a66f #e77b50 #d9b59a #d4a0ad #a8957f') } },
-  { id: 'candy', light: false, t: cutTokens(CANDY), css: cutCss(CANDY), cut: { accent: CANDY.accent, fill: CANDY.fill, ink: CANDY.ink,
-    shades: shadesOf('#f3a6d6 #92c6f6 #baacf0 #a595e6 #e7b3c8 #f2cad9 #a9d7ef #ff7fbe #f8d3e4 #eba0cc #b7d5fa #7fb4ee #a7a0bd #ece6f8 #f3a6d6 #92c6f6 #baacf0 #e7b3c8 #8f86a8') } },
+  cutDef('burnt', BURNT, '#f6a66f #e77b50 #d9b59a #cba384 #d4a0ad #e3b9bf #f0d3b2 #ff8a4a #f3d9c0 #e2a88a #efa27e #d58358 #b5a594 #f5e9d8 #f6a66f #e77b50 #d9b59a #d4a0ad #a8957f'),
+  cutDef('candy', CANDY, '#ff7ab8 #6fb4ff #ffb3d6 #ff9ccb #ff66ad #ff8cc2 #c9d3df #ff569f #ffd0e4 #f29acb #a9cdff #93a4ff #a5adb8 #e8ecf2 #d1187a #1565d8 #7a4fe0 #bd0a5e #646a76'),
+  cutDef('press', PRESS, '#ff7a6b #9fb4c9 #f2b8ae #e89e92 #ff6a5e #ff958a #d0ccc4 #fa5a50 #f7d4cd #dd9a90 #c3d1df #8ba3bb #a9a59e #eceae4 #c4281d #3f6587 #8a4f46 #b01f16 #67635d'),
+  cutDef('afterdark', AFTERDARK, '#6fbcff #8c9cff #ff9ccd #f083b8 #ff72b5 #ffb0d6 #c2cde3 #ff5aa6 #ffd2e8 #8fd0ff #b4beff #7f91f5 #98a2ba #e6ebf7 #6fbcff #8c9cff #ff9ccd #ff72b5 #8893ad'),
 ];
 /** Themes of earlier versions, saved on someone's computer: each opens as the one of its own brightness. */
 const OLD_THEMES: Record<string, ThemeDef['id']> = {
@@ -202,8 +210,8 @@ function apply(def: ThemeDef) {
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.dataset.theme = def.light ? 'light' : 'dark';
-    if (def.cut) { root.dataset.cut = def.id; const [wash, dots] = printTiles(); root.style.setProperty('--tex-wash', wash); root.style.setProperty('--tex-dots', dots); } else delete root.dataset.cut;
-    root.style.setProperty('--font', FONT); root.style.setProperty('--font-display', FONT_DISPLAY);
+    if (def.cut) { root.dataset.cut = def.id; const [wash, dots] = printTiles(def.t.fg); root.style.setProperty('--tex-wash', wash); root.style.setProperty('--tex-dots', dots); } else delete root.dataset.cut;
+    root.style.setProperty('--font', FONT); root.style.setProperty('--font-display', def.cut ? "'Russo One', " + FONT : FONT_DISPLAY);
     root.style.setProperty('--key-w', def.t.keyW); root.style.setProperty('--key-b', def.t.keyB); root.style.setProperty('--key-w-text', def.t.keyWText);
     root.style.setProperty('--grid', def.t.gridBeat); root.style.setProperty('--bar', def.t.gridBar);
     root.style.setProperty('--lane', def.t.grid); // the timeline's and the piano roll's grid, a step apart from the page

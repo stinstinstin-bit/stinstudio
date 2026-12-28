@@ -3827,6 +3827,8 @@ export const de: Record<keyof typeof en, string> = {
   "d.theme.dark": "Dunkel",
   'd.theme.burnt': 'Burnt',
   'd.theme.candy': 'Candy',
+  'd.theme.press': 'Zeitung',
+  'd.theme.afterdark': 'Nach Mitternacht',
   'd.set.photo': 'Porträt',
   'd.set.photo.tip': 'Dein Foto als zweifarbige Schablone auf dem Startbildschirm und in den Visuals. Es entsteht und bleibt nur auf diesem Computer.',
   'd.set.photo.pick': 'Foto wählen…',

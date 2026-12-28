@@ -3831,6 +3831,8 @@ export const ru: Record<keyof typeof en, string> = {
   "d.theme.dark": "Тёмная",
   'd.theme.burnt': 'Burnt',
   'd.theme.candy': 'Candy',
+  'd.theme.press': 'Газета',
+  'd.theme.afterdark': 'После заката',
   'd.set.photo': 'Портрет',
   'd.set.photo.tip': 'Ваше фото как двухцветный трафарет на начальном экране и в визуализации. Оно создаётся и хранится только на этом компьютере.',
   'd.set.photo.pick': 'Выбрать фото…',

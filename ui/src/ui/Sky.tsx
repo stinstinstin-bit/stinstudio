@@ -8,8 +8,8 @@ import { tele } from '../state/telemetry';
 import { Show } from 'solid-js';
 import { onCleanup, onMount } from '../lib/reactive';
 import { addFrameTask, fitCanvas } from './frameLoop';
-import { FAMILY } from '../lib/color';
-import { T, theme } from './theme';
+import { FAMILY, skin } from '../lib/color';
+import { rgba, T, theme } from './theme';
 
 export type SkyMode = 'quiet' | 'stage' | 'visual';
 const LILAC = FAMILY.bass, RING = 180;
@@ -72,7 +72,7 @@ function SkyCanvas(p: { mode: SkyMode }) {
       const g = cv.getContext('2d')!, d = cv.width / W;
       g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
       const loud = pulse.level, kick = pulse.kick, dim = theme.light ? 0.5 : 0.75, base = p.mode === 'quiet' ? 0.3 : 0.55;
-      const inks = [theme.light ? T.fg6 : T.fgHi, T.curve, LILAC], move = calm?.matches ? 0 : 1;
+      const inks = [theme.light ? T.fg6 : T.fgHi, T.curve, skin(LILAC)], move = calm?.matches ? 0 : 1;
       for (let c = 0; c < 3; c++) {
         g.fillStyle = inks[c];
         for (const s of stars) {
@@ -100,9 +100,9 @@ function SkyCanvas(p: { mode: SkyMode }) {
         head = (head + 1) % RING; ring[head] = loud; spin += move * dt * 0.15;
         const R = Math.min(W, H) * (0.17 + 0.03 * kick), cx = W / 2, cy = H / 2;
         const glow = g.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * 2.4);
-        g.globalAlpha = 0.1 + 0.35 * loud + 0.25 * kick; glow.addColorStop(0, T.curve); glow.addColorStop(1, 'transparent');
+        g.globalAlpha = 0.1 + 0.35 * loud + 0.25 * kick; glow.addColorStop(0, T.curve); glow.addColorStop(1, rgba(T.curve, 0));
         g.fillStyle = glow; g.fillRect(cx - R * 2.4, cy - R * 2.4, R * 4.8, R * 4.8);
-        for (const [ink, k, a] of [[LILAC, 1.1, 0.35], [T.curve, 1, 1]] as const) {
+        for (const [ink, k, a] of [[skin(LILAC), 1.1, 0.35], [T.curve, 1, 1]] as const) {
           // the last seconds, mirrored so the ring closes, rounded through the middles between its points
           const at = (i: number): [number, number] => {
             const j = (i %= RING) <= RING / 2 ? i : RING - i, h = (n: number) => ring[(head - Math.min(n, RING - 1) + RING) % RING];

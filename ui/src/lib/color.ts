@@ -174,7 +174,8 @@ const inks = new Map<string, string>();
  * are fills). `light` false gives the color back as it is: pale notes glow on the dark grid.
  */
 export function noteInk(hex: string, light: boolean): string {
-  if (!light || !/^#[0-9a-f]{6}$/i.test(hex)) return skin(hex);
+  hex = skin(hex);
+  if (!light || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
   let v = inks.get(hex);
   if (!v) {
     const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;

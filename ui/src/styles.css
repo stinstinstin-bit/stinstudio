@@ -1050,7 +1050,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .mbtn:hover, .mbtn.on { background: var(--line); color: var(--fg-hi); }
 .tbmenus .projName { flex: 0 1 auto; min-width: 0; max-width: none; }
 .tbstatus .hled { width: 6px; height: 6px; flex: none; border-radius: 50%; }
-.tbstatus .readout { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
+.tbstatus .readout { flex: 0 1 auto; min-width: 40px; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
 .tbstatus .offgrid { flex: none; }
 .tbstatus .inrow { flex: none; }
 .mainvol { display: flex; align-items: center; height: 30px; }
@@ -1596,7 +1596,7 @@ select option { background: var(--bg4); color: var(--fg); }
 .logo { display: block; flex: none; }
 /* the first start's one question (views/FirstStart.tsx) */
 .firststart { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(16px, 3.200vh, 40px); padding: 24px 32px; overflow: auto; background: var(--bg1); color: var(--fg); font: 400 12px/16px var(--sans); outline: none; }
-.firstpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; width: min(1200px, 100%); max-width: calc((100vh - 460px) * 1.6 + 40px); }
+.firstpick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 32px; width: min(1280px, 100%); max-width: calc((100vh - 460px) * 2.4 + 64px); }
 .firstpick .themecard { gap: 10px; font: var(--t-song); }
 .firstpick img.tpic { display: block; width: 100%; height: auto; }
 .firstpick .tpic { border-radius: var(--r3); box-shadow: 0 0 0 1px var(--outline), 0 16px 40px var(--shadow2); }
