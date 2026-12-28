@@ -1342,7 +1342,14 @@ pub(crate) fn mix_state(p: &Project) -> MixState {
             m.sends.iter().map(move |s| (m.id, s.to, if s.gain.is_finite() { s.gain.clamp(0.0, crate::routing::SEND_MAX) } else { 1.0 }))
         })
         .collect();
-    MixState { inserts: audible_inserts(p), sends, tracks: audible_tracks(p), monitor_track: monitor_track(p), live: Lanes::default(), chans: audible_channels(p) }
+    MixState {
+        inserts: audible_inserts(p),
+        sends,
+        tracks: audible_tracks(p),
+        monitor_track: monitor_track(p),
+        live: Lanes::default(),
+        chans: audible_channels(p),
+    }
 }
 
 /// (gain, pan, audible) of every channel, in project order. Solo works like the mixer's:

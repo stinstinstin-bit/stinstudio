@@ -60,6 +60,8 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     sessionLaunchScene: sceneId => invoke('session_launch_scene', { sceneId }),
     sessionStop: track => invoke('session_stop', { track }),
     sessionStopAll: () => invoke('session_stop_all'),
+    livePads: (pads, learn) => invoke('live_pads', { pads, learn }),
+    liveAwake: on => invoke('live_awake', { on }),
     sessionBackToArrangement: () => invoke('session_back_to_arrangement'),
     transportSilence: () => invoke('transport_silence'),
     redoSpot: (track, a, b, lead) => invoke('redo_spot', { track, a, b, lead }),

@@ -167,7 +167,14 @@ pub fn create_layered(chan: Id, v: &[f32], layer: Option<&[f32]>, sr: f32, max_b
 }
 
 /// [`create_layered`], telling the screen through `live` where its waves are while it plays.
-pub fn create_live(chan: Id, v: &[f32], layer: Option<&[f32]>, sr: f32, max_block: usize, live: Option<std::sync::Arc<super::vertex::LiveWave>>) -> Box<dyn Instrument> {
+pub fn create_live(
+    chan: Id,
+    v: &[f32],
+    layer: Option<&[f32]>,
+    sr: f32,
+    max_block: usize,
+    live: Option<std::sync::Arc<super::vertex::LiveWave>>,
+) -> Box<dyn Instrument> {
     let mut x = Vertex::new();
     if let Some(l) = live {
         x.set_live(l);

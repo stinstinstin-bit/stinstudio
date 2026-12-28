@@ -369,7 +369,11 @@ impl Engine {
     }
 
     /// The sections and bar lines of an audio clip, project beats.
-    pub fn clip_sections(&self, clip_id: Id, progress: &crate::structure::Progress<'_>) -> Result<crate::structure::Structure, EngineError> {
+    pub fn clip_sections(
+        &self,
+        clip_id: Id,
+        progress: &crate::structure::Progress<'_>,
+    ) -> Result<crate::structure::Structure, EngineError> {
         let (clip, bpm, dur) = {
             let c = self.core.lock();
             let clip = c.project.clips.iter().find(|x| x.id == clip_id).cloned().ok_or(EngineError::Msg("no such clip".into()))?;
@@ -695,7 +699,12 @@ impl Engine {
     /// [`Self::auto_vocal_plan`] for everything recorded on the clip's track, takes included as
     /// their comps play them: a verse punched in line by line is one voice. The rider stays live in
     /// the chain, so the recordings are left as they are and lines added later get the same.
-    pub fn engineer_plan(&self, clip_id: Id, beat_clip: Option<Id>, style: crate::autovocal::Style) -> Result<crate::autovocal::AutoVocalPlan, EngineError> {
+    pub fn engineer_plan(
+        &self,
+        clip_id: Id,
+        beat_clip: Option<Id>,
+        style: crate::autovocal::Style,
+    ) -> Result<crate::autovocal::AutoVocalPlan, EngineError> {
         self.vocal_plan(clip_id, beat_clip, style, false, true)
     }
 
@@ -717,7 +726,13 @@ impl Engine {
         const MOST_S: f64 = 120.0;
         let mut c = self.core.lock();
         let (bpm, tempo) = (c.project.bpm, c.project.tempo_map());
-        let mut clips: Vec<Clip> = c.project.clips.iter().filter(|x| x.track == track && !x.muted && matches!(x.kind, ClipKind::Audio | ClipKind::Comp)).cloned().collect();
+        let mut clips: Vec<Clip> = c
+            .project
+            .clips
+            .iter()
+            .filter(|x| x.track == track && !x.muted && matches!(x.kind, ClipKind::Audio | ClipKind::Comp))
+            .cloned()
+            .collect();
         clips.sort_by(|a, b| a.start.total_cmp(&b.start));
         let (mut out, mut rate) = (vec![], 0u32);
         for cl in &clips {
@@ -728,7 +743,14 @@ impl Engine {
                 let Some(sr) = comp.takes.iter().find_map(|t| map.get(&t.source)).map(|a| a.sr) else { continue };
                 let n = (tempo.seconds_between(cl.start, cl.start + cl.len).min(MOST_S) * f64::from(sr)) as usize;
                 let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
-                crate::comp::build(&comp, &tempo, None, &map).render_add(tempo.seconds_at(cl.start), cl.start - cl.offset, f64::from(sr), &mut l, &mut r, &tempo);
+                crate::comp::build(&comp, &tempo, None, &map).render_add(
+                    tempo.seconds_at(cl.start),
+                    cl.start - cl.offset,
+                    f64::from(sr),
+                    &mut l,
+                    &mut r,
+                    &tempo,
+                );
                 (l.iter().zip(&r).map(|(a, b)| (a + b) * 0.5).collect::<Vec<f32>>(), sr)
             } else {
                 let Some((audio, stretch)) = c.sources.clip_audio(cl, false, bpm) else { continue };

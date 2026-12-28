@@ -55,7 +55,13 @@ impl Heard {
 
 /// Rates the lines of `comp`, whose beat 0 lies at `origin` on the timeline. `key`: the root and
 /// scale mask notes should lie in (without one, on any note). Empty with fewer than two takes.
-pub(crate) fn rate(comp: &Comp, origin: f64, tempo: &TempoMap, key: Option<(u32, u16)>, audio: &dyn Fn(Id) -> Option<std::sync::Arc<Audio>>) -> Vec<LineRating> {
+pub(crate) fn rate(
+    comp: &Comp,
+    origin: f64,
+    tempo: &TempoMap,
+    key: Option<(u32, u16)>,
+    audio: &dyn Fn(Id) -> Option<std::sync::Arc<Audio>>,
+) -> Vec<LineRating> {
     let zero = tempo.seconds_at(origin.max(0.0));
     let sec = |beat: f64| tempo.seconds_at((origin + beat).max(0.0)) - zero;
     let takes: Vec<Heard> = comp
@@ -122,10 +128,14 @@ pub(crate) fn rate(comp: &Comp, origin: f64, tempo: &TempoMap, key: Option<(u32,
                 // several samples in a row at the top: flattened, not just loud
                 let flat = x.windows(3).filter(|w| w.iter().all(|v| v.abs() > 0.98)).count() as f32 / x.len().max(1) as f32;
                 let weak = ((20.0 * (most / loud(t).max(1e-6)).log10() - 3.0) / 15.0).clamp(0.0, 1.0);
-                let start = (0..(((w1 - w0) * RATE) as usize)).map(|k| w0 - 0.1 + k as f64 / RATE).find(|s| t.voiced(*s) == Some(true)).unwrap_or(w0);
+                let start = (0..(((w1 - w0) * RATE) as usize))
+                    .map(|k| w0 - 0.1 + k as f64 / RATE)
+                    .find(|s| t.voiced(*s) == Some(true))
+                    .unwrap_or(w0);
                 let grid: f64 = 4.0 * tempo.beat_at(start + zero);
                 let late = ((grid - grid.round()).abs() * 2.0) as f32;
-                let s = 1.0 - 0.45 * missing - 0.3 * (flat * 200.0).min(1.0) - 0.3 * off_pitch(x, t.sr as f32, key) - 0.15 * weak - 0.1 * late;
+                let s =
+                    1.0 - 0.45 * missing - 0.3 * (flat * 200.0).min(1.0) - 0.3 * off_pitch(x, t.sr as f32, key) - 0.15 * weak - 0.1 * late;
                 (t.id, s.clamp(0.0, 1.0))
             })
             .collect();
@@ -197,12 +207,29 @@ mod tests {
     #[test]
     fn each_line_goes_to_the_take_that_sang_it_best() {
         // take 1 is off pitch in the first line, take 2 clips in the second, take 3 leaves a line out
-        let r = rated(vec![take([Some((60.45, 0.3)), Some((62.0, 0.3))]), take([Some((60.0, 0.3)), Some((62.0, 3.0))]), take([Some((60.45, 0.3)), None])], None);
+        let r = rated(
+            vec![
+                take([Some((60.45, 0.3)), Some((62.0, 0.3))]),
+                take([Some((60.0, 0.3)), Some((62.0, 3.0))]),
+                take([Some((60.45, 0.3)), None]),
+            ],
+            None,
+        );
         assert_eq!(r.len(), 2, "{r:?}");
         assert_eq!((r[0].best, r[1].best), (2, 1), "{r:?}");
         // the cut lies in the pause (1..1.5 s = beats 2..3), the lines touch and cover everything
         assert!((2.2..2.8).contains(&r[0].to) && r[0].to == r[1].from && r[0].from.abs() < 0.05 && (r[1].to - 6.0).abs() < 0.05, "{r:?}");
-        assert_eq!(r, rated(vec![take([Some((60.45, 0.3)), Some((62.0, 0.3))]), take([Some((60.0, 0.3)), Some((62.0, 3.0))]), take([Some((60.45, 0.3)), None])], None));
+        assert_eq!(
+            r,
+            rated(
+                vec![
+                    take([Some((60.45, 0.3)), Some((62.0, 0.3))]),
+                    take([Some((60.0, 0.3)), Some((62.0, 3.0))]),
+                    take([Some((60.45, 0.3)), None])
+                ],
+                None
+            )
+        );
     }
 
     #[test]

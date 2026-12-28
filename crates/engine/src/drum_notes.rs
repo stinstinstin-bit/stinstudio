@@ -79,7 +79,8 @@ fn rises(e: &[f32], reach: usize) -> Vec<(usize, f32)> {
         jump[i] = (after - before * 1.12).max(0.0);
     }
     let apart = (APART * RATE) as usize;
-    let mut order: Vec<usize> = (1..e.len()).filter(|&i| jump[i] > 0.0 && jump[i] >= jump[i - 1] && (i + 1 == e.len() || jump[i] >= jump[i + 1])).collect();
+    let mut order: Vec<usize> =
+        (1..e.len()).filter(|&i| jump[i] > 0.0 && jump[i] >= jump[i - 1] && (i + 1 == e.len() || jump[i] >= jump[i + 1])).collect();
     order.sort_by(|a, b| jump[*b].total_cmp(&jump[*a]).then(a.cmp(b)));
     let mut kept: Vec<(usize, f32)> = vec![];
     let mut free = vec![true; e.len()];
@@ -152,7 +153,9 @@ fn hits_after_quiet(x: &[f32], sr: f32) -> Vec<Hit> {
     rl.dedup_by(|b, a| b.0 - a.0 < 28 && b.1 < a.1 * 1.5);
     let tl = clear(rl.iter().map(|r| r.1).collect());
     let mut out = vec![];
-    let mut push = |i: usize, drum, level: f32, sure: f32| out.push(Hit { at: i as f64 / RATE, drum, level: level.clamp(0.0, 1.0), sure: sure.clamp(0.0, 1.0) });
+    let mut push = |i: usize, drum, level: f32, sure: f32| {
+        out.push(Hit { at: i as f64 / RATE, drum, level: level.clamp(0.0, 1.0), sure: sure.clamp(0.0, 1.0) })
+    };
     // a snare rings on in the middle. This song's kick does so too, a little: that is learned from its
     // plainer kicks and taken off where one sounds
     let mut kicks: Vec<f32> = rl.iter().filter(|r| r.1 > tl * THUMP).map(|r| ring(&mid, r.0, SNARE_RING)).collect();
@@ -182,8 +185,12 @@ fn hits_after_quiet(x: &[f32], sr: f32) -> Vec<Hit> {
     // a song has hats when some are heard on their own; else the air is the tails and clicks of the others
     let all_air = clear(ra.iter().map(|r| r.1).collect());
     let ta = if ta < all_air * NO_HATS { f32::INFINITY } else { ta };
-    let mut hats: Vec<(usize, f32, f32)> =
-        ra.iter().map(|r| (r.0, r.1 / ta)).filter(|r| r.1 > if thump(r.0) > THUMP { HAT_ON_KICK } else { HAT } && !with_snare(r.0)).map(|(i, a)| (i, a, (a - HAT) / 0.3 + 0.3)).collect();
+    let mut hats: Vec<(usize, f32, f32)> = ra
+        .iter()
+        .map(|r| (r.0, r.1 / ta))
+        .filter(|r| r.1 > if thump(r.0) > THUMP { HAT_ON_KICK } else { HAT } && !with_snare(r.0))
+        .map(|(i, a)| (i, a, (a - HAT) / 0.3 + 0.3))
+        .collect();
     // under a snare a hat cannot be heard: it is there, unsure, when a run of even hats has
     // a gap there
     let mut gaps: Vec<usize> = hats.windows(2).map(|w| w[1].0 - w[0].0).collect();
@@ -279,7 +286,10 @@ mod tests {
         let want: Vec<f64> = beat.iter().filter(|p| p.1 == d).map(|p| p.0).collect();
         let got: Vec<f64> = got.iter().filter(|h| h.drum == d).map(|h| h.at).collect();
         let near = |a: f64, v: &[f64]| v.iter().any(|b| (a - b).abs() < 0.03);
-        (want.iter().filter(|w| near(**w, &got)).count() as f64 / want.len() as f64, got.iter().filter(|g| near(**g, &want)).count() as f64 / got.len().max(1) as f64)
+        (
+            want.iter().filter(|w| near(**w, &got)).count() as f64 / want.len() as f64,
+            got.iter().filter(|g| near(**g, &want)).count() as f64 / got.len().max(1) as f64,
+        )
     }
 
     #[test]
@@ -302,7 +312,10 @@ mod tests {
                 sum.iter_mut().zip(s).for_each(|(a, b)| *a = (a.0 + b.0, a.1 + b.1));
             }
             let m = sum.map(|s| (s.0 / kits as f64, s.1 / kits as f64));
-            println!("{name}: found / right: kick {:.2} {:.2}, snare {:.2} {:.2}, hat {:.2} {:.2}", m[0].0, m[0].1, m[1].0, m[1].1, m[2].0, m[2].1);
+            println!(
+                "{name}: found / right: kick {:.2} {:.2}, snare {:.2} {:.2}, hat {:.2} {:.2}",
+                m[0].0, m[0].1, m[1].0, m[1].1, m[2].0, m[2].1
+            );
             assert!(m.iter().all(|m| m.0 > 0.85 && m.1 > 0.8), "{name}: {m:?}");
         }
     }
@@ -311,11 +324,19 @@ mod tests {
     fn a_beat_without_hats_gets_none() {
         let beat: Vec<_> = house().into_iter().filter(|h| h.1 != Drum::Hat).collect();
         let mut worst = (0, 0);
-        for (k, s) in [("kick-808-punch.flac", "clap-trap-clean.flac"), ("kick-rock-tight.flac", "snare-rock-full.flac"), ("kick-trap-hard.flac", "snare-trap-crisp.flac"), ("kick-studio.flac", "snare-studio.flac")] {
+        for (k, s) in [
+            ("kick-808-punch.flac", "clap-trap-clean.flac"),
+            ("kick-rock-tight.flac", "snare-rock-full.flac"),
+            ("kick-trap-hard.flac", "snare-trap-crisp.flac"),
+            ("kick-studio.flac", "snare-studio.flac"),
+        ] {
             let got = hits(&play([k, s, "hat-808-closed.flac"], &beat), SR as f32);
             let n = |d: Drum| got.iter().filter(|h| h.drum == d).count();
             println!("{k} {s}: kicks {} of 16, snares {} of 8, hats {} of 0", n(Drum::Kick), n(Drum::Snare), n(Drum::Hat));
-            println!("{:?}", got.iter().filter(|h| h.drum == Drum::Hat || h.at < 1.2).take(12).map(|h| (h.at, h.drum, h.level)).collect::<Vec<_>>());
+            println!(
+                "{:?}",
+                got.iter().filter(|h| h.drum == Drum::Hat || h.at < 1.2).take(12).map(|h| (h.at, h.drum, h.level)).collect::<Vec<_>>()
+            );
             worst = (worst.0.max(n(Drum::Hat)), worst.1.max(n(Drum::Kick).abs_diff(16)));
         }
         // the first hit may sit on the file's first sample

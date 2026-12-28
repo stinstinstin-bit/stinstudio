@@ -272,7 +272,9 @@ impl Engine {
         }
         heard.sort_unstable();
         if heard.len() < 3 {
-            return Err(EngineError::Msg("the synth was not heard on this input. Is it on, turned up and plugged into the right input?".into()));
+            return Err(EngineError::Msg(
+                "the synth was not heard on this input. Is it on, turned up and plugged into the right input?".into(),
+            ));
         }
         Ok(heard[heard.len() / 2] as f32 * 1000.0 / sr)
     }

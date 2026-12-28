@@ -52,7 +52,8 @@ fn pitched(label: &str, model: &BasicPitch, x: &[f32], sr: f64, go: &dyn Fn(f64)
     if single {
         n = one_voice(n, 0.06);
     }
-    let found = |h: Heard| Found { start: h.start, end: h.end, key: Ok(h.key), level: (0.4 + h.amount * 0.7).min(1.0), sure: h.amount >= SURE };
+    let found =
+        |h: Heard| Found { start: h.start, end: h.end, key: Ok(h.key), level: (0.4 + h.amount * 0.7).min(1.0), sure: h.amount >= SURE };
     Ok(Some(n.into_iter().map(found).collect()))
 }
 
@@ -74,7 +75,13 @@ pub fn listen(e: &Engine, clip: u64, files: &[StemFile], cancel: &AtomicBool, pr
             continue;
         }
         let found = if f.label == "Drums" {
-            let one = |h: drum_notes::Hit| Found { start: h.at, end: h.at + 0.1, key: Err(h.drum), level: 0.35 + 0.65 * h.level, sure: h.sure >= SURE };
+            let one = |h: drum_notes::Hit| Found {
+                start: h.at,
+                end: h.at + 0.1,
+                key: Err(h.drum),
+                level: 0.35 + 0.65 * h.level,
+                sure: h.sure >= SURE,
+            };
             drum_notes::hits(&x, sr as f32).into_iter().map(one).collect()
         } else {
             match pitched(&f.label, &model, &x, sr, &go)? {
@@ -233,7 +240,8 @@ fn drum_channels(e: &Engine, color: &str) -> R<[u64; 3]> {
     e.apply_with_library_labeled(&DRUMS.map(|d| d.1), None, None, |p, files| {
         let mut ops = vec![];
         for (k, (name, file)) in DRUMS.iter().enumerate() {
-            let own = p.channels.iter().find(|c| c.name.eq_ignore_ascii_case(name) && matches!(c.src, wave_engine::ChannelSrc::Sample { .. }));
+            let own =
+                p.channels.iter().find(|c| c.name.eq_ignore_ascii_case(name) && matches!(c.src, wave_engine::ChannelSrc::Sample { .. }));
             ids[k] = own.map_or(p.next_id + ops.len() as u64, |c| c.id);
             if own.is_none() {
                 ops.push(Op::PutChannel { channel: Channel::sampler(ids[k], name, color, files[*file]), index: None });
@@ -296,7 +304,8 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let bass: Vec<_> = (0..12).map(|i| (i as f64, 0.9, [33u8, 36, 29, 31][i % 4])).collect();
         let chords: Vec<_> = (0..6).flat_map(|i| [[57u8, 60, 64], [53, 57, 60]][i % 2].map(|k| (i as f64 * 2.0, 1.9, k))).collect();
-        let parts = [("Drums", drums(12.0)), ("Bass", stem(&bass, 12.0)), ("Other", stem(&chords, 12.0)), ("Vocals", vec![0.0; 44100 * 24])];
+        let parts =
+            [("Drums", drums(12.0)), ("Bass", stem(&bass, 12.0)), ("Other", stem(&chords, 12.0)), ("Vocals", vec![0.0; 44100 * 24])];
         let mix: Vec<f32> = (0..parts[0].1.len()).map(|i| parts.iter().map(|p| p.1[i]).sum::<f32>() * 0.6).collect();
         let song = dir.join("song.wav");
         write_wav(&song, &mix, 44100).unwrap();
@@ -329,7 +338,8 @@ mod tests {
             p.patterns.iter().find(|x| x.id == id).unwrap().notes.clone()
         };
         let share = |got: &[Note], want: &[(f64, u8)]| {
-            want.iter().filter(|w| got.iter().any(|n| n.p == Some(w.1) && (f64::from(n.step) - w.0).abs() < 0.6)).count() as f64 / want.len() as f64
+            want.iter().filter(|w| got.iter().any(|n| n.p == Some(w.1) && (f64::from(n.step) - w.0).abs() < 0.6)).count() as f64
+                / want.len() as f64
         };
         let off = placed.clip_ids.first().and_then(|c| p.clips.iter().find(|x| x.id == *c)).unwrap();
         let shift = (off.start.rem_euclid(4.0)) * 4.0;
@@ -345,7 +355,10 @@ mod tests {
         assert!(p.clips.iter().filter(|c| c.kind == ClipKind::Pat).all(|c| c.muted));
         assert!(e.undo());
         let after = e.project();
-        assert_eq!((after.bpm, after.clips.len(), after.channels.len(), after.tracks.len()), (before.bpm, before.clips.len(), before.channels.len(), before.tracks.len()));
+        assert_eq!(
+            (after.bpm, after.clips.len(), after.channels.len(), after.tracks.len()),
+            (before.bpm, before.clips.len(), before.channels.len(), before.tracks.len())
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 
@@ -376,7 +389,12 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .map(|x| (x["stem"].as_str().unwrap().into(), p.patterns.iter().find(|q| Some(q.id) == x["patternId"].as_u64()).unwrap().notes.clone()))
+            .map(|x| {
+                (
+                    x["stem"].as_str().unwrap().into(),
+                    p.patterns.iter().find(|q| Some(q.id) == x["patternId"].as_u64()).unwrap().notes.clone(),
+                )
+            })
             .collect();
         let ch = |name: &str| p.channels.iter().find(|c| c.name == name).unwrap().id;
         let of = |stem: &str| notes.iter().find(|n| n.0 == stem).map(|n| n.1.clone()).unwrap_or_default();
@@ -386,7 +404,12 @@ mod tests {
             let sure: Vec<_> = got.iter().filter(|n| !n.muted).collect();
             let right = sure.iter().filter(|n| want.iter().any(|w| same(n, w))).count();
             println!("{what}: found {hit} of {}, right {right} of {} sure ones, {} dimmed", want.len(), sure.len(), got.len() - sure.len());
-            let extra: Vec<_> = sure.iter().filter(|n| !want.iter().any(|w| same(n, w))).map(|n| (n.step - shift as f32, n.p.unwrap_or(0), (n.v * 100.0) as i32, n.len)).take(14).collect();
+            let extra: Vec<_> = sure
+                .iter()
+                .filter(|n| !want.iter().any(|w| same(n, w)))
+                .map(|n| (n.step - shift as f32, n.p.unwrap_or(0), (n.v * 100.0) as i32, n.len))
+                .take(14)
+                .collect();
             println!("  extra {extra:?}");
             hit as f64 / want.len() as f64
         };

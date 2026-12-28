@@ -31,6 +31,8 @@ mod headless;
 mod keys;
 mod library;
 mod links;
+mod live;
+mod map_actions;
 #[cfg(test)]
 mod markers_tests;
 mod midi_actions;
@@ -59,7 +61,6 @@ mod score_actions;
 mod settings;
 mod sketchpad;
 mod song_clipboard;
-mod map_actions;
 mod stems_actions;
 #[cfg(test)]
 mod stems_actions_tests;
@@ -1594,6 +1595,19 @@ async fn session_launch_scene(app: St<'_>, scene_id: u64) -> R<()> {
 #[tauri::command]
 async fn session_stop(app: St<'_>, track: u32) -> R<()> {
     app.engine.session_stop(track).map_err(es)
+}
+
+/// The live screen: the pads (channel, key) it takes, `learn` = also the next one pressed; `None` = closed.
+#[tauri::command]
+async fn live_pads(pads: Option<Vec<(u8, u8)>>, learn: bool) -> R<()> {
+    live::set_pads(pads, learn);
+    Ok(())
+}
+
+/// Keeps the computer awake during a show; says whether it does.
+#[tauri::command]
+async fn live_awake(on: bool) -> R<bool> {
+    tauri::async_runtime::spawn_blocking(move || live::stay_awake(on)).await.map_err(es)
 }
 
 #[tauri::command]
@@ -3295,6 +3309,8 @@ pub fn run(project_arg: Option<&str>) {
             session_launch_scene,
             session_stop,
             session_stop_all,
+            live_pads,
+            live_awake,
             session_back_to_arrangement,
             pattern_loop,
             audio_hosts,
@@ -3545,6 +3561,7 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         let tap = controllers.clone();
         let (e1, e2, ev1, ev2, ev3) = (engine.clone(), engine.clone(), events.clone(), events.clone(), events.clone());
         let transport_events = events.clone();
+        let live_events = events.clone();
         let keyboard_id = Mutex::new(None::<String>);
         MidiInput::start(
             Arc::new(wave_midi_in::MidirBackend),
@@ -3606,7 +3623,15 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
                         let _ = h.emit("midi-note", n);
                     }
                 }),
-                tap: Arc::new(move |port, raw| tap.tap(port, raw)),
+                tap: Arc::new(move |port, raw| match live::take(raw) {
+                    Some(pad) => {
+                        if let Some(h) = live_events.get() {
+                            let _ = h.emit("live-pad", pad);
+                        }
+                        true
+                    }
+                    None => tap.tap(port, raw),
+                }),
             },
         )
     };

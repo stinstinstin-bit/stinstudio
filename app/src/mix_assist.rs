@@ -105,7 +105,9 @@ fn masking(app: &dyn Host, a: &Value) -> R<Value> {
             json!({ "insert": s.insert, "insertName": name, "lo": s.lo, "hi": s.hi, "excessDb": s.excess_db })
         })
         .collect();
-    Ok(json!({ "live": false, "from": from, "to": to, "spots": spots, "collisions": heard.collisions().iter().map(names).collect::<Vec<_>>() }))
+    Ok(
+        json!({ "live": false, "from": from, "to": to, "spots": spots, "collisions": heard.collisions().iter().map(names).collect::<Vec<_>>() }),
+    )
 }
 
 fn collision(a: &Value) -> R<Collision> {

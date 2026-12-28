@@ -94,6 +94,8 @@ export interface EventMap {
   'midi-status': MidiStatus;
   /** A key went down or up on the MIDI keyboard. */
   'midi-note': MidiNoteEvent;
+  /** A pad the live screen took (it does not play a note). */
+  'live-pad': { channel: number; key: number; on: boolean };
   /** A controller change arrived (MIDI learn binds the next one). */
   'midi-transport': MidiTransportEvent;
   'midi-cc': { cc: number; value: number };
@@ -137,6 +139,10 @@ export interface Backend {
   /** Stop the Session clip of playlist track `track` (index) at the next quantize point. */
   sessionStop(track: number): Promise<void>;
   sessionStopAll(): Promise<void>;
+  /** The live screen's pads as [channel, key], `learn`: the next one pressed too; null = closed. */
+  livePads(pads: [number, number][] | null, learn: boolean): Promise<void>;
+  /** Keeps the computer awake during a show; says whether it does. */
+  liveAwake(on: boolean): Promise<boolean>;
   /** Every track follows the Playlist again at the next quantize point; every Session clip stops there. */
   sessionBackToArrangement(): Promise<void>;
   /** A second Stop (panic): cut every tail still ringing — voices, effect tails, the preview. Not an edit. */

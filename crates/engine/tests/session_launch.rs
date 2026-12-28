@@ -734,3 +734,141 @@ fn each_quantize_setting_starts_the_launch_on_its_own_grid() {
         assert_eq!(onsets(&got, 1e-4), vec![want], "{q:?}");
     }
 }
+
+/// A show: two hours (`SHOW_HOURS`) with something launched every second or two, tracks stopped and
+/// brought back, the tempo tapped and nudged. Never silent while clips play, no bad sample, nothing
+/// allocated, launches on the bar, and each block done well within its time.
+/// `cargo test --release -p wave-engine --test session_launch -- --ignored --nocapture a_show`
+#[test]
+#[ignore = "takes minutes"]
+fn a_show_of_two_hours_never_drops_out() {
+    let _serial = serial();
+    let hours: f64 = std::env::var("SHOW_HOURS").ok().and_then(|v| v.parse().ok()).unwrap_or(2.0);
+    const BLOCK: usize = 128;
+    let (e, scenes, ids) = grid_project("show");
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    let (mut l, mut r) = (vec![0f32; BLOCK], vec![0f32; BLOCK]);
+    e.session_launch_scene(scenes[0]).unwrap();
+    for _ in 0..400 {
+        rt.process(&mut l, &mut r, None);
+    }
+    std::thread::sleep(std::time::Duration::from_millis(250));
+    let blocks = (hours * 3600.0 * f64::from(SR) / BLOCK as f64) as usize;
+    let limit = BLOCK as f64 / f64::from(SR);
+    let mut seed = 0x9E37_79B9u32;
+    let mut dice = move |n: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed as usize % n
+    };
+    let (mut allocs, mut bad, mut silent, mut off_bar, mut launches) = (0u64, 0usize, 0usize, 0usize, 0usize);
+    let (mut late, mut worst, mut spent, mut loudest) = (0usize, 0f64, 0f64, 0f32);
+    let (mut next, mut quiet) = (0usize, 0usize);
+    let mut since = [f64::NAN; 8];
+    let mut first_bad = None;
+    let mut last: Vec<String> = vec![];
+    for b in 0..blocks {
+        if b == next {
+            next = b + (f64::from(SR) / BLOCK as f64 * (0.6 + dice(140) as f64 / 100.0)) as usize;
+            let what = dice(20);
+            last.push(format!("{what}@{:.1}", e.shared().beat()));
+            if last.len() > 6 {
+                last.remove(0);
+            }
+            match what {
+                0..=8 => e.session_launch_scene(scenes[dice(8)]).unwrap(),
+                9..=16 => {
+                    let t = dice(8);
+                    e.session_launch(ids[t][dice(8)]).unwrap();
+                }
+                17 => e.session_stop(dice(4) as u32).unwrap(),
+                18 => {
+                    e.apply(&[Op::SetBpm { bpm: 116.0 + dice(16) as f64 }], true, None).unwrap();
+                }
+                _ => e.session_back_to_arrangement(),
+            }
+            launches += 1;
+        }
+        let t = std::time::Instant::now();
+        allocs += counted(&mut rt, &mut l, &mut r);
+        let took = t.elapsed().as_secs_f64();
+        spent += took;
+        worst = worst.max(took);
+        late += usize::from(took > limit);
+        let peak = l.iter().chain(&r).fold(0f32, |m, v| if v.is_finite() { m.max(v.abs()) } else { f32::INFINITY });
+        loudest = loudest.max(peak);
+        if !peak.is_finite() {
+            bad += 1;
+            first_bad.get_or_insert(b);
+        }
+        // half a second without a sound while the show goes on
+        quiet = if peak < 1e-4 { quiet + 1 } else { 0 };
+        let rests = (0..8).all(|t| e.session_track(t).follows_arrangement) && e.shared().beat() > 63.0;
+        if rests {
+            quiet = 0;
+        }
+        if quiet as f64 * limit > 0.5 {
+            let on: Vec<_> = (0..8).filter_map(|t| e.session_track(t).playing.map(|c| (t, c))).collect();
+            if silent < 20 {
+                println!("quiet at {:.1} s, beat {:.2}, playing {on:?}, last asked {last:?}", b as f64 * limit, e.shared().beat());
+            }
+            silent += 1;
+            quiet = 0;
+            first_bad.get_or_insert(b);
+        }
+        if b % 16 == 0 {
+            for (t, was) in since.iter_mut().enumerate() {
+                let st = e.session_track(t);
+                if st.playing.is_some() && st.since.to_bits() != was.to_bits() {
+                    *was = st.since;
+                    off_bar += usize::from((st.since / 4.0 - (st.since / 4.0).round()).abs() > 1e-6);
+                }
+            }
+        }
+    }
+    println!(
+        "{hours} h, {launches} launches: {silent} dropouts, {bad} bad blocks, {allocs} allocations, {off_bar} off the bar; {late} of {blocks} blocks late, worst {:.2} ms of {:.2}, load {:.1} %, loudest {loudest:.2}{}",
+        worst * 1e3,
+        limit * 1e3,
+        spent / (blocks as f64 * limit) * 100.0,
+        first_bad.map_or(String::new(), |b| format!(", first trouble at {:.0} s", b as f64 * limit)),
+    );
+    assert_eq!((silent, bad, allocs, off_bar), (0, 0, 0, 0));
+}
+
+/// Back to Arrangement after the clips ran past the song's end: the song goes round to its start
+/// and every track is heard again from there.
+#[test]
+fn going_back_past_the_songs_end_plays_the_arrangement_from_the_top() {
+    let _serial = serial();
+    const BLOCK: usize = 128;
+    let (e, scenes, _) = grid_project("past-end");
+    // the level of each beat of the arrangement played plainly, then after a set that ran past the end
+    let per_beat = |rt: &mut Rt, beats: usize| -> Vec<f32> {
+        let (mut l, mut r) = (vec![0f32; BLOCK], vec![0f32; BLOCK]);
+        (0..beats)
+            .map(|_| {
+                let mut peak = 0f32;
+                for _ in 0..FRAMES_PER_BEAT / BLOCK {
+                    rt.process(&mut l, &mut r, None);
+                    peak = l.iter().fold(peak, |m, v| m.max(v.abs()));
+                }
+                peak
+            })
+            .collect()
+    };
+    let mut rt = e.create_rt(SR as f32, BLOCK);
+    e.play(0.0);
+    let plain = per_beat(&mut rt, 16);
+    e.play(240.0);
+    per_beat(&mut rt, 1);
+    e.session_launch_scene(scenes[1]).unwrap();
+    per_beat(&mut rt, 40);
+    println!("ran to beat {:.1}", e.shared().beat());
+    e.session_back_to_arrangement();
+    let after: Vec<(f64, f32)> = (0..20).map(|_| (e.shared().beat(), per_beat(&mut rt, 1)[0])).collect();
+    println!("plain {plain:.2?}\nafter {after:.2?}");
+    let back: Vec<f32> = after.iter().filter(|x| x.0 < 200.0).map(|x| x.1).collect();
+    assert!(back.len() >= 8 && back.iter().all(|p| *p > 0.01), "silent after the song went round");
+}

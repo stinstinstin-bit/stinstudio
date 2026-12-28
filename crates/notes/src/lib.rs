@@ -133,7 +133,13 @@ pub fn pick(p: Posterior, o: &Options) -> Vec<Heard> {
     }
     let at = |f: usize, k: usize| f * KEYS + k;
     // a start is also where a key gets louder over both of the last two frames
-    let jump = |f: usize, k: usize| if f < 2 { 0.0 } else { (notes[at(f, k)] - notes[at(f - 1, k)]).min(notes[at(f, k)] - notes[at(f - 2, k)]).max(0.0) };
+    let jump = |f: usize, k: usize| {
+        if f < 2 {
+            0.0
+        } else {
+            (notes[at(f, k)] - notes[at(f - 1, k)]).min(notes[at(f, k)] - notes[at(f - 2, k)]).max(0.0)
+        }
+    };
     let top = starts.iter().copied().fold(0.0, f32::max);
     let most = (0..n).flat_map(|f| (0..KEYS).map(move |k| (f, k))).map(|(f, k)| jump(f, k)).fold(0.0, f32::max);
     if most > 0.0 {
@@ -195,8 +201,10 @@ pub fn pick(p: Posterior, o: &Options) -> Vec<Heard> {
             out.push((start, end, k, mean(start, end, k)));
         }
     }
-    let mut out: Vec<Heard> =
-        out.into_iter().map(|(a, b, k, amount)| Heard { start: seconds(a).max(0.0), end: seconds(b).max(0.0), key: LOWEST + k as u8, amount }).collect();
+    let mut out: Vec<Heard> = out
+        .into_iter()
+        .map(|(a, b, k, amount)| Heard { start: seconds(a).max(0.0), end: seconds(b).max(0.0), key: LOWEST + k as u8, amount })
+        .collect();
     out.sort_by(|a, b| a.start.total_cmp(&b.start).then(a.key.cmp(&b.key)));
     out
 }
@@ -227,7 +235,8 @@ pub fn join_held(notes: Vec<Heard>, x: &[f32], sr: f64) -> Vec<Heard> {
         if let Some(p) = out.iter_mut().rev().find(|p| p.key == n.key) {
             let gap = n.start - p.end;
             if gap < 0.1 && n.start > p.start + 0.05 {
-                let (before, after) = (strength(x, sr, n.key, n.start - 0.11, n.start - 0.01), strength(x, sr, n.key, n.start + 0.03, n.start + 0.13));
+                let (before, after) =
+                    (strength(x, sr, n.key, n.start - 0.11, n.start - 0.01), strength(x, sr, n.key, n.start + 0.03, n.start + 0.13));
                 if after < before * 1.2 {
                     p.end = p.end.max(n.end);
                     p.amount = p.amount.max(n.amount);
@@ -275,7 +284,8 @@ mod tests {
             for i in (a * sr) as usize..((b * sr) as usize).min(y.len()) {
                 let t = i as f64 / sr - a;
                 let env = (t / 0.004).min(1.0) * (-t * 1.5).exp() * ((b - a - t) / 0.02).clamp(0.0, 1.0);
-                y[i] += ((1..=6).map(|h| (std::f64::consts::TAU * hz * h as f64 * t).sin() / (h * h) as f64).sum::<f64>() * env * 0.25) as f32;
+                y[i] +=
+                    ((1..=6).map(|h| (std::f64::consts::TAU * hz * h as f64 * t).sin() / (h * h) as f64).sum::<f64>() * env * 0.25) as f32;
             }
         }
         y
@@ -299,8 +309,16 @@ mod tests {
             .enumerate()
             .flat_map(|(i, c)| c.iter().map(move |k| (0.3 + i as f64 * 1.25, 0.3 + i as f64 * 1.25 + 1.1, *k as u8)))
             .collect();
-        let bass: Vec<_> = [33, 33, 36, 29, 31, 33, 40, 28].iter().enumerate().map(|(i, k)| (0.3 + i as f64 * 0.6, 0.8 + i as f64 * 0.6, *k as u8)).collect();
-        let lead: Vec<_> = [69, 72, 76, 74, 72, 71, 69, 67, 64, 69].iter().enumerate().map(|(i, k)| (0.3 + i as f64 * 0.35, 0.6 + i as f64 * 0.35, *k as u8)).collect();
+        let bass: Vec<_> = [33, 33, 36, 29, 31, 33, 40, 28]
+            .iter()
+            .enumerate()
+            .map(|(i, k)| (0.3 + i as f64 * 0.6, 0.8 + i as f64 * 0.6, *k as u8))
+            .collect();
+        let lead: Vec<_> = [69, 72, 76, 74, 72, 71, 69, 67, 64, 69]
+            .iter()
+            .enumerate()
+            .map(|(i, k)| (0.3 + i as f64 * 0.35, 0.6 + i as f64 * 0.35, *k as u8))
+            .collect();
         for (what, want, secs, one) in [("chords", &chords, 11.0, false), ("bass", &bass, 6.0, true), ("melody", &lead, 4.5, true)] {
             let mut got = m.notes(&play(want, secs), 44100.0, &Options::default(), &|_| true).unwrap().unwrap();
             if one {

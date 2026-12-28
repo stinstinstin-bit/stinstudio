@@ -162,7 +162,12 @@ impl Enhancer {
     }
     fn aim_core(&mut self) {
         let c = character(self.mode);
-        self.core.set(&Settings { style: c.style, drive: c.drive * (0.4 + 0.6 * self.amount), mix: c.mix * self.amount, ..Default::default() });
+        self.core.set(&Settings {
+            style: c.style,
+            drive: c.drive * (0.4 + 0.6 * self.amount),
+            mix: c.mix * self.amount,
+            ..Default::default()
+        });
     }
     /// Where the bands' gains go over the next step.
     fn aim_bands(&mut self) {
@@ -247,7 +252,11 @@ impl Processor for Enhancer {
         for ((l, r), came) in l.iter_mut().zip(r.iter_mut()).zip(&self.came) {
             self.ear_acc[0] += came;
             self.ear_acc[1] += self.ears[1].square(*l, *r);
-            let want = if self.matched && self.ears[1].mean > 0.0 { (self.ears[0].mean / self.ears[1].mean).sqrt().clamp(0.03, 1.0) as f32 } else { 1.0 };
+            let want = if self.matched && self.ears[1].mean > 0.0 {
+                (self.ears[0].mean / self.ears[1].mean).sqrt().clamp(0.03, 1.0) as f32
+            } else {
+                1.0
+            };
             self.turn += (want - self.turn) * k;
             *l *= self.turn;
             *r *= self.turn;

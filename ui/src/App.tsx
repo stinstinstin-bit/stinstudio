@@ -66,6 +66,7 @@ import { G, guiding } from './state/guide';
 import { isMobile } from './state/mobile';
 import { MobileShell, MobileWindows } from './views/MobileShell';
 import { StemsDialog } from './views/StemsDialog';
+import { LiveScreen } from './views/LiveScreen';
 import { AutoSampleDialog } from './views/AutoSampleDialog';
 import { Nebula } from './views/Nebula';
 import { Dig } from './views/Dig';
@@ -588,6 +589,7 @@ export function App() {
       <MusicDialog />
       <NewProjectDialog />
       <StemsDialog />
+      <LiveScreen />
       <AutoSampleDialog />
       <Nebula />
       <Dig />

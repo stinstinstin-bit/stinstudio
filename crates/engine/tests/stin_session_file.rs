@@ -36,7 +36,9 @@ fn slot(scene: Id, clip: Clip) -> SessionSlot {
 /// `v` with every color blanked.
 fn without_colors(mut v: serde_json::Value) -> serde_json::Value {
     match &mut v {
-        serde_json::Value::Object(m) => m.iter_mut().for_each(|(k, x)| *x = if k == "color" { "".into() } else { without_colors(x.take()) }),
+        serde_json::Value::Object(m) => {
+            m.iter_mut().for_each(|(k, x)| *x = if k == "color" { "".into() } else { without_colors(x.take()) })
+        }
         serde_json::Value::Array(a) => a.iter_mut().for_each(|x| *x = without_colors(x.take())),
         _ => {}
     }

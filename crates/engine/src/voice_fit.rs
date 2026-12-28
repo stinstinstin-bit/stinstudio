@@ -42,7 +42,10 @@ fn db(p: f64) -> f64 {
 
 /// The de-esser as the live chain runs it: no look-ahead, so no delay.
 pub fn live_deess(thr: f64) -> BTreeMap<String, f64> {
-    crate::autovocal::params(FxKind::Deess, &[("thr", thr), ("range", 10.0), ("freq", 5000.0), ("mode", 0.0), ("look", 0.0), ("listen", 0.0), ("detect", 1.0)])
+    crate::autovocal::params(
+        FxKind::Deess,
+        &[("thr", thr), ("range", 10.0), ("freq", 5000.0), ("mode", 0.0), ("look", 0.0), ("listen", 0.0), ("detect", 1.0)],
+    )
 }
 
 /// Measures `x` (mono) and fits the sounds to it. `comp`: the compressor's own settings in them.
@@ -53,14 +56,17 @@ pub fn fit(x: &[f32], sr: f32, comp: &BTreeMap<String, f64>) -> Result<VoiceFit,
     let (voice_db, room_db) = (percentile(&lv, 90.0), percentile(&lv, 5.0));
     let spoken = lv.iter().filter(|v| **v > voice_db - 12.0).count() as f64 * 0.05;
     if !voice_db.is_finite() || voice_db < -55.0 || spoken < 3.0 {
-        return Err("too little voice was heard. Is the right microphone chosen? Rap for the whole time, as loud as you will when you record");
+        return Err(
+            "too little voice was heard. Is the right microphone chosen? Rap for the whole time, as loud as you will when you record",
+        );
     }
     let peak_db = 20.0 * x.iter().fold(1e-9f64, |m, v| m.max(f64::from(v.abs()))).log10();
     if peak_db > -0.2 {
         return Err("the microphone distorts at this level. Turn it down (Check my mic level can do it for you), then try again");
     }
     let pa = crate::pitch::analyze(x, sr);
-    let held: Vec<f64> = pa.curve.iter().zip(&pa.confidence).filter(|(m, c)| m.is_finite() && **c > 0.6).map(|(m, _)| f64::from(*m)).collect();
+    let held: Vec<f64> =
+        pa.curve.iter().zip(&pa.confidence).filter(|(m, c)| m.is_finite() && **c > 0.6).map(|(m, _)| f64::from(*m)).collect();
     let notes = (held.len() > 60).then(|| (percentile(&held, 5.0), percentile(&held, 95.0)));
     // the low cut stays under the lowest note; without one known, where it does no harm
     let low_cut_hz = notes.map_or(90.0, |(lo, _)| (440.0 * ((lo - 69.0) / 12.0).exp2() * 0.75).clamp(60.0, 140.0)).round();
@@ -112,7 +118,17 @@ pub fn fit(x: &[f32], sr: f32, comp: &BTreeMap<String, f64>) -> Result<VoiceFit,
         ((lo + hi) * 5.0).round() / 10.0
     });
     let r = |v: f64| (v * 10.0).round() / 10.0;
-    Ok(VoiceFit { peak_db: r(peak_db), voice_db: r(voice_db), room_db: r(room_db), low_note: notes.map(|n| r(n.0)), high_note: notes.map(|n| r(n.1)), low_cut_hz, comp_in, comp_out, deess_thr })
+    Ok(VoiceFit {
+        peak_db: r(peak_db),
+        voice_db: r(voice_db),
+        room_db: r(room_db),
+        low_note: notes.map(|n| r(n.0)),
+        high_note: notes.map(|n| r(n.1)),
+        low_cut_hz,
+        comp_in,
+        comp_out,
+        deess_thr,
+    })
 }
 
 #[cfg(test)]
@@ -133,13 +149,22 @@ mod tests {
             let hiss = noise - last;
             last = noise;
             let tone: f32 = (1..=12).map(|h| (std::f32::consts::TAU * hz * h as f32 * t).sin() / h as f32).sum();
-            let word = if at < 0.24 { tone * (1.0 + 0.6 * (t * 3.1).sin()) } else if at < 0.3 { hiss * s } else { 0.0 };
+            let word = if at < 0.24 {
+                tone * (1.0 + 0.6 * (t * 3.1).sin())
+            } else if at < 0.3 {
+                hiss * s
+            } else {
+                0.0
+            };
             y.push(word * level + noise * 1e-4);
         }
         y
     }
     fn comp() -> BTreeMap<String, f64> {
-        crate::autovocal::params(FxKind::Fet, &[("input", 12.0), ("output", -4.0), ("ratio", 1.0), ("attack", 200.0), ("release", 150.0), ("mix", 100.0)])
+        crate::autovocal::params(
+            FxKind::Fet,
+            &[("input", 12.0), ("output", -4.0), ("ratio", 1.0), ("attack", 200.0), ("release", 150.0), ("mix", 100.0)],
+        )
     }
 
     #[test]

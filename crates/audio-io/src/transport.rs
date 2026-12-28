@@ -5,11 +5,12 @@ use std::mem::size_of;
 use std::ptr::{null, NonNull};
 
 use objc2_core_audio::{
-    kAudioDevicePropertyTransportType, kAudioDevicePropertyVolumeDecibels, kAudioDevicePropertyVolumeRangeDecibels,
-    kAudioDevicePropertyScopeInput, kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE,
-    kAudioDeviceTransportTypeUnknown, kAudioHardwarePropertyTranslateUIDToDevice, kAudioHardwarePropertyDevices, kAudioObjectPropertyElementMain, kAudioObjectPropertyElementName,
-    kAudioObjectPropertyScopeGlobal, kAudioObjectSystemObject, kAudioObjectUnknown, AudioObjectGetPropertyData, AudioObjectGetPropertyDataSize, AudioObjectID, AudioObjectIsPropertySettable, AudioObjectSetPropertyData,
-    AudioObjectPropertyAddress, AudioObjectPropertySelector,
+    kAudioDevicePropertyScopeInput, kAudioDevicePropertyTransportType, kAudioDevicePropertyVolumeDecibels,
+    kAudioDevicePropertyVolumeRangeDecibels, kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE,
+    kAudioDeviceTransportTypeUnknown, kAudioHardwarePropertyDevices, kAudioHardwarePropertyTranslateUIDToDevice,
+    kAudioObjectPropertyElementMain, kAudioObjectPropertyElementName, kAudioObjectPropertyScopeGlobal, kAudioObjectSystemObject,
+    kAudioObjectUnknown, AudioObjectGetPropertyData, AudioObjectGetPropertyDataSize, AudioObjectID, AudioObjectIsPropertySettable,
+    AudioObjectPropertyAddress, AudioObjectPropertySelector, AudioObjectSetPropertyData,
 };
 use objc2_core_foundation::{CFRetained, CFString};
 
@@ -44,7 +45,8 @@ fn is_bluetooth(kind: u32) -> Option<bool> {
 /// The device with this unique id.
 fn device_of(uid: &str) -> Option<AudioObjectID> {
     let uid = CFString::from_str(uid);
-    get_u32(kAudioObjectSystemObject as AudioObjectID, kAudioHardwarePropertyTranslateUIDToDevice, Some(&uid)).filter(|d| *d != kAudioObjectUnknown)
+    get_u32(kAudioObjectSystemObject as AudioObjectID, kAudioHardwarePropertyTranslateUIDToDevice, Some(&uid))
+        .filter(|d| *d != kAudioObjectUnknown)
 }
 
 /// Whether the device with this unique id is connected over Bluetooth; None when not known.
@@ -84,7 +86,9 @@ pub fn input_name(uid: &str, channel: u32) -> Option<String> {
     let mut out: *const CFString = null();
     let mut size = size_of::<*const CFString>() as u32;
     // SAFETY: the property is a CFStringRef handed over to the caller (+1), written into `out`.
-    let status = unsafe { AudioObjectGetPropertyData(device, NonNull::from(&address), 0, null(), NonNull::from(&mut size), NonNull::from(&mut out).cast()) };
+    let status = unsafe {
+        AudioObjectGetPropertyData(device, NonNull::from(&address), 0, null(), NonNull::from(&mut size), NonNull::from(&mut out).cast())
+    };
     if status != 0 {
         return None;
     }
@@ -119,7 +123,13 @@ fn within(now: f32, db: f32, lo: f32, hi: f32) -> f32 {
         return now;
     }
     let want = (now + db).clamp(lo, hi);
-    if db > 0.0 { want.max(now) } else if db < 0.0 { want.min(now) } else { now }
+    if db > 0.0 {
+        want.max(now)
+    } else if db < 0.0 {
+        want.min(now)
+    } else {
+        now
+    }
 }
 
 /// Changes a microphone's input volume (the slider in System Settings > Sound > Input) by `db`,
@@ -138,7 +148,9 @@ pub fn nudge_input(uid: &str, db: f32) -> Option<f32> {
             continue;
         }
         // (an AudioValueRange: two doubles)
-        let Some([lo, hi]) = get_value::<[f64; 2]>(device, &input_address(kAudioDevicePropertyVolumeRangeDecibels, element)) else { continue };
+        let Some([lo, hi]) = get_value::<[f64; 2]>(device, &input_address(kAudioDevicePropertyVolumeRangeDecibels, element)) else {
+            continue;
+        };
         let want = within(now, db, lo as f32, hi as f32);
         if want == now {
             done = Some(0.0);

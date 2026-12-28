@@ -572,7 +572,13 @@ fn build_device_input(
         "coreaudio" => JitterBuf::core_audio(rate, out_id.is_some_and(|o| d.id().is_ok_and(|i| i == *o))),
         _ => JitterBuf::new(rate, 2),
     };
-    Ok(OpenedInput { stream, side: InputSide { ring: rx, clock, jb, channels: (ich as usize).min(INPUTS), pick: slot_of(pick) }, name: dev_name(d), channels: ich, names: input_names(d, ich) })
+    Ok(OpenedInput {
+        stream,
+        side: InputSide { ring: rx, clock, jb, channels: (ich as usize).min(INPUTS), pick: slot_of(pick) },
+        name: dev_name(d),
+        channels: ich,
+        names: input_names(d, ich),
+    })
 }
 
 fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Running, AudioStatus), OpenError> {
@@ -1150,14 +1156,17 @@ fn build_input(
                     capture.clock.lat.store(frames_of(ts.callback.duration_since(ts.capture), rate), Relaxed);
                     let ns = ts.capture.as_nanos();
                     let capture_ns = if capture.clock.wasapi && (ns == 0 || ns > ts.callback.as_nanos()) { f64::NAN } else { ns as f64 };
-                    capture.push(capture_ns, data.chunks_exact(ch).map(|f| {
-                        let mut w = Wide::ZERO;
-                        for (o, x) in w.iter_mut().zip(f) {
-                            *o = $conv(*x);
-                        }
-                        w[slot_of(pick)] = $conv(f[pick]);
-                        w
-                    }));
+                    capture.push(
+                        capture_ns,
+                        data.chunks_exact(ch).map(|f| {
+                            let mut w = Wide::ZERO;
+                            for (o, x) in w.iter_mut().zip(f) {
+                                *o = $conv(*x);
+                            }
+                            w[slot_of(pick)] = $conv(f[pick]);
+                            w
+                        }),
+                    );
                 },
                 on_err,
                 None,

@@ -4733,16 +4733,7 @@ impl Rt {
     /// not heard (pre-roll); `ahead`: a pre-roll block rendered ahead of the device clock
     /// (no device input, no preview: those follow the real clock).
     #[allow(clippy::too_many_arguments)]
-    fn block(
-        &mut self,
-        at: usize,
-        n: usize,
-        out_l: &mut [f32],
-        out_r: &mut [f32],
-        inputs: Option<Inputs>,
-        mute: usize,
-        ahead: bool,
-    ) {
+    fn block(&mut self, at: usize, n: usize, out_l: &mut [f32], out_r: &mut [f32], inputs: Option<Inputs>, mute: usize, ahead: bool) {
         // what the armed track hears
         let input = inputs.map(|i| i.get(self.graph.live.src(self.graph.monitor_track)));
         let sr = self.sr;
@@ -4947,9 +4938,13 @@ impl Rt {
                     if self.rec && !self.rec_loop {
                         self.stop(true);
                     } else {
+                        // back from Session clips that ran past the song's end, the playhead is far
+                        // beyond `le`: the Session's beats move as far as it really jumps, or the
+                        // arrangement would stay silent for the beats in between
+                        let from = if self.beat - le > 2.0 * bps { self.beat } else { le };
                         self.beat = ls;
                         self.wrapped = Some((ls, le));
-                        self.session_shift(ls - le);
+                        self.session_shift(ls - from);
                         // the loop's start: the lanes' values there, sent where the next pass begins
                         self.chase_ccs(ls, p as u32);
                         // loop recording: a NaN frame tells the engine a new pass (take) begins
@@ -5304,7 +5299,8 @@ impl Rt {
             }
             // the singer's own mix: with a microphone heard or recorded, the beat steps back from
             // the voice or the other way round (at the ends, all the way)
-            let singer = g.monitor_track.filter(|_| input.is_some() && (self.monitor || self.rec)).and_then(|t| g.tracks.get(t)).map(|t| t.insert);
+            let singer =
+                g.monitor_track.filter(|_| input.is_some() && (self.monitor || self.rec)).and_then(|t| g.tracks.get(t)).map(|t| t.insert);
             let lower = |b: f32| if b <= 0.0 { 1.0 } else { (1.0 - b) * (1.0 - b) };
             let want = if singer.is_some_and(|k| k > 0) { (lower(self.balance), lower(-self.balance)) } else { (1.0, 1.0) };
             let from = self.balance_now;

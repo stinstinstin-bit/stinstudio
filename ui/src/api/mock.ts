@@ -707,6 +707,8 @@ export class MockBackend implements Backend {
     if (!(track >= 0 && track < Math.min(this.p.tracks.length, SESSION_TRACKS_MAX))) throw new Error(`no Session track ${track}`);
   }
   async sessionStopAll() {}
+  async livePads() {}
+  async liveAwake() { return false; }
   async sessionBackToArrangement() {}
   /** Like the engine's Silence: the preview stops (the mock renders no tails to cut). */
   async transportSilence() { this.replacePreview(null); }

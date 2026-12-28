@@ -13,6 +13,7 @@ import { openStyles, styleFromReference } from './Styles';
 import { APP_GLYPH as G } from '../ui/menuIcons';
 import { drafts, forgetRecent, recent, recentLabels, refreshRecent } from '../state/recent';
 import { samePath } from '../lib/paths';
+import { openLive } from '../state/live';
 import { mapSong } from '../state/stems';
 import { lang, t, type TranslationKey } from '../lib/i18n';
 import { scaleText, shiftOctave, setTypingLayout, setTypingOn, typingBase, typingLayout, togglePedal, typingOn, typingPedal, typingQ, typingZ } from '../state/typingKeys';
@@ -710,6 +711,7 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.mixer'), glyph: panels.mixer, kbd: 'F9', checked: !U.mixMin, act: toggleMixer },
       { t: 'item', label: t('a.mn.mixMax'), checked: U.mixView, title: t('a.mn.mixMaxTip'), act: toggleMixView },
       { t: 'item', label: t('d.ses.view'), kbd: 'Tab', checked: U.sessionView, title: t('d.ses.viewTip'), act: toggleSessionView },
+      { t: 'item', label: t('d.live.title'), title: t('d.live.tip'), act: openLive },
       { t: 'item', label: t('a.mn.rack'), glyph: panels.rack, kbd: 'F6', checked: !!U.rackWin, act: toggleRackShown },
       { t: 'item', label: t('a.mn.roll'), glyph: panels.roll, kbd: 'F7', checked: !!U.rollWin, act: toggleRollShown },
       { t: 'sub', label: t('a.mn.layout'), glyph: panels.windows, items: [

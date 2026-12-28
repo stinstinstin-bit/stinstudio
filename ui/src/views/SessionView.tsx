@@ -7,6 +7,7 @@ import type { JSX } from '@solidjs/web';
 import { SESSION_TRACKS_MAX, type Id, type LaunchQuantize, type Scene } from '../api/types';
 import { t } from '../lib/i18n';
 import * as SV from '../state/session';
+import { openLive } from '../state/live';
 import { extractMenu } from '../state/grooves';
 import { openMenu, openRename, setU, U } from '../state/ui';
 import { dropSlotClipAt } from './Playlist';
@@ -125,6 +126,7 @@ export function SessionView(): JSX.Element {
         <button class={['smallbtn', { primary: SV.anyOverridden() }]} data-ses-back aria-pressed={SV.anyOverridden() ? 'true' : 'false'}
           title={t('d.ses.backTip')} onClick={SV.backToArrangement}>{t('d.ses.back')}</button>
         <div style={{ flex: 1 }} />
+        <button class="smallbtn primary" title={t('d.live.tip')} data-ses-live onClick={openLive}>{t('d.live.title')}</button>
         <button title={t('u.addScene')} class="smallbtn" data-ses-addscene onClick={() => SV.addScene()}>{t('d.ses.addScene')}</button>
         <button class="smallbtn" data-view-spring="playlist" title={t('d.ses.toPlaylistTip')} onClick={() => SV.toggleSessionView()}>{t('d.ses.toPlaylist')}</button>
       </div>

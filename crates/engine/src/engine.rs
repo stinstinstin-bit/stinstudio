@@ -64,8 +64,8 @@ impl Engine {
 pub use clip_sampler::ClipSample;
 pub(crate) use graph::target_exists;
 use graph::{
-    build_graph, build_timeline, c_watch, comp_audio, live_audition, live_lanes, mix_state, monitor_of, output_latency, playback_latency_with,
-    sample_audio,
+    build_graph, build_timeline, c_watch, comp_audio, live_audition, live_lanes, mix_state, monitor_of, output_latency,
+    playback_latency_with, sample_audio,
 };
 pub use graph::{playback_latency, DECLICK_S};
 pub use import::{Fitted, ImportFileError, Imported};
@@ -2234,10 +2234,14 @@ impl Engine {
             let (track, start, pdc, lap, sr) = (first.track, first.start, first.pdc, first.lap, first.sr);
             let (alone, skip) = (first.resample || first.keep.is_some(), first.skip);
             let synth = |c: &Core, t: usize| {
-                c.project.tracks[t].input.and_then(|i| i.synth_ms).map(|ms| (f64::from(ms.max(0.0)) / 1000.0 * f64::from(sr)).round() as usize)
+                c.project.tracks[t]
+                    .input
+                    .and_then(|i| i.synth_ms)
+                    .map(|ms| (f64::from(ms.max(0.0)) / 1000.0 * f64::from(sr)).round() as usize)
             };
             lanes.add(track, c.project.tracks.get(track).map_or(InSrc::SETTINGS, |t| t.in_src()));
-            let armed: Vec<usize> = c.project.tracks.iter().enumerate().filter(|(i, t)| t.arm && *i != track && !alone).map(|(i, _)| i).collect();
+            let armed: Vec<usize> =
+                c.project.tracks.iter().enumerate().filter(|(i, t)| t.arm && *i != track && !alone).map(|(i, _)| i).collect();
             for i in armed {
                 if !lanes.add(i, c.project.tracks[i].in_src()) {
                     break;

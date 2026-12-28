@@ -193,7 +193,8 @@ fn the_first_keyboard_plugged_in_is_played_without_being_chosen() {
     *r.fake.ports.lock() = vec![dev("a", "MiniLab3 MIDI"), dev("b", "Keystation 49")];
     assert_eq!(r.input.reconcile().connected, Some(dev("b", "Keystation 49")));
     // a grid of pads has no keys, the Launchkey's keys are on its other port
-    *r.fake.ports.lock() = vec![dev("l", "Launchpad X LPX MIDI Out"), dev("d", "Launchkey MK4 37 DAW Out"), dev("k", "Launchkey MK4 37 MIDI Out")];
+    *r.fake.ports.lock() =
+        vec![dev("l", "Launchpad X LPX MIDI Out"), dev("d", "Launchkey MK4 37 DAW Out"), dev("k", "Launchkey MK4 37 MIDI Out")];
     r.input.reconcile();
     assert_eq!(r.input.reconcile().connected, Some(dev("k", "Launchkey MK4 37 MIDI Out")));
     r.fake.ports.lock().clear();
