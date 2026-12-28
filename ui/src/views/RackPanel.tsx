@@ -1,4 +1,5 @@
 // A rack's page in the channel window: its eight macros, and the channels it plays (key and velocity zones for layers, one pad each for a drum rack).
+import { skin } from '../lib/color';
 import { For, Show } from 'solid-js';
 import type { Channel, Id, RackChain } from '../api/types';
 import { clamp } from '../lib/format';
@@ -37,7 +38,7 @@ export function RackPanel(props: { c: RackChannel; open: (id: Id) => void }) {
         <div class={['rkchain', { muted: c().mute }]} data-chain={p.x.chan}>
           <ChannelLed channel={c as () => Channel} />
           <button class="cname" title={t('b.rack.openChain')} onClick={() => props.open(p.x.chan)}>
-            <span class="cicon" style={{ color: c().color }}><ChannelIcon c={c()} size={11} deviceSize={15} /></span><span class="ell">{c().name}</span>
+            <span class="cicon" style={{ color: skin(c().color) }}><ChannelIcon c={c()} size={11} deviceSize={15} /></span><span class="ell">{c().name}</span>
           </button>
           <Show when={drums()} fallback={<>
             <RackNum k={k('lo')} label="b.rack.keyLo" value={() => p.x.keyLo} text={noteName} parse={key} step={0.2} lo={() => 0} hi={() => p.x.keyHi} write={v => w({ keyLo: Math.round(v) })} />

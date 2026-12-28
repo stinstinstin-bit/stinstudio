@@ -1,4 +1,4 @@
-import { FAMILY } from '../lib/color';
+import { FAMILY, skin } from '../lib/color';
 import { PanelIcon } from '../ui/PanelIcon';
 import { editMark } from '../ui/editMotion';
 import { motionOK, rowPreview } from '../ui/reorderMotion';
@@ -710,7 +710,7 @@ function Rack(props: { z: number; docked?: boolean }) {
       snapW={w => rackSnapWidth(w, { left: rackLeft(), cw: stepW(), pad: RACK_FRAME_X, min: RACK_MIN_W, max: window.innerWidth - (U.rackWin?.x ?? 0) - 10 })} fixedH={() => prefs().rackAutoH} docked={props.docked} dockId="rack" front={rackFront} onKey={onKey} onHeadWheel={headWheel}
       controls={<WinControls dock={paneDock('rack')} close={{ tip: t(props.docked ? 'b.dk.closeRack' : 'b.pe.close'), act: closeRack }} />}
       head={<>
-        <span class="tile" style={{ width: '20px', height: '20px', background: pt().color + '2e', color: pt().color }}><PanelIcon name="rack" size={16} /></span>
+        <span class="tile" style={{ width: '20px', height: '20px', background: skin(pt().color + '2e'), color: skin(pt().color) }}><PanelIcon name="rack" size={16} /></span>
         <span class="wintitle">Channel rack</span>
         <PatternChip pat={pt()} />
         <button class={['chip groupchip', { on: rackFilter() != null }]} title={t('b.rk.groupTip')} aria-haspopup="menu"
@@ -788,7 +788,7 @@ function Rack(props: { z: number; docked?: boolean }) {
                 { id: 'pan', cls: 'pan', label: t('b.rk.pan'), icon: LANE_ICONS.pan, tip: panPlays() ? t('b.rk.panTip') : t('b.rk.panPlugin', { name: selCh()?.name ?? '' }), disabled: !panPlays() },
                 { id: 'shift', cls: 'shift', label: t('b.rk.shift'), icon: LANE_ICONS.shift, tip: t('b.rk.shiftTip') },
               ]} />
-              <div class="lanetitle"><span class="ell" style={{ color: selCh()?.color ?? 'var(--fg3)' }}>{selCh()?.name ?? '—'}</span></div>
+              <div class="lanetitle"><span class="ell" style={{ color: skin(selCh()?.color ?? 'var(--fg3)') }}>{selCh()?.name ?? '—'}</span></div>
             </div>
             <div ref={graphWrap} class="lanecv">
               <canvas ref={graphCv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'touch-action': 'none', cursor: 'ns-resize' }}
@@ -855,7 +855,7 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
     <div class={['crow', { sel: sel(), muted: !audible(), frozen: !!c().frozen, chain: !!rackOf(c().id) }]} data-ch={c().id} style={{ height: RACK_ROW + 'px' }}
       onPointerDown={e => { if (e.button === 0 && !e.shiftKey) selectChannel(c().id); }}
       onContextMenu={e => props.onMenu(c(), e)}>
-      <span class="cstrip" style={{ color: c().color }} title={t('b.rk.dragChannel')} onPointerDown={e => props.onMove(c(), e)} />
+      <span class="cstrip" style={{ color: skin(c().color) }} title={t('b.rk.dragChannel')} onPointerDown={e => props.onMove(c(), e)} />
       <ChannelLed channel={c} />
       <MiniKnob key={'cp' + c().id} color="var(--pan)" t={() => ((autoDisplay(panT()) ?? c().pan) + 1) / 2} title={t('b.pe.panTitle', { v: panText(autoDisplay(panT()) ?? c().pan) })}
         automated={() => isAutomated(panT())} overridden={() => isOverridden(panT())} locate={() => locateMatches(panT())} onMenu={(x, y) => paramMenu(x, y, panT(), () => commit([panOp(0.5)], t('b.cw.panCh')), c().color)}
@@ -876,7 +876,7 @@ function ChanRow(props: { c: Channel; onMenu: (c: Channel, e: MouseEvent) => voi
         onPointerDown={nameDown} onClick={nameTap}>
         <Show when={isRack(c())}><span class="rkfold" role="button" aria-label={t(rackFolded(c().id) ? 'b.rack.unfold' : 'b.rack.fold')} title={t(rackFolded(c().id) ? 'b.rack.unfold' : 'b.rack.fold')}
           onPointerDown={e => { e.stopPropagation(); if (e.button === 0) toggleRackFold(c().id); }}>{rackFolded(c().id) ? '\u25B8' : '\u25BE'}</span></Show>
-        <Show when={prefs().rackIcons}><span class="cicon" style={{ color: c().color }}><ChannelIcon c={c()} size={11} deviceSize={15} /></span></Show>
+        <Show when={prefs().rackIcons}><span class="cicon" style={{ color: skin(c().color) }}><ChannelIcon c={c()} size={11} deviceSize={15} /></span></Show>
         <span class="ell">{c().name}</span>
         {/* the icon and the tooltip already say what kind of channel this is: the name gets the room,
             and only a plugin that failed to load is flagged */}

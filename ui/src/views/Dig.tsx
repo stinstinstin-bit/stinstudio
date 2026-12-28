@@ -7,7 +7,7 @@
 import { For, Show } from 'solid-js';
 import { createSignal, effect, onCleanup } from '../lib/reactive';
 import { t } from '../lib/i18n';
-import { ROLE_PALETTES } from '../lib/color';
+import { ROLE_PALETTES, skin } from '../lib/color';
 import { be } from '../api/backend';
 import type { DigRole, DigSound } from '../api/types';
 import {
@@ -46,7 +46,7 @@ function Row(props: { s: DigSound; extra?: string }) {
   return (
     <div role="option" aria-selected={DIG.sel === props.s.path ? 'true' : 'false'} class={['neb-row', 'dig-row', { on: DIG.sel === props.s.path }]}
       onClick={() => void digAudition(props.s.path)} onDblClick={() => void addToRack([props.s.path])} title={props.s.why?.join(' · ') ?? ''} data-dig-row={props.s.path}>
-      <i class="neb-dot" style={{ background: digColor(props.s.role) }} />
+      <i class="neb-dot" style={{ background: skin(digColor(props.s.role)) }} />
       <span class="neb-row-name ell">{props.s.name}</span>
       <Show when={props.extra}><span class="dig-extra">{props.extra}</span></Show>
       <span class="neb-src mono">{props.s.badge}</span>
@@ -79,13 +79,13 @@ function DigMap() {
     g.font = '500 11px ' + (css.getPropertyValue('--sans') || 'sans-serif');
     g.textAlign = 'center';
     for (const z of DIG.zones) {
-      g.fillStyle = digColor(z.role) + '14';
+      g.fillStyle = skin(digColor(z.role)) + '14';
       g.beginPath(); g.arc(z.x * w, z.y * h, z.r * Math.min(w, h) + 10, 0, Math.PI * 2); g.fill();
       g.fillStyle = fg5;
       g.fillText(`${ROLE_NAME[z.role]} · ${z.count}`, z.x * w, (z.y - z.r) * h - 8);
     }
     for (const p of DIG.points) {
-      g.fillStyle = digColor(p.role);
+      g.fillStyle = skin(digColor(p.role));
       const on = p.path === DIG.sel || p.path === hover();
       g.beginPath(); g.arc(p.x * w, p.y * h, on ? 5 : 2.5, 0, Math.PI * 2); g.fill();
       if (on) { g.strokeStyle = fg; g.lineWidth = 1.5; g.beginPath(); g.arc(p.x * w, p.y * h, 7, 0, Math.PI * 2); g.stroke(); }
@@ -140,7 +140,7 @@ function KitPane() {
           {s => (
             <div class={['dig-tile', { locked: s.locked, on: !!s.sound && DIG.sel === s.sound.path }]} data-dig-slot={s.lane}>
               <div class="dig-tile-hd">
-                <i class="neb-dot" style={{ background: digColor(s.role) }} />
+                <i class="neb-dot" style={{ background: skin(digColor(s.role)) }} />
                 <span class="ell">{s.name}</span>
                 <button class={['dig-lock', { on: s.locked }]} aria-pressed={s.locked ? 'true' : 'false'} title={(s.locked ? t('d.dig.unlock') : t('d.dig.lock')) + '\n' + t('u.lockOne')} onClick={() => toggleKitLock(s.lane)} data-dig-lock={s.lane}>{s.locked ? '■' : '□'}</button>
               </div>
@@ -174,7 +174,7 @@ function StackPane() {
           {(l, i) => (
             <div class={['dig-tile', { locked: DIG.stackLocks.includes(i()) }]} data-dig-layer={i()}>
               <div class="dig-tile-hd">
-                <i class="neb-dot" style={{ background: digColor(l.role) }} />
+                <i class="neb-dot" style={{ background: skin(digColor(l.role)) }} />
                 <span class="ell">{ROLE_NAME[l.role]}</span>
                 <button class={['dig-lock', { on: DIG.stackLocks.includes(i()) }]} aria-pressed={DIG.stackLocks.includes(i()) ? 'true' : 'false'} title={t('d.dig.lock') + '\n' + t('u.lockOne')} onClick={() => toggleStackLock(i())}>{DIG.stackLocks.includes(i()) ? '■' : '□'}</button>
               </div>

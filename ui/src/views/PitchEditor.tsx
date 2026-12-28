@@ -1,3 +1,4 @@
+import { skin } from '../lib/color';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // Note-based pitch editor of an audio clip. The engine analyses the source (`pitch_analyze`)
 // and renders `clip.tune` offline; here the user sees notes as blobs (thickness = level) at their
@@ -743,14 +744,14 @@ function PitchBody(props: { clipId: number }) {
     <div ref={[e => (root = e), captureOn('pointerdown', () => A.pitchFront())]} tabindex={0} class="win pitchwin" style={{ left: E().x + 'px', top: E().y + 'px', width: E().w + 'px', height: E().h + 'px', 'z-index': outerZ(E().z) }}
       onKeyDown={onKey} data-pitched>
       <div class="winhd" onPointerDown={e => moveWindow(e, () => E(), (x, y) => setU('pitchEd', ed => ed && { ...ed, x, y }))}>
-        <span class="tile" style={{ width: '20px', height: '20px', background: FXMETA.tune.color + '26', color: FXMETA.tune.color }}><Icon d={FXMETA.tune.icon} size={13} /></span>
+        <span class="tile" style={{ width: '20px', height: '20px', background: skin(FXMETA.tune.color + '26'), color: skin(FXMETA.tune.color) }}><Icon d={FXMETA.tune.icon} size={13} /></span>
         <span class="title">{t('d.pitch.title')}</span>
-        <span style={{ width: '6px', height: '6px', 'border-radius': '2px', background: src()?.color ?? 'var(--fg5)' }} />
+        <span style={{ width: '6px', height: '6px', 'border-radius': '2px', background: skin(src()?.color ?? 'var(--fg5)') }} />
         <span class="sub">{src()?.name ?? ''} · {S.project.tracks[c().track]?.name ?? ''}</span>
         <span ref={status} class="rendering" />
         <div style={{ flex: 1 }} />
         <span onPointerDown={e => e.stopPropagation()}>
-          <Segmented small options={[t('d.pitch.mode.manual'), t('d.pitch.mode.ref')]} value={mode} pick={pickMode} color={FXMETA.tune.color} title={t('d.pitch.mode.tip')} />
+          <Segmented small options={[t('d.pitch.mode.manual'), t('d.pitch.mode.ref')]} value={mode} pick={pickMode} color={skin(FXMETA.tune.color)} title={t('d.pitch.mode.tip')} />
         </span>
         <button class={['smallbtn', { playing: U.playing }]} title={t('d.pitch.play.tip')} onPointerDown={e => e.stopPropagation()} onClick={() => void A.toggleSong()}>{U.playing ? t('d.pitch.stop') : t('d.pitch.play')}</button>
         <button class={['smallbtn', { playing: previewing() }]} title={t('d.pitch.solo.tip')} onPointerDown={e => e.stopPropagation()} onClick={solo}>{previewing() ? t('d.pitch.stop') : t('d.pitch.solo')}</button>
@@ -780,7 +781,7 @@ function PitchBody(props: { clipId: number }) {
         </Show>
         <div class="vsep" />
         <Show when={mode() === 0}>
-          <Segmented small options={CORRECT_PRESETS.map(x => t(('d.pitch.preset.' + x.id) as TranslationKey))} value={preset} pick={pickPreset} color={FXMETA.tune.color} title={t('d.pitch.style.tip')} />
+          <Segmented small options={CORRECT_PRESETS.map(x => t(('d.pitch.preset.' + x.id) as TranslationKey))} value={preset} pick={pickPreset} color={skin(FXMETA.tune.color)} title={t('d.pitch.style.tip')} />
           <NumField label={t('d.pitch.strength')} width={64} title={t('d.pitch.strength.tip')} value={centerPct} text={v => Math.round(v) + '%'} parse={parseNum} drag={(v, d) => clamp(Math.round(v + d * 0.5), 0, 100)} apply={v => setCenterPct(Math.round(clamp(v, 0, 100)))} />
           <NumField label={t('d.pitch.speed')} width={64} title={t('d.pitch.speed.tip')} value={speedMs} text={v => Math.round(v) + ' ms'} parse={parseNum} drag={(v, d) => clamp(Math.round(v + d), 0, 400)} apply={v => setSpeedMs(Math.round(clamp(v, 0, 400)))} />
           <NumField label={t('d.pitch.flatten')} width={70} title={t('d.pitch.flatten.tip')} value={driftPct} text={v => Math.round(v) + '%'} parse={parseNum} drag={(v, d) => clamp(Math.round(v + d * 0.5), 0, 100)} apply={v => setDriftPct(Math.round(clamp(v, 0, 100)))} />
@@ -827,7 +828,7 @@ function PitchBody(props: { clipId: number }) {
             </Show>
             <span class={['refnote', { err: !!tgtErr() || !!target()?.reason }]} title={refStatus()}>{refStatus()}</span>
           </Show>
-          <span class="reflegend"><i style={{ background: 'var(--fg4)' }} />{t('d.pitch.legend.orig')} <i class="dash" />{t('d.pitch.legend.ref')} <i style={{ background: FXMETA.tune.color }} />{t('d.pitch.legend.out')}</span>
+          <span class="reflegend"><i style={{ background: 'var(--fg4)' }} />{t('d.pitch.legend.orig')} <i class="dash" />{t('d.pitch.legend.ref')} <i style={{ background: skin(FXMETA.tune.color) }} />{t('d.pitch.legend.out')}</span>
           <Show when={model()}>{m => (
             <span class="detchip" title={t('d.pitch.det', { name: m().backend === 'rmvpe' ? t('d.pitch.det.rmvpe') : t('d.pitch.det.yin') }) + (m().error ? ' · ' + m().error : '')}>
               {m().backend === 'rmvpe' ? 'RMVPE' : 'YIN'}

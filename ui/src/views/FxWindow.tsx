@@ -1,3 +1,4 @@
+import { skin } from '../lib/color';
 import { openChoice } from '../ui/SelectPopup';
 import { FxRackPanel } from './FxRackPanel';
 import { FX_FACE } from '../ui/faceplate';
@@ -196,10 +197,10 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
               <DeviceIcon d={fxDevice(fx())} size={20} />
               <span class="title">{A.fxName(fx())}</span>
               <Show when={fx().type === 'comp' || fx().type === 'fet'}>
-                <Segmented options={[t('c.fx.compClean'), 'FET']} small value={() => (fx().type === 'fet' ? 1 : 0)} color={FXMETA[fx().type].color}
+                <Segmented options={[t('c.fx.compClean'), 'FET']} small value={() => (fx().type === 'fet' ? 1 : 0)} color={skin(FXMETA[fx().type].color)}
                   pick={i => A.swapFxType(fx().id, i ? 'fet' : 'comp')} title={t('c.fx.compTypeTip')} />
               </Show>
-              <span style={{ width: '6px', height: '6px', flex: 'none', 'border-radius': '2px', background: m().color }} />
+              <span style={{ width: '6px', height: '6px', flex: 'none', 'border-radius': '2px', background: skin(m().color) }} />
               <span class="sub">{insName(m())}</span>
               <Show when={fx().bypass}><span class="bypasstag">BYPASS</span></Show>
               <div style={{ flex: 1 }} />
@@ -318,7 +319,7 @@ function ParamKnob(props: { fxId: Id; p: ParamDef; ends?: [string, string]; colo
   // armed automation recording leaves the latency parameters alone (see fxParamMenu)
   const recordable = () => (fx() && setsLatency(fx()!.type, p.id) ? null : target());
   return (
-    <Knob key={props.fxId + p.id} label={tName(p.label)} t={() => clamp(pNorm(p, val()), 0, 1)} ends={props.ends} color={props.color} size={props.size} title={paramTip(fx()?.type ?? '', p.id, tName(p.label), t('d.ui.knob.tip'))}
+    <Knob key={props.fxId + p.id} label={tName(p.label)} t={() => clamp(pNorm(p, val()), 0, 1)} ends={props.ends} color={skin(props.color)} size={props.size} title={paramTip(fx()?.type ?? '', p.id, tName(p.label), t('d.ui.knob.tip'))}
       automated={() => isAutomated(target())}
       overridden={() => isOverridden(target())}
       locate={() => locateMatches(target())}
@@ -349,7 +350,7 @@ function ParamChoice(props: { fxId: Id; p: ParamDef; danger?: number; color?: st
     commit([op], tName(props.p.label));
     say(A.fxName(fx()!) + ' · ' + tName(props.p.label) + ': ' + tName(props.p.options![i]));
   };
-  return <Segmented title={paramTip(fx()?.type ?? '', props.p.id, tName(props.p.label))} label={props.hideLabel ? undefined : tName(props.p.label)} options={props.labels ?? props.p.options!.map(tName)} value={val} pick={pick} danger={props.danger} color={props.color} small={props.small}
+  return <Segmented title={paramTip(fx()?.type ?? '', props.p.id, tName(props.p.label))} label={props.hideLabel ? undefined : tName(props.p.label)} options={props.labels ?? props.p.options!.map(tName)} value={val} pick={pick} danger={props.danger} color={skin(props.color)} small={props.small}
     onMenu={(x, y) => fxParamMenu(x, y, fx(), props.p, target(), () => pick(props.p.def), clipColor(props.color, fx()))} />;
 }
 
@@ -368,7 +369,7 @@ function Ctl(props: { fx: Fx; id: string; ends?: [string, string]; danger?: numb
   return (
     <Show when={d()}>
       {p => p().options
-        ? <ParamChoice fxId={props.fx.id} p={p()} danger={props.danger} color={color()} labels={props.labels} small={props.small} hideLabel={props.hideLabel} />
+        ? <ParamChoice fxId={props.fx.id} p={p()} danger={props.danger} color={skin(color())} labels={props.labels} small={props.small} hideLabel={props.hideLabel} />
         : <ParamKnob fxId={props.fx.id} p={p()} ends={props.ends} size={props.size} color={props.size === 'lg' || props.size === 'xl' ? color() : undefined} />}
     </Show>
   );
@@ -733,7 +734,7 @@ function FxBar(props: { fx: Fx }) {
   const hasAdv = () => (LAYOUT[props.fx.type] ?? []).some(s => s.adv);
   const adv = () => !!advOpen()[props.fx.id];
   return (
-    <div class="fxbar" style={{ '--fxc': FXMETA[props.fx.type].color }}>
+    <div class="fxbar" style={{ '--fxc': skin(FXMETA[props.fx.type].color) }}>
       <For each={BAR[props.fx.type] ?? []}>
         {it => <Show when={!it.when || it.when(props.fx)}>{'gap' in it ? <div style={{ flex: 1 }} /> : 'br' in it ? <div class="fxbar-br" />
           : 'dd' in it ? <ParamDropdown fx={props.fx} id={it.dd} label={it.label} labels={it.labels} danger={it.danger} />
@@ -790,7 +791,7 @@ function WarpMix(props: { fx: Fx }) {
   const set = (tt: number) => { const o = ops(Math.round(tt * 100)); if (o) g?.update(o); say(A.fxName(props.fx) + ' · ' + lab() + ' ' + Math.round(tt * 100) + '%'); };
   const reset = () => { const o = ops(100); if (o) commit(o, lab()); };
   return (
-    <Knob key={'warpmix' + props.fx.id} size="lg" label={lab()} title={t('c.fx.warp.mixTip')} color={FXMETA.warp.color}
+    <Knob key={'warpmix' + props.fx.id} size="lg" label={lab()} title={t('c.fx.warp.mixTip')} color={skin(FXMETA.warp.color)}
       t={() => clamp(tm() / 100, 0, 1)} text={() => (Math.round(tm()) === Math.round(vm()) ? Math.round(tm()) + '%' : Math.round(tm()) + ' / ' + Math.round(vm()) + '%')}
       onStart={() => { g = new Gesture(lab()); }} onChange={set} onEnd={() => { g?.end(); g = null; }} onReset={reset}
       onWheel={tt => { const o = ops(Math.round(tt * 100)); if (o) wheelEdit('warpmix' + props.fx.id, lab(), o); }}
@@ -823,7 +824,7 @@ function KeyPicker(props: { fx: Fx; compact?: boolean }) {
       <button class={['smallbtn fxdd', { warn: !src() && none() === t('c.sc.pickSource') }]} aria-haspopup="listbox" data-sidechain title={t(keyText(props.fx).tip)} onClick={open}>
         <span class="lab">{t('c.sc.source')}</span>
         <Show when={src()} fallback={<span class="v">{none()}</span>}>
-          {m => <><span class="scdot" style={{ background: m().color }} /><span class="v ell">{insName(m())}</span></>}
+          {m => <><span class="scdot" style={{ background: skin(m().color) }} /><span class="v ell">{insName(m())}</span></>}
         </Show>
         <DropdownArrow />
       </button>
@@ -834,7 +835,7 @@ function KeyPicker(props: { fx: Fx; compact?: boolean }) {
       <button class={['smallbtn', { on: !!src() }]} aria-haspopup="listbox" data-sidechain title={t(keyText(props.fx).tip)}
         onClick={open}>
         <Show when={src()} fallback={<span class="ell">{t(plugin() ? 'c.sc.none' : 'c.sc.own')}</span>}>
-          {m => <><span class="scdot" style={{ background: m().color }} /><span class="ell">{insName(m())}</span></>}
+          {m => <><span class="scdot" style={{ background: skin(m().color) }} /><span class="ell">{insName(m())}</span></>}
         </Show>
         <DropdownArrow />
       </button>
@@ -901,7 +902,7 @@ function Sections(props: { fx: Fx; advOnly?: boolean }) {
   const shown = () => secs().filter(s => (props.advOnly ? !!s.adv && adv() : !s.adv || adv()));
   const isVoc = () => props.fx.type === 'vocoder';
   return (
-    <div class={['fxsecs', { 'fxsecs-cols': COLUMNS.has(props.fx.type), 'fxsecs-voc': isVoc() }]} style={{ '--fxc': FXMETA[props.fx.type].color }}>
+    <div class={['fxsecs', { 'fxsecs-cols': COLUMNS.has(props.fx.type), 'fxsecs-voc': isVoc() }]} style={{ '--fxc': skin(FXMETA[props.fx.type].color) }}>
       <For each={shown()}>
         {(sec, i) => (
           <>
@@ -1001,7 +1002,7 @@ function SuiteFace(props: { fx: Fx }) {
       <Show when={props.fx.type === 'crest' && Math.round(props.fx.params.mode ?? 0) === 3 && Math.round(props.fx.params.legacy ?? 0) === 1}>
         <MasterHeader fx={{ ...props.fx, params: { target: props.fx.params['c.mst.target'] ?? 1 } }} />
       </Show>
-      <Show when={modeDef()}>{p => <div class="ctlrow suite-mode"><ParamChoice fxId={props.fx.id} p={p()} color={color()} hideLabel /></div>}</Show>
+      <Show when={modeDef()}>{p => <div class="ctlrow suite-mode"><ParamChoice fxId={props.fx.id} p={p()} color={skin(color())} hideLabel /></div>}</Show>
       <Show when={props.fx.type === 'lens'}><LensSpectrum fx={props.fx} /><LensReadouts fxId={props.fx.id} /></Show>
       <Show when={props.fx.type === 'carve'}><CarveActions fx={props.fx} /></Show>
       <Show when={props.fx.type === 'lyric' && Math.round(props.fx.params.mode ?? 0) === 1}><LyricEdit fx={props.fx} /></Show>

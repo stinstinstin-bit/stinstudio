@@ -7,7 +7,7 @@ import { shadeBands, shadeUnit } from '../lib/gridShade';
 import type { AutoPoint, Channel, Id, Note, Pattern } from '../api/types';
 import { valueAt } from '../lib/automation';
 import { t } from '../lib/i18n';
-import { mix } from '../lib/color';
+import { mix, skin } from '../lib/color';
 import { BEAT_GAP, edgeX, gridW, inScale, keyOf, loop16Of, noteWidth, stepAt, stepX, panOf, velOf } from '../lib/pattern';
 import { isBlack, noteName } from '../lib/pitch';
 import type { Layer } from '../ui/frameLoop';
@@ -135,7 +135,7 @@ export function drawRack(g: CanvasRenderingContext2D, W: number, H: number, G: R
     const hint = hints?.get(c.id);
     if (hint) {
       g.save();
-      g.strokeStyle = c.color; g.lineWidth = 1.5;
+      g.strokeStyle = skin(c.color); g.lineWidth = 1.5;
       g.fillStyle = T.fgHi; g.font = MONO9; g.textAlign = 'center'; g.textBaseline = 'middle';
       for (const st of hint) {
         const x = stepX(st, G.cw) - G.sx;
@@ -224,7 +224,7 @@ export const handleShown = (s: number, G: RackGeo, W: number) => edgeX(s, G.cw) 
 /** The lane-length handle: a grip in the channel's colour at the row's end; dragged, with the step count beside it. */
 function drawHandle(g: CanvasRenderingContext2D, G: RackGeo, y: number, _color: string, x: number, h: LaneHandle) {
   const color = LOOP_LINE();
-  g.fillStyle = color;
+  g.fillStyle = skin(color);
   g.beginPath(); rr(g, x - 3, y + 3, 6, G.rh - 6, 2); g.fill();
   g.fillStyle = rgba(T.onBand, 0.45);
   for (const dy of [-3, 0, 3]) g.fillRect(x - 1.5, y + G.rh / 2 + dy - 0.5, 3, 1);
@@ -232,7 +232,7 @@ function drawHandle(g: CanvasRenderingContext2D, G: RackGeo, y: number, _color: 
   const label = String(h.at);
   g.font = MONO9;
   const w = g.measureText(label).width + 8;
-  g.fillStyle = color; g.beginPath(); rr(g, x + 6, y + G.rh / 2 - 7, w, 14, 3); g.fill();
+  g.fillStyle = skin(color); g.beginPath(); rr(g, x + 6, y + G.rh / 2 - 7, w, 14, 3); g.fill();
   g.fillStyle = T.onBand; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillText(label, x + 10, y + G.rh / 2 + 0.5);
 }
@@ -653,7 +653,7 @@ export function drawRoll(g: CanvasRenderingContext2D, W: number, H: number, G: R
       // triangle at its start (the slide icon)
       g.fillStyle = sel ? mix(o.ch.color, 40, T.ink) : mix(o.ch.color, 38, T.viz);
       g.beginPath(); rr(g, x, y + 0.5, w, G.rowH - 1, 2.5); g.fill();
-      g.strokeStyle = sel ? T.fgHi : o.ch.color; g.lineWidth = 1;
+      g.strokeStyle = sel ? T.fgHi : skin(o.ch.color); g.lineWidth = 1;
       g.beginPath(); rr(g, x + 0.5, y + 1, w - 1, G.rowH - 2, 2.5); g.stroke();
       const th = G.rowH - 5, tw = Math.min(w - 3, Math.max(5, th * 1.3));
       g.fillStyle = sel ? T.fgHi : T.ink;

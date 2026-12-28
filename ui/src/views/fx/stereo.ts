@@ -8,6 +8,7 @@
 // Meters (dsp/stereo.rs): [0] correlation out, [1] balance −1..1, [2] side/mid dB out, [3] bass
 // (< 120 Hz) correlation, [4] correlation in, [5] side/mid dB in, [6] bass mono Hz, [7] bass
 // present (1). X/Y points come from the stereo output tap (FxFrame.xy).
+import { skin } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -49,7 +50,7 @@ export class Vectorscope {
     }
     const cx = w / 2, cy = h - 2 * dpr, R = Math.min(w / 2, h) - 6 * dpr;
     const k = R * this.scale / Math.SQRT2;
-    g.fillStyle = color;
+    g.fillStyle = skin(color);
     const s = Math.max(1, 1.3 * dpr);
     // brighter where dots pile up: additive blending on a dark plot (normal on light themes)
     g.globalAlpha = 0.55;

@@ -1,5 +1,26 @@
 // sRGB colour mixing (what the prototype did with CSS color-mix), cached.
+import { createSignal } from './reactive';
 const cache = new Map<string, string>();
+
+/** A look's own shades for the colors songs and plots are made of (ui/looks.ts); null: they show as they are. */
+let shades: Readonly<Record<string, string>> | null = null;
+const [shadesVersion, setShadesVersion] = createSignal(0);
+export function setShades(m: Readonly<Record<string, string>> | null) {
+  if (m === shades) return;
+  shades = m; cache.clear(); setShadesVersion(v => v + 1);
+}
+/**
+ * The color to paint for a stored one. Only for painting: what a song saves stays its own, so a look never changes a
+ * song. A color picked by hand outside the swatches shows as picked. Painting one twice is harmless. `#rrggbbaa` too.
+ */
+export function skin(c: string): string;
+export function skin(c: string | undefined): string | undefined;
+export function skin(c: string | undefined): string | undefined {
+  shadesVersion();
+  if (!shades || !c || c.charCodeAt(0) !== 35 || c.length < 7) return c;
+  const m = shades[c.slice(0, 7).toLowerCase()];
+  return m ? m + c.slice(7) : c;
+}
 
 function parse(hex: string): [number, number, number] {
   let h = hex.replace('#', '');
@@ -13,14 +34,14 @@ export function mix(a: string, pct: number, b: string): string {
   const k = a + pct + b;
   let v = cache.get(k);
   if (v) return v;
-  const x = parse(a), y = parse(b), t = pct / 100;
+  const x = parse(skin(a)), y = parse(skin(b)), t = pct / 100;
   v = 'rgb(' + x.map((c, i) => Math.round(c * t + y[i] * (1 - t))).join(',') + ')';
   cache.set(k, v);
   return v;
 }
 
 export function alpha(hex: string, a: number): string {
-  const [r, g, b] = parse(hex);
+  const [r, g, b] = parse(skin(hex));
   return `rgba(${r},${g},${b},${a})`;
 }
 
@@ -153,7 +174,7 @@ const inks = new Map<string, string>();
  * are fills). `light` false gives the color back as it is: pale notes glow on the dark grid.
  */
 export function noteInk(hex: string, light: boolean): string {
-  if (!light || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  if (!light || !/^#[0-9a-f]{6}$/i.test(hex)) return skin(hex);
   let v = inks.get(hex);
   if (!v) {
     const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;

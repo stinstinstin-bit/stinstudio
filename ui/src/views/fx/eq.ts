@@ -1,7 +1,7 @@
 // Parametric EQ display: analyser (pre grey, post accent, peak hold), the engine-exact response
 // per channel (solid = stereo bands, dashed = L/R/M/S paths), per-band fills, dynamic ranges with
 // the live gain animated from telemetry, and spectrum-peak picking for "grab a resonance".
-import { VIZ } from '../../lib/color';
+import { VIZ, skin } from '../../lib/color';
 import { font } from '../../ui/theme';
 import type { EqBand, Fx, Placement } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
@@ -158,7 +158,7 @@ export class EqViz implements Viz {
       }
       for (const i of dynIdx) {
         const b = bands[i], x = handleX(b.f, W), y = dbY(handleDb(b) + this.dyn[i] * (b.type === 'tilt' ? 0.5 : 1), H, range);
-        g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fillStyle = bandColor(i); g.fill();
+        g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fillStyle = skin(bandColor(i)); g.fill();
         g.strokeStyle = T.viz; g.lineWidth = 1.5; g.stroke();
       }
     }

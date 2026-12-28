@@ -1,3 +1,4 @@
+import { skin } from '../lib/color';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // The sampler's Slice page (FL Slicex / Fruity Slicer, Ableton Simpler's Slice mode, MPC chop):
 // cut the sample at its transients or into equal parts, adjust the markers on the waveform,
@@ -223,7 +224,7 @@ function SliceWave(props: { channel: () => SampleChannel; source: () => Source |
       // one column per device pixel, from detail of the samples when the overview is too coarse
       const bins = peaks.length / 2, cols = Math.max(1, Math.round(w * dpr));
       const wave = waveRange(src.id, false, false, peaks, bins / cols);
-      g.fillStyle = color; g.beginPath();
+      g.fillStyle = skin(color); g.beginPath();
       for (let k = 0; k < cols; k++) {
         const [mn, mx] = wave(k / cols * bins, (k + 1) / cols * bins);
         const y1 = mid - clamp(mx, 0, 1) * amp, y2 = mid - clamp(mn, -1, 0) * amp;

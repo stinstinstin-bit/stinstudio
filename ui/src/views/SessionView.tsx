@@ -2,6 +2,7 @@
 // (its order, name and colour), one row per scene with its launch button, a stop button under each
 // column. Launching follows the engine's telemetry: a playing slot is lit, a launch waiting for its
 // quantize point blinks. Every edit is an op (state/session.ts), so it undoes.
+import { skin } from '../lib/color';
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { SESSION_TRACKS_MAX, type Id, type LaunchQuantize, type Scene } from '../api/types';
@@ -133,12 +134,12 @@ export function SessionView(): JSX.Element {
       <div class="sesscroll">
         <div class="sesgrid" style={{ 'grid-template-columns': cols() }}>
           <For each={tracks()}>{(tr, i) => (
-            <div class={['seshead', { dim: SV.overridden(i()) }]} style={{ '--c': tr.color }} title={tr.name}>{tr.name}</div>
+            <div class={['seshead', { dim: SV.overridden(i()) }]} style={{ '--c': skin(tr.color) }} title={tr.name}>{tr.name}</div>
           )}</For>
           <div class="seshead scenes">{t('d.ses.scenes')}</div>
           <For each={SV.scenes()}>{(sc, si) => <>
             <For each={tracks()}>{(_, i) => <Slot track={i()} scene={sc} />}</For>
-            <div class="sesscene" style={{ '--c': sc.color }} data-scene-row={sc.id} onContextMenu={e => sceneMenu(e, sc, si())}
+            <div class="sesscene" style={{ '--c': skin(sc.color) }} data-scene-row={sc.id} onContextMenu={e => sceneMenu(e, sc, si())}
               onDblClick={e => openRename(e.clientX, e.clientY, sc.name, v => SV.setScene(sc.id, { name: v }))}>
               <button class="seslaunch" title={t('d.ses.launchSceneTip')} aria-label={t('d.ses.launchSceneTip')} onClick={() => SV.launchScene(sc.id)}><Triangle /></button>
               <span class="sesname">{sc.name}</span>

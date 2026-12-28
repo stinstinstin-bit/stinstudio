@@ -4,6 +4,7 @@
 // and carry two knobs: Move (the envelope's amount) and Wobble (the LFO's, in time with the song).
 // A knob at 0 does nothing: there are no on / off switches. The big view edits the selected lane:
 // the volume envelope, the filter's curve and envelope, or the pitch / pan envelope's points.
+import { skin } from '../lib/color';
 import { T } from '../ui/theme';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
@@ -127,7 +128,7 @@ export function ModPage(props: { id: string; name: () => string; s: () => Sample
   /** A header-size knob over a sampler value: one undo step per drag. */
   const knob = (o: { key: string; label: TranslationKey; position: () => number; text: () => string; patch: (v: number) => Partial<SamplerState>; def: number; color?: string; zero?: number }) => {
     let g: Gesture | null = null;
-    return <Knob key={props.id + o.key} size="hd" color={o.color} label={t(o.label)} title={t(o.label === 'b.mod.move' ? 'u.modMove' : 'u.modWobble')} t={o.position} text={o.text} zero={o.zero != null ? () => o.zero! : undefined}
+    return <Knob key={props.id + o.key} size="hd" color={skin(o.color)} label={t(o.label)} title={t(o.label === 'b.mod.move' ? 'u.modMove' : 'u.modWobble')} t={o.position} text={o.text} zero={o.zero != null ? () => o.zero! : undefined}
       onStart={() => { g = new Gesture(t(o.label)); }}
       onChange={v => { g?.update([props.put(o.patch(v))]); say(props.name() + ' · ' + t(o.label) + ' ' + o.text()); }}
       onEnd={() => { g?.end(); g = null; }}
@@ -155,13 +156,13 @@ export function ModPage(props: { id: string; name: () => string; s: () => Sample
       <div class="shquick">
         <span class="shql">{t('b.q.title')}</span>
         <For each={QUICK}>{q => (
-          <button class={['shq', { on: q.on(s()) }]} style={{ '--k': q.color }} title={t(q.tip)} aria-pressed={q.on(s()) ? 'true' : 'false'}
+          <button class={['shq', { on: q.on(s()) }]} style={{ '--k': skin(q.color) }} title={t(q.tip)} aria-pressed={q.on(s()) ? 'true' : 'false'}
             onClick={() => {
               const on = q.on(s());
               set(on ? q.off : q.patch, q.label, on ? t('b.fn.off') : t(q.label));
               if (!on) setLane(q.lane);
             }}>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d={q.path} fill="none" stroke={q.color} stroke-width="1.6" stroke-linecap="round" /></svg>{t(q.label)}
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d={q.path} fill="none" stroke={skin(q.color)} stroke-width="1.6" stroke-linecap="round" /></svg>{t(q.label)}
           </button>
         )}</For>
       </div>
@@ -181,7 +182,7 @@ export function ModPage(props: { id: string; name: () => string; s: () => Sample
       <div class="shlanes" role="listbox" aria-label={t('b.mod.target')}>
         <div class="shhead"><span /><span>{t('b.mod.overNote')}</span><span>{t('b.mod.move')}</span><span>{t('b.mod.wobble')}</span><span>{t('b.mod.speed')}</span></div>
         <For each={LANES}>{l => (
-          <div class={['shlane', { sel: lane() === l.key, live: targetOn(s(), l.key) }]} role="option" aria-selected={lane() === l.key ? 'true' : 'false'} style={{ '--k': l.color }}
+          <div class={['shlane', { sel: lane() === l.key, live: targetOn(s(), l.key) }]} role="option" aria-selected={lane() === l.key ? 'true' : 'false'} style={{ '--k': skin(l.color) }}
             onClick={e => { if (!(e.target as HTMLElement).closest('.knob, select, button')) setLane(l.key); }}>
             <span class="shnm"><i />{t(l.label)}</span>
             <LaneCurve s={s} k={l.key} hex={l.hex} spb={spb} />
@@ -325,14 +326,14 @@ function EnvGraph(props: { k: 'flt' | 'pit' | 'pan'; s: () => SamplerState; put:
   };
   return (
     <div ref={box} class={['shenvg', { off: !e().on }]}>
-      <span class="shcap" style={{ color: props.color }}>{t('b.mod.overNote')}</span>
+      <span class="shcap" style={{ color: skin(props.color) }}>{t('b.mod.overNote')}</span>
       <span class="shhint">{e().on ? msText(e().attack) + ' · ' + msText(e().decay) + ' · ' + Math.round(e().sustain * 100) + ' % · ' + msText(e().release) : t('b.mod.envHint')}</span>
       <svg viewBox={`0 0 ${w()} ${H}`} preserveAspectRatio="none">
         <line x1="0" x2={w()} y1={geo().mid} y2={geo().mid} class="shaxis" />
         <line x1={geo().xs} x2={geo().xs} y1="0" y2={H} class="shup" />
         <text x={geo().xs + 4} y={H - 6} class="shuptext">{t('b.sm.noteOff')}</text>
         <path d={`M${PAD} ${geo().mid}L${geo().xa} ${geo().y(1)}L${geo().xd} ${geo().y(e().sustain)}L${geo().xs} ${geo().y(e().sustain)}L${geo().xr} ${geo().mid}`}
-          fill="none" stroke={props.color} stroke-width="2" opacity={e().on ? 1 : 0.35} />
+          fill="none" stroke={skin(props.color)} stroke-width="2" opacity={e().on ? 1 : 0.35} />
         <rect x={geo().xa - 5} y={geo().y(1) - 5} width="10" height="10" rx="2" class="shpt" style={{ cursor: 'ew-resize' }} onPointerDown={ev => drag(ev, 'a')} />
         <rect x={geo().xd - 5} y={geo().y(e().sustain) - 5} width="10" height="10" rx="2" class="shpt" style={{ cursor: 'move' }} onPointerDown={ev => drag(ev, 'd')} />
         <rect x={geo().xr - 5} y={geo().mid - 5} width="10" height="10" rx="2" class="shpt" style={{ cursor: 'ew-resize' }} onPointerDown={ev => drag(ev, 'r')} />

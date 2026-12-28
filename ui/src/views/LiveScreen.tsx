@@ -1,5 +1,6 @@
 // The live screen (state/live.ts): made to be read from a step away and hit without looking. A press
 // launches on the way down; the only way out is a button held for a second.
+import { skin } from '../lib/color';
 import { createMemo, For, Show } from 'solid-js';
 import { SESSION_TRACKS_MAX, type Scene } from '../api/types';
 import { t } from '../lib/i18n';
@@ -77,7 +78,7 @@ function Row(p: { sc: Scene; n: number }) {
             const src = () => srcOf(s().clip) as { name?: string; color?: string } | undefined;
             return (
               <button class={['livclip', { on: SV.trackState(x.i).clip === s().clip.id, soon: SV.isQueued(x.i, s().clip.id), waits: waits(a()), linked: linked(a()) }]}
-                style={{ '--c': src()?.color ?? x.tr.color }} title={t('d.ses.launchTip')} onPointerDown={() => L.doAct(a())} data-live-clip={s().clip.id}>
+                style={{ '--c': skin(src()?.color ?? x.tr.color) }} title={t('d.ses.launchTip')} onPointerDown={() => L.doAct(a())} data-live-clip={s().clip.id}>
                 <span class="ell">{src()?.name ?? ''}</span>
               </button>
             );

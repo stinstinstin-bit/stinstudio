@@ -1,3 +1,4 @@
+import { skin } from '../lib/color';
 import { DropdownArrow } from '../ui/icons';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // The Hybrid's page in the channel window, on the Prism faceplate: a synth and a sample layer
@@ -526,8 +527,8 @@ function drawGrains(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, C
       i ? g.lineTo(x, y) : g.moveTo(x, y);
     }
     const color = back ? C.alt : C.ink;
-    g.fillStyle = color; g.globalAlpha = 0.14; g.fill();
-    g.strokeStyle = color; g.globalAlpha = 0.9; g.lineWidth = 1.4; g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = skin(color); g.globalAlpha = 0.14; g.fill();
+    g.strokeStyle = skin(color); g.globalAlpha = 0.9; g.lineWidth = 1.4; g.stroke(); g.globalAlpha = 1;
     at += (1000 / dens) * (1 + jit * 0.9 * rnd()); n++;
   }
   g.restore();
@@ -569,7 +570,7 @@ function drawSample(g: CanvasRenderingContext2D, w: number, h: number, c: Ctx, C
     ? t('b.hx.disp.routeOwn', { filter: Math.round(c.v('lf_type')) === 0 ? t('b.hx.disp.noFilter') : `${lf} ${fc ? pFmt(fc, c.v('lf_cutoff')) : ''}`.trim() })
     : t('b.hx.disp.routeSynth');
   let x = x0;
-  const key = (color: string, mark: string, text: string) => { g.fillStyle = color; g.fillText(mark, x, h - 6); x += g.measureText(mark).width + 4; g.fillStyle = C.hi; g.fillText(text, x, h - 6); x += g.measureText(text).width + 12; };
+  const key = (color: string, mark: string, text: string) => { g.fillStyle = skin(color); g.fillText(mark, x, h - 6); x += g.measureText(mark).width + 4; g.fillStyle = C.hi; g.fillText(text, x, h - 6); x += g.measureText(text).width + 12; };
   key(C.ink, '━', t('b.hx.disp.layer'));
   key(C.alt, '┅', t('b.hx.disp.osc'));
   g.fillStyle = C.ink; g.fillText(route, Math.max(x, x1 - g.measureText(route).width), h - 6, Math.max(1, x1 - x));

@@ -1,4 +1,4 @@
-import { FAMILY } from '../lib/color';
+import { FAMILY, skin } from '../lib/color';
 import { channelIcon, guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { fxListOf, rackHolding } from '../lib/fxTree';
 import { chainName, groupFx, ungroupFx } from '../state/racks';
@@ -471,7 +471,7 @@ function Strip(props: { m: Insert; idx: number; full: boolean; routed?: boolean;
     </Show>
   );
   return (
-    <div data-ins={m().id} style={{ '--c': m().color }} onPointerDown={select}
+    <div data-ins={m().id} style={{ '--c': skin(m().color) }} onPointerDown={select}
       class={['strip', { on: U.mixSel === m().id, multi: U.mixSel !== m().id && A.selectedInserts().includes(m().id), dimmed: !audible(), 'rt-ok': dropHere() === 'ok', 'rt-no': dropHere() === 'no', 'rt-to': sendsHere() }]}>
       {/* The header stays the same height with or without a warning or FX count. */}
       <div class="nmrow" title={tName(label().full) + ' — ' + tr(m().id === 0 ? 'c.mix.nameTipMaster' : 'c.mix.nameTip')} onDblClick={rename}
@@ -1037,12 +1037,12 @@ function RouteLane(props: { compact?: boolean; scrollX?: number }) {
           // the same cable as a send's (lit: it belongs to the selected insert); its chip names the
           // Master — the route has no level of its own — and a click or right-click offers Disconnect
           <g class="cable master">
-            <path d={mc().d} fill="none" stroke={mc().color} stroke-width={2.5} stroke-linecap="round" pathLength="1" onContextMenu={e => masterMenu(e, mc().id)}>
+            <path d={mc().d} fill="none" stroke={skin(mc().color)} stroke-width={2.5} stroke-linecap="round" pathLength="1" onContextMenu={e => masterMenu(e, mc().id)}>
               <title>{tr('c.rt.masterTip', { a: nameOf(mc().id) })}</title>
             </path>
             <g class="clabel mlabel" onPointerDown={e => { e.stopPropagation(); if (e.button === 0 || e.button === 2) masterMenu(e, mc().id); }} onContextMenu={e => e.preventDefault()}>
               <title>{tr('c.rt.masterTip', { a: nameOf(mc().id) })}</title>
-              <rect x={mc().mx - 23} y={mc().my - 8} width="46" height="16" rx="3" stroke={mc().color} />
+              <rect x={mc().mx - 23} y={mc().my - 8} width="46" height="16" rx="3" stroke={skin(mc().color)} />
               <text x={mc().mx} y={mc().my + 3.5} text-anchor="middle">Master</text>
             </g>
           </g>
@@ -1057,7 +1057,7 @@ function RouteLane(props: { compact?: boolean; scrollX?: number }) {
           const g = () => geo(index().get(fromId) ?? 0, index().get(to) ?? 0, k);
           return (
             <g class={['cable', { dim: !lit(c.from.id, c.to) }]}>
-              <path d={g().d} fill="none" stroke={c.from.color} stroke-width={lit(c.from.id, c.to) ? 2.5 : 1.5} stroke-linecap="round" pathLength="1">
+              <path d={g().d} fill="none" stroke={skin(c.from.color)} stroke-width={lit(c.from.id, c.to) ? 2.5 : 1.5} stroke-linecap="round" pathLength="1">
                 {/* the curve itself names the route (compact lane: the level chip shows only while lit) */}
                 <title>{tr('c.rt.cableTip', { a: nameOf(c.from.id), b: nameOf(c.to), v: pct(c.gain) })}</title>
               </path>
@@ -1065,7 +1065,7 @@ function RouteLane(props: { compact?: boolean; scrollX?: number }) {
               <Show when={!props.compact || lit(c.from.id, c.to)}>
                 <g class="clabel" onPointerDown={e => labelDown(e, c.from.id, c.to)} onWheel={e => labelWheel(e, c.from.id, c.to, c.gain)} onContextMenu={e => e.preventDefault()}>
                   <title>{tr('c.rt.cableTip', { a: nameOf(c.from.id), b: nameOf(c.to), v: pct(c.gain) })}</title>
-                  <rect x={g().mx - 19} y={g().my - 8} width="38" height="16" rx="3" stroke={c.from.color} />
+                  <rect x={g().mx - 19} y={g().my - 8} width="38" height="16" rx="3" stroke={skin(c.from.color)} />
                   <text x={g().mx} y={g().my + 3.5} text-anchor="middle">{pct(c.gain)}</text>
                 </g>
               </Show>
@@ -1083,10 +1083,10 @@ function RouteLane(props: { compact?: boolean; scrollX?: number }) {
             : g().my;
           return (
             <g class={['cable sc', { dim: !lit(fromId, to) }]}>
-              <path d={g().d} fill="none" stroke={src().color} stroke-width={lit(fromId, to) ? 2 : 1.25} stroke-dasharray="4 3" stroke-linecap="round" />
+              <path d={g().d} fill="none" stroke={skin(src().color)} stroke-width={lit(fromId, to) ? 2 : 1.25} stroke-dasharray="4 3" stroke-linecap="round" />
               <g class="clabel" onPointerDown={e => scLabelDown(e, fromId, to)} onContextMenu={e => e.preventDefault()}>
                 <title>{tr('c.sc.cableTip', { a: nameOf(fromId), b: nameOf(to), fx: scFx(fromId, to) })}</title>
-                <rect x={g().mx - 13} y={ly() - 8} width="26" height="16" rx="3" stroke={src().color} stroke-dasharray="3 2" />
+                <rect x={g().mx - 13} y={ly() - 8} width="26" height="16" rx="3" stroke={skin(src().color)} stroke-dasharray="3 2" />
                 <text x={g().mx} y={ly() + 3.5} text-anchor="middle">SC</text>
               </g>
             </g>
@@ -1161,7 +1161,7 @@ function FxChain() {
       {ins => (
         <div class="fxchain" data-ins={ins().id}>
           <div class={['hd', { grab: ins().fx.length > 0 }]} title={ins().fx.length ? tr('c.mix.chainDragTip') : ''} onPointerDown={e => chainDown(e, ins())}>
-            <span style={{ width: '8px', height: '8px', 'border-radius': '2px', background: ins().color }} />
+            <span style={{ width: '8px', height: '8px', 'border-radius': '2px', background: skin(ins().color) }} />
             <span class="ell" style={{ flex: 1, font: '600 11px var(--sans)', color: 'var(--fg-hi)' }}>{insName(ins())}</span>
             <span class="mono ell" style={{ 'font-size': '10px', color: 'var(--fg5)', 'max-width': '45%' }} title={routeSummary(ins().id)}>{routeSummary(ins().id)}</span>
             <button class="chainbtn" title={tr('e.fxc.btnTip')} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); openChainMenu(r.left, r.bottom + 4, ins()); }}>{tr('e.fxc.btn')}</button>

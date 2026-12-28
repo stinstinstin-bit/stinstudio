@@ -4,6 +4,7 @@
 // picture of what happens to the notes — the slide between two notes, the arpeggio's order, the echo's
 // repeats fading, the swung off-beats — the key range as a keyboard to drag, and quick setups on top.
 // A sampler adds its cut group.
+import { skin } from '../lib/color';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { chanFuncDefault, RATES, type ChanFunc, type Channel, type ChordFx, type ScaleFx } from '../api/types';
@@ -56,7 +57,7 @@ export function FunctionsPage(props: { channel: () => Channel; cut?: JSX.Element
   /** A header-size knob over a function's value: one undo step per drag. */
   const knob = (o: { key: string; label: TranslationKey; position: () => number; text: () => string; patch: (v: number) => Partial<ChanFunc>; def: number; title?: TranslationKey; color?: string }) => {
     let g: Gesture | null = null;
-    return <Knob key={'fn' + o.key + c().id} size="hd" color={o.color} label={t(o.label)} title={o.title ? t(o.title) : undefined} t={o.position} text={o.text}
+    return <Knob key={'fn' + o.key + c().id} size="hd" color={skin(o.color)} label={t(o.label)} title={o.title ? t(o.title) : undefined} t={o.position} text={o.text}
       onStart={() => { g = new Gesture(t(o.label)); }}
       onChange={v => { g?.update([op(o.patch(v))]); say(c().name + ' · ' + t(o.label) + ' ' + o.text()); }}
       onEnd={() => { g?.end(); g = null; }}

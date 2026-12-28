@@ -1595,9 +1595,9 @@ select option { background: var(--bg4); color: var(--fg); }
 .themecard:focus-visible { outline: none; }
 .logo { display: block; flex: none; }
 /* the first start's one question (views/FirstStart.tsx) */
-.firststart { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 48px; padding: 32px; overflow: auto; background: var(--bg1); color: var(--fg); font: 400 12px/16px var(--sans); outline: none; }
-.firstpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; width: min(1360px, 100%); max-width: calc((100vh - 330px) * 3.2 + 48px); }
-.firstpick .themecard { gap: 24px; font: var(--t-title); }
+.firststart { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(16px, 3.200vh, 40px); padding: 24px 32px; overflow: auto; background: var(--bg1); color: var(--fg); font: 400 12px/16px var(--sans); outline: none; }
+.firstpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; width: min(1200px, 100%); max-width: calc((100vh - 460px) * 1.6 + 40px); }
+.firstpick .themecard { gap: 10px; font: var(--t-song); }
 .firstpick img.tpic { display: block; width: 100%; height: auto; }
 .firstpick .tpic { border-radius: var(--r3); box-shadow: 0 0 0 1px var(--outline), 0 16px 40px var(--shadow2); }
 .firststart p { margin: 0; color: var(--fg4); }

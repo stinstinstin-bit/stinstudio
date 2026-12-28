@@ -18,7 +18,7 @@ describe('American spelling', () => {
     for (const w of ['Equalizer', 'color', 'center', 'noise', 'precise', 'exercise', 'canceled', 'analyses', 'license', 'raised', 'promise', 'enterprise']) expect(british(w), w).toBeNull();
   });
   it('every English text in the app is American', () => {
-    const bad = Object.entries(en).flatMap(([k, v]) => { const w = british(v.replace(/\{\w+\}/g, '')); return w ? [`${k}: "${w}" in "${v}"`] : []; });
+    const bad = Object.entries(en).filter(([k]) => k !== 'd.theme.burnt' /* a look's name, as an adjective */).flatMap(([k, v]) => { const w = british(v.replace(/\{\w+\}/g, '')); return w ? [`${k}: "${w}" in "${v}"`] : []; });
     expect(bad.join('\n')).toBe('');
   });
 });

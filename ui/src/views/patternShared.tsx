@@ -1,6 +1,6 @@
 // What the Channel Rack and the Piano roll windows share: sizing hooks, the window frame
 // (move, resize and focus live in PanelFrame; here: keys that must not reach the playlist), channel and pattern menus.
-import { FAMILY } from '../lib/color';
+import { FAMILY, skin } from '../lib/color';
 import { createSignal, onCleanup, onMount } from '../lib/reactive';
 import { openNebula } from '../state/nebula';
 import { t, tName } from '../lib/i18n';
@@ -481,7 +481,7 @@ export function PatternChip(props: { pat: Pattern }) {
   };
   return (
     <button class="patname" title={t('b.rk.patTitle')} onWheel={wheel} onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); patternMenu(r.left, r.bottom + 4); }}>
-      <span class="sw" style={{ background: props.pat.color }} /><span class="ell">{props.pat.name}</span>
+      <span class="sw" style={{ background: skin(props.pat.color) }} /><span class="ell">{props.pat.name}</span>
       <svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
     </button>
   );

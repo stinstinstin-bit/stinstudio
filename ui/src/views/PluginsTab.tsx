@@ -5,7 +5,7 @@
 // mixer insert (the channel gets a free insert first when it has none) or the selected insert;
 // dragged, on the channel row or mixer strip it is dropped on. The suite's own panels (Compass,
 // Dig, Styles) open from here too.
-import { FAMILY } from '../lib/color';
+import { FAMILY, skin } from '../lib/color';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import type { BuiltinKind, Channel, Id, Op } from '../api/types';
@@ -215,7 +215,7 @@ export function PluginsTab() {
     <div class="sitem plrow" title={p.it.kind === 'suite' && p.it.inst === 'chop' ? t('d.br.pl.chopTip') : t('d.br.pl.instTip')}
       onPointerDown={e => press(e, p.it.name, p.it.color, () => clickInstrument(p.it, { x: e.clientX, y: e.clientY }), (x, y) => dropInstrument(p.it, x, y))}>
       <div class="row" style={{ gap: '8px' }}>
-        <span class="picon" style={{ color: p.it.color }}><InstIcon id={p.it.kind === 'builtin' && p.it.inst === 'keys' ? 'piano' : 'synth'} size={12} /></span>
+        <span class="picon" style={{ color: skin(p.it.color) }}><InstIcon id={p.it.kind === 'builtin' && p.it.inst === 'keys' ? 'piano' : 'synth'} size={12} /></span>
         <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)' }}>{p.it.name}</span>
         <Show when={p.it.kind === 'plugin'}><span class="mut ell plvendor">{p.it.kind === 'plugin' ? p.it.plugin.vendor : ''}</span></Show>
       </div>

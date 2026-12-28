@@ -12,7 +12,7 @@ import type { LaneOverlaps } from '../lib/overlaps';
 import { boundaries, takeEnd, toTimeline } from '../lib/comp';
 import type { tempoClock } from '../lib/tempoLane';
 import { warpActive } from '../lib/clipOps';
-import { mix, noteInk } from '../lib/color';
+import { mix, noteInk, skin } from '../lib/color';
 import { accent, font, rgba, T, theme } from '../ui/theme';
 import { clamp, dbg, mod } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -369,7 +369,7 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
   }
   const s = v.compSel; if (s && s.clipId === c.id) { g.fillStyle = rgba(T.blue, 0.16); g.fillRect(X(s.from), by, X(s.to) - X(s.from), bh); }
   g.restore();
-  if (sel || audT) { g.strokeStyle = accent.color; g.lineWidth = sel ? 2 : 1; g.globalAlpha = alpha; g.beginPath(); g.roundRect(cx + 1, cy + 1, cw - 2, ch - 2, 3); g.stroke(); }
+  if (sel || audT) { g.strokeStyle = skin(accent.color); g.lineWidth = sel ? 2 : 1; g.globalAlpha = alpha; g.beginPath(); g.roundRect(cx + 1, cy + 1, cw - 2, ch - 2, 3); g.stroke(); }
   g.globalAlpha = 1;
 }
 
@@ -397,7 +397,7 @@ function drawTakeLanes(g: CanvasRenderingContext2D, v: View, clip: Clip, cp: Com
       if (r.take !== t.id) continue;
       const ra = Math.max(vis0, X(r.from)), rb = Math.min(vis1, X(r.to)); if (rb <= ra) continue;
       g.fillStyle = used; g.fillRect(ra, y, rb - ra, h);
-      g.fillStyle = tr.color; g.fillRect(ra, y, rb - ra, 2);
+      g.fillStyle = skin(tr.color); g.fillRect(ra, y, rb - ra, 2);
       g.fillStyle = usedInk; takeWave(g, v, clip, t, ra, rb, mid, half, 1);
     }
     // outside the clip window the take is not heard at all
@@ -745,7 +745,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     return;
   }
   // selected: a pink frame; the others keep a pixel of the grid between them and need no frame
-  if (sel) { g.strokeStyle = accent.color; g.lineWidth = 2; g.beginPath(); g.roundRect(cx + 1, cy + 1, cw - 2, ch - 2, 3); g.stroke(); }
+  if (sel) { g.strokeStyle = skin(accent.color); g.lineWidth = 2; g.beginPath(); g.roundRect(cx + 1, cy + 1, cw - 2, ch - 2, 3); g.stroke(); }
   g.globalAlpha = 1;
 }
 

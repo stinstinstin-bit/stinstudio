@@ -1,5 +1,7 @@
+import { Wordmark } from '../ui/Logo';
+import { cutLook } from '../ui/theme';
 import { Sky } from '../ui/Sky';
-import { FAMILY } from '../lib/color';
+import { FAMILY, skin } from '../lib/color';
 import { Glyph } from '../ui/Glyph';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 import { openGenerate } from '../state/generate';
@@ -193,7 +195,7 @@ function Thumb(props: { src: Source }) {
     // one column per device pixel: a one-shot's few dozen overview columns would be a staircase
     const bins = pk.length / 2, mid = H / 2, cols = Math.max(1, Math.round(W * dpr));
     const wave = waveRange(props.src.id, false, false, pk, bins / cols);
-    g.globalAlpha = 0.7; g.fillStyle = props.src.color; g.beginPath();
+    g.globalAlpha = 0.7; g.fillStyle = skin(props.src.color); g.beginPath();
     for (let k = 0; k < cols; k++) {
       const [mn, mx] = wave(k / cols * bins, (k + 1) / cols * bins);
       g.rect(k / dpr, mid - mx * mid, 1 / dpr, Math.max(0.6, (mx - mn) * mid));
@@ -234,9 +236,9 @@ function PatPreview(props: { pat: Pattern; notes: Pattern['notes']; chans: Map<I
   });
   return (
     <svg class="pprev" viewBox={`0 0 ${PREVIEW_W} ${PREVIEW_H}`} preserveAspectRatio="none" aria-hidden="true">
-      <Show when={!paths().empty} fallback={<rect x="0" y={PREVIEW_H / 2} width={PREVIEW_W} height="1" fill={props.pat.color} fill-opacity="0.25" />}>
-        <Show when={paths().bars}><path d={paths().bars} stroke={props.pat.color} stroke-opacity="0.18" stroke-width="1" fill="none" /></Show>
-        <path d={paths().notes} fill={props.pat.color} fill-opacity="0.9" />
+      <Show when={!paths().empty} fallback={<rect x="0" y={PREVIEW_H / 2} width={PREVIEW_W} height="1" fill={skin(props.pat.color)} fill-opacity="0.25" />}>
+        <Show when={paths().bars}><path d={paths().bars} stroke={skin(props.pat.color)} stroke-opacity="0.18" stroke-width="1" fill="none" /></Show>
+        <path d={paths().notes} fill={skin(props.pat.color)} fill-opacity="0.9" />
       </Show>
     </svg>
   );
@@ -288,12 +290,12 @@ function PatternsTab() {
             // Follow note-array replacement in the plain mirror without subscribing to each
             // note field. During a local note drag only the edited row gets a new array.
             const notes = createMemo(() => { patternDataVersion(); return rawOf(p).notes; });
-            return <div class={['pitem', { on: U.patSel.length ? U.patSel.includes(p.id) : U.cur?.kind === 'pat' && U.cur.ref === p.id }]} title={t('d.br.pat.tip')} style={{ '--c': p.color }}
+            return <div class={['pitem', { on: U.patSel.length ? U.patSel.includes(p.id) : U.cur?.kind === 'pat' && U.cur.ref === p.id }]} title={t('d.br.pat.tip')} style={{ '--c': skin(p.color) }}
               onContextMenu={e => { e.preventDefault(); patternItemMenu(p, e.clientX, e.clientY); }}
               onPointerDown={e => pressPattern(p, e)}>
               <div class="prow">
-                <Show when={patternIcon({ name: p.name, notes: notes() }, chanMap(), (id: number) => S.project.sources.find(s => s.id === id))} fallback={<span style={{ width: '8px', height: '8px', 'border-radius': '2px', flex: 'none', background: p.color }} />}>
-                  {id => <span class="picon" style={{ color: p.color }}><InstIcon id={id()} size={12} /></span>}
+                <Show when={patternIcon({ name: p.name, notes: notes() }, chanMap(), (id: number) => S.project.sources.find(s => s.id === id))} fallback={<span style={{ width: '8px', height: '8px', 'border-radius': '2px', flex: 'none', background: skin(p.color) }} />}>
+                  {id => <span class="picon" style={{ color: skin(p.color) }}><InstIcon id={id()} size={12} /></span>}
                 </Show>
                 <span class="nm">{p.name}</span>
                 <span class="meta">{barsText(p.len / barOf(p))}</span>
@@ -447,7 +449,7 @@ function AudioTab() {
                 }}>
                 <div class="row" style={{ gap: '8px' }}>
                   {/* the icon its clips show in the Playlist (guessed from the name), else a sample's */}
-                  <span class="picon" style={{ color: s.color }}><InstIcon id={sampleIcon(s) ?? 'sample'} size={12} /></span>
+                  <span class="picon" style={{ color: skin(s.color) }}><InstIcon id={sampleIcon(s) ?? 'sample'} size={12} /></span>
                   <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)' }}>{s.name}</span>
                   <span class="mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>{s.dur.toFixed(2)}s</span>
                 </div>
@@ -1359,6 +1361,7 @@ export function Browser() {
           <Match when={U.browserTab === 'plugins'}><PanelBoundary name={tabName('plugins')}><PluginsTab /></PanelBoundary></Match>
           <Match when={U.browserTab === 'grooves'}><PanelBoundary name={tabName('grooves')}><GroovesTab /></PanelBoundary></Match>
         </Switch>
+        <Show when={cutLook()}><div class="brmark" aria-hidden="true"><Wordmark /></div></Show>
       </div>
       <div class="vsplit" onPointerDown={split} onDblClick={() => setU('pickOpen', false)} title={t('d.br.resize')} />
     </>

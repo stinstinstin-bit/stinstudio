@@ -14,7 +14,7 @@ const LANES: [keyof typeof FAMILY, [number, number][]][] = [
 const WAVE = Array.from({ length: 41 }, (_, i) => { const x = i / 40; return `${i ? 'L' : 'M'}${(52 + x * 56).toFixed(1)} ${(92 - 6 * Math.sin(x * 12.6) - 2.4 * Math.sin(x * 25.1 + 0.6)).toFixed(1)}`; }).join('');
 
 export function ThemePreview(p: { th: ThemeDef }) {
-  const k = () => p.th.t, acc = () => accentFor('pink', p.th.light);
+  const k = () => p.th.t, acc = () => p.th.cut?.accent ?? accentFor('pink', p.th.light), clip = (c: string) => p.th.cut?.shades[c] ?? c;
   return (
     <svg class="tpic" viewBox="0 0 176 110" aria-hidden="true">
       <rect width="176" height="110" fill={k().bg1} />
@@ -26,7 +26,7 @@ export function ThemePreview(p: { th: ThemeDef }) {
       <rect x="50" y="12" width="126" height="48" fill={k().grid} />
       <For each={LANES}>{([fam, clips], i) => <>
         <rect x="30" y={14.4 + i() * 6} width={i() % 2 ? 9 : 12} height="1.6" rx=".8" fill={k().fg4} />
-        <For each={clips}>{([a, len]) => <rect x={50 + a * 2.625} y={12.6 + i() * 6} width={len * 2.625 - 0.5} height="4.800" rx=".6" fill={FAMILY[fam]} />}</For>
+        <For each={clips}>{([a, len]) => <rect x={50 + a * 2.625} y={12.6 + i() * 6} width={len * 2.625 - 0.5} height="4.800" rx=".6" fill={clip(FAMILY[fam])} />}</For>
       </>}</For>
       <rect x="112" y="12" width=".7" height="48" fill={acc()} />
       <For each={[70, 80, 122, 132]}>{x => <rect x={x} y="67" width="6" height="2" rx="1" fill={k().fg} />}</For>

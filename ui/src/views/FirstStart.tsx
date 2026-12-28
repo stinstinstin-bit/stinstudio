@@ -5,6 +5,8 @@ import { createSignal } from '../lib/reactive';
 import { t } from '../lib/i18n';
 import light from '../assets/look/light.jpg';
 import dark from '../assets/look/dark.jpg';
+import burnt from '../assets/look/burnt.jpg';
+import candy from '../assets/look/candy.jpg';
 import { Sky } from '../ui/Sky';
 import { Logo, Wordmark } from '../ui/Logo';
 import { modal } from '../ui/modal';
@@ -28,7 +30,7 @@ export function FirstStart() {
         <Logo size={72} />
         <Wordmark />
         <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
-          <For each={[...THEMES].sort((a, b) => Number(a.light) - Number(b.light))}>{th => <ThemeCard th={th} on={!th.light} photo={th.light ? light : dark} pick={() => pick(th.id)} />}</For>
+          <For each={[...THEMES].sort((a, b) => Number(a.light) - Number(b.light))}>{th => <ThemeCard th={th} on={th.id === 'dark'} photo={{ light, dark, burnt, candy }[th.id]} pick={() => pick(th.id)} />}</For>
         </div>
         <button class="firstsys" role="radio" aria-checked="false" title={t('u.theme')} onClick={() => pick('system')} data-first-system><b>{t('d.set.theme.sys')}</b><small>{t('d.set.theme.sys.tip')}</small></button>
         <p>{t('d.first.later')}</p>

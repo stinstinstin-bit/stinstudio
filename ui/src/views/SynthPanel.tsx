@@ -1,6 +1,7 @@
 // The built-in synth's page in the channel window: a horizontal 2:1 soft-synth studio layout
 // with visual 2.5D wavetables, interactive filter and ADSR graphs, drag-and-drop modulation,
 // macros, and three tabs (OSC / MOD / FX). Edits are `putChannel` (engine fast path).
+import { skin } from '../lib/color';
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
@@ -270,7 +271,7 @@ export function ModChip(props: { src: number; label: string; color: string }) {
   return (
     <span
       class={['syn-mchip', { active: dragSrc() === props.src }]}
-      style={{ '--mc': props.color }}
+      style={{ '--mc': skin(props.color) }}
       draggable="true"
       title={t('b.sp.modDragTip')}
       onDragStart={e => {
@@ -593,7 +594,7 @@ export function AdsrPlot(props: { ctx: Ctx; k: 'amp' | 'mod' | 'la' }) {
 
 export function Card(props: { title: string; color: string; class?: string; head?: JSX.Element; dim?: boolean; children: JSX.Element }) {
   return (
-    <section class={['fsec syn-card ' + (props.class ?? ''), { dim: !!props.dim }]} style={{ '--sec': props.color, '--sc': props.color }}>
+    <section class={['fsec syn-card ' + (props.class ?? ''), { dim: !!props.dim }]} style={{ '--sec': skin(props.color), '--sc': skin(props.color) }}>
       <header class="fsec-hd syn-chd"><span class="fsec-t">{props.title}</span><div class="syn-chd-ctl">{props.head}</div></header>
       {props.children}
     </section>
@@ -626,7 +627,7 @@ export function K(props: { ctx: Ctx; id: string; label: string; color?: string; 
           setDragSrc(null);
         } : undefined}
       >
-        <Knob key={'syn' + props.id} label={props.label} size={props.size ?? 'sm'} color={props.color} ends={props.ends}
+        <Knob key={'syn' + props.id} label={props.label} size={props.size ?? 'sm'} color={skin(props.color)} ends={props.ends}
           t={() => pNorm(p(), props.ctx.v(props.id))} text={() => fmt(p(), props.ctx.v(props.id))}
           zero={() => (p().min < 0 && p().max > 0 && !p().log ? pNorm(p(), 0) : 0)}
           title={paramTip('synth', props.id, tName(p().label), [props.hint, t('d.ui.knob.tip')].filter(Boolean).join('\n')) + modLine()}

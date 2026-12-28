@@ -1,6 +1,7 @@
 // Chop's Multi page, Memory: Stream mode (Auto / On / Off), Purge with "Purge again", and what the zone map holds in RAM,
 // streams from disk and has purged, with its dropouts (engine dsp/suite/chop/stream.rs, engine/chop_memory.rs). The
 // figures are read once a second while the page is open.
+import { skin } from '../lib/color';
 import { Show } from 'solid-js';
 import type { Channel, ChopMemory } from '../api/types';
 import { be } from '../api/backend';
@@ -46,7 +47,7 @@ export function ChopMemoryPanel(props: { c: Channel; color: string }) {
   };
   return (
     <div class="chop-mem ctlrow" role="group" aria-label={t('c.chop.mem.title')}>
-      <Segmented small label={t('c.chop.mem.stream')} title={t('c.chop.mem.streamTip')} color={props.color}
+      <Segmented small label={t('c.chop.mem.stream')} title={t('c.chop.mem.streamTip')} color={skin(props.color)}
         options={CHOP_STREAMS.map(m => t(STREAM_LABEL[m]))} value={() => CHOP_STREAMS.indexOf(chopStream(v()))} pick={setStream} />
       <button class={['chip', { on: purge() }]} title={t('c.chop.mem.purgeTip')} aria-pressed={purge() ? 'true' : 'false'}
         onClick={togglePurge}>{t('c.chop.mem.purge')}</button>

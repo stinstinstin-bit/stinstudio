@@ -1,4 +1,5 @@
 // Vertex's knob and choice controls, shared by its main screen (VertexDeck) and "All controls".
+import { skin } from '../lib/color';
 import { T } from '../ui/theme';
 import { createMemo, For, Show } from 'solid-js';
 import type { AutoTarget, Channel, ParamDef, VertexCatalog, VertexState } from '../api/types';
@@ -91,7 +92,7 @@ export function VKnob(props: Ctl & { label: string; size: 'sm' | 'lg' }) {
       onDragOver={e => { if (dst() == null || dragMod() == null) return; e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={e => { const s = dragMod(); setOver(false); if (s == null) return; e.preventDefault(); drop(s); setDragMod(null); }}>
-      <Knob key={'vtx' + props.ch().id + props.d.id} label={props.label} size={props.size} color={color()} title={title()}
+      <Knob key={'vtx' + props.ch().id + props.d.id} label={props.label} size={props.size} color={skin(color())} title={title()}
         t={() => pNorm(props.d, v())} text={() => pFmt(props.d, v())}
         zero={() => (props.d.min < 0 && props.d.max > 0 && !props.d.log ? pNorm(props.d, 0) : 0)}
         onStart={() => { g = autoTweak(tg(), props.label, ops, { color: color(), paramLabel: props.label }); }}

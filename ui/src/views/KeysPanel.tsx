@@ -1,3 +1,4 @@
+import { skin } from '../lib/color';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // StinStudio Instruments: the sampled-instrument player in the channel window. Two views share the panel,
 // as in the library players musicians know (Kontakt's library, Arturia's and Spitfire's tile
@@ -126,7 +127,7 @@ export function KeysPanel(props: { c: KeysChannel }) {
     const doReset = () => commit([chanOp(live(), { keys: reset() } as Partial<Channel>)], t('b.kp.gest', { name: t(lab) }));
     const text = opts.text ?? (() => keysText(param, shown(param)));
     return (
-      <Knob key={'keys' + param + props.c.id} color={opts.color ?? props.c.color} label={t(lab)} title={t('b.kp.knobTitle', { title: t((lab + 'Tip') as TranslationKey) })}
+      <Knob key={'keys' + param + props.c.id} color={skin(opts.color ?? props.c.color)} label={t(lab)} title={t('b.kp.knobTitle', { title: t((lab + 'Tip') as TranslationKey) })}
         t={() => keysNorm(param, shown(param))} text={text} zero={opts.zero != null ? () => opts.zero! : undefined}
         automated={() => isAutomated(target(param))}
         overridden={() => isOverridden(target(param))}
@@ -219,7 +220,7 @@ export function KeysPanel(props: { c: KeysChannel }) {
     <div class={['keyspanel', view() === 'lib' ? 'is-lib' : 'is-face']} ref={root}>
       <Show when={view() === 'lib'} fallback={
         <section class="kface">
-          <div class="kplate" style={{ '--kc': props.c.color }}>
+          <div class="kplate" style={{ '--kc': skin(props.c.color) }}>
             <Show when={ART[instId()]}>{src => <img class="kart-img" src={src()} alt="" draggable={false} />}</Show>
             <div class="ktop">
               <div class="kstep">

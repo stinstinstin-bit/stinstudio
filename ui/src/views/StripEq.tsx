@@ -2,6 +2,7 @@
 // strip (Normal and Wide strips), five small knobs on Wide strips, and the full editor under the
 // selected insert's effect chain. The sound is the engine's (`dsp::strip_eq`); values and
 // ranges are `lib/stripEq.ts`.
+import { skin } from '../lib/color';
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal } from '../lib/reactive';
 import type { FilterSlope, Id, Insert, Op, StripEqParam } from '../api/types';
@@ -252,7 +253,7 @@ function EqGraph(props: { m: Insert; h: number }) {
         const auto = () => isAutomated(target(props.m.id, h.f)) || (!!h.g && isAutomated(target(props.m.id, h.g)));
         return (
           <button class={['eqh', { filt: !h.g, flat: flat(), hot: hot() === h.id, auto: auto() }]} data-h={h.id}
-            style={{ left: pos(h).x + 'px', top: pos(h).y + 'px', '--hc': h.color }} role="slider"
+            style={{ left: pos(h).x + 'px', top: pos(h).y + 'px', '--hc': skin(h.color) }} role="slider"
             aria-label={label(h.g ?? h.f)} aria-valuetext={text(h)} title={tr(h.g ? 'c.seq.bandTip' : 'c.seq.filterTip')}
             onPointerDown={e => down(e, h)} onPointerEnter={() => { if (!dragging) setHot(h.id); }} onPointerLeave={() => { if (!dragging) setHot(null); }}
             onKeyDown={e => key(e, h)}>{h.g ? tr(('c.seq.s.' + h.id) as TranslationKey).slice(0, 1) : tr(('c.seq.s.' + h.id) as TranslationKey)}</button>

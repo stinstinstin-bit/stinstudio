@@ -1,4 +1,5 @@
 // One floating sample editor for Playlist audio clips and Channel Rack sampler channels.
+import { skin } from '../lib/color';
 import { STRETCH_MODES, stretchMode } from '../lib/stretchModes';
 import type { StretchMode } from '../api/types';
 import { ChopChip, ChopFace, ChopLoadChip } from './SuiteInstruments';
@@ -184,7 +185,7 @@ function EditorFrame(props: {
 
   return (
     <ChannelFrame class="smpwin" editor geom={editor} front={() => A.editorFront()} move={move} close={A.closeEditor} closeTip={t('d.smp.close')} channelId={props.channelId}
-      icon={props.icon} color={props.color} name={props.name} description={props.description} showInsert={() => showInsert(props.insert())}
+      icon={props.icon} color={skin(props.color)} name={props.name} description={props.description} showInsert={() => showInsert(props.insert())}
       strip={props.head}
       // a clip's preview plays on its own: a second click stops it
       preview={{ act: () => (props.channelId == null && U.previewing ? void be().previewStop() : props.wave.preview()), stop: () => props.channelId == null && U.previewing, disabled: () => !props.wave.source() }}
@@ -335,7 +336,7 @@ function SampleWave(props: WaveProps) {
       // overview gives a one-shot a few dozen columns, a staircase); it draws until that arrives
       const bins = overview.length / 2, mid = lh / 2, amp = mid * 0.95, cols = Math.max(1, Math.round(lw * dpr));
       const wave = waveRange(src.id, norm, rev, overview, bins / cols);
-      l.fillStyle = color; l.beginPath();
+      l.fillStyle = skin(color); l.beginPath();
       for (let k = 0; k < cols; k++) {
         const [mn, mx] = wave(k / cols * bins, (k + 1) / cols * bins);
         const y1 = mid - clamp(mx * gain, 0, 1) * amp, y2 = mid - clamp(mn * gain, -1, 0) * amp;
@@ -372,7 +373,7 @@ function SampleWave(props: WaveProps) {
         else { g.moveTo(la - xw, h); g.lineTo(la, bar); g.lineTo(la, h); }
         g.closePath(); g.fill();
       }
-      g.fillStyle = accent.color;
+      g.fillStyle = skin(accent.color);
       g.fillRect(Math.round(la), 0, 1.5, h); g.fillRect(Math.round(lb) - 1, 0, 1.5, h);
       g.fillRect(la, h - bar, lb - la, bar);
       // its direction on the bar: one arrow, or two for ping-pong
@@ -610,7 +611,7 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
     const v = () => autoDisplay(target()) ?? c()[key];
     return <SampleKnob size="hd" headerValueChars={gain ? 9 : undefined} id={id + key} label={gain ? 'd.smp.k.vol' : 'd.smp.k.pan'}
       position={() => (v() - lo) / (hi - lo)} display={() => gain ? dbText(v()) : panText(v())} zero={gain ? undefined : -lo / (hi - lo)}
-      defaultPosition={-lo / (hi - lo)} op={x => put({ [key]: lo + x * (hi - lo) })} target={target} color={() => src().color} arc={gain ? undefined : 'var(--pan)'} />;
+      defaultPosition={-lo / (hi - lo)} op={x => put({ [key]: lo + x * (hi - lo) })} target={target} color={() => skin(src().color)} arc={gain ? undefined : 'var(--pan)'} />;
   };
   /** A fade of the clip as a knob (the same value as its corner handle on the waveform). */
   const fadeKnob = (key: 'fadeIn' | 'fadeOut') => {
@@ -646,7 +647,7 @@ function ClipSample(props: { clip: () => Clip; source: () => Source }) {
   };
 
   return <EditorFrame name={src().name} description={t('d.smp.kind', { track: S.project.tracks[c().track]?.name ?? '' }) + (siblings().length > 1 ? ' · ' + t('d.smp.shared', { n: siblings().length }) : '')} insert={() => insert() ?? 0}
-    color={src().color} icon={<InstIcon id={sampleIcon(src()) ?? 'sample'} size={14} />}
+    color={skin(src().color)} icon={<InstIcon id={sampleIcon(src()) ?? 'sample'} size={14} />}
     wave={{
       source: src, color: () => src().color, normalized: () => c().norm, reversed: () => c().rev,
       gain: () => dbg(c().gain), preview, previewPosition, title: 'd.smp.waveTip', drag,
@@ -831,7 +832,7 @@ function CompSample(props: { id: Id; clip: () => Clip }) {
   return (
     <ChannelFrame class="smpwin" editor geom={() => U.editor!} front={() => A.editorFront()} move={(x, y) => setU('editor', ed => ed && { ...ed, x, y })}
       close={A.closeEditor} closeTip={t('d.smp.close')}
-      icon={<InstIcon id={(src() && sampleIcon(src()!)) ?? 'sample'} size={14} />} color={color()} name={comp()?.name ?? ''}
+      icon={<InstIcon id={(src() && sampleIcon(src()!)) ?? 'sample'} size={14} />} color={skin(color())} name={comp()?.name ?? ''}
       description={t('d.smp.compKind', { track: S.project.tracks[c().track]?.name ?? '', takes: CA.takesLabel(takes().length) })}
       showInsert={() => showInsert(insert())}
       strip={<>
@@ -980,7 +981,7 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
   };
 
   return <EditorFrame name={c().name} description={t('b.cw.kSampler')} channelId={c().id} insert={() => chanHeardInsert(c()) ?? 0}
-    color={c().color} icon={<InstIcon id={channelIcon(c(), (id: number) => S.project.sources.find(s => s.id === id))} size={14} />}
+    color={skin(c().color)} icon={<InstIcon id={channelIcon(c(), (id: number) => S.project.sources.find(s => s.id === id))} size={14} />}
     wave={{
       source: src, color: () => c().color, normalized: () => s().norm, reversed: () => s().reverse, region,
       preview: () => { if (src()) audition(c().id, c().root, 0.9, true); }, title: 'b.sm.waveTitle', drag, reset,
@@ -1066,7 +1067,7 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
       </Show>
     </>}
     envelope={{ on: () => (['vol', 'flt', 'pit', 'pan'] as const).some(k => targetOn(s(), k)),
-      page: () => <ModPage id={id} name={() => c().name} s={s} put={put} volume={() => <EnvelopePanel id={id} name={() => c().name} color={() => c().color} s={s} put={put} />} /> }}
+      page: () => <ModPage id={id} name={() => c().name} s={s} put={put} volume={() => <EnvelopePanel id={id} name={() => c().name} color={() => skin(c().color)} s={s} put={put} />} /> }}
     functions={{ on: () => funcActive(c()) || cutActive(s()), page: () => <FunctionsPage channel={c} cut={<>
       <CutRow label="b.sm.cutLabel" tip="b.sm.cutTip" value={() => s().cut}
         pick={n => set(withCut(s(), n), 'b.sm.cut', n ? t('b.sm.cutSay', { n }) : t('b.sm.cutNoneSay'))} />
@@ -1175,8 +1176,8 @@ function EnvelopePanel(props: { id: string; name: () => string; color: () => str
       <svg width={width()} height={GRAPH_H} aria-hidden="true">
         <line class="envoff" x1={graph().noteOff} x2={graph().noteOff} y1={2} y2={GRAPH_H - 2} />
         <text class="envofftext" x={graph().noteOff - 4} y={GRAPH_H - 6} text-anchor="end">{t('b.sm.noteOff')}</text>
-        <path class="envfill" d={graph().path + ` L${GRAPH_PAD},${GRAPH_H - GRAPH_PAD} Z`} style={{ fill: props.color() }} />
-        <path class="envline" d={graph().path} style={{ stroke: props.color() }} />
+        <path class="envfill" d={graph().path + ` L${GRAPH_PAD},${GRAPH_H - GRAPH_PAD} Z`} style={{ fill: skin(props.color()) }} />
+        <path class="envline" d={graph().path} style={{ stroke: skin(props.color()) }} />
         <For each={graph().bends}>{b => (
           <circle class="envbend" cx={b.x} cy={b.y} r={4} onPointerDown={e => dragBend(e, b.stage)}
             onDblClick={() => commit([edit({ [TENSION_KEY[b.stage]]: 0 })], t(BEND_LABELS[b.stage]))}>

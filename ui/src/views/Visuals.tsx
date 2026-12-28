@@ -1,5 +1,7 @@
 // View > Visuals: the song as a sky of stars and a ring, over the whole screen. A click or Esc goes back; Space plays
 // and stops as everywhere.
+import { Portrait } from '../ui/Portrait';
+import { cutLook } from '../ui/theme';
 import { Show } from 'solid-js';
 import { t } from '../lib/i18n';
 import { createSignal, effect, onCleanup } from '../lib/reactive';
@@ -24,6 +26,7 @@ function Screen() {
   return (
     <div class={['visuals', { idle: idle() }]} role="dialog" aria-label={t('d.vis.title')} ref={el => modal(el, { passKeys: e => e.code === 'Space' })} tabindex={-1} onPointerMove={wake} onClick={closeVisuals}>
       <Sky mode="visual" />
+      <Show when={cutLook()}><Portrait /></Show>
       <div class="visname">{S.path ? baseName(S.path) : 'stinstudio'}</div>
       <div class="vishint">{t('d.vis.back')}</div>
     </div>

@@ -6,7 +6,7 @@
 // face (Mode Wash) is one tall gauge with the three things it moves (filter, space, width).
 // FxWindow wires the pointer: drag a lane's start handle to move that module's entry, drag up
 // or down on a lane to set its amount.
-import { VIZ } from '../../lib/color';
+import { VIZ, skin } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -172,7 +172,7 @@ export class BuildViz implements Viz {
       g.lineTo(G.x1, ly + G.laneH); g.closePath();
       g.fillStyle = rgba(l.color, lit ? 0.75 : 0.55); g.fill();
       const ex = xAt(laneEntry(fx, l.id));
-      g.fillStyle = l.color; g.fillRect(ex - 2, ly - 1, 4, G.laneH + 2);
+      g.fillStyle = skin(l.color); g.fillRect(ex - 2, ly - 1, 4, G.laneH + 2);
       g.font = SANS11; g.textAlign = 'left'; g.fillStyle = rgba(l.color, 0.95); g.fillText(tr(('c.fx.build.lane.' + l.id) as Parameters<typeof tr>[0]), G.x1 + 6, ly + G.laneH - 2);
     });
     // the playhead and the count to the drop
@@ -187,7 +187,7 @@ export class BuildViz implements Viz {
     if (this.live && left > 0) g.fillText(tr('c.fx.build.toDrop', { n: Math.ceil(left) }), G.x1 - 4, 14);
     else if (this.live && m[10] >= 0.5) g.fillText(tr('c.fx.build.noDrop'), G.x1 - 4, 14);
     else if (mode === B_TRIGGER) g.fillText(tr('c.fx.build.trigger'), G.x1 - 4, 14);
-    g.textAlign = 'left'; g.fillStyle = FXMETA.build.color; g.fillText('BUILD ' + Math.round((this.live ? m[0] : laneAmount(fx, 'build')) * 100) + '%', G.x0, 14);
+    g.textAlign = 'left'; g.fillStyle = skin(FXMETA.build.color); g.fillText('BUILD ' + Math.round((this.live ? m[0] : laneAmount(fx, 'build')) * 100) + '%', G.x0, 14);
     this.cursor = this.hover ? (this.hover.part === 'entry' ? 'ew-resize' : 'ns-resize') : 'default';
   }
 
@@ -200,7 +200,7 @@ export class BuildViz implements Viz {
     g.fillStyle = T.vizPanel; g.fillRect(gx, gy, gw, gh);
     g.fillStyle = bg; g.fillRect(gx, gy + gh * (1 - v), gw, gh * v);
     g.strokeStyle = T.curve; g.lineWidth = 2; g.beginPath(); g.moveTo(gx - 4, gy + gh * (1 - v)); g.lineTo(gx + gw + 4, gy + gh * (1 - v)); g.stroke();
-    g.font = MONO11; g.textAlign = 'center'; g.fillStyle = FXMETA.build.color; g.fillText(Math.round(v * 100) + '%', gx + gw / 2, gy - 6);
+    g.font = MONO11; g.textAlign = 'center'; g.fillStyle = skin(FXMETA.build.color); g.fillText(Math.round(v * 100) + '%', gx + gw / 2, gy - 6);
     // what each module does at this BUILD
     const lanes = activeLanes(fx).filter(l => !wash || WASH.has(l.id)), x0 = gx + gw + 40, x1 = W - 20, rowH = Math.min(26, (gh - 8) / Math.max(1, lanes.length));
     const now = [this.m[3], this.m[4], this.m[5], this.m[6], this.m[19], this.m[16], this.m[7], this.m[17], this.m[20]];

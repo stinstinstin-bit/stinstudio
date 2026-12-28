@@ -1,5 +1,6 @@
 // The Enhancer's picture: the sound as it came in (dark) inside the sound that goes on (pink), so what the
 // knob adds is the pink around it. Drag up or down anywhere = the amount.
+import { skin } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -39,7 +40,7 @@ export class EnhanceViz implements Viz {
     const wave = (v: Float32Array, color: string) => {
       const y = (k: number) => enhanceH(v[(this.head - L + k + HN) % HN]) * half, x = (k: number) => (HN - L + k + 0.5) * cw;
       if (L < 2) return;
-      g.fillStyle = color; g.beginPath(); g.moveTo(x(0), mid - y(0));
+      g.fillStyle = skin(color); g.beginPath(); g.moveTo(x(0), mid - y(0));
       for (let k = 1; k < L; k++) g.lineTo(x(k), mid - y(k));
       for (let k = L - 1; k >= 0; k--) g.lineTo(x(k), mid + y(k));
       g.closePath(); g.fill();
@@ -48,7 +49,7 @@ export class EnhanceViz implements Viz {
     wave(this.before, theme.light ? T.ink : T.vizAxis);
     g.globalAlpha = 1;
     g.font = SANS10; g.fillStyle = T.vizLabel; g.textAlign = 'left';
-    const legend = (x: number, color: string, text: string) => { g.fillStyle = color; g.fillRect(x, H - 15, 9, 9); g.fillStyle = T.vizLabel; g.fillText(text, x + 14, H - 7); return x + 26 + g.measureText(text).width; };
+    const legend = (x: number, color: string, text: string) => { g.fillStyle = skin(color); g.fillRect(x, H - 15, 9, 9); g.fillStyle = T.vizLabel; g.fillText(text, x + 14, H - 7); return x + 26 + g.measureText(text).width; };
     legend(legend(10, theme.light ? T.ink : T.vizAxis, t('c.fx.enh.before')), T.curve, t('c.fx.enh.after'));
     g.textAlign = 'right'; g.font = MONO11;
     const s = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(0);

@@ -1,3 +1,4 @@
+import { skin } from '../lib/color';
 import { AudibilityLight } from '../ui/AudibilityLight';
 // Channel settings window (FL "Channel settings"): click a Channel Rack name to see what makes
 // the sound — the synth, StinStudio Instruments or a hosted VST3 instrument (its editor and parameters) — plus level,
@@ -159,7 +160,7 @@ function Body(props: { w: Win; c: Channel }) {
   const plugin = () => { const x = c(); return x.kind === 'plugin' ? x.plugin : undefined; };
   return (
     <ChannelFrame geom={() => props.w} front={chanFront} move={setPos} close={closeChannelWindow} closeTip={t('b.cw.close')} channelId={c().id}
-      icon={<ChannelIcon c={c()} size={14} deviceSize={18} />} color={c().color} name={channelTitle()}
+      icon={<ChannelIcon c={c()} size={14} deviceSize={18} />} color={skin(c().color)} name={channelTitle()}
       toolbar={<Show when={inlineHybrid()}><div class="hyb-host" ref={el => { setToolbar(el); }} /></Show>}
       description={inlineHybrid() ? '' : t(c().kind === 'synth' ? 'b.cw.kSynth' : c().kind === 'hybrid' ? 'b.cw.kHybrid' : c().kind === 'plugin' ? 'b.cw.kPlugin' : c().kind === 'musicbox' ? 'b.cw.kMusicBox' : c().kind === 'resonator' ? 'b.cw.kResonator' : c().kind === 'stinRack' ? 'b.cw.kRack' : 'b.cw.kKeys')}
       showInsert={() => showInsert(chanHeardInsert(c()) ?? 0)}
@@ -255,7 +256,7 @@ function ChannelKnob(props: { channel: Channel; lab: TranslationKey; undoLab: Tr
   const staticOps = (v: number) => [chanOp(props.channel, patch(v))];
   const reset = () => commit([chanOp(props.channel, patch(def))], t(undoLab));
   return (
-    <Knob key={'cw' + lab + props.channel.id} size={props.size} headerValueChars={props.headerValueChars} color={props.color} label={t(lab)} title={t('b.cw.knobTitle')} t={position} text={text}
+    <Knob key={'cw' + lab + props.channel.id} size={props.size} headerValueChars={props.headerValueChars} color={skin(props.color)} label={t(lab)} title={t('b.cw.knobTitle')} t={position} text={text}
       automated={() => !!target && isAutomated(target())}
       overridden={() => !!target && isOverridden(target())}
       locate={() => !!target && locateMatches(target())}

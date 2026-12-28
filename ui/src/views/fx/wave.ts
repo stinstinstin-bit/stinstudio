@@ -1,6 +1,7 @@
 // The picture the Compressor and the Gate share with the Limiter: the sound going by as one mirrored wave, dark
 // where it goes on and pink where it was taken off, with the threshold as a line across it that can be dragged.
 // Left of it a small square shows what each level becomes.
+import { skin } from '../../lib/color';
 import { clamp } from '../../lib/format';
 import { theme } from '../../ui/theme';
 import { MONO11, rgba, T } from './common';
@@ -38,7 +39,7 @@ export function drawWave(g: CanvasRenderingContext2D, G: WaveGeom, r: WaveRing, 
   for (const d of [0, -12, -24, -48]) { const v = Math.round(waveY(d, floor, G)); g.fillRect(G.x0, G.mid - v, G.w, 1); g.fillRect(G.x0, G.mid + v, G.w, 1); }
   if (r.n < 2) return;
   const cw = G.w / r.size, part = (color: string, from: (i: number) => number, to: (i: number) => number) => {
-    g.fillStyle = color; g.beginPath();
+    g.fillStyle = skin(color); g.beginPath();
     for (let k = 0; k < r.n; k++) {
       const i = r.at(k), a = from(i), b = to(i), x = G.x0 + (r.size - r.n + k) * cw;
       if (b - a < 0.2) continue;

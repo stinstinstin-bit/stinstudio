@@ -2,7 +2,8 @@
 // canvas code reads them from `T`, which is mutated in place when the theme changes. Cached
 // canvas layers include `theme.epoch` in their key (frameLoop `Layer`), so they re-render.
 import { createSignal } from '../lib/reactive';
-import { FAMILY } from '../lib/color';
+import { FAMILY, setShades } from '../lib/color';
+import { printTiles } from './print';
 import { t } from '../lib/i18n';
 import type { TranslationKey } from '../lib/i18n';
 
@@ -83,7 +84,9 @@ export const DARK: Tokens = {
 
 /** CSS variables that are not canvas tokens. Both themes list the same names. */
 type Css = Record<string, string>;
-export interface ThemeDef { id: 'light' | 'dark'; light: boolean; t: Tokens; css: Css }
+/** `cut`: a cutout look; it brings its own accent and shades for the music's colors. */
+export interface ThemeDef { id: 'light' | 'dark' | 'burnt' | 'candy'; light: boolean; t: Tokens; css: Css; cut?: { accent: string; fill: string; ink: string; shades: Record<string, string> } }
+const blend = (a: string, pct: number, b: string): string => '#' + [1, 3, 5].map(i => Math.round((parseInt(a.slice(i, i + 2), 16) * pct + parseInt(b.slice(i, i + 2), 16) * (100 - pct)) / 100).toString(16).padStart(2, '0')).join('');
 
 const LIGHT_CSS: Css = {
   '--outline': '#e2d5dc', // the rim of windows, menus, buttons, fields
@@ -103,10 +106,45 @@ const DARK_CSS: Css = {
   '--logo-tile': '#2e2e34', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
 };
 
-/** The two themes Settings offers. Ids are saved on this computer, never rename them. */
+/**
+ * The cutout looks: late-90s comic print, one shape layer (cutout.css) over two sets of values. Numbers from the art
+ * direction of Dec 28; every text pairing is at least 4.5:1 (theme.test.tsx). `shades` repaints the music's own
+ * colors for the look, on screen only: a song never changes (lib/color.ts `skin`).
+ */
+interface Print { page: string; side: string; panel: string; raised: string; line: string; text: string; dim: string; accent: string; fill: string; ink: string; second: string; danger: string; screen: string; paper: string }
+const BURNT: Print = { page: '#141211', side: '#1c1816', panel: '#241e1a', raised: '#302822', line: '#92735c', text: '#f8e9d4', dim: '#c4b39f', accent: '#ff9a52', fill: '#d86b2d', ink: '#15100d', second: '#e4bd8a', danger: '#ff747a', screen: '#0e0c0b', paper: '#f1dfc3' };
+const CANDY: Print = { page: '#15131d', side: '#1d1a2a', panel: '#262338', raised: '#322d47', line: '#817399', text: '#f9eeff', dim: '#c6bad9', accent: '#ff8fc5', fill: '#ec72ba', ink: '#15101a', second: '#81cbff', danger: '#ff777d', screen: '#0f0d16', paper: '#fbe3f1' };
+const cutTokens = (p: Print): Tokens => ({
+  ...DARK,
+  bg0: p.raised, bg1: p.page, bg2: p.page, bg3: p.side, bg4: p.page, bg5: p.page, bg6: p.raised, bg7: p.panel,
+  line: p.raised, line2: blend(p.line, 45, p.page), line3: p.line,
+  fg: p.text, fgHi: p.text, fg2: p.text, fg3: blend(p.text, 60, p.dim), fg4: p.dim, fg5: p.dim, fg6: p.line,
+  blue: p.accent, blueHi: p.text, green: p.second, amber: p.second, pan: p.accent, red: p.danger, onBg: p.raised,
+  viz: p.screen, vizPanel: p.screen, vizGrid: p.panel, vizGrid2: p.raised, vizAxis: p.line, vizLabel: p.dim,
+  ink: p.text, curve: p.accent, pre: p.line, post: p.accent, playhead: p.accent, onFill: p.ink,
+  grid: p.panel, gridBar: p.line, gridBeat: blend(p.line, 28, p.panel), gridRow: p.raised, gridSel: blend(p.line, 30, p.panel), gridBlack: p.side, laneAlt: p.panel, rulerBg: p.page, rulerText: p.dim, clipBody: p.side,
+  shade: 'rgba(0,0,0,.5)', keyW: p.paper, keyB: p.screen, keyWText: p.ink, keyBText: p.text, onBand: p.ink,
+  noteBase: p.page, clipBase: p.page, clipHeadSelTo: p.text, clipInkTo: p.ink, clipText: p.ink, clipTextSel: p.ink, laneArm: blend(p.danger, 22, p.page),
+});
+const cutCss = (p: Print): Css => ({
+  ...DARK_CSS,
+  '--outline': blend(p.line, 60, p.page), '--sel-bg': p.raised, '--sel-bg2': p.panel, '--sel-ring': p.accent, '--drag-bg': p.raised, '--mixer-bg': p.page, '--dialog-bg': p.panel,
+  '--on-warm': p.ink, '--danger': p.danger, '--arm-bg': blend(p.danger, 22, p.page), '--meter-clip': p.danger,
+  '--knob-track': blend(p.line, 55, p.page), '--knob-cap': p.raised, '--knob-cap2': p.screen, '--knob-side': p.screen, '--knob-edge': p.line, '--knob-ptr': p.text, '--fader-cap': p.panel,
+  '--logo-tile': p.fill, '--logo-top': p.paper, '--logo-low': p.ink, '--paper': p.paper, '--print-ink': p.ink, '--second': p.second,
+});
+/** The music's colors in a cutout look: 14 swatches, then the same five families as lines in a plot. */
+const shadesOf = (own: string): Record<string, string> => Object.fromEntries(
+  '#e0a3da #c4a9ee #ffc2de #f3a8d0 #ff8fc4 #ffb0d4 #cfc4cc #ff5fa8 #ffd3e6 #eba9cf #d7b8f0 #b9a0ea #a79ea6 #eee8ec #b55cb0 #8c6bd3 #d65f9b #ee3a93 #857c86'.split(' ').map((c, i) => [c, own.split(' ')[i]]));
+
+/** The looks Settings offers. Ids are saved on this computer, never rename them. */
 export const THEMES: ThemeDef[] = [
   { id: 'light', light: true, t: LIGHT, css: LIGHT_CSS },
   { id: 'dark', light: false, t: DARK, css: DARK_CSS },
+  { id: 'burnt', light: false, t: cutTokens(BURNT), css: cutCss(BURNT), cut: { accent: BURNT.accent, fill: BURNT.fill, ink: BURNT.ink,
+    shades: shadesOf('#f6a66f #e77b50 #d9b59a #cba384 #d4a0ad #e3b9bf #f0d3b2 #ff8a4a #f3d9c0 #e2a88a #efa27e #d58358 #b5a594 #f5e9d8 #f6a66f #e77b50 #d9b59a #d4a0ad #a8957f') } },
+  { id: 'candy', light: false, t: cutTokens(CANDY), css: cutCss(CANDY), cut: { accent: CANDY.accent, fill: CANDY.fill, ink: CANDY.ink,
+    shades: shadesOf('#f3a6d6 #92c6f6 #baacf0 #a595e6 #e7b3c8 #f2cad9 #a9d7ef #ff7fbe #f8d3e4 #eba0cc #b7d5fa #7fb4ee #a7a0bd #ece6f8 #f3a6d6 #92c6f6 #baacf0 #e7b3c8 #8f86a8') } },
 ];
 /** Themes of earlier versions, saved on someone's computer: each opens as the one of its own brightness. */
 const OLD_THEMES: Record<string, ThemeDef['id']> = {
@@ -146,18 +184,25 @@ let mq: MediaQueryList | null = null;
 
 function resolve(mode: ThemeMode): ThemeDef {
   const id = mode === 'system' ? (mq && !mq.matches ? 'dark' : 'light') : mode;
-  return THEMES.find(t => t.id === id) ?? THEMES[0];
+  return THEMES.find(t => t.id === id) ?? THEMES[1];
 }
 
 const VAR_TOKENS = ['bg0', 'bg1', 'bg2', 'bg3', 'bg4', 'bg5', 'bg6', 'bg7', 'line', 'line2', 'line3', 'fg', 'fgHi', 'fg2', 'fg3', 'fg4', 'fg5', 'fg6', 'blue', 'blueHi', 'green', 'amber', 'pan', 'red', 'onBg', 'viz', 'onBand'] as const;
 
+let current: ThemeDef = THEMES[1];
+/** The cutout look that is on, or null (reactive). */
+export const cutLook = (): ThemeDef | null => { themeVersion(); return current.cut ? current : null; };
+
 function apply(def: ThemeDef) {
+  current = def;
+  setShades(def.cut?.shades ?? null);
   Object.assign(T, def.t);
   theme.light = def.light;
   theme.epoch++;
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.dataset.theme = def.light ? 'light' : 'dark';
+    if (def.cut) { root.dataset.cut = def.id; const [wash, dots] = printTiles(); root.style.setProperty('--tex-wash', wash); root.style.setProperty('--tex-dots', dots); } else delete root.dataset.cut;
     root.style.setProperty('--font', FONT); root.style.setProperty('--font-display', FONT_DISPLAY);
     root.style.setProperty('--key-w', def.t.keyW); root.style.setProperty('--key-b', def.t.keyB); root.style.setProperty('--key-w-text', def.t.keyWText);
     root.style.setProperty('--grid', def.t.gridBeat); root.style.setProperty('--bar', def.t.gridBar);
@@ -165,6 +210,7 @@ function apply(def: ThemeDef) {
     for (const k of VAR_TOKENS) root.style.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), def.t[k]);
     for (const [k, v] of Object.entries(def.css)) root.style.setProperty(k, v);
   }
+  if (def.cut && typeof document !== 'undefined') document.documentElement.style.setProperty('--fam-drums', def.cut.shades[FAMILY.drums]);
   applyAccent();
   setThemeVersion(v => v + 1);
 }
@@ -224,7 +270,7 @@ export function accentFor(mode: string, light = theme.light): string {
 }
 
 function applyAccent() {
-  const c = accentFor(accentMode());
+  const cut = current.cut, c = cut?.accent ?? accentFor(accentMode());
   accent.color = c;
   // what is on, moving or adjustable is drawn in the accent: curves, the playhead, the pan mark
   T.curve = T.post = T.playhead = T.blue = T.pan = c;
@@ -233,14 +279,14 @@ function applyAccent() {
   for (const k of ['--accent', '--curve', '--playhead', '--blue', '--pan']) root.style.setProperty(k, c);
   // the play button is the one solid color on the bar: a deeper shade than the lines, so its icon is white
   const play = accentMode() === 'pink' ? (theme.light ? '#e6127d' : '#ff2e93') : accentFor(accentMode(), true);
-  root.style.setProperty('--play', play);
-  root.style.setProperty('--on-play', '#ffffff');
+  root.style.setProperty('--play', cut?.fill ?? play);
+  root.style.setProperty('--on-play', cut?.ink ?? '#ffffff');
   root.style.setProperty('--on-accent', accentInk(c));
   // text on the accent fill: dark ink on bright accents, white on deep ones
   // a filled button: white words on a pink deep enough to read them, the same in light and dark
-  const fill = accentMode() === 'pink' ? '#d80f75' : c;
+  const fill = cut?.fill ?? (accentMode() === 'pink' ? '#d80f75' : c);
   root.style.setProperty('--accent-fill', fill);
-  root.style.setProperty('--on-accent-fill', accentMode() === 'pink' ? '#ffffff' : accentInk(c));
+  root.style.setProperty('--on-accent-fill', cut?.ink ?? (accentMode() === 'pink' ? '#ffffff' : accentInk(c)));
 }
 
 /** Switch the accent colour (persisted on this computer, never in a project). */

@@ -1,3 +1,4 @@
+import { skin } from '../../lib/color';
 import { DropdownArrow } from '../../ui/icons';
 import { openChoice } from '../../ui/SelectPopup';
 // Pump's two bar controls that replace Trigger + Source and Bands + amounts:
@@ -52,7 +53,7 @@ export function PumpFollow(props: { fx: Fx }) {
       <span class="lab">{t('c.fx.pump.follow')}</span>
       <Show when={trig() > 0} fallback={<span class="v">{t('c.fx.pump.tempo')}</span>}>
         <Show when={src()} fallback={<span class="v">{trig() === 2 ? t('c.sc.pickSource') : t('c.fx.pump.ownSound')}</span>}>
-          {m => <><span class="scdot" style={{ background: m().color }} /><span class="v ell">{insName(m())}</span><span class="lab">{how()}</span></>}
+          {m => <><span class="scdot" style={{ background: skin(m().color) }} /><span class="v ell">{insName(m())}</span><span class="lab">{how()}</span></>}
         </Show>
       </Show>
       <DropdownArrow />

@@ -1,3 +1,4 @@
+import { skin } from '../lib/color';
 import { PanelIcon } from '../ui/PanelIcon';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 import { editMark } from '../ui/editMotion';
@@ -1362,7 +1363,7 @@ function Roll(props: { z: number; docked?: boolean }) {
       controls={<WinControls dock={paneDock('roll')} max={props.docked ? undefined : { on: U.rollMax, toggle: toggleRollMax }}
         close={{ tip: t(props.docked ? 'b.dk.closeRoll' : 'b.pe.close'), act: closeRoll }} />}
       head={<>
-        <span class="tile" style={{ width: '20px', height: '20px', background: ch().color + '2e', color: ch().color }}><PanelIcon name="roll" size={16} /></span>
+        <span class="tile" style={{ width: '20px', height: '20px', background: skin(ch().color + '2e'), color: skin(ch().color) }}><PanelIcon name="roll" size={16} /></span>
         <span class="wintitle">Piano roll</span>
         <select class="sel chsel" title={t('b.pr.chTitle')} value={String(ch().id)} onChange={e => { selectChannel(+e.currentTarget.value); backToRoll(e.currentTarget); }}>
           <For each={channels()}>{c => <option value={String(c.id)}>{c.name}</option>}</For>

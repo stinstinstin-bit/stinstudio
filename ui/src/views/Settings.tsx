@@ -16,7 +16,8 @@ import './Settings.css';
 import { SettingsHeading } from './SettingsHeading';
 import { prefs, resetPrefs, setPref, UI_SCALES } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
-import { ACCENTS, accentFor, accentMode, setAccent, setTheme, THEMES, themeMode, themeName, themeVersion, type ThemeDef } from '../ui/theme';
+import { clearPhoto, photo, pickPhoto } from '../ui/Portrait';
+import { cutLook, ACCENTS, accentFor, accentMode, setAccent, setTheme, THEMES, themeMode, themeName, themeVersion, type ThemeDef } from '../ui/theme';
 import { parseLang, t } from '../lib/i18n';
 import { UpdatesSettings } from './Updates';
 import { requestPluginScan } from '../state/pluginScan';
@@ -342,6 +343,20 @@ function AccentPicker() {
   );
 }
 
+/** The cutout looks' portrait: the drawing, or a photo cut to two tones on this computer. */
+function PhotoSlot() {
+  let file: HTMLInputElement | undefined;
+  return (
+    <div class="form">
+      <Row label={t('d.set.photo')} desc={t('d.set.photo.tip')}>
+        <input ref={file} type="file" accept="image/*" hidden title={t('d.set.photo.tip')} onChange={async e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f && !(await pickPhoto(f))) say(t('d.set.photo.bad')); }} />
+        <button class="smallbtn" title={t('d.set.photo.tip')} onClick={() => file?.click()}>{t('d.set.photo.pick')}</button>
+        <Show when={photo()}><button class="smallbtn" title={t('d.set.photo.clear')} onClick={clearPhoto}>{t('d.set.photo.clear')}</button></Show>
+      </Row>
+    </div>
+  );
+}
+
 function LookSection() {
   let scale: HTMLSelectElement | undefined;
   let spacing: HTMLSelectElement | undefined;
@@ -357,7 +372,7 @@ function LookSection() {
           <span class="systx"><b>{t('d.set.theme.sys')}</b><small>{t('d.set.theme.sys.tip')}</small></span>
         </button>
       </div>
-      <AccentPicker />
+      <Show when={cutLook()} fallback={<AccentPicker />}><PhotoSlot /></Show>
       <SettingsHeading icon="ui" label={t('d.set.sec.ui')} />
       <div class="form">
         <Row label={t('d.set.scale')} desc={t('d.set.scale.tip')}>

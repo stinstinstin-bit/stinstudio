@@ -3,6 +3,7 @@
 // has it. The mode switch, the mode's eight big controls, the presets with their "Start here" set,
 // "All controls" in the table's groups, and "Restore original sound" or "Off". `compact` shows
 // only the first line and the mode switch (Chop's Classic, where the sampler below plays).
+import { skin } from '../lib/color';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import type { AutoTarget, Channel, ParamDef, SuiteInstCatalog } from '../api/types';
@@ -91,7 +92,7 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
   const ids = () => faceIds(I().cat.face, { id: 0, type: 'eq', bypass: false, params: Object.fromEntries(I().cat.params.map(d => [d.id, stateValue(v(), d)])) });
   const compact = () => !!I().compact?.(ch());
   return (
-    <div class="suiteface instface" style={{ '--fxc': I().color }}>
+    <div class="suiteface instface" style={{ '--fxc': skin(I().color) }}>
       <div class="suite-up" role="note">
         <span><b>{I().name}</b> · {I().note(ch())}</span>
         <button class="smallbtn" title={I().offTip} onClick={off}>{I().offLabel}</button>
@@ -99,7 +100,7 @@ export function SuiteInstPanel(props: { c: Channel; inst: SuiteInst }) {
       <Show when={modeDef()}>
         {d => (
           <div class="ctlrow suite-mode">
-            <Segmented options={(d().options ?? []).map(o => tName(o))} value={() => stateValue(v(), d())} color={I().color} title={paramTip(I().help, d().id, tName(d().label))}
+            <Segmented options={(d().options ?? []).map(o => tName(o))} value={() => stateValue(v(), d())} color={skin(I().color)} title={paramTip(I().help, d().id, tName(d().label))}
               pick={i => { set(d().id, i, tName(d().label)); say(tName(d().options?.[i] ?? '')); }} />
           </div>
         )}
@@ -164,7 +165,7 @@ function Row(props: Ctl) {
               <For each={opts()}>{(o, i) => <option value={String(i())}>{tName(o)}</option>}</For>
             </select>
           </label>}>
-          <Segmented small title={paramTip(props.inst.help, props.d.id, tName(props.d.label))} label={tName(props.d.label)} options={opts().map(o => tName(o))} value={v} color={props.inst.color}
+          <Segmented small title={paramTip(props.inst.help, props.d.id, tName(props.d.label))} label={tName(props.d.label)} options={opts().map(o => tName(o))} value={v} color={skin(props.inst.color)}
             pick={i => props.set(props.d.id, i, tName(props.d.label))} />
         </Show>
       )}
@@ -182,7 +183,7 @@ function IKnob(props: Ctl) {
   const key = () => props.inst.name + props.ch().id + props.d.id;
   let g: Tweak | null = null;
   return (
-    <Knob key={key()} label={label()} size={props.big ? 'lg' : 'sm'} color={props.inst.color} title={paramTip(props.inst.help, props.d.id, label(), t('d.ui.knob.tip'))}
+    <Knob key={key()} label={label()} size={props.big ? 'lg' : 'sm'} color={skin(props.inst.color)} title={paramTip(props.inst.help, props.d.id, label(), t('d.ui.knob.tip'))}
       t={() => pNorm(props.d, v())} text={() => pFmt(props.d, v())}
       zero={() => (props.d.min < 0 && props.d.max > 0 && !props.d.log ? pNorm(props.d, 0) : 0)}
       onStart={() => { g = autoTweak(tg(), label(), ops, { color: props.inst.color, paramLabel: label() }); }}

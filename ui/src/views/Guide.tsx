@@ -1,6 +1,9 @@
 // The guided start's screens (state/guide.ts): the genre picker, then one editor at a time
 // — the real Channel Rack, Piano roll and Playlist — under a bar of the four steps, with a
 // card that says what to do next and ticks it off as the project changes.
+import { Portrait } from '../ui/Portrait';
+import { cutLook } from '../ui/theme';
+import { skin } from '../lib/color';
 import { For, Show, createMemo } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { be } from '../api/backend';
@@ -35,7 +38,7 @@ function DemoArrangement() {
   return (
     <svg class="gdemoarr" viewBox={`0 0 ${end} 40`} preserveAspectRatio="none" aria-hidden="true">
       <For each={song.clips.filter(c => c.track < rows.length)}>{c =>
-        <rect x={c.start} y={c.track * 4} width={Math.max(.5, c.len - .5)} height="3" rx=".45" fill={rows[c.track].color} />
+        <rect x={c.start} y={c.track * 4} width={Math.max(.5, c.len - .5)} height="3" rx=".45" fill={skin(rows[c.track].color)} />
       }</For>
     </svg>
   );
@@ -78,7 +81,7 @@ export function GuidePicker() {
       <nav class="gside">
         <Sky mode="quiet" />
         <Logo size={48} />
-        <div class="gbrand"><Wordmark /></div>
+        <Show when={!cutLook()}><div class="gbrand"><Wordmark /></div></Show>
         <button title={t('u.guideLeave')} disabled={busy()} onClick={closeGuide}>{t('g.full')}</button>
         <button title={t('u.guideLeave')} disabled={busy()} onClick={vocal}>{t('g.pick.vocal')}</button>
         <button title={t('u.openSong')} disabled={busy()} onClick={() => void openSong()}>{t('g.pick.open')}</button>
@@ -87,6 +90,7 @@ export function GuidePicker() {
         <button title={t('a.about.sourceTip')} onClick={openSource}>GitHub</button>
       </nav>
       <main class="gpickbody">
+        <Show when={cutLook()}><header class="cuthero"><Portrait /><Wordmark /></header></Show>
         <section class="gsong">
           <div class="gsonghd">
             <div><h2>{factory.demo.meta.title}</h2><p>{factory.demo.bpm} BPM</p></div>

@@ -1,4 +1,5 @@
 // A rack's eight macros and what the chosen one controls: the same for racks of channels and of effects.
+import { skin } from '../lib/color';
 import { For, Show } from 'solid-js';
 import { CC_CURVES, type MacroMap, type Op } from '../api/types';
 import { targetKey, targetLabel } from '../lib/automation';
@@ -48,7 +49,7 @@ export function MacroSection(props: { host: MacroHost }) {
     const rename = (e: MouseEvent) => openRename(e.clientX, e.clientY, m().name ?? '', v => setMacro(host(), p.i, { name: [...v.trim()].slice(0, MACRO_NAME_MAX).join('') }, t('b.rack.rename')), t('b.rack.rename'));
     return (
       <div class={['rkm', { on: sel() === p.i }]} data-macro={p.i} onPointerDown={() => setSel(p.i)}>
-        <Knob key={'mc' + host().id + ':' + p.i} label="" size="lg" t={at} text={() => Math.round(at() * 100) + '%'} title={name()} color={host().color}
+        <Knob key={'mc' + host().id + ':' + p.i} label="" size="lg" t={at} text={() => Math.round(at() * 100) + '%'} title={name()} color={skin(host().color)}
           automated={() => isAutomated(target())} overridden={() => isOverridden(target())} locate={() => locateMatches(target())}
           onMenu={(x, y) => paramMenu(x, y, target(), reset, host().color)}
           onStart={() => { g = autoTweak(target(), gest(), ops); }} onChange={v => { g?.move(v); say(name() + ' · ' + Math.round(v * 100) + '%'); }}

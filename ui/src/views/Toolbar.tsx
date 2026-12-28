@@ -1,3 +1,4 @@
+import { skin } from '../lib/color';
 import { PanelIcon, panels } from '../ui/PanelIcon';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 import { isFullscreen, setFullscreen, toggleFullscreen } from '../state/fullscreen';
@@ -809,7 +810,7 @@ function PatSelector() {
         <Show when={curPat()} fallback={<span class="ell" style={{ color: 'var(--fg5)' }}>—</span>}>
           {p => <>
             <span class="num mono">{n()}</span>
-            <span class="sw" style={{ background: p().color }} />
+            <span class="sw" style={{ background: skin(p().color) }} />
             <span class="ell">{p().name}</span>
           </>}
         </Show>

@@ -1,3 +1,4 @@
+import { skin } from '../../lib/color';
 import { openChoice } from '../../ui/SelectPopup';
 // Bloom's controls: not a grid of knobs. The four macros live on a pad (Motion × Density) and two
 // ribbons (Pitch, Space); each stage is one row — its name switches it, a bar sets how much of it
@@ -104,7 +105,7 @@ function PKnob(props: { fx: Fx; id: string; label: string; color: string }) {
       const mk = (n: number) => { const op = put(props.fx.id, { [pd().id]: knobVal(pd(), n) }); return op ? [op] : null; };
       return (
         <div class="bl-knob" data-param={pd().id}>
-          <Knob key={'bl' + props.fx.id + pd().id} label={label()} size="md" color={props.color} title={paramTip('bloom', pd().id, label(), t('d.ui.knob.tip'))}
+          <Knob key={'bl' + props.fx.id + pd().id} label={label()} size="md" color={skin(props.color)} title={paramTip('bloom', pd().id, label(), t('d.ui.knob.tip'))}
             t={() => clamp(pNorm(pd(), v()), 0, 1)} text={() => pFmt(pd(), v())}
             automated={() => isAutomated(target(props.fx.id, pd().id))}
             onStart={() => { g = autoTweak(target(props.fx.id, pd().id), label(), mk); }}
@@ -156,7 +157,7 @@ function StageHead(props: { fx: Fx; id: string; name: TranslationKey; color: str
   };
   const at = (e: PointerEvent) => { const r = bar.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
   return (
-    <div class="bl-head" style={{ '--blc': props.color }}>
+    <div class="bl-head" style={{ '--blc': skin(props.color) }}>
       <button class={['bl-name', { on: on() }]} onClick={toggle} title={t('c.fx.bl.stageTip')} data-stage={props.id}>{t(props.name)}</button>
       <div class="bl-bar" ref={bar} title={paramTip('bloom', props.id, t(props.name))} role="slider" tabindex={0} aria-label={t(props.name)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v()} data-param={props.id}
         onPointerDown={e => {
@@ -290,7 +291,7 @@ export function BloomPanel(props: { fx: Fx }): JSX.Element {
   };
   const on = (id: string) => (props.fx.params[id] ?? 0) > 0;
   return (
-    <div class="bl-panel" style={{ '--fxc': FXMETA.bloom.color }}>
+    <div class="bl-panel" style={{ '--fxc': skin(FXMETA.bloom.color) }}>
       <Macros fx={fx()} />
       <div class="bl-main">
         <div class="bl-cards">
@@ -360,7 +361,7 @@ export function BloomPanel(props: { fx: Fx }): JSX.Element {
           </div>
           <div class="bl-group">
             <span class="bl-sub">{t('c.fx.sec.color')}</span>
-            <PKnob fx={fx()} id="fcut" label="c.fx.bl.fFilter" color={FXMETA.bloom.color} />
+            <PKnob fx={fx()} id="fcut" label="c.fx.bl.fFilter" color={skin(FXMETA.bloom.color)} />
             <Field fx={fx()} id="fres" label="c.fx.bl.fRes" />
             <Field fx={fx()} id="drive" label="c.fx.bl.fDrive" />
           </div>

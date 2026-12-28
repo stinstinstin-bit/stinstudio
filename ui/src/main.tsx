@@ -1,5 +1,6 @@
 import '@fontsource-variable/geist';
 import './styles.css';
+import './cutout.css';
 import { render } from '@solidjs/web';
 import { getBackend } from './api/backend';
 import { setPointerLock, setPointerWarp } from './ui/drag';

@@ -3,6 +3,7 @@
 // keeps its line. Read-only in this pass: a click selects the note under a notehead. The
 // notation itself is the engine's (notation.rs `notate_split` via the `staff_view` read);
 // this file only draws what it says, with hand-drawn glyphs so no music font is needed.
+import { skin } from '../lib/color';
 import { rgba, T, theme, font } from '../ui/theme';
 import type { Channel, Id, Note, NotationEvent, NotationScore } from '../api/types';
 import { keyOf } from '../lib/pattern';
@@ -157,7 +158,7 @@ const FCLEF_BOX = [1239, 6390, 1650, 1907];
 
 /** The accidental glyph `e` shows, drawn at (x, y) centre — a sharp, a flat or a natural. */
 function drawAccidental(g: CanvasRenderingContext2D, kind: NonNullable<NotationEvent['accidental']>, x: number, y: number, color: string) {
-  g.strokeStyle = color; g.fillStyle = color;
+  g.strokeStyle = skin(color); g.fillStyle = skin(color);
   g.save();
   g.translate(x, y); g.scale(1.18, 1.18);
   g.lineWidth = 1.1; g.beginPath();
@@ -190,7 +191,7 @@ function drawFlag(g: CanvasRenderingContext2D, x: number, y: number, up: boolean
   const hang = up ? 1 : -1;
   const fy = y + hang * k * GAP * 0.8;
   const w = GAP * 1.06, reach = GAP * 2.4;
-  g.fillStyle = color;
+  g.fillStyle = skin(color);
   g.beginPath();
   g.moveTo(x - 0.5, fy);
   g.bezierCurveTo(x + w * 0.85, fy + hang * reach * 0.08, x + w, fy + hang * reach * 0.42, x + w * 0.6, fy + hang * reach);
@@ -208,7 +209,7 @@ const BEAM_LEVELS: Record<string, number> = { eighth: 1, '16th': 2, '32nd': 3, '
  *  third space, a 16th's second one in the second, a 32nd's also in the fourth and a 64th's
  *  also in the first, so the stack stays centred on the middle line). */
 function drawRest(g: CanvasRenderingContext2D, e: NotationEvent, x: number, s: ScorePlane['staves'][number], color: string) {
-  g.fillStyle = color; g.strokeStyle = color;
+  g.fillStyle = skin(color); g.strokeStyle = skin(color);
   const mid = s.top + GAP * 2;
   const t = e.noteType;
   if (e.measureRest || t === 'whole' || t === 'breve') {
@@ -265,7 +266,7 @@ function drawClefGlyph(g: CanvasRenderingContext2D, d: string, box: number[], x:
   const p = new Path2D(d);
   const s = h / box[3];
   g.save();
-  g.fillStyle = color;
+  g.fillStyle = skin(color);
   g.translate(x, y);
   g.scale(s, s);
   g.translate(-box[0], -box[1]);
@@ -284,7 +285,7 @@ function drawClef(g: CanvasRenderingContext2D, staff: 1 | 2, x: number, top: num
     else drawClefGlyph(g, FCLEF_D, FCLEF_BOX, x + 2, top + GAP * 0.15, GAP * 2.9, color);
     return;
   } catch { /* no SVG Path2D here: the hand-drawn clefs below */ }
-  g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 1.5; g.lineCap = 'round';
+  g.strokeStyle = skin(color); g.fillStyle = skin(color); g.lineWidth = 1.5; g.lineCap = 'round';
   if (staff === 1) {
     // the G curl sweeps from the top loop down past the G4 line (the 2nd from bottom) to a hook
     const cx = x + 8, yBot = top + STAFF_H + 6;
@@ -310,7 +311,7 @@ function drawClef(g: CanvasRenderingContext2D, staff: 1 | 2, x: number, top: num
 
 /** The grand staff's brace: a shallow S joining the two staves. */
 function drawBrace(g: CanvasRenderingContext2D, x: number, top: number, bottom: number, color: string) {
-  g.strokeStyle = color; g.lineWidth = 1.6; g.beginPath();
+  g.strokeStyle = skin(color); g.lineWidth = 1.6; g.beginPath();
   const mid = (top + bottom) / 2;
   g.moveTo(x + 3, top);
   g.bezierCurveTo(x - 2, top + 10, x + 4, mid - 8, x, mid);
@@ -623,7 +624,7 @@ export function drawScore(g: CanvasRenderingContext2D, W: number, H: number, sco
     const slope = (tips[run.length - 1].y - tips[0].y) / (tips[run.length - 1].x - tips[0].x || 1);
     const col = (k: number) => noteColor(heads[run[k].heads[0]].e);
     const quad = (a: { x: number; y: number }, b: { x: number; y: number }, off: number, color: string) => {
-      g.fillStyle = color;
+      g.fillStyle = skin(color);
       g.beginPath();
       g.moveTo(a.x, a.y + off); g.lineTo(b.x, b.y + off);
       g.lineTo(b.x, b.y + off + dir * BEAM_W); g.lineTo(a.x, a.y + off + dir * BEAM_W);

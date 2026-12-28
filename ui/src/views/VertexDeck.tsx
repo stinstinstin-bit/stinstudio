@@ -3,6 +3,7 @@
 // theirs. The waveforms and filter curves come from the engine (`vertexView`): it renders the patch,
 // so the picture is right in every oscillator mode and filter type. Envelopes and LFOs are drags:
 // their tab dropped on a knob routes them to it.
+import { skin } from '../lib/color';
 import { createMemo, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { be } from '../api/backend';
@@ -63,7 +64,7 @@ export function vertexViewOf(chanId: () => number, layer: () => VertexLayer, sta
   return view;
 }
 
-function glow(g: G, color: string, width = 1.75) { g.strokeStyle = color; g.lineWidth = width; g.lineJoin = g.lineCap = 'round'; g.stroke(); }
+function glow(g: G, color: string, width = 1.75) { g.strokeStyle = skin(color); g.lineWidth = width; g.lineJoin = g.lineCap = 'round'; g.stroke(); }
 /** The fill under a curve: the accent, strong at the line and gone at the bottom. */
 function under(g: G, h: number) { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, rgba(T.curve, 0.42)); q.addColorStop(1, rgba(T.curve, 0.03)); g.fillStyle = q; g.fill(); }
 
@@ -237,7 +238,7 @@ function Power(props: { c: Ctx; id: string; label: string; turnOn?: () => void }
 /** A modulation source: a tab (or a macro's handle) that can be dragged onto a knob. */
 function Source(props: { src: number; label: string; color: string; on?: boolean; pick?: () => void }) {
   return (
-    <button class={['vd-src', { on: !!props.on, active: dragMod() === props.src }]} style={{ '--mc': props.color }} draggable="true" title={t('b.sp.modDragTip')} data-src={props.src}
+    <button class={['vd-src', { on: !!props.on, active: dragMod() === props.src }]} style={{ '--mc': skin(props.color) }} draggable="true" title={t('b.sp.modDragTip')} data-src={props.src}
       onClick={() => props.pick?.()}
       onDragStart={e => { setDragMod(props.src); e.dataTransfer?.setData('text/plain', props.label); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'link'; }}
       onDragEnd={() => setDragMod(null)}>{props.label}</button>

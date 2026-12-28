@@ -1,0 +1,59 @@
+/* The cutout looks (Burnt, Candy): shapes, print and letters, once for both; every color comes from ui/theme.ts.
+   Paper and letters only on names, titles and labels. Grids, rulers, meters, faders, keys, fields and what is read
+   while working stay plain and straight. */
+[data-cut] {
+  /* cut by hand, in pixels: the same scissors on a short label and on a wide card */
+  --cut-slab: polygon(0 3px, calc(100% - 7px) 0, 100% calc(100% - 5px), 5px 100%);
+  --cut-ticket: polygon(0 0, calc(100% - 9px) 1px, 100% 7px, calc(100% - 2px) 100%, 7px calc(100% - 1px), 0 calc(100% - 6px));
+  --cut-label: polygon(2px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px));
+  --cut-a: Impact, 'Arial Narrow', sans-serif; --cut-b: Rockwell, 'American Typewriter', serif; --cut-c: 'Arial Black', Impact, sans-serif;
+  --cut-ease: 130ms cubic-bezier(.2, .75, .25, 1);
+}
+/* letters from different pages */
+.ransom { display: inline-flex; align-items: center; gap: .045em; }
+.ransom i { font-style: normal; display: inline-block; line-height: 1; padding: .1em .14em .12em; }
+.ransom .r0 { font: 400 1em/1 var(--cut-a); background: var(--paper); color: var(--print-ink); clip-path: var(--cut-label); rotate: -2deg; }
+.ransom .r1 { font: 700 .86em/1 var(--cut-b); padding: .2em .17em .12em; background: var(--accent-fill); color: var(--print-ink); clip-path: var(--cut-ticket); rotate: 1.500deg; }
+.ransom .r2 { font: 400 1.18em/1 var(--cut-a); color: var(--paper); padding-inline: .03em; }
+.ransom .r3 { font: 900 .8em/1 var(--cut-c); background: var(--print-ink); color: var(--paper); box-shadow: inset 0 0 0 .05em var(--paper); rotate: 1deg; }
+.ransom .r4 { font: 700 1.05em/1 var(--cut-b); background: var(--second); color: var(--print-ink); clip-path: var(--cut-slab); rotate: -1deg; }
+.ransom .r5 { font: 900 .9em/1 var(--cut-c); background: var(--paper); color: var(--print-ink); clip-path: var(--cut-ticket); translate: 0 .05em; }
+.wordmark.cutout { filter: drop-shadow(.04em .06em 0 var(--shadow)); }
+/* section names and titles: one boxed label */
+[data-cut] :is(.winhd .title, .wintitle, .setdlg .setph h2, .setdlg .settitle, .gpickbody h1, .gpickbody h2, .dialog .hd > :first-child:not(button)) {
+  font: 400 17px/22px var(--cut-a); letter-spacing: .03em; text-transform: uppercase; color: var(--print-ink); background: var(--paper);
+  clip-path: var(--cut-label); padding: 2px 11px 1px 9px; width: fit-content; flex: none; }
+[data-cut] :is(.gpickbody h1, .gpickbody h2, .setdlg .setph h2) { font-size: 28px; line-height: 32px; padding: 4px 16px 3px 13px; rotate: -.8deg; }
+[data-cut] .patwin .wintitle { background: var(--second); }
+[data-cut] .songName { font: 400 16px/22px var(--cut-a); letter-spacing: .02em; color: var(--print-ink); background: var(--paper); clip-path: var(--cut-label); padding: 1px 10px 0 8px; }
+/* tabs and the main buttons */
+[data-cut] :is(.btabs button.on, .smallbtn.primary, .gopen) { padding-inline: 10px; font: 700 14px/18px var(--cut-b); color: var(--print-ink); background: var(--accent-fill); clip-path: var(--cut-ticket); border-radius: 0; }
+[data-cut] .btabs button.on { background: var(--paper); box-shadow: none; }
+/* paper and print on the large quiet surfaces only */
+[data-cut] :is(.gside, .browser, .firststart) { background-image: var(--tex-wash); }
+[data-cut] .visuals::before, [data-cut] .firststart::before { content: ''; position: absolute; inset: 0; background: var(--tex-dots); opacity: .1; pointer-events: none; }
+/* cards pop out like pieces lifted off the page */
+[data-cut] .gopen { padding: 4px 11px; }
+[data-cut] .glessons { display: flex; flex-direction: column; gap: 6px; }
+[data-cut] .glesson { position: relative; border: 0; padding: 0 14px; border-radius: 0; background: transparent; box-shadow: none; isolation: isolate; transition: scale var(--cut-ease), rotate var(--cut-ease), translate var(--cut-ease); }
+[data-cut] .glesson::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tex-wash), var(--bg7); clip-path: var(--cut-slab); }
+[data-cut] .glesson:nth-child(3n)::before { clip-path: var(--cut-ticket); background: var(--tex-wash), var(--bg6); }
+[data-cut] .glesson b { font: 400 22px/26px var(--cut-a); letter-spacing: .02em; text-transform: uppercase; }
+[data-cut] :is(.glesson, .themecard, .firstpick .themecard, .gbrand .wordmark):hover { scale: 1.025; rotate: -.7deg; translate: 0 -2px; z-index: 1; }
+[data-cut] :is(.glesson, .themecard):active { scale: .985; transition-duration: 75ms; }
+[data-cut] :is(.themecard, .gbrand .wordmark) { transition: scale var(--cut-ease), rotate var(--cut-ease), translate var(--cut-ease); }
+/* the stencil portrait */
+.portrait { position: relative; pointer-events: none; }
+.portrait .slab { position: absolute; inset: 0; background: var(--tex-dots), var(--accent-fill); clip-path: var(--cut-slab); rotate: 1.500deg; }
+.portrait svg, .portrait .cutphoto { position: absolute; inset: 4% 6% 0; width: 88%; height: 96%; }
+.cutphoto { background: var(--print-ink); mask: var(--photo) center bottom / contain no-repeat; }
+.cuthero { flex: none; width: 100%; max-width: 960px; margin: 0 auto; display: flex; align-items: center; gap: 36px; padding: 12px 24px 20px; box-sizing: border-box; background: var(--tex-dots) 0 0 / 256px, var(--bg7); clip-path: polygon(0 10px, 38% 0, calc(100% - 14px) 6px, 100% calc(100% - 12px), 62% 100%, 9px calc(100% - 5px)); }
+.cuthero .portrait { flex: none; width: 200px; height: 218px; }
+.cuthero .wordmark { font-size: clamp(34px, 5.600vw, 76px); }
+.visuals .portrait { position: absolute; left: 50%; top: 50%; width: 34vmin; height: 37vmin; translate: -50% -56%; }
+[data-cut] .visuals .visname { top: auto; bottom: 14vmin; transform: translateX(-50%); max-width: 70vmin; font: 400 6vmin/1.1 var(--cut-a); text-transform: uppercase; color: var(--print-ink); background: var(--paper); clip-path: var(--cut-label); padding: .1em .4em .06em; }
+[data-cut] .glessons .glesson.glesson:hover { scale: 1.008; rotate: -.2deg; } /* wide: a small turn moves its ends far */
+@media (prefers-reduced-motion: reduce) { [data-cut] :is(.glesson, .themecard, .wordmark):hover { scale: none; rotate: none; translate: none; } }
+/* the app's name, cut out, at the foot of the sidebar */
+.brmark { flex: none; display: grid; place-items: center; padding: 14px 4px 18px; overflow: hidden; pointer-events: none; container-type: inline-size; }
+.brmark .wordmark { font-size: clamp(13px, 12.500cqi, 34px); }

@@ -3,6 +3,7 @@
 // (FL's channel settings strip): an optional lead button, the icon, the name and what it is, the strip
 // (light, pan, volume, pitch, mixer box), then the window's own buttons, Preview and Close. The body is
 // whatever the kind draws. A change here changes every one of these windows.
+import { skin } from '../lib/color';
 import { Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import type { Id } from '../api/types';
@@ -58,7 +59,7 @@ export function ChannelFrame(props: {
       <div class="winhd" onPointerDown={e => moveWindow(e, g, props.move)} title={t('b.cw.headTip')}
         onDblClick={e => { if (!(e.target as HTMLElement).closest('button, select, input')) props.showInsert(); }}>
         {props.lead}
-        <span class="chicon" style={{ color: props.color }}>{props.icon}</span>
+        <span class="chicon" style={{ color: skin(props.color) }}>{props.icon}</span>
         <span class="title ell" style={{ 'min-width': '0', flex: '0 1 auto' }} title={props.name}>{props.name}</span>
         <span class="sub ell">{props.description}</span>
         <div style={{ flex: 1, 'min-width': '0' }}>{props.toolbar}</div>

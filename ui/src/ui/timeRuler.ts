@@ -5,6 +5,7 @@
 // and numbers follow the signature map (`sigs`, lib/signatures.ts): a bar is 4·num/den beats,
 // so under mid-song meters the lines fall unevenly and the beat labels count within their own
 // bar. No `sigs` (or an empty one) is the constant 4/4 ruler.
+import { skin } from '../lib/color';
 import { clamp } from '../lib/format';
 import type { BeatRange } from '../lib/patLoop';
 import { dragLoop, drawnLoop, loopEdgeAt, magnetToBar, sameRange } from '../lib/rulerEdit';
@@ -68,11 +69,11 @@ export function drawRuler(g: CanvasRenderingContext2D, offX: number, W: number, 
     g.fillStyle = T.fgHi; g.fillText(String(bar + 1), x + 4, H - 11);
   }
   if (loop) {
-    g.fillStyle = accent.color; g.fillRect(Math.round(loop.a * bw), 0, 1, H); g.fillRect(Math.round(loop.b * bw) - 1, 0, 1, H);
+    g.fillStyle = skin(accent.color); g.fillRect(Math.round(loop.a * bw), 0, 1, H); g.fillRect(Math.round(loop.b * bw) - 1, 0, 1, H);
   }
   if (start != null) {
     const sx = start * bw;
-    g.fillStyle = accent.color; g.beginPath(); g.moveTo(sx - 5, 0); g.lineTo(sx + 5, 0); g.lineTo(sx, 7); g.closePath(); g.fill();
+    g.fillStyle = skin(accent.color); g.beginPath(); g.moveTo(sx - 5, 0); g.lineTo(sx + 5, 0); g.lineTo(sx, 7); g.closePath(); g.fill();
   }
   g.restore();
   g.fillStyle = T.bg0; g.fillRect(0, H - 1, W, 1);

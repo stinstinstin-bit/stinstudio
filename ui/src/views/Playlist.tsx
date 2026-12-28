@@ -1,3 +1,4 @@
+import { skin } from '../lib/color';
 import { partName } from '../lib/partName';
 import { STRETCH_MODES, stretchMode } from '../lib/stretchModes';
 import { stripLabel } from '../lib/mixer';
@@ -2848,10 +2849,10 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null; h: number
   );
   // a sub-track of a folded group: a strip that still names the track; a click opens the group again
   const strip = () => (
-    <div class={['lane folded sub', { dimmed: !audible(), last: g()?.last }]} style={{ height: props.h + 'px', '--grp': S.project.tracks[g()!.head]?.color ?? t().color }}
+    <div class={['lane folded sub', { dimmed: !audible(), last: g()?.last }]} style={{ height: props.h + 'px', '--grp': skin(S.project.tracks[g()!.head]?.color ?? t().color) }}
       title={tl('a.pl.subTrackTip', { group: headName() })}
       onPointerDown={e => { if (e.button === 2) { e.preventDefault(); openLaneMenu(e.clientX, e.clientY, props.i, icon()); } else if (e.button === 0) { e.preventDefault(); A.toggleFold(g()!.head, false); } }}>
-      <div class="stripe" style={{ background: t().color }} />
+      <div class="stripe" style={{ background: skin(t().color) }} />
       <span class="nm" title={t().name}>{partName(t().name)}</span>
     </div>
   );
@@ -2859,14 +2860,14 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null; h: number
     <div class={['lane', { armrec: t().arm && S.transport.rec, dimmed: !audible(), lifted: laneDrag()?.from === props.i, sub: g()?.sub, last: g()?.last, lead: (g()?.subs ?? 0) > 0 }]}
       style={{ height: props.h + 'px', '--grp': g()?.sub ? S.project.tracks[g()!.head]?.color ?? t().color : t().color }} onPointerDown={down}
       title={tl('a.pl.dragTrackTip')}>
-      <div class="stripe" style={{ background: t().color }} />
+      <div class="stripe" style={{ background: skin(t().color) }} />
       <div class="body">
         <div class="row" style={{ gap: '6px', 'min-width': 0 }}>
           {/* FL: double-click on a track's icon shows the mixer insert it plays into */}
           {foldBtn()}
           <Show when={icon()} fallback={<span class="laneicon none" />}>
             {/* an instrument track's icon opens its instrument instead (Ableton) */}
-            <span class="laneicon" style={{ color: t().color }} title={(t().instrument != null ? tl('a.it.iconTip') + ' · ' : '') + tl('a.pl.trackTip', { n: props.i + 1 }) + ' · ' + tl('a.pl.numTip')}
+            <span class="laneicon" style={{ color: skin(t().color) }} title={(t().instrument != null ? tl('a.it.iconTip') + ' · ' : '') + tl('a.pl.trackTip', { n: props.i + 1 }) + ' · ' + tl('a.pl.numTip')}
               onDblClick={() => { const ch = t().instrument; if (ch != null && chanById(ch)) toggleChannelWindow(ch); else showInsert(t().insert ?? 0); }}><InstIcon id={icon()} name={t().icon ? undefined : t().name} size={13} /></span>
           </Show>
           <span class="nm" style={{ color: audible() ? 'var(--fg-hi)' : 'var(--fg4)' }} title={t().name + '\n' + tl('a.pl.nameTip')}
@@ -2948,7 +2949,7 @@ function TakeHeaders(props: { i: number }) {
   const stop = (e: Event) => e.stopPropagation();
   return (
     <Show when={row()}>{r => (
-      <div class="takes" style={{ '--tc': t()?.color ?? 'var(--fg5)' }}>
+      <div class="takes" style={{ '--tc': skin(t()?.color ?? 'var(--fg5)') }}>
         <For each={r().comp.takes}>{take => {
           const used = () => usedBeats(r().comp, take.id);
           const pct = () => Math.round(used() / Math.max(1e-9, take.len) * 100);
