@@ -88,9 +88,10 @@ fn the_model_download_is_pinned_and_the_placed_reply_keeps_its_shape() {
     assert_eq!(dl.dst, wave_stems::model_path());
     let v = crate::stems_actions::placed_json(
         &wave_engine::PlacedStems { source_ids: vec![7, 8], clip_ids: vec![70, 80], track: 3, muted_clip: 9 },
+        &Value::Null,
         12,
     );
-    assert_eq!(v, json!({ "sourceIds": [7, 8], "clipIds": [70, 80], "track": 3, "mutedClip": 9, "revision": 12 }));
+    assert_eq!(v, json!({ "map": null, "sourceIds": [7, 8], "clipIds": [70, 80], "track": 3, "mutedClip": 9, "revision": 12 }));
 }
 
 /// The whole journey with the real model: 48 kHz source, a stretched region in the middle of the

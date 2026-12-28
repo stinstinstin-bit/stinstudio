@@ -595,3 +595,6 @@ auto mix, Multiband on hard hits, the 808 slide's speed, Vertex's wave against t
 - 2026-12-27, night: "Engineer" button (Austin: "Yes, add it"), on the recording strip, Shift+N and in the View menu. The existing auto
   vocal, now for a whole track with its takes: one undo, recordings untouched, the recorded vocal sound keeps the tuning, can be
   pressed again after more lines. Mixes the lead only; doubles and ad-libs keep their own sounds. Austin judges it by ear.
+
+**Dec 27, Map it out: done.** One song file in: stems on their own tracks, notes under each, tempo, key and sections; one undo; Stop keeps the stems; guesses are dimmed. Spotify's Basic Pitch is built in with its credit (`crates/notes`); drum hits are sorted by our own listener (`crates/engine/src/drum_notes.rs`). Where: File menu "Map out a song", right-click on a song, or the tick in the Extract stems window.
+Measured. Whole journey with the real splitter on a made 24 s song (7 s of work): kicks 48/48, claps 24/24, bass 24/24, chords 36/36 with 2 wrong and 18 dimmed. Drum sorter alone, 40 kits it was not set up on: trap found/right kick 99/99, snare 100/96, hat 98/100 %; house (claps on kicks) 99/97, 96/85, 91/86 %. Not measured: a real released song, a real voice. Toms and cymbals are not sorted (they can land as hats or snares).

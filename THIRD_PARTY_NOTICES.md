@@ -374,3 +374,39 @@ OB-Xf is bundled without the installer's separate factory patches and themes pac
 Cardinal's module resources, which its installer puts in /Library/Application Support/Cardinal, are
 copied unmodified into each Cardinal bundle's Contents/Resources (where Cardinal looks first), and the
 bundles are then signed again ad hoc; the plugin code itself is unchanged.
+
+## Basic Pitch (note finding model)
+
+Built into the app unchanged as `crates/notes/model/basic-pitch.onnx`, from [Basic Pitch](https://github.com/spotify/basic-pitch) by Spotify (Bittner et al., ICASSP 2022). `crates/notes/src/lib.rs` is a Rust port of its `inference.py` and `note_creation.py`. Used under the Apache License 2.0 (`crates/notes/model/LICENSE`). Its notice:
+
+Basic Pitch
+Copyright 2022 Spotify AB
+
+This product includes software developed at
+Spotify AB (http://www.spotify.com/).
+
+This product includes software from Librosa (ISC).
+* Copyright (C) 2013--2017, librosa development team.
+
+This product includes software from mir_eval (MIT)
+* Copyright (C) 2014 Colin Raffel
+
+This product includes software from numpy (BSD)
+* Copyright (C) 2005-2022, NumPy Developers.
+
+This product includes software from pretty-midi (MIT)
+* Copyright (C) 2014 Colin Raffel
+
+This product includes software from resampy (ISC)
+* Copyright (C) 2016, Brian McFee
+
+This product includes software from scipy (BSD)
+* Copyright (C) 2001-2002 Enthought, Inc. 2003-2022, SciPy Developers
+
+This product includes software from tensorflow (Apache 2.0)
+* Copyright (C) 2019 Google, LLC <packages@tensorflow.org>
+
+The tests for `basic-pitch` include audio files from the
+Vocadito dataset liscened under Creative Commons
+Attribution 4.0 International. The dataset can be found at:
+https://zenodo.org/record/5578807#.YnRm5vPMKDU

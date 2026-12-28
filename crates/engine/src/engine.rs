@@ -575,6 +575,8 @@ type PulseSent = (Vec<f32>, crate::dsp::suite::pstudio::BankKey, Vec<(u32, Id)>,
 pub(crate) struct Core {
     project: Project,
     undo: Vec<UndoStep>,
+    /// Undo steps ever made (`one_undo` counts with it; the stack itself has a limit).
+    undo_total: usize,
     redo: Vec<UndoStep>,
     revision: u64,
     gesture: Option<Project>,
@@ -934,6 +936,7 @@ impl Engine {
             core: Mutex::new(Core {
                 project,
                 undo: vec![],
+                undo_total: 0,
                 gesture_label: None,
                 redo: vec![],
                 revision: 1,
@@ -1640,6 +1643,35 @@ impl Engine {
             self.changed(c);
         }
         Ok(rev)
+    }
+
+    /// Runs `f`, whose edits (each an undo step of its own) become one step; if it fails, everything
+    /// it did is taken back.
+    pub fn one_undo<T, E>(&self, label: &str, f: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
+        let (steps, before) = {
+            let c = self.core.lock();
+            (c.undo_total, c.project.clone())
+        };
+        let done = f();
+        if done.is_err() {
+            let made = self.core.lock().undo_total - steps;
+            for _ in 0..made {
+                self.undo();
+            }
+            self.core.lock().redo.clear();
+            return done;
+        }
+        let mut c = self.core.lock();
+        let made = (c.undo_total - steps).min(c.undo.len());
+        if made > 0 {
+            let keep = c.undo.len() - made;
+            c.undo.truncate(keep);
+            c.import_base = None;
+            push_undo(&mut c, before, Some(label.into()));
+            c.undo_total = steps + 1;
+            self.changed(c);
+        }
+        done
     }
 
     pub fn begin_gesture(&self, label: Option<String>) {
@@ -2997,6 +3029,7 @@ fn push_undo(c: &mut Core, before: Project, label: Option<String>) {
     let evicted = c.undo.len() >= UNDO_LIMIT;
     let redo_dropped = !c.redo.is_empty();
     c.undo.push(UndoStep { project: before, label });
+    c.undo_total += 1;
     if c.undo.len() > UNDO_LIMIT {
         c.undo.remove(0);
     }

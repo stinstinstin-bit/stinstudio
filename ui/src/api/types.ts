@@ -781,9 +781,14 @@ export interface StemModelStatus {
 }
 /** `stems-progress` while `extractStems` runs: `prepare` (copying/resampling the region), `load` (the model),
  *  `separate` (`frac` 0..1, once per 5.85 s of audio), `place` (the stems go into the playlist). */
-export interface StemsProgress { clipId: Id; stage: 'prepare' | 'load' | 'separate' | 'place'; frac: number }
+export interface StemsProgress { clipId: Id; stage: 'prepare' | 'load' | 'separate' | 'notes' | 'sections' | 'place'; frac: number }
 /** What `extractStems` made: one source, track and clip per stem in the model's order; `track` = the first new track. */
-export interface ExtractStemsResult { sourceIds: Id[]; clipIds: Id[]; track: number; mutedClip: Id; revision: number }
+export interface ExtractStemsResult { sourceIds: Id[]; clipIds: Id[]; track: number; mutedClip: Id; revision: number; map?: SongMap | { error: string } | null }
+/** What "Map it out" wrote under the stems (`app/src/map_actions.rs`): `unsure` notes are muted in their pattern. */
+export interface SongMap {
+  parts: { stem: StemId; clipId: Id; patternId: Id; notes: number; unsure: number }[];
+  bpm: number; tempoSet: boolean; key: { root: number; minor: boolean } | null; sections: number;
+}
 
 /** Clean up recording (`crates/cleanup`, `app/src/cleanup_actions.rs`). */
 export type CleanupKind = 'speech' | 'music';

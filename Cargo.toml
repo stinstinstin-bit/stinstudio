@@ -26,7 +26,7 @@ members = [
     "crates/vst3-fixture",
     "crates/stems",
     "crates/cleanup",
-    "crates/chords",
+    "crates/chords", "crates/notes",
     "crates/structure",
     "crates/game",
     "crates/loop-sketchpad",
@@ -81,6 +81,7 @@ wave-voice = { path = "crates/voice" }
 wave-stems = { path = "crates/stems" }
 wave-cleanup = { path = "crates/cleanup" }
 wave-chords = { path = "crates/chords" }
+wave-notes = { path = "crates/notes" }
 wave-structure = { path = "crates/structure" }
 wave-game = { path = "crates/game" }
 wave-midi-in = { path = "crates/midi-in" }

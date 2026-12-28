@@ -196,7 +196,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     sketchVary: (id, direction, options) => invoke('sketch_vary', { id, direction, options }),
     sketchVaryAudition: (id, index) => invoke('sketch_vary_audition', { id, index }),
     sketchVaryReplace: (id, index) => invoke('sketch_vary_replace', { id, index }),
-    extractStems: (clipId, stems) => invoke('extract_stems', { clipId, stems }),
+    extractStems: (clipId, stems, map) => invoke('extract_stems', { clipId, stems, map }),
     stemsCancel: () => invoke('stems_cancel'),
     cleanupModelStatus: () => invoke('cleanup_model_status'),
     cleanupModelInstall: () => invoke('cleanup_model_install'),

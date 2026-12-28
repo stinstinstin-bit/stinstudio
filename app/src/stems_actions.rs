@@ -73,8 +73,8 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, _if_revision: Option<u64>) 
             let clip = need_u64(a, "clipId")?;
             let which = stems_arg(a)?;
             let e = app.engine();
-            match extract(e, clip, &which, &AtomicBool::new(false), &|_, _| {})? {
-                Some(p) => Ok(placed_json(&p, e.revision())),
+            match extract(e, clip, &which, arg(a, "map").and_then(Value::as_bool).unwrap_or(false), &AtomicBool::new(false), &|_, _| {})? {
+                Some((p, map)) => Ok(placed_json(&p, &map, e.revision())),
                 None => Ok(json!({ "cancelled": true })),
             }
         })(),
@@ -94,20 +94,23 @@ pub fn stems_arg(a: &Value) -> R<Vec<String>> {
     }
 }
 
-pub fn placed_json(p: &PlacedStems, revision: u64) -> Value {
-    json!({ "sourceIds": p.source_ids, "clipIds": p.clip_ids, "track": p.track, "mutedClip": p.muted_clip, "revision": revision })
+pub fn placed_json(p: &PlacedStems, map: &Value, revision: u64) -> Value {
+    json!({ "map": map, "sourceIds": p.source_ids, "clipIds": p.clip_ids, "track": p.track, "mutedClip": p.muted_clip, "revision": revision })
 }
 
 /// Separates clip `clip_id` into the stems `which` and places them (see the module docs).
 /// `progress(stage, frac)` reports `"prepare"`, `"load"` (the model), `"separate"` (0..1) and
-/// `"place"`. `Ok(None)` when `cancel` was raised: nothing is left behind.
+/// `"place"`. `Ok(None)` when `cancel` was raised: nothing is left behind. With `map` the notes,
+/// tempo, key and sections follow (`"notes"`, `"sections"`; see `map_actions`): stopped or failed
+/// there, the stems are kept and placed alone. The second value says what was mapped.
 pub fn extract(
     engine: &Engine,
     clip_id: u64,
     which: &[String],
+    map: bool,
     cancel: &AtomicBool,
     progress: &dyn Fn(&'static str, f64),
-) -> R<Option<PlacedStems>> {
+) -> R<Option<(PlacedStems, Value)>> {
     let picked: Vec<usize> = (0..STEMS.len()).filter(|&i| which.iter().any(|w| w.eq_ignore_ascii_case(STEMS[i].0))).collect();
     if let Some(bad) = which.iter().find(|w| !STEMS.iter().any(|s| s.0.eq_ignore_ascii_case(w))) {
         return Err(format!("no stem called `{bad}` (drums, bass, other, vocals)"));
@@ -222,7 +225,6 @@ pub fn extract(
     if let Some((_, stems)) = structure_stems {
         engine.cache_structure_stems(&region.clip, &region.source_audio, std::sync::Arc::new(stems));
     }
-    progress("place", 1.0);
     let mut files = Vec::with_capacity(paths.len());
     for (p, &i) in paths.iter().zip(&picked) {
         match Audio::load(p) {
@@ -233,13 +235,17 @@ pub fn extract(
             }
         }
     }
-    match engine.place_stems(&region, files) {
-        Ok(p) => Ok(Some(p)),
-        Err(e) => {
-            cleanup(&paths);
-            Err(e.to_string())
-        }
-    }
+    let (heard, why) = match map.then(|| crate::map_actions::listen(engine, clip_id, &files, cancel, progress)) {
+        Some(Ok(m)) => (m, Value::Null),
+        Some(Err(e)) => (None, json!({ "error": e })),
+        None => (None, Value::Null),
+    };
+    progress("place", 1.0);
+    let placed = match &heard {
+        Some(m) => crate::map_actions::place(engine, &region, files, m),
+        None => engine.place_stems(&region, files).map(|p| (p, why)).map_err(|e| e.to_string()),
+    };
+    placed.map(Some).inspect_err(|_| cleanup(&paths))
 }
 
 /// Like the engine's media names: letters, digits, spaces, `-` and `_`.

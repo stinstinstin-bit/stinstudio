@@ -13,6 +13,7 @@ import { openStyles, styleFromReference } from './Styles';
 import { APP_GLYPH as G } from '../ui/menuIcons';
 import { drafts, forgetRecent, recent, recentLabels, refreshRecent } from '../state/recent';
 import { samePath } from '../lib/paths';
+import { mapSong } from '../state/stems';
 import { lang, t, type TranslationKey } from '../lib/i18n';
 import { scaleText, shiftOctave, setTypingLayout, setTypingOn, typingBase, typingLayout, togglePedal, typingOn, typingPedal, typingQ, typingZ } from '../state/typingKeys';
 import { noteName } from '../lib/pitch';
@@ -668,6 +669,7 @@ function MenuBar() {
       { t: 'sep' },
       // FL-style: what comes in and what goes out each sit behind one row
       { t: 'sub', label: t('a.mn.importSub'), glyph: G.midiImport, items: [
+        { t: 'item', label: t('d.map.menuFile'), title: t('d.map.tip'), act: mapSong },
         { t: 'item', label: t('a.mn.iMidi'), act: () => void A.midiImport() },
         { t: 'item', label: t('a.mn.iXml'), act: () => void A.musicxmlImport() },
       ] },

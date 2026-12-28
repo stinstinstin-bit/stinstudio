@@ -360,7 +360,7 @@ export interface Backend {
   /** FL's *Extract stems*: the audio clip separated into `stems` (progress: `stems-progress`), one new track per stem
    *  right below the clip with a clip at the same place playing the same part the same way; the clip is muted. One
    *  undo step. Rejects with `ERR_NO_STEM_MODEL` when the model is missing; `stemsCancel` stops it (`cancelled`). */
-  extractStems(clipId: Id, stems: StemId[]): Promise<ExtractStemsResult | { cancelled: true }>;
+  extractStems(clipId: Id, stems: StemId[], map?: boolean): Promise<ExtractStemsResult | { cancelled: true }>;
   /** Stops a running `extractStems` or `stemsModelInstall`; nothing is left behind. */
   stemsCancel(): Promise<void>;
   /** DeepFilterNet3 speech denoising model status (downloaded on demand when Speech mode is used). */

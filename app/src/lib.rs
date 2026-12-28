@@ -59,6 +59,7 @@ mod score_actions;
 mod settings;
 mod sketchpad;
 mod song_clipboard;
+mod map_actions;
 mod stems_actions;
 #[cfg(test)]
 mod stems_actions_tests;
@@ -1410,7 +1411,7 @@ async fn stems_model_install(app: St<'_>, handle: AppHandle) -> R<Value> {
 /// "Extract stems" on an audio clip, off the IPC thread: `stems-progress {clipId, stage, frac}`
 /// as it goes, `{cancelled: true}` after `stems_cancel`. See `stems_actions::extract`.
 #[tauri::command]
-async fn extract_stems(app: St<'_>, handle: AppHandle, clip_id: u64, stems: Vec<String>) -> R<Value> {
+async fn extract_stems(app: St<'_>, handle: AppHandle, clip_id: u64, stems: Vec<String>, map: Option<bool>) -> R<Value> {
     app.stems_cancel.store(false, Ordering::Relaxed);
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -1418,8 +1419,8 @@ async fn extract_stems(app: St<'_>, handle: AppHandle, clip_id: u64, stems: Vec<
         let progress = |stage: &'static str, frac: f64| {
             let _ = handle.emit("stems-progress", json!({ "clipId": clip_id, "stage": stage, "frac": frac }));
         };
-        match stems_actions::extract(&a.engine, clip_id, &stems, &a.stems_cancel, &progress)? {
-            Some(p) => Ok(stems_actions::placed_json(&p, a.engine.revision())),
+        match stems_actions::extract(&a.engine, clip_id, &stems, map.unwrap_or(false), &a.stems_cancel, &progress)? {
+            Some((p, map)) => Ok(stems_actions::placed_json(&p, &map, a.engine.revision())),
             None => Ok(json!({ "cancelled": true })),
         }
     })

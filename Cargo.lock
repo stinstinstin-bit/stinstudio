@@ -6151,6 +6151,7 @@ dependencies = [
  "wave-lv2",
  "wave-midi-in",
  "wave-midi-out",
+ "wave-notes",
  "wave-plugin-sandbox",
  "wave-plugin-scan",
  "wave-plugin-windows",
@@ -6356,6 +6357,16 @@ dependencies = [
  "midir",
  "parking_lot",
  "serde",
+]
+
+[[package]]
+name = "wave-notes"
+version = "0.4.0"
+dependencies = [
+ "ort",
+ "parking_lot",
+ "wave-rmvpe",
+ "wave-stems",
 ]
 
 [[package]]

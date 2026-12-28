@@ -368,6 +368,18 @@ impl Engine {
         Ok((model.name(), result))
     }
 
+    /// The sections and bar lines of an audio clip, project beats.
+    pub fn clip_sections(&self, clip_id: Id, progress: &crate::structure::Progress<'_>) -> Result<crate::structure::Structure, EngineError> {
+        let (clip, bpm, dur) = {
+            let c = self.core.lock();
+            let clip = c.project.clips.iter().find(|x| x.id == clip_id).cloned().ok_or(EngineError::Msg("no such clip".into()))?;
+            let dur = c.project.sources.iter().find(|s| s.id == clip.source).map_or(0.0, |s| s.dur);
+            (clip, c.project.bpm, dur)
+        };
+        let (model, source) = self.source_structure(&clip, progress)?;
+        Ok(structure_of_clip(&clip, bpm, dur, model, &source).0)
+    }
+
     pub fn chord_analysis_with_structure(
         &self,
         clip_id: Id,

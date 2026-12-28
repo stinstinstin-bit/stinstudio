@@ -7,12 +7,12 @@ import type { StemId } from '../api/types';
 import { t } from '../lib/i18n';
 import { fmtBytes } from '../lib/format';
 import { S } from '../state/store';
-import { cancelStems, closeStems, fmtEta, fmtSpan, openStems, runStems, STEM_COLORS, STEM_IDS, STEMS, stemsEta, toggleStem } from '../state/stems';
+import { cancelStems, closeStems, fmtEta, fmtSpan, openStems, runStems, STEM_COLORS, STEM_IDS, STEMS, stemsDownload, stemsEta, toggleMap, toggleStem } from '../state/stems';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
 
 const pct = (f: number) => Math.round(Math.max(0, Math.min(1, f)) * 100) + ' %';
-const STAGE_KEY = { download: 'd.stems.stage.download', prepare: 'd.stems.stage.prepare', load: 'd.stems.stage.load', separate: 'd.stems.stage.separate', place: 'd.stems.stage.place' } as const;
+const STAGE_KEY = { download: 'd.stems.stage.download', prepare: 'd.stems.stage.prepare', load: 'd.stems.stage.load', separate: 'd.stems.stage.separate', notes: 'd.map.stage.notes', sections: 'd.map.stage.sections', place: 'd.stems.stage.place' } as const;
 
 export function StemsDialog() {
   const clip = createMemo(() => (STEMS.win != null ? S.project.clips.find(c => c.id === STEMS.win) : undefined));
@@ -34,14 +34,14 @@ export function StemsDialog() {
     if (!n()) return t('d.stems.none');
     return null;
   };
-  const size = () => fmtBytes(STEMS.model?.bytes ?? 0);
-  const needModel = () => STEMS.model != null && !STEMS.model.installed;
-  const label = () => (needModel() ? t('d.stems.downloadExtract', { size: size() }) : n() === 1 ? t('d.stems.extract1') : t('d.stems.extract', { n: n() }));
+  const size = () => fmtBytes(stemsDownload());
+  const needModel = () => stemsDownload() > 0;
+  const label = () => (needModel() ? t(STEMS.map ? 'd.map.downloadGo' : 'd.stems.downloadExtract', { size: size() }) : STEMS.map ? t('d.map.go') : n() === 1 ? t('d.stems.extract1') : t('d.stems.extract', { n: n() }));
   const stretched = () => { const c = clip(); return !!c && ((c.stretch ?? 1) !== 1 || !!c.pitch || !!c.gain || !!c.fadeIn || !!c.fadeOut); };
   const go = () => { const c = clip(); if (c && !blocked() && !job()) void runStems(c.id); };
   const stageText = () => { const j = job(); return j ? t(STAGE_KEY[j.stage], { pct: pct(j.frac) }) : ''; };
   // the download and the separation fill one bar each; the other stages are short, shown as an indeterminate sliver
-  const barFrac = () => { const j = job(); return !j ? 0 : j.stage === 'download' || j.stage === 'separate' ? j.frac : j.stage === 'place' ? 1 : 0.02; };
+  const barFrac = () => { const j = job(); return !j ? 0 : j.stage === 'download' || j.stage === 'separate' || j.stage === 'notes' || j.stage === 'sections' ? j.frac : j.stage === 'place' ? 1 : 0.02; };
   const failed = () => !!STEMS.error && STEMS.errorClip === clip()?.id && !mine();
 
   return (
@@ -56,7 +56,7 @@ export function StemsDialog() {
               }}>
               <div class="stems-hd">
                 <div class="stems-hd-txt">
-                  <span id="stems-title" class="stems-title">{t('d.stems.title')}</span>
+                  <span id="stems-title" class="stems-title">{t(STEMS.map ? 'd.map.go' : 'd.stems.title')}</span>
                   <span class="stems-sub">
                     <span class="ell" title={src()?.name}>{src()?.name}</span>
                     <span class="mono stems-len">{t('d.stems.length', { len: fmtSpan(audioS()), eta: fmtEta(stemsEta(audioS())) })}</span>
@@ -79,6 +79,10 @@ export function StemsDialog() {
                   }}
                 </For>
               </div>
+              <label class="stems-map" title={t('d.map.tip')}>
+                <input type="checkbox" checked={STEMS.map} disabled={mine()} onChange={toggleMap} data-stems-map />
+                <span><b>{t('d.map.title')}</b><span class="stem-hint">{t('d.map.hint')}</span></span>
+              </label>
               <Show when={mine()} fallback={
                 <ul class="stems-notes">
                   <li>{t('d.stems.what')}</li>

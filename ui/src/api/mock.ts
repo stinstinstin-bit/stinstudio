@@ -3768,7 +3768,7 @@ export class MockBackend implements Backend {
   /** stems_actions.rs `extract` + engine.rs `stem_region`/`place_stems`: the region under the clip plus 3 s either side is
    *  "separated" (fake stems: the source's waveform, scaled per stem), then one track per stem right below the clip, a clip at
    *  the same place playing the same part the same way, the clip muted — one undo step. */
-  async extractStems(clipId: Id, stems: StemId[]): Promise<ExtractStemsResult | { cancelled: true }> {
+  async extractStems(clipId: Id, stems: StemId[], map = false): Promise<ExtractStemsResult | { cancelled: true }> {
     const picked = STEM_IDS.filter(s => stems.includes(s));
     const bad = stems.find(s => !STEM_IDS.includes(s));
     if (bad) throw new Error(`no stem called \`${bad}\` (drums, bass, other, vocals)`);
@@ -3823,7 +3823,7 @@ export class MockBackend implements Backend {
         sourceIds.push(id); clipIds.push(cid);
       });
       this.pushUndo(prev); this.changed();
-      return { sourceIds, clipIds, track: at, mutedClip: c.id, revision: this.revision };
+      return { sourceIds, clipIds, track: at, mutedClip: c.id, revision: this.revision, map: map ? { parts: [], bpm: this.p.bpm, tempoSet: false, key: null, sections: 0 } : null };
     } finally {
       this.stemsBusy = false;
     }

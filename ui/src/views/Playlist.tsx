@@ -47,7 +47,7 @@ import { toggleChannelWindow } from './ChannelWindow';
 import { showInsert } from '../state/mixView';
 import { tempoLaneMenuItem, tempoLaneOn as tpOn } from '../state/tempoLaneView';
 import { openVariation } from '../state/variation';
-import { openStems } from '../state/stems';
+import { openMap, openStems } from '../state/stems';
 import { openCleanup } from '../state/cleanup';
 import { openAudioMidi } from '../state/audioMidi';
 import { extractMenu } from '../state/grooves';
@@ -2119,6 +2119,7 @@ export function Playlist() {
           { t: 'item', label: tl('a.pl.detectTempoKey'), act: () => A.openMusicAnalysis({ clipId: c.id }) } as MenuItem,
           autoChords,
           { t: 'sub', label: tl('a.pl.audioTools'), items: [
+            { t: 'item', label: tl('d.map.menu'), title: tl('d.map.tip'), act: () => openMap(c.id) },
             { t: 'item', label: tl('a.pl.extractStems'), title: tl('a.pl.extractStemsTip'), act: () => openStems(c.id) },
             { t: 'item', label: tl('a.pl.cleanup'), title: tl('a.pl.cleanupTip'), disabled: c.ref in S.missing, act: () => openCleanup(c.id) },
             { t: 'item', label: tl('a.var.menu'), act: () => openVariation(c, p.beat) },
