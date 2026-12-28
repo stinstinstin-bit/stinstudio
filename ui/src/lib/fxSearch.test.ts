@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FX_ALIASES, matchScore, prepare, soundKey, type SearchDoc } from './fxSearch';
+import { EDITOR_ALIASES, FX_ALIASES, INST_ALIASES, matchScore, prepare, soundKey, type SearchDoc } from './fxSearch';
 import type { BuiltinKind } from '../api/types';
 
 const builtin = (k: BuiltinKind, name: string, keywords = ''): [string, SearchDoc] => [k, { name, keywords, aliases: FX_ALIASES[k] }];
@@ -91,4 +91,21 @@ describe('aliases', () => {
 it('finds renamed effects under their original names', () => {
   expect(search('voice')[0]).toBe('voice');
   expect(search('vocal rider')[0]).toBe('rider');
+});
+
+describe("FL Studio's names", () => {
+  const all: (readonly [string, ReturnType<typeof prepare>])[] = [
+    ...Object.entries(FX_ALIASES).map(([k, a]) => [k, prepare({ name: k, aliases: a })] as const),
+    ...Object.entries(INST_ALIASES).map(([k, a]) => [k, prepare({ name: k, aliases: a })] as const),
+    ['editor', prepare({ name: 'Sample editor', aliases: EDITOR_ALIASES })] as const,
+  ];
+  const best = (q: string) => { const r = all.map(([k, p]) => [k, matchScore(q, p)] as const).filter(([, s]) => s >= 0), m = Math.min(...r.map(x => x[1])); return r.filter(x => x[1] === m).map(x => x[0]); };
+  it.each([
+    ['Fruity Limiter', 'limit'], ['Parametric EQ 2', 'eq'], ['Maximus', 'multiband'], ['Multiband Compressor', 'multiband'], ['Gross Beat', 'warp'],
+    ['Pitcher', 'tune'], ['NewTone', 'tune'], ['Vocodex', 'vocoder'], ['Edison', 'editor'], ['Slicex', 'chop'], ['Fruity Slicer', 'chop'], ['FPC', 'pulse'],
+    ['Sytrus', 'vertex'], ['Harmor', 'vertex'], ['FLEX', 'vertex'], ['3x Osc', 'synth'], ['Reeverb 2', 'reverb'], ['Luxeverb', 'reverb'], ['Convolver', 'reverb'],
+    ['Delay 3', 'delay'], ['Delay Bank', 'delay'], ['Fruity Chorus', 'chorus'], ['Hyper Chorus', 'chorus'], ['Fruity Flanger', 'phaser'], ['Frequency Shifter', 'gyre'],
+    ['Fast Dist', 'sat'], ['Blood Overdrive', 'sat'], ['WaveShaper', 'sat'], ['Distructor', 'sat'], ['Transient Processor', 'grip'], ['Love Philter', 'filter'],
+    ['Stereo Shaper', 'stereo'], ['Stereo Enhancer', 'stereo'], ['Soundgoodizer', 'enhance'], ['Patcher', 'stinRack'], ['Wave Candy', 'analyzer'],
+  ])('%s finds ours', (name, key) => { expect(best(name)).toContain(key); });
 });

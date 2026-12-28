@@ -1,5 +1,5 @@
-// Light and Dark as pictures of the app, drawn from each theme's own values: what the first start asks
-// with (views/FirstStart.tsx) and what Settings offers later.
+// Light and Dark as pictures of the app: drawn small from each theme's own values for Settings, and as real
+// pictures of a song (assets/look) for the first start (views/FirstStart.tsx).
 import { t } from '../lib/i18n';
 import { For } from 'solid-js';
 import { FAMILY } from '../lib/color';
@@ -42,11 +42,11 @@ export function ThemePreview(p: { th: ThemeDef }) {
 }
 
 /** One theme to pick: its picture and its name. */
-export function ThemeCard(p: { th: ThemeDef; pick: () => void; on?: boolean }) {
+export function ThemeCard(p: { th: ThemeDef; pick: () => void; on?: boolean; photo?: string }) {
   const on = () => p.on ?? themeMode() === p.th.id;
   return (
     <button title={t('u.theme')} class={['themecard', { on: on() }]} role="radio" aria-checked={on() ? 'true' : 'false'} onClick={() => p.pick()}>
-      <ThemePreview th={p.th} />
+      {p.photo ? <img class="tpic" src={p.photo} alt="" width="1280" height="805" /> : <ThemePreview th={p.th} />}
       <span class="nm">{themeName(p.th)}</span>
     </button>
   );

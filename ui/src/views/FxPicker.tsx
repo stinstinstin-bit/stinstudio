@@ -10,8 +10,10 @@ import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { PLUGIN_FORMAT_LABEL, type BuiltinKind, type Fx, type Id, type PluginInfo } from '../api/types';
 import { t as tr, tName, type TranslationKey } from '../lib/i18n';
 import { presetList } from '../lib/presets';
-import { FX_ALIASES, matchScore, prepare, type Prepared } from '../lib/fxSearch';
-import { decayed, insertSound, parseUsage, recordUse, suggest, type Sound, type Usage, type Why } from '../lib/fxSuggest';
+import { EDITOR_ALIASES, INST_ALIASES, FX_ALIASES, matchScore, prepare, type Prepared } from '../lib/fxSearch';
+import { shelfInstruments, type ShelfInst } from '../lib/pluginShelf';
+import { clickInstrument } from './PluginsTab';
+import { MAIN, decayed, insertSound, parseUsage, recordUse, suggest, type Sound, type Usage, type Why } from '../lib/fxSuggest';
 import * as A from '../state/actions';
 import { S } from '../state/store';
 import { ensurePluginScan, pluginScan, runPluginScan } from '../state/pluginScan';
@@ -44,7 +46,15 @@ const KW: Record<BuiltinKind, TranslationKey> = {
   reverb: 'c.picker.kw.reverb', limit: 'c.picker.kw.limit', enhance: 'c.picker.kw.enhance',
 };
 
-/** "All effects": each built-in once, in category columns (the FET compressor lives inside Compressor). */
+/** The short list: one strong tool for each job (`MAIN`), by what it does. */
+const MAIN_GROUPS: { label: TranslationKey; types: BuiltinKind[] }[] = [
+  { label: 'c.picker.cat.vocal', types: ['tune', 'deess', 'denoise'] },
+  { label: 'c.picker.cat.dyn', types: ['comp', 'limit', 'enhance', 'multiband', 'gate', 'master'] },
+  { label: 'c.picker.cat.tone', types: ['eq', 'filter', 'sat'] },
+  { label: 'c.picker.cat.space', types: ['reverb', 'delay', 'warp'] },
+  { label: 'c.picker.cat.mod', types: ['chorus', 'phaser', 'stereo'] },
+];
+/** "More": every other built-in once, in category columns (the FET compressor lives inside Compressor). */
 const GROUPS: { label: TranslationKey; types: BuiltinKind[] }[] = [
   { label: 'c.picker.cat.dyn', types: ['grip', 'comp', 'gate', 'pump', 'multiband', 'enhance', 'crest', 'limit', 'master'] },
   { label: 'c.picker.cat.tone', types: ['carve', 'forge', 'eq', 'filter', 'sat', 'patina'] },
@@ -66,7 +76,7 @@ const soundLabel = (s: Sound) => (s === 'other' ? '' : tr(SOUND_LABEL[s]));
 
 /** A row or tile: a built-in effect, a scanned plugin, a project tool, or (in search) one preset of a built-in. */
 /** `base`: a preset row's effect key (usage and pins belong to the effect; plugin keys may hold any character, so it is never parsed out of `key`). */
-type Entry = { key: string; base?: string; builtin?: BuiltinKind; plugin?: PluginInfo; tool?: 'notebook'; name: string; desc: string; preset?: number; presetName?: string };
+type Entry = { key: string; base?: string; builtin?: BuiltinKind; plugin?: PluginInfo; tool?: 'notebook' | 'editor' | 'inst'; inst?: ShelfInst; name: string; desc: string; preset?: number; presetName?: string };
 /** The key usage and pins are kept under: the effect's, also for one of its preset rows. */
 const effectKey = (e: Entry) => e.base ?? e.key;
 /** What a list position holds: the entry, and under a suggestion, why it is there. */
@@ -123,6 +133,7 @@ const W = 880, H = 560;
 const MAX_PRESET_HITS = 8;
 
 function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
+  const [more, setMore] = createSignal(false);
   const [q, setQ] = createSignal('');
   const [focus, setFocus] = createSignal(0);
   const [presetFocus, setPresetFocus] = createSignal(-1); // -1: the list has the keyboard
@@ -148,20 +159,32 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
 
   // ---- empty search: Suggested, All effects, Plugins
   const suggested = createMemo<Item[]>(() => {
-    const avail = [...builtins().map(e => e.key), ...plugins().filter(e => !e.plugin!.unsupported).map(e => e.key)];
+    // from the short list, and whatever this person uses or pinned
+    const mine = (k: string) => (MAIN as readonly string[]).includes(k) || pins().includes(k) || (usage()['*']?.[k]?.n ?? 0) > 0;
+    const avail = [...builtins().map(e => e.key).filter(mine), ...plugins().filter(e => !e.plugin!.unsupported).map(e => e.key)];
     return suggest({ sound: sound(), chain: (ins()?.fx ?? []).map(fxKey), available: avail, usage: usage(), pins: pins(), now: Date.now() })
       .map(s => ({ e: byKey().get(s.key)!, why: s.why })).filter(i => i.e);
   });
-  const groups = createMemo(() => [
-    ...GROUPS.map(g => ({ label: tr(g.label), items: g.types.map(t => byKey().get(t)).filter((e): e is Entry => !!e) })).filter(g => g.items.length),
+  const column = (g: { label: TranslationKey; types: BuiltinKind[] }) => ({ label: tr(g.label), items: g.types.map(t => byKey().get(t)).filter((e): e is Entry => !!e) });
+  const mainGroups = createMemo(() => MAIN_GROUPS.map(column).filter(g => g.items.length));
+  const moreGroups = createMemo(() => (more() ? [
+    ...GROUPS.map(g => column({ ...g, types: g.types.filter(t => !MAIN.includes(t)) })).filter(g => g.items.length),
     { label: tr('c.picker.cat.tools'), items: tools() },
-  ]);
+  ] : []));
+  const groups = createMemo(() => [...mainGroups(), ...moreGroups()]);
+  /** Found by the search only: the instruments, and the editor for recordings. */
+  const extras = createMemo<Entry[]>(() => {
+    const sh = shelfInstruments(S.catalog, null);
+    return [...sh.suite, ...sh.builtin].map((it): Entry => ({ key: it.key, tool: 'inst', inst: it, name: it.name, desc: tr('c.picker.instDesc') }))
+      .concat({ key: 'tool:editor', tool: 'editor', name: tr('c.picker.editor'), desc: tr('c.picker.editorDesc') });
+  });
 
   // ---- search: one ranked list of effects, plugins and matching presets
-  const docs = createMemo(() => new Map<string, Prepared>(all().map(e => [e.key, prepare(
+  const docs = createMemo(() => new Map<string, Prepared>([...all(), ...extras()].map(e => [e.key, prepare(
     e.builtin ? { name: e.name, category: tr(FXMETA[e.builtin].tag), keywords: tr(KW[e.builtin]) + (e.builtin === 'comp' ? ' ' + tr(KW.fet) : ''), aliases: e.builtin === 'comp' ? [...FX_ALIASES.comp, ...FX_ALIASES.fet] : FX_ALIASES[e.builtin], desc: e.desc }
       : e.plugin ? { name: e.name, vendor: e.plugin.vendor, category: e.plugin.category, keywords: tr('c.picker.kwVst') }
-        : { name: e.name, keywords: tr('c.picker.kwTool'), desc: e.desc },
+        : e.inst ? { name: e.name, aliases: e.inst.kind === 'plugin' ? [] : INST_ALIASES[e.inst.inst] ?? [] }
+          : { name: e.name, keywords: tr('c.picker.kwTool'), desc: e.desc, aliases: e.tool === 'editor' ? EDITOR_ALIASES : [] },
   )] as const)));
   /** Each built-in's presets, built once per catalog and language (stable rows for the preset column). */
   const presetCache = createMemo(() => new Map(builtins().map(e => [e.builtin!, presetsOf(e.builtin!)] as const)));
@@ -171,7 +194,7 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
     const s = q().trim();
     if (!s) return [];
     const hits: [Entry, number][] = [];
-    for (const e of all()) { const sc = matchScore(s, docs().get(e.key)!); if (sc >= 0) hits.push([e, sc]); }
+    for (const e of [...all(), ...extras()]) { const sc = matchScore(s, docs().get(e.key)!); if (sc >= 0) hits.push([e, sc]); }
     // presets by their own name only, never by a typo (there are hundreds); after an effect that matches as well
     const ph: [Entry, number][] = [];
     for (const p of presetDocs()) { const sc = matchScore(s, p.doc); if (sc >= 0 && sc < 3000) ph.push([p.e, sc + 0.5]); }
@@ -192,6 +215,12 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
     if (!e) return;
     const into = to === props.insId ? props.into : undefined; // dragged onto another strip: onto that insert
     if (e.tool === 'notebook') { openNotebook(); close(); return; }
+    if (e.inst) { clickInstrument(e.inst, { x: window.innerWidth / 2, y: window.innerHeight / 3 }); close(); return; }
+    if (e.tool === 'editor') {
+      const clips = S.project.clips.filter(c => c.kind === 'audio'), c = clips.find(x => U.sel.includes(x.id)) ?? clips[0];
+      if (c) { A.openEditor(c.id); close(); } else say(tr('c.picker.editorNone'));
+      return;
+    }
     if (e.builtin) { const p = preset != null ? presetCache().get(e.builtin)?.[preset] : undefined; A.addFx(to, p?.type ?? e.builtin, p?.idx, into); }
     else if (e.plugin) { if (!A.addPlugin(to, e.plugin, into)) return; }
     remember(insertSound(S.project, to), e.builtin ?? e.key);
@@ -317,6 +346,28 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
     onContextMenu: (ev: MouseEvent) => { ev.preventDefault(); pin(e); },
   });
   const isPinned = (e: Entry) => pins().includes(e.key);
+  const Columns = (p: { list: () => { label: string; items: Entry[] }[]; from: () => number }) => (
+                <div class="fxp-cols">
+                  <For each={p.list()}>
+                    {(g, gi) => (
+                      <div class="fxp-grp">
+                        <div class="fxp-gn">{g.label}</div>
+                        <For each={g.items}>
+                          {(e, j) => {
+                            const i = () => p.from() + p.list().slice(0, gi()).reduce((n, x) => n + x.items.length, 0) + j();
+                            return (
+                              <div class={['fxp-li', { focus: focus() === i() && presetFocus() < 0 }]} {...row(i(), e)}>
+                                <EntryIcon e={e} size={18} /><span class="ell">{e.name}</span>
+                                <Show when={isPinned(e)}><PinMark /></Show>
+                              </div>
+                            );
+                          }}
+                        </For>
+                      </div>
+                    )}
+                  </For>
+                </div>
+  );
 
   return (
     <div class="fxpick-veil" style={{ 'pointer-events': drag() ? 'none' : 'auto' }} onPointerDown={close}>
@@ -350,27 +401,12 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
                     </For>
                   </div>
                 </Show>
-                <div class="fxp-h">{tr('c.picker.allFx')}</div>
-                <div class="fxp-cols">
-                  <For each={groups()}>
-                    {(g, gi) => (
-                      <div class="fxp-grp">
-                        <div class="fxp-gn">{g.label}</div>
-                        <For each={g.items}>
-                          {(e, j) => {
-                            const i = () => base.groups() + groups().slice(0, gi()).reduce((n, x) => n + x.items.length, 0) + j();
-                            return (
-                              <div class={['fxp-li', { focus: focus() === i() && presetFocus() < 0 }]} {...row(i(), e)}>
-                                <EntryIcon e={e} size={18} /><span class="ell">{e.name}</span>
-                                <Show when={isPinned(e)}><PinMark /></Show>
-                              </div>
-                            );
-                          }}
-                        </For>
-                      </div>
-                    )}
-                  </For>
-                </div>
+                <div class="fxp-h">{tr('c.picker.mainFx')}</div>
+                <Columns list={mainGroups} from={base.groups} />
+                <button class="fxp-more" aria-expanded={more() ? 'true' : 'false'} title={tr('c.picker.moreTip')} onClick={() => { setMore(!more()); input.focus(); }} data-fx-more>
+                  {tr(more() ? 'c.picker.less' : 'c.picker.more', { n: builtins().filter(e => !MAIN.includes(e.builtin!)).length })}
+                </button>
+                <Columns list={moreGroups} from={() => base.groups() + mainGroups().reduce((n, g) => n + g.items.length, 0)} />
                 <div class="fxp-h">
                   {tr('c.picker.cat.vst')}<Show when={pluginScan()}><span> · {plugins().length}</span></Show>
                   <span class="grow" />

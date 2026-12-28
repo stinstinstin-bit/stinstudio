@@ -121,6 +121,9 @@ export const STAGE: Record<BuiltinKind, number> = {
   stereo: 6, delay: 6, reverb: 6, bloom: 6, build: 7, forge: 3, expanse: 6, lens: 9, contour: 5, grip: 3, carve: 2, crest: 8, gyre: 5, lyric: 1, grove: 6, master: 7, limit: 8, analyzer: 9, chords: 9, keystone: 9, stinRack: 9,
 };
 
+/** One strong tool for each job: what the effects list shows. The rest is under More, and the search finds all. */
+export const MAIN: readonly BuiltinKind[] = ['tune', 'eq', 'comp', 'limit', 'reverb', 'delay', 'sat', 'multiband', 'deess', 'gate', 'denoise', 'warp', 'enhance', 'filter', 'chorus', 'phaser', 'stereo', 'master'];
+
 /** What engineers commonly reach for first on each kind of sound, most common first (a starting point until the user's own habits take over). */
 export const COMMON: Record<Sound, readonly BuiltinKind[]> = {
   vocal: ['tune', 'eq', 'comp', 'deess', 'reverb', 'delay', 'rider', 'sat'],

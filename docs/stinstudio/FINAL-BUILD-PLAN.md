@@ -604,3 +604,7 @@ Measured on a made beat: louder by 1.2 to 2.4 dB at 25 %, 4.4 to 6.3 dB at 100 %
 
 **Dec 28, displays: done.** Compressor and Gate have the Limiter's picture (dark = goes on, pink = taken off), threshold and ratio dragged on it; De-esser in the same colors; Saturator, Delay, Filter, Chorus, Phaser, Stereo can now be dragged. Equalizer, Multiband, Reverb and Master already moved and dragged, left as they were. Fixed: the Saturator's picture sometimes showed the sound upside down (picture only).
 Checked by really dragging 15 controls in the browser: each changed, and one undo brought each back. Full UI: 3,473 pass.
+
+**Dec 28, one tool per job: done.** The effects list shows 18 tools (Austin's list plus the Denoiser, which nothing else replaces); 21 more under More, in the sidebar too; the search finds all. 36 FL Studio names tested, instruments and the sample editor included (Slicex, FPC, Sytrus, Edison). Suggestions come from the short list and from what the person uses. Nothing removed, old songs open the same.
+**Start screen: done.** Light and Dark are real pictures of the app (`ui/src/assets/look`).
+Jan 2: FEATURES.md and `site/docs` need Map it out, Enhancer, displays, effects list (AGENTS.md).

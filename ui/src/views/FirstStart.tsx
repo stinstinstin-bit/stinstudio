@@ -3,6 +3,8 @@
 import { For, Show } from 'solid-js';
 import { createSignal } from '../lib/reactive';
 import { t } from '../lib/i18n';
+import light from '../assets/look/light.jpg';
+import dark from '../assets/look/dark.jpg';
 import { Logo } from '../ui/Logo';
 import { modal } from '../ui/modal';
 import { ThemeCard } from '../ui/ThemeCard';
@@ -23,7 +25,7 @@ export function FirstStart() {
       <div class="firststart" ref={el => modal(el)} tabindex={-1} role="dialog" aria-modal="true" aria-label={t('d.first.title')}>
         <Logo size={80} />
         <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
-          <For each={THEMES}>{th => <ThemeCard th={th} on={th.light} pick={() => pick(th.id)} />}</For>
+          <For each={THEMES}>{th => <ThemeCard th={th} on={th.light} photo={th.light ? light : dark} pick={() => pick(th.id)} />}</For>
         </div>
         <p>{t('d.first.later')}</p>
       </div>

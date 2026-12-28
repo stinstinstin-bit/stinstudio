@@ -27,6 +27,8 @@ import { allocId, rawOf, S } from '../state/store';
 import { openMenu, say, setU, U } from '../state/ui';
 import { track } from '../ui/drag';
 import { FX_ORDER, FxTile } from '../ui/icons';
+import { FX_ALIASES, INST_ALIASES } from '../lib/fxSearch';
+import { MAIN } from '../lib/fxSuggest';
 import { InstIcon } from '../ui/instIcons';
 import { toggleChannelWindow } from './ChannelWindow';
 import { gridPoint } from './Playlist';
@@ -130,7 +132,7 @@ function dropInstrument(it: ShelfInst, x: number, y: number) {
   addShelfInstrument(it, k < 0 ? undefined : at!.before ? k : k + 1);
 }
 
-function clickInstrument(it: ShelfInst, at: { x: number; y: number }) {
+export function clickInstrument(it: ShelfInst, at: { x: number; y: number }) {
   if (it.kind === 'suite' && it.inst === 'chop') return putChop(chanById(U.selCh), at);
   addShelfInstrument(it);
 }
@@ -203,7 +205,10 @@ export function PluginsTab() {
     { key: 'tool:styles', tool: 'styles', name: 'Styles' },
     { key: 'tool:trackpad', tool: 'trackpad', name: 'Trackpad' },
   ];
-  const keep = <T extends { name: string; plugin?: { vendor: string } }>(xs: T[]) => xs.filter(x => shelfMatches(q(), x.name, x.plugin?.vendor));
+  const keep = <T extends { name: string; plugin?: { vendor: string } }>(xs: T[]) => xs.filter(x => shelfMatches(q(), x.name, x.plugin?.vendor) || (q().trim().length > 2 && known(x).some(n => shelfMatches(q(), n))));
+  /** The names other programs give the same tool. */
+  const known = (x: object): readonly string[] => ('type' in x ? FX_ALIASES[x.type as BuiltinKind] : 'inst' in x ? INST_ALIASES[x.inst as string] : undefined) ?? [];
+  const mainFx = () => MAIN.flatMap(k => fx().builtin.filter(f => f.kind === 'builtin' && f.type === k)), moreFx = () => fx().builtin.filter(f => f.kind === 'builtin' && !MAIN.includes(f.type));
   const runTool = (x: ShelfTool) => { if (x.tool === 'compass') toggleCompass(true); else if (x.tool === 'dig') void openDig(); else if (x.tool === 'trackpad') openTrackpad(); else openStyles(); };
 
   const InstRow = (p: { it: ShelfInst }) => (
@@ -249,7 +254,8 @@ export function PluginsTab() {
         <Section title={t('d.br.pl.builtin')} n={keep(inst().builtin).length}><For each={keep(inst().builtin)}>{it => <InstRow it={it} />}</For></Section>
         <Section title={t('d.br.pl.instPlugins')} n={keep(inst().plugins).length}><For each={keep(inst().plugins)}>{it => <InstRow it={it} />}</For></Section>
         <Show when={!pluginScan()}><div class="bnote">{t('d.br.pl.scanning')}</div></Show>
-        <Section title={t('d.br.pl.fx')} n={keep(fx().builtin).length}><For each={keep(fx().builtin)}>{f => <FxRow fx={f} />}</For></Section>
+        <Section title={t('d.br.pl.fx')} n={keep(mainFx()).length}><For each={keep(mainFx())}>{f => <FxRow fx={f} />}</For></Section>
+        <Section title={t('d.br.pl.fxMore')} n={keep(moreFx()).length}><For each={keep(moreFx())}>{f => <FxRow fx={f} />}</For></Section>
         <Section title={t('d.br.pl.fxPlugins')} n={keep(fx().plugins).length}><For each={keep(fx().plugins)}>{f => <FxRow fx={f} />}</For></Section>
         <Section title={t('d.br.pl.tools')} n={keep(tools()).length}>
           <For each={keep(tools())}>

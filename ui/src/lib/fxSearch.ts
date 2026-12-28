@@ -13,12 +13,12 @@ import { editDistance, fold, typoBudget } from './fuzzy';
  */
 export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = {
   eq: ['Pro-Q', 'FabFilter Pro-Q', 'Parametric EQ 2', 'Fruity Parametric EQ', 'EQ Eight', 'EQ Three', 'Channel EQ', 'ReaEQ', 'Kirchhoff EQ', 'TDR Nova', 'SlickEQ', 'Pultec', 'EQP-1A', 'Neve 1073', '1073', 'API 550', 'SSL EQ', 'Maag EQ', 'Q10', 'Renaissance EQ', 'Ozone EQ', 'Linear Phase EQ', 'equalizer', 'equaliser'],
-  filter: ['Auto Filter', 'AutoFilter', 'Fruity Filter', 'Volcano', 'FilterFreak', 'Love Philter', 'One Knob Filter', 'DJ Filter', 'Ladder Filter', 'Filter 8'],
+  filter: ['Fruity Love Philter', 'Fruity Free Filter', 'Auto Filter', 'AutoFilter', 'Fruity Filter', 'Volcano', 'FilterFreak', 'Love Philter', 'One Knob Filter', 'DJ Filter', 'Ladder Filter', 'Filter 8'],
   comp: ['Pro-C', 'FabFilter Pro-C', 'Glue Compressor', 'Fruity Compressor', 'Fruity Limiter', 'CLA-76', '1176', 'LA-2A', 'LA2A', 'SSL Bus Compressor', 'SSL G-Master', 'Renaissance Compressor', 'VC 76', 'Distressor', 'Kotelnikov', 'Molot', 'DC1A', 'ReaComp', 'Opto', 'VCA compressor'],
   fet: ['1176', 'CLA-76', 'FET compressor', 'Bluey'],
   deess: ['Pro-DS', 'FabFilter Pro-DS', 'Renaissance DeEsser', 'DeEsser', 'R-DeEsser', 'Sibilance', 'De-esser'],
   gate: ['Pro-G', 'FabFilter Pro-G', 'Fruity Gate', 'Drum Gate', 'Noise Gate', 'ReaGate', 'Gate'],
-  sat: ['Saturn', 'FabFilter Saturn', 'Decapitator', 'Trash', 'Radiator', 'Fruity Blood Overdrive', 'Fruity Soft Clipper', 'Roar', 'Saturator', 'Drum Buss', 'Pedal', 'Krush', 'Ohmicide', 'Sausage Fattener', 'Kramer Tape', 'J37', 'Softube Tape', 'StandardCLIP', 'KClip', 'Clipper', 'overdrive', 'distortion', 'fuzz'],
+  sat: ['WaveShaper', 'Fruity WaveShaper', 'Distructor', 'Fast Dist', 'Fruity Fast Dist', 'Saturn', 'FabFilter Saturn', 'Decapitator', 'Trash', 'Radiator', 'Fruity Blood Overdrive', 'Fruity Soft Clipper', 'Roar', 'Saturator', 'Drum Buss', 'Pedal', 'Krush', 'Ohmicide', 'Sausage Fattener', 'Kramer Tape', 'J37', 'Softube Tape', 'StandardCLIP', 'KClip', 'Clipper', 'overdrive', 'distortion', 'fuzz'],
   patina: ['RC-20', 'RC20', 'Retro Color', 'XLN RC-20', 'Vinyl', 'iZotope Vinyl', 'SketchCassette', 'Lossy', 'Redux', 'Decimort', 'Bitcrusher', 'Speakerphone', 'Lofi', 'Lo-fi'],
   forge: ['Saturation', 'Distortion', 'Drive', 'Bass', 'Multiband', 'OTT', 'Tape', 'Lo-fi', 'Wear', 'Squash', 'Trash', 'Decapitator', 'Saturn'],
   expanse: ['Reverb', 'Delay', 'Echo', 'Space', 'Room', 'Hall', 'Plate', 'Reverse', 'Shimmer', 'Valhalla', 'Echoboy', 'Tape echo'],
@@ -26,28 +26,28 @@ export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = {
   carve: ['EQ', 'Equalizer', 'Parametric', 'Dynamic EQ', 'Pro-Q', 'Soothe', 'Resonance', 'Match EQ', 'Linear phase', 'Mid/Side', 'Sidechain EQ', 'Low cut', 'High cut', 'Notch', 'Tilt'],
   crest: ['Limiter', 'Clipper', 'Mastering', 'Master', 'Loudness', 'LUFS', 'True peak', 'Pro-L', 'Ozone', 'StandardCLIP', 'Maximizer', 'Dither', 'Ceiling'],
   grove: ['Bloom', 'Granular', 'Grains', 'Resonator', 'Shimmer', 'Texture', 'Pad', 'Ambient', 'Portal', 'Arturia Efx', 'Freeze'],
-  gyre: ['Chorus', 'Flanger', 'Phaser', 'Rotary', 'Leslie', 'Tremolo', 'Autopan', 'Frequency shifter', 'Ring mod', 'Stereo', 'Width', 'Imager', 'Haas', 'Bass mono', 'Ensemble', 'Dimension'],
+  gyre: ['Fruity Frequency Shifter', 'Chorus', 'Flanger', 'Phaser', 'Rotary', 'Leslie', 'Tremolo', 'Autopan', 'Frequency shifter', 'Ring mod', 'Stereo', 'Width', 'Imager', 'Haas', 'Bass mono', 'Ensemble', 'Dimension'],
   lyric: ['Pitch Correct', 'Auto-Tune', 'Melodyne', 'Tune', 'Harmonizer', 'Harmony', 'Formant', 'Vocal Leveler', 'Vocal Rider', 'Denoise', 'De-hum', 'Breath', 'Vocoder', 'Talkbox', 'Robot'],
-  grip: ['Compressor', 'Dynamics', 'Sidechain', 'Glue', 'FET', '1176', 'LA-2A', 'Opto', 'VCA', 'SSL', 'Pro-C', 'Upward', 'OTT', 'Gate', 'Expander', 'De-esser', 'Transient', 'Multiband'],
+  grip: ['Transient Processor', 'Transient Shaper', 'Compressor', 'Dynamics', 'Sidechain', 'Glue', 'FET', '1176', 'LA-2A', 'Opto', 'VCA', 'SSL', 'Pro-C', 'Upward', 'OTT', 'Gate', 'Expander', 'De-esser', 'Transient', 'Multiband'],
   lens: ['Analyzer', 'Meter', 'LUFS', 'Loudness', 'Spectrum', 'SPAN', 'Youlean', 'Correlation', 'Mix check'],
   build: ['Riser', 'Build-up', 'Buildup', 'Transition', 'Transit', 'The Riser', 'uplifter', 'sweep', 'white noise riser', 'snare roll', 'drop'],
   bloom: ['Portal', 'Output Portal', 'Fragments', 'Crystallizer', 'Granulator', 'Shimmer', 'Valhalla Shimmer', 'Resonator', 'Spectral Resonator', 'granular'],
-  delay: ['EchoBoy', 'Timeless', 'FabFilter Timeless', 'H-Delay', 'Fruity Delay 3', 'Delay 3', 'Fruity Delay Bank', 'Simple Delay', 'Ping Pong Delay', 'Echo', 'Valhalla Delay', 'Replika', 'TAL-Dub', 'ReaDelay', 'Tape Delay'],
-  reverb: ['Valhalla Room', 'ValhallaRoom', 'Valhalla VintageVerb', 'VintageVerb', 'Valhalla Plate', 'Pro-R', 'FabFilter Pro-R', 'Fruity Reeverb 2', 'Reeverb', 'Fruity Convolver', 'Hybrid Reverb', 'Convolution Reverb', 'Raum', 'ChromaVerb', 'Space Designer', 'Little Plate', 'Seventh Heaven', 'H-Reverb', 'RVerb', 'Cinematic Rooms', 'Supermassive', 'Lexicon', 'ReaVerb'],
+  delay: ['Fruity Delay', 'Fruity Delay 2', 'EchoBoy', 'Timeless', 'FabFilter Timeless', 'H-Delay', 'Fruity Delay 3', 'Delay 3', 'Fruity Delay Bank', 'Simple Delay', 'Ping Pong Delay', 'Echo', 'Valhalla Delay', 'Replika', 'TAL-Dub', 'ReaDelay', 'Tape Delay'],
+  reverb: ['Luxeverb', 'Fruity Reeverb', 'Valhalla Room', 'ValhallaRoom', 'Valhalla VintageVerb', 'VintageVerb', 'Valhalla Plate', 'Pro-R', 'FabFilter Pro-R', 'Fruity Reeverb 2', 'Reeverb', 'Fruity Convolver', 'Hybrid Reverb', 'Convolution Reverb', 'Raum', 'ChromaVerb', 'Space Designer', 'Little Plate', 'Seventh Heaven', 'H-Reverb', 'RVerb', 'Cinematic Rooms', 'Supermassive', 'Lexicon', 'ReaVerb'],
   enhance: ['Soundgoodizer', 'Fruity Soundgoodizer', 'Maximus', 'Sausage Fattener', 'OneKnob Louder', 'OneKnob Phatter', 'Fresh Air', 'Vitamin', 'Aural Exciter', 'Enhancer'],
   limit: ['Pro-L', 'FabFilter Pro-L', 'Fruity Limiter', 'L1', 'L2', 'L3', 'Ozone Maximizer', 'Maximizer', 'Smart:limit', 'Elevate', 'Brickwall', 'Limiter'],
   master: ['Ozone', 'iZotope Ozone', 'Mastering Assistant', 'Master Assistant', 'Maximus', 'Fruity Maximus', 'LANDR', 'Lurssen', 'Tonal Balance', 'Mastering'],
-  multiband: ['OTT', 'Xfer OTT', 'Maximus', 'Multiband Dynamics', 'Pro-MB', 'FabFilter Pro-MB', 'C4', 'C6', 'Multipressor', 'Multiband Compressor'],
+  multiband: ['Fruity Multiband Compressor', 'OTT', 'Xfer OTT', 'Maximus', 'Multiband Dynamics', 'Pro-MB', 'FabFilter Pro-MB', 'C4', 'C6', 'Multipressor', 'Multiband Compressor'],
   stereo: ['Utility', 'Stereo Shaper', 'Fruity Stereo Shaper', 'Fruity Stereo Enhancer', 'Stereo Enhancer', 'Ozone Imager', 'Imager', 'S1 Imager', 'MicroShift', 'Wider', 'Panipulator', 'Bass Mono'],
   stinRack: ['Audio Effect Rack', 'Effect Rack', 'Patcher', 'Macro', 'Parallel', 'Chains', 'Snap Heap', 'Multipass'],
   keystone: ['Chords', 'Scaler', 'Chord detector', 'Chord viewer', 'Captain Chords', 'Cthulhu', 'Arpeggiator', 'Bassline generator', 'Chord generator', 'Scale'],
   chords: ['Chordify', 'Chord AI', 'Chord detector', 'Chord finder', 'Chord Track', 'Moises', 'Capo', 'Scaler', 'Chord viewer'],
-  analyzer: ['SPAN', 'Voxengo SPAN', 'Youlean', 'Youlean Loudness Meter', 'Wave Candy', 'Spectrum', 'Insight', 'Loudness Meter', 'Spectrum Analyzer', 'Correlation Meter'],
-  chorus: ['Chorus-Ensemble', 'Fruity Chorus', 'TAL-Chorus-LX', 'Juno Chorus', 'Dimension D', 'ValhallaUberMod', 'Choroboros', 'Ensemble'],
+  analyzer: ['Fruity Spectroman', 'dB Meter', 'SPAN', 'Voxengo SPAN', 'Youlean', 'Youlean Loudness Meter', 'Wave Candy', 'Spectrum', 'Insight', 'Loudness Meter', 'Spectrum Analyzer', 'Correlation Meter'],
+  chorus: ['Hyper Chorus', 'Chorus-Ensemble', 'Fruity Chorus', 'TAL-Chorus-LX', 'Juno Chorus', 'Dimension D', 'ValhallaUberMod', 'Choroboros', 'Ensemble'],
   phaser: ['Phaser-Flanger', 'Fruity Phaser', 'Fruity Flanger', 'Flanger', 'Phase 90', 'PhaseMistress', 'Flangus'],
   tune: ['Auto-Tune', 'Autotune', 'Antares Auto-Tune', 'Auto-Tune Pro', 'Melodyne', 'NewTone', 'Pitcher', 'Graillon', 'Waves Tune', 'MetaTune', 'Pitch Correction', 'Flex Pitch'],
   voice: ['Voice', 'Little AlterBoy', 'AlterBoy', 'Graillon', 'Pitch Shifter', 'Pitcher', 'Transposer', 'Harmony Engine', 'Formant'],
-  vocoder: ['Vocodex', 'Image-Line Vocodex', 'Orange Vocoder', 'Zynaptiq Orange Vocoder', 'VocalSynth', 'iZotope VocalSynth', 'MVocoder', 'OVox', 'Waves OVox', 'Softube Vocoder', 'XILS Vocoder', 'EMS 5000', 'Fruity Vocoder', 'Ableton Vocoder', 'Talkbox', 'Talk Box', 'Robot Voice', 'LPC'],
+  vocoder: ['Fruity Vocoder', 'Vocodex', 'Image-Line Vocodex', 'Orange Vocoder', 'Zynaptiq Orange Vocoder', 'VocalSynth', 'iZotope VocalSynth', 'MVocoder', 'OVox', 'Waves OVox', 'Softube Vocoder', 'XILS Vocoder', 'EMS 5000', 'Fruity Vocoder', 'Ableton Vocoder', 'Talkbox', 'Talk Box', 'Robot Voice', 'LPC'],
   rider: ['Vocal Rider', 'Waves Vocal Rider', 'AutoRider', 'Level Rider'],
   denoise: ['RX', 'iZotope RX', 'Voice De-noise', 'Dialogue Isolate', 'Clarity Vx', 'Goyo', 'NS1', 'X-Noise', 'Z-Noise', 'De-hum', 'Noise Reduction'],
   warp: ['Gross Beat', 'GrossBeat', 'Effectrix', 'Stutter Edit', 'Beat Repeat', 'BeatRepeat', 'dBlue Glitch', 'ShaperBox', 'Trance Gate', 'Tape Stop'],
@@ -170,3 +170,14 @@ export function matchScore(query: string, p: Prepared): number {
   const all = tier * TIER + sum;
   return whole >= 0 ? Math.min(whole, all) : all;
 }
+
+/** The same for instruments, by the shelf's id (`lib/pluginShelf.ts`): search only, never shown. */
+export const INST_ALIASES: Record<string, readonly string[]> = {
+  chop: ['Slicex', 'Fruity Slicer', 'Fruity Granulizer', 'DirectWave', 'Simpler', 'Sampler', 'Slicer', 'Kontakt'],
+  pulse: ['FPC', 'Fruity Drumpad', 'Drumpad', 'Drumaxx', 'Drum Rack', 'Drum machine', 'BassDrum', 'Battery', '808'],
+  vertex: ['Sytrus', 'Harmor', 'FLEX', 'Serum', 'Serum 2', 'Harmless', 'Vital', 'Massive', 'Wavetable', 'Morphine'],
+  synth: ['3x Osc', '3xOsc', 'TripleOscillator', 'Toxic Biohazard', 'Poizone', 'GMS'],
+  keys: ['FL Keys', 'Piano', 'Keyscape', 'Grand piano', 'Strings'],
+};
+/** What opens a recording to trim and clean it. */
+export const EDITOR_ALIASES = ['Edison', 'Audacity', 'RX editor', 'Newtone'];
