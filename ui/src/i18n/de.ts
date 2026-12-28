@@ -3827,7 +3827,7 @@ export const de: Record<keyof typeof en, string> = {
   "d.theme.dark": "Dunkel",
   'd.theme.burnt': 'Burnt',
   'd.theme.candy': 'Candy',
-  'd.vrec.change': 'Stil ändern',
+  'd.vrec.change': 'Gesangsklang',
   'd.vrec.changeTip': 'Ein anderer Stil für den schon aufgenommenen Gesang. Die Aufnahme bleibt unverändert und spielt beim Ausprobieren weiter.',
   'd.voc.title': 'Gesang',
   'd.voc.open': 'Klang ändern…',

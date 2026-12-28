@@ -8,7 +8,7 @@ shown in the app after an update and is published as the release notes (see
 
 ### Added
 
-- **The Vocal window.** Build a whole vocal sound on a take you already recorded: autotune on its own, then clean up, punch, dirt, clarity, limiter, double, echo and space, each with a switch and one knob. It opens with Change style on the recording strip or in the Mixer.
+- **The Vocal window.** Build a whole vocal sound on a take you already recorded: autotune on its own, then clean up, punch, dirt, clarity, limiter, double, echo and space, each with a switch and one knob. It opens with Vocal sound on the recording strip or in the Mixer.
 - **18 new vocal presets**, from underground rap to polished pop, each a complete chain. All are equally loud and quick enough to hear while you record.
 - **Your own presets.** Save any vocal sound under a name and use it in every song. Keep my autotune lets a preset change everything else.
 
@@ -19,6 +19,8 @@ shown in the app after an update and is published as the release notes (see
 ### Fixed
 
 - **A panel in its own window** no longer comes up empty on a Mac.
+- **Open and save windows stay with StinStudio.** They could open out of sight, so the app seemed frozen.
+- **Nothing recorded is lost by one click.** A song you never saved is kept as a draft, even after Don't save.
 
 ## 0.9.63 — 2026-12-28
 

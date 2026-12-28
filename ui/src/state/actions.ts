@@ -304,14 +304,15 @@ export function toggleMonitor() {
 export async function undo() { if (!S.canUndo) return say(t('d.act.noUndo')); flushNotebook(); endWheelGestures(); acceptReply(await enqueue(() => be().undo())); say(t('d.act.undone')); }
 export async function redo() { if (!S.canRedo) return say(t('d.act.noRedo')); flushNotebook(); endWheelGestures(); acceptReply(await enqueue(() => be().redo())); say(t('d.act.redone')); }
 /** Ask about unsaved changes; false = the user cancelled (or the save failed). */
-export async function guardUnsaved(what: string, { archiveDraft = true } = {}): Promise<boolean> {
+export async function guardUnsaved(what: string): Promise<boolean> {
   if (U.openingProject) { say(t('d.act.guard.opening')); return false; }
   flushNotebook();
   const a = await confirmUnsaved(what);
   if (a === 'busy') { say(t('d.act.guard.busy')); return false; }
   if (a === 'cancel') return false;
   if (a === 'save') return projectSave(false);
-  if (archiveDraft && S.dirty && !S.path) {
+  // a song that was never saved is kept as a draft even after "Don't save": nothing recorded is lost by one click
+  if (S.dirty && !S.path) {
     try { await enqueue(() => be().draftKeep()); }
     catch (e) { say(t('d.act.savefail', { err: String(e) })); return false; }
   }
@@ -321,7 +322,7 @@ export async function guardUnsaved(what: string, { archiveDraft = true } = {}): 
 export async function projectNew(demo: boolean | 'obsidian' = false): Promise<boolean> {
   endWheelGestures();
   if (U.openingProject || inGesture()) { say(t('d.act.guard.busy')); return false; }
-  if (!(await guardUnsaved(t(demo ? 'd.act.guard.demo' : 'd.act.guard.new'), { archiveDraft: false }))) return false;
+  if (!(await guardUnsaved(t(demo ? 'd.act.guard.demo' : 'd.act.guard.new')))) return false;
   try {
     acceptReply(await enqueue(() => be().projectNew(demo)));
     afterProjectLoad();
@@ -361,7 +362,7 @@ export async function starterCreate(id: StarterId, seed: number): Promise<boolea
   if (starterRunning || U.openingProject || inGesture()) { say(t('d.act.guard.busy')); return false; }
   starterRunning = true; // set before the first await: a second Create must not slip in
   try {
-    if (!(await guardUnsaved(t('d.act.guard.new'), { archiveDraft: false }))) return false;
+    if (!(await guardUnsaved(t('d.act.guard.new')))) return false;
     acceptReply(await enqueue(() => be().projectNew(false)));
     afterProjectLoad();
     const mine = projectInstanceId(); // this fresh project, not whatever opens next
@@ -536,7 +537,7 @@ export async function offerRecovery() {
     const a = await confirmRecover(r.savedMs, S.path, r.project ?? null);
     if (a === 'later') return;
     if (a === 'discard') { await be().recoveryDiscard(r.id).catch(e => say(t('d.act.err', { err: String(e) }))); continue; }
-    if (!(await guardUnsaved(t('d.act.guard.open'), { archiveDraft: false }))) return;
+    if (!(await guardUnsaved(t('d.act.guard.open')))) return;
     try {
       const res = await enqueue(() => be().recoveryRestore(r.id));
       acceptReply(res.state); afterProjectLoad();

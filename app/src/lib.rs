@@ -1945,7 +1945,7 @@ async fn dig(app: St<'_>, args: Value) -> R<Value> {
 
 #[tauri::command]
 async fn library_add_folder(app: St<'_>, handle: AppHandle) -> R<Vec<String>> {
-    let picked = handle.dialog().file().blocking_pick_folder();
+    let picked = file_dialog(&handle).blocking_pick_folder();
     let mut s = app.settings.lock();
     if let Some(p) = picked.and_then(|p| p.into_path().ok()) {
         let p = p.display().to_string();
@@ -2052,9 +2052,7 @@ async fn project_open(
     }
     let path = match path {
         Some(p) => Some(PathBuf::from(p)),
-        None => handle
-            .dialog()
-            .file()
+        None => file_dialog(&handle)
             .add_filter("StinStudio project", &["stinstudio", "synkopa", "wave", "zip"])
             .blocking_pick_file()
             .and_then(|p| p.into_path().ok()),
@@ -2133,7 +2131,7 @@ async fn project_save(app: St<'_>, handle: AppHandle, save_as: Option<bool>, ver
         (Some(p), false) => Some(p),
         (cur, _) => {
             // start from the project's own name and folder, not a fixed "Song"
-            let mut dialog = handle.dialog().file().add_filter("StinStudio project", &wave_engine::PROJECT_EXTENSIONS);
+            let mut dialog = file_dialog(&handle).add_filter("StinStudio project", &wave_engine::PROJECT_EXTENSIONS);
             let name = cur.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
             dialog = dialog.set_file_name(name.unwrap_or_else(|| "Song.stinstudio".into()));
             if let Some(dir) = cur.as_ref().and_then(|p| p.parent()).filter(|d| d.is_dir()) {
@@ -2166,7 +2164,7 @@ async fn project_export_zip(app: St<'_>, handle: AppHandle, if_revision: u64) ->
         .as_deref()
         .and_then(|p| PathBuf::from(p).file_stem().map(|s| format!("{}.zip", s.to_string_lossy())))
         .unwrap_or_else(|| "Song.zip".into());
-    let path = handle.dialog().file().add_filter("ZIP", &["zip"]).set_file_name(suggested).blocking_save_file();
+    let path = file_dialog(&handle).add_filter("ZIP", &["zip"]).set_file_name(suggested).blocking_save_file();
     let Some(path) = path.and_then(|p| p.into_path().ok()) else { return Ok(json!({ "cancelled": true })) };
     let engine = app.engine.clone();
     tauri::async_runtime::spawn_blocking(move || actions::export_project_zip(&engine, &path, Some(if_revision))).await.map_err(es)?
@@ -2264,11 +2262,19 @@ pub(crate) fn export_span(project: &Project, use_loop: bool, wrap: bool, pattern
 }
 
 /// Pick an image for the video export's cover art (PNG/JPEG); `null` when dismissed.
+/// An open or save window that belongs to the app's own: without an owner macOS puts it wherever it likes (with Stage
+/// Manager behind the app or beside it), and an app that waits for a window nobody sees looks frozen.
+fn file_dialog(handle: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {
+    let dialog = handle.dialog().file();
+    match handle.get_webview_window("main") {
+        Some(main) => dialog.set_parent(&main),
+        None => dialog,
+    }
+}
+
 #[tauri::command]
 async fn pick_cover_art(handle: AppHandle) -> R<Option<String>> {
-    Ok(handle
-        .dialog()
-        .file()
+    Ok(file_dialog(&handle)
         .add_filter("Image", &["png", "jpg", "jpeg"])
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok())
@@ -2337,9 +2343,7 @@ async fn export_video(
         .as_deref()
         .and_then(|p| PathBuf::from(p).file_stem().map(|s| format!("{}.{ext}", s.to_string_lossy())))
         .unwrap_or_else(|| format!("Song.{ext}"));
-    let picked = handle
-        .dialog()
-        .file()
+    let picked = file_dialog(&handle)
         .add_filter(
             match ext {
                 "mp4" => "MP4 video",
@@ -2426,9 +2430,7 @@ async fn export_audio(
         .as_deref()
         .and_then(|p| PathBuf::from(p).file_stem().map(|s| format!("{}.{ext}", s.to_string_lossy())))
         .unwrap_or_else(|| format!("Song.{ext}"));
-    let picked = handle
-        .dialog()
-        .file()
+    let picked = file_dialog(&handle)
         .add_filter(
             match ext {
                 "mp3" => "MP3 audio",
@@ -2500,7 +2502,7 @@ async fn export_stems(
     let project = app.engine.project();
     let (from, to) = export_span(&project, use_loop, wrap, pattern)?;
     let bounce = actions::Bounce { from, to, tail, rate: sample_rate, wrap, auto_tail, pattern };
-    let Some(dir) = handle.dialog().file().blocking_pick_folder().and_then(|p| p.into_path().ok()) else {
+    let Some(dir) = file_dialog(&handle).blocking_pick_folder().and_then(|p| p.into_path().ok()) else {
         return Ok(json!({ "cancelled": true }));
     };
     app.export_cancel.store(false, Ordering::Relaxed);

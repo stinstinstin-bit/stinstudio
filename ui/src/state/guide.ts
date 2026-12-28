@@ -121,7 +121,7 @@ export async function guideStart(genre: StarterId): Promise<boolean> {
   const token = ++startToken;
   const live = () => token === startToken && G.open;
   try {
-    if (!(await guardUnsaved(t('d.act.guard.new'), { archiveDraft: false })) || !live()) return false;
+    if (!(await guardUnsaved(t('d.act.guard.new'))) || !live()) return false;
     if (U.playing) await stop();
     acceptReply(await enqueue(() => be().projectNew(false)));
     afterProjectLoad();

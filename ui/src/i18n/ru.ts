@@ -3831,7 +3831,7 @@ export const ru: Record<keyof typeof en, string> = {
   "d.theme.dark": "Тёмная",
   'd.theme.burnt': 'Burnt',
   'd.theme.candy': 'Candy',
-  'd.vrec.change': 'Сменить стиль',
+  'd.vrec.change': 'Звук вокала',
   'd.vrec.changeTip': 'Другой стиль для уже записанного вокала. Запись не меняется и продолжает играть, пока вы пробуете.',
   'd.voc.title': 'Вокал',
   'd.voc.open': 'Изменить звук…',
