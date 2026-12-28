@@ -640,3 +640,5 @@ Burnt and Candy built from `for-other-AIs/results/5-astra.md`: `ui/src/ui/theme.
 Open: piano-roll notes wider at far zoom; Austin's real photo and iPhone files untested in the installed app.
 
 Later the same day (Austin): the three fonts downloaded on their yes and bundled; Candy is the light look; two more palettes, Newsprint (light) and After dark (dark). A look = one `Print` and 19 shades in theme.ts, a name, a picture.
+
+0.9.63 installed Dec 28; 0.9.62 kept as backup. Looks not yet seen in the installed app (screen access needs Austin to be there).
