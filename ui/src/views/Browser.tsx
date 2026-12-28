@@ -451,7 +451,7 @@ function AudioTab() {
                   {/* the icon its clips show in the Playlist (guessed from the name), else a sample's */}
                   <span class="picon" style={{ color: skin(s.color) }}><InstIcon id={sampleIcon(s) ?? 'sample'} size={12} /></span>
                   <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)' }}>{s.name}</span>
-                  <span class="mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>{s.dur.toFixed(2)}s</span>
+                  <span class="mono" style={{ 'font-size': '12px', color: 'var(--fg4)' }}>{s.dur.toFixed(2)}s</span>
                 </div>
                 <Thumb src={s} />
               </div>

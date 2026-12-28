@@ -1502,7 +1502,7 @@ function Roll(props: { z: number; docked?: boolean }) {
             </span>
           </label>
         </Show>
-        <span class="note mono" style={{ 'align-self': 'center', 'font-size': '10px', color: 'var(--fg5)' }}>{sel().size ? t('b.pe.nSel', { n: sel().size }) : notesText(chanNotes().length)}{t('b.pe.newNote', { len: lastLenText() })}</span>
+        <span class="note mono" style={{ 'align-self': 'center', 'font-size': '12px', color: 'var(--fg5)' }}>{sel().size ? t('b.pe.nSel', { n: sel().size }) : notesText(chanNotes().length)}{t('b.pe.newNote', { len: lastLenText() })}</span>
       </div>
       <div class="roll">
       <div class="rollgrid">

@@ -113,7 +113,7 @@ const DARK_CSS: Css = {
  */
 interface Print { page: string; side: string; panel: string; raised: string; line: string; text: string; dim: string; accent: string; fill: string; ink: string; second: string; danger: string; screen: string; paper: string;
   /** a title's label, its letters, the second paper, the start screen's banner */ label: string; labelInk: string; sheet: string; banner: string; light?: boolean }
-const BURNT: Print = { page: '#141211', side: '#1c1816', panel: '#241e1a', raised: '#302822', line: '#92735c', text: '#f8e9d4', dim: '#c4b39f', accent: '#ff9a52', fill: '#d86b2d', ink: '#15100d', second: '#e4bd8a', danger: '#ff747a', screen: '#0e0c0b', paper: '#f1dfc3', label: '#f1dfc3', labelInk: '#15100d', sheet: '#e4bd8a', banner: '#241e1a' };
+const BURNT: Print = { page: '#141211', side: '#1c1816', panel: '#241e1a', raised: '#302822', line: '#92735c', text: '#f8e9d4', dim: '#c4b39f', accent: '#ff9a52', fill: '#d86b2d', ink: '#15100d', second: '#e4bd8a', danger: '#ff6f5c', screen: '#0e0c0b', paper: '#f1dfc3', label: '#f1dfc3', labelInk: '#15100d', sheet: '#e4bd8a', banner: '#241e1a' };
 const CANDY: Print = { page: '#fdf8ef', side: '#f4ecdd', panel: '#f6efe2', raised: '#eae0ce', line: '#7b6f61', text: '#14100f', dim: '#574d47', accent: '#bd0a5e', fill: '#ff4a9c', ink: '#14100f', second: '#0b55bf', danger: '#b0241c', screen: '#ece3d3', paper: '#ffffff', label: '#14100f', labelInk: '#fdf8ef', sheet: '#7fc1ff', banner: '#7fc1ff', light: true };
 const PRESS: Print = { page: '#faf9f5', side: '#efede6', panel: '#f3f1ea', raised: '#e4e1d8', line: '#75706a', text: '#111111', dim: '#55514c', accent: '#b51a12', fill: '#f2453a', ink: '#111111', second: '#2f5878', danger: '#a30f2d', screen: '#e6e3da', paper: '#ffffff', label: '#111111', labelInk: '#faf9f5', sheet: '#c3d1df', banner: '#d9d5ca', light: true };
 const AFTERDARK: Print = { page: '#0d0f16', side: '#12151f', panel: '#181c29', raised: '#222839', line: '#6d7896', text: '#eef3ff', dim: '#b3bdd6', accent: '#5fb8ff', fill: '#3fa2f5', ink: '#0b0d14', second: '#ff7fbe', danger: '#ff7a7a', screen: '#090b10', paper: '#e8efff', label: '#e8efff', labelInk: '#0b0d14', sheet: '#ff8cc4', banner: '#181c29' };
@@ -125,7 +125,7 @@ const cutTokens = (p: Print): Tokens => ({
   blue: p.accent, blueHi: p.text, green: p.second, amber: p.second, pan: p.accent, red: p.danger, onBg: p.raised,
   viz: p.screen, vizPanel: p.screen, vizGrid: p.panel, vizGrid2: p.raised, vizAxis: p.line, vizLabel: p.dim,
   ink: p.text, curve: p.accent, pre: p.line, post: p.accent, playhead: p.accent, onFill: p.ink,
-  grid: p.panel, gridBar: p.line, gridBeat: blend(p.line, 28, p.panel), gridRow: p.raised, gridSel: blend(p.line, 30, p.panel), gridBlack: p.light ? blend(p.raised, 70, p.panel) : p.side, laneAlt: p.panel, rulerBg: p.page, rulerText: p.dim, clipBody: p.side,
+  grid: p.panel, gridBar: blend(p.line, 78, p.panel), gridBeat: blend(p.line, 22, p.panel), gridRow: p.raised, gridSel: blend(p.line, 30, p.panel), gridBlack: p.light ? blend(p.raised, 70, p.panel) : p.side, laneAlt: p.panel, rulerBg: p.page, rulerText: p.dim, clipBody: p.side,
   shade: p.light ? LIGHT.shade : 'rgba(0,0,0,.5)', keyW: p.paper, keyB: p.light ? p.ink : p.screen, keyWText: p.ink, keyBText: p.light ? p.page : p.text, onBand: p.ink,
   noteBase: p.page, clipBase: p.page, clipHeadSelTo: p.text, clipInkTo: p.ink, clipText: p.ink, clipTextSel: p.light ? p.page : p.ink, laneArm: blend(p.danger, 22, p.page),
 });
@@ -149,11 +149,13 @@ const cutDef = (id: ThemeDef['id'], p: Print, own: string): ThemeDef => ({ id, l
 export const THEMES: ThemeDef[] = [
   { id: 'light', light: true, t: LIGHT, css: LIGHT_CSS },
   { id: 'dark', light: false, t: DARK, css: DARK_CSS },
-  cutDef('burnt', BURNT, '#f6a66f #e77b50 #d9b59a #cba384 #d4a0ad #e3b9bf #f0d3b2 #ff8a4a #f3d9c0 #e2a88a #efa27e #d58358 #b5a594 #f5e9d8 #f6a66f #e77b50 #d9b59a #d4a0ad #a8957f'),
+  cutDef('burnt', BURNT, '#f6a66f #dd6a40 #d9b08c #cba384 #f7dcb8 #fbe8cf #b39c84 #ff8a4a #f3cfa9 #e2a27c #f0b48a #cf7a4e #a89684 #f5e9d8 #f6a66f #dd6a40 #d9b08c #f7dcb8 #9c8a76'),
   cutDef('candy', CANDY, '#ff7ab8 #6fb4ff #ffb3d6 #ff9ccb #ff66ad #ff8cc2 #c9d3df #ff569f #ffd0e4 #f29acb #a9cdff #93a4ff #a5adb8 #e8ecf2 #d1187a #1565d8 #7a4fe0 #bd0a5e #646a76'),
   cutDef('press', PRESS, '#ff7a6b #9fb4c9 #f2b8ae #e89e92 #ff6a5e #ff958a #d0ccc4 #fa5a50 #f7d4cd #dd9a90 #c3d1df #8ba3bb #a9a59e #eceae4 #c4281d #3f6587 #8a4f46 #b01f16 #67635d'),
   cutDef('afterdark', AFTERDARK, '#6fbcff #8c9cff #ff9ccd #f083b8 #ff72b5 #ffb0d6 #c2cde3 #ff5aa6 #ffd2e8 #8fd0ff #b4beff #7f91f5 #98a2ba #e6ebf7 #6fbcff #8c9cff #ff9ccd #ff72b5 #8893ad'),
 ];
+/** As they are shown: the dark ones in one row, the light ones under them. */
+export const LOOK_ORDER: ThemeDef[] = [...THEMES].sort((a, b) => Number(a.light) - Number(b.light));
 /** Themes of earlier versions, saved on someone's computer: each opens as the one of its own brightness. */
 const OLD_THEMES: Record<string, ThemeDef['id']> = {
   soft: 'dark', slate: 'dark', dim: 'dark', midnight: 'dark', violet: 'dark', forest: 'dark', studio: 'dark', rose: 'dark', oled: 'dark',

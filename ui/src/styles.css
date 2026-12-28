@@ -1116,6 +1116,12 @@ select option { background: var(--bg4); color: var(--fg); }
 .app > .tband { position: relative; z-index: 46; } /* over the shadow of the full-size window above it */
 .tband .tbgrid { padding: 0 16px; grid-template-columns: minmax(0, 1fr) max-content minmax(max-content, 1fr); column-gap: 24px; }
 .tbsel { gap: 12px; overflow: hidden; }
+.tband .tbsel { flex-wrap: wrap; height: 28px; align-content: flex-start; } /* what has no room goes, whole */
+/* the mic and the state are needed while recording: they come first, the name goes first */
+.tband .tbsel > .tbstatus { order: -1; flex: 0 0 auto; min-width: 0; max-width: 100%; line-height: 28px; }
+.tband .tbsel > .selName { order: 1; flex: 0 0 auto; }
+.tband .keybadge svg:last-child { flex: none; margin-left: 5px; }
+.keybadge .kupd { flex: none; margin-left: 6px; }
 .selName { flex: 0 1 auto; min-width: 0; max-width: 160px; font: var(--t-head); }
 .adddev { flex: none; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--r1); background: transparent; color: var(--fg4); font: 400 12px var(--sans); white-space: nowrap; cursor: pointer; }
 .adddev:hover { background: var(--tone1); color: var(--fg-hi); }
@@ -1587,7 +1593,8 @@ select option { background: var(--bg4); color: var(--fg); }
 .accentpick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .accsw { position: relative; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px var(--outline); }
 .accsw.on { box-shadow: 0 0 0 2px var(--bg3), 0 0 0 4px var(--fg3); }
-.themegrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.themegrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; }
+@media (max-width: 900px) { .themegrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .themecard { display: flex; flex-direction: column; gap: 12px; padding: 0; border: 0; background: transparent; color: var(--fg); font: 600 14px/20px var(--font); cursor: pointer; text-align: center; }
 .themecard .tpic { display: block; width: 100%; border-radius: var(--r2); box-shadow: 0 0 0 1px var(--outline); }
 .themecard:hover .tpic { box-shadow: 0 0 0 1px var(--fg6); }
@@ -3577,7 +3584,7 @@ button.chip { color: var(--fg); }
 
 /* Chords effect (views/fx/ChordsCoach.tsx) */
 .coach { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 12px; }
-.coach .lab { font: 500 11px/1 var(--sans); color: var(--fg5); }
+.coach .lab { font: 500 12px/1 var(--sans); color: var(--fg5); }
 .coach-msg { display: flex; align-items: center; gap: 8px; color: var(--fg3); font: 12px/1.5 var(--sans); padding: 18px 4px; }
 .coach-main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; }
 .coach-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -3711,7 +3718,7 @@ button.chip { color: var(--fg); }
 .mbx-plate { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .mbx-art { display: block; width: 100%; aspect-ratio: 375 / 360; object-fit: cover; border-radius: 4px;  background: var(--face-lcd); }
 .mbx-name { font: 600 14px var(--font); color: var(--face-ink); }
-.mbx-desc { font: 400 11px/1.4 var(--sans); color: var(--face-ink2); }
+.mbx-desc { font: 400 12px/1.4 var(--sans); color: var(--face-ink2); }
 .mbx-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .mbx-lcd svg { display: block; width: 100%; height: auto; }
 .mbx-lcd-meta { left: 8px; justify-content: flex-end; flex-wrap: wrap; }
@@ -4308,7 +4315,7 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .lane .mini.fold svg { transition: transform .12s; }
 .lane.folded { align-items: center; gap: 6px; cursor: pointer; }
 .lane.folded .stripe { align-self: stretch; }
-.lane.folded .nm { font: 500 11px/1 var(--sans); color: var(--fg4); }
+.lane.folded .nm { font: 500 12px/1 var(--sans); color: var(--fg4); }
 .lane.folded:hover .nm { color: var(--fg2); }
 .harm-alt.stale { opacity: 0.55; pointer-events: none; }
 

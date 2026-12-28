@@ -12,7 +12,7 @@
   --cut-label: polygon(2px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px));
   --cut-a: Impact, 'Arial Narrow', sans-serif; --cut-b: Rockwell, 'American Typewriter', serif; --cut-c: 'Arial Black', Impact, sans-serif;
   /* worn print for titles, a plain poster face for tabs and big numbers, a typewriter for values (all three loaded only here) */
-  --cut-dirt: 'Rubik Dirt', Impact, sans-serif; --cut-poster: 'Russo One', Impact, sans-serif; --mono: 'IBM Plex Mono', var(--font);
+  --cut-dirt: 'Rubik Dirt', Impact, sans-serif; --cut-poster: 'Russo One', Impact, sans-serif; --type: 'IBM Plex Mono', var(--font);
   --cut-ease: 130ms cubic-bezier(.2, .75, .25, 1);
 }
 /* letters from different pages */
@@ -27,19 +27,19 @@
 .wordmark.cutout { filter: drop-shadow(.04em .06em 0 var(--shadow)); }
 /* section names and titles: one boxed label */
 [data-cut] :is(.winhd .title, .wintitle, .setdlg .setph h2, .setdlg .settitle, .gpickbody h1, .gpickbody h2, .dialog .hd > :first-child:not(button)) {
-  font: 400 16px/22px var(--cut-dirt); text-transform: uppercase; color: var(--label-ink); background: var(--label);
-  clip-path: var(--cut-label); padding: 2px 11px 1px 9px; width: fit-content; flex: none; }
-[data-cut] :is(.gpickbody h1, .gpickbody h2, .setdlg .setph h2) { font-size: 28px; line-height: 32px; padding: 4px 16px 3px 13px; rotate: -.8deg; }
+  font: 400 15px/20px var(--cut-dirt); text-transform: uppercase; color: var(--label-ink); background: var(--label);
+  clip-path: var(--cut-label); padding: 2px 10px; width: fit-content; flex: none; }
+[data-cut] :is(.gpickbody h1, .gpickbody h2, .setdlg .setph h2) { font-size: 24px; line-height: 30px; padding: 4px 14px; rotate: -.8deg; transform-origin: 0 50%; }
 [data-cut] .patwin .wintitle { background: var(--sheet); color: var(--print-ink); }
-[data-cut] .songName { font: 400 16px/22px var(--cut-a); letter-spacing: .02em; color: var(--label-ink); background: var(--label); clip-path: var(--cut-label); padding: 1px 10px 0 8px; }
+[data-cut] .songName { font: 400 14px/20px var(--cut-poster); color: var(--label-ink); background: var(--label); clip-path: var(--cut-label); padding: 2px 10px; }
 /* tabs and the main buttons */
-[data-cut] :is(.btabs button.on, .smallbtn.primary, .gopen) { padding-inline: 10px; font: 400 14px/18px var(--cut-poster); color: var(--print-ink); background: var(--accent-fill); clip-path: var(--cut-ticket); border-radius: 0; }
-[data-cut] .btabs button.on { background: var(--label); color: var(--label-ink); box-shadow: none; }
+[data-cut] :is(.btabs button.on, .smallbtn.primary, .gopen) { padding: 0 10px; font: 400 12px/18px var(--cut-poster); color: var(--print-ink); background: var(--accent-fill); clip-path: var(--cut-ticket); border-radius: 0; }
+[data-cut] .btabs button.on { margin: 0 12px 0 8px; padding: 0 8px; background: var(--label); color: var(--label-ink); box-shadow: none; }
 /* paper and print on the large quiet surfaces only */
 [data-cut] :is(.gside, .browser, .firststart) { background-image: var(--tex-wash); }
 [data-cut] .visuals::before, [data-cut] .firststart::before { content: ''; position: absolute; inset: 0; background: var(--tex-dots); opacity: .1; pointer-events: none; }
 /* cards pop out like pieces lifted off the page */
-[data-cut] .gopen { padding: 4px 11px; }
+[data-cut] .gopen { padding: 5px 12px; font-size: 13px; }
 [data-cut] .glessons { display: flex; flex-direction: column; gap: 6px; }
 [data-cut] .glesson { position: relative; border: 0; padding: 0 14px; border-radius: 0; background: transparent; box-shadow: none; isolation: isolate; transition: scale var(--cut-ease), rotate var(--cut-ease), translate var(--cut-ease); }
 [data-cut] .glesson::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tex-wash), var(--bg7); clip-path: var(--cut-slab); }
@@ -64,5 +64,11 @@
 [data-cut] .glessons .glesson.glesson:hover { scale: 1.008; rotate: -.2deg; } /* wide: a small turn moves its ends far */
 @media (prefers-reduced-motion: reduce) { [data-cut] :is(.glesson, .themecard, .wordmark):hover { scale: none; rotate: none; translate: none; } }
 /* the app's name, cut out, at the foot of the sidebar */
-.brmark { flex: none; display: grid; place-items: center; padding: 14px 4px 18px; overflow: hidden; pointer-events: none; container-type: inline-size; }
-.brmark .wordmark { font-size: clamp(13px, 12.500cqi, 34px); }
+.brmark { flex: none; display: grid; justify-items: start; padding: 14px 16px 18px; overflow: hidden; pointer-events: none; container-type: inline-size; }
+.brmark .wordmark { font-size: clamp(12px, 11.400cqi, 30px); }
+/* room around the labels */
+[data-cut] .setdlg .settitle { margin: 0 0 16px 8px; }
+[data-cut] .setdlg .setph p { margin-top: 10px; }
+[data-cut] :is(.gpickbody h1, .gpickbody h2) { margin-bottom: 8px; }
+/* levels and shortcuts in typewriter figures */
+[data-cut] :is(.kbd, kbd, .strip .db) { font-family: var(--type); }

@@ -17,7 +17,7 @@ import { SettingsHeading } from './SettingsHeading';
 import { prefs, resetPrefs, setPref, UI_SCALES } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
 import { clearPhoto, photo, pickPhoto } from '../ui/Portrait';
-import { cutLook, ACCENTS, accentFor, accentMode, setAccent, setTheme, THEMES, themeMode, themeName, themeVersion, type ThemeDef } from '../ui/theme';
+import { cutLook, LOOK_ORDER, ACCENTS, accentFor, accentMode, setAccent, setTheme, themeMode, themeName, themeVersion, type ThemeDef } from '../ui/theme';
 import { parseLang, t } from '../lib/i18n';
 import { UpdatesSettings } from './Updates';
 import { requestPluginScan } from '../state/pluginScan';
@@ -365,7 +365,7 @@ function LookSection() {
     <>
       <SettingsHeading icon="theme" label={t('d.set.sec.theme')} />
       <div class="themegroup" role="radiogroup" aria-label={t('d.set.sec.theme')}>
-        <div class="themegrid"><For each={THEMES}>{th => <ThemeCard th={th} pick={() => pickTheme(th.id, themeName(th))} />}</For></div>
+        <div class="themegrid"><For each={LOOK_ORDER}>{th => <ThemeCard th={th} pick={() => pickTheme(th.id, themeName(th))} />}</For></div>
         <button title={t('u.theme')} class={['themesys', { on: themeMode() === 'system' }]} role="radio" aria-checked={themeMode() === 'system' ? 'true' : 'false'}
           onClick={() => { setTheme('system'); say(t('d.set.say.theme.sys')); }}>
           <span class="sw" />
@@ -535,7 +535,7 @@ function PluginPickerDialog(props: { insId: number }) {
                   </span>
                   <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)', color: 'var(--fg-hi)' }}>{p.name}</span>
                   <span class="fxp-badge" style={{ flex: 'none' }}>{PLUGIN_FORMAT_LABEL[p.format]}</span>
-                  <span class="ell" style={{ font: '11px var(--sans)', color: 'var(--fg4)', 'max-width': '140px' }}>{p.unsupported ? t('c.picker.unsupported') : p.vendor}</span>
+                  <span class="ell" style={{ font: '12px var(--sans)', color: 'var(--fg4)', 'max-width': '140px' }}>{p.unsupported ? t('c.picker.unsupported') : p.vendor}</span>
                 </div>
               )}
             </For>

@@ -132,7 +132,7 @@ export function StemsDialog() {
             style={{ position: 'fixed', right: '14px', bottom: '14px', 'z-index': 900, display: 'flex', 'align-items': 'center', gap: '10px', padding: '8px 10px', background: 'var(--bg2)', border: '1px solid var(--line2)', 'border-radius': '8px', 'box-shadow': '0 6px 20px var(--shadow)', cursor: 'pointer', 'max-width': 'min(360px, calc(100vw - 28px))' }}>
             <div style={{ display: 'flex', 'flex-direction': 'column', gap: '5px', 'min-width': 0, flex: 1 }}>
               <span class="ell" style={{ 'font-weight': 600 }}>{t('d.stems.chip', { name: j().name })}</span>
-              <span class="ell" style={{ 'font-size': '11px', color: 'var(--fg3)' }}>{stageText()}</span>
+              <span class="ell" style={{ 'font-size': '12px', color: 'var(--fg3)' }}>{stageText()}</span>
               <div style={{ height: '4px', width: '200px', 'max-width': '100%', background: 'var(--bg1)', 'border-radius': '2px', overflow: 'hidden' }}>
                 <div style={{ height: '100%', width: barFrac() * 100 + '%', background: 'var(--blue)', transition: 'width 0.3s' }} />
               </div>

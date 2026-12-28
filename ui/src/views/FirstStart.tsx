@@ -13,7 +13,7 @@ import { Sky } from '../ui/Sky';
 import { Logo, Wordmark } from '../ui/Logo';
 import { modal } from '../ui/modal';
 import { ThemeCard } from '../ui/ThemeCard';
-import { setTheme, themeChosen, THEMES, type ThemeMode } from '../ui/theme';
+import { setTheme, themeChosen, LOOK_ORDER, type ThemeMode } from '../ui/theme';
 
 const [asking, setAsking] = createSignal<(() => void) | null>(null);
 
@@ -32,7 +32,7 @@ export function FirstStart() {
         <Logo size={72} />
         <Wordmark />
         <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
-          <For each={[...THEMES].sort((a, b) => Number(a.light) - Number(b.light))}>{th => <ThemeCard th={th} on={th.id === 'dark'} photo={{ light, dark, burnt, candy, press, afterdark }[th.id]} pick={() => pick(th.id)} />}</For>
+          <For each={LOOK_ORDER}>{th => <ThemeCard th={th} on={th.id === 'dark'} photo={{ light, dark, burnt, candy, press, afterdark }[th.id]} pick={() => pick(th.id)} />}</For>
         </div>
         <button class="firstsys" role="radio" aria-checked="false" title={t('u.theme')} onClick={() => pick('system')} data-first-system><b>{t('d.set.theme.sys')}</b><small>{t('d.set.theme.sys.tip')}</small></button>
         <p>{t('d.first.later')}</p>

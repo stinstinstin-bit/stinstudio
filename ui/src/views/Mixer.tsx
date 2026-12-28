@@ -702,9 +702,9 @@ export function FxSlot(props: { f: Fx; n: number; insId: Id }) {
       <div style={{ flex: 1, 'min-width': 0, display: 'flex', 'flex-direction': 'column', gap: '1px' }}>
         <span class="ell" style={{ font: '500 12px var(--sans)', color: f().bypass ? 'var(--fg4)' : 'var(--fg-hi)' }}>{A.fxName(f())}</span>
         <Show when={S.fxErrors[f().id]} fallback={
-          <span class="ell mono" style={{ 'font-size': '10px', color: 'var(--fg4)' }}>{f().type === 'plugin' ? (f().plugin?.vendor || PLUGIN_FORMAT_LABEL[f().plugin?.format ?? 'vst3'] || 'Plugin') : f().rack ? tr('b.rack.chainsN', { n: f().rack!.chains.length }) : tName(info().name) + (info().mod ? ' *' : '')}</span>
+          <span class="ell mono" style={{ 'font-size': '12px', color: 'var(--fg4)' }}>{f().type === 'plugin' ? (f().plugin?.vendor || PLUGIN_FORMAT_LABEL[f().plugin?.format ?? 'vst3'] || 'Plugin') : f().rack ? tr('b.rack.chainsN', { n: f().rack!.chains.length }) : tName(info().name) + (info().mod ? ' *' : '')}</span>
         }>
-          {e => <span class="ell mono" style={{ 'font-size': '10px', color: 'var(--red)' }} title={loadErrorText(e())}>{tr(stoppedReason(e()) ? 'c.mix.pluginStopped' : unsafeReason(e()) ? 'c.mix.pluginUnsafe' : 'c.mix.pluginNotLoaded')}</span>}
+          {e => <span class="ell mono" style={{ 'font-size': '12px', color: 'var(--red)' }} title={loadErrorText(e())}>{tr(stoppedReason(e()) ? 'c.mix.pluginStopped' : unsafeReason(e()) ? 'c.mix.pluginUnsafe' : 'c.mix.pluginNotLoaded')}</span>}
         </Show>
       </div>
       <Show when={f().type !== 'plugin'}>
@@ -1162,8 +1162,8 @@ function FxChain() {
         <div class="fxchain" data-ins={ins().id}>
           <div class={['hd', { grab: ins().fx.length > 0 }]} title={ins().fx.length ? tr('c.mix.chainDragTip') : ''} onPointerDown={e => chainDown(e, ins())}>
             <span style={{ width: '8px', height: '8px', 'border-radius': '2px', background: skin(ins().color) }} />
-            <span class="ell" style={{ flex: 1, font: '600 11px var(--sans)', color: 'var(--fg-hi)' }}>{insName(ins())}</span>
-            <span class="mono ell" style={{ 'font-size': '10px', color: 'var(--fg5)', 'max-width': '45%' }} title={routeSummary(ins().id)}>{routeSummary(ins().id)}</span>
+            <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)', color: 'var(--fg-hi)' }}>{insName(ins())}</span>
+            <span class="mono ell" style={{ 'font-size': '12px', color: 'var(--fg5)', 'max-width': '45%' }} title={routeSummary(ins().id)}>{routeSummary(ins().id)}</span>
             <button class="chainbtn" title={tr('e.fxc.btnTip')} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); openChainMenu(r.left, r.bottom + 4, ins()); }}>{tr('e.fxc.btn')}</button>
           </div>
           <div style={{ flex: 1, 'min-height': 0, overflow: 'auto' }}>
