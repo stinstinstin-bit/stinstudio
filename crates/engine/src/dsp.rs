@@ -14,6 +14,7 @@ pub mod loudness;
 pub mod master;
 pub mod modulation;
 pub mod multiband;
+pub mod enhancer;
 pub mod patina;
 pub mod pump;
 pub mod reverb_v2;
@@ -94,6 +95,7 @@ pub fn create(kind: FxKind) -> Option<Box<dyn Processor>> {
         FxKind::Chords => Box::new(Thru),
         FxKind::Keystone => Box::new(suite::keystone::KeystoneRead),
         FxKind::Multiband => Box::new(multiband::Multiband::default()),
+        FxKind::Enhance => Box::new(enhancer::Enhancer::default()),
         FxKind::Patina => Box::new(patina::Patina::default()),
         FxKind::Bloom => Box::new(bloom::Bloom::default()),
         FxKind::Build => Box::new(build::Build::default()),

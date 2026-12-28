@@ -58,6 +58,7 @@ const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = {
     p('hi', 'High cut', 2000, 16000, 7000, 'Hz', true), p('width', 'Width', 0, 100, 100, '%'), p('mix', 'Mix', 0, 100, 15, '%'),
     p('tone', 'Tone', -100, 100, 0, '%'), choice('space', 'Space', 0, ['Plate', 'Room', 'Hall', 'Ambience']), p('duck', 'Ducking', 0, 12, 0, 'dB'),
     p('early', 'Early', 0, 100, 50, '%'), p('bass', 'Bass decay', 0.5, 1.5, 1, '×'), p('mod', 'Modulation', 0, 100, 50, '%')],
+  enhance: [choice('mode', 'Character', 0, ['Clean', 'Warm', 'Bright', 'Smash']), p('amount', 'Amount', 0, 100, 40, '%'), choice('match', 'Same loudness', 0, ['Off', 'On'])],
   limit: [p('gain', 'Gain', 0, 24, 0, 'dB'), p('ceil', 'Ceiling', -12, 0, -1, 'dBTP'), p('rel', 'Release', 10, 1000, 80, 'ms', true),
     choice('auto', 'Auto release', 1, ['Off', 'On']), p('look', 'Lookahead', 1, 5, 3, 'ms'), p('link', 'Stereo link', 0, 100, 100, '%'), p('out', 'Output', -12, 0, 0, 'dB')],
   fet: [p('input', 'Input', 0, 36, 8, 'dB'), p('output', 'Output', -24, 12, 0, 'dB'), choice('ratio', 'Ratio', 0, ['4', '8', '12', '20', 'All']),
@@ -242,7 +243,7 @@ const PARAMS: Record<AnyBuiltinKind, ParamDef[]> = {
     choice('tape', 'Tape stop', 0, ['Off', '1/4 beat', '1/2 beat']), choice('reverse', 'Reverse slices', 0, ['Off', 'On']),
     choice('fake', 'Half-time fake drop', 0, ['Off', 'On']), choice('in_key', 'In key', 1, ['Off', 'On'])],
 };
-const NAMES: Record<AnyBuiltinKind, string> = { eq: 'Parametric EQ', comp: 'Compressor', sat: 'Saturator', delay: 'Delay', reverb: 'Reverb', limit: 'Limiter',
+const NAMES: Record<AnyBuiltinKind, string> = { eq: 'Parametric EQ', comp: 'Compressor', sat: 'Saturator', delay: 'Delay', reverb: 'Reverb', limit: 'Limiter', enhance: 'Enhancer',
   fet: 'FET Compressor', deess: 'De-esser', tune: 'Pitch Correct', denoise: 'Denoiser', voice: 'Pitch & Formant', vocoder: 'Vocoder', rider: 'Vocal Leveler', half: 'Half-Speed', warp: 'Warp', pump: 'Pump', chorus: 'Chorus', phaser: 'Phaser', gate: 'Gate', filter: 'Filter',
   stereo: 'Stereo', analyzer: 'Analyzer', multiband: 'Multiband', patina: 'Patina', bloom: 'Bloom', build: 'Build', master: 'Master', chords: 'Chords', forge: 'Forge', expanse: 'Expanse', lens: 'Lens', contour: 'Contour', grip: 'Grip', carve: 'Carve', crest: 'Crest', keystone: 'Keystone', gyre: 'Gyre', lyric: 'Lyric', grove: 'Grove', stinRack: 'Rack' };
 
@@ -494,6 +495,15 @@ const PRESETS: Record<AnyBuiltinKind, Preset[]> = {
     ['Kosmos — 18 s', 18, 80, 250, 6000, 100, 40, -20, 2, 0, 0.9, 100, 10], ['Wysyłka — plate 100 %', 1.5, 20, 300, 8000, 100, 100, 0, 0, 0, 0.8],
   ] as [string, ...number[]][]).map(([name, size, pre, lo, hi, width, mix, tone, space, duck, bass, mod, early]) =>
     pr(name, { size, pre, lo, hi, width, mix, tone, space, duck, early: early ?? 50, bass, mod: mod ?? 50 })),
+  enhance: [
+    pr('Clean', { mode: 0, amount: 40 }),
+    pr('Warm', { mode: 1, amount: 40 }),
+    pr('Bright', { mode: 2, amount: 40 }),
+    pr('Smash', { mode: 3, amount: 50 }),
+    pr('Loud beat', { mode: 3, amount: 80 }),
+    pr('Vocal lift', { mode: 2, amount: 30 }),
+    pr('808 weight', { mode: 1, amount: 65 }),
+  ],
   limit: [
     pr('Bezpieczny', { gain: 0, ceil: -1 }), pr('Streaming −1 dBTP', { gain: 4, ceil: -1, rel: 80 }),
     pr('Głośny master', { gain: 7, ceil: -1, rel: 120 }), pr('Bardzo głośny', { gain: 10, ceil: -0.5, rel: 150, look: 5 }),
@@ -572,7 +582,7 @@ const PRESETS: Record<AnyBuiltinKind, Preset[]> = {
 };
 
 /** catalog.rs `BUILTIN` (also the order of the "add effect" menu). */
-export const BUILTIN: AnyBuiltinKind[] = ['denoise', 'tune', 'voice', 'vocoder', 'lyric', 'gate', 'eq', 'carve', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'multiband', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'gyre', 'patina', 'bloom', 'grove', 'build', 'stereo', 'reverb', 'expanse', 'limit', 'master', 'crest', 'analyzer', 'lens', 'keystone'];
+export const BUILTIN: AnyBuiltinKind[] = ['denoise', 'tune', 'voice', 'vocoder', 'lyric', 'gate', 'eq', 'carve', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'multiband', 'enhance', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'gyre', 'patina', 'bloom', 'grove', 'build', 'stereo', 'reverb', 'expanse', 'limit', 'master', 'crest', 'analyzer', 'lens', 'keystone'];
 
 export function mockCatalog(): Catalog {
   return {

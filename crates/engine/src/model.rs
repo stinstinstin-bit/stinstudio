@@ -512,6 +512,8 @@ pub enum FxKind {
     Multiband,
     /// Lo-fi character: noise, wobble, drive, digital and tape wear under one Magnitude (`dsp::patina`).
     Patina,
+    /// One knob, four characters: fuller and louder (`dsp::enhancer`).
+    Enhance,
     /// Creative transformer: granular cloud, a resonator bank tuned to the song's key and a
     /// pitch-shifting diffuse feedback network, under four macros (`dsp::bloom`).
     Bloom,

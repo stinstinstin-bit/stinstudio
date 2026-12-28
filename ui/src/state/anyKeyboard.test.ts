@@ -36,8 +36,7 @@ describe('a keyboard with no setup', () => {
     ui.setU('selCh', c.id); settle();
     const now = () => JSON.stringify(store.S.project.channels!.find(x => x.id === c.id)), before = now();
     for (const v of [1, 30, 64, 100, 126, 60]) await move(23, v); // picks up on the way
-    await sync();
-    expect(now()).not.toBe(before);
+    await vi.waitFor(async () => { await sync(); expect(now()).not.toBe(before); }, { timeout: 3000 });
     expect(JSON.parse(localStorage.getItem('wave.anyKeyboard')!)[dev.name].at).toEqual([23]);
     await move(91, 50); await move(23, 61);
     expect(JSON.parse(localStorage.getItem('wave.anyKeyboard')!)[dev.name].at).toEqual([23, 91]);

@@ -34,7 +34,7 @@ export interface KnobProps {
   /** The section's color, for callers that share one description with their switches. The arc itself is always the
    *  accent: there is one knob in the app. */
   color?: string;
-  /** Size tier: `lg` 56 px for an effect's one or two main controls, `md` 44 px standard, `sm` 30 px trims,
+  /** Size tier: `xl` 104 px for the one knob of a one-knob effect, `lg` 56 px for an effect's one or two main controls, `md` 44 px standard, `sm` 30 px trims,
    *  `hd` a 30 px dial with its label and value beside it, for window headers. */
   size?: KnobSize;
   /** Reserve a fixed number of monospaced value characters in a window header. */
@@ -60,8 +60,9 @@ function KnobBody(p: { c: number; r: number; angle: () => number }) {
   );
 }
 
-export type KnobSize = 'lg' | 'md' | 'sm' | 'hd';
+export type KnobSize = 'xl' | 'lg' | 'md' | 'sm' | 'hd';
 const DIM: Record<KnobSize, { s: number; stroke: number; body: number }> = {
+  xl: { s: 104, stroke: 4, body: 42 },
   lg: { s: 56, stroke: 2.5, body: 22 },
   md: { s: 44, stroke: 2.25, body: 16.5 },
   sm: { s: 30, stroke: 2, body: 10.5 },
@@ -99,7 +100,7 @@ function knobContextMenu(e: MouseEvent, p: Pick<KnobProps, 'onMenu'>) {
   if (p.onMenu) e.stopPropagation();
 }
 
-/** Knob in four size tiers (see `KnobSize`): drag ↕ (Ctrl or Shift = fine), wheel, double click, Alt+click or middle click = default, right-click = menu. */
+/** Knob in five size tiers (see `KnobSize`): drag ↕ (Ctrl or Shift = fine), wheel, double click, Alt+click or middle click = default, right-click = menu. */
 export function Knob(p: KnobProps) {
   const d = () => DIM[p.size ?? 'md'];
   const geo = () => { const s = d().s, r = s / 2 - d().stroke / 2 - 1.5; return { s, c: s / 2, r, L: 2 * Math.PI * r * 0.75, C: 2 * Math.PI * r }; };

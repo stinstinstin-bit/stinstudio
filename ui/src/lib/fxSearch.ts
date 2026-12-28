@@ -34,6 +34,7 @@ export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = {
   bloom: ['Portal', 'Output Portal', 'Fragments', 'Crystallizer', 'Granulator', 'Shimmer', 'Valhalla Shimmer', 'Resonator', 'Spectral Resonator', 'granular'],
   delay: ['EchoBoy', 'Timeless', 'FabFilter Timeless', 'H-Delay', 'Fruity Delay 3', 'Delay 3', 'Fruity Delay Bank', 'Simple Delay', 'Ping Pong Delay', 'Echo', 'Valhalla Delay', 'Replika', 'TAL-Dub', 'ReaDelay', 'Tape Delay'],
   reverb: ['Valhalla Room', 'ValhallaRoom', 'Valhalla VintageVerb', 'VintageVerb', 'Valhalla Plate', 'Pro-R', 'FabFilter Pro-R', 'Fruity Reeverb 2', 'Reeverb', 'Fruity Convolver', 'Hybrid Reverb', 'Convolution Reverb', 'Raum', 'ChromaVerb', 'Space Designer', 'Little Plate', 'Seventh Heaven', 'H-Reverb', 'RVerb', 'Cinematic Rooms', 'Supermassive', 'Lexicon', 'ReaVerb'],
+  enhance: ['Soundgoodizer', 'Fruity Soundgoodizer', 'Maximus', 'Sausage Fattener', 'OneKnob Louder', 'OneKnob Phatter', 'Fresh Air', 'Vitamin', 'Aural Exciter', 'Enhancer'],
   limit: ['Pro-L', 'FabFilter Pro-L', 'Fruity Limiter', 'L1', 'L2', 'L3', 'Ozone Maximizer', 'Maximizer', 'Smart:limit', 'Elevate', 'Brickwall', 'Limiter'],
   master: ['Ozone', 'iZotope Ozone', 'Mastering Assistant', 'Master Assistant', 'Maximus', 'Fruity Maximus', 'LANDR', 'Lurssen', 'Tonal Balance', 'Mastering'],
   multiband: ['OTT', 'Xfer OTT', 'Maximus', 'Multiband Dynamics', 'Pro-MB', 'FabFilter Pro-MB', 'C4', 'C6', 'Multipressor', 'Multiband Compressor'],

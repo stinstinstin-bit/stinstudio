@@ -117,20 +117,20 @@ export function parseUsage(raw: unknown): Usage {
 /** Where an effect usually sits in a chain (clean-up first, then tone, dynamics, colour, space, final loudness). */
 export const STAGE: Record<BuiltinKind, number> = {
   denoise: 0, gate: 1, tune: 1, voice: 2, vocoder: 2, eq: 2, filter: 2, deess: 3, comp: 3, fet: 3, rider: 3,
-  multiband: 4, sat: 4, patina: 4, chorus: 5, phaser: 5, warp: 5, pump: 5, half: 5,
+  multiband: 4, enhance: 4, sat: 4, patina: 4, chorus: 5, phaser: 5, warp: 5, pump: 5, half: 5,
   stereo: 6, delay: 6, reverb: 6, bloom: 6, build: 7, forge: 3, expanse: 6, lens: 9, contour: 5, grip: 3, carve: 2, crest: 8, gyre: 5, lyric: 1, grove: 6, master: 7, limit: 8, analyzer: 9, chords: 9, keystone: 9, stinRack: 9,
 };
 
 /** What engineers commonly reach for first on each kind of sound, most common first (a starting point until the user's own habits take over). */
 export const COMMON: Record<Sound, readonly BuiltinKind[]> = {
   vocal: ['tune', 'eq', 'comp', 'deess', 'reverb', 'delay', 'rider', 'sat'],
-  drums: ['comp', 'eq', 'sat', 'gate', 'reverb', 'filter', 'multiband'],
+  drums: ['comp', 'eq', 'sat', 'enhance', 'gate', 'reverb', 'filter', 'multiband'],
   bass: ['eq', 'sat', 'comp', 'pump', 'multiband', 'filter', 'stereo'],
   piano: ['eq', 'comp', 'reverb', 'chorus', 'delay', 'sat'],
   guitar: ['eq', 'comp', 'sat', 'delay', 'reverb', 'chorus'],
   synth: ['eq', 'filter', 'chorus', 'delay', 'reverb', 'sat', 'phaser'],
   fx: ['filter', 'reverb', 'delay', 'warp', 'bloom', 'half'],
-  sample: ['eq', 'filter', 'comp', 'sat', 'patina', 'half'],
+  sample: ['eq', 'filter', 'comp', 'sat', 'enhance', 'patina', 'half'],
   bus: ['comp', 'eq', 'sat', 'reverb', 'delay', 'limit'],
   master: ['master', 'eq', 'multiband', 'limit', 'stereo', 'analyzer'],
   other: ['eq', 'comp', 'reverb', 'delay', 'sat', 'filter'],

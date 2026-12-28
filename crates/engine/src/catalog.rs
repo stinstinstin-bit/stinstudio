@@ -111,6 +111,12 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         p("mod", "Modulation", 0.0, 100.0, 50.0, "%", false),
     ];
     // order = dsp::limiter_v2::idx
+    // order = dsp::enhancer::idx
+    const ENHANCE: &[ParamDef] = &[
+        choice("mode", "Character", 0.0, &crate::dsp::enhancer::MODES),
+        p("amount", "Amount", 0.0, 100.0, 40.0, "%", false),
+        choice("match", "Same loudness", 0.0, &["Off", "On"]),
+    ];
     const LIMIT: &[ParamDef] = &[
         p("gain", "Gain", 0.0, 24.0, 0.0, "dB", false),
         p("ceil", "Ceiling", -12.0, 0.0, -1.0, "dBTP", false),
@@ -526,6 +532,7 @@ pub fn params(kind: FxKind) -> &'static [ParamDef] {
         FxKind::Sat => SAT,
         FxKind::Delay => DELAY,
         FxKind::Reverb => REVERB,
+        FxKind::Enhance => ENHANCE,
         FxKind::Limit => LIMIT,
         FxKind::Forge
         | FxKind::Expanse
@@ -548,6 +555,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
         FxKind::Sat => "Saturator",
         FxKind::Delay => "Delay",
         FxKind::Reverb => "Reverb",
+        FxKind::Enhance => "Enhancer",
         FxKind::Limit => "Limiter",
         FxKind::Fet => "FET Compressor",
         FxKind::Deess => "De-esser",
@@ -587,7 +595,7 @@ pub fn type_name(kind: FxKind) -> &'static str {
     }
 }
 
-pub const BUILTIN: [FxKind; 38] = [
+pub const BUILTIN: [FxKind; 39] = [
     FxKind::Denoise,
     FxKind::Tune,
     FxKind::Voice,
@@ -603,6 +611,7 @@ pub const BUILTIN: [FxKind; 38] = [
     FxKind::Fet,
     FxKind::Grip,
     FxKind::Multiband,
+    FxKind::Enhance,
     FxKind::Sat,
     FxKind::Forge,
     FxKind::Delay,
@@ -921,6 +930,18 @@ pub fn presets(kind: FxKind) -> Vec<Preset> {
                 rv("Lo-fi — ciemny pokój", 1.0, 15.0, 300.0, 3500.0, 100.0, 25.0, -60.0, 1.0, 0.0, 1.0),
                 with(rv("Kosmos — 18 s", 18.0, 80.0, 250.0, 6000.0, 100.0, 40.0, -20.0, 2.0, 0.0, 0.9), &[("mod", 100.0), ("early", 10.0)]),
                 rv("Wysyłka — plate 100 %", 1.5, 20.0, 300.0, 8000.0, 100.0, 100.0, 0.0, 0.0, 0.0, 0.8),
+            ]
+        }
+        FxKind::Enhance => {
+            let e = |name, mode: f64, amount: f64| pr(name, &[("mode", mode), ("amount", amount)]);
+            vec![
+                e("Clean", 0.0, 40.0),
+                e("Warm", 1.0, 40.0),
+                e("Bright", 2.0, 40.0),
+                e("Smash", 3.0, 50.0),
+                e("Loud beat", 3.0, 80.0),
+                e("Vocal lift", 2.0, 30.0),
+                e("808 weight", 1.0, 65.0),
             ]
         }
         FxKind::Limit => vec![
@@ -2304,6 +2325,7 @@ pub fn latency(fx: &Fx, sample_rate: f32) -> usize {
         FxKind::Limit => crate::dsp::limiter_v2::latency_samples(fx.params.get("look").copied().unwrap_or(3.0) as f32, sample_rate),
         FxKind::Warp => crate::dsp::warp::LATENCY,
         FxKind::Patina => crate::dsp::patina::latency_samples(),
+        FxKind::Enhance => crate::dsp::enhancer::latency_samples(sample_rate),
         FxKind::Build => crate::dsp::build::Build::latency_samples_at(sample_rate),
         FxKind::Master => crate::dsp::master::latency_samples(sample_rate),
         // look-ahead delays the sound so the gate is open when a hit arrives

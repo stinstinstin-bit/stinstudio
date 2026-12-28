@@ -20,6 +20,7 @@ const RULES: Record<string, ReturnType<typeof table>> = {
   // dynamics
   comp: table('thr>thr ratio>ratio att>att rel>rel gain>makeup det>detect'),
   fet: table('input>fetin output>out ratio>ratio attack>att release>rel mix>mix'),
+  enhance: table('mode>enhmode amount>magnitude match>levelmatch'),
   limit: table('gain>lgain ceil>ceil rel>rel auto>autorel look>look link>link out>out'),
   gate: table('thr>gthr hyst>hyst ratio>gratio floor>gfloor att>att hold>hold rel>e.rel look>look mode>gmode schp>schp sclp>sclp det>detect listen>sclisten'),
   deess: table('thr>essthr range>essrange freq>essfreq mode>essmode look>look listen>esslisten detect>essdetect'),

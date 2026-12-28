@@ -22,6 +22,7 @@ const FX: Record<FxKind, { icon: string; /** translation key: show with t() */ t
   sat: { icon: 'M2 12c1.5-5 2.5-6 4.5-6h3c2 0 3 12 5 12h3c2 0 3-1 4.5-6', tag: 'c.fxtag.warmth' },
   delay: { icon: 'M4 5v14 M9.5 8v11 M14.5 11v8 M19.5 14v5', tag: 'c.fxtag.echo' },
   reverb: { icon: 'M4 12h.01 M8 8.5a5 5 0 0 1 0 7 M11.5 5.5a9 9 0 0 1 0 13 M15 2.5a13 13 0 0 1 0 19', tag: 'c.fxtag.space' },
+  enhance: { icon: 'M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 8.5l1.1 2.4 2.4 1.1-2.4 1.1L12 15.500l-1.1-2.400L8.5 12l2.4-1.100z', tag: 'c.fxtag.loudness' },
   limit: { icon: 'M3 4h18 M3 20l3-12 3 12 3-12 3 12 3-12 3 12', tag: 'c.fxtag.loudness' },
   tune: { icon: 'M3 18h5v-5h5V8h8 M3 15.5c3 0 3.5-5.5 7-5.5s3.5-3.5 7-3.5', tag: 'c.fxtag.tuning' },
   deess: { icon: 'M16.5 6.5C15.6 5 14 4.5 12 4.5c-2.8 0-4.5 1.4-4.5 3.4 0 4.6 9 2.8 9 7.8 0 2.2-2 3.8-4.6 3.8-2 0-3.6-.7-4.6-2.3 M3 12h18', tag: 'c.fxtag.sibilance' },
@@ -61,7 +62,7 @@ const FX: Record<FxKind, { icon: string; /** translation key: show with t() */ t
 };
 export interface FxMeta { icon: string; tag: TranslationKey; /** what its curves and lit parts are drawn in: the accent, for every effect */ readonly color: string }
 export const FXMETA = Object.fromEntries(Object.entries(FX).map(([k, m]) => [k, { ...m, get color() { themeVersion(); return T.curve; } }])) as Record<FxKind, FxMeta>;
-export const FX_ORDER = ['denoise', 'tune', 'voice', 'vocoder', 'lyric', 'gate', 'eq', 'carve', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'gyre', 'patina', 'bloom', 'grove', 'build', 'stereo', 'multiband', 'reverb', 'expanse', 'limit', 'master', 'crest', 'analyzer', 'lens', 'keystone', 'chords', 'stinRack'] as const;
+export const FX_ORDER = ['denoise', 'tune', 'voice', 'vocoder', 'lyric', 'gate', 'eq', 'carve', 'filter', 'rider', 'deess', 'comp', 'fet', 'grip', 'sat', 'forge', 'delay', 'half', 'warp', 'pump', 'contour', 'chorus', 'phaser', 'gyre', 'patina', 'bloom', 'grove', 'build', 'stereo', 'multiband', 'enhance', 'reverb', 'expanse', 'limit', 'master', 'crest', 'analyzer', 'lens', 'keystone', 'chords', 'stinRack'] as const;
 
 export function Icon(props: { d: string; size?: number; sw?: number }) {
   return (

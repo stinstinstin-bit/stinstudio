@@ -1437,6 +1437,9 @@ select option { background: var(--bg4); color: var(--fg); }
 .lensread-row .v { color: var(--fg-hi); font-family: var(--mono, monospace); white-space: nowrap; }
 .fxsec-b { display: flex; align-items: flex-end; justify-content: space-evenly; gap: 14px; flex: 1; }
 .knob.lg { min-width: 70px; gap: 4px; }
+.knob.xl { min-width: 120px; gap: 4px; }
+.knob.xl .val { font-size: 16px; font-weight: 600; }
+.fxsecs:has(.knob.xl) .fxsec-b { align-items: center; }
 /* a window header's knob (FL's channel strip): the dial, then its label over its value */
 .knob.hd { display: grid; grid-template-columns: 30px auto; grid-template-rows: auto auto; column-gap: 6px; row-gap: 1px; align-items: center; min-width: 0; padding: 2px 4px; border-radius: 4px; cursor: ns-resize; }
 .knob.hd:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }

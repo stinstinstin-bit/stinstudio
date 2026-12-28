@@ -131,6 +131,7 @@
     "fet",
     "grip",
     "multiband",
+    "enhance",
     "sat",
     "forge",
     "delay",
@@ -2111,6 +2112,57 @@
           "reduction": 30.0,
           "sens": 80.0,
           "smooth": 80.0
+        }
+      }
+    ],
+    "enhance": [
+      {
+        "name": "Clean",
+        "params": {
+          "amount": 40.0,
+          "mode": 0.0
+        }
+      },
+      {
+        "name": "Warm",
+        "params": {
+          "amount": 40.0,
+          "mode": 1.0
+        }
+      },
+      {
+        "name": "Bright",
+        "params": {
+          "amount": 40.0,
+          "mode": 2.0
+        }
+      },
+      {
+        "name": "Smash",
+        "params": {
+          "amount": 50.0,
+          "mode": 3.0
+        }
+      },
+      {
+        "name": "Loud beat",
+        "params": {
+          "amount": 80.0,
+          "mode": 3.0
+        }
+      },
+      {
+        "name": "Vocal lift",
+        "params": {
+          "amount": 30.0,
+          "mode": 2.0
+        }
+      },
+      {
+        "name": "808 weight",
+        "params": {
+          "amount": 65.0,
+          "mode": 1.0
         }
       }
     ],
@@ -20891,6 +20943,48 @@
           "options": [
             "Off",
             "Noise"
+          ],
+          "unit": ""
+        }
+      ]
+    },
+    "enhance": {
+      "name": "Enhancer",
+      "params": [
+        {
+          "def": 0.0,
+          "id": "mode",
+          "label": "Character",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Clean",
+            "Warm",
+            "Bright",
+            "Smash"
+          ],
+          "unit": ""
+        },
+        {
+          "def": 40.0,
+          "id": "amount",
+          "label": "Amount",
+          "log": false,
+          "max": 100.0,
+          "min": 0.0,
+          "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "match",
+          "label": "Same loudness",
+          "log": false,
+          "max": 1.0,
+          "min": 0.0,
+          "options": [
+            "Off",
+            "On"
           ],
           "unit": ""
         }

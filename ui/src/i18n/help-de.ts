@@ -203,6 +203,7 @@ export const help: Record<keyof typeof en, string> = {
   "h.dither": "Verdeckt Rundungsrauschen beim Speichern kleinerer Dateien. Auf die Bits des Exports einstellen, nur ganz am Ende.",
   "h.delta": "Spielt nur, was der Effekt wegnimmt. So hörst du, ob Druck verloren geht.",
   "h.levelmatch": "Spielt das Ergebnis so laut wie das Original, damit du den Klang beurteilst. Vor dem Export ausschalten.",
+  "h.enhmode": "Der Charakter: Clean bleibt natürlich, Warm gibt Fülle, Bright gibt Glanz, Smash ist am lautesten und schmutzigsten.",
   "h.dc": "Entfernt einen unhörbaren Versatz, der Lautstärke kostet. Beim Export anlassen.",
   "h.platform": "Zeigt, wie ein Streamingdienst deinen Song leiser macht. Vor dem Export wieder ausschalten.",
   "h.clipamt": "Schneidet die schärfsten Spitzen ab und bringt Lautstärke. Etwas vor dem Limiter.",

@@ -31,7 +31,7 @@ const DESC: Record<BuiltinKind, TranslationKey> = {
   filter: 'c.picker.desc.filter', fet: 'c.picker.desc.fet', sat: 'c.picker.desc.sat', delay: 'c.picker.desc.delay',
   half: 'c.picker.desc.half', warp: 'c.picker.desc.warp', pump: 'c.picker.desc.pump', chorus: 'c.picker.desc.chorus', phaser: 'c.picker.desc.phaser',
   stereo: 'c.picker.desc.stereo', multiband: 'c.picker.desc.multiband', patina: 'c.picker.desc.patina', bloom: 'c.picker.desc.bloom', build: 'c.picker.desc.build', forge: 'c.picker.desc.forge', contour: 'c.picker.desc.contour', grip: 'c.picker.desc.grip', carve: 'c.picker.desc.carve', crest: 'c.picker.desc.crest', gyre: 'c.picker.desc.gyre', grove: 'c.picker.desc.grove', lyric: 'c.picker.desc.lyric', expanse: 'c.picker.desc.expanse', lens: 'c.picker.desc.lens',
-  master: 'c.picker.desc.master', analyzer: 'c.picker.desc.analyzer', chords: 'c.picker.desc.chords', keystone: 'c.picker.desc.keystone', stinRack: 'c.picker.desc.stinRack', reverb: 'c.picker.desc.reverb', limit: 'c.picker.desc.limit',
+  master: 'c.picker.desc.master', analyzer: 'c.picker.desc.analyzer', chords: 'c.picker.desc.chords', keystone: 'c.picker.desc.keystone', stinRack: 'c.picker.desc.stinRack', reverb: 'c.picker.desc.reverb', limit: 'c.picker.desc.limit', enhance: 'c.picker.desc.enhance',
 };
 
 /** Describing words people search by, translated (the plugin names they stand in for are `FX_ALIASES`). */
@@ -41,12 +41,12 @@ const KW: Record<BuiltinKind, TranslationKey> = {
   fet: 'c.picker.kw.fet', sat: 'c.picker.kw.sat', delay: 'c.picker.kw.delay', half: 'c.picker.kw.half', warp: 'c.picker.kw.warp', pump: 'c.picker.kw.pump',
   chorus: 'c.picker.kw.chorus', phaser: 'c.picker.kw.phaser',
   stereo: 'c.picker.kw.stereo', multiband: 'c.picker.kw.multiband', patina: 'c.picker.kw.patina', bloom: 'c.picker.kw.bloom', build: 'c.picker.kw.build', forge: 'c.picker.kw.forge', contour: 'c.picker.kw.contour', grip: 'c.picker.kw.grip', carve: 'c.picker.kw.carve', crest: 'c.picker.kw.crest', gyre: 'c.picker.kw.gyre', grove: 'c.picker.kw.grove', lyric: 'c.picker.kw.lyric', expanse: 'c.picker.kw.expanse', lens: 'c.picker.kw.lens', master: 'c.picker.kw.master', analyzer: 'c.picker.kw.analyzer', chords: 'c.picker.kw.chords', keystone: 'c.picker.kw.keystone', stinRack: 'c.picker.kw.stinRack',
-  reverb: 'c.picker.kw.reverb', limit: 'c.picker.kw.limit',
+  reverb: 'c.picker.kw.reverb', limit: 'c.picker.kw.limit', enhance: 'c.picker.kw.enhance',
 };
 
 /** "All effects": each built-in once, in category columns (the FET compressor lives inside Compressor). */
 const GROUPS: { label: TranslationKey; types: BuiltinKind[] }[] = [
-  { label: 'c.picker.cat.dyn', types: ['grip', 'comp', 'gate', 'pump', 'multiband', 'crest', 'limit', 'master'] },
+  { label: 'c.picker.cat.dyn', types: ['grip', 'comp', 'gate', 'pump', 'multiband', 'enhance', 'crest', 'limit', 'master'] },
   { label: 'c.picker.cat.tone', types: ['carve', 'forge', 'eq', 'filter', 'sat', 'patina'] },
   { label: 'c.picker.cat.space', types: ['expanse', 'reverb', 'delay', 'half', 'warp', 'grove', 'bloom', 'build'] },
   { label: 'c.picker.cat.mod', types: ['contour', 'gyre', 'chorus', 'phaser'] },

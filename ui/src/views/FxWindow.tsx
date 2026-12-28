@@ -32,6 +32,7 @@ import { Knob, MiniKnob, Segmented, type KnobSize } from '../ui/Knob';
 import { PanelBoundary } from '../ui/PanelBoundary';
 import { theme } from '../ui/theme';
 import type { Viz } from './fx/common';
+import { EnhanceViz } from './fx/enhance';
 import { ceilingAt, LimitViz, onCeiling } from './fx/limit';
 import { deessDb, DeessViz, deessFx, deessGeom, deessXf, deessY } from './fx/deess';
 import { DenoiseViz } from './fx/denoise';
@@ -80,6 +81,7 @@ function makeViz(f: Fx): Viz | null {
   switch (f.type) {
     case 'eq': return new EqViz();
     case 'comp': return new DynViz();
+    case 'enhance': return new EnhanceViz();
     case 'limit': return new LimitViz();
     case 'sat': return new SatViz();
     case 'delay': return new DelayViz();
@@ -109,12 +111,13 @@ function makeViz(f: Fx): Viz | null {
     default: return null;
   }
 }
-const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, vocoder: 210, rider: 220, half: 250, delay: 230, limit: 280, warp: 470, pump: 150, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, build: 260, master: 340, lens: 360 };
+const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, vocoder: 210, rider: 220, half: 250, delay: 230, limit: 280, enhance: 240, warp: 470, pump: 150, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, build: 260, master: 340, lens: 360 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   eq: 'c.fx.hint.eq',
   reverb: 'c.fx.hint.reverb',
   deess: 'c.fx.hint.deess',
+  enhance: 'c.fx.hint.enhance',
   limit: 'c.fx.hint.limit',
   fet: 'c.fx.hint.fet',
   denoise: 'c.fx.hint.denoise',
@@ -243,7 +246,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
 }
 
 /** Dry/wet of the effect (fx.mix), automatable. */
-const OWN_MIX = new Set<string>(['reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'keystone', 'vocoder', 'forge', 'expanse', 'lens', 'contour', 'grip', 'gyre', 'lyric']);
+const OWN_MIX = new Set<string>(['enhance', 'reverb', 'delay', 'sat', 'fet', 'half', 'warp', 'pump', 'chorus', 'phaser', 'stereo', 'analyzer', 'multiband', 'master', 'chords', 'keystone', 'vocoder', 'forge', 'expanse', 'lens', 'contour', 'grip', 'gyre', 'lyric']);
 function MixControl(props: { fx: Fx }) {
   const target = () => ({ kind: 'mix' as const, fxId: props.fx.id });
   const val = () => autoDisplay(target()) ?? props.fx.mix ?? 1;
@@ -352,7 +355,7 @@ function Ctl(props: { fx: Fx; id: string; ends?: [string, string]; danger?: numb
     <Show when={d()}>
       {p => p().options
         ? <ParamChoice fxId={props.fx.id} p={p()} danger={props.danger} color={color()} labels={props.labels} small={props.small} hideLabel={props.hideLabel} />
-        : <ParamKnob fxId={props.fx.id} p={p()} ends={props.ends} size={props.size} color={props.size === 'lg' ? color() : undefined} />}
+        : <ParamKnob fxId={props.fx.id} p={p()} ends={props.ends} size={props.size} color={props.size === 'lg' || props.size === 'xl' ? color() : undefined} />}
     </Show>
   );
 }
@@ -416,6 +419,11 @@ const LAYOUT: Partial<Record<FxKind, Section[]>> = {
     { title: 'c.fx.sec.character', items: [{ stack: [{ id: 'ratio', danger: 4 }, { x: 'fetMeter' }] }] },
     { title: 'c.fx.sec.time', items: [{ id: 'attack' }, { id: 'release' }] },
     { title: 'c.fx.sec.output', items: [{ id: 'output', size: 'lg' }, { id: 'mix', size: 'sm' }] },
+  ],
+  enhance: [
+    { title: 'c.fx.sec.character', items: [{ stack: [{ id: 'mode', hideLabel: true }] }] },
+    { title: 'c.fx.sec.amount', items: [{ id: 'amount', size: 'xl' }] },
+    { title: 'c.fx.enh.compare', items: [{ stack: [{ id: 'match', labels: ['c.fx.enh.full', 'c.fx.enh.same'], small: true, hideLabel: true }] }] },
   ],
   limit: [
     { title: 'c.fx.sec.volume', items: [{ id: 'gain', size: 'lg' }] },
@@ -1112,6 +1120,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
     if (got.f.type === 'eq') eqPointerDown(e, cv, props.fxId, viz as EqViz);
     else if (got.f.type === 'reverb') verbDown(e, got.f);
     else if (got.f.type === 'deess') deessDown(e, got.f);
+    else if (got.f.type === 'enhance') enhanceDown(e, got.f);
     else if (got.f.type === 'limit') limitDown(e, got.f);
     else if (got.f.type === 'voice') voiceDown(e);
     else if (got.f.type === 'vocoder') vocoderDown(e);
@@ -1427,6 +1436,19 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
       const v = onC ? ceilingAt(ev.clientY - top, H) : Math.round(clamp(v0 + (y0 - ev.clientY) * (ev.shiftKey ? 0.02 : 0.1), d.min, d.max) * 10) / 10;
       const op = setParam(props.fxId, id, v); if (op) g.update([op]);
       say(`${label}: ${v.toFixed(1)} dB`);
+    }, () => g.end(), 'ns-resize');
+  };
+  /** Enhancer display: the amount, up and down; one undo step, double-click = default. */
+  const enhanceDown = (e: PointerEvent, f: Fx) => {
+    const d = defOf(f, 'amount'); if (e.button !== 0 || !d) return;
+    e.preventDefault();
+    const label = t('c.fx.sec.amount');
+    if (e.altKey || dblCheck('amount' + props.fxId)) { const op = setParam(props.fxId, 'amount', d.def); if (op) commit([op], label); return; }
+    const g = new Gesture(label), y0 = e.clientY, v0 = f.params.amount ?? d.def;
+    track(ev => {
+      const v = Math.round(clamp(v0 + (y0 - ev.clientY) * (ev.shiftKey ? 0.1 : 0.5), 0, 100));
+      const op = setParam(props.fxId, 'amount', v); if (op) g.update([op]);
+      say(`${label}: ${v} %`);
     }, () => g.end(), 'ns-resize');
   };
   const deessDown = (e: PointerEvent, f: Fx) => {

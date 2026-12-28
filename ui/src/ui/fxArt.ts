@@ -10,6 +10,7 @@ export const FX_ART: Record<FxKind, string> = {
   gate: mark('M3 18h5V6h8v12h5', 'M3 11h1 M20 11h1'),
   pump: mark('M3 5v14C9 19 6 6 12 6v13c6 0 3-13 9-13', 'M3 3h4 M12 3h4'),
   multiband: mark('M5 19v-7 M12 19V7 M19 19v-5', 'M3 8h4 M10 3h4 M17 10h4'),
+  enhance: mark('M12 3l2.2 6.800L21 12l-6.8 2.200L12 21l-2.2-6.800L3 12l6.8-2.200z', 'M18.5 3v4 M16.5 5h4'),
   limit: mark('M2 19h2L7 9h3l3 10 3-10h3l3 10', 'M3 5h18'),
   master: mark('M3 18V9l5 4 4-9 4 9 5-4v9Z', 'M5 21h14'),
   fet: mark('M2 17a10 10 0 0 1 20 0 M5 17h14', 'M12 17l5-8 M6 12l1 1 M11 8v1'),

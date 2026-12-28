@@ -1029,6 +1029,10 @@ export class MockBackend implements Backend {
       out = level * dbg(gr * (pr.mode ? 1 : 0.85));
       const fc = pr.freq ?? 6000;
       for (let k = 0; k < SPEC_BANDS; k++) specOut[k] = specIn[k] + (pr.mode || BAND_F[k] >= fc ? gr : 0);
+    } else if (fx.type === 'enhance') {
+      const a = pr.amount / 100;
+      meters[0] = 3 * a; meters[1] = 2 * a; meters[2] = 5 * a;
+      gr = level > 0 ? 7 * a : 0;
     } else if (fx.type === 'comp' || fx.type === 'limit') {
       // a sidechain (dsp::Comp::process_keyed): the detector hears the key, a kick on every beat
       const keyed = fx.type === 'comp' && fx.key != null;
@@ -1305,7 +1309,7 @@ export class MockBackend implements Backend {
       scopeOut[i] = fx.type === 'sat' ? Math.tanh(x * drive) / ((pr.auto ?? 1) ? drive : 0.6) * dbg(pr.out ?? 0) : x * dbg(gr);
     }
     // Pump scales its input by the gain it reports
-    const outPk = fx.type === 'pump' ? pumpIn * meters[1] : out;
+    const outPk = fx.type === 'pump' ? pumpIn * meters[1] : fx.type === 'enhance' ? Math.min(0.966, level * dbg(gr)) : out;
     return { id: fx.id, inPeak: fx.type === 'pump' ? pumpIn : level, outPeak: outPk, grDb: gr, meters, specIn, specOut, scopeIn, scopeOut, xy };
   }
 
