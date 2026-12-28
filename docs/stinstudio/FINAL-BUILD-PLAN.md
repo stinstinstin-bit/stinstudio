@@ -614,3 +614,5 @@ Simulated show, 2 hours, 5,579 launches: 0 dropouts, 0 bad blocks, 0 allocations
 Late blocks: 1 to 47 of up to 2.7 million on a quiet Mac, 3,306 while other tests ran; the test thread has no audio priority, the app's has. Not tested on the real sound card.
 Open: follow actions (a clip that starts the next by itself), a list of several songs without a stop, real pads and a real interface pulled out and put back. A show is recorded with resampling, as before.
 Help pages and FEATURES.md written for everything since Dec 26; their pictures are still the old look.
+
+**Dec 28, a full song stays smooth: measured.** M4, engine at 512 samples: 64 tracks, 1,200 audio clips, 6 vocals: 14 % of the time budget, at most 20 %, no late block; 32 tracks 8 to 12 %. Screen, 40 tracks with 1,400 clips and 169 effects: steady 60 frames a second playing, scrolling and zooming, no dropped frame, drags answer within a frame, nothing leaks. Built-in effects only, no outside plugins, no sound card. The two measuring tools were out of date and are repaired. What's new is written in CHANGELOG.md; the version number is set on build day.

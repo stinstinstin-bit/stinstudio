@@ -8,9 +8,32 @@ shown in the app after an update and is published as the release notes (see
 
 ### Added
 
+- **A new look.** White or dark with pink, clean type, more air. The first start shows both as real pictures and asks once; Settings changes it, the main color too.
+- **Map out a whole song.** Give it one song file and get its stems on their own tracks, with the notes each one plays underneath: kick, snare and hats, bass, chords and melody. Tempo, key and sections come with it. Notes it is not sure of are dimmed, and one undo takes it all back.
+- **Record line by line.** Punch in, redo the last line, hear it, add a double or an ad-lib, each with one key or one button on the recording strip. A dropped beat sets the tempo and key, and a two-second check sets your mic before the first take.
+- **The best parts of your takes.** Loop a section and StinStudio suggests the strongest part of each pass; change any choice by hand.
+- **Engineer.** One button levels and mixes your lead vocal against the beat. Your recordings stay untouched.
+- **Fit to my voice.** Sing or rap for a few seconds and the vocal sounds adjust to you.
+- **Hear yourself tuned, on time.** The live autotune answers about 15 ms sooner. A slider balances you against the beat in the headphones.
+- **Live screen.** Your scenes and clips, large enough for a stage. Launch them from the number keys, the mouse or your pads; nothing else reacts, and the Mac stays awake.
+- **Any MIDI keyboard, plugged in and playing.** Its knobs move what is open, its faders the mixer. Link any knob, key or pad to almost anything with Link in the top bar.
+- **Play from the computer's keys** laid out like a piano, with Tab as the sustain pedal.
+- **Record several inputs at once.** Each track picks its own input, mono or stereo, and an outside synth can be measured so it lands on time.
+- **Enhancer.** One big knob makes any sound fuller and louder, in four characters: Clean, Warm, Bright and Smash. Same loudness lets you compare the sound and not the volume.
+- **Pictures you can grab.** The Limiter, Compressor, Gate, Delay, Saturator, Filter, Chorus, Phaser and Stereo show the sound moving, and dragging the picture turns the knob.
+- **A short effects list.** One strong tool for each job, the rest under More. Type the name of a plugin you know from another program and ours comes up.
+- **Draw in Warp.** Draw time and volume curves freehand, or start from 16 named shapes.
+- **Vocal sounds.** Spacious, blown-out, cold, choir, natural, raw and more, each heard live while you record.
+- **Hover to learn.** Rest the pointer on any control and it says what it does and when to use it.
 - **See where sounds clash, and fix it.** Find clashes listens to the song and marks each place on the Playlist where two sounds cover each other, with one plain line on each mark. Fix, or Fix all, then listens again: a mark goes only when the clash is really gone. One undo takes it all back.
 - **A guide with the next step.** One line over the Playlist offers the next useful thing for your song and does it, or shows you the button. Skip a step, or hide the guide; Settings brings it back. It works without internet.
 - **Auto mix you can judge.** It is one undo now, with an Amount knob, a list of what changed and why, and a Before / After that plays both at the same loudness.
+
+### Fixed
+
+- **Back to Arrangement after a long set.** When clips had played past the end of the song, the song started over in silence. It is heard from its first beat now.
+- **Chop cuts recordings without words** at their hits instead of finding nothing.
+- **The Saturator's picture** no longer shows the sound upside down now and then.
 
 ## 0.9.61 — 2026-12-26
 

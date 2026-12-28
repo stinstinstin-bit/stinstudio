@@ -233,6 +233,7 @@ pub fn build_song(dir: &Path) -> Project {
         inserts.push(ins_id);
         let tid = p.alloc_id();
         p.tracks.push(Track {
+            input: Default::default(),
             id: tid,
             name: format!("Track {t}"),
             color: color(t),
@@ -619,6 +620,7 @@ pub fn build(spec: &Spec, dir: &Path) -> Project {
             eq: Default::default(),
         });
         p.tracks.push(Track {
+            input: Default::default(),
             id: tid,
             name: if vocal { format!("Vocal {t}") } else { format!("Track {t}") },
             color: color(t),

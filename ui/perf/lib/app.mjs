@@ -34,7 +34,7 @@ export class App {
     const ctx = await this.browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     // a fresh profile: no welcome / what's-new dialog, no background update download in the mock
-    await page.addInitScript(() => { try { localStorage.setItem('wave.mock.seen', '999.0.0'); localStorage.setItem('wave.mock.noauto', '1'); } catch { /* */ } });
+    await page.addInitScript(() => { try { localStorage.setItem('wave.mock.seen', '999.0.0'); localStorage.setItem('wave.mock.noauto', '1'); localStorage.setItem('wave.theme', 'light'); } catch { /* */ } });
     await page.addInitScript(p => { window.__waveFixture = p; }, fixture);
     await page.addInitScript(PROBE);
     page.on('console', m => { if (m.type() === 'error') this.errors.push(m.text().slice(0, 240)); });
