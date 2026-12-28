@@ -1,5 +1,6 @@
 // Canvas rendering of the playlist: lanes, grid, clips (pattern notes / waveforms), the
 // recording clip. Only the visible window is drawn; everything is in grid coordinates.
+import { partName } from '../lib/partName';
 import { slidePairs } from '../lib/slideBass';
 import { rowBox, type LaneRows } from '../lib/timelineNotes';
 import { shadeBands, shadeUnit } from '../lib/gridShade';
@@ -318,13 +319,13 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
   const sel = v.sel.has(c.id), bh = ch - 15, by = cy + 15, mid = by + bh / 2;
   const X = (cb: number) => (cb - c.offset + c.start) * v.bw;
   const aud = v.audition?.[cp.id], audT = aud != null ? cp.takes.find(t => t.id === aud) : undefined;
-  const alpha = c.muted ? 0.38 : 1;
+  const sunk = (c.muted || g.globalAlpha < 1) && !sel, alpha = c.muted && !sunk ? 0.38 : 1;
   g.save();
   g.globalAlpha = alpha;
   g.beginPath(); g.roundRect(cx, cy, cw, ch, 3); g.clip();
-  g.fillStyle = mix(color, T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
-  g.fillStyle = sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase); g.fillRect(cx, cy, cw, 15);
-  const ink = mix(color, T.clipInkPct, T.clipInkTo);
+  g.fillStyle = sunk ? mix(color, 14, T.grid) : mix(color, T.clipBodyPct, T.clipBase); g.fillRect(cx, cy, cw, ch);
+  g.fillStyle = sunk ? mix(color, 24, T.grid) : sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase); g.fillRect(cx, cy, cw, 15);
+  const ink = sunk ? mix(color, 48, T.grid) : mix(color, T.clipInkPct, T.clipInkTo);
   const vis0 = Math.max(cx, vx0), vis1 = Math.min(cx + cw, vx1);
   const gain = dbg(c.gain), half = bh / 2 * 0.92;
   const regions = audT ? [{ take: audT.id, from: audT.start, to: takeEnd(audT) }] : cp.regions;
@@ -355,7 +356,7 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
     g.beginPath(); g.moveTo(x - 3, by); g.lineTo(x + 4, by); g.lineTo(x + 0.5, by + 4); g.closePath(); g.fill();
   });
   if (cw > 14) {
-    g.fillStyle = sel ? T.clipTextSel : T.clipText; g.font = FONT;
+    g.fillStyle = sunk ? T.fg3 : sel ? T.clipTextSel : T.clipText; g.font = FONT;
     let tx = cx + 5;
     if (c.muted) { g.font = font('600 11px'); g.fillText('M', tx, cy + 11); tx += 10; g.font = FONT; }
     if (c.group != null && cw > 24) tx = drawGroupMark(g, tx, cy);
@@ -540,15 +541,19 @@ function drawGroupMark(g: CanvasRenderingContext2D, x: number, cy: number): numb
 
 function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | Source | Automation, lookups: ReturnType<typeof gridLookups>, cx: number, cy: number, cw: number, ch: number, vx0: number, vx1: number, icon: string | null = null, rows: LaneRows | null = null, own: string | null = null) {
   // a track that plays one sound draws its notes in its own colour
-  const sel = v.sel.has(c.id), color = (rows && own) || src.color, bh = ch - 15, prevAlpha = g.globalAlpha;
+  const sel = v.sel.has(c.id), color = (rows && own) || src.color, bh = ch - 15;
+  // what is not heard keeps its shape and its name: colors sunk into the grid instead of a fade over everything
+  const quiet = (c.muted || g.globalAlpha < 1) && !sel, sunk = quiet && !(T.clipOpen && c.kind === 'pat');
+  if (sunk) g.globalAlpha = 1;
+  const prevAlpha = g.globalAlpha;
   g.save();
-  if (c.muted) g.globalAlpha = 0.38;
+  if (c.muted && !sunk) g.globalAlpha = 0.38;
   const isAuto = c.kind === 'auto';
   const deleteLeft = isAuto && v.editable ? autoClipDeleteLeft(cw) : null;
   const open = T.clipOpen && c.kind === 'pat';
-  const bodyFill = open ? rgba(color, sel ? 0.1 : 0) : mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase);
+  const bodyFill = open ? rgba(color, sel ? 0.1 : 0) : sunk ? mix(color, 14, T.grid) : mix(color, isAuto ? T.clipBodyPct * 0.4 : T.clipBodyPct, T.clipBase);
   // notes lie on the grid itself: no block, no frame, only the part's name above them (a strip when selected)
-  const headFill = open ? rgba(color, sel ? 0.5 : 0) : sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase);
+  const headFill = open ? rgba(color, sel ? 0.5 : 0) : sunk ? mix(color, 24, T.grid) : sel ? mix(color, T.clipHeadSelPct, T.clipHeadSelTo) : mix(color, T.clipHeadPct, T.clipBase);
   if (cw >= 8 && ch >= 18) {
     // Rounded fills + axis-aligned rect clip avoids Skia's expensive anti-aliased rounded-rect clip mask.
     g.fillStyle = bodyFill;
@@ -561,8 +566,8 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     g.fillStyle = bodyFill; g.fillRect(cx, cy, cw, ch);
     g.fillStyle = headFill; g.fillRect(cx, cy, cw, 15);
   }
-  const ink = open ? noteInk(color, theme.light) : mix(color, T.clipInkPct, T.clipInkTo);
-  const textCol = sel && !open ? T.clipTextSel : T.clipText;
+  const ink = open ? noteInk(color, theme.light) : sunk ? mix(color, 48, T.grid) : mix(color, T.clipInkPct, T.clipInkTo);
+  const textCol = sunk ? T.fg3 : sel && !open ? T.clipTextSel : T.clipText;
   const isAudio = c.kind === 'audio';
   const vis0 = Math.max(cx, vx0), vis1 = Math.min(cx + cw, vx1);
   if (cw > 14) {
@@ -574,14 +579,15 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     if (c.muted) { g.font = font('600 11px'); g.fillText('M', tx, cy + 11); tx += 10; }
     if (c.group != null && cw > 24) tx = drawGroupMark(g, tx, cy);
     if (icon && cw > 30) { drawGlyph(g, icon, tx, cy + 2.5, 10); tx += 13; }
-    g.font = FONT; g.fillText(src.name, tx, cy + 11);
+    const name = partName(src.name);
+    g.font = FONT; g.fillText(name, tx, cy + 11);
     const st = isAudio ? c.stretch ?? 1 : 1, pt = isAudio ? c.pitch ?? 0 : 0;
     const status0 = v.stretching?.[c.id];
     const showBadge = (st !== 1 || pt) && (sel || status0 != null);
     const showDot = isAudio && !sel && status0 == null && !!(st !== 1 || pt || c.gain);
     const showGain = isAudio && !!c.gain && sel;
     if (showBadge || showDot || showGain) {
-      let ax = tx + g.measureText(src.name).width + 5;
+      let ax = tx + g.measureText(name).width + 5;
       if (showBadge) {
         // the stretch factor and transposition; '…' while the render is not ready (the clip plays
         // resampled, at its own pitch, meanwhile), '!' when it failed; 'rs' = resampled on purpose
@@ -597,11 +603,11 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
       // not selected: one quiet dot says "this clip is stretched, transposed or gained"; selecting it shows the numbers
       if (showDot) {
         g.globalAlpha *= 0.6; g.beginPath(); g.arc(ax + 1, cy + 8, 2, 0, Math.PI * 2); g.fill();
-        g.globalAlpha = c.muted ? 0.38 : prevAlpha;
+        g.globalAlpha = c.muted && !sunk ? 0.38 : prevAlpha;
       }
       if (showGain) {
         g.font = SMALL; g.globalAlpha *= 0.85; g.fillText((c.gain >= 0 ? '+' : '') + c.gain.toFixed(1) + ' dB', ax, cy + 11);
-        g.globalAlpha = c.muted ? 0.38 : prevAlpha;
+        g.globalAlpha = c.muted && !sunk ? 0.38 : prevAlpha;
       }
     }
     if (deleteLeft !== null) g.restore();
@@ -664,7 +670,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     const mid = by + bh / 2;
     g.strokeStyle = T.red; g.globalAlpha *= 0.7; g.setLineDash([3, 3]);
     g.beginPath(); g.moveTo(cx, mid + 0.5); g.lineTo(cx + cw, mid + 0.5); g.stroke();
-    g.setLineDash([]); g.globalAlpha = c.muted ? 0.38 : prevAlpha;
+    g.setLineDash([]); g.globalAlpha = c.muted && !sunk ? 0.38 : prevAlpha;
     if (cw > 44 && bh > 12) {
       g.font = SMALL; g.fillStyle = T.red;
       const label = OFFLINE(), w = g.measureText(label).width;
@@ -724,7 +730,7 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
       for (const w of c.warp!) {
         const x = cx + (w.to / v.spb - c.offset) * v.bw;
         if (x < vis0 - 4 || x > vis1 + 4) continue;
-        g.strokeStyle = ink; g.globalAlpha *= 0.5; g.beginPath(); g.moveTo(x + 0.5, by); g.lineTo(x + 0.5, by + bh); g.stroke(); g.globalAlpha = c.muted ? 0.38 : prevAlpha;
+        g.strokeStyle = ink; g.globalAlpha *= 0.5; g.beginPath(); g.moveTo(x + 0.5, by); g.lineTo(x + 0.5, by + bh); g.stroke(); g.globalAlpha = c.muted && !sunk ? 0.38 : prevAlpha;
         g.fillStyle = sel ? T.ink : mix(color, 20, T.clipInkTo);
         g.beginPath(); g.moveTo(x - 3.5, by); g.lineTo(x + 3.5, by); g.lineTo(x, by + 4.5); g.closePath(); g.fill();
       }

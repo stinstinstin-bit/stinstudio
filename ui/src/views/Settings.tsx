@@ -316,7 +316,7 @@ function GeneralSection() {
       </Show>
       <div class="setfoot">
         <span class="note">{t('d.set.reset.note')}</span>
-        <button title={t('u.resetSettings')} class="smallbtn" onClick={() => { resetPrefs(); setTheme('light'); setAccent('pink'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
+        <button title={t('u.resetSettings')} class="smallbtn" onClick={() => { resetPrefs(); setTheme('dark'); setAccent('pink'); say(t('d.set.reset.say')); }}>{t('d.set.reset')}</button>
       </div>
     </>
   );
@@ -324,9 +324,8 @@ function GeneralSection() {
 
 const pickTheme = (id: ThemeDef['id'], name: string) => { setTheme(id); say(t('d.set.say.theme', { name })); };
 
-/** Accent colour: preset swatches plus a custom colour. Saved on this computer, never in a project. */
+/** Accent colour: the look's own two. Saved on this computer, never in a project. */
 function AccentPicker() {
-  const custom = () => accentMode().startsWith('#');
   const swatch = (id: string) => { themeVersion(); return accentFor(id); };
   return (
     <div class="form">
@@ -337,10 +336,6 @@ function AccentPicker() {
               title={t(`d.set.accent.${a.id}` as TranslationKey)} aria-label={t(`d.set.accent.${a.id}` as TranslationKey)}
               style={{ background: swatch(a.id) }} onClick={() => setAccent(a.id)} />
           )}</For>
-          <label class={['accsw', 'acccustom', { on: custom() }]} title={t('d.set.accent.custom')}>
-            <input title={t('u.swatch')} type="color" aria-label={t('d.set.accent.custom')} value={custom() ? accentMode() : swatch(accentMode())}
-              onInput={e => setAccent(e.currentTarget.value)} />
-          </label>
         </span>
       </Row>
     </div>
@@ -385,6 +380,7 @@ function LookSection() {
           </select>
         </Row>
         <Row label={t('d.set.clipicons')} desc={t('d.set.clipicons.tip')}><OnOff label={t('d.set.clipicons')} on={() => prefs().clipIcons} set={v => setPref('clipIcons', v)} /></Row>
+        <Row label={t('d.set.liveSky')} desc={t('d.set.liveSky.tip')}><OnOff label={t('d.set.liveSky')} on={() => prefs().liveSky} set={v => setPref('liveSky', v)} /></Row>
         <Row label={t('d.set.tempoLane')} desc={t('d.set.tempoLane.tip')}><OnOff label={t('d.set.tempoLane')} on={() => prefs().tempoLane} set={v => setPref('tempoLane', v)} /></Row>
         <Row label={t('d.set.rollKeyHl')} desc={t('d.set.rollKeyHl.tip')}><OnOff label={t('d.set.rollKeyHl')} on={() => prefs().rollKeyHl} set={v => setPref('rollKeyHl', v)} /></Row>
         <Row label={t('d.set.fullscreen')} desc={t('d.set.fullscreen.tip')}><OnOff label={t('d.set.fullscreen')} on={() => prefs().startFullscreen} set={v => setPref('startFullscreen', v)} /></Row>

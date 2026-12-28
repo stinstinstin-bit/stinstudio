@@ -374,7 +374,7 @@ export function applyOp(p: Project, op: Op): void {
       if (p.patterns.some(x => x.id === op.patternId)) throw new OpError(`pattern ${op.patternId} already exists`);
       const bars = Math.min(16, Math.max(1, op.bars ?? 4)), root = 48 + (p.key ?? 9);
       const notes = Array.from({ length: bars * 4 }, (_, b) => ({ ch: op.chanId, step: b * 4, len: 2, p: root, v: 0.8 }));
-      p.patterns.push({ id: op.patternId, name: 'Keystone', color: '#9b7bff', len: bars * 4, notes } as unknown as typeof p.patterns[number]);
+      p.patterns.push({ id: op.patternId, name: 'Keystone', color: '#c4a9ee', len: bars * 4, notes } as unknown as typeof p.patterns[number]);
       p.nextId = Math.max(p.nextId, op.patternId + 1);
       const rest = { ...p.stin!.keystone };
       delete rest[String(op.chanId)];
@@ -393,7 +393,7 @@ export function applyOp(p: Project, op: Op): void {
         notes.push({ ch: ch.id, step: b * 4, len: 1, p: 36, v: 1 });
         notes.push({ ch: ch.id, step: b * 4 + 2, len: 1, p: 42, v: 0.7 });
       }
-      p.patterns.push({ id: op.patternId, name: 'Pulse groove', color: '#f08a4b', len: bars * 4, notes } as unknown as typeof p.patterns[number]);
+      p.patterns.push({ id: op.patternId, name: 'Pulse groove', color: '#e0a3da', len: bars * 4, notes } as unknown as typeof p.patterns[number]);
       p.nextId = Math.max(p.nextId, op.patternId + 1);
       pulse.params = { ...pulse.params, seq: 0 };
       return;

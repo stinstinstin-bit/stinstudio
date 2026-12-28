@@ -222,7 +222,7 @@ pub fn groove_pattern(v: &PulseState, ch: Id, id: Id, var: usize, bars: u32) -> 
     Some(Pattern {
         id,
         name,
-        color: "#f08a4b".into(),
+        color: "#e0a3da".into(),
         len: f64::from(bars) * 4.0,
         min_len: f64::from(bars) * 4.0,
         bar: 4.0,
@@ -262,7 +262,7 @@ pub fn take_pattern(v: &PulseState, ch: Id, id: Id, hits: &[super::pulse::RecHit
     Some(Pattern {
         id,
         name: "Pulse take".into(),
-        color: "#f08a4b".into(),
+        color: "#e0a3da".into(),
         len: bars * 4.0,
         min_len: bars * 4.0,
         bar: 4.0,

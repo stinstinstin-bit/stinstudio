@@ -40,7 +40,7 @@ const button = (label: string) => [...document.querySelectorAll('button')].find(
 describe('ExportVideo dialog', () => {
   it('shows every setting group and names a WebM by default', async () => {
     await open();
-    for (const label of ['16:9', '9:16', '1080', '720', '30', '60', 'Blue', 'Emerald', 'Amber', 'Mono', 'WebM', 'MP4', 'Cover art…']) {
+    for (const label of ['16:9', '9:16', '1080', '720', '30', '60', 'Lilac', 'Pink', 'Orchid', 'Mono', 'WebM', 'MP4', 'Cover art…']) {
       expect(button(label), label).toBeTruthy();
     }
     expect(button('Smaller file')).toBeTruthy();
@@ -54,7 +54,7 @@ describe('ExportVideo dialog', () => {
     fireEvent.click(button('9:16'));
     fireEvent.click(button('720'));
     fireEvent.click(button('60'));
-    fireEvent.click(button('Emerald'));
+    fireEvent.click(button('Pink'));
     fireEvent.click(button('MP4'));
     fireEvent.click(button('Best quality'));
     const spy = vi.spyOn(mock, 'exportVideo');

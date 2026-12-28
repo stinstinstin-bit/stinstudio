@@ -41,7 +41,7 @@ fn make(app: &dyn Host, a: &Value, if_revision: Option<u64>, label: Option<&str>
     };
     let default = if mode == RackMode::Drums { "Drum rack" } else { "Rack" };
     let name = arg(a, "name").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty()).unwrap_or(default);
-    let (id, ops) = make_ops(&p, &chans, mode, name, "#9b7cf8")?;
+    let (id, ops) = make_ops(&p, &chans, mode, name, "#c4a9ee")?;
     let rev = e.apply_labeled(&ops, false, if_revision, Some(label.unwrap_or("Make a rack"))).map_err(|x| x.to_string())?;
     Ok(json!({ "revision": rev, "id": id }))
 }

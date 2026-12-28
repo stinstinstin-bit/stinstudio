@@ -32,10 +32,10 @@ const RATES = [48000, 44100] as const;
 
 /** The accent swatches, as CSS colors for the dialog's dots (same values the renderer draws). */
 const ACCENTS: [Accent, string, 'a.ev.styleBlue' | 'a.ev.styleEmerald' | 'a.ev.styleAmber' | 'a.ev.styleMono'][] = [
-  ['blue', '#e0a3da', 'a.ev.styleBlue'],
-  ['emerald', '#4ec08a', 'a.ev.styleEmerald'],
-  ['amber', '#eba9cf', 'a.ev.styleAmber'],
-  ['mono', '#a8b0bb', 'a.ev.styleMono'],
+  ['blue', '#c4a9ee', 'a.ev.styleBlue'],
+  ['emerald', '#ff3d9a', 'a.ev.styleEmerald'],
+  ['amber', '#e0a3da', 'a.ev.styleAmber'],
+  ['mono', '#cfc4cc', 'a.ev.styleMono'],
 ];
 
 type Saved = {

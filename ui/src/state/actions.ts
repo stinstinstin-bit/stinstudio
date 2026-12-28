@@ -952,6 +952,11 @@ export function toggleTrackMute(i: number) {
   const t = S.project.tracks[i]; if (!t) return;
   setTrack(i, t.muted ? { muted: false } : { muted: true, solo: false }, 'Mute');
 }
+/** Every track is heard again (one undo step). */
+export function clearSolo() {
+  const ops = S.project.tracks.map((x, j) => (x.solo ? trackOp(j, { solo: false }) : null)).filter((o): o is Op => !!o);
+  if (ops.length) commit(ops, 'Solo');
+}
 /** Solo is exclusive (FL): soloing a track un-solos the others; Ctrl+click adds to the solo set. */
 export function toggleTrackSolo(i: number, add = false) {
   const t = S.project.tracks[i]; if (!t) return;

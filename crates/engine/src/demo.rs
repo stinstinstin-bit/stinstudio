@@ -22,7 +22,7 @@ fn base(names: &[&str], ins_names: &[&str]) -> Project {
         inserts: vec![Insert {
             id: 0,
             name: "Master".into(),
-            color: "#d5dae2".into(),
+            color: "#eee8ec".into(),
             vol: VOL_UNITY,
             pan: 0.0,
             width: 1.0,

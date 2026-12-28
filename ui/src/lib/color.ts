@@ -73,25 +73,11 @@ export const ROLE_PALETTES: Readonly<Record<string, readonly string[]>> = {
   piano: [FAMILY.melodic, PALE.melodic], guitar: [FAMILY.melodic, PALE.melodic], synth: [FAMILY.melodic, PALE.melodic],
   sample: [FAMILY.melodic, PALE.melodic], other: [FAMILY.melodic, PALE.melodic], fx: [FAMILY.fx], bus: [FAMILY.fx],
 };
-/** The role colors of earlier versions: a song that has them keeps them (`isInRolePalette`), nothing new gets them. */
-const OLD_ROLE_PALETTES: Readonly<Record<string, readonly string[]>> = {
-  vocal: ['#e05a8a', '#e05263', '#d9678f', '#ec7ca3'],
-  drums: ['#e8a33d', '#f07f4f', '#e0a44a', '#e8c55a'],
-  bass: ['#8f6ee8', '#9a8cf0', '#7c8cf8', '#a87ce8'],
-  piano: ['#4f8ef7', '#5aa9e6', '#6cc4ff'],
-  guitar: ['#5fbf8a', '#72c77a', '#a3d65f'],
-  synth: ['#c77ddb', '#b574e8', '#d88be3'],
-  sample: ['#47b8a8', '#56c0b8', '#69c3d6'],
-  fx: ['#d4c24e', '#c9d455', '#e2b84f'],
-  bus: ['#8b93a1', '#7c8aa3', '#9aa3b2'],
-  other: ['#4f8ef7', '#47b8a8', '#5fbf8a'],
-};
-
-/** Whether `color` already belongs to `role`'s family, today's or an earlier version's. */
+/** Whether `color` already belongs to `role`'s family, in any letter case. */
 export function isInRolePalette(role: string | null | undefined, color: string | null | undefined): boolean {
   if (!role || !color) return false;
   const low = color.toLowerCase();
-  return !!ROLE_PALETTES[role]?.includes(low) || !!OLD_ROLE_PALETTES[role]?.includes(low);
+  return !!ROLE_PALETTES[role]?.includes(low);
 }
 
 /**
@@ -179,17 +165,4 @@ export function noteInk(hex: string, light: boolean): string {
     inks.set(hex, v);
   }
   return v;
-}
-
-/**
- * An older song's color as one of the look's families, by what it was: oranges and yellows (drums) to orchid, blues and
- * purples to lilac, greens and teals to blush, reds and pinks to pink, grays to gray. A color of the look stays.
- */
-export function lookColor(hex: string): string {
-  const c = hex.toLowerCase();
-  if (!/^#[0-9a-f]{6}$/.test(c) || SWATCHES.includes(c)) return hex;
-  const n = parseInt(c.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
-  if (d < 32) return FAMILY.fx;
-  const h = 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
-  return h < 15 || h >= 320 ? FAMILY.vocals : h < 75 ? FAMILY.drums : h < 190 ? FAMILY.melodic : h < 285 ? FAMILY.bass : FAMILY.drums;
 }

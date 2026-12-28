@@ -7,3 +7,18 @@ export function Logo(p: { size: number }) {
     </svg>
   );
 }
+
+/** Where each star sits: right or left edge offset, top, size (in em of the name) and when it dims. */
+const STARS: [string, string, number, number][] = [['calc(100% + .1em)', '-.3em', 0.5, 0], ['calc(100% + .62em)', '.28em', 0.26, 1.6], ['-.42em', '-.34em', 0.28, 2.7], ['58%', '-.62em', 0.2, 3.6]];
+/** The app's name as its mark: lowercase, a few four-pointed stars around it. */
+export function Wordmark() {
+  return (
+    <span class="wordmark" aria-label="StinStudio"><span aria-hidden="true">stinstudio</span>
+      {STARS.map(([left, top, size, wait]) => (
+        <svg aria-hidden="true" viewBox="0 0 24 24" style={{ left, top, width: size + 'em', height: size + 'em' }}>
+          <path fill="currentColor" style={{ 'animation-delay': wait + 's' }} d="M12 0c.9 7.4 3.7 10.9 12 12-8.3 1.1-11.1 4.6-12 12-.9-7.4-3.7-10.9-12-12 8.3-1.1 11.1-4.6 12-12z" />
+        </svg>
+      ))}
+    </span>
+  );
+}

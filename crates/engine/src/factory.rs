@@ -125,8 +125,8 @@ const COLORS: [(&str, &str); 13] = [
     ("Percussion", "#d7b8f0"),
     ("808", "#c4a9ee"),
     ("Tonal", "#c4a9ee"),
-    ("Orchestra", "#c98a5a"),
-    ("FX", "#b07cf0"),
+    ("Orchestra", "#ffc2de"),
+    ("FX", "#cfc4cc"),
     ("Perc Loops", "#d7b8f0"),
     ("Loops", "#ffc2de"),
 ];

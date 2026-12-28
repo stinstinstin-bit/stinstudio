@@ -2575,14 +2575,14 @@ mod resonator_route_tests {
     use crate::synth::Dest;
 
     fn resonator(id: Id) -> Channel {
-        Channel { insert: None, ..Channel::new(id, "R", "#4ea8c9", ChannelSrc::Resonator { resonator: Default::default() }) }
+        Channel { insert: None, ..Channel::new(id, "R", "#d7b8f0", ChannelSrc::Resonator { resonator: Default::default() }) }
     }
 
     fn pattern(id: Id, notes: Vec<crate::model::Note>) -> crate::model::Pattern {
         crate::model::Pattern {
             id,
             name: "P".into(),
-            color: "#4ea8c9".into(),
+            color: "#d7b8f0".into(),
             len: 4.0,
             min_len: 4.0,
             bar: 4.0,
@@ -2634,7 +2634,7 @@ mod resonator_route_tests {
     fn a_late_instrument_is_waited_for_where_its_clips_and_session_slots_play() {
         let plugin = serde_json::json!({ "format": "vst3", "path": "/x.vst3", "cid": "1", "name": "X", "vendor": "" });
         let mut p = Project::routed();
-        p.channels = vec![Channel::new(500, "X", "#4ea8c9", ChannelSrc::Plugin { plugin: serde_json::from_value(plugin).unwrap() })];
+        p.channels = vec![Channel::new(500, "X", "#d7b8f0", ChannelSrc::Plugin { plugin: serde_json::from_value(plugin).unwrap() })];
         p.patterns = vec![pattern(600, vec![crate::model::Note::new(500, 0.0, 4.0, None)])];
         p.clips = vec![pat_clip(700, 1, 600)];
         p.stin.session.slots = vec![crate::model::SessionSlot { scene: 800, clip: pat_clip(701, 3, 600) }];

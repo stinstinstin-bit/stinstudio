@@ -1,3 +1,4 @@
+import { partName } from '../lib/partName';
 import { STRETCH_MODES, stretchMode } from '../lib/stretchModes';
 import { stripLabel } from '../lib/mixer';
 import { editMark } from '../ui/editMotion';
@@ -2618,6 +2619,9 @@ export function Playlist() {
         <div style={{ width: U.headW + gridW() + 'px', position: 'relative' }}>
           <div class="rulerRow" style={{ height: rowH() + 'px' }}>
             <div class="plhead" style={{ width: U.headW + 'px' }}>
+              <Show when={S.project.tracks.some(x => x.solo)}>
+                <button class="solooff" title={tl('a.pl.soloHeardTip')} onClick={() => A.clearSolo()} data-solo-off>{tl('a.pl.soloHeard')} ×</button>
+              </Show>
               <Show when={clashStripH()}><div class="mkhead clashhead" style={{ top: rulerEnd() + 'px', height: clashStripH() + 'px' }}>{tl('c.cl.title')}</div></Show>
               <Show when={mkH()}><div class="mkhead" style={{ height: MARKER_H + 'px' }}>{tl('a.mk.menu')}</div></Show>
               <Show when={tpOn()}>
@@ -2848,7 +2852,7 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null; h: number
       title={tl('a.pl.subTrackTip', { group: headName() })}
       onPointerDown={e => { if (e.button === 2) { e.preventDefault(); openLaneMenu(e.clientX, e.clientY, props.i, icon()); } else if (e.button === 0) { e.preventDefault(); A.toggleFold(g()!.head, false); } }}>
       <div class="stripe" style={{ background: t().color }} />
-      <span class="nm">{t().name}</span>
+      <span class="nm" title={t().name}>{partName(t().name)}</span>
     </div>
   );
   return (<Show when={!g()?.folded} fallback={strip()}>
@@ -2860,13 +2864,13 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null; h: number
         <div class="row" style={{ gap: '6px', 'min-width': 0 }}>
           {/* FL: double-click on a track's icon shows the mixer insert it plays into */}
           {foldBtn()}
-          <Show when={icon()}>
+          <Show when={icon()} fallback={<span class="laneicon none" />}>
             {/* an instrument track's icon opens its instrument instead (Ableton) */}
             <span class="laneicon" style={{ color: t().color }} title={(t().instrument != null ? tl('a.it.iconTip') + ' · ' : '') + tl('a.pl.trackTip', { n: props.i + 1 }) + ' · ' + tl('a.pl.numTip')}
               onDblClick={() => { const ch = t().instrument; if (ch != null && chanById(ch)) toggleChannelWindow(ch); else showInsert(t().insert ?? 0); }}><InstIcon id={icon()} name={t().icon ? undefined : t().name} size={13} /></span>
           </Show>
-          <span class="nm" style={{ color: audible() ? 'var(--fg-hi)' : 'var(--fg4)' }} title={tl('a.pl.nameTip')}
-            onDblClick={e => openRename(e.clientX, e.clientY, t().name, v => A.setTrack(props.i, { name: v }, tl('a.pl.trackName')))}>{t().name}</span>
+          <span class="nm" style={{ color: audible() ? 'var(--fg-hi)' : 'var(--fg4)' }} title={t().name + '\n' + tl('a.pl.nameTip')}
+            onDblClick={e => openRename(e.clientX, e.clientY, t().name, v => A.setTrack(props.i, { name: v }, tl('a.pl.trackName')))}>{partName(t().name)}</span>
           <div class="row" style={{ gap: '2px', flex: 'none' }}>
             <Show when={CA.activeComp(props.i)}>{r => (
               <button class={['mini tk', { on: !!U.takesOpen[t().id] }]} onPointerDown={stop} onClick={() => CA.toggleTakes(props.i)}

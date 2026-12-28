@@ -12,7 +12,8 @@ import { Icon } from '../ui/icons';
 import { play, projectNew, projectOpen } from '../state/actions';
 import { recent, recentLabels, refreshRecent } from '../state/recent';
 import { recordVocals } from '../state/vocalRec';
-import { Logo } from '../ui/Logo';
+import { Sky } from '../ui/Sky';
+import { Logo, Wordmark } from '../ui/Logo';
 import { setU, U } from '../state/ui';
 import { S } from '../state/store';
 import { G, GUIDE_STAGES, backingNames, closeGuide, melodyLimits, guideHeard, goStage, guideBackToPicker, guideClear, guideFill, guidePlay, guideStart, stageDone, tasks, type GuideStage } from '../state/guide';
@@ -75,8 +76,9 @@ export function GuidePicker() {
   return (
     <div class="guide gpick" role="dialog" aria-label={t('g.pick.title')}>
       <nav class="gside">
+        <Sky mode="quiet" />
         <Logo size={48} />
-        <div class="gbrand">StinStudio</div>
+        <div class="gbrand"><Wordmark /></div>
         <button title={t('u.guideLeave')} disabled={busy()} onClick={closeGuide}>{t('g.full')}</button>
         <button title={t('u.guideLeave')} disabled={busy()} onClick={vocal}>{t('g.pick.vocal')}</button>
         <button title={t('u.openSong')} disabled={busy()} onClick={() => void openSong()}>{t('g.pick.open')}</button>

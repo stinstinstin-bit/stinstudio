@@ -12,6 +12,7 @@ import * as SV from '../state/session';
 import { S, srcOf } from '../state/store';
 import { songPosition } from '../state/markers';
 import { compiledSig } from '../lib/signatures';
+import { Sky } from '../ui/Sky';
 import { addFrameTask } from '../ui/frameLoop';
 
 const HOLD_MS = 1000;
@@ -91,6 +92,7 @@ export function LiveScreen() {
   return (
     <Show when={L.live()}>
       <div class="live" role="dialog" aria-modal="true" aria-label={t('d.live.title')} onContextMenu={e => e.preventDefault()}>
+        <Sky mode="stage" />
         <div class="livtop">
           <Clock />
           <div class="livbpm"><b>{S.project.bpm.toFixed(1)}</b><small>{t('a.tb.lblTempo')}</small></div>

@@ -322,7 +322,7 @@ pub fn import(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> {
                     Instrument::Synth { preset } => {
                         let synth = wave_engine::poly::preset_state(preset).ok_or(format!("no synth preset {preset}"))?;
                         let bass = wave_engine::poly::presets::all().iter().any(|x| x.name == preset && matches!(x.category, "808" | "Bas"));
-                        Channel { root: if bass { 36 } else { 60 }, ..Channel::new(cid, &part.name, "#9b7cf8", ChannelSrc::Synth { synth }) }
+                        Channel { root: if bass { 36 } else { 60 }, ..Channel::new(cid, &part.name, "#c4a9ee", ChannelSrc::Synth { synth }) }
                     }
                 };
                 if let Some(r) = router.as_mut() {

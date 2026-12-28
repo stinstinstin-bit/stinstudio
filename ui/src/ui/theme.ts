@@ -86,7 +86,7 @@ type Css = Record<string, string>;
 export interface ThemeDef { id: 'light' | 'dark'; light: boolean; t: Tokens; css: Css }
 
 const LIGHT_CSS: Css = {
-  '--outline': '#e5cbd9', // the rim of windows, menus, buttons, fields
+  '--outline': '#e2d5dc', // the rim of windows, menus, buttons, fields
   '--sel-bg': '#fbdcec', '--sel-bg2': '#fdeaf4', '--sel-ring': '#e6127d', '--drag-bg': '#fbdcec', '--mixer-bg': '#ffffff', '--dialog-bg': '#ffffff',
   '--on-warm': '#ffffff', '--danger': '#c8223a', '--arm-bg': '#fbeaf2', '--meter-clip': '#d0202f',
   '--knob-track': '#e2d9de', '--knob-cap': '#ffffff', '--knob-cap2': '#eeebed', '--knob-side': '#e4dfe2', '--knob-edge': '#111012', '--knob-grip': 'rgba(17,16,18,.3)', '--knob-shadow': 'rgba(42,26,34,.2)', '--knob-ptr': '#111012', '--fader-cap': '#ffffff', '--fader-line': '#111012',
@@ -94,7 +94,7 @@ const LIGHT_CSS: Css = {
   '--logo-tile': '#1b1c1e', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
 };
 const DARK_CSS: Css = {
-  '--outline': '#573047',
+  '--outline': '#3f353c',
   '--sel-bg': '#36363b', '--sel-bg2': '#303035', '--sel-ring': '#ff3d9a', '--drag-bg': '#36363b', '--mixer-bg': '#131315', '--dialog-bg': '#222225',
   '--on-warm': '#000000', '--danger': '#ff7083', '--arm-bg': '#33142a', '--meter-clip': '#ff4d5e',
   '--knob-track': '#4b4a52', '--knob-cap': '#36363c', '--knob-cap2': '#101012', '--knob-side': '#0b0b0c', '--knob-edge': '#55545c', '--knob-grip': 'rgba(255,255,255,.26)', '--knob-shadow': 'rgba(0,0,0,.55)', '--knob-ptr': '#ffffff', '--fader-cap': '#1c1c1f', '--fader-line': '#ffffff',
@@ -138,7 +138,7 @@ export const T: Tokens = { ...LIGHT };
 export type ThemeMode = ThemeDef['id'] | 'system';
 export const theme = { epoch: 0, light: true };
 const [themeVersion, setThemeVersion] = createSignal(0);
-const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('light');
+const [themeMode, setThemeModeSig] = createSignal<ThemeMode>('dark');
 export { themeMode, themeVersion };
 
 const KEY = 'wave.theme';
@@ -189,7 +189,7 @@ export function initTheme() {
   let saved: ThemeMode | null = null;
   try { saved = savedTheme(localStorage.getItem(KEY)); } catch { /* ignore */ }
   setThemeChosen(saved != null);
-  const mode: ThemeMode = saved ?? 'light';
+  const mode: ThemeMode = saved ?? 'dark';
   setThemeModeSig(mode);
   apply(resolve(mode));
   mq?.addEventListener?.('change', () => { if (themeMode() === 'system') apply(resolve('system')); });
@@ -199,18 +199,13 @@ export function initTheme() {
 /** Accent presets as [dark-theme colour, light-theme colour]. Ids are saved on this computer, never rename them. */
 export const ACCENTS: { id: string; c: [string, string] }[] = [
   { id: 'pink', c: ['#ff3d9a', '#e6127d'] },
-  { id: 'green', c: ['#4ec08a', '#1a7f52'] },
-  { id: 'blue', c: ['#4f8ef7', '#2563d9'] },
   { id: 'purple', c: ['#b18cf5', '#7446d6'] },
-  { id: 'orange', c: ['#f0973f', '#b45309'] },
-  { id: 'cyan', c: ['#3cc8dc', '#0c7a8c'] },
 ];
 /** Current accent for canvas code (read at draw time). */
 export const accent = { color: ACCENTS[0].c[0] };
 const ACCENT_KEY = 'wave.accent';
 const [accentMode, setAccentModeSig] = createSignal<string>('pink');
 export { accentMode };
-const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
 
 /** Relative luminance of a #rrggbb colour (WCAG). */
 function lum(hex: string): number {
@@ -222,9 +217,8 @@ function lum(hex: string): number {
 /** Text colour drawn on an accent fill: dark ink on bright accents, white on deep ones. */
 export const accentInk = (hex: string) => (lum(hex) > 0.18 ? '#000000' : '#ffffff');
 
-/** The accent colour for a mode ('pink', a preset id, or a custom #rrggbb) in the current theme brightness. */
+/** The accent colour for a preset id in the current theme brightness; one of an earlier version is pink. */
 export function accentFor(mode: string, light = theme.light): string {
-  if (isHex(mode)) return mode.toLowerCase();
   const p = ACCENTS.find(a => a.id === mode) ?? ACCENTS[0];
   return p.c[light ? 1 : 0];
 }
@@ -251,7 +245,7 @@ function applyAccent() {
 
 /** Switch the accent colour (persisted on this computer, never in a project). */
 export function setAccent(mode: string) {
-  const m = isHex(mode) || ACCENTS.some(a => a.id === mode) ? mode : 'pink';
+  const m = ACCENTS.some(a => a.id === mode) ? mode : 'pink';
   try { localStorage.setItem(ACCENT_KEY, m); } catch { /* private mode */ }
   setAccentModeSig(m);
   theme.epoch++;
@@ -260,7 +254,7 @@ export function setAccent(mode: string) {
 }
 
 function loadAccent() {
-  try { const v = localStorage.getItem(ACCENT_KEY); if (v && (isHex(v) || ACCENTS.some(a => a.id === v))) setAccentModeSig(v); } catch { /* ignore */ }
+  try { const v = localStorage.getItem(ACCENT_KEY); if (v && ACCENTS.some(a => a.id === v)) setAccentModeSig(v); } catch { /* ignore */ }
 }
 
 // ---- colour helpers for canvas ----

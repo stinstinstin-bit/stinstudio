@@ -2903,7 +2903,7 @@ impl Engine {
         c.project.sources.push(Source {
             id,
             name,
-            color: "#e05263".into(),
+            color: "#ff8fc4".into(),
             path: path.display().to_string(),
             dur: audio.seconds(),
             sr,
@@ -3228,7 +3228,7 @@ mod full_queue_tests {
 
     fn engine() -> (Arc<Engine>, Rt) {
         let mut p = Project::empty();
-        p.channels.push(Channel::new(RES, "R", "#4ea8c9", ChannelSrc::Resonator { resonator: Default::default() }));
+        p.channels.push(Channel::new(RES, "R", "#d7b8f0", ChannelSrc::Resonator { resonator: Default::default() }));
         let e = Engine::new(p, Arc::new(NoPlugins));
         let rt = e.create_rt(48_000.0, 512);
         (e, rt)
@@ -3294,7 +3294,7 @@ mod full_queue_tests {
             }
         }
         // a second Resonator: a new route and a new timeline
-        let ch = Channel::new(RES + 1, "R2", "#4ea8c9", ChannelSrc::Resonator { resonator: Default::default() });
+        let ch = Channel::new(RES + 1, "R2", "#d7b8f0", ChannelSrc::Resonator { resonator: Default::default() });
         e.apply(&[Op::PutChannel { channel: ch, index: None }], false, None).unwrap();
         {
             let c = e.core.lock();

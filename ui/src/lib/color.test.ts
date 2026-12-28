@@ -39,9 +39,9 @@ describe('nextRoleColor', () => {
     expect(nextRoleColor('unknown-role', [CHANNEL_PALETTE[0]])).toBe(CHANNEL_PALETTE[1]);
   });
   it('recognises membership in a role palette case-insensitively', () => {
-    expect(isInRolePalette('drums', '#E8A33D')).toBe(true);
+    expect(isInRolePalette('drums', '#E0A3DA')).toBe(true);
     expect(isInRolePalette('drums', '#4f8ef7')).toBe(false);
-    expect(isInRolePalette(null, '#e8a33d')).toBe(false);
+    expect(isInRolePalette(null, '#e0a3da')).toBe(false);
   });
 });
 

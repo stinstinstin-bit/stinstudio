@@ -868,7 +868,7 @@ impl Engine {
                 return Err(EngineError::Msg("the clip's time-stretch could not be rendered".into()));
             }
             let src = c.project.sources.iter().find(|s| s.id == clip.source);
-            let (name, color) = src.map(|s| (s.name.clone(), s.color.clone())).unwrap_or_else(|| ("Vocal".into(), "#e05263".into()));
+            let (name, color) = src.map(|s| (s.name.clone(), s.color.clone())).unwrap_or_else(|| ("Vocal".into(), "#ff8fc4".into()));
             // the edges the timeline declicks for this clip: inside its audio and not carried on by
             // a neighbour (`graph::declick_exposed_edges`)
             let (join_in, join_out) = super::graph::audio_joins(&c.project, &c.audition).get(&clip.id).copied().unwrap_or_default();
@@ -1049,7 +1049,7 @@ impl Engine {
         c.project.sources.push(Source {
             id,
             name: format!("{} (voice)", bake.name),
-            color: "#b07fe0".into(),
+            color: "#d7b8f0".into(),
             path: path.display().to_string(),
             dur: seconds,
             sr: bake.sr,

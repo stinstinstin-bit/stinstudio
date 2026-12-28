@@ -1,3 +1,4 @@
+import { Sky } from '../ui/Sky';
 import { FAMILY } from '../lib/color';
 import { Glyph } from '../ui/Glyph';
 import { DemoMessage } from '../ui/DownloadSynkopa';
@@ -278,7 +279,7 @@ function PatternsTab() {
   return (
     <div class="scroll">
       <div class="bhead">
-        <span>{t('d.br.patCount', { n: listedPatterns(S.project).length })}</span>
+        <span>{listedPatterns(S.project).length === 1 ? t('d.br.patCount1') : t('d.br.patCount', { n: listedPatterns(S.project).length })}</span>
         <button class="linkbtn add" title={t('d.br.newpat.tip')} onClick={() => { newPattern(); showPatternWindow(); }}>{t('d.br.new')}</button>
       </div>
       <div class="plist">
@@ -1347,6 +1348,7 @@ export function Browser() {
   return (
     <>
       <div class="browser" style={{ width: U.pickW + 'px' }}>
+      <Sky mode="quiet" />
         <div class="btabs">
           <For each={BROWSER_TABS}>{k => <button title={t('u.browserTab')} class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>{t(`d.br.tab.${k}`)}</button>}</For>
         </div>

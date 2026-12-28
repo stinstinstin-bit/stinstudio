@@ -35,7 +35,7 @@ describe('themes', () => {
   it('the accent is pink unless another was picked', () => {
     expect(accentFor('unknown', false)).toBe(accentFor('pink', false));
     expect(accentFor('soft', true)).toBe(accentFor('pink', true)); // the default of earlier versions
-    expect(accentFor('#ABCDEF')).toBe('#abcdef');
+    expect(accentFor('#ABCDEF', true)).toBe(accentFor('pink', true)); // a free color of earlier versions
   });
   it('the grid stands apart from the page: a tad darker in light, a tad lighter in dark', () => {
     expect(lum(LIGHT.grid)).toBeLessThan(lum(LIGHT.bg1));

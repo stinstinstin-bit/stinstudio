@@ -201,7 +201,7 @@ pub fn pattern(s: &KeystoneState, p: &Project, chan: Id, id: Id, bars: u32) -> c
     crate::model::Pattern {
         id,
         name,
-        color: "#9b7bff".into(),
+        color: "#c4a9ee".into(),
         len: f64::from(bars) * 4.0,
         min_len: f64::from(bars) * 4.0,
         bar: 4.0,

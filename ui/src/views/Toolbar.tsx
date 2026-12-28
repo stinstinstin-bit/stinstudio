@@ -1,7 +1,6 @@
 import { PanelIcon, panels } from '../ui/PanelIcon';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 import { isFullscreen, setFullscreen, toggleFullscreen } from '../state/fullscreen';
-import { matchColors } from '../state/matchColors';
 import { openNebula } from '../state/nebula';
 import { openDig } from '../state/dig';
 import { curPat, newPattern, openRack, patMode, rackFloating, rollFloating, scrollPattern, toggleRackShown, toggleRollShown } from '../state/pattern';
@@ -13,6 +12,7 @@ import { openStyles, styleFromReference } from './Styles';
 import { APP_GLYPH as G } from '../ui/menuIcons';
 import { drafts, forgetRecent, recent, recentLabels, refreshRecent } from '../state/recent';
 import { samePath } from '../lib/paths';
+import { openVisuals } from './Visuals';
 import { openLive } from '../state/live';
 import { mapSong } from '../state/stems';
 import { lang, t, type TranslationKey } from '../lib/i18n';
@@ -703,7 +703,6 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.selAll'), glyph: G.selAll, kbd: 'Ctrl+A', disabled: !S.project.clips.length, act: A.selectAll },
       { t: 'sep' },
       { t: 'item', label: t('a.pl.smartTracks'), title: t('a.pl.smartTracksTip'), act: () => A.smartOrganizeTracks() },
-      { t: 'item', label: t('a.mn.matchColors'), title: t('a.mn.matchColorsTip'), act: matchColors },
       { t: 'sub', label: t('a.mk.menu'), items: markerItems() },
     ]],
     ['a.mn.view', () => [
@@ -712,6 +711,7 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.mixMax'), checked: U.mixView, title: t('a.mn.mixMaxTip'), act: toggleMixView },
       { t: 'item', label: t('d.ses.view'), kbd: 'Tab', checked: U.sessionView, title: t('d.ses.viewTip'), act: toggleSessionView },
       { t: 'item', label: t('d.live.title'), title: t('d.live.tip'), act: openLive },
+      { t: 'item', label: t('d.vis.title'), title: t('d.vis.tip'), act: openVisuals },
       { t: 'item', label: t('a.mn.rack'), glyph: panels.rack, kbd: 'F6', checked: !!U.rackWin, act: toggleRackShown },
       { t: 'item', label: t('a.mn.roll'), glyph: panels.roll, kbd: 'F7', checked: !!U.rollWin, act: toggleRollShown },
       { t: 'sub', label: t('a.mn.layout'), glyph: panels.windows, items: [

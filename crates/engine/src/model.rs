@@ -3675,6 +3675,9 @@ pub struct StinProject {
     /// purpose stays as it is; a project without one is still written as StinStudio writes it.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub suite: u32,
+    /// 1: the song's colors were brought into the look ([`crate::look`]).
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub look: u32,
     /// Patterns that are an instrument track's clip notes ([`Track::instrument`]): each belongs
     /// to one clip, and the pattern lists leave them out (the clip is what the person sees).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -3698,6 +3701,7 @@ pub struct StinProject {
 impl Default for StinProject {
     fn default() -> Self {
         Self {
+            look: 0,
             format: 0,
             session: SessionGrid::default(),
             suite: 0,
@@ -3763,6 +3767,7 @@ impl StinProject {
     pub fn is_empty(&self) -> bool {
         self.session.is_empty()
             && self.suite == 0
+            && self.look == 0
             && self.keystone.is_empty()
             && self.style.is_none()
             && self.clip_patterns.is_empty()
@@ -3997,6 +4002,8 @@ impl Project {
     /// marked as upgraded, so the file opens as it was saved (the effect was chosen here, not
     /// left over from before the suite). A project without one is left unmarked.
     pub fn mark_suite_aware(&mut self) {
+        // its colors were chosen in the look: they stay (`crate::look`)
+        self.stin.look = 1;
         if self.stin.suite < SUITE_UPGRADE
             && (self.inserts.iter().flat_map(|m| &m.fx).any(|f| crate::dsp::suite::studio::upgrade_kind(f.kind).is_some())
                 || self.channels.iter().any(|c| crate::dsp::suite::vstudio::synth_state(c).is_some())
@@ -4037,6 +4044,7 @@ impl Project {
     /// cell is taken.
     fn migrate_stin(&mut self) {
         self.stin.format = STIN_FORMAT;
+        self.match_look();
         let g = &mut self.stin.session;
         if g.scenes.is_empty() && g.slots.is_empty() {
             return;

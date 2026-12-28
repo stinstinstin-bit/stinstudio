@@ -113,13 +113,13 @@ impl Role {
     /// The colour a new channel of this role gets.
     pub fn color(self) -> &'static str {
         match self {
-            Role::Kick => "#f0644b",
-            Role::Drums => "#f08a4b",
-            Role::Bass => "#4b9bf0",
-            Role::Chords => "#9b7cf8",
-            Role::Lead => "#f0c24b",
-            Role::Vocal => "#f04bb0",
-            Role::Fx => "#4bf0c8",
+            Role::Kick => "#e0a3da",
+            Role::Drums => "#e0a3da",
+            Role::Bass => "#c4a9ee",
+            Role::Chords => "#c4a9ee",
+            Role::Lead => "#f3a8d0",
+            Role::Vocal => "#ff8fc4",
+            Role::Fx => "#cfc4cc",
             Role::Bus => "#cfc4cc",
             Role::Master => "#cfc4cc",
         }

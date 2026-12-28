@@ -54,7 +54,7 @@ export async function toolbarSettled(page: Page) {
 }
 
 /** The first start asks for Light or Dark, once; everything else waits behind it. */
-export const pickLight = (page: Page) => page.getByRole('dialog', { name: 'Light or dark' }).getByRole('radio', { name: 'Light' }).click();
+export const pickLight = (page: Page) => page.getByRole('dialog', { name: 'Dark or light' }).getByRole('radio', { name: 'Light' }).click();
 
 export const test = base.extend<{ app: Page }>({
   app: async ({ page }, use) => {

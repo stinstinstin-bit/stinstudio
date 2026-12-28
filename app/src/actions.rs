@@ -2893,7 +2893,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
         };
         let bass = wave_engine::poly::presets::all().iter().any(|x| x.name == name && matches!(x.category, "808" | "Bas"));
         let label = if name.is_empty() { "Synth".to_string() } else { name.to_string() };
-        let ch = Channel { root: if bass { 36 } else { 60 }, ..Channel::new(id, &label, "#9b7cf8", ChannelSrc::Synth { synth }) };
+        let ch = Channel { root: if bass { 36 } else { 60 }, ..Channel::new(id, &label, "#c4a9ee", ChannelSrc::Synth { synth }) };
         added = Some(id);
         ops.push(Op::PutChannel { channel: ch, index: None });
     }
@@ -2924,7 +2924,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
             vendor: entry.vendor.clone(),
             state: None,
         };
-        let ch = Channel::new(id, &entry.name, "#9b7cf8", ChannelSrc::Plugin { plugin });
+        let ch = Channel::new(id, &entry.name, "#c4a9ee", ChannelSrc::Plugin { plugin });
         added = Some(id);
         ops.push(Op::PutChannel { channel: ch, index: None });
     }
@@ -3028,21 +3028,21 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
             hybrid.synth.preset = None;
         }
         let label = if name.is_empty() { "Hybrid" } else { name };
-        let ch = Channel::new(id, label, "#5fb8a8", ChannelSrc::Hybrid { hybrid });
+        let ch = Channel::new(id, label, "#f3a8d0", ChannelSrc::Hybrid { hybrid });
         added = Some(id);
         ops.push(Op::PutChannel { channel: ch, index: None });
     }
     if arg(a, "musicbox").and_then(Value::as_bool).unwrap_or(false) {
         // a Music Box channel: the modeled tine instrument
         let id = p.next_id + ops.len() as u64;
-        let ch = Channel::new(id, "Music Box", "#cf8e52", ChannelSrc::MusicBox { music_box: Default::default() });
+        let ch = Channel::new(id, "Music Box", "#ffc2de", ChannelSrc::MusicBox { music_box: Default::default() });
         added = Some(id);
         ops.push(Op::PutChannel { channel: ch, index: None });
     }
     if arg(a, "resonator").and_then(Value::as_bool).unwrap_or(false) {
         // a Resonator channel: the physical-modeling instrument
         let id = p.next_id + ops.len() as u64;
-        let ch = Channel::new(id, "Resonator", "#4ea8c9", ChannelSrc::Resonator { resonator: Default::default() });
+        let ch = Channel::new(id, "Resonator", "#d7b8f0", ChannelSrc::Resonator { resonator: Default::default() });
         added = Some(id);
         ops.push(Op::PutChannel { channel: ch, index: None });
     }

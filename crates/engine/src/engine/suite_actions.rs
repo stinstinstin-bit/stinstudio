@@ -140,7 +140,7 @@ impl Engine {
             Pattern {
                 id: c.project.alloc_id(),
                 name: format!("{} scatter", ch.name),
-                color: "#f2c14e".into(),
+                color: "#cfc4cc".into(),
                 len: f64::from(bars) * 4.0,
                 min_len: f64::from(bars) * 4.0,
                 bar: 4.0,

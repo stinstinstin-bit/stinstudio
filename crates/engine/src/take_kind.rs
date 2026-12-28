@@ -23,7 +23,7 @@ pub enum TakeRole {
 }
 
 /// Rose/coral vocal shades — matches `ROLE_PALETTES.vocal` in `ui/src/lib/color.ts`.
-pub const VOCAL_PALETTE: &[&str] = &["#ff8fc4", "#e05263", "#ff8fc4", "#ff8fc4"];
+pub const VOCAL_PALETTE: &[&str] = &["#ff8fc4", "#ff8fc4", "#ff8fc4", "#ff8fc4"];
 /// Emerald/leaf instrument shades — matches `ROLE_PALETTES.guitar` in `ui/src/lib/color.ts`.
 pub const INSTRUMENT_PALETTE: &[&str] = &["#d7b8f0", "#ffc2de", "#ffc2de"];
 
