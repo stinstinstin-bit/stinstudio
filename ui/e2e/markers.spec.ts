@@ -47,7 +47,7 @@ test.describe('Playlist markers', () => {
     await app.mouse.move(await xOf(app, 48) + 3, y, { steps: 6 });
     await app.keyboard.press('Escape');
     await app.mouse.up();
-    await expect(readout(app)).toContainText('Marker move cancelled');
+    await expect(readout(app)).toContainText('Marker move canceled');
     expect(await markers(app)).toEqual([{ at: 0, name: 'Intro' }, { at: 32, name: 'Hook' }]);
 
     // double-click the intro: its section (up to the hook) becomes the loop

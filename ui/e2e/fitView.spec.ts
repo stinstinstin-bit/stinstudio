@@ -13,7 +13,7 @@ async function checkThickness(editor: Locator) {
   const horizontal = editor.locator('.zbar.h.ov');
   const vertical = editor.locator('.zbar.v');
   await expect(vertical).toHaveCSS('width', '24px');
-  await expect(horizontal).toHaveCSS('height', '24px');
+  await expect(horizontal).toHaveCSS('height', '26px');
   await expect(vertical.locator('.zthumb')).toHaveCSS('width', '24px');
 }
 

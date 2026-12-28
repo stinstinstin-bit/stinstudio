@@ -38,8 +38,9 @@ test('add Vocoder from picker, drag spectrum, switch engine/preset, toggle Advan
   await pollEngine(app, s => ins(1)(s).fx[n0].params.tilt).toBe(0);
 
   // Play so the 24-band spectrum animates live
-  await app.getByRole('button', { name: 'SONG', exact: true }).click();
-  await app.locator('[data-act="play"]').click();
+  // (the window covers the transport)
+  await app.locator('.patsong').getByRole('button', { name: 'Song', exact: true }).dispatchEvent('click');
+  await app.locator('[data-act="play"]').dispatchEvent('click');
   await pollEngine(app, s => s.transport.playing).toBe(true);
   if (process.env.VOCODER_SHOT) {
     await app.waitForTimeout(800);
@@ -49,7 +50,7 @@ test('add Vocoder from picker, drag spectrum, switch engine/preset, toggle Advan
     const at0 = await clock.textContent();
     await expect.poll(async () => await clock.textContent()).not.toBe(at0);
   }
-  await app.locator('[data-act="play"]').click();
+  await app.locator('[data-act="play"]').dispatchEvent('click');
 
   // Switch to Sidechain carrier mode: sidechain insert picker appears
   await win.getByRole('button', { name: 'Sidechain', exact: true }).click();

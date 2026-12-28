@@ -18,7 +18,7 @@ test('Ctrl+F opens the Library and focuses sample search', async ({ app }) => {
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('snare');
 
-  await browser.getByRole('button', { name: 'AUDIO', exact: true }).click();
+  await browser.getByRole('button', { name: 'Audio', exact: true }).click();
   await expect(search).toBeHidden();
   await app.keyboard.press(shortcut);
   await expect(search).toBeFocused();
@@ -33,7 +33,7 @@ test('Ctrl+F opens the Library and focuses sample search', async ({ app }) => {
 
 test('Library collapse all closes the tree, clears search and remembers the closed groups', async ({ app }, testInfo) => {
   const browser = app.locator('.browser');
-  await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
+  await browser.getByRole('button', { name: 'Library', exact: true }).click();
   const search = browser.getByRole('textbox', { name: 'Search samples' });
   const collapse = browser.getByRole('button', { name: 'Collapse all (clears search and filters)' });
   const std = browser.locator('.bhead.tog').filter({ hasText: 'Standard library' });
@@ -79,7 +79,7 @@ test('Library collapse all closes the tree, clears search and remembers the clos
 
 test('Instrument samples stay behind one disclosure, including after a kit is installed', async ({ app }) => {
   const browser = app.locator('.browser');
-  await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
+  await browser.getByRole('button', { name: 'Library', exact: true }).click();
   const section = browser.getByRole('button', { name: 'Instrument samples', exact: true });
   await expect(browser.locator('.scroll > :last-child')).toHaveText('Generate audio…');
   const upright = browser.locator('.kit').filter({ hasText: 'Upright Piano' });
@@ -101,7 +101,7 @@ test('Instrument samples stay behind one disclosure, including after a kit is in
   await section.click();
   await expect(upright).toBeVisible();
   await app.reload();
-  await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
+  await browser.getByRole('button', { name: 'Library', exact: true }).click();
   await expect(section).toHaveAttribute('aria-expanded', 'true');
   await expect(upright).toBeVisible();
 });

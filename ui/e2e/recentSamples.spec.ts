@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 
 test('Recent lists used samples rather than previews, newest first, and survives reload', async ({ app }, testInfo) => {
   const browser = app.locator('.browser');
-  await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
+  await browser.getByRole('button', { name: 'Library', exact: true }).click();
   const search = browser.getByRole('textbox', { name: 'Search samples' });
   const recent = browser.locator('.brecent');
   const use = async (q: string) => {
@@ -34,7 +34,7 @@ test('Recent lists used samples rather than previews, newest first, and survives
   await recent.getByRole('button').click();
   await expect(recent.locator('.fitem')).toHaveCount(0);
   await app.reload();
-  await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
+  await browser.getByRole('button', { name: 'Library', exact: true }).click();
   await expect(recent.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
   await recent.getByRole('button').click();
   await expect(recent.locator('.fitem').first()).toHaveAttribute('data-path', first!);
@@ -42,7 +42,7 @@ test('Recent lists used samples rather than previews, newest first, and survives
 
 test('the keyboard follows the selected Library row when its sample also appears in Recent', async ({ app }) => {
   const browser = app.locator('.browser');
-  await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
+  await browser.getByRole('button', { name: 'Library', exact: true }).click();
   const standard = browser.locator('.bhead.tog').filter({ hasText: 'Standard library' });
   if (await standard.getAttribute('aria-expanded') === 'false') await standard.click();
   const files = standard.locator('xpath=following-sibling::*[1]');

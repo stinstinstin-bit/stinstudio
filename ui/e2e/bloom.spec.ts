@@ -74,8 +74,9 @@ test('add Bloom from the picker, move a macro, drag the spray, change preset', a
   await pollEngine(app, s => ins(1)(s).fx[n0].params.smix).toBe(40);
 
   // play, so the cloud and the strings light up
-  await app.getByRole('button', { name: 'SONG', exact: true }).click();
-  await app.locator('[data-act="play"]').click();
+  // (the window covers the transport)
+  await app.locator('.patsong').getByRole('button', { name: 'Song', exact: true }).dispatchEvent('click');
+  await app.locator('[data-act="play"]').dispatchEvent('click');
   await pollEngine(app, s => s.transport.playing).toBe(true);
   if (process.env.BLOOM_SHOT) {
     await app.waitForTimeout(1500); // the docs shot wants the bloom fully lit

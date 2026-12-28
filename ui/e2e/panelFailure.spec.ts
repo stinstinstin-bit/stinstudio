@@ -62,7 +62,7 @@ test('a window that fails to render shows it in place, the app keeps working, it
   const roll = page.locator('.rollwin');
   await expect(roll).toBeVisible();
   await expect(roll.getByRole('alert')).toHaveCount(0);
-  await roll.getByRole('button', { name: 'Close (Esc)' }).click();
+  await page.keyboard.press('F7');
   await expect(roll).toBeHidden();
   // Save writes the project
   await pollEngine(page, s => s.dirty).toBe(true);

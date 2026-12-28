@@ -21,16 +21,16 @@ test('PAT-mode recording counts in, shows notes live and extends the pattern', a
   await expect(clock).toHaveText(/^COUNT [1-4]$/); // one bar of count-in, like the song's
   await expect(clock).not.toHaveText(/^COUNT/);
 
-  await app.keyboard.down('KeyZ');
+  await app.keyboard.down('KeyA');
   await expect(live).toHaveAttribute('data-rec-notes', '1'); // the held key shows before it is let go
-  await app.keyboard.up('KeyZ');
+  await app.keyboard.up('KeyA');
 
   // the pattern plays on past its end while recording (it used to wrap to bar 1)
   const bars = Math.max(...before.map(p => p.len)) / 4;
   await expect.poll(async () => Number((await clock.textContent())?.split(':')[0]), { timeout: 30_000 }).toBeGreaterThan(bars);
-  await app.keyboard.down('KeyX');
+  await app.keyboard.down('KeyS');
   await expect(live).toHaveAttribute('data-rec-notes', '2');
-  await app.keyboard.up('KeyX');
+  await app.keyboard.up('KeyS');
 
   await app.keyboard.press('Space'); // stop: the take lands
   await expect(live).toHaveAttribute('data-rec-notes', '0');

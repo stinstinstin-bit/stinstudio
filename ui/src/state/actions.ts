@@ -1373,7 +1373,8 @@ export function tuckBelow(z: number) {
 export function tuckOnClick(e: PointerEvent) {
   if (e.button !== 0) return;
   // the docked Mixer's effect windows belong to it: muting, selecting or adjusting a strip keeps the EQ you are listening to
-  if ((e.target as Element | null)?.closest?.('.mixdock, .browser')) return;
+  // and so do Play, Record and the recording strip: they play what the open window shows
+  if ((e.target as Element | null)?.closest?.('.mixdock, .browser, .tband, .recstrip')) return;
   const sx = e.clientX, sy = e.clientY, z = U.zTop;
   const done = (ev: PointerEvent) => {
     window.removeEventListener('pointerup', done, true); window.removeEventListener('pointercancel', done, true);

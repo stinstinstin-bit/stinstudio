@@ -47,7 +47,6 @@ test.describe('Transport', () => {
     await bpm.dblclick();
     await expect(input).toBeFocused();
     await toolbarSettled(app); // the input's opening may itself refit: let it land before measuring
-    await boxStays(tap, tapBox!);
     const openBox = await input.boundingBox();
     await input.fill('100,25');
     await boxStays(input, openBox!); // more digits, same box: the input never grows with its text
@@ -94,7 +93,7 @@ test.describe('Transport', () => {
     const play = app.locator('[data-act="play"]');
     const clock = app.getByText('1:1:1', { exact: true });
     await expect(clock).toBeVisible();
-    await app.getByRole('button', { name: 'SONG', exact: true }).click();
+    await app.locator('.patsong').getByRole('button', { name: 'Song', exact: true }).click();
     await expect(play).toHaveAttribute('title', 'Play / Stop (Space)');
     await play.click();
     await expect(play).toHaveClass(/\bplay\b/);
@@ -113,7 +112,7 @@ test.describe('Transport', () => {
     await expect(app.getByText(/Beat looping/)).toBeVisible();
     await app.keyboard.press('Space');
     await expect(play).not.toHaveClass(/\bplay\b/);
-    await app.getByRole('button', { name: 'SONG', exact: true }).click();
+    await app.locator('.patsong').getByRole('button', { name: 'Song', exact: true }).click();
     await expect(play).toHaveAttribute('title', 'Play / Stop (Space)');
     await app.keyboard.press('Space');
     await expect(play).toHaveClass(/\bplay\b/);

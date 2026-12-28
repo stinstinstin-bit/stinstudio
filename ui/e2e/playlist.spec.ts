@@ -294,7 +294,7 @@ test.describe('Playlist', () => {
     await pollEngine(app, s => s.project.clips.find(c => c.id === made.id)?.start).toBe(16);
   });
 
-  test('a pattern clip\'s right edge stops at the pattern\'s end (#245)', async ({ app }) => {
+  test('a pattern clip\'s right edge dragged past the pattern\'s end repeats it', async ({ app }) => {
     const T = 6; // "Track 7": empty in the sketch
     const pat = (await engine(app)).project.patterns[0];
     const p = await at(app, T, 8);
@@ -302,20 +302,17 @@ test.describe('Playlist', () => {
     await pollEngine(app, s => s.project.clips.filter(c => c.track === T).length).toBe(1);
     const [made] = await clipsOn(app, T);
     expect(made.len).toBe(pat.len);
-    // dragged far past the pattern's end: it stays one pass long, and the hint says why
+    // dragged far past the pattern's end: it goes round again, bar by bar
     const edge = await at(app, T, made.start + made.len - 0.1);
     const far = await at(app, T, made.start + made.len + 12);
     await app.mouse.move(edge.x, edge.y);
     await app.mouse.down();
     await app.mouse.move(far.x, far.y, { steps: 8 });
-    await expect(app.getByText(`the clip ends where “${pat.name}” ends`)).toBeVisible();
     await app.mouse.up();
-    await expect.poll(async () => (await clipsOn(app, T))[0].len).toBe(pat.len);
-    // shortened, it grows back only up to the pattern's end
-    await drag(app, await at(app, T, made.start + made.len - 0.1), await at(app, T, made.start + 1));
+    await expect.poll(async () => (await clipsOn(app, T))[0].len).toBe(pat.len * 4);
+    // and it is shortened again to one beat
+    await drag(app, await at(app, T, made.start + pat.len * 4 - 0.1), await at(app, T, made.start + 1));
     await expect.poll(async () => (await clipsOn(app, T))[0].len).toBe(1);
-    await drag(app, await at(app, T, made.start + 0.95), await at(app, T, made.start + 20));
-    await expect.poll(async () => (await clipsOn(app, T))[0].len).toBe(pat.len);
   });
 
   test('trims a clip at bar one independently of the track header width', async ({ app }) => {
@@ -456,7 +453,7 @@ test.describe('Playlist', () => {
     await expect.poll(shape).toEqual({ start: 8, len: 8, offset: 8 });
     // Esc mid-drag puts the audio back; the release then changes nothing
     await app.keyboard.press('Escape');
-    await expect(app.getByText('Slip cancelled')).toBeVisible();
+    await expect(app.getByText('Slip canceled')).toBeVisible();
     await app.mouse.up();
     await expect.poll(shape).toEqual({ start: 8, len: 8, offset: 0 });
 

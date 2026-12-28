@@ -48,7 +48,7 @@ test('a crashing plugin runs in a separate process, stops there, and reloads', a
 
 test('the crash dialog offers a separate process for a plugin that was loaded when StinStudio died', async ({ page }) => {
   const suspect = { format: 'lv2', cid: 'urn:example:lv2:crashy-vinyl', name: 'Crashy Vinyl', path: '/usr/lib/lv2/crashy.lv2' };
-  await page.addInitScript(s => { (window as unknown as { __waveCrashSuspects: unknown[] }).__waveCrashSuspects = [s]; }, suspect);
+  await page.addInitScript(s => { (window as unknown as { __waveCrashSuspects: unknown[] }).__waveCrashSuspects = [s]; localStorage.setItem('wave.theme', 'light'); }, suspect);
   await page.goto('/');
   const dialog = page.getByRole('dialog', { name: 'StinStudio closed unexpectedly' });
   await expect(dialog).toBeVisible();
@@ -64,7 +64,7 @@ test('the crash dialog names the plugin the crash happened in, first, with the s
   const sine = { format: 'vst3', cid: 'SINE', name: 'SINE Player', path: '/Library/Audio/Plug-Ins/VST3/SINE Player.vst3' };
   const bbc = { format: 'vst3', cid: 'BBC', name: 'BBC Symphony Orchestra', path: '/Library/Audio/Plug-Ins/VST3/BBC Symphony Orchestra.vst3',
     cause: { certain: true, what: 'EXC_BAD_ACCESS (SIGSEGV)', thread: 'Work Thread 5' } };
-  await page.addInitScript(s => { (window as unknown as { __waveCrashSuspects: unknown[] }).__waveCrashSuspects = s; }, [sine, bbc]);
+  await page.addInitScript(s => { (window as unknown as { __waveCrashSuspects: unknown[] }).__waveCrashSuspects = s; localStorage.setItem('wave.theme', 'light'); }, [sine, bbc]);
   await page.goto('/');
   const dialog = page.getByRole('dialog', { name: 'BBC Symphony Orchestra crashed StinStudio' });
   await expect(dialog).toBeVisible();

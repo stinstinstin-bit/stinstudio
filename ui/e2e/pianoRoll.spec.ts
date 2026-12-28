@@ -54,7 +54,7 @@ test('Piano roll keeps the edit position across pattern loops and resumes Follow
 
 test('Piano roll: moving a Playlist clip leaves the docked roll settled', async ({ app }) => {
   await app.keyboard.press('F9'); // keep the whole upper Playlist visible
-  await app.getByRole('button', { name: 'SONG', exact: true }).click();
+  await app.locator('.patsong').getByRole('button', { name: 'Song', exact: true }).click();
   await app.keyboard.press('F7');
   const roll = app.locator('.rollwin');
   await roll.getByRole('button', { name: /^Dock at the bottom/ }).click();
@@ -411,7 +411,7 @@ function observeAuditions(app: Page) {
 }
 
 test('PAT note audition releases the key when the primary mouse button is lifted first', async ({ app }) => {
-  await app.getByRole('button', { name: 'PAT', exact: true }).click();
+  await app.locator('.patsong').getByRole('button', { name: 'Pat', exact: true }).click();
   await app.keyboard.press('F7');
   const grid = app.locator('.rollwin .parea canvas');
   await expect(grid).toBeVisible();

@@ -103,8 +103,11 @@ describe('one stack for every floating window', () => {
     setU({ zTop: 1, plugs: [], editor: null, pitchEd: null, plugsHidden: false, tuckZ: 0,
       rackWin: { x: 0, y: 0, w: 600, h: 300, z: 1 }, rollWin: null, mixView: false, dock: { left: [], right: [], bottom: [] } });
     const before = shownFloating().length;
-    click('.browser');
-    expect(shownFloating().map(f => f.kind)).toContain('rack');
+    // the Browser, and Play, Record and the recording strip: they serve the window that is open
+    for (const at of ['.browser', '.tband', '.recstrip']) {
+      click(at);
+      expect(shownFloating().map(f => f.kind), at).toContain('rack');
+    }
     expect(shownFloating().length).toBe(before);
     click(null); // the Playlist
     expect(shownFloating()).toEqual([]);

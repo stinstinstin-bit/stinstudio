@@ -3,7 +3,7 @@ import { engine, expect, MOD, pollEngine, test } from './fixtures';
 // FL: a middle-click on a Browser sample loads it into the open Sampler window (#230), else into the selected sampler channel.
 test('middle-clicking Browser samples loads each into the selected or open Sampler, keeping its settings; one Ctrl+Z goes back', async ({ app }, testInfo) => {
   const browser = app.locator('.browser');
-  await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
+  await browser.getByRole('button', { name: 'Library', exact: true }).click();
   const search = browser.getByRole('textbox', { name: 'Search samples' });
   const rows = browser.locator('.fitem');
 
@@ -66,7 +66,7 @@ test('middle-clicking Browser samples loads each into the selected or open Sampl
   await pollEngine(app, s => { const c = s.project.channels!.find(x => x.id === kickId)!; return c.kind === 'sample' && c.source; }).toBe(sources[3]);
 
   // the Audio tab's project samples load the same way
-  await browser.getByRole('button', { name: 'AUDIO', exact: true }).click();
+  await browser.getByRole('button', { name: 'Audio', exact: true }).click();
   const src = browser.locator('.sitem').first();
   const srcName = (await src.locator('.ell').textContent())!;
   await expect(app.locator('.smpwin')).toBeVisible();
@@ -77,7 +77,7 @@ test('middle-clicking Browser samples loads each into the selected or open Sampl
 // FL's Browser file menu: "Send to selected channel". Disabled, with the reason, when there is no single sampler to send to.
 test('right-click a library sample: Send to selected sampler replaces the selected sampler\'s sample; several selected disables it', async ({ app }) => {
   const browser = app.locator('.browser');
-  await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
+  await browser.getByRole('button', { name: 'Library', exact: true }).click();
   await browser.getByRole('textbox', { name: 'Search samples' }).fill('snare');
   const row = browser.locator('.fitem').nth(1);
   await expect(row).toBeVisible();

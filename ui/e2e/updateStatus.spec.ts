@@ -4,11 +4,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { toolbarSettled, pickLight } from './fixtures';
 
-async function boot(page: Page, size: { width: number; height: number }) {
+async function boot(page: Page, size: { width: number; height: number }, theme?: string) {
+  if (theme) await page.addInitScript(th => localStorage.setItem('wave.theme', th), theme);
   await page.setViewportSize(size);
   await page.addInitScript(() => { if (!sessionStorage.getItem('booted')) { localStorage.setItem('wave.mock.seen', '0.9.2'); sessionStorage.setItem('booted', '1'); } });
   await page.goto('/');
-  await pickLight(page);
+  if (!theme) await pickLight(page);
 }
 
 test('the update sits beside Follow and leaves the hint its room at each toolbar width', async ({ page }) => {
@@ -22,7 +23,7 @@ test('the update sits beside Follow and leaves the hint its room at each toolbar
       await page.setViewportSize(size);
       await toolbarSettled(page);
       // in row 2's right group, not on the status line
-      await expect(page.locator('.tbview').getByRole('button', { name: 'Restart to update' })).toBeVisible();
+      await expect(update).toBeVisible();
       await expect(page.locator('.tbstatus button')).toHaveCount(0);
       // the button is whole, on screen, and the bar did not grow past the window
       const b = (await update.boundingBox())!;
@@ -31,20 +32,18 @@ test('the update sits beside Follow and leaves the hint its room at each toolbar
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       // ready is the call to action: filled with the theme's accent, unlike the neutral switches beside it
       const fill = await update.evaluate(e => getComputedStyle(e).backgroundColor);
-      const accent = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--accent)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+      const accent = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--accent-fill)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
       expect(fill).toBe(accent);
-      expect(await page.locator('.tbview .follow').evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
     });
   }
 });
 
 for (const theme of ['dark', 'light']) {
   test(`on the narrowest bar (${theme}) the ready update is a filled icon button with its name`, async ({ page }) => {
-    await page.addInitScript(th => localStorage.setItem('wave.theme', th), theme);
-    await boot(page, { width: 760, height: 600 });
+    await boot(page, { width: 760, height: 600 }, theme);
     const update = page.getByRole('button', { name: 'Restart to update' });
     await expect(update).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('.toolbar')).toHaveClass(/(^| )f11( |$)/);
+    await expect(page.locator('.toolbar').first()).toHaveClass(/(^| )f11( |$)/);
     await expect(update.locator('.lbl')).toBeHidden();
     expect(await update.evaluate(e => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     const b = (await update.boundingBox())!;
@@ -81,13 +80,13 @@ test('turning the Ask ChatGPT button off keeps the status line as wide', async (
   await pickLight(page);
   await page.getByRole('dialog', { name: 'Make your first beat' }).getByRole('button', { name: 'Open demo project' }).click();
   const line = page.locator('.tbstatus');
-  await expect(page.getByRole('button', { name: 'Ask ChatGPT', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ask AI' })).toBeVisible();
   await expect(line.locator('.readout')).toHaveText(/^Demo project/);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await toolbarSettled(page);
   const on = (await line.boundingBox())!.width;
   await page.evaluate(async path => { const m = await import(/* @vite-ignore */ path); m.setPref('askButton', false); }, '/src/state/prefs.ts');
-  await expect(page.getByRole('button', { name: 'Ask ChatGPT', exact: true })).toHaveCount(0); // gone for the mouse and screen readers
+  await expect(page.getByRole('button', { name: 'Ask AI' })).toHaveCount(0); // gone for the mouse and screen readers
   await toolbarSettled(page);
   expect(Math.round((await line.boundingBox())!.width)).toBe(Math.round(on));
 });

@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 
 test('a sample folder browses as a tree of its sub-folders', async ({ app }, testInfo) => {
   const browser = app.locator('.browser');
-  await browser.getByRole('button', { name: 'LIBRARY', exact: true }).click();
+  await browser.getByRole('button', { name: 'Library', exact: true }).click();
   // the standard library out of the way, so the folder's rows are on screen
   await browser.locator('.bhead.tog').filter({ hasText: 'Standard library' }).click();
   const folder = browser.locator('.folder').first();

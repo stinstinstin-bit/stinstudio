@@ -9,7 +9,7 @@ test('learns an isolated controller, preserves mappings across projects and remo
   const send = (button: MidiTransportButton) => app.evaluate(b => (window as unknown as MockWindow).__waveMock.sendMidiTransport(b), button);
   await app.evaluate(() => (window as unknown as MockWindow).__waveMock.midiSelectDevice('mock-keys'));
   await app.keyboard.press(`${MOD}+Alt+m`);
-  const dialog = app.getByRole('dialog', { name: 'MIDI mappings' });
+  const dialog = app.getByRole('dialog', { name: /^Links/ });
   await dialog.locator('summary').click();
   await dialog.getByLabel('Control input').selectOption('mock-pads');
   await expect(dialog.getByRole('status')).toHaveText('Mock Pad Controller');
@@ -28,7 +28,7 @@ test('learns an isolated controller, preserves mappings across projects and remo
   await pollEngine(app, s => s.transport.rec).toBe(false); // learning Record did not arm it
   await dialog.getByRole('button', { name: 'Done' }).click();
   const play = app.locator('[data-act="play"]');
-  await app.getByRole('button', { name: 'PAT', exact: true }).click();
+  await app.locator('.patsong').getByRole('button', { name: 'Pat', exact: true }).click();
   await send(note(48));
   await expect(play).toHaveClass(/\bplay\b/); // pattern preview, not song transport
   await send(note(48)); // Note On only a second time
@@ -41,7 +41,7 @@ test('learns an isolated controller, preserves mappings across projects and remo
   });
   await pollEngine(app, s => s.transport.rec).toBe(true);
   await expect(play).not.toHaveClass(/\bplay\b/);
-  const rec = app.locator('.tbtransport button.rec');
+  const rec = app.locator('.toolbar button.rec');
   await rec.click(); // disarm before replacing the project
   await pollEngine(app, s => s.transport.rec).toBe(false);
   await app.evaluate(() => (window as unknown as MockWindow).__waveMock.projectNew());
@@ -64,7 +64,7 @@ test('offers the Nektar profile, then toggles the playlist loop and restores it 
     await m.applyOps([{ op: 'setLoop', loop: { a: 2, b: 7 } }]);
   });
   await app.keyboard.press(`${MOD}+Alt+m`);
-  const dialog = app.getByRole('dialog', { name: 'MIDI mappings' });
+  const dialog = app.getByRole('dialog', { name: /^Links/ });
   await dialog.locator('summary').click();
   await expect(dialog.getByText('Nektar Impact LX+')).toBeVisible();
   const loopRow = dialog.locator('[data-transport-action="loop"]');

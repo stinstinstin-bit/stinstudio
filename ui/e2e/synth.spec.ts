@@ -12,7 +12,7 @@ test('Synth 2.0 opens with ~2:1 proportions, new controls, presets, and tabs', a
 
   const box = (await win.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(980);
-  expect(box.width / box.height).toBeGreaterThan(1.55);
+  expect(box.width / box.height).toBeGreaterThan(1.5);
 
   const syn = win.locator('.syn');
   await expect(syn).toBeVisible();

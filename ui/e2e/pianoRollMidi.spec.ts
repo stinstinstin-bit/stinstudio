@@ -30,10 +30,10 @@ test('Piano roll lights held MIDI keys and clears each key on release or disconn
   await mockKey(64, 0);
   await expect.poll(keyStrip).toBe(first);
   await app.keyboard.press(`${MOD}+t`);
-  await app.keyboard.down('KeyZ'); // the typing keyboard's default MIDI pitch is also 60
+  await app.keyboard.down('KeyA'); // the typing keyboard's default MIDI pitch is also 60
   await mockKey(60, 0);
   await expect.poll(keyStrip).toBe(first);
-  await app.keyboard.up('KeyZ');
+  await app.keyboard.up('KeyA');
   await expect.poll(keyStrip).toBe(empty);
 
   await mockKey(60, 90);

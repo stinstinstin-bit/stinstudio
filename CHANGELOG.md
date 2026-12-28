@@ -31,6 +31,7 @@ shown in the app after an update and is published as the release notes (see
 
 ### Fixed
 
+- **Windows stay open when you press Play or Record.** The step window and the Piano roll stepped aside when you pressed a transport button.
 - **Back to Arrangement after a long set.** When clips had played past the end of the song, the song started over in silence. It is heard from its first beat now.
 - **Chop cuts recordings without words** at their hits instead of finding nothing.
 - **The Saturator's picture** no longer shows the sound upside down now and then.
