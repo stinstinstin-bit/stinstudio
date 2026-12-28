@@ -619,3 +619,18 @@ Help pages and FEATURES.md written for everything since Dec 26; their pictures a
 
 **Dec 28, full tests, ahead of Jan 2.** Browser suite 182 pass, 2 parked; interface 3,515 pass; engine 1,546 and app 346 pass. The browser suite had not been run since the new look: 38 failed. One was a real bug, fixed: Play, Record and the recording strip pushed the step window and Piano roll out of sight. The rest were old labels, sizes and keys in the tests. Parked, cosmetic: two copies of a clip exactly on top of each other draw their label a hair differently after a partial redraw; not visible at normal size.
 Left before the build: version number, new pictures in the help pages. Then the one build, installed while StinStudio is closed, and Austin listens.
+
+## New direction (Austin, Dec 28, handoff doc UGBBBG9dbUTneyZ5Y5fDxF)
+
+Launch only when really perfect. Not minimalist: late-90s comic ad and newspaper cutouts. Two-tone stencil portraits with a slot for Austin's photo, grainy ink-wash screenprint, ransom-note type in mixed sizes, boxed cut-out letter labels, clean cut edges, pieces that grow and pop on hover. Every screen, still easy to use. All art original, nothing from the real ad, no real person.
+Looks: Burnt (orange and black), Candy (the same style, pink and blue), Night (today's pink look, dark and light). Small stars around the lowercase logo stay in every look.
+
+Order after the reset (Jan 1, 11 AM), lean:
+1. Read Astra's answer (`for-other-AIs/results/look.md` or pasted in chat). Check every font license at its source. Ask before downloading.
+2. Look layer: `ui/src/ui/theme.ts` gets `look` beside light/dark; one file per look holds tokens, fonts, 2 or 3 tileable textures (made by our own script, no downloads) and shape rules (cut edge as `clip-path`, shadow, hover). Shared parts only: button, label, panel header, window frame, tab, knob cap, clip header, start screen, live screen, Visuals. Names people read while working stay in the plain face; ransom type only on titles and labels of 1 to 3 words.
+3. Photo slot: pick a picture, posterized to two tones on this computer, stored with the settings, used on the start screen and Visuals.
+4. One picture pass of every screen per look on Austin's real song, council of 3 on the pictures, fix once.
+5. Check every feature in the real app, then one build. No release without Austin's yes.
+Engine and speed: textures are plain images, no filters over moving canvases; motion under 200 ms, off with reduced motion.
+
+State at the stop: 0c435a8 and this note. Installed app is 0.9.62, built before the color fix. Council findings left out: wider notes in the piano roll at far zoom, step window docked by default.
