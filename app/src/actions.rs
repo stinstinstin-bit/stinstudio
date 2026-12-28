@@ -219,6 +219,7 @@ pub const ALL_COMMANDS: &[&str] = &[
     "grooves",
     "auto_vocal_plan",
     "auto_vocal",
+    "engineer",
     "master_listen",
     "bake_rider",
     "render_voice",
@@ -539,6 +540,30 @@ fn chain_ops(e: &Engine, insert: u64, plan: &wave_engine::autovocal::AutoVocalPl
         ids.push(id);
     }
     (ops, ids)
+}
+
+/// "Engineer": mixes everything recorded on the clip's track ([`Engine::engineer_plan`]). One undo
+/// step, the recordings untouched, so it can be pressed again after more lines. The vocal sound the
+/// track was recorded with stays: its tuner ([`FxKind::Lyric`]) keeps the tuning.
+pub fn engineer(app: &dyn Host, clip: u64, beat: Option<u64>, label: Option<&str>) -> R<Value> {
+    let e = app.engine();
+    let base = e.revision();
+    let insert = e.clip_insert(clip).ok_or("no such clip")?;
+    if insert == 0 {
+        return Err("the track plays straight into the master: give it a mixer track of its own first".into());
+    }
+    let mut plan = e.engineer_plan(clip, beat, wave_engine::autovocal::Style::Hard).map_err(|x| x.to_string())?;
+    let tuned = e.project().insert(insert).is_some_and(|m| m.fx.iter().any(|f| f.kind == FxKind::Lyric && !f.bypass));
+    if tuned {
+        plan.chain.retain(|s| s.kind != FxKind::Tune);
+    }
+    let (ops, fx_ids) = chain_ops(e, insert, &plan);
+    e.apply_labeled(&ops, false, Some(base), label).map_err(|x| x.to_string())?;
+    Ok(json!({
+        "revision": e.revision(), "clipId": clip, "insertId": insert, "style": plan.style, "riderBaked": Value::Null, "fxIds": fx_ids,
+        "fxCount": plan.chain.iter().filter(|s| s.enabled).count(), "trackGainDb": plan.track_gain_db, "warnings": plan.warnings,
+        "key": plan.analysis.key.as_ref().map(|k| k.name.clone()), "spread": plan.stages.iqr400_db,
+    }))
 }
 
 /// "Auto Vocal" as one action — the whole journey the app's button and `stinstudio auto-vocal`
@@ -3760,7 +3785,7 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
             preview_stop(app, None);
             return Ok(Value::Null);
         }
-        "pitch_analyze" | "pitch_target" | "tune_ref" | "auto_vocal_plan" | "auto_vocal" | "f0_model" | "note_model" => {
+        "pitch_analyze" | "pitch_target" | "tune_ref" | "auto_vocal_plan" | "auto_vocal" | "engineer" | "f0_model" | "note_model" => {
             app.ensure_pitch_model()
         }
         c if crate::pitch_actions::COMMANDS.contains(&c) => app.ensure_pitch_model(),
@@ -4053,6 +4078,7 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
             let no_bake = arg(a, "noBake").and_then(Value::as_bool).unwrap_or(false);
             auto_vocal(app, cid, beat, style, no_bake, if_revision, label, &|_| {})
         }
+        "engineer" => engineer(app, need_u64(a, "clipId")?, arg(a, "beatClipId").and_then(as_index), label),
         "master_listen" => {
             let fx = need_u64(a, "fxId")?;
             let target = arg(a, "target").and_then(as_index).map(|t| t as usize);

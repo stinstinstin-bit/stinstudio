@@ -159,3 +159,22 @@ describe('fit to my voice', () => {
     expect(V.chainOf('Rage Lead').find(f => f.type === 'fet')!.params.input).toBe(plainIn);
   });
 });
+
+describe('the engineer', () => {
+  it('mixes the lead in one undo step and keeps its sound and its takes', async () => {
+    const E = await import('./engineer'), i = await lead('Rage Lead'), ins = () => P().inserts.find(m => m.id === P().tracks[i].insert)!;
+    const clips = JSON.stringify(P().clips), before = ins().fx.map(f => f.type);
+    await E.engineer(); await sync();
+    const t = ins().fx.map(f => f.type);
+    expect(t).toContain('lyric'); expect(t).toContain('rider'); expect(t).not.toContain('tune');
+    expect(JSON.stringify(P().clips)).toBe(clips);
+    expect(N.notice()!.actions.map(a => a.label)).toEqual(['Hear it', 'Undo']);
+    await A.undo(); await sync();
+    expect(ins().fx.map(f => f.type)).toEqual(before);
+  });
+  it('without a vocal it says what to record first', async () => {
+    const E = await import('./engineer'); store.setS('project', 'clips', []);
+    await E.engineer();
+    expect(N.notice()!.msg).toContain('lead');
+  });
+});

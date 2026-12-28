@@ -63,6 +63,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     sessionBackToArrangement: () => invoke('session_back_to_arrangement'),
     transportSilence: () => invoke('transport_silence'),
     redoSpot: (track, a, b, lead) => invoke('redo_spot', { track, a, b, lead }),
+    engineer: a => invoke('engineer', { clipId: a.clipId, beatClipId: a.beatClipId ?? null, label: a.label ?? null }),
     fitVoice: (secs, comp) => invoke('fit_voice', { secs, comp }),
     inputInfo: () => invoke('input_info'),
     inputLevels: () => invoke('input_levels'),

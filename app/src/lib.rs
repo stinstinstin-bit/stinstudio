@@ -280,6 +280,13 @@ async fn measure_synth(app: St<'_>, track: u64, chan: u64) -> R<f32> {
     .map_err(es)?
 }
 
+/// Mixes everything recorded on a clip's track ([`actions::engineer`]).
+#[tauri::command]
+async fn engineer(app: St<'_>, clip_id: u64, beat_clip_id: Option<u64>, label: Option<String>) -> R<Value> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || actions::engineer(&*a, clip_id, beat_clip_id, label.as_deref())).await.map_err(es)?
+}
+
 /// Listens to the microphone for `secs` without the song and fits the vocal sounds to the voice
 /// (`wave_engine::voice_fit`). Nothing is kept of the sound itself. `comp`: the compressor's settings.
 #[tauri::command]
@@ -3177,6 +3184,7 @@ pub fn run(project_arg: Option<&str>) {
             input_levels,
             input_info,
             fit_voice,
+            engineer,
             transport_stop,
             transport_silence,
             transport_set,

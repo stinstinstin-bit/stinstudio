@@ -2550,6 +2550,17 @@ export class MockBackend implements Backend {
       trackGainDb: plan.trackGainDb, warnings: plan.warnings, key: plan.analysis.key?.name ?? null, spread: plan.stages.iqr400Db,
     };
   }
+  async engineer(a: { clipId: Id; beatClipId?: Id; label?: string }): Promise<AutoVocalResult> {
+    const c = this.p.clips.find(x => x.id === a.clipId); if (!c) throw new Error('no such clip');
+    const m = this.p.inserts.find(x => x.id === this.p.tracks[c.track]?.insert);
+    if (!m || m.id === 0) throw new Error('the track plays straight into the master: give it a mixer track of its own first');
+    await delay(60);
+    const types: AnyBuiltinKind[] = [...(m.fx.some(f => f.type === 'lyric' && !f.bypass) ? [] : ['tune' as const]), 'rider', 'fet', 'comp', 'deess', 'reverb', 'limit'];
+    const ops: Op[] = m.fx.filter(f => f.type === 'tune' || (types as string[]).includes(f.type)).map(f => ({ op: 'removeFx', fxId: f.id }) as Op), fxIds: Id[] = [];
+    for (const type of types) { const f = newFx(this.cat, this.p.nextId++, type, this.p.bpm); f.preset = null; ops.push({ op: 'putFx', insertId: m.id, fx: f } as Op); fxIds.push(f.id); }
+    const { revision } = await this.applyOps(ops, { label: a.label });
+    return { revision, clipId: a.clipId, insertId: m.id, style: 'hard', riderBaked: null, fxIds, fxCount: fxIds.length, trackGainDb: null, warnings: [], key: null, spread: [6.1, 2.8] };
+  }
   private listenCancel = false;
   /** The engine's `master_listen` (app/src/actions.rs, mastering.rs) on the mock's pieces: the same
    *  refusals, progress 0..1, the same parameters set (tone, glue, punch, bass mono, clip, loudness; ceiling,

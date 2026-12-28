@@ -25,6 +25,7 @@ export const shortcuts = (): [string, string][] => [
   [t('d.redo.hear'), 'Shift+H'],
   [t('d.stk.double'), 'Shift+D'],
   [t('d.stk.adlib'), 'Shift+A'],
+  [t('d.eng.btn'), 'Shift+N'],
   [t('a.sc.164'), 'Ctrl+T'],
   [t('a.sc.160'), t('a.sc.161')],
   [t('a.sc.162'), t('a.sc.163')],

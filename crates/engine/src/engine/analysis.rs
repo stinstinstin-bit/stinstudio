@@ -677,7 +677,86 @@ impl Engine {
         style: crate::autovocal::Style,
         bake_rider: bool,
     ) -> Result<crate::autovocal::AutoVocalPlan, EngineError> {
-        let clip = self.audio_clip(clip_id)?;
+        self.vocal_plan(clip_id, beat_clip, style, bake_rider, false)
+    }
+
+    /// [`Self::auto_vocal_plan`] for everything recorded on the clip's track, takes included as
+    /// their comps play them: a verse punched in line by line is one voice. The rider stays live in
+    /// the chain, so the recordings are left as they are and lines added later get the same.
+    pub fn engineer_plan(&self, clip_id: Id, beat_clip: Option<Id>, style: crate::autovocal::Style) -> Result<crate::autovocal::AutoVocalPlan, EngineError> {
+        self.vocal_plan(clip_id, beat_clip, style, false, true)
+    }
+
+    /// The key set for the song, as a sure estimate; `None` without one, or in another scale.
+    fn song_key(&self) -> Option<crate::music::KeyEstimate> {
+        let c = self.core.lock();
+        let root = c.project.key.map(|k| k % 12)?;
+        let minor = match c.project.scale {
+            1 => false,
+            2 => true,
+            _ => return None,
+        };
+        Some(crate::music::KeyEstimate { root, minor, confidence: 1.0, candidates: vec![], chroma: Default::default(), tuning_cents: 0.0 })
+    }
+
+    /// Everything audible on `track`, one after another, mono (up to two minutes: enough to
+    /// measure a voice), at the rate of its first recording.
+    fn lane_audio(&self, track: u32) -> Result<(Vec<f32>, f32), EngineError> {
+        const MOST_S: f64 = 120.0;
+        let mut c = self.core.lock();
+        let (bpm, tempo) = (c.project.bpm, c.project.tempo_map());
+        let mut clips: Vec<Clip> = c.project.clips.iter().filter(|x| x.track == track && !x.muted && matches!(x.kind, ClipKind::Audio | ClipKind::Comp)).cloned().collect();
+        clips.sort_by(|a, b| a.start.total_cmp(&b.start));
+        let (mut out, mut rate) = (vec![], 0u32);
+        for cl in &clips {
+            let gain = crate::dsp::db_to_gain(cl.gain);
+            let (mono, sr) = if cl.kind == ClipKind::Comp {
+                let Some(comp) = c.project.comp(cl.source).cloned() else { continue };
+                let map = comp_audio(&c.sources, std::slice::from_ref(&comp));
+                let Some(sr) = comp.takes.iter().find_map(|t| map.get(&t.source)).map(|a| a.sr) else { continue };
+                let n = (tempo.seconds_between(cl.start, cl.start + cl.len).min(MOST_S) * f64::from(sr)) as usize;
+                let (mut l, mut r) = (vec![0f32; n], vec![0f32; n]);
+                crate::comp::build(&comp, &tempo, None, &map).render_add(tempo.seconds_at(cl.start), cl.start - cl.offset, f64::from(sr), &mut l, &mut r, &tempo);
+                (l.iter().zip(&r).map(|(a, b)| (a + b) * 0.5).collect::<Vec<f32>>(), sr)
+            } else {
+                let Some((audio, stretch)) = c.sources.clip_audio(cl, false, bpm) else { continue };
+                let mono = crate::sources::mono_of(&audio);
+                let sr = f64::from(audio.sr);
+                let (a, b) = crate::sources::clip_region(cl, bpm, stretch, mono.len() as f64 / sr);
+                let (i0, i1) = ((a * sr) as usize, ((b * sr) as usize).min(mono.len()));
+                (mono[i0.min(i1)..i1].to_vec(), audio.sr)
+            };
+            if rate == 0 {
+                rate = sr;
+            }
+            // (recordings of one song share the device's rate; an odd one out is left out)
+            if sr == rate {
+                out.extend(mono.iter().map(|v| v * gain));
+            }
+            if out.len() as f64 > MOST_S * f64::from(rate) {
+                break;
+            }
+        }
+        if out.is_empty() {
+            return Err(EngineError::Msg("nothing is recorded on this track yet".into()));
+        }
+        Ok((out, rate as f32))
+    }
+
+    fn vocal_plan(
+        &self,
+        clip_id: Id,
+        beat_clip: Option<Id>,
+        style: crate::autovocal::Style,
+        bake_rider: bool,
+        lane: bool,
+    ) -> Result<crate::autovocal::AutoVocalPlan, EngineError> {
+        let clip = if lane {
+            let c = self.core.lock();
+            c.project.clips.iter().find(|x| x.id == clip_id).cloned().ok_or(EngineError::Msg("no such clip".into()))?
+        } else {
+            self.audio_clip(clip_id)?
+        };
         let region = |cl: &Clip| -> Result<(Vec<f32>, f32), EngineError> {
             let ((audio, rate), bpm) = {
                 let mut c = self.core.lock();
@@ -691,7 +770,7 @@ impl Engine {
             let gain = crate::dsp::db_to_gain(cl.gain);
             Ok((mono[i0.min(i1)..i1].iter().map(|v| v * gain).collect(), audio.sr as f32))
         };
-        let (vocal, sr) = region(&clip)?;
+        let (vocal, sr) = if lane { self.lane_audio(clip.track)? } else { region(&clip)? };
         if vocal.len() < (sr * 1.0) as usize {
             return Err(EngineError::Msg("the clip is too short to analyse (under 1 s)".into()));
         }
@@ -703,7 +782,9 @@ impl Engine {
             Some(b) => self.music_analysis(Some(b), None)?.key,
             None => self.music_analysis_ex(None, None, vocal_insert).ok().and_then(|m| m.key),
         };
-        let pitch = self.pitch_analysis(clip_id).ok();
+        // the song's own key, when it has one, is what the singer went by
+        let key = if lane { self.song_key().or(key) } else { key };
+        let pitch = if lane { None } else { self.pitch_analysis(clip_id).ok() };
         let beat = match beat_clip {
             Some(b) => {
                 let bc = {

@@ -323,3 +323,30 @@ fn the_chain_step_carries_the_callers_label_and_the_stages_are_reported() {
     assert_eq!(*seen2.lock().unwrap(), ["plan", "chain"], "already baked: the bake stage is skipped");
     assert!(r2["riderBaked"].is_null(), "{r2}");
 }
+
+#[test]
+fn the_engineer_mixes_all_takes_of_a_track_and_leaves_them_as_they_are() {
+    let d = tmp("engineer");
+    let (doc, clip, beat) = project(&d);
+    let doc = doc.as_ref();
+    route_to_insert(doc, clip, 1);
+    // the vocal sound it was recorded with, and a compressor of its own
+    doc.call("add_fx", &json!({ "insertId": 1, "type": "lyric" }), None).unwrap();
+    doc.call("add_fx", &json!({ "insertId": 1, "type": "comp" }), None).unwrap();
+    let (before, n) = (clip_json(doc, clip), sources(doc).len());
+    let rev = doc.revision();
+    let r = doc.call("engineer", &json!({ "clipId": clip, "beatClipId": beat }), None).unwrap();
+    assert_eq!(doc.revision(), rev + 1, "one undo step");
+    assert_eq!((clip_json(doc, clip), sources(doc).len()), (before, n), "the recording is untouched");
+    let fx = insert_fx(doc, 1);
+    let t = types(&fx);
+    assert_eq!(t[0], "lyric", "the sound stays in front: {t:?}");
+    assert!(!t.contains(&"tune"), "tuned once, not twice: {t:?}");
+    assert_eq!(t.iter().filter(|x| **x == "comp").count(), 1);
+    assert!(t.contains(&"rider") && t.last() == Some(&"limit"), "{t:?}");
+    // pressed again after more lines: measured anew, nothing doubled
+    let again = doc.call("engineer", &json!({ "clipId": clip, "beatClipId": beat }), None).unwrap();
+    assert_eq!(again["fxCount"], r["fxCount"]);
+    assert_eq!(types(&insert_fx(doc, 1)), t);
+    std::fs::remove_dir_all(&d).ok();
+}

@@ -8,6 +8,7 @@ import { pickBest } from '../state/bestParts';
 import { activeComp } from '../state/comp';
 import { checkLevel } from '../state/levelCheck';
 import { toggleNotebook } from '../state/notebook';
+import { engineer } from '../state/engineer';
 import { punchIn } from '../state/redoLine';
 import { leadTrack, stackVocal } from '../state/stackVocal';
 import { S } from '../state/store';
@@ -23,6 +24,7 @@ export function RecordStrip() {
     <div class="recstrip" role="group" aria-label={t('d.rs.title')}>
       <div class="recrow">
         <button class="punch" title={t('d.punch.tip')} onClick={() => void punchIn()}>{t(U.playing ? 'd.punch.next' : 'd.punch.btn')} <kbd>⇧R</kbd></button>
+        <Show when={!U.playing && lead() >= 0}><button class="smallbtn eng" title={t('d.eng.tip')} onClick={() => void engineer()}>{t('d.eng.btn')} <kbd>⇧N</kbd></button></Show>
         <label class="recbal" title={t('d.rs.balTip')}>
           <span>{t('d.rs.beat')}</span>
           <input type="range" min={-1} max={1} step={0.05} value={S.transport.balance ?? 0} aria-label={t('d.rs.bal')} title={t('d.rs.balTip')}

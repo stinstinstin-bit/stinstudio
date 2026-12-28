@@ -48,6 +48,7 @@ import { midiStatus, startMidi } from './state/midi';
 import { maintainTransportLearn, startMidiTransport } from './state/midiTransport';
 import { startControllers } from './state/controllers';
 import { armingName, cancelKeyLink, followSong, keyArming, linkKeyDown, linkKeyUp, releaseLinks } from './state/keyLinks';
+import { engineer } from './state/engineer';
 import { stackVocal } from './state/stackVocal';
 import { hearLast, punchIn, redoLast } from './state/redoLine';
 import { startInputs } from './state/trackInput';
@@ -338,7 +339,7 @@ function onKey(e: KeyboardEvent) {
   if (e.shiftKey && !m && !e.altKey && e.code === 'KeyM' && !patWinFocused()) { e.preventDefault(); return A.toggleStretchMode(); }
   if (!m && !e.altKey) {
     // recording by the keyboard: punch in / next line, redo the line, hear it, a double, an ad-lib
-    const vocal = e.shiftKey ? { r: punchIn, e: redoLast, h: hearLast, d: () => stackVocal('double'), a: () => stackVocal('adlib') }[k] : undefined;
+    const vocal = e.shiftKey ? { r: punchIn, e: redoLast, h: hearLast, d: () => stackVocal('double'), a: () => stackVocal('adlib'), n: engineer }[k] : undefined;
     if (vocal) { e.preventDefault(); if (!e.repeat) void vocal(); return; }
     if (k === 'r') return A.toggleRec();
     if (k === 'l') return A.switchMode(!patMode());

@@ -592,3 +592,6 @@ auto mix, Multiband on hard hits, the 808 slide's speed, Vertex's wave against t
 - "Fit to my voice" built on the auto vocal's own measurements: 20 seconds without a beat set the compressor, low cut and (only when
   needed) de-esser of every vocal sound; one voice per person or mic; no sound kept. It does not measure tone yet, nor fit the tuning
   range. Asked Austin: put the existing auto vocal on the recording strip as one "Engineer" button?
+- 2026-12-27, night: "Engineer" button (Austin: "Yes, add it"), on the recording strip, Shift+N and in the View menu. The existing auto
+  vocal, now for a whole track with its takes: one undo, recordings untouched, the recorded vocal sound keeps the tuning, can be
+  pressed again after more lines. Mixes the lead only; doubles and ad-libs keep their own sounds. Austin judges it by ear.

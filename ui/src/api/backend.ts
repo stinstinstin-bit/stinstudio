@@ -143,6 +143,8 @@ export interface Backend {
   transportSilence(): Promise<void>;
   /** Records beats `a`..`b` of a track again: plays in from `lead` beats before, keeps only the spot (a new take) and stops by itself. Record must be on. */
   redoSpot(track: number, a: number, b: number, lead: number): Promise<void>;
+  /** "Engineer": mixes everything recorded on the clip's track in one undo step; the recordings and the vocal sound stay. */
+  engineer(args: { clipId: Id; beatClipId?: Id; label?: string }): Promise<AutoVocalResult>;
   /** Listens to the microphone for `secs` without the song and fits the vocal sounds to the voice; keeps no sound. */
   fitVoice(secs: number, comp: Record<string, number>): Promise<VoiceFit>;
   /** Which inputs the chosen recording device has (it is not opened for this). */
