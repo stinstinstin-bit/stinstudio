@@ -42,6 +42,9 @@
 [data-cut] :is(.glesson, .themecard, .firstpick .themecard, .gbrand .wordmark):hover { scale: 1.025; rotate: -.7deg; translate: 0 -2px; z-index: 1; }
 [data-cut] :is(.glesson, .themecard):active { scale: .985; transition-duration: 75ms; }
 [data-cut] :is(.themecard, .gbrand .wordmark) { transition: scale var(--cut-ease), rotate var(--cut-ease), translate var(--cut-ease); }
+/* on stage: scene names big, their pads cut from card */
+[data-cut] .livscene { border-radius: 0; clip-path: var(--cut-ticket); font: 400 22px/26px var(--cut-a); letter-spacing: .02em; text-transform: uppercase; }
+[data-cut] .livscene kbd { font: 700 13px/1 var(--cut-b); }
 /* the stencil portrait */
 .portrait { position: relative; pointer-events: none; }
 .portrait .slab { position: absolute; inset: 0; background: var(--tex-dots), var(--accent-fill); clip-path: var(--cut-slab); rotate: 1.500deg; }

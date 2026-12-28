@@ -634,3 +634,7 @@ Order after the reset (Jan 1, 11 AM), lean:
 Engine and speed: textures are plain images, no filters over moving canvases; motion under 200 ms, off with reduced motion.
 
 State at the stop: 0c435a8 and this note. Installed app is 0.9.62, built before the color fix. Council findings left out: wider notes in the piano roll at far zoom, step window docked by default.
+
+### Log, Dec 28 (0.9.63)
+Burnt and Candy built from `for-other-AIs/results/5-astra.md`: `ui/src/ui/theme.ts` (values), `cutout.css` (shapes), `print.ts` (texture, stencil), `Portrait.tsx`, `skin()` in `lib/color.ts` (display only). A new look = one entry in THEMES plus 19 shades. Fonts: Impact, Rockwell, Arial Black from macOS; Rubik Dirt, Russo One, IBM Plex Mono wait for Austin's yes to download. Kept Hanken Grotesk for working text instead of Plex Mono.
+Open: piano-roll notes wider at far zoom; Austin's real photo and iPhone files untested in the installed app.

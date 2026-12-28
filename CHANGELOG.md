@@ -4,6 +4,21 @@ What changed in each release of StinStudio (called WAVE up to 0.9.21). The newes
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
+## 0.9.63 — 2026-12-28
+
+### Added
+
+- **Two new looks: Burnt and Candy.** Cut-out letters, torn paper and printed dots, in burnt orange and black or in pink and blue. Pick one at the first start or in Settings, Look; your song keeps its own colors in the file.
+- **Your photo as a stencil.** In Burnt and Candy, Settings turns a photo into a two-tone portrait for the start screen and Visuals. It is made and kept on your computer only.
+- **Visuals.** A full screen of stars and a ring that moves with your music (View, Visuals). A quiet star background sits in the sidebar; Settings turns it off.
+- **Solo on.** While a track is soloed, one button above the tracks brings all of them back.
+
+### Changed
+
+- **Dark comes first.** The first start offers every look, or follows this computer's setting.
+- **One world of colors.** Songs from earlier versions open in the new colors; the old yellow, green and blue are gone.
+- **Easier to read.** Muted clips keep clear names, stem tracks start with their part (Drums, Bass), Record is bigger and the clip warning is calmer.
+
 ## 0.9.62 — 2026-12-28
 
 ### Added

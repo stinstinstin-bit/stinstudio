@@ -2,7 +2,7 @@
 // canvas code reads them from `T`, which is mutated in place when the theme changes. Cached
 // canvas layers include `theme.epoch` in their key (frameLoop `Layer`), so they re-render.
 import { createSignal } from '../lib/reactive';
-import { FAMILY, setShades } from '../lib/color';
+import { FAMILY, setShades, skin } from '../lib/color';
 import { printTiles } from './print';
 import { t } from '../lib/i18n';
 import type { TranslationKey } from '../lib/i18n';
@@ -306,8 +306,8 @@ function loadAccent() {
 // ---- colour helpers for canvas ----
 const rgbaCache = new Map<string, string>();
 /** `hex` at opacity `a` (cached). */
-export function rgba(hex: string, a: number): string {
-  const k = hex + a;
+export function rgba(color: string, a: number): string {
+  const hex = skin(color), k = hex + a;
   let v = rgbaCache.get(k);
   if (!v) {
     let h = hex.replace('#', '');

@@ -11,15 +11,17 @@ export { photo };
 export function clearPhoto() { try { localStorage.removeItem(KEY); } catch { /* private mode */ } setPhoto(null); }
 /** False when the file is no picture this computer can open. */
 export async function pickPhoto(file: Blob): Promise<boolean> {
+  const from = URL.createObjectURL(file);
   try {
-    const im = await createImageBitmap(file), k = Math.min(1, 512 / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k));
+    const im = new Image(); im.src = from; await im.decode(); // the system's own reader: iPhone photos too
+    const k = Math.min(1, 512 / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k));
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const g = cv.getContext('2d')!; g.drawImage(im, 0, 0, w, h);
     const d = g.getImageData(0, 0, w, h); d.data.set(stencil(d.data, w, h)); g.putImageData(d, 0, 0);
     const url = cv.toDataURL('image/png');
     try { localStorage.setItem(KEY, url); } catch { /* shows until the app closes */ }
     setPhoto(url); return true;
-  } catch { return false; }
+  } catch { return false; } finally { URL.revokeObjectURL(from); }
 }
 
 /** Two tones: `--print-ink` shapes on the torn paper behind them. */

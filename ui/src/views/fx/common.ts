@@ -1,4 +1,4 @@
-import { VIZ } from '../../lib/color';
+import { VIZ, skin } from '../../lib/color';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { clamp } from '../../lib/format';
@@ -13,7 +13,7 @@ export const SANS11 = font('500 11px');
 /** 24 distinguishable band colours (cycle of hues, two lightness rows). */
 /** Bands and lanes told apart: the music's five families, over and over. */
 export const BAND_COLORS: string[] = Object.values(VIZ);
-export const bandColor = (i: number) => BAND_COLORS[i % BAND_COLORS.length];
+export const bandColor = (i: number) => skin(BAND_COLORS[i % BAND_COLORS.length]);
 export const BAND_F = Float32Array.from({ length: 128 }, (_, k) => 20 * Math.pow(1000, k / 127));
 
 /** A per-window visualisation. `update` consumes telemetry and says whether a redraw is needed. */
