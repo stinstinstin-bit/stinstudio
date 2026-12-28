@@ -122,7 +122,7 @@ export function balanceBar(g: CanvasRenderingContext2D, x: number, y: number, w:
 }
 
 export class StereoViz implements Viz {
-  cursor = 'default';
+  cursor = 'ew-resize';
   private gate = new TeleGate();
   private scope = new Vectorscope();
   private m = new Float32Array(8);

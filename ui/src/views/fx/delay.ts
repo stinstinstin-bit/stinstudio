@@ -12,7 +12,7 @@ import { FXMETA } from '../../ui/icons';
 import { MONO10, MONO9, rgba, SANS10, scope, T, TeleGate, type Viz } from './common';
 
 export class DelayViz implements Viz {
-  cursor = 'default';
+  cursor = 'move';
   private layer = new Layer();
   private gate = new TeleGate();
   private sOut = new Float32Array(256);

@@ -82,11 +82,11 @@ describe('what the update keeps', () => {
   });
   it('pushes each frame into a wrapping history', () => {
     const v = new GateViz();
-    v.update(fx(), frame(1, gateMeters(-10)));
-    v.update(fx(), frame(2, gateMeters(-50)));
-    const s = v as unknown as { hdet: Float32Array };
-    expect(s.hdet[0]).toBe(-10);
-    expect(s.hdet[1]).toBe(-50);
+    v.update(fx(), frame(1, gateMeters(-10, -3)));
+    v.update(fx(), frame(2, gateMeters(-50, -20)));
+    const s = v as unknown as { ring: { gain: Float32Array; n: number } };
+    expect(s.ring.n).toBe(2);
+    expect(Array.from(s.ring.gain.slice(0, 2))).toEqual([-3, -20]);
   });
 });
 
@@ -109,8 +109,8 @@ describe('GateViz.draw', () => {
     expect(texts(draw(gateMeters(-30)).ctx)).toContain('IN -30.0 dB');
   });
   it('prints the open threshold on the picture', () => {
-    expect(texts(draw(gateMeters(), { thr: -30 }).ctx)).toContain('-30 dB');
-    expect(texts(draw(gateMeters(), { thr: -52 }).ctx)).toContain('-52 dB');
+    expect(texts(draw(gateMeters(), { thr: -30 }).ctx)).toContain('-30.0 dB');
+    expect(texts(draw(gateMeters(), { thr: -52 }).ctx)).toContain('-52.0 dB');
   });
   it('draws the detector dot on the transfer curve only when the detector has a level', () => {
     const quiet = count(draw(gateMeters(-72)).ctx, 'arc');

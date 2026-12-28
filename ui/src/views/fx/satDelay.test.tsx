@@ -66,6 +66,14 @@ describe('the transfer trace alignment', () => {
     // stored aligned pairs sit on the diagonal of a linear stage
     expect(s.xin[base + 8]).toBeCloseTo(s.xout[base + 8], 5);
   });
+  it('never matches the sound half a wave off, upside down', () => {
+    const v = new SatViz();
+    v.update(fx(), frame(1, sine(1, x => 0.8 * x)));
+    const s = v as unknown as { xin: Float32Array; xout: Float32Array; head: number };
+    const base = s.head * (SCOPE_LEN - 48);
+    let c = 0; for (let i = 0; i < SCOPE_LEN - 48; i++) c += s.xin[base + i] * s.xout[base + i];
+    expect(c).toBeGreaterThan(0);
+  });
   it('judges a clean stage as adding no harmonics and a bent one as working', () => {
     const clean = new SatViz();
     clean.update(fx(), frame(1, sine(4)));

@@ -26,7 +26,7 @@ const SAT_HIST = 180;
  * and how much was added over the last six seconds.
  */
 export class SatViz implements Viz {
-  cursor = 'default';
+  cursor = 'ns-resize';
   private layer = new Layer();
   private gate = new TeleGate();
   /** The last SAT_KEEP frames of aligned input / output samples (a ring; `head` = newest). */
@@ -52,7 +52,8 @@ export class SatViz implements Viz {
     for (let lag = 0; lag <= SAT_LAG; lag++) {
       let c = 0;
       for (let i = 0; i < SAT_N; i += 2) c += i0[i] * o0[i + lag];
-      if (Math.abs(c) > Math.abs(bc)) { bc = c; best = lag; }
+      // the stage never turns the sound upside down: a match half a wave off is not one
+      if (c > bc * 1.0001) { bc = c; best = lag; }
     }
     this.head = (this.head + 1) % SAT_KEEP; this.kept = this.live ? Math.min(SAT_KEEP, this.kept + 1) : 0;
     const base = this.head * SAT_N;

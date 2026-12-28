@@ -601,3 +601,6 @@ Measured. Whole journey with the real splitter on a made 24 s song (7 s of work)
 
 **Dec 27, Enhancer: done.** One big knob, Clean, Warm, Bright, Smash; picture shows before (dark) inside after (pink), draggable. Found by "Soundgoodizer". `crates/engine/src/dsp/enhancer.rs`, `ui/src/views/fx/enhance.ts`.
 Measured on a made beat: louder by 1.2 to 2.4 dB at 25 %, 4.4 to 6.3 dB at 100 %; never over -0.3 dB, even fed 8 times too loud; "Same loudness" within 0.07 dB (goal 0.5). Austin's ears: does each character sound good on drums, an 808 and a vocal, and is 40 % the right start?
+
+**Dec 28, displays: done.** Compressor and Gate have the Limiter's picture (dark = goes on, pink = taken off), threshold and ratio dragged on it; De-esser in the same colors; Saturator, Delay, Filter, Chorus, Phaser, Stereo can now be dragged. Equalizer, Multiband, Reverb and Master already moved and dragged, left as they were. Fixed: the Saturator's picture sometimes showed the sound upside down (picture only).
+Checked by really dragging 15 controls in the browser: each changed, and one undo brought each back. Full UI: 3,473 pass.

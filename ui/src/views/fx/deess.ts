@@ -1,7 +1,6 @@
-// De-esser: a scrolling level history (last 4 s) — input level, output level, the sidechain
-// (high band) level against the threshold line, sibilant moments tinted, and the gain reduction
-// hanging from the top (darker = more reduction). Right: analyser with the detection band.
-import { font } from '../../ui/theme';
+// De-esser: the last 4 seconds, dark where the sound goes on and pink where an "s" was taken off; the thin line is the
+// "s" part itself against the threshold, and how much is taken hangs from the top. Right: the band it listens to.
+import { font, theme } from '../../ui/theme';
 import type { Fx } from '../../api/types';
 import type { FxFrame } from '../../api/telemetry';
 import { fx2x, x2f } from '../../lib/eq';
@@ -11,6 +10,8 @@ import { Layer } from '../../ui/frameLoop';
 import { t as tr } from '../../lib/i18n';
 import { MONO10, MONO9, Needle, rgba, SpecSmoother, specCurve, T, TimeRing, type Viz, type VizExtra } from './common';
 
+/** The sound that goes on. */
+const INK = () => (theme.light ? T.ink : T.vizAxis);
 const SECS = 4;
 const DB_TOP = 0, DB_BOT = -66;
 /** Split of the canvas: history | analyser. */
@@ -106,40 +107,40 @@ export class DeessViz implements Viz {
         const s = vals[4][k]; if (s < 0.05) continue;
         g.fillStyle = rgba(accent, 0.07 + 0.16 * s); g.fillRect(xs[k - 1], G.top, xs[k] - xs[k - 1] + 0.6, base - G.top);
       }
-      area(0); g.fillStyle = rgba(T.pre, 0.22); g.fill(); g.strokeStyle = rgba(T.pre, 0.55); g.lineWidth = 1; g.stroke();
-      area(1); g.fillStyle = rgba(accent, 0.18); g.fill(); g.strokeStyle = rgba(accent, 0.75); g.lineWidth = 1; g.stroke();
+      area(0); g.fillStyle = rgba(accent, 0.85); g.fill();
+      area(1); g.fillStyle = INK(); g.fill();
       // sidechain level
       g.beginPath(); let pen = false;
       for (let k = 0; k < n; k++) { const v = vals[2][k]; if (v < DB_BOT) { pen = false; continue; } const y = Y(v); if (!pen) { g.moveTo(xs[k], y); pen = true; } else g.lineTo(xs[k], y); }
-      g.strokeStyle = T.amber; g.lineWidth = 1.4; g.stroke();
+      g.strokeStyle = T.viz; g.lineWidth = 3.5; g.stroke(); g.strokeStyle = accent; g.lineWidth = 1.5; g.stroke();
       // gain reduction hanging from the top
       const grH = (G.bot - G.top) * 0.42;
       for (let k = 1; k < n; k++) {
         const gr = -vals[3][k]; if (gr < 0.05) continue;
         const u = clamp(gr / range, 0, 1), h = clamp(gr / 24, 0, 1) * grH;
-        g.fillStyle = rgba(T.red, 0.25 + 0.6 * u); g.fillRect(xs[k - 1], G.strip, xs[k] - xs[k - 1] + 0.6, h + 2);
+        g.fillStyle = rgba(accent, 0.3 + 0.6 * u); g.fillRect(xs[k - 1], G.strip, xs[k] - xs[k - 1] + 0.6, h + 2);
       }
     }
     g.globalAlpha = 1;
     g.restore();
     // threshold line + handle
     const ty = Math.round(Y(thr)) + 0.5;
-    g.setLineDash([5, 4]); g.strokeStyle = this.hoverThr ? T.ink : rgba(T.amber, 0.9); g.lineWidth = this.hoverThr ? 1.5 : 1;
-    g.beginPath(); g.moveTo(G.hx, ty); g.lineTo(G.hx + G.hw, ty); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = accent; g.lineWidth = this.hoverThr ? 2.5 : 1.5;
+    g.beginPath(); g.moveTo(G.hx, ty); g.lineTo(G.hx + G.hw, ty); g.stroke();
     g.font = MONO10; const lab = 'THR ' + Math.round(thr) + ' dB', lw = g.measureText(lab).width + 10;
-    g.fillStyle = this.hoverThr ? T.amber : rgba(T.amber, 0.85); g.beginPath(); g.roundRect(G.hx + 6, ty - 8, lw, 16, 3); g.fill();
-    g.fillStyle = T.onBand; g.fillText(lab, G.hx + 11, ty + 4);
+    g.fillStyle = accent; g.beginPath(); g.roundRect(G.hx + 6, ty - 8, lw, 16, 3); g.fill();
+    g.fillStyle = T.onFill; g.fillText(lab, G.hx + 11, ty + 4);
     // legend + live readouts
     g.font = MONO9; g.textAlign = 'left';
     let lx = G.hx + 8; const ly = 13;
     const leg = (col: string, t: string) => { g.fillStyle = col; g.fillRect(lx, ly - 6, 8, 3); g.fillStyle = T.fg4; g.fillText(t, lx + 11, ly - 2); lx += g.measureText(t).width + 24; };
-    leg(T.pre, tr('c.viz.input')); leg(accent, tr('c.viz.output')); leg(T.amber, tr('c.viz.detector')); leg(T.red, tr('c.viz.reduction'));
+    leg(INK(), tr('c.viz.output')); leg(accent, tr('c.viz.reduction')); leg(accent, tr('c.viz.detector'));
     // sibilance indicator + GR number
     const ix = G.hx + G.hw - 158, s = clamp(this.sib.v, 0, 1);
     g.fillStyle = T.fg4; g.fillText(tr('c.viz.sibilance'), ix - 4, ly - 2);
     g.fillStyle = T.viz; g.fillRect(ix + 46, ly - 8, 40, 6);
     g.fillStyle = s > 0.5 ? accent : rgba(accent, 0.6); g.fillRect(ix + 46, ly - 8, 40 * s, 6);
-    g.font = font('600 11px'); g.fillStyle = this.grN.v < -0.5 ? T.red : T.fg3; g.textAlign = 'right';
+    g.font = font('600 11px'); g.fillStyle = this.grN.v < -0.5 ? accent : T.fg3; g.textAlign = 'right';
     g.fillText((this.grN.v < -0.05 ? '−' + Math.abs(this.grN.v).toFixed(1) : '0.0') + ' dB', G.hx + G.hw - 6, ly + 1);
     g.textAlign = 'left';
 
@@ -164,8 +165,8 @@ export class DeessViz implements Viz {
     g.strokeStyle = accent; g.lineWidth = this.hoverFreq ? 2 : 1.5;
     g.beginPath(); g.moveTo(Math.round(fxp) + 0.5, 22); g.lineTo(Math.round(fxp) + 0.5, H); g.stroke();
     g.fillStyle = accent; g.beginPath(); g.roundRect(fxp - 30, 4, 60, 16, 3); g.fill();
-    g.fillStyle = T.onBand; g.textAlign = 'center'; g.font = MONO10; g.fillText(hzText(freq), fxp, 15.5); g.textAlign = 'left';
+    g.fillStyle = T.onFill; g.textAlign = 'center'; g.font = MONO10; g.fillText(hzText(freq), fxp, 15.5); g.textAlign = 'left';
     g.restore();
-    if (p.listen) { g.font = font('600 11px'); g.fillStyle = T.amber; g.textAlign = 'right'; g.fillText(tr('c.viz.listenS'), G.sx + G.sw - 8, 34); g.textAlign = 'left'; }
+    if (p.listen) { g.font = font('600 11px'); g.fillStyle = accent; g.textAlign = 'right'; g.fillText(tr('c.viz.listenS'), G.sx + G.sw - 8, 34); g.textAlign = 'left'; }
   }
 }

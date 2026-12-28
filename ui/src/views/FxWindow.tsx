@@ -10,7 +10,7 @@ import { lang, t, tName, type TranslationKey } from '../lib/i18n';
 import { paramTip } from '../lib/paramHelp';
 import { NOTE_NAMES } from '../lib/pitch';
 import { knobVal, paramDefs, pFmt, pNorm, presetInfo, presetList } from '../lib/presets';
-import { noteName, stepBeats } from '../lib/beatDiv';
+import { noteName, stepBeats, snapBeats } from '../lib/beatDiv';
 import * as A from '../state/actions';
 import { autoDisplay, autoTweak, autoWheel, captureArmed, capturePair, controlMenu, isAutomated, isOverridden, noteManualTweak, paramMenu, type Tweak } from '../state/automation';
 import { setsLatency } from '../lib/automation';
@@ -36,7 +36,8 @@ import { EnhanceViz } from './fx/enhance';
 import { ceilingAt, LimitViz, onCeiling } from './fx/limit';
 import { deessDb, DeessViz, deessFx, deessGeom, deessXf, deessY } from './fx/deess';
 import { DenoiseViz } from './fx/denoise';
-import { DynViz } from './fx/dyn';
+import { COMP_FLOOR, DynViz } from './fx/dyn';
+import { onWaveLine, waveDrag, waveGeom } from './fx/wave';
 import { EqViz } from './fx/eq';
 import { EqStrips } from './fx/eqStrips';
 import { EqPanel, eqHover, eqLeave, eqPointerDown, eqWheel } from './fx/eqEdit';
@@ -48,7 +49,7 @@ import { TuneViz } from './fx/tune';
 import { RiderViz } from './fx/rider';
 import { halfHit, HalfViz, halfXf } from './fx/half';
 import { ChorusViz, PhaserViz } from './fx/modulation';
-import { GateViz } from './fx/gate';
+import { GATE_FLOOR, GateViz } from './fx/gate';
 import { FilterViz } from './fx/filter';
 import { warpDown, warpHover, WarpViz } from './fx/warp';
 import { WarpToolbar } from './fx/WarpToolbar';
@@ -111,6 +112,19 @@ function makeViz(f: Fx): Viz | null {
     default: return null;
   }
 }
+/** What a drag on the picture turns: sideways, and up or down. */
+export const padKnobs = (f: Fx): [string, string?] => {
+  const synced = (f.params.sync ?? 0) >= 0.5;
+  switch (f.type) {
+    case 'delay': return [synced ? 'time' : 'beats', 'fb'];
+    case 'filter': return [Math.round(f.params.type ?? 0) === 5 ? 'dj' : 'cutoff', 'res'];
+    case 'phaser': return ['center', 'depth'];
+    case 'chorus': return [synced ? 'div' : 'rate', 'depth'];
+    default: return ['width'];
+  }
+};
+const PAD_CURSOR: Partial<Record<Fx['type'], string>> = { delay: 'move', filter: 'move', phaser: 'move', chorus: 'move', stereo: 'ew-resize' };
+
 const VIZ_H: Partial<Record<Fx['type'], number>> = { eq: 300, reverb: 300, tune: 280, fet: 250, sat: 240, deess: 230, denoise: 240, voice: 250, vocoder: 210, rider: 220, half: 250, delay: 230, limit: 280, enhance: 240, warp: 470, pump: 150, chorus: 170, phaser: 220, gate: 210, filter: 220, stereo: 250, analyzer: 360, multiband: 270, patina: 170, bloom: 210, build: 260, master: 340, lens: 360 };
 
 const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
@@ -130,7 +144,7 @@ const HINTS: Partial<Record<Fx['type'], TranslationKey>> = {
   vocoder: 'c.fx.hint.vocoder',
   chorus: 'c.fx.hint.chorus',
   phaser: 'c.fx.hint.phaser',
-  gate: 'c.fx.hint.gate',
+  gate: 'c.fx.hint.gate', comp: 'c.fx.hint.comp', sat: 'c.fx.hint.sat',
   filter: 'c.fx.hint.filter',
   stereo: 'c.fx.hint.stereo',
   analyzer: 'c.fx.hint.analyzer',
@@ -1120,7 +1134,10 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
     if (got.f.type === 'eq') eqPointerDown(e, cv, props.fxId, viz as EqViz);
     else if (got.f.type === 'reverb') verbDown(e, got.f);
     else if (got.f.type === 'deess') deessDown(e, got.f);
-    else if (got.f.type === 'enhance') enhanceDown(e, got.f);
+    else if (got.f.type === 'enhance') mainDown(e, got.f, 'amount', 'c.fx.sec.amount');
+    else if (got.f.type === 'sat') mainDown(e, got.f, 'drive', 'c.fx.sec.drive');
+    else if (PAD_CURSOR[got.f.type]) padDown(e, got.f);
+    else if (got.f.type === 'comp' || got.f.type === 'gate') threshDown(e, got.f);
     else if (got.f.type === 'limit') limitDown(e, got.f);
     else if (got.f.type === 'voice') voiceDown(e);
     else if (got.f.type === 'vocoder') vocoderDown(e);
@@ -1141,6 +1158,10 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
     if (got.f.type === 'eq') eqHover(e, cv, props.fxId, viz as EqViz);
     else if (got.f.type === 'limit') {
       const v = viz as LimitViz, { y, H } = rel(e), on = onCeiling(y, H, got.f.params.ceil ?? -1);
+      if (on !== v.hover) { v.hover = on; version++; }
+    } else if (got.f.type === 'comp' || got.f.type === 'gate') {
+      const v = viz as DynViz | GateViz, { x, y, W, H } = rel(e), G = waveGeom(W, H);
+      const on = x >= G.x0 && onWaveLine(y, got.f.params.thr ?? -40, got.f.type === 'comp' ? COMP_FLOOR : GATE_FLOOR, G);
       if (on !== v.hover) { v.hover = on; version++; }
     } else if (got.f.type === 'deess') {
       const d = viz as DeessViz, { x, y, W, H } = rel(e), G = deessGeom(W, H);
@@ -1194,6 +1215,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
   };
   const leave = () => {
     const got = ff(); if (!got || !viz) return;
+    if (got.f.type === 'comp' || got.f.type === 'gate') { (viz as DynViz | GateViz).hover = false; version++; }
     if (got.f.type === 'eq') eqLeave(viz as EqViz);
     if (got.f.type === 'deess') { const d = viz as DeessViz; d.hoverThr = d.hoverFreq = false; version++; }
     if (got.f.type === 'voice') { (viz as VoiceViz).hover = false; version++; }
@@ -1438,18 +1460,57 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
       say(`${label}: ${v.toFixed(1)} dB`);
     }, () => g.end(), 'ns-resize');
   };
-  /** Enhancer display: the amount, up and down; one undo step, double-click = default. */
-  const enhanceDown = (e: PointerEvent, f: Fx) => {
-    const d = defOf(f, 'amount'); if (e.button !== 0 || !d) return;
+  /** Compressor and Gate: the threshold line; in the Compressor's square the ratio. One undo step, double-click = default. */
+  const threshDown = (e: PointerEvent, f: Fx) => {
+    if (e.button !== 0) return;
+    const { x, y, W, H } = rel(e), G = waveGeom(W, H), comp = f.type === 'comp', id = comp && x < G.box ? 'ratio' : 'thr', d = defOf(f, id); if (!d) return;
     e.preventDefault();
-    const label = t('c.fx.sec.amount');
-    if (e.altKey || dblCheck('amount' + props.fxId)) { const op = setParam(props.fxId, 'amount', d.def); if (op) commit([op], label); return; }
-    const g = new Gesture(label), y0 = e.clientY, v0 = f.params.amount ?? d.def;
+    const label = id === 'ratio' ? 'Ratio' : t('c.fx.thr'), floor = comp ? COMP_FLOOR : GATE_FLOOR;
+    if (e.altKey || dblCheck(id + props.fxId)) { const op = setParam(props.fxId, id, d.def); if (op) commit([op], label); return; }
+    const g = new Gesture(label), y0 = e.clientY, v0 = f.params[id] ?? d.def;
     track(ev => {
-      const v = Math.round(clamp(v0 + (y0 - ev.clientY) * (ev.shiftKey ? 0.1 : 0.5), 0, 100));
-      const op = setParam(props.fxId, 'amount', v); if (op) g.update([op]);
+      const dy = ev.clientY - y0, fine = ev.shiftKey ? 0.2 : 1;
+      const raw = id === 'ratio' ? v0 * Math.exp(dy * 0.015 * fine) : waveDrag(v0, y, y + dy, floor, G, fine);
+      const v = Math.round(clamp(raw, d.min, d.max) * 10) / 10;
+      const op = setParam(props.fxId, id, v); if (op) g.update([op]);
+      say(id === 'ratio' ? `${label}: ${v.toFixed(1)}:1` : `${label}: ${v.toFixed(1)} dB`);
+    }, () => g.end(), 'ns-resize');
+  };
+  /** Enhancer and Saturator displays: the main knob, up and down; one undo step, double-click = default. */
+  const mainDown = (e: PointerEvent, f: Fx, id: string, title: TranslationKey) => {
+    const d = defOf(f, id); if (e.button !== 0 || !d) return;
+    e.preventDefault();
+    const label = t(title);
+    if (e.altKey || dblCheck(id + props.fxId)) { const op = setParam(props.fxId, id, d.def); if (op) commit([op], label); return; }
+    const g = new Gesture(label), y0 = e.clientY, v0 = f.params[id] ?? d.def;
+    track(ev => {
+      const v = Math.round(clamp(v0 + (y0 - ev.clientY) * (ev.shiftKey ? 0.1 : 0.5), d.min, d.max));
+      const op = setParam(props.fxId, id, v); if (op) g.update([op]);
       say(`${label}: ${v} %`);
     }, () => g.end(), 'ns-resize');
+  };
+  /** Delay, Filter, Chorus, Phaser and Stereo displays: one knob sideways, one up and down; the first move picks which.
+   *  One undo step, double-click = both at their defaults. */
+  const padDown = (e: PointerEvent, f: Fx) => {
+    if (e.button !== 0) return;
+    const [xi, yi] = padKnobs(f), xd = defOf(f, xi), yd = yi ? defOf(f, yi) : undefined; if (!xd) return;
+    e.preventDefault();
+    if (e.altKey || dblCheck('pad' + props.fxId)) { const ops = [xd, yd].flatMap(d => { const op = d && setParam(props.fxId, d.id, d.def); return op ? [op] : []; }); if (ops.length) commit(ops, xd.label); return; }
+    const x0 = e.clientX, y0 = e.clientY, W = cv.getBoundingClientRect().width;
+    const start = (d: ParamDef) => f.params[d.id] ?? d.def, xv = start(xd), yv = yd ? start(yd) : 0;
+    let g: Gesture | null = null, side = !yd;
+    track(ev => {
+      const dx = ev.clientX - x0, dy = ev.clientY - y0, fine = ev.shiftKey ? 0.2 : 1;
+      if (!g) { if (Math.hypot(dx, dy) < 4) return; side = !yd || Math.abs(dx) > Math.abs(dy); g = new Gesture((side ? xd : yd!).label); }
+      const d = side ? xd : yd!;
+      // a frequency follows the pointer over the picture's own scale (20 Hz to 20 kHz)
+      const k = d.unit === 'Hz' && d.max > 1000 ? Math.log(1000) / W : 0.008;
+      let v = side ? (d.log ? xv * Math.exp(dx * k * fine) : xv + dx * fine * (d.max - d.min) / (d.options ? 300 : W)) : yv - dy * fine * (d.max - d.min) / 250;
+      v = clamp(v, d.min, d.max);
+      if (d.id === 'beats') v = snapBeats(v); else if (d.options || !d.log || v >= 100) v = Math.round(v); else v = Math.round(v * 100) / 100;
+      const op = setParam(props.fxId, d.id, v); if (op) g.update([op]);
+      say(`${d.label}: ${fmtLong(d, v)}`);
+    }, () => g?.end(), side ? 'ew-resize' : 'move');
   };
   const deessDown = (e: PointerEvent, f: Fx) => {
     if (e.button !== 0) return;

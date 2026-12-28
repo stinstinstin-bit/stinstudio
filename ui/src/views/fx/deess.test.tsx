@@ -89,10 +89,9 @@ describe('DeessViz.update', () => {
 });
 
 describe('DeessViz.draw', () => {
-  it('draws the dB grid, the four-entry legend and the threshold chip', () => {
+  it('draws the dB grid, the three-entry legend and the threshold chip', () => {
     const t = texts(draw());
     for (const d of ['-12', '-24', '-36', '-48', '-60']) expect(t).toContain(d);
-    expect(t).toContain(tr('c.viz.input'));
     expect(t).toContain(tr('c.viz.output'));
     expect(t).toContain(tr('c.viz.detector'));
     expect(t).toContain(tr('c.viz.reduction'));

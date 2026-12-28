@@ -29,7 +29,7 @@ export function chorusGeometry(fx: Fx): { voices: number; centres: number[]; swi
 }
 
 export class ChorusViz implements Viz {
-  cursor = 'default';
+  cursor = 'move';
   private taps = new Float32Array(6);
   private live = false;
   update(_fx: Fx, a: FxFrame | null): boolean {
@@ -93,7 +93,7 @@ export function phaserResponseDb(f: number, fc: number, stages: number, fb: numb
 }
 
 export class PhaserViz implements Viz {
-  cursor = 'default';
+  cursor = 'move';
   private fc: [number, number] = [0, 0];
   private live = false;
   update(_fx: Fx, a: FxFrame | null): boolean {

@@ -1,10 +1,11 @@
-// The compressor / limiter window: which frames get through the gate, what the update keeps
-// (level with output-make-up, sidechain detection, GR) and the picture (readouts, histories).
+// The compressor window: which frames get through the gate, what the update keeps
+// (level, sidechain detection, GR) and the picture (readouts, histories).
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { FxFrame } from '../../api/telemetry';
 import type { Fx } from '../../api/types';
 import { patchCanvasRecording, texts } from '../../test/canvasRecorder';
-import { DynViz } from './dyn';
+import { COMP_FLOOR, DynViz } from './dyn';
+import { onWaveLine, waveDrag, waveGeom, waveY } from './wave';
 
 beforeAll(() => {
   patchCanvasRecording();
@@ -73,12 +74,6 @@ describe('what the update keeps', () => {
     v2.update(fx('comp', {}, null), frame(1, compMeters(-14, 1)));
     expect((v2 as unknown as { sc: boolean }).sc).toBe(false);
   });
-  it('adds the limiter make-up gain into the level history', () => {
-    const v = new DynViz();
-    v.update(fx('limit', { gain: 3, ceil: -1 }), frame(1, new Float32Array(4), true, 0.25));
-    const s = v as unknown as { hin: Float32Array };
-    expect(s.hin[0]).toBeCloseTo(20 * Math.log10(0.25) + 3, 5);
-  });
   it('keeps the gain reduction from the frame', () => {
     const v = new DynViz();
     v.update(fx(), frame(1, compMeters(), true, 0.5, -4.5));
@@ -103,7 +98,6 @@ describe('DynViz.draw', () => {
   it('records only finite numbers', () => {
     for (const f of [
       fx(),
-      fx('limit', { gain: 24, ceil: 0, ratio: 20 }),
       fx('comp', { thr: -60, ratio: 1, gain: 12 }),
       fx('comp', { thr: 0, ratio: 0.1 }),
     ]) {
@@ -121,12 +115,27 @@ describe('DynViz.draw', () => {
       v.draw(g, 600, 240, fx());
       return ctx;
     };
-    expect(texts(drawWith(1)).length).toBe(2); // just the two readouts
-    expect(texts(drawWith(2)).length).toBe(2); // histories draw, but add no text
+    expect(texts(drawWith(1)).length).toBe(4); // the three readouts and the threshold's tag
+    expect(texts(drawWith(2)).length).toBe(4); // histories draw, but add no text
     expect(drawWith(2).calls.filter(([nm]) => nm === 'fill').length).toBeGreaterThan(1);
   });
   it('survives an all-zero frame and extreme parameters', () => {
-    expect(() => texts(draw(fx('limit', { gain: 24, ceil: 0, ratio: 20 }), new Float32Array(4), false))).not.toThrow();
+    expect(() => texts(draw(fx('comp', { gain: 24, thr: 0, ratio: 20 }), new Float32Array(4), false))).not.toThrow();
     expect(() => texts(draw(fx('comp', { thr: -60, ratio: 1 }), new Float32Array(4), true, 1, -24))).not.toThrow();
+  });
+});
+
+describe('the threshold line', () => {
+  const G = waveGeom(600, 240), at = (db: number, side: number) => G.mid + side * waveY(db, COMP_FLOOR, G);
+  it('is found on both halves and follows the pointer exactly', () => {
+    for (const side of [-1, 1]) {
+      expect(onWaveLine(at(-18, side), -18, COMP_FLOOR, G)).toBe(true);
+      expect(waveDrag(-18, at(-18, side), at(-30, side), COMP_FLOOR, G)).toBeCloseTo(-30, 5);
+    }
+    expect(onWaveLine(G.mid, -18, COMP_FLOOR, G)).toBe(false);
+  });
+  it('stops at the ends', () => {
+    expect(waveDrag(-18, at(-18, -1), -900, COMP_FLOOR, G)).toBe(0);
+    expect(waveDrag(-18, at(-18, -1), G.mid + 900, COMP_FLOOR, G)).toBe(COMP_FLOOR);
   });
 });

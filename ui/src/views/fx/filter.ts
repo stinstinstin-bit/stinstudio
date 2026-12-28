@@ -77,7 +77,7 @@ export function filterShape(fx: Fx): { type: number; fc: number; res: number; sl
 }
 
 export class FilterViz implements Viz {
-  cursor = 'default';
+  cursor = 'move';
   private gate = new TeleGate();
   private fc: [number, number] = [0, 0];
   private live = false; private clip = false; private env = 0; private sr = SR;
