@@ -12,7 +12,8 @@ import { engineer } from '../state/engineer';
 import { punchIn } from '../state/redoLine';
 import { leadTrack, stackVocal } from '../state/stackVocal';
 import { S } from '../state/store';
-import { U } from '../state/ui';
+import { openMenu, U } from '../state/ui';
+import { changeMenu, recordedVocal } from '../state/vocalRec';
 
 /** Record is on and takes the microphone. */
 export const singing = () => S.transport.rec && S.transport.recAudio && S.transport.recSource < 0;
@@ -25,6 +26,7 @@ export function RecordStrip() {
       <div class="recrow">
         <button class="punch" title={t('d.punch.tip')} onClick={() => void punchIn()}>{t(U.playing ? 'd.punch.next' : 'd.punch.btn')} <kbd>⇧R</kbd></button>
         <Show when={!U.playing && lead() >= 0}><button class="smallbtn eng" title={t('d.eng.tip')} onClick={() => void engineer()}>{t('d.eng.btn')} <kbd>⇧N</kbd></button></Show>
+        <Show when={recordedVocal(S.project)}><button class="smallbtn" title={t('d.vrec.changeTip')} data-change-style onClick={e => { const r = e.currentTarget.getBoundingClientRect(); openMenu(r.left, r.top - 4, changeMenu()); }}>{t('d.vrec.change')}</button></Show>
         <label class="recbal" title={t('d.rs.balTip')}>
           <span>{t('d.rs.beat')}</span>
           <input type="range" min={-1} max={1} step={0.05} value={S.transport.balance ?? 0} aria-label={t('d.rs.bal')} title={t('d.rs.balTip')}

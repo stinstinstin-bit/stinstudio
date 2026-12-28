@@ -194,4 +194,26 @@ describe('Record vocals', () => {
     await sync();
     expect(types()).toEqual(['sat', 'fet']);
   });
+
+  it('gives a recorded vocal another sound: the take, its track and the other effects stay', async () => {
+    const vocal = armed()[0], others = insertOf(vocal.insert).fx.map(f => f.id);
+    await V.recordVocals('Dark Flow'); await sync();
+    const i = store.S.project.tracks.findIndex(t => t.id === vocal.id);
+    await mock.importAudio({ paths: ['Vocal take 1.wav'], track: i, beat: 0 }); await sync();
+    const clips = JSON.stringify(store.S.project.clips), tracks = store.S.project.tracks.length;
+    expect(V.recordedVocal()?.track.id).toBe(vocal.id);
+    expect(V.soundOn(V.recordedVocal()!.insert)).toBe('Dark Flow');
+    await V.changeSound('Blown-out Lead'); await sync();
+    expect(V.soundOn(insertOf(vocal.insert))).toBe('Blown-out Lead');
+    const grit = insertOf(vocal.insert).fx.filter(f => f.type === 'sat').length;
+    expect(grit).toBeGreaterThan(0);
+    await V.changeSound('Melodic Rap Lead'); await sync();
+    expect(V.soundOn(insertOf(vocal.insert))).toBe('Melodic Rap Lead');
+    expect(insertOf(vocal.insert).fx.filter(f => f.type === 'sat')).toHaveLength(grit - 1);
+    expect(insertOf(vocal.insert).fx.filter(f => f.type === 'lyric')).toHaveLength(1);
+    expect(insertOf(vocal.insert).fx.map(f => f.id)).toEqual(expect.arrayContaining(others));
+    expect(JSON.stringify(store.S.project.clips)).toBe(clips);
+    expect(store.S.project.tracks).toHaveLength(tracks);
+    expect(V.vocalMenu()[0]).toMatchObject({ t: 'sub' }); // the microphone button offers it first
+  });
 });

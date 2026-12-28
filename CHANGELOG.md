@@ -4,6 +4,16 @@ What changed in each release of StinStudio (called WAVE up to 0.9.21). The newes
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
+## 0.9.64 — 2026-12-28
+
+### Added
+
+- **Change style.** Give a vocal you already recorded another style with one button, on the recording strip or under its effects in the Mixer. The take stays as it is and keeps playing while you try them; the microphone menu offers it first too.
+
+### Changed
+
+- **Clearer empty steps** in the Channel rack, in every look.
+
 ## 0.9.63 — 2026-12-28
 
 ### Added
