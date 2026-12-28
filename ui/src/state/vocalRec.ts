@@ -4,6 +4,7 @@
 // is; else a new one is set up, with a low cut and a compressor too. The take itself is recorded clean, so the sound can be changed afterwards.
 import { FAMILY } from '../lib/color';
 import { be } from '../api/backend';
+import { createSignal } from '../lib/reactive';
 import type { Fx, Id, Insert, Op, Project, Track } from '../api/types';
 import { newTrack } from '../lib/clipOps';
 import { t, tName } from '../lib/i18n';
@@ -16,6 +17,7 @@ import { commit } from './edit';
 import { checkLevel } from './levelCheck';
 import { leadTrack } from './stackVocal';
 import { fitMenu } from './voiceFit';
+import { openVocal, presetOps, VOCAL_PRESETS, type VocalPreset } from './vocalChain';
 import { voice } from './voices';
 import { notify } from './notice';
 import { allocId, plain, rawOf, S, setTransport } from './store';
@@ -197,37 +199,34 @@ export async function recordVocals(sound: VocalSound) {
   notify(t('d.vrec.ready', { name }) + (tip ? ' ' + tip : ''), [{ label: t('d.lvl.btn'), act: () => void checkLevel() }, settings], 15000);
 }
 
-/** The recorded vocal a new sound goes to: the selected track's when it is one, else the lead's. */
-export function recordedVocal(p: Project = rawOf(S.project)): { track: Track; insert: Insert } | null {
-  const sung = (i: number) => p.clips.some(c => c.track === i && (c.kind === 'audio' || c.kind === 'comp'));
-  const at = (i: number) => { const track = p.tracks[i], insert = track && p.inserts.find(m => m.id === track.insert); return insert && insert.id !== 0 && sung(i) ? { track, insert } : null; };
-  // set up here: with a tuner or grit, or untuned and still under the name it was given
-  const isVocal = (v: { track: Track; insert: Insert }) => v.insert.fx.some(f => f.type === 'lyric' || isGrit(f)) || (v.track.name.startsWith(t('d.vrec.track')) && v.insert.fx.some(f => f.type === 'fet'));
-  const picked = p.tracks.findIndex((x, i) => { const v = x.insert === U.mixSel ? at(i) : null; return !!v && isVocal(v); });
-  return at(picked >= 0 ? picked : leadTrack(p));
+/** The vocal picked by hand in the Vocal window (track id); null: the one the app finds. */
+const [picked, setPicked] = createSignal<Id | null>(null);
+export { setPicked as pickVocal };
+type Vocal = { track: Track; insert: Insert; sung: boolean };
+/** Every vocal of the song: a track with a mixer track of its own that was set up for a voice, is armed for one, or is named so. */
+export function vocalTracks(p: Project = rawOf(S.project)): Vocal[] {
+  return p.tracks.flatMap((track, i) => {
+    const insert = p.inserts.find(m => m.id === track.insert); if (!insert || insert.id === 0 || track.instrument != null) return [];
+    const sung = p.clips.some(c => c.track === i && (c.kind === 'audio' || c.kind === 'comp'));
+    const voiceFx = insert.fx.some(f => f.type === 'lyric' || isGrit(f)), named = [t('d.vrec.track'), 'Vocal', t('d.stk.double'), t('d.stk.adlib')].some(n => track.name.startsWith(n));
+    return track.arm || voiceFx || (named && (sung || insert.fx.length > 0)) ? [{ track, insert, sung }] : [];
+  });
 }
-/** The sound that is on it now, by its tuner's preset. */
-export function soundOn(insert: Insert): VocalSound {
-  const f = insert.fx.find(x => x.type === 'lyric'), name = f && S.catalog ? presetList(S.catalog, 'lyric')[f.preset ?? -1]?.name : null;
-  return (VOCAL_SOUNDS.find((s: Sound) => s.lyric && s.lyric === name) ?? (!f && insert.fx.some(isGrit) ? VOCAL_SOUNDS.find(s => s.name === 'Raw Shout') : null))?.name ?? null;
+/** The recorded vocal a new sound goes to: the one picked, the selected track's, else the lead's. */
+export function recordedVocal(p: Project = rawOf(S.project)): Vocal | null {
+  const all = vocalTracks(p).filter(v => v.sung), lead = p.tracks[leadTrack(p)];
+  return all.find(v => v.track.id === picked()) ?? all.find(v => v.insert.id === U.mixSel) ?? all.find(v => v.track.id === lead?.id) ?? all[0] ?? null;
 }
-/** Puts another sound on a vocal that is recorded: the take stays, playing goes on, one undo step. */
-export async function changeSound(sound: VocalSound) {
-  const v = recordedVocal(); if (!v) return;
-  const ops = swapOps(v.insert, sound);
-  if (ops.length && !await commit(ops, t('d.vrec.change'))) return;
-  say(t('d.vrec.changed', { name: v.track.name, sound: sound ? tName(sound) : t('d.vrec.clean') }));
+/** The vocal the Vocal window works on: a picked one, else a recorded one, else the one armed to record. */
+export function vocalTarget(p: Project = rawOf(S.project)): Vocal | null {
+  const all = vocalTracks(p);
+  return all.find(v => v.track.id === picked()) ?? recordedVocal(p) ?? all.find(v => v.track.arm) ?? all[0] ?? null;
 }
-/** Every sound for the recorded vocal, the one in use ticked. */
-export function changeMenu(): MenuItem[] {
-  const v = recordedVocal(); if (!v) return [];
-  const now = soundOn(v.insert), items = (extra: boolean) => VOCAL_SOUNDS.filter((s: Sound) => !!s.extra === extra)
-    .map((s: Sound): MenuItem => ({ t: 'item', label: tName(s.name), checked: s.name === now, title: t('d.vrec.changeTip'), act: () => void changeSound(s.name as VocalSound) }));
-  return [
-    { t: 'title', label: t('d.vrec.changeOf', { name: v.track.name }) }, ...items(false),
-    { t: 'item', label: t('d.vrec.clean'), checked: now === null, title: t('d.vrec.cleanTip'), act: () => void changeSound(null) },
-    { t: 'title', label: t('d.vrec.extras') }, ...items(true),
-  ];
+/** Sets up a vocal track with a whole chain on it and gets it ready to record. */
+export async function recordWith(p: VocalPreset) {
+  await recordVocals(null);
+  const tr = rawOf(S.project).tracks.find(x => x.arm), m = tr && rawOf(S.project).inserts.find(x => x.id === tr.insert);
+  if (m && m.id !== 0) await commit(presetOps(m, p, false), t('d.vrec.undo'));
 }
 
 /** The menu of the microphone button: one item per sound, leads first. */
@@ -235,15 +234,16 @@ export function vocalMenu(): MenuItem[] {
   const has = (type: 'lyric' | 'sat', preset?: string) => !preset || presetList(S.catalog, type).some(p => p.name === preset);
   const items = (extra: boolean) => VOCAL_SOUNDS.filter((s: Sound) => !!s.extra === extra && has('lyric', s.lyric) && has('sat', s.grit))
     .map((s: Sound): MenuItem => ({ t: 'item', label: tName(s.name), title: t(s.lyric ? 'd.vrec.soundTip' : 'd.vrec.rawTip'), act: () => void recordVocals(s.name as VocalSound) }));
-  const change = changeMenu();
+  const whole = (group: string) => VOCAL_PRESETS.filter(p => p.group === group).map((p): MenuItem => ({ t: 'item', label: p.name, title: p.desc, act: () => void recordWith(p) }));
   return [
-    // a take is there: a new sound for it comes first, so nobody has to sing again
-    ...(change.length ? [{ t: 'sub', label: t('d.vrec.changeOf', { name: recordedVocal()!.track.name }), items: change.slice(1) } as MenuItem, { t: 'sep' } as MenuItem] : []),
+    // a take is there: its sound comes first, so nobody has to sing again
+    ...(vocalTarget() ? [{ t: 'item', label: t('d.voc.open'), title: t('d.vrec.changeTip'), act: openVocal } as MenuItem, { t: 'sep' } as MenuItem] : []),
     { t: 'title', label: t('d.vrec.title') },
-    ...items(false),
+    { t: 'sub', label: t('d.voc.gUnder'), items: whole('underground') },
+    { t: 'sub', label: t('d.voc.gInd'), items: whole('industry') },
     { t: 'item', label: t('d.vrec.clean'), title: t('d.vrec.cleanTip'), act: () => void recordVocals(null) },
-    { t: 'title', label: t('d.vrec.extras') },
-    ...items(true),
+    { t: 'sub', label: t('d.voc.gLight'), items: items(false) },
+    { t: 'sub', label: t('d.vrec.extras'), items: items(true) },
     { t: 'sep' },
     ...fitMenu(),
     { t: 'item', label: t('d.lvl.btn'), title: t('d.lvl.tip'), act: () => void checkLevel() },

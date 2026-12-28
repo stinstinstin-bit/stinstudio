@@ -166,8 +166,10 @@ describe('Record vocals', () => {
   });
 
   it('offers only sounds the engine has', () => {
-    const items = V.vocalMenu().filter(i => i.t === 'item');
-    expect(items).toHaveLength(V.VOCAL_SOUNDS.length + 4); // + no autotune, fit to my voice, level check, microphone
+    const all = (list: ReturnType<typeof V.vocalMenu>): string[] => list.flatMap(i => (i.t === 'sub' ? all(i.items) : i.t === 'item' ? [i.label] : []));
+    const labels = all(V.vocalMenu());
+    // every light sound and every whole preset, + no autotune, fit to my voice, level check, microphone, and the window for a vocal that is there
+    expect(labels).toHaveLength(V.VOCAL_SOUNDS.length + 18 + 5);
   });
 
   it('a gritty sound brings its saturator, and the next sound takes it away again', async () => {
@@ -195,25 +197,54 @@ describe('Record vocals', () => {
     expect(types()).toEqual(['sat', 'fet']);
   });
 
-  it('gives a recorded vocal another sound: the take, its track and the other effects stay', async () => {
-    const vocal = armed()[0], others = insertOf(vocal.insert).fx.map(f => f.id);
-    await V.recordVocals('Dark Flow'); await sync();
+  it('a whole preset goes on a recorded vocal: the take, its track and other effects stay, the order is that of a voice', async () => {
+    const C = await import('./vocalChain'), vocal = armed()[0];
     const i = store.S.project.tracks.findIndex(t => t.id === vocal.id);
     await mock.importAudio({ paths: ['Vocal take 1.wav'], track: i, beat: 0 }); await sync();
-    const clips = JSON.stringify(store.S.project.clips), tracks = store.S.project.tracks.length;
-    expect(V.recordedVocal()?.track.id).toBe(vocal.id);
-    expect(V.soundOn(V.recordedVocal()!.insert)).toBe('Dark Flow');
-    await V.changeSound('Blown-out Lead'); await sync();
-    expect(V.soundOn(insertOf(vocal.insert))).toBe('Blown-out Lead');
-    const grit = insertOf(vocal.insert).fx.filter(f => f.type === 'sat').length;
-    expect(grit).toBeGreaterThan(0);
-    await V.changeSound('Melodic Rap Lead'); await sync();
-    expect(V.soundOn(insertOf(vocal.insert))).toBe('Melodic Rap Lead');
-    expect(insertOf(vocal.insert).fx.filter(f => f.type === 'sat')).toHaveLength(grit - 1);
-    expect(insertOf(vocal.insert).fx.filter(f => f.type === 'lyric')).toHaveLength(1);
+    const clips = JSON.stringify(store.S.project.clips), kinds = new Set(C.SECTIONS.map(s => s.kind as string));
+    const others = insertOf(vocal.insert).fx.filter(f => !kinds.has(f.type)).map(f => f.id);
+    expect(V.vocalTarget()?.track.id).toBe(vocal.id);
+    for (const p of C.VOCAL_PRESETS) {
+      await C.applyPreset(p); await sync();
+      expect(C.presetOn(insertOf(vocal.insert))?.id, p.name).toBe(p.id);
+    }
+    await C.applyPreset(C.VOCAL_PRESETS.find(p => p.id === 'jerk')!); await sync();
+    const mineFx = insertOf(vocal.insert).fx.filter(f => kinds.has(f.type)).map(f => f.type);
+    expect(mineFx).toEqual(C.SECTIONS.map(s => s.kind).filter(k => mineFx.includes(k)));
     expect(insertOf(vocal.insert).fx.map(f => f.id)).toEqual(expect.arrayContaining(others));
     expect(JSON.stringify(store.S.project.clips)).toBe(clips);
-    expect(store.S.project.tracks).toHaveLength(tracks);
-    expect(V.vocalMenu()[0]).toMatchObject({ t: 'sub' }); // the microphone button offers it first
+  });
+
+  it('autotune is its own: a preset can leave it alone, and each knob reads back what it set', async () => {
+    const C = await import('./vocalChain'), vocal = armed()[0], get = (n: string) => C.VOCAL_PRESETS.find(p => p.id === n)!;
+    await C.applyPreset(get('rage')); await sync();
+    C.setTune(C.TUNES[0].set); await sync();
+    expect(C.tuneOn(C.fxOf(insertOf(vocal.insert), 'tune'))).toBe('natural');
+    C.setKeepTune(true);
+    await C.applyPreset(get('board')); await sync(); // has no autotune of its own
+    expect(C.tuneOn(C.fxOf(insertOf(vocal.insert), 'tune'))).toBe('natural');
+    expect(C.presetOn(insertOf(vocal.insert), true)?.id).toBe('board');
+    C.setKeepTune(false);
+    await C.applyPreset(get('desert')); await sync();
+    for (const s of C.SECTIONS) for (const a of [0, 0.25, 0.8]) {
+      const f = C.fxOf(insertOf(vocal.insert), s.id)!;
+      expect(C.amountOf(s.id, C.withAmount(s.id, f, a)), s.id).toBeCloseTo(a, 1);
+    }
+    C.toggleSection('echo'); await sync();
+    expect(C.fxOf(insertOf(vocal.insert), 'echo')!.bypass).toBe(true);
+  });
+
+  it('a second sound on an empty armed track does not reach the recorded one, and any vocal can be picked', async () => {
+    const C = await import('./vocalChain'), vocal = armed()[0], i = store.S.project.tracks.findIndex(t => t.id === vocal.id);
+    await mock.importAudio({ paths: ['Vocal take 1.wav'], track: i, beat: 0 }); await sync();
+    const before = JSON.stringify(insertOf(vocal.insert).fx);
+    await V.recordWith(C.VOCAL_PRESETS[0]); await sync();
+    const made = armed()[0];
+    expect(made.id).not.toBe(vocal.id);
+    expect(C.presetOn(insertOf(made.insert))?.id).toBe(C.VOCAL_PRESETS[0].id);
+    expect(JSON.stringify(insertOf(vocal.insert).fx)).toBe(before);
+    V.pickVocal(made.id); expect(V.vocalTarget()?.track.id).toBe(made.id);
+    V.pickVocal(vocal.id); expect(V.vocalTarget()?.track.id).toBe(vocal.id);
+    V.pickVocal(null);
   });
 });

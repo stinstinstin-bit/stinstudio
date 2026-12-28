@@ -1,4 +1,5 @@
-import { changeMenu, recordedVocal } from '../state/vocalRec';
+import { openVocal } from '../state/vocalChain';
+import { pickVocal, vocalTracks } from '../state/vocalRec';
 import { FAMILY, skin } from '../lib/color';
 import { channelIcon, guessIcon, InstIcon, trackIcon } from '../ui/instIcons';
 import { fxListOf, rackHolding } from '../lib/fxTree';
@@ -1174,9 +1175,9 @@ function FxChain() {
               <span class="tile addtile"><Icon d={ICONS.plus} /></span>
               <span style={{ flex: 1, font: '500 12px var(--sans)', color: 'var(--fg2)' }}>{tr('c.mix.addFxLabel')}</span>
             </div>
-            <Show when={recordedVocal(S.project)?.insert.id === ins().id}>
-              <button class="smallbtn restyle" title={tr('d.vrec.changeTip')} data-change-style onClick={e => { const r = e.currentTarget.getBoundingClientRect(); openMenu(r.left, r.bottom + 4, changeMenu()); }}>{tr('d.vrec.change')}</button>
-            </Show>
+            <Show when={vocalTracks(S.project).find(v => v.insert.id === ins().id)} keyed>{v => (
+              <button class="smallbtn restyle" title={tr('d.vrec.changeTip')} data-change-style onClick={() => { openVocal(); pickVocal(v.track.id); }}>{tr('d.vrec.change')}</button>
+            )}</Show>
           </div>
           {/* the track's own EQ, after the effects above (the signal path reads top to bottom) */}
           <EqPanel m={ins()} fxCount={ins().fx.length} />

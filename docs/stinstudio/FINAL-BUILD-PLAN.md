@@ -642,3 +642,7 @@ Open: piano-roll notes wider at far zoom; Austin's real photo and iPhone files u
 Later the same day (Austin): the three fonts downloaded on their yes and bundled; Candy is the light look; two more palettes, Newsprint (light) and After dark (dark). A look = one `Print` and 19 shades in theme.ts, a name, a picture.
 
 0.9.63 installed Dec 28; 0.9.62 kept as backup. Looks not yet seen in the installed app (screen access needs Austin to be there).
+
+### Log, Dec 28 (0.9.65, instead of 0.9.64)
+Vocal window: `ui/src/views/VocalWindow.tsx`, `state/vocalChain.ts`, presets as data in `ui/src/lib/vocalPresets.json`, measured by `crates/engine/tests/vocal_tuning.rs` (delay under 4.6 ms, same loudness, each unlike the others). Austin named the directions: underground (Nine Vicious, Nettspend, OsamaSon, Teezo Touchdown, Oway, Diamond, Jaydes, Xaviersobased, Plaqueboymax, Glokk40Spaz, Che, SoFaygo) and industry (Travis Scott, Drake, Kanye, The Weeknd, Frank Ocean, Steve Lacy, Jay-Z, Young Thug, Gunna, Carti, Yeat, Ken Carson, Destroy Lonely). Names stay out of the app. Nobody has judged them by ear yet.
+The limiter needs a look ahead, so the engine leaves it out while recording: loudness sits in the EQ stage. Next: ad-lib versions of each preset, an "Autotune only" sound should clear a whole chain, preset descriptions in other languages.

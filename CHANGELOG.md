@@ -4,15 +4,21 @@ What changed in each release of StinStudio (called WAVE up to 0.9.21). The newes
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
-## 0.9.64 — 2026-12-28
+## 0.9.65 — 2026-12-28
 
 ### Added
 
-- **Change style.** Give a vocal you already recorded another style with one button, on the recording strip or under its effects in the Mixer. The take stays as it is and keeps playing while you try them; the microphone menu offers it first too.
+- **The Vocal window.** Build a whole vocal sound on a take you already recorded: autotune on its own, then clean up, punch, dirt, clarity, limiter, double, echo and space, each with a switch and one knob. It opens with Change style on the recording strip or in the Mixer.
+- **18 new vocal presets**, from underground rap to polished pop, each a complete chain. All are equally loud and quick enough to hear while you record.
+- **Your own presets.** Save any vocal sound under a name and use it in every song. Keep my autotune lets a preset change everything else.
 
 ### Changed
 
 - **Clearer empty steps** in the Channel rack, in every look.
+
+### Fixed
+
+- **A panel in its own window** no longer comes up empty on a Mac.
 
 ## 0.9.63 — 2026-12-28
 

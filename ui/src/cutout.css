@@ -72,3 +72,8 @@
 [data-cut] :is(.gpickbody h1, .gpickbody h2) { margin-bottom: 8px; }
 /* levels and shortcuts in typewriter figures */
 [data-cut] :is(.kbd, kbd, .strip .db) { font-family: var(--type); }
+/* the Vocal window's sounds and steps */
+[data-cut] .vocp b { font: 400 16px/20px var(--cut-poster); }
+[data-cut] .vocp.on { border-radius: 0; clip-path: var(--cut-ticket); }
+[data-cut] .vocwin header b { font: 400 14px/20px var(--cut-poster); }
+[data-cut] .voclist h4 { font: 400 13px/18px var(--cut-dirt); text-transform: uppercase; color: var(--second); }

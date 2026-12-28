@@ -4538,3 +4538,40 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .tband .masterout.clip .moclip { color: var(--red); }
 /* a recorded vocal's other styles, under its effects */
 .smallbtn.restyle { display: block; margin: 8px 12px 12px 40px; height: 24px; padding: 0 12px; }
+
+/* the Vocal window: presets, autotune on its own, then the steps of the voice */
+.vocwin { background: var(--bg1); }
+.vocwin .winhd .sel { height: 24px; max-width: 190px; }
+.vocbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px 1fr; }
+.voclist { overflow-y: auto; padding: 8px 8px 16px; background: var(--bg3); border-right: 1px solid var(--line); }
+.voclist h4 { margin: 12px 8px 6px; font: 500 12px/16px var(--sans); color: var(--fg4); }
+.vocp { display: block; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); text-align: left; cursor: pointer; }
+.vocp b { display: block; font: 600 14px/18px var(--sans); }
+.vocp small { display: block; margin-top: 2px; font: 400 12px/16px var(--sans); color: var(--fg4); }
+.vocp:hover { background: var(--tone1); }
+.vocp.on { background: var(--accent-fill); color: var(--on-accent-fill); }
+.vocp.on small { color: inherit; }
+.vocmain { min-width: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.voctune, .vocstep { padding: 12px 14px; border: 1px solid var(--outline); border-radius: 8px; background: var(--bg7); }
+.vocwin header { display: flex; align-items: center; gap: 10px; }
+.vocwin header b { font: 600 14px/20px var(--sans); color: var(--fg-hi); }
+.vockeep { margin-left: auto; display: flex; align-items: center; gap: 6px; font: 400 12px var(--sans); color: var(--fg3); cursor: pointer; }
+.vocrow { display: flex; align-items: center; gap: 24px; margin-top: 10px; }
+.voctunes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.vocchips, .vocsels { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vocwin .vocchips .smallbtn { height: 26px; padding: 0 12px; }
+.vocsel { display: flex; align-items: center; gap: 8px; font: 400 12px var(--sans); color: var(--fg3); }
+.vochint { margin: 0; font: 400 12px/16px var(--sans); color: var(--fg4); }
+.vocgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 12px; }
+.vocstep { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.vocstep header { align-self: stretch; }
+:is(.vocstep, .voctune).off > :not(header) { opacity: .4; }
+.vocsw { flex: none; width: 30px; height: 18px; padding: 2px; border: 0; border-radius: 9px; background: var(--knob-track); cursor: pointer; }
+.vocsw i { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--fg); transition: translate 100ms; }
+.vocsw.on { background: var(--accent-fill); }
+.vocsw.on i { translate: 12px 0; background: var(--on-accent-fill); }
+.vocsave { display: flex; align-items: center; gap: 10px; }
+.vocsave input { width: 220px; height: 28px; }
+.vocwin .vocsave .smallbtn { height: 28px; padding: 0 14px; }
+.vocnote, .vocnone { font: 400 12px/16px var(--sans); color: var(--fg4); }
+.vocnone { padding: 32px; }

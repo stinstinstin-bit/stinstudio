@@ -334,4 +334,20 @@ describe('detaching a panel', () => {
     expect(ui.U.mixView).toBe(false);
     expect(open).toHaveBeenCalledTimes(1);
   });
+
+  it('a Mac that loads the blank page once more after opening gets the panel again, not an empty window', async () => {
+    const again = document.createElement('iframe'); document.body.appendChild(again);
+    let doc = popup.document;
+    const swapping = new Proxy(popup, { get: (w, k) => { if (k === 'document') return doc; const v = Reflect.get(w, k); return typeof v === 'function' && k !== 'Node' ? v.bind(w) : v; } }) as typeof popup;
+    open.mockImplementation(() => swapping);
+    render(() => <DetachedPanes />);
+    D.detachPane('mix'); settle();
+    expect(doc.querySelector('.detached-pane')?.childElementCount).toBeGreaterThan(0);
+    doc = again.contentDocument!;
+    await new Promise(r => setTimeout(r, 120)); settle();
+    expect(doc.querySelector('.detached-pane')?.childElementCount, 'the new page has the panel').toBeGreaterThan(0);
+    expect(ui.U.detached).toEqual(['mix']);
+    expect(open).toHaveBeenCalledTimes(1);
+    again.remove();
+  });
 });

@@ -19,7 +19,7 @@ import { PANES, type PaneId } from '../lib/dock';
 import type { Geo } from '../lib/layout';
 import { addSurface, removeSurface } from '../ui/surfaces';
 import { modalOpen } from '../ui/modal';
-import { be } from '../api/backend';
+import { be, isTauri } from '../api/backend';
 import { setU, U, say } from './ui';
 
 /** The open windows' mount points, by panel: what `DetachedPanes` portals into. */
@@ -125,7 +125,17 @@ function openWindow(id: PaneId): boolean {
   let w: Window | null = null;
   // the fragment names the panel: the desktop app labels the window by it (app/src/detach.rs)
   try { w = window.open('about:blank#' + id, winName(id), features(id)); } catch { w = null; }
-  if (!w) return false;
+  return !!w && fill(id, w);
+}
+
+/** How long after opening a window may still swap its document (ms). */
+const SETTLES = 3000;
+
+/**
+ * Puts the panel into an open window. A Mac's web view loads the blank page once more after the window is handed over,
+ * which throws away what was written into the first one: a window whose document was swapped is filled again.
+ */
+function fill(id: PaneId, w: Window, born = Date.now()): boolean {
   let doc: Document;
   try { doc = w.document; } catch { try { w.close(); } catch { /* gone */ } return false; }
   // a window left over from before a reload of the main window: start it over
@@ -151,16 +161,25 @@ function openWindow(id: PaneId): boolean {
   for (const type of BLOCKED) w.addEventListener(type, block, { capture: true, passive: false });
   addSurface(w);
   // the system's ×: the panel closes (it stays detached and reopens in its own window)
-  const gone = () => {
-    if (pops.get(id)?.w !== w) return;
+  const swapped = () => { try { return !w.closed && w.document !== doc && !!w.document.body; } catch { return false; } };
+  const refill = () => {
+    if (pops.get(id)?.host !== host || !swapped()) return false;
+    drop(id);
+    return fill(id, w, born);
+  };
+  const looks = [60, 250, 700, 1500, SETTLES].map(ms => setTimeout(refill, ms));
+  const gone = (e?: Event) => {
+    if (pops.get(id)?.host !== host) return;
+    // leaving its first page is not closing: look again once the next one is there
+    if (e && isTauri() && Date.now() - born < SETTLES) { setTimeout(() => { if (!refill() && w.closed) gone(); }, 120); return; }
     // not remembered here: a closing window reports no place (0, 0); the last one looked at stands
     drop(id);
     if (panes.open(id)) panes.close(id);
   };
   w.addEventListener('pagehide', gone);
   // its place survives a restart; moves fire no event, so it is looked at while it is open
-  const timer = setInterval(() => { if (w!.closed) gone(); else remember(id, w!); }, 1000);
-  pops.set(id, { w, host, stop: () => { clearInterval(timer); stopLook(); try { w!.removeEventListener('pagehide', gone); for (const type of BLOCKED) w!.removeEventListener(type, block, true); } catch { /* gone */ } } });
+  const timer = setInterval(() => { if (w.closed) gone(); else if (!refill()) remember(id, w); }, 1000);
+  pops.set(id, { w, host, stop: () => { clearInterval(timer); looks.forEach(clearTimeout); stopLook(); try { w.removeEventListener('pagehide', gone); for (const type of BLOCKED) w.removeEventListener(type, block, true); } catch { /* gone */ } } });
   setHosts(h => ({ ...h, [id]: host }));
   return true;
 }

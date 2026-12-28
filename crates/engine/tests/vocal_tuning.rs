@@ -499,3 +499,122 @@ fn every_sound_of_record_vocals_is_heard_within_10_ms_at_a_small_buffer() {
         assert!(full.iter().all(|v| v.is_finite() && v.abs() < 1.5), "{name}");
     }
 }
+
+// ------------------------------------------------------------------ the whole-chain presets
+
+/// A preset of `ui/src/lib/vocalPresets.json` as the app builds it (`ui/src/state/vocalChain.ts`). `space`: with
+/// doubles, echo and room, which are meant to come after the voice.
+fn whole_chain(p: &serde_json::Value, space: bool) -> Vec<Fx> {
+    let mut id = 900;
+    let mut make = |kind: FxKind, set: &[(&str, f64)]| {
+        id += 1;
+        let mut f = new_fx(id, kind, 120.0);
+        f.preset = None;
+        f.params = wave_engine::catalog::default_params(kind);
+        for (k, v) in set {
+            assert!(f.params.insert((*k).into(), *v).is_some(), "{kind:?} has no {k}");
+        }
+        f
+    };
+    let n = |s: &str, k: &str| p[s][k].as_f64().unwrap_or_else(|| panic!("{s}.{k} in {}", p["name"]));
+    let mut fx = vec![make(FxKind::Deess, &[("thr", -10.0), ("range", n("clean", "range")), ("freq", n("clean", "freq")), ("look", 0.0), ("detect", 1.0)])];
+    if let Some(t) = p["tune"].as_object() {
+        let mut f = make(FxKind::Lyric, &[("tune.detect", 1.0)]);
+        for (k, v) in t {
+            assert!(f.params.insert(k.clone(), v.as_f64().unwrap()).is_some(), "no {k}");
+        }
+        fx.push(f);
+    }
+    let drive = n("punch", "drive");
+    fx.push(make(FxKind::Fet, &[("input", 14.0 + drive), ("output", -4.0 - 0.6 * drive), ("ratio", n("punch", "ratio")), ("attack", n("punch", "attack")), ("release", n("punch", "release"))]));
+    let mut eq = make(FxKind::Eq, &[("out", p["trim"].as_f64().unwrap())]);
+    let e = p["eq"].as_array().unwrap();
+    let mut b = wave_engine::catalog::default_bands();
+    (b[0].on, b[0].f) = (true, e[0].as_f64().unwrap());
+    for i in 1..6 {
+        b[i].g = e[i].as_f64().unwrap();
+    }
+    if let Some(hc) = e[6].as_f64() {
+        (b[6].on, b[6].f) = (true, hc);
+    }
+    eq.bands = Some(b);
+    if p["dirt"].is_object() {
+        fx.push(make(FxKind::Sat, &[("style", n("dirt", "style")), ("drive", n("dirt", "drive")), ("punish", n("dirt", "punish")), ("mix", n("dirt", "mix"))]));
+    }
+    // after the dirt: it shapes what that adds, and its gain sets the loudness. The limiter only works on playback: it needs a
+    // look ahead, and what adds a delay is left out while singing
+    fx.push(eq);
+    fx.push(make(FxKind::Limit, &[("gain", p["limit"].as_f64().unwrap()), ("look", 1.0)]));
+    if space {
+        if p["double"].is_object() {
+            fx.push(make(FxKind::Chorus, &["mode", "rate", "depth", "delay", "width", "mix"].map(|k| (k, n("double", k)))));
+        }
+        if p["echo"].is_object() {
+            fx.push(make(FxKind::Delay, &["beats", "fb", "mix", "cutoff", "model", "duck"].map(|k| (k, n("echo", k)))));
+        }
+        if p["space"].is_object() {
+            fx.push(make(FxKind::Reverb, &["size", "pre", "mix", "space", "hi", "duck"].map(|k| (k, n("space", k)))));
+        }
+    }
+    fx
+}
+
+#[test]
+fn every_whole_chain_preset_is_quick_even_in_loudness_and_unlike_the_others() {
+    let list: Vec<serde_json::Value> = {
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/lib/vocalPresets.json");
+        serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap()
+    };
+    assert!(list.len() >= 18);
+    let mut burst = vec![0f32; 24_000];
+    let mut rnd = Rnd(77);
+    burst[12_000..12_400].iter_mut().for_each(|v| *v = 0.4 * rnd.next());
+    let x = rapped(50.33).x;
+    let plain = rms(&x);
+    let mut faces: Vec<(String, Vec<f32>)> = Vec::new();
+    let mut bad = Vec::new();
+    println!("{:15} consonant  tuned late  loudness  peak   tail", "");
+    for p in &list {
+        let name = p["name"].as_str().unwrap();
+        let y = monitored(whole_chain(p, false), &burst);
+        let start = y.iter().position(|v| v.abs() > 0.02).expect("the burst comes through");
+        let consonant = (start as f32 - 12_000.0).max(0.0) / SR * 1000.0;
+        let dry = monitored(whole_chain(p, false), &x);
+        let bare = monitored(whole_chain(p, false).into_iter().filter(|f| !matches!(f.kind, FxKind::Lyric | FxKind::Sat | FxKind::Limit)).collect(), &x);
+        let late = heard_late(&bare, &dry);
+        let full = monitored(whole_chain(p, true), &x);
+        let loud = 20.0 * (rms(&full) / plain).log10();
+        let peak = full.iter().fold(0f32, |a, v| a.max(v.abs()));
+        // what is still heard after the voice stops, against the voice
+        let tail = 20.0 * (rms(&full[full.len() - 2400..]) / rms(&full)).max(1e-6).log10();
+        println!("{name:15} {consonant:6.1} ms {late:8.1} ms {loud:+7.1} dB  {peak:5.2} {tail:6.1} dB");
+        if consonant >= 2.5 || late >= 4.6 { bad.push(format!("{name}: {consonant} / {late} ms late")); }
+        if !full.iter().all(|v| v.is_finite()) || peak > 1.2 { bad.push(format!("{name}: peak {peak}")); }
+        // a face: the voice's level in eight bands, and the tail
+        let mut face: Vec<f32> = (0..8).map(|k| {
+            let f = 120.0 * 2f32.powf(k as f32 * 0.93);
+            let w = std::f32::consts::TAU * f / SR;
+            let (mut a, mut b2) = (0f64, 0f64);
+            // energy near f, over short blocks
+            for c in full.chunks(512) {
+                let (mut re, mut im) = (0f32, 0f32);
+                for (i, v) in c.iter().enumerate() { re += v * (w * i as f32).cos(); im += v * (w * i as f32).sin(); }
+                a += (re * re + im * im) as f64; b2 += c.iter().map(|v| (v * v) as f64).sum::<f64>() * 512.0;
+            }
+            10.0 * ((a / b2.max(1e-12)).max(1e-7) as f32).log10()
+        }).collect();
+        face.push(tail.max(-60.0) * 0.5);
+        face.push(loud);
+        faces.push((name.into(), face));
+        if (loud - TARGET).abs() > 1.5 { bad.push(format!("{name}: {loud:+.1} dB, not {TARGET:+.1}")); }
+    }
+    for i in 0..faces.len() {
+        for j in 0..i {
+            let d = (faces[i].1.iter().zip(&faces[j].1).map(|(a, b)| (a - b) * (a - b)).sum::<f32>() / 10.0).sqrt();
+            if d < 0.8 { bad.push(format!("{} sounds like {} ({d:.2})", faces[i].0, faces[j].0)); }
+        }
+    }
+    assert!(bad.is_empty(), "\n{}", bad.join("\n"));
+}
+/// How much louder than the bare voice every preset is, in dB: switching never jumps.
+const TARGET: f32 = -1.0;
