@@ -34,6 +34,11 @@ const posterInk = async (app:Page,poster:Locator) => {
     await app.evaluate(async({path,w})=>{const m=await import(/* @vite-ignore */ path);m.setU('pickW',w);},{path:'/src/state/ui.ts',w});
     await expect.poll(async()=>Math.round((await app.locator('.browser').boundingBox())!.width)).toBe(w);
     await expect(title).toBeVisible();
+    const caption=poster.locator('.art-editorial-caption');
+    await expect(caption).toBeVisible();
+    await expect(caption.locator('text')).toHaveCount(2);
+    const bounds=await caption.locator('text').evaluateAll(els=>els.map(el=>{const b=(el as SVGGraphicsElement).getBBox();return {right:b.x+b.width,width:b.width};}));
+    expect(bounds.every(b=>b.width>0&&b.right<=170),id ?? 'edition').toBe(true);
     const note=poster.locator('.edition-liner-note');await expect(note).toBeVisible();await expect(note).toHaveAttribute('data-note-source', /.+/);
     const layout=await note.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.edition-poster')!.getBoundingClientRect(),s=getComputedStyle(el),rgb=(x:string)=>x.match(/[\d.]+/g)!.slice(0,3).map(Number),lum=(x:number[])=>x.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0),bg=lum(rgb(s.backgroundColor)),f=lum(rgb(s.color));return {fits:r.left>=p.left&&r.right<=p.right&&r.top>=p.top&&r.bottom<=p.bottom,contrast:(Math.max(bg,f)+.05)/(Math.min(bg,f)+.05)};});
     expect(layout.fits).toBe(true);expect(layout.contrast).toBeGreaterThanOrEqual(4.5);
@@ -79,7 +84,8 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await expect(poster).toBeVisible();
     await expect(poster.locator('[data-photo-edition]')).toHaveAttribute('data-photo-edition',id);
     expect(await poster.locator('image').count()).toBeGreaterThan(0);
-    if(['gold','afterdark','press'].includes(id))await expect(poster.locator('svg text')).toHaveCount(0);
+    await expect(poster.locator('.art-editorial-caption')).toHaveCount(1);
+    await expect(poster.locator('.art-editorial-caption text')).toHaveCount(2);
     await expect(poster).toHaveCSS('pointer-events','none');
     const surface=await poster.locator('.edition-poster').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
     expect(surface).toContain(id+'.webp');materialSurfaces.add(surface);
@@ -158,6 +164,8 @@ test('all print editions retain real workspaces and search, distinct artwork and
     const surface=await poster.locator('.edition-poster').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);expect(surface).toContain(id+'.webp');materialSurfaces.add(surface);
     expect(await imprint.locator('.edition-paper').evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain(id+'.webp');
     await expect(poster.locator('image')).toHaveCount(2);
+    await expect(poster.locator('.art-editorial-caption')).toHaveCount(1);
+    await expect(poster.locator('.art-editorial-caption text')).toHaveCount(2);
     const decoded=await imprint.locator('image').evaluateAll(async els=>Promise.all(els.map(async el=>{const im=new Image();im.src=el.getAttribute('href')!;await im.decode();return im.naturalWidth;})));
     expect(decoded).toHaveLength(2);expect(decoded.every(w=>w>190)).toBe(true);
     await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
@@ -215,14 +223,19 @@ test('the single edition switcher updates real cursor artwork and preserves func
       if(!url)throw Error('Missing actual CSS custom cursor');
       return {id:(el as HTMLSelectElement).value,name:(el as HTMLSelectElement).selectedOptions[0].textContent!,url,bg:root.getPropertyValue('--bg3'),fg:root.getPropertyValue('--fg')};
     });
+    expect(decodeURIComponent(sample.url)).toContain('record-groove');
+    const normal=await app.locator('.app').evaluate(el=>getComputedStyle(el).cursor);
+    expect(decodeURIComponent(normal)).not.toContain('record-groove');
+    expect(normal).toContain('default');
+    expect(decodeURIComponent(sample.url)).toContain('stroke-width="3.6"');
     samples.push(sample);
     await expect(app.locator('.vsplit')).toHaveCSS('cursor','col-resize');
     expect((await engine(app)).project).toEqual(before);
   }
   expect(new Set(samples.map(s=>s.url)).size).toBe(10);
   const proof=await app.context().newPage();
-  await proof.setViewportSize({width:1600,height:580});
-  await proof.setContent('<body style="margin:0;background:#151316;color:#fff;font:600 23px system-ui;padding:26px"><h1 style="font-size:30px;margin:0 0 24px">stinstudio / actual edition cursor artwork</h1><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">'+samples.map(s=>'<div style="display:grid;place-items:center;gap:12px;padding:22px;background:'+s.bg+';color:'+s.fg+'"><img style="width:96px;height:96px" src="'+s.url+'"><span>'+s.name+'</span><small style="font-size:13px;opacity:.8">32px native • enlarged preview</small></div>').join('')+'</div></body>');
+  await proof.setViewportSize({width:1600,height:680});
+  await proof.setContent('<body style="margin:0;background:#151316;color:#fff;font:600 23px system-ui;padding:26px"><h1 style="font-size:30px;margin:0 0 24px">stinstudio / actual edition cursor artwork</h1><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">'+samples.map(s=>'<div style="display:grid;place-items:center;gap:12px;padding:22px;background:'+s.bg+';color:'+s.fg+'"><img style="width:96px;height:96px" src="'+s.url+'"><span>'+s.name+'</span><div style="display:flex;gap:8px"><span style="background:#ffffff;display:grid;place-items:center;width:54px;height:44px"><img style="width:32px;height:32px" src="'+s.url+'"></span><span style="background:#17131b;display:grid;place-items:center;width:54px;height:44px"><img style="width:32px;height:32px" src="'+s.url+'"></span></div><small style="font-size:12px;opacity:.8">32px on white and black</small></div>').join('')+'</div></body>');
   await proof.locator('img').evaluateAll(async els=>Promise.all(els.map(el=>(el as HTMLImageElement).decode())));
   await proof.screenshot({path:'../target/immersive-cursor-proof.png'});
   await proof.close();

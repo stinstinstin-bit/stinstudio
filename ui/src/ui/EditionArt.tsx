@@ -72,6 +72,6 @@ export function EditionArt(p: { id: ThemeDef['id']; class: string; compact?: boo
       <Match when={p.id==='dark'}><g class="art-drift"><image href={blackDisc} x="51" y="7" width="125" height="128"/></g><g class="art-float"><image href={blackSleeve} x="5" y="34" width="130" height="132" transform="rotate(-5 70 100)"/></g></Match>
       <Match when={p.id==='light'}><g class="art-drift"><image href={whiteDisc} x="51" y="7" width="125" height="128"/></g><g class="art-float"><image href={whiteSleeve} x="5" y="34" width="130" height="132" transform="rotate(-5 70 100)"/></g></Match>
     </Switch>
-    {!p.compact && !['afterdark','press','gold'].includes(p.id) && <g class="art-editorial-caption"><path class="art-paper" opacity=".92" d="M7 184 172 173 174 204 12 215Z"/><text class="art-ink art-editorial-title" x="17" y="196" rotate="-3">{label().title}</text><text class="art-ink art-editorial-detail" x="18" y="208" rotate="-3">{label().detail}</text></g>}
+    {!p.compact && <g class="art-editorial-caption"><path class="art-paper" opacity=".92" d="M7 184 172 173 174 212 12 223Z"/><text class="art-ink art-editorial-title" x="17" y="196" rotate="-3">{label().title}</text><text class="art-ink art-editorial-detail" x="18" y="208" rotate="-3">{label().detail}</text></g>}
   </svg>;
 }

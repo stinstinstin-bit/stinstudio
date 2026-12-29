@@ -261,9 +261,13 @@ function apply(def: ThemeDef) {
     const root = document.documentElement;
     root.dataset.theme = def.light ? 'light' : 'dark';
     root.dataset.currentEdition = def.id;
-    const ink = def.cut?.ink ?? def.t.bg1, label = def.cut?.fill ?? def.css['--logo-low'], stock = def.light ? def.t.fg : def.t.fgHi;
+    // Two opposite edges remain visible on any grid or clip. The miniature
+    // black pressed record has etched grooves, a specular arc, paper label
+    // and spindle hole; its center label and arrow carry the edition color.
+    const label = def.cut?.fill ?? def.css['--logo-low'];
+    const darkEdge = def.css['--sys-dark'], lightEdge = def.css['--sys-light'];
     const cursor = (pointer: boolean) => {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M3 2 20 13 12 15 10 24 3 2Z" fill="${label}" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="23" cy="23" r="7" fill="${ink}" stroke="${stock}" stroke-width="1.5"/><circle cx="23" cy="23" r="4.5" fill="none" stroke="${label}" stroke-width="1"/><circle cx="23" cy="23" r="2" fill="${label}"/></svg>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g stroke-linejoin="round"><path d="M3 2 20 13 12 15 10 24 3 2Z" fill="${label}" stroke="${darkEdge}" stroke-width="3.6"/><path d="M3 2 20 13 12 15 10 24 3 2Z" fill="${label}" stroke="${lightEdge}" stroke-width="1.65"/></g>${pointer ? `<g transform="translate(23.5 23.5)"><circle r="7.5" fill="${darkEdge}" stroke="${lightEdge}" stroke-width="1.2"/><circle r="6.5" fill="none" stroke="#7e7881" stroke-width=".55"/><circle class="record-groove" r="5.7" fill="none" stroke="#56515b" stroke-width=".5"/><circle r="4.8" fill="none" stroke="#8b8590" stroke-width=".45"/><circle r="3.9" fill="none" stroke="#57505a" stroke-width=".45"/><path d="M-5.8-2.2A6.2 6.2 0 0 1 1.4-6 M-4.8-1.7A5.2 5.2 0 0 1 1.1-5 M3.5 4.5A5.7 5.7 0 0 0 5.7 .2" fill="none" stroke="#d5cfd6" stroke-width=".62" opacity=".9"/><circle r="3.05" fill="${label}" stroke="${darkEdge}" stroke-width=".45"/><path d="M-1.8-.9H1.7 M-1.4 1.2H1.1" stroke="${darkEdge}" stroke-width=".36" opacity=".75"/><circle r=".77" fill="${lightEdge}" stroke="${darkEdge}" stroke-width=".35"/></g>` : ''}</svg>`;
       return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '") 3 2, ' + (pointer ? 'pointer' : 'default');
     };
     root.style.setProperty('--edition-cursor',cursor(false));

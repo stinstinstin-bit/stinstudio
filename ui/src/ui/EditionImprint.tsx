@@ -4,7 +4,6 @@ import { themeName, setTheme, LOOK_ORDER, type ThemeDef } from './theme';
 import { For } from 'solid-js';
 import { t } from '../lib/i18n';
 import { EditionArt } from './EditionArt';
-import { EDITION_COPY } from './editionCopy';
 
 // Original editorial homage, not an endorsement. Short prose excerpts from
 // identified pre-1931 publications; no contemporary movie lines, song lyrics,
@@ -22,7 +21,7 @@ const QUOTES: Record<ThemeDef['id'],EditionQuote> = {
   afterdark: studioNote('Last train home. One more take.'),
   lime: {text:'Crear es la palabra de pase de esta generación.',author:'José Martí',work:'Nuestra América (1891), original Spanish; Granos de oro (1917)',source:'https://www.gutenberg.org/cache/epub/43861/pg43861-images.html'},
   cobalt: studioNote('Patch it wrong. Find a new sound.'),
-  cherry: studioNote('Side B was never the throwaway.'),
+  cherry: studioNote('The hook gets you in. The groove keeps you there.'),
   gold: {text:'I have begun everything with the idea that I could succeed',author:'Booker T. Washington',work:'Up from Slavery (1901)',source:'https://www.gutenberg.org/files/2376/2376-h/2376-h.htm'},
 };
 // Hover reveals a distinct original studio note; historic excerpts stay visible on the poster.
@@ -35,7 +34,7 @@ const HOVER_NOTES: Partial<Record<ThemeDef['id'],EditionQuote>> = {
   afterdark: studioNote('When the city goes quiet, the studio gets loud.'),
   lime: studioNote('Turn the cutoff till the room bends.'),
   cobalt: studioNote('The wiring is only the beginning.'),
-  cherry: studioNote('A little crackle, a lot of feeling.'),
+  cherry: studioNote('Let the groove carry the record.'),
   gold: QUOTES.gold,
 };
 const quotes = (id:ThemeDef['id']) => HOVER_NOTES[id] ?? QUOTES[id];
@@ -56,7 +55,7 @@ export function EditionImprint(p: { th: ThemeDef }) {
           </select>
         </div>
         <button type="button" class="edition-quote" title={citation(quotes(p.th.id)) + (quotes(p.th.id) !== printed(p.th.id) ? '\n'+citation(printed(p.th.id)) : '')} aria-label={citation(quotes(p.th.id)) + (quotes(p.th.id) !== printed(p.th.id) ? '. Liner note: '+citation(printed(p.th.id)) : '')}>
-          <span class="quote-rest">{EDITION_COPY[p.th.id].title}</span>
+          <span class="quote-rest">liner notes</span>
           <span class="quote-reveal" data-quote-author={quotes(p.th.id).author}>{quoteText(quotes(p.th.id))}<small>— {quotes(p.th.id).author}</small></span>
         </button>
       </div>
