@@ -146,6 +146,7 @@ pub mod params;
 pub mod presets;
 pub mod presets_m3;
 pub mod presets_m3b;
+pub mod presets_rap;
 pub mod rack;
 pub mod sound_match;
 pub mod suite_slot;

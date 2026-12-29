@@ -4575,3 +4575,5 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .vocwin .vocsave .smallbtn { height: 28px; padding: 0 14px; }
 .vocnote, .vocnone { font: 400 12px/16px var(--sans); color: var(--fg4); }
 .vocnone { padding: 32px; }
+
+.plpurpose { flex: none; font: 400 12px var(--sans); }

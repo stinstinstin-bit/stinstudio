@@ -241,6 +241,22 @@ fn m3_presets_are_levelled() {
     assert!(bad.is_empty(), "off level: {bad:#?}");
 }
 
+/// The rap library is levelled like M3's; its effects (risers, impacts) only have to be heard and stay clear of full scale.
+#[test]
+fn rap_presets_are_levelled() {
+    let mut bad = vec![];
+    for p in library().iter() {
+        let Some(r) = super::presets_rap::RAP.iter().find(|r| r.preset.name == p.name) else { continue };
+        let fx = r.preset.tags.contains(&"fx");
+        println!("RAP|{}|{}|{:.2}|{:.2}|{:.1}|{}", p.name, r.preset.tags[1], p.lufs, p.tp, p.low_side_db, r.preset.values.iter().find(|v| v.0 == "trim").map_or(0.0, |v| v.1));
+        let off = if fx { p.lufs < -34.0 || p.tp > -3.0 } else { p.lufs > -17.5 || p.tp > -3.0 || p.lufs < -23.5 /* short, peaky ones may stay a little under */ };
+        if off || r.preset.tags.contains(&"bass") && p.low_side_db > -30.0 {
+            bad.push(format!("{} {:.1} LUFS {:.1} dBTP lows {:.0}", p.name, p.lufs, p.tp, p.low_side_db));
+        }
+    }
+    assert!(bad.is_empty(), "off: {bad:#?}");
+}
+
 /// A bass sits in a house mix only if its lows are mono: below 150 Hz the side signal stays
 /// 30 dB under the mid for every M3 preset tagged "bass" (M1's and M2's keep their sound).
 #[test]

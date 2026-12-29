@@ -124,6 +124,7 @@ fn presets_load_and_name_their_macros() {
 
 #[test]
 fn every_preset_renders_finite_bounded_and_click_free() {
+    let mut bad: Vec<String> = vec![]; // all of them, not the first
     let sr = 48_000.0;
     for p in super::presets::list() {
         let v = preset(p.preset.name);
@@ -133,22 +134,24 @@ fn every_preset_renders_finite_bounded_and_click_free() {
         let mut x = make(&v, sr);
         let (l, r) = render_inst(&mut x, &chord(keys, 0, off), n, 128, sr);
         let name = p.preset.name;
-        assert!(all_finite(&l) && all_finite(&r), "{name}");
+        if !(all_finite(&l) && all_finite(&r)) { bad.push(format!("{name}")); }
         let pk = peak(&l).max(peak(&r));
-        assert!(pk < 1.5, "{name}: peak {pk}");
-        assert!(rms(&l[..off]) > 1e-3, "{name}: silent");
-        assert_eq!(x.faults(), 0, "{name}");
+        if !(pk < 1.5) { bad.push(format!("{name}: peak {pk}")); }
+        if !(rms(&l[..off]) > 1e-3) { bad.push(format!("{name}: silent")); }
+        if x.faults() != 0 { bad.push(format!("{name}: faults")); }
         // no click: the first samples are no sharper than the attack that follows, and the
         // note-off is no sharper than the sound before it
         for x in [&l, &r] {
             let start = click_score(&x[..48]);
             let attack = click_score(&x[48..4096]);
-            assert!(start <= 2.0 * attack + 1e-3, "{name}: start {start} vs attack {attack}");
+            if !(start <= 2.0 * attack + 1e-3) { bad.push(format!("{name}: start {start} vs attack {attack}")); }
             let before = click_score(&x[off - 4096..off]);
             let release = click_score(&x[off..off + 4096]);
-            assert!(release <= 2.0 * before + 1e-3, "{name}: release {release} vs before {before}");
+            if !(release <= 2.0 * before + 1e-3) { bad.push(format!("{name}: release {release} vs before {before}")); }
         }
     }
+    bad.dedup();
+    assert!(bad.is_empty(), "{bad:#?}");
 }
 
 /// The doc's levelling probe (C3 for basses and monos, C4 otherwise; velocity 100; held 2 s,

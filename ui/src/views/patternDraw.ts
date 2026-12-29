@@ -61,6 +61,7 @@ function rackBg(g: CanvasRenderingContext2D, W: number, H: number, G: RackGeo) {
       g.globalAlpha = s >= G.end ? 0.35 : 1;
       g.fillStyle = stepOff(s);
       g.beginPath(); rr(g, x + G.pad, y + STEP_VPAD, G.cw - 2 * G.pad, G.rh - 2 * STEP_VPAD, STEP_R); g.fill();
+      g.strokeStyle = T.line3; g.lineWidth = 1; g.stroke();
     }
   }
   g.globalAlpha = 1;

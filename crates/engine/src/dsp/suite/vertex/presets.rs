@@ -1861,6 +1861,8 @@ pub const PRESETS: &[VertexPreset] = &[
 /// ([`super::presets_m3b::CLASSIC`]).
 pub fn list() -> impl Iterator<Item = &'static VertexPreset> {
     PRESETS.iter().chain(super::presets_m3::HOUSE.iter()).chain(super::presets_m3b::CLASSIC.iter())
+        // appended: a song saves a preset by its place in this list
+        .chain(super::presets_rap::RAP.iter())
 }
 
 /// A factory preset by name (off the audio thread).

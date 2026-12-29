@@ -20,7 +20,7 @@ import { lang, t, type TranslationKey } from '../lib/i18n';
 import { scaleText, shiftOctave, setTypingLayout, setTypingOn, typingBase, typingLayout, togglePedal, typingOn, typingPedal, typingQ, typingZ } from '../state/typingKeys';
 import { noteName } from '../lib/pitch';
 import { prefs, setPref, UI_SCALES } from '../state/prefs';
-import { RecordStrip, singing } from './RecordStrip';
+import { RecordStrip, stripShows } from './RecordStrip';
 import { hearLast, punchIn, redoLast } from '../state/redoLine';
 import { engineer } from '../state/engineer';
 import { stackVocal } from '../state/stackVocal';
@@ -473,7 +473,7 @@ export function TransportBar() {
   return (
     <div ref={barEl} class="toolbar tband" data-testid="transport">
       <Show when={typingOn()}><PianoStrip /></Show>
-      <Show when={singing()}><RecordStrip /></Show>
+      <Show when={stripShows()}><RecordStrip /></Show>
       <div ref={gridEl} class="tbgrid">
         <div class="tbc tbsel">
           <ChipBoundary name={t('d.ui.pn.transport')}>

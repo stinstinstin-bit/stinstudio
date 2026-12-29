@@ -27,6 +27,7 @@ import { allocId, rawOf, S } from '../state/store';
 import { openMenu, say, setU, U } from '../state/ui';
 import { track } from '../ui/drag';
 import { FX_ORDER, FxTile } from '../ui/icons';
+import { purposeOf } from '../lib/fxPurpose';
 import { FX_ALIASES, INST_ALIASES } from '../lib/fxSearch';
 import { MAIN } from '../lib/fxSuggest';
 import { InstIcon } from '../ui/instIcons';
@@ -222,14 +223,14 @@ export function PluginsTab() {
     </div>
   );
   const FxRow = (p: { fx: ShelfFx }) => (
-    <div class="sitem plrow" title={t('d.br.pl.fxTip')}
+    <div class="sitem plrow" title={(p.fx.kind === 'plugin' && p.fx.plugin.vendor ? p.fx.name + ' · ' + p.fx.plugin.vendor + '\n' : '') + t('d.br.pl.fxTip')}
       onPointerDown={e => press(e, p.fx.name, FAMILY.fx, () => clickEffect(p.fx), (x, y) => dropEffect(p.fx, x, y))}>
       <div class="row" style={{ gap: '8px' }}>
         <Show when={p.fx.kind === 'builtin'} fallback={<span class="picon"><InstIcon id="fx" size={12} /></span>}>
           {p.fx.kind === 'builtin' && <FxTile type={p.fx.type} size={14} />}
         </Show>
         <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)' }}>{p.fx.name}</span>
-        <Show when={p.fx.kind === 'plugin'}><span class="mut ell plvendor">{p.fx.kind === 'plugin' ? p.fx.plugin.vendor : ''}</span></Show>
+        <Show when={purposeOf(p.fx)}>{k => <span class="mut plpurpose">{t(k())}</span>}</Show>
       </div>
     </div>
   );

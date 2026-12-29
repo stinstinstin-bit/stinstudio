@@ -14,10 +14,13 @@ import { leadTrack, stackVocal } from '../state/stackVocal';
 import { S } from '../state/store';
 import { U } from '../state/ui';
 import { openVocal } from '../state/vocalChain';
-import { vocalTarget } from '../state/vocalRec';
+import { vocalTarget, vocalTracks } from '../state/vocalRec';
 
 /** Record is on and takes the microphone. */
 export const singing = () => S.transport.rec && S.transport.recAudio && S.transport.recSource < 0;
+
+/** The strip shows: while the microphone is on, and after a take, as long as its track is the armed one. */
+export const stripShows = () => singing() || (!S.transport.playing && !!vocalTracks(S.project).find(v => v.sung && v.track.arm));
 
 export function RecordStrip() {
   const lead = createMemo(() => leadTrack(S.project));

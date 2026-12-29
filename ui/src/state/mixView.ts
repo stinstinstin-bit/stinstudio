@@ -100,6 +100,7 @@ export function mixFront() {
 /** Show the Mixer (docked: open its panel; floating: open the window in front). */
 export function showMixer() {
   if (U.mixMin) setU('mixMin', false);
+  if (!docked('mix') && !detached('mix')) return mixFloated(); // whole on the screen, wherever it was left
   mixFront();
 }
 /** Hide the Mixer (×, Esc, F9): docked or floating it goes away entirely, like the Channel Rack and the Piano roll. */

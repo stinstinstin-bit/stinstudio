@@ -4,6 +4,23 @@ What changed in each release of StinStudio (called WAVE up to 0.9.21). The newes
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
+## 0.9.66 — 2026-12-28
+
+### Added
+
+- **249 rap sounds for Vertex**: basses and 808s, rage leads, bells, plucks, pads, keys, risers and impacts. Open Vertex, then its filter, and pick rap, rage, plugg, jerk or dark trap.
+
+### Changed
+
+- **The vocal buttons stay after a take**, so Vocal sound, Double and Ad-lib are one click away.
+- **The Plugins list says what each effect is for**; its maker shows when you rest the pointer on it.
+- **Session view explains itself** when it is empty, and Back to song is always there.
+- **Empty steps have an edge**, so you see where to tap.
+
+### Fixed
+
+- **The Mixer window opens whole on the screen**, not half below it.
+
 ## 0.9.65 — 2026-12-28
 
 ### Added
