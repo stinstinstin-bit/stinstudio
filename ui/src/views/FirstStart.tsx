@@ -13,7 +13,7 @@ import lime from '../assets/look/lime.jpg';
 import cobalt from '../assets/look/cobalt.jpg';
 import cherry from '../assets/look/cherry.jpg';
 import gold from '../assets/look/gold.jpg';
-import { Sky } from '../ui/Sky';
+import { OpeningStarlight } from '../ui/OpeningStarlight';
 import { Logo, Wordmark } from '../ui/Logo';
 import { modal } from '../ui/modal';
 import { ThemeCard } from '../ui/ThemeCard';
@@ -33,8 +33,7 @@ export function FirstStart() {
   return (
     <Show when={asking()}>
       <div class="firststart" ref={el => modal(el)} tabindex={-1} role="dialog" aria-modal="true" aria-label={t('d.first.title')}>
-        <Sky mode="stage" />
-        <div class="first-meteors" aria-hidden="true"><i/><i/><i/><i/><i/></div>
+        <OpeningStarlight />
         <header class="first-sleeve">
           <div class="first-lockup"><Logo size={60}/><Wordmark /></div>
           <div class="first-headline"><h1>{t('d.first.title')}</h1><span>vol. 01 / studio editions</span></div>

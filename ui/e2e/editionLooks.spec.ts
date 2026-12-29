@@ -111,11 +111,11 @@ test('all ten looks are discoverable on first start and Gold persists', async ({
   await expect(dialog.getByRole('radio')).toHaveCount(11);
   await expect(dialog.locator('.first-lockup .ransom i')).toHaveCount(10);
   await expect(dialog.locator('.wordmark-star')).toHaveCount(0);
-  await expect(dialog.locator('.first-meteors i').first()).toHaveCSS('animation-name','first-meteor');
+  await expect(dialog.locator('.fibre-shoot').first()).toHaveCSS('animation-name','fibre-shoot');
   await expect(dialog.getByRole('radio',{name:'24k Pressing',exact:true})).toBeVisible();
   await page.screenshot({path:'../target/edition-chooser.png'});
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(dialog.locator('.first-meteors i').first()).toHaveCSS('animation-name','none');
+  await expect(dialog.locator('.fibre-shoot').first()).toHaveCSS('animation-name','none');
   await page.setViewportSize({width:760,height:570});
   const gold = dialog.getByRole('radio',{name:'24k Pressing',exact:true});
   await gold.scrollIntoViewIfNeeded();

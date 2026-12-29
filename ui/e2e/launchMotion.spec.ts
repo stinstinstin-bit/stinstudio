@@ -11,11 +11,14 @@ test('launch motion records the actual opening page', async ({ browser }, info) 
   const chooser = page.getByRole('dialog',{name:'Pick your pressing'});
   await expect(chooser).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(()=>undefined));
-  await expect(chooser.locator('.first-meteors i')).toHaveCount(5);
-  await expect(chooser.locator('.first-meteors i').first()).toHaveCSS('animation-name','first-meteor');
+  await expect(chooser.locator('.shoot-route')).toHaveCount(7);
+  await expect(chooser.locator('.fibre-star')).toHaveCount(244);
+  await expect(chooser.locator('.fibre-shoot').first()).toHaveCSS('animation-name','fibre-shoot');
+  const routes=await chooser.locator('.shoot-route').evaluateAll(els=>els.map(e=>({...((e as HTMLElement).dataset)})));
+  for(const k of ['routeAngle','routeLength','routeCycle','routeTravel']) expect(new Set(routes.map(r=>r[k])).size).toBe(7);
   const frames: string[] = [];
   const origin=Date.now();
-  for(let i=0;i<48;i++){
+  for(let i=0;i<70;i++){
     const delay=origin+i*100-Date.now();
     if(delay>0) await page.waitForTimeout(delay);
     frames.push((await page.screenshot({type:'jpeg',quality:82})).toString('base64'));
@@ -42,6 +45,6 @@ test('launch motion records the actual opening page', async ({ browser }, info) 
     return await new Promise<string>(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob);});
   },frames);
   expect(data.length).toBeGreaterThan(10000);
-  writeFileSync(resolve('../target/stinstudio-opening.mp4'),Buffer.from(data,'base64'));
+  writeFileSync(resolve('../target/stinstudio-starlight-opening.mp4'),Buffer.from(data,'base64'));
   await context.close();
 });

@@ -337,7 +337,7 @@
 :root:not([data-cut]) .wordmark .ransom .r2 { color: var(--fg-hi); }
 /* The opening page: a printed catalog on dark vinyl, rather than a streamer splash. */
 .firststart { gap: 16px; padding: 24px 32px; }
-.firststart::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .35; pointer-events: none; background: repeating-linear-gradient(105deg, transparent 0 58px, color-mix(in srgb,var(--fg) 7%,transparent) 59px 60px,transparent 61px 90px); mask-image: linear-gradient(155deg, var(--sys-light), transparent 43%, transparent 70%, var(--sys-light)); }
+.firststart::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .35; pointer-events: none; background: radial-gradient(ellipse at 12% 12%, color-mix(in srgb,var(--accent) 13%,transparent),transparent 35%), radial-gradient(ellipse at 84% 84%, color-mix(in srgb,var(--fg) 7%,transparent),transparent 45%); }
 .first-sleeve { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(1280px,100%); padding: 22px 25px; min-height: 112px; color: var(--sys-dark); }
 .first-sleeve::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--sys-light); clip-path: polygon(0 6px,14% 0,52% 4px,75% 0,100% 6px,calc(100% - 5px) 100%,61% calc(100% - 3px),25% 100%,5px calc(100% - 5px)); }
 .first-sleeve::after { content: ''; pointer-events: none; position: absolute; inset: 0; z-index: -1; background: repeating-radial-gradient(circle at 80% 40%,transparent 0 8px,color-mix(in srgb,var(--sys-dark) 14%,transparent) 9px 10px, transparent 11px 16px); mask-image: linear-gradient(90deg,transparent 0 52%,var(--sys-light) 85%); }
@@ -356,18 +356,9 @@
 .firstpick .edition-catalog { flex: none; font: 500 10px/1 var(--type); opacity: .85; padding: 2px 4px; border: 1px solid currentColor; transform: rotate(-2deg); }
 .firstpick .themecard.on, .firstpick .themecard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .firstsys { border-radius: 0; clip-path: var(--cut-ticket); font-family: var(--type); }
-.first-meteors { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: -1; }
-.first-meteors i { position:absolute; width: 110px; height: 2px; background: linear-gradient(90deg,transparent,var(--fg-hi)); box-shadow: 0 0 8px color-mix(in srgb,var(--accent) 32%,transparent); opacity: 0; animation: first-meteor 7s linear infinite; }
-.first-meteors i::after { content: ''; position: absolute; right: 0; top: -1px; width: 4px; height: 4px; background: var(--fg-hi); border-radius: 50%; box-shadow: 0 0 8px var(--accent); }
-.first-meteors i:nth-child(1) { left: 1%; top: 11%; animation-delay: -1s; }
-.first-meteors i:nth-child(2) { left: 68%; top: 2%; animation-delay: -3.5s; animation-duration: 9s; }
-.first-meteors i:nth-child(3) { left: 86%; top: 52%; animation-delay: -4.7s; animation-duration: 8s; }
-.first-meteors i:nth-child(4) { left: 22%; top: 80%; animation-delay: -5.5s; animation-duration: 11s; }
-.first-meteors i:nth-child(5) { left: 2%; top: 64%; animation-delay: -6.6s; animation-duration: 10s; }
-@keyframes first-meteor { 0%, 66% { opacity: 0; transform: translate(-80px,-30px) rotate(27deg); } 69% { opacity: .85; } 80% { opacity: .68; } 87%,100% { opacity: 0; transform: translate(270px,145px) rotate(27deg); } }
 @media (max-width: 1099px) { .firstpick { max-width: 760px; } .first-sleeve { max-width: 760px; } }
 @media (max-width: 660px) { .firststart { padding: 18px; } .first-sleeve { flex-wrap: wrap; gap: 10px; padding: 14px 20px; } .first-headline { border-left: none; padding: 0; text-align: left; } .first-lockup .logo { width:42px;height:42px; } }
-@media (prefers-reduced-motion: reduce) { .first-meteors i { animation: none; } .firstpick .themecard { transition:none; } .firstpick .themecard:hover { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .firstpick .themecard { transition:none; } .firstpick .themecard:hover { transform:none; } }
 /* Gold's porcelain canvas, confident gold print and black letterpress accent. */
 [data-cut="gold"] { --cover-bg: var(--accent-fill); --cover-ink: var(--print-ink); --edition-keyline: var(--line3); }
 [data-cut="gold"] .edition-paper { border-block: 0; border-bottom: 3px solid var(--print-ink); }
@@ -385,13 +376,6 @@
 .first-sleeve::after { background: repeating-radial-gradient(circle at 80% 40%,transparent 0 8px,color-mix(in srgb,var(--sys-dark) 14%,transparent) 9px 10px, transparent 11px 16px), radial-gradient(circle,color-mix(in srgb,var(--sys-dark) 22%,transparent) .7px,transparent 1px) 0 0/5px 5px; }
 .first-lockup .wordmark .ransom { gap: .018em; }
 .first-lockup .wordmark { font-size: clamp(24px,3.4vw,48px); }
-.first-meteors i { width: 145px; }
-.first-meteors i:nth-child(1) { left: 4%; top: 0%; animation-delay:-2s; }
-.first-meteors i:nth-child(2) { left: 65%; top: -5%; animation-delay:-5s; }
-.first-meteors i:nth-child(3) { left: 84%; top: 45%; animation-delay:-6.2s; }
-.first-meteors i:nth-child(4) { left: 20%; top: 72%; animation-delay:-6.9s; }
-.first-meteors i:nth-child(5) { left: 1%; top: 65%; animation-delay:-8.3s; }
-@keyframes first-meteor { 0%,48% { opacity:0; transform:translate(-110px,-45px) rotate(27deg); } 53% { opacity:.92; } 78% { opacity:.7; } 88%,100% { opacity:0; transform:translate(310px,160px) rotate(27deg); } }
 [data-backdrop="gold"] .edition-poster-name,[data-backdrop="afterdark"] .edition-poster-name,[data-backdrop="candy"] .edition-poster-name,[data-backdrop="burnt"] .edition-poster-name { font-size: clamp(18px,1.45vw,24px); white-space: nowrap; }
 
 /* Tool name and functional label both stay visible even on a compact browser. */
@@ -407,3 +391,13 @@
 .plnamed .ell { max-width:100%; }
 .plrole { font:400 10px/1.2 var(--sans); color:var(--fg4); white-space:normal; overflow-wrap:anywhere; }
 [data-cut] .plrole { font-family:var(--type); text-transform:lowercase; }
+
+/* Optical-fibre starlight: stationary, individually twinkling pinpoints and asymmetric short shooting trails. */
+.opening-starlight { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+.opening-starlight i { display:block; position:absolute; border-radius:50%; background:var(--fibre-ink,var(--fg-hi)); }
+.fibre-star { opacity:var(--fibre-level); animation: fibre-twinkle ease-in-out infinite; }
+.fibre-shoot { opacity:.014; background:var(--fg-hi); box-shadow:0 0 5px color-mix(in srgb,var(--fg-hi) 75%,transparent); animation: fibre-shoot linear infinite; }
+@keyframes fibre-twinkle { 0%,100% { opacity:calc(var(--fibre-level) * .42); } 28% { opacity:var(--fibre-level); } 54% { opacity:calc(var(--fibre-level) * .7); } 77% { opacity:calc(var(--fibre-level) * .91); } }
+@keyframes fibre-shoot { 0% { opacity:.014; } 1% { opacity:var(--fibre-level); } 2.6% { opacity:calc(var(--fibre-level) * .78); } 5.8% { opacity:.014; } 100% { opacity:.014; } }
+.opening-starlight[data-starlight-motion="off"] i { animation:none; }
+@media (prefers-reduced-motion:reduce) { .opening-starlight i { animation:none; } }
