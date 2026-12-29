@@ -150,9 +150,8 @@ export function setTune(params: Record<string, number>) {
 
 // ---- your own: whole chains in the library, the same ones the Mixer's Presets button lists
 export const [mine, setMine] = createSignal<FxChainPreset[]>([]);
-const VOCAL = new Set<string>(['lyric', 'fet', 'deess']);
 export async function refreshMine() {
-  try { setMine((await be().fxChains()).presets.filter(p => !p.error && p.effects.some(e => VOCAL.has(e.type)))); } catch { setMine([]); }
+  try { setMine((await be().fxChains()).presets.filter(p => !p.error)); } catch { setMine([]); }
 }
 export async function saveMine(name: string, overwrite = false): Promise<'ok' | 'exists' | string> {
   const m = vocalTarget()?.insert; if (!m || !name.trim()) return 'ok';

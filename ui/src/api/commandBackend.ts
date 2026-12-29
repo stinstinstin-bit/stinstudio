@@ -215,6 +215,8 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     fxChains: () => invoke('fx_chain', { cmd: 'fx_chains', args: {} }),
     fxChainSave: (insert, name, overwrite = false) => invoke('fx_chain', { cmd: 'fx_chain_save', args: { insert, name, overwrite } }),
     fxChainLoad: (insert, name, mode) => invoke('fx_chain', { cmd: 'fx_chain_load', args: { insert, name, mode } }),
+    fxChainShare: name => invoke('fx_chain', { cmd: 'fx_chain_share', args: { name } }),
+    fxChainReceive: code => invoke('fx_chain', { cmd: 'fx_chain_receive', args: { code } }),
     fxChainRename: (name, to) => invoke('fx_chain', { cmd: 'fx_chain_rename', args: { name, to } }),
     fxChainDelete: name => invoke('fx_chain', { cmd: 'fx_chain_delete', args: { name } }),
     midiInspect: path => invoke('midi', { cmd: 'midi_inspect', args: { path } }),

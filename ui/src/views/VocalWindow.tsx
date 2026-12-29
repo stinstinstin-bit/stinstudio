@@ -4,6 +4,7 @@ import { createMemo, For, Show } from 'solid-js';
 import { createSignal } from '../lib/reactive';
 import { clamp } from '../lib/format';
 import { t, tName } from '../lib/i18n';
+import { be } from '../api/backend';
 import { paramDefs } from '../lib/presets';
 import * as A from '../state/actions';
 import { autoTweak, autoWheel, type Tweak } from '../state/automation';
@@ -29,6 +30,10 @@ function VocalWindow() {
   const [geom, setGeom] = createSignal<Geom>(last && last.x + 80 < innerWidth && last.y + 80 < innerHeight && last.w <= innerWidth && last.h <= innerHeight ? last : place());
   const target = createMemo(() => vocalTarget(S.project));
   const ins = () => target()?.insert;
+  const [query, setQuery] = createSignal(''), [exchange, setExchange] = createSignal(false);
+  const matches = (value: string) => query().trim().toLowerCase().split(/\s+/).filter(Boolean).every(w => value.toLowerCase().includes(w));
+  const myMatches = createMemo(() => V.mine().filter(p => matches(p.name + ' ' + p.effects.map(f => f.name).join(' '))));
+  const factoryMatches = createMemo(() => V.VOCAL_PRESETS.filter(p => matches([p.name,p.desc,p.group,p.tune ? 'autotune pitch correction' : 'dry no tuning', p.double ? 'double harmony wide' : '', p.dirt ? 'distortion saturation grit' : '', p.space ? 'reverb' : '',p.echo ? 'delay echo' : ''].join(' '))));
   const on = createMemo(() => V.presetOn(ins(), V.keepTune()));
   return (
     <PanelFrame name={t('d.voc.title')} geom={geom} setGeom={g => setGeom(last = { ...geom(), ...g })} z={62} class="vocwin" minW={720} minH={420} front={() => {}}
@@ -37,24 +42,27 @@ function VocalWindow() {
         <select class="sel" title={t('d.voc.trackTip')} aria-label={t('d.voc.track')} value={String(target()?.track.id ?? '')} onChange={e => pickVocal(+e.currentTarget.value)}>
           <For each={vocalTracks(S.project)}>{v => <option value={String(v.track.id)} selected={v.track.id === target()?.track.id}>{v.track.name + (v.sung ? '' : ' (' + t('d.voc.empty') + ')')}</option>}</For>
         </select>
+        <button class="smallbtn" data-vocal-exchange aria-pressed={exchange() ? 'true' : 'false'} title={t('d.voc.exchangeHint')} onClick={() => setExchange(!exchange())}>{t(exchange() ? 'd.voc.backVocals' : 'd.voc.exchange')}</button>
         <button class="smallbtn primary vocplay" title={t('d.voc.playTip')} onClick={() => void togglePlay()}>{t(U.playing ? 'd.voc.pause' : 'd.voc.play')}</button>
       </>}
       controls={<WinControls close={{ tip: t('b.pe.close'), act: () => V.setVocalOpen(false) }} />}>
-      <Show when={target()} fallback={<p class="vocnone">{t('d.voc.none')}</p>}>
+      <Show when={!exchange()} fallback={<PresetExchange />}><Show when={target()} fallback={<p class="vocnone">{t('d.voc.none')}</p>}>
         <div class="vocbody">
           <div class="voclist" role="listbox" aria-label={t('d.voc.presets')}>
-            <Show when={V.mine().length}>
+            <div class="voc-search-row"><input class="sel vocsearch" type="search" data-vocal-search title={t('u.search')} aria-label={t('d.voc.searchPresets')} placeholder={t('d.voc.searchPresets')} value={query()} onInput={e => setQuery(e.currentTarget.value)} /><Show when={query()}><button class="smallbtn" title={t('d.voc.clearSearch')} aria-label={t('d.voc.clearSearch')} data-vocal-clear onClick={() => setQuery('')}>×</button></Show></div>
+            <Show when={myMatches().length}>
               <h4>{t('d.voc.gMine')}</h4>
-              <For each={V.mine()}>{p => <button class="vocp" title={t('d.voc.mineTip')} onClick={() => void V.loadMine(p.name)}><b>{p.name}</b></button>}</For>
+              <For each={myMatches()}>{p => <button class="vocp" title={t('d.voc.mineTip')} onClick={() => void V.loadMine(p.name)}><b>{p.name}</b></button>}</For>
             </Show>
             <For each={[['underground', 'd.voc.gUnder'], ['industry', 'd.voc.gInd']] as const}>{([g, label]) => <>
-              <h4>{t(label)}</h4>
-              <For each={V.VOCAL_PRESETS.filter(p => p.group === g)}>{p => (
+              <Show when={factoryMatches().some(p => p.group === g)}><h4>{t(label)}</h4></Show>
+              <For each={factoryMatches().filter(p => p.group === g)}>{p => (
                 <button class={['vocp', { on: on()?.id === p.id }]} role="option" aria-selected={on()?.id === p.id ? 'true' : 'false'} title={t('d.voc.presetTip')} onClick={() => void V.applyPreset(p)} data-vocal-preset={p.id}>
                   <b>{p.name}</b><small>{p.desc}</small>
                 </button>
               )}</For>
             </>}</For>
+            <Show when={!myMatches().length && !factoryMatches().length}><p class="vocnote" role="status">{t('d.voc.noPresetMatches')}</p></Show>
           </div>
           <div class="vocmain">
             <Tune />
@@ -62,7 +70,7 @@ function VocalWindow() {
             <SaveRow />
           </div>
         </div>
-      </Show>
+      </Show></Show>
     </PanelFrame>
   );
 }
@@ -145,4 +153,57 @@ function SaveRow() {
       <span class="vocnote">{err() || t(ask() ? 'd.voc.exists' : 'd.voc.note')}</span>
     </form>
   );
+}
+
+/** Local preset exchange. Shared data never includes a voice, audio, project or a plugin binary.
+ * A pasted code is inert until the explicit Save action, and the backend validates it.
+ * The same library is used by the mixer; no second storage or login is required. */
+function PresetExchange() {
+  const [name, setName] = createSignal(''), [code, setCode] = createSignal(''), [incoming, setIncoming] = createSignal('');
+  const [busy, setBusy] = createSignal(false), [message, setMessage] = createSignal(''), [error, setError] = createSignal(false);
+  let shareBox: HTMLTextAreaElement | undefined;
+  const report = (text: string, err = false) => { setMessage(text); setError(err); };
+  const exportCode = async () => {
+    if (!name() || busy()) return;
+    setBusy(true);
+    try { const r = await be().fxChainShare(name()); setCode(r.code); try { await navigator.clipboard.writeText(r.code); report(t('d.voc.exchangeCopied')); } catch { report(t('d.voc.exchangeReady')); } }
+    catch (e) { report(String(e).replace(/^Error: /, ''), true); }
+    finally { setBusy(false); }
+  };
+  const copy = async () => {
+    if (!code()) return;
+    try { await navigator.clipboard.writeText(code()); report(t('d.voc.exchangeCopied')); }
+    catch { shareBox?.focus(); shareBox?.select(); report(t('d.voc.exchangeSelect')); }
+  };
+  const receive = async () => {
+    if (!incoming().trim() || busy()) return;
+    setBusy(true);
+    try {
+      const r = await be().fxChainReceive(incoming().trim());
+      await V.refreshMine(); setIncoming(''); report(t('d.voc.exchangeSaved', { name: r.name }));
+    } catch (e) { report(String(e).replace(/^Error: /, ''), true); }
+    finally { setBusy(false); }
+  };
+  return <div class="vocmain voc-exchange" data-vocal-exchange-panel>
+    <header><b>{t('d.voc.exchange')}</b></header>
+    <p class="vochint">{t('d.voc.exchangeHint')}</p>
+    <div class="voc-exchange-grid"><section class="vocstep voc-exchange-card">
+      <header><b>{t('d.voc.exchangeShare')}</b></header>
+      <label>{t('d.voc.gMine')} <select title={t('d.voc.exchangeShare')} aria-label={t('d.voc.exchangeShare')} class="sel" value={name()} onChange={e => { setName(e.currentTarget.value); setCode(''); }}>
+        <option value="">{t('d.voc.exchangeChoose')}</option>
+        <For each={V.mine()}>{p => <option value={p.name}>{p.name}</option>}</For>
+      </select></label>
+      <button type="button" class="smallbtn" title={t('d.voc.exchangeGenerate')} data-vocal-share disabled={!name() || busy()} onClick={() => void exportCode()}>{t('d.voc.exchangeGenerate')}</button>
+      <Show when={code()}>
+        <textarea class="sel" rows={2} readonly value={code()} ref={el => { shareBox = el; }} title={t('d.voc.exchangeCode')} aria-label={t('d.voc.exchangeCode')} data-vocal-share-code />
+        <button class="smallbtn primary" title={t('d.voc.exchangeCopy')} onClick={() => void copy()}>{t('d.voc.exchangeCopy')}</button>
+      </Show>
+    </section>
+    <section class="vocstep voc-exchange-card">
+      <header><b>{t('d.voc.exchangeReceive')}</b></header>
+      <textarea class="sel" rows={4} maxlength={65536} spellcheck={false} value={incoming()} onInput={e => setIncoming(e.currentTarget.value)} title={t('d.voc.exchangePaste')} aria-label={t('d.voc.exchangePaste')} placeholder={t('d.voc.exchangePaste')} data-vocal-receive-code />
+      <button class="smallbtn primary" title={t('d.voc.exchangeStore')} data-vocal-receive disabled={!incoming().trim() || busy()} onClick={() => void receive()}>{t('d.voc.exchangeStore')}</button>
+    </section>
+    </div><Show when={message()}><p class={['vocnote', {err:error()}]} role={error() ? 'alert' : 'status'} data-vocal-exchange-status>{message()}</p></Show>
+  </div>;
 }

@@ -6,13 +6,15 @@
 //! One JSON file per preset, `<name>.wavechain`, in `%LOCALAPPDATA%\WAVE\FX Chains` (the same
 //! root as the library). The file name is the preset's name.
 
+use std::collections::BTreeMap;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use wave_engine::errors::ERR_EXISTS;
-use wave_engine::{Engine, Fx, FxKind, Op};
+use wave_engine::{BandType, DynBand, Engine, EqBand, Fx, FxKind, Op, Placement, MAX_BANDS};
 
 use crate::actions::{arg, need_str, need_u64, Host};
 
@@ -23,7 +25,8 @@ const FORMAT: &str = "wave-fx-chain";
 const VERSION: u32 = 2;
 /// Longest preset name, in characters.
 const MAX_NAME: usize = 80;
-pub const COMMANDS: &[&str] = &["fx_chains", "fx_chain_save", "fx_chain_load", "fx_chain_rename", "fx_chain_delete"];
+pub const COMMANDS: &[&str] =
+    &["fx_chains", "fx_chain_save", "fx_chain_load", "fx_chain_rename", "fx_chain_delete", "fx_chain_share", "fx_chain_receive"];
 
 /// `%LOCALAPPDATA%\WAVE\FX Chains` (`~/.local/share/WAVE/FX Chains` elsewhere).
 pub fn default_dir() -> PathBuf {
@@ -91,6 +94,274 @@ fn read(path: &Path) -> R<Vec<Fx>> {
         }
     })?;
     Ok(file.fx)
+}
+
+// Community share codes are intentionally a much smaller format than native FX chain files.
+// Only built-in, self-contained vocal effects and their validated settings travel; a received
+// code creates a library entry. It never imports a plugin, project, audio, path or routing.
+const SHARE_FORMAT: &str = "stinstudio-preset";
+const SHARE_VERSION: u32 = 1;
+const MAX_SHARE_BYTES: usize = 64 * 1024;
+const MAX_SHARE_EFFECTS: usize = 16;
+// Native presets are pretty-printed: allow enough room for the 64 KiB compact equivalent.
+const MAX_SHARE_SOURCE_BYTES: u64 = 512 * 1024;
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShareFile {
+    format: String,
+    version: u32,
+    name: String,
+    fx: Vec<ShareFx>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShareFx {
+    id: u64,
+    #[serde(rename = "type")]
+    kind: FxKind,
+    bypass: bool,
+    mix: f64,
+    preset: Option<u32>,
+    #[serde(deserialize_with = "unique_params")]
+    params: BTreeMap<String, f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bands: Option<Vec<ShareBand>>,
+}
+
+// Duplicate keys are ambiguous to other JSON decoders, even if the later value is valid.
+fn unique_params<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BTreeMap<String, f64>, D::Error> {
+    struct Visitor;
+    impl<'de> serde::de::Visitor<'de> for Visitor {
+        type Value = BTreeMap<String, f64>;
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("an object of unique numeric parameters")
+        }
+        fn visit_map<A: serde::de::MapAccess<'de>>(self, mut a: A) -> Result<Self::Value, A::Error> {
+            let mut out = BTreeMap::new();
+            while let Some((k, v)) = a.next_entry::<String, f64>()? {
+                if out.insert(k, v).is_some() {
+                    return Err(serde::de::Error::custom("duplicate parameter"));
+                }
+            }
+            Ok(out)
+        }
+    }
+    d.deserialize_map(Visitor)
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShareBand {
+    on: bool,
+    #[serde(rename = "type")]
+    kind: BandType,
+    f: f64,
+    g: f64,
+    q: f64,
+    slope: u8,
+    place: Placement,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dynamic: Option<ShareDynamic>,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShareDynamic {
+    range: f64,
+    thr: f64,
+}
+
+fn share_name(name: &str) -> R<String> {
+    let checked = check_name(name)?;
+    // Leave room for the extension and a collision suffix on byte-limited filesystems.
+    if checked.len() > 220 {
+        return Err("preset name is too long in UTF-8".into());
+    }
+    Ok(checked)
+}
+
+fn allowed_share_kind(kind: FxKind) -> bool {
+    matches!(
+        kind,
+        FxKind::Deess
+            | FxKind::Lyric
+            | FxKind::Fet
+            | FxKind::Eq
+            | FxKind::Sat
+            | FxKind::Limit
+            | FxKind::Chorus
+            | FxKind::Delay
+            | FxKind::Reverb
+            | FxKind::Comp
+            | FxKind::Tune
+            | FxKind::Gate
+            | FxKind::Denoise
+            | FxKind::Stereo
+    )
+}
+
+fn in_range(value: f64, min: f64, max: f64) -> bool {
+    value.is_finite() && (min..=max).contains(&value)
+}
+
+impl ShareFx {
+    fn as_native(self) -> R<Fx> {
+        if !allowed_share_kind(self.kind) {
+            return Err("only built-in vocal and mixing effects can be shared".into());
+        }
+        if self.id != 0 || self.preset.is_some() || !in_range(self.mix, 0.0, 1.0) {
+            return Err("invalid effect id, mix or preset metadata".into());
+        }
+        let defs = wave_engine::catalog::params(self.kind);
+        if self.params.len() > defs.len() {
+            return Err("preset contains unknown parameters".into());
+        }
+        for (id, value) in &self.params {
+            let def = defs.iter().find(|d| d.id == id.as_str()).ok_or("preset contains an unknown parameter")?;
+            if !in_range(*value, def.min, def.max) || (def.options.is_some() && value.fract() != 0.0) {
+                return Err("preset contains a parameter outside its allowed range".into());
+            }
+        }
+        let bands = match (self.kind, self.bands) {
+            (FxKind::Eq, Some(b)) if b.len() <= MAX_BANDS => {
+                let mut validated = Vec::with_capacity(b.len());
+                for x in b {
+                    if !in_range(x.f, 10.0, 22000.0)
+                        || !in_range(x.g, -30.0, 30.0)
+                        || !in_range(x.q, 0.025, 40.0)
+                        || !matches!(x.slope, 12 | 24 | 36 | 48)
+                    {
+                        return Err("EQ band outside its allowed range".into());
+                    }
+                    let dynamic = match x.dynamic {
+                        Some(d) => {
+                            if !in_range(d.range, -30.0, 30.0) || !in_range(d.thr, -80.0, 0.0) {
+                                return Err("dynamic EQ band outside its allowed range".into());
+                            }
+                            Some(DynBand { range: d.range, thr: d.thr })
+                        }
+                        None => None,
+                    };
+                    validated.push(EqBand { on: x.on, kind: x.kind, f: x.f, g: x.g, q: x.q, slope: x.slope, place: x.place, dynamic });
+                }
+                Some(validated)
+            }
+            (FxKind::Eq, _) => return Err("EQ needs a list of at most 24 bands".into()),
+            (_, None) => None,
+            (_, Some(_)) => return Err("only EQ can contain EQ bands".into()),
+        };
+        Ok(Fx {
+            id: 0,
+            kind: self.kind,
+            bypass: self.bypass,
+            mix: self.mix as f32,
+            preset: None,
+            params: self.params,
+            bands,
+            plugin: None,
+            maps: None,
+            key: None,
+            listen: None,
+            original: None,
+            morph: None,
+            curve: None,
+            rack: None,
+        })
+    }
+}
+
+fn decode_share(code: &str) -> R<(String, Vec<Fx>)> {
+    if code.len() > MAX_SHARE_BYTES {
+        return Err("share code exceeds 64 KiB".into());
+    }
+    let file: ShareFile = serde_json::from_str(code).map_err(|_| "invalid share code or unsupported fields".to_string())?;
+    if file.format != SHARE_FORMAT || file.version != SHARE_VERSION {
+        return Err("unsupported share code format or version".into());
+    }
+    let name = share_name(&file.name)?;
+    if file.fx.is_empty() || file.fx.len() > MAX_SHARE_EFFECTS {
+        return Err("a share code must hold 1 to 16 effects".into());
+    }
+    let fx = file.fx.into_iter().map(ShareFx::as_native).collect::<R<Vec<_>>>()?;
+    Ok((name, fx))
+}
+
+/// Generate a share code from a saved library preset, not from the user’s live project.
+pub fn share(dir: &Path, name: &str) -> R<Value> {
+    let name = share_name(name)?;
+    let path = find(dir, &name).ok_or("no saved preset with that name")?;
+    // Do not export from a symlink or a gigantic arbitrary local file masquerading as a preset.
+    let meta = std::fs::symlink_metadata(&path).map_err(|_| "cannot read the saved preset")?;
+    if !meta.is_file() || meta.len() > MAX_SHARE_SOURCE_BYTES {
+        return Err("cannot share this preset file".into());
+    }
+    let mut body = Vec::new();
+    std::fs::File::open(&path)
+        .map_err(|_| "cannot open the saved preset")?
+        .take(MAX_SHARE_SOURCE_BYTES + 1)
+        .read_to_end(&mut body)
+        .map_err(|_| "cannot read the saved preset")?;
+    if body.len() as u64 > MAX_SHARE_SOURCE_BYTES {
+        return Err("cannot share this preset file".into());
+    }
+    let mut file: ChainFile = serde_json::from_slice(&body).map_err(|_| "invalid saved preset")?;
+    if file.format != FORMAT || !(1..=VERSION).contains(&file.version) || file.fx.is_empty() || file.fx.len() > MAX_SHARE_EFFECTS {
+        return Err("shareable presets must have 1 to 16 supported effects".into());
+    }
+    for fx in &mut file.fx {
+        fx.id = 0;
+        fx.preset = None; // only explicit settings, never a catalog-index dependency
+    }
+    // Serializing then validating *the same* share format ensures unsupported state cannot leak.
+    // Native Fx omits absent unsafe fields; any present plugin, route, rack, etc. fails deny_unknown_fields.
+    let actual_name = path.file_stem().and_then(|s| s.to_str()).ok_or("invalid saved preset name")?;
+    let actual_name = share_name(actual_name)?;
+    let code = serde_json::to_string(&json!({
+        "format": SHARE_FORMAT, "version": SHARE_VERSION, "name": actual_name, "fx": file.fx,
+    }))
+    .map_err(|_| "cannot encode the preset")?;
+    decode_share(&code)?;
+    Ok(json!({ "code": code }))
+}
+
+/// Import only after validating the *whole* untrusted code. No engine or active project involved.
+pub fn receive(dir: &Path, code: &str) -> R<Value> {
+    let (base, fx) = decode_share(code)?;
+    let count = fx.len();
+    let body = serde_json::to_vec(&ChainFile { format: FORMAT.into(), version: 1, fx }).map_err(|_| "cannot encode the preset")?;
+    std::fs::create_dir_all(dir).map_err(|_| "cannot create the preset library")?;
+    // A temp file and persist_noclobber prevent partial writes and overwriting even if another
+    // importer wins the exact filename race; the case-insensitive scan also avoids case-only copies.
+    let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|_| "cannot create a preset file")?;
+    tmp.write_all(&body).map_err(|_| "cannot write the preset")?;
+    tmp.as_file().sync_all().map_err(|_| "cannot save the preset")?;
+    for n in 1..=1000 {
+        let candidate = if n == 1 {
+            base.clone()
+        } else {
+            let suffix = format!(" {n}");
+            let trimmed: String = base
+                .chars()
+                .take(MAX_NAME - suffix.len())
+                .scan(0usize, |bytes, c| {
+                    *bytes += c.len_utf8();
+                    (*bytes <= 220 - suffix.len()).then_some(c)
+                })
+                .collect();
+            format!("{}{}", trimmed.trim_end(), suffix)
+        };
+        let candidate = share_name(&candidate)?;
+        if find(dir, &candidate).is_some() {
+            continue;
+        }
+        match tmp.persist_noclobber(path_of(dir, &candidate)) {
+            Ok(_) => return Ok(json!({ "name": candidate, "effects": count })),
+            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => tmp = e.file,
+            Err(_) => return Err("cannot save the imported preset".into()),
+        }
+    }
+    Err("too many presets with that name; rename an existing preset first".into())
 }
 
 /// What a list row shows about an effect: the plugin's name for a hosted plugin (VST3 or LV2), else the effect's name.
@@ -230,7 +501,7 @@ pub fn delete(dir: &Path, name: &str) -> R<Value> {
 }
 
 /// `fx_chains` · `fx_chain_save {insert, name, overwrite?}` · `fx_chain_load {insert, name, mode?}`
-/// · `fx_chain_rename {name, to}` · `fx_chain_delete {name}`.
+/// · `fx_chain_rename {name, to}` · `fx_chain_delete {name}` · `fx_chain_share {name}` · `fx_chain_receive {code}`.
 pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>) -> Option<R<Value>> {
     if !COMMANDS.contains(&cmd) {
         return None;
@@ -259,7 +530,10 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>) -
             load(engine, &dir, need_u64(a, "insert")?, name, mode, if_revision)
         })(),
         "fx_chain_rename" => (|| rename(&dir, need_str(a, "name")?, need_str(a, "to")?))(),
-        _ => (|| delete(&dir, need_str(a, "name")?))(),
+        "fx_chain_delete" => (|| delete(&dir, need_str(a, "name")?))(),
+        "fx_chain_share" => (|| share(&dir, need_str(a, "name")?))(),
+        "fx_chain_receive" => (|| receive(&dir, need_str(a, "code")?))(),
+        _ => unreachable!(),
     })
 }
 

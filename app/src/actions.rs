@@ -253,6 +253,8 @@ pub const ALL_COMMANDS: &[&str] = &[
     "fx_chain_load",
     "fx_chain_rename",
     "fx_chain_delete",
+    "fx_chain_share",
+    "fx_chain_receive",
     "styles",
     "style_get",
     "style_roles",

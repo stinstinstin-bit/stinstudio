@@ -1,3 +1,4 @@
+import { mockShare, mockReceive } from '../lib/presetShareMock';
 import { allFx, fxIn, renumberFx } from '../lib/fxTree';
 import type { Automation, DigArgs, HarmonizePlanArgs, HarmonizePreviewArgs, HarmonizeSongArgs, HarmonizeSongPreviewArgs, HarmonyKeyChoice, HarmonyAlternative, HarmonyPlan, HarmonyPlanChord, HarmonyPlanNote, HarmonyStyle, ImportResult, CrestAssisted, LensView, MetronomeSound, ProjectMeta } from './types';
 // In-browser fake engine, used when the page is not running inside Tauri.
@@ -3300,6 +3301,20 @@ export class MockBackend implements Backend {
     this.p.nextId = Math.max(this.p.nextId, next);
     this.pushUndo(prev); this.changed();
     return { revision: this.revision, fxIds: ids, replaced: mode === 'replace', failed: [] };
+  }
+  async fxChainShare(name: string) {
+    await delay(10);
+    const c = this.chainOf(name);
+    return { code: mockShare(c.name, c.fx, this.cat) };
+  }
+  async fxChainReceive(code: string) {
+    await delay(10);
+    const received = mockReceive(code, this.cat);
+    const base = this.chainName(received.name);
+    let name = base;
+    for (let i = 2; this.chains.has(name.toLowerCase()); i++) name = this.chainName(base.slice(0, 70) + ' ' + i);
+    this.chains.set(name.toLowerCase(), { name, fx: received.fx });
+    return { name, effects: received.fx.length };
   }
   async fxChainRename(name: string, to: string) {
     await delay(10);

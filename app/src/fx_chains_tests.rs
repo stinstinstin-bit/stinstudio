@@ -270,3 +270,126 @@ fn a_chain_with_a_rack_keeps_its_macros_and_gets_its_own_ids() {
     assert_eq!(b.macros.0[0].maps[0].target, AutoTarget::Mix { fx_id: b.chains[0].fx[0].id });
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// A generated code round-trips actual native vocal-chain settings (including EQ and bypass),
+// creates a unique library-only copy and remains unaffected by case-insensitive name collisions.
+#[test]
+fn share_roundtrip_is_portable_and_receive_never_overwrites() {
+    let source = tempfile::tempdir().unwrap();
+    let destination = tempfile::tempdir().unwrap();
+    let fx: Vec<_> =
+        [FxKind::Deess, FxKind::Lyric, FxKind::Fet, FxKind::Eq, FxKind::Sat, FxKind::Limit, FxKind::Chorus, FxKind::Delay, FxKind::Reverb]
+            .into_iter()
+            .enumerate()
+            .map(|(i, kind)| {
+                let mut fx = new_fx(0, kind, 128.0);
+                fx.preset = None;
+                fx.bypass = i == 4;
+                fx.mix = 0.75;
+                // Catalog defaults are the contract for the share protocol.
+                fx.params = wave_engine::catalog::default_params(kind);
+                fx
+            })
+            .collect();
+    let before = ChainFile { format: FORMAT.into(), version: 1, fx: fx.clone() };
+    std::fs::write(source.path().join("Lead.wavEchain"), serde_json::to_vec(&before).unwrap()).unwrap();
+    let result = share(source.path(), "lead").unwrap();
+    let code = result["code"].as_str().unwrap();
+    assert!(code.len() <= MAX_SHARE_BYTES);
+    assert!(!code.contains(&source.path().to_string_lossy().to_string()));
+    assert!(!code.contains("\"plugin\"") && !code.contains("\"key\""));
+    assert_eq!(receive(destination.path(), code).unwrap(), json!({"name":"Lead","effects":9}));
+    assert_eq!(read(&path_of(destination.path(), "Lead")).unwrap(), fx);
+    let original = std::fs::read(path_of(destination.path(), "Lead")).unwrap();
+    assert_eq!(receive(destination.path(), code).unwrap(), json!({"name":"Lead 2","effects":9}));
+    assert_eq!(std::fs::read(path_of(destination.path(), "Lead")).unwrap(), original);
+    let mut upper: Value = serde_json::from_str(code).unwrap();
+    upper["name"] = json!("LEAD");
+    assert_eq!(receive(destination.path(), &upper.to_string()).unwrap(), json!({"name":"LEAD 3","effects":9}));
+}
+
+#[test]
+fn malformed_share_codes_never_create_a_library_entry() {
+    let dir = tempfile::tempdir().unwrap();
+    let valid = json!({"format":SHARE_FORMAT,"version":1,"name":"test",
+        "fx":[{"id":0,"type":"comp","bypass":false,"mix":1,"preset":null,"params":{"ratio":4,"det":0}}]});
+    let mut cases = Vec::new();
+    for (key, value) in [
+        ("format", json!("wave-fx-chain")),
+        ("version", json!(2)),
+        ("name", json!("../outside")),
+        ("name", json!("CON")),
+        ("name", json!(".hidden")),
+        ("extra", json!(true)),
+        ("fx", json!([])),
+        ("fx", json!(vec![valid["fx"][0].clone(); 17])),
+    ] {
+        let mut c = valid.clone();
+        c[key] = value;
+        cases.push(c.to_string());
+    }
+    for (key, value) in [
+        ("plugin", json!({"path":"/private/test"})),
+        ("original", json!(null)),
+        ("rack", json!({})),
+        ("maps", json!(null)),
+        ("listen", json!(null)),
+        ("key", json!(8)),
+        ("curve", json!([])),
+        ("morph", json!({})),
+        ("unknown", json!(1)),
+        ("type", json!("plugin")),
+        ("type", json!("rack")),
+        ("id", json!(55)),
+        ("preset", json!(1)),
+        ("mix", json!(1.00000000001)),
+        ("params", json!({"fake":1})),
+        ("params", json!({"ratio":21})),
+        ("params", json!({"det":0.5})),
+        ("bands", json!([])),
+    ] {
+        let mut c = valid.clone();
+        c["fx"][0][key] = value;
+        cases.push(c.to_string());
+    }
+    let band = json!({"on":true,"type":"peak","f":1000,"g":0,"q":1,"slope":12,"place":"stereo"});
+    let mut eq = valid.clone();
+    eq["fx"][0]["type"] = json!("eq");
+    eq["fx"][0]["params"] = json!({});
+    for (key, value) in [
+        ("f", json!(22001)),
+        ("g", json!(-31)),
+        ("q", json!(0)),
+        ("slope", json!(13)),
+        ("place", json!("wrong")),
+        ("dynamic", json!({"range":31,"thr":-20})),
+        ("extra", json!(null)),
+    ] {
+        let mut b = band.clone();
+        b[key] = value;
+        let mut c = eq.clone();
+        c["fx"][0]["bands"] = json!([b]);
+        cases.push(c.to_string());
+    }
+    cases.push(eq.to_string());
+    eq["fx"][0]["bands"] = json!(vec![band; 25]);
+    cases.push(eq.to_string());
+    cases.push(" ".repeat(MAX_SHARE_BYTES + 1));
+    cases.push(valid.to_string().replace("\"ratio\":4", "\"ratio\":1,\"ratio\":4"));
+    cases.push(valid.to_string().replace("\"ratio\":4", "\"ratio\":1e2000"));
+    cases.push("invalid JSON".into());
+    for c in cases {
+        assert!(receive(dir.path(), &c).is_err(), "accepted {c:.250}");
+        assert!(list(dir.path()).is_empty());
+    }
+}
+
+#[test]
+fn share_refuses_a_local_chain_containing_plugin_state() {
+    let dir = tempfile::tempdir().unwrap();
+    let (engine, insert) = with_chain();
+    save(&engine, dir.path(), insert, "Private plugin", false).unwrap();
+    let error = share(dir.path(), "Private plugin").unwrap_err();
+    assert!(!error.contains("Nowhere") && !error.contains("Program Files"));
+    assert_eq!(list(dir.path())[0]["plugins"], 1);
+}

@@ -434,6 +434,10 @@ export interface Backend {
   fxChainSave(insert: Id, name: string, overwrite?: boolean): Promise<{ name: string; effects: number }>;
   /** Puts a preset on `insert` as one undo step; an insert with effects needs `mode`. Never touches volume, pan or routing. */
   fxChainLoad(insert: Id, name: string, mode?: 'replace' | 'append'): Promise<FxChainLoadResult>;
+  /** Share a validated native FX preset without project audio, plugin paths or credentials. */
+  fxChainShare(name: string): Promise<{ code: string }>;
+  /** Validate and save a shared preset locally; never apply or overwrite automatically. */
+  fxChainReceive(code: string): Promise<{ name: string; effects: number }>;
   fxChainRename(name: string, to: string): Promise<{ name: string }>;
   /** Deletes the preset's file for good. */
   fxChainDelete(name: string): Promise<unknown>;
