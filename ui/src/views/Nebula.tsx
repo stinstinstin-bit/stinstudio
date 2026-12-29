@@ -8,7 +8,8 @@ import { ROLES, SEARCH_SOURCES, TRAITS, type NebSound, type Role, type Source, t
 import { fmtBytes } from '../lib/format';
 import { keysInstrument } from '../lib/keysCatalog';
 import { noteName } from '../lib/pitch';
-import { ROLE_PALETTES } from '../lib/color';
+import { noteInk, ROLE_PALETTES } from '../lib/color';
+import { cutLook, theme, themeVersion } from '../ui/theme';
 import {
   addSelected, isAvailable, downloadSelectedInstrument, cancelReplace, closeNebula, fallbackText, lostAutomation, NEB, nebOpener, replaceSelected, results, resultTotal, selectSound, setNebFavsOnly, setNebMode, setNebQuery,
   setNebRole, setNebSource, setNebView, soundById, soundName, stopAudition, toggleFav,
@@ -24,6 +25,8 @@ export const ROLE_COLOR: Record<Role, string> = {
   bass: ROLE_PALETTES.bass[0], keys: ROLE_PALETTES.piano[0], pad: ROLE_PALETTES.synth[0], pluck: ROLE_PALETTES.guitar[0], lead: ROLE_PALETTES.vocal[0],
   bell: ROLE_PALETTES.piano[1], orchestral: ROLE_PALETTES.piano[0], texture: ROLE_PALETTES.sample[0], fx: ROLE_PALETTES.bus[0], drum: ROLE_PALETTES.drums[0],
 };
+// Display only: the same role inks as the active edition's tracks. Keep old plain themes unchanged.
+const roleColor = (r: Role) => cutLook() ? noteInk(ROLE_COLOR[r], theme.light) : ROLE_COLOR[r];
 const roleLabel = (r: Role) => t(`d.neb.r.${r}` as 'd.neb.r.bass');
 const traitLabel = (x: string) => t(`d.neb.t.${x}` as 'd.neb.t.warm');
 const srcLabel = (s: Source) => t(`d.neb.src.${s}` as 'd.neb.src.synth');
@@ -74,7 +77,7 @@ function NebMap(props: { matching: Set<string> | null }) {
     for (const r of NEB.data?.regions ?? []) {
       const [x, y] = toScreen(r.x, r.y), rad = r.r * scale() * NEB.view.k;
       const grad = g.createRadialGradient(x, y, 0, x, y, rad + 18);
-      grad.addColorStop(0, ROLE_COLOR[r.role] + '1c'); grad.addColorStop(1, ROLE_COLOR[r.role] + '00');
+      grad.addColorStop(0, roleColor(r.role) + '1c'); grad.addColorStop(1, roleColor(r.role) + '00');
       g.fillStyle = grad; g.beginPath(); g.arc(x, y, rad + 18, 0, Math.PI * 2); g.fill();
     }
     const sel = soundById(NEB.sel), playing = NEB.status.kind === 'playing' ? NEB.status.id : null;
@@ -94,7 +97,7 @@ function NebMap(props: { matching: Set<string> | null }) {
       if (x < -10 || y < -10 || x > w + 10 || y > h + 10) continue;
       const on = !props.matching || props.matching.has(s.id) || s.id === NEB.sel;
       g.globalAlpha = on ? 1 : 0.16;
-      g.fillStyle = ROLE_COLOR[s.role];
+      g.fillStyle = roleColor(s.role);
       const r = s.id === NEB.sel ? 6.5 : near.has(s.id) ? 5 : 4;
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
       if (NEB.favs.includes(s.id)) { g.strokeStyle = fg; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r + 2.5, 0, Math.PI * 2); g.stroke(); }
@@ -120,7 +123,7 @@ function NebMap(props: { matching: Set<string> | null }) {
   const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
   effect(() => {
     // everything the picture depends on
-    void [size(), NEB.view.cx, NEB.view.cy, NEB.view.k, NEB.sel, NEB.favs.length, NEB.status.kind, hover(), props.matching, NEB.data];
+    void [size(), NEB.view.cx, NEB.view.cy, NEB.view.k, NEB.sel, NEB.favs.length, NEB.status.kind, hover(), props.matching, NEB.data, themeVersion()];
     redraw();
   });
   onCleanup(() => cancelAnimationFrame(raf));
@@ -200,7 +203,7 @@ function Detail(props: { s: NebSound; matched: string[] }) {
   return (
     <div class="neb-detail" data-neb-detail={s().id}>
       <div class="neb-dtitle">
-        <i class="neb-dot" style={{ background: ROLE_COLOR[s().role] }} />
+        <i class="neb-dot" style={{ background: roleColor(s().role) }} />
         <span class="neb-dname sel-text">{soundName(s())}</span>
         <button class={['neb-fav', { on: fav() }]} aria-pressed={fav() ? 'true' : 'false'} title={fav() ? t('d.neb.favRemove') : t('d.neb.favAdd')} aria-label={fav() ? t('d.neb.favRemove') : t('d.neb.favAdd')} onClick={() => toggleFav(s().id)} data-neb-fav>★</button>
       </div>
@@ -234,7 +237,7 @@ function Detail(props: { s: NebSound; matched: string[] }) {
                 <Show when={o()}>
                   {n => (
                     <button title={t('u.nebSound')} class="neb-near-row" onClick={() => selectSound(id)} data-neb-near={id}>
-                      <i class="neb-dot" style={{ background: ROLE_COLOR[n().role] }} />
+                      <i class="neb-dot" style={{ background: roleColor(n().role) }} />
                       <span class="ell">{soundName(n())}</span>
                       <span class="neb-src">{srcLabel(n().src)}</span>
                     </button>
@@ -313,7 +316,7 @@ export function Nebula() {
               <For each={ROLES}>
                 {r => (
                   <button title={t('u.listFilter')} role="tab" aria-selected={NEB.role === r ? 'true' : 'false'} class={['pstore-kind', { on: NEB.role === r }]} onClick={() => setNebRole(NEB.role === r ? null : r)} data-neb-role={r}>
-                    <i class="neb-dot" style={{ background: ROLE_COLOR[r] }} />{roleLabel(r)}
+                    <i class="neb-dot" style={{ background: roleColor(r) }} />{roleLabel(r)}
                   </button>
                 )}
               </For>
@@ -330,7 +333,7 @@ export function Nebula() {
                   <For each={visibleHits()} fallback={<div class="pstore-none">{t('d.neb.noMatch')}</div>}>
                     {h => (
                       <div role="option" aria-selected={NEB.sel === h.s.id ? 'true' : 'false'} class={['neb-row', { on: NEB.sel === h.s.id }]} onClick={() => selectSound(h.s.id)} data-neb-row={h.s.id}>
-                        <i class="neb-dot" style={{ background: ROLE_COLOR[h.s.role] }} />
+                        <i class="neb-dot" style={{ background: roleColor(h.s.role) }} />
                         <span class="neb-row-name ell" title={soundName(h.s)}>{soundName(h.s)}</span><Show when={!hasMap() && h.s.cat}><span class="neb-row-category ell">{h.s.cat}</span></Show>
                         <Show when={NEB.favs.includes(h.s.id)}><span class="neb-star" aria-hidden="true">★</span></Show>
                         <span class="neb-src">{isAvailable(h.s) ? srcLabel(h.s.src) : t(NEB.keyAvailability[h.s.id.slice(5)] === false ? 'd.neb.notInstalled' : 'd.neb.libraryUnknown')}</span>

@@ -77,3 +77,84 @@
 [data-cut] .vocp.on { border-radius: 0; clip-path: var(--cut-ticket); }
 [data-cut] .vocwin header b { font: 400 14px/20px var(--cut-poster); }
 [data-cut] .voclist h4 { font: 400 13px/18px var(--cut-dirt); text-transform: uppercase; color: var(--second); }
+
+/* Edition imprint. Working surfaces stay aligned, untextured and unchanged; only the publication-like
+   edges of the workspace carry the art. The four existing looks have distinct compositions, not clones. */
+[data-cut] {
+  --edition-head: var(--bg3); --edition-plate: var(--label); --edition-plate-ink: var(--label-ink);
+  --edition-keyline: var(--accent); --edition-shape: var(--cut-ticket);
+  --edition-shadow: 2px 2px 0 var(--shadow2);
+}
+[data-cut="candy"] {
+  --edition-head: color-mix(in srgb, var(--accent-fill) 10%, var(--bg1));
+  --edition-plate: var(--accent-fill); --edition-plate-ink: var(--print-ink);
+  --edition-keyline: var(--second); --edition-shape: polygon(0 3px, 100% 0, calc(100% - 3px) 100%, 4px calc(100% - 1px));
+}
+[data-cut="burnt"] {
+  --edition-head: color-mix(in srgb, var(--accent-fill) 9%, var(--bg3));
+  --edition-plate: var(--paper); --edition-plate-ink: var(--print-ink);
+  --edition-shape: var(--cut-slab); --edition-shadow: 3px 2px 0 var(--shadow);
+}
+[data-cut="press"] {
+  --edition-head: var(--bg1); --edition-plate: var(--label); --edition-plate-ink: var(--label-ink);
+  --edition-keyline: var(--line3); --edition-shape: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  --edition-shadow: none;
+}
+[data-cut="afterdark"] {
+  --edition-head: color-mix(in srgb, var(--second) 5%, var(--bg3));
+  --edition-plate: var(--accent-fill); --edition-plate-ink: var(--print-ink);
+  --edition-keyline: var(--second); --edition-shape: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
+}
+[data-cut] .brmark.edition-imprint { display: block; padding: 8px 10px 10px; container-type: inline-size; }
+.edition-paper { isolation: isolate; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 70px; padding: 6px 7px 9px; overflow: hidden; }
+.edition-paper::before { content: ''; position: absolute; inset: 2px 0 0; z-index: -1; background: var(--tex-wash), var(--edition-head); clip-path: var(--edition-shape); }
+.edition-copy { display: grid; gap: 6px; min-width: 0; position: relative; z-index: 1; padding-left: 3px; }
+.edition-copy .wordmark { font-size: clamp(12px, 7.1cqi, 22px); color: var(--fg-hi); }
+.edition-copy .ransom .r2 { color: var(--fg-hi); }
+.edition-name { width: fit-content; font: 400 10px/1.35 var(--type); text-transform: lowercase; color: var(--edition-plate-ink); background: var(--edition-plate); padding: 1px 6px; clip-path: var(--edition-shape); }
+.edition-tag { font: 400 10px/1.3 var(--type); letter-spacing: -.03em; color: var(--fg4); white-space: nowrap; }
+.edition-art { width: min(31%, 72px); aspect-ratio: 88 / 74; height: auto; flex: none; overflow: visible; }
+.edition-art .edition-sheet { fill: var(--sheet); }
+.edition-art .edition-fill { fill: var(--accent-fill); }
+.edition-art .edition-ink { fill: var(--print-ink); }
+.edition-art .edition-paper-ink { fill: var(--paper); }
+.edition-art .edition-groove { fill: none; stroke: var(--paper); stroke-width: 1.3; }
+.edition-art .edition-line { fill: none; stroke: var(--print-ink); stroke-width: 1.8; }
+[data-cut="press"] .edition-paper { border-top: 1px solid var(--line3); border-bottom: 1px solid var(--line3); }
+[data-cut="afterdark"] .edition-paper::before { background: linear-gradient(90deg, var(--edition-head) 0 62%, transparent 100%), var(--tex-dots), var(--edition-head); }
+[data-cut="burnt"] .edition-art { rotate: -4deg; }
+[data-cut="candy"] .edition-art { rotate: 3deg; }
+@container (max-width: 175px) { .edition-art { display: none; } .edition-copy .wordmark { font-size: clamp(12px, 10cqi, 24px); } .edition-paper { min-height: 60px; } }
+@media (max-height: 660px) { .edition-imprint { display: none !important; } }
+
+/* Lowercase for owned labels, never user filenames, plugin/preset names, musical notes, units or acronyms.
+   Preserve accessible names and all original event targets. */
+[data-cut] :is(.menubar > button, .tbpanels .tab, .patsong > button, .exportbtn, .btabs > button, .browser-sound-search, .device-title, .neb .stems-title, .device-empty b, .voclist h4, .smptabs > button, .smpquick .shq, .device-dock-head .smallbtn, .device-add) { text-transform: lowercase; }
+[data-cut] .tbpanels .tab.on { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+[data-cut] .browser-sound-search {
+  position: relative; isolation: isolate; background: transparent; border: 1px solid var(--edition-keyline);
+  border-radius: 0; color: var(--edition-plate-ink); font: 400 13px var(--cut-poster);
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden; padding-right: 24px;
+}
+[data-cut] .browser-sound-search::before { content: ''; position: absolute; inset: 1px; z-index: -1; background: var(--edition-plate); clip-path: var(--edition-shape); }
+[data-cut] .browser-sound-search::after { content: '→'; position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font: 400 15px var(--type); }
+[data-cut] .browser-sound-search:hover { background: var(--edition-head); }
+[data-cut] .device-dock-head { background: var(--tex-wash), var(--edition-head); border-bottom: 1px solid var(--edition-keyline); }
+[data-cut] .device-title, [data-cut] .neb .stems-title {
+  width: fit-content; font: 400 15px/20px var(--cut-dirt); color: var(--edition-plate-ink);
+  background: var(--edition-plate); padding: 2px 9px; clip-path: var(--edition-shape);
+}
+[data-cut] .neb .stems-title { font-size: 22px; line-height: 27px; padding: 3px 12px; }
+[data-cut] .neb .stems-hd { background: var(--tex-wash), var(--edition-head); border-bottom: 1px solid var(--edition-keyline); }
+[data-cut] .neb .stems-sub { color: var(--fg4); }
+[data-cut] .device-chain { background: var(--bg3); }
+[data-cut] .device-node { border-radius: 1px; border-color: var(--line3); }
+[data-cut] .device-node.on { border-color: var(--edition-keyline); box-shadow: inset 0 -2px 0 var(--accent), var(--edition-shadow); }
+[data-cut] .device-add { border-style: dashed; }
+[data-cut] .neb .pstore-kind.on { box-shadow: inset 0 -2px 0 var(--accent); border-radius: 1px; }
+[data-cut] .neb-row.on { box-shadow: inset 3px 0 0 var(--accent); }
+[data-cut] .device-empty b { font: 400 20px/1.25 var(--cut-dirt); color: var(--fg-hi); }
+[data-cut="press"] :is(.device-dock-head,.neb .stems-hd) { background-image: none; border-bottom: 3px double var(--line3); }
+[data-cut="afterdark"] .device-chain { border-bottom-color: var(--edition-keyline); }
+[data-cut="candy"] .device-node.on { background: color-mix(in srgb, var(--accent-fill) 14%, var(--bg1)); }
+[data-cut="burnt"] .device-title { rotate: -.6deg; }

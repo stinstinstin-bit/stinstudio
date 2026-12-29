@@ -1,4 +1,4 @@
-import { Wordmark } from '../ui/Logo';
+import { EditionImprint } from '../ui/EditionImprint';
 import { cutLook } from '../ui/theme';
 import { Sky } from '../ui/Sky';
 import { FAMILY, skin } from '../lib/color';
@@ -1363,7 +1363,7 @@ export function Browser() {
           <Match when={U.browserTab === 'plugins'}><PanelBoundary name={tabName('plugins')}><PluginsTab /></PanelBoundary></Match>
           <Match when={U.browserTab === 'grooves'}><PanelBoundary name={tabName('grooves')}><GroovesTab /></PanelBoundary></Match>
         </Switch>
-        <Show when={cutLook()}><div class="brmark" aria-hidden="true"><Wordmark /></div></Show>
+        <Show when={cutLook()}>{th => <EditionImprint th={th()} />}</Show>
       </div>
       <div class="vsplit" onPointerDown={split} onDblClick={() => setU('pickOpen', false)} title={t('d.br.resize')} />
     </>
