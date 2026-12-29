@@ -433,3 +433,31 @@
 /* Quotes retain their actual punctuation and author spelling, even in lowercase editions. */
 .app .browser :is(.edition-liner-note,.edition-quote .quote-reveal) {text-transform:none;}
 .app .browser .edition-liner-note {clip-path:polygon(0 0,99% 1px,100% calc(100% - 1px),2px 100%);}
+
+/* Final color-direction polish: stronger pink on vinyl black, unmistakable red
+   on Cherry, and more distinct paper/metal surfaces in the light editions. */
+:root[data-theme="dark"]:not([data-cut]) .app {
+  --hardware-base:var(--bg6);--hardware-face:var(--accent);--preset-stock:color-mix(in srgb,var(--accent-fill) 18%,var(--bg7));--preset-hover:color-mix(in srgb,var(--accent-fill) 26%,var(--bg7));
+}
+:root[data-theme="dark"]:not([data-cut]) .app .browser-sound-search {
+  border:1px solid var(--accent);background:var(--bg6);color:var(--fg-hi);box-shadow:inset 3px 0 0 var(--accent);
+}
+:root[data-theme="dark"]:not([data-cut]) .app .btabs button.on {background:var(--accent-fill);color:var(--on-accent-fill);}
+:root[data-theme="dark"]:not([data-cut]) .app .device-dock-head {background:linear-gradient(90deg,var(--bg6),color-mix(in srgb,var(--bg6) 90%,transparent) 67%,color-mix(in srgb,var(--bg6) 78%,transparent)),var(--work-stock) center/cover;}
+:root[data-theme="light"]:not([data-cut]) .app .device-dock-head {
+  background:linear-gradient(90deg,var(--bg3) 0%,var(--bg1) 45%,color-mix(in srgb,var(--bg3) 83%,transparent) 100%),var(--work-stock) center/cover;border-bottom:2px solid var(--accent);
+}
+:root[data-theme="light"]:not([data-cut]) .app .device-dock-head .title {background:var(--fg-hi);color:var(--bg1);padding:2px 6px;clip-path:polygon(0 1px,100% 0,98% 100%,2px 100%);}
+:root[data-theme="light"]:not([data-cut]) .app .tband {background:var(--bg7);}
+:root[data-cut="press"] .app .device-dock-head {background:linear-gradient(90deg,var(--bg3),var(--paper) 47%,color-mix(in srgb,var(--bg3) 81%,transparent)),var(--work-stock) 50% 24%/cover;}
+:root[data-cut="gold"] .app .device-dock-head {background:linear-gradient(100deg,var(--bg6),var(--paper) 41%,color-mix(in srgb,var(--sheet) 75%,transparent)),var(--work-stock) 50% 45%/cover;}
+:root[data-cut="gold"] .app .tband {background:var(--paper);}
+:root[data-cut="gold"] .app .presetbar,:root[data-cut="gold"] .app .vd-preset {box-shadow:inset 0 1px 0 var(--paper);}
+/* Feather the top of the printed photo across a broader span. No abrupt
+   rectangular upper edge, no extra layers over the editor, no idle GPU effect. */
+.app .browser .edition-backdrop:is([data-backdrop="dark"],[data-backdrop="cherry"],[data-backdrop="light"],[data-backdrop="press"],[data-backdrop="gold"]) .edition-poster::before {
+  mask-image:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--sys-dark) 12%,transparent) 10%,color-mix(in srgb,var(--sys-dark) 47%,transparent) 22%,color-mix(in srgb,var(--sys-dark) 82%,transparent) 34%,var(--sys-dark) 44%);
+}
+.app .browser .edition-backdrop:is([data-backdrop="dark"],[data-backdrop="cherry"],[data-backdrop="light"],[data-backdrop="press"],[data-backdrop="gold"]) .edition-poster-art {
+  mask-image:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--sys-dark) 28%,transparent) 9%,color-mix(in srgb,var(--sys-dark) 75%,transparent) 20%,var(--sys-dark) 32%);
+}

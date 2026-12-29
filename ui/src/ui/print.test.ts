@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { stencil, wash } from './print';
 import { mix, previewInk, setShades, skin, SWATCHES, VIZ } from '../lib/color';
-import { THEMES } from './theme';
+import { THEMES, setTheme } from './theme';
 
 const lum = (h: string) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const ratio = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -18,6 +18,16 @@ describe('cutout looks', () => {
     for (const c of SWATCHES) expect(ratio(previewInk(c, th.light), th.t.viz), c).toBeGreaterThanOrEqual(3);
     // painting twice changes nothing
     for (const v of Object.values(s)) expect(s[v]).toBeUndefined();
+  });
+  it('Black Wax factory colors use pink ink without rewriting custom track colors or leaking into other editions', () => {
+    const th=THEMES.find(x=>x.id==='dark')!;
+    expect(th.cut).toBeUndefined();
+    setTheme('dark');
+    for (const c of SWATCHES) {
+      const mapped=skin(c);expect(mapped).toBe(th.displayShades![c]);expect(ratio(mapped,th.t.grid),c).toBeGreaterThanOrEqual(3);expect(skin(mapped)).toBe(mapped);
+    }
+    expect(skin('#123456')).toBe('#123456');
+    setTheme('light');expect(skin('#c4a9ee')).toBe('#c4a9ee');
   });
   it('24K maps every factory track hue to warm metal, never green', () => {
     const th=THEMES.find(x=>x.id==='gold')!;

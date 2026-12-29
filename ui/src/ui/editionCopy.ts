@@ -17,7 +17,7 @@ export const EDITION_COPY: Record<ThemeDef['id'],{title:string;detail:string}> =
 
 // Visible color descriptions, not taglines. Swatches are rendered from the actual theme tokens.
 export const EDITION_COLORS: Record<ThemeDef['id'],{title:string;detail:string}> = {
-  dark:{title:'coal black',detail:'smoked plum / signature pink'},
+  dark:{title:'coal black',detail:'black vinyl / electric pink'},
   light:{title:'paper white',detail:'silver grey / signature pink'},
   burnt:{title:'burnt orange',detail:'espresso / warm cream'},
   candy:{title:'candy pink',detail:'cream / periwinkle'},
@@ -25,6 +25,6 @@ export const EDITION_COLORS: Record<ThemeDef['id'],{title:string;detail:string}>
   afterdark:{title:'midnight violet',detail:'deep indigo / periwinkle'},
   lime:{title:'acid lime',detail:'forest black / chartreuse'},
   cobalt:{title:'cobalt blue',detail:'navy / ice blue'},
-  cherry:{title:'cherry red',detail:'oxblood / blush'},
-  gold:{title:'warm gold',detail:'porcelain / antique brass'},
+  cherry:{title:'cherry red',detail:'blood red / vermilion'},
+  gold:{title:'warm gold',detail:'ivory / antique brass'},
 };
