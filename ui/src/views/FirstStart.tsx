@@ -14,6 +14,7 @@ import cobalt from '../assets/look/cobalt.jpg';
 import cherry from '../assets/look/cherry.jpg';
 import gold from '../assets/look/gold.jpg';
 import { OpeningStarlight } from '../ui/OpeningStarlight';
+import { EditionReveal } from '../ui/EditionReveal';
 import { Logo, Wordmark } from '../ui/Logo';
 import { modal } from '../ui/modal';
 import { ThemeCard } from '../ui/ThemeCard';
@@ -37,6 +38,7 @@ export function askTheme(): Promise<void> {
 
 export function FirstStart() {
   const [previewId, preview] = createSignal<ThemeMode>('candy');
+  const [hoverId, setHoverId] = createSignal<ThemeMode|null>(null);
   const featured = createMemo(() => LOOK_ORDER.find(th => th.id === previewId()) ?? LOOK_ORDER[0]);
   const featureInk = () => featured().cut?.fill ?? featured().css['--logo-low'];
   const pick = (id: ThemeMode) => { setTheme(id); const done = asking(); setAsking(null); done?.(); };
@@ -58,8 +60,11 @@ export function FirstStart() {
             </div>
             <figcaption><b>{themeName(featured())}</b><span>{PRESSING_NOTES[featured().id]}</span></figcaption>
           </figure>
-          <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
-            <For each={LOOK_ORDER}>{(th,i) => <ThemeCard th={th} on={false} previewActive={featured().id === th.id} photo={LOOK_PHOTOS[th.id]} catalog={i()+1} preview={() => preview(th.id)} pick={() => pick(th.id)} />}</For>
+          <div class="first-choices">
+            <div class="first-edition-stage"><Show when={featured()} keyed>{th=><EditionReveal th={th} active={hoverId()===th.id}/>}</Show></div>
+            <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
+              <For each={LOOK_ORDER}>{(th,i) => <ThemeCard th={th} on={false} previewActive={featured().id === th.id} photo={LOOK_PHOTOS[th.id]} catalog={i()+1} preview={() => {preview(th.id);setHoverId(th.id);}} previewEnd={() => {if(hoverId()===th.id)setHoverId(null);}} pick={() => pick(th.id)} />}</For>
+            </div>
           </div>
         </div>
         <button class="firstsys" role="radio" aria-checked="false" title={t('u.theme')} onClick={() => pick('system')} data-first-system><b>{t('d.set.theme.sys')}</b><small>{t('d.set.theme.sys.tip')}</small></button>
