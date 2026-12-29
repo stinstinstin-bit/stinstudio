@@ -1,3 +1,5 @@
+import { MixedWord } from '../ui/Logo';
+import { printEnter, printMove, printLeave } from '../ui/printHover';
 import { EditionImprint } from '../ui/EditionImprint';
 import { cutLook } from '../ui/theme';
 import { Sky } from '../ui/Sky';
@@ -1352,9 +1354,10 @@ export function Browser() {
     <>
       <div class="browser" style={{ width: U.pickW + 'px' }}>
       <Sky mode="quiet" />
+        <Show when={cutLook()}>{th => <EditionImprint th={th()} />}</Show>
         <button class="browser-sound-search" title={t('d.neb.menuTip')} onClick={e => void openNebula(undefined, e.currentTarget)} data-sound-search>{t('d.neb.title')}</button>
         <div class="btabs">
-          <For each={BROWSER_TABS}>{k => <button title={t('u.browserTab')} class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>{t(`d.br.tab.${k}`)}</button>}</For>
+          <For each={BROWSER_TABS}>{k => <button title={t('u.browserTab')} class={{ on: U.browserTab === k }} onPointerEnter={printEnter} onPointerMove={printMove} onPointerLeave={printLeave} onClick={() => setU('browserTab', k)}><span class="nav-label">{t(`d.br.tab.${k}`)}</span><Show when={cutLook()}><span class="nav-mixed" aria-hidden="true"><MixedWord text={t(`d.br.tab.${k}`)} /></span></Show></button>}</For>
         </div>
         {/* each tab behind its own error boundary: a failed tab leaves the tabs and the splitter working */}
         <Switch fallback={<PanelBoundary name={tabName('library')}><LibraryTab /></PanelBoundary>}>
@@ -1363,7 +1366,6 @@ export function Browser() {
           <Match when={U.browserTab === 'plugins'}><PanelBoundary name={tabName('plugins')}><PluginsTab /></PanelBoundary></Match>
           <Match when={U.browserTab === 'grooves'}><PanelBoundary name={tabName('grooves')}><GroovesTab /></PanelBoundary></Match>
         </Switch>
-        <Show when={cutLook()}>{th => <EditionImprint th={th()} />}</Show>
       </div>
       <div class="vsplit" onPointerDown={split} onDblClick={() => setU('pickOpen', false)} title={t('d.br.resize')} />
     </>

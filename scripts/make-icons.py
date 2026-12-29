@@ -1,4 +1,7 @@
-"""Build StinStudio's icons from the logo's geometry.
+"""Legacy cross-platform six-bar icon generator (not the current Mac identity).
+
+For the current StinStudio Mac splice mark and favicon, use scripts/make-mac-icons.sh instead.
+Do not run this legacy generator on a Mac release; it would restore the obsolete assets.
 
 The mark is six bars (the same ones as app/icons/synkopa-logo.svg), so
 the icons are drawn here instead of being resampled from a bitmap: every size

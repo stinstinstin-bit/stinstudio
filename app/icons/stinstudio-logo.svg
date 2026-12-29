@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- the tile on Apple's 824 px icon grid; the mark: two halves of a wave, one turned against the other -->
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="#1b1c1e"/>
-  <path d="M512 203a154.500 154.500 0 0 0 0 309z" fill="#ffffff"/>
-  <path d="M512 512a154.500 154.500 0 0 1 0 309z" fill="#ff4fa3"/>
+  <!-- StinStudio splice mark. Signature candy ink on a charcoal tile; source for eventual native icons. -->
+  <g transform="translate(100 100) scale(12.875)">
+    <path d="M5 1H53L63 11V59L58 63H11L1 53V5Z" fill="#211227"/>
+    <g fill="#ed528a">
+      <path d="M55 8H28C15 8 7 16 7 28V34L20 25 29 32 40 23H55L48 16Z"/>
+      <path d="M9 56H36C49 56 57 48 57 36V30L44 39 35 32 24 41H9L16 48Z"/>
+    </g>
+  </g>
 </svg>

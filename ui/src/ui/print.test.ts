@@ -20,7 +20,7 @@ describe('cutout looks', () => {
   it('repaints a swatch on screen, leaves a color picked by hand, and goes back', () => {
     const before = mix('#ff8fc4', 50, '#000000');
     setShades(THEMES.find(x => x.id === 'burnt')!.cut!.shades);
-    expect(skin('#FF8FC4')).toBe('#f7dcb8'); expect(skin('#ff8fc42e')).toBe('#f7dcb82e'); expect(skin('#123456')).toBe('#123456'); expect(skin('var(--fg)')).toBe('var(--fg)');
+    expect(skin('#FF8FC4')).toBe('#f4cfa0'); expect(skin('#ff8fc42e')).toBe('#f4cfa02e'); expect(skin('#123456')).toBe('#123456'); expect(skin('var(--fg)')).toBe('var(--fg)');
     expect(mix('#ff8fc4', 50, '#000000')).not.toBe(before);
     setShades(null);
     expect(skin('#ff8fc4')).toBe('#ff8fc4'); expect(mix('#ff8fc4', 50, '#000000')).toBe(before);

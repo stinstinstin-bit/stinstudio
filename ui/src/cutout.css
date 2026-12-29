@@ -15,16 +15,6 @@
   --cut-dirt: 'Rubik Dirt', Impact, sans-serif; --cut-poster: 'Russo One', Impact, sans-serif; --type: 'IBM Plex Mono', var(--font);
   --cut-ease: 130ms cubic-bezier(.2, .75, .25, 1);
 }
-/* letters from different pages */
-.ransom { display: inline-flex; align-items: center; gap: .045em; }
-.ransom i { font-style: normal; display: inline-block; line-height: 1; padding: .1em .14em .12em; }
-.ransom .r0 { font: 400 1em/1 var(--cut-a); background: var(--paper); color: var(--print-ink); clip-path: var(--cut-label); rotate: -2deg; }
-.ransom .r1 { font: 700 .86em/1 var(--cut-b); padding: .2em .17em .12em; background: var(--accent-fill); color: var(--print-ink); clip-path: var(--cut-ticket); rotate: 1.500deg; }
-.ransom .r2 { font: 400 1.12em/1 var(--cut-dirt); color: var(--paper); padding-inline: .03em; }
-.ransom .r3 { font: 400 .92em/1 var(--cut-poster); background: var(--print-ink); color: var(--paper); box-shadow: inset 0 0 0 .05em var(--paper); rotate: 1deg; }
-.ransom .r4 { font: 700 1.05em/1 var(--cut-b); background: var(--sheet); color: var(--print-ink); clip-path: var(--cut-slab); rotate: -1deg; }
-.ransom .r5 { font: 400 1em/1 var(--cut-dirt); background: var(--paper); color: var(--print-ink); clip-path: var(--cut-ticket); translate: 0 .05em; }
-.wordmark.cutout { filter: drop-shadow(.04em .06em 0 var(--shadow)); }
 /* section names and titles: one boxed label */
 [data-cut] :is(.winhd .title, .wintitle, .setdlg .setph h2, .setdlg .settitle, .gpickbody h1, .gpickbody h2, .dialog .hd > :first-child:not(button)) {
   font: 400 15px/20px var(--cut-dirt); text-transform: uppercase; color: var(--label-ink); background: var(--label);
@@ -110,7 +100,6 @@
 .edition-paper::before { content: ''; position: absolute; inset: 2px 0 0; z-index: -1; background: var(--tex-wash), var(--edition-head); clip-path: var(--edition-shape); }
 .edition-copy { display: grid; gap: 6px; min-width: 0; position: relative; z-index: 1; padding-left: 3px; }
 .edition-copy .wordmark { font-size: clamp(12px, 7.1cqi, 22px); color: var(--fg-hi); }
-.edition-copy .ransom .r2 { color: var(--fg-hi); }
 .edition-name { width: fit-content; font: 400 10px/1.35 var(--type); text-transform: lowercase; color: var(--edition-plate-ink); background: var(--edition-plate); padding: 1px 6px; clip-path: var(--edition-shape); }
 .edition-tag { font: 400 10px/1.3 var(--type); letter-spacing: -.03em; color: var(--fg4); white-space: nowrap; }
 .edition-art { width: min(31%, 72px); aspect-ratio: 88 / 74; height: auto; flex: none; overflow: visible; }
@@ -158,3 +147,72 @@
 [data-cut="afterdark"] .device-chain { border-bottom-color: var(--edition-keyline); }
 [data-cut="candy"] .device-node.on { background: color-mix(in srgb, var(--accent-fill) 14%, var(--bg1)); }
 [data-cut="burnt"] .device-title { rotate: -.6deg; }
+
+/* The updated masthead: one logo lockup, different printed editions. The solid ink lives
+   above the library; it does not obscure the editor, timeline, sound names or navigation. */
+[data-cut] { --cover-bg: var(--edition-head); --cover-ink: var(--fg-hi); --cover-line: var(--edition-keyline); }
+[data-cut="candy"] { --cover-bg: var(--accent-fill); --cover-ink: var(--print-ink); --cover-line: var(--second); }
+[data-cut="burnt"] { --cover-bg: var(--accent-fill); --cover-ink: var(--print-ink); --cover-line: var(--paper); }
+[data-cut="press"] { --cover-bg: var(--sheet); --cover-ink: var(--print-ink); --cover-line: var(--label); }
+[data-cut="afterdark"] { --cover-bg: var(--bg6); --cover-ink: var(--fg-hi); --cover-line: var(--second); }
+[data-cut] .brmark.edition-imprint { padding: 6px 9px 3px; }
+.edition-paper { display: grid; grid-template-columns: minmax(0,1fr) minmax(42px, 34%); grid-template-rows: auto auto; align-items: center; gap: 5px 8px; min-height: 95px; padding: 8px 10px 10px; }
+.edition-paper::before { background: var(--tex-wash), var(--cover-bg); inset: 1px 0 0; }
+.edition-brand { grid-column: 1/-1; display: flex; align-items: center; gap: 6px; color: var(--cover-ink); z-index: 2; white-space: nowrap; padding: 1px 0 2px; min-width: 0; }
+.edition-brand .wordmark { font-size: clamp(20px, 13cqi, 30px); color: var(--cover-ink); filter: none; }
+.edition-brand .wordmark .wordmark-star { color: var(--cover-ink); }
+.edition-brand .wordmark .wordmark-star path { animation: none; }
+.edition-brand .logo { flex: none; width: 25px; height: 25px; }
+.edition-brand .mark-tile { fill: var(--print-ink); }
+.edition-brand .mark-ink { fill: var(--paper); }
+.edition-copy { grid-column: 1; grid-row: 2; padding-left: 0; gap: 5px; }
+.edition-copy .edition-name { font-size: 10px; color: var(--edition-plate-ink); background: var(--edition-plate); }
+.edition-copy .edition-tag { font-size: 10px; color: var(--cover-ink); }
+.edition-art { grid-row: 2; grid-column: 2; width: 100%; max-width: 74px; justify-self: end; max-height: 58px; }
+[data-cut="candy"] .edition-paper::before { background: linear-gradient(155deg, transparent 64%, var(--second) 64% 67%, transparent 67%), var(--tex-wash), var(--cover-bg); }
+[data-cut="candy"] .edition-name { background: var(--print-ink); color: var(--paper); }
+[data-cut="burnt"] .edition-paper::before { background: var(--tex-wash), var(--cover-bg); }
+[data-cut="burnt"] .edition-paper { border-bottom: 3px solid var(--paper); }
+[data-cut="press"] .edition-paper { border-top: 3px double var(--line3); border-bottom: 3px double var(--line3); }
+[data-cut="press"] .edition-paper::before { background: var(--cover-bg); }
+[data-cut="afterdark"] .edition-paper::before { background: linear-gradient(90deg, var(--cover-bg) 0 62%, transparent 100%), var(--tex-dots), var(--cover-bg); }
+[data-cut="afterdark"] .edition-paper { border-bottom: 2px solid var(--cover-line); }
+[data-cut="afterdark"] .edition-brand .mark-tile { fill: var(--cover-line); }
+[data-cut="afterdark"] .edition-brand .mark-ink { fill: var(--print-ink); }
+@container (max-width: 175px) { .edition-paper { grid-template-columns: 1fr; min-height: 66px; gap: 4px; padding: 6px 6px 8px; } .edition-brand .wordmark { font-size: clamp(17px, 12cqi, 23px); } .edition-brand .logo { width: 21px; height: 21px; } .edition-art { display: none; } .edition-copy { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; } }
+
+/* Print texture is decoration, not a coating over browsing text. Candy and Burnt carry more ink
+   in the masthead; Newsprint is quieter; After dark is a club-print colorway. */
+[data-cut="candy"] .browser { background-image: linear-gradient(var(--bg3), transparent 55%), var(--tex-wash); }
+[data-cut="burnt"] .browser { background-image: linear-gradient(180deg, var(--bg3), transparent 60%), var(--tex-wash); }
+[data-cut="press"] .browser { background-image: linear-gradient(180deg, var(--bg3), transparent 85%), var(--tex-wash); }
+[data-cut="afterdark"] .browser { background-image: linear-gradient(180deg, var(--bg3), transparent 80%), var(--tex-wash); }
+[data-cut="candy"] .device-dock-head { background: var(--tex-wash), color-mix(in srgb, var(--accent-fill) 19%, var(--bg1)); }
+[data-cut="burnt"] .device-dock-head { background: var(--tex-wash), color-mix(in srgb, var(--accent-fill) 13%, var(--bg3)); }
+[data-cut="press"] .device-dock-head { background: var(--bg1); }
+[data-cut="afterdark"] .device-dock-head { background: var(--tex-wash), var(--bg6); }
+[data-cut="candy"] .browser-sound-search { color: var(--print-ink); }
+[data-cut="candy"] .browser-sound-search::before { background: var(--paper); }
+[data-cut="burnt"] .browser-sound-search::before { background: var(--paper); }
+[data-cut] .wordmark.cutout { filter: none; }
+
+/* Carefully composed mixed print letters. One rhythm and baseline instead of ten disconnected boxes. */
+[data-cut] .wordmark .brand-word { display: inline-flex; align-items: baseline; gap: .005em; transform: none; font-weight: 900; letter-spacing: -.055em; }
+.mixed-letters { display: inline-flex; align-items: baseline; white-space: nowrap; letter-spacing: -.04em; }
+.mixed-letters > i { display: inline-block; font-style: normal; font-weight: 800; line-height: .95; }
+.mixed-letters .m0 { font-family: var(--font); font-size: 1.07em; font-style: italic; rotate: -1.2deg; }
+.mixed-letters .m1 { font-family: Rockwell, 'American Typewriter', serif; font-size: .91em; font-weight: 700; padding-inline: .06em; background: var(--paper); color: var(--print-ink); rotate: 2deg; clip-path: var(--cut-label); }
+.mixed-letters .m2 { font: 400 .88em/.95 var(--cut-dirt); rotate: -1.7deg; }
+.mixed-letters .m3 { font: 400 .94em/.95 var(--cut-poster); rotate: .8deg; }
+.edition-brand .wordmark { font-size: clamp(18px, 11.3cqi, 29px); }
+
+[data-cut] .btabs > button { position: relative; }
+.nav-mixed { display: none; }
+[data-cut] .nav-label { display: inline-block; transition: opacity 110ms ease; pointer-events: none; }
+[data-cut] .nav-mixed { display: inline-block; position: absolute; top: 50%; left: 13px; max-width: calc(100% - 26px); overflow: hidden; white-space: nowrap; pointer-events: none; opacity: 0; transform-origin: 0 50%; transform: translateY(-50%); font-size: 13px; transition: opacity 110ms ease, transform 115ms cubic-bezier(.2,.75,.25,1); }
+[data-cut] .btabs > button:is(:hover,:focus-visible) .nav-label { opacity: 0; }
+[data-cut] .btabs > button:is(:hover,:focus-visible) .nav-mixed { opacity: 1; transform: translate(var(--ink-x, 0px), calc(-50% + var(--ink-y, 0px))) scale(1.09) rotate(-.5deg); }
+[data-cut] .tbpanels .tab .tab-label { display: inline-block; pointer-events: none; transition: transform 115ms cubic-bezier(.2,.75,.25,1); }
+[data-cut] .tbpanels .tab:is(:hover,:focus-visible) .tab-label { transform: translate(var(--ink-x, 0px), var(--ink-y,0px)) scale(1.07); }
+[data-cut] :is(.btabs > button, .tbpanels .tab):hover { cursor: url('./assets/stin-cursor.svg') 3 2, pointer; }
+@media (prefers-reduced-motion: reduce) { [data-cut] :is(.btabs > button,.tbpanels .tab) :is(.nav-mixed,.nav-label,.tab-label) { transition: none; } [data-cut] .btabs > button:is(:hover,:focus-visible) .nav-mixed { transform: translateY(-50%); } [data-cut] .tbpanels .tab:is(:hover,:focus-visible) .tab-label { transform: none; } }

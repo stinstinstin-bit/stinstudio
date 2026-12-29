@@ -1,3 +1,4 @@
+import { printEnter, printMove, printLeave } from '../ui/printHover';
 import { skin } from '../lib/color';
 import { PanelIcon, panels } from '../ui/PanelIcon';
 import { DemoMessage } from '../ui/DownloadSynkopa';
@@ -165,7 +166,7 @@ export function Toolbar() {
   const wins = () => U.plugs.length + (rackFloating() ? 1 : 0) + (rollFloating() ? 1 : 0);
   /** A view's tab: lit while the view shows. */
   const Tab = (p: { on: boolean; act: () => void; tip: string; name: string; label: string; cls?: string }) => (
-    <button class={'tab ' + (p.cls ?? '') + (p.on ? ' on' : '')} onClick={() => p.act()} title={p.tip} aria-label={p.name} aria-pressed={p.on ? 'true' : 'false'}>{p.label}</button>
+    <button class={'tab ' + (p.cls ?? '') + (p.on ? ' on' : '')} onClick={() => p.act()} title={p.tip} aria-label={p.name} aria-pressed={p.on ? 'true' : 'false'} onPointerEnter={printEnter} onPointerMove={printMove} onPointerLeave={printLeave}><span class="tab-label">{p.label}</span></button>
   );
   return (
     <div ref={barEl} class={['toolbar', { native: !!win }]} style={{ '--side': U.pickOpen && !U.mixView ? U.pickW + 'px' : '0px' }} onMouseDown={dragDown}>

@@ -45,6 +45,11 @@ describe('themes', () => {
     for (const a of ACCENTS) for (const c of a.c) expect(contrast(c, accentInk(c)), a.id + c).toBeGreaterThanOrEqual(4.5);
   });
   for (const th of THEMES) {
+    if (th.cut) it(`${th.id}: print inks stay readable on solid label and primary action fills`, () => {
+      expect(contrast(th.cut!.ink, th.cut!.fill)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(th.css['--label-ink'], th.css['--label'])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(th.cut!.accent, th.t.bg6)).toBeGreaterThanOrEqual(4.5);
+    });
     it(`${th.id}: body text and secondary labels stay readable on panels`, () => {
       for (const bg of [th.t.bg1, th.t.bg3, th.t.bg4, th.t.bg6, th.t.grid]) {
         expect(contrast(th.t.fg, bg)).toBeGreaterThanOrEqual(7);

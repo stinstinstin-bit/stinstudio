@@ -113,10 +113,10 @@ const DARK_CSS: Css = {
  */
 interface Print { page: string; side: string; panel: string; raised: string; line: string; text: string; dim: string; accent: string; fill: string; ink: string; second: string; danger: string; screen: string; paper: string;
   /** a title's label, its letters, the second paper, the start screen's banner */ label: string; labelInk: string; sheet: string; banner: string; light?: boolean }
-const BURNT: Print = { page: '#141211', side: '#1c1816', panel: '#241e1a', raised: '#302822', line: '#92735c', text: '#f8e9d4', dim: '#c4b39f', accent: '#ff9a52', fill: '#d86b2d', ink: '#15100d', second: '#e4bd8a', danger: '#ff6f5c', screen: '#0e0c0b', paper: '#f1dfc3', label: '#f1dfc3', labelInk: '#15100d', sheet: '#e4bd8a', banner: '#241e1a' };
-const CANDY: Print = { page: '#fdf8ef', side: '#f4ecdd', panel: '#f6efe2', raised: '#eae0ce', line: '#7b6f61', text: '#14100f', dim: '#574d47', accent: '#bd0a5e', fill: '#ff4a9c', ink: '#14100f', second: '#0b55bf', danger: '#b0241c', screen: '#ece3d3', paper: '#ffffff', label: '#14100f', labelInk: '#fdf8ef', sheet: '#7fc1ff', banner: '#7fc1ff', light: true };
-const PRESS: Print = { page: '#faf9f5', side: '#efede6', panel: '#f3f1ea', raised: '#e4e1d8', line: '#75706a', text: '#111111', dim: '#55514c', accent: '#b51a12', fill: '#f2453a', ink: '#111111', second: '#2f5878', danger: '#a30f2d', screen: '#e6e3da', paper: '#ffffff', label: '#111111', labelInk: '#faf9f5', sheet: '#c3d1df', banner: '#d9d5ca', light: true };
-const AFTERDARK: Print = { page: '#0d0f16', side: '#12151f', panel: '#181c29', raised: '#222839', line: '#6d7896', text: '#eef3ff', dim: '#b3bdd6', accent: '#5fb8ff', fill: '#3fa2f5', ink: '#0b0d14', second: '#ff7fbe', danger: '#ff7a7a', screen: '#090b10', paper: '#e8efff', label: '#e8efff', labelInk: '#0b0d14', sheet: '#ff8cc4', banner: '#181c29' };
+const CANDY: Print = { page: '#fff4ee', side: '#f4e1e9', panel: '#fae9e8', raised: '#ecd5e0', line: '#86637b', text: '#211227', dim: '#594258', accent: '#ad0750', fill: '#ed528a', ink: '#211227', second: '#365192', danger: '#a91e42', screen: '#f0dfe5', paper: '#fff6e8', label: '#211227', labelInk: '#fff6e8', sheet: '#a9b8e8', banner: '#ffd3df', light: true };
+const BURNT: Print = { page: '#17110d', side: '#20140e', panel: '#261811', raised: '#37251a', line: '#a47b5d', text: '#ffeed3', dim: '#d3b99c', accent: '#ff9a57', fill: '#f47a31', ink: '#211109', second: '#e4c083', danger: '#ff746b', screen: '#100a08', paper: '#f9e5c0', label: '#f9e5c0', labelInk: '#211109', sheet: '#d6aa72', banner: '#3d2114' };
+const PRESS: Print = { page: '#f4f2e8', side: '#e4e6db', panel: '#ecece1', raised: '#d8dbcb', line: '#657166', text: '#20251f', dim: '#4d584e', accent: '#8d3d37', fill: '#d88f79', ink: '#20251f', second: '#455c50', danger: '#982e39', screen: '#e3e7d9', paper: '#fffdf1', label: '#26352d', labelInk: '#f7f8ee', sheet: '#bccbb0', banner: '#d3dbca', light: true };
+const AFTERDARK: Print = { page: '#141020', side: '#1f172d', panel: '#251c35', raised: '#332544', line: '#9581aa', text: '#f8effc', dim: '#cbb7db', accent: '#c9abff', fill: '#c4a0f4', ink: '#190e2b', second: '#73d8ca', danger: '#ff87a2', screen: '#0e0a18', paper: '#f2e5fc', label: '#f2e5fc', labelInk: '#190e2b', sheet: '#73bdb9', banner: '#302041' };
 const cutTokens = (p: Print): Tokens => ({
   ...(p.light ? LIGHT : DARK),
   bg0: p.raised, bg1: p.page, bg2: p.page, bg3: p.side, bg4: p.page, bg5: p.page, bg6: p.raised, bg7: p.panel,
@@ -149,10 +149,10 @@ const cutDef = (id: ThemeDef['id'], p: Print, own: string): ThemeDef => ({ id, l
 export const THEMES: ThemeDef[] = [
   { id: 'light', light: true, t: LIGHT, css: LIGHT_CSS },
   { id: 'dark', light: false, t: DARK, css: DARK_CSS },
-  cutDef('burnt', BURNT, '#f6a66f #dd6a40 #d9b08c #cba384 #f7dcb8 #fbe8cf #b39c84 #ff8a4a #f3cfa9 #e2a27c #f0b48a #cf7a4e #a89684 #f5e9d8 #f6a66f #dd6a40 #d9b08c #f7dcb8 #9c8a76'),
-  cutDef('candy', CANDY, '#ff7ab8 #6fb4ff #ffb3d6 #ff9ccb #ff66ad #ff8cc2 #c9d3df #ff569f #ffd0e4 #f29acb #a9cdff #93a4ff #a5adb8 #e8ecf2 #d1187a #1565d8 #7a4fe0 #bd0a5e #646a76'),
-  cutDef('press', PRESS, '#ff7a6b #9fb4c9 #f2b8ae #e89e92 #ff6a5e #ff958a #d0ccc4 #fa5a50 #f7d4cd #dd9a90 #c3d1df #8ba3bb #a9a59e #eceae4 #c4281d #3f6587 #8a4f46 #b01f16 #67635d'),
-  cutDef('afterdark', AFTERDARK, '#6fbcff #8c9cff #ff9ccd #f083b8 #ff72b5 #ffb0d6 #c2cde3 #ff5aa6 #ffd2e8 #8fd0ff #b4beff #7f91f5 #98a2ba #e6ebf7 #6fbcff #8c9cff #ff9ccd #ff72b5 #8893ad'),
+  cutDef('burnt', BURNT, '#f6a06b #df7557 #e1b08a #cca27d #f4cfa0 #fbe1bc #b7a18c #ff8850 #f2cd9d #dca477 #ecb487 #c77e58 #a18a76 #f5e7d0 #f6a06b #df7557 #e1b08a #f4cfa0 #a79a86'),
+  cutDef('candy', CANDY, '#eb82af #8b9dcc #e5a6c4 #db98ba #f795b6 #f3bfd1 #bfb6c9 #ef5b98 #f4cddd #db9bb9 #b2b5e3 #a1a3d1 #a299af #f4e9ec #a9226c #405eaa #874f93 #b62267 #665973'),
+  cutDef('press', PRESS, '#ce9383 #a6b0a4 #c9c7a5 #b4bea6 #d9aa9d #e7c5b1 #bfcbc0 #cf897a #ead7c2 #cfb5a2 #bec8af #91ac9b #a6afa1 #e5e6da #a04a45 #476b54 #766343 #985345 #67766b'),
+  cutDef('afterdark', AFTERDARK, '#cbaff4 #8adacb #b6a0dc #b399db #f2a4cf #f2c0e0 #b2a5cb #ed87c0 #f2c9e7 #b1d5d0 #d4b8f6 #94a9ce #9888aa #e0d5eb #d5b2ff #8adacb #b6a0dc #f2a4cf #a093b7'),
 ];
 /** As they are shown: the dark ones in one row, the light ones under them. */
 export const LOOK_ORDER: ThemeDef[] = [...THEMES].sort((a, b) => Number(a.light) - Number(b.light));

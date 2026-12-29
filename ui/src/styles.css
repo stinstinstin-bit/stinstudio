@@ -3989,11 +3989,12 @@ button.chip { color: var(--fg); }
 .gside .logo { margin: 0 8px 12px; }
 .gside .gbrand { margin: 0 8px 24px; font: var(--t-title); }
 /* the name with a few stars around it: small, quiet, never over a letter */
-.wordmark { position: relative; display: inline-block; width: max-content; letter-spacing: -.01em; }
-.wordmark svg { position: absolute; color: var(--accent); overflow: visible; }
-.wordmark svg path { transform-box: fill-box; transform-origin: center; animation: twinkle 4.5s ease-in-out infinite; }
+.wordmark { position: relative; display: inline-block; width: max-content; letter-spacing: -.055em; }
+.wordmark .brand-word { display: inline-block; font-family: var(--font); font-weight: 900; font-style: italic; line-height: 1; letter-spacing: -.07em; transform: skewX(-4deg); transform-origin: 50% 80%; }
+.wordmark .wordmark-star { position: absolute; color: var(--accent); overflow: visible; }
+.wordmark .wordmark-star path { transform-box: fill-box; transform-origin: center; animation: twinkle 4.5s ease-in-out infinite; }
 @keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
-@media (prefers-reduced-motion: reduce) { .wordmark svg path { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wordmark .wordmark-star path { animation: none; } }
 .firststart .wordmark { font: var(--t-title); font-size: 44px; line-height: 1; color: var(--fg-hi); }
 .firstsys { align-self: center; display: flex; align-items: center; gap: 12px; padding: 12px 20px; border: 1px solid var(--outline); border-radius: var(--r3); background: var(--bg3); color: var(--fg-hi); font: 500 14px var(--sans); cursor: pointer; }
 .firstsys:hover { border-color: var(--accent); }
