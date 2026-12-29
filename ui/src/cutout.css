@@ -573,3 +573,41 @@
 .wordmark:hover .ransom :is(.r0,.r5):nth-child(odd) { transform:translateY(-.075em) rotate(-2deg); }
 .wordmark:hover .ransom :is(.r0,.r5):nth-child(even) { transform:translateY(.035em) rotate(1.2deg); }
 @media(prefers-reduced-motion:reduce){.wordmark .ransom :is(.r0,.r5){transition:none}.wordmark:hover .ransom :is(.r0,.r5){transform:none}}
+
+/* The neutral pair are real editions too. Scope the photo-print tokens to their browser
+   only; the rest of their original utility controls and typography remain untouched. */
+.browser[data-base-edition] {
+  --paper:var(--wordmark-paper-oat); --print-ink:var(--sys-dark); --sheet:var(--wordmark-paper-news); --second:var(--logo-low);
+  --edition-head:var(--bg3); --edition-plate:var(--logo-low); --edition-plate-ink:var(--sys-dark); --edition-keyline:var(--logo-low);
+  --cover-bg:var(--bg1); --cover-ink:var(--fg-hi); --cover-line:var(--logo-low);
+  --cut-a:Impact,'Arial Narrow',sans-serif; --cut-b:Rockwell,'American Typewriter',serif; --cut-dirt:'Rubik Dirt',Impact,sans-serif; --cut-poster:'Russo One',Impact,sans-serif; --type:'IBM Plex Mono',var(--font);
+  --cut-ticket:polygon(0 0,calc(100% - 9px) 1px,100% 7px,calc(100% - 2px) 100%,7px calc(100% - 1px),0 calc(100% - 6px));
+  --cut-label:polygon(2px 0,100% 2px,calc(100% - 3px) 100%,0 calc(100% - 2px)); --cut-slab:polygon(0 3px,calc(100% - 7px) 0,100% calc(100% - 5px),5px 100%);
+  --edition-shape:var(--cut-ticket); --tex-wash:none; --tex-dots:none;
+}
+.browser[data-base-edition] .brmark.edition-imprint { display:block; padding:6px 9px 3px; pointer-events:auto; }
+.browser[data-base-edition] .edition-paper { border-bottom:2px solid var(--cover-line); }
+.browser[data-base-edition] .edition-paper::before { background:var(--cover-bg); }
+.browser[data-base-edition="dark"] .edition-paper::before { background:linear-gradient(155deg,var(--bg1) 0 79%,var(--logo-low) 79% 82%,var(--bg3) 82%); }
+.browser[data-base-edition="light"] .edition-paper::before { background:linear-gradient(155deg,var(--bg1) 0 79%,var(--logo-low) 79% 82%,var(--wordmark-paper-oat) 82%); }
+.browser[data-base-edition] .edition-brand .mark-tile { fill:var(--sys-dark); }
+.browser[data-base-edition] .edition-brand .mark-ink { fill:var(--logo-low); }
+.browser[data-base-edition] .edition-poster-name { color:var(--accent); }
+.browser[data-base-edition][data-art-tab="patterns"] .pitem:not(.on):not(:hover),.browser[data-base-edition][data-art-tab="patterns"] .bhead { background:var(--bg3); }
+.edition-swatches { display:flex; align-items:center; gap:3px; }
+.edition-swatches i { display:block; width:22px; height:8px; border:1px solid color-mix(in srgb,var(--fg-hi) 18%,transparent); clip-path:polygon(0 6%,100% 0,98% 100%,3% 93%); }
+.edition-swatches i:nth-child(1) { background:var(--rev-accent); }
+.edition-swatches i:nth-child(2) { background:var(--rev-swatch-base); }
+.edition-swatches i:nth-child(3) { background:var(--rev-swatch-second); }
+/* More authentic rummaged newsprint: keep the same font/letter arrangement, but stagger
+   black, pink, and off-white paper so INS and DIO are not three uniform tiles. */
+.wordmark .ransom :is(.r1,.r3) { background-image:radial-gradient(circle,color-mix(in srgb,var(--wordmark-paper-oat) 30%,transparent) .42px,transparent .85px); background-size:3px 3px; }
+.wordmark .ransom .r3 { clip-path:polygon(0 3%,94% 0,100% 10%,98% 95%,4% 100%); box-shadow:inset 0 0 0 .045em var(--wordmark-paper-oat); }
+.wordmark .ransom .r5:nth-child(4),.wordmark .ransom .r5:nth-child(9) { background-color:var(--print-ink); color:var(--wordmark-paper-oat); background-image:linear-gradient(color-mix(in srgb,var(--print-ink) 86%,transparent),color-mix(in srgb,var(--print-ink) 86%,transparent)),url('./assets/edition-reveal/newspaper.png'); background-size:100% 100%,230% auto; background-position:center,right 46%; }
+.wordmark .ransom .r5:nth-child(8) { background-color:color-mix(in srgb,var(--accent-fill) 74%,var(--wordmark-paper-oat)); background-image:linear-gradient(color-mix(in srgb,var(--accent-fill) 68%,transparent),color-mix(in srgb,var(--accent-fill) 68%,transparent)),url('./assets/edition-reveal/newspaper.png'); color:var(--print-ink); }
+.wordmark .ransom :is(.r0,.r5) { clip-path:polygon(0 4%,20% 0,41% 3%,67% 0,95% 4%,100% 13%,97% 36%,100% 57%,98% 82%,94% 100%,71% 97%,47% 100%,19% 96%,2% 99%,0 78%); }
+
+.wordmark .ransom .r5:nth-child(5) { background-color:var(--wordmark-paper-news); }
+/* Programmatic, keyboard, or pointer focus must expose the same edition reference. */
+.edition-quote:focus .quote-rest { opacity:0; }
+.edition-quote:focus .quote-reveal { opacity:1; }

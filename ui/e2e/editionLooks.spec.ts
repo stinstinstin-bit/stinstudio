@@ -43,8 +43,9 @@ test('all print editions retain real workspaces and search, distinct artwork and
     const letters = await imprint.locator('.brand-word .ransom i').evaluateAll(els=>els.map(e=>e.className));
     expect(letters).toEqual(Array.from('stinstudio').map((c,i)=>'r'+((i*7+c.charCodeAt(0))%6)));
     const paperStock=await imprint.locator('.ransom :is(.r0,.r5)').evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
-    expect(new Set(paperStock).size).toBe(3);
+    expect(new Set(paperStock).size).toBeGreaterThanOrEqual(4);
     expect(paperStock).not.toContain('rgb(255, 255, 255)');
+    for(const series of [[3,4,5],[8,9,10]]) {const inks=await imprint.locator('.ransom i').evaluateAll((els,indices)=>indices.map(i=>getComputedStyle(els[i-1]).backgroundColor),series);expect(new Set(inks).size).toBe(3);}
     const newsprint=imprint.locator('.ransom .r5:nth-child(3)');
     await expect(newsprint).toHaveCSS('background-image',/newspaper\.png/);
     await imprint.locator('.wordmark').hover();
@@ -113,11 +114,23 @@ test('all print editions retain real workspaces and search, distinct artwork and
   await reducedTab.hover();
   expect(await reducedTab.evaluate(el=>el.style.getPropertyValue('--ink-x'))).toBe('');
   await app.mouse.move(400,200);
-  // No cutout art or typography leaks into the plain utility theme.
-  await app.evaluate(async path => { const m = await import(/* @vite-ignore */ path); m.setTheme('light'); }, '/src/ui/theme.ts');
-  await expect(app.locator('[data-edition]')).toHaveCount(0);
-  await expect(app.locator('[data-backdrop]')).toHaveCount(0);
-  await expect(app.locator('.device-title')).toHaveCSS('text-transform','none');
+  // The neutral pair now have their own actual artwork and brand. Their controls retain utility typography.
+  await app.emulateMedia({reducedMotion:'no-preference'});
+  await app.setViewportSize({width:1600,height:1000});
+  for(const id of ['dark','light'] as const){
+    await app.evaluate(async ({path,id})=>{const m=await import(/* @vite-ignore */ path);m.setTheme(id);},{path:'/src/ui/theme.ts',id});
+    await expect(app.locator('html')).not.toHaveAttribute('data-cut',/./);
+    const imprint=app.locator('[data-edition="'+id+'"]'),poster=app.locator('[data-backdrop="'+id+'"]');
+    await visibleBox(imprint,1600,1000);await expect(poster).toBeVisible();
+    await expect(imprint.locator('.edition-name')).toHaveText(id==='dark'?'Black Wax':'White Label');
+    await expect(poster.locator('image')).toHaveCount(2);
+    const decoded=await imprint.locator('image').evaluateAll(async els=>Promise.all(els.map(async el=>{const im=new Image();im.src=el.getAttribute('href')!;await im.decode();return im.naturalWidth;})));
+    expect(decoded).toHaveLength(2);expect(decoded.every(w=>w>190)).toBe(true);
+    await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
+    await imprint.locator('.edition-quote').focus();await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','1');await imprint.locator('.edition-quote').blur();
+    await app.mouse.move(400,200);await expect(app.locator('.device-title')).toHaveCSS('text-transform','none');
+    await app.screenshot({path:'../target/edition-'+id+'.png'});
+  }
   expect((await engine(app)).project).toEqual(before);
 });
 

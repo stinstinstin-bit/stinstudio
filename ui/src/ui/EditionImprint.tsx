@@ -6,6 +6,8 @@ import { EDITION_COPY } from './editionCopy';
 
 interface EditionQuote { text: string; author?: string; source?: string }
 const QUOTES: Record<string, [string, EditionQuote]> = {
+  dark: [EDITION_COPY.dark.title, {text:EDITION_COPY.dark.detail}],
+  light: [EDITION_COPY.light.title, {text:EDITION_COPY.light.detail}],
   candy: [EDITION_COPY.candy.title, { text: EDITION_COPY.candy.detail }],
   burnt: [EDITION_COPY.burnt.title, { text: 'you had better make some noise.', author: 'Malcolm X', source: 'The Autobiography of Malcolm X (1965), p. 17' }],
   press: [EDITION_COPY.press.title, { text: 'I choose to reflect the times', author: 'Nina Simone', source: 'https://www.ninasimone.com/1960-1969/' }],

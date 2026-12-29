@@ -14,3 +14,17 @@ export const EDITION_COPY: Record<ThemeDef['id'],{title:string;detail:string}> =
   cherry:{title:'side b',detail:'45 rpm / single'},
   gold:{title:'first master',detail:'no. 001 / 24k'},
 };
+
+// Visible color descriptions, not taglines. Swatches are rendered from the actual theme tokens.
+export const EDITION_COLORS: Record<ThemeDef['id'],{title:string;detail:string}> = {
+  dark:{title:'coal black',detail:'charcoal / signature pink'},
+  light:{title:'paper white',detail:'ivory / signature pink'},
+  burnt:{title:'burnt orange',detail:'espresso / warm cream'},
+  candy:{title:'candy pink',detail:'cream / periwinkle'},
+  press:{title:'newsprint ivory',detail:'terracotta / sage'},
+  afterdark:{title:'midnight violet',detail:'deep plum / mint'},
+  lime:{title:'acid lime',detail:'forest black / mint'},
+  cobalt:{title:'cobalt blue',detail:'navy / amber'},
+  cherry:{title:'cherry red',detail:'oxblood / blush'},
+  gold:{title:'warm gold',detail:'porcelain / antique brass'},
+};

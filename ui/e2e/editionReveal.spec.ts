@@ -22,6 +22,7 @@ test('all ten editions have distinct hover reveals without layout displacement o
     expect(await first.boundingBox()).toEqual(box);
     expect(await first.locator('figcaption b').evaluate(el=>getComputedStyle(el).color)).toBe(await reveal.locator('.edition-reveal-line b').evaluate(el=>getComputedStyle(el).color));
     await expect(reveal.locator('.edition-reveal-line small')).toBeVisible();
+    await expect(reveal.locator('.edition-swatches i')).toHaveCount(3);
     await expect(reveal.locator('.edition-reveal-line')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
     await expect(card).toHaveAttribute('aria-checked','false');
     expect(await reveal.locator('.edition-reveal-art').innerHTML()).not.toBe('');

@@ -212,6 +212,8 @@ function resolve(mode: ThemeMode): ThemeDef {
 const VAR_TOKENS = ['bg0', 'bg1', 'bg2', 'bg3', 'bg4', 'bg5', 'bg6', 'bg7', 'line', 'line2', 'line3', 'fg', 'fgHi', 'fg2', 'fg3', 'fg4', 'fg5', 'fg6', 'blue', 'blueHi', 'green', 'amber', 'pan', 'red', 'onBg', 'viz', 'onBand'] as const;
 
 let current: ThemeDef = THEMES[1];
+/** The actual resolved edition, including the two neutral base palettes and system mode. */
+export const editionLook = (): ThemeDef => { themeVersion(); return current; };
 /** The cutout look that is on, or null (reactive). */
 export const cutLook = (): ThemeDef | null => { themeVersion(); return current.cut ? current : null; };
 /** Canvas labels use the same lowercase presentation as editorial HTML. Data and musical notation are unchanged.

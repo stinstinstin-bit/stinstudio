@@ -2,7 +2,7 @@ import { MixedWord } from '../ui/Logo';
 import { printEnter, printMove, printLeave } from '../ui/printHover';
 import { EditionBackdrop, EditionImprint } from '../ui/EditionImprint';
 import { prefs } from '../state/prefs';
-import { cutLook, theme } from '../ui/theme';
+import { cutLook, editionLook, theme } from '../ui/theme';
 import { Sky } from '../ui/Sky';
 import { FAMILY, previewInk, skin } from '../lib/color';
 import { Glyph } from '../ui/Glyph';
@@ -1353,9 +1353,10 @@ export function Browser() {
   };
   return (
     <>
-      <div class="browser" data-art-tab={U.browserTab} data-art-playing={U.playing || U.patPlaying ? "true" : "false"} data-art-motion={prefs().liveSky ? "on" : "off"} style={{ width: U.pickW + 'px' }}>
-      <Show when={cutLook()} fallback={<Sky mode="quiet" />}>{th => <EditionBackdrop th={th()} />}</Show>
-        <Show when={cutLook()}>{th => <EditionImprint th={th()} />}</Show>
+      <div class="browser" data-base-edition={cutLook()?undefined:editionLook().id} data-art-tab={U.browserTab} data-art-playing={U.playing || U.patPlaying ? "true" : "false"} data-art-motion={prefs().liveSky ? "on" : "off"} style={{ width: U.pickW + 'px' }}>
+      <Show when={!cutLook()}><Sky mode="quiet" /></Show>
+        <EditionBackdrop th={editionLook()} />
+        <EditionImprint th={editionLook()} />
         <button class="browser-sound-search" title={t('d.neb.menuTip')} aria-label={t('d.neb.title')} onClick={e => void openNebula(undefined, e.currentTarget)} data-sound-search><span class="browser-search-brand">{t('d.neb.title').split(' · ')[0]}</span><span class="browser-search-role">{t('d.neb.title').split(' · ')[1]}</span></button>
         <div class="btabs">
           <For each={BROWSER_TABS}>{k => <button title={t('u.browserTab')} class={{ on: U.browserTab === k }} onPointerEnter={printEnter} onPointerMove={printMove} onPointerLeave={printLeave} onClick={() => setU('browserTab', k)}><span class="nav-label">{t(`d.br.tab.${k}`)}</span><Show when={cutLook()}><span class="nav-mixed" aria-hidden="true"><MixedWord text={t(`d.br.tab.${k}`)} /></span></Show></button>}</For>

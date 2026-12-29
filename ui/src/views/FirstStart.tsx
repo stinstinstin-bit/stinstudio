@@ -21,13 +21,6 @@ import { ThemeCard } from '../ui/ThemeCard';
 import { setTheme, themeChosen, LOOK_ORDER, themeName, type ThemeMode } from '../ui/theme';
 
 const LOOK_PHOTOS: Partial<Record<ThemeMode, string>> = { light, dark, burnt, candy, press, afterdark, lime, cobalt, cherry, gold };
-const PRESSING_NOTES: Partial<Record<ThemeMode, string>> = {
-  dark:'charcoal / signature pink', light:'white paper / signature pink',
-  burnt:'burnished orange / scorched sleeve', candy:'candy pink / hand-cut artwork',
-  press:'print ink / newspaper paper', afterdark:'midnight violet / mint',
-  lime:'acid lime / deep black', cobalt:'cobalt ink / blueprint',
-  cherry:'cherry red / oxblood', gold:'porcelain / gold record',
-};
 const [asking, setAsking] = createSignal<(() => void) | null>(null);
 
 /** Ask for Light or Dark if this computer has not picked yet; resolves when it has. */
@@ -58,7 +51,7 @@ export function FirstStart() {
             <div class="first-feature-image">
               <Show when={featured()} keyed>{th => <img src={LOOK_PHOTOS[th.id]} alt="" width="1280" height="805" />}</Show>
             </div>
-            <figcaption><b>{themeName(featured())}</b><span>{PRESSING_NOTES[featured().id]}</span></figcaption>
+            <figcaption><b>{themeName(featured())}</b></figcaption>
           </figure>
           <div class="first-choices">
             <div class="first-edition-stage"><Show when={featured()} keyed>{th=><EditionReveal th={th} active={hoverId()===th.id}/>}</Show></div>

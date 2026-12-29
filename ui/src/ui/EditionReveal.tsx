@@ -3,7 +3,7 @@
 import { For, Match, Switch } from 'solid-js';
 import type { ThemeDef } from './theme';
 import { prefs } from '../state/prefs';
-import { EDITION_COPY } from './editionCopy';
+import { EDITION_COLORS } from './editionCopy';
 import blackDisc from '../assets/edition-reveal/black-disc.png';
 import blackSleeve from '../assets/edition-reveal/black-sleeve.png';
 import whiteDisc from '../assets/edition-reveal/white-disc.png';
@@ -58,6 +58,7 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
   return <div class="edition-reveal" data-reveal-edition={p.th.id} data-reveal-active={p.active&&prefs().liveSky?'true':'false'} aria-hidden="true" style={{
     '--rev-ink':ink(),'--rev-paper':paper(),'--rev-accent':color(),
     '--rev-sheet':p.th.css['--sheet']??p.th.t.bg6,'--rev-second':p.th.css['--second']??p.th.t.blue,
+    '--rev-swatch-base':p.th.t.bg1,'--rev-swatch-second':p.th.css['--second']??p.th.t.fg,
   }}>
     <svg class="edition-reveal-art" viewBox="0 0 340 105" role="presentation">
       <g class="reveal-fly-origin" transform="translate(170 51)"><CutPapers id={p.th.id}/></g>
@@ -111,6 +112,6 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
         </Match>
       </Switch>
     </svg>
-    <div class="edition-reveal-line"><b>{EDITION_COPY[p.th.id].title}</b><small>{EDITION_COPY[p.th.id].detail}</small></div>
+    <div class="edition-reveal-line"><b>{EDITION_COLORS[p.th.id].title}</b><small>{EDITION_COLORS[p.th.id].detail}</small><span class="edition-swatches" aria-hidden="true"><i/><i/><i/></span></div>
   </div>;
 }
