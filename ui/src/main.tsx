@@ -16,6 +16,7 @@ import { watchAudio } from './state/audioWatch';
 import { App } from './App';
 import { DemoMessage } from './ui/DownloadSynkopa';
 import { askTheme } from './views/FirstStart';
+import { playStartupSound, stopStartupSound } from './ui/startupSound';
 import { AppBoundary } from './ui/PanelBoundary';
 import { initTheme } from './ui/theme';
 import { initPrefs, prefs } from './state/prefs';
@@ -49,7 +50,7 @@ async function boot() {
   const [catalog, state] = await Promise.all([be.fxCatalog(), be.getState(), langReady()]);
   setS('catalog', catalog);
   install(state); // also arms the CC bindings the project boots with
-  await be.on('state', onStateEvent);
+  await be.on('state', dto=>{onStateEvent(dto);if(S.transport.playing||S.path)stopStartupSound();});
   await restoreRecFilter();
   await startTelemetry();
   void watchAudio(() => be.audioGetConfig(), cb => be.on('audio-status', cb), say)
@@ -75,11 +76,14 @@ async function boot() {
   const openRequestedProjects = () => {
     projectOpens = projectOpens.then(async () => {
       const paths = await be.takeProjectOpenRequests();
+      if(paths.length)stopStartupSound();
       for (const path of paths) await projectOpen(path);
       // once, after the launch's own project opened (Explorer double-click after a crash too):
       // a restore replaces it only through the question, which names it, and guardUnsaved
       if (offerStartupRecovery) {
         offerStartupRecovery = false;
+        // A direct-open song or active transport must not be interrupted by a UI sound.
+        if(!paths.length&&!S.path&&!S.transport.playing&&!isMobile())playStartupSound(prefs().startupSound);
         await offerRecovery();
       }
     }).catch(e => console.error('[wave] project open request:', e));

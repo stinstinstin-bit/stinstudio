@@ -4759,6 +4759,8 @@ export const ru: Record<keyof typeof en, string> = {
   "d.first.sound": "Звук комнаты",
   "d.first.sound.on": "Звук включён",
   "d.first.sound.off": "Звук выключен",
+  "d.set.startupSound": "Звук запуска",
+  "d.set.startupSound.tip": "Воспроизводить короткий звук StinStudio при открытии пустой студии.",
   "g.full": "Полная студия",
   "g.fullTip": "Выйти из гида и продолжить работу над проектом со всеми инструментами",
   "g.askBtn": "Спросить ИИ",

@@ -27,6 +27,7 @@ import goldDisc from '../assets/edition-reveal/gold-disc.png';
 
 
 type Id = ThemeDef['id'];
+export const EDITION_COVER_IMAGE:Record<Id,string>={dark:blackSleeve,light:whiteSleeve,burnt:burntFlyer,candy:candyCenter,press:newspaper,afterdark:moon,lime:limeLeft,cobalt:blueprint,cherry:cherryDisc,gold:goldDisc};
 const FLIES: Record<Id, number>={dark:7,light:6,burnt:10,candy:11,press:8,afterdark:7,lime:10,cobalt:8,cherry:8,gold:14};
 const scatter=(id:Id)=>Array.from({length:FLIES[id]},(_,i)=>{
   const count=FLIES[id], a=(i/count)*Math.PI*2+(i%3-1)*.14, d=(id==='gold'?48:34)+(i*37%100);
@@ -51,7 +52,7 @@ function CutPapers(p:{id:Id}) {
   </g>}</For>;
 }
 
-export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
+export function EditionReveal(p:{th:ThemeDef;active:boolean;cover?:boolean}) {
   const ink=()=>p.th.cut?.ink??(p.th.light?p.th.t.fg:p.th.t.bg1);
   const paper=()=>p.th.css['--paper']??(p.th.light?p.th.t.bg1:p.th.t.fg);
   const color=()=>p.th.cut?.fill??p.th.css['--logo-low'];
@@ -60,8 +61,8 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
     '--rev-sheet':p.th.css['--sheet']??p.th.t.bg6,'--rev-second':p.th.css['--second']??p.th.t.blue,
     '--rev-swatch-base':p.th.t.bg1,'--rev-swatch-second':p.th.css['--second']??p.th.t.fg,
   }}>
-    <svg class="edition-reveal-art" viewBox="0 0 340 105" role="presentation">
-      <g class="reveal-fly-origin" transform="translate(170 51)"><CutPapers id={p.th.id}/></g>
+    <svg class="edition-reveal-art" viewBox={p.cover?"54 -12 248 132":"0 0 340 105"} role="presentation">
+      <Switch><Match when={!p.cover}><g class="reveal-fly-origin" transform="translate(170 51)"><CutPapers id={p.th.id}/></g></Match></Switch>
       <Switch>
         <Match when={p.th.id==='candy'}>
           <g class="reveal-wrapper-left"><image href={wrapperLeft} x="70" y="29" width="104" height="63"/></g>
@@ -73,7 +74,7 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
         <Match when={p.th.id==='gold'}>
           <g class="reveal-gold-disc"><image href={goldDisc} x="119" y="0" width="104" height="104"/></g>
           <defs><clipPath id="reveal-gold-disc-clip"><circle cx="171" cy="52" r="49"/></clipPath></defs>
-          <g clip-path="url(#reveal-gold-disc-clip)"><path class="reveal-metal-glint reveal-paper" d="M109 10 119 8 191 88 181 93Z"/></g>
+          <Switch><Match when={!p.cover}><g clip-path="url(#reveal-gold-disc-clip)"><path class="reveal-metal-glint reveal-paper" d="M109 10 119 8 191 88 181 93Z"/></g></Match></Switch>
         </Match>
         <Match when={p.th.id==='dark'}>
           <g class="reveal-vinyl"><image href={blackDisc} x="154" y="5" width="97" height="97"/></g>
@@ -109,6 +110,6 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
         </Match>
       </Switch>
     </svg>
-    <div class="edition-reveal-line"><b>{EDITION_COLORS[p.th.id].title}</b><small>{EDITION_COLORS[p.th.id].detail}</small><span class="edition-swatches" aria-hidden="true"><i/><i/><i/></span></div>
+    <Switch><Match when={!p.cover}><div class="edition-reveal-line"><b>{EDITION_COLORS[p.th.id].title}</b><small>{EDITION_COLORS[p.th.id].detail}</small><span class="edition-swatches" aria-hidden="true"><i/><i/><i/></span></div></Match></Switch>
   </div>;
 }

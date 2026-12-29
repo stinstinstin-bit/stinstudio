@@ -1,0 +1,133 @@
+/* Opening only: an asymmetric record-cover/print spread, not a grid of dashboard cards.
+   Album imagery is the original photographic cutout set; no screenshot repeats, faux curtains or SVG confetti. */
+.record-shop-opening.firststart {gap:16px;padding:24px 42px;background:var(--bg1);justify-content:safe center;}
+.record-shop-opening::before{display:none}
+.record-shop-opening .opening-starlight{opacity:.42}
+.record-shop-opening .first-sleeve{width:min(1200px,100%);min-height:0;padding:0;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.record-shop-opening .first-lockup{padding:7px 12px 7px 7px}
+.record-shop-opening .first-lockup .wordmark{font-size:clamp(27px,2.85vw,42px)}
+.record-shop-opening .first-lockup .logo{width:43px;height:43px}
+.record-catalog-count{display:flex;align-items:center;gap:14px;color:var(--fg2);text-transform:lowercase;font:500 11px/1.1 var(--type)}
+.record-catalog-count span:first-child{color:var(--fg-hi);font:700 18px/1 var(--cut-editorial)}
+.record-shop-opening .first-gallery{width:min(1200px,100%);grid-template-columns:minmax(0,1.46fr) minmax(0,1fr);gap:24px;align-items:stretch;}
+.record-shop-opening .record-cover{position:relative;display:block;min-height:510px;margin:0;padding:0;overflow:hidden;isolation:isolate;background:var(--cover-sheet);color:var(--cover-text);border:0;outline:1px solid color-mix(in srgb,var(--cover-text) 16%,transparent);box-shadow:4px 5px 0 var(--shadow);--cover-sheet:var(--feature-accent);--cover-text:var(--cover-printed-ink);--cover-title:var(--cover-text);}
+.record-shop-opening .record-cover::before,.record-shop-opening .record-cover::after{display:none}
+.record-shop-opening .record-cover[data-preview-id="dark"]{--cover-sheet:var(--feature-paper);--cover-text:var(--sys-light);--cover-title:var(--feature-accent)}
+.record-shop-opening .record-cover[data-preview-id="afterdark"],.record-shop-opening .record-cover[data-preview-id="cherry"]{--cover-sheet:var(--feature-paper);--cover-text:var(--sys-light);--cover-title:var(--feature-accent)}
+.record-shop-opening .record-cover[data-preview-id="candy"]{--cover-sheet:color-mix(in srgb,var(--feature-accent) 62%,var(--cover-stock))}
+.record-shop-opening .record-cover[data-preview-id="light"],.record-shop-opening .record-cover[data-preview-id="press"],.record-shop-opening .record-cover[data-preview-id="gold"]{--cover-sheet:var(--cover-stock);--cover-text:var(--feature-ink)}
+.record-cover-number{position:absolute;top:18px;left:22px;display:flex;gap:6px;align-items:baseline;z-index:2;color:var(--cover-text);font:700 32px/1 var(--cut-editorial);letter-spacing:-.05em}
+.record-cover-number small{font:500 11px/1 var(--type);letter-spacing:0;}
+.record-cover-art{position:absolute;left:-11%;top:7%;bottom:-9%;width:89%;z-index:0;pointer-events:none;}
+.record-cover-art .edition-reveal{inset:0;display:block}
+.record-cover-art .edition-reveal::before{display:none}
+.record-cover-art .edition-reveal-art{height:100%;width:100%;translate:none;overflow:visible}
+.record-cover-art .edition-reveal-art image{filter:drop-shadow(1px 2px 1px color-mix(in srgb,var(--cover-text) 28%,transparent));}
+.record-shop-opening .record-cover-title{position:absolute;z-index:2;left:53%;right:20px;top:45px;display:flex;flex-direction:column;gap:14px;align-items:flex-start;padding:0;color:var(--cover-title)}
+.record-shop-opening .record-cover-title b{display:block;max-width:100%;font:700 clamp(34px,4vw,64px)/.9 var(--cut-editorial);letter-spacing:-.066em;color:var(--cover-title);text-shadow:none;mask-image:none;-webkit-mask-image:none;overflow-wrap:normal}
+.record-cover-title b span{display:block}
+.record-cover-title b .title-first{font-size:.82em}
+.record-cover-title b .title-last{font-size:1.08em}
+.record-cover-ink{display:grid;gap:4px;font:500 11px/1.25 var(--type);color:var(--cover-text)}
+.record-cover-ink strong{font:700 15px/1.02 var(--cut-editorial);text-transform:lowercase}
+.record-cover-ink small{font:400 11px/1.2 var(--type);color:var(--cover-text)}
+.record-cover-swatches{display:flex;gap:4px;margin-top:3px}
+.record-cover-swatches i{width:20px;height:7px;outline:1px solid color-mix(in srgb,var(--cover-text) 32%,transparent);background:var(--feature-accent);}
+.record-cover-swatches i:nth-child(2){background:var(--feature-paper)}
+.record-cover-swatches i:nth-child(3){background:var(--cover-second)}
+.record-preview-print{position:absolute;z-index:3;right:18px;bottom:18px;width:56%;padding:8px;background:var(--cover-stock);color:var(--cover-printed-ink);box-shadow:3px 4px 0 color-mix(in srgb,var(--cover-text) 27%,transparent);transform:rotate(-1.35deg);transform-origin:right bottom;transition:transform .21s cubic-bezier(.16,.84,.2,1);}
+.record-preview-print:hover{transform:rotate(0) scale(1.1)}
+.record-preview-print>span{display:block;text-transform:lowercase;font:500 10px/1.2 var(--type);padding:0 2px 5px;}
+.record-shop-opening .first-feature-image{outline:0;background:var(--feature-paper)}
+.record-shop-opening .first-feature-image img{width:100%;height:auto;aspect-ratio:1280/800;animation:none;}
+.record-catalog{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:0 0 0 8px;gap:14px;min-width:0;}
+.record-catalog-head h1{font:700 clamp(25px,2.8vw,42px)/.95 var(--cut-editorial);letter-spacing:-.05em;color:var(--fg-hi);margin:0;text-transform:lowercase}
+.record-shop-opening .record-catalog .firstpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:none;gap:0 13px;align-content:stretch;flex:1}
+.record-shop-opening .record-catalog .themecard{position:relative;isolation:isolate;display:grid;grid-template-columns:64px minmax(0,1fr);gap:9px;min-height:78px;align-items:center;padding:3px 1px;outline:none!important;border:0;border-bottom:1px solid color-mix(in srgb,var(--fg2) 24%,transparent);border-radius:0;background:none;box-shadow:none;transform:none!important;text-align:left;transition:none;}
+.record-shop-opening .record-catalog .themecard::before{content:'';position:absolute;z-index:-1;inset:2px 0 2px 0;opacity:0;background:color-mix(in srgb,var(--sleeve-accent) 12%,var(--bg3));box-shadow:inset 3px 0 var(--sleeve-accent);clip-path:polygon(0 0,99% 2%,100% 98%,1% 100%);transition:opacity 140ms ease}
+.record-shop-opening .record-catalog .themecard.previewing::before,.record-shop-opening .record-catalog .themecard:focus-visible::before{opacity:1}
+.record-shop-opening .record-catalog .themecard:focus-visible{outline:2px solid var(--sleeve-accent)!important;outline-offset:2px}
+.record-shop-opening .record-catalog .themecard .tpic{width:64px;height:68px;object-fit:contain;object-position:center;box-shadow:none;border-radius:0;filter:drop-shadow(1px 1px 0 var(--shadow));transition:transform .17s cubic-bezier(.2,.8,.25,1);}
+.record-shop-opening .record-catalog .themecard.previewing .tpic{transform:translateX(3px) rotate(-5deg)}
+.record-shop-opening .record-catalog .themecard .nm{color:var(--fg-hi);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;border:0;padding:0;font:700 clamp(14px,1.37vw,18px)/1.03 var(--cut-editorial);letter-spacing:-.02em;text-transform:lowercase;}
+.record-shop-opening .record-catalog .themecard.previewing .nm{color:var(--sleeve-accent)}
+.record-shop-opening .record-catalog .edition-catalog{font:500 10px/1 var(--type);opacity:.8;color:var(--fg2)}
+.record-shop-opening .firstsys{border-radius:0;border:0;border-bottom:1px solid var(--outline);background:none;padding:8px 14px;color:var(--fg-hi)}
+.record-shop-opening .first-footer{gap:14px;align-items:center}
+.record-shop-opening .first-room-sound{border:0;border-bottom:1px solid var(--outline);background:none;}
+.record-shop-opening .first-room-sound[aria-pressed="true"]{border-color:var(--accent);}
+@media(max-width:1100px){.record-shop-opening .record-cover{min-height:470px}.record-shop-opening .record-catalog .themecard{grid-template-columns:52px minmax(0,1fr);min-height:69px}.record-shop-opening .record-catalog .themecard .tpic{width:52px;height:57px}.record-shop-opening .record-cover-title{left:52%;right:12px}}
+@media(max-width:850px){.record-shop-opening.firststart{padding:20px;justify-content:flex-start}.record-shop-opening .first-gallery{grid-template-columns:1fr;max-width:730px}.record-shop-opening .record-cover{min-height:420px}.record-shop-opening .record-catalog .firstpick{grid-template-columns:repeat(2,minmax(0,1fr))}.record-shop-opening .first-sleeve{max-width:730px}}
+@media(max-width:500px){.record-shop-opening .record-cover{min-height:370px}.record-shop-opening .record-cover-title{top:37px;left:48%;right:10px}.record-shop-opening .record-cover-title b{font-size:37px}.record-cover-art{left:-19%;width:100%}.record-preview-print{width:54%;right:9px;bottom:9px}.record-catalog-count{display:none}}
+@media(prefers-reduced-motion:reduce){.record-preview-print,.record-shop-opening .record-catalog .themecard .tpic{transition:none;transform:none!important}.record-cover-art .edition-reveal-art g{animation:none!important;transform:none!important}}
+
+/* Remove previous catalogue's baked paper labels entirely. A single readable ink
+   on the catalogue surface, and properly printed ink on the actual cover. */
+.record-shop-opening .record-catalog .themecard .nm {background:none;color:var(--fg-hi);min-height:0;}
+.record-shop-opening .record-catalog .themecard.previewing .nm {color:var(--fg-hi);}
+.record-shop-opening .record-catalog .themecard.previewing .edition-catalog {color:var(--sleeve-accent);opacity:1;}
+.record-shop-opening .record-cover-title b>span {font:inherit;color:inherit;text-align:left;letter-spacing:inherit;line-height:.92;opacity:1}
+.record-shop-opening .record-cover-title b>.title-first {font-size:.82em}
+.record-shop-opening .record-cover-title b>.title-last {font-size:1.08em}
+.record-shop-opening .record-cover-title b {color:var(--cover-title);font-family:var(--cut-editorial);font-weight:700;line-height:.91;}
+.record-shop-opening .record-cover-title {top:39px;gap:9px;}
+.record-shop-opening .record-cover-ink {gap:3px;}
+/* Actual archival 1902 blank paper scan, not gradient, noise or fake torn panels.
+   Its material detail remains below the typography and photographs. */
+.record-shop-opening .record-cover::before {display:block;position:absolute;inset:0;content:'';z-index:-1;pointer-events:none;
+ background:url('./assets/record-shop-print/archival-paper-1902.jpg') center center/cover no-repeat;filter:grayscale(1);mix-blend-mode:multiply;opacity:.30;clip-path:none;transform:none;}
+.record-shop-opening .record-cover[data-preview-id="dark"]::before,.record-shop-opening .record-cover[data-preview-id="afterdark"]::before,.record-shop-opening .record-cover[data-preview-id="cherry"]::before {mix-blend-mode:screen;opacity:.08;}
+.record-shop-opening .record-cover-art {left:-8%;width:78%;top:12%;bottom:1%;}
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-art {left:-4%;width:72%;top:12%;bottom:1%;}
+.record-shop-opening .record-cover-title b .title-first,.record-shop-opening .record-cover-title b .title-last {white-space:nowrap;}
+.record-shop-opening .record-cover[data-preview-id="afterdark"] .record-cover-title b {font-size:clamp(27px,3.5vw,52px)}
+.record-shop-opening .record-preview-print {width:54%;bottom:19px;right:19px;}
+@media(max-width:500px){.record-shop-opening .record-cover-title {top:33px}.record-shop-opening .record-cover-art{left:-16%;width:92%;top:12%;bottom:4%;}}
+
+/* Edition-specific headline ink, not one arbitrary black type treatment. */
+.record-shop-opening .record-cover[data-preview-id="candy"] {
+  --cover-sheet:color-mix(in srgb,var(--feature-accent) 79%,var(--sys-dark));
+  --cover-title:var(--sys-light);--cover-text:var(--sys-light);
+}
+.record-shop-opening .record-cover[data-preview-id="press"] {--cover-title:var(--cover-accessible);}
+.record-shop-opening .record-cover[data-preview-id="gold"] {--cover-title:var(--cover-accessible);}
+.record-shop-opening .record-cover[data-preview-id="dark"] {--cover-title:var(--feature-accent);}
+.record-shop-opening .record-cover[data-preview-id="light"] {--cover-title:var(--feature-ink);}
+.record-shop-opening .record-cover[data-preview-id="candy"]::before {opacity:.18;mix-blend-mode:multiply;}
+
+/* Art-directed cover lettering: a consistent letterpress family, deliberate
+   case/scale hierarchy with edition-specific typographic exceptions. */
+.record-shop-opening .record-cover-title b>.title-first{font-size:.74em;text-transform:uppercase;letter-spacing:-.025em;}
+.record-shop-opening .record-cover-title b>.title-last{font-size:1.11em;text-transform:lowercase;letter-spacing:-.065em;}
+.record-shop-opening .record-cover-title b>.title-first:only-child{font-size:.95em;}
+.record-shop-opening .record-cover[data-preview-id="afterdark"] .title-first{text-transform:lowercase;font-size:.88em;}
+.record-shop-opening .record-cover[data-preview-id="afterdark"] .title-last{text-transform:uppercase;font-size:.82em;letter-spacing:-.035em;}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] .title-first:only-child {font-size:.72em;letter-spacing:-.04em;}
+.record-shop-opening .record-cover[data-preview-id="cherry"] {--cover-sheet:var(--cover-cherry-stock);--cover-title:var(--sys-light);--cover-text:var(--sys-light);}
+.record-shop-opening .record-cover[data-preview-id="cherry"] .title-first{text-transform:lowercase;font-size:.89em;}
+.record-shop-opening .record-cover[data-preview-id="cherry"] .title-last{font-size:1.32em;line-height:.79;}
+.record-shop-opening .record-cover[data-preview-id="cherry"]::before{mix-blend-mode:multiply;opacity:.20;}
+.record-shop-opening .record-cover[data-preview-id="gold"] .title-first:only-child{text-transform:lowercase;font-size:1.24em;letter-spacing:-.06em;}
+.record-shop-opening .record-cover[data-preview-id="dark"] .title-last{font-size:1.20em;}
+.record-shop-opening .record-cover[data-preview-id="press"] .title-first{font-size:.72em;}
+.record-shop-opening .record-cover[data-preview-id="gold"] .record-cover-art {left:-12%;top:9%;bottom:1%;width:79%}
+.record-shop-opening .record-cover[data-preview-id="afterdark"] .record-cover-art {left:-13%;top:6%;bottom:-6%;width:86%}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] .record-cover-art {left:-7%;top:11%;bottom:-2%;width:76%}
+
+/* Final council typography: one coherent print voice, same optical word height.
+   No arbitrary per-edition upper/lower alternation or fake texture in the glyph. */
+.record-shop-opening .record-cover-title {left:49.5%;right:19px;top:29px;gap:10px;}
+.record-shop-opening .record-cover-title b {font:700 clamp(42px,5.85vw,74px)/.88 var(--cut-editorial);letter-spacing:-.055em;word-spacing:-.02em;color:var(--cover-title);-webkit-mask-image:none;mask-image:none; text-shadow:.7px 1px 0 color-mix(in srgb,currentColor 80%,var(--cover-sheet)); -webkit-text-stroke:.38px color-mix(in srgb,currentColor 93%,var(--cover-sheet));}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-first,
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-last,
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-first:only-child {font:inherit;letter-spacing:inherit;text-transform:lowercase;line-height:inherit;white-space:nowrap;}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b {font-size:clamp(42px,5.85vw,74px);}
+.record-shop-opening .record-cover[data-preview-id="candy"] .record-cover-title b,
+.record-shop-opening .record-cover[data-preview-id="cherry"] .record-cover-title b,
+.record-shop-opening .record-cover[data-preview-id="afterdark"] .record-cover-title b,
+.record-shop-opening .record-cover[data-preview-id="dark"] .record-cover-title b {text-shadow:1px 1.25px 0 color-mix(in srgb,var(--sys-dark) 52%,transparent);-webkit-text-stroke:.35px currentColor;}
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-art {left:-13%;width:68%;top:23%;bottom:-3%;}
+.record-shop-opening .record-cover[data-preview-id="burnt"] .record-cover-art {left:-13%;width:78%;top:19%;bottom:-3%;}
+.record-shop-opening .record-cover[data-preview-id="cherry"] .record-cover-art {left:-13%;width:77%;top:19%;bottom:-3%;}
+@media(max-width:850px){.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:clamp(41px,7.3vw,70px)}}
+@media(max-width:500px){.record-shop-opening .record-cover-title{left:47%;right:8px;top:36px;gap:8px}.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:clamp(32px,8.2vw,42px)}}

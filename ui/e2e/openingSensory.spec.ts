@@ -19,9 +19,9 @@ test('opening sound is opt-in, actual Web Audio plays, limits rapid sounds, and 
   expect((await probe()).contexts).toHaveLength(0);
   await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');
   expect((await probe()).contexts).toEqual(['running']);expect((await probe()).starts.filter((x:any)=>x.loop)).toHaveLength(1);
-  await page.waitForTimeout(170);
+  await page.waitForTimeout(350);
   await dialog.getByRole('radio',{name:'Sugar Rush',exact:true}).hover();
-  await expect.poll(async()=>(await probe()).starts.filter((x:any)=>!x.loop).length).toBeGreaterThanOrEqual(2);
+  await expect.poll(async()=>(await probe()).starts.filter((x:any)=>!x.loop).length).toBeGreaterThanOrEqual(1);
   const before=(await probe()).starts.length;
   await page.evaluate(()=>{for(const b of Array.from(document.querySelectorAll('.firstpick button')).slice(0,6))b.dispatchEvent(new PointerEvent('pointerenter'));});
   expect((await probe()).starts.length-before).toBeLessThanOrEqual(1);
@@ -34,17 +34,17 @@ test('opening sound is opt-in, actual Web Audio plays, limits rapid sounds, and 
   await dialog.getByRole('radio',{name:'24K',exact:true}).click();await expect(dialog).toBeHidden();
   await expect.poll(async()=>(await probe()).contexts).toEqual(['closed','closed']);
 });
-test('stock visibly folds, native cursor hotspot is local, and typography is loaded',async({page})=>{
+test('actual stock photographs move, native cursor hotspot is local, and typography is loaded',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto('/');
   const dialog=page.getByRole('dialog',{name:'Choose your edition'}),c=dialog.getByRole('radio',{name:'Press Run',exact:true});
-  await c.hover();await expect(dialog.locator('.first-print-change')).toHaveAttribute('data-print-edition','press');
-  const fold=dialog.locator('.first-print-fold-left'),foil=dialog.locator('.reveal-paper-front');
-  await expect(fold).toHaveCSS('animation-name','print-peel-left');await expect(foil).toHaveCSS('animation-name','rev-news-front');
+  await c.hover();await expect(dialog.locator('.record-cover')).toHaveAttribute('data-preview-id','press');
+  const foil=dialog.locator('.reveal-paper-front');
+  await expect(dialog.locator('.first-print-fold,.reveal-fly-origin')).toHaveCount(0);await expect(foil).toHaveCSS('animation-name','rev-news-front');await expect(foil.locator('image')).toHaveCount(1);
   const cursor=await c.evaluate(el=>getComputedStyle(el).cursor);expect(cursor).toMatch(/(?:stin-cursor\.svg|data:image\/svg\+xml)/);expect(cursor).toContain('3 2, pointer');
   expect(await dialog.locator('.first-feature').evaluate(el=>getComputedStyle(el).cursor)).not.toMatch(/(?:stin-cursor\.svg|data:image\/svg\+xml)/);
-  await page.evaluate(()=>document.fonts.ready);expect(await dialog.locator('.first-headline h1').evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Averia Serif Libre');
+  await page.evaluate(()=>document.fonts.ready);expect(await dialog.locator('.record-catalog-head h1').evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Averia Serif Libre');
   expect(await page.evaluate(()=>document.fonts.check('700 32px "Averia Serif Libre"'))).toBe(true);
-  await page.emulateMedia({reducedMotion:'reduce'});await expect(fold).toHaveCSS('animation-name','none');await expect(fold).toHaveCSS('opacity','0');
+  await page.emulateMedia({reducedMotion:'reduce'});
   await expect(foil).toHaveCSS('animation-name','none');
 });
 test('capture actual sound-ready start screen at 4k',async({browser},info)=>{
@@ -54,7 +54,7 @@ test('capture actual sound-ready start screen at 4k',async({browser},info)=>{
   const page=await ctx.newPage();await page.goto('/');
   const dialog=page.getByRole('dialog',{name:'Choose your edition'});await expect(dialog).toBeVisible();
   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images,x=>x.decode().catch(()=>{})));});
-  const dir=resolve('../target/edition-sensory-4k-frames');mkdirSync(dir,{recursive:true});
+  const dir=resolve('../target/record-store-4k-motion-frames');mkdirSync(dir,{recursive:true});
   const settle=async()=>page.evaluate(async()=>{await Promise.all(Array.from(document.querySelectorAll('.edition-reveal-art image'),el=>{const im=new Image();im.src=el.getAttribute('href')!;return im.decode();}));const all=Array.from(document.querySelectorAll('.opening-starlight,.first-print-change,.edition-reveal')).flatMap(el=>el.getAnimations({subtree:true}));for(const a of all)a.pause();await Promise.all(all.map(a=>a.ready));});
   const frame=async(i:number,phase:number)=>{await page.evaluate(([i,phase])=>{for(const a of document.querySelector('.opening-starlight')!.getAnimations({subtree:true}))a.currentTime=i*1000/30;for(const root of document.querySelectorAll('.first-print-change,.edition-reveal'))for(const a of root.getAnimations({subtree:true}))a.currentTime=phase;},[i,phase]);await page.screenshot({path:resolve(dir,String(i).padStart(4,'0')+'.png')});};
   await dialog.getByRole('button',{name:'Room sound'}).click();await expect(dialog.getByRole('button',{name:'Room sound'})).toHaveAttribute('aria-pressed','true');

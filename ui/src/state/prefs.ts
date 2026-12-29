@@ -93,6 +93,8 @@ export interface Prefs {
   tempoLane: boolean;
   /** The live background (ui/Sky.tsx) behind the start screen, sidebar, transport and live screen. */
   liveSky: boolean;
+  /** One short local sonic signature on empty-studio launch. */
+  startupSound: boolean;
   /** third-party plugins drawn as a glyph of their category, or as their initials */
   pluginIcons: 'glyph' | 'letters';
   /** which program's shortcuts the keys follow where the two differ (state/liveKeys.ts) */
@@ -106,7 +108,7 @@ export const MIX_STRIPS: MixStrip[] = ['compact', 'normal', 'wide'];
 export const UI_SCALES = [0.8, 0.9, 1, 1.1, 1.25, 1.5] as const;
 
 const KEY = 'wave.prefs';
-const DEFAULTS: Prefs = { variationModel: 'acestep-v15-turbo-Q4_K_M.gguf', variationDevice: '', lang: 'en', uiScale: 1, clipIcons: true, rollKeyHl: true, scaleLock: false, noteAudition: true, autosaveMin: 2, hints: true, hoverTips: true, cpuMeter: true, startFullscreen: false, rackLabelWidth: RACK_LABELS.initial, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, songGuide: true, askButton: true, askApp: '', clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false, liveSky: true, shortcuts: 'fl' };
+const DEFAULTS: Prefs = { variationModel: 'acestep-v15-turbo-Q4_K_M.gguf', variationDevice: '', lang: 'en', uiScale: 1, clipIcons: true, rollKeyHl: true, scaleLock: false, noteAudition: true, autosaveMin: 2, hints: true, hoverTips: true, cpuMeter: true, startFullscreen: false, rackLabelWidth: RACK_LABELS.initial, rackSpacing: 'normal', rackAutoH: true, rackIcons: true, mixAssistant: true, songGuide: true, askButton: true, askApp: '', clockTime: false, dblPatternRoll: false, routeFreeInsert: false, chanKeys: false, pluginIcons: 'glyph', mixStrip: 'normal', mixEqOpen: false, mixFxRows: true, mixStripEq: false, mixKnobVals: true, mixDbFoot: true, mixRouting: true, tempoLane: false, liveSky: true, startupSound: true, shortcuts: 'fl' };
 
 function load(): Prefs {
   try {

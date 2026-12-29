@@ -20,12 +20,12 @@ test('all ten editions have distinct hover reveals without layout displacement o
     await expect(reveal).toHaveAttribute('data-reveal-active','true');
     await expect(first).toHaveAttribute('data-preview-id',id);
     expect(await first.boundingBox()).toEqual(box);
-    expect(await first.locator('figcaption b').evaluate(el=>getComputedStyle(el).color)).toBe(await reveal.locator('.edition-reveal-line b').evaluate(el=>getComputedStyle(el).color));
-    await expect(reveal.locator('.edition-reveal-line small')).toBeVisible();
-    await expect(reveal.locator('.edition-swatches i')).toHaveCount(3);
+    expect(await first.locator('figcaption b').evaluate(el=>getComputedStyle(el).color)).toBe(await first.locator('.record-cover-title b>span').first().evaluate(el=>getComputedStyle(el).color));
+    await expect(first.locator('.record-cover-ink small')).toBeVisible();
+    await expect(first.locator('.record-cover-swatches i')).toHaveCount(3);
     if(['gold','afterdark','press'].includes(id))await expect(reveal.locator('svg text')).toHaveCount(0);
     await expect(reveal.locator('.reveal-gold-slip,.reveal-night-ticket,.reveal-print-ticket')).toHaveCount(0);
-    await expect(reveal.locator('.edition-reveal-line')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    await expect(reveal.locator('.reveal-fly-origin,.edition-reveal-line')).toHaveCount(0);
     await expect(card).toHaveAttribute('aria-checked','false');
     expect(await reveal.locator('.edition-reveal-art').innerHTML()).not.toBe('');
     art.add(await reveal.locator('.edition-reveal-art').innerHTML());
@@ -74,11 +74,11 @@ test('hover artwork motion can be captured in actual retina source frames',async
   await page.evaluate(async()=>{const a=document.querySelector('.opening-starlight')!.getAnimations({subtree:true});for(const x of a)x.pause();await Promise.all(a.map(x=>x.ready));});
   await hover('Sugar Rush','candy');
   await phase(10,1000);const before=await page.screenshot();
-  await phase(360,1350);const after=await page.screenshot({path:'../target/hover-sugar-rush.png'});
+  await phase(360,1350);const after=await page.screenshot({path:'../target/record-hover-sugar-rush.png'});
   expect(before.equals(after)).toBe(false);
-  await hover('24K','gold');await phase(370,2300);await page.screenshot({path:'../target/hover-24k.png'});
+  await hover('24K','gold');await phase(370,2300);await page.screenshot({path:'../target/record-hover-24k.png'});
   if(hq){
-    const dir=resolve(probe?'../target/edition-council-probe-frames':final4K?'../target/edition-council-final-4k-frames':fourK?'../target/edition-photo-final-4k-frames':'../target/edition-hover-retina-frames');mkdirSync(dir,{recursive:true});
+    const dir=resolve(probe?'../target/record-edition-probe-frames':final4K?'../target/record-edition-final-4k-frames':fourK?'../target/record-edition-photo-4k-frames':'../target/record-edition-hover-retina-frames');mkdirSync(dir,{recursive:true});
     if(!probe)for(const [name,id] of editions){
       await hover(name,id);await phase(350,1200);
       await page.screenshot({path:resolve('../target','hover-'+id+(fourK?'-4k.png':'-retina.png'))});

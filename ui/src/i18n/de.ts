@@ -4755,6 +4755,8 @@ export const de: Record<keyof typeof en, string> = {
   "d.first.sound": "Raumklang",
   "d.first.sound.on": "Raumklang an",
   "d.first.sound.off": "Raumklang aus",
+  "d.set.startupSound": "Startklang",
+  "d.set.startupSound.tip": "Spiele beim Öffnen eines leeren Studios den kurzen StinStudio-Klang.",
   "g.full": "Volles Studio",
   "g.fullTip": "Den Guide verlassen und mit allen Werkzeugen an diesem Projekt weiterarbeiten",
   "g.askBtn": "KI fragen",
