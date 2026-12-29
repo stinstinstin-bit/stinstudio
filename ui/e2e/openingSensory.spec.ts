@@ -18,10 +18,12 @@ test('opening sound is opt-in, actual Web Audio plays, limits rapid sounds, and 
   await dialog.getByRole('radio',{name:'Black Wax',exact:true}).hover();
   expect((await probe()).contexts).toHaveLength(0);
   await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');
-  expect((await probe()).contexts).toEqual(['running']);expect((await probe()).starts.filter((x:any)=>x.loop)).toHaveLength(1);
+  expect((await probe()).contexts).toEqual(['running']);
+  await expect.poll(async()=>(await probe()).starts.length).toBe(1);
+  expect((await probe()).starts.filter((x:any)=>x.loop)).toHaveLength(0);
   await page.waitForTimeout(350);
   await dialog.getByRole('radio',{name:'Sugar Rush',exact:true}).hover();
-  await expect.poll(async()=>(await probe()).starts.filter((x:any)=>!x.loop).length).toBeGreaterThanOrEqual(1);
+  await expect.poll(async()=>(await probe()).starts.filter((x:any)=>!x.loop).length).toBe(2);
   const before=(await probe()).starts.length;
   await page.evaluate(()=>{for(const b of Array.from(document.querySelectorAll('.firstpick button')).slice(0,6))b.dispatchEvent(new PointerEvent('pointerenter'));});
   expect((await probe()).starts.length-before).toBeLessThanOrEqual(1);

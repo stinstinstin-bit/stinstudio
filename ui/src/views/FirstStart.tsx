@@ -55,7 +55,7 @@ export function FirstStart() {
     setSoundPending(true);
     const token=++soundRequest;
     const ok=await sound.enable();
-    if(token===soundRequest&&asking()){setSoundPending(false);setSoundOn(ok);}
+    if(token===soundRequest&&asking()){setSoundPending(false);setSoundOn(ok);if(ok)sound.play(featured().id);}
   };
   const pick = (id: ThemeMode) => { shutSound();setTheme(id); const done = asking(); setAsking(null); done?.(); };
   return (
@@ -91,7 +91,7 @@ export function FirstStart() {
             <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
               <For each={[false,true]}>{isLight=><section class="edition-rail" data-appearance={isLight?'light':'dark'} aria-label={t(isLight?'d.first.light':'d.first.dark')}>
                 <h2 class="edition-rail-title">{t(isLight?'d.first.light':'d.first.dark')}</h2>
-                <For each={LOOK_ORDER.filter(th=>th.light===isLight)}>{th => <ThemeCard th={th} on={false} previewActive={featured().id === th.id} photo={EDITION_COVER_IMAGE[th.id]} catalog={LOOK_ORDER.indexOf(th)+1} preview={() => {if(hoverId()!==th.id){preview(th.id);setHoverId(th.id);if(soundOn())void sound.play(th.id);}}} previewEnd={() => {if(hoverId()===th.id)setHoverId(null);}} pick={() => pick(th.id)} />}</For>
+                <For each={LOOK_ORDER.filter(th=>th.light===isLight)}>{th => <ThemeCard th={th} on={false} previewActive={featured().id === th.id} photo={EDITION_COVER_IMAGE[th.id]} catalog={LOOK_ORDER.indexOf(th)+1} preview={() => {if(hoverId()!==th.id){preview(th.id);setHoverId(th.id);if(soundOn())void sound.play(th.id);}}} previewEnd={() => {if(hoverId()===th.id){setHoverId(null);sound.cancelPending();}}} pick={() => pick(th.id)} />}</For>
               </section>}</For>
             </div>
           </div>
