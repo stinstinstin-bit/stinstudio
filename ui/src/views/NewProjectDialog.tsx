@@ -16,7 +16,12 @@ import { DialogBoundary } from '../ui/PanelBoundary';
 export function closeNewProject() { setU('newProjWin', false); }
 export function openNewProject() { void refreshRecent(); setU('newProjWin', true); }
 
-const newSeed = () => Math.floor(Math.random() * 100000);
+// Draw uniformly from the 99,999 non-canonical seeds: a variation must never
+// silently generate the canonical sketch, even on an unlucky random draw.
+export const variationSeed = (random = Math.random) => {
+  const seed = Math.floor(random() * 99999);
+  return seed >= STARTER_CANON_SEED ? seed + 1 : seed;
+};
 
 type Pick = { kind: 'empty' } | { kind: 'genre'; id: StarterId } | { kind: 'user'; name: string };
 
@@ -31,7 +36,7 @@ export function NewProjectDialog() {
     const done = (ok: boolean) => { if (ok) closeNewProject(); };
     if (p.kind === 'empty') return void A.projectNew().then(done);
     if (p.kind === 'user') return void A.templateNew(p.name).then(done);
-    void A.starterCreate(p.id, vary() ? newSeed() : STARTER_CANON_SEED).then(done);
+    void A.starterCreate(p.id, vary() ? variationSeed() : STARTER_CANON_SEED).then(done);
   };
   return (
     <Show when={U.newProjWin}>

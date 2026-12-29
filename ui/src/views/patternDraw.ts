@@ -12,7 +12,7 @@ import { BEAT_GAP, edgeX, gridW, inScale, keyOf, loop16Of, noteWidth, stepAt, st
 import { isBlack, noteName } from '../lib/pitch';
 import type { Layer } from '../ui/frameLoop';
 import { dprOf } from '../ui/surfaces';
-import { accent, rgba, T, theme, font } from '../ui/theme';
+import { accent, rgba, T, theme, font, gridShadeFloor } from '../ui/theme';
 import { FINE_MAX, fineOf } from '../lib/rollEdit';
 
 /** How a muted note (the Piano roll's Mute) shows in the Channel rack: there, but faint. */
@@ -453,24 +453,53 @@ export const rollX = (G: RollGeo, step: number) => G.kw + step * G.pps - G.sx;
  * the strongest horizontal line. Vertically the snap grid's lines are barely there, beats are
  * clear and bars clearer, so the eye finds the bar first and the 16th only when it looks for it.
  */
-export function rollPalette() {
-  const ink = T.fgHi;
+// The editions' decorative grid inks do not all have the same contrast. Keep
+// their hue, but normalize the actual note-grid hierarchy in perceptual L*.
+// Local to the roll: the rest of an edition's artwork and playlist stays intact.
+const rollRgb = (hex: string) => [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
+const rollL = (hex: string) => {
+  const c = rollRgb(hex).map(v => { const u = v/255; return u <= .04045 ? u/12.92 : ((u+.055)/1.055)**2.4; });
+  const y = .2126*c[0]+.7152*c[1]+.0722*c[2];
+  return y > .008856 ? 116*Math.cbrt(y)-16 : 903.3*y;
+};
+const rollMix = (base:string, ink:string, amount:number) => '#' + rollRgb(base).map((v,i)=>Math.round(v + (rollRgb(ink)[i]-v)*amount).toString(16).padStart(2,'0')).join('');
+function rollTone(base:string, ink:string, step:number) {
+  const from=rollL(base), distance=(c:string)=>Math.abs(rollL(c)-from);
+  if(distance(ink)<=step)return ink;
+  let lo=0,hi=1;
+  for(let i=0;i<11;i++){const m=(lo+hi)/2;if(distance(rollMix(base,ink,m))<step)lo=m;else hi=m;}
+  return rollMix(base,ink,hi);
+}
+let lastRollPalette: {key:string; value:ReturnType<typeof makeRollPalette>}|undefined;
+function makeRollPalette() {
+  const ink = T.fgHi, white = T.grid, light = theme.light, level = rollL(white);
+  const darker = rollL(T.gridBlack) < level && level-rollL(T.gridBlack) >= (light?3:2.4) ? T.gridBlack : rollTone(white,gridShadeFloor,light?4.5:3.5);
+  // Keep a distinctive bar ink where it is strong enough; if not, blend
+  // toward the theme's own text. Time markers must outrank beat and snap lines.
+  const bar = Math.abs(rollL(T.gridBar)-level) >= (light?25:27) ? T.gridBar : rollTone(white,ink,light?27:30);
+  const barStep=Math.abs(rollL(bar)-level);
+  const lineInk=(preferred:string)=>Math.abs(rollL(preferred)-level)>=12?preferred:ink;
+  const beat=rollTone(white,lineInk(T.gridBeat),Math.min(light?11:14,barStep/2.3));
+  const sub=rollTone(white,beat,Math.abs(rollL(beat)-level)*.52);
+  const seam=rollTone(white,lineInk(T.gridRow),Math.min(4.5,barStep/4.5));
   return {
-    white: T.grid,
-    black: T.gridBlack,
-    // the song's key (Settings → Look → Highlight the key): rows out of it go back under a veil
-    // (black and white keep their order beneath it) and its own rows come up a touch, so the
-    // scale reads as a pattern without hiding a note written out of it on purpose
-    outKey: rgba(theme.light ? ink : T.bg1, theme.light ? 0.04 : 0.3),
+    white,
+    black:darker,
+    // the song's key: rows outside it recede, in-key rows lift gently.
+    outKey: rgba(light ? ink : T.bg1, light ? 0.04 : 0.3),
     inKey: rgba(ink, 0.012),
     root: rgba(ink, 0.055),
-    seam: T.gridRow,
-    octave: T.gridBar,
-    // bars count at a glance, beats a step quieter, the snap grid a texture
-    sub: rgba(T.gridBeat, theme.light ? 0.7 : 0.55),
-    beat: T.gridBeat,
-    bar: T.gridBar,
+    seam,
+    octave:bar,
+    sub,
+    beat,
+    bar,
   };
+}
+export function rollPalette() {
+  const key=[theme.epoch,theme.light,T.grid,T.gridBlack,T.gridBar,T.gridBeat,T.gridRow,T.fgHi,T.bg1].join('|');
+  if(lastRollPalette?.key!==key)lastRollPalette={key,value:makeRollPalette()};
+  return lastRollPalette.value;
 }
 
 function rollBg(g: CanvasRenderingContext2D, W: number, H: number, G: RollGeo, root: number, mask: number, grid: number, spb = 16) {

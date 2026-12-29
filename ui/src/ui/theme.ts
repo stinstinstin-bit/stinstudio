@@ -51,6 +51,8 @@ export interface Tokens {
 
 // One look, two sets of values (docs/stinstudio/look). Only the values differ: every name exists in both,
 // and nothing outside this file may write a surface, text or line color of its own (hardColors.test.ts).
+// Absolute shade endpoint for perceptual grid mixing, not a painted surface.
+export const gridShadeFloor = '#000000';
 export const LIGHT: Tokens = {
   bg0: '#ced2da', bg1: '#fefefe', bg2: '#fefefe', bg3: '#cbd3df', bg4: '#fbf9f5', bg5: '#fefefe', bg6: '#f9d4e5', bg7: '#dde3eb',
   line: '#c6cbd3', line2: '#a9b0bb', line3: '#878f9b',

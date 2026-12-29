@@ -48,8 +48,7 @@ rtrb = "0.4"            # lock-free SPSC ring: UI/engine thread <-> audio callba
 # --- audio I/O ---
 cpal = "0.18"           # WASAPI / ASIO (feature "asio") / CoreAudio / ALSA / JACK (Linux)
 # --- decoding (non-RT only) ---
-symphonia = { version = "0.6", default-features = false, features = ["flac", "wav", "aiff", "pcm", "ogg", "vorbis"] }
-minimp3 = "0.5"
+symphonia = { version = "0.6", default-features = false, features = ["flac", "wav", "aiff", "pcm", "ogg", "vorbis", "mp3"] }
 hound = "3"
 flacenc = { version = "0.5", default-features = false }  # FLAC encoding (offline export only)
 realfft = "3"

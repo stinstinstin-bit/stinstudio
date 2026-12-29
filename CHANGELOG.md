@@ -4,6 +4,22 @@ What changed in each release of StinStudio (called WAVE up to 0.9.21). The newes
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
+## 0.9.67 — 2026-12-29
+
+### Added
+
+- **One sound search** for instruments, presets, effects and individual samples; preview sounds and find familiar counterparts by name.
+- **Workspaces** for beatmaking, recording and mixing, with adjustable device controls and a custom layout.
+- **Ten studio editions** with individual artwork, colors, typography, themed presets, liner notes and optional motion and sound.
+- **Mac menu commands** for common studio actions and safer project closing.
+
+### Changed
+
+- **Private startup:** choose a project or start fresh instead of automatically reopening a previous song.
+- **Piano roll readability:** clearer beat, bar and octave boundaries across all editions.
+- **Audio import:** MP3 uses the same maintained Rust decoding framework as WAV, FLAC and other supported formats.
+- **Security:** updated vulnerable dependencies and tightened local session credentials and release webview restrictions.
+
 ## 0.9.66 — 2026-12-28
 
 ### Added

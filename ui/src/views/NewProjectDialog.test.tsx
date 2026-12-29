@@ -8,7 +8,7 @@ import { S } from '../state/store';
 import { setU, U } from '../state/ui';
 import { settle } from '../test/settle';
 import * as A from '../state/actions';
-import { NewProjectDialog, openNewProject } from './NewProjectDialog';
+import { NewProjectDialog, openNewProject, variationSeed } from './NewProjectDialog';
 import { STARTER_CANON_SEED } from '../state/starter';
 
 // The dialog is thin (the op batch has its own tests in state/starter.test.ts): here it
@@ -62,6 +62,13 @@ it('lists every genre and creates the picked one through the starter action', as
   const chords = ops.find(o => o.op === 'putChannel' && o.channel.kind === 'synth' && o.channel.synth.preset === 'Pad Dark');
   expect(chords).toBeTruthy(); // trap's pad preset
   expect(U.newProjWin).toBe(false); // the dialog closed on success
+});
+
+it('variation excludes the canonical seed without retrying randomness', () => {
+  expect(variationSeed(() => 0)).toBe(0);
+  expect(variationSeed(() => (STARTER_CANON_SEED - 0.5) / 99999)).toBe(STARTER_CANON_SEED - 1);
+  expect(variationSeed(() => (STARTER_CANON_SEED + 0.5) / 99999)).toBe(STARTER_CANON_SEED + 1);
+  expect(variationSeed(() => 0.999999999)).toBe(99999);
 });
 
 it('Generate variation re-rolls the seed; empty and saved templates route to their actions', async () => {
