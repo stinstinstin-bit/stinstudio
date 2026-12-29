@@ -225,3 +225,101 @@
 [data-cut] .wordmark .mixed-letters .m1 { color: inherit; background: none; clip-path: none; padding-inline: 0; rotate: -.4deg; }
 [data-cut] .edition-copy .edition-name { font: 500 10px/1.35 var(--type); white-space: nowrap; }
 [data-cut] .edition-paper { min-height: 81px; }
+
+/* Claude's original collage wordmark, restored; the same splice icon remains the one brand monogram. */
+.ransom { display: inline-flex; align-items: center; gap: .045em; letter-spacing: 0; }
+.ransom i { font-style: normal; display: inline-block; line-height: 1; padding: .1em .14em .12em; }
+.ransom .r0 { font: 400 1em/1 var(--cut-a); background: var(--paper); color: var(--print-ink); clip-path: var(--cut-label); rotate: -2deg; }
+.ransom .r1 { font: 700 .86em/1 var(--cut-b); padding: .2em .17em .12em; background: var(--accent-fill); color: var(--print-ink); clip-path: var(--cut-ticket); rotate: 1.5deg; }
+.ransom .r2 { font: 400 1.12em/1 var(--cut-dirt); color: var(--paper); padding-inline: .03em; }
+.ransom .r3 { font: 400 .92em/1 var(--cut-poster); background: var(--print-ink); color: var(--paper); box-shadow: inset 0 0 0 .05em var(--paper); rotate: 1deg; }
+.ransom .r4 { font: 700 1.05em/1 var(--cut-b); background: var(--sheet); color: var(--print-ink); clip-path: var(--cut-slab); rotate: -1deg; }
+.ransom .r5 { font: 400 1em/1 var(--cut-dirt); background: var(--paper); color: var(--print-ink); clip-path: var(--cut-ticket); translate: 0 .05em; }
+.edition-brand .wordmark { font-size: clamp(12px, 8.5cqi, 23px); }
+.edition-brand .wordmark-star { display: none; }
+.edition-brand .ransom .r2 { color: var(--cover-ink); }
+.edition-imprint { pointer-events: auto; }
+.edition-paper { min-height: 95px; }
+.edition-copy { gap: 6px; }
+.edition-copy .edition-name { width: fit-content; }
+.edition-quote { position: relative; min-height: 28px; font: 500 10px/1.25 var(--type); color: var(--cover-ink); max-width: 100%; }
+.edition-quote .quote-rest, .edition-quote .quote-reveal { transition: opacity 140ms ease; }
+.edition-quote .quote-reveal { position: absolute; inset: 0; opacity: 0; }
+.edition-imprint:hover .quote-rest { opacity: 0; }
+.edition-imprint:hover .quote-reveal { opacity: 1; }
+.edition-art { max-height: 62px; transition: transform 180ms cubic-bezier(.2,.75,.25,1); }
+.edition-imprint:hover .edition-art { transform: scale(1.07) rotate(-3deg); }
+
+/* Illustrated, lower-sidebar poster: artwork never intercepts a hit or occupies scroll space.
+   Opaque row surfaces protect text when a project actually fills the sidebar. */
+.edition-backdrop { position: absolute; inset: auto 0 0; height: min(46%, 365px); z-index: -1; pointer-events: none; overflow: hidden; opacity: .13; }
+.browser[data-art-tab="patterns"] .edition-backdrop { opacity: .65; }
+.browser[data-art-tab="audio"] .edition-backdrop { opacity: .22; }
+[data-cut] .browser[data-art-tab="patterns"] .pitem:not(.on):not(:hover) { background: var(--bg3); }
+[data-cut] .browser[data-art-tab="patterns"] .bhead { background: var(--bg3); }
+.edition-poster { position: absolute; inset: 0 5px 5px; background: var(--tex-dots), var(--bg3); mask-image: linear-gradient(transparent, #000 11%); }
+.edition-poster-art { position: absolute; inset: 0; width: 100%; height: calc(100% - 22px); overflow: visible; }
+.edition-poster-name { position: absolute; bottom: 7px; left: 10px; font: 400 clamp(26px, 3vw, 44px)/1 var(--cut-dirt); color: var(--accent); text-transform: lowercase; rotate: -2deg; }
+[data-cut="press"] .edition-poster { background: var(--tex-wash), var(--bg3); }
+[data-cut="afterdark"] .edition-poster-name { color: var(--second); }
+.art-paper { fill: var(--paper); }
+.art-sheet { fill: var(--sheet); }
+.art-fill { fill: var(--accent-fill); }
+.art-ink { fill: var(--print-ink); }
+.art-second { fill: var(--second); }
+.art-paper-line { stroke: var(--paper); }
+.art-ink-line { stroke: var(--print-ink); }
+.art-second-line { stroke: var(--second); }
+.art-tiny { font-family: var(--type); font-weight: 500; }
+.art-mini { font-family: var(--type); font-weight: 500; }
+.art-note { font: 700 10px var(--type); }
+.art-headline { font: 400 16px var(--cut-dirt); }
+.art-float, .art-drift { transform-box: fill-box; transform-origin: center; }
+.edition-poster .art-float { animation: paper-drift 10s ease-in-out infinite alternate; }
+.edition-poster .art-drift { animation: paper-drift-back 13s ease-in-out infinite alternate; }
+@keyframes paper-drift { from { transform: translate(0px, 0px) rotate(-1deg); } to { transform: translate(2px, -4px) rotate(1.5deg); } }
+@keyframes paper-drift-back { from { transform: translate(0px, -2px) rotate(1deg); } to { transform: translate(-2px, 3px) rotate(-1deg); } }
+.browser[data-art-playing="true"] .edition-poster :is(.art-float,.art-drift), .browser[data-art-motion="off"] .edition-poster :is(.art-float,.art-drift) { animation-play-state: paused; }
+@media (max-height: 660px) { .edition-backdrop { opacity: .12 !important; height: 35%; } }
+@media (prefers-reduced-motion: reduce) { .edition-poster :is(.art-float,.art-drift) { animation: none; } .edition-imprint :is(.edition-art,.quote-rest,.quote-reveal) { transition: none; } .edition-imprint:hover .edition-art { transform: none; } }
+@container (max-width: 175px) { .edition-brand .wordmark { font-size: clamp(11px, 8.7cqi, 16px); } .edition-quote { min-height: 16px; } }
+
+/* Individual sleeve treatments; every functional color remains from the theme token schema. */
+[data-cut="lime"] {
+  --edition-head: var(--bg6); --edition-plate: var(--accent-fill); --edition-plate-ink: var(--print-ink);
+  --edition-keyline: var(--accent); --cover-bg: var(--accent-fill); --cover-ink: var(--print-ink); --cover-line: var(--second);
+}
+[data-cut="lime"] .edition-name { background: var(--print-ink); color: var(--paper); }
+[data-cut="lime"] .edition-paper::before { background: repeating-linear-gradient(120deg, transparent 0 19px, color-mix(in srgb,var(--print-ink) 10%,transparent) 19px 20px), var(--cover-bg); }
+[data-cut="cobalt"] {
+  --edition-head: var(--bg6); --edition-plate: var(--paper); --edition-plate-ink: var(--print-ink);
+  --edition-keyline: var(--accent); --cover-bg: var(--bg6); --cover-ink: var(--fg-hi); --cover-line: var(--second);
+  --edition-shape: polygon(0 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%);
+}
+[data-cut="cobalt"] .edition-paper { border-bottom: 2px solid var(--cover-line); }
+[data-cut="cobalt"] .edition-paper::before { background: var(--tex-dots),var(--cover-bg); }
+[data-cut="cherry"] {
+  --edition-head: var(--bg6); --edition-plate: var(--accent-fill); --edition-plate-ink: var(--print-ink);
+  --edition-keyline: var(--accent); --cover-bg: var(--accent-fill); --cover-ink: var(--print-ink); --cover-line: var(--second);
+  --edition-shape: polygon(0 3px,100% 0,calc(100% - 4px) 100%,0 100%);
+}
+[data-cut="cherry"] .edition-name { background: var(--print-ink); color: var(--paper); }
+[data-cut="cherry"] .edition-paper::before { background: linear-gradient(12deg, var(--sheet) 0 12%, transparent 12%),var(--tex-wash),var(--cover-bg); }
+[data-cut="gold"] {
+  --edition-head: var(--bg7); --edition-plate: var(--label); --edition-plate-ink: var(--label-ink);
+  --edition-keyline: var(--line3); --cover-bg: var(--paper); --cover-ink: var(--print-ink); --cover-line: var(--accent);
+  --edition-shape: polygon(0 0,100% 0,100% 100%,0 100%); --edition-shadow: none;
+}
+[data-cut="gold"] .edition-paper { border-block: 3px double var(--cover-line); }
+[data-cut="gold"] .edition-paper::before { background: var(--cover-bg); }
+[data-cut="gold"] .edition-poster { background: var(--bg3); }
+.edition-quote { display: block; border: 0; background: transparent; text-align: start; padding: 0; font: 500 10px/1.2 var(--type); color: var(--cover-ink); cursor: help; min-height: 48px; }
+.edition-quote .quote-rest { display: block; position: absolute; inset: 0; }
+.edition-quote .quote-reveal { position: static; display: block; overflow-wrap: anywhere; }
+.edition-quote .quote-reveal small { display: block; font: 600 10px/1.15 var(--type); margin-top: 2px; }
+.edition-quote:focus-visible { outline: 1px solid var(--cover-ink); outline-offset: 2px; }
+.edition-quote:focus-visible .quote-rest { opacity: 0; }
+.edition-quote:focus-visible .quote-reveal { opacity: 1; }
+.edition-poster-art { height: calc(100% - 43px); }
+.edition-poster-name { bottom: 7px; font-size: clamp(23px, 2.6vw, 36px); }
+@container (max-width: 175px) { .edition-copy { display: grid; } .edition-quote { min-height: 36px; } }

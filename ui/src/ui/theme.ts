@@ -85,7 +85,7 @@ export const DARK: Tokens = {
 /** CSS variables that are not canvas tokens. Both themes list the same names. */
 type Css = Record<string, string>;
 /** `cut`: a cutout look; it brings its own accent and shades for the music's colors. */
-export interface ThemeDef { id: 'light' | 'dark' | 'burnt' | 'candy' | 'press' | 'afterdark'; light: boolean; t: Tokens; css: Css; cut?: { accent: string; fill: string; ink: string; shades: Record<string, string> } }
+export interface ThemeDef { id: 'light' | 'dark' | 'burnt' | 'candy' | 'press' | 'afterdark' | 'lime' | 'cobalt' | 'cherry' | 'gold'; light: boolean; t: Tokens; css: Css; cut?: { accent: string; fill: string; ink: string; shades: Record<string, string> } }
 const blend = (a: string, pct: number, b: string): string => '#' + [1, 3, 5].map(i => Math.round((parseInt(a.slice(i, i + 2), 16) * pct + parseInt(b.slice(i, i + 2), 16) * (100 - pct)) / 100).toString(16).padStart(2, '0')).join('');
 
 const LIGHT_CSS: Css = {
@@ -117,6 +117,10 @@ const CANDY: Print = { page: '#fff4ee', side: '#f4e1e9', panel: '#fae9e8', raise
 const BURNT: Print = { page: '#17110d', side: '#20140e', panel: '#261811', raised: '#37251a', line: '#a47b5d', text: '#ffeed3', dim: '#d3b99c', accent: '#ff9a57', fill: '#f47a31', ink: '#211109', second: '#e4c083', danger: '#ff746b', screen: '#100a08', paper: '#f9e5c0', label: '#f9e5c0', labelInk: '#211109', sheet: '#d6aa72', banner: '#3d2114' };
 const PRESS: Print = { page: '#f4f2e8', side: '#e4e6db', panel: '#ecece1', raised: '#d8dbcb', line: '#657166', text: '#20251f', dim: '#4d584e', accent: '#8d3d37', fill: '#d88f79', ink: '#20251f', second: '#455c50', danger: '#982e39', screen: '#e3e7d9', paper: '#fffdf1', label: '#26352d', labelInk: '#f7f8ee', sheet: '#bccbb0', banner: '#d3dbca', light: true };
 const AFTERDARK: Print = { page: '#141020', side: '#1f172d', panel: '#251c35', raised: '#332544', line: '#9581aa', text: '#f8effc', dim: '#cbb7db', accent: '#c9abff', fill: '#c4a0f4', ink: '#190e2b', second: '#73d8ca', danger: '#ff87a2', screen: '#0e0a18', paper: '#f2e5fc', label: '#f2e5fc', labelInk: '#190e2b', sheet: '#73bdb9', banner: '#302041' };
+const LIME: Print = { page: '#10140b', side: '#192111', panel: '#1f2915', raised: '#2a351a', line: '#84976c', text: '#f0f7e3', dim: '#c2d3a9', accent: '#d3ff55', fill: '#c5f243', ink: '#141a0a', second: '#58d6a8', danger: '#ff9292', screen: '#0a1008', paper: '#f2f5d4', label: '#c5f243', labelInk: '#141a0a', sheet: '#82ad49', banner: '#233015' };
+const COBALT: Print = { page: '#10192d', side: '#14233b', panel: '#1a2b48', raised: '#22395b', line: '#789ac2', text: '#eef6ff', dim: '#bac9e5', accent: '#8bcaff', fill: '#69b5ff', ink: '#0d1a32', second: '#f3c985', danger: '#ff9a9a', screen: '#0a1323', paper: '#f2f5ed', label: '#eaf2ff', labelInk: '#0d1a32', sheet: '#88a9e0', banner: '#1e3b69' };
+const CHERRY: Print = { page: '#181015', side: '#23151b', panel: '#301a24', raised: '#432332', line: '#ab778a', text: '#faedf2', dim: '#dcbac9', accent: '#ff8b98', fill: '#ff7886', ink: '#210d15', second: '#f5cdb2', danger: '#ff8a90', screen: '#110a0e', paper: '#fbe6e5', label: '#fbe6e5', labelInk: '#210d15', sheet: '#e8a7bb', banner: '#482230' };
+const GOLD: Print = { page: '#fffdf4', side: '#f2ecdf', panel: '#f8f2e2', raised: '#e8ddc0', line: '#78663d', text: '#241e13', dim: '#574b31', accent: '#765000', fill: '#e8bb40', ink: '#241e13', second: '#68523b', danger: '#a62c34', screen: '#efe8d4', paper: '#fffdf2', label: '#2b2416', labelInk: '#fffdf2', sheet: '#e6c988', banner: '#f3e1a8', light: true };
 const cutTokens = (p: Print): Tokens => ({
   ...(p.light ? LIGHT : DARK),
   bg0: p.raised, bg1: p.page, bg2: p.page, bg3: p.side, bg4: p.page, bg5: p.page, bg6: p.raised, bg7: p.panel,
@@ -153,6 +157,10 @@ export const THEMES: ThemeDef[] = [
   cutDef('candy', CANDY, '#eb82af #8b9dcc #e5a6c4 #db98ba #f795b6 #f3bfd1 #bfb6c9 #ef5b98 #f4cddd #db9bb9 #b2b5e3 #a1a3d1 #a299af #f4e9ec #a9226c #405eaa #874f93 #b62267 #665973'),
   cutDef('press', PRESS, '#ce9383 #a6b0a4 #c9c7a5 #b4bea6 #d9aa9d #e7c5b1 #bfcbc0 #cf897a #ead7c2 #cfb5a2 #bec8af #91ac9b #a6afa1 #e5e6da #a04a45 #476b54 #766343 #985345 #67766b'),
   cutDef('afterdark', AFTERDARK, '#cbaff4 #8adacb #b6a0dc #b399db #f2a4cf #f2c0e0 #b2a5cb #ed87c0 #f2c9e7 #b1d5d0 #d4b8f6 #94a9ce #9888aa #e0d5eb #d5b2ff #8adacb #b6a0dc #f2a4cf #a093b7'),
+  cutDef('lime', LIME, '#d3ef79 #90d7af #c4d995 #a7c97c #d9f6b4 #edf4bd #b6c4a0 #b6eb47 #e4f2d3 #c2d9a1 #a6e0bc #7cba90 #a1b28d #e7ecd8 #d3ef79 #90d7af #c4d995 #d9f6b4 #9daf89'),
+  cutDef('cobalt', COBALT, '#79aff6 #82d7e8 #a5c9ff #9aadea #f1c981 #dbe7f6 #adbdd3 #6db6fa #c6e6ff #aec1e2 #87d3e4 #899ed7 #9daac5 #e4ecf5 #79aff6 #82d7e8 #a5c9ff #f1c981 #a0b6d0'),
+  cutDef('cherry', CHERRY, '#fa8b9f #dca7be #edaeaf #d590aa #f5cdb2 #f4d4c9 #bfb0ba #fa6e88 #f6c4ca #e3a7b0 #e0b3c7 #c292a6 #a89ba5 #f9e5e2 #fa8b9f #dca7be #edaeaf #f5cdb2 #bfa4b0'),
+  cutDef('gold', GOLD, '#d9b65a #c5a779 #eac982 #ddc69d #f0d898 #f3e3b9 #c9c4ac #d8ac44 #f5e7c5 #d9c3a1 #e6ca96 #cbb079 #bdb39a #eee9db #91631b #79633b #a17a36 #80571d #776a4d'),
 ];
 /** As they are shown: the dark ones in one row, the light ones under them. */
 export const LOOK_ORDER: ThemeDef[] = [...THEMES].sort((a, b) => Number(a.light) - Number(b.light));

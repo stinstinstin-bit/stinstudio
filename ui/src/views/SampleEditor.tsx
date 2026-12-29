@@ -1,5 +1,5 @@
 // One floating sample editor for Playlist audio clips and Channel Rack sampler channels.
-import { skin } from '../lib/color';
+import { previewInk, skin } from '../lib/color';
 import { STRETCH_MODES, stretchMode } from '../lib/stretchModes';
 import type { StretchMode } from '../api/types';
 import { ChopChip, ChopFace, ChopLoadChip } from './SuiteInstruments';
@@ -34,7 +34,7 @@ import { Knob, type KnobSize } from '../ui/Knob';
 import { PianoKeys, type KeyPlayer } from '../ui/PianoKeys';
 import { NOTE_NAMES, noteName } from '../lib/pitch';
 import { requestInfo, sampleInfo } from '../state/sampleInfo';
-import { accent, rgba, T, theme } from '../ui/theme';
+import { accent, cutLook, rgba, T, theme } from '../ui/theme';
 import { chanHeardInsert, ChannelHeadStrip } from './ChannelWindow';
 import { ChannelFrame } from './ChannelFrame';
 import { outerZ } from '../state/winOrder';
@@ -337,7 +337,7 @@ function SampleWave(props: WaveProps) {
       // overview gives a one-shot a few dozen columns, a staircase); it draws until that arrives
       const bins = overview.length / 2, mid = lh / 2, amp = mid * 0.95, cols = Math.max(1, Math.round(lw * dpr));
       const wave = waveRange(src.id, norm, rev, overview, bins / cols);
-      l.fillStyle = skin(color); l.beginPath();
+      l.fillStyle = cutLook() ? previewInk(color, theme.light) : skin(color); l.beginPath();
       for (let k = 0; k < cols; k++) {
         const [mn, mx] = wave(k / cols * bins, (k + 1) / cols * bins);
         const y1 = mid - clamp(mx * gain, 0, 1) * amp, y2 = mid - clamp(mn * gain, -1, 0) * amp;

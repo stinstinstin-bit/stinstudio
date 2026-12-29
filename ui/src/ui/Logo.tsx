@@ -26,10 +26,15 @@ export function MixedWord(p: { text: string }) {
   return <span class="mixed-letters" aria-hidden="true">{Array.from(p.text.toLocaleLowerCase()).map((c, i) => <i class={`m${rhythm[i % rhythm.length]}`}>{c === ' ' ? '\u00a0' : c}</i>)}</span>;
 }
 
-/** One lowercase lockup, with a curated mixed-print rhythm on the art editions. */
+/** Original Claude-designed collage lettering, restored as the main wordmark. */
+export function Ransom(p: {text:string}) {
+  return <span class="ransom" aria-hidden="true">{[...p.text].map((c,i)=><i class={`r${(i*7+c.charCodeAt(0))%6}`}>{c}</i>)}</span>;
+}
+
+/** One lowercase lockup with the original collage typography. */
 export function Wordmark() {
   return <span class={['wordmark', { cutout: !!cutLook() }]} aria-label="StinStudio">
-    <span class="brand-word" aria-hidden="true"><Show when={cutLook()} fallback="stinstudio"><MixedWord text="stinstudio"/></Show></span>
+    <span class="brand-word" aria-hidden="true"><Show when={cutLook()} fallback="stinstudio"><Ransom text="stinstudio"/></Show></span>
     {STARS.map(([left, top, size, wait]) => <svg class="wordmark-star" aria-hidden="true" viewBox="0 0 24 24"
       style={{ left, top, width: size + 'em', height: size + 'em' }}>
       <path fill="currentColor" style={{ 'animation-delay': wait + 's' }} d="M12 0c.9 7.4 3.7 10.9 12 12-8.3 1.1-11.1 4.6-12 12-.9-7.4-3.7-10.9-12-12 8.3-1.1 11.1-4.6 12-12z" />

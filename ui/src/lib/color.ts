@@ -188,3 +188,10 @@ export function noteInk(hex: string, light: boolean): string {
   }
   return v;
 }
+
+/** Thin preview waveforms need deeper ink than large clip fills in paper editions. */
+export function previewInk(hex: string, light: boolean): string {
+  const ink = noteInk(hex, light);
+  if (!light || !/^#[0-9a-f]{6}$/i.test(ink)) return ink;
+  return toHex(...parse(ink).map(v => v * 0.78) as [number, number, number]);
+}

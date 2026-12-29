@@ -1,9 +1,10 @@
 import { MixedWord } from '../ui/Logo';
 import { printEnter, printMove, printLeave } from '../ui/printHover';
-import { EditionImprint } from '../ui/EditionImprint';
-import { cutLook } from '../ui/theme';
+import { EditionBackdrop, EditionImprint } from '../ui/EditionImprint';
+import { prefs } from '../state/prefs';
+import { cutLook, theme } from '../ui/theme';
 import { Sky } from '../ui/Sky';
-import { FAMILY, skin } from '../lib/color';
+import { FAMILY, previewInk, skin } from '../lib/color';
 import { Glyph } from '../ui/Glyph';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 import { openNebula } from '../state/nebula';
@@ -198,7 +199,7 @@ function Thumb(props: { src: Source }) {
     // one column per device pixel: a one-shot's few dozen overview columns would be a staircase
     const bins = pk.length / 2, mid = H / 2, cols = Math.max(1, Math.round(W * dpr));
     const wave = waveRange(props.src.id, false, false, pk, bins / cols);
-    g.globalAlpha = 0.7; g.fillStyle = skin(props.src.color); g.beginPath();
+    g.globalAlpha = cutLook() ? 1 : 0.7; g.fillStyle = cutLook() ? previewInk(props.src.color, theme.light) : skin(props.src.color); g.beginPath();
     for (let k = 0; k < cols; k++) {
       const [mn, mx] = wave(k / cols * bins, (k + 1) / cols * bins);
       g.rect(k / dpr, mid - mx * mid, 1 / dpr, Math.max(0.6, (mx - mn) * mid));
@@ -241,7 +242,7 @@ function PatPreview(props: { pat: Pattern; notes: Pattern['notes']; chans: Map<I
     <svg class="pprev" viewBox={`0 0 ${PREVIEW_W} ${PREVIEW_H}`} preserveAspectRatio="none" aria-hidden="true">
       <Show when={!paths().empty} fallback={<rect x="0" y={PREVIEW_H / 2} width={PREVIEW_W} height="1" fill={skin(props.pat.color)} fill-opacity="0.25" />}>
         <Show when={paths().bars}><path d={paths().bars} stroke={skin(props.pat.color)} stroke-opacity="0.18" stroke-width="1" fill="none" /></Show>
-        <path d={paths().notes} fill={skin(props.pat.color)} fill-opacity="0.9" />
+        <path d={paths().notes} fill={cutLook() ? previewInk(props.pat.color, theme.light) : skin(props.pat.color)} fill-opacity="0.9" />
       </Show>
     </svg>
   );
@@ -1352,8 +1353,8 @@ export function Browser() {
   };
   return (
     <>
-      <div class="browser" style={{ width: U.pickW + 'px' }}>
-      <Sky mode="quiet" />
+      <div class="browser" data-art-tab={U.browserTab} data-art-playing={U.playing || U.patPlaying ? "true" : "false"} data-art-motion={prefs().liveSky ? "on" : "off"} style={{ width: U.pickW + 'px' }}>
+      <Show when={cutLook()} fallback={<Sky mode="quiet" />}>{th => <EditionBackdrop th={th()} />}</Show>
         <Show when={cutLook()}>{th => <EditionImprint th={th()} />}</Show>
         <button class="browser-sound-search" title={t('d.neb.menuTip')} onClick={e => void openNebula(undefined, e.currentTarget)} data-sound-search>{t('d.neb.title')}</button>
         <div class="btabs">

@@ -9,12 +9,17 @@ import burnt from '../assets/look/burnt.jpg';
 import candy from '../assets/look/candy.jpg';
 import press from '../assets/look/press.jpg';
 import afterdark from '../assets/look/afterdark.jpg';
+import lime from '../assets/look/lime.jpg';
+import cobalt from '../assets/look/cobalt.jpg';
+import cherry from '../assets/look/cherry.jpg';
+import gold from '../assets/look/gold.jpg';
 import { Sky } from '../ui/Sky';
 import { Logo, Wordmark } from '../ui/Logo';
 import { modal } from '../ui/modal';
 import { ThemeCard } from '../ui/ThemeCard';
 import { setTheme, themeChosen, LOOK_ORDER, type ThemeMode } from '../ui/theme';
 
+const LOOK_PHOTOS: Partial<Record<ThemeMode, string>> = { light, dark, burnt, candy, press, afterdark, lime, cobalt, cherry, gold };
 const [asking, setAsking] = createSignal<(() => void) | null>(null);
 
 /** Ask for Light or Dark if this computer has not picked yet; resolves when it has. */
@@ -32,7 +37,7 @@ export function FirstStart() {
         <Logo size={72} />
         <Wordmark />
         <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
-          <For each={LOOK_ORDER}>{th => <ThemeCard th={th} on={th.id === 'dark'} photo={{ light, dark, burnt, candy, press, afterdark }[th.id]} pick={() => pick(th.id)} />}</For>
+          <For each={LOOK_ORDER}>{th => <ThemeCard th={th} on={th.id === 'dark'} photo={LOOK_PHOTOS[th.id]} pick={() => pick(th.id)} />}</For>
         </div>
         <button class="firstsys" role="radio" aria-checked="false" title={t('u.theme')} onClick={() => pick('system')} data-first-system><b>{t('d.set.theme.sys')}</b><small>{t('d.set.theme.sys.tip')}</small></button>
         <p>{t('d.first.later')}</p>

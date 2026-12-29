@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { stencil, wash } from './print';
-import { mix, setShades, skin, SWATCHES, VIZ } from '../lib/color';
+import { mix, previewInk, setShades, skin, SWATCHES, VIZ } from '../lib/color';
 import { THEMES } from './theme';
 
 const lum = (h: string) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
@@ -14,6 +14,8 @@ describe('cutout looks', () => {
     expect(ratio(th.cut!.ink, th.cut!.fill)).toBeGreaterThanOrEqual(4.5);
     for (const c of SWATCHES) { expect(s[c.toLowerCase()], c).toMatch(/^#[0-9a-f]{6}$/); expect(ratio(th.t.clipText, s[c.toLowerCase()]), c).toBeGreaterThanOrEqual(4.5); }
     for (const c of Object.values(VIZ)) expect(ratio(s[c.toLowerCase()], th.t.viz), c).toBeGreaterThanOrEqual(3);
+    setShades(s);
+    for (const c of SWATCHES) expect(ratio(previewInk(c, th.light), th.t.viz), c).toBeGreaterThanOrEqual(3);
     // painting twice changes nothing
     for (const v of Object.values(s)) expect(s[v]).toBeUndefined();
   });

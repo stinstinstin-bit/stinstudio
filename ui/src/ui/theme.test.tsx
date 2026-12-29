@@ -13,7 +13,7 @@ const contrast = (a: string, b: string) => { const x = lum(a), y = lum(b); retur
 describe('themes', () => {
   it('light and dark are one design: the same names, only the values differ', () => {
     const [light, dark] = THEMES;
-    expect(THEMES.map(t => t.id)).toEqual(['light', 'dark', 'burnt', 'candy', 'press', 'afterdark']);
+    expect(THEMES.map(t => t.id)).toEqual(['light', 'dark', 'burnt', 'candy', 'press', 'afterdark', 'lime', 'cobalt', 'cherry', 'gold']);
     expect(Object.keys(dark.t).sort()).toEqual(Object.keys(light.t).sort());
     expect(Object.keys(dark.css).sort()).toEqual(Object.keys(light.css).sort());
   });

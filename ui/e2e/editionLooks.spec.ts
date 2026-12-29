@@ -1,7 +1,7 @@
-import { expect, test, engine, toolbarSettled } from './fixtures';
+import { expect, test, engine, pollEngine, toolbarSettled } from './fixtures';
 import type { Locator } from '@playwright/test';
 
-const palette = ['candy','burnt','press','afterdark'] as const;
+const palette = ['candy','burnt','press','afterdark','lime','cobalt','cherry','gold'] as const;
 const visibleBox = async (el: Locator, width: number, height: number) => {
   await expect(el).toBeVisible();
   const b = (await el.boundingBox())!;
@@ -12,6 +12,7 @@ const visibleBox = async (el: Locator, width: number, height: number) => {
 };
 
 test('all print editions retain real workspaces and search, distinct artwork and lowercase interface', async ({ app }) => {
+  test.setTimeout(90000);
   await app.setViewportSize({width:1600,height:1000});
   const before = (await engine(app)).project;
   await app.getByRole('button', {name:'Devices',exact:true}).click();
@@ -29,9 +30,31 @@ test('all print editions retain real workspaces and search, distinct artwork and
     expect(logo.y+logo.height).toBeLessThanOrEqual(art.y+1);
     await expect(imprint.locator('.stin-logo')).toBeVisible();
     await expect(imprint.locator('.brand-word')).toHaveText('stinstudio');
-    await expect(imprint.locator('.edition-name')).toHaveText('for the culture.');
-    await expect(imprint.locator('.brand-word i').filter({hasText:/^t$/})).toHaveCount(2);
-    for (const letter of await imprint.locator('.brand-word i').filter({hasText:/^t$/}).all()) await expect(letter).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    await expect(imprint.locator('.edition-name')).toHaveText({candy:'Candy',burnt:'Burnt',press:'Newsprint',afterdark:'After dark',lime:'Lime',cobalt:'Cobalt',cherry:'Cherry',gold:'Gold'}[id]);
+    await expect(imprint.locator('.brand-word .ransom i')).toHaveCount(10);
+    const letters = await imprint.locator('.brand-word .ransom i').evaluateAll(els=>els.map(e=>e.className));
+    expect(letters).toEqual(Array.from('stinstudio').map((c,i)=>'r'+((i*7+c.charCodeAt(0))%6)));
+    const poster = app.locator('[data-backdrop="'+id+'"]');
+    await expect(poster).toBeVisible();
+    await expect(poster).toHaveCSS('pointer-events','none');
+    await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
+    await imprint.hover();
+    await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','1');
+    await imprint.locator('.edition-quote').focus();
+    await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','1');
+    await imprint.locator('.edition-quote').blur();
+    if (id === 'cobalt') await app.screenshot({path:'../target/edition-quote-cobalt.png'});
+    if(id==='candy') {
+      await app.screenshot({path:'../target/edition-quote-candy.png'});
+      await app.locator('.patsong').getByRole('button', {name:'Song',exact:true}).click();
+      await app.locator('.tband [data-act="play"]').click();
+      await pollEngine(app,s=>s.transport.playing).toBe(true);
+      await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','paused');
+      await app.locator('.tband [data-act="play"]').click();
+      await pollEngine(app,s=>s.transport.playing).toBe(false);
+      await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
+    }
+    await app.mouse.move(400,200);
     await expect(app.locator('.songName')).toHaveCSS('text-transform','lowercase');
     await expect(app.locator('.device-dock .winhd .title').first()).toHaveCSS('text-transform','lowercase');
     await expect(app.locator('.pvlab').first()).toHaveCSS('text-transform','lowercase');
@@ -61,13 +84,14 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await app.locator('[data-nebula] .stems-x').click();
     expect((await engine(app)).project).toEqual(before);
   }
-  expect(new Set(variants).size).toBe(4);
+  expect(new Set(variants).size).toBe(palette.length);
   expect(new Set(monograms).size).toBe(1);
-  expect(new Set(roleInks).size).toBe(4);
+  expect(new Set(roleInks).size).toBe(palette.length);
   await app.setViewportSize({width:1280,height:800});
-  await visibleBox(app.locator('[data-edition="afterdark"]'),1280,800);
+  await visibleBox(app.locator('[data-edition="gold"]'),1280,800);
   await visibleBox(app.locator('[data-device-dock]'),1280,800);
   await app.emulateMedia({reducedMotion:'reduce'});
+  await expect(app.locator('[data-backdrop] .art-float')).toHaveCSS('animation-name','none');
   const reducedTab = app.locator('.btabs > button').first();
   await reducedTab.hover();
   expect(await reducedTab.evaluate(el=>el.style.getPropertyValue('--ink-x'))).toBe('');
@@ -75,6 +99,24 @@ test('all print editions retain real workspaces and search, distinct artwork and
   // No cutout art or typography leaks into the plain utility theme.
   await app.evaluate(async path => { const m = await import(/* @vite-ignore */ path); m.setTheme('light'); }, '/src/ui/theme.ts');
   await expect(app.locator('[data-edition]')).toHaveCount(0);
+  await expect(app.locator('[data-backdrop]')).toHaveCount(0);
   await expect(app.locator('.device-title')).toHaveCSS('text-transform','none');
   expect((await engine(app)).project).toEqual(before);
+});
+
+test('all ten looks are discoverable on first start and Gold persists', async ({ page }) => {
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto('/');
+  const dialog = page.getByRole('dialog',{name:'Pick your look'});
+  await expect(dialog.getByRole('radio')).toHaveCount(11);
+  await expect(dialog.getByRole('radio',{name:'Gold',exact:true})).toBeVisible();
+  await page.screenshot({path:'../target/edition-chooser.png'});
+  await page.setViewportSize({width:760,height:570});
+  const gold = dialog.getByRole('radio',{name:'Gold',exact:true});
+  await gold.scrollIntoViewIfNeeded();
+  await gold.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-cut','gold');
+  expect(await page.evaluate(()=>localStorage.getItem('wave.theme'))).toBe('gold');
 });
