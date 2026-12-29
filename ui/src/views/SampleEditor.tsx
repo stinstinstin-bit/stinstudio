@@ -337,7 +337,7 @@ function SampleWave(props: WaveProps) {
       // overview gives a one-shot a few dozen columns, a staircase); it draws until that arrives
       const bins = overview.length / 2, mid = lh / 2, amp = mid * 0.95, cols = Math.max(1, Math.round(lw * dpr));
       const wave = waveRange(src.id, norm, rev, overview, bins / cols);
-      l.fillStyle = cutLook() ? previewInk(color, theme.light) : skin(color); l.beginPath();
+      l.fillStyle = (cutLook() || theme.light) ? previewInk(color, theme.light) : skin(color); l.beginPath();
       for (let k = 0; k < cols; k++) {
         const [mn, mx] = wave(k / cols * bins, (k + 1) / cols * bins);
         const y1 = mid - clamp(mx * gain, 0, 1) * amp, y2 = mid - clamp(mn * gain, -1, 0) * amp;

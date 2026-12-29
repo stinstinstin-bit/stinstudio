@@ -52,18 +52,18 @@ export interface Tokens {
 // One look, two sets of values (docs/stinstudio/look). Only the values differ: every name exists in both,
 // and nothing outside this file may write a surface, text or line color of its own (hardColors.test.ts).
 export const LIGHT: Tokens = {
-  bg0: '#eeeaed', bg1: '#ffffff', bg2: '#ffffff', bg3: '#f5f2f4', bg4: '#ffffff', bg5: '#ffffff', bg6: '#fbdcec', bg7: '#ffffff',
-  line: '#e3dce0', line2: '#d5d0d4', line3: '#bfb9be',
-  fg: '#0c0a0b', fgHi: '#0c0a0b', fg2: '#2e292c', fg3: '#443d41', fg4: '#564e53', fg5: '#564e53', fg6: '#7c7479',
-  blue: '#e6127d', blueHi: '#0c0a0b', green: '#6a4aa8', amber: '#8e2f86', pan: '#e6127d', red: '#c8223a', onBg: '#fbdcec',
-  viz: '#dfdde0', vizPanel: '#dfdde0', vizGrid: '#cbc8cd', vizGrid2: '#bfbcc2', vizAxis: '#a5a1a8', vizLabel: '#4f494e',
-  ink: '#0c0a0b', curve: '#e6127d', pre: '#a09ba3', post: '#e6127d', playhead: '#e6127d', onFill: '#ffffff',
-  grid: '#f4f1f3', gridBar: '#a8a0a5', gridBeat: '#ddd8db', gridRow: '#e6e1e4', gridSel: '#fdeaf4', gridBlack: '#ebe7ea', laneAlt: '#f4f1f3', rulerBg: '#ffffff', rulerText: '#564e53', clipBody: '#ffffff',
+  bg0: '#ced2da', bg1: '#fefefe', bg2: '#fefefe', bg3: '#dfe2e8', bg4: '#f6f7f9', bg5: '#fefefe', bg6: '#f9d4e5', bg7: '#e8ebf0',
+  line: '#c6cbd3', line2: '#a9b0bb', line3: '#878f9b',
+  fg: '#0c0a0b', fgHi: '#0c0a0b', fg2: '#292d36', fg3: '#393f49', fg4: '#454b56', fg5: '#454b56', fg6: '#626a78',
+  blue: '#e6127d', blueHi: '#0c0a0b', green: '#6a4aa8', amber: '#8e2f86', pan: '#e6127d', red: '#c8223a', onBg: '#f9d4e5',
+  viz: '#d2d6df', vizPanel: '#d2d6df', vizGrid: '#bdc3ce', vizGrid2: '#aab2bf', vizAxis: '#838e9d', vizLabel: '#3e4550',
+  ink: '#0c0a0b', curve: '#e6127d', pre: '#7b8594', post: '#e6127d', playhead: '#e6127d', onFill: '#fefefe',
+  grid: '#e8ebf0', gridBar: '#8c95a4', gridBeat: '#ced3dc', gridRow: '#d7dce4', gridSel: '#f8d6e7', gridBlack: '#cdd3dd', laneAlt: '#e8ebf0', rulerBg: '#fefefe', rulerText: '#454b56', clipBody: '#fefefe',
   shade: 'rgba(255,255,255,.65)',
-  keyW: '#ffffff', keyB: '#111012', keyWText: '#4d5157', keyBText: '#ffffff', onBand: '#0b0b0c', tint: 1.4,
-  noteSat: 1, noteBase: '#ffffff',
-  clipOpen: true, clipBase: '#ffffff', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 0, clipHeadSelTo: '#d91478',
-  clipInkTo: '#000000', clipInkPct: 0, clipText: '#000000', clipTextSel: '#ffffff', laneArm: '#fbdcec', gridShade: 'rgba(70,30,52,.022)',
+  keyW: '#fefefe', keyB: '#111012', keyWText: '#4d5157', keyBText: '#fefefe', onBand: '#0b0b0c', tint: 1.4,
+  noteSat: 1, noteBase: '#fefefe',
+  clipOpen: true, clipBase: '#fefefe', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 0, clipHeadSelTo: '#d91478',
+  clipInkTo: '#000000', clipInkPct: 0, clipText: '#000000', clipTextSel: '#fefefe', laneArm: '#f9d4e5', gridShade: 'rgba(70,30,52,.022)',
 };
 
 // deep charcoal in clear steps: page, sidebar, lane, panel, control; near-black screens; pink for what is on (look/CHOSEN.md)
@@ -98,10 +98,10 @@ const WORDMARK_STOCK: Css = {
 };
 const LIGHT_CSS: Css = {
   ...WORDMARK_STOCK,
-  '--outline': '#e2d5dc', // the rim of windows, menus, buttons, fields
-  '--sel-bg': '#fbdcec', '--sel-bg2': '#fdeaf4', '--sel-ring': '#e6127d', '--drag-bg': '#fbdcec', '--mixer-bg': '#ffffff', '--dialog-bg': '#ffffff',
+  '--outline': '#acb3bf', // the rim of windows, menus, buttons, fields
+  '--sel-bg': '#f9d4e5', '--sel-bg2': '#f8d6e7', '--sel-ring': '#e6127d', '--drag-bg': '#f9d4e5', '--mixer-bg': '#ffffff', '--dialog-bg': '#ffffff',
   '--on-warm': '#ffffff', '--danger': '#c8223a', '--arm-bg': '#fbeaf2', '--meter-clip': '#d0202f',
-  '--knob-track': '#e2d9de', '--knob-cap': '#ffffff', '--knob-cap2': '#eeebed', '--knob-side': '#e4dfe2', '--knob-edge': '#111012', '--knob-grip': 'rgba(17,16,18,.3)', '--knob-shadow': 'rgba(42,26,34,.2)', '--knob-ptr': '#111012', '--fader-cap': '#ffffff', '--fader-line': '#111012',
+  '--knob-track': '#b9c0cb', '--knob-cap': '#ffffff', '--knob-cap2': '#d0d5df', '--knob-side': '#b5bdc9', '--knob-edge': '#222933', '--knob-grip': 'rgba(17,16,18,.3)', '--knob-shadow': 'rgba(42,26,34,.2)', '--knob-ptr': '#222933', '--fader-cap': '#ffffff', '--fader-line': '#222933',
   '--shadow': 'rgba(32,34,38,.16)', '--shadow2': 'rgba(32,34,38,.10)', '--win-close': '#c42b1c', '--on-win-close': '#ffffff', '--sys-light': '#ffffff', '--sys-dark': '#0b0b0d',
   '--logo-tile': '#1b1c1e', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
 };
@@ -123,14 +123,14 @@ const DARK_CSS: Css = {
  */
 interface Print { page: string; side: string; panel: string; raised: string; line: string; text: string; dim: string; accent: string; fill: string; ink: string; second: string; danger: string; screen: string; paper: string;
   /** a title's label, its letters, the second paper, the start screen's banner */ label: string; labelInk: string; sheet: string; banner: string; light?: boolean }
-const CANDY: Print = { page: '#fff4ee', side: '#f4e1e9', panel: '#fae9e8', raised: '#ecd5e0', line: '#86637b', text: '#211227', dim: '#594258', accent: '#ad0750', fill: '#ed528a', ink: '#211227', second: '#365192', danger: '#a91e42', screen: '#f0dfe5', paper: '#fff6e8', label: '#211227', labelInk: '#fff6e8', sheet: '#a9b8e8', banner: '#ffd3df', light: true };
+const CANDY: Print = { page: '#ffe5ef', side: '#f5bdd9', panel: '#e4d8f6', raised: '#e2a8cc', line: '#9a5d86', text: '#29142d', dim: '#52314d', accent: '#850a49', fill: '#f080b6', ink: '#29142d', second: '#53318d', danger: '#881332', screen: '#c8b7e5', paper: '#fff3fa', label: '#562443', labelInk: '#fff3fa', sheet: '#b9a8e7', banner: '#ffb7d9', light: true };
 const BURNT: Print = { page: '#17110d', side: '#20140e', panel: '#261811', raised: '#37251a', line: '#a47b5d', text: '#ffeed3', dim: '#d3b99c', accent: '#ff9a57', fill: '#f47a31', ink: '#211109', second: '#e4c083', danger: '#ff746b', screen: '#100a08', paper: '#f9e5c0', label: '#f9e5c0', labelInk: '#211109', sheet: '#d6aa72', banner: '#3d2114' };
-const PRESS: Print = { page: '#f4f2e8', side: '#e4e6db', panel: '#ecece1', raised: '#d8dbcb', line: '#657166', text: '#20251f', dim: '#4d584e', accent: '#8d3d37', fill: '#d88f79', ink: '#20251f', second: '#455c50', danger: '#982e39', screen: '#e3e7d9', paper: '#fffdf1', label: '#26352d', labelInk: '#f7f8ee', sheet: '#bccbb0', banner: '#d3dbca', light: true };
+const PRESS: Print = { page: '#f8eed8', side: '#e2d5b4', panel: '#cad7bd', raised: '#b4c7a4', line: '#5c7159', text: '#202b20', dim: '#3b4d39', accent: '#802626', fill: '#ce8c74', ink: '#202b20', second: '#315842', danger: '#902b24', screen: '#d3ddc3', paper: '#fff5df', label: '#2d4736', labelInk: '#fff6e4', sheet: '#abbf9d', banner: '#d3c4a0', light: true };
 const AFTERDARK: Print = { page: '#141020', side: '#1f172d', panel: '#251c35', raised: '#332544', line: '#9581aa', text: '#f8effc', dim: '#cbb7db', accent: '#c9abff', fill: '#c4a0f4', ink: '#190e2b', second: '#73d8ca', danger: '#ff87a2', screen: '#0e0a18', paper: '#f2e5fc', label: '#f2e5fc', labelInk: '#190e2b', sheet: '#73bdb9', banner: '#302041' };
 const LIME: Print = { page: '#10140b', side: '#192111', panel: '#1f2915', raised: '#2a351a', line: '#84976c', text: '#f0f7e3', dim: '#c2d3a9', accent: '#d3ff55', fill: '#c5f243', ink: '#141a0a', second: '#58d6a8', danger: '#ff9292', screen: '#0a1008', paper: '#f2f5d4', label: '#c5f243', labelInk: '#141a0a', sheet: '#82ad49', banner: '#233015' };
 const COBALT: Print = { page: '#10192d', side: '#14233b', panel: '#1a2b48', raised: '#22395b', line: '#789ac2', text: '#eef6ff', dim: '#bac9e5', accent: '#8bcaff', fill: '#69b5ff', ink: '#0d1a32', second: '#f3c985', danger: '#ff9a9a', screen: '#0a1323', paper: '#f2f5ed', label: '#eaf2ff', labelInk: '#0d1a32', sheet: '#88a9e0', banner: '#1e3b69' };
 const CHERRY: Print = { page: '#181015', side: '#23151b', panel: '#301a24', raised: '#432332', line: '#ab778a', text: '#faedf2', dim: '#dcbac9', accent: '#ff8b98', fill: '#ff7886', ink: '#210d15', second: '#f5cdb2', danger: '#ff8a90', screen: '#110a0e', paper: '#fbe6e5', label: '#fbe6e5', labelInk: '#210d15', sheet: '#e8a7bb', banner: '#482230' };
-const GOLD: Print = { page: '#fffdf8', side: '#f0e9d8', panel: '#faf6eb', raised: '#e7ddc8', line: '#7c6845', text: '#191714', dim: '#514a3e', accent: '#80540d', fill: '#e5b842', ink: '#191714', second: '#655647', danger: '#a32836', screen: '#f4efe3', paper: '#fffdf8', label: '#221d15', labelInk: '#fffdf8', sheet: '#dbc78d', banner: '#f4e3aa', light: true };
+const GOLD: Print = { page: '#fff9e8', side: '#efd28f', panel: '#f5e3b6', raised: '#ddbe70', line: '#977331', text: '#2c200b', dim: '#59401a', accent: '#704308', fill: '#efbf39', ink: '#291b08', second: '#795c36', danger: '#8c2423', screen: '#e6ca89', paper: '#fffdf3', label: '#38290d', labelInk: '#fff8df', sheet: '#ead29a', banner: '#f5d578', light: true };
 const cutTokens = (p: Print): Tokens => ({
   ...(p.light ? LIGHT : DARK),
   bg0: p.raised, bg1: p.page, bg2: p.page, bg3: p.side, bg4: p.page, bg5: p.page, bg6: p.raised, bg7: p.panel,
@@ -148,7 +148,7 @@ const cutCss = (p: Print): Css => ({
   '--outline': blend(p.line, 60, p.page), '--sel-bg': p.raised, '--sel-bg2': p.panel, '--sel-ring': p.accent, '--drag-bg': p.raised, '--mixer-bg': p.page, '--dialog-bg': p.panel,
   '--on-warm': p.ink, '--danger': p.danger, '--arm-bg': blend(p.danger, 22, p.page), '--meter-clip': p.danger,
   '--knob-track': blend(p.line, 55, p.page),
-  ...(p.light ? {} : { '--knob-cap': p.raised, '--knob-cap2': p.screen, '--knob-side': p.screen, '--knob-edge': p.line, '--knob-ptr': p.text, '--fader-cap': p.panel }),
+  ...(p.light ? { '--knob-cap': p.raised, '--knob-cap2': p.panel, '--knob-side': p.screen, '--knob-edge': p.line, '--knob-ptr': p.text, '--fader-cap': p.fill, '--fader-line': p.text } : { '--knob-cap': p.raised, '--knob-cap2': p.screen, '--knob-side': p.screen, '--knob-edge': p.line, '--knob-ptr': p.text, '--fader-cap': p.panel }),
   '--label': p.label, '--label-ink': p.labelInk, '--sheet': p.sheet, '--banner': p.banner,
   '--logo-tile': p.fill, '--logo-top': p.paper, '--logo-low': p.ink, '--paper': p.paper, '--print-ink': p.ink, '--second': p.second,
 });
@@ -165,12 +165,12 @@ export const THEMES: ThemeDef[] = [
   { id: 'dark', light: false, t: DARK, css: DARK_CSS },
   cutDef('burnt', BURNT, '#f6a06b #df7557 #e1b08a #cca27d #f4cfa0 #fbe1bc #b7a18c #ff8850 #f2cd9d #dca477 #ecb487 #c77e58 #a18a76 #f5e7d0 #f6a06b #df7557 #e1b08a #f4cfa0 #a79a86'),
   cutDef('candy', CANDY, '#eb82af #8b9dcc #e5a6c4 #db98ba #f795b6 #f3bfd1 #bfb6c9 #ef5b98 #f4cddd #db9bb9 #b2b5e3 #a1a3d1 #a299af #f4e9ec #a9226c #405eaa #874f93 #b62267 #665973'),
-  cutDef('press', PRESS, '#ce9383 #a6b0a4 #c9c7a5 #b4bea6 #d9aa9d #e7c5b1 #bfcbc0 #cf897a #ead7c2 #cfb5a2 #bec8af #91ac9b #a6afa1 #e5e6da #a04a45 #476b54 #766343 #985345 #67766b'),
+  cutDef('press', PRESS, '#ce9383 #a6b0a4 #c9c7a5 #b4bea6 #d9aa9d #e7c5b1 #bfcbc0 #cf897a #ead7c2 #cfb5a2 #bec8af #91ac9b #a6afa1 #e5e6da #a04a45 #476b54 #766343 #985345 #586a59'),
   cutDef('afterdark', AFTERDARK, '#cbaff4 #8adacb #b6a0dc #b399db #f2a4cf #f2c0e0 #b2a5cb #ed87c0 #f2c9e7 #b1d5d0 #d4b8f6 #94a9ce #9888aa #e0d5eb #d5b2ff #8adacb #b6a0dc #f2a4cf #a093b7'),
   cutDef('lime', LIME, '#d3ef79 #90d7af #c4d995 #a7c97c #d9f6b4 #edf4bd #b6c4a0 #b6eb47 #e4f2d3 #c2d9a1 #a6e0bc #7cba90 #a1b28d #e7ecd8 #d3ef79 #90d7af #c4d995 #d9f6b4 #9daf89'),
   cutDef('cobalt', COBALT, '#79aff6 #82d7e8 #a5c9ff #9aadea #f1c981 #dbe7f6 #adbdd3 #6db6fa #c6e6ff #aec1e2 #87d3e4 #899ed7 #9daac5 #e4ecf5 #79aff6 #82d7e8 #a5c9ff #f1c981 #a0b6d0'),
   cutDef('cherry', CHERRY, '#fa8b9f #dca7be #edaeaf #d590aa #f5cdb2 #f4d4c9 #bfb0ba #fa6e88 #f6c4ca #e3a7b0 #e0b3c7 #c292a6 #a89ba5 #f9e5e2 #fa8b9f #dca7be #edaeaf #f5cdb2 #bfa4b0'),
-  cutDef('gold', GOLD, '#d9b44b #9fbdad #dabd9c #d9c7b0 #ddb096 #eadac4 #c8c4b9 #e0b952 #f4e5bb #c8b79b #bed3c7 #9fb8aa #bab3a2 #eee9dc #91631b #456c5c #9c653f #80571d #776a4d'),
+  cutDef('gold', GOLD, '#d9b44b #9fbdad #dabd9c #d9c7b0 #ddb096 #eadac4 #c8c4b9 #e0b952 #f4e5bb #c8b79b #bed3c7 #9fb8aa #bab3a2 #eee9dc #91631b #456c5c #8e5632 #80571d #776a4d'),
 ];
 /** As they are shown: the dark ones in one row, the light ones under them. */
 export const LOOK_ORDER: ThemeDef[] = [...THEMES].sort((a, b) => Number(a.light) - Number(b.light));

@@ -351,3 +351,45 @@
 .app :is(.res-presets,.fxcl-list,.klibhd) {background:var(--preset-stock);}
 .app :is(.res-pitem.on,.fxcl-row.on) {background:var(--preset-hover);color:var(--fg-hi);box-shadow:inset 2px 0 0 var(--accent);}
 .app :is(.knm,.kbrowsebtn) {border-color:var(--preset-edge);}
+
+/* Four daylight editions are different physical objects, not four off-white skins.
+   Scoped to the workbench, with solid task-critical surfaces and no extra motion.
+   White Label: monochrome test-press hardware; Sugar Rush: foil pink / grape;
+   Press Run: newsprint and green printing ink; 24K: brass and champagne enamel. */
+:root[data-theme="light"] .app {
+  --preset-stock:color-mix(in srgb,var(--accent-fill) 12%,var(--bg7));
+  --preset-hover:color-mix(in srgb,var(--accent-fill) 23%,var(--bg7));
+}
+:root[data-theme="light"] .app :is(.toolbar,.tband) {
+  box-shadow:inset 0 -1px 0 var(--line2);
+}
+:root[data-theme="light"]:not([data-cut]) .app {
+  --knob-cap:var(--fg3);--knob-cap2:var(--fg2);--knob-side:var(--fg-hi);
+  --knob-edge:var(--line3);--knob-ptr:var(--bg1);--fader-cap:var(--fg3);--fader-line:var(--bg1);
+}
+:root[data-theme="light"]:not([data-cut]) .app .device-dock-head {
+  background:var(--bg3);border-bottom:2px solid var(--fg3);
+}
+:root[data-cut="candy"] .app {
+  --knob-cap:var(--label);--knob-cap2:var(--second);--knob-ptr:var(--paper);
+}
+:root[data-cut="candy"] .app .device-dock-head {
+  background:var(--tex-wash),linear-gradient(90deg,var(--accent-fill),var(--bg6) 36%,var(--sheet));
+  border-bottom:2px solid var(--accent);
+}
+:root[data-cut="candy"] .app .tband {background:var(--bg7);}
+:root[data-cut="press"] .app {
+  --knob-cap:var(--label);--knob-cap2:var(--second);--knob-ptr:var(--paper);
+}
+:root[data-cut="press"] .app .device-dock-head {
+  background:var(--tex-wash),var(--bg7);border-bottom:2px solid var(--label);
+}
+:root[data-cut="press"] .app .tband {background:var(--bg3);}
+:root[data-cut="gold"] .app {
+  --knob-cap:var(--accent-fill);--knob-cap2:var(--bg6);--knob-ptr:var(--print-ink);
+}
+:root[data-cut="gold"] .app .device-dock-head {
+  background:var(--tex-wash),linear-gradient(100deg,var(--bg6),var(--paper) 46%,var(--sheet));
+  border-bottom:2px solid var(--accent);
+}
+:root[data-cut="gold"] .app .tband {background:var(--bg7);}

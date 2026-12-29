@@ -19,6 +19,11 @@ describe('cutout looks', () => {
     // painting twice changes nothing
     for (const v of Object.values(s)) expect(s[v]).toBeUndefined();
   });
+  it('White Label uses legible preview ink on silver stock', () => {
+    const th=THEMES.find(x=>x.id==='light')!;
+    setShades(null);
+    for (const c of SWATCHES) expect(ratio(previewInk(c,true),th.t.viz),c).toBeGreaterThanOrEqual(3);
+  });
   it('repaints a swatch on screen, leaves a color picked by hand, and goes back', () => {
     const before = mix('#ff8fc4', 50, '#000000');
     setShades(THEMES.find(x => x.id === 'burnt')!.cut!.shades);
