@@ -47,6 +47,11 @@ test.describe('Mixer', () => {
   });
 
   test('Alt+← / → move the selected insert (FL), the strips slide, one undo step each', async ({ app }) => {
+    // the slide is over in a moment: noted as it starts, not looked for afterwards (a busy computer missed it)
+    await app.evaluate(() => {
+      const w = window as unknown as { slid: string[] }, run = Element.prototype.animate; w.slid = [];
+      Element.prototype.animate = function (...a) { const x = run.apply(this, a); queueMicrotask(() => w.slid.push(x.id)); return x; };
+    });
     const order = (s: Awaited<ReturnType<typeof engine>>) => s.project.inserts.map(m => m.id);
     const before = order(await engine(app));
     expect(before.length).toBeGreaterThan(3);
@@ -55,7 +60,7 @@ test.describe('Mixer', () => {
     await app.locator(`.strip[data-ins="${id}"] .nmrow`).click();
     await app.keyboard.press('Alt+ArrowRight');
     // the move animates (a short slide: checked at once, it lasts 140 ms), and settles back in place
-    expect(await app.locator(`.strip[data-ins="${id}"]`).evaluate(el => el.getAnimations().some(a => a.id === 'insert-order'))).toBe(true);
+    expect(await app.evaluate(() => (window as unknown as { slid: string[] }).slid)).toContain('insert-order');
     await pollEngine(app, order).toEqual([before[0], before[2], id, ...before.slice(3)]);
     // the strip shows its new number (its place), and the readout says where it went (not a marker jump)
     await expect(app.locator('.striprow > .strip[data-ins]').nth(2)).toHaveAttribute('data-ins', String(id));
