@@ -113,6 +113,10 @@ test('all ten looks are discoverable on first start and Gold persists', async ({
   await expect(dialog.locator('.wordmark-star')).toHaveCount(0);
   await expect(dialog.locator('.fibre-shoot').first()).toHaveCSS('animation-name','fibre-shoot');
   await expect(dialog.getByRole('radio',{name:'24k Pressing',exact:true})).toBeVisible();
+  await dialog.getByRole('radio',{name:'24k Pressing',exact:true}).hover();
+  await expect(dialog.locator('.first-feature')).toHaveAttribute('data-preview-id','gold');
+  await dialog.getByRole('radio',{name:'Sugar Rush',exact:true}).focus();
+  await expect(dialog.locator('.first-feature')).toHaveAttribute('data-preview-id','candy');
   await page.screenshot({path:'../target/edition-chooser.png'});
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(dialog.locator('.fibre-shoot').first()).toHaveCSS('animation-name','none');
