@@ -12,8 +12,8 @@ describe('production lesson listening exercises',()=>{
   let diff=0;for(let i=0;i<a.length;i++)diff+=Math.abs(a[i]-b[i]);expect(diff/a.length).toBeGreaterThan(.003);
  });
  it('matches level for timbre comparisons without clipping',()=>{
-  for(const id of ['gain','mask','duck','crush'] as const){
-   const a=level(lessonSamples(id,'a',44100)[0]).rms,b=level(lessonSamples(id,'b',44100)[0]).rms;
+  for(const id of LESSON_IDS.filter(x=>x!=='monitor'&&x!=='mono')){
+   const rms=(s:ReturnType<typeof lessonSamples>)=>Math.sqrt((level(s[0]).rms**2+level(s[1]).rms**2)/2);const a=rms(lessonSamples(id,'a',44100)),b=rms(lessonSamples(id,'b',44100));
    expect(Math.abs(20*Math.log10(a/b)),id).toBeLessThan(1.25);
   }
  });
@@ -21,6 +21,14 @@ describe('production lesson listening exercises',()=>{
   for(const id of ['monitor','mono'] as const){
    const a=level(lessonSamples(id,'a',16000)[0]).rms,b=level(lessonSamples(id,'b',16000)[0]).rms;
    expect(id==='monitor'?a/b:b/a).toBeGreaterThan(1.9);
+  }
+ });
+ it('stereo layering and delays introduce real side energy rather than polarity inversion',()=>{
+  for(const id of ['width','echo'] as const){
+   const [aL,aR]=lessonSamples(id,'a',16000),[bL,bR]=lessonSamples(id,'b',16000);
+   expect(aL.every((x,i)=>x===aR[i])).toBe(true);
+   let side=0,mid=0;for(let i=0;i<bL.length;i++){side+=(bL[i]-bR[i])**2;mid+=(bL[i]+bR[i])**2;}
+   expect(side).toBeGreaterThan(.1);expect(mid).toBeGreaterThan(side);
   }
  });
  it('refuses unsafe sample rates and never starts when transport is busy',async()=>{

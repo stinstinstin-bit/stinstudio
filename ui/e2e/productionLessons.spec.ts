@@ -6,7 +6,7 @@ test('onboarding listening room is optional and does not alter the project',asyn
  await page.locator('[data-production-lessons]').click();
  const room=page.locator('[data-lesson-room]');
  await expect(room).toBeVisible();await page.screenshot({path:'../target/lesson-room-light.png'});await expect(room.getByRole('status')).toHaveText('Choose A or B to listen.');
- for(const id of ['gain','mask','monitor','duck','mono','crush']){
+ for(const id of ['gain','mask','monitor','duck','mono','crush','swing','chop','sweep','harmonics','glide','echo','parallel','width','space','envelope']){
   await room.locator(`[data-lesson-id="${id}"]`).click();
   await room.locator('[data-lesson-a]').click();
   await expect(room.getByRole('status')).toContainText('Playing example A');
@@ -15,6 +15,20 @@ test('onboarding listening room is optional and does not alter the project',asyn
   await room.getByRole('button',{name:'Stop',exact:true}).click();
   await expect(room.getByRole('status')).toHaveText('Choose A or B to listen.');
  }
+ await room.getByRole('searchbox',{name:'find a technique'}).fill('disclosure');
+ await expect(room.locator('[data-lesson-id]')).toHaveCount(1);
+ await room.locator('[data-lesson-id="sweep"]').click();
+ await expect(room.getByText('Guy Lawrence of Disclosure',{exact:false})).toBeVisible();
+ await room.getByRole('searchbox',{name:'find a technique'}).fill('808');
+ await expect(room.locator('[data-lesson-id="glide"]')).toBeVisible();
+ await room.getByRole('searchbox',{name:'find a technique'}).fill('house filter');
+ await expect(room.locator('[data-lesson-id="sweep"]')).toBeVisible();
+ await room.getByRole('searchbox',{name:'find a technique'}).fill('hip hop');
+ await expect(room.locator('[data-lesson-id="swing"]')).toBeVisible();
+ await room.getByRole('searchbox',{name:'find a technique'}).fill('not a lesson xyz');
+ await expect(room.getByText('no matching techniques')).toBeVisible();
+ await room.getByRole('searchbox',{name:'find a technique'}).clear();
+ await expect(room.locator('[data-lesson-id]')).toHaveCount(16);
  await page.keyboard.press('Escape');await expect(room).toHaveCount(0);
  expect((await engine(page)).project).toEqual(before);expect(errors).toEqual([]);
 });
