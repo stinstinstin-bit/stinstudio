@@ -1345,6 +1345,23 @@ export function openSampleSearch() {
 }
 
 export function Browser() {
+  let host: HTMLDivElement | undefined;
+  onMount(() => {
+    if (!host) return;
+    let rail: HTMLElement | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reset = () => { rail?.removeAttribute('data-scroll-vinyl'); rail = null; };
+    // Actual scrolling only, no frame or mousemove loop and no reactive state.
+    // The alternate cursor is restricted to the browser's scrolling panels.
+    const scrolled = (e: Event) => {
+      if (!(e.target instanceof HTMLElement) || !e.target.matches('.scroll') || document.documentElement.classList.contains('dragcur')) return;
+      if (rail !== e.target) { reset(); rail = e.target; rail.dataset.scrollVinyl = 'true'; }
+      clearTimeout(timer);
+      timer = setTimeout(reset, 320);
+    };
+    host.addEventListener('scroll', scrolled, { capture: true, passive: true });
+    onCleanup(() => { host?.removeEventListener('scroll', scrolled, true); clearTimeout(timer); reset(); });
+  });
   const split = (e: PointerEvent) => {
     if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
     const sx = e.clientX, w0 = U.pickW;
@@ -1352,7 +1369,7 @@ export function Browser() {
   };
   return (
     <>
-      <div class="browser" data-base-edition={cutLook()?undefined:editionLook().id} data-art-tab={U.browserTab} data-art-playing={U.playing || U.patPlaying ? "true" : "false"} data-art-motion={prefs().liveSky ? "on" : "off"} style={{ width: U.pickW + 'px' }}>
+      <div class="browser" ref={host} data-base-edition={cutLook()?undefined:editionLook().id} data-art-tab={U.browserTab} data-art-playing={U.playing || U.patPlaying ? "true" : "false"} data-art-motion={prefs().liveSky ? "on" : "off"} style={{ width: U.pickW + 'px' }}>
         <EditionBackdrop th={editionLook()} />
         <EditionImprint th={editionLook()} />
         <button class="browser-sound-search" title={t('d.neb.menuTip')} aria-label={t('d.neb.title')} onClick={e => void openNebula(undefined, e.currentTarget)} data-sound-search><span class="browser-search-brand">{t('d.neb.title').split(' · ')[0]}</span><span class="browser-search-role">{t('d.neb.title').split(' · ')[1]}</span></button>

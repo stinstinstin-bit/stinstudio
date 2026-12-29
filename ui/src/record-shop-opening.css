@@ -513,3 +513,8 @@
 @media(max-height:740px){.app .browser[data-art-tab="patterns"] .edition-poster-art{bottom:5px;height:min(34%,270px);}}
 
 @media(max-height:660px){.app .browser[data-art-tab="patterns"] .edition-poster-art{opacity:.25;height:25%;}.app .browser[data-art-tab="patterns"] .edition-poster::before{opacity:.24;}}
+
+/* Scrolling through actual browser content briefly shows the vinyl mark.
+   Never change the timeline, text fields, drag cursor or knob/resize semantics. */
+:root:not(.dragcur) .browser .scroll[data-scroll-vinyl="true"],
+:root:not(.dragcur) .browser .scroll[data-scroll-vinyl="true"] :is(.fitem,.pitem,.sitem,.grow,.folder,.gvitem) {cursor:var(--edition-pointer,pointer);}

@@ -240,3 +240,22 @@ test('the single edition switcher updates real cursor artwork and preserves func
   await proof.screenshot({path:'../target/immersive-cursor-proof.png'});
   await proof.close();
 });
+
+test('vinyl appears briefly on real library scroll, then restores normal pointer',async({app})=>{
+  await app.setViewportSize({width:1280,height:680});
+  await app.locator('.btabs > button').nth(2).click();
+  const list=app.locator('.browser .scroll').first();
+  await expect(list).toBeVisible();
+  const canScroll=await list.evaluate(e=>e.scrollHeight>e.clientHeight);
+  expect(canScroll).toBe(true);
+  // scroll the actual fixture library, no synthetic events
+  const wheel=await list.boundingBox();
+  await app.mouse.move(wheel!.x+wheel!.width/2,wheel!.y+wheel!.height/2);
+  await app.mouse.wheel(0,180);
+  await expect.poll(()=>list.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+  await expect(list).toHaveAttribute('data-scroll-vinyl','true');
+  await expect(list).toHaveCSS('cursor',/data:image\/svg/);
+  expect(decodeURIComponent(await list.evaluate(e=>getComputedStyle(e).cursor))).toContain('record-groove');
+  await expect(list).not.toHaveAttribute('data-scroll-vinyl','true',{timeout:2500});
+  await expect(app.locator('.vsplit')).toHaveCSS('cursor','col-resize');
+});
