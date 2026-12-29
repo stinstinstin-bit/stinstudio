@@ -88,7 +88,10 @@ type Css = Record<string, string>;
 export interface ThemeDef { id: 'light' | 'dark' | 'burnt' | 'candy' | 'press' | 'afterdark' | 'lime' | 'cobalt' | 'cherry' | 'gold'; light: boolean; t: Tokens; css: Css; cut?: { accent: string; fill: string; ink: string; shades: Record<string, string> } }
 const blend = (a: string, pct: number, b: string): string => '#' + [1, 3, 5].map(i => Math.round((parseInt(a.slice(i, i + 2), 16) * pct + parseInt(b.slice(i, i + 2), 16) * (100 - pct)) / 100).toString(16).padStart(2, '0')).join('');
 
+// Stable editorial paper stocks for the cut-letter brand, independent of the workspace palette.
+const WORDMARK_STOCK: Css = { '--wordmark-paper-ivory':'#f1e9da', '--wordmark-paper-news':'#e2d9c9', '--wordmark-paper-oat':'#f5eddf' };
 const LIGHT_CSS: Css = {
+  ...WORDMARK_STOCK,
   '--outline': '#e2d5dc', // the rim of windows, menus, buttons, fields
   '--sel-bg': '#fbdcec', '--sel-bg2': '#fdeaf4', '--sel-ring': '#e6127d', '--drag-bg': '#fbdcec', '--mixer-bg': '#ffffff', '--dialog-bg': '#ffffff',
   '--on-warm': '#ffffff', '--danger': '#c8223a', '--arm-bg': '#fbeaf2', '--meter-clip': '#d0202f',
@@ -97,6 +100,7 @@ const LIGHT_CSS: Css = {
   '--logo-tile': '#1b1c1e', '--logo-top': '#ffffff', '--logo-low': '#ff4fa3', '--fam-drums': FAMILY.drums,
 };
 const DARK_CSS: Css = {
+  ...WORDMARK_STOCK,
   '--outline': '#3f353c',
   '--sel-bg': '#36363b', '--sel-bg2': '#303035', '--sel-ring': '#ff3d9a', '--drag-bg': '#36363b', '--mixer-bg': '#131315', '--dialog-bg': '#222225',
   '--on-warm': '#000000', '--danger': '#ff7083', '--arm-bg': '#33142a', '--meter-clip': '#ff4d5e',

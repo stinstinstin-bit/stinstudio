@@ -2,17 +2,18 @@
 import { Logo, Wordmark } from './Logo';
 import { themeName, type ThemeDef } from './theme';
 import { EditionArt } from './EditionArt';
+import { EDITION_COPY } from './editionCopy';
 
 interface EditionQuote { text: string; author?: string; source?: string }
 const QUOTES: Record<string, [string, EditionQuote]> = {
-  candy: ['one more loop', { text: 'sweet on the bounce' }],
-  burnt: ['let it cook', { text: 'you had better make some noise.', author: 'Malcolm X', source: 'The Autobiography of Malcolm X (1965), p. 17' }],
-  press: ['keep the swing', { text: 'I choose to reflect the times', author: 'Nina Simone', source: 'https://www.ninasimone.com/1960-1969/' }],
-  afterdark: ['one more take', { text: 'I just put in the work.', author: 'LeBron James', source: 'https://www.nba.com/lakers/news/191126-lebron-incomparable-17th-season' }],
-  lime: ['fresh pressure', { text: 'Float like a butterfly, sting like a bee.', author: 'Muhammad Ali', source: 'https://npg.si.edu/blog/portrait-muhammad-ali-henry-casselli' }],
-  cobalt: ['signal studies', { text: 'the place in which I’ll fit will not exist until I make it.', author: 'James Baldwin', source: '1957 letter to Sol Stein, Native Sons (2004), pp. 96–97' }],
-  cherry: ['side a / repeat', { text: 'keep the needle down' }],
-  gold: ['the master cut', { text: 'So I made music my mother', author: 'Quincy Jones', source: 'https://amhistory.si.edu/jazz/Jones-Quincy/Jones_Quincy_Transcript.pdf#page=2' }],
+  candy: [EDITION_COPY.candy.title, { text: EDITION_COPY.candy.detail }],
+  burnt: [EDITION_COPY.burnt.title, { text: 'you had better make some noise.', author: 'Malcolm X', source: 'The Autobiography of Malcolm X (1965), p. 17' }],
+  press: [EDITION_COPY.press.title, { text: 'I choose to reflect the times', author: 'Nina Simone', source: 'https://www.ninasimone.com/1960-1969/' }],
+  afterdark: [EDITION_COPY.afterdark.title, { text: 'I just put in the work.', author: 'LeBron James', source: 'https://www.nba.com/lakers/news/191126-lebron-incomparable-17th-season' }],
+  lime: [EDITION_COPY.lime.title, { text: 'Float like a butterfly, sting like a bee.', author: 'Muhammad Ali', source: 'https://npg.si.edu/blog/portrait-muhammad-ali-henry-casselli' }],
+  cobalt: [EDITION_COPY.cobalt.title, { text: 'the place in which I’ll fit will not exist until I make it.', author: 'James Baldwin', source: '1957 letter to Sol Stein, Native Sons (2004), pp. 96–97' }],
+  cherry: [EDITION_COPY.cherry.title, { text: EDITION_COPY.cherry.detail }],
+  gold: [EDITION_COPY.gold.title, { text: 'So I made music my mother', author: 'Quincy Jones', source: 'https://amhistory.si.edu/jazz/Jones-Quincy/Jones_Quincy_Transcript.pdf#page=2' }],
 };
 const quotes = (id: ThemeDef['id']) => QUOTES[id] ?? QUOTES.candy;
 

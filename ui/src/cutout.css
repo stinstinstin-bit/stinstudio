@@ -526,9 +526,6 @@
 .edition-reveal::before { background:none; opacity:0; }
 .edition-reveal-art image { filter:drop-shadow(1.5px 2px 1.1px color-mix(in srgb,var(--rev-ink) 65%,transparent)); }
 .edition-reveal-line { color:var(--rev-ink); background:var(--rev-paper); border:0; box-shadow:none; padding:5px 10px 7px; rotate:-3deg; font:400 15px/1 var(--cut-dirt); clip-path:polygon(0 8%,12% 2%,25% 7%,37% 0,54% 5%,68% 1%,81% 6%,100% 2%,97% 26%,100% 44%,97% 65%,100% 86%,88% 100%,71% 93%,56% 98%,35% 94%,21% 99%,3% 92%); }
-.edition-reveal[data-reveal-edition="dark"] .edition-reveal-line { background:var(--rev-accent); }
-.edition-reveal[data-reveal-edition="burnt"] .edition-reveal-line { background:var(--rev-accent); }
-.edition-reveal[data-reveal-edition="candy"] .edition-reveal-line { background:var(--rev-paper); }
 @media(max-width:560px){.edition-reveal-line{font-size:12px;padding:4px 6px}}
 
 /* Keep large textured cutouts above the first choice row even at motion peaks. */
@@ -536,3 +533,43 @@
 .edition-reveal[data-reveal-active="true"] .reveal-metal-glint { mix-blend-mode:screen; fill-opacity:.36; }
 @media(max-width:950px){.edition-reveal-art{height:94px;translate:0 -6px}}
 @media(max-width:560px){.edition-reveal-art{height:76px;translate:0 -5px}}
+
+/* Editorial inscriptions: the image carries the collage; the text reads as catalogue
+   detail, not a cartoon sticker. Use the identical edition ink for the left name. */
+.first-feature figcaption b { color:var(--feature-accent); }
+.first-feature figcaption span { color:color-mix(in srgb,var(--feature-accent) 64%,var(--fg-hi)); }
+.edition-reveal { grid-template-columns:minmax(0,1fr) minmax(124px,35%); }
+.edition-reveal .edition-reveal-line { display:grid; align-content:center; justify-items:start; gap:5px; min-width:0; padding:0 0 0 11px; margin-right:2px; color:var(--rev-accent); text-align:left; text-transform:lowercase; background:none; border:0; border-left:1px solid color-mix(in srgb,var(--rev-accent) 64%,transparent); clip-path:none; rotate:none; white-space:normal; }
+.edition-reveal-line b { font:750 clamp(17px,1.7vw,24px)/.98 var(--font); letter-spacing:-.055em; color:var(--rev-accent); }
+.edition-reveal-line small { font:400 10px/1.25 var(--type); letter-spacing:-.025em; color:color-mix(in srgb,var(--rev-accent) 72%,var(--fg-hi)); }
+.edition-reveal[data-reveal-edition="dark"] .edition-reveal-line b,.edition-reveal[data-reveal-edition="lime"] .edition-reveal-line b { font-style:italic; font-weight:850; }
+.edition-reveal[data-reveal-edition="burnt"] .edition-reveal-line b,.edition-reveal[data-reveal-edition="cherry"] .edition-reveal-line b,.edition-reveal[data-reveal-edition="candy"] .edition-reveal-line b { font-family:Georgia,'Times New Roman',serif; font-weight:700; font-style:italic; letter-spacing:-.065em; }
+.edition-reveal[data-reveal-edition="afterdark"] .edition-reveal-line b { font-family:Georgia,'Times New Roman',serif; font-weight:400; font-style:italic; letter-spacing:-.055em; }
+.edition-reveal[data-reveal-edition="cobalt"] .edition-reveal-line b,.edition-reveal[data-reveal-edition="light"] .edition-reveal-line b { font-family:var(--type); font-weight:500; font-size:clamp(16px,1.55vw,21px); letter-spacing:-.065em; }
+.edition-reveal[data-reveal-edition="press"] .edition-reveal-line b,.edition-reveal[data-reveal-edition="gold"] .edition-reveal-line b { font-family:Georgia,'Times New Roman',serif; font-weight:700; letter-spacing:-.06em; }
+@media(max-width:560px){.edition-reveal {grid-template-columns:minmax(0,1fr) minmax(104px,35%)}.edition-reveal .edition-reveal-line{padding-left:7px;gap:3px}.edition-reveal-line b{font-size:17px}.edition-reveal-line small{font-size:10px}}
+
+.edition-photocut image { filter:drop-shadow(1.5px 2px 1px color-mix(in srgb,var(--print-ink) 46%,transparent)); }
+.art-editorial-title { font:800 15px var(--font); letter-spacing:-.04em; }
+.art-editorial-detail { font:400 10px var(--type); }
+/* Maintain accent identity within each sidebar title; use accessible foreground in light edition UI. */
+[data-cut="gold"] .edition-poster-name { color:var(--accent); }
+[data-cut="afterdark"] .edition-poster-name { color:var(--accent); }
+
+/* Actual separate off-white clipping stocks on the white backing sheet. The original
+   Claude letter styles, rotations, pink tiles, black tiles and splice icon are unchanged. */
+.wordmark .ransom .r0 { background:var(--wordmark-paper-ivory); }
+.wordmark .ransom .r5 { background:var(--wordmark-paper-news); }
+.wordmark .ransom .r5:nth-child(odd) { background:var(--wordmark-paper-oat); }
+.wordmark .ransom :is(.r0,.r5) { box-shadow:inset 0 0 0 .035em color-mix(in srgb,var(--print-ink) 18%,transparent); }
+/* Two actual newsprint fragments sampled from the approved newspaper cutout.
+   Their ink is muted under warm stock, so the individual bold letter still reads. */
+.wordmark .ransom .r5:nth-child(3),.wordmark .ransom .r5:nth-child(8) {
+  background-image:linear-gradient(color-mix(in srgb,var(--wordmark-paper-oat) 78%,transparent),color-mix(in srgb,var(--wordmark-paper-oat) 78%,transparent)),url('./assets/edition-reveal/newspaper.png');
+  background-size:100% 100%,250% auto; background-position:center,right 58%; background-repeat:no-repeat;
+}
+.wordmark .ransom .r5:nth-child(8) { background-position:center,right 28%; }
+.wordmark .ransom :is(.r0,.r5) { transition:transform 170ms cubic-bezier(.23,.7,.28,1); }
+.wordmark:hover .ransom :is(.r0,.r5):nth-child(odd) { transform:translateY(-.075em) rotate(-2deg); }
+.wordmark:hover .ransom :is(.r0,.r5):nth-child(even) { transform:translateY(.035em) rotate(1.2deg); }
+@media(prefers-reduced-motion:reduce){.wordmark .ransom :is(.r0,.r5){transition:none}.wordmark:hover .ransom :is(.r0,.r5){transform:none}}

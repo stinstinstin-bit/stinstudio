@@ -3,6 +3,7 @@
 import { For, Match, Switch } from 'solid-js';
 import type { ThemeDef } from './theme';
 import { prefs } from '../state/prefs';
+import { EDITION_COPY } from './editionCopy';
 import blackDisc from '../assets/edition-reveal/black-disc.png';
 import blackSleeve from '../assets/edition-reveal/black-sleeve.png';
 import whiteDisc from '../assets/edition-reveal/white-disc.png';
@@ -26,11 +27,6 @@ import goldDisc from '../assets/edition-reveal/gold-disc.png';
 
 
 type Id = ThemeDef['id'];
-const LINES: Record<Id,string> = {
-  dark:'from the crates', light:'fresh out the sleeve', burnt:'let it cook',
-  candy:'sweet on the bounce', press:'keep the swing', afterdark:'one more take',
-  lime:'extra zest', cobalt:'built from scratch', cherry:'side a / repeat', gold:'the master cut',
-};
 const FLIES: Record<Id, number>={dark:7,light:6,burnt:10,candy:11,press:8,afterdark:7,lime:10,cobalt:8,cherry:8,gold:14};
 const scatter=(id:Id)=>Array.from({length:FLIES[id]},(_,i)=>{
   const count=FLIES[id], a=(i/count)*Math.PI*2+(i%3-1)*.14, d=(id==='gold'?48:34)+(i*37%100);
@@ -115,6 +111,6 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
         </Match>
       </Switch>
     </svg>
-    <span class="edition-reveal-line">{LINES[p.th.id]}</span>
+    <div class="edition-reveal-line"><b>{EDITION_COPY[p.th.id].title}</b><small>{EDITION_COPY[p.th.id].detail}</small></div>
   </div>;
 }

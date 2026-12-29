@@ -1,6 +1,11 @@
 import { expect, test, engine, pollEngine, toolbarSettled } from './fixtures';
 import type { Locator } from '@playwright/test';
 
+test.use({ deviceScaleFactor: process.env.STIN_WORKSPACE_4K==='1'?2.4:1 });
+// Visual-only fixture: the browser mock has a fake updater; do not let an unrelated mock
+// update badge contaminate the catalogue's actual workspace previews. No real app settings.
+test.beforeEach(async ({page})=>{await page.addInitScript(()=>localStorage.setItem('wave.mock.noauto','1'));});
+
 const palette = ['candy','burnt','press','afterdark','lime','cobalt','cherry','gold'] as const;
 const visibleBox = async (el: Locator, width: number, height: number) => {
   await expect(el).toBeVisible();
@@ -25,6 +30,9 @@ test('all print editions retain real workspaces and search, distinct artwork and
     const imprint = app.locator('[data-edition="'+id+'"]');
     await visibleBox(imprint,1600,1000);
     await expect(imprint.locator('.edition-art')).toBeVisible();
+    const loaded=await imprint.locator('.edition-art image').evaluateAll(async els=>Promise.all(els.map(async el=>{const im=new Image();im.src=el.getAttribute('href')!;await im.decode();return im.naturalWidth;})));
+    expect(loaded.length).toBeGreaterThan(0);
+    expect(loaded.every(w=>w>190)).toBe(true);
     const logo = (await imprint.locator('.wordmark').boundingBox())!;
     const art = (await imprint.locator('.edition-art').boundingBox())!;
     expect(logo.y+logo.height).toBeLessThanOrEqual(art.y+1);
@@ -34,8 +42,17 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await expect(imprint.locator('.brand-word .ransom i')).toHaveCount(10);
     const letters = await imprint.locator('.brand-word .ransom i').evaluateAll(els=>els.map(e=>e.className));
     expect(letters).toEqual(Array.from('stinstudio').map((c,i)=>'r'+((i*7+c.charCodeAt(0))%6)));
+    const paperStock=await imprint.locator('.ransom :is(.r0,.r5)').evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
+    expect(new Set(paperStock).size).toBe(3);
+    expect(paperStock).not.toContain('rgb(255, 255, 255)');
+    const newsprint=imprint.locator('.ransom .r5:nth-child(3)');
+    await expect(newsprint).toHaveCSS('background-image',/newspaper\.png/);
+    await imprint.locator('.wordmark').hover();
+    await expect.poll(()=>newsprint.evaluate(el=>getComputedStyle(el).transform)).not.toBe('none');
     const poster = app.locator('[data-backdrop="'+id+'"]');
     await expect(poster).toBeVisible();
+    await expect(poster.locator('[data-photo-edition]')).toHaveAttribute('data-photo-edition',id);
+    expect(await poster.locator('image').count()).toBeGreaterThan(0);
     await expect(poster).toHaveCSS('pointer-events','none');
     await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
     await imprint.hover();
