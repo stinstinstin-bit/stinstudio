@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCENTS, accentFor, accentInk, DARK, LIGHT, savedTheme, setTheme, T, THEMES } from './theme';
+import { ACCENTS, accentFor, accentInk, displayLabel, DARK, LIGHT, savedTheme, setTheme, T, THEMES } from './theme';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -31,6 +31,10 @@ describe('themes', () => {
     for (const id of ['soft', 'slate', 'dim', 'midnight', 'violet', 'forest', 'studio', 'rose', 'oled']) expect(savedTheme(id), id).toBe('dark');
     for (const id of ['paper', 'sky', 'fog', 'sand']) expect(savedTheme(id), id).toBe('light');
     for (const v of [null, '', 'nope', 'constructor']) expect(savedTheme(v)).toBeNull();
+  });
+  it('lowercases canvas label presentation only for art editions', () => {
+    for (const th of THEMES) { setTheme(th.id); expect(displayLabel('Wide Open Clip')).toBe(th.cut ? 'wide open clip' : 'Wide Open Clip'); }
+    setTheme('dark');
   });
   it('the accent is pink unless another was picked', () => {
     expect(accentFor('unknown', false)).toBe(accentFor('pink', false));

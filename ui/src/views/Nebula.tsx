@@ -9,7 +9,7 @@ import { fmtBytes } from '../lib/format';
 import { keysInstrument } from '../lib/keysCatalog';
 import { noteName } from '../lib/pitch';
 import { noteInk, ROLE_PALETTES } from '../lib/color';
-import { cutLook, theme, themeVersion } from '../ui/theme';
+import { cutLook, displayLabel, theme, themeVersion } from '../ui/theme';
 import {
   addSelected, isAvailable, downloadSelectedInstrument, cancelReplace, closeNebula, fallbackText, lostAutomation, NEB, nebOpener, replaceSelected, results, resultTotal, selectSound, setNebFavsOnly, setNebMode, setNebQuery,
   setNebRole, setNebSource, setNebView, soundById, soundName, stopAudition, toggleFav,
@@ -106,7 +106,7 @@ function NebMap(props: { matching: Set<string> | null }) {
     g.globalAlpha = 1;
     for (const r of NEB.data?.regions ?? []) {
       const [x, y] = toScreen(r.x, r.y);
-      const label = cap(t('d.neb.region', { trait: traitLabel(r.trait), role: roleLabel(r.role).toLowerCase() }));
+      const label = displayLabel(cap(t('d.neb.region', { trait: traitLabel(r.trait), role: roleLabel(r.role).toLowerCase() })));
       g.lineWidth = 3; g.strokeStyle = bg; g.fillStyle = fg5;
       g.strokeText(label, x, y - r.r * scale() * NEB.view.k - 6); g.fillText(label, x, y - r.r * scale() * NEB.view.k - 6);
     }
@@ -116,7 +116,7 @@ function NebMap(props: { matching: Set<string> | null }) {
       const [x, y] = toScreen(s.x, s.y!);
       g.font = '600 12px ' + (css.getPropertyValue('--sans') || 'sans-serif');
       g.lineWidth = 4; g.strokeStyle = bg; g.fillStyle = fg;
-      g.strokeText(soundName(s), x, y - 11); g.fillText(soundName(s), x, y - 11);
+      g.strokeText(displayLabel(soundName(s)), x, y - 11); g.fillText(displayLabel(soundName(s)), x, y - 11);
     }
   };
   let raf = 0;

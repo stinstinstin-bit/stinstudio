@@ -13,7 +13,7 @@ import { boundaries, takeEnd, toTimeline } from '../lib/comp';
 import type { tempoClock } from '../lib/tempoLane';
 import { warpActive } from '../lib/clipOps';
 import { mix, noteInk, skin } from '../lib/color';
-import { accent, font, rgba, T, theme } from '../ui/theme';
+import { accent, displayLabel, font, rgba, T, theme } from '../ui/theme';
 import { clamp, dbg, mod } from '../lib/format';
 import { t } from '../lib/i18n';
 import { snapRes } from '../lib/snap';
@@ -343,7 +343,7 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
       const xa = X(r.from), xb = X(r.to); if (xb - xa < 28 || xa + 26 < vis0 || xa > vis1) continue;
       const k = cp.takes.findIndex(t => t.id === r.take) + 1, lx = xa + 3;
       g.fillStyle = mix(color, 30, T.clipBase); g.beginPath(); g.roundRect(lx, cy + ch - 13, 20, 11, 2); g.fill();
-      g.fillStyle = ink; g.fillText('T' + k, lx + 3, cy + ch - 4.5);
+      g.fillStyle = ink; g.fillText(displayLabel('T' + k), lx + 3, cy + ch - 4.5);
     }
   }
   // boundaries: thin markers, the crossfade width shaded, a tick in the body top
@@ -358,9 +358,9 @@ function drawComp(g: CanvasRenderingContext2D, v: View, c: Clip, cp: Comp, color
   if (cw > 14) {
     g.fillStyle = sunk ? T.fg3 : sel ? T.clipTextSel : T.clipText; g.font = FONT;
     let tx = cx + 5;
-    if (c.muted) { g.font = font('600 11px'); g.fillText('M', tx, cy + 11); tx += 10; g.font = FONT; }
+    if (c.muted) { g.font = font('600 11px'); g.fillText(displayLabel('M'), tx, cy + 11); tx += 10; g.font = FONT; }
     if (c.group != null && cw > 24) tx = drawGroupMark(g, tx, cy);
-    const label = audT ? cp.name + ' · ▶ ' + audT.name : cp.name;
+    const label = displayLabel(audT ? cp.name + ' · ▶ ' + audT.name : cp.name);
     g.fillText(label, tx, cy + 11);
     const w = g.measureText(label).width;
     g.font = SMALL; g.globalAlpha = alpha * 0.65;
@@ -576,10 +576,10 @@ function drawClip(g: CanvasRenderingContext2D, v: View, c: Clip, src: Pattern | 
     }
     g.fillStyle = open ? T.fg3 : textCol;
     let tx = cx + 5;
-    if (c.muted) { g.font = font('600 11px'); g.fillText('M', tx, cy + 11); tx += 10; }
+    if (c.muted) { g.font = font('600 11px'); g.fillText(displayLabel('M'), tx, cy + 11); tx += 10; }
     if (c.group != null && cw > 24) tx = drawGroupMark(g, tx, cy);
     if (icon && cw > 30) { drawGlyph(g, icon, tx, cy + 2.5, 10); tx += 13; }
-    const name = partName(src.name);
+    const name = displayLabel(partName(src.name));
     g.font = FONT; g.fillText(name, tx, cy + 11);
     const st = isAudio ? c.stretch ?? 1 : 1, pt = isAudio ? c.pitch ?? 0 : 0;
     const status0 = v.stretching?.[c.id];
@@ -809,7 +809,7 @@ function drawRec(g: CanvasRenderingContext2D, v: View, r: { track: number; clipS
   g.fillStyle = rgba(T.red, 0.14); g.fillRect(x, y, w, h);
   g.fillStyle = T.red; g.fillRect(x, y, w, 15);
   g.fillStyle = T.onFill; g.font = font('600 11px');
-  g.fillText('● REC ' + (r.pass ? 'take ' + (r.pass + 1) + ' · ' : '') + (lenB > 0 ? (lenB * v.spb).toFixed(1) + ' s' : 'count-in'), x + 5, y + 11);
+  g.fillText(displayLabel('● REC ') + (r.pass ? 'take ' + (r.pass + 1) + ' · ' : '') + (lenB > 0 ? (lenB * v.spb).toFixed(1) + ' s' : 'count-in'), x + 5, y + 11);
   if (r.nPeaks) {
     const rate = 100 * v.spb, mid = y + 15 + bh / 2;
     g.fillStyle = rgba(T.red, 0.8); g.beginPath();

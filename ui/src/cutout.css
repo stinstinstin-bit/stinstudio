@@ -17,7 +17,7 @@
 }
 /* section names and titles: one boxed label */
 [data-cut] :is(.winhd .title, .wintitle, .setdlg .setph h2, .setdlg .settitle, .gpickbody h1, .gpickbody h2, .dialog .hd > :first-child:not(button)) {
-  font: 400 15px/20px var(--cut-dirt); text-transform: uppercase; color: var(--label-ink); background: var(--label);
+  font: 400 15px/20px var(--cut-dirt); text-transform: lowercase; color: var(--label-ink); background: var(--label);
   clip-path: var(--cut-label); padding: 2px 10px; width: fit-content; flex: none; }
 [data-cut] :is(.gpickbody h1, .gpickbody h2, .setdlg .setph h2) { font-size: 24px; line-height: 30px; padding: 4px 14px; rotate: -.8deg; transform-origin: 0 50%; }
 [data-cut] .patwin .wintitle { background: var(--sheet); color: var(--print-ink); }
@@ -34,12 +34,12 @@
 [data-cut] .glesson { position: relative; border: 0; padding: 0 14px; border-radius: 0; background: transparent; box-shadow: none; isolation: isolate; transition: scale var(--cut-ease), rotate var(--cut-ease), translate var(--cut-ease); }
 [data-cut] .glesson::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tex-wash), var(--bg7); clip-path: var(--cut-slab); }
 [data-cut] .glesson:nth-child(3n)::before { clip-path: var(--cut-ticket); background: var(--tex-wash), var(--bg6); }
-[data-cut] .glesson b { font: 400 21px/26px var(--cut-dirt); text-transform: uppercase; }
+[data-cut] .glesson b { font: 400 21px/26px var(--cut-dirt); text-transform: lowercase; }
 [data-cut] :is(.glesson, .themecard, .firstpick .themecard, .gbrand .wordmark):hover { scale: 1.025; rotate: -.7deg; translate: 0 -2px; z-index: 1; }
 [data-cut] :is(.glesson, .themecard):active { scale: .985; transition-duration: 75ms; }
 [data-cut] :is(.themecard, .gbrand .wordmark) { transition: scale var(--cut-ease), rotate var(--cut-ease), translate var(--cut-ease); }
 /* on stage: scene names big, their pads cut from card */
-[data-cut] .livscene { border-radius: 0; clip-path: var(--cut-ticket); font: 400 22px/26px var(--cut-a); letter-spacing: .02em; text-transform: uppercase; }
+[data-cut] .livscene { border-radius: 0; clip-path: var(--cut-ticket); font: 400 22px/26px var(--cut-a); letter-spacing: .02em; text-transform: lowercase; }
 [data-cut] .livscene kbd { font: 700 13px/1 var(--cut-b); }
 /* the stencil portrait */
 .portrait { position: relative; pointer-events: none; }
@@ -50,7 +50,7 @@
 .cuthero .portrait { flex: none; width: 200px; height: 218px; }
 .cuthero .wordmark { font-size: clamp(34px, 5.600vw, 76px); }
 .visuals .portrait { position: absolute; left: 50%; top: 50%; width: 34vmin; height: 37vmin; translate: -50% -56%; }
-[data-cut] .visuals .visname { top: auto; bottom: 14vmin; transform: translateX(-50%); max-width: 70vmin; font: 400 6vmin/1.1 var(--cut-dirt); text-transform: uppercase; color: var(--label-ink); background: var(--label); clip-path: var(--cut-label); padding: .1em .4em .06em; }
+[data-cut] .visuals .visname { top: auto; bottom: 14vmin; transform: translateX(-50%); max-width: 70vmin; font: 400 6vmin/1.1 var(--cut-dirt); text-transform: lowercase; color: var(--label-ink); background: var(--label); clip-path: var(--cut-label); padding: .1em .4em .06em; }
 [data-cut] .glessons .glesson.glesson:hover { scale: 1.008; rotate: -.2deg; } /* wide: a small turn moves its ends far */
 @media (prefers-reduced-motion: reduce) { [data-cut] :is(.glesson, .themecard, .wordmark):hover { scale: none; rotate: none; translate: none; } }
 /* the app's name, cut out, at the foot of the sidebar */
@@ -66,7 +66,7 @@
 [data-cut] .vocp b { font: 400 16px/20px var(--cut-poster); }
 [data-cut] .vocp.on { border-radius: 0; clip-path: var(--cut-ticket); }
 [data-cut] .vocwin header b { font: 400 14px/20px var(--cut-poster); }
-[data-cut] .voclist h4 { font: 400 13px/18px var(--cut-dirt); text-transform: uppercase; color: var(--second); }
+[data-cut] .voclist h4 { font: 400 13px/18px var(--cut-dirt); text-transform: lowercase; color: var(--second); }
 
 /* Edition imprint. Working surfaces stay aligned, untextured and unchanged; only the publication-like
    edges of the workspace carry the art. The four existing looks have distinct compositions, not clones. */
@@ -216,3 +216,12 @@
 [data-cut] .tbpanels .tab:is(:hover,:focus-visible) .tab-label { transform: translate(var(--ink-x, 0px), var(--ink-y,0px)) scale(1.07); }
 [data-cut] :is(.btabs > button, .tbpanels .tab):hover { cursor: url('./assets/stin-cursor.svg') 3 2, pointer; }
 @media (prefers-reduced-motion: reduce) { [data-cut] :is(.btabs > button,.tbpanels .tab) :is(.nav-mixed,.nav-label,.tab-label) { transition: none; } [data-cut] .btabs > button:is(:hover,:focus-visible) .nav-mixed { transform: translateY(-50%); } [data-cut] .tbpanels .tab:is(:hover,:focus-visible) .tab-label { transform: none; } }
+
+/* The editorial identity is lowercase throughout, including form labels, menus and window titles.
+   User input and actual notation remain intact. Presentation only; never rename a song, patch, clip or sample. */
+[data-cut] { text-transform: lowercase; }
+[data-cut] :is(button, select, option, label, .rollprops .rphead .rpwhat, .setdlg .sechd, .gcmodes button span, .gcgrid button, .chip select, .fxbar .knob .lab, .hyb-macro .knob .lab, .hyb-need) { text-transform: lowercase; }
+[data-cut] :is(input, textarea, [contenteditable], code, kbd, .mono, .knob .val, .numf .v, .keybadge:not(.none)) { text-transform: none; }
+[data-cut] .wordmark .mixed-letters .m1 { color: inherit; background: none; clip-path: none; padding-inline: 0; rotate: -.4deg; }
+[data-cut] .edition-copy .edition-name { font: 500 10px/1.35 var(--type); white-space: nowrap; }
+[data-cut] .edition-paper { min-height: 81px; }

@@ -202,6 +202,9 @@ const VAR_TOKENS = ['bg0', 'bg1', 'bg2', 'bg3', 'bg4', 'bg5', 'bg6', 'bg7', 'lin
 let current: ThemeDef = THEMES[1];
 /** The cutout look that is on, or null (reactive). */
 export const cutLook = (): ThemeDef | null => { themeVersion(); return current.cut ? current : null; };
+/** Canvas labels use the same lowercase presentation as editorial HTML. Data and musical notation are unchanged.
+ * Theme epoch already invalidates cached drawing layers on a change. */
+export const displayLabel = (s: string): string => current.cut ? s.toLowerCase() : s;
 
 function apply(def: ThemeDef) {
   current = def;

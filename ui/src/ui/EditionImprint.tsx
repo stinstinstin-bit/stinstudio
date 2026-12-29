@@ -2,15 +2,14 @@
 // No photos, downloads, run-time drawing, or project data. The art is decorative, not a control.
 import { Switch, Match } from 'solid-js';
 import { Logo, Wordmark } from './Logo';
-import { themeName, type ThemeDef } from './theme';
+import type { ThemeDef } from './theme';
 
 export function EditionImprint(p: { th: ThemeDef }) {
   return <div class="brmark edition-imprint" data-edition={p.th.id} aria-hidden="true">
     <div class="edition-paper">
       <div class="edition-brand"><Logo size={25} /><Wordmark /></div>
       <div class="edition-copy">
-        <span class="edition-name">{themeName(p.th)}</span>
-        <span class="edition-tag">for the culture.</span>
+        <span class="edition-name">for the culture.</span>
       </div>
       <svg class="edition-art" viewBox="0 0 88 74">
         <Switch>

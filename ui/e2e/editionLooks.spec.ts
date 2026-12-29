@@ -29,6 +29,12 @@ test('all print editions retain real workspaces and search, distinct artwork and
     expect(logo.y+logo.height).toBeLessThanOrEqual(art.y+1);
     await expect(imprint.locator('.stin-logo')).toBeVisible();
     await expect(imprint.locator('.brand-word')).toHaveText('stinstudio');
+    await expect(imprint.locator('.edition-name')).toHaveText('for the culture.');
+    await expect(imprint.locator('.brand-word i').filter({hasText:/^t$/})).toHaveCount(2);
+    for (const letter of await imprint.locator('.brand-word i').filter({hasText:/^t$/}).all()) await expect(letter).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    await expect(app.locator('.songName')).toHaveCSS('text-transform','lowercase');
+    await expect(app.locator('.device-dock .winhd .title').first()).toHaveCSS('text-transform','lowercase');
+    await expect(app.locator('.pvlab').first()).toHaveCSS('text-transform','lowercase');
     const tab = app.locator('.btabs > button').first();
     const box = (await tab.boundingBox())!;
     await tab.hover({position:{x:Math.floor(box.width*.8),y:8}});

@@ -22,7 +22,7 @@ const STARS: [string, string, number, number][] = [
 ];
 
 export function MixedWord(p: { text: string }) {
-  const rhythm = [0, 1, 2, 3, 0, 1, 3, 2, 0, 3];
+  const rhythm = p.text === 'stinstudio' ? [0, 0, 2, 3, 0, 0, 1, 3, 2, 3] : [0, 1, 2, 3, 0, 1, 3, 2, 0, 3];
   return <span class="mixed-letters" aria-hidden="true">{Array.from(p.text.toLocaleLowerCase()).map((c, i) => <i class={`m${rhythm[i % rhythm.length]}`}>{c === ' ' ? '\u00a0' : c}</i>)}</span>;
 }
 
