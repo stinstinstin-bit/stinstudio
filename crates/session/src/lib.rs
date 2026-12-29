@@ -122,7 +122,16 @@ impl Server {
         let name = sock.clone().to_ns_name::<GenericNamespaced>()?;
         let listener = ListenerOptions::new().name(name).create_sync()?;
         let dir = session_dir();
-        std::fs::create_dir_all(&dir)?;
+        // New session directories are owner-only on Unix. Do not chmod an
+        // existing directory: WAVE_SESSION_DIR may intentionally be elsewhere.
+        let mut directories = std::fs::DirBuilder::new();
+        directories.recursive(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            directories.mode(0o700);
+        }
+        directories.create(&dir)?;
         // forget endpoints of processes that are gone
         if let Ok(rd) = std::fs::read_dir(&dir) {
             for e in rd.flatten() {
@@ -144,7 +153,19 @@ impl Server {
             project: None,
         };
         let endpoint_path = dir.join(format!("{id}.json"));
-        std::fs::write(&endpoint_path, serde_json::to_vec_pretty(&endpoint)?)?;
+        // The endpoint contains a bearer token that authorizes project edits.
+        // Create it atomically with owner-only Unix permissions, regardless of
+        // the process umask; never follow an existing path or symlink.
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut endpoint_file = options.open(&endpoint_path)?;
+        endpoint_file.write_all(&serde_json::to_vec_pretty(&endpoint)?)?;
+        drop(endpoint_file);
         thread::Builder::new().name("wave-session".into()).spawn(move || {
             for conn in listener.incoming() {
                 let Ok(mut conn) = conn else { continue };
@@ -244,6 +265,12 @@ mod tests {
             _ => Err(ErrorBody::new("UNKNOWN_COMMAND", r.command.clone())),
         });
         let srv = Server::start(h).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&srv.endpoint_path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o077, 0, "session bearer token must not be accessible to other users");
+        }
         let eps = sessions();
         assert_eq!(eps.len(), 1);
         let rep = call(&eps[0], "echo", serde_json::json!({"a": 1}), None, None).unwrap();
