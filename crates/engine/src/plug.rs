@@ -61,6 +61,8 @@ pub struct PlugInst {
     al: Vec<f32>,
     ar: Vec<f32>,
     got: usize,
+    /// Set by the independent main-only render; false if the part is off.
+    parallel_wrote: bool,
 }
 
 impl PlugInst {
@@ -88,6 +90,7 @@ impl PlugInst {
             al: vec![0.0; max_block.max(1)],
             ar: vec![0.0; max_block.max(1)],
             got: 0,
+            parallel_wrote: false,
         }
     }
 
@@ -496,12 +499,79 @@ impl PlugBank {
         track_rt: &[TrackRt],
         late: &mut [LateInst],
         parts: &crate::part::Parts,
+        pool: Option<&crate::pool::RtPool>,
     ) {
         for e in late.iter_mut() {
             e.l[..n].fill(0.0);
             e.r[..n].fill(0.0);
         }
-        for s in self.insts.iter_mut() {
+        let mut at = 0;
+        while at < self.insts.len() {
+            // Keep independent runs contiguous, so mix summation is exactly in the old order.
+            // A native instrument with an audio input, a late route or extra outputs never
+            // enters this branch. Neither does a third-party instrument.
+            let mut end = at;
+            if pool.is_some() {
+                let eligible = |s: &PlugInst| {
+                    s.inst.rt_parallel_main_only()
+                        && s.input.is_none()
+                        && s.notes.is_none()
+                        && s.got == 0
+                        && n > 0
+                        && n <= s.bl.len()
+                        && !late.iter().any(|e| e.chan == s.chan)
+                };
+                while end < self.insts.len() && eligible(&self.insts[end]) {
+                    end += 1;
+                }
+            }
+            if let Some(pool) = pool.filter(|_| end - at >= 2) {
+                let run = &mut self.insts[at..end];
+                pool.for_each_mut(run, &|_, s| {
+                    s.parallel_wrote = false;
+                    let Some(_inside) = parts.enter(s.chan) else { return };
+                    let _no_denormals = crate::processor::NoDenormals::new();
+                    let chan = chans.iter().find(|c| c.id == s.chan);
+                    let (g, pan) = chan.map(|c| (if c.on { c.gain } else { 0.0 }, c.pan)).unwrap_or((0.0, 0.0));
+                    let (pl, pr) = pan_gains(pan);
+                    let dest = s.dest.or_else(|| chan.map(|c| Dest::Insert(c.home)));
+                    let routed = matches!(dest, Some(Dest::Track(_)) | Some(Dest::Insert(_)));
+                    let (gl, gr) = if routed { (g * pl, g * pr) } else { (0.0, 0.0) };
+                    // This one chunk fits in the existing preallocated buffers. The scaled,
+                    // sanitized stereo samples remain in bl/br after the no-op sink.
+                    s.process(n, ctx, gl, gr, |_, _, _| {});
+                    s.parallel_wrote = routed;
+                });
+                for s in run.iter().filter(|s| s.parallel_wrote) {
+                    let chan = chans.iter().find(|c| c.id == s.chan);
+                    let dest = s.dest.or_else(|| chan.map(|c| Dest::Insert(c.home)));
+                    let (l, r): (&mut [f32], &mut [f32]) = match dest {
+                        Some(Dest::Track(t)) => match tracks.get_mut(t) {
+                            Some((l, r)) => {
+                                track_dirty[t] = true;
+                                (&mut l[..], &mut r[..])
+                            }
+                            None => continue,
+                        },
+                        Some(Dest::Insert(k)) => match inserts.get_mut(k) {
+                            Some(i) => {
+                                i.dirty = true;
+                                (&mut i.l[..], &mut i.r[..])
+                            }
+                            None => continue,
+                        },
+                        _ => continue,
+                    };
+                    for i in 0..n.min(l.len()).min(r.len()) {
+                        l[i] += s.bl[i];
+                        r[i] += s.br[i];
+                    }
+                }
+                at = end;
+                continue;
+            }
+            let s = &mut self.insts[at];
+            at += 1;
             let Some(_inside) = parts.enter(s.chan) else { continue };
             // the insert it listens to (its last block: channels play before the inserts)
             if let Some(k) = s.input.and_then(|id| inserts.iter().position(|i| i.id == id)) {

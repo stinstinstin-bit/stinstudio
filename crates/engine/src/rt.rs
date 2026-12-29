@@ -5047,6 +5047,7 @@ impl Rt {
                 &self.graph.tracks,
                 &mut self.graph.late,
                 &self.shared.parts,
+                self.pool.as_ref(),
             );
         }
         // what this block played is where the next one glides from

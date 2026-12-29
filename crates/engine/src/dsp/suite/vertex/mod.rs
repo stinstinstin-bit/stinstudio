@@ -2072,6 +2072,10 @@ impl Vertex {
 }
 
 impl Instrument for Vertex {
+    fn rt_parallel_main_only(&self) -> bool {
+        true
+    }
+
     fn prepare(&mut self, sample_rate: f32, max_block: usize) {
         self.sr = sample_rate.clamp(8_000.0, 384_000.0);
         self.tables = factory();

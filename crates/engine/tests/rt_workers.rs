@@ -177,7 +177,11 @@ fn project() -> Project {
 
 /// Plays the project from the start for `blocks` blocks on a stream with `workers` threads.
 fn play(workers: usize, blocks: usize, count: bool) -> (Vec<f32>, u64, usize) {
-    let e = Engine::new(project(), Arc::new(NoPlugins));
+    play_project(project(), workers, blocks, count)
+}
+
+fn play_project(project: Project, workers: usize, blocks: usize, count: bool) -> (Vec<f32>, u64, usize) {
+    let e = Engine::new(project, Arc::new(NoPlugins));
     e.set_render_workers(workers);
     let mut rt = e.create_rt(SR, BLOCK);
     let pool_threads = rt.workers();
@@ -234,6 +238,45 @@ fn workers_do_not_allocate_while_playing() {
     let (_, allocs, threads) = play(4, 400, true);
     assert_eq!(threads, 3);
     assert_eq!(allocs, 0, "the audio thread or a worker allocated");
+}
+
+/// Native Full Vertex is hosted through PlugBank, rather than the legacy poly bank.
+/// This fixture exercises the new native-only parallel path with actual factory DSP,
+/// shaped notes, panned channels, insert chains and tails.
+#[test]
+fn full_vertex_workers_match_serial_and_do_not_allocate() {
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    use wave_engine::dsp::suite::vstudio;
+    let mut p = project();
+    let indices: Vec<_> =
+        p.channels.iter().enumerate().filter(|(_, ch)| vstudio::synth_state(ch).is_some()).map(|(i, _)| i).take(4).collect();
+    assert_eq!(indices.len(), 4);
+    // Two Vertex instances sum on the same insert, verifying deterministic addition order.
+    p.channels[indices[1]].insert = p.channels[indices[0]].insert;
+    let mut native_ids = Vec::new();
+    for (i, ix) in indices.into_iter().enumerate() {
+        let ch = &mut p.channels[ix];
+        let synth = vstudio::synth_state_mut(ch).unwrap();
+        let mut v = VertexState::default();
+        assert!(vstudio::load_preset(&mut v, i + 1));
+        synth.vertex = Some(v);
+        assert!(vstudio::full(ch).is_some());
+        native_ids.push(ch.id);
+    }
+    // The audible mix must come from actual Full instruments, not legacy/sample channels.
+    for pat in &mut p.patterns {
+        pat.notes.retain(|n| native_ids.contains(&n.ch));
+    }
+    let blocks = 400;
+    let (one, _, t1) = play_project(p.clone(), 1, blocks, false);
+    let (many, allocs, t4) = play_project(p, 4, blocks, true);
+    assert_eq!(t1, 0);
+    assert_eq!(t4, 3);
+    assert!(one.iter().all(|x| x.is_finite()));
+    assert!(one.iter().any(|x| x.abs() > 1e-3), "the project is silent");
+    let diff = one.iter().zip(&many).filter(|(a, b)| a.to_bits() != b.to_bits()).count();
+    assert_eq!(diff, 0, "{diff} samples differ between serial and parallel Full Vertex");
+    assert_eq!(allocs, 0, "the callback or a native Vertex worker allocated");
 }
 
 /// A key held on a rack of 16 channels, each with Scale, Chord and the arpeggiator on.

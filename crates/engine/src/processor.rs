@@ -297,6 +297,12 @@ pub trait Instrument: Send {
     /// every offset `< l.len()`. `l.len() == r.len() <= max_block`.
     fn process(&mut self, events: &[InstEvent], l: &mut [f32], r: &mut [f32], ctx: &ProcessCtx);
 
+    /// Opt in only for built-in instruments whose processing is independent of other
+    /// instruments and produces only the main stereo output. Hosted plugins remain serial.
+    fn rt_parallel_main_only(&self) -> bool {
+        false
+    }
+
     /// The plugin's parameter `param_id` (its own id, as `plugin_params` reports it) to
     /// `normalized` 0..1 (`AutoTarget::PluginInst` automation, a learned controller), picked up
     /// by the next [`Instrument::process`]. Called on the audio thread: no allocation, no lock.
