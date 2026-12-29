@@ -1,3 +1,4 @@
+import { instrumentDisplayName } from '../lib/brandNames';
 import { skin } from '../lib/color';
 import { DropdownArrow } from '../ui/icons';
 import { DemoMessage } from '../ui/DownloadSynkopa';
@@ -73,7 +74,7 @@ function Panel(props: { cat: SynthCatalog; hc: HybridCatalog; c: Channel; toolba
   const pr = synthPresets(props.cat, ctx.ch);
   const Toolbar = () => (
     <div class="hyb-top face-prism" onDblClick={e => e.stopPropagation()}>
-      <span class="hyb-plate" aria-hidden="true">Hybrid</span>
+      <span class="hyb-plate" aria-hidden="true">{instrumentDisplayName('hybrid', 'Hybrid')}</span>
       <div class="syn-preset">
         <button class="arrow" title={t('b.sp.prev') + '\n' + t('u.presetPrev')} onClick={() => pr.step(-1)}>‹</button>
         <button class="name" title={t('b.hx.presetTip')} onClick={() => { setView('play'); queueMicrotask(() => document.querySelector<HTMLInputElement>('.hyb-browse .fxp-search input')?.focus()); }}>

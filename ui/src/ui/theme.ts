@@ -120,7 +120,7 @@ const AFTERDARK: Print = { page: '#141020', side: '#1f172d', panel: '#251c35', r
 const LIME: Print = { page: '#10140b', side: '#192111', panel: '#1f2915', raised: '#2a351a', line: '#84976c', text: '#f0f7e3', dim: '#c2d3a9', accent: '#d3ff55', fill: '#c5f243', ink: '#141a0a', second: '#58d6a8', danger: '#ff9292', screen: '#0a1008', paper: '#f2f5d4', label: '#c5f243', labelInk: '#141a0a', sheet: '#82ad49', banner: '#233015' };
 const COBALT: Print = { page: '#10192d', side: '#14233b', panel: '#1a2b48', raised: '#22395b', line: '#789ac2', text: '#eef6ff', dim: '#bac9e5', accent: '#8bcaff', fill: '#69b5ff', ink: '#0d1a32', second: '#f3c985', danger: '#ff9a9a', screen: '#0a1323', paper: '#f2f5ed', label: '#eaf2ff', labelInk: '#0d1a32', sheet: '#88a9e0', banner: '#1e3b69' };
 const CHERRY: Print = { page: '#181015', side: '#23151b', panel: '#301a24', raised: '#432332', line: '#ab778a', text: '#faedf2', dim: '#dcbac9', accent: '#ff8b98', fill: '#ff7886', ink: '#210d15', second: '#f5cdb2', danger: '#ff8a90', screen: '#110a0e', paper: '#fbe6e5', label: '#fbe6e5', labelInk: '#210d15', sheet: '#e8a7bb', banner: '#482230' };
-const GOLD: Print = { page: '#fffdf4', side: '#f2ecdf', panel: '#f8f2e2', raised: '#e8ddc0', line: '#78663d', text: '#241e13', dim: '#574b31', accent: '#765000', fill: '#e8bb40', ink: '#241e13', second: '#68523b', danger: '#a62c34', screen: '#efe8d4', paper: '#fffdf2', label: '#2b2416', labelInk: '#fffdf2', sheet: '#e6c988', banner: '#f3e1a8', light: true };
+const GOLD: Print = { page: '#fffdf8', side: '#f0e9d8', panel: '#faf6eb', raised: '#e7ddc8', line: '#7c6845', text: '#191714', dim: '#514a3e', accent: '#80540d', fill: '#e5b842', ink: '#191714', second: '#655647', danger: '#a32836', screen: '#f4efe3', paper: '#fffdf8', label: '#221d15', labelInk: '#fffdf8', sheet: '#dbc78d', banner: '#f4e3aa', light: true };
 const cutTokens = (p: Print): Tokens => ({
   ...(p.light ? LIGHT : DARK),
   bg0: p.raised, bg1: p.page, bg2: p.page, bg3: p.side, bg4: p.page, bg5: p.page, bg6: p.raised, bg7: p.panel,
@@ -160,7 +160,7 @@ export const THEMES: ThemeDef[] = [
   cutDef('lime', LIME, '#d3ef79 #90d7af #c4d995 #a7c97c #d9f6b4 #edf4bd #b6c4a0 #b6eb47 #e4f2d3 #c2d9a1 #a6e0bc #7cba90 #a1b28d #e7ecd8 #d3ef79 #90d7af #c4d995 #d9f6b4 #9daf89'),
   cutDef('cobalt', COBALT, '#79aff6 #82d7e8 #a5c9ff #9aadea #f1c981 #dbe7f6 #adbdd3 #6db6fa #c6e6ff #aec1e2 #87d3e4 #899ed7 #9daac5 #e4ecf5 #79aff6 #82d7e8 #a5c9ff #f1c981 #a0b6d0'),
   cutDef('cherry', CHERRY, '#fa8b9f #dca7be #edaeaf #d590aa #f5cdb2 #f4d4c9 #bfb0ba #fa6e88 #f6c4ca #e3a7b0 #e0b3c7 #c292a6 #a89ba5 #f9e5e2 #fa8b9f #dca7be #edaeaf #f5cdb2 #bfa4b0'),
-  cutDef('gold', GOLD, '#d9b65a #c5a779 #eac982 #ddc69d #f0d898 #f3e3b9 #c9c4ac #d8ac44 #f5e7c5 #d9c3a1 #e6ca96 #cbb079 #bdb39a #eee9db #91631b #79633b #a17a36 #80571d #776a4d'),
+  cutDef('gold', GOLD, '#d9b44b #9fbdad #dabd9c #d9c7b0 #ddb096 #eadac4 #c8c4b9 #e0b952 #f4e5bb #c8b79b #bed3c7 #9fb8aa #bab3a2 #eee9dc #91631b #456c5c #9c653f #80571d #776a4d'),
 ];
 /** As they are shown: the dark ones in one row, the light ones under them. */
 export const LOOK_ORDER: ThemeDef[] = [...THEMES].sort((a, b) => Number(a.light) - Number(b.light));

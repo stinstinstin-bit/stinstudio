@@ -1,3 +1,4 @@
+import { instrumentDisplayName } from '../lib/brandNames';
 // Chop on sampler channels, Pulse and Grove on Synth channels and Keystone in front of an instrument: their
 // title-bar offers and their faces
 // (SuiteInstPanel), plus Pulse's genre browser, new-kit and new-groove buttons, and its groove
@@ -27,7 +28,7 @@ import { SuiteInstPanel, type SuiteInst } from './SuiteInstPanel';
 // ------------------------------------------------------------------ Chop
 
 const chopInst = (cat: SuiteInstCatalog): SuiteInst => ({
-  name: 'Chop', help: 'chop', color: T.curve, cat,
+  name: instrumentDisplayName('chop', 'Chop'), help: 'chop', color: T.curve, cat,
   state: chopOf,
   withParam: withChopParam,
   preset: (c, i) => [chanOp(withChopPreset(cat, c, i))],
@@ -143,7 +144,7 @@ export function GroveChip(props: { c: Channel }) {
 }
 
 const groveInst = (cat: SuiteInstCatalog): SuiteInst => ({
-  name: 'Grove', help: 'grove', color: T.curve, cat,
+  name: instrumentDisplayName('grove', 'Grove'), help: 'grove', color: T.curve, cat,
   state: groveOf,
   withParam: withGroveParam,
   preset: (c, i) => [chanOp(withGrovePreset(cat, c, i))],
@@ -192,7 +193,7 @@ export function PulseChip(props: { c: Channel }) {
 }
 
 const pulseInst = (cat: PulseCatalog): SuiteInst => ({
-  name: 'Pulse', help: 'pulse', color: T.curve, cat,
+  name: instrumentDisplayName('pulse', 'Pulse'), help: 'pulse', color: T.curve, cat,
   state: pulseOf,
   withParam: withPulseParam,
   preset: (c, i) => [pulsePresetOp(c.id, i)],

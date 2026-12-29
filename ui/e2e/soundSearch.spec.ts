@@ -1,7 +1,7 @@
 import { expect, test, engine, pollEngine } from './fixtures';
 test('unified Sound Search finds, previews and adds individual sounds without touching the song until Add', async ({ app }) => {
   await app.getByRole('menuitem', { name: 'View', exact: true }).click();
-  await app.getByRole('menuitem', { name: 'Sound Search…', exact: true }).click();
+  await app.getByRole('menuitem', { name: 'Cratekeeper · Sound Search…', exact: true }).click();
   const q = app.locator('[data-neb-q]');
   const before = await engine(app);
   await q.fill('kick');
@@ -39,4 +39,24 @@ test('dark compact finder is legible and starts from the sidebar', async ({ app 
     expect(b!.y + b!.height).toBeLessThanOrEqual(800);
   }
   await app.screenshot({path:'../target/sound-search-dark.png'});
+});
+
+test('the new native names remain easy to find by old name or actual musical purpose', async ({ app }) => {
+  const before=(await engine(app)).project;
+  await app.locator('.btabs').getByRole('button',{name:'Plugins',exact:true}).click();
+  const q=app.getByRole('textbox',{name:'Find an instrument or effect'});
+  await q.fill('Vertex');
+  const synth=app.locator('.plrow').filter({hasText:'Signalcut'});
+  await expect(synth).toBeVisible();
+  await expect(synth).toContainText('synth');
+  await q.fill('sampler');
+  await expect(app.locator('.plrow').filter({hasText:'Cutshop'})).toBeVisible();
+  await q.fill('Nebula');
+  const crate=app.locator('.plrow').filter({hasText:'Cratekeeper'});
+  await expect(crate).toBeVisible();
+  await expect(crate).toContainText('sound search');
+  await crate.click();
+  await expect(app.locator('[data-nebula]')).toBeVisible();
+  await expect(app.locator('#neb-title')).toHaveText('Cratekeeper · Sound Search');
+  expect((await engine(app)).project).toEqual(before);
 });

@@ -1,3 +1,4 @@
+import { fxDisplayName } from '../lib/brandNames';
 // Commands shared by the toolbar, keyboard, menus and views.
 import { FAMILY } from '../lib/color';
 import type { MasterListenResult, StretchMode } from '../api/types';
@@ -1249,7 +1250,7 @@ export function addFx(insId: Id, type: AnyBuiltinKind, preset?: number, into?: I
   setU({ mixSel: insId, fxSel: f.id });
   openPlug(f.id);
   const pr = presetList(S.catalog, type)[preset ?? 0];
-  say(t('d.act.added', { name: tName(S.catalog.types[type]?.name ?? type) }) + (pr ? t('d.act.added.preset', { name: tName(pr.name) }) : ''));
+  say(t('d.act.added', { name: fxDisplayName(type, tName(S.catalog.types[type]?.name ?? type)) }) + (pr ? t('d.act.added.preset', { name: tName(pr.name) }) : ''));
   // a Master starts by listening to the song it sits on (its controls are neutral until then)
   if (type === 'master' && S.project.clips.length) void masterListen(f.id);
 }
@@ -1332,7 +1333,7 @@ export function swapFxType(fxId: Id, type: AnyBuiltinKind) {
   commit(held ? fxChainsOp(held.rack.id, chains => chains.map(c => ({ ...c, fx: c.fx.map(x => (x.id === fxId ? f : x)) })))
     : [{ op: 'removeFx', fxId }, { op: 'putFx', insertId: ff.m.id, fx: f, index: idx }], t('d.act.op.comptype'));
   closePlug(fxId); openPlug(f.id);
-  say(t('d.act.defaults', { name: tName(S.catalog.types[type]?.name ?? type) }));
+  say(t('d.act.defaults', { name: fxDisplayName(type, tName(S.catalog.types[type]?.name ?? type)) }));
 }
 export function toggleInsertFx(insId: Id) {
   const m = S.project.inserts.find(x => x.id === insId); if (!m || !m.fx.length) return;
@@ -1344,7 +1345,7 @@ export function toggleInsertFx(insId: Id) {
   if (!on) fxWasOn.delete(m.id);
   say(insName(m) + t(on ? 'd.act.fxoff' : 'd.act.fxon'));
 }
-export const fxName = (f: Fx) => f.type === 'plugin' ? (f.plugin?.name ?? 'Plugin') : (S.catalog?.types[f.type]?.name ?? f.type);
+export const fxName = (f: Fx) => f.type === 'plugin' ? (f.plugin?.name ?? 'Plugin') : fxDisplayName(f.type, S.catalog?.types[f.type]?.name ?? f.type);
 export function loadPreset(fxId: Id, i: number) {
   const ff = findFx(fxId); if (!ff || !S.catalog) return;
   const list = presetList(S.catalog, ff.f.type); if (!list.length) return;

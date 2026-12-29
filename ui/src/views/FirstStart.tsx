@@ -34,10 +34,13 @@ export function FirstStart() {
     <Show when={asking()}>
       <div class="firststart" ref={el => modal(el)} tabindex={-1} role="dialog" aria-modal="true" aria-label={t('d.first.title')}>
         <Sky mode="stage" />
-        <Logo size={72} />
-        <Wordmark />
+        <div class="first-meteors" aria-hidden="true"><i/><i/><i/><i/><i/></div>
+        <header class="first-sleeve">
+          <div class="first-lockup"><Logo size={60}/><Wordmark /></div>
+          <div class="first-headline"><h1>{t('d.first.title')}</h1><span>vol. 01 / studio editions</span></div>
+        </header>
         <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
-          <For each={LOOK_ORDER}>{th => <ThemeCard th={th} on={th.id === 'dark'} photo={LOOK_PHOTOS[th.id]} pick={() => pick(th.id)} />}</For>
+          <For each={LOOK_ORDER}>{(th, i) => <ThemeCard th={th} on={th.id === 'dark'} photo={LOOK_PHOTOS[th.id]} catalog={i()+1} pick={() => pick(th.id)} />}</For>
         </div>
         <button class="firstsys" role="radio" aria-checked="false" title={t('u.theme')} onClick={() => pick('system')} data-first-system><b>{t('d.set.theme.sys')}</b><small>{t('d.set.theme.sys.tip')}</small></button>
         <p>{t('d.first.later')}</p>

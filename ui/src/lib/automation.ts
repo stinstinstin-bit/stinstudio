@@ -1,3 +1,4 @@
+import { fxDisplayName } from './brandNames';
 // Automation (playlist envelopes): normalisation of every automatable control to 0..1 exactly
 // as the engine does, the value of an envelope at a beat, which clip drives a target at the
 // playhead, and the ops that create a new automation clip ("Automatyzuj na playliście").
@@ -558,10 +559,10 @@ export function targetLabel(p: Project, cat: Catalog | null, t: AutoTarget, para
       const c = clipOf(p, t.id), src = c && p.sources.find(s => s.id === c.ref);
       return (src?.name ?? '?') + ' · ' + tl(t.kind === 'clipGain' ? 'a.au.clipGain' : 'a.au.clipPan');
     }
-    case 'mix': { const ff = fxOf(p, t.fxId); return ff ? tName(ff.m.name) + ' · ' + tName(cat?.types[ff.f.type]?.name ?? ff.f.type) + ' · Mix' : 'Mix'; }
+    case 'mix': { const ff = fxOf(p, t.fxId); return ff ? tName(ff.m.name) + ' · ' + fxDisplayName(ff.f.type, tName(cat?.types[ff.f.type]?.name ?? ff.f.type)) + ' · Mix' : 'Mix'; }
     case 'fx': {
       const ff = fxOf(p, t.fxId); if (!ff) return t.param;
-      const fxn = tName(cat?.types[ff.f.type]?.name ?? ff.f.type);
+      const fxn = fxDisplayName(ff.f.type, tName(cat?.types[ff.f.type]?.name ?? ff.f.type));
       const b = parseBandParam(t.param), ch = parseChainParam(t.param);
       const pn = ch ? chainLabel(ff.f, ch.id) + ' ' + tl(ch.k === 'v' ? 'b.rack.chainVol' : 'b.rack.chainPan') : b ? 'Band ' + (b.i + 1) + ' ' + ({ f: 'Freq', g: 'Gain', q: 'Q' })[b.k] : tName(cat?.types[ff.f.type]?.params.find(q => q.id === t.param)?.label ?? t.param);
       return tName(ff.m.name) + ' · ' + fxn + ' · ' + pn;

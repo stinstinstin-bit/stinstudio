@@ -1,3 +1,4 @@
+import { instrumentDisplayName } from '../lib/brandNames';
 // Vertex, the suite synth, on a Synth or Hybrid channel's page (the engine side is
 // dsp/suite/vstudio.rs). The shared suite face's layout: the Engine switch as the mode row,
 // "Restore original sound", and on the Full engine the presets with their "Start here" set, the main
@@ -85,7 +86,7 @@ export function VertexPanel(props: { c: Channel }) {
       {vc => (
         <div class="suiteface vertexface" style={{ '--fxc': T.curve }}>
           <div class="vd-head">
-            <b title={full() ? t('c.vertex.fullNote') : t('c.vertex.classicNote')}>Vertex</b>
+            <b title={full() ? t('c.vertex.fullNote') : t('c.vertex.classicNote')}>{instrumentDisplayName('vertex', 'Vertex')}</b>
             <Show when={full()}>
               <button class="smallbtn suite-filter" title={t('c.suite.filterTip')} onClick={tagMenu}>
                 {filter() === 'Start here' ? t('c.suite.startHere') : filter() || t('c.suite.allPresets')}<DropdownArrow />

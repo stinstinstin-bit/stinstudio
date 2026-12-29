@@ -3,8 +3,8 @@ import { expect, MOD, test } from './fixtures';
 test('Hybrid mode shows its arrow, supports keyboard selection and regains focus', async ({ app }) => {
   await app.getByRole('button', { name: 'Channel rack' }).click();
   await app.locator('.rackwin .addch').click();
-  await app.getByText('Hybrid', { exact: true }).first().hover();
-  await app.getByText('Plain Hybrid (grand piano)', { exact: true }).click();
+  await app.getByText('Collage', { exact: true }).first().hover();
+  await app.getByText('Plain Collage (grand piano)', { exact: true }).click();
   const mode = app.locator('.hyb-voice select').first();
   await expect(mode).toBeVisible();
   await expect(mode).not.toHaveCSS('background-image', 'none');

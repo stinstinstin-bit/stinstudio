@@ -1,3 +1,4 @@
+import { instrumentDisplayName } from './brandNames';
 // The Plugins tab of the Browser: every instrument and effect in one list (the suite's, the
 // built-in ones and the scanned VST3 / CLAP plugins, the bundled Surge XT, Vaporizer2 and
 // Cardinal among them). Pure: what is listed, from the catalog and the last plugin scan; the
@@ -17,17 +18,17 @@ export type ShelfFx =
   | { key: string; kind: 'plugin'; plugin: PluginInfo; name: string };
 
 /** The suite's panels that are not on a channel or an insert (they open their own window). */
-export type ShelfTool = { key: string; tool: 'compass' | 'dig' | 'styles' | 'trackpad'; name: string };
+export type ShelfTool = { key: string; tool: 'nebula' | 'compass' | 'dig' | 'styles' | 'trackpad'; name: string };
 
 const SUITE: { inst: 'vertex' | 'pulse' | 'grove' | 'chop'; name: string; color: string; has: (c: Catalog) => boolean }[] = [
-  { inst: 'vertex', name: 'Vertex', color: FAMILY.melodic, has: c => !!c.vertex },
-  { inst: 'pulse', name: 'Pulse', color: FAMILY.melodic, has: c => !!c.pulse },
-  { inst: 'grove', name: 'Grove', color: FAMILY.melodic, has: c => !!c.grove },
-  { inst: 'chop', name: 'Chop', color: FAMILY.melodic, has: c => !!c.chop },
+  { inst: 'vertex', name: instrumentDisplayName('vertex', 'Vertex'), color: FAMILY.melodic, has: c => !!c.vertex },
+  { inst: 'pulse', name: instrumentDisplayName('pulse', 'Pulse'), color: FAMILY.melodic, has: c => !!c.pulse },
+  { inst: 'grove', name: instrumentDisplayName('grove', 'Grove'), color: FAMILY.melodic, has: c => !!c.grove },
+  { inst: 'chop', name: instrumentDisplayName('chop', 'Chop'), color: FAMILY.melodic, has: c => !!c.chop },
 ];
 const BUILTIN: { inst: 'synth' | 'hybrid' | 'keys' | 'musicbox' | 'resonator'; name: string; color: string; has: (c: Catalog) => boolean }[] = [
   { inst: 'synth', name: 'Synth', color: FAMILY.melodic, has: c => !!c.synth },
-  { inst: 'hybrid', name: 'Hybrid', color: FAMILY.melodic, has: c => !!c.synth && !!c.hybrid },
+  { inst: 'hybrid', name: instrumentDisplayName('hybrid', 'Hybrid'), color: FAMILY.melodic, has: c => !!c.synth && !!c.hybrid },
   { inst: 'keys', name: 'Keys', color: FAMILY.melodic, has: () => true },
   { inst: 'musicbox', name: 'Music Box', color: FAMILY.melodic, has: () => true },
   { inst: 'resonator', name: 'Resonator', color: FAMILY.melodic, has: () => true },

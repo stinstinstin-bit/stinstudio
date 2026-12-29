@@ -13,8 +13,8 @@ const cat = { synth: {}, hybrid: {}, vertex: {}, pulse: {}, grove: {}, chop: {},
 describe('the Plugins tab lists', () => {
   it('the suite, the built-in instruments and every scanned instrument plugin by name', () => {
     const l = shelfInstruments(cat, scan);
-    expect(l.suite.map(x => x.name)).toEqual(['Vertex', 'Pulse', 'Grove', 'Chop']);
-    expect(l.builtin.map(x => x.name)).toEqual(['Synth', 'Hybrid', 'Keys', 'Music Box', 'Resonator']);
+    expect(l.suite.map(x => x.name)).toEqual(['Signalcut', 'Pocket', 'Aftergroove', 'Cutshop']);
+    expect(l.builtin.map(x => x.name)).toEqual(['Synth', 'Collage', 'Keys', 'Music Box', 'Resonator']);
     expect(l.plugins.map(x => x.name)).toEqual(['Cardinal', 'Surge XT', 'Vaporizer2']);
   });
 

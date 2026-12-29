@@ -1,25 +1,19 @@
-import { Show } from 'solid-js';
-import { cutLook } from './theme';
 
-// The splice mark: two opposing tape loops, each cut at a waveform-shaped junction.
-// This exact silhouette is used everywhere, irrespective of color edition.
+// Record-groove splice: two offset pressed grooves and a physical tape-edit segment.
 export const STIN_SPLICE = [
-  'M55 8H28C15 8 7 16 7 28V34L20 25 29 32 40 23H55L48 16Z',
-  'M9 56H36C49 56 57 48 57 36V30L44 39 35 32 24 41H9L16 48Z',
+  'M31 7C17 7 7 18 7 32C7 43 13 51 22 55L27 44C21 42 18 38 18 32C18 24 23 19 30 18L34 7Z',
+  'M41 9C51 13 57 22 57 32C57 46 47 57 33 57H30L35 46C42 45 46 39 46 32C46 26 43 22 37 20Z',
+  'M32 24H38L32 40H26Z',
 ] as const;
 
 export function Logo(p: { size: number }) {
   return <svg class="logo stin-logo" width={p.size} height={p.size} viewBox="0 0 64 64" aria-hidden="true">
-    <path class="mark-tile" d="M5 1H53L63 11V59L58 63H11L1 53V5Z" fill="var(--logo-tile)" />
+    <path class="mark-tile" d="M6 1H54L63 10V58L58 63H10L1 54V6Z" fill="var(--logo-tile)" />
     <g class="mark-ink" fill="var(--logo-low)">
-      <path d={STIN_SPLICE[0]} /><path d={STIN_SPLICE[1]} />
+      <path d={STIN_SPLICE[0]} /><path d={STIN_SPLICE[1]} /><path d={STIN_SPLICE[2]} />
     </g>
   </svg>;
 }
-
-const STARS: [string, string, number, number][] = [
-  ['calc(100% + .09em)', '-.16em', .32, 0], ['calc(100% + .37em)', '.23em', .16, 1.6],
-];
 
 export function MixedWord(p: { text: string }) {
   const rhythm = p.text === 'stinstudio' ? [0, 0, 2, 3, 0, 0, 1, 3, 2, 3] : [0, 1, 2, 3, 0, 1, 3, 2, 0, 3];
@@ -31,13 +25,9 @@ export function Ransom(p: {text:string}) {
   return <span class="ransom" aria-hidden="true">{[...p.text].map((c,i)=><i class={`r${(i*7+c.charCodeAt(0))%6}`}>{c}</i>)}</span>;
 }
 
-/** One lowercase lockup with the original collage typography. */
+/** One original upright collage wordmark in every setting, with no streamer-style stars. */
 export function Wordmark() {
-  return <span class={['wordmark', { cutout: !!cutLook() }]} aria-label="StinStudio">
-    <span class="brand-word" aria-hidden="true"><Show when={cutLook()} fallback="stinstudio"><Ransom text="stinstudio"/></Show></span>
-    {STARS.map(([left, top, size, wait]) => <svg class="wordmark-star" aria-hidden="true" viewBox="0 0 24 24"
-      style={{ left, top, width: size + 'em', height: size + 'em' }}>
-      <path fill="currentColor" style={{ 'animation-delay': wait + 's' }} d="M12 0c.9 7.4 3.7 10.9 12 12-8.3 1.1-11.1 4.6-12 12-.9-7.4-3.7-10.9-12-12 8.3-1.1 11.1-4.6 12-12z" />
-    </svg>)}
+  return <span class="wordmark cutout" aria-label="StinStudio">
+    <span class="brand-word" aria-hidden="true"><Ransom text="stinstudio"/></span>
   </span>;
 }

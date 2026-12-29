@@ -323,3 +323,87 @@
 .edition-poster-art { height: calc(100% - 43px); }
 .edition-poster-name { bottom: 7px; font-size: clamp(23px, 2.6vw, 36px); }
 @container (max-width: 175px) { .edition-copy { display: grid; } .edition-quote { min-height: 36px; } }
+
+/* Original ink-and-paper publication identity. Print colors are theme tokens, never a new brand per edition. */
+.wordmark .brand-word { font-style: normal; transform: none; letter-spacing: 0; }
+:root:not([data-cut]) .wordmark, .firststart {
+  --paper: var(--sys-light); --print-ink: var(--sys-dark); --sheet: var(--logo-top);
+  --cut-a: Impact, 'Arial Narrow', sans-serif; --cut-b: Rockwell, 'American Typewriter', serif; --cut-c: 'Arial Black', Impact, sans-serif;
+  --cut-dirt: 'Rubik Dirt', Impact, sans-serif; --cut-poster: 'Russo One', Impact, sans-serif; --type: 'IBM Plex Mono', var(--font);
+  --cut-slab: polygon(0 3px, calc(100% - 7px) 0, 100% calc(100% - 5px), 5px 100%);
+  --cut-ticket: polygon(0 0, calc(100% - 9px) 1px, 100% 7px, calc(100% - 2px) 100%, 7px calc(100% - 1px), 0 calc(100% - 6px));
+  --cut-label: polygon(2px 0, 100% 2px, calc(100% - 3px) 100%, 0 calc(100% - 2px));
+}
+:root:not([data-cut]) .wordmark .ransom .r2 { color: var(--fg-hi); }
+/* The opening page: a printed catalog on dark vinyl, rather than a streamer splash. */
+.firststart { gap: 16px; padding: 24px 32px; }
+.firststart::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .35; pointer-events: none; background: repeating-linear-gradient(105deg, transparent 0 58px, color-mix(in srgb,var(--fg) 7%,transparent) 59px 60px,transparent 61px 90px); mask-image: linear-gradient(155deg, var(--sys-light), transparent 43%, transparent 70%, var(--sys-light)); }
+.first-sleeve { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(1280px,100%); padding: 22px 25px; min-height: 112px; color: var(--sys-dark); }
+.first-sleeve::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--sys-light); clip-path: polygon(0 6px,14% 0,52% 4px,75% 0,100% 6px,calc(100% - 5px) 100%,61% calc(100% - 3px),25% 100%,5px calc(100% - 5px)); }
+.first-sleeve::after { content: ''; pointer-events: none; position: absolute; inset: 0; z-index: -1; background: repeating-radial-gradient(circle at 80% 40%,transparent 0 8px,color-mix(in srgb,var(--sys-dark) 14%,transparent) 9px 10px, transparent 11px 16px); mask-image: linear-gradient(90deg,transparent 0 52%,var(--sys-light) 85%); }
+.first-lockup { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.first-lockup .wordmark { font-size: clamp(22px, 3.3vw, 48px); color: var(--sys-dark); }
+.first-lockup .wordmark .ransom .r2 { color: var(--sys-dark); }
+.first-lockup .mark-tile { fill: var(--sys-dark); }
+.first-headline { text-align: right; position: relative; border-left: 2px solid var(--sys-dark); padding-left: 18px; }
+.first-headline h1 { margin: 0 0 7px; color: var(--sys-dark); font: 400 clamp(22px,3vw,39px)/1.05 var(--cut-dirt); text-transform: lowercase; }
+.first-headline span { display: inline-block; font: 500 11px/1.3 var(--type); background: var(--accent-fill); color: var(--print-ink); padding: 4px 8px; clip-path: var(--cut-ticket); }
+.firstpick { max-width: none; width: min(1280px,100%); gap: 13px 15px; }
+.firstpick .themecard { background: color-mix(in srgb,var(--sleeve-paper) 12%,var(--bg3)); padding: 5px 5px 0; border: 1px solid color-mix(in srgb,var(--sleeve-accent) 43%,var(--bg3)); border-radius: 0; gap: 5px; box-shadow: 3px 3px 0 var(--shadow2); transition: transform .21s cubic-bezier(.2,.7,.3,1),box-shadow .21s; }
+.firstpick .themecard:hover { transform: translateY(-4px) rotate(-.5deg); box-shadow: 4px 6px 0 var(--shadow); }
+.firstpick .themecard .tpic { border-radius: 0; box-shadow: none; }
+.firstpick .themecard .nm { width: 100%; display: flex; align-items: center; gap: 7px; min-height: 29px; padding: 3px 5px; background: var(--sleeve-paper); color: var(--sleeve-ink); border-top: 3px solid var(--sleeve-accent); font: 400 14px/1.15 var(--cut-poster); text-transform: lowercase; text-align: left; }
+.firstpick .edition-catalog { flex: none; font: 500 10px/1 var(--type); opacity: .85; padding: 2px 4px; border: 1px solid currentColor; transform: rotate(-2deg); }
+.firstpick .themecard.on, .firstpick .themecard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.firstsys { border-radius: 0; clip-path: var(--cut-ticket); font-family: var(--type); }
+.first-meteors { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: -1; }
+.first-meteors i { position:absolute; width: 110px; height: 2px; background: linear-gradient(90deg,transparent,var(--fg-hi)); box-shadow: 0 0 8px color-mix(in srgb,var(--accent) 32%,transparent); opacity: 0; animation: first-meteor 7s linear infinite; }
+.first-meteors i::after { content: ''; position: absolute; right: 0; top: -1px; width: 4px; height: 4px; background: var(--fg-hi); border-radius: 50%; box-shadow: 0 0 8px var(--accent); }
+.first-meteors i:nth-child(1) { left: 1%; top: 11%; animation-delay: -1s; }
+.first-meteors i:nth-child(2) { left: 68%; top: 2%; animation-delay: -3.5s; animation-duration: 9s; }
+.first-meteors i:nth-child(3) { left: 86%; top: 52%; animation-delay: -4.7s; animation-duration: 8s; }
+.first-meteors i:nth-child(4) { left: 22%; top: 80%; animation-delay: -5.5s; animation-duration: 11s; }
+.first-meteors i:nth-child(5) { left: 2%; top: 64%; animation-delay: -6.6s; animation-duration: 10s; }
+@keyframes first-meteor { 0%, 66% { opacity: 0; transform: translate(-80px,-30px) rotate(27deg); } 69% { opacity: .85; } 80% { opacity: .68; } 87%,100% { opacity: 0; transform: translate(270px,145px) rotate(27deg); } }
+@media (max-width: 1099px) { .firstpick { max-width: 760px; } .first-sleeve { max-width: 760px; } }
+@media (max-width: 660px) { .firststart { padding: 18px; } .first-sleeve { flex-wrap: wrap; gap: 10px; padding: 14px 20px; } .first-headline { border-left: none; padding: 0; text-align: left; } .first-lockup .logo { width:42px;height:42px; } }
+@media (prefers-reduced-motion: reduce) { .first-meteors i { animation: none; } .firstpick .themecard { transition:none; } .firstpick .themecard:hover { transform:none; } }
+/* Gold's porcelain canvas, confident gold print and black letterpress accent. */
+[data-cut="gold"] { --cover-bg: var(--accent-fill); --cover-ink: var(--print-ink); --edition-keyline: var(--line3); }
+[data-cut="gold"] .edition-paper { border-block: 0; border-bottom: 3px solid var(--print-ink); }
+[data-cut="gold"] .edition-paper::before { background: linear-gradient(145deg,transparent 0 78%,var(--print-ink) 78% 83%,var(--paper) 83% 86%,transparent 86%),var(--tex-wash),var(--cover-bg); clip-path: var(--cut-slab); }
+[data-cut="gold"] .edition-poster { background: var(--tex-wash),var(--bg3); }
+[data-cut="gold"] .browser[data-art-tab="patterns"] .edition-backdrop { opacity:.92; }
+[data-cut="gold"] .edition-poster-name { color:var(--print-ink); rotate:-2deg; }
+[data-cut="gold"] .device-dock-head { background: var(--tex-wash),var(--paper); border-bottom:2px solid var(--accent); }
+[data-cut="gold"] .device-node.on { background:color-mix(in srgb,var(--accent-fill) 18%,var(--bg1)); }
+[data-cut="gold"] .browser-sound-search::before { background:var(--accent-fill); }
+[data-cut="gold"] .browser-sound-search { color:var(--print-ink); }
+
+/* Grunge as a physical print treatment: sharper registration, real halftone, no ornamental stars in wordmark. */
+.first-sleeve::before { background: linear-gradient(167deg, var(--sys-light) 0 84%, var(--accent-fill) 84% 89%, var(--sys-dark) 89% 90%, var(--sys-light) 90%); }
+.first-sleeve::after { background: repeating-radial-gradient(circle at 80% 40%,transparent 0 8px,color-mix(in srgb,var(--sys-dark) 14%,transparent) 9px 10px, transparent 11px 16px), radial-gradient(circle,color-mix(in srgb,var(--sys-dark) 22%,transparent) .7px,transparent 1px) 0 0/5px 5px; }
+.first-lockup .wordmark .ransom { gap: .018em; }
+.first-lockup .wordmark { font-size: clamp(24px,3.4vw,48px); }
+.first-meteors i { width: 145px; }
+.first-meteors i:nth-child(1) { left: 4%; top: 0%; animation-delay:-2s; }
+.first-meteors i:nth-child(2) { left: 65%; top: -5%; animation-delay:-5s; }
+.first-meteors i:nth-child(3) { left: 84%; top: 45%; animation-delay:-6.2s; }
+.first-meteors i:nth-child(4) { left: 20%; top: 72%; animation-delay:-6.9s; }
+.first-meteors i:nth-child(5) { left: 1%; top: 65%; animation-delay:-8.3s; }
+@keyframes first-meteor { 0%,48% { opacity:0; transform:translate(-110px,-45px) rotate(27deg); } 53% { opacity:.92; } 78% { opacity:.7; } 88%,100% { opacity:0; transform:translate(310px,160px) rotate(27deg); } }
+[data-backdrop="gold"] .edition-poster-name,[data-backdrop="afterdark"] .edition-poster-name,[data-backdrop="candy"] .edition-poster-name,[data-backdrop="burnt"] .edition-poster-name { font-size: clamp(18px,1.45vw,24px); white-space: nowrap; }
+
+/* Tool name and functional label both stay visible even on a compact browser. */
+.browser-sound-search { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:2px; height:auto; min-height:38px; padding-block:5px; white-space:normal; }
+.browser-search-brand { font-weight:700; line-height:1.1; }
+.browser-search-role { font:500 10px/1.1 var(--sans); opacity:.9; overflow-wrap:anywhere; }
+[data-cut] .browser-sound-search { white-space:normal; text-overflow:clip; }
+[data-cut] .browser-search-brand { font-weight:400; }
+[data-cut] .browser-search-role { font-family:var(--type); }
+
+/* Name above purpose, never jargon without a plain-language role. */
+.plnamed { display:flex; flex-direction:column; align-items:flex-start; min-width:0; gap:2px; }
+.plnamed .ell { max-width:100%; }
+.plrole { font:400 10px/1.2 var(--sans); color:var(--fg4); white-space:normal; overflow-wrap:anywhere; }
+[data-cut] .plrole { font-family:var(--type); text-transform:lowercase; }

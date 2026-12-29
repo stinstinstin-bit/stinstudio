@@ -183,27 +183,34 @@ export function EditionArt(p: { id: ThemeDef['id']; class: string; compact?: boo
         <text class="art-fill art-mini" x="34" y="183" rotate="6" font-size="8">sweet on the needle.</text>
       </Match>
       <Match when={p.id==='gold'}>
-        <path class="art-ink" d="M11 10H169V219H11Z"/>
-        <path class="art-paper" d="M15 14H165V215H15Z"/>
-        <path class="art-second-line" d="M21 20H159V209H21Z" stroke-width=".8" fill="none"/>
-        <path class="art-fill" d="M28 29H152V32H28ZM28 190H152V193H28Z"/>
-        <text class="art-ink art-mini" x="90" y="43" text-anchor="middle" font-size="8">the archive / 001</text>
+        {/* The gold pressing: an oversized disc, cut-paste type and a runout ticket, not a framed plaque. */}
+        <path class="art-ink" d="M4 7 171 2 177 216 12 227Z"/>
+        <path class="art-paper" d="M5 21 170 9 176 155 14 177Z"/>
+        <path class="art-sheet" d="M5 21 76 14 91 167 14 177Z"/>
         <g class="art-drift">
-          <circle class="art-sheet" cx="90" cy="108" r="59"/>
-          <circle class="art-ink" cx="90" cy="108" r="55"/>
-          <circle class="art-fill" cx="90" cy="108" r="51"/>
-          <path class="art-paper" opacity=".65" d="M90 57A51 51 0 0 1 127 73L104 95 90 108 89 95 70 61Z"/>
-          <path class="art-second" opacity=".76" d="M90 108 140 120A51 51 0 0 1 107 155L90 122Z"/>
-          <g class="art-second-line" fill="none" stroke-width=".7" opacity=".8"><circle cx="90" cy="108" r="46"/><circle cx="90" cy="108" r="42"/><circle cx="90" cy="108" r="38"/><circle cx="90" cy="108" r="34"/><circle cx="90" cy="108" r="30"/></g>
-          <circle class="art-ink" cx="90" cy="108" r="21"/><circle class="art-paper" cx="90" cy="108" r="17"/><circle class="art-ink" cx="90" cy="108" r="3"/>
-          <text class="art-ink art-tiny" x="90" y="103" text-anchor="middle" font-size="6">stinstudio</text>
-          <text class="art-ink art-tiny" x="90" y="119" text-anchor="middle" font-size="6">master</text>
+          <circle class="art-ink" cx="119" cy="91" r="62"/>
+          <circle class="art-fill" cx="119" cy="91" r="56"/>
+          <path class="art-paper" opacity=".92" d="M119 35A56 56 0 0 1 162 55L128 83 119 91 102 38Z"/>
+          <path class="art-second" opacity=".68" d="M119 91 172 107A56 56 0 0 1 141 143L119 108Z"/>
+          <g class="art-second-line" fill="none" stroke-width=".8" opacity=".74"><circle cx="119" cy="91" r="53"/><circle cx="119" cy="91" r="49"/><circle cx="119" cy="91" r="45"/><circle cx="119" cy="91" r="40"/><circle cx="119" cy="91" r="35"/><circle cx="119" cy="91" r="29"/></g>
+          <circle class="art-ink" cx="119" cy="91" r="23"/><circle class="art-paper" cx="119" cy="91" r="18"/><circle class="art-ink" cx="119" cy="91" r="3"/>
+          <text class="art-ink art-tiny" x="119" y="86" text-anchor="middle" font-size="6">stinstudio</text>
+          <text class="art-ink art-tiny" x="119" y="103" text-anchor="middle" font-size="6">side a</text>
         </g>
         <g class="art-float">
-          <path class="art-sheet" d="M45 163H135V183H45Z"/><path class="art-second-line" d="M48 166H132V180H48Z" stroke-width=".7" fill="none"/>
-          <text x="90" y="176" text-anchor="middle" class="art-ink art-note">the master cut</text>
+          <path class="art-fill" d="M5 37 79 32 82 61 9 65Z"/>
+          <text class="art-ink art-headline" x="13" y="54" rotate="-4">24k</text>
+          <path class="art-paper" d="M12 66 88 60 93 91 16 96Z"/>
+          <text class="art-ink art-headline" x="18" y="85" rotate="-4">press</text>
+          <path class="art-ink" d="M12 103 77 97 84 123 18 129Z"/>
+          <text class="art-fill art-note" x="20" y="117" rotate="-4">first cut.</text>
         </g>
-        <text class="art-ink art-tiny" x="90" y="202" text-anchor="middle" font-size="6">made to be heard.</text>
+        <path class="art-fill" d="M11 157 175 141 177 180 15 197Z"/>
+        <path class="art-ink-line" d="M110 149 114 186" stroke-width="1" stroke-dasharray="2 3"/>
+        <text class="art-ink art-note" x="22" y="171" rotate="-5">master cut / 001</text>
+        <text class="art-ink art-mini" x="25" y="183" rotate="-5" font-size="8">made to be heard.</text>
+        <path class="art-ink" d="M119 156h2v22h-2zM124 156h1v22h-1zM129 156h3v22h-3zM136 156h1v22h-1zM140 156h2v22h-2zM146 156h4v22h-4zM154 156h1v22h-1zM159 156h2v22h-2z"/>
+        <text class="art-paper art-note" x="22" y="212">the archive / side a</text>
       </Match>
     </Switch>
   </svg>;

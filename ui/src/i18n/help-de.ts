@@ -339,7 +339,7 @@ export const help: Record<keyof typeof en, string> = {
   "h.build.headroom": "Senkt den Build etwas, damit der Drop lauter wirkt. 3 dB sind ein guter Anfang.",
   "h.build.part": "Wie viel dieser Zutat in den Build kommt. Nimm zwei oder drei, nicht alle.",
   "h.build.in": "Wann diese Zutat einsetzt. Versetzt starten, damit der Build weiter wächst.",
-  "h.build.pcurve": "Wie diese Zutat ansteigt. Build folgt der Hauptkurve.",
+  "h.build.pcurve": "Wie diese Zutat ansteigt. Lift folgt der Hauptkurve.",
   "h.build.extra": "Ein Extra für die letzten Momente des Builds. Einmal pro Song, damit es besonders bleibt.",
   "h.g.route": "Wie die Stufen verbunden sind. Parallel hält sie klarer, seriell verschmilzt sie.",
   "h.g.spray": "Wie zufällig die Stücke gewählt werden. Mehr klingt verstreut und verträumt.",

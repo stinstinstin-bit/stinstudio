@@ -1,3 +1,4 @@
+import { instrumentDisplayName } from '../lib/brandNames';
 // What the Channel Rack and the Piano roll windows share: sizing hooks, the window frame
 // (move, resize and focus live in PanelFrame; here: keys that must not reach the playlist), channel and pattern menus.
 import { FAMILY, skin } from '../lib/color';
@@ -366,7 +367,7 @@ function stockInstrumentItems(pick: (p: InstrumentPick) => void, find?: () => vo
   if (synth.length) stock.push({ t: 'sub', label: t('b.pe.menuSynth'), device: { t: 'inst', kind: 'synth' }, items: synth });
   stock.push({ t: 'item', label: 'StinStudio Instruments', device: { t: 'inst', kind: 'keys' }, act: () => pick({ kind: 'keys' }) });
   const hybrid = presetItems('hybrid', pick);
-  if (hybrid.length) stock.push({ t: 'sub', label: 'Hybrid', device: { t: 'inst', kind: 'hybrid' }, items: hybrid });
+  if (hybrid.length) stock.push({ t: 'sub', label: instrumentDisplayName('hybrid', 'Hybrid'), device: { t: 'inst', kind: 'hybrid' }, items: hybrid });
   stock.push(
     { t: 'item', label: t('b.pe.menuMusicBoxShort'), device: { t: 'inst', kind: 'musicbox' }, act: () => pick({ kind: 'musicbox' }) },
     { t: 'item', label: t('b.pe.menuResonatorShort'), device: { t: 'inst', kind: 'resonator' }, act: () => pick({ kind: 'resonator' }) },

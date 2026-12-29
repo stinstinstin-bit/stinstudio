@@ -1,3 +1,4 @@
+import { fxBrandAliases, fxDisplayName, instrumentBrandAliases } from '../lib/brandNames';
 // Add-effect picker (issue #18): opens over the app, search-first and keyboard-complete.
 // Empty search: "Suggested" (what this insert most likely needs next, from what it carries, the
 // user's own habits and its chain; Alt+1…6 adds one), then every effect by name in category
@@ -146,7 +147,7 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
   const sound = createMemo(() => insertSound(S.project, props.insId));
 
   const builtins = createMemo<Entry[]>(() => FX_ORDER.filter(t => t !== 'fet' && !(t === 'stinRack' && props.into) && S.catalog?.types[t]).map(t => ({
-    key: t, builtin: t, name: t === 'comp' ? tr('c.picker.compressor') : tName(S.catalog!.types[t]!.name), desc: DESC[t] ? tr(DESC[t]) : tr(FXMETA[t].tag),
+    key: t, builtin: t, name: t === 'comp' ? tr('c.picker.compressor') : fxDisplayName(t, tName(S.catalog!.types[t]!.name)), desc: DESC[t] ? tr(DESC[t]) : tr(FXMETA[t].tag),
   })));
   const plugins = createMemo<Entry[]>(() => (pluginScan()?.plugins ?? []).map(p => ({
     key: pluginKey(p), plugin: p, name: p.name,
@@ -181,9 +182,9 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
 
   // ---- search: one ranked list of effects, plugins and matching presets
   const docs = createMemo(() => new Map<string, Prepared>([...all(), ...extras()].map(e => [e.key, prepare(
-    e.builtin ? { name: e.name, category: tr(FXMETA[e.builtin].tag), keywords: tr(KW[e.builtin]) + (e.builtin === 'comp' ? ' ' + tr(KW.fet) : ''), aliases: e.builtin === 'comp' ? [...FX_ALIASES.comp, ...FX_ALIASES.fet] : FX_ALIASES[e.builtin], desc: e.desc }
+    e.builtin ? { name: e.name, category: tr(FXMETA[e.builtin].tag), keywords: tr(KW[e.builtin]) + (e.builtin === 'comp' ? ' ' + tr(KW.fet) : ''), aliases: e.builtin === 'comp' ? [...FX_ALIASES.comp, ...FX_ALIASES.fet] : [...FX_ALIASES[e.builtin], ...fxBrandAliases(e.builtin)], desc: e.desc }
       : e.plugin ? { name: e.name, vendor: e.plugin.vendor, category: e.plugin.category, keywords: tr('c.picker.kwVst') }
-        : e.inst ? { name: e.name, aliases: e.inst.kind === 'plugin' ? [] : INST_ALIASES[e.inst.inst] ?? [] }
+        : e.inst ? { name: e.name, aliases: e.inst.kind === 'plugin' ? [] : [...(INST_ALIASES[e.inst.inst] ?? []), ...instrumentBrandAliases(e.inst.inst)] }
           : { name: e.name, keywords: tr('c.picker.kwTool'), desc: e.desc, aliases: e.tool === 'editor' ? EDITOR_ALIASES : [] },
   )] as const)));
   /** Each built-in's presets, built once per catalog and language (stable rows for the preset column). */

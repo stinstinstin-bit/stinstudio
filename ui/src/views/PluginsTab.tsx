@@ -1,3 +1,4 @@
+import { fxDisplayName, fxBrandAliases, instrumentBrandAliases, toolBrandAliases, toolDisplayName, instrumentBrandRole, toolBrandRole, fxBrandRole } from '../lib/brandNames';
 // The Browser's Plugins tab: every instrument and effect in one list. An instrument clicked, or
 // dragged onto the Channel Rack (between rows), becomes a channel of its own and opens its window,
 // ready to play; dropped on a Playlist track it becomes that track's instrument (Ableton style:
@@ -20,6 +21,7 @@ import { vertexCatalog, withVertexOn } from '../lib/vertex';
 import * as A from '../state/actions';
 import { toggleCompass } from '../state/compass';
 import { openDig } from '../state/dig';
+import { openNebula } from '../state/nebula';
 import { commit } from '../state/edit';
 import { addChannelOps, chanById, chanOp, channels, pickedChannel, selectChannel } from '../state/pattern';
 import { ensurePluginScan, pluginScan, runPluginScan } from '../state/pluginScan';
@@ -193,7 +195,7 @@ function press(e: PointerEvent, name: string, color: string, onClick: () => void
   }, 'grabbing');
 }
 
-const fxName = (type: BuiltinKind) => (type === 'comp' ? t('c.picker.compressor') : tName(S.catalog?.types[type]?.name ?? type));
+const fxName = (type: BuiltinKind) => (type === 'comp' ? t('c.picker.compressor') : fxDisplayName(type, tName(S.catalog?.types[type]?.name ?? type)));
 
 export function PluginsTab() {
   const [q, setQ] = createSignal('');
@@ -201,23 +203,24 @@ export function PluginsTab() {
   const inst = createMemo(() => shelfInstruments(S.catalog, pluginScan()));
   const fx = createMemo(() => shelfEffects(S.catalog, pluginScan(), FX_ORDER, fxName));
   const tools = (): ShelfTool[] => [
-    { key: 'tool:compass', tool: 'compass', name: 'Compass' },
-    { key: 'tool:dig', tool: 'dig', name: 'Dig' },
-    { key: 'tool:styles', tool: 'styles', name: 'Styles' },
-    { key: 'tool:trackpad', tool: 'trackpad', name: 'Trackpad' },
+    { key: 'tool:nebula', tool: 'nebula', name: toolDisplayName('nebula', 'Nebula') },
+    { key: 'tool:compass', tool: 'compass', name: toolDisplayName('compass', 'Compass') },
+    { key: 'tool:dig', tool: 'dig', name: toolDisplayName('dig', 'Dig') },
+    { key: 'tool:styles', tool: 'styles', name: toolDisplayName('styles', 'Styles') },
+    { key: 'tool:trackpad', tool: 'trackpad', name: toolDisplayName('trackpad', 'Trackpad') },
   ];
   const keep = <T extends { name: string; plugin?: { vendor: string } }>(xs: T[]) => xs.filter(x => shelfMatches(q(), x.name, x.plugin?.vendor) || (q().trim().length > 2 && known(x).some(n => shelfMatches(q(), n))));
   /** The names other programs give the same tool. */
-  const known = (x: object): readonly string[] => ('type' in x ? FX_ALIASES[x.type as BuiltinKind] : 'inst' in x ? INST_ALIASES[x.inst as string] : undefined) ?? [];
+  const known = (x: object): readonly string[] => ('type' in x ? [...(FX_ALIASES[x.type as BuiltinKind] ?? []), ...fxBrandAliases(x.type as string)] : 'inst' in x ? [...(INST_ALIASES[x.inst as string] ?? []), ...instrumentBrandAliases(x.inst as string)] : 'tool' in x ? toolBrandAliases(x.tool as string) : []);
   const mainFx = () => MAIN.flatMap(k => fx().builtin.filter(f => f.kind === 'builtin' && f.type === k)), moreFx = () => fx().builtin.filter(f => f.kind === 'builtin' && !MAIN.includes(f.type));
-  const runTool = (x: ShelfTool) => { if (x.tool === 'compass') toggleCompass(true); else if (x.tool === 'dig') void openDig(); else if (x.tool === 'trackpad') openTrackpad(); else openStyles(); };
+  const runTool = (x: ShelfTool) => { if (x.tool === 'nebula') void openNebula(); else if (x.tool === 'compass') toggleCompass(true); else if (x.tool === 'dig') void openDig(); else if (x.tool === 'trackpad') openTrackpad(); else openStyles(); };
 
   const InstRow = (p: { it: ShelfInst }) => (
     <div class="sitem plrow" title={p.it.kind === 'suite' && p.it.inst === 'chop' ? t('d.br.pl.chopTip') : t('d.br.pl.instTip')}
       onPointerDown={e => press(e, p.it.name, p.it.color, () => clickInstrument(p.it, { x: e.clientX, y: e.clientY }), (x, y) => dropInstrument(p.it, x, y))}>
       <div class="row" style={{ gap: '8px' }}>
         <span class="picon" style={{ color: skin(p.it.color) }}><InstIcon id={p.it.kind === 'builtin' && p.it.inst === 'keys' ? 'piano' : 'synth'} size={12} /></span>
-        <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)' }}>{p.it.name}</span>
+        <span class="plnamed" style={{ flex: 1 }}><span class="ell" style={{ font: '500 12px var(--sans)' }}>{p.it.name}</span><Show when={p.it.kind !== 'plugin' && instrumentBrandRole(p.it.inst)}>{role => <small class="plrole">{role()}</small>}</Show></span>
         <Show when={p.it.kind === 'plugin'}><span class="mut ell plvendor">{p.it.kind === 'plugin' ? p.it.plugin.vendor : ''}</span></Show>
       </div>
     </div>
@@ -229,8 +232,8 @@ export function PluginsTab() {
         <Show when={p.fx.kind === 'builtin'} fallback={<span class="picon"><InstIcon id="fx" size={12} /></span>}>
           {p.fx.kind === 'builtin' && <FxTile type={p.fx.type} size={14} />}
         </Show>
-        <span class="ell" style={{ flex: 1, font: '500 12px var(--sans)' }}>{p.fx.name}</span>
-        <Show when={purposeOf(p.fx)}>{k => <span class="mut plpurpose">{t(k())}</span>}</Show>
+        <span class="plnamed" style={{ flex: 1 }}><span class="ell" style={{ font: '500 12px var(--sans)' }}>{p.fx.name}</span><Show when={p.fx.kind === 'builtin' && fxBrandRole(p.fx.type)}>{role => <small class="plrole">{role()}</small>}</Show></span>
+        <Show when={!(p.fx.kind === 'builtin' && fxBrandRole(p.fx.type)) && purposeOf(p.fx)}>{k => <span class="mut plpurpose">{t(k())}</span>}</Show>
       </div>
     </div>
   );
@@ -262,7 +265,7 @@ export function PluginsTab() {
           <For each={keep(tools())}>
             {x => (
               <div class="sitem plrow" title={t('d.br.pl.toolTip')} onClick={() => runTool(x)}>
-                <div class="row" style={{ gap: '8px' }}><span class="ell" style={{ flex: 1, font: '500 12px var(--sans)' }}>{x.name}</span></div>
+                <div class="row" style={{ gap: '8px' }}><span class="plnamed" style={{flex:1}}><span class="ell" style={{ font: '500 12px var(--sans)' }}>{x.name}</span><small class="plrole">{toolBrandRole(x.tool)}</small></span></div>
               </div>
             )}
           </For>

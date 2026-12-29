@@ -42,12 +42,12 @@ export function ThemePreview(p: { th: ThemeDef }) {
 }
 
 /** One theme to pick: its picture and its name. */
-export function ThemeCard(p: { th: ThemeDef; pick: () => void; on?: boolean; photo?: string }) {
+export function ThemeCard(p: { th: ThemeDef; pick: () => void; on?: boolean; photo?: string; catalog?: number }) {
   const on = () => p.on ?? themeMode() === p.th.id;
   return (
-    <button title={t('u.theme')} class={['themecard', { on: on() }]} role="radio" aria-checked={on() ? 'true' : 'false'} onClick={() => p.pick()}>
+    <button title={t('u.theme')} class={['themecard', { on: on() }]} role="radio" aria-label={themeName(p.th)} style={p.catalog != null ? { "--sleeve-accent": p.th.cut?.fill ?? p.th.css["--logo-low"], "--sleeve-paper": p.th.t.bg1, "--sleeve-ink": p.th.t.fg } : undefined} aria-checked={on() ? 'true' : 'false'} onClick={() => p.pick()}>
       {p.photo ? <img class="tpic" src={p.photo} alt="" width="1280" height="805" /> : <ThemePreview th={p.th} />}
-      <span class="nm">{themeName(p.th)}</span>
+      <span class="nm">{p.catalog != null && <small class="edition-catalog" aria-hidden="true">{String(p.catalog).padStart(2, "0")}</small>}{themeName(p.th)}</span>
     </button>
   );
 }
