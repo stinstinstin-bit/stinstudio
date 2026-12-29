@@ -1,5 +1,5 @@
 <p align="center"><img src="site/img/icon.png" width="96" alt="StinStudio logo"></p>
-<h1 align="center">StinStudio</h1>
+<h1 align="center">stinstudio</h1>
 <p align="center">
   <b>Make music. Skip the busywork.</b><br>
   A free, open-source music studio with the FL Studio workflow, curated sounds<br>
@@ -50,7 +50,7 @@ Not another general-purpose DAW: one built to shorten the way from an idea to a 
 
 **Less manual work.** Detect tempo, key and chords from any audio and send them to the piano roll. Split a clip into stems. Auto Vocal measures a take and builds its chain. Master listens to the whole song and brings it to a loudness target. Recordings land where you played them, with the round trip measured for you.
 
-**You're in control.** Everything runs on your machine: no account, no subscription, no cloud. Every automated step is one `Ctrl+Z`. AI agents are optional, and the source is open.
+**You're in control.** Core audio editing and analysis run locally, with no required account or subscription. Optional AI integrations may open external services, and some models and instruments require downloads. Automated project edits are undoable, and the source is open.
 
 ## What you will not find elsewhere
 
@@ -138,7 +138,7 @@ For beatmaking, recording, vocal tuning and mixing with the built-in tools and V
 <details>
 <summary><b>Do stems, chord detection and vocal tuning work offline?</b></summary>
 
-Yes. There is no account, subscription or cloud API. Stem separation (HTDemucs, ~90 MB), chord detection (ChordMini, ~17 MB) and pitch analysis run locally after a one-time model download. Both models are MIT-licensed.
+Yes, for these local analysis tools. No mandatory account, subscription or cloud API is required. Stem separation (HTDemucs, ~90 MB), chord detection (ChordMini, ~17 MB) and pitch analysis run locally after a one-time model download. Both models are MIT-licensed.
 </details>
 
 <details>

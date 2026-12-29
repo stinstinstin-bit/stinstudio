@@ -15,6 +15,12 @@ import {
   setNebRole, setNebSource, setNebView, soundById, soundName, stopAudition, toggleFav,
 } from '../state/nebula';
 import { openDig } from '../state/dig';
+import { openPluginLookup } from '../state/pluginLookup';
+import { nativeCounterpartIds } from '../lib/fxSearch';
+import { fxDisplayName, toolDisplayName } from '../lib/brandNames';
+import { S } from '../state/store';
+import { shelfInstruments } from '../lib/pluginShelf';
+import type { BuiltinKind } from '../api/types';
 import { chanById, curPat } from '../state/pattern';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
@@ -255,6 +261,28 @@ function Detail(props: { s: NebSound; matched: string[] }) {
 export function Nebula() {
   const res = createMemo(() => (NEB.open ? results() : { hits: [], unknown: [] }));
   // a search with no result dims the whole map, as it empties the list
+  // Named plugin searches should route to real native devices, not a fabricated
+  // preset or a sample whose name merely resembles the competitor.
+  const counterparts=createMemo(()=>{
+    if (!NEB.open) return [];
+    const cat = S.catalog;
+    if (!cat) return [];
+    const matches = nativeCounterpartIds(NEB.q);
+    if (!matches.length) return [];
+    const shelf = shelfInstruments(cat, null);
+    const instruments = [...shelf.suite, ...shelf.builtin];
+    return [...new Set(matches.flatMap(x => {
+      if (x.kind === 'effect') {
+        const effect = cat.types[x.id as BuiltinKind];
+        return effect ? [fxDisplayName(x.id, tName(effect.name))] : [];
+      }
+      if (x.kind === 'instrument') {
+        const item = instruments.find(i => 'inst' in i && i.inst === x.id);
+        return item ? [item.name] : [];
+      }
+      return [toolDisplayName(x.id, x.id)];
+    }))].slice(0,4);
+  });
   const matching = createMemo(() => (NEB.q.trim() || NEB.role || NEB.src !== 'all' || NEB.favsOnly ? new Set(res().hits.map(h => h.s.id)) : null));
   const [limit, setLimit] = createSignal(200);
   effect(() => { void [NEB.q, NEB.src, NEB.role, NEB.favsOnly, NEB.open]; setLimit(200); });
@@ -311,6 +339,11 @@ export function Nebula() {
               <button class="smallbtn neb-dig" title={t('d.dig.menuTip')} onClick={() => { closeNebula(); void openDig('match'); }}>{t('d.neb.fitSounds')}</button>
               <button title={t('u.listFilter')} class={['pstore-kind', 'neb-favs', { on: NEB.favsOnly }]} aria-pressed={NEB.favsOnly ? 'true' : 'false'} onClick={() => setNebFavsOnly(!NEB.favsOnly)} data-neb-favs>★ {t('d.neb.favs')}</button>
             </div>
+            <Show when={counterparts().length>0}>
+              <div class="neb-roles" data-native-counterparts>
+                <button class="smallbtn" title={t('d.neb.nativeMatchTip')} onClick={()=>{const q=NEB.q;closeNebula();openPluginLookup(q);}}>{t('d.neb.nativeMatch')}: {counterparts().join(' · ')} →</button>
+              </div>
+            </Show>
             <div class="neb-roles" role="tablist">
               <button title={t('u.listFilter')} role="tab" aria-selected={NEB.role == null ? 'true' : 'false'} class={['pstore-kind', { on: NEB.role == null }]} onClick={() => setNebRole(null)} data-neb-role="all">{t('d.neb.all')}</button>
               <For each={ROLES}>

@@ -173,11 +173,35 @@ export function matchScore(query: string, p: Prepared): number {
 
 /** The same for instruments, by the shelf's id (`lib/pluginShelf.ts`): search only, never shown. */
 export const INST_ALIASES: Record<string, readonly string[]> = {
-  chop: ['Slicex', 'Fruity Slicer', 'Fruity Granulizer', 'DirectWave', 'Simpler', 'Sampler', 'Slicer', 'Kontakt'],
-  pulse: ['FPC', 'Fruity Drumpad', 'Drumpad', 'Drumaxx', 'Drum Rack', 'Drum machine', 'BassDrum', 'Battery', '808'],
-  vertex: ['Sytrus', 'Harmor', 'FLEX', 'Serum', 'Serum 2', 'Harmless', 'Vital', 'Massive', 'Wavetable', 'Morphine'],
-  synth: ['3x Osc', '3xOsc', 'TripleOscillator', 'Toxic Biohazard', 'Poizone', 'GMS'],
-  keys: ['FL Keys', 'Piano', 'Keyscape', 'Grand piano', 'Strings'],
+  chop: ['Slicex', 'Fruity Slicer', 'Fruity Granulizer', 'DirectWave', 'Simpler', 'Sampler', 'Slicer', 'Kontakt', 'Serato Sample', 'MPC'],
+  pulse: ['FPC', 'Fruity Drumpad', 'Drumpad', 'Drumaxx', 'Drum Rack', 'Drum machine', 'BassDrum', 'Battery', '808', 'Drumazon', 'Drumspillage', 'Kick 2'],
+  vertex: ['Sytrus', 'Harmor', 'FLEX', 'Serum', 'Serum 2', 'Harmless', 'Vital', 'Massive', 'Massive X', 'Wavetable', 'Morphine', 'Pigments', 'Phase Plant', 'Dune', 'Spire', 'Sylenth1', 'Diva'],
+  synth: ['3x Osc', '3xOsc', 'TripleOscillator', 'Toxic Biohazard', 'Poizone', 'GMS', 'Analog', 'Drift', 'Subtractor'],
+  keys: ['FL Keys', 'Piano', 'Keyscape', 'Grand piano', 'Strings', 'Pianoteq', 'Addictive Keys', 'Lounge Lizard', 'LABS', 'Kontakt'],
+  hybrid: ['Omnisphere', 'Alchemy', 'Hybrid 3', 'Falcon', 'Kontakt', 'Analog Lab', 'Pigments'],
+  grove: ['Granulator', 'Granulator III', 'Granulator 3', 'Output Portal', 'Quanta', 'Quanta 2', 'Straylight', 'Fragments'],
+  resonator: ['Sculpture', 'Collision', 'Chromaphone', 'Physical modeling', 'Physical modelling', 'Modal synth'],
+  musicbox: ['Music box', 'Musicbox', 'Celesta', 'Toy piano'],
 };
+/** Workflows, not assertions of identical sound or compatibility. */
+export const TOOL_ALIASES:Record<string,readonly string[]> = {
+  nebula: ['Splice', 'Loopcloud', 'ADSR Sample Manager', 'Sound browser', 'Find sounds'],
+  dig: ['Sound Similarity', 'XO', 'Atlas 2', 'Find similar sounds'],
+  compass: ['Song guide', 'Production coach', 'Arrangement guide'],
+  styles: ['Song templates', 'Project templates', 'Style presets'],
+  trackpad: ['XY pad', 'Performance pad', 'Touch control'],
+};
+/** Recognize a whole familiar product name, even without spaces/hyphens or
+ * with a numeric edition suffix. Keep literal matches ahead of suggestions. */
+export function exactAlias(query:string, aliases:readonly string[]):string|undefined {
+  const q=squeeze(query);if(q.length<2)return undefined;
+  return aliases.find(a=>{const k=squeeze(a);return k===q||(k.length>=4&&q.startsWith(k)&&/^\d+$/.test(q.slice(k.length))&&!/\d$/.test(k));});
+}
+export function nativeCounterpartIds(query:string):{kind:'instrument'|'effect'|'tool';id:string}[] {
+  const result:{kind:'instrument'|'effect'|'tool';id:string}[]=[];
+  for(const [kind,dict] of [['instrument',INST_ALIASES],['effect',FX_ALIASES],['tool',TOOL_ALIASES]] as const)
+    for(const [id,aliases] of Object.entries(dict))if(exactAlias(query,aliases))result.push({kind,id});
+  return result;
+}
 /** What opens a recording to trim and clean it. */
 export const EDITOR_ALIASES = ['Edison', 'Audacity', 'RX editor', 'Newtone'];

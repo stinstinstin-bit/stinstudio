@@ -52,6 +52,8 @@ mod plugin_snapshot;
 mod plugin_store;
 mod plugins;
 mod project_launch;
+#[cfg(target_os = "macos")]
+mod native_menu;
 mod rack_actions;
 #[cfg(test)]
 mod rack_actions_tests;
@@ -134,7 +136,7 @@ pub struct App {
     samples: sample_index::Index,
     /// Dig, the sound browser: its listing, library and map built from `samples`.
     dig: dig::State,
-    /// Startup progress: the UI's first state reply waits for the last project here.
+    /// Startup progress: the UI's first state reply waits for initialization here.
     pub boot: Arc<boot::Boot>,
 }
 
@@ -200,11 +202,11 @@ fn es<E: ToString>(e: E) -> String {
 
 #[tauri::command]
 async fn get_state(app: St<'_>) -> R<StateDto> {
-    // the first call is the UI booting: hold it until the last project has been reopened
+    // the first call is the UI booting: hold it until initialization is complete
     let boot = app.boot.clone();
     tauri::async_runtime::spawn_blocking(move || {
         if !boot.wait(std::time::Duration::from_secs(60)) {
-            log::warn!("the last project is still loading; starting without it");
+            log::warn!("startup initialization is still running; returning the current state");
         }
         boot.mark("first state served to the UI");
     })
@@ -2088,10 +2090,6 @@ async fn project_open(
     app.recovery.clear();
     let mut s = app.settings.lock();
     s.remember(&path.display().to_string());
-    if held {
-        // still the project that crashed: not reopened at the next start before it is saved
-        s.last_project = None;
-    }
     s.save();
     Ok(open_reply(app.engine.state(), warnings))
 }
@@ -3106,7 +3104,6 @@ pub fn run(project_arg: Option<&str>) {
     let setup_boot = boot.clone();
     let cwd = std::env::current_dir().ok();
     let launch_project = project_arg.and_then(|arg| project_launch::project_path(arg, cwd.as_deref()));
-    let reopen_last = launch_project.is_none();
     let requests = ProjectOpenRequests(Mutex::new(launch_project.into_iter().collect()));
 
     let builder = tauri::Builder::default().manage(requests);
@@ -3164,7 +3161,11 @@ pub fn run(project_arg: Option<&str>) {
                     log::warn!("Could not configure WebKitGTK scrolling: {error}");
                 }
             }
-            start_app(tapp, setup_boot, reopen_last);
+            #[cfg(target_os = "macos")]
+            if let Err(e) = native_menu::install(tapp.handle()) {
+                log::warn!("Native menu unavailable: {e}");
+            }
+            start_app(tapp, setup_boot);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -3445,7 +3446,7 @@ pub fn run(project_arg: Option<&str>) {
     });
 }
 
-fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
+fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>) {
     // gtk_init pulled the user locale back over LC_NUMERIC; plugin state
     // text parsing must stay in the C locale (see ensure_c_numeric_locale)
     ensure_c_numeric_locale();
@@ -3454,22 +3455,11 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
     plugins::register_bundled(tapp.path().resource_dir().ok());
     let settings = settings::Settings::load();
     net::init(settings.ignore_cert_errors);
-    // reopened on a thread of its own once the window exists (decoding its audio is slow)
-    // ... unless it closed StinStudio while it was opening last time: the UI offers it back then
-    // (`opening_crash`), without plugins
+    // A normal start always creates an empty project. Older versions kept a
+    // last-project path in per-user settings; never resolve or open that path
+    // here. Explicit Finder/file/CLI requests and opt-in recovery still work.
     let open_guard = open_guard::OpenGuard::load();
-    let mut settings = settings;
-    // not reopened at the next start either until it opens and StinStudio survives it (File → Open
-    // remembers it again); it stays in Open recent
-    if settings.last_project.as_deref().is_some_and(|p| open_guard.is_crashed(p)) {
-        settings.last_project = None;
-        settings.save();
-    }
-    let last_project =
-        settings.last_project.as_ref().filter(|p| reopen_last && std::path::Path::new(p).is_file() && !open_guard.is_crashed(p)).cloned();
-    // the song shown at startup is a new empty project too: it carries the user's creator and license
     let engine = Engine::new(settings.new_project(), plugins.factory());
-    let startup_revision = engine.revision();
     // MIDI out (issue #477): the engine's paced messages go to the port manager; the
     // watcher opens/reconnects the ports the routes and the clock switches want
     let midi_out = MidiOutManager::new(Arc::new(MidirOutBackend));
@@ -3818,26 +3808,16 @@ fn start_app(tapp: &mut tauri::App, boot: Arc<boot::Boot>, reopen_last: bool) {
         let _ = h.emit("state", dto);
     });
     if let Some(w) = tapp.get_webview_window("main") {
-        let _ = w.set_title("StinStudio");
+        let _ = w.set_title("stinstudio");
     }
     app.boot.mark("tauri setup done");
-    // the last project and the CLI session come in off the critical path: the UI's first
-    // state reply (see `get_state`) is the only thing that waits for them
+    // Start the CLI session off the UI-critical path. No project is implicitly restored.
     let a = app.clone();
 
     std::thread::Builder::new()
         .name("wave-boot".into())
         .spawn(move || {
             let _loading = loading; // released when this thread ends, however it ends
-            if let Some(p) = last_project {
-                let guard = a.open_guard.opening(&p);
-                let res = a.engine.open_at_revision(std::path::Path::new(&p), Some(startup_revision));
-                a.open_guard.opened(guard, res.is_ok());
-                if let Err(e) = res {
-                    log::warn!("could not reopen {p}: {e}");
-                }
-                a.boot.mark("last project loaded");
-            }
             let weak = Arc::downgrade(&a);
             let handler: Arc<wave_session::Handler> = Arc::new(move |req: &wave_session::Request| {
                 let Some(app) = weak.upgrade() else { return Err(wave_session::ErrorBody::new("GONE", "the app is closing")) };

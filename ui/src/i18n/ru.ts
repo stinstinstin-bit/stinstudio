@@ -5673,6 +5673,8 @@ export const ru: Record<keyof typeof en, string> = {
   "d.neb.nameMatch": "Совпадение названия",
   "d.neb.previewSample": "Предпрослушивание сэмпла",
   "d.neb.fitSounds": "Подходящие звуки",
+  "d.neb.nativeMatch": "Похожие встроенные инструменты",
+  "d.neb.nativeMatchTip": "Сходное назначение, не тот же плагин. Откройте Плагины для выбора.",
   "d.neb.moreResults": "Показать ещё результаты",
   "d.neb.nativePreset": "Пресет инструмента • не измерен на карте The Stash",
   "d.neb.src.vertex": "Signalcut",

@@ -24,8 +24,20 @@ Bundled unchanged under the SIL Open Font License 1.1:
 - [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono), `ui/src/assets/fonts/IBMPlexMono-*.ttf`
   ([copyright and full text](ui/src/assets/fonts/IBMPlexMono-OFL.txt))
 
+- [Averia Serif Libre](https://github.com/google/fonts/tree/main/ofl/averiaseriflibre), ([copyright and full text](ui/src/assets/fonts/AveriaSerifLibre-OFL.txt))
+- [Sedgwick Ave Display](https://github.com/google/fonts/tree/main/ofl/sedgwickavedisplay), ([copyright and full text](ui/src/assets/fonts/sedgwickavedisplay-OFL.txt))
+- [Kavoon](https://github.com/google/fonts/tree/main/ofl/kavoon), ([copyright and full text](ui/src/assets/fonts/kavoon-OFL.txt))
+- [IM Fell English SC](https://github.com/google/fonts/tree/main/ofl/imfellenglishsc), ([copyright and full text](ui/src/assets/fonts/imfellenglishsc-OFL.txt))
+- [Bodoni Moda](https://github.com/google/fonts/tree/main/ofl/bodonimoda), ([copyright and full text](ui/src/assets/fonts/bodonimoda-OFL.txt))
+
+Full individual font licenses are included in the desktop bundle under `licenses/fonts/`.
+
 A letter they lack falls back to [Geist](https://github.com/vercel/geist-font), © The Geist Project Authors, also under the SIL
 Open Font License 1.1.
+
+## Edition artwork and opening sound
+
+Edition material plates are original stinstudio artwork, with local contrast grading. The scanned paper leaf is from a 1902 published score; [source/provenance](ui/src/assets/record-shop-print/SOURCE.md). Opening sound includes Fredrik Johansson / Work With Sounds, *In the record store* (2018), CC BY 4.0, edited and mixed, plus public-domain/CC0 wrapper, book and record-scratch recordings. See the [complete individual credits, sources, licenses and modifications](ui/src/assets/record-shop-audio/LICENSES.md). These notices are bundled under `licenses/`. No recording or photograph implies endorsement.
 
 ## LAME (MP3 encoding)
 

@@ -26,7 +26,6 @@ pub struct Settings {
     #[serde(deserialize_with = "known_models")]
     pub controllers: Vec<wave_midi_in::surface::Model>,
     pub folders: Vec<String>,
-    pub last_project: Option<String>,
     /// Projects opened or saved lately, newest first, at most [`RECENT_MAX`] (File → Open recent).
     pub recent: Vec<String>,
     /// The app version whose release notes were last shown (`None` = fresh install).
@@ -71,9 +70,8 @@ fn path() -> PathBuf {
 }
 
 impl Settings {
-    /// A project was opened or saved at `path`: it is the last project and the newest recent one.
+    /// A project was opened or saved at `path`: remember it only in the local recent list.
     pub fn remember(&mut self, path: &str) {
-        self.last_project = Some(path.to_owned());
         self.recent.retain(|p| !same_path(p, path));
         self.recent.insert(0, path.to_owned());
         self.recent.truncate(RECENT_MAX);
@@ -163,6 +161,20 @@ mod tests {
     }
 
     #[test]
+    fn legacy_last_project_cannot_be_restored_or_persisted() {
+        // A legacy prefs file may contain a private absolute path. It must not
+        // become project state, but the user's intentional recent-file list remains.
+        let legacy = r#"{"lastProject":"/private/example/OldSong.stinstudio","recent":["/private/example/OldSong.stinstudio"]}"#;
+        let settings: Settings = serde_json::from_str(legacy).unwrap();
+        assert_eq!(settings.recent, ["/private/example/OldSong.stinstudio"]);
+        let serialized = serde_json::to_value(&settings).unwrap();
+        assert!(serialized.get("lastProject").is_none());
+        let empty = settings.new_project();
+        assert!(empty.clips.is_empty());
+        assert!(empty.sources.iter().all(|s| !s.path.contains("OldSong")));
+    }
+
+    #[test]
     fn recent_projects_move_to_the_top_without_doubles_and_stay_short() {
         let mut s = Settings::default();
         for i in 0..12 {
@@ -170,7 +182,6 @@ mod tests {
         }
         assert_eq!(s.recent.len(), RECENT_MAX);
         assert_eq!(s.recent[0], "C:/songs/11.synkopa");
-        assert_eq!(s.last_project.as_deref(), Some("C:/songs/11.synkopa"));
         // opened again (another spelling of the same file on Windows): one entry, at the top
         let again = if cfg!(windows) { "c:\\SONGS\\5.synkopa" } else { "C:/songs/5.synkopa" };
         s.remember(again);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDITOR_ALIASES, FX_ALIASES, INST_ALIASES, matchScore, prepare, soundKey, type SearchDoc } from './fxSearch';
+import { EDITOR_ALIASES, FX_ALIASES, INST_ALIASES, TOOL_ALIASES, nativeCounterpartIds, matchScore, prepare, soundKey, type SearchDoc } from './fxSearch';
 import type { BuiltinKind } from '../api/types';
 
 const builtin = (k: BuiltinKind, name: string, keywords = ''): [string, SearchDoc] => [k, { name, keywords, aliases: FX_ALIASES[k] }];
@@ -108,4 +108,26 @@ describe("FL Studio's names", () => {
     ['Fast Dist', 'sat'], ['Blood Overdrive', 'sat'], ['WaveShaper', 'sat'], ['Distructor', 'sat'], ['Transient Processor', 'grip'], ['Love Philter', 'filter'],
     ['Stereo Shaper', 'stereo'], ['Stereo Enhancer', 'stereo'], ['Soundgoodizer', 'enhance'], ['Patcher', 'stinRack'], ['Wave Candy', 'analyzer'],
   ])('%s finds ours', (name, key) => { expect(best(name)).toContain(key); });
+});
+
+
+describe('native counterpart lookup', () => {
+  it('resolves every curated instrument, effect and tool alias to its own family', () => {
+    for (const [kind, dictionary] of [['instrument', INST_ALIASES], ['effect', FX_ALIASES], ['tool', TOOL_ALIASES]] as const) {
+      for (const [id, aliases] of Object.entries(dictionary)) {
+        expect(aliases.length, id).toBeGreaterThan(0);
+        for (const alias of aliases) expect(nativeCounterpartIds(alias), alias).toContainEqual({ kind, id });
+      }
+    }
+  });
+  it.each(['Serum 2', 'serum2', 'SERUM-2', 'Serum 3'])('normalizes familiar synth search: %s', name => {
+    expect(nativeCounterpartIds(name)).toContainEqual({ kind: 'instrument', id: 'vertex' });
+  });
+  it('keeps versioned and ambiguous product names useful without inventing matches', () => {
+    expect(nativeCounterpartIds('FabFilter Pro-Q 4')).toContainEqual({ kind: 'effect', id: 'eq' });
+    expect(nativeCounterpartIds('Kontakt')).toContainEqual({ kind: 'instrument', id: 'chop' });
+    expect(nativeCounterpartIds('Kontakt')).toContainEqual({ kind: 'instrument', id: 'hybrid' });
+    expect(nativeCounterpartIds('Splice')).toEqual([{ kind: 'tool', id: 'nebula' }]);
+    expect(nativeCounterpartIds('absolutely no such device')).toEqual([]);
+  });
 });

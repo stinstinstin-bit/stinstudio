@@ -14,7 +14,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "StinStudio",
+        "title": "stinstudio",
         "width": 1440,
         "height": 900,
         "minWidth": 960,
@@ -64,7 +64,21 @@
       "resources/plugins/": "plugins/",
       "../site/docs/": "guide/",
       "../LICENSE": "LICENSE",
-      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
+      "../ui/src/assets/fonts/AveriaSerifLibre-OFL.txt": "licenses/fonts/AveriaSerifLibre-OFL.txt",
+      "../ui/src/assets/fonts/HankenGrotesk-OFL.txt": "licenses/fonts/HankenGrotesk-OFL.txt",
+      "../ui/src/assets/fonts/IBMPlexMono-OFL.txt": "licenses/fonts/IBMPlexMono-OFL.txt",
+      "../ui/src/assets/fonts/RubikDirt-OFL.txt": "licenses/fonts/RubikDirt-OFL.txt",
+      "../ui/src/assets/fonts/RussoOne-OFL.txt": "licenses/fonts/RussoOne-OFL.txt",
+      "../ui/src/assets/fonts/Unbounded-OFL.txt": "licenses/fonts/Unbounded-OFL.txt",
+      "../ui/src/assets/fonts/bodonimoda-OFL.txt": "licenses/fonts/bodonimoda-OFL.txt",
+      "../ui/src/assets/fonts/imfellenglishsc-OFL.txt": "licenses/fonts/imfellenglishsc-OFL.txt",
+      "../ui/src/assets/fonts/kavoon-OFL.txt": "licenses/fonts/kavoon-OFL.txt",
+      "../ui/src/assets/fonts/sedgwickavedisplay-OFL.txt": "licenses/fonts/sedgwickavedisplay-OFL.txt",
+      "../ui/src/assets/fonts/record-shop-fonts-SOURCE.md": "licenses/fonts/source.md",
+      "../ui/src/assets/record-shop-audio/LICENSES.md": "licenses/record-shop-audio.md",
+      "../ui/src/assets/record-shop-print/SOURCE.md": "licenses/paper-scan.md",
+      "../ui/src/assets/record-shop-surfaces-graded/README.txt": "licenses/original-edition-art.txt"
     },
     "linux": {
       "deb": {

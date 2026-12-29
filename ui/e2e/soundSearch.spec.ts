@@ -60,3 +60,14 @@ test('the new native names remain easy to find by old name or actual musical pur
   await expect(app.locator('#neb-title')).toHaveText('The Stash · Sound Search');
   expect((await engine(app)).project).toEqual(before);
 });
+
+test('familiar plugin names resolve across the real sidebar and unified sound search', async ({ app }) => {
+  await app.locator('.btabs').getByRole('button',{name:'Plugins',exact:true}).click();
+  const q=app.getByRole('textbox',{name:'Find an instrument or effect'});
+  for(const [name,wanted] of [['Serum 2','Signalcut'],['Serum2','Signalcut'],['Massive X','Signalcut'],['Omnisphere','Collage'],['Granulator III','Aftergroove'],['FPC','Pocket'],['Slicex','Cutshop'],['Pro-Q 4','Trimline'],['Melodyne','Mouthprint'],['GrossBeat','Warp']]){
+    await q.fill(name);await expect(app.locator('.plrow').filter({hasText:new RegExp(wanted,'i')}).first()).toBeVisible();
+  }
+  await app.locator('[data-sound-search]').click();await app.locator('[data-neb-src]').selectOption('all');await app.locator('[data-neb-q]').fill('Serum 2');
+  const route=app.locator('[data-native-counterparts] button');await expect(route).toContainText('Signalcut');await route.click();
+  await expect(q).toHaveValue('Serum 2');await expect(app.locator('.plrow').filter({hasText:'Signalcut'}).first()).toBeVisible();
+});

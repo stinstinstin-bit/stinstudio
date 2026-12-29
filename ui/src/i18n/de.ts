@@ -5673,6 +5673,8 @@ export const de: Record<keyof typeof en, string> = {
   "d.neb.nameMatch": "Namensübereinstimmung",
   "d.neb.previewSample": "Sample-Vorschau",
   "d.neb.fitSounds": "Passende Klänge",
+  "d.neb.nativeMatch": "Verwandte native Werkzeuge",
+  "d.neb.nativeMatchTip": "Ähnlicher Zweck, nicht dasselbe Plug-in. Öffne Plug-ins zur Auswahl.",
   "d.neb.moreResults": "Weitere Ergebnisse",
   "d.neb.nativePreset": "Instrumenten-Preset • nicht auf der The Stash-Karte vermessen",
   "d.neb.src.vertex": "Signalcut",

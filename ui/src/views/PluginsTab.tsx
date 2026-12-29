@@ -14,9 +14,9 @@ import { t, tName } from '../lib/i18n';
 import { chopCatalog, chopOf, withChopOn } from '../lib/chop';
 import { groveCatalog, withGroveOn } from '../lib/grove';
 import { routeNewChannels } from '../lib/mixer';
-import { shelfEffects, shelfInstruments, shelfMatches, type ShelfFx, type ShelfInst, type ShelfTool } from '../lib/pluginShelf';
+import { shelfEffects, shelfInstruments, type ShelfFx, type ShelfInst, type ShelfTool } from '../lib/pluginShelf';
 import { pulsePresetOp } from '../lib/pulse';
-import { createSignal, onMount } from '../lib/reactive';
+import { onMount } from '../lib/reactive';
 import { vertexCatalog, withVertexOn } from '../lib/vertex';
 import * as A from '../state/actions';
 import { toggleCompass } from '../state/compass';
@@ -30,8 +30,9 @@ import { openMenu, say, setU, U } from '../state/ui';
 import { track } from '../ui/drag';
 import { FX_ORDER, FxTile } from '../ui/icons';
 import { purposeOf } from '../lib/fxPurpose';
-import { FX_ALIASES, INST_ALIASES } from '../lib/fxSearch';
+import { FX_ALIASES, INST_ALIASES, TOOL_ALIASES, exactAlias, matchScore, prepare } from '../lib/fxSearch';
 import { MAIN } from '../lib/fxSuggest';
+import { pluginQuery as q, setPluginQuery as setQ } from '../state/pluginLookup';
 import { InstIcon } from '../ui/instIcons';
 import { toggleChannelWindow } from './ChannelWindow';
 import { gridPoint } from './Playlist';
@@ -198,10 +199,14 @@ function press(e: PointerEvent, name: string, color: string, onClick: () => void
 const fxName = (type: BuiltinKind) => (type === 'comp' ? t('c.picker.compressor') : fxDisplayName(type, tName(S.catalog?.types[type]?.name ?? type)));
 
 export function PluginsTab() {
-  const [q, setQ] = createSignal('');
   onMount(() => ensurePluginScan());
   const inst = createMemo(() => shelfInstruments(S.catalog, pluginScan()));
-  const fx = createMemo(() => shelfEffects(S.catalog, pluginScan(), FX_ORDER, fxName));
+  const fx = createMemo(() => {
+    const result = shelfEffects(S.catalog, pluginScan(), FX_ORDER, fxName);
+    if (q().trim() && S.catalog?.types.fet && exactAlias(q(), FX_ALIASES.fet))
+      result.builtin.push({key:'fx:fet', kind:'builtin',type:'fet',name:fxName('fet')});
+    return result;
+  });
   const tools = (): ShelfTool[] => [
     { key: 'tool:nebula', tool: 'nebula', name: toolDisplayName('nebula', 'Nebula') },
     { key: 'tool:compass', tool: 'compass', name: toolDisplayName('compass', 'Compass') },
@@ -209,9 +214,22 @@ export function PluginsTab() {
     { key: 'tool:styles', tool: 'styles', name: toolDisplayName('styles', 'Styles') },
     { key: 'tool:trackpad', tool: 'trackpad', name: toolDisplayName('trackpad', 'Trackpad') },
   ];
-  const keep = <T extends { name: string; plugin?: { vendor: string } }>(xs: T[]) => xs.filter(x => shelfMatches(q(), x.name, x.plugin?.vendor) || (q().trim().length > 2 && known(x).some(n => shelfMatches(q(), n))));
-  /** The names other programs give the same tool. */
-  const known = (x: object): readonly string[] => ('type' in x ? [...(FX_ALIASES[x.type as BuiltinKind] ?? []), ...fxBrandAliases(x.type as string)] : 'inst' in x ? [...(INST_ALIASES[x.inst as string] ?? []), ...instrumentBrandAliases(x.inst as string)] : 'tool' in x ? toolBrandAliases(x.tool as string) : []);
+  /** One ranked search engine for actual names and familiar tools. Aliases are
+   * purpose-based suggestions, never claims of identical sound. */
+  const known = (x: object): readonly string[] => ('type' in x ? [...(FX_ALIASES[x.type as BuiltinKind] ?? []), ...fxBrandAliases(x.type as string)] : 'inst' in x ? [...(INST_ALIASES[x.inst as string] ?? []), ...instrumentBrandAliases(x.inst as string)] : 'tool' in x ? [...(TOOL_ALIASES[x.tool as string] ?? []), ...toolBrandAliases(x.tool as string)] : []);
+  const scoreFor = createMemo(() => {
+    const query=q().trim(), map=new Map<string,number>();
+    if(!query)return map;
+    const a=[...inst().suite,...inst().builtin,...inst().plugins,...fx().builtin,...fx().plugins,...tools()];
+    for(const x of a){
+      const vendor='plugin' in x?x.plugin.vendor:undefined;
+      const score=matchScore(query,prepare({name:x.name,vendor,aliases:known(x)}));
+      if(exactAlias(query,known(x)))map.set(x.key,score>=0?Math.min(score,1005):1005);
+      else if(score>=0)map.set(x.key,score);
+    }
+    return map;
+  });
+  const keep=<T extends {key:string}>(xs:T[])=>q().trim()?xs.filter(x=>scoreFor().has(x.key)).sort((a,b)=>scoreFor().get(a.key)!-scoreFor().get(b.key)!):xs;
   const mainFx = () => MAIN.flatMap(k => fx().builtin.filter(f => f.kind === 'builtin' && f.type === k)), moreFx = () => fx().builtin.filter(f => f.kind === 'builtin' && !MAIN.includes(f.type));
   const runTool = (x: ShelfTool) => { if (x.tool === 'nebula') void openNebula(); else if (x.tool === 'compass') toggleCompass(true); else if (x.tool === 'dig') void openDig(); else if (x.tool === 'trackpad') openTrackpad(); else openStyles(); };
 

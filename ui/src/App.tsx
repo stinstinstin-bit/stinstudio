@@ -288,6 +288,7 @@ function onKey(e: KeyboardEvent) {
   if (m && k === 'y') { e.preventDefault(); return void A.redo(); }
   // FL: Ctrl+N saves a new version (Beat → Beat_2) and carries on there; a new project is Ctrl+Shift+N
   if (m && k === 'n') { e.preventDefault(); return void (e.shiftKey ? A.projectNew() : A.projectSave(false, true)); }
+  if (m && k === ',') { e.preventDefault(); return setU('settings', true); }
   if (m && k === 'o') { e.preventDefault(); return void A.projectOpen(); }
   if (m && k === 's') { e.preventDefault(); return void A.projectSave(e.shiftKey); }
   if (m && e.shiftKey && k === 'r') { e.preventDefault(); return setU('exportOpen', true); }
@@ -409,6 +410,23 @@ export function App() {
     // failed read leaves it empty and the mappings manager explains how learn works
     void be().globalMidiMaps().then(m => setS('globalMaps', m)).catch(() => {});
 
+    // Native macOS menus invoke the same actions as the in-app menu, including
+    // unsaved/recording guards. Text editing retains the OS's native roles.
+    const offNativeMenu = be().on('native-menu-action', action => {
+      // File actions must not replace a project underneath a recovery/chooser
+      // modal or an in-flight open. Mirror the existing keyboard guard.
+      if (U.openingProject || modalOpen()) return;
+      switch (action) {
+        case 'settings': setU('settings', true); break;
+        case 'new': void A.projectNew(); break;
+        case 'open': void A.projectOpen(); break;
+        case 'save': void A.projectSave(); break;
+        case 'save-as': void A.projectSave(true); break;
+        case 'save-version': void A.projectSave(false, true); break;
+        case 'quit': void be().win?.close(); break;
+      }
+    });
+    onCleanup(() => void offNativeMenu.then(off => off()));
     // the gear in a plugin window's header: StinStudio's own window for that plugin channel (in the plugin window's
     // place, which hides until its Plugin button) or effect
     const offSettings = be().on('plugin-settings', ({ id }) => {

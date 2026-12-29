@@ -54,6 +54,7 @@ export interface PluginStrip {
 export interface EventMap {
   state: StateDto;
   'project-open-requested': null;
+  'native-menu-action': 'settings' | 'new' | 'open' | 'save' | 'save-as' | 'save-version' | 'quit';
   /** The gear in a plugin window's header (StinStudio's header above a plugin's own interface): show StinStudio's window for that effect or plugin channel. */
   'plugin-settings': { id: Id };
   /** The pin in a plugin window's header: the user pinned (`pinned`) or unpinned the window on top of the app. */
