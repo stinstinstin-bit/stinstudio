@@ -1,6 +1,7 @@
 // The guided start's screens (state/guide.ts): the genre picker, then one editor at a time
 // — the real Channel Rack, Piano roll and Playlist — under a bar of the four steps, with a
 // card that says what to do next and ticks it off as the project changes.
+import { LessonShelfButton } from './ProductionLessons';
 import { Portrait } from '../ui/Portrait';
 import { cutLook } from '../ui/theme';
 import { skin } from '../lib/color';
@@ -85,6 +86,7 @@ export function GuidePicker() {
         <button title={t('u.guideLeave')} disabled={busy()} onClick={vocal}>{t('g.pick.vocal')}</button>
         <button title={t('u.openSong')} disabled={busy()} onClick={() => void openSong()}>{t('g.pick.open')}</button>
         <span class="gspacer" />
+        <LessonShelfButton />
         <HelpButtons />
         <button title={t('a.about.sourceTip')} onClick={openSource}>GitHub</button>
       </nav>

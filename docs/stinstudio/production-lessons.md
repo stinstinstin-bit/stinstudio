@@ -1,0 +1,9 @@
+# Field notes / learn by ear
+Optional English-language production lessons, reached from the guided-start sidebar or Compass → Learn. Existing guided lessons remain available.
+- Six original illustrated lessons: gain staging and clipping, frequency masking, low-level monitoring, kick-triggered sidechain ducking, mono compatibility, and effect sample-rate reduction automation.
+- Each A/B is a 3.2-second original synthetic test signal, not a commercial recording or a render of the active song. Timbral tests target matched RMS; monitoring and mono intentionally preserve level differences. Peak is capped at 0.22 FS (about -13.15 dBFS); physical listening level remains the listener's responsibility.
+- Separate WebAudio player, explicit user click only; one source at a time; playback/recording/monitoring blocks audition; stop on close, switching lessons, hidden document, or transport activity. No project or user media changes. Native physical output not tested.
+- Original signal illustrations, existing brand logo and cutout fonts, edition color tokens, focus trap, title/ARIA labels, visible active states, responsive layout. Actual White Label and Black Wax screenshots inspected, along with compact and narrow view.
+- Corrected a pre-existing synchronous Compass Learn data load that caused a Solid owned-scope write, by moving it to onMount.
+- TypeScript passed; 19 targeted checks passed; all 3 Chromium journeys passed (all six A/B playback states, Stop, Escape and project identity, both entry points, narrow layout). First unrestricted full suite had one MIDI-learn timeout (3633/3634), then all 30 MIDI tests passed alone, and bounded full suite passed 3634/3634 across 354 files. No native app build, install, merge to main or public release. Exact 0.9.68 beta/archive remains unchanged.
+- English lesson content is intentionally scoped for the first edition; full translation and native audio listening check remain before shipping as a new release.

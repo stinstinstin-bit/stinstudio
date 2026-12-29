@@ -10,6 +10,8 @@ import {
   compassTips, copyReferenceLayout, energyY, KIND_TONE, layOutTemplate, loadEdges, loadLessons, loadReference, loadTips, pickContrast, pickTemplate,
   placeMove, recreateReference, setCompassMode, setCompassTempoKey, toggleCompass, type CoachLevel, type CompassMode, type CompassSection,
 } from '../state/compass';
+import { LessonShelfButton } from './ProductionLessons';
+import { onMount } from '../lib/reactive';
 import { guideStart, openGuide } from '../state/guide';
 import type { StarterId } from '../state/starter';
 
@@ -249,9 +251,10 @@ function Coach() {
 }
 
 function Learn() {
-  if (!compassLessons().length) void loadLessons();
+  onMount(() => { if (!compassLessons().length) void loadLessons(); });
   return (
     <div class="cmp-pane">
+      <LessonShelfButton class="cmp-btn primary" />
       <ul class="cmp-cards">
         <For each={compassLessons()}>{l => (
           <li class="cmp-card">
