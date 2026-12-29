@@ -1,6 +1,7 @@
 import { MixedWord } from '../ui/Logo';
 import { printEnter, printMove, printLeave } from '../ui/printHover';
 import { EditionBackdrop, EditionImprint } from '../ui/EditionImprint';
+import { enterEditionNote, type EditionNoteSelection } from '../ui/editionNotes';
 import { prefs } from '../state/prefs';
 import { cutLook, editionLook, theme } from '../ui/theme';
 import { FAMILY, previewInk, skin } from '../lib/color';
@@ -1345,6 +1346,14 @@ export function openSampleSearch() {
 }
 
 export function Browser() {
+  let activeNotes: EditionNoteSelection | undefined;
+  const notes = createMemo(() => {
+    const id = editionLook().id;
+    // Only entering a different edition advances the sequence; repainting,
+    // accent changes, playback and hover cannot move the quote.
+    if (activeNotes?.id !== id) activeNotes = enterEditionNote(id);
+    return activeNotes;
+  });
   let host: HTMLDivElement | undefined;
   onMount(() => {
     if (!host) return;
@@ -1370,8 +1379,8 @@ export function Browser() {
   return (
     <>
       <div class="browser" ref={host} data-base-edition={cutLook()?undefined:editionLook().id} data-art-tab={U.browserTab} data-art-playing={U.playing || U.patPlaying ? "true" : "false"} data-art-motion={prefs().liveSky ? "on" : "off"} style={{ width: U.pickW + 'px' }}>
-        <EditionBackdrop th={editionLook()} />
-        <EditionImprint th={editionLook()} />
+        <EditionBackdrop th={editionLook()} notes={notes()} />
+        <EditionImprint th={editionLook()} notes={notes()} />
         <button class="browser-sound-search" title={t('d.neb.menuTip')} aria-label={t('d.neb.title')} onClick={e => void openNebula(undefined, e.currentTarget)} data-sound-search><span class="browser-search-brand">{t('d.neb.title').split(' · ')[0]}</span><span class="browser-search-role">{t('d.neb.title').split(' · ')[1]}</span></button>
         <div class="btabs">
           <For each={BROWSER_TABS}>{k => <button title={t('u.browserTab')} class={{ on: U.browserTab === k }} onPointerEnter={printEnter} onPointerMove={printMove} onPointerLeave={printLeave} onClick={() => setU('browserTab', k)}><span class="nav-label">{t(`d.br.tab.${k}`)}</span><Show when={cutLook()}><span class="nav-mixed" aria-hidden="true"><MixedWord text={t(`d.br.tab.${k}`)} /></span></Show></button>}</For>

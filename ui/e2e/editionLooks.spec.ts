@@ -43,7 +43,7 @@ const posterInk = async (app:Page,poster:Locator) => {
     await expect(note).toHaveCSS('text-transform','lowercase');
     await expect(note.locator('cite')).toHaveCSS('text-transform','lowercase');
     await expect(app.locator('.edition-quote .quote-reveal')).toHaveCSS('text-transform','lowercase');
-    if(['candy','afterdark','cobalt','cherry'].includes(id ?? '')){
+    if((await note.getAttribute('data-note-original'))==='true'){
       await expect(note.locator('cite .brand-lockup')).toHaveCount(1);
       await expect(note.locator('cite .brand-lockup .stin-logo')).toBeVisible();
       await expect(note.locator('cite .brand-lockup .brand-word')).toHaveText('stinstudio');
@@ -290,5 +290,33 @@ test('standalone brand placements use the complete lockup without changing title
   await expect(visual.locator('.brand-word')).toHaveText('stinstudio');
   await app.keyboard.press('Escape');
   await expect(app.locator('.visuals')).toBeHidden();
+  expect((await engine(app)).project).toEqual(before);
+});
+
+test('edition liner notes rotate on entry only, preserve project data and retain exact credit',async({app})=>{
+  await app.setViewportSize({width:1600,height:1000});
+  const before=(await engine(app)).project;
+  const choice=app.getByRole('combobox',{name:'Choose your edition'});
+  const note=app.locator('.edition-liner-note');
+  await choice.selectOption('candy');
+  await expect(note).toHaveAttribute('data-note-index','0');
+  const firstText=await note.textContent();
+  await expect(note).toHaveAttribute('data-note-original','true');
+  await choice.selectOption('burnt');
+  await choice.selectOption('candy');
+  await expect(note).toHaveAttribute('data-note-index','1');
+  await expect(note).toHaveAttribute('data-note-original','false');
+  await expect(note).toHaveAttribute('data-note-source',/gutenberg/);
+  await expect(note.locator('cite')).toHaveText('Zora Neale Hurston');
+  const secondText=await note.textContent();expect(secondText).not.toBe(firstText);
+  await app.locator('.edition-imprint').hover();
+  await expect(note).toHaveAttribute('data-note-index','1');
+  await app.evaluate(async path=>(await import(/* @vite-ignore */ path)).setTheme('candy'),'/src/ui/theme.ts');
+  await expect(note).toHaveAttribute('data-note-index','1');
+  await expect(note).toHaveText(secondText!);
+  await choice.selectOption('burnt');await choice.selectOption('candy');
+  await expect(note).toHaveAttribute('data-note-index','2');
+  await choice.selectOption('burnt');await choice.selectOption('candy');
+  await expect(note).toHaveAttribute('data-note-index','0');
   expect((await engine(app)).project).toEqual(before);
 });
