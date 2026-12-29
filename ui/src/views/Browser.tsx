@@ -3,7 +3,6 @@ import { printEnter, printMove, printLeave } from '../ui/printHover';
 import { EditionBackdrop, EditionImprint } from '../ui/EditionImprint';
 import { prefs } from '../state/prefs';
 import { cutLook, editionLook, theme } from '../ui/theme';
-import { Sky } from '../ui/Sky';
 import { FAMILY, previewInk, skin } from '../lib/color';
 import { Glyph } from '../ui/Glyph';
 import { DemoMessage } from '../ui/DownloadSynkopa';
@@ -1354,7 +1353,6 @@ export function Browser() {
   return (
     <>
       <div class="browser" data-base-edition={cutLook()?undefined:editionLook().id} data-art-tab={U.browserTab} data-art-playing={U.playing || U.patPlaying ? "true" : "false"} data-art-motion={prefs().liveSky ? "on" : "off"} style={{ width: U.pickW + 'px' }}>
-      <Show when={!cutLook()}><Sky mode="quiet" /></Show>
         <EditionBackdrop th={editionLook()} />
         <EditionImprint th={editionLook()} />
         <button class="browser-sound-search" title={t('d.neb.menuTip')} aria-label={t('d.neb.title')} onClick={e => void openNebula(undefined, e.currentTarget)} data-sound-search><span class="browser-search-brand">{t('d.neb.title').split(' · ')[0]}</span><span class="browser-search-role">{t('d.neb.title').split(' · ')[1]}</span></button>

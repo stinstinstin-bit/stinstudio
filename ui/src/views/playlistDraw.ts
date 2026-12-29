@@ -203,7 +203,7 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
   p.tracks.forEach((t: Track, i) => {
     const a = tops[i], b = tops[i + 1];
     if (b < y0 || a > y1) return;
-    g.fillStyle = t.arm && v.recArmedBg ? T.laneArm : T.grid;
+    g.fillStyle = t.arm && v.recArmedBg ? T.laneArm : i % 2 ? T.laneAlt : T.grid;
     g.fillRect(x0, a, W, b - a - 1);
     const row = v.rows?.[i], lh = v.laneH ?? 30;
     if (row) {
@@ -212,7 +212,7 @@ export function drawGrid(g: CanvasRenderingContext2D, v: View, p: Project, rec: 
       g.fillStyle = rgba(T.bg0, 0.6);
       for (let k = 0; k <= row.comp.takes.length; k++) g.fillRect(x0, a + t.h + k * lh - 1, W, 1);
     }
-    g.fillStyle = T.bg0;
+    g.fillStyle = T.gridRow;
     g.fillRect(x0, b - 1, W, 1);
   });
   const gridBottom = Math.min(y1, tops[tops.length - 1]);

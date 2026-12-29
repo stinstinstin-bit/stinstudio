@@ -453,11 +453,63 @@
 :root[data-cut="gold"] .app .device-dock-head {background:linear-gradient(100deg,var(--bg6),var(--paper) 41%,color-mix(in srgb,var(--sheet) 75%,transparent)),var(--work-stock) 50% 45%/cover;}
 :root[data-cut="gold"] .app .tband {background:var(--paper);}
 :root[data-cut="gold"] .app .presetbar,:root[data-cut="gold"] .app .vd-preset {box-shadow:inset 0 1px 0 var(--paper);}
-/* Feather the top of the printed photo across a broader span. No abrupt
-   rectangular upper edge, no extra layers over the editor, no idle GPU effect. */
-.app .browser .edition-backdrop:is([data-backdrop="dark"],[data-backdrop="cherry"],[data-backdrop="light"],[data-backdrop="press"],[data-backdrop="gold"]) .edition-poster::before {
-  mask-image:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--sys-dark) 12%,transparent) 10%,color-mix(in srgb,var(--sys-dark) 47%,transparent) 22%,color-mix(in srgb,var(--sys-dark) 82%,transparent) 34%,var(--sys-dark) 44%);
+/* The studio's side rail is one printed sleeve, not a fading picture with a
+   second title. The real photo grain is visible through a stock-colored gradient;
+   functional rows remain opaque and the logo has its own paper strip. */
+.app .browser[data-art-tab="patterns"] .edition-backdrop {inset:0;height:auto;--poster-art-opacity:1;}
+.app .browser[data-art-tab="patterns"] .edition-poster {inset:0;}
+.app .browser[data-art-tab="patterns"] .edition-poster::before {
+  background:linear-gradient(to bottom,var(--bg3) 0%,color-mix(in srgb,var(--bg3) 90%,transparent) 28%,color-mix(in srgb,var(--bg3) 70%,transparent) 47%,color-mix(in srgb,var(--bg3) 18%,transparent) 73%,color-mix(in srgb,var(--bg3) 9%,transparent) 100%),var(--physical-stock) center bottom/auto 87% no-repeat,var(--bg3);
+  opacity:1;mask-image:none;
 }
-.app .browser .edition-backdrop:is([data-backdrop="dark"],[data-backdrop="cherry"],[data-backdrop="light"],[data-backdrop="press"],[data-backdrop="gold"]) .edition-poster-art {
-  mask-image:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--sys-dark) 28%,transparent) 9%,color-mix(in srgb,var(--sys-dark) 75%,transparent) 20%,var(--sys-dark) 32%);
+.app .browser[data-art-tab="patterns"] .edition-poster-art {
+  top:auto;bottom:45px;left:0;right:0;height:min(42%,355px);opacity:1;mask-image:none;
 }
+.app .browser[data-art-tab="patterns"] .edition-poster-caption {bottom:10px;inset-inline:9px;}
+.app .browser[data-art-tab="patterns"] .edition-liner-note {background:var(--bg1);}
+.app .browser .edition-imprint .edition-paper::before {
+  background:linear-gradient(115deg,color-mix(in srgb,var(--cover-bg) 92%,transparent) 0%,color-mix(in srgb,var(--cover-bg) 62%,transparent) 65%,color-mix(in srgb,var(--cover-bg) 10%,transparent) 100%),var(--physical-stock) center/cover no-repeat,var(--cover-bg);
+}
+.app .browser .edition-brand {background:var(--cover-bg);width:max-content;max-width:100%;padding:3px 4px;gap:4px;box-shadow:1px 2px 0 var(--shadow2);clip-path:polygon(0 2%,100% 0,98% 100%,1% 96%);}
+.app .browser .edition-brand .wordmark {font-size:clamp(12px,9.2cqi,23px);flex:0 1 auto;min-width:0;}
+.app .browser .edition-brand .logo {width:20px;height:20px;}
+.app .browser .edition-brand .ransom .r2 {background:var(--wordmark-paper-oat);color:var(--sys-dark);padding-inline:.08em;}
+.app .browser .edition-switch {position:relative;width:fit-content;max-width:100%;min-height:22px;display:flex;align-items:center;}
+.app .browser .edition-switch .edition-name {display:flex;gap:5px;align-items:center;padding:3px 7px;min-height:22px;clip-path:none;box-shadow:1px 1px 0 var(--shadow2);}
+.app .browser .edition-chevron {width:6px;height:6px;flex:none;border-bottom:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);}
+.app .browser .edition-select {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:var(--edition-pointer);}
+.app .browser .edition-switch:focus-within {outline:2px solid var(--accent);outline-offset:2px;}
+.app .browser .edition-switch:hover .edition-name {box-shadow:inset 0 -2px 0 var(--accent);}
+.app .browser .edition-quote {min-height:24px;}
+/* White Label is a monochrome acetate/test pressing, not another candy chrome.
+   The same owned photo is inked in silver and black, with a slate-blue cue mark. */
+.app .browser[data-base-edition="light"] .edition-photocut image {filter:grayscale(1) contrast(1.13);}
+.app .browser[data-base-edition="light"] .edition-poster::before {
+  background:linear-gradient(to bottom,var(--bg3) 0%,color-mix(in srgb,var(--bg3) 86%,transparent) 40%,color-mix(in srgb,var(--bg3) 15%,transparent) 80%),var(--physical-stock) center bottom/auto 87%,var(--bg3);filter:grayscale(1);
+}
+.app .browser[data-base-edition="light"] .edition-paper::before {filter:grayscale(1);}
+.app .browser[data-base-edition="light"] .edition-name {background:var(--fg-hi);color:var(--bg1);}
+.app .browser[data-base-edition="light"] .btabs button.on {background:var(--bg6);color:var(--fg-hi);}
+.app .browser[data-base-edition="light"] .edition-liner-note {border-left-color:var(--accent);}
+.app .browser[data-base-edition="light"] .browser-sound-search {border-left:3px solid var(--accent);}
+.app .browser[data-base-edition="light"] .pitem.on {background:var(--bg6);}
+.app .browser[data-base-edition="light"] .edition-brand .mark-ink {fill:var(--bg1);}
+.app .browser[data-base-edition="light"] .edition-brand .mark-tile {fill:var(--fg-hi);}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r1 {color:var(--on-accent-fill);}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r4 {background:var(--bg6);color:var(--fg-hi);}
+.app .browser[data-base-edition="light"] .edition-paper {border-bottom-color:var(--accent);}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r3 {color:var(--bg1);}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r2 {color:var(--fg-hi);}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(8){background:var(--bg6);color:var(--fg-hi);}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(3){filter:grayscale(1);}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(8){background-image:linear-gradient(color-mix(in srgb,var(--bg6) 82%,transparent),color-mix(in srgb,var(--bg6) 82%,transparent)),url('./assets/edition-reveal/newspaper.png');}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(3){background-image:linear-gradient(color-mix(in srgb,var(--bg3) 76%,transparent),color-mix(in srgb,var(--bg3) 76%,transparent)),url('./assets/edition-reveal/newspaper.png');}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r0 {background:var(--wordmark-paper-ivory);}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(5){background:var(--wordmark-paper-news);}
+.app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(4),.app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(9){color:var(--wordmark-paper-oat);}
+.app {cursor:var(--edition-cursor,default);}
+:root[data-current-edition] .app :is(.edition-select,.edition-quote,.browser-sound-search,.btabs>button,.tbpanels .tab,.smallbtn,.ibtn,.tbtn,.iconbtn,.presetbar>button):not(:disabled):not([aria-disabled="true"]):hover {cursor:var(--edition-pointer,pointer);}
+:root[data-current-edition] .first-gallery .themecard:hover,:root[data-current-edition] .first-gallery .themecard:hover *,:root[data-current-edition] .first-room-sound:hover {cursor:var(--edition-pointer,pointer);}
+@media(max-height:740px){.app .browser[data-art-tab="patterns"] .edition-poster-art{bottom:5px;height:min(34%,270px);}}
+
+@media(max-height:660px){.app .browser[data-art-tab="patterns"] .edition-poster-art{opacity:.25;height:25%;}.app .browser[data-art-tab="patterns"] .edition-poster::before{opacity:.24;}}

@@ -17,7 +17,7 @@ import { SettingsHeading } from './SettingsHeading';
 import { prefs, resetPrefs, setPref, UI_SCALES } from '../state/prefs';
 import { RACK_SPACINGS, type RackSpacing } from '../state/pattern';
 import { clearPhoto, photo, pickPhoto } from '../ui/Portrait';
-import { cutLook, LOOK_ORDER, ACCENTS, accentFor, accentMode, setAccent, setTheme, themeMode, themeName, themeVersion, type ThemeDef } from '../ui/theme';
+import { cutLook, editionLook, WHITE_LABEL_ACCENT, LOOK_ORDER, ACCENTS, accentFor, accentMode, setAccent, setTheme, themeMode, themeName, themeVersion, type ThemeDef } from '../ui/theme';
 import { parseLang, t } from '../lib/i18n';
 import { UpdatesSettings } from './Updates';
 import { requestPluginScan } from '../state/pluginScan';
@@ -327,14 +327,15 @@ const pickTheme = (id: ThemeDef['id'], name: string) => { setTheme(id); say(t('d
 
 /** Accent colour: the look's own two. Saved on this computer, never in a project. */
 function AccentPicker() {
-  const swatch = (id: string) => { themeVersion(); return accentFor(id); };
+  const swatch = (id: string) => { themeVersion(); return editionLook().id === 'light' && id === 'pink' ? WHITE_LABEL_ACCENT : accentFor(id); };
+  const swatchLabel = (id: string) => editionLook().id === 'light' && id === 'pink' ? themeName(editionLook()) : t(`d.set.accent.${id}` as TranslationKey);
   return (
     <div class="form">
       <Row label={t('d.set.accent')} desc={t('d.set.accent.tip')}>
         <span class="accentpick" role="radiogroup" aria-label={t('d.set.accent')}>
           <For each={ACCENTS}>{a => (
             <button class={['accsw', { on: accentMode() === a.id }]} role="radio" aria-checked={accentMode() === a.id ? 'true' : 'false'}
-              title={t(`d.set.accent.${a.id}` as TranslationKey)} aria-label={t(`d.set.accent.${a.id}` as TranslationKey)}
+              title={swatchLabel(a.id)} aria-label={swatchLabel(a.id)}
               style={{ background: swatch(a.id) }} onClick={() => setAccent(a.id)} />
           )}</For>
         </span>

@@ -165,25 +165,27 @@ const BLACK_WAX: Tokens = {...DARK,
   grid:'#271522',gridBar:'#98627e',gridBeat:'#49273d',gridRow:'#3b1f31',gridSel:'#482440',gridBlack:'#21131d',laneAlt:'#271522',rulerBg:'#141217',rulerText:'#dfbed1',clipBody:'#2a1423',
 };
 const BLACK_WAX_CSS:Css={...DARK_CSS,'--outline':'#713653','--sel-bg':'#51223d','--sel-bg2':'#36152d','--drag-bg':'#51223d','--mixer-bg':'#141217','--dialog-bg':'#251725','--knob-track':'#63334f','--knob-edge':'#a44e7b','--fader-cap':'#3e1932'};
-const WHITE_LABEL:Tokens={...LIGHT,bg1:'#fcfaf5',bg2:'#fcfaf5',bg3:'#d9dde4',bg4:'#fcfaf5',bg5:'#fcfaf5',bg6:'#f9d5e6',bg7:'#e5e9ef',bg0:'#c9cdd7',grid:'#e5e9f0',gridBeat:'#cdd3de',gridRow:'#d3d9e2',gridBlack:'#cdd4e1',laneAlt:'#e5e9f0',rulerBg:'#fcfaf5',viz:'#d9e0eb',vizPanel:'#d9e0eb'};
-const WHITE_LABEL_CSS:Css={...LIGHT_CSS,'--dialog-bg':'#fcfaf5','--mixer-bg':'#fcfaf5','--outline':'#a4adb9'};
-const WAX_SHADES=shadesOf('#ff72be #ec82d3 #ffacd5 #ec8bbf #ff70b5 #ffc4df #c9b1c3 #ff4cab #ffd1e7 #f29cc8 #e794d8 #d981c8 #aa83a4 #f8e6ef #ff72be #ec82d3 #ffacd5 #ff70b5 #bb91ac');
+const WHITE_LABEL:Tokens={...LIGHT,bg1:'#fcfaf5',bg2:'#fcfaf5',bg3:'#d9dde4',bg4:'#fcfaf5',bg5:'#fcfaf5',bg6:'#d9e2ec',bg7:'#e5e9ef',bg0:'#c9cdd7',grid:'#e5e9f0',gridBeat:'#cdd3de',gridRow:'#d3d9e2',gridBlack:'#cdd4e1',laneAlt:'#e5e9f0',rulerBg:'#fcfaf5',viz:'#d9e0eb',vizPanel:'#d9e0eb'};
+export const WHITE_LABEL_ACCENT = '#315e9a';
+const WHITE_LABEL_CSS:Css={...LIGHT_CSS,'--dialog-bg':'#fcfaf5','--mixer-bg':'#fcfaf5','--outline':'#a4adb9','--sel-bg':'#d9e2ec','--sel-bg2':'#dbe2ea','--sel-ring':'#315e9a','--drag-bg':'#dbe2ea','--logo-low':'#395d82'};
+const WAX_SHADES=shadesOf('#ff72be #92b5ff #cfa4ff #e7b9ff #ff9a84 #ffc298 #c9bbc8 #ff4cab #f6c2ed #a3dfe2 #bdd8ff #a7a4f4 #a6a0af #f8e6ef #ff72be #92b5ff #cfa4ff #ff9a84 #b9adb9');
+const LABEL_SHADES=shadesOf('#adc5e8 #cfb4e5 #b7d8d9 #c6dfda #e7b4a4 #e6c9a9 #c4cad1 #8fb4db #e5e0d6 #e8b18b #a7cce4 #b1b0d8 #a9afb3 #e9e7e3 #315e9a #775295 #28777e #a54a35 #616977');
 
 /** One more look = one Print and its 19 shades here, a name in the texts, a picture in assets/look. */
 const cutDef = (id: ThemeDef['id'], p: Print, own: string): ThemeDef => ({ id, light: !!p.light, t: cutTokens(p), css: cutCss(p), cut: { accent: p.accent, fill: p.fill, ink: p.ink, shades: shadesOf(own) } });
 
 /** The looks Settings offers. Ids are saved on this computer, never rename them. */
 export const THEMES: ThemeDef[] = [
-  { id: 'light', light: true, t: WHITE_LABEL, css: WHITE_LABEL_CSS },
+  { id: 'light', light: true, t: WHITE_LABEL, css: WHITE_LABEL_CSS, displayShades: LABEL_SHADES },
   { id: 'dark', light: false, t: BLACK_WAX, css: BLACK_WAX_CSS, displayShades: WAX_SHADES },
-  cutDef('burnt', BURNT, '#f6a06b #df7557 #e1b08a #cca27d #f4cfa0 #fbe1bc #b7a18c #ff8850 #f2cd9d #dca477 #ecb487 #c77e58 #a18a76 #f5e7d0 #f6a06b #df7557 #e1b08a #f4cfa0 #a79a86'),
-  cutDef('candy', CANDY, '#eb82af #8b9dcc #e5a6c4 #db98ba #f795b6 #f3bfd1 #bfb6c9 #ef5b98 #f4cddd #db9bb9 #b2b5e3 #a1a3d1 #a299af #f4e9ec #a9226c #405eaa #874f93 #b62267 #665973'),
-  cutDef('press', PRESS, '#ce9383 #a6b0a4 #c9c7a5 #b4bea6 #d9aa9d #e7c5b1 #bfcbc0 #cf897a #ead7c2 #cfb5a2 #bec8af #91ac9b #a6afa1 #e5e6da #a04a45 #476b54 #766343 #985345 #586a59'),
-  cutDef('afterdark', AFTERDARK, '#cbaff4 #9ebcff #b6a0dc #b399db #f2a4cf #f2c0e0 #b2a5cb #ed87c0 #f2c9e7 #b4c8ef #d4b8f6 #94a9ce #9888aa #e0d5eb #d5b2ff #9ebcff #b6a0dc #f2a4cf #a093b7'),
-  cutDef('lime', LIME, '#d3ef79 #90d7af #c4d995 #a7c97c #d9f6b4 #edf4bd #b6c4a0 #b6eb47 #e4f2d3 #c2d9a1 #a6e0bc #7cba90 #a1b28d #e7ecd8 #d3ef79 #90d7af #c4d995 #d9f6b4 #9daf89'),
-  cutDef('cobalt', COBALT, '#79aff6 #82d7e8 #a5c9ff #9aadea #b2e5f6 #dbe7f6 #adbdd3 #6db6fa #c6e6ff #aec1e2 #87d3e4 #899ed7 #9daac5 #e4ecf5 #79aff6 #82d7e8 #a5c9ff #b2e5f6 #a0b6d0'),
-  cutDef('cherry', CHERRY, '#ff7561 #e98576 #ffb296 #e88b72 #ffa18b #ffd0b9 #c4a9a0 #ff5447 #ffc8a9 #dc8774 #f0ad84 #d79376 #aa8e89 #f7e3d6 #ff7561 #e98576 #ffb296 #ffa18b #b89a8c'),
-  cutDef('gold', GOLD, '#d9b44b #c7a289 #dabd9c #d9c7b0 #ddb096 #eadac4 #c8b9a5 #e0b952 #f4e5bb #c8b79b #ecd2b2 #c4a07c #bab3a2 #eee9dc #91631b #77462e #8e5632 #80571d #776a4d'),
+  cutDef('burnt', BURNT, '#f6a06b #8bbdcb #d9bd78 #e8c38f #f4cfa0 #fbe1bc #b7a18c #ff8850 #f2cd9d #f2e4a3 #b5d3e3 #9fb3d1 #a18a76 #f5e7d0 #f6a06b #8bbdcb #d9bd78 #f4cfa0 #a79a86'),
+  cutDef('candy', CANDY, '#eb82af #8b9dcc #93d4c4 #c2b0e1 #f795b6 #f3bfd1 #bfb6c9 #ef5b98 #f4cddd #e9b38f #b2b5e3 #a1a3d1 #a299af #f4e9ec #a9226c #405eaa #276f70 #b62267 #665973'),
+  cutDef('press', PRESS, '#ce9383 #8faec8 #b9cba7 #d7c8a5 #d0aaae #e7c5b1 #bfcbc0 #cf897a #ead7c2 #c5aedb #bec8af #91ac9b #a6afa1 #e5e6da #a04a45 #365c86 #476b54 #98536a #586a59'),
+  cutDef('afterdark', AFTERDARK, '#cbaff4 #9ebcff #89d8d3 #c9c0f2 #f2a4cf #f2c0e0 #b2a5cb #ed87c0 #f2c9e7 #8fd8c6 #d4b8f6 #94a9ce #9888aa #e0d5eb #d5b2ff #9ebcff #89d8d3 #f2a4cf #a093b7'),
+  cutDef('lime', LIME, '#d3ef79 #9fcbf7 #9cd8bc #cad8a3 #f5c487 #edf4bd #b6c4a0 #b6eb47 #e4f2d3 #ebb9d0 #a6e0bc #7cba90 #a1b28d #e7ecd8 #d3ef79 #9fcbf7 #9cd8bc #f5c487 #9daf89'),
+  cutDef('cobalt', COBALT, '#79aff6 #bda7f1 #82d7e8 #9aadea #f4bd8e #dbe7f6 #adbdd3 #6db6fa #c6e6ff #f2d898 #87d3e4 #899ed7 #9daac5 #e4ecf5 #79aff6 #bda7f1 #82d7e8 #f4bd8e #a0b6d0'),
+  cutDef('cherry', CHERRY, '#ff7561 #a9bdf7 #f7c184 #e88b72 #ec9dcc #ffd0b9 #c4a9a0 #ff5447 #ffc8a9 #f6d18a #f0ad84 #d79376 #aa8e89 #f7e3d6 #ff7561 #a9bdf7 #f7c184 #ec9dcc #b89a8c'),
+  cutDef('gold', GOLD, '#e1b852 #b1c0dc #e5aa83 #d9c7b0 #d9a8b8 #eadac4 #c8b9a5 #e0b952 #f4e5bb #edb1a0 #ecd2b2 #c4a07c #bab3a2 #eee9dc #91631b #485f8a #934e2a #8b4567 #776a4d'),
 ];
 /** As they are shown: the dark ones in one row, the light ones under them. */
 export const LOOK_ORDER: ThemeDef[] = [...THEMES].sort((a, b) => Number(a.light) - Number(b.light));
@@ -248,17 +250,30 @@ function apply(def: ThemeDef) {
   const shades = def.cut?.shades ?? def.displayShades;
   setShades(shades ?? null);
   Object.assign(T, def.t);
+  T.gridBar = blend(def.t.gridBar, 86, def.t.fg);
+  T.gridBeat = blend(def.t.gridBeat, 78, def.t.fg);
+  T.gridRow = blend(def.t.gridRow, 72, def.t.fg);
+  T.laneAlt = blend(def.t.grid, 90, def.t.fg);
+  T.gridShade = def.light ? 'rgba(0,0,0,.035)' : 'rgba(255,255,255,.038)';
   theme.light = def.light;
   theme.epoch++;
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.dataset.theme = def.light ? 'light' : 'dark';
+    root.dataset.currentEdition = def.id;
+    const ink = def.cut?.ink ?? def.t.bg1, label = def.cut?.fill ?? def.css['--logo-low'], stock = def.light ? def.t.fg : def.t.fgHi;
+    const cursor = (pointer: boolean) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M3 2 20 13 12 15 10 24 3 2Z" fill="${label}" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="23" cy="23" r="7" fill="${ink}" stroke="${stock}" stroke-width="1.5"/><circle cx="23" cy="23" r="4.5" fill="none" stroke="${label}" stroke-width="1"/><circle cx="23" cy="23" r="2" fill="${label}"/></svg>`;
+      return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '") 3 2, ' + (pointer ? 'pointer' : 'default');
+    };
+    root.style.setProperty('--edition-cursor',cursor(false));
+    root.style.setProperty('--edition-pointer',cursor(true));
     if (def.cut) { root.dataset.cut = def.id; const [wash, dots] = printTiles(def.t.fg); root.style.setProperty('--tex-wash', wash); root.style.setProperty('--tex-dots', dots); } else delete root.dataset.cut;
     root.style.setProperty('--font', FONT); root.style.setProperty('--font-display', def.cut ? "'Russo One', " + FONT : FONT_DISPLAY);
     root.style.setProperty('--key-w', def.t.keyW); root.style.setProperty('--key-b', def.t.keyB); root.style.setProperty('--key-w-text', def.t.keyWText);
-    root.style.setProperty('--grid', def.t.gridBeat); root.style.setProperty('--bar', def.t.gridBar);
-    root.style.setProperty('--lane', def.t.grid); // the timeline's and the piano roll's grid, a step apart from the page
-    for (const k of VAR_TOKENS) root.style.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), def.t[k]);
+    root.style.setProperty('--grid', T.gridBeat); root.style.setProperty('--bar', T.gridBar);
+    root.style.setProperty('--lane', T.grid); // the timeline's and the piano roll's grid, a step apart from the page
+    for (const k of VAR_TOKENS) root.style.setProperty('--' + k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), T[k]);
     for (const [k, v] of Object.entries(def.css)) root.style.setProperty(k, v);
   }
   if (shades && typeof document !== 'undefined') document.documentElement.style.setProperty('--fam-drums', shades[FAMILY.drums]);
@@ -321,7 +336,7 @@ export function accentFor(mode: string, light = theme.light): string {
 }
 
 function applyAccent() {
-  const cut = current.cut, c = cut?.accent ?? accentFor(accentMode());
+  const cut = current.cut, labelDefault = current.id === 'light' && accentMode() === 'pink', c = cut?.accent ?? (labelDefault ? WHITE_LABEL_ACCENT : accentFor(accentMode()));
   accent.color = c;
   // what is on, moving or adjustable is drawn in the accent: curves, the playhead, the pan mark
   T.curve = T.post = T.playhead = T.blue = T.pan = c;
@@ -330,12 +345,12 @@ function applyAccent() {
   for (const k of ['--accent', '--curve', '--playhead', '--blue', '--pan']) root.style.setProperty(k, c);
   // the play button is the one solid color on the bar: a deeper shade than the lines, so its icon is white
   const play = accentMode() === 'pink' ? (theme.light ? '#e6127d' : '#ff2e93') : accentFor(accentMode(), true);
-  root.style.setProperty('--play', cut?.fill ?? play);
+  root.style.setProperty('--play', cut?.fill ?? (labelDefault ? c : play));
   root.style.setProperty('--on-play', cut?.ink ?? '#ffffff');
   root.style.setProperty('--on-accent', accentInk(c));
   // text on the accent fill: dark ink on bright accents, white on deep ones
   // a filled button: white words on a pink deep enough to read them, the same in light and dark
-  const fill = cut?.fill ?? (accentMode() === 'pink' ? '#d80f75' : c);
+  const fill = cut?.fill ?? (labelDefault ? c : accentMode() === 'pink' ? '#d80f75' : c);
   root.style.setProperty('--accent-fill', fill);
   root.style.setProperty('--on-accent-fill', cut?.ink ?? (accentMode() === 'pink' ? '#ffffff' : accentInk(c)));
 }

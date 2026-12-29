@@ -181,7 +181,7 @@ export function noteInk(hex: string, light: boolean): string {
     const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
     const h = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    const s = !d ? 0 : d / (1 - Math.abs(2 * l - 1)), S = s < 0.15 ? s : Math.max(0.55, Math.min(0.78, s)), L = Math.min(l, 0.4);
+    const s = !d ? 0 : d / (1 - Math.abs(2 * l - 1)), S = s < 0.15 ? s : Math.max(0.55, Math.min(0.78, s)), L = Math.min(l, 0.28);
     const f = (k: number) => { const q = (k + h * 2) % 12; return L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(q - 3, 9 - q, 1)); };
     v = '#' + [0, 8, 4].map(k => Math.round(f(k) * 255).toString(16).padStart(2, '0')).join('');
     inks.set(hex, v);

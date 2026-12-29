@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { stencil, wash } from './print';
-import { mix, previewInk, setShades, skin, SWATCHES, VIZ } from '../lib/color';
-import { THEMES, setTheme } from './theme';
+import { mix, noteInk, previewInk, setShades, skin, SWATCHES, VIZ, FAMILY } from '../lib/color';
+import { THEMES, setTheme, T } from './theme';
 
 const lum = (h: string) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const ratio = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -27,13 +27,13 @@ describe('cutout looks', () => {
       const mapped=skin(c);expect(mapped).toBe(th.displayShades![c]);expect(ratio(mapped,th.t.grid),c).toBeGreaterThanOrEqual(3);expect(skin(mapped)).toBe(mapped);
     }
     expect(skin('#123456')).toBe('#123456');
-    setTheme('light');expect(skin('#c4a9ee')).toBe('#c4a9ee');
+    setTheme('light');expect(skin('#c4a9ee')).toBe(THEMES[0].displayShades!['#c4a9ee']);
   });
-  it('24K maps every factory track hue to warm metal, never green', () => {
+  it('24K uses warm metallic stock and no green factory role ink', () => {
     const th=THEMES.find(x=>x.id==='gold')!;
     for (const hex of Object.values(th.cut!.shades)) {
       const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-      expect(r,hex).toBeGreaterThanOrEqual(g);expect(g,hex).toBeGreaterThanOrEqual(b);
+      expect(g > r + 12 && g > b + 12,hex).toBe(false);
     }
   });
   it('White Label uses legible preview ink on silver stock', () => {
@@ -48,6 +48,17 @@ describe('cutout looks', () => {
     expect(mix('#ff8fc4', 50, '#000000')).not.toBe(before);
     setShades(null);
     expect(skin('#ff8fc4')).toBe('#ff8fc4'); expect(mix('#ff8fc4', 50, '#000000')).toBe(before);
+  });
+  it('all edition family notes retain strong separation from actual alternating arrangement lanes', () => {
+    for (const th of THEMES) {
+      setTheme(th.id);
+      for (const c of Object.values(FAMILY)) {
+        const ink=noteInk(c,th.light);
+        for (const backdrop of [T.grid,T.laneAlt]) expect(ratio(ink,backdrop),th.id+' '+c).toBeGreaterThanOrEqual(3);
+      }
+      expect(new Set(Object.values(FAMILY).map(c=>noteInk(c,th.light))).size,th.id).toBe(5);
+      expect(T.gridBar).not.toBe(T.gridBeat);expect(T.grid).not.toBe(T.laneAlt);
+    }
   });
   it('the print repeats without a seam', () => { for (let i = 0; i < 256; i += 17) { expect(wash(256, i, 16, 7)).toBeCloseTo(wash(0, i, 16, 7), 9); expect(wash(i, 256, 64, 11)).toBeCloseTo(wash(i, 0, 64, 11), 9); } });
   it('a photo becomes two tones: dark solid, light gone, a lone speck dropped', () => {

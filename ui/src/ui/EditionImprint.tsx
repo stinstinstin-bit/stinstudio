@@ -1,6 +1,8 @@
 // Theme-specific, original printed worlds and small studio Easter eggs.
 import { Logo, Wordmark } from './Logo';
-import { themeName, posterTitleInk, type ThemeDef } from './theme';
+import { themeName, setTheme, LOOK_ORDER, type ThemeDef } from './theme';
+import { For } from 'solid-js';
+import { t } from '../lib/i18n';
 import { EditionArt } from './EditionArt';
 import { EDITION_COPY } from './editionCopy';
 
@@ -46,7 +48,13 @@ export function EditionImprint(p: { th: ThemeDef }) {
     <div class="edition-paper">
       <div class="edition-brand"><Logo size={25} /><Wordmark /></div>
       <div class="edition-copy">
-        <span class="edition-name">{themeName(p.th)}</span>
+        <div class="edition-switch">
+          <span class="edition-name" aria-hidden="true">{themeName(p.th)}<span class="edition-chevron" aria-hidden="true"/></span>
+          <select class="edition-select" aria-label={t('d.first.title')} title={t('d.first.title')} value={p.th.id} onChange={e => setTheme(e.currentTarget.value as ThemeDef['id'])}>
+            <optgroup label={t('d.first.dark')}><For each={LOOK_ORDER.filter(th=>!th.light)}>{th=><option value={th.id}>{themeName(th)}</option>}</For></optgroup>
+            <optgroup label={t('d.first.light')}><For each={LOOK_ORDER.filter(th=>th.light)}>{th=><option value={th.id}>{themeName(th)}</option>}</For></optgroup>
+          </select>
+        </div>
         <button type="button" class="edition-quote" title={citation(quotes(p.th.id)) + (quotes(p.th.id) !== printed(p.th.id) ? '\n'+citation(printed(p.th.id)) : '')} aria-label={citation(quotes(p.th.id)) + (quotes(p.th.id) !== printed(p.th.id) ? '. Liner note: '+citation(printed(p.th.id)) : '')}>
           <span class="quote-rest">{EDITION_COPY[p.th.id].title}</span>
           <span class="quote-reveal" data-quote-author={quotes(p.th.id).author}>{quoteText(quotes(p.th.id))}<small>— {quotes(p.th.id).author}</small></span>
@@ -58,14 +66,13 @@ export function EditionImprint(p: { th: ThemeDef }) {
 }
 
 export function EditionBackdrop(p: { th: ThemeDef }) {
-  return <div class="edition-backdrop" data-backdrop={p.th.id} aria-hidden="true" style={{'--poster-title-ink':posterTitleInk(p.th),'--poster-title-paper':p.th.t.bg3}}>
+  return <div class="edition-backdrop" data-backdrop={p.th.id} aria-hidden="true">
     <div class="edition-poster">
       <EditionArt id={p.th.id} class="edition-poster-art"/>
       <div class="edition-poster-caption">
         <div class="edition-liner-note" data-note-source={printed(p.th.id).source} data-note-work={printed(p.th.id).work}>
           <span>{quoteText(printed(p.th.id))}</span><cite>{printed(p.th.id).author}</cite>
         </div>
-        <span class="edition-poster-name">{themeName(p.th)}</span>
       </div>
     </div>
   </div>;

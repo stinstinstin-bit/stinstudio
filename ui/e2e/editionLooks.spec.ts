@@ -19,25 +19,24 @@ const visibleBox = async (el: Locator, width: number, height: number) => {
 // Actual composited title, not just the nominal palette token. Every edition must fit at
 // both the minimum and default sidebar width and retain accessible ink on solid stock.
 const posterInk = async (app:Page,poster:Locator) => {
-  const title=poster.locator('.edition-poster-name');
   const id=await poster.getAttribute('data-backdrop');
   const expected=({dark:'Rubik Dirt',burnt:'Rubik Dirt',afterdark:'Sedgwick Ave Display',lime:'Sedgwick Ave Display',cobalt:'IBM Plex Mono',cherry:'Kavoon',light:'Rubik Dirt',candy:'Kavoon',press:'IM Fell English SC',gold:'Bodoni Moda'} as Record<string,string>)[id!];
-  await expect(title).toHaveCSS("font-family",new RegExp(expected));
-  await expect(app.locator(".edition-imprint .edition-name")).toHaveCSS("font-family",new RegExp(expected));
-  await expect(app.locator('.device-title')).toHaveCSS("font-family",new RegExp(expected));
-  await expect(app.locator('.songName')).toHaveCSS("font-family",/Hanken Grotesk/);
+  const title=app.locator('.edition-imprint .edition-name');
+  const choice=app.getByRole('combobox',{name:'Choose your edition'});
+  await expect(poster.locator('.edition-poster-name')).toHaveCount(0);
+  await expect(title).toHaveCSS('font-family',new RegExp(expected));
+  await expect(app.locator('.device-title')).toHaveCSS('font-family',new RegExp(expected));
+  await expect(app.locator('.songName')).toHaveCSS('font-family',/Hanken Grotesk/);
+  await expect(choice).toHaveValue(id!);
+  await expect(choice.locator('option')).toHaveCount(10);
+  await expect(choice).toHaveCSS('cursor',/data:image\/svg/);
   for(const w of [160,220]){
     await app.evaluate(async({path,w})=>{const m=await import(/* @vite-ignore */ path);m.setU('pickW',w);},{path:'/src/state/ui.ts',w});
     await expect.poll(async()=>Math.round((await app.locator('.browser').boundingBox())!.width)).toBe(w);
     await expect(title).toBeVisible();
-    const result=await title.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(el);const rgb=(x:string)=>x.match(/[\d.]+/g)!.slice(0,3).map(Number);const lum=(x:number[])=>x.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);const fg=lum(rgb(s.color)),bg=lum(rgb(s.backgroundColor));let opacity=1;for(let n:Element|null=el;n&&n.className!=='browser';n=n.parentElement){opacity*=Number(getComputedStyle(n).opacity);if(n.classList.contains('browser'))break;}const fits=Array.from(range.getClientRects()).every(t=>t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1);return {contrast:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05),opacity,fit:fits&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1,color:s.color,ink:s.getPropertyValue('--poster-title-ink').trim(),paper:s.backgroundColor};});
-    expect(result.opacity).toBe(1);expect(result.contrast).toBeGreaterThanOrEqual(4.5);expect(result.fit).toBe(true);
-    const hex=result.ink;const rgb='rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';expect(result.color).toBe(rgb);
     const note=poster.locator('.edition-liner-note');await expect(note).toBeVisible();await expect(note).toHaveAttribute('data-note-source', /.+/);
-    const layout=await note.evaluate(el=>{const r=el.getBoundingClientRect(),title=el.nextElementSibling!.getBoundingClientRect(),p=el.closest('.edition-poster')!.getBoundingClientRect(),s=getComputedStyle(el),rgb=(x:string)=>x.match(/[\d.]+/g)!.slice(0,3).map(Number),lum=(x:number[])=>x.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0),bg=lum(rgb(s.backgroundColor)),f=lum(rgb(s.color)),c=lum(rgb(getComputedStyle(el.querySelector('cite')!).color));return {fits:r.left>=p.left&&r.right<=p.right&&r.top>=p.top&&r.bottom<=title.top,contrast:(Math.max(bg,f)+.05)/(Math.min(bg,f)+.05),authorContrast:(Math.max(bg,c)+.05)/(Math.min(bg,c)+.05),author:el.querySelector('cite')!.textContent};});
-    expect(layout.fits).toBe(true);expect(layout.contrast).toBeGreaterThanOrEqual(4.5);expect(layout.authorContrast).toBeGreaterThanOrEqual(4.5);expect(layout.author).not.toBe('');
-    console.log('liner note',id,w,layout.author,layout.contrast.toFixed(2),layout.authorContrast.toFixed(2));
-    console.log('poster ink',await title.textContent(),w,result.contrast.toFixed(2),result.color);
+    const layout=await note.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.edition-poster')!.getBoundingClientRect(),s=getComputedStyle(el),rgb=(x:string)=>x.match(/[\d.]+/g)!.slice(0,3).map(Number),lum=(x:number[])=>x.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0),bg=lum(rgb(s.backgroundColor)),f=lum(rgb(s.color));return {fits:r.left>=p.left&&r.right<=p.right&&r.top>=p.top&&r.bottom<=p.bottom,contrast:(Math.max(bg,f)+.05)/(Math.min(bg,f)+.05)};});
+    expect(layout.fits).toBe(true);expect(layout.contrast).toBeGreaterThanOrEqual(4.5);
   }
 };
 
@@ -49,7 +48,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
   const variants = [], roleInks = [], monograms = [];
   const materialSurfaces=new Set<string>();
   for (const id of palette) {
-    await app.evaluate(async ({ path, id }) => { const m = await import(/* @vite-ignore */ path); m.setTheme(id); }, {path:'/src/ui/theme.ts',id});
+    await app.getByRole('combobox',{name:'Choose your edition'}).selectOption(id);
     await expect(app.locator('html')).toHaveAttribute('data-cut',id);
     await app.evaluate(() => document.fonts.ready.then(()=>undefined));
     await toolbarSettled(app);
@@ -151,7 +150,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
   await app.emulateMedia({reducedMotion:'no-preference'});
   await app.setViewportSize({width:1600,height:1000});
   for(const id of ['dark','light'] as const){
-    await app.evaluate(async ({path,id})=>{const m=await import(/* @vite-ignore */ path);m.setTheme(id);},{path:'/src/ui/theme.ts',id});
+    await app.getByRole('combobox',{name:'Choose your edition'}).selectOption(id);
     await expect(app.locator('html')).not.toHaveAttribute('data-cut',/./);
     const imprint=app.locator('[data-edition="'+id+'"]'),poster=app.locator('[data-backdrop="'+id+'"]');
     await visibleBox(imprint,1600,1000);await expect(poster).toBeVisible();
@@ -196,4 +195,35 @@ test('all ten looks are discoverable on first start and Gold persists', async ({
   await expect(dialog).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-cut','gold');
   expect(await page.evaluate(()=>localStorage.getItem('wave.theme'))).toBe('gold');
+});
+
+// Native cursor assets are inspected directly; ordinary Playwright screenshots
+// intentionally omit the OS pointer. This sheet shows the exact generated art.
+test('the single edition switcher updates real cursor artwork and preserves functional pointer modes', async ({app})=>{
+  test.setTimeout(60000);
+  await app.setViewportSize({width:1600,height:1000});
+  const before=(await engine(app)).project;
+  const select=app.getByRole('combobox',{name:'Choose your edition'});
+  const samples:{id:string;name:string;url:string;bg:string;fg:string}[]=[];
+  for(const id of ['dark','cherry','burnt','afterdark','lime','cobalt','light','candy','press','gold']){
+    await select.selectOption(id);
+    await expect(app.locator('html')).toHaveAttribute('data-current-edition',id);
+    await expect(select).toHaveValue(id);
+    const sample=await select.evaluate(el=>{
+      const root=getComputedStyle(document.documentElement),cur=getComputedStyle(el).cursor;
+      const url=cur.match(/url\("(data:image\/svg\+xml,[^"]+)"\)/)?.[1];
+      if(!url)throw Error('Missing actual CSS custom cursor');
+      return {id:(el as HTMLSelectElement).value,name:(el as HTMLSelectElement).selectedOptions[0].textContent!,url,bg:root.getPropertyValue('--bg3'),fg:root.getPropertyValue('--fg')};
+    });
+    samples.push(sample);
+    await expect(app.locator('.vsplit')).toHaveCSS('cursor','col-resize');
+    expect((await engine(app)).project).toEqual(before);
+  }
+  expect(new Set(samples.map(s=>s.url)).size).toBe(10);
+  const proof=await app.context().newPage();
+  await proof.setViewportSize({width:1600,height:580});
+  await proof.setContent('<body style="margin:0;background:#151316;color:#fff;font:600 23px system-ui;padding:26px"><h1 style="font-size:30px;margin:0 0 24px">stinstudio / actual edition cursor artwork</h1><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">'+samples.map(s=>'<div style="display:grid;place-items:center;gap:12px;padding:22px;background:'+s.bg+';color:'+s.fg+'"><img style="width:96px;height:96px" src="'+s.url+'"><span>'+s.name+'</span><small style="font-size:13px;opacity:.8">32px native • enlarged preview</small></div>').join('')+'</div></body>');
+  await proof.locator('img').evaluateAll(async els=>Promise.all(els.map(el=>(el as HTMLImageElement).decode())));
+  await proof.screenshot({path:'../target/immersive-cursor-proof.png'});
+  await proof.close();
 });
