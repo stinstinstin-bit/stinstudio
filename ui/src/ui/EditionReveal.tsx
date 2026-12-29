@@ -71,7 +71,7 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
           <g class="reveal-lollipop"><image href={lollipop} x="145" y="-1" width="102" height="106"/></g>
         </Match>
         <Match when={p.th.id==='gold'}>
-          <g class="reveal-gold-disc"><image href={goldDisc} x="119" y="0" width="104" height="104"/><text class="art-inscribed-gold" x="171" y="47" text-anchor="middle">24k</text></g>
+          <g class="reveal-gold-disc"><image href={goldDisc} x="119" y="0" width="104" height="104"/></g>
           <defs><clipPath id="reveal-gold-disc-clip"><circle cx="171" cy="52" r="49"/></clipPath></defs>
           <g clip-path="url(#reveal-gold-disc-clip)"><path class="reveal-metal-glint reveal-paper" d="M109 10 119 8 191 88 181 93Z"/></g>
         </Match>
@@ -89,7 +89,7 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
         </Match>
         <Match when={p.th.id==='afterdark'}>
           <g class="reveal-moon"><image href={moon} x="134" y="-3" width="86" height="86"/></g>
-          <g class="reveal-night-city"><image href={city} x="94" y="12" width="160" height="94" preserveAspectRatio="xMidYMax meet"/><text class="art-inscribed-clock" x="175" y="95" text-anchor="middle">2:17 am</text></g>
+          <g class="reveal-night-city"><image href={city} x="94" y="12" width="160" height="94" preserveAspectRatio="xMidYMax meet"/></g>
         </Match>
         <Match when={p.th.id==='lime'}>
           <g class="reveal-lime-left"><image href={limeLeft} x="88" y="5" width="85" height="95" transform="rotate(-7 131 53)"/></g>
@@ -105,7 +105,7 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
         </Match>
         <Match when={p.th.id==='press'}>
           <g class="reveal-paper-back"><svg x="100" y="10" width="63" height="94" viewBox="133 0 133 260" {...{transform:"rotate(-12 132 57)"}}><image href={newspaper} x="0" y="0" width="266" height="260"/></svg></g>
-          <g class="reveal-paper-front"><g transform="rotate(7 206 50)"><image href={newspaper} x="153" y="-2" width="106" height="104"/><text class="art-inscribed-masthead" x="163" y="12">vol. 01</text></g></g>
+          <g class="reveal-paper-front"><g transform="rotate(7 206 50)"><image href={newspaper} x="153" y="-2" width="106" height="104"/></g></g>
         </Match>
       </Switch>
     </svg>

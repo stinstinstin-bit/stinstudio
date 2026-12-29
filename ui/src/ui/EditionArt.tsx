@@ -43,12 +43,12 @@ export function EditionArt(p: { id: ThemeDef['id']; class: string; compact?: boo
       <Match when={p.id==='press'}>
         <path class="art-sheet" opacity=".55" d="M4 12 167 19 176 199 10 220Z"/>
         <g class="art-drift"><svg x="4" y="28" width="77" height="151" viewBox="133 0 133 260" {...{transform:'rotate(-12 42 103)'}}><image href={newspaper} width="266" height="260"/></svg></g>
-        <g class="art-float"><g transform="rotate(8 106 98)"><image href={newspaper} x="37" y="14" width="138" height="169"/><text class="art-inscribed-masthead" x="46" y="43">vol. 01</text></g></g>
+        <g class="art-float"><g transform="rotate(8 106 98)"><image href={newspaper} x="37" y="14" width="138" height="169"/></g></g>
       </Match>
       <Match when={p.id==='afterdark'}>
         <path class="art-ink" opacity=".65" d="M5 14 173 2 176 184 7 200Z"/>
         <g class="art-drift"><image href={moon} x="61" y="6" width="104" height="104"/></g>
-        <g class="art-float"><image href={city} x="2" y="49" width="176" height="120"/><text class="art-inscribed-clock" x="92" y="152" text-anchor="middle">2:17 am</text></g>
+        <g class="art-float"><image href={city} x="2" y="49" width="176" height="120"/></g>
       </Match>
       <Match when={p.id==='lime'}>
         <path class="art-sheet" opacity=".39" d="M8 9 167 21 178 175 12 210Z"/>
@@ -67,11 +67,11 @@ export function EditionArt(p: { id: ThemeDef['id']; class: string; compact?: boo
       </Match>
       <Match when={p.id==='gold'}>
         <g class="art-float"><path class="art-sheet" opacity=".36" d="M9 4 173 15 178 207 4 216Z"/></g>
-        <g class="art-drift"><image href={goldDisc} x="12" y="7" width="156" height="159"/><text class="art-inscribed-gold" x="90" y="78" text-anchor="middle">24k</text></g>
+        <g class="art-drift"><image href={goldDisc} x="12" y="7" width="156" height="159"/></g>
       </Match>
       <Match when={p.id==='dark'}><g class="art-drift"><image href={blackDisc} x="51" y="7" width="125" height="128"/></g><g class="art-float"><image href={blackSleeve} x="5" y="34" width="130" height="132" transform="rotate(-5 70 100)"/></g></Match>
       <Match when={p.id==='light'}><g class="art-drift"><image href={whiteDisc} x="51" y="7" width="125" height="128"/></g><g class="art-float"><image href={whiteSleeve} x="5" y="34" width="130" height="132" transform="rotate(-5 70 100)"/></g></Match>
     </Switch>
-    {!p.compact && <g class="art-editorial-caption"><path class="art-paper" opacity=".92" d="M7 184 172 173 174 204 12 215Z"/><text class="art-ink art-editorial-title" x="17" y="196" rotate="-3">{label().title}</text><text class="art-ink art-editorial-detail" x="18" y="208" rotate="-3">{label().detail}</text></g>}
+    {!p.compact && !['afterdark','press','gold'].includes(p.id) && <g class="art-editorial-caption"><path class="art-paper" opacity=".92" d="M7 184 172 173 174 204 12 215Z"/><text class="art-ink art-editorial-title" x="17" y="196" rotate="-3">{label().title}</text><text class="art-ink art-editorial-detail" x="18" y="208" rotate="-3">{label().detail}</text></g>}
   </svg>;
 }

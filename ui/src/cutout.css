@@ -608,13 +608,3 @@
 /* Programmatic, keyboard, or pointer focus must expose the same edition reference. */
 .edition-quote:focus .quote-rest { opacity:0; }
 .edition-quote:focus .quote-reveal { opacity:1; }
-
-/* Inscriptions are part of the photographed object, not floating flat overlay tickets.
-   Midnight: a small illuminated building sign. Press: ink on the sheet's masthead.
-   Gold: printed directly on the existing spindle label, rotating with the record. */
-.art-inscribed-clock { font:750 10px var(--font); letter-spacing:-.035em; fill:var(--rev-second,var(--second)); stroke:var(--rev-ink,var(--print-ink)); stroke-width:.85; paint-order:stroke fill; stroke-linejoin:round; }
-.art-inscribed-masthead { font:italic 700 10px Georgia,'Times New Roman',serif; letter-spacing:.025em; fill:var(--rev-ink,var(--print-ink)); stroke:var(--rev-paper,var(--paper)); stroke-width:.85; paint-order:stroke fill; }
-.art-inscribed-gold { font:italic 700 12px Georgia,'Times New Roman',serif; letter-spacing:-.065em; fill:var(--rev-ink,var(--print-ink)); }
-.edition-photocut .art-inscribed-clock { font-size:14px; }
-.edition-photocut .art-inscribed-masthead { font-size:13px; }
-.edition-photocut .art-inscribed-gold { font-size:18px; }

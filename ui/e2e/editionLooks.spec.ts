@@ -54,6 +54,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await expect(poster).toBeVisible();
     await expect(poster.locator('[data-photo-edition]')).toHaveAttribute('data-photo-edition',id);
     expect(await poster.locator('image').count()).toBeGreaterThan(0);
+    if(['gold','afterdark','press'].includes(id))await expect(poster.locator('svg text')).toHaveCount(0);
     await expect(poster).toHaveCSS('pointer-events','none');
     await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
     await imprint.hover();
