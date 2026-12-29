@@ -1,0 +1,97 @@
+/* signalcut: a compact, edition-aware instrument faceplate. Scoped to the
+   synth only; every visual waveform and value still comes from its engine. */
+.vertexface {
+  container: signalcut / inline-size;
+  --sc-chassis: var(--bg2);
+  --sc-plate: color-mix(in srgb,var(--bg3) 48%,var(--bg1));
+  --sc-inset: var(--viz);
+  --sc-rim: var(--line2);
+  --sc-print: var(--fg-hi);
+  --sc-rule: color-mix(in srgb,var(--fg) 13%,var(--bg3));
+  background: var(--sc-chassis);
+  border: 1px solid var(--sc-rim);
+  border-radius: 5px;
+  padding: 10px;
+  gap: 9px;
+  min-width: 0;
+}
+.app .vertexface .vd-head {
+  display:flex; flex-wrap:wrap; gap:6px; align-items:center;
+  min-height:46px; padding:6px 8px;
+  background: var(--sc-plate);
+  border:1px solid var(--sc-rim); border-bottom:2px solid var(--accent);
+  border-radius:3px;
+}
+.vertexface .vd-nameplate {
+  display:flex; gap:8px; align-items:center; flex:0 0 auto; min-width:0;
+  padding-right:10px; border-right:1px solid var(--sc-rim);
+}
+.vertexface .vd-nameplate svg {flex:none;color:var(--accent);width:30px;height:30px;}
+.vertexface .vd-nameplate b {
+  display:block; font:800 18px/1 var(--font-display); letter-spacing:-.065em;
+  color:var(--sc-print); text-transform:lowercase;
+}
+.vertexface .vd-nameplate small {display:block;font:500 10px/1.4 var(--sans);color:var(--fg3);max-width:145px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vertexface .vd-preset {flex:1 1 150px;min-width:100px;height:28px;font-weight:650;}
+.vertexface .vd-head .smallbtn {height:27px;min-width:25px; padding-inline:7px;}
+.vertexface .vd-search-strip {display:flex;flex:1 1 170px;max-width:240px;align-items:center;gap:7px;min-height:31px;padding:3px 8px;background:var(--sc-chassis);border:1px solid var(--sc-rim);border-radius:3px;color:var(--fg3);}
+.vertexface .vd-search-strip:focus-within {border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);}
+.vertexface .vd-search {flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--sc-print);font:500 12px var(--sans);cursor:text;}
+.vertexface .vd-search-count {font:600 11px var(--mono);white-space:nowrap;color:var(--fg3);}
+.vertexface .vd-top {gap:8px;padding:5px 7px;border:1px solid var(--sc-rim);background:var(--sc-plate);border-radius:3px;}
+.vertexface .vd-top .syn-tabs {gap:3px;background:var(--bg1);border:1px solid var(--sc-rim);padding:3px;border-radius:3px;}
+.vertexface .vd-top .syn-tabs button {height:27px;min-width:50px;font-weight:700;letter-spacing:.035em;}
+.vertexface .vd-top .syn-mini-tabs {padding:3px;background:var(--bg1);border:1px solid var(--sc-rim);}
+.vertexface .vd-hero {display:grid;grid-template-columns:minmax(98px, 18%) minmax(0,1fr);align-items:stretch;overflow:hidden;border:1px solid var(--sc-rim);border-radius:3px;box-shadow:inset 0 0 0 1px var(--sc-rule);background:var(--sc-inset);}
+.vertexface .vd-hero-info {display:flex;flex-direction:column;justify-content:center;gap:10px;padding:12px;border-right:1px solid var(--sc-rim);background:var(--sc-plate);}
+.vertexface .vd-heroname,.vertexface .vd-heropos {position:static;display:block;color:var(--fg3);font-size:11px;overflow-wrap:anywhere;}
+.vertexface .vd-heroname b {display:block;font:700 15px/1.25 var(--font-display);color:var(--sc-print);margin-top:4px;}
+.vertexface .vd-heropos {color:var(--sc-print);font-size:20px;font-weight:750;}
+.vertexface .vdeck .vd-big {width:100%;height:144px;min-height:0;}
+.device-embedded .vertexface .vdeck .vd-big {height:105px;}
+.app .vertexface .vdeck .syn-card {
+  background:var(--sc-plate);border:1px solid var(--sc-rim);border-top:2px solid var(--line3);
+  border-radius:3px;gap:6px;padding:7px;
+  box-shadow:inset 0 0 0 1px var(--sc-rule);
+}
+.vertexface .vdeck .vd-osc.shown {border-color:var(--accent);border-top-width:2px;}
+.vertexface .vdeck .syn-chd {min-height:27px;gap:5px;border-bottom:1px solid var(--sc-rule);padding-bottom:4px;}
+.vertexface .vd-pow {display:inline-flex;align-items:center;gap:6px;padding:0 6px;min-width:0;white-space:nowrap;color:var(--fg3);background:var(--bg1);border:1px solid var(--sc-rim);border-radius:3px;}
+.vertexface .vd-pow::before {content:"";display:inline-block;width:6px;height:6px;flex:none;border:1px solid var(--fg4);border-radius:50%;background:transparent;}
+.vertexface .vd-pow.on {color:var(--sc-print);border-color:var(--sc-rim);background:var(--bg1);}
+.vertexface .vd-pow.on::before {border-color:var(--accent);background:var(--accent);box-shadow:0 0 6px var(--accent);}
+.vertexface .vd-pow:hover {border-color:var(--accent);}
+.vertexface .vdeck .syn-lcd {border:1px solid var(--sc-rim);border-radius:3px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--sc-rule);}
+.vertexface .vdeck .vd-osc .syn-lcd {flex:0 0 64px;height:64px;min-height:64px;}
+.vertexface .vdeck .vd-flt .vd-wave {height:64px;}
+.vertexface .vd-tune {border-top:1px solid var(--sc-rule);padding-top:7px;}
+.vertexface .vd-knobs {gap:5px 1px;}
+.vertexface .vd-k .knob .dial {cursor:ns-resize;}
+.vertexface .vd-k .knob .val {font-size:11px;font-variant-numeric:tabular-nums;}
+.vertexface .vd-src {border-radius:3px;min-height:23px;background:var(--bg1);}
+.vertexface .vd-src.on {border-color:var(--accent);font-weight:700;}
+.vertexface .vd-mods .syn-plot {height:78px;}
+.vertexface .vd-macros {
+  background:var(--sc-plate);border:1px solid var(--sc-rim);border-top:2px solid var(--line3);
+  border-radius:3px;gap:0;padding:6px 4px;
+}
+.vertexface .vd-macro {border-right:1px solid var(--sc-rule);padding:2px 5px;}
+.vertexface .vd-macro:last-child {border-right:0;}
+.vertexface .vd-matrix {background:var(--sc-plate);border:1px solid var(--sc-rim);border-radius:3px;}
+.vertexface .vd-mrow {padding:4px 7px;border-bottom:1px solid var(--sc-rule);}
+.vertexface .vd-mrow:nth-child(even) {background:var(--bg1);}
+.vertexface .vd-mhead {position:sticky;top:0;z-index:2;padding:7px;background:var(--sc-plate);font-weight:700;}
+.vertexface .vd-head .smallbtn:disabled {cursor:not-allowed;opacity:.45;}
+@container signalcut (max-width: 960px) {
+  .vertexface .vd-main {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .vertexface .vd-search-strip {max-width:none;}
+  .vertexface .vd-macros {grid-template-columns:repeat(4,minmax(0,1fr));}
+  .vertexface .vd-macro:nth-child(4n) {border-right:0;}
+  .vertexface .vd-macro:nth-child(n+5) {border-top:1px solid var(--sc-rule);}
+}
+@container signalcut (max-width: 600px) {
+  .vertexface .vd-top {flex-wrap:wrap;}
+  .vertexface .vd-hero {grid-template-columns:minmax(85px,22%) minmax(0,1fr);}
+  .vertexface .vd-main,.vertexface .vd-mods {grid-template-columns:1fr;}
+  .vertexface .vd-mrow {grid-template-columns:24px minmax(70px,1fr) 48px minmax(80px,1fr) minmax(70px,1fr) 65px 24px;min-width:420px;gap:4px;}
+}

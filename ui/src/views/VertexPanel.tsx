@@ -1,3 +1,4 @@
+import './Signalcut.css';
 import { instrumentDisplayName } from '../lib/brandNames';
 // Vertex, the suite synth, on a Synth or Hybrid channel's page (the engine side is
 // dsp/suite/vstudio.rs). The shared suite face's layout: the Engine switch as the mode row,
@@ -49,18 +50,26 @@ export function VertexPanel(props: { c: Channel }) {
   const layer = (): VertexLayer => (layered() ? edit() : 'a');
   const setLayer = (id: string, x: number, label: string) => commit([chanOp(withVertexLayerParam(ch(), layer(), id, x))], layer() === 'b' ? t('c.vertex.layerEdit', { label }) : label);
   const [filter, setFilter] = createSignal<string>('Start here');
+  const [query, setQuery] = createSignal('');
+  const search = () => query().trim().toLocaleLowerCase();
+  const chooseFilter = (v: string) => { setQuery(''); setFilter(v); };
   const picks = () => {
     const vc = cat(); if (!vc) return [];
-    return presetPicks(vc.face, filter() === 'Start here' ? { startHere: true } : filter() ? { tag: filter() } : {})
-      .filter(i => vc.presets[i]).map(i => ({ i, name: vc.presets[i].name }));
+    const words = search().split(/\s+/).filter(Boolean);
+    return presetPicks(vc.face, words.length ? {} : filter() === 'Start here' ? { startHere: true } : filter() ? { tag: filter() } : {})
+      .filter(i => {
+        if (!vc.presets[i]) return false;
+        const text = [vc.presets[i].name, tName(vc.presets[i].name), ...(vc.face.presets[i]?.tags ?? [])].join(' ').toLocaleLowerCase();
+        return words.every(word => text.includes(word));
+      }).map(i => ({ i, name: vc.presets[i].name }));
   };
   const tagMenu = (e: MouseEvent) => {
     const vc = cat(); if (!vc) return;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect(), tags = presetTags(vc.face);
     openMenu(r.left, r.bottom + 4, [{ t: 'title', label: t('c.suite.presets') },
-      { t: 'item', label: t('c.suite.startHere'), act: () => setFilter('Start here') },
-      { t: 'item', label: t('c.suite.allPresets'), act: () => setFilter('') }, { t: 'sep' },
-      ...tags.map(tag => ({ t: 'item' as const, label: tag, kbd: tag === filter() ? '●' : '', act: () => setFilter(tag) }))], 120 + tags.length * 26);
+      { t: 'item', label: t('c.suite.startHere'), act: () => chooseFilter('Start here') },
+      { t: 'item', label: t('c.suite.allPresets'), act: () => chooseFilter('') }, { t: 'sep' },
+      ...tags.map(tag => ({ t: 'item' as const, label: tag, kbd: tag === filter() ? '●' : '', act: () => chooseFilter(tag) }))], 120 + tags.length * 26);
   };
   const loadPreset = (i: number) => {
     const vc = cat(); if (!vc) return;
@@ -86,17 +95,26 @@ export function VertexPanel(props: { c: Channel }) {
       {vc => (
         <div class="suiteface vertexface" style={{ '--fxc': T.curve }}>
           <div class="vd-head">
-            <b title={full() ? t('c.vertex.fullNote') : t('c.vertex.classicNote')}>{instrumentDisplayName('vertex', 'Vertex')}</b>
+            <div class="vd-nameplate">
+              <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 19h4l3-10 5 15 4-13 4 8h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 27h18" stroke="currentColor" stroke-width="1.6"/></svg>
+              <div><b title={full() ? t('c.vertex.fullNote') : t('c.vertex.classicNote')}>{instrumentDisplayName('vertex', 'Vertex')}</b><small>{full() ? t('c.vertex.fullFace') : t('c.vertex.classicFace')}</small></div>
+            </div>
             <Show when={full()}>
               <button class="smallbtn suite-filter" title={t('c.suite.filterTip')} onClick={tagMenu}>
-                {filter() === 'Start here' ? t('c.suite.startHere') : filter() || t('c.suite.allPresets')}<DropdownArrow />
+                {search() ? t('c.suite.allPresets') : filter() === 'Start here' ? t('c.suite.startHere') : filter() || t('c.suite.allPresets')}<DropdownArrow />
               </button>
-              <button class="smallbtn" title={t('c.vertex.prev') + '\n' + t('u.presetPrev')} aria-label={t('c.vertex.prev')} onClick={() => step(-1)}>‹</button>
+              <button class="smallbtn" title={t('c.vertex.prev') + '\n' + t('u.presetPrev')} aria-label={t('c.vertex.prev')} disabled={!picks().length} onClick={() => step(-1)}>‹</button>
               <select title={t('u.presetList')} class="sel vd-preset" aria-label={t('c.suite.presets')} value={String(shown())} onChange={e => { const i = +e.currentTarget.value; if (i >= 0) loadPreset(i); }}>
                 <Show when={!picks().some(p => p.i === v().preset)}><option value={String(shown())}>{v().preset != null ? tName(vc().presets[v().preset!]?.name ?? '') : t('c.vertex.edited')}</option></Show>
                 <For each={picks()}>{p => <option value={String(p.i)}>{tName(p.name)}</option>}</For>
               </select>
-              <button class="smallbtn" title={t('c.vertex.next') + '\n' + t('u.presetNext')} aria-label={t('c.vertex.next')} onClick={() => step(1)}>›</button>
+              <button class="smallbtn" title={t('c.vertex.next') + '\n' + t('u.presetNext')} aria-label={t('c.vertex.next')} disabled={!picks().length} onClick={() => step(1)}>›</button>
+            <div class="vd-search-strip">
+              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m12 12 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <input class="vd-search" type="search" title={t('u.search')} aria-label={t('c.suite.searchPresets')} placeholder={t('c.suite.searchPresets')} value={query()} spellcheck={false} autocomplete="off" onInput={e => setQuery(e.currentTarget.value)} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') setQuery(''); }} />
+              <Show when={query()}><button class="smallbtn" aria-label={t('c.fx.pClear')} title={t('c.fx.pClear') + '\n' + t('u.clear')} onClick={() => setQuery('')}>×</button></Show>
+              <span class="vd-search-count" aria-live="polite">{picks().length} / {vc().presets.length}</span>
+            </div>
             </Show>
             <span class="vd-gap" />
             <Show when={engineDef()}>

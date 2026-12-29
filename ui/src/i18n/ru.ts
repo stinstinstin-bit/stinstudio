@@ -3,6 +3,9 @@ import { help } from './help-ru';
 
 export const ru: Record<keyof typeof en, string> = {
   ...help,
+  "c.suite.searchPresets": "Поиск пресетов",
+  "c.vertex.fullFace": "6 осцилляторов · 2 фильтра",
+  "c.vertex.classicFace": "классический движок канала",
   "d.web.title": "Демо в браузере (ранняя версия)",
   "d.web.body": "Звук создаётся на нашем сервере и передаётся вам, поэтому он отвечает чуть позже, чем в приложении. Для записи, плагинов, аудио- и MIDI-устройств нужно приложение для компьютера, а что-то здесь может пока не работать.",
   "d.web.download": "Скачать StinStudio",

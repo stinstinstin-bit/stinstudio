@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // The tempo and key dialog's Chords section (an audio clip). What a musician usually wants is the progression the
 // song cycles, so that leads: the loops the engine found (verse, chorus…) as cards with their chords in time, how
@@ -647,7 +648,7 @@ function ChordStrip(p: {
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };
-  const hover = (e: PointerEvent) => { inner.style.cursor = edgeAt(beatAt(e.clientX), p.range()) >= 0 ? 'ew-resize' : ''; };
+  const hover = (e: PointerEvent) => { inner.style.cursor = editionCursorStyle(edgeAt(beatAt(e.clientX), p.range()) >= 0 ? 'ew-resize' : ''); };
   const isPicked = (s: Section) => { const g = p.range(); return !!g && Math.abs(g[0] - s.start) < 1e-6 && Math.abs(g[1] - s.end) < 1e-6; };
   const tip = (s: ChordSegment) => t('d.chords.segTip', { name: s.name, from: fmtPos(s.start), beats: +(s.end - s.start).toFixed(2), n: Math.round(s.confidence * 100) });
   // the picked loop's full repetitions inside its stretches

@@ -1,4 +1,5 @@
 // Pointer drag helper: window-level move/up listeners plus a forced cursor while dragging.
+import { editionCursorStyle } from './editionCursor';
 import { clamp } from '../lib/format';
 import { edgeSpeed } from '../lib/viewNav';
 import { listenAll, listenGesture } from './surfaces';
@@ -10,7 +11,7 @@ import { listenAll, listenGesture } from './surfaces';
  */
 export function dragCursor(cursor: string | null) {
   const el = document.documentElement;
-  if (cursor) { el.style.setProperty('--drag-cursor', cursor); el.classList.add('dragcur'); }
+  if (cursor) { el.style.setProperty('--drag-cursor', editionCursorStyle(cursor)); el.classList.add('dragcur'); }
   else { el.classList.remove('dragcur'); el.style.removeProperty('--drag-cursor'); }
 }
 

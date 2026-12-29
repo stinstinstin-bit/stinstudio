@@ -509,9 +509,8 @@
 .app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(4),.app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(9){color:var(--wordmark-paper-oat);}
 .app {cursor:var(--edition-cursor,default);}
 :root[data-current-edition] .app :is(.edition-select,.edition-quote,.browser-sound-search,.btabs>button,.tbpanels .tab,.smallbtn,.ibtn,.tbtn,.iconbtn,.presetbar>button):not(:disabled):not([aria-disabled="true"]):hover {cursor:var(--edition-pointer,pointer);}
-/* The cover is a print preview, not an interactive control. Only the chooser
-   cards and sound toggle get a vinyl cursor; blank paper keeps native arrow. */
-.firststart.record-shop-opening {cursor:default;}
+/* The cover is a print preview, not a clickable control. Blank paper uses the edition arrow; real controls use its vinyl pointer. */
+.firststart.record-shop-opening {cursor: var(--edition-cursor, default);}
 :root[data-current-edition] .first-gallery .themecard:hover,:root[data-current-edition] .first-gallery .themecard:hover *,:root[data-current-edition] .first-room-sound:hover {cursor:var(--edition-pointer,pointer);}
 @media(max-height:740px){.app .browser[data-art-tab="patterns"] .edition-poster-art{bottom:5px;height:min(34%,270px);}}
 
@@ -519,8 +518,7 @@
 
 /* Scrolling through actual browser content briefly shows the vinyl mark.
    Never change the timeline, text fields, drag cursor or knob/resize semantics. */
-:root:not(.dragcur) .browser .scroll[data-scroll-vinyl="true"],
-:root:not(.dragcur) .browser .scroll[data-scroll-vinyl="true"] :is(.fitem,.pitem,.sitem,.grow,.folder,.gvitem) {cursor:var(--edition-pointer,pointer);}
+:root:not(.dragcur) .browser .scroll[data-scroll-vinyl="true"] {cursor:var(--edition-pointer,pointer);}
 
 /* One approved studio signature, all visual brand placements; the source
    author remains available as accessible text and citations. */

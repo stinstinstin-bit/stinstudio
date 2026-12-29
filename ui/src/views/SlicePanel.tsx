@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 import { skin } from '../lib/color';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // The sampler's Slice page (FL Slicex / Fruity Slicer, Ableton Simpler's Slice mode, MPC chop):
@@ -278,7 +279,7 @@ function SliceWave(props: { channel: () => SampleChannel; source: () => Source |
   const move = (e: PointerEvent) => {
     const r = box.getBoundingClientRect(), x = e.clientX - r.left, m = markerAt(x);
     setHover({ x, marker: m });
-    box.style.cursor = m != null ? 'ew-resize' : 'pointer';
+    box.style.cursor = editionCursorStyle(m != null ? 'ew-resize' : 'pointer');
   };
   const count = createMemo(() => props.slices().length);
   return <div ref={box} class="slwave" onPointerDown={down} onDblClick={dbl} onPointerMove={move} onPointerLeave={() => setHover(null)}

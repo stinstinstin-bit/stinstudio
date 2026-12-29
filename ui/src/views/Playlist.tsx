@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 import { skin } from '../lib/color';
 import { partName } from '../lib/partName';
 import { STRETCH_MODES, stretchMode } from '../lib/stretchModes';
@@ -995,7 +996,7 @@ export function Playlist() {
     else CA.compHover.clipId = null;
     const bh = h?.edge === 'cb' ? { clipId: h.c.id, i: h.bnd! } : null, cur0 = bndHover();
     if ((bh?.clipId ?? -1) !== (cur0?.clipId ?? -1) || (bh?.i ?? -1) !== (cur0?.i ?? -1)) setBndHover(bh);
-    if (L) { const c = editable() ? 'text' : toolCursor(); if (gridCv.style.cursor !== c) gridCv.style.cursor = c; return; }
+    if (L) { const c = editable() ? 'text' : toolCursor(); if (gridCv.style.cursor !== editionCursorStyle(c)) gridCv.style.cursor = editionCursorStyle(c); return; }
     // an automation clip: its points and tension handles are live under the pointer (no edit mode)
     const prevEnv = envHover();
     if (h?.c.kind === 'auto' && editable()) {
@@ -1004,10 +1005,10 @@ export function Playlist() {
         setEnvHover({ clip: h.c.id, hover: hv, deleteHover });
       }
       if (!prevEnv || prevEnv.clip !== h.c.id) say(tl('a.pl.autoEditHint'));
-      if (hv) { const c = hv.kind === 'point' ? 'move' : 'ns-resize'; if (gridCv.style.cursor !== c) gridCv.style.cursor = c; return; }
+      if (hv) { const c = hv.kind === 'point' ? 'move' : 'ns-resize'; if (gridCv.style.cursor !== editionCursorStyle(c)) gridCv.style.cursor = editionCursorStyle(c); return; }
     } else if (prevEnv) setEnvHover(null);
     const nh = L ? null : noteHover(p);
-    if (nh) { if (gridCv.style.cursor !== nh) gridCv.style.cursor = nh; return; }
+    if (nh) { if (gridCv.style.cursor !== editionCursorStyle(nh)) gridCv.style.cursor = editionCursorStyle(nh); return; }
     // the first time the pointer is on a clip: where its menu is and where a right-click deletes
     if (h0 && h0.c.kind !== 'auto' && !clipHinted && editable()) { clipHinted = true; say(tl('a.pl.clipRmbHint')); }
     let cur = toolCursor();
@@ -1019,7 +1020,7 @@ export function Playlist() {
       else if (h.edge) cur = editable() ? 'ew-resize' : toolCursor();
       else cur = editable() ? 'grab' : toolCursor();
     }
-    if (gridCv.style.cursor !== cur) gridCv.style.cursor = cur;
+    if (gridCv.style.cursor !== editionCursorStyle(cur)) gridCv.style.cursor = editionCursorStyle(cur);
   };
 
   // ---------- notes on a track that plays one sound ----------
@@ -2245,7 +2246,7 @@ export function Playlist() {
   const rulerHover = (e: PointerEvent) => {
     const i = e.buttons ? sigHover() : sigHit(sigShown(), ruler.beatAt(e.clientX), U.bw);
     if (i !== sigHover()) setSigHover(i);
-    (e.currentTarget as HTMLElement).style.cursor = i != null ? 'grab' : rulerCursor(ruler, e);
+    (e.currentTarget as HTMLElement).style.cursor = editionCursorStyle(i != null ? 'grab' : rulerCursor(ruler, e));
   };
   const rulerDown = (e: PointerEvent) => {
     if (e.button === 0) {
@@ -2357,7 +2358,7 @@ export function Playlist() {
     if (mkDrag()) return;
     const id = markerAt(e.clientX);
     if (id !== mkHover()) setMkHover(id);
-    (e.currentTarget as HTMLElement).style.cursor = id != null ? 'grab' : rulerCursor(ruler, e);
+    (e.currentTarget as HTMLElement).style.cursor = editionCursorStyle(id != null ? 'grab' : rulerCursor(ruler, e));
   };
   const markerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
@@ -2431,7 +2432,7 @@ export function Playlist() {
     const { x, y } = tpAt(e);
     const i = hitTempo(tpShown(), tpGeom(), x, y);
     if (i !== tpHover()) setTpHover(i);
-    (e.currentTarget as HTMLElement).style.cursor = i != null ? 'grab' : 'default';
+    (e.currentTarget as HTMLElement).style.cursor = editionCursorStyle(i != null ? 'grab' : 'default');
   };
   const tempoLeave = () => setTpHover(null);
   function tempoPointDrag(e: PointerEvent, pts0: TempoPoint[], i: number, g: Gesture) {
@@ -2658,7 +2659,7 @@ export function Playlist() {
             </div>
             <div ref={gridEl} class="gridArea" style={{ width: gridW() + 'px', height: gridH() + 'px' }}>
               <div class="phtile"><div ref={phGrid} class="phead" style={{ height: gridH() + 'px' }} /></div>
-              <canvas ref={gridCv} class="gridCanvas" style={{ cursor: toolCursor() }}
+              <canvas ref={gridCv} class="gridCanvas" style={{ cursor: editionCursorStyle(toolCursor()) }}
                 onPointerDown={gridDown} onPointerMove={hover} onPointerLeave={() => setEnvHover(null)}
                 onDblClick={gridDbl} onContextMenu={e => e.preventDefault()} />
               <canvas ref={fadeCv} class="gridCanvas gridOverlay" />

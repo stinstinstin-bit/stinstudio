@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../../ui/editionCursor';
 // Warp: the map editor. On top a strip of the edited bank's 16 slots, each drawn as its own
 // shape (tinted = playing, dashed = queued, white frame = edited, a flat line = no change);
 // below, the edited slot's map over one bar. Time maps: up = now, down = up to 8 beats back; the
@@ -479,7 +480,7 @@ export function warpHover(e: PointerEvent, cv: HTMLCanvasElement, fxId: number, 
   const hx = h && (h.kind === 'plot' || h.kind === 'point' || h.kind === 'handle') ? clamp((x - g.x0) / g.w * BAR, 0, BAR) : null;
   const same = JSON.stringify(h) === JSON.stringify(viz.hover) && hx === viz.hoverX;
   viz.hover = h; viz.hoverX = hx;
-  cv.style.cursor = !h ? 'default' : h.kind === 'point' ? 'grab' : h.kind === 'handle' ? 'ns-resize' : h.kind === 'plot' ? (viz.tool === 'erase' ? 'cell' : 'crosshair') : 'pointer';
+  cv.style.cursor = editionCursorStyle(!h ? 'default' : h.kind === 'point' ? 'grab' : h.kind === 'handle' ? 'ns-resize' : h.kind === 'plot' ? (viz.tool === 'erase' ? 'cell' : 'crosshair') : 'pointer');
   if (h?.kind === 'slot' && !same) {
     const key = slotKey(f.params, viz.bank, h.k);
     say((h.k + 1) + ' · ' + tName(f.maps?.[viz.bank][h.k]?.name ?? '') + (key ? ' · ' + key : ''));

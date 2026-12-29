@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // "Extract stems…" (Playlist audio clip menu): pick the stems, see what will happen and how long it
 // takes, download the model on first use, then follow the background job here or as a chip in the
@@ -129,7 +130,7 @@ export function StemsDialog() {
       <Show when={job() && STEMS.win == null ? job() : null}>
         {j => (
           <div class="stems-chip" role="status" title={t('d.stems.chipTip')} data-stems-chip onClick={() => openStems(j().clipId)}
-            style={{ position: 'fixed', right: '14px', bottom: '14px', 'z-index': 900, display: 'flex', 'align-items': 'center', gap: '10px', padding: '8px 10px', background: 'var(--bg2)', border: '1px solid var(--line2)', 'border-radius': '8px', 'box-shadow': '0 6px 20px var(--shadow)', cursor: 'pointer', 'max-width': 'min(360px, calc(100vw - 28px))' }}>
+            style={{ position: 'fixed', right: '14px', bottom: '14px', 'z-index': 900, display: 'flex', 'align-items': 'center', gap: '10px', padding: '8px 10px', background: 'var(--bg2)', border: '1px solid var(--line2)', 'border-radius': '8px', 'box-shadow': '0 6px 20px var(--shadow)', cursor: editionCursorStyle('pointer'), 'max-width': 'min(360px, calc(100vw - 28px))' }}>
             <div style={{ display: 'flex', 'flex-direction': 'column', gap: '5px', 'min-width': 0, flex: 1 }}>
               <span class="ell" style={{ 'font-weight': 600 }}>{t('d.stems.chip', { name: j().name })}</span>
               <span class="ell" style={{ 'font-size': '12px', color: 'var(--fg3)' }}>{stageText()}</span>

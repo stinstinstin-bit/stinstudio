@@ -4,6 +4,13 @@ What changed in each release of StinStudio (called WAVE up to 0.9.21). The newes
 shown in the app after an update and is published as the release notes (see
 `docs/releasing.md`). Write for musicians: what you can do now, not how it works inside.
 
+## 0.9.68 — 2026-12-29
+
+### Changed
+
+- **Edition cursors:** reliable native image cursors distinguish clickable controls from the studio surface, while precision editing and dragging retain their familiar controls.
+- **Signalcut:** a compact instrument face, more readable oscillator and filter modules, and direct preset search across its catalog.
+
 ## 0.9.67 — 2026-12-29
 
 ### Added

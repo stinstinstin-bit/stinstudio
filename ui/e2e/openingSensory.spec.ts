@@ -42,8 +42,8 @@ test('actual stock photographs move, native cursor hotspot is local, and typogra
   await c.hover();await expect(dialog.locator('.record-cover')).toHaveAttribute('data-preview-id','press');
   const foil=dialog.locator('.reveal-paper-front');
   await expect(dialog.locator('.first-print-fold,.reveal-fly-origin')).toHaveCount(0);await expect(foil).toHaveCSS('animation-name','rev-news-front');await expect(foil.locator('image')).toHaveCount(1);
-  const cursor=await c.evaluate(el=>getComputedStyle(el).cursor);expect(cursor).toMatch(/(?:stin-cursor\.svg|data:image\/svg\+xml)/);expect(cursor).toContain('3 2, pointer');
-  expect(await dialog.locator('.first-feature').evaluate(el=>getComputedStyle(el).cursor)).not.toMatch(/(?:stin-cursor\.svg|data:image\/svg\+xml)/);
+  const cursor=await c.evaluate(el=>getComputedStyle(el).cursor);expect(cursor).toMatch(/data:image\/png;base64/);expect(cursor).toContain('4 4, pointer');
+  expect(await dialog.locator('.first-feature').evaluate(el=>getComputedStyle(el).cursor)).toMatch(/4 4, default$/);
   await page.evaluate(()=>document.fonts.ready);expect(await dialog.locator('.record-catalog-head h1').evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Averia Serif Libre');
   expect(await page.evaluate(()=>document.fonts.check('700 32px "Averia Serif Libre"'))).toBe(true);
   await page.emulateMedia({reducedMotion:'reduce'});

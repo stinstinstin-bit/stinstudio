@@ -1,0 +1,50 @@
+import {test,expect,engine,pollEngine} from './fixtures';
+
+test('Signalcut search, native pointer modes, OSC banks, matrix and FX preserve the actual project state', async({app})=>{
+  await app.setViewportSize({width:1600,height:1000});
+  await app.locator('[data-sound-search]').click();
+  await app.locator('[data-neb-src]').selectOption('vertex');
+  await app.locator('[data-neb-row^="vertex/"]').first().click();
+  await app.locator('[data-neb-add]').click();
+  await pollEngine(app,s=>s.project.channels!.some(c=>c.kind==='synth')).toBe(true);
+  await app.locator('[data-nebula] .stems-x').click();
+  const before=(await engine(app)).project, c=before.channels!.find(c=>c.kind==='synth')!;
+  await app.getByRole('button',{name:'Devices',exact:true}).click();
+  await app.locator('[data-device-target]').selectOption('c:'+c.id);
+  const v=app.locator('[data-docked-channel] .vertexface');
+  await expect(v.locator('.vd-nameplate')).toBeVisible();
+  const search=v.locator('.vd-search');
+  await expect(search).toHaveCSS('cursor','text');
+  await expect(v.locator('.vd-preset')).toHaveCSS('cursor',/data:image\/png;base64/);
+  await expect(v.locator('.vd-nameplate')).toHaveCSS('cursor',/4 4, default$/);
+  await search.fill('nonexistent-signalcut-qa');
+  await expect(v.locator('.vd-search-count')).toHaveText(/^0 \/ /);
+  await expect(v.locator('.vd-head button[title*="Next"]')).toBeDisabled();
+  await expect(v.locator('.vd-head button[title*="Next"]')).toHaveCSS('cursor','not-allowed');
+  expect((await engine(app)).project).toEqual(before);
+  await search.fill('acid');
+  await expect.poll(async()=>v.locator('.vd-preset option').count()).toBeGreaterThan(1);
+  expect((await engine(app)).project).toEqual(before);
+  await search.fill('');
+  await expect(v.locator('.vd-big')).toHaveCSS('height','105px');
+  await v.getByRole('button',{name:'D E F',exact:true}).click();
+  await expect(v.locator('.vd-heroname')).toContainText('Osc D');
+  await expect(v.getByRole('region',{name:'Osc D',exact:true})).toBeVisible();
+  await v.getByRole('tab',{name:'MATRIX',exact:true}).click();
+  await expect(v.locator('.vd-matrix')).toBeVisible();
+  await v.getByRole('tab',{name:'FX',exact:true}).click();
+  await expect(v.locator('.vd-fx')).toBeVisible();
+  await v.getByRole('tab',{name:'OSC',exact:true}).click();
+  await v.getByRole('button',{name:'A B C',exact:true}).click();
+  await expect(v.locator('.vd-heroname')).toContainText('Osc A');
+  expect((await engine(app)).project).toEqual(before);
+  await v.locator('.vd-main').scrollIntoViewIfNeeded();
+  await app.screenshot({path:'../target/cursor-native/signalcut-desktop.png'});
+  for(const width of [1280,960]){
+    await app.setViewportSize({width,height:900});
+    await expect(v.locator('.vd-main')).toBeVisible();
+    const fit=await v.evaluate(el=>el.scrollWidth<=el.clientWidth+2);
+    expect(fit).toBe(true);
+  }
+  await app.screenshot({path:'../target/cursor-native/signalcut-narrow.png'});
+});

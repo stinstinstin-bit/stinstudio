@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../../ui/editionCursor';
 // EQ editing: canvas gestures (drag handles, wheel = Q, double-click = new bell, drag from a
 // spectral peak = new bell there, right-click = band menu), and the compact panel for the
 // selected band (shape, freq, gain, Q, slope, placement, dynamic). The per-band strips live in eqStrips.tsx.
@@ -148,7 +149,7 @@ export function eqHover(e: PointerEvent, cv: HTMLCanvasElement, fxId: Id, viz: E
   const hit = eqHit(ff.f.bands ?? [], px, py, eqInnerW(r.width), r.height, U.eqSel[fxId]);
   viz.hover = { x: px, y: py, band: hit >= 0 ? hit : null, inside: true };
   viz.hoverVersion++;
-  cv.style.cursor = hit >= 0 ? 'move' : viz.peak ? 'ns-resize' : 'crosshair';
+  cv.style.cursor = editionCursorStyle(hit >= 0 ? 'move' : viz.peak ? 'ns-resize' : 'crosshair');
 }
 export function eqLeave(viz: EqViz) { viz.hover = null; viz.hoverVersion++; }
 

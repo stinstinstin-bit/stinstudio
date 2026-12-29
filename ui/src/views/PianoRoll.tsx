@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 import { skin } from '../lib/color';
 import { PanelIcon } from '../ui/PanelIcon';
 import { DemoMessage } from '../ui/DownloadSynkopa';
@@ -760,10 +761,10 @@ function Roll(props: { z: number; docked?: boolean }) {
   const onMove = (e: PointerEvent) => {
     const p = pos(e);
     ptr = { x: p.x, y: p.y };
-    if (scoreMode()) { if (cv.style.cursor !== 'default') cv.style.cursor = 'default'; return; } // no tool previews on the score
+    if (scoreMode()) { if (cv.style.cursor !== editionCursorStyle('default')) cv.style.cursor = editionCursorStyle('default'); return; } // no tool previews on the score
     if (e.buttons) return;
     const cur = rollMove(ctx, { ...modsOf(e), p });
-    if (cv.style.cursor !== cur) cv.style.cursor = cur;
+    if (cv.style.cursor !== editionCursorStyle(cur)) cv.style.cursor = editionCursorStyle(cur);
   };
   let velAcc = 0;
   /** Alt+wheel on note `i`: its velocity (the selection's when it is selected), 5 % a notch, 1 % with Ctrl; one undo step per wheel burst. */
@@ -1515,7 +1516,7 @@ function Roll(props: { z: number; docked?: boolean }) {
           <div class="corner" style={{ width: KW + 'px' }} />
           <div class="rcv">
             <canvas ref={rulerCv} title={t('b.pr.rulerTip')} onPointerDown={e => { if (propsFor()) setPropsFor(null); rulerDown(ruler, e); }} onContextMenu={e => e.preventDefault()}
-              onPointerMove={e => { if (!e.buttons) rulerCv.style.cursor = rulerCursor(ruler, e); }} />
+              onPointerMove={e => { if (!e.buttons) rulerCv.style.cursor = editionCursorStyle(rulerCursor(ruler, e)); }} />
             <div ref={phRuler} class="pphead" />
           </div>
         </div>

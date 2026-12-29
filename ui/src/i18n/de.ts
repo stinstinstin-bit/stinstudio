@@ -3,6 +3,9 @@ import { help } from './help-de';
 
 export const de: Record<keyof typeof en, string> = {
   ...help,
+  "c.suite.searchPresets": "Presets suchen",
+  "c.vertex.fullFace": "6 Oszillatoren · 2 Filter",
+  "c.vertex.classicFace": "klassische Kanal-Engine",
   "d.web.title": "Browser-Demo (frühe Vorschau)",
   "d.web.body": "Der Klang entsteht auf unserem Server und wird zu dir gestreamt, daher reagiert er etwas später als in der App. Aufnahme, Plugins, Audio- und MIDI-Geräte brauchen die Desktop-App, und manches funktioniert hier vielleicht noch nicht.",
   "d.web.download": "StinStudio herunterladen",

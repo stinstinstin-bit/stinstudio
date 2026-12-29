@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 import { skin } from '../lib/color';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 // Note-based pitch editor of an audio clip. The engine analyses the source (`pitch_analyze`)
@@ -562,13 +563,13 @@ function PitchBody(props: { clipId: number }) {
   const move = (e: PointerEvent) => {
     if (e.buttons) return;
     const { x, y } = pos(e);
-    if (y < RH) { cv.style.cursor = x >= KW ? rulerCursor(ruler, e) : 'default'; return; }
+    if (y < RH) { cv.style.cursor = editionCursorStyle(x >= KW ? rulerCursor(ruler, e) : 'default'); return; }
     if (!an()) return;
     const i = x > KW && y > RH && y < size.H - BH ? hitNote(x, y) : -1, sp = x > KW ? hitSplit(x, y) : -1;
     const h = hover();
     if (!h || h.note !== i || h.split !== sp) setHover({ note: i, split: sp });
     const t = tool();
-    cv.style.cursor = t === 'pencil' ? 'crosshair' : t === 'split' ? (sp >= 0 ? 'col-resize' : i >= 0 ? 'text' : 'default') : i >= 0 ? 'ns-resize' : 'default';
+    cv.style.cursor = editionCursorStyle(t === 'pencil' ? 'crosshair' : t === 'split' ? (sp >= 0 ? 'col-resize' : i >= 0 ? 'text' : 'default') : i >= 0 ? 'ns-resize' : 'default');
   };
   const wheel = (e: WheelEvent) => {
     e.preventDefault(); e.stopPropagation();

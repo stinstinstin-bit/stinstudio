@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 import { MixedWord } from '../ui/Logo';
 import { printEnter, printMove, printLeave } from '../ui/printHover';
 import { EditionBackdrop, EditionImprint } from '../ui/EditionImprint';
@@ -1211,7 +1212,7 @@ function LibraryTab() {
         <Show when={searchTruncated()}><div class="bnote">{t('d.br.searchtrunc', { n: Math.max(0, ...lib.folders.filter(f => lib.trunc['f:' + f]).map(f => lib.files['f:' + f]?.length ?? 0)).toLocaleString() })}</div></Show>
         <Show when={!narrowed() && favs().length}>
           <div class="bfav">
-            <button title={t('u.section')} type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left', cursor: 'pointer' }} aria-expanded={favOpen() ? 'true' : 'false'} onClick={toggleFavSec}>
+            <button title={t('u.section')} type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left', cursor: editionCursorStyle('pointer') }} aria-expanded={favOpen() ? 'true' : 'false'} onClick={toggleFavSec}>
               <Chev open={favOpen()} />
               <span class="ell">{t('d.br.favs')}</span>
               <span class="hmeta">{favs().length}</span>
@@ -1223,7 +1224,7 @@ function LibraryTab() {
         </Show>
         <Show when={!narrowed() && recentSamples().length}>
           <div class="brecent">
-            <button title={t('u.section')} type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left', cursor: 'pointer' }} aria-expanded={recentOpen() ? 'true' : 'false'} onClick={toggleRecent}>
+            <button title={t('u.section')} type="button" class="bhead tog" style={{ width: '100%', background: 'transparent', border: 0, 'text-align': 'left', cursor: editionCursorStyle('pointer') }} aria-expanded={recentOpen() ? 'true' : 'false'} onClick={toggleRecent}>
               <Chev open={recentOpen()} />
               <span class="ell">{t('d.br.recent')}</span>
               <span class="hmeta">{recentSamples().length}</span>

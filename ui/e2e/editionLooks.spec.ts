@@ -29,7 +29,7 @@ const posterInk = async (app:Page,poster:Locator) => {
   await expect(app.locator('.songName')).toHaveCSS('font-family',/Hanken Grotesk/);
   await expect(choice).toHaveValue(id!);
   await expect(choice.locator('option')).toHaveCount(10);
-  await expect(choice).toHaveCSS('cursor',/data:image\/svg/);
+  await expect(choice).toHaveCSS('cursor',/data:image\/png/);
   for(const w of [160,220]){
     await app.evaluate(async({path,w})=>{const m=await import(/* @vite-ignore */ path);m.setU('pickW',w);},{path:'/src/state/ui.ts',w});
     await expect.poll(async()=>Math.round((await app.locator('.browser').boundingBox())!.width)).toBe(w);
@@ -130,7 +130,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await expect(tab.locator('.nav-mixed')).toHaveCSS('opacity','1');
     await expect.poll(async () => await tab.evaluate(el => el.style.getPropertyValue('--ink-x'))).not.toBe('');
     expect((await tab.boundingBox())!.width).toBe(box.width);
-    await expect(tab).toHaveCSS('cursor', /url\(.+(?:data:image\/svg\+xml|stin-cursor\.svg).+\) 3 2, pointer/);
+    await expect(tab).toHaveCSS('cursor', /url\(.+(?:data:image\/png;base64).+\) 4 4, pointer/);
     if (id === 'candy') await app.screenshot({path:'../target/edition-hover-candy.png'});
     await app.mouse.move(400,200);
     await expect.poll(async () => await tab.evaluate(el => el.style.getPropertyValue('--ink-x'))).toBe('');
@@ -233,15 +233,15 @@ test('the single edition switcher updates real cursor artwork and preserves func
     await expect(select).toHaveValue(id);
     const sample=await select.evaluate(el=>{
       const root=getComputedStyle(document.documentElement),cur=getComputedStyle(el).cursor;
-      const url=cur.match(/url\("(data:image\/svg\+xml,[^"]+)"\)/)?.[1];
+      const url=cur.match(/url\("(data:image\/png;base64,[^"]+)"\)/)?.[1];
       if(!url)throw Error('Missing actual CSS custom cursor');
       return {id:(el as HTMLSelectElement).value,name:(el as HTMLSelectElement).selectedOptions[0].textContent!,url,bg:root.getPropertyValue('--bg3'),fg:root.getPropertyValue('--fg')};
     });
-    expect(decodeURIComponent(sample.url)).toContain('record-groove');
+    expect(sample.url).toMatch(/^data:image\/png;base64,/);
     const normal=await app.locator('.app').evaluate(el=>getComputedStyle(el).cursor);
-    expect(decodeURIComponent(normal)).not.toContain('record-groove');
+    expect(normal).not.toContain(sample.url);
     expect(normal).toContain('default');
-    expect(decodeURIComponent(sample.url)).toContain('stroke-width="3.6"');
+    expect(normal).toMatch(/data:image\/png;base64,/);
     samples.push(sample);
     await expect(app.locator('.vsplit')).toHaveCSS('cursor','col-resize');
     expect((await engine(app)).project).toEqual(before);
@@ -268,8 +268,8 @@ test('vinyl appears briefly on real library scroll, then restores normal pointer
   await app.mouse.wheel(0,180);
   await expect.poll(()=>list.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
   await expect(list).toHaveAttribute('data-scroll-vinyl','true');
-  await expect(list).toHaveCSS('cursor',/data:image\/svg/);
-  expect(decodeURIComponent(await list.evaluate(e=>getComputedStyle(e).cursor))).toContain('record-groove');
+  await expect(list).toHaveCSS('cursor',/data:image\/png/);
+  expect(await list.evaluate(e=>getComputedStyle(e).cursor)).toContain('4 4, pointer');
   await expect(list).not.toHaveAttribute('data-scroll-vinyl','true',{timeout:2500});
   await expect(app.locator('.vsplit')).toHaveCSS('cursor','col-resize');
 });
@@ -326,28 +326,25 @@ test('actual cursor artwork follows the hovered edition, decodes completely, and
   const dialog=page.getByRole('dialog',{name:'Choose your edition'});await expect(dialog).toBeVisible();
   const palettes=['Black Wax','Burnt Sleeve','Midnight Session','Acid Test','Blueprint','Cherry 45','White Label','Sugar Rush','Press Run','24K'];
   const urls=new Set<string>();
-  // Read the *actual hit-tested* cursor while moving over cards. Never parse a
-  // URI at its first closing parenthesis: transforms are part of the SVG.
+  // Read the actual hit-tested native PNG cursor under each moving pointer.
   const read=async(x:number,y:number)=>page.evaluate(async({x,y})=>{
     const hit=document.elementFromPoint(x,y);if(!hit)throw Error('No pointer target');
     const cursor=getComputedStyle(hit).cursor;
     const m=cursor.match(/^url\("([^"]+)"\)\s+(\d+)\s+(\d+),\s*(pointer|default)$/);
     if(!m)throw Error('Unexpected cursor: '+cursor.slice(-40));
     const [,url,hx,hy,mode]=m;
-    if(!url.startsWith('data:image/svg+xml,'))throw Error('Missing local artwork');
-    // Native cursor art and recording readers consume the same entire URI.
-    const svg=decodeURIComponent(url.slice(url.indexOf(',')+1));
-    const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
-    if(doc.querySelector('parsererror'))throw Error('Invalid SVG');
+    if(!url.startsWith('data:image/png;base64,'))throw Error('Missing native PNG artwork');
     const img=new Image();img.src=url;await img.decode();
-    return {url,mode,hx:Number(hx),hy:Number(hy),w:img.naturalWidth,h:img.naturalHeight,record:!!doc.querySelector('.record-groove'),rawParens:/[()]/.test(url)};
+    const cv=document.createElement('canvas');cv.width=cv.height=32;const ctx=cv.getContext('2d')!;ctx.drawImage(img,0,0);
+    const record=ctx.getImageData(23,23,1,1).data[3]>0;
+    return {url,mode,hx:Number(hx),hy:Number(hy),w:img.naturalWidth,h:img.naturalHeight,record,rawParens:/[()]/.test(url)};
   },{x,y});
   for(const name of palettes){
     const card=dialog.getByRole('radio',{name,exact:true});await card.hover();
     const box=(await card.boundingBox())!;const x=box.x+box.width/2,y=box.y+box.height/2;
     await page.mouse.move(x,y,{steps:5});
     const c=await read(x,y);
-    expect(c).toMatchObject({mode:'pointer',hx:3,hy:2,w:32,h:32,record:true,rawParens:false});
+    expect(c).toMatchObject({mode:'pointer',hx:4,hy:4,w:32,h:32,record:true,rawParens:false});
     urls.add(c.url);
   }
   expect(urls.size).toBe(10);
@@ -356,7 +353,7 @@ test('actual cursor artwork follows the hovered edition, decodes completely, and
   const picker=page.getByRole('combobox',{name:'Choose your edition'});await picker.selectOption('gold');
   const pb=(await picker.boundingBox())!;await page.mouse.move(pb.x+pb.width/2,pb.y+pb.height/2,{steps:12});
   const c=await read(pb.x+pb.width/2,pb.y+pb.height/2);expect(c).toMatchObject({mode:'pointer',record:true,w:32,h:32});
-  const normal=await page.locator('.app').evaluate(async el=>{const cur=getComputedStyle(el).cursor;const match=cur.match(/^url\("([^"]+)"\) 3 2, default$/);if(!match)throw Error('Invalid arrow');const img=new Image();img.src=match[1];await img.decode();return {w:img.naturalWidth,h:img.naturalHeight,record:decodeURIComponent(match[1]).includes('record-groove')};});
+  const normal=await page.locator('.app').evaluate(async el=>{const cur=getComputedStyle(el).cursor;const match=cur.match(/^url\("([^"]+)"\) 4 4, default$/);if(!match)throw Error('Invalid arrow');const img=new Image();img.src=match[1];await img.decode();return {w:img.naturalWidth,h:img.naturalHeight,record:(()=>{const cv=document.createElement('canvas');cv.width=cv.height=32;const ctx=cv.getContext('2d')!;ctx.drawImage(img,0,0);return ctx.getImageData(23,23,1,1).data[3]>0;})()};});
   expect(normal).toEqual({w:32,h:32,record:false});
   const split=page.locator('.vsplit').first();await expect(split).toHaveCSS('cursor','col-resize');
 });

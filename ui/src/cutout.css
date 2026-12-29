@@ -214,7 +214,7 @@
 [data-cut] .btabs > button:is(:hover,:focus-visible) .nav-mixed { opacity: 1; transform: translate(var(--ink-x, 0px), calc(-50% + var(--ink-y, 0px))) scale(1.09) rotate(-.5deg); }
 [data-cut] .tbpanels .tab .tab-label { display: inline-block; pointer-events: none; transition: transform 115ms cubic-bezier(.2,.75,.25,1); }
 [data-cut] .tbpanels .tab:is(:hover,:focus-visible) .tab-label { transform: translate(var(--ink-x, 0px), var(--ink-y,0px)) scale(1.07); }
-[data-cut] :is(.btabs > button, .tbpanels .tab):hover { cursor: url('./assets/stin-cursor.svg') 3 2, pointer; }
+[data-cut] :is(.btabs > button, .tbpanels .tab):hover { cursor: var(--edition-pointer, pointer); }
 @media (prefers-reduced-motion: reduce) { [data-cut] :is(.btabs > button,.tbpanels .tab) :is(.nav-mixed,.nav-label,.tab-label) { transition: none; } [data-cut] .btabs > button:is(:hover,:focus-visible) .nav-mixed { transform: translateY(-50%); } [data-cut] .tbpanels .tab:is(:hover,:focus-visible) .tab-label { transform: none; } }
 
 /* The editorial identity is lowercase throughout, including form labels, menus and window titles.
@@ -615,7 +615,7 @@
 .first-gallery .themecard .nm { font:700 clamp(13px,1.3vw,17px)/1 var(--cut-editorial); letter-spacing:-.025em; }
 .first-gallery .themecard .edition-catalog { font:500 10px/1 var(--type); }
 .first-gallery .themecard { transition:transform 210ms cubic-bezier(.17,.8,.25,1),box-shadow 210ms ease,border-color 180ms ease; }
-.first-gallery .themecard:hover,.first-gallery .themecard:hover *,.first-room-sound:hover,.firstsys:hover { cursor:url('./assets/stin-cursor.svg') 3 2,pointer; }
+.first-gallery .themecard:hover,.first-gallery .themecard:hover *,.first-room-sound:hover,.firstsys:hover { cursor: var(--edition-pointer, pointer); }
 .first-gallery .themecard:hover { transform:translateY(-3px) rotate(-.45deg); box-shadow:3px 5px 0 var(--shadow); }
 .first-gallery .themecard:nth-child(2n):hover { transform:translateY(-3px) rotate(.45deg); }
 .first-gallery .themecard:active { transform:translateY(1px) scale(.985); }

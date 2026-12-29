@@ -60,7 +60,7 @@ export function FirstStart() {
   const pick = (id: ThemeMode) => { shutSound();setTheme(id); const done = asking(); setAsking(null); done?.(); };
   return (
     <Show when={asking()}>
-      <div class="firststart record-shop-opening" style={{'--edition-pointer':editionCursors(featured()).pointer}} data-opening-motion={prefs().liveSky?"on":"off"} ref={el => modal(el)} tabindex={-1} role="dialog" aria-modal="true" aria-label={t('d.first.title')}>
+      <div class="firststart record-shop-opening" style={{'--edition-cursor':editionCursors(featured()).normal,'--edition-pointer':editionCursors(featured()).pointer}} data-opening-motion={prefs().liveSky?"on":"off"} ref={el => modal(el)} tabindex={-1} role="dialog" aria-modal="true" aria-label={t('d.first.title')}>
         <OpeningStarlight />
         <header class="first-sleeve">
           <div class="first-lockup"><Logo size={60}/><Wordmark /></div>

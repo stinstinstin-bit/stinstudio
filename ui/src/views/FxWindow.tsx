@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 import { skin } from '../lib/color';
 import { openChoice } from '../ui/SelectPopup';
 import { FxRackPanel } from './FxRackPanel';
@@ -1169,49 +1170,49 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
       const onThr = x < G.hx + G.hw && Math.abs(y - deessY(got.f.params.thr ?? -32, H)) < 6;
       const onF = x >= G.sx && Math.abs(x - deessFx(got.f.params.freq ?? 6000, W, H)) < 8;
       if (onThr !== d.hoverThr || onF !== d.hoverFreq) { d.hoverThr = onThr; d.hoverFreq = onF; version++; }
-      cv.style.cursor = onThr ? 'ns-resize' : onF ? 'ew-resize' : 'default';
+      cv.style.cursor = editionCursorStyle(onThr ? 'ns-resize' : onF ? 'ew-resize' : 'default');
     } else if (got.f.type === 'reverb') {
       const v = viz as ReverbViz, { x, y, W, H } = rel(e), on = verbHit(got.f, x, y, W, H);
       if (on !== v.hover) { v.hover = on; version++; }
-      cv.style.cursor = on ? VERB_CURSOR[on] : 'default';
+      cv.style.cursor = editionCursorStyle(on ? VERB_CURSOR[on] : 'default');
     } else if (got.f.type === 'bloom') {
       const v = viz as BloomViz, { x, y, W, H } = rel(e), on = bloomHit(got.f, x, y, W, H);
       if (on !== v.hover) { v.hover = on; version++; }
-      cv.style.cursor = on === 'gspray' ? 'ew-resize' : on === 'gpitch' ? 'ns-resize' : 'default';
+      cv.style.cursor = editionCursorStyle(on === 'gspray' ? 'ew-resize' : on === 'gpitch' ? 'ns-resize' : 'default');
     } else if (got.f.type === 'build') {
       const v = viz as BuildViz, { x, y, W, H } = rel(e), h = buildHit(got.f, x, y, W, H);
       const on = h ? { lane: h.lane.id as string, part: h.part } : null;
       if (on?.lane !== v.hover?.lane || on?.part !== v.hover?.part) { v.hover = on; version++; }
-      cv.style.cursor = on ? (on.part === 'entry' ? 'ew-resize' : 'ns-resize') : 'default';
+      cv.style.cursor = editionCursorStyle(on ? (on.part === 'entry' ? 'ew-resize' : 'ns-resize') : 'default');
     } else if (got.f.type === 'pump') {
       const v = viz as PumpViz, { y, H } = rel(e), G = pumpGeom(1, H), on = y >= G.y0 - 6;
       if (on !== v.hover) { v.hover = on; version++; }
-      cv.style.cursor = on ? 'ew-resize' : 'default';
+      cv.style.cursor = editionCursorStyle(on ? 'ew-resize' : 'default');
     } else if (got.f.type === 'warp') {
       if (warpHover(e, cv, props.fxId, viz as WarpViz)) version++;
     } else if (got.f.type === 'half') {
       const v = viz as HalfViz, { x, y, W, H } = rel(e), on = halfHit(got.f, x, y, W, H);
       if (on !== v.hover) { v.hover = on; version++; }
-      cv.style.cursor = on ? 'ew-resize' : 'default';
+      cv.style.cursor = editionCursorStyle(on ? 'ew-resize' : 'default');
     } else if (got.f.type === 'analyzer') {
       const { x, y } = rel(e);
       (viz as AnalyzerViz).hover = { x, y }; version++;
     } else if (got.f.type === 'multiband') {
       const v = viz as MultibandViz, { x, y, W, H } = rel(e), on = mbHit(got.f, x, y, W, H);
       if (on !== v.hover) { v.hover = on; version++; }
-      cv.style.cursor = on ? (on[0] === 'x' ? 'ew-resize' : 'ns-resize') : 'default';
+      cv.style.cursor = editionCursorStyle(on ? (on[0] === 'x' ? 'ew-resize' : 'ns-resize') : 'default');
     } else if (got.f.type === 'master') {
       const v = viz as MasterViz, { x, y, W, H } = rel(e), on = msHit(got.f, x, y, W, H);
       v.hover = on; v.mouse = { x, y }; version++;
-      cv.style.cursor = on ? (on === 'xlo' || on === 'xhi' ? 'ew-resize' : 'ns-resize') : 'default';
+      cv.style.cursor = editionCursorStyle(on ? (on === 'xlo' || on === 'xhi' ? 'ew-resize' : 'ns-resize') : 'default');
     } else if (got.f.type === 'voice') {
       const v = viz as VoiceViz, { x, y, W, H } = rel(e), on = onVoicePad(x, y, W, H);
       if (on !== v.hover) { v.hover = on; version++; }
-      cv.style.cursor = on ? 'crosshair' : 'default';
+      cv.style.cursor = editionCursorStyle(on ? 'crosshair' : 'default');
     } else if (got.f.type === 'vocoder') {
       const v = viz as VocoderViz, { x, y, W, H } = rel(e), on = onVocoderPlot(x, y, W, H);
       if (on !== v.hover) { v.hover = on; version++; }
-      cv.style.cursor = on ? 'crosshair' : 'default';
+      cv.style.cursor = editionCursorStyle(on ? 'crosshair' : 'default');
     }
   };
   const leave = () => {
@@ -1557,7 +1558,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
     const got = ff(); if (!got || !viz) return;
     if (got.f.type === 'eq') eqWheel(e, props.fxId, viz as EqViz);
   };
-  return <canvas ref={cv} class="vizcv" data-viz={props.fxId} style={{ height: props.height + 'px', cursor: viz?.cursor ?? 'default' }}
+  return <canvas ref={cv} class="vizcv" data-viz={props.fxId} style={{ height: props.height + 'px', cursor: editionCursorStyle(viz?.cursor ?? 'default') }}
     onPointerDown={down} onPointerMove={move} onPointerLeave={leave} onWheel={wheel} onContextMenu={e => e.preventDefault()} />;
 }
 

@@ -103,7 +103,7 @@ function tableRows(w: number, h: number, frames: number[][]): Row[][] {
 /** The lit surface under the bright frame: drawn again only when the table, the box or the theme changes. */
 function drawSurface(g: G, rows: Row[][]) {
   const COLS = rows[0].length - 1;
-  const acc = rgbOf(T.curve), deep = blend(acc, [30, 0, 20], theme.light ? 0.34 : 0.72), crest = blend(acc, [255, 255, 255], 0.76), haze = blend(acc, rgbOf(T.viz), theme.light ? 0.6 : 0.72);
+  const acc = rgbOf(T.curve), deep = blend(acc, rgbOf(T.viz), theme.light ? 0.44 : 0.17), crest = blend(acc, [255, 255, 255], 0.76), haze = blend(acc, rgbOf(T.viz), theme.light ? 0.6 : 0.72);
   const line = (r: { x: number; y: number }[]) => { g.beginPath(); r.forEach((p, q) => (q ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); };
   g.save(); g.lineJoin = g.lineCap = 'round';
   for (let i = ROWS - 2; i >= 0; i--) {
@@ -220,9 +220,9 @@ function drawLfoShape(g: G, w: number, h: number, shape: number, phase: number) 
   glow(g, T.curve);
 }
 
-const knob = (c: Ctx, id: string, label: string, color: string) => {
+const knob = (c: Ctx, id: string, label: string, color: string, size: 'sm' | 'lg' = 'sm') => {
   const d = vertexIndex(c.cat).rows.get(id);
-  return d ? <VKnob ch={c.ch} cat={c.cat} d={d} label={tName(label)} size="sm" set={c.set} layer={c.layer} color={color} state={c.state} routes={c.routes} /> : null;
+  return d ? <VKnob ch={c.ch} cat={c.cat} d={d} label={tName(label)} size={size} set={c.set} layer={c.layer} color={color} state={c.state} routes={c.routes} /> : null;
 };
 const select = (c: Ctx, id: string) => {
   const d = vertexIndex(c.cat).rows.get(id);
@@ -283,9 +283,11 @@ function Hero(props: { c: Ctx; k: number }) {
   onCleanup(() => { gone = true; stop(); });
   return (
     <div class="vd-hero flcd">
+      <div class="vd-hero-info">
+        <span class="vd-heroname">{`Osc ${OSCS[props.k].toUpperCase()}`}<b>{table()}</b></span>
+        <Show when={n() > 1}><span class="vd-heropos">{Math.round(pos() * 100)}%</span></Show>
+      </div>
       <canvas ref={cv} class="vd-big" title={t('c.vertex.waveTip')} />
-      <span class="vd-heroname">{`Osc ${OSCS[props.k].toUpperCase()}`}<b>{table()}</b></span>
-      <Show when={n() > 1}><span class="vd-heropos">{Math.round(pos() * 100)}%</span></Show>
     </div>
   );
 }
@@ -335,8 +337,8 @@ function Filters(props: { c: Ctx }) {
         <div class="vd-pickrow">{select(c, `f${k}_family`)}<Show when={type()} keyed>{r => select(c, `f${k}_${r}`)}</Show></div>
         <div class="vd-pickrow"><Show when={c.v(`f${k}_family`) === 0}>{select(c, `f${k}_slope`)}</Show><Show when={c.v(`f${k}_family`) === 1}>{select(c, `f${k}_amode`)}</Show></div>
         <Plot class="vd-wave" title={t('c.vertex.curveTip')} deps={() => [c.view(), n()]} draw={(g, w, h) => drawCurves(g, w, h, c.view()?.filters ?? [], n())} />
-        <div class="vd-knobs">
-          {knob(c, `f${k}_cutoff`, 'Cutoff', T.curve)}{knob(c, `f${k}_res`, 'Res', T.curve)}{knob(c, `f${k}_drive`, 'Drive', T.curve)}
+        <div class="vd-knobs vd-tone">
+          {knob(c, `f${k}_cutoff`, 'Cutoff', T.curve, 'lg')}{knob(c, `f${k}_res`, 'Res', T.curve, 'lg')}{knob(c, `f${k}_drive`, 'Drive', T.curve, 'lg')}
           {knob(c, `f${k}_mix`, 'Mix', T.curve)}{knob(c, `f${k}_pan`, 'Pan', T.curve)}{knob(c, `f${k}_keytrack`, 'Key', T.curve)}
         </div>
       </>}</Show>
@@ -429,7 +431,7 @@ export function VertexDeck(props: { ch: () => Channel; cat: VertexCatalog; set: 
       <div class="vd-top">
         <div class="syn-tabs" role="tablist"><For each={TABS}>{([k, l]) => <button title={t('u.synthTab')} role="tab" aria-selected={tab() === k ? 'true' : 'false'} class={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For></div>
         <Show when={tab() === 'osc'}>
-          <div class="syn-mini-tabs" title={t('c.vertex.bankTip')}><For each={['A B C', 'D E F']}>{(l, i) => <button class={{ on: bank() === i() }} onClick={() => setBank(i())}>{l}</button>}</For></div>
+          <div class="syn-mini-tabs" title={t('c.vertex.bankTip')}><For each={['A B C', 'D E F']}>{(l, i) => <button class={{ on: bank() === i() }} aria-pressed={bank() === i() ? "true" : "false"} onClick={() => { setBank(i()); setShown(i() * 3); }}>{l}</button>}</For></div>
         </Show>
         <span class="vd-gap" />
         {select(c, 'voicing')}{knob(c, 'voices', 'Voices', T.curve)}{knob(c, 'glide', 'Glide', T.curve)}

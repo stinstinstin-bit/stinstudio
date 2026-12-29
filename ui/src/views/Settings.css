@@ -13,7 +13,7 @@
   width: auto;
   min-width: min(128px, 100%);
   max-width: 100%;
-  cursor: pointer;
+  cursor: var(--edition-pointer, pointer);
 }
 
 @media (min-width: 641px) {
@@ -82,7 +82,7 @@
 
 .plugin-scan-actions, .plugin-inventory li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .plugin-scan-actions { flex-wrap: wrap; margin: 12px 0 18px; }
-.plugin-folders summary { cursor: pointer; color: var(--fg); padding: 8px 0; }
+.plugin-folders summary { cursor: var(--edition-pointer, pointer); color: var(--fg); padding: 8px 0; }
 .plugin-inventory { list-style: none; padding: 0; margin: 0; }
 .plugin-inventory li { padding: 9px 0; border-bottom: 1px solid var(--line); font: 13px var(--sans); overflow-wrap: anywhere; }
 .plugin-inventory small { display: block; color: var(--fg3); margin-top: 2px; }

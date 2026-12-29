@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 // View ▸ Find a sound… / Channel Rack + ▸ Find a sound… / Replace ▸ Find a sound…: Nebula (issue #569).
 // Every factory sound on one map, placed by how it sounds (measured offline, ui/src/data/nebula.json),
 // searchable by description and heard on the selected channel's own notes. State: state/nebula.ts.
@@ -170,7 +171,7 @@ function NebMap(props: { matching: Set<string> | null }) {
   return (
     <div class="neb-map" ref={wrap} data-neb-map>
       <canvas ref={cv} role="img" aria-label={t('d.neb.mapLabel', { n: placed().length })} title={t('d.neb.mapLabel', { n: placed().length })}
-        style={{ width: size().w + 'px', height: size().h + 'px', cursor: hover() ? 'pointer' : 'grab' }}
+        style={{ width: size().w + 'px', height: size().h + 'px', cursor: editionCursorStyle(hover() ? 'pointer' : 'grab') }}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => setHover(null)}
         onDblClick={() => setNebView({ cx: 0.5, cy: 0.5, k: 1 })} />
       <div class="neb-map-tools">

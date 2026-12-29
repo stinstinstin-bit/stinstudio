@@ -14,7 +14,7 @@ test('native Vertex and effect preset surfaces follow all ten editions without m
   await app.evaluate(async({id,path})=>{const m=await import(/* @vite-ignore */ path);m.setTheme(id);},{id,path:'/src/ui/theme.ts'});await app.evaluate(()=>document.fonts.ready);
   await target.selectOption('c:'+c.id);const v=app.locator('[data-docked-channel] .vertexface');await expect(v.locator('.vd-preset')).toBeVisible();
   const vp=v.locator('.vd-preset'),a=await paint(vp);expect(a.contrast).toBeGreaterThanOrEqual(4.5);signatures.add(a.bg+'|'+a.edge);expect(await vp.locator('option').count()).toBeGreaterThan(1);
-  const card=v.locator('.vdeck .syn-card').first();await expect(card).toBeVisible();expect(await card.evaluate(e=>getComputedStyle(e).backgroundColor)).toBe(a.bg);
+  const card=v.locator('.vdeck .syn-card').first();await expect(card).toBeVisible();const panel=await paint(card);expect(panel.contrast).toBeGreaterThanOrEqual(4.5);expect(panel.bg).not.toBe('rgba(0, 0, 0, 0)');
   await app.screenshot({path:'../target/edition-preset-vertex-'+id+'.png'});
   await target.selectOption('m:'+m.id);await app.locator('[data-device-fx="'+m.fx[0].id+'"] .device-select').click();const fx=app.locator('[data-docked-fx="'+m.fx[0].id+'"] .presetbar');await expect(fx).toBeVisible();
   const b=await paint(fx);expect(b.bg).toBe(a.bg);expect(b.edge).toBe(a.edge);expect((await engine(app)).project).toEqual(initial);

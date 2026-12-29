@@ -1,3 +1,4 @@
+import { editionCursorStyle } from '../ui/editionCursor';
 import { FAMILY, skin } from '../lib/color';
 import { PanelIcon } from '../ui/PanelIcon';
 import { editMark } from '../ui/editMotion';
@@ -296,7 +297,7 @@ function Rack(props: { z: number; docked?: boolean }) {
   const gridMove = (e: PointerEvent) => {
     if (e.buttons) return;
     const h = handleHit(e), cur = handle();
-    cv.style.cursor = h ? 'ew-resize' : 'pointer';
+    cv.style.cursor = editionCursorStyle(h ? 'ew-resize' : 'pointer');
     if (h?.row !== cur?.row || h?.at !== cur?.at) setHandle(h);
   };
   const gridDown = (e: PointerEvent) => {
@@ -757,7 +758,7 @@ function Rack(props: { z: number; docked?: boolean }) {
             aria-valuemin={RACK_LABELS.min} aria-valuemax={labelMax()} aria-valuenow={labelWidth()}
             onPointerDown={resizeLabels} onKeyDown={labelKey} onDblClick={() => setPref('rackLabelWidth', RACK_LABELS.initial)} />
           <div ref={gridWrap} class="rackgrid">
-            <canvas ref={cv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'touch-action': 'none', cursor: 'pointer' }}
+            <canvas ref={cv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'touch-action': 'none', cursor: editionCursorStyle('pointer') }}
               onPointerDown={gridDown} onPointerMove={gridMove} onPointerLeave={() => { if (!handle()?.drag) setHandle(null); }} onContextMenu={e => e.preventDefault()} />
             <canvas ref={head} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', 'pointer-events': 'none' }} />
             <Show when={!chans().length}><div class="pstate">{t('b.pe.noChannels')}</div></Show>
