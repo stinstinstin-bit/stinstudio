@@ -3901,7 +3901,7 @@ export const ru: Record<keyof typeof en, string> = {
   'd.theme.lime': 'Acid Test',
   'd.theme.cobalt': 'Blueprint',
   'd.theme.cherry': 'Cherry 45',
-  'd.theme.gold': '24k Pressing',
+  'd.theme.gold': '24K',
   'd.set.photo': 'Портрет',
   'd.set.photo.tip': 'Ваше фото как двухцветный трафарет на начальном экране и в визуализации. Оно создаётся и хранится только на этом компьютере.',
   'd.set.photo.pick': 'Выбрать фото…',

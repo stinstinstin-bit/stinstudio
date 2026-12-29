@@ -30,7 +30,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
     expect(logo.y+logo.height).toBeLessThanOrEqual(art.y+1);
     await expect(imprint.locator('.stin-logo')).toBeVisible();
     await expect(imprint.locator('.brand-word')).toHaveText('stinstudio');
-    await expect(imprint.locator('.edition-name')).toHaveText({candy:'Sugar Rush',burnt:'Burnt Sleeve',press:'Press Run',afterdark:'Midnight Session',lime:'Acid Test',cobalt:'Blueprint',cherry:'Cherry 45',gold:'24k Pressing'}[id]);
+    await expect(imprint.locator('.edition-name')).toHaveText({candy:'Sugar Rush',burnt:'Burnt Sleeve',press:'Press Run',afterdark:'Midnight Session',lime:'Acid Test',cobalt:'Blueprint',cherry:'Cherry 45',gold:'24K'}[id]);
     await expect(imprint.locator('.brand-word .ransom i')).toHaveCount(10);
     const letters = await imprint.locator('.brand-word .ransom i').evaluateAll(els=>els.map(e=>e.className));
     expect(letters).toEqual(Array.from('stinstudio').map((c,i)=>'r'+((i*7+c.charCodeAt(0))%6)));
@@ -107,13 +107,13 @@ test('all print editions retain real workspaces and search, distinct artwork and
 test('all ten looks are discoverable on first start and Gold persists', async ({ page }) => {
   await page.setViewportSize({width:1280,height:800});
   await page.goto('/');
-  const dialog = page.getByRole('dialog',{name:'Pick your pressing'});
+  const dialog = page.getByRole('dialog',{name:'Choose your edition'});
   await expect(dialog.getByRole('radio')).toHaveCount(11);
   await expect(dialog.locator('.first-lockup .ransom i')).toHaveCount(10);
   await expect(dialog.locator('.wordmark-star')).toHaveCount(0);
   await expect(dialog.locator('.fibre-shoot').first()).toHaveCSS('animation-name','fibre-shoot');
-  await expect(dialog.getByRole('radio',{name:'24k Pressing',exact:true})).toBeVisible();
-  await dialog.getByRole('radio',{name:'24k Pressing',exact:true}).hover();
+  await expect(dialog.getByRole('radio',{name:'24K',exact:true})).toBeVisible();
+  await dialog.getByRole('radio',{name:'24K',exact:true}).hover();
   await expect(dialog.locator('.first-feature')).toHaveAttribute('data-preview-id','gold');
   await dialog.getByRole('radio',{name:'Sugar Rush',exact:true}).focus();
   await expect(dialog.locator('.first-feature')).toHaveAttribute('data-preview-id','candy');
@@ -121,7 +121,7 @@ test('all ten looks are discoverable on first start and Gold persists', async ({
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(dialog.locator('.fibre-shoot').first()).toHaveCSS('animation-name','none');
   await page.setViewportSize({width:760,height:570});
-  const gold = dialog.getByRole('radio',{name:'24k Pressing',exact:true});
+  const gold = dialog.getByRole('radio',{name:'24K',exact:true});
   await gold.scrollIntoViewIfNeeded();
   await gold.focus();
   await page.keyboard.press('Enter');

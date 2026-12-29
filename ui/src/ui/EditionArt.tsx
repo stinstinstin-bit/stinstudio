@@ -201,7 +201,7 @@ export function EditionArt(p: { id: ThemeDef['id']; class: string; compact?: boo
           <path class="art-fill" d="M5 37 79 32 82 61 9 65Z"/>
           <text class="art-ink art-headline" x="13" y="54" rotate="-4">24k</text>
           <path class="art-paper" d="M12 66 88 60 93 91 16 96Z"/>
-          <text class="art-ink art-headline" x="18" y="85" rotate="-4">press</text>
+          <text class="art-ink art-headline" x="18" y="85" rotate="-4">gold</text>
           <path class="art-ink" d="M12 103 77 97 84 123 18 129Z"/>
           <text class="art-fill art-note" x="20" y="117" rotate="-4">first cut.</text>
         </g>

@@ -3897,7 +3897,7 @@ export const de: Record<keyof typeof en, string> = {
   'd.theme.lime': 'Acid Test',
   'd.theme.cobalt': 'Blueprint',
   'd.theme.cherry': 'Cherry 45',
-  'd.theme.gold': '24k Pressing',
+  'd.theme.gold': '24K',
   'd.set.photo': 'Porträt',
   'd.set.photo.tip': 'Dein Foto als zweifarbige Schablone auf dem Startbildschirm und in den Visuals. Es entsteht und bleibt nur auf diesem Computer.',
   'd.set.photo.pick': 'Foto wählen…',

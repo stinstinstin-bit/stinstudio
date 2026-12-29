@@ -25,7 +25,7 @@ const PRESSING_NOTES: Partial<Record<ThemeMode, string>> = {
   burnt:'burnished orange / scorched sleeve', candy:'candy pink / hand-cut artwork',
   press:'print ink / newspaper paper', afterdark:'midnight violet / mint',
   lime:'acid lime / deep black', cobalt:'cobalt ink / blueprint',
-  cherry:'cherry red / oxblood', gold:'porcelain / gold pressing',
+  cherry:'cherry red / oxblood', gold:'porcelain / gold record',
 };
 const [asking, setAsking] = createSignal<(() => void) | null>(null);
 

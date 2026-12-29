@@ -10,7 +10,7 @@ test('launch motion records the actual opening page', async ({ browser }, info) 
   const context=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:hq?1.5:1,baseURL:info.project.use.baseURL});
   const page=await context.newPage();
   await page.goto('/');
-  const chooser=page.getByRole('dialog',{name:'Pick your pressing'});
+  const chooser=page.getByRole('dialog',{name:'Choose your edition'});
   await expect(chooser).toBeVisible();
   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images,im=>im.decode().catch(()=>{})));});
   await expect(chooser.locator('.shoot-route')).toHaveCount(7);
@@ -25,7 +25,7 @@ test('launch motion records the actual opening page', async ({ browser }, info) 
   };
   await expect(chooser.locator('.first-feature')).toHaveAttribute('data-preview-id','candy');
   await focus('Acid Test','lime');
-  await focus('24k Pressing','gold');
+  await focus('24K','gold');
   await focus('Sugar Rush','candy');
   await page.mouse.move(20,20);
   await page.waitForTimeout(180);
@@ -41,7 +41,7 @@ test('launch motion records the actual opening page', async ({ browser }, info) 
     mkdirSync(dir,{recursive:true});
     for(let i=0;i<210;i++){
       if(i===75) await focus('Acid Test','lime');
-      if(i===145) await focus('24k Pressing','gold');
+      if(i===145) await focus('24K','gold');
       await phase(i*1000/30);
       await page.screenshot({path:resolve(dir,String(i).padStart(4,'0')+'.png')});
     }
