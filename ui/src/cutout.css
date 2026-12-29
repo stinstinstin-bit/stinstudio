@@ -680,6 +680,11 @@
 .firststart[data-opening-motion="off"] .first-print-fold, .firststart[data-opening-motion="off"] .first-print-change img { animation:none!important; }
 .firststart[data-opening-motion="off"] .first-print-fold { opacity:0!important; }
 
+/* Shared editorial typography for branded workbench labels. Keep the mixed-media
+   wordmark intact, and use the same compact sans for controls in every edition. */
+[data-cut] :is(.winhd .title,.wintitle,.setdlg .setph h2,.setdlg .settitle,.gpickbody h1,.gpickbody h2,.dialog .hd > :first-child:not(button),.glesson b,.voclist h4,.device-empty b,.visuals .visname,.livscene,.vocp b,.vocwin header b,.songName) {font-family:var(--cut-editorial);font-weight:700;}
+[data-cut] :is(.btabs button.on,.smallbtn.primary,.gopen,.browser-sound-search) {font-family:var(--font);font-weight:650;}
+
 /* Imperfect ink registration is reserved for poster-scale display type. */
 .first-headline h1,.first-feature figcaption b,.edition-reveal .edition-reveal-line b {
   -webkit-mask-image:url('./assets/letterpress-wear.svg');mask-image:url('./assets/letterpress-wear.svg');mask-size:96px 48px;

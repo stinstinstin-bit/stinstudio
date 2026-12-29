@@ -20,6 +20,8 @@ const visibleBox = async (el: Locator, width: number, height: number) => {
 // both the minimum and default sidebar width and retain accessible ink on solid stock.
 const posterInk = async (app:Page,poster:Locator) => {
   const title=poster.locator('.edition-poster-name');
+  await expect(title).toHaveCSS("font-family",/Averia Serif Libre/);
+  await expect(app.locator(".edition-imprint .edition-name")).toHaveCSS("font-family",/Averia Serif Libre/);
   for(const w of [160,220]){
     await app.evaluate(async({path,w})=>{const m=await import(/* @vite-ignore */ path);m.setU('pickW',w);},{path:'/src/state/ui.ts',w});
     await expect.poll(async()=>Math.round((await app.locator('.browser').boundingBox())!.width)).toBe(w);

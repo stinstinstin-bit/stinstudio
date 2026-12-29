@@ -7,6 +7,8 @@ test('every actual edition 4K: photographic art, individual color ink, unclipped
   const [name,id]=themes[j];await dialog.getByRole('radio',{name,exact:true}).hover();
   const cover=dialog.locator('.record-cover');await expect(cover).toHaveAttribute('data-preview-id',id);
   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images,x=>x.decode().catch(()=>{})));await Promise.all(Array.from(document.querySelectorAll('.record-cover-art svg image'),el=>{const im=new Image();im.src=el.getAttribute('href')!;return im.decode();}));for(const a of document.querySelector('.record-cover')!.getAnimations({subtree:true})){try{a.finish();}catch{}}});
+  await expect(cover.locator(".record-cover-title b")).toHaveCSS("font-family",/Averia Serif Libre/);
+  for(const part of await cover.locator(".record-cover-title b>span").all()){await expect(part).toHaveCSS("font-family",/Averia Serif Libre/);await expect(part).toHaveCSS("text-transform","lowercase");}
   const got=await cover.evaluate(async el=>{
     const canvas=document.createElement('canvas').getContext('2d')!;
     function luminance(c:string){canvas.clearRect(0,0,1,1);canvas.fillStyle=c;canvas.fillRect(0,0,1,1);const rgb=canvas.getImageData(0,0,1,1).data;return [.2126,.7152,.0722].reduce((sum,w,i)=>{let s=rgb[i]/255;return sum+w*(s<=.04045?s/12.92:((s+.055)/1.055)**2.4);},0)}
@@ -26,7 +28,7 @@ test('every actual edition 4K: photographic art, individual color ink, unclipped
     return {ratios,physicalRatios,texture:url,clipped,background:getComputedStyle(el).backgroundColor,title:getComputedStyle(el.querySelector('.record-cover-title b')!).color};
   });
   console.log(name,JSON.stringify(got));expect(Math.min(...got.ratios)).toBeGreaterThanOrEqual(4.5);expect(Math.min(...got.physicalRatios)).toBeGreaterThanOrEqual(4.5);expect(got.texture).toContain(id+'.webp');expect(got.clipped).toEqual([]);
-  if(process.env.STIN_EDITION_PRINT_4K==='1')await page.screenshot({path:'../target/physical-editions-'+String(j+1).padStart(2,'0')+'-'+id+'-4k.png'});
+  if(process.env.STIN_EDITION_PRINT_4K==='1')await page.screenshot({path:'../target/cohesive-editions-'+String(j+1).padStart(2,'0')+'-'+id+'-4k.png'});
  }
  await ctx.close();
 });
