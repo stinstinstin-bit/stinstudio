@@ -169,19 +169,42 @@
 .record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-last {font-family:var(--cut-dirt);font-size:.94em;letter-spacing:.005em;margin-left:.055em;line-height:.94;}
 .record-shop-opening .record-cover[data-preview-id] .record-cover-title b .ink-glyph {letter-spacing:inherit;font:inherit}
 
-/* One print house, ten covers: the same humanist, letterpress-like face used by
-   the catalogue. Only stock, ink, photography and material motion vary by edition.
-   Optical size is adjusted for a long unbroken name, never by changing typeface. */
+/* Edition lettering is tied to the artifact, not a random font carousel.
+   All four additional faces are bundled locally with their SIL OFL notice. */
+@font-face {font-family:'Sedgwick Ave Display';src:url('./assets/fonts/SedgwickAveDisplay-Regular.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face {font-family:'Kavoon';src:url('./assets/fonts/Kavoon-Regular.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face {font-family:'IM Fell English SC';src:url('./assets/fonts/IMFeENsc28P.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face {font-family:'Bodoni Moda';src:url('./assets/fonts/BodoniModa[opsz,wght].ttf') format('truetype');font-weight:400 900;font-display:swap;}
 .record-shop-opening .record-cover[data-preview-id] {
-  --cover-heading-size:clamp(39px,5.25vw,67px);
+  --cover-heading-family:var(--cut-dirt);
+  --cover-heading-weight:400;
+  --cover-heading-track:.015em;
+  --cover-heading-size:clamp(39px,5.2vw,67px);
+  --cover-heading-second:.94em;
 }
-.record-shop-opening .record-cover[data-preview-id="afterdark"],
-.record-shop-opening .record-cover[data-preview-id="cobalt"] {--cover-heading-size:clamp(34px,4.65vw,59px);}
-.record-shop-opening .record-cover[data-preview-id] .record-cover-title b {font:700 var(--cover-heading-size)/.94 var(--cut-editorial);letter-spacing:-.045em;text-transform:lowercase;text-shadow:none;-webkit-text-stroke:0;}
+.record-shop-opening .record-cover[data-preview-id="dark"] {--cover-heading-track:.012em;}
+.record-shop-opening .record-cover[data-preview-id="burnt"] {--cover-heading-track:.018em;--cover-heading-size:clamp(43px,5.5vw,70px);}
+.record-shop-opening .record-cover[data-preview-id="afterdark"] {--cover-heading-family:'Sedgwick Ave Display',cursive;--cover-heading-track:.005em;--cover-heading-size:clamp(44px,5.65vw,72px);}
+.record-shop-opening .record-cover[data-preview-id="lime"] {--cover-heading-family:'Sedgwick Ave Display',cursive;--cover-heading-track:.015em;--cover-heading-size:clamp(47px,6vw,76px);}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] {--cover-heading-family:var(--type);--cover-heading-weight:500;--cover-heading-track:-.07em;--cover-heading-size:clamp(34px,4.15vw,53px);}
+.record-shop-opening .record-cover[data-preview-id="cherry"] {--cover-heading-family:'Kavoon',serif;--cover-heading-track:-.025em;--cover-heading-size:clamp(42px,5.65vw,72px);}
+.record-shop-opening .record-cover[data-preview-id="light"] {--cover-heading-family:var(--cut-dirt);--cover-heading-track:.035em;--cover-heading-size:clamp(39px,5.25vw,67px);}
+.record-shop-opening .record-cover[data-preview-id="candy"] {--cover-heading-family:'Kavoon',serif;--cover-heading-track:-.018em;--cover-heading-size:clamp(43px,5.65vw,72px);}
+.record-shop-opening .record-cover[data-preview-id="press"] {--cover-heading-family:'IM Fell English SC',serif;--cover-heading-track:.007em;--cover-heading-size:clamp(44px,6.15vw,79px);}
+.record-shop-opening .record-cover[data-preview-id="gold"] {--cover-heading-family:'Bodoni Moda',serif;--cover-heading-weight:800;--cover-heading-track:-.065em;--cover-heading-size:clamp(52px,7vw,90px);}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b {font-family:var(--cover-heading-family);font-weight:var(--cover-heading-weight);font-size:var(--cover-heading-size);letter-spacing:var(--cover-heading-track);line-height:.87;text-shadow:none;-webkit-text-stroke:0;}
 .record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-first,
-.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-first:only-child,
-.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-last {font:inherit;letter-spacing:inherit;line-height:inherit;text-transform:inherit;margin-left:0;}
-.record-shop-opening .record-cover[data-preview-id] .record-cover-title b .ink-glyph {font:inherit;letter-spacing:inherit;transform:none;}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-first:only-child {font:inherit;letter-spacing:inherit;}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-last {font:inherit;font-size:var(--cover-heading-second);letter-spacing:inherit;line-height:.94;margin-left:.055em;}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] .record-cover-title b .ink-glyph,
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b .ink-glyph,
+.record-shop-opening .record-cover[data-preview-id="gold"] .record-cover-title b .ink-glyph {transform:none;}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] .record-cover-title b {text-transform:uppercase;-webkit-text-stroke:.6px currentColor;letter-spacing:-.08em;}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] .record-cover-title b>span {text-transform:uppercase;}
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b {font-variant:small-caps;text-shadow:.8px .8px 0 color-mix(in srgb,currentColor 80%,var(--cover-sheet));}
+.record-shop-opening .record-cover[data-preview-id="gold"] .record-cover-title b {font-optical-sizing:auto;text-shadow:.5px .8px 0 color-mix(in srgb,currentColor 80%,var(--cover-sheet));}
+.record-shop-opening .record-cover[data-preview-id="candy"] .record-cover-title b,
+.record-shop-opening .record-cover[data-preview-id="cherry"] .record-cover-title b {text-shadow:1px 1.3px 0 color-mix(in srgb,var(--sys-dark) 40%,transparent);}
 @media(max-width:850px){.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:min(var(--cover-heading-size),7.2vw)}}
 @media(max-width:500px){.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:clamp(29px,7.4vw,41px)}}
 
@@ -274,7 +297,22 @@
 .browser .edition-backdrop[data-backdrop] .edition-poster-name {background:var(--poster-title-paper);opacity:1;}
 /* No idle material animation in the workbench; the existing photo-drift policy still pauses on playback. */
 
-/* Match the printed edition names in the chooser, library and studio imprint.
-   Operational labels, timeline and numerical readouts retain legible utility type. */
-.browser .edition-backdrop[data-backdrop] .edition-poster-name {font:700 clamp(15px,10cqi,24px)/1.18 var(--cut-editorial);letter-spacing:-.025em;}
-.browser .edition-imprint[data-edition] .edition-copy .edition-name {font:700 12px/1.25 var(--cut-editorial);letter-spacing:-.015em;white-space:normal;overflow-wrap:normal;}
+/* The artwork and its actual workspace use the same edition-specific display face.
+   All ten approved covers above are intentionally untouched. Only these workbench
+   tokens and selectors apply after opening, not to the catalogue or its wordmark. */
+.app {--studio-edition-face:'Rubik Dirt',Impact,sans-serif;--studio-edition-weight:400;--studio-edition-tracking:-.015em;}
+:root:is([data-cut="afterdark"],[data-cut="lime"]) .app {--studio-edition-face:'Sedgwick Ave Display',cursive;}
+:root:is([data-cut="candy"],[data-cut="cherry"]) .app {--studio-edition-face:'Kavoon',serif;--studio-edition-tracking:-.025em;}
+:root[data-cut="cobalt"] .app {--studio-edition-face:'IBM Plex Mono',monospace;--studio-edition-weight:500;--studio-edition-tracking:-.045em;}
+:root[data-cut="press"] .app {--studio-edition-face:'IM Fell English SC',serif;}
+:root[data-cut="gold"] .app {--studio-edition-face:'Bodoni Moda',serif;--studio-edition-weight:800;--studio-edition-tracking:-.035em;}
+.app .browser .edition-backdrop[data-backdrop] .edition-poster-name {font-family:var(--studio-edition-face);font-weight:var(--studio-edition-weight);font-size:clamp(15px,10cqi,24px);line-height:1.2;letter-spacing:var(--studio-edition-tracking);}
+.app .browser .edition-backdrop[data-backdrop="press"] .edition-poster-name {font-variant:small-caps;}
+.app .browser .edition-backdrop[data-backdrop="gold"] .edition-poster-name {line-height:1.35;}
+.app .browser .edition-imprint[data-edition] .edition-copy .edition-name {font:var(--studio-edition-weight) 13px/1.32 var(--studio-edition-face);letter-spacing:var(--studio-edition-tracking);white-space:normal;overflow-wrap:normal;}
+/* Use the same edition face for actual major section labels, rather than the old
+   universal Russo/Rubik combination. Give them clean, solid stock underneath. */
+:root .app :is(.winhd .title,.wintitle,.setdlg .setph h2,.setdlg .settitle,.gpickbody h1,.gpickbody h2,.dialog .hd > :first-child:not(button),.glesson b,.device-title,.neb .stems-title,.device-empty b,.visuals .visname,.livscene,.vocp b,.vocwin header b) {font-family:var(--studio-edition-face);font-weight:var(--studio-edition-weight);letter-spacing:var(--studio-edition-tracking);}
+/* Functional information is one readable face across the workspace. This avoids
+   distressed glyphs at small sizes, and keeps the timeline, meters and data intact. */
+:root .app :is(.songName,.selName,.tband .clock,.tband .clockbox .bpm,.tband .keybadge,.tband .keybadge :is(.kname,.ell),.btabs button.on,.smallbtn.primary,.gopen,.browser-sound-search,.voclist h4) {font-family:var(--font);font-weight:600;}

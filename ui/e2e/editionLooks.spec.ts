@@ -20,8 +20,12 @@ const visibleBox = async (el: Locator, width: number, height: number) => {
 // both the minimum and default sidebar width and retain accessible ink on solid stock.
 const posterInk = async (app:Page,poster:Locator) => {
   const title=poster.locator('.edition-poster-name');
-  await expect(title).toHaveCSS("font-family",/Averia Serif Libre/);
-  await expect(app.locator(".edition-imprint .edition-name")).toHaveCSS("font-family",/Averia Serif Libre/);
+  const id=await poster.getAttribute('data-backdrop');
+  const expected=({dark:'Rubik Dirt',burnt:'Rubik Dirt',afterdark:'Sedgwick Ave Display',lime:'Sedgwick Ave Display',cobalt:'IBM Plex Mono',cherry:'Kavoon',light:'Rubik Dirt',candy:'Kavoon',press:'IM Fell English SC',gold:'Bodoni Moda'} as Record<string,string>)[id!];
+  await expect(title).toHaveCSS("font-family",new RegExp(expected));
+  await expect(app.locator(".edition-imprint .edition-name")).toHaveCSS("font-family",new RegExp(expected));
+  await expect(app.locator('.device-title')).toHaveCSS("font-family",new RegExp(expected));
+  await expect(app.locator('.songName')).toHaveCSS("font-family",/Hanken Grotesk/);
   for(const w of [160,220]){
     await app.evaluate(async({path,w})=>{const m=await import(/* @vite-ignore */ path);m.setU('pickW',w);},{path:'/src/state/ui.ts',w});
     await expect.poll(async()=>Math.round((await app.locator('.browser').boundingBox())!.width)).toBe(w);
@@ -109,12 +113,13 @@ test('all print editions retain real workspaces and search, distinct artwork and
     if (id === 'candy') await app.screenshot({path:'../target/edition-hover-candy.png'});
     await app.mouse.move(400,200);
     await expect.poll(async () => await tab.evaluate(el => el.style.getPropertyValue('--ink-x'))).toBe('');
+    await expect(tab.locator('.nav-mixed')).toHaveCSS('opacity','0');
     await expect(app.locator('.device-title')).toHaveCSS('text-transform','lowercase');
     await expect(app.locator('[data-device-dock]')).toBeVisible();
     await expect(app.locator('[data-docked-channel] .smpwavebox')).toBeVisible();
     variants.push(await imprint.locator('.edition-art').innerHTML());
     monograms.push(await imprint.locator('.mark-ink').innerHTML());
-    await app.screenshot({path:'../target/edition-'+id+'.png'});
+    await app.screenshot({path:'../target/edition-matched-workspace-'+id+'.png'});
     await app.locator('[data-sound-search]').click();
     await expect(app.locator('[data-nebula]')).toBeVisible();
     await expect(app.locator('#neb-title')).toHaveCSS('text-transform','lowercase');
@@ -155,7 +160,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await posterInk(app,poster);
     await imprint.locator('.edition-quote').focus();await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','1');await imprint.locator('.edition-quote').blur();
     await app.mouse.move(400,200);await expect(app.locator('.device-title')).toHaveCSS('text-transform','none');
-    await app.screenshot({path:'../target/edition-'+id+'.png'});
+    await app.screenshot({path:'../target/edition-matched-workspace-'+id+'.png'});
   }
   expect((await engine(app)).project).toEqual(before);
   expect(materialSurfaces.size).toBe(10);
