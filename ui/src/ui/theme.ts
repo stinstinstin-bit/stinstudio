@@ -52,13 +52,13 @@ export interface Tokens {
 // One look, two sets of values (docs/stinstudio/look). Only the values differ: every name exists in both,
 // and nothing outside this file may write a surface, text or line color of its own (hardColors.test.ts).
 export const LIGHT: Tokens = {
-  bg0: '#ced2da', bg1: '#fefefe', bg2: '#fefefe', bg3: '#dfe2e8', bg4: '#f6f7f9', bg5: '#fefefe', bg6: '#f9d4e5', bg7: '#e8ebf0',
+  bg0: '#ced2da', bg1: '#fefefe', bg2: '#fefefe', bg3: '#cbd3df', bg4: '#fbf9f5', bg5: '#fefefe', bg6: '#f9d4e5', bg7: '#dde3eb',
   line: '#c6cbd3', line2: '#a9b0bb', line3: '#878f9b',
   fg: '#0c0a0b', fgHi: '#0c0a0b', fg2: '#292d36', fg3: '#393f49', fg4: '#454b56', fg5: '#454b56', fg6: '#626a78',
   blue: '#e6127d', blueHi: '#0c0a0b', green: '#6a4aa8', amber: '#8e2f86', pan: '#e6127d', red: '#c8223a', onBg: '#f9d4e5',
-  viz: '#d2d6df', vizPanel: '#d2d6df', vizGrid: '#bdc3ce', vizGrid2: '#aab2bf', vizAxis: '#838e9d', vizLabel: '#3e4550',
+  viz: '#d5deeb', vizPanel: '#d5deeb', vizGrid: '#bdc3ce', vizGrid2: '#aab2bf', vizAxis: '#838e9d', vizLabel: '#3e4550',
   ink: '#0c0a0b', curve: '#e6127d', pre: '#7b8594', post: '#e6127d', playhead: '#e6127d', onFill: '#fefefe',
-  grid: '#e8ebf0', gridBar: '#8c95a4', gridBeat: '#ced3dc', gridRow: '#d7dce4', gridSel: '#f8d6e7', gridBlack: '#cdd3dd', laneAlt: '#e8ebf0', rulerBg: '#fefefe', rulerText: '#454b56', clipBody: '#fefefe',
+  grid: '#e0e6ef', gridBar: '#8c95a4', gridBeat: '#ced3dc', gridRow: '#d7dce4', gridSel: '#f8d6e7', gridBlack: '#cdd3dd', laneAlt: '#e0e6ef', rulerBg: '#fefefe', rulerText: '#454b56', clipBody: '#fefefe',
   shade: 'rgba(255,255,255,.65)',
   keyW: '#fefefe', keyB: '#111012', keyWText: '#4d5157', keyBText: '#fefefe', onBand: '#0b0b0c', tint: 1.4,
   noteSat: 1, noteBase: '#fefefe',
@@ -68,17 +68,17 @@ export const LIGHT: Tokens = {
 
 // deep charcoal in clear steps: page, sidebar, lane, panel, control; near-black screens; pink for what is on (look/CHOSEN.md)
 export const DARK: Tokens = {
-  bg0: '#303035', bg1: '#131315', bg2: '#131315', bg3: '#19191b', bg4: '#131315', bg5: '#131315', bg6: '#36363b', bg7: '#222225',
-  line: '#303035', line2: '#424248', line3: '#63626a',
+  bg0: '#343039', bg1: '#17151b', bg2: '#17151b', bg3: '#26212c', bg4: '#17151b', bg5: '#17151b', bg6: '#40333f', bg7: '#201d26',
+  line: '#343039', line2: '#424248', line3: '#63626a',
   fg: '#ffffff', fgHi: '#ffffff', fg2: '#efedf0', fg3: '#d6d3d9', fg4: '#bab6be', fg5: '#bab6be', fg6: '#86838c',
-  blue: '#ff3d9a', blueHi: '#ffffff', green: '#c4a9ee', amber: '#e0a3da', pan: '#ff3d9a', red: '#ff7083', onBg: '#36363b',
-  viz: '#0c0c0d', vizPanel: '#0c0c0d', vizGrid: '#26262a', vizGrid2: '#303035', vizAxis: '#63626a', vizLabel: '#bab6be',
+  blue: '#ff3d9a', blueHi: '#ffffff', green: '#c4a9ee', amber: '#e0a3da', pan: '#ff3d9a', red: '#ff7083', onBg: '#40333f',
+  viz: '#100e14', vizPanel: '#100e14', vizGrid: '#28222d', vizGrid2: '#343039', vizAxis: '#63626a', vizLabel: '#bab6be',
   ink: '#ffffff', curve: '#ff3d9a', pre: '#86838c', post: '#ff3d9a', playhead: '#ff3d9a', onFill: '#000000',
-  grid: '#212124', gridBar: '#6b6a72', gridBeat: '#38383d', gridRow: '#2c2c30', gridSel: '#35353a', gridBlack: '#1b1b1d', laneAlt: '#212124', rulerBg: '#131315', rulerText: '#bab6be', clipBody: '#1a1a1c',
+  grid: '#24212a', gridBar: '#726676', gridBeat: '#3a333e', gridRow: '#342d38', gridSel: '#35353a', gridBlack: '#1d1922', laneAlt: '#24212a', rulerBg: '#17151b', rulerText: '#bab6be', clipBody: '#221d28',
   shade: 'rgba(19,19,21,.65)',
-  keyW: '#f2f2f5', keyB: '#0c0c0d', keyWText: '#3a3a41', keyBText: '#ffffff', onBand: '#0b0b0c', tint: 1,
-  noteSat: 1, noteBase: '#131315',
-  clipOpen: true, clipBase: '#131315', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 0, clipHeadSelTo: '#d91478',
+  keyW: '#f2f2f5', keyB: '#100e14', keyWText: '#3a3a41', keyBText: '#ffffff', onBand: '#0b0b0c', tint: 1,
+  noteSat: 1, noteBase: '#17151b',
+  clipOpen: true, clipBase: '#17151b', clipBodyPct: 100, clipHeadPct: 100, clipHeadSelPct: 0, clipHeadSelTo: '#d91478',
   clipInkTo: '#000000', clipInkPct: 0, clipText: '#000000', clipTextSel: '#ffffff', laneArm: '#3a2230', gridShade: 'rgba(255,255,255,.016)',
 };
 
@@ -124,12 +124,12 @@ const DARK_CSS: Css = {
 interface Print { page: string; side: string; panel: string; raised: string; line: string; text: string; dim: string; accent: string; fill: string; ink: string; second: string; danger: string; screen: string; paper: string;
   /** a title's label, its letters, the second paper, the start screen's banner */ label: string; labelInk: string; sheet: string; banner: string; light?: boolean }
 const CANDY: Print = { page: '#ffe5ef', side: '#f5bdd9', panel: '#e4d8f6', raised: '#e2a8cc', line: '#9a5d86', text: '#29142d', dim: '#52314d', accent: '#850a49', fill: '#f080b6', ink: '#29142d', second: '#53318d', danger: '#881332', screen: '#c8b7e5', paper: '#fff3fa', label: '#562443', labelInk: '#fff3fa', sheet: '#b9a8e7', banner: '#ffb7d9', light: true };
-const BURNT: Print = { page: '#17110d', side: '#20140e', panel: '#261811', raised: '#37251a', line: '#a47b5d', text: '#ffeed3', dim: '#d3b99c', accent: '#ff9a57', fill: '#f47a31', ink: '#211109', second: '#e4c083', danger: '#ff746b', screen: '#100a08', paper: '#f9e5c0', label: '#f9e5c0', labelInk: '#211109', sheet: '#d6aa72', banner: '#3d2114' };
+const BURNT: Print = { page: '#21150e', side: '#3e2517', panel: '#322218', raised: '#513522', line: '#b88a65', text: '#fff0d8', dim: '#e3c6a4', accent: '#ffad67', fill: '#f58d43', ink: '#211109', second: '#efcb90', danger: '#ff8c81', screen: '#160c08', paper: '#f9e5c0', label: '#f9e5c0', labelInk: '#211109', sheet: '#d6aa72', banner: '#3d2114' };
 const PRESS: Print = { page: '#f8eed8', side: '#e2d5b4', panel: '#cad7bd', raised: '#b4c7a4', line: '#5c7159', text: '#202b20', dim: '#3b4d39', accent: '#802626', fill: '#ce8c74', ink: '#202b20', second: '#315842', danger: '#902b24', screen: '#d3ddc3', paper: '#fff5df', label: '#2d4736', labelInk: '#fff6e4', sheet: '#abbf9d', banner: '#d3c4a0', light: true };
-const AFTERDARK: Print = { page: '#141020', side: '#1f172d', panel: '#251c35', raised: '#332544', line: '#9581aa', text: '#f8effc', dim: '#cbb7db', accent: '#c9abff', fill: '#c4a0f4', ink: '#190e2b', second: '#73d8ca', danger: '#ff87a2', screen: '#0e0a18', paper: '#f2e5fc', label: '#f2e5fc', labelInk: '#190e2b', sheet: '#73bdb9', banner: '#302041' };
-const LIME: Print = { page: '#10140b', side: '#192111', panel: '#1f2915', raised: '#2a351a', line: '#84976c', text: '#f0f7e3', dim: '#c2d3a9', accent: '#d3ff55', fill: '#c5f243', ink: '#141a0a', second: '#58d6a8', danger: '#ff9292', screen: '#0a1008', paper: '#f2f5d4', label: '#c5f243', labelInk: '#141a0a', sheet: '#82ad49', banner: '#233015' };
-const COBALT: Print = { page: '#10192d', side: '#14233b', panel: '#1a2b48', raised: '#22395b', line: '#789ac2', text: '#eef6ff', dim: '#bac9e5', accent: '#8bcaff', fill: '#69b5ff', ink: '#0d1a32', second: '#f3c985', danger: '#ff9a9a', screen: '#0a1323', paper: '#f2f5ed', label: '#eaf2ff', labelInk: '#0d1a32', sheet: '#88a9e0', banner: '#1e3b69' };
-const CHERRY: Print = { page: '#181015', side: '#23151b', panel: '#301a24', raised: '#432332', line: '#ab778a', text: '#faedf2', dim: '#dcbac9', accent: '#ff8b98', fill: '#ff7886', ink: '#210d15', second: '#f5cdb2', danger: '#ff8a90', screen: '#110a0e', paper: '#fbe6e5', label: '#fbe6e5', labelInk: '#210d15', sheet: '#e8a7bb', banner: '#482230' };
+const AFTERDARK: Print = { page: '#17152b', side: '#32264b', panel: '#262541', raised: '#463658', line: '#a294c1', text: '#f8effc', dim: '#dbcaef', accent: '#d5baff', fill: '#c4a0f4', ink: '#190e2b', second: '#9ebcff', danger: '#ff9cae', screen: '#101020', paper: '#f2e5fc', label: '#f2e5fc', labelInk: '#190e2b', sheet: '#73bdb9', banner: '#302041' };
+const LIME: Print = { page: '#141b0c', side: '#2b3b13', panel: '#22300f', raised: '#3c4b1e', line: '#9eb67a', text: '#f2fbdc', dim: '#d3e6b5', accent: '#d3ff55', fill: '#c5f243', ink: '#141a0a', second: '#9ee6a9', danger: '#ffac9f', screen: '#0c1408', paper: '#f2f5d4', label: '#c5f243', labelInk: '#141a0a', sheet: '#82ad49', banner: '#233015' };
+const COBALT: Print = { page: '#10203a', side: '#284168', panel: '#1b3154', raised: '#2e4b71', line: '#91b5df', text: '#f1f8ff', dim: '#d3e3fb', accent: '#9ad7ff', fill: '#80c7ff', ink: '#0d1a32', second: '#b2e5f6', danger: '#ffafaf', screen: '#0a192d', paper: '#f2f5ed', label: '#eaf2ff', labelInk: '#0d1a32', sheet: '#88a9e0', banner: '#1e3b69' };
+const CHERRY: Print = { page: '#241019', side: '#451c2d', panel: '#361522', raised: '#56263a', line: '#c0889b', text: '#ffedf0', dim: '#f1c6d1', accent: '#ff9aa9', fill: '#ff7886', ink: '#210d15', second: '#f3b8c5', danger: '#ffb1b6', screen: '#190b12', paper: '#fbe6e5', label: '#fbe6e5', labelInk: '#210d15', sheet: '#e8a7bb', banner: '#482230' };
 const GOLD: Print = { page: '#fff9e8', side: '#efd28f', panel: '#f5e3b6', raised: '#ddbe70', line: '#977331', text: '#2c200b', dim: '#59401a', accent: '#704308', fill: '#efbf39', ink: '#291b08', second: '#795c36', danger: '#8c2423', screen: '#e6ca89', paper: '#fffdf3', label: '#38290d', labelInk: '#fff8df', sheet: '#ead29a', banner: '#f5d578', light: true };
 const cutTokens = (p: Print): Tokens => ({
   ...(p.light ? LIGHT : DARK),
@@ -166,11 +166,11 @@ export const THEMES: ThemeDef[] = [
   cutDef('burnt', BURNT, '#f6a06b #df7557 #e1b08a #cca27d #f4cfa0 #fbe1bc #b7a18c #ff8850 #f2cd9d #dca477 #ecb487 #c77e58 #a18a76 #f5e7d0 #f6a06b #df7557 #e1b08a #f4cfa0 #a79a86'),
   cutDef('candy', CANDY, '#eb82af #8b9dcc #e5a6c4 #db98ba #f795b6 #f3bfd1 #bfb6c9 #ef5b98 #f4cddd #db9bb9 #b2b5e3 #a1a3d1 #a299af #f4e9ec #a9226c #405eaa #874f93 #b62267 #665973'),
   cutDef('press', PRESS, '#ce9383 #a6b0a4 #c9c7a5 #b4bea6 #d9aa9d #e7c5b1 #bfcbc0 #cf897a #ead7c2 #cfb5a2 #bec8af #91ac9b #a6afa1 #e5e6da #a04a45 #476b54 #766343 #985345 #586a59'),
-  cutDef('afterdark', AFTERDARK, '#cbaff4 #8adacb #b6a0dc #b399db #f2a4cf #f2c0e0 #b2a5cb #ed87c0 #f2c9e7 #b1d5d0 #d4b8f6 #94a9ce #9888aa #e0d5eb #d5b2ff #8adacb #b6a0dc #f2a4cf #a093b7'),
+  cutDef('afterdark', AFTERDARK, '#cbaff4 #9ebcff #b6a0dc #b399db #f2a4cf #f2c0e0 #b2a5cb #ed87c0 #f2c9e7 #b4c8ef #d4b8f6 #94a9ce #9888aa #e0d5eb #d5b2ff #9ebcff #b6a0dc #f2a4cf #a093b7'),
   cutDef('lime', LIME, '#d3ef79 #90d7af #c4d995 #a7c97c #d9f6b4 #edf4bd #b6c4a0 #b6eb47 #e4f2d3 #c2d9a1 #a6e0bc #7cba90 #a1b28d #e7ecd8 #d3ef79 #90d7af #c4d995 #d9f6b4 #9daf89'),
-  cutDef('cobalt', COBALT, '#79aff6 #82d7e8 #a5c9ff #9aadea #f1c981 #dbe7f6 #adbdd3 #6db6fa #c6e6ff #aec1e2 #87d3e4 #899ed7 #9daac5 #e4ecf5 #79aff6 #82d7e8 #a5c9ff #f1c981 #a0b6d0'),
+  cutDef('cobalt', COBALT, '#79aff6 #82d7e8 #a5c9ff #9aadea #b2e5f6 #dbe7f6 #adbdd3 #6db6fa #c6e6ff #aec1e2 #87d3e4 #899ed7 #9daac5 #e4ecf5 #79aff6 #82d7e8 #a5c9ff #b2e5f6 #a0b6d0'),
   cutDef('cherry', CHERRY, '#fa8b9f #dca7be #edaeaf #d590aa #f5cdb2 #f4d4c9 #bfb0ba #fa6e88 #f6c4ca #e3a7b0 #e0b3c7 #c292a6 #a89ba5 #f9e5e2 #fa8b9f #dca7be #edaeaf #f5cdb2 #bfa4b0'),
-  cutDef('gold', GOLD, '#d9b44b #9fbdad #dabd9c #d9c7b0 #ddb096 #eadac4 #c8c4b9 #e0b952 #f4e5bb #c8b79b #bed3c7 #9fb8aa #bab3a2 #eee9dc #91631b #456c5c #8e5632 #80571d #776a4d'),
+  cutDef('gold', GOLD, '#d9b44b #c7a289 #dabd9c #d9c7b0 #ddb096 #eadac4 #c8b9a5 #e0b952 #f4e5bb #c8b79b #ecd2b2 #c4a07c #bab3a2 #eee9dc #91631b #77462e #8e5632 #80571d #776a4d'),
 ];
 /** As they are shown: the dark ones in one row, the light ones under them. */
 export const LOOK_ORDER: ThemeDef[] = [...THEMES].sort((a, b) => Number(a.light) - Number(b.light));

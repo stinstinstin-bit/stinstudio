@@ -19,6 +19,13 @@ describe('cutout looks', () => {
     // painting twice changes nothing
     for (const v of Object.values(s)) expect(s[v]).toBeUndefined();
   });
+  it('24K maps every factory track hue to warm metal, never green', () => {
+    const th=THEMES.find(x=>x.id==='gold')!;
+    for (const hex of Object.values(th.cut!.shades)) {
+      const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+      expect(r,hex).toBeGreaterThanOrEqual(g);expect(g,hex).toBeGreaterThanOrEqual(b);
+    }
+  });
   it('White Label uses legible preview ink on silver stock', () => {
     const th=THEMES.find(x=>x.id==='light')!;
     setShades(null);

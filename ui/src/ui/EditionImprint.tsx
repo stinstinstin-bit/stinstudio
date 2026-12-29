@@ -4,20 +4,42 @@ import { themeName, posterTitleInk, type ThemeDef } from './theme';
 import { EditionArt } from './EditionArt';
 import { EDITION_COPY } from './editionCopy';
 
-interface EditionQuote { text: string; author?: string; source?: string }
-const QUOTES: Record<string, [string, EditionQuote]> = {
-  dark: [EDITION_COPY.dark.title, {text:EDITION_COPY.dark.detail}],
-  light: [EDITION_COPY.light.title, {text:EDITION_COPY.light.detail}],
-  candy: [EDITION_COPY.candy.title, { text: EDITION_COPY.candy.detail }],
-  burnt: [EDITION_COPY.burnt.title, { text: 'you had better make some noise.', author: 'Malcolm X', source: 'The Autobiography of Malcolm X (1965), p. 17' }],
-  press: [EDITION_COPY.press.title, { text: 'I choose to reflect the times', author: 'Nina Simone', source: 'https://www.ninasimone.com/1960-1969/' }],
-  afterdark: [EDITION_COPY.afterdark.title, { text: 'I just put in the work.', author: 'LeBron James', source: 'https://www.nba.com/lakers/news/191126-lebron-incomparable-17th-season' }],
-  lime: [EDITION_COPY.lime.title, { text: 'Float like a butterfly, sting like a bee.', author: 'Muhammad Ali', source: 'https://npg.si.edu/blog/portrait-muhammad-ali-henry-casselli' }],
-  cobalt: [EDITION_COPY.cobalt.title, { text: 'the place in which I’ll fit will not exist until I make it.', author: 'James Baldwin', source: '1957 letter to Sol Stein, Native Sons (2004), pp. 96–97' }],
-  cherry: [EDITION_COPY.cherry.title, { text: EDITION_COPY.cherry.detail }],
-  gold: [EDITION_COPY.gold.title, { text: 'So I made music my mother', author: 'Quincy Jones', source: 'https://amhistory.si.edu/jazz/Jones-Quincy/Jones_Quincy_Transcript.pdf#page=2' }],
+// Original editorial homage, not an endorsement. Short prose excerpts from
+// identified pre-1931 publications; no contemporary movie lines, song lyrics,
+// recordings, artist likenesses, brand marks, or modern translations.
+interface EditionQuote { text: string; author: string; source: string; work: string; original?: boolean }
+const studioNote = (text:string):EditionQuote => ({text,author:'StinStudio',source:'original studio writing',work:'Original liner note',original:true});
+// Only recognizable historical figures with exact archival sources. No forced
+// name-dropping: the remaining lines are original edition-specific studio copy.
+const QUOTES: Record<ThemeDef['id'],EditionQuote> = {
+  dark: {text:'its chief charm is not in melody, but in rhythms.',author:'James Weldon Johnson',work:'The Book of American Negro Poetry, introduction (1922)',source:'https://www.gutenberg.org/cache/epub/11986/pg11986-images.html'},
+  light: {text:'the artist can fashion a beautiful thing',author:'Oscar Wilde',work:'The Soul of Man (1891)',source:'https://www.gutenberg.org/files/1017/1017-h/1017-h.htm'},
+  burnt: {text:'If there is no struggle, there is no progress.',author:'Frederick Douglass',work:'West India Emancipation speech (1857)',source:'https://www.nps.gov/frdo/learn/historyculture/thoughts-for-all-time.htm'},
+  candy: studioNote('Sweet on the ears. Mean on the speakers.'),
+  press: {text:'The people must know before they can act',author:'Ida B. Wells',work:'Southern Horrors (1892)',source:'https://www.gutenberg.org/files/14975/14975-h/14975-h.htm'},
+  afterdark: studioNote('Last train home. One more take.'),
+  lime: {text:'Crear es la palabra de pase de esta generación.',author:'José Martí',work:'Nuestra América (1891), original Spanish; Granos de oro (1917)',source:'https://www.gutenberg.org/cache/epub/43861/pg43861-images.html'},
+  cobalt: studioNote('Patch it wrong. Find a new sound.'),
+  cherry: studioNote('Side B was never the throwaway.'),
+  gold: {text:'I have begun everything with the idea that I could succeed',author:'Booker T. Washington',work:'Up from Slavery (1901)',source:'https://www.gutenberg.org/files/2376/2376-h/2376-h.htm'},
 };
-const quotes = (id: ThemeDef['id']) => QUOTES[id] ?? QUOTES.candy;
+// Hover reveals a distinct original studio note; historic excerpts stay visible on the poster.
+const HOVER_NOTES: Partial<Record<ThemeDef['id'],EditionQuote>> = {
+  dark: studioNote('Find the break. Let the room do the rest.'),
+  light: studioNote('No cover art. Just the record.'),
+  burnt: QUOTES.burnt,
+  candy: studioNote('Unwrap the sample. Keep the good part.'),
+  press: QUOTES.press,
+  afterdark: studioNote('When the city goes quiet, the studio gets loud.'),
+  lime: studioNote('Turn the cutoff till the room bends.'),
+  cobalt: studioNote('The wiring is only the beginning.'),
+  cherry: studioNote('A little crackle, a lot of feeling.'),
+  gold: QUOTES.gold,
+};
+const quotes = (id:ThemeDef['id']) => HOVER_NOTES[id] ?? QUOTES[id];
+const printed = (id:ThemeDef['id']) => QUOTES[id];
+const citation = (q:EditionQuote) => q.original ? `${q.text} — StinStudio liner note` : `${q.text} — ${q.author}. ${q.work}. ${q.source}`;
+const quoteText = (q:EditionQuote) => q.original ? q.text : '“'+q.text+'”';
 
 export function EditionImprint(p: { th: ThemeDef }) {
   return <div class="brmark edition-imprint" data-edition={p.th.id}>
@@ -25,9 +47,9 @@ export function EditionImprint(p: { th: ThemeDef }) {
       <div class="edition-brand"><Logo size={25} /><Wordmark /></div>
       <div class="edition-copy">
         <span class="edition-name">{themeName(p.th)}</span>
-        <button type="button" class="edition-quote" title={quotes(p.th.id)[1].source ?? quotes(p.th.id)[1].text} aria-label={quotes(p.th.id)[1].author ? quotes(p.th.id)[1].text + ' — ' + quotes(p.th.id)[1].author + '. ' + quotes(p.th.id)[1].source : quotes(p.th.id)[1].text}>
-          <span class="quote-rest">{quotes(p.th.id)[0]}</span>
-          <span class="quote-reveal" data-quote-author={quotes(p.th.id)[1].author ?? ''}>{quotes(p.th.id)[1].author ? '“' + quotes(p.th.id)[1].text + '”' : quotes(p.th.id)[1].text}{quotes(p.th.id)[1].author && <small>— {quotes(p.th.id)[1].author}</small>}</span>
+        <button type="button" class="edition-quote" title={citation(quotes(p.th.id)) + (quotes(p.th.id) !== printed(p.th.id) ? '\n'+citation(printed(p.th.id)) : '')} aria-label={citation(quotes(p.th.id)) + (quotes(p.th.id) !== printed(p.th.id) ? '. Liner note: '+citation(printed(p.th.id)) : '')}>
+          <span class="quote-rest">{EDITION_COPY[p.th.id].title}</span>
+          <span class="quote-reveal" data-quote-author={quotes(p.th.id).author}>{quoteText(quotes(p.th.id))}<small>— {quotes(p.th.id).author}</small></span>
         </button>
       </div>
       <EditionArt id={p.th.id} class="edition-art" compact />
@@ -39,7 +61,12 @@ export function EditionBackdrop(p: { th: ThemeDef }) {
   return <div class="edition-backdrop" data-backdrop={p.th.id} aria-hidden="true" style={{'--poster-title-ink':posterTitleInk(p.th),'--poster-title-paper':p.th.t.bg3}}>
     <div class="edition-poster">
       <EditionArt id={p.th.id} class="edition-poster-art"/>
-      <span class="edition-poster-name">{themeName(p.th)}</span>
+      <div class="edition-poster-caption">
+        <div class="edition-liner-note" data-note-source={printed(p.th.id).source} data-note-work={printed(p.th.id).work}>
+          <span>{quoteText(printed(p.th.id))}</span><cite>{printed(p.th.id).author}</cite>
+        </div>
+        <span class="edition-poster-name">{themeName(p.th)}</span>
+      </div>
     </div>
   </div>;
 }

@@ -33,6 +33,10 @@ const posterInk = async (app:Page,poster:Locator) => {
     const result=await title.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(el);const rgb=(x:string)=>x.match(/[\d.]+/g)!.slice(0,3).map(Number);const lum=(x:number[])=>x.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);const fg=lum(rgb(s.color)),bg=lum(rgb(s.backgroundColor));let opacity=1;for(let n:Element|null=el;n&&n.className!=='browser';n=n.parentElement){opacity*=Number(getComputedStyle(n).opacity);if(n.classList.contains('browser'))break;}const fits=Array.from(range.getClientRects()).every(t=>t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1);return {contrast:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05),opacity,fit:fits&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1,color:s.color,ink:s.getPropertyValue('--poster-title-ink').trim(),paper:s.backgroundColor};});
     expect(result.opacity).toBe(1);expect(result.contrast).toBeGreaterThanOrEqual(4.5);expect(result.fit).toBe(true);
     const hex=result.ink;const rgb='rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';expect(result.color).toBe(rgb);
+    const note=poster.locator('.edition-liner-note');await expect(note).toBeVisible();await expect(note).toHaveAttribute('data-note-source', /.+/);
+    const layout=await note.evaluate(el=>{const r=el.getBoundingClientRect(),title=el.nextElementSibling!.getBoundingClientRect(),p=el.closest('.edition-poster')!.getBoundingClientRect(),s=getComputedStyle(el),rgb=(x:string)=>x.match(/[\d.]+/g)!.slice(0,3).map(Number),lum=(x:number[])=>x.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0),bg=lum(rgb(s.backgroundColor)),f=lum(rgb(s.color)),c=lum(rgb(getComputedStyle(el.querySelector('cite')!).color));return {fits:r.left>=p.left&&r.right<=p.right&&r.top>=p.top&&r.bottom<=title.top,contrast:(Math.max(bg,f)+.05)/(Math.min(bg,f)+.05),authorContrast:(Math.max(bg,c)+.05)/(Math.min(bg,c)+.05),author:el.querySelector('cite')!.textContent};});
+    expect(layout.fits).toBe(true);expect(layout.contrast).toBeGreaterThanOrEqual(4.5);expect(layout.authorContrast).toBeGreaterThanOrEqual(4.5);expect(layout.author).not.toBe('');
+    console.log('liner note',id,w,layout.author,layout.contrast.toFixed(2),layout.authorContrast.toFixed(2));
     console.log('poster ink',await title.textContent(),w,result.contrast.toFixed(2),result.color);
   }
 };
@@ -119,6 +123,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await expect(app.locator('[data-docked-channel] .smpwavebox')).toBeVisible();
     variants.push(await imprint.locator('.edition-art').innerHTML());
     monograms.push(await imprint.locator('.mark-ink').innerHTML());
+    await expect(imprint.locator('.quote-rest')).toHaveCSS('opacity','1');await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','0');
     await app.screenshot({path:'../target/edition-matched-workspace-'+id+'.png'});
     await app.locator('[data-sound-search]').click();
     await expect(app.locator('[data-nebula]')).toBeVisible();
@@ -160,6 +165,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await posterInk(app,poster);
     await imprint.locator('.edition-quote').focus();await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','1');await imprint.locator('.edition-quote').blur();
     await app.mouse.move(400,200);await expect(app.locator('.device-title')).toHaveCSS('text-transform','none');
+    await expect(imprint.locator('.quote-rest')).toHaveCSS('opacity','1');await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','0');
     await app.screenshot({path:'../target/edition-matched-workspace-'+id+'.png'});
   }
   expect((await engine(app)).project).toEqual(before);
