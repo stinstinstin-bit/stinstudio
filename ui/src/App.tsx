@@ -18,7 +18,7 @@ import * as MK from './state/markers';
 import { lookForClip } from './state/songClipboard';
 import { arrVersion, findFx, rawOf, setS, S } from './state/store';
 import { swapTake } from './state/comp';
-import { closeMenu, detached, docked, openRename, say, setU, tucked, U } from './state/ui';
+import { closeDeviceDock, closeMenu, detached, docked, openRename, say, setU, tucked, U } from './state/ui';
 import { ContextMenu } from './ui/Menu';
 import { openSampleSearch, osDragEnd, osDragOver, osDrop } from './views/Browser';
 import { FxWindow } from './views/FxWindow';
@@ -127,7 +127,7 @@ function plugRank(z: number) {
  * the canvas calls preventDefault on pointerdown, so focus would otherwise stay in that window and swallow the keys. */
 function reclaimFocus(e: PointerEvent) {
   const tg = e.target as HTMLElement, doc = tg.ownerDocument ?? document, ae = doc.activeElement as HTMLElement | null;
-  lastClickInWin = !!tg.closest('.win');
+  lastClickInWin = !!tg.closest('.win, .device-dock');
   // also from the Browser (its search box, its list) and from a toolbar button or dropdown: Space typed
   // a space into the search, Enter pressed Record again
   if (releasesFocus(ae, tg, ae === doc.body)) ae!.blur();
@@ -151,6 +151,7 @@ const mixerHasKeys = () => U.mixView || (clipKeysBlocked() && !!clipKeysAway!.cl
 function typingTarget() {
   // FL: the keys play the channel selected in the rack — picking another channel there retargets them
   // even while an older channel's window is still open
+  if (U.deviceDock && !U.mixView && U.deviceScope === 'channel' && U.selCh != null && chanById(U.selCh)) return U.selCh;
   const cw = chanWin();
   if ((cw || U.rackWin || U.rollWin) && U.selCh != null && channels().some(c => c.id === U.selCh)) return U.selCh;
   if (cw) return cw.id;
@@ -211,6 +212,7 @@ function onKey(e: KeyboardEvent) {
     if (U.autoSel) return setU('autoSel', null);
     // a Browser preview playing: Esc stops it first (wherever the keyboard is), as in the library list
     if (U.previewing && U.previewPath) { setU('previewPath', null); return void be().previewStop(); }
+    if (U.deviceDock && !U.mixView && clipKeysAway?.closest('.device-dock')) { closeDeviceDock(); clipKeysAway = null; return; }
     const top = topFloating();
     if (NB.open && !top) return closeNotebook();
     if (U.mixView) {

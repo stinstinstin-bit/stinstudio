@@ -27,6 +27,7 @@ const toolbar = el('DIV', ['toolbar']), recBtn = el('BUTTON', [], toolbar), snap
 const rack = el('DIV', ['win', 'patwin']), rackGrid = el('CANVAS', [], rack);
 const fxWin = el('DIV', ['win']), fxKnob = el('DIV', ['dial'], fxWin);
 const mixer = el('DIV', ['mixdock']), fader = el('DIV', ['fader'], mixer);
+const dock = el('DIV',['device-dock']), device = el('BUTTON', [], dock);
 const menu = el('DIV', ['menu']), menuItem = el('BUTTON', [], menu);
 const dialogInput = el('INPUT', [], el('DIV', ['settings']), 'number'), dialogLabel = el('SPAN', [], el('DIV', ['settings']));
 
@@ -63,6 +64,7 @@ describe('clip keys follow the panel you work in (awayZone)', () => {
     expect(awayZone(fxKnob)).toBe(fxWin);
     expect(awayZone(rackGrid)).toBe(rack);
     expect(awayZone(fader)).toBe(mixer);
+    expect(awayZone(device)).toBe(dock);
   });
   it('a press in the Playlist, the toolbar or the Browser gives them back', () => {
     expect(awayZone(playlist)).toBeNull();

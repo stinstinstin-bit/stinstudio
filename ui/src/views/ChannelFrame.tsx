@@ -14,6 +14,8 @@ import { PanelBoundary } from '../ui/PanelBoundary';
 import { moveWindow } from './FxWindow';
 
 export function ChannelFrame(props: {
+  /** Same editor embedded in the device dock rather than a floating window. */
+  embedded?: boolean;
   /** Extra classes on the window, for a kind's own styles (`smpwin`). */
   class?: string;
   geom: () => { x: number; y: number; w: number; z?: number };
@@ -53,10 +55,10 @@ export function ChannelFrame(props: {
 }) {
   const g = props.geom;
   return (
-    <div class={['win chanwin', props.class]} data-editor={props.editor ? '' : undefined} data-channel-window={props.channelId}
-      style={{ left: g().x + 'px', top: g().y + 'px', width: g().w + 'px', 'max-height': props.scroll ? `calc(100vh - ${g().y + 8}px)` : undefined, 'z-index': outerZ(g().z) }}
+    <div class={['win chanwin', props.class, { 'device-embedded': !!props.embedded }]} data-editor={props.editor ? '' : undefined} data-channel-window={props.embedded ? undefined : props.channelId} data-docked-channel={props.embedded ? props.channelId : undefined}
+      style={props.embedded ? { width: g().w + 'px' } : { left: g().x + 'px', top: g().y + 'px', width: g().w + 'px', 'max-height': props.scroll ? `calc(100vh - ${g().y + 8}px)` : undefined, 'z-index': outerZ(g().z) }}
       ref={captureOn('pointerdown', () => props.front())}>
-      <div class="winhd" onPointerDown={e => moveWindow(e, g, props.move)} title={t('b.cw.headTip')}
+      <div class="winhd" onPointerDown={e => { if (!props.embedded) moveWindow(e, g, props.move); }} title={t('b.cw.headTip')}
         onDblClick={e => { if (!(e.target as HTMLElement).closest('button, select, input')) props.showInsert(); }}>
         {props.lead}
         <span class="chicon" style={{ color: skin(props.color) }}>{props.icon}</span>
@@ -68,7 +70,7 @@ export function ChannelFrame(props: {
         <button class="iconbtn" aria-label={t('b.cw.previewTitle')} title={t('b.cw.previewTitle')} disabled={props.preview.disabled?.()}
           onClick={() => props.preview.act()}>{props.preview.stop?.() ? '■' : '▶'}</button>
         {props.after}
-        <button class="closebtn" aria-label={props.closeTip} title={props.closeTip} onClick={() => props.close()}>×</button>
+        <Show when={!props.embedded}><button class="closebtn" aria-label={props.closeTip} title={props.closeTip} onClick={() => props.close()}>×</button></Show>
       </div>
       {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
       <div class={props.scroll ? 'chbody' : 'chfill'}>

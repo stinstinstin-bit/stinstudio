@@ -177,7 +177,7 @@ function irFileName(fx: Fx): string | null {
   return S.project.sources.find(s => s.id === Math.round(fx.params['conv.file'] ?? 0))?.name ?? null;
 }
 
-export function FxWindow(props: { pw: PlugWin; z: number }) {
+export function FxWindow(props: { pw: PlugWin; z: number; embedded?: boolean }) {
   const ff = () => findFx(props.pw.fxId);
   const setPos = (x: number, y: number) => A.movePlug(props.pw.fxId, x, y);
   return (
@@ -189,9 +189,9 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
         // Warp: one editor state shared by its toolbar and its canvas
         const warpViz = untrack(() => fx().type === 'warp') ? new WarpViz() : undefined;
         return (
-          <div class="win fxwin" style={{ left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z }} data-fxwin={props.pw.fxId}
-            ref={captureOn('pointerdown', () => A.plugFront(props.pw.fxId))}>
-            <div class="winhd" onPointerDown={e => moveWindow(e, () => props.pw, setPos)}>
+          <div class={['win fxwin', { 'device-embedded': !!props.embedded }]} style={props.embedded ? { width: props.pw.w + 'px' } : { left: props.pw.x + 'px', top: props.pw.y + 'px', width: props.pw.w + 'px', 'z-index': props.z }} data-fxwin={props.embedded ? undefined : props.pw.fxId} data-docked-fx={props.embedded ? props.pw.fxId : undefined}
+            ref={captureOn('pointerdown', () => { if (!props.embedded) A.plugFront(props.pw.fxId); })}>
+            <div class="winhd" onPointerDown={e => { if (!props.embedded) moveWindow(e, () => props.pw, setPos); }}>
               <button class={['pwr', { off: fx().bypass }]} title={fx().bypass ? t('c.fx.bypassOn') : t('c.fx.bypassOff')}
                 onPointerDown={e => { e.stopPropagation(); A.toggleBypass(fx().id); }} />
               <DeviceIcon d={fxDevice(fx())} size={20} />
@@ -224,7 +224,7 @@ export function FxWindow(props: { pw: PlugWin; z: number }) {
                   <button class="arrow" title={t('c.fx.presetNext') + '\n' + t('u.presetNext')} onClick={() => A.stepPreset(fx().id, 1)}>›</button>
                 </div>
               </Show>
-              <button class="closebtn" title={t('c.fx.close') + '\n' + t('u.close')} onClick={() => A.closePlug(fx().id)}>×</button>
+              <Show when={!props.embedded}><button class="closebtn" title={t('c.fx.close') + '\n' + t('u.close')} onClick={() => A.closePlug(fx().id)}>×</button></Show>
             </div>
             {/* the body behind an error boundary: a failure shows in the window, whose title bar still moves and closes it */}
             <PanelBoundary name={t('d.ui.pn.fx')}>
@@ -1111,7 +1111,7 @@ function VizCanvas(props: { fxId: Id; pw: PlugWin; height: number; viz?: Viz }) 
     const stop = addFrameTask(now => {
       const f = ff()?.f; if (!f || !viz) return;
       const w = pw();
-      if (w.x > window.innerWidth || w.y > window.innerHeight || w.x + w.w < 0 || document.hidden) return;
+      if (w.x > window.innerWidth || w.y > window.innerHeight || w.x + w.w < 0 || document.hidden || cv.closest('.workcol.away')) return;
       const raw = tele.fx.get(props.fxId) ?? null;
       const a = raw && tele.frame.seq - raw.seq < 30 ? raw : null;
       const changed = viz.update(f, a, now);

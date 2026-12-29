@@ -2,6 +2,7 @@ import { skin } from '../lib/color';
 import { PanelIcon, panels } from '../ui/PanelIcon';
 import { DemoMessage } from '../ui/DownloadSynkopa';
 import { isFullscreen, setFullscreen, toggleFullscreen } from '../state/fullscreen';
+import { PROFILES, profileName, switchWorkspace, toggleDeviceDock } from '../state/workspaces';
 import { openNebula } from '../state/nebula';
 import { openDig } from '../state/dig';
 import { curPat, newPattern, openRack, patMode, rackFloating, rollFloating, scrollPattern, toggleRackShown, toggleRollShown } from '../state/pattern';
@@ -195,6 +196,7 @@ export function Toolbar() {
               <Tab on={U.mixView || !U.mixMin} act={toggleMixer} tip={t('a.tb.mixerTip')} name={t('a.mn.mixer')} label={t('a.mn.mixer')} />
               <Tab on={!!U.rollWin} act={toggleRollShown} tip={t('a.tb.rollTip')} name={t('a.mn.roll')} label={t('a.tb.notes')} cls="rollbtn" />
               <Tab on={!!U.rackWin} act={toggleRackShown} tip={t('a.tb.rackTip')} name={t('a.mn.rack')} label={t('a.tb.steps')} />
+              <Tab on={U.deviceDock && !U.mixView} act={toggleDeviceDock} tip={t('d.ws.devicesTip')} name={t('d.ws.devices')} label={t('d.ws.devices')} cls="device-tab" />
             </div>
           </ChipBoundary>
         </div>
@@ -707,6 +709,11 @@ function MenuBar() {
       { t: 'sub', label: t('a.mk.menu'), items: markerItems() },
     ]],
     ['a.mn.view', () => [
+      { t: 'sub', label: t('d.ws.workspace'), items: [
+        ...PROFILES.map(p => ({ t: 'item' as const, label: profileName(p), checked: U.workspaceProfile === p, title: t('d.ws.profileTip'), act: () => switchWorkspace(p) })),
+        { t: 'sep' }, { t: 'item', label: t('d.ws.reset'), title: t('d.ws.resetTip'), act: () => switchWorkspace(U.workspaceProfile, true) },
+      ] },
+      { t: 'item', label: t('d.ws.devices'), title: t('d.ws.devicesTip'), checked: U.deviceDock && !U.mixView, act: toggleDeviceDock },
       { t: 'item', label: t('a.mn.browser'), glyph: panels.browser, kbd: 'Alt+F8', checked: U.pickOpen, act: () => setU('pickOpen', !U.pickOpen) },
       { t: 'item', label: t('a.mn.mixer'), glyph: panels.mixer, kbd: 'F9', checked: !U.mixMin, act: toggleMixer },
       { t: 'item', label: t('a.mn.mixMax'), checked: U.mixView, title: t('a.mn.mixMaxTip'), act: toggleMixView },

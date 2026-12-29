@@ -4590,3 +4590,51 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .vocnone { padding: 32px; }
 
 .plpurpose { flex: none; font: 400 12px var(--sans); }
+
+/* Device workspace: the existing synth/effect faces, not mock controls or floating look-alikes. */
+.device-dock { flex: none; min-width: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--bg4); border-top: 1px solid var(--line); }
+.device-dock-head { display: flex; gap: 8px; align-items: center; flex: none; min-width: 0; min-height: 39px; padding: 5px 10px; border-bottom: 1px solid var(--line); background: var(--bg1); }
+.device-title { font: 600 13px var(--sans); color: var(--fg-hi); flex: none; }
+.device-target { flex: 0 1 190px; min-width: 92px; height: 28px; }
+.device-route { font: 500 12px var(--sans); color: var(--fg4); min-width: 0; max-width: 35%; }
+.device-level { font-size: 12px; color: var(--fg-hi); white-space: nowrap; }
+.device-gap { flex: 1; min-width: 0; }
+.device-workspace { flex: 0 1 134px; height: 28px; }
+.device-dock-head .smallbtn { flex: none; white-space: nowrap; }
+.device-dock-head .closebtn { width: 27px; height: 27px; flex: none; }
+.device-chain { display: flex; flex: none; align-items: center; gap: 5px; padding: 6px 10px; overflow-x: auto; overflow-y: hidden; min-height: 45px; border-bottom: 1px solid var(--line); background: var(--bg1); }
+.device-node { min-width: 0; max-width: 216px; flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg4); color: var(--fg-hi); font: 500 12px var(--sans); cursor: pointer; white-space: nowrap; }
+.device-node .ell { max-width: 150px; }
+.device-node.on { border-color: var(--accent); background: var(--on-bg); }
+.device-node:hover { background: var(--tone1); }
+.device-node.bypass { color: var(--fg5); }
+.device-node.dragged { opacity: .5; }
+.fx-node { padding: 0 6px; cursor: grab; gap: 5px; }
+.device-power { flex: none; width: 12px; height: 12px; border: 1px solid var(--line); border-radius: 50%; padding: 0; background: var(--accent); cursor: pointer; }
+.device-power.off { background: transparent; }
+.device-select { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; height: 29px; cursor: pointer; }
+.device-order { display: flex; flex: none; gap: 4px; margin-left: auto; }
+.device-add { background: transparent; color: var(--fg4); }
+.device-content { flex: 1; min-height: 0; min-width: 0; overflow: auto; background: var(--bg4); }
+.device-content .device-embedded.win { position: relative; display: flex; min-height: 0; max-height: none; inset: auto; box-shadow: none; border: 0; border-radius: 0; overflow: visible; margin: 0; }
+.device-content .device-embedded > .winhd { height: 40px; cursor: default; position: sticky; top: 0; z-index: 2; background: var(--bg4); border-bottom: 1px solid var(--line); }
+.device-content .device-embedded > .chbody { overflow: visible; }
+.device-content .device-embedded > .fxbody { overflow: visible; }
+.device-sample { min-height: 100px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.device-sample-title { display: flex; align-items: center; gap: 8px; }
+.device-sample-controls { display: flex; align-items: center; gap: 10px; }
+.device-empty { padding: 20px; display: grid; gap: 8px; place-items: start; font-size: 12px; color: var(--fg4); }
+.device-split:focus-visible, .device-node:focus-visible, .device-select:focus-visible, .device-power:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 900px) { .device-route { display: none; } .device-workspace { max-width: 95px; } .device-level { display: none; } }
+@media (max-width: 620px) { .device-title { display: none; } .device-dock-head { gap: 4px; } .device-target { flex: 1; } .device-workspace { display: none; } }
+
+.device-mini-meter { display: inline-grid; gap: 3px; width: 46px; flex: none; }
+.device-mini-meter i { height: 4px; display: block; background: var(--line); overflow: hidden; border-radius: 1px; }
+.device-mini-meter i span { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+.device-mini-meter i span.clip { background: #d53043; }
+@media (max-width: 900px) { .device-mini-meter { display: none; } }
+
+/* The wavetable display remains fully legible even in a short dock; native canvas sizes itself
+   from real CSS dimensions. Floating instruments retain their full-size display. */
+.device-dock .vdeck .vd-big { height: clamp(100px, calc(var(--device-dock-h) - 290px), 236px); }
+.device-node:disabled { opacity: .48; cursor: default; }

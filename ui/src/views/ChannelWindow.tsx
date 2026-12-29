@@ -13,9 +13,9 @@ import { noteName } from '../lib/pitch';
 import { autoDisplay, autoTweak, autoWheel, controlMenu, isAutomated, isOverridden, paramMenu, setRackOpener, type Tweak } from '../state/automation';
 import { locateMatches } from '../state/locate';
 import { commit } from '../state/edit';
-import { audition, chanAudible, chanById, chanOp, channels, toggleChanMute, toggleChanSolo } from '../state/pattern';
+import { audition, chanAudible, chanById, chanOp, channels, selectChannel, toggleChanMute, toggleChanSolo } from '../state/pattern';
 import { outerZ, setWin, win, type Win } from '../state/winOrder';
-import { docked, say, setU, tucked, U } from '../state/ui';
+import { closeDeviceDock, docked, say, setU, tucked, U } from '../state/ui';
 import { showInsert } from '../state/mixView';
 import { ChannelIcon } from '../ui/ChannelIcon';
 import { Knob, type KnobSize } from '../ui/Knob';
@@ -95,7 +95,11 @@ export function toggleChannelWindow(id: Id, settings = false) {
   const w = win();
   const kind = chanById(id)?.kind;
   if (!kind) return;
+  if (!settings && U.deviceDock && !U.mixView && kind !== 'plugin') {
+    selectChannel(id); setU({ deviceScope: 'channel', deviceEdit: 'instrument' }); if (win()?.id === id) closeChannelWindow(); return;
+  }
   if (kind === 'plugin' && !settings) { togglePlugin(id, () => toggleChannelWindow(id, true)); return; }
+  if (settings && U.deviceDock && !U.mixView) closeDeviceDock();
   if (settings && chanWin()?.id === id) return;
   if (chanWin()?.id === id) { closeChannelWindow(); return; }
   const width = kind === 'hybrid' ? Math.min(1180, window.innerWidth - 20) : kind === 'synth' ? Math.min(1060, window.innerWidth - 20) : kind === 'keys' ? 980 : kind === 'resonator' ? 960 : kind === 'stinRack' ? Math.min(760, window.innerWidth - 20) : kind === 'musicbox' ? 760 : kind === 'plugin' ? Math.min(640, window.innerWidth - 20) : Math.min(620, window.innerWidth - 20);
@@ -147,7 +151,11 @@ export function ChannelWindow() {
   );
 }
 
-function Body(props: { w: Win; c: Channel }) {
+export function DockedChannelEditor(props: { c: Channel; width: number }) {
+  return <Body c={props.c} w={{ id: props.c.id, x: 0, y: 0, w: props.width, z: 0 }} embedded />;
+}
+
+function Body(props: { w: Win; c: Channel; embedded?: boolean }) {
   const c = () => chanById(props.c.id) ?? props.c;
   const live = () => chanById(props.c.id)!;
   const [toolbar, setToolbar] = createSignal<HTMLDivElement | undefined>(undefined);
@@ -159,7 +167,7 @@ function Body(props: { w: Win; c: Channel }) {
   const setPos = (x: number, y: number) => setWin(v => v && { ...v, x, y });
   const plugin = () => { const x = c(); return x.kind === 'plugin' ? x.plugin : undefined; };
   return (
-    <ChannelFrame geom={() => props.w} front={chanFront} move={setPos} close={closeChannelWindow} closeTip={t('b.cw.close')} channelId={c().id}
+    <ChannelFrame embedded={props.embedded} geom={() => props.w} front={props.embedded ? () => {} : chanFront} move={props.embedded ? () => {} : setPos} close={props.embedded ? () => closeDeviceDock() : closeChannelWindow} closeTip={t('b.cw.close')} channelId={c().id}
       icon={<ChannelIcon c={c()} size={14} deviceSize={18} />} color={skin(c().color)} name={channelTitle()}
       toolbar={<Show when={inlineHybrid()}><div class="hyb-host" ref={el => { setToolbar(el); }} /></Show>}
       description={inlineHybrid() ? '' : t(c().kind === 'synth' ? 'b.cw.kSynth' : c().kind === 'hybrid' ? 'b.cw.kHybrid' : c().kind === 'plugin' ? 'b.cw.kPlugin' : c().kind === 'musicbox' ? 'b.cw.kMusicBox' : c().kind === 'resonator' ? 'b.cw.kResonator' : c().kind === 'stinRack' ? 'b.cw.kRack' : 'b.cw.kKeys')}
@@ -180,7 +188,7 @@ function Body(props: { w: Win; c: Channel }) {
       // the plugin's own window again, in this window's place (the reverse of its header's gear)
       after={<>
         <Show when={c().kind === 'plugin' && canShowPlugin(c().id)}>
-          <button class="chip cwplug" title={t('b.cw.pluginTip')} onClick={() => void flipToPlugin(c().id, closeChannelWindow)}>{t('b.cw.plugin')}</button>
+          <button class="chip cwplug" title={t('b.cw.pluginTip')} onClick={() => void flipToPlugin(c().id, props.embedded ? () => closeDeviceDock() : closeChannelWindow)}>{t('b.cw.plugin')}</button>
         </Show>
         {/* Vertex offered in the title bar, so the built-in synth keeps its proportions */}
         <Show when={(c().kind === 'synth' || c().kind === 'hybrid') && !vertexOf(c()) && !pulseOf(c()) && !grovePlays(c())}><VertexChip c={c()} /></Show>

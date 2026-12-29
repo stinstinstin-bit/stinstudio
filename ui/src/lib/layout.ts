@@ -61,6 +61,8 @@ export function parseLayout(raw: string | null): Partial<UiState> {
   try { v = JSON.parse(raw ?? '{}') ?? {}; } catch { return {}; }
   if (typeof v !== 'object' || Array.isArray(v)) return {};
   const p: Partial<UiState> = {
+    workspaceProfile: v.workspaceProfile === 'beat' || v.workspaceProfile === 'record' || v.workspaceProfile === 'mix' || v.workspaceProfile === 'custom' ? v.workspaceProfile : undefined,
+    deviceDock: bool(v.deviceDock), deviceDockH: num(v.deviceDockH, 160, 1600), deviceRestoreMixer: bool(v.deviceRestoreMixer),
     tool: TOOLS_OK.includes(v.tool as Tool) ? (v.tool as Tool) : undefined,
     snap: num(v.snap, -1, 64), bw: num(v.bw, 4, 1024), follow: bool(v.follow), // 1024: keep in step with actions.BW_MAX
     // a layout saved with the mixer closed opens with it hidden

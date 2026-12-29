@@ -2793,7 +2793,7 @@ function LaneHeader(props: { t: Track; i: number; auto: string | null; h: number
   const routeIdx = () => S.project.inserts.findIndex(m => m.id === t().insert);
   const down = (e: PointerEvent) => {
     if (e.button === 2) { e.preventDefault(); return openLaneMenu(e.clientX, e.clientY, props.i, icon()); }
-    if (e.button === 0) { A.selectInsert(t().insert); laneDragStart?.(e, props.i); }
+    if (e.button === 0) { A.selectInsert(t().insert); if (U.deviceDock && t().instrument != null && chanById(t().instrument!)) selectChannel(t().instrument!); laneDragStart?.(e, props.i); }
   };
   const resize = (e: PointerEvent) => {
     if (e.button !== 0) return;

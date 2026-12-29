@@ -90,7 +90,7 @@ export function toggleDetach(id: PaneId) { if (detached(id)) attachPane(id); els
 /** View → Reset window layout: the first-launch layout (the Mixer docked at the bottom, the pattern windows floating). */
 export function resetLayout() {
   leaveMixView();
-  setU({ dock: defaultDock(), paneSize: defaultSizes(), dockHome: defaultHomes(), detached: [], mixMin: false, pickOpen: true });
+  setU({ dock: defaultDock(), paneSize: defaultSizes(), dockHome: defaultHomes(), detached: [], mixMin: false, pickOpen: true, deviceDock: false, deviceDockH: 440, deviceRestoreMixer: false, workspaceProfile: 'custom' });
   say(t('b.dk.reset'));
 }
 

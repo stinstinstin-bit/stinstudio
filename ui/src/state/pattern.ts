@@ -305,6 +305,7 @@ export function openPattern(id: Id, dbl = false) {
 }
 /** Select a channel; the mixer follows to the insert it plays through (FL), so mixing it needs no hunt for the strip. */
 export function selectChannel(id: Id) {
+  if (U.deviceDock) setU({ deviceScope: 'channel', deviceEdit: 'instrument' });
   if (U.chSel.length) setU('chSel', []);
   if (U.selCh === id) return;
   setU('selCh', id);

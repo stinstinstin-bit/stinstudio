@@ -61,7 +61,7 @@ export function followInsert(id: Id) {
 export function showInsert(id: Id | null | undefined) {
   const m = id == null ? undefined : S.project.inserts.find(x => x.id === id);
   if (!m) return;
-  setU({ mixSel: m.id, fxSel: m.fx[0]?.id ?? null });
+  setU({ mixSel: m.id, fxSel: m.fx[0]?.id ?? null, ...(U.deviceDock ? { deviceScope: 'insert' as const, deviceEdit: 'effect' as const } : {}) });
   if (!U.mixView) showMixer();
   setRevealed({ id: m.id, n: (revealed()?.n ?? 0) + 1 });
   say(t('c.mix.shown', { name: insName(m) }));
@@ -99,6 +99,7 @@ export function mixFront() {
 }
 /** Show the Mixer (docked: open its panel; floating: open the window in front). */
 export function showMixer() {
+  if (U.deviceDock) setU('deviceRestoreMixer', false);
   if (U.mixMin) setU('mixMin', false);
   if (!docked('mix') && !detached('mix')) return mixFloated(); // whole on the screen, wherever it was left
   mixFront();
@@ -106,7 +107,7 @@ export function showMixer() {
 /** Hide the Mixer (×, Esc, F9): docked or floating it goes away entirely, like the Channel Rack and the Piano roll. */
 export function hideMixer() {
   leaveMixView();
-  setU('mixMin', true);
+  setU({ mixMin: true, deviceRestoreMixer: false });
   say(t('c.mv.hidden'));
 }
 /** The Mixer floats again: its window kept on screen and in front. */

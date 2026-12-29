@@ -62,7 +62,11 @@ export type MenuItem =
 
 export interface Menu { x: number; y: number; items: MenuItem[] }
 
+export type WorkspaceProfile = 'custom' | 'beat' | 'record' | 'mix';
 export interface UiState {
+  workspaceProfile: WorkspaceProfile;
+  deviceDock: boolean; deviceDockH: number; deviceRestoreMixer: boolean;
+  deviceScope: 'channel' | 'insert'; deviceEdit: 'instrument' | 'effect';
   tool: Tool; snap: number; bw: number;
   /** Brush source: a clicked playlist clip paints that exact region; a Browser pick paints the full source. */
   sel: Id[]; cur: { kind: ClipKind; ref: Id; clipId: Id | null } | null;
@@ -182,6 +186,7 @@ export const [revealReq, setRevealReq] = createSignal<{ track: number; beat: num
 export const revealInPlaylist = (track: number, beat: number) => setRevealReq(r => ({ track, beat, n: (r?.n ?? 0) + 1 }));
 
 export const [U, setU] = createStore<UiState>({
+  workspaceProfile: 'custom', deviceDock: false, deviceDockH: 440, deviceRestoreMixer: false, deviceScope: 'channel', deviceEdit: 'instrument',
   tool: 'draw', snap: -1, bw: 22, sel: [], cur: { kind: 'pat', ref: 1, clipId: null },
   start: 0, follow: true, alt: false,
   mixMin: false, mixView: false, sessionView: false, mixSel: 6, fxSel: 903, fxDrag: null, mixMulti: [],
@@ -207,7 +212,7 @@ const LAYOUT_KEY = 'wave.layout';
 try { setU(parseLayout(localStorage.getItem(LAYOUT_KEY))); } catch { /* private window */ }
 const geo = (w: PatWin): Geo => ({ x: w.x, y: w.y, w: w.w, h: w.h });
 createRoot(() => effect(() => {
-  const s = JSON.stringify({ tool: U.tool, snap: U.snap, bw: U.bw, follow: U.follow, mixMin: U.mixMin, headW: U.headW, pickW: U.pickW, pickOpen: U.pickOpen, browserTab: U.browserTab, browserSec: U.browserSec,
+  const s = JSON.stringify({ workspaceProfile: U.workspaceProfile, deviceDock: U.deviceDock, deviceDockH: U.deviceDockH, deviceRestoreMixer: U.deviceRestoreMixer, tool: U.tool, snap: U.snap, bw: U.bw, follow: U.follow, mixMin: U.mixMin, headW: U.headW, pickW: U.pickW, pickOpen: U.pickOpen, browserTab: U.browserTab, browserSec: U.browserSec,
     dock: U.dock, paneSize: U.paneSize, dockHome: U.dockHome, detached: U.detached, detachRect: U.detachRect, rollMax: U.rollMax, rollLaneH: U.rollLaneH,
     // the floating place: live while the window is open (a restart with it open keeps it), else where it closed
     rackFloat: U.rackWin ? geo(U.rackWin) : U.rackFloat, rollFloat: U.rollWin ? geo(U.rollWin) : U.rollFloat, mixFloat: geo(U.mixWin) });
@@ -220,6 +225,8 @@ export const docked = (id: PaneId) => isDocked(U.dock, id);
 /** The panel lives in a window of its own (when open). */
 export const detached = (id: PaneId) => U.detached.includes(id);
 export const say = (msg: string) => { readoutPristine = false; setU('readout', msg); };
+/** Closing Devices restores the docked Mixer that the opener temporarily hid. */
+export const closeDeviceDock = () => setU({ deviceDock: false, ...(U.deviceRestoreMixer ? { mixMin: false } : {}), deviceRestoreMixer: false });
 export const closeMenu = () => { if (U.menu) setU('menu', null); };
 
 /**

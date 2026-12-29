@@ -276,7 +276,7 @@ function Hero(props: { c: Ctx; k: number }) {
   // asked for about 30 times a second while the window is open, one question at a time
   let busy = false, last = 0, gone = false;
   const stop = addFrameTask(t => {
-    if (busy || t - last < 32) return;
+    if (busy || t - last < 32 || document.hidden || !cv?.isConnected || cv.closest('.workcol.away')) return;
     last = t; busy = true;
     be().vertexLive(props.c.ch().id).then(p => { if (!gone) setLive(p?.[props.k] ?? null); }, () => { if (!gone) setLive(null); }).finally(() => { busy = false; });
   });

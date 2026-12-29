@@ -42,7 +42,7 @@ import { flushNotebook } from './notebook';
 import { clearPeaks } from './peaks';
 import { addChannelOps, forgetAuditioned, modePattern, openRack, patMode, setPatMode, stopPreview, togglePreview } from './pattern';
 import { allocId, anyTrackSolo, findFx, heardInserts, insName, plain, rawOf, S, setTransport } from './store';
-import { say, setU, shiftTakesOpen, tucked, U, type SampleTarget } from './ui';
+import { closeDeviceDock, say, setU, shiftTakesOpen, tucked, U, type SampleTarget } from './ui';
 import { dismissNotice, notify } from './notice';
 import { warnIfBluetooth, warnIfNoAudio } from './audioWatch';
 import { midiStatus } from './midi';
@@ -1156,6 +1156,7 @@ export function insertOp(id: Id, patch: Partial<Insert>): Op | null {
 }
 export function setInsert(id: Id, patch: Partial<Insert>, label = t('d.act.mixer')) { const op = insertOp(id, patch); if (op) commit([op], label); }
 export function selectInsert(id: Id) {
+  if (U.deviceDock) setU({ deviceScope: 'insert', deviceEdit: 'effect' });
   const m = S.project.inserts.find(x => x.id === id);
   // a plain click on a strip outside the group drops the group; inside it, the group stays (to drag its faders)
   if (U.mixMulti.length && !U.mixMulti.includes(id)) setU('mixMulti', []);
@@ -1406,6 +1407,11 @@ export function addPitchCorrect(insId: Id, ks?: { key: number; scale: number }) 
  * interface); StinStudio's window for it comes up when it has none, or from that gear (`settings`).
  */
 export function openPlug(fxId: Id, settings = false) {
+  const dockFx = findFx(fxId);
+  if (!settings && U.deviceDock && !U.mixView && dockFx && dockFx.m.fx.some(f => f.id === fxId) && dockFx.f.type !== 'plugin') {
+    setU({ deviceScope: 'insert', deviceEdit: 'effect', mixSel: dockFx.m.id, fxSel: fxId });
+    closePlug(fxId); return;
+  }
   if (!settings && findFx(fxId)?.f.type === 'plugin') { void showPlugin(fxId, () => openPlugWindow(fxId)); return; }
   openPlugWindow(fxId);
 }
@@ -1415,6 +1421,7 @@ export function openPlug(fxId: Id, settings = false) {
  * open it would hide StinStudio's window; "Show plugin window" there brings it back.
  */
 export function plugSettings(fxId: Id) {
+  if (U.deviceDock && !U.mixView) closeDeviceDock();
   openPlugWindow(fxId);
   if (pluginWindowOpen(fxId)) void closePluginWindow(fxId);
 }

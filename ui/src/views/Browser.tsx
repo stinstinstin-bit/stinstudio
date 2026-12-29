@@ -683,7 +683,7 @@ function fileTarget(x: number, y: number, doc: Document = document): SampleDrop 
   const el = doc.elementFromPoint(x, y) as HTMLElement | null;
   const zone = chopZoneTarget(el, x);
   if (zone) return { kind: 'zone', ...zone };
-  const w = el?.closest<HTMLElement>('[data-channel-window]'), win = w ? chanById(Number(w.dataset.channelWindow)) : undefined;
+  const w = el?.closest<HTMLElement>('[data-channel-window],[data-docked-channel]'), win = w ? chanById(Number(w.dataset.channelWindow ?? w.dataset.dockedChannel)) : undefined;
   if (win?.kind === 'sample') return { kind: 'replace', channel: win };
   if (win?.kind === 'hybrid') return { kind: 'layer', channel: win };
   const row = el?.closest<HTMLElement>('.rackwin [data-ch]');

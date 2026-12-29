@@ -14,9 +14,9 @@ export interface ZoneEl {
 }
 
 /** Panels that keep the keyboard while you work in them. */
-export const FOCUS_ZONES = '.win, .browser, .mixdock, .mixview';
+export const FOCUS_ZONES = '.win, .browser, .mixdock, .mixview, .device-dock';
 /** Panels whose clicks mean "I am not editing clips": the clip keys (Delete, Ctrl+X/C/V/B, nudge) stay out. */
-export const AWAY_ZONES = '.win, .mixdock, .mixview';
+export const AWAY_ZONES = '.win, .mixdock, .mixview, .device-dock';
 /** A press here says nothing about where the user works (a menu belongs to whatever opened it). */
 export const NEUTRAL = '.menu, .backdrop';
 

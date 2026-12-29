@@ -3,6 +3,10 @@ import { dockKeyAction, parseGeo, parseLayout } from './layout';
 import { defaultHomes, defaultSizes } from './dock';
 
 describe('parseLayout', () => {
+  it('restores only valid personal Device and workspace preferences', () => {
+    expect(parseLayout(JSON.stringify({ workspaceProfile: 'beat', deviceDock: true, deviceDockH: 420, deviceRestoreMixer: true }))).toEqual({ workspaceProfile: 'beat', deviceDock: true, deviceDockH: 420, deviceRestoreMixer: true });
+    expect(parseLayout(JSON.stringify({ workspaceProfile: 'other', deviceDock: 'true', deviceDockH: 10000, deviceRestoreMixer: 1 }))).toEqual({});
+  });
   it('translates the docked panels of a layout saved before #90 and keeps the floating places', () => {
     const p = parseLayout(JSON.stringify({
       rackDock: true, rackDockW: 700, rollDock: true, rollDockH: 360, rollMax: false, mixH: 280,

@@ -18,6 +18,7 @@ import { tuckOnClick } from '../state/actions';
 import { guides, openDockMenu, paneDock, paneHeadDown, paneOpen } from '../state/docking';
 import { track } from '../ui/drag';
 import { Browser } from './Browser';
+import { DeviceDock } from './DeviceDock';
 import { ChannelRack } from './ChannelRack';
 import { MixDockPane } from './Mixer';
 import { PianoRoll } from './PianoRoll';
@@ -49,14 +50,14 @@ export function Workspace() {
   const minOf = (v: StripView) => Math.max(...v.panes.map(x => PANE_MIN[x.p.id][dim(v.edge)]));
   // the side strips share the row beside the Browser, the bottom strips the column's height; each splitter takes its own
   const sideAvail = () => rowSize().w - (left().length + right().length) * SPLIT;
-  const bottomAvail = () => colSize().h - TRANSPORT_H - bottom().length * SPLIT;
+  const bottomAvail = () => colSize().h - TRANSPORT_H - (bottom().length + (U.deviceDock ? 1 : 0)) * SPLIT;
   const sideFit = createMemo(() => { const vs = [...left(), ...right()]; return { vs, px: fitStrips(vs.map(want), vs.map(minOf), rowSize().w > 0 ? sideAvail() : 0, PLAYLIST_MIN_W) }; });
-  const bottomFit = createMemo(() => { const vs = bottom(); return { vs, px: fitStrips(vs.map(want), vs.map(minOf), colSize().h > 0 ? bottomAvail() : 0, PLAYLIST_MIN_H) }; });
+  const bottomFit = createMemo(() => { const vs = bottom(); return { vs, px: fitStrips([...vs.map(want), ...(U.deviceDock ? [U.deviceDockH] : [])], [...vs.map(minOf), ...(U.deviceDock ? [160] : [])], colSize().h > 0 ? bottomAvail() : 0, PLAYLIST_MIN_H) }; });
   const fitOf = (v: StripView) => (side(v.edge) ? sideFit() : bottomFit());
   const sizeOf = (v: StripView) => { const f = fitOf(v), i = f.vs.findIndex(x => x.edge === v.edge && x.si === v.si); return i < 0 ? 0 : f.px[i]; };
   /** The most a strip can take: what the Playlist and the other strips on its axis leave. */
   const maxOf = (v: StripView) => {
-    const f = fitOf(v), others = f.px.reduce((a, px, i) => (f.vs[i].edge === v.edge && f.vs[i].si === v.si ? a : a + px), 0);
+    const f = fitOf(v), others = f.px.reduce((a, px, i) => (f.vs[i]?.edge === v.edge && f.vs[i]?.si === v.si ? a : a + px), 0);
     return side(v.edge) ? sideAvail() - PLAYLIST_MIN_W - others : bottomAvail() - PLAYLIST_MIN_H - others;
   };
   /** How much a pointer move grows a strip on `edge` (toward the Playlist = bigger). */
@@ -106,6 +107,14 @@ export function Workspace() {
     }, null, along ? 'row-resize' : 'col-resize');
   };
 
+  const deviceH = () => U.deviceDock ? bottomFit().px.at(-1) ?? U.deviceDockH : 0;
+  const deviceMax = () => Math.max(160, bottomAvail() - PLAYLIST_MIN_H - bottom().reduce((a, v) => a + minOf(v), 0));
+  const resizeDevice = (h: number) => setU('deviceDockH', Math.round(clamp(h, 160, deviceMax())));
+  const deviceSplit = (e: PointerEvent) => {
+    if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+    const start = e.clientY, h = deviceH();
+    track(ev => resizeDevice(h + start - ev.clientY), null, 'row-resize');
+  };
   const splitTip = (v: StripView) => (v.panes.length === 1 && v.panes[0].p.id === 'rack' && side(v.edge) ? t('b.dk.resizeRack') : t('b.dk.resizeStrip'));
   // Rows are keyed by strings, so a panel opening, closing or resizing elsewhere does not rebuild
   // (and reset) the panels already on screen; a row reads its strip through `byKey`.
@@ -155,6 +164,14 @@ export function Workspace() {
       </div>
       <Show when={!barBelow()}><TransportBar /></Show>
       <For each={keys(bottom())}>{k => <Strip k={k} splitFirst />}</For>
+      <Show when={U.deviceDock}>
+        <div class="docksplit device-split" role="separator" aria-orientation="horizontal" tabindex={0} aria-label={t('d.ws.resize')} title={t('d.ws.resizeTip')}
+          data-device-split onPointerDown={deviceSplit} onKeyDown={e => {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); e.stopPropagation();
+            resizeDevice(deviceH() + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 64 : 16));
+          }} />
+        <PanelBoundary name={t('d.ws.devices')}><DeviceDock height={deviceH()} /></PanelBoundary>
+      </Show>
       </div>
     </div>
   );

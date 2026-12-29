@@ -24,7 +24,7 @@ import { audition, chanById, chanOp, chanSource, replaceWithFile, samplerFromCli
 import { getPeaks, peaksVersion, waveRange } from '../state/peaks';
 import { insName, plain, S } from '../state/store';
 import { tele } from '../state/telemetry';
-import { openMenu, say, setU, U, type SampleTarget } from '../state/ui';
+import { closeDeviceDock, openMenu, say, setU, U, type SampleTarget } from '../state/ui';
 import { showInsert } from '../state/mixView';
 import { track } from '../ui/drag';
 import { addFrameTask, fitCanvas, Layer } from '../ui/frameLoop';
@@ -134,6 +134,7 @@ interface SampleRows {
 }
 
 function EditorFrame(props: {
+  embeddedWidth?: number;
   name: string; description: string; color: string; icon: JSX.Element; wave: WaveProps;
   fileInfo: JSX.Element; fileAction?: JSX.Element;
   /** Tools for this sound (pitch editor, stems, pitch correction), beside the file name. */
@@ -159,7 +160,7 @@ function EditorFrame(props: {
   /** The keyboard at the bottom (FL Channel settings): plays the sample; right-click a key sets its root. */
   keys: { player: KeyPlayer; root: () => number; setRoot: (key: number) => void; range?: () => readonly [number, number] | undefined };
 }) {
-  const editor = () => U.editor!;
+  const editor = () => props.embeddedWidth ? { x: 0, y: 0, w: props.embeddedWidth, z: 0 } : U.editor!;
   // the key the sample sounds in, when the library's analysis knows it (from its name, or by listening): a quiet
   // mark on the keyboard at the nearest such key to the root, and one click makes it the root
   const path = () => props.wave.source()?.path;
@@ -184,12 +185,12 @@ function EditorFrame(props: {
   };
 
   return (
-    <ChannelFrame class="smpwin" editor geom={editor} front={() => A.editorFront()} move={move} close={A.closeEditor} closeTip={t('d.smp.close')} channelId={props.channelId}
+    <ChannelFrame class="smpwin" embedded={!!props.embeddedWidth} editor={!props.embeddedWidth} geom={editor} front={props.embeddedWidth ? () => {} : () => A.editorFront()} move={props.embeddedWidth ? () => {} : move} close={props.embeddedWidth ? () => closeDeviceDock() : A.closeEditor} closeTip={t('d.smp.close')} channelId={props.channelId}
       icon={props.icon} color={skin(props.color)} name={props.name} description={props.description} showInsert={() => showInsert(props.insert())}
       strip={props.head}
       // a clip's preview plays on its own: a second click stops it
       preview={{ act: () => (props.channelId == null && U.previewing ? void be().previewStop() : props.wave.preview()), stop: () => props.channelId == null && U.previewing, disabled: () => !props.wave.source() }}
-      boundary={t('d.ui.pn.sample')} resize={{ start: resize, tip: t('d.smp.resize') }}>
+      boundary={t('d.ui.pn.sample')} resize={props.embeddedWidth ? undefined : { start: resize, tip: t('d.smp.resize') }}>
       {/* a sampler's pages; a Playlist clip has the one page, so no tab row */}
       <Show when={props.envelope}>
       <div class="smptabrow">
@@ -875,7 +876,10 @@ function CompSample(props: { id: Id; clip: () => Clip }) {
   );
 }
 
-function ChannelSample(props: { channel: () => SampleChannel }) {
+export function DockedSampleEditor(props: { channel: SampleChannel; width: number }) {
+  return <ChannelSample channel={() => { const c = chanById(props.channel.id); return c?.kind === 'sample' ? c : props.channel; }} embeddedWidth={props.width} />;
+}
+function ChannelSample(props: { channel: () => SampleChannel; embeddedWidth?: number }) {
   const c = props.channel, id = 'channel' + c().id;
   const s = () => c().sampler ?? samplerDefault();
   const src = () => chanSource(c()), duration = () => src()?.dur ?? 0;
@@ -980,7 +984,7 @@ function ChannelSample(props: { channel: () => SampleChannel }) {
       op={v => put({ [key]: Math.round(min + v * (max - min)) })} />;
   };
 
-  return <EditorFrame name={c().name} description={t('b.cw.kSampler')} channelId={c().id} insert={() => chanHeardInsert(c()) ?? 0}
+  return <EditorFrame embeddedWidth={props.embeddedWidth} name={c().name} description={t('b.cw.kSampler')} channelId={c().id} insert={() => chanHeardInsert(c()) ?? 0}
     color={skin(c().color)} icon={<InstIcon id={channelIcon(c(), (id: number) => S.project.sources.find(s => s.id === id))} size={14} />}
     wave={{
       source: src, color: () => c().color, normalized: () => s().norm, reversed: () => s().reverse, region,
