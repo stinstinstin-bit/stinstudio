@@ -4,15 +4,17 @@
 // vocabulary with synonyms, inflections and negation, not free-form language understanding: words
 // it does not know are reported back as not understood, and name words fall through to the names.
 
+import type { LibFile } from '../api/types';
 import { KEYS_CATALOG } from './keysCatalog';
 import { RES_PRESETS } from './resonator';
 
-export const ROLES = ['bass', 'keys', 'pad', 'pluck', 'lead', 'bell', 'orchestral', 'texture', 'fx'] as const;
+export const ROLES = ['bass', 'keys', 'pad', 'pluck', 'lead', 'bell', 'orchestral', 'texture', 'fx', 'drum'] as const;
 export type Role = typeof ROLES[number];
 export const TRAITS = ['bright', 'dark', 'warm', 'airy', 'metallic', 'soft', 'punchy', 'short', 'long', 'evolving', 'wide', 'deep', 'noisy', 'sustained', 'plucked'] as const;
 export type Trait = typeof TRAITS[number];
 export const SOURCES = ['synth', 'hybrid', 'keys', 'resonator', 'musicbox'] as const;
-export type Source = typeof SOURCES[number];
+export const SEARCH_SOURCES = [...SOURCES, 'sample', 'vertex', 'grove'] as const;
+export type Source = typeof SEARCH_SOURCES[number];
 
 /** One sound of the map file. Sounds the generator could not place carry `flag` and no position. */
 export interface NebSound {
@@ -24,6 +26,9 @@ export interface NebSound {
   nn?: [string, number][];
   f?: { centroid: number; attack: number; sustain: number; ring: number; release: number; motion: number; width: number; harmonicity: number; flatness: number; low: number };
   flag?: string;
+  file?: LibFile;
+  presetIndex?: number;
+  tags?: string[];
 }
 
 type Term = { kind: 'trait'; v: Trait } | { kind: 'role'; v: Role } | { kind: 'source'; v: Source };
@@ -49,6 +54,7 @@ tr('deep', 'deep* low* heavy* boom* fat* subby gleb* nisk* ciezk* grub* potezn* 
 tr('noisy', 'nois* grit* dirt* lofi dust* crunch* hiss* rough* gritty grain* szum* brudn* szorstk* zakurz* chrup* zgrzyt* ziarnist*');
 tr('sustained', 'sustain* held hold* legato continuous* steady ciagl* trzyman* podtrzym* stal* rown*');
 tr('plucked', 'picked struck szarpan* uderzan*');
+ro('drum', 'drum* kick* snare* clap* hat* cymbal* percussion* tom* shaker* rim*');
 ro('bass', 'bass* bassline* 808* sub bas basy basu basem basow* basik*');
 ro('keys', 'key keys keyboard* piano* ep epiano rhodes wurli* organ* clav* klawisz* klawiatur* pianin* fortepian* organ* elektryczn*');
 ro('pad', 'pad pads pady padem padow* padzik* plama plamy');

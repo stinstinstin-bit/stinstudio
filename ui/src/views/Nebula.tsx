@@ -4,12 +4,16 @@
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, effect, onCleanup, onMount } from '../lib/reactive';
 import { t, tName } from '../lib/i18n';
-import { ROLES, SOURCES, TRAITS, type NebSound, type Role, type Source, type Trait } from '../lib/nebulaSearch';
+import { ROLES, SEARCH_SOURCES, TRAITS, type NebSound, type Role, type Source, type Trait } from '../lib/nebulaSearch';
+import { fmtBytes } from '../lib/format';
+import { keysInstrument } from '../lib/keysCatalog';
+import { noteName } from '../lib/pitch';
 import { ROLE_PALETTES } from '../lib/color';
 import {
-  addSelected, cancelReplace, closeNebula, fallbackText, lostAutomation, NEB, nebOpener, replaceSelected, results, selectSound, setNebFavsOnly, setNebMode, setNebQuery,
+  addSelected, isAvailable, downloadSelectedInstrument, cancelReplace, closeNebula, fallbackText, lostAutomation, NEB, nebOpener, replaceSelected, results, resultTotal, selectSound, setNebFavsOnly, setNebMode, setNebQuery,
   setNebRole, setNebSource, setNebView, soundById, soundName, stopAudition, toggleFav,
 } from '../state/nebula';
+import { openDig } from '../state/dig';
 import { chanById, curPat } from '../state/pattern';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
@@ -18,7 +22,7 @@ import { useSize } from './patternShared';
 /** A role's colour on the map and in the list: the app's own role families (Channel Rack colours). */
 export const ROLE_COLOR: Record<Role, string> = {
   bass: ROLE_PALETTES.bass[0], keys: ROLE_PALETTES.piano[0], pad: ROLE_PALETTES.synth[0], pluck: ROLE_PALETTES.guitar[0], lead: ROLE_PALETTES.vocal[0],
-  bell: ROLE_PALETTES.drums[3], orchestral: ROLE_PALETTES.drums[1], texture: ROLE_PALETTES.sample[0], fx: ROLE_PALETTES.bus[0],
+  bell: ROLE_PALETTES.piano[1], orchestral: ROLE_PALETTES.piano[0], texture: ROLE_PALETTES.sample[0], fx: ROLE_PALETTES.bus[0], drum: ROLE_PALETTES.drums[0],
 };
 const roleLabel = (r: Role) => t(`d.neb.r.${r}` as 'd.neb.r.bass');
 const traitLabel = (x: string) => t(`d.neb.t.${x}` as 'd.neb.t.warm');
@@ -168,9 +172,27 @@ function NebMap(props: { matching: Set<string> | null }) {
   );
 }
 
+function SampleWave(props: { peaks: number[]; secs: number }) {
+  const bars = createMemo(() => {
+    const n = Math.floor(props.peaks.length / 2), count = Math.min(240, n);
+    return Array.from({ length: count }, (_, i) => {
+      const a = Math.floor(i * n / count), b = Math.max(a + 1, Math.floor((i + 1) * n / count));
+      let h = 0;
+      for (let j = a; j < b; j++) h = Math.max(h, -props.peaks[2 * j], props.peaks[2 * j + 1]);
+      return { x: i * 240 / count, h: Math.max(0.25, Math.min(1, h) * 22) };
+    });
+  });
+  return <div class="neb-sample-wave" data-neb-wave>
+    <svg viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true"><For each={bars()}>{b => <line x1={b.x} x2={b.x} y1={24-b.h} y2={24+b.h} stroke="currentColor" stroke-width=".8" />}</For></svg>
+    <span class="mono">{props.secs.toFixed(2)} s</span>
+  </div>;
+}
+
 function Detail(props: { s: NebSound; matched: string[] }) {
   const s = () => props.s;
   const fav = () => NEB.favs.includes(s().id);
+  const key = () => s().src === 'keys' ? keysInstrument(s().id.slice(5)) : undefined;
+  const preview = () => { const a = NEB.status; return a.kind === 'samplePlaying' && a.id === s().id ? a : null; };
   const chips = () => {
     const m = props.matched.filter(x => x.startsWith('trait:')).map(x => x.slice(6));
     return [...new Set([...m, ...strongest(s())])].slice(0, 6).map(x => ({ x, hit: m.includes(x) }));
@@ -185,12 +207,23 @@ function Detail(props: { s: NebSound; matched: string[] }) {
       <div class="neb-dsub">{srcLabel(s().src)} · {tName(s().cat)} · {roleLabel(s().role)}<For each={s().roles ?? []}>{r => <span> · {roleLabel(r)}</span>}</For></div>
       <Show when={props.matched.length}><div class="neb-dlabel">{t('d.neb.matched')}</div></Show>
       <div class="neb-chips">
+        <Show when={props.matched.includes('name')}><span class="neb-chip hit">{t('d.neb.nameMatch')}</span></Show>
         <For each={chips()}>{c => <span class={['neb-chip', { hit: c.hit }]} data-neb-trait={c.x}>{traitLabel(c.x)}</span>}</For>
         <For each={props.matched.filter(x => x.startsWith('role:'))}>{r => <span class="neb-chip hit" data-neb-role-hit={r.slice(5)}>{roleLabel(r.slice(5) as Role)}</span>}</For>
       </div>
-      <Show when={s().f} fallback={<p class="neb-flag">{s().flag === 'unmeasured' ? t('d.neb.unmeasured') : t('d.neb.flagged', { why: s().flag ?? '?' })}</p>}>
-        {f => <p class="neb-measured mono">{t('d.neb.measured', { a: Math.max(1, Math.round(f().attack * 1000)), r: f().ring.toFixed(1), c: Math.round(f().centroid) })}</p>}
+      <Show when={!isAvailable(s())}>
+        <p class="neb-flag" role="status">{t(NEB.keyAvailability[key()?.id ?? ''] === false ? 'd.neb.unavailable' : 'd.neb.libraryUnknown')}</p>
+        <Show when={key() && NEB.keyAvailability[key()!.id] === false}>
+          <Show when={NEB.keyProgress[key()!.id] == null} fallback={<p class="neb-measured">{t('b.kp.downloading', { name: key()!.name, n: Math.round((NEB.keyProgress[key()!.id] ?? 0) * 100) })}</p>}>
+            <button class="smallbtn" title={t('u.download')} data-neb-download onClick={() => void downloadSelectedInstrument()}>{t('b.kp.download', { size: fmtBytes(key()!.bytes) })}</button>
+          </Show>
+          <Show when={NEB.keyError[key()!.id]}><p class="neb-flag" role="alert">{NEB.keyError[key()!.id]}</p></Show>
+        </Show>
       </Show>
+      <Show when={s().file}><p class="neb-measured" title={s().file!.path}>{t('d.neb.samplePreview')}<Show when={s().file!.pitched && s().file!.root != null}> · {noteName(s().file!.root!)}</Show></p><Show when={preview()}>{p => <SampleWave peaks={p().peaks} secs={p().secs} />}</Show></Show>
+      <Show when={!s().file}><Show when={s().f} fallback={<p class="neb-flag">{s().presetIndex != null ? t('d.neb.nativePreset') : s().flag === 'unmeasured' ? t('d.neb.unmeasured') : t('d.neb.flagged', { why: s().flag ?? '?' })}</p>}>
+        {f => <p class="neb-measured mono">{t('d.neb.measured', { a: Math.max(1, Math.round(f().attack * 1000)), r: f().ring.toFixed(1), c: Math.round(f().centroid) })}</p>}
+      </Show></Show>
       <Show when={s().nn?.length}>
         <div class="neb-dlabel">{t('d.neb.near')}</div>
         <div class="neb-near">
@@ -220,6 +253,10 @@ export function Nebula() {
   const res = createMemo(() => (NEB.open ? results() : { hits: [], unknown: [] }));
   // a search with no result dims the whole map, as it empties the list
   const matching = createMemo(() => (NEB.q.trim() || NEB.role || NEB.src !== 'all' || NEB.favsOnly ? new Set(res().hits.map(h => h.s.id)) : null));
+  const [limit, setLimit] = createSignal(200);
+  effect(() => { void [NEB.q, NEB.src, NEB.role, NEB.favsOnly, NEB.open]; setLimit(200); });
+  const visibleHits = createMemo(() => res().hits.slice(0, limit()));
+  const hasMap = createMemo(() => !NEB.stale && !!NEB.data && (!NEB.q.trim() ? (matching() === null || res().hits.some(h => h.s.x != null)) : res().hits.filter(h => h.s.x != null).length > 2));
   const hitOf = (id: string | null) => res().hits.find(h => h.s.id === id);
   const sel = () => soundById(NEB.sel);
   const target = () => chanById(NEB.target ?? -1);
@@ -229,6 +266,7 @@ export function Nebula() {
     const s = soundById(st.id), name = s ? soundName(s) : '';
     if (st.kind === 'rendering') return t('d.neb.rendering', { name });
     if (st.kind === 'error') return st.msg;
+    if (st.kind === 'samplePlaying') return t('d.neb.samplePlaying', { name });
     if (st.r.silent) return t('d.neb.silent', { name });
     const what = st.r.fallback ? fallbackText(st.r.fallback) : st.r.mode === 'pattern' ? t('d.neb.on', { n: st.r.notes, channel: target()?.name ?? '', pattern: curPat()?.name ?? '' }) : t('d.neb.onNote');
     return `${st.r.cached ? t('d.neb.cached', { name }) : t('d.neb.ready', { name, ms: st.ms })} · ${what}`;
@@ -236,7 +274,9 @@ export function Nebula() {
   const move = (d: number) => {
     const l = res().hits; if (!l.length) return;
     const i = l.findIndex(h => h.s.id === NEB.sel);
-    const next = l[Math.max(0, Math.min(l.length - 1, i < 0 ? 0 : i + d))].s.id;
+    const idx = Math.max(0, Math.min(l.length - 1, i < 0 ? 0 : i + d));
+    if (idx >= limit()) setLimit(Math.ceil((idx + 1) / 200) * 200);
+    const next = l[idx].s.id;
     selectSound(next, true, true);
     document.querySelector(`[data-neb-row="${next.replace(/["\\]/g, '\\$&')}"]`)?.scrollIntoView({ block: 'nearest' });
   };
@@ -263,8 +303,9 @@ export function Nebula() {
                 onInput={e => setNebQuery(e.currentTarget.value)} onKeyDown={keys} />
               <select title={t('u.nebSound')} class="sel" value={NEB.src} aria-label={t('d.neb.allSrc')} onChange={e => setNebSource(e.currentTarget.value as Source | 'all')} data-neb-src>
                 <option value="all">{t('d.neb.allSrc')}</option>
-                <For each={SOURCES}>{s => <option value={s}>{srcLabel(s)}</option>}</For>
+                <For each={SEARCH_SOURCES}>{s => <option value={s}>{srcLabel(s)}</option>}</For>
               </select>
+              <button class="smallbtn neb-dig" title={t('d.dig.menuTip')} onClick={() => { closeNebula(); void openDig('match'); }}>{t('d.neb.fitSounds')}</button>
               <button title={t('u.listFilter')} class={['pstore-kind', 'neb-favs', { on: NEB.favsOnly }]} aria-pressed={NEB.favsOnly ? 'true' : 'false'} onClick={() => setNebFavsOnly(!NEB.favsOnly)} data-neb-favs>★ {t('d.neb.favs')}</button>
             </div>
             <div class="neb-roles" role="tablist">
@@ -276,24 +317,27 @@ export function Nebula() {
                   </button>
                 )}
               </For>
-              <span class="neb-count mono" data-neb-count>{t('d.neb.count', { n: res().hits.length, total: NEB.sounds.length })}</span>
+              <span class="neb-count mono" data-neb-count>{t('d.neb.count', { n: res().hits.length, total: resultTotal() })}</span>
             </div>
             <Show when={res().unknown.length}><div class="neb-unknown" role="status" data-neb-unknown>{t('d.neb.unknown', { words: res().unknown.join(', ') })}</div></Show>
+            <Show when={NEB.libraryLoading}><div class="neb-unknown" role="status">{t('d.neb.libraryLoading')}</div></Show>
+            <Show when={NEB.libraryPartial}><div class="neb-unknown" role="status">{t('d.neb.libraryPartial')}</div></Show>
             <Show when={NEB.stale}><div class="pstore-offline" role="status" data-neb-stale title={NEB.stale!}>{t('d.neb.stale')}</div></Show>
-            <div class={['neb-main', { stale: !!NEB.stale }]}>
-              <Show when={!NEB.stale && NEB.data}><NebMap matching={matching()} /></Show>
+            <div class={['neb-main', { stale: !hasMap(), 'list-only': !hasMap() }]}>
+              <Show when={hasMap()}><NebMap matching={matching()} /></Show>
               <div class="neb-side">
                 <div class="neb-list" role="listbox" aria-label={t('d.neb.list')} tabindex={0} onKeyDown={keys} data-neb-list>
-                  <For each={res().hits} fallback={<div class="pstore-none">{t('d.neb.noMatch')}</div>}>
+                  <For each={visibleHits()} fallback={<div class="pstore-none">{t('d.neb.noMatch')}</div>}>
                     {h => (
                       <div role="option" aria-selected={NEB.sel === h.s.id ? 'true' : 'false'} class={['neb-row', { on: NEB.sel === h.s.id }]} onClick={() => selectSound(h.s.id)} data-neb-row={h.s.id}>
                         <i class="neb-dot" style={{ background: ROLE_COLOR[h.s.role] }} />
-                        <span class="neb-row-name ell">{soundName(h.s)}</span>
+                        <span class="neb-row-name ell" title={soundName(h.s)}>{soundName(h.s)}</span><Show when={!hasMap() && h.s.cat}><span class="neb-row-category ell">{h.s.cat}</span></Show>
                         <Show when={NEB.favs.includes(h.s.id)}><span class="neb-star" aria-hidden="true">★</span></Show>
-                        <span class="neb-src">{srcLabel(h.s.src)}</span>
+                        <span class="neb-src">{isAvailable(h.s) ? srcLabel(h.s.src) : t(NEB.keyAvailability[h.s.id.slice(5)] === false ? 'd.neb.notInstalled' : 'd.neb.libraryUnknown')}</span>
                       </div>
                     )}
                   </For>
+                  <Show when={res().hits.length > limit()}><button class="smallbtn" title={t('u.listFilter')} onClick={() => setLimit(limit() + 200)}>{t('d.neb.moreResults')}</button></Show>
                 </div>
                 <Show when={sel()}>{s => <Detail s={s()} matched={hitOf(s().id)?.matched ?? []} />}</Show>
               </div>
@@ -306,15 +350,16 @@ export function Nebula() {
               </div>
             </Show>
             <div class="pstore-act neb-foot">
+              <Show when={!sel()?.file} fallback={<span class="neb-mode-note">{t('d.neb.previewSample')}</span>}>
               <div class="pstore-kinds" role="radiogroup" title={t('d.neb.modeTip')}>
                 <For each={['pattern', 'note'] as const}>
-                  {m => <button role="radio" aria-checked={NEB.mode === m ? 'true' : 'false'} class={['pstore-kind', { on: NEB.mode === m }]} onClick={() => setNebMode(m)} data-neb-mode={m}>{t(`d.neb.mode.${m}`)}</button>}
+                  {m => <button role="radio" aria-checked={NEB.mode === m ? 'true' : 'false'} class={['pstore-kind', { on: NEB.mode === m }]} disabled={!!sel()?.file} onClick={() => setNebMode(m)} data-neb-mode={m}>{t(`d.neb.mode.${m}`)}</button>}
                 </For>
-              </div>
+              </div></Show>
               <span class={['neb-status', 'ell', { err: NEB.status.kind === 'error' }]} role="status" aria-live="polite" title={status()} data-neb-status={NEB.status.kind}>{status()}</span>
               <button class="smallbtn" disabled={NEB.status.kind === 'idle'} title={t('d.neb.stopTip')} onClick={stopAudition} data-neb-stop>{t('d.neb.stop')}</button>
-              <button class="smallbtn" disabled={!sel()} title={sel() ? t('d.neb.addTip', { name: soundName(sel()!) }) : ''} onClick={addSelected} data-neb-add>{t('d.neb.add')}</button>
-              <button class="smallbtn primary" disabled={!sel() || !target()} title={!target() ? t('d.neb.replaceNone') : sel() ? t('d.neb.replaceTip', { channel: target()!.name, name: soundName(sel()!) }) : ''}
+              <button class="smallbtn" disabled={NEB.committing || !sel() || !isAvailable(sel()!)} title={sel() ? t('d.neb.addTip', { name: soundName(sel()!) }) : ''} onClick={addSelected} data-neb-add>{t('d.neb.add')}</button>
+              <button class="smallbtn primary" disabled={NEB.committing || !sel() || !target() || !isAvailable(sel()!)} title={!target() ? t('d.neb.replaceNone') : sel() ? t('d.neb.replaceTip', { channel: target()!.name, name: soundName(sel()!) }) : ''}
                 onClick={() => replaceSelected()} data-neb-replace>{target() ? t('d.neb.replace', { channel: target()!.name }) : t('d.neb.replaceAny')}</button>
             </div>
           </div>

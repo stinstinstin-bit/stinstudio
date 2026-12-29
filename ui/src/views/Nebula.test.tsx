@@ -32,7 +32,7 @@ beforeEach(async () => {
   const { Nebula } = await import('./Nebula');
   render(() => <Nebula />);
 });
-afterEach(async () => { neb.closeNebula(); neb.setNebQuery(''); neb.setNebRole(null); neb.setNebMode('pattern'); settle(); await breathe(); });
+afterEach(async () => { neb.closeNebula(); neb.setNebQuery(''); neb.setNebRole(null); neb.setNebSource('all'); neb.setNebMode('pattern'); settle(); await breathe(); });
 
 const breathe = async (n = 4) => { for (let i = 0; i < n; i++) { await nextTask(); settle(); } };
 const until = async (f: () => boolean) => { for (let i = 0; i < 300 && !f(); i++) { await new Promise(r => setTimeout(r, 5)); settle(); } expect(f()).toBe(true); };
@@ -71,6 +71,120 @@ describe('Nebula', () => {
     await syncEngine(mock, store, edit);
     expect(store.S.revision).toBe(rev);
     expect(store.S.canUndo).toBe(canUndo);
+  });
+
+  it('finds a real individual kick, auditions without editing, and adds a sampler', async () => {
+    await open();
+    const rev = store.S.revision, n = store.S.project.channels!.length;
+    neb.setNebQuery('kick'); await breathe();
+    const h = neb.results().hits.find(h => h.s.file && /kick/i.test(h.s.name))!;
+    expect(h.s.file!.path).toMatch(/^lib:/);
+    neb.selectSound(h.s.id);
+    await until(() => neb.NEB.status.kind === 'samplePlaying');
+    expect(store.S.revision).toBe(rev);
+    expect(q('[data-neb-mode="pattern"]')).toBeNull();
+    const real = mock.importAudio.bind(mock);
+    mock.importAudio = async a => {
+      const result = await real(a);
+      // This isolated view test mirrors the source event which the native app receives.
+      store.replaceState(await mock.getState());
+      return result;
+    };
+    try { await neb.addSelected(); await syncEngine(mock, store, edit); }
+    finally { mock.importAudio = real; }
+    expect(store.S.project.channels!.length).toBe(n + 1);
+    const c = store.S.project.channels!.find(c => c.id === ui.U.selCh)!;
+    expect(c.kind).toBe('sample');
+    expect(c.kind === 'sample' && store.S.project.sources.find(s => s.id === c.source)?.path).toBe(h.s.file!.path);
+    expect(c.root).toBe(h.s.file!.root);
+  });
+
+  it('indexes an approved folder sample once, and replacement retains notes and mix', async () => {
+    const { c, pat } = melodic();
+    ui.setU({ selCh: c.id, pat });
+    await open(c.id);
+    neb.setNebQuery('kick hard'); await until(() => !neb.NEB.libraryLoading);
+    const h = neb.results().hits.find(h => h.s.file && /Kick Hard/i.test(h.s.name))!;
+    expect(h.s.file).toBeTruthy();
+    expect(neb.results().hits.filter(x => x.s.file?.path === h.s.file!.path)).toHaveLength(1);
+    const before = store.rawOf(store.S.project.channels!.find(x => x.id === c.id)!);
+    const notes = store.rawOf(store.S.project.patterns.find(p => p.id === pat)!.notes.filter(n => n.ch === c.id));
+    neb.selectSound(h.s.id);
+    await until(() => neb.NEB.status.kind === 'samplePlaying');
+    const real = mock.importAudio.bind(mock);
+    mock.importAudio = async a => { const v = await real(a); store.replaceState(await mock.getState()); return v; };
+    try { await neb.replaceSelected(true); await syncEngine(mock, store, edit); }
+    finally { mock.importAudio = real; }
+    const after = store.S.project.channels!.find(x => x.id === c.id)!;
+    expect(after.kind).toBe('sample');
+    expect({ id: after.id, vol: after.vol, pan: after.pan, insert: after.insert, color: after.color }).toEqual({ id: before.id, vol: before.vol, pan: before.pan, insert: before.insert, color: before.color });
+    expect(store.rawOf(store.S.project.patterns.find(p => p.id === pat)!.notes.filter(n => n.ch === c.id))).toEqual(notes);
+  });
+
+  it('stops an in-flight sample before a later instrument audition', async () => {
+    await open();
+    neb.setNebQuery('kick'); await breathe();
+    const h = neb.results().hits.find(h => h.s.file)!;
+    const real = mock.previewFile.bind(mock);
+    mock.previewFile = async p => { await new Promise(r => setTimeout(r, 35)); return real(p); };
+    try {
+      neb.selectSound(h.s.id);
+      await nextTask();
+      neb.selectSound('keys/grand-piano');
+      await until(() => neb.NEB.status.kind === 'playing');
+      expect(played()?.args.candidate.kind).toBe('keys');
+      neb.stopAudition(); await breathe();
+      expect(played()).toBeNull();
+    } finally { mock.previewFile = real; }
+  });
+
+  it('finds the specifically named Solo Violin and reports unavailable recordings', async () => {
+    await open();
+    neb.setNebQuery('violin'); await breathe();
+    const h = neb.results().hits.find(h => h.s.id === 'keys/solo-violin');
+    expect(h).toBeTruthy();
+    expect(neb.results().hits[0].s.name.toLowerCase()).toContain('violin');
+    for (const alias of ['skrzypce', 'Violine', 'скрипка']) { neb.setNebQuery(alias); expect(neb.results().hits[0].s.id).toBe('keys/solo-violin'); }
+    neb.setNebQuery('violin');
+    const real = mock.keysStatus.bind(mock);
+    mock.keysStatus = async () => {
+      const r = await real();
+      return { instruments: r.instruments.map(i => i.id === 'solo-violin' ? { ...i, installed: false } : i) };
+    };
+    try {
+      neb.closeNebula(); await open(); await breathe();
+      neb.selectSound('keys/solo-violin'); await breathe();
+      expect(neb.NEB.status.kind).toBe('error');
+      expect((q('[data-neb-add]') as HTMLButtonElement).disabled).toBe(true);
+      expect(q('[data-neb-download]')).not.toBeNull();
+      const install = mock.libraryInstall.bind(mock);
+      let calls = 0;
+      mock.libraryInstall = async () => { calls++; mock.keysStatus = async () => ({ instruments: (await real()).instruments.map(i => i.id === 'solo-violin' ? { ...i, installed: true } : i) }); };
+      try {
+        expect(calls).toBe(0);
+        await neb.downloadSelectedInstrument();
+        await breathe();
+        expect(calls).toBe(1);
+        expect((q('[data-neb-add]') as HTMLButtonElement).disabled).toBe(false);
+      } finally { mock.libraryInstall = install; }
+    } finally { mock.keysStatus = real; }
+  });
+
+  it('selects a Vertex preset with its actual parameters and adds the same patch', async () => {
+    await open();
+    const cat = store.S.catalog!.vertex!;
+    expect(cat.presets.length).toBeGreaterThan(1);
+    neb.setNebSource('vertex');
+    const p = cat.presets[1], id = 'vertex/' + encodeURIComponent(p.name);
+    neb.setNebQuery(p.name); await breathe();
+    expect(rows()).toContain(id);
+    neb.selectSound(id);
+    await until(() => neb.NEB.status.kind === 'playing');
+    const heard = played()!.args.candidate;
+    expect(heard.kind === 'synth' && heard.synth.vertex?.preset).toBe(1);
+    await neb.addSelected(); await syncEngine(mock, store, edit);
+    const added = store.S.project.channels!.find(c => c.id === ui.U.selCh)!;
+    expect(added.kind === 'synth' && added.synth.vertex).toEqual(heard.kind === 'synth' && heard.synth.vertex);
   });
 
   it('arrow keys move through the list and the last one heard wins', async () => {
@@ -157,8 +271,8 @@ describe('Nebula', () => {
   it('Add channel adds the exact patch heard, routed, as one undo step', async () => {
     await open();
     const n = store.S.project.channels?.length ?? 0;
-    neb.setNebQuery('marimba'); await breathe();
-    const id = rows().find(r => r === 'keys/marimba')!;
+    neb.setNebQuery('grand piano'); await breathe();
+    const id = rows().find(r => r === 'keys/grand-piano')!;
     fireEvent.click(q(`[data-neb-row="${id}"]`)!);
     await until(() => neb.NEB.status.kind === 'playing');
     const heard = played()!.args.candidate;
@@ -169,7 +283,7 @@ describe('Nebula', () => {
     expect(chans.length).toBe(n + 1);
     const added = chans.find(c => c.id === ui.U.selCh)!;
     expect(added.kind).toBe('keys');
-    expect(added.kind === 'keys' && added.keys.instrument).toBe('marimba');
+    expect(added.kind === 'keys' && added.keys.instrument).toBe('grand-piano');
     expect(heard.kind === 'keys' && heard.keys).toEqual(added.kind === 'keys' && added.keys);
     expect(neb.NEB.target).toBe(added.id);
     await actions.undo(); await syncEngine(mock, store, edit);

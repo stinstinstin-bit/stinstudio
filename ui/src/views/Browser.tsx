@@ -4,6 +4,7 @@ import { Sky } from '../ui/Sky';
 import { FAMILY, skin } from '../lib/color';
 import { Glyph } from '../ui/Glyph';
 import { DemoMessage } from '../ui/DownloadSynkopa';
+import { openNebula } from '../state/nebula';
 import { openGenerate } from '../state/generate';
 import { recentSamples, rememberSample } from '../state/recentSamples';
 import { favs, isFav, toggleFav } from '../state/browserFavs';
@@ -1351,6 +1352,7 @@ export function Browser() {
     <>
       <div class="browser" style={{ width: U.pickW + 'px' }}>
       <Sky mode="quiet" />
+        <button class="browser-sound-search" title={t('d.neb.menuTip')} onClick={e => void openNebula(undefined, e.currentTarget)} data-sound-search>{t('d.neb.title')}</button>
         <div class="btabs">
           <For each={BROWSER_TABS}>{k => <button title={t('u.browserTab')} class={{ on: U.browserTab === k }} onClick={() => setU('browserTab', k)}>{t(`d.br.tab.${k}`)}</button>}</For>
         </div>

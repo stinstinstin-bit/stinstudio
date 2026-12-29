@@ -1,3 +1,5 @@
+import { withGrovePreset } from '../lib/grove';
+import { withVertexPreset } from '../lib/vertex';
 import { cloneRack, isRack, newRack, ownerOf } from '../lib/stinRack';
 import { chainHidden } from './racks';
 import { rememberSample } from './recentSamples';
@@ -611,11 +613,20 @@ const pluginChannel = (id: Id, p: PluginInfo): Channel => ({
  * file's own pitch, if known), or a scanned VST3 instrument.
  */
 export type InstrumentPick =
+  | { kind: 'vertex' | 'grove'; preset: number }
   | { kind: 'synth'; preset: string | null } | { kind: 'hybrid'; preset: string | null } | { kind: 'keys'; instrument?: string } | { kind: 'musicbox' }
   | { kind: 'resonator'; preset?: string } | { kind: 'sample'; source: Id; root?: number }
   | { kind: 'plugin'; plugin: PluginInfo };
 function makeChannel(id: Id, pick: InstrumentPick): Channel | null {
   switch (pick.kind) {
+    case 'vertex': case 'grove': {
+      const cat = S.catalog; if (!cat) return null;
+      const native = pick.kind === 'vertex' ? cat.vertex : cat.grove;
+      const p = native?.presets[pick.preset]; if (!p) return null;
+      const base = newSynthChannel(cat.synth, id, null, freshColor());
+      const made = pick.kind === 'vertex' ? withVertexPreset(cat.vertex!, base, pick.preset) : withGrovePreset(cat.grove!, base, pick.preset);
+      return { ...made, name: p.name };
+    }
     case 'synth': { const cat = S.catalog?.synth; if (!cat) { say(t('b.st.synthNA')); return null; } return newSynthChannel(cat, id, pick.preset, freshColor()); }
     case 'hybrid': { const cat = S.catalog; if (!cat?.hybrid) { say(t('b.st.synthNA')); return null; } return newHybridChannel(hybridView(cat.synth, cat.hybrid), id, pick.preset, freshColor()); }
     case 'keys': return pick.instrument ? keysChannelOf(id, pick.instrument) : keysChannel(id);
