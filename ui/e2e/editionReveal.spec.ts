@@ -51,11 +51,14 @@ test('all ten editions have distinct hover reveals without layout displacement o
 // Optional deterministic retina capture; normal regression records no video. All source frames
 // are actual browser UI renders, with exact CSS animation time and no lossy intermediate JPEGs.
 test('hover artwork motion can be captured in actual retina source frames',async({browser},info)=>{
-  test.setTimeout(480000);
-  const fourK=process.env.STIN_PREVIEW_4K==='1';
+  test.setTimeout(900000);
+  const probe=process.env.STIN_FINAL_4K_PROBE==='1';
+  const final4K=probe||process.env.STIN_FINAL_4K==='1';
+  const fourK=final4K||process.env.STIN_PREVIEW_4K==='1';
   const hq=fourK||process.env.STIN_PREVIEW_HQ==='1';
-  const ctx=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:fourK?3:hq?1.5:1,baseURL:info.project.use.baseURL});
-  const page=await ctx.newPage();
+  let ctx=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:fourK?3:hq?1.5:1,baseURL:info.project.use.baseURL});
+  let page=await ctx.newPage();
+  await page.addInitScript(()=>localStorage.setItem('wave.mock.noauto','1'));
   await page.goto('/');
   const dialog=page.getByRole('dialog',{name:'Choose your edition'});
   await expect(dialog).toBeVisible();
@@ -75,21 +78,56 @@ test('hover artwork motion can be captured in actual retina source frames',async
   expect(before.equals(after)).toBe(false);
   await hover('24K','gold');await phase(370,2300);await page.screenshot({path:'../target/hover-24k.png'});
   if(hq){
-    const dir=resolve(fourK?'../target/edition-photo-final-4k-frames':'../target/edition-hover-retina-frames');mkdirSync(dir,{recursive:true});
-    for(const [name,id] of editions){
+    const dir=resolve(probe?'../target/edition-council-probe-frames':final4K?'../target/edition-council-final-4k-frames':fourK?'../target/edition-photo-final-4k-frames':'../target/edition-hover-retina-frames');mkdirSync(dir,{recursive:true});
+    if(!probe)for(const [name,id] of editions){
       await hover(name,id);await phase(350,1200);
       await page.screenshot({path:resolve('../target','hover-'+id+(fourK?'-4k.png':'-retina.png'))});
     }
     if(process.env.STIN_PREVIEW_STILLS_ONLY==='1'){await ctx.close();return;}
     // Four-K shows all ten distinct gestures; regular retina shows five.
     const demo=fourK?editions:([['Sugar Rush','candy'],['24K','gold'],['Acid Test','lime'],['Press Run','press'],['Midnight Session','afterdark']] as const);
-    const framesPer=fourK?36:42;
+    const framesPer=probe?0:fourK?36:42;
     for(let ix=0;ix<demo.length;ix++){
       await hover(demo[ix][0],demo[ix][1]);
       for(let j=0;j<framesPer;j++){
         const i=ix*framesPer+j;
         await phase(j*1000/30,i*1000/30);
         await page.screenshot({path:resolve(dir,String(i).padStart(4,'0')+'.png')});
+      }
+    }
+    if(final4K){
+      // The second sequence is the actual selected workspace, not a mocked screenshot or
+      // composited poster. Click the real edition and first-run action on a blank mock project.
+      // The studio's normal 1600x1000 logical view gives its quiet-area poster room;
+      // 2.4x device scale is still genuine 3840x2400 source, not an upscale.
+      await ctx.close();
+      ctx=await browser.newContext({viewport:{width:1600,height:1000},deviceScaleFactor:2.4,baseURL:info.project.use.baseURL});
+      page=await ctx.newPage();await page.addInitScript(()=>localStorage.setItem('wave.mock.noauto','1'));await page.goto('/');
+      const workspaceDialog=page.getByRole('dialog',{name:'Choose your edition'});
+      await workspaceDialog.getByRole('radio',{name:'24K',exact:true}).click();
+      await expect(workspaceDialog).toBeHidden();
+      const welcome=page.getByRole('dialog',{name:'Make your first beat'});
+      await welcome.getByRole('button',{name:'Full studio',exact:true}).first().click();
+      await expect(welcome).toBeHidden();
+      await page.getByRole('button',{name:'Devices',exact:true}).click();
+      await page.evaluate(async(path)=>{const m=await import(/* @vite-ignore */ path);m.setU('pickW',220);m.setU('browserTab','patterns');},'/src/state/ui.ts');
+      const workFrames=probe?12:30;
+      for(let ix=0;ix<editions.length;ix++){
+        const [name,id]=editions[ix];
+        await page.evaluate(()=>{for(const a of document.querySelector('.edition-imprint')?.getAnimations({subtree:true})??[]){try{a.finish();}catch{}}});
+        await page.mouse.move(400,200);
+        await page.evaluate(async({path,id})=>{const m=await import(/* @vite-ignore */ path);m.setTheme(id);},{path:'/src/ui/theme.ts',id});
+        const poster=page.locator('[data-backdrop="'+id+'"]'),imprint=page.locator('[data-edition="'+id+'"]');
+        await expect(poster.locator('.edition-poster-name')).toHaveText(name);
+        await expect(poster).toHaveCSS('opacity','1');
+        await expect(imprint.locator('.quote-rest')).toHaveCSS('opacity','1');
+        await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.querySelectorAll('[data-backdrop] svg image,[data-edition] svg image'),el=>{const im=new Image();im.src=el.getAttribute('href')!;return im.decode();}));const a=document.querySelector('[data-backdrop]')!.getAnimations({subtree:true});for(const x of a)x.pause();await Promise.all(a.map(x=>x.ready));for(const x of a)x.currentTime=0;});
+        for(let j=0;j<workFrames;j++){
+          if(j===10){await imprint.locator('.wordmark').hover();await page.evaluate(async()=>{const a=document.querySelector('.edition-imprint')!.getAnimations({subtree:true});for(const x of a)x.pause();await Promise.all(a.map(x=>x.ready));for(const x of a)x.currentTime=0;});}
+          await page.evaluate(([t,h])=>{for(const x of document.querySelector('[data-backdrop]')!.getAnimations({subtree:true}))x.currentTime=t;if(h>=0)for(const x of document.querySelector('.edition-imprint')!.getAnimations({subtree:true}))x.currentTime=h;},[j*1000/30,(j-10)*1000/30]);
+          const i=editions.length*framesPer+ix*workFrames+j;
+          if(!probe||j===10)await page.screenshot({path:resolve(dir,String(i).padStart(4,'0')+'.png')});
+        }
       }
     }
   }

@@ -1,5 +1,5 @@
 import { expect, test, engine, pollEngine, toolbarSettled } from './fixtures';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 test.use({ deviceScaleFactor: process.env.STIN_WORKSPACE_4K==='1'?2.4:1 });
 // Visual-only fixture: the browser mock has a fake updater; do not let an unrelated mock
@@ -14,6 +14,21 @@ const visibleBox = async (el: Locator, width: number, height: number) => {
   expect(b.y).toBeGreaterThanOrEqual(0);
   expect(b.x+b.width).toBeLessThanOrEqual(width+1);
   expect(b.y+b.height).toBeLessThanOrEqual(height+1);
+};
+
+// Actual composited title, not just the nominal palette token. Every edition must fit at
+// both the minimum and default sidebar width and retain accessible ink on solid stock.
+const posterInk = async (app:Page,poster:Locator) => {
+  const title=poster.locator('.edition-poster-name');
+  for(const w of [160,220]){
+    await app.evaluate(async({path,w})=>{const m=await import(/* @vite-ignore */ path);m.setU('pickW',w);},{path:'/src/state/ui.ts',w});
+    await expect.poll(async()=>Math.round((await app.locator('.browser').boundingBox())!.width)).toBe(w);
+    await expect(title).toBeVisible();
+    const result=await title.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(el);const rgb=(x:string)=>x.match(/[\d.]+/g)!.slice(0,3).map(Number);const lum=(x:number[])=>x.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);const fg=lum(rgb(s.color)),bg=lum(rgb(s.backgroundColor));let opacity=1;for(let n:Element|null=el;n&&n.className!=='browser';n=n.parentElement){opacity*=Number(getComputedStyle(n).opacity);if(n.classList.contains('browser'))break;}const fits=Array.from(range.getClientRects()).every(t=>t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1);return {contrast:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05),opacity,fit:fits&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1,color:s.color,ink:s.getPropertyValue('--poster-title-ink').trim(),paper:s.backgroundColor};});
+    expect(result.opacity).toBe(1);expect(result.contrast).toBeGreaterThanOrEqual(4.5);expect(result.fit).toBe(true);
+    const hex=result.ink;const rgb='rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';expect(result.color).toBe(rgb);
+    console.log('poster ink',await title.textContent(),w,result.contrast.toFixed(2),result.color);
+  }
 };
 
 test('all print editions retain real workspaces and search, distinct artwork and lowercase interface', async ({ app }) => {
@@ -57,6 +72,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
     if(['gold','afterdark','press'].includes(id))await expect(poster.locator('svg text')).toHaveCount(0);
     await expect(poster).toHaveCSS('pointer-events','none');
     await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
+    await posterInk(app,poster);
     await imprint.hover();
     await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','1');
     await imprint.locator('.edition-quote').focus();
@@ -128,6 +144,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
     const decoded=await imprint.locator('image').evaluateAll(async els=>Promise.all(els.map(async el=>{const im=new Image();im.src=el.getAttribute('href')!;await im.decode();return im.naturalWidth;})));
     expect(decoded).toHaveLength(2);expect(decoded.every(w=>w>190)).toBe(true);
     await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
+    await posterInk(app,poster);
     await imprint.locator('.edition-quote').focus();await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','1');await imprint.locator('.edition-quote').blur();
     await app.mouse.move(400,200);await expect(app.locator('.device-title')).toHaveCSS('text-transform','none');
     await app.screenshot({path:'../target/edition-'+id+'.png'});

@@ -191,6 +191,8 @@ export const font = (spec: string) => `${spec} ${FONT}`;
 
 /** Display name of a theme in the current language. */
 export const themeName = (th: ThemeDef): string => t(('d.theme.' + th.id) as TranslationKey);
+/** Opaque print ink uses the edition's accessible accent shade, not the paler decoration fill. */
+export const posterTitleInk = (th: ThemeDef): string => th.cut?.accent ?? (th.light ? CANDY.accent : DARK.blue);
 
 /** Current tokens (mutated in place on theme change; read at draw time). */
 export const T: Tokens = { ...LIGHT };

@@ -252,16 +252,19 @@
 
 /* Illustrated, lower-sidebar poster: artwork never intercepts a hit or occupies scroll space.
    Opaque row surfaces protect text when a project actually fills the sidebar. */
-.edition-backdrop { position: absolute; inset: auto 0 0; height: min(46%, 365px); z-index: -1; pointer-events: none; overflow: hidden; opacity: .13; }
-.browser[data-art-tab="patterns"] .edition-backdrop { opacity: .65; }
-.browser[data-art-tab="audio"] .edition-backdrop { opacity: .22; }
+.edition-backdrop { position: absolute; inset: auto 0 0; height: min(46%, 365px); z-index: -1; pointer-events: none; overflow: hidden; opacity: 1; --poster-art-opacity:.13; }
+.browser[data-art-tab="patterns"] .edition-backdrop { --poster-art-opacity:.65; }
+.browser[data-art-tab="audio"] .edition-backdrop { --poster-art-opacity:.22; }
 [data-cut] .browser[data-art-tab="patterns"] .pitem:not(.on):not(:hover) { background: var(--bg3); }
 [data-cut] .browser[data-art-tab="patterns"] .bhead { background: var(--bg3); }
-.edition-poster { position: absolute; inset: 0 5px 5px; background: var(--tex-dots), var(--bg3); mask-image: linear-gradient(transparent, #000 11%); }
-.edition-poster-art { position: absolute; inset: 0; width: 100%; height: calc(100% - 22px); overflow: visible; }
-.edition-poster-name { position: absolute; bottom: 7px; left: 10px; font: 400 clamp(26px, 3vw, 44px)/1 var(--cut-dirt); color: var(--accent); text-transform: lowercase; rotate: -2deg; }
-[data-cut="press"] .edition-poster { background: var(--tex-wash), var(--bg3); }
-[data-cut="afterdark"] .edition-poster-name { color: var(--second); }
+/* Council gate: the atmospheric photo and paper fade independently. The title is
+   opaque printed ink on the actual palette surface, never inherited photo opacity. */
+.edition-poster { position:absolute; inset:0 5px 5px; container-type:inline-size; }
+.edition-poster::before { content:''; position:absolute; inset:0; background:var(--tex-dots),var(--bg3); opacity:var(--poster-art-opacity); mask-image:linear-gradient(transparent,var(--sys-dark) 11%); pointer-events:none; }
+.edition-poster-art { position:absolute; inset:0; width:100%; height:calc(100% - 58px); overflow:visible; opacity:var(--poster-art-opacity); mask-image:linear-gradient(transparent,var(--sys-dark) 11%); }
+.edition-poster-name { position:absolute; inset-inline:8px; bottom:8px; display:block; padding:3px 0; font:400 clamp(16px,11cqi,25px)/1 var(--cut-dirt); color:var(--poster-title-ink); background:var(--poster-title-paper); text-transform:lowercase; white-space:normal; overflow-wrap:normal; text-wrap:balance; opacity:1; }
+.browser:not([data-art-tab="patterns"]) .edition-poster-name { visibility:hidden; }
+[data-cut="press"] .edition-poster::before { background:var(--tex-wash),var(--bg3); }
 .art-paper { fill: var(--paper); }
 .art-sheet { fill: var(--sheet); }
 .art-fill { fill: var(--accent-fill); }
@@ -280,7 +283,7 @@
 @keyframes paper-drift { from { transform: translate(0px, 0px) rotate(-1deg); } to { transform: translate(2px, -4px) rotate(1.5deg); } }
 @keyframes paper-drift-back { from { transform: translate(0px, -2px) rotate(1deg); } to { transform: translate(-2px, 3px) rotate(-1deg); } }
 .browser[data-art-playing="true"] .edition-poster :is(.art-float,.art-drift), .browser[data-art-motion="off"] .edition-poster :is(.art-float,.art-drift) { animation-play-state: paused; }
-@media (max-height: 660px) { .edition-backdrop { opacity: .12 !important; height: 35%; } }
+@media (max-height: 660px) { .edition-backdrop { --poster-art-opacity:.12 !important; height:35%; } }
 @media (prefers-reduced-motion: reduce) { .edition-poster :is(.art-float,.art-drift) { animation: none; } .edition-imprint :is(.edition-art,.quote-rest,.quote-reveal) { transition: none; } .edition-imprint:hover .edition-art { transform: none; } }
 @container (max-width: 175px) { .edition-brand .wordmark { font-size: clamp(11px, 8.7cqi, 16px); } .edition-quote { min-height: 16px; } }
 
@@ -312,7 +315,7 @@
 }
 [data-cut="gold"] .edition-paper { border-block: 3px double var(--cover-line); }
 [data-cut="gold"] .edition-paper::before { background: var(--cover-bg); }
-[data-cut="gold"] .edition-poster { background: var(--bg3); }
+[data-cut="gold"] .edition-poster::before { background:var(--bg3); }
 .edition-quote { display: block; border: 0; background: transparent; text-align: start; padding: 0; font: 500 10px/1.2 var(--type); color: var(--cover-ink); cursor: help; min-height: 48px; }
 .edition-quote .quote-rest { display: block; position: absolute; inset: 0; }
 .edition-quote .quote-reveal { position: static; display: block; overflow-wrap: anywhere; }
@@ -320,8 +323,6 @@
 .edition-quote:focus-visible { outline: 1px solid var(--cover-ink); outline-offset: 2px; }
 .edition-quote:focus-visible .quote-rest { opacity: 0; }
 .edition-quote:focus-visible .quote-reveal { opacity: 1; }
-.edition-poster-art { height: calc(100% - 43px); }
-.edition-poster-name { bottom: 7px; font-size: clamp(23px, 2.6vw, 36px); }
 @container (max-width: 175px) { .edition-copy { display: grid; } .edition-quote { min-height: 36px; } }
 
 /* Original ink-and-paper publication identity. Print colors are theme tokens, never a new brand per edition. */
@@ -363,9 +364,8 @@
 [data-cut="gold"] { --cover-bg: var(--accent-fill); --cover-ink: var(--print-ink); --edition-keyline: var(--line3); }
 [data-cut="gold"] .edition-paper { border-block: 0; border-bottom: 3px solid var(--print-ink); }
 [data-cut="gold"] .edition-paper::before { background: linear-gradient(145deg,transparent 0 78%,var(--print-ink) 78% 83%,var(--paper) 83% 86%,transparent 86%),var(--tex-wash),var(--cover-bg); clip-path: var(--cut-slab); }
-[data-cut="gold"] .edition-poster { background: var(--tex-wash),var(--bg3); }
-[data-cut="gold"] .browser[data-art-tab="patterns"] .edition-backdrop { opacity:.92; }
-[data-cut="gold"] .edition-poster-name { color:var(--print-ink); rotate:-2deg; }
+[data-cut="gold"] .edition-poster::before { background:var(--tex-wash),var(--bg3); }
+[data-cut="gold"] .browser[data-art-tab="patterns"] .edition-backdrop { --poster-art-opacity:.92; }
 [data-cut="gold"] .device-dock-head { background: var(--tex-wash),var(--paper); border-bottom:2px solid var(--accent); }
 [data-cut="gold"] .device-node.on { background:color-mix(in srgb,var(--accent-fill) 18%,var(--bg1)); }
 [data-cut="gold"] .browser-sound-search::before { background:var(--accent-fill); }
@@ -376,7 +376,6 @@
 .first-sleeve::after { background: repeating-radial-gradient(circle at 80% 40%,transparent 0 8px,color-mix(in srgb,var(--sys-dark) 14%,transparent) 9px 10px, transparent 11px 16px), radial-gradient(circle,color-mix(in srgb,var(--sys-dark) 22%,transparent) .7px,transparent 1px) 0 0/5px 5px; }
 .first-lockup .wordmark .ransom { gap: .018em; }
 .first-lockup .wordmark { font-size: clamp(24px,3.4vw,48px); }
-[data-backdrop="gold"] .edition-poster-name,[data-backdrop="afterdark"] .edition-poster-name,[data-backdrop="candy"] .edition-poster-name,[data-backdrop="burnt"] .edition-poster-name { font-size: clamp(18px,1.45vw,24px); white-space: nowrap; }
 
 /* Tool name and functional label both stay visible even on a compact browser. */
 .browser-sound-search { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:2px; height:auto; min-height:38px; padding-block:5px; white-space:normal; }
@@ -550,8 +549,6 @@
 .art-editorial-title { font:800 15px var(--font); letter-spacing:-.04em; }
 .art-editorial-detail { font:400 10px var(--type); }
 /* Maintain accent identity within each sidebar title; use accessible foreground in light edition UI. */
-[data-cut="gold"] .edition-poster-name { color:var(--accent); }
-[data-cut="afterdark"] .edition-poster-name { color:var(--accent); }
 
 /* Actual separate off-white clipping stocks on the white backing sheet. The original
    Claude letter styles, rotations, pink tiles, black tiles and splice icon are unchanged. */
@@ -589,7 +586,6 @@
 .browser[data-base-edition="light"] .edition-paper::before { background:linear-gradient(155deg,var(--bg1) 0 79%,var(--logo-low) 79% 82%,var(--wordmark-paper-oat) 82%); }
 .browser[data-base-edition] .edition-brand .mark-tile { fill:var(--sys-dark); }
 .browser[data-base-edition] .edition-brand .mark-ink { fill:var(--logo-low); }
-.browser[data-base-edition] .edition-poster-name { color:var(--accent); }
 .browser[data-base-edition][data-art-tab="patterns"] .pitem:not(.on):not(:hover),.browser[data-base-edition][data-art-tab="patterns"] .bhead { background:var(--bg3); }
 .edition-swatches { display:flex; align-items:center; gap:3px; }
 .edition-swatches i { display:block; width:22px; height:8px; border:1px solid color-mix(in srgb,var(--fg-hi) 18%,transparent); clip-path:polygon(0 6%,100% 0,98% 100%,3% 93%); }

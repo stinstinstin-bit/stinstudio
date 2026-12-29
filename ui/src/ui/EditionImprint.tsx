@@ -1,6 +1,6 @@
 // Theme-specific, original printed worlds and small studio Easter eggs.
 import { Logo, Wordmark } from './Logo';
-import { themeName, type ThemeDef } from './theme';
+import { themeName, posterTitleInk, type ThemeDef } from './theme';
 import { EditionArt } from './EditionArt';
 import { EDITION_COPY } from './editionCopy';
 
@@ -36,7 +36,7 @@ export function EditionImprint(p: { th: ThemeDef }) {
 }
 
 export function EditionBackdrop(p: { th: ThemeDef }) {
-  return <div class="edition-backdrop" data-backdrop={p.th.id} aria-hidden="true">
+  return <div class="edition-backdrop" data-backdrop={p.th.id} aria-hidden="true" style={{'--poster-title-ink':posterTitleInk(p.th),'--poster-title-paper':p.th.t.bg3}}>
     <div class="edition-poster">
       <EditionArt id={p.th.id} class="edition-poster-art"/>
       <span class="edition-poster-name">{themeName(p.th)}</span>
