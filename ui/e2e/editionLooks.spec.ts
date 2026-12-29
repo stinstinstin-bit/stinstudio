@@ -320,3 +320,43 @@ test('edition liner notes rotate on entry only, preserve project data and retain
   await expect(note).toHaveAttribute('data-note-index','0');
   expect((await engine(app)).project).toEqual(before);
 });
+
+test('actual cursor artwork follows the hovered edition, decodes completely, and retains native hotspots',async({page})=>{
+  await page.setViewportSize({width:1600,height:1000});await page.goto('/');
+  const dialog=page.getByRole('dialog',{name:'Choose your edition'});await expect(dialog).toBeVisible();
+  const palettes=['Black Wax','Burnt Sleeve','Midnight Session','Acid Test','Blueprint','Cherry 45','White Label','Sugar Rush','Press Run','24K'];
+  const urls=new Set<string>();
+  // Read the *actual hit-tested* cursor while moving over cards. Never parse a
+  // URI at its first closing parenthesis: transforms are part of the SVG.
+  const read=async(x:number,y:number)=>page.evaluate(async({x,y})=>{
+    const hit=document.elementFromPoint(x,y);if(!hit)throw Error('No pointer target');
+    const cursor=getComputedStyle(hit).cursor;
+    const m=cursor.match(/^url\("([^"]+)"\)\s+(\d+)\s+(\d+),\s*(pointer|default)$/);
+    if(!m)throw Error('Unexpected cursor: '+cursor.slice(-40));
+    const [,url,hx,hy,mode]=m;
+    if(!url.startsWith('data:image/svg+xml,'))throw Error('Missing local artwork');
+    // Native cursor art and recording readers consume the same entire URI.
+    const svg=decodeURIComponent(url.slice(url.indexOf(',')+1));
+    const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
+    if(doc.querySelector('parsererror'))throw Error('Invalid SVG');
+    const img=new Image();img.src=url;await img.decode();
+    return {url,mode,hx:Number(hx),hy:Number(hy),w:img.naturalWidth,h:img.naturalHeight,record:!!doc.querySelector('.record-groove'),rawParens:/[()]/.test(url)};
+  },{x,y});
+  for(const name of palettes){
+    const card=dialog.getByRole('radio',{name,exact:true});await card.hover();
+    const box=(await card.boundingBox())!;const x=box.x+box.width/2,y=box.y+box.height/2;
+    await page.mouse.move(x,y,{steps:5});
+    const c=await read(x,y);
+    expect(c).toMatchObject({mode:'pointer',hx:3,hy:2,w:32,h:32,record:true,rawParens:false});
+    urls.add(c.url);
+  }
+  expect(urls.size).toBe(10);
+  await dialog.getByRole('radio',{name:'Sugar Rush',exact:true}).click();
+  await page.getByRole('button',{name:'Full studio',exact:true}).first().click();
+  const picker=page.getByRole('combobox',{name:'Choose your edition'});await picker.selectOption('gold');
+  const pb=(await picker.boundingBox())!;await page.mouse.move(pb.x+pb.width/2,pb.y+pb.height/2,{steps:12});
+  const c=await read(pb.x+pb.width/2,pb.y+pb.height/2);expect(c).toMatchObject({mode:'pointer',record:true,w:32,h:32});
+  const normal=await page.locator('.app').evaluate(async el=>{const cur=getComputedStyle(el).cursor;const match=cur.match(/^url\("([^"]+)"\) 3 2, default$/);if(!match)throw Error('Invalid arrow');const img=new Image();img.src=match[1];await img.decode();return {w:img.naturalWidth,h:img.naturalHeight,record:decodeURIComponent(match[1]).includes('record-groove')};});
+  expect(normal).toEqual({w:32,h:32,record:false});
+  const split=page.locator('.vsplit').first();await expect(split).toHaveCSS('cursor','col-resize');
+});

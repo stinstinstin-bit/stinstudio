@@ -22,7 +22,7 @@ import '../record-shop-opening.css';
 import { Logo, Wordmark } from '../ui/Logo';
 import { modal } from '../ui/modal';
 import { ThemeCard } from '../ui/ThemeCard';
-import { setTheme, themeChosen, LOOK_ORDER, themeName, posterTitleInk, cherryCoverStock, type ThemeMode } from '../ui/theme';
+import { setTheme, themeChosen, LOOK_ORDER, editionCursors, themeName, posterTitleInk, cherryCoverStock, type ThemeMode } from '../ui/theme';
 
 const LOOK_PHOTOS: Partial<Record<ThemeMode, string>> = { light, dark, burnt, candy, press, afterdark, lime, cobalt, cherry, gold };
 const [asking, setAsking] = createSignal<(() => void) | null>(null);
@@ -60,7 +60,7 @@ export function FirstStart() {
   const pick = (id: ThemeMode) => { shutSound();setTheme(id); const done = asking(); setAsking(null); done?.(); };
   return (
     <Show when={asking()}>
-      <div class="firststart record-shop-opening" data-opening-motion={prefs().liveSky?"on":"off"} ref={el => modal(el)} tabindex={-1} role="dialog" aria-modal="true" aria-label={t('d.first.title')}>
+      <div class="firststart record-shop-opening" style={{'--edition-pointer':editionCursors(featured()).pointer}} data-opening-motion={prefs().liveSky?"on":"off"} ref={el => modal(el)} tabindex={-1} role="dialog" aria-modal="true" aria-label={t('d.first.title')}>
         <OpeningStarlight />
         <header class="first-sleeve">
           <div class="first-lockup"><Logo size={60}/><Wordmark /></div>

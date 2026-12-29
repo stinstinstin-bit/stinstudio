@@ -245,6 +245,27 @@ export const cutLook = (): ThemeDef | null => { themeVersion(); return current.c
  * Theme epoch already invalidates cached drawing layers on a change. */
 export const displayLabel = (s: string): string => s.toLowerCase();
 
+/** Native CSS cursors; cache the immutable artwork, not mouse positions. Strict
+ * percent encoding keeps literal SVG parentheses out of CSS/recording URL
+ * parsing, while native cursor hotspot and resize/drag modes stay intact. */
+const editionCursorCache = new WeakMap<ThemeDef, { normal:string; pointer:string }>();
+export function editionCursors(def:ThemeDef):{ normal:string; pointer:string } {
+  const cached = editionCursorCache.get(def);
+  if (cached) return cached;
+  // Two opposite edges remain visible on any grid or clip. The miniature
+  // black pressed record has etched grooves, a specular arc, paper label
+  // and spindle hole; its center label and arrow carry the edition color.
+  const label = def.cut?.fill ?? def.css['--logo-low'];
+  const darkEdge = def.css['--sys-dark'], lightEdge = def.css['--sys-light'];
+  const cursor = (pointer: boolean) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g stroke-linejoin="round"><path d="M3 2 20 13 12 15 10 24 3 2Z" fill="${label}" stroke="${darkEdge}" stroke-width="3.6"/><path d="M3 2 20 13 12 15 10 24 3 2Z" fill="${label}" stroke="${lightEdge}" stroke-width="1.65"/></g>${pointer ? `<g transform="translate(23.5 23.5)"><circle r="7.5" fill="${darkEdge}" stroke="${lightEdge}" stroke-width="1.2"/><circle r="6.5" fill="none" stroke="#7e7881" stroke-width=".55"/><circle class="record-groove" r="5.7" fill="none" stroke="#56515b" stroke-width=".5"/><circle r="4.8" fill="none" stroke="#8b8590" stroke-width=".45"/><circle r="3.9" fill="none" stroke="#57505a" stroke-width=".45"/><path d="M-5.8-2.2A6.2 6.2 0 0 1 1.4-6 M-4.8-1.7A5.2 5.2 0 0 1 1.1-5 M3.5 4.5A5.7 5.7 0 0 0 5.7 .2" fill="none" stroke="#d5cfd6" stroke-width=".62" opacity=".9"/><circle r="3.05" fill="${label}" stroke="${darkEdge}" stroke-width=".45"/><path d="M-1.8-.9H1.7 M-1.4 1.2H1.1" stroke="${darkEdge}" stroke-width=".36" opacity=".75"/><circle r=".77" fill="${lightEdge}" stroke="${darkEdge}" stroke-width=".35"/></g>` : ''}</svg>`;
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()) + '") 3 2, ' + (pointer ? 'pointer' : 'default');
+  };
+  const result = { normal: cursor(false), pointer: cursor(true) };
+  editionCursorCache.set(def,result);
+  return result;
+}
+
 function apply(def: ThemeDef) {
   current = def;
   const shades = def.cut?.shades ?? def.displayShades;
@@ -261,17 +282,9 @@ function apply(def: ThemeDef) {
     const root = document.documentElement;
     root.dataset.theme = def.light ? 'light' : 'dark';
     root.dataset.currentEdition = def.id;
-    // Two opposite edges remain visible on any grid or clip. The miniature
-    // black pressed record has etched grooves, a specular arc, paper label
-    // and spindle hole; its center label and arrow carry the edition color.
-    const label = def.cut?.fill ?? def.css['--logo-low'];
-    const darkEdge = def.css['--sys-dark'], lightEdge = def.css['--sys-light'];
-    const cursor = (pointer: boolean) => {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g stroke-linejoin="round"><path d="M3 2 20 13 12 15 10 24 3 2Z" fill="${label}" stroke="${darkEdge}" stroke-width="3.6"/><path d="M3 2 20 13 12 15 10 24 3 2Z" fill="${label}" stroke="${lightEdge}" stroke-width="1.65"/></g>${pointer ? `<g transform="translate(23.5 23.5)"><circle r="7.5" fill="${darkEdge}" stroke="${lightEdge}" stroke-width="1.2"/><circle r="6.5" fill="none" stroke="#7e7881" stroke-width=".55"/><circle class="record-groove" r="5.7" fill="none" stroke="#56515b" stroke-width=".5"/><circle r="4.8" fill="none" stroke="#8b8590" stroke-width=".45"/><circle r="3.9" fill="none" stroke="#57505a" stroke-width=".45"/><path d="M-5.8-2.2A6.2 6.2 0 0 1 1.4-6 M-4.8-1.7A5.2 5.2 0 0 1 1.1-5 M3.5 4.5A5.7 5.7 0 0 0 5.7 .2" fill="none" stroke="#d5cfd6" stroke-width=".62" opacity=".9"/><circle r="3.05" fill="${label}" stroke="${darkEdge}" stroke-width=".45"/><path d="M-1.8-.9H1.7 M-1.4 1.2H1.1" stroke="${darkEdge}" stroke-width=".36" opacity=".75"/><circle r=".77" fill="${lightEdge}" stroke="${darkEdge}" stroke-width=".35"/></g>` : ''}</svg>`;
-      return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '") 3 2, ' + (pointer ? 'pointer' : 'default');
-    };
-    root.style.setProperty('--edition-cursor',cursor(false));
-    root.style.setProperty('--edition-pointer',cursor(true));
+    const cursors = editionCursors(def);
+    root.style.setProperty('--edition-cursor',cursors.normal);
+    root.style.setProperty('--edition-pointer',cursors.pointer);
     if (def.cut) { root.dataset.cut = def.id; const [wash, dots] = printTiles(def.t.fg); root.style.setProperty('--tex-wash', wash); root.style.setProperty('--tex-dots', dots); } else delete root.dataset.cut;
     root.style.setProperty('--font', FONT); root.style.setProperty('--font-display', def.cut ? "'Russo One', " + FONT : FONT_DISPLAY);
     root.style.setProperty('--key-w', def.t.keyW); root.style.setProperty('--key-b', def.t.keyB); root.style.setProperty('--key-w-text', def.t.keyWText);

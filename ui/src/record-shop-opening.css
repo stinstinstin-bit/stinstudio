@@ -509,6 +509,9 @@
 .app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(4),.app .browser[data-base-edition="light"] .edition-brand .ransom .r5:nth-child(9){color:var(--wordmark-paper-oat);}
 .app {cursor:var(--edition-cursor,default);}
 :root[data-current-edition] .app :is(.edition-select,.edition-quote,.browser-sound-search,.btabs>button,.tbpanels .tab,.smallbtn,.ibtn,.tbtn,.iconbtn,.presetbar>button):not(:disabled):not([aria-disabled="true"]):hover {cursor:var(--edition-pointer,pointer);}
+/* The cover is a print preview, not an interactive control. Only the chooser
+   cards and sound toggle get a vinyl cursor; blank paper keeps native arrow. */
+.firststart.record-shop-opening {cursor:default;}
 :root[data-current-edition] .first-gallery .themecard:hover,:root[data-current-edition] .first-gallery .themecard:hover *,:root[data-current-edition] .first-room-sound:hover {cursor:var(--edition-pointer,pointer);}
 @media(max-height:740px){.app .browser[data-art-tab="patterns"] .edition-poster-art{bottom:5px;height:min(34%,270px);}}
 
