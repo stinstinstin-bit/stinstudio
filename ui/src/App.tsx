@@ -1,3 +1,4 @@
+import { openNebula } from './state/nebula';
 import { SelectPopup } from './ui/SelectPopup';
 import { askAI, AskDialog } from './views/Ask';
 import { t as tl } from './lib/i18n';
@@ -188,6 +189,7 @@ function onKey(e: KeyboardEvent) {
     return openSampleSearch();
   }
   if (typingIn(e.target as HTMLElement)) return;
+  if (m && e.shiftKey && !e.altKey && e.code === 'KeyF') { e.preventDefault(); if (!e.repeat) { closeMenu(); void openNebula(); } return; }
   if ((keyArming() || ccLearning()) && !U.menu && linkKeyDown(e)) return;
   if (e.code === 'Space') {
     e.preventDefault();

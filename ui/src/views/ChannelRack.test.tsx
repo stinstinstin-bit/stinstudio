@@ -110,3 +110,69 @@ describe('channel rack knobs', () => {
     expect(knob.isConnected).toBe(true);
   });
 });
+
+describe('channel rack clone shortcut', () => {
+  it('Option+C clones exactly one selected channel with notes and loop, preserving one-step undo; held key and text input do not clone', async () => {
+    const { ChannelRack } = await import('./ChannelRack');
+    const pattern = await import('../state/pattern');
+    const actions = await import('../state/actions');
+    const hat = pattern.channels().find(c => c.name === 'Hat')!;
+    const pt = store.S.project.patterns[0];
+    await mock.applyOps([{ op: 'putPattern', pattern: {
+      ...pt,
+      notes: [...pt.notes.filter(n => n.ch !== hat.id), { ch: hat.id, step: 0, len: 1, trig: true }, { ch: hat.id, step: 2, len: 1, trig: true }],
+      channelLoops: { ...pt.channelLoops, [String(hat.id)]: 3 },
+    } }]);
+    await syncEngine(mock, store, edit);
+
+    ui.setU('rackWin', { x: 10, y: 60, w: 700, h: 400, z: 3 });
+    pattern.selectChannel(hat.id);
+    render(() => <ChannelRack z={3} />);
+    settle();
+    const rack = document.querySelector<HTMLElement>('.rackwin')!;
+    rack.focus();
+    const key = (target: HTMLElement, repeat = false, altKey = true) => target.dispatchEvent(new KeyboardEvent('keydown', {
+      bubbles: true, cancelable: true, code: 'KeyC', key: altKey ? 'ç' : 'c', altKey, repeat,
+    }));
+    const n = pattern.channels().length;
+    // Plain "C" and repeated keydown events are not clone gestures.
+    key(rack, false, false);
+    key(rack, true);
+    await syncEngine(mock, store, edit);
+    expect(pattern.channels()).toHaveLength(n);
+    // The physical shortcut must not edit the rack through a typed input.
+    const input = rack.appendChild(document.createElement('input'));
+    input.focus(); key(input);
+    await syncEngine(mock, store, edit);
+    expect(pattern.channels()).toHaveLength(n);
+    input.remove();
+    rack.focus();
+
+    // Do not partially clone a multi-selection: the existing clone is a single-channel operation.
+    const other = pattern.channels().find(c => c.id !== hat.id)!;
+    ui.setU('chSel', [hat.id, other.id]);
+    key(rack);
+    await syncEngine(mock, store, edit);
+    expect(pattern.channels()).toHaveLength(n);
+    pattern.selectChannel(hat.id);
+
+    key(rack);
+    key(rack, true);
+    await syncEngine(mock, store, edit);
+    expect(pattern.channels()).toHaveLength(n + 1);
+    const clone = pattern.channels().find(c => c.name === 'Hat 2')!;
+    expect(clone).toBeDefined();
+    expect(ui.U.selCh).toBe(clone.id);
+    expect(pattern.channels()[pattern.channels().findIndex(c => c.id === hat.id) + 1].id).toBe(clone.id);
+    const changed = store.S.project.patterns[0];
+    expect(changed.notes.filter(x => x.ch === clone.id).map(x => x.step).sort((a, b) => a - b)).toEqual([0, 2]);
+    expect(changed.channelLoops?.[String(clone.id)]).toBe(3);
+    expect(changed.channelLoops?.[String(hat.id)]).toBe(3);
+
+    await actions.undo();
+    await syncEngine(mock, store, edit);
+    expect(pattern.channels()).toHaveLength(n);
+    expect(store.S.project.patterns[0].notes.some(x => x.ch === clone.id)).toBe(false);
+    expect(store.S.project.patterns[0].notes.filter(x => x.ch === hat.id).map(x => x.step).sort((a, b) => a - b)).toEqual([0, 2]);
+  });
+});

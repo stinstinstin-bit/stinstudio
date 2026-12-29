@@ -467,6 +467,7 @@ function PluginParamControl(props: ControlProps) {
                   </span>
                   <select
                     class="sel pbody-sel"
+                    title={paramTitle(p())}
                     aria-label={p().name}
                     value={String(nearestOption(p()))}
                     onChange={e => props.set(id, p().options![+e.currentTarget.value].value, true)}
@@ -524,6 +525,7 @@ function PluginParamControl(props: ControlProps) {
         class={['pbody-cell', 'pbody-knobcell', { mod: isParamModified(p()) }]}
         role="slider"
         tabindex={0}
+        title={paramTitle(p())}
         aria-label={p().name}
         aria-valuemin={0}
         aria-valuemax={1}
@@ -666,6 +668,7 @@ function PluginListRow(props: ControlProps) {
                 fallback={
                   <select
                     class="sel pbody-sel"
+                    title={paramTitle(p())}
                     aria-label={p().name}
                     value={String(nearestOption(p()))}
                     onChange={e => props.set(id, p().options![+e.currentTarget.value].value)}
@@ -693,6 +696,7 @@ function PluginListRow(props: ControlProps) {
               type="button"
               role="switch"
               aria-checked={p().value >= 0.5 ? 'true' : 'false'}
+              title={paramTitle(p())}
               aria-label={p().name}
               class={['pbody-tog', 'compact', { on: p().value >= 0.5 }]}
               style={{ '--tog-c': props.accent }}

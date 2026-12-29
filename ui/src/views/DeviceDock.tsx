@@ -98,6 +98,7 @@ export function DeviceDock(props: { height: number }) {
         <Show when={ch()}>{c => <button class={['device-node inst-node', { on: !!activeChan() }]} aria-pressed={activeChan() ? 'true' : 'false'} title={t('d.ws.instrumentTip')} onClick={editInstrument} data-device-instrument>
           <ChannelIcon c={c()} size={15} deviceSize={18}/><span class="ell">{c().name}</span>
         </button>}</Show>
+        <Show when={ch()}>{c => <button class="device-node device-add" data-device-swap title={t('d.neb.swapDeviceTip')} onClick={e => void openNebula(c().id, e.currentTarget)}>{t('d.neb.swapDevice')}</button>}</Show>
         <For each={fx()}>{(f, i) =>
           <div class={['device-node fx-node', { on: selectedFx()?.id === f.id, bypass: f.bypass, dragged: dragged() === f.id }]}
             data-device-fx={f.id} draggable="true" title={t('d.ws.fxDragTip')}

@@ -13,7 +13,7 @@ import { noteInk, ROLE_PALETTES } from '../lib/color';
 import { cutLook, displayLabel, theme, themeVersion } from '../ui/theme';
 import {
   addSelected, isAvailable, downloadSelectedInstrument, cancelReplace, closeNebula, fallbackText, lostAutomation, NEB, nebOpener, replaceSelected, results, resultTotal, resetNebFilters, selectSound, setNebFavsOnly, setNebMode, setNebQuery,
-  setNebRole, setNebSource, setNebView, soundById, soundName, stopAudition, toggleFav,
+  setNebRole, setNebSource, setNebView, soundById, soundName, stopAudition, toggleFav, previewSelected, stashPlaying, stashRecording,
 } from '../state/nebula';
 import { openDig } from '../state/dig';
 import { openPluginLookup } from '../state/pluginLookup';
@@ -294,7 +294,7 @@ export function Nebula() {
   const target = () => chanById(NEB.target ?? -1);
   const status = () => {
     const st = NEB.status;
-    if (st.kind === 'idle') return t('d.neb.idle');
+    if (st.kind === 'idle') return t(stashRecording() ? 'd.neb.recordingBrowse' : stashPlaying() && sel() && !sel()!.file ? 'd.neb.liveBrowse' : 'd.neb.idle');
     const s = soundById(st.id), name = s ? soundName(s) : '';
     if (st.kind === 'rendering') return t('d.neb.rendering', { name });
     if (st.kind === 'error') return st.msg;
@@ -312,10 +312,24 @@ export function Nebula() {
     selectSound(next, true, true);
     document.querySelector(`[data-neb-row="${next.replace(/["\\]/g, '\\$&')}"]`)?.scrollIntoView({ block: 'nearest' });
   };
+  const commitChoice = (replace: boolean) => {
+    if (NEB.committing || stashRecording()) return;
+    const h = hitOf(NEB.sel) ?? (NEB.q.trim() ? res().hits[0] : undefined);
+    if (!h || !isAvailable(h.s)) return;
+    if (NEB.sel !== h.s.id) selectSound(h.s.id, false);
+    if (replace) { if (target()) void replaceSelected(); }
+    else void addSelected();
+  };
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
-    else if (e.key === 'Enter' && NEB.sel) { e.preventDefault(); selectSound(NEB.sel); }
+    else if (e.key === 'Enter') {
+      e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+      if (e.altKey) {
+        const h = hitOf(NEB.sel) ?? res().hits[0]; if (!h) return;
+        selectSound(h.s.id, false); void previewSelected();
+      } else commitChoice(e.shiftKey || (!(e.metaKey || e.ctrlKey) && NEB.intent === 'replace'));
+    }
   };
   const esc = () => (NEB.status.kind !== 'idle' ? stopAudition() : closeNebula());
   return (
@@ -366,7 +380,7 @@ export function Nebula() {
                 <div class="neb-list" role="listbox" aria-label={t('d.neb.list')} tabindex={0} onKeyDown={keys} data-neb-list>
                   <For each={visibleHits()} fallback={<div class="pstore-none"><span>{NEB.favsOnly ? t('d.neb.noFavorites') : t('d.neb.noMatch')}</span><button class="smallbtn" data-neb-reset title={t('d.neb.reset')} onClick={resetNebFilters}>{t('d.neb.reset')}</button></div>}>
                     {h => (
-                      <div role="option" aria-selected={NEB.sel === h.s.id ? 'true' : 'false'} class={['neb-row', { on: NEB.sel === h.s.id }]} onClick={() => selectSound(h.s.id)} data-neb-row={h.s.id}>
+                      <div role="option" aria-selected={NEB.sel === h.s.id ? 'true' : 'false'} class={['neb-row', { on: NEB.sel === h.s.id }]} onClick={() => selectSound(h.s.id)} onDblClick={() => { selectSound(h.s.id, false); commitChoice(NEB.intent === 'replace'); }} data-neb-row={h.s.id}>
                         <i class="neb-dot" style={{ background: roleColor(h.s.role) }} />
                         <span class="neb-row-name ell" title={soundName(h.s)}>{soundName(h.s)}</span><Show when={!hasMap() && h.s.cat}><span class="neb-row-category ell">{h.s.cat}</span></Show>
                         <Show when={NEB.favs.includes(h.s.id)}><span class="neb-star" aria-hidden="true">★</span></Show>
@@ -394,9 +408,10 @@ export function Nebula() {
                 </For>
               </div></Show>
               <span class={['neb-status', 'ell', { err: NEB.status.kind === 'error' }]} role="status" aria-live="polite" title={status()} data-neb-status={NEB.status.kind}>{status()}</span>
+              <button class="smallbtn" data-neb-preview disabled={!sel() || !isAvailable(sel()!) || stashRecording()} title={t(stashPlaying() && sel() && !sel()!.file ? 'd.neb.soloPreviewTip' : 'd.neb.previewTip')} onClick={() => void previewSelected()}>{t(stashPlaying() && sel() && !sel()!.file ? 'd.neb.soloPreview' : 'd.neb.preview')}</button>
               <button class="smallbtn" disabled={NEB.status.kind === 'idle'} title={t('d.neb.stopTip')} onClick={stopAudition} data-neb-stop>{t('d.neb.stop')}</button>
-              <button class="smallbtn" disabled={NEB.committing || !sel() || !isAvailable(sel()!)} title={sel() ? t('d.neb.addTip', { name: soundName(sel()!) }) : ''} onClick={addSelected} data-neb-add>{t('d.neb.add')}</button>
-              <button class="smallbtn primary" disabled={NEB.committing || !sel() || !target() || !isAvailable(sel()!)} title={!target() ? t('d.neb.replaceNone') : sel() ? t('d.neb.replaceTip', { channel: target()!.name, name: soundName(sel()!) }) : ''}
+              <button class={['smallbtn', { primary: NEB.intent === 'add' }]} disabled={stashRecording() || NEB.committing || !sel() || !isAvailable(sel()!)} title={sel() ? t('d.neb.addTip', { name: soundName(sel()!) }) + ' · Ctrl/Cmd+Enter' : 'Ctrl/Cmd+Enter'} onClick={addSelected} data-neb-add>{t('d.neb.add')}</button>
+              <button class={['smallbtn', { primary: NEB.intent === 'replace' }]} disabled={stashRecording() || NEB.committing || !sel() || !target() || !isAvailable(sel()!)} title={!target() ? t('d.neb.replaceNone') : sel() ? t('d.neb.replaceTip', { channel: target()!.name, name: soundName(sel()!) }) + ' · Shift+Enter' : ''}
                 onClick={() => replaceSelected()} data-neb-replace>{target() ? t('d.neb.replace', { channel: target()!.name }) : t('d.neb.replaceAny')}</button>
             </div>
           </div>

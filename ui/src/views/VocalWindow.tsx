@@ -195,8 +195,8 @@ function PresetExchange() {
       </select></label>
       <button type="button" class="smallbtn" title={t('d.voc.exchangeGenerate')} data-vocal-share disabled={!name() || busy()} onClick={() => void exportCode()}>{t('d.voc.exchangeGenerate')}</button>
       <Show when={code()}>
-        <textarea class="sel" rows={2} readonly value={code()} ref={el => { shareBox = el; }} title={t('d.voc.exchangeCode')} aria-label={t('d.voc.exchangeCode')} data-vocal-share-code />
-        <button class="smallbtn primary" title={t('d.voc.exchangeCopy')} onClick={() => void copy()}>{t('d.voc.exchangeCopy')}</button>
+        <textarea class="sel" rows={2} readonly value={code()} ref={el => { shareBox = el; }} title={t('d.voc.exchangeCodeTip')} aria-label={t('d.voc.exchangeCode')} data-vocal-share-code />
+        <button class="smallbtn primary" title={t('d.voc.exchangeCopyTip')} onClick={() => void copy()}>{t('d.voc.exchangeCopy')}</button>
       </Show>
     </section>
     <section class="vocstep voc-exchange-card">

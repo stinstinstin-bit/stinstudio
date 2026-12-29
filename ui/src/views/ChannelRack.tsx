@@ -17,6 +17,7 @@ import { clamp, panText, volText } from '../lib/format';
 import { barsText, channelStepsOf, clearChannel, copyChannelNotes, gridW, pasteChannelNotes, panOf, posAt, stepAt, stepX, stepsIn, keyOf, laneStepsOf, loopModeOf, loopStepsOf, notesText, barOf, rotate, setKeyAt, setPanAt, setShiftAt, setStep, setVelAt, shiftOf, MAX_SHIFT, stepsOf } from '../lib/pattern';
 import { moveIndex, rackRows, rackMoveIndex, rackSnapWidth } from '../lib/rack';
 import { noteName } from '../lib/pitch';
+import { typingIn } from '../lib/keys';
 import { isRack } from '../lib/stinRack';
 import { rackFolded, rackOf, toggleRackFold } from '../state/racks';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, paramMenu, type Tweak } from '../state/automation';
@@ -25,7 +26,7 @@ import { commit, Gesture } from '../state/edit';
 import {
   addBar, RACK_MIN_W, stepPad, stepW, audition, chanById, chanKindLabel, chanOp, channels, closeRack, curPat, openRoll, patOp, playPos, putNotes, rackLeft, RACK_FRAME_X, RACK_ROW, RACK_SEL_W,
   rackFront, rackPlaceFor, removeBar, selChan, selectChannel, selectChannelRange, toggleChannelSelected, isChannelSelected, scrollPattern, chanAudible,
-  rackChannels, rackFilter, setRackFilter,
+  rackChannels, rackFilter, setRackFilter, cloneChannel, selectedChannels,
 } from '../state/pattern';
 import { patternDataVersion, rawOf, S } from '../state/store';
 import { grooveMenu, patGroove } from '../state/grooves';
@@ -34,6 +35,7 @@ import { openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
 import { edgeScroller, track } from '../ui/drag';
 import { isMobile } from '../state/mobile';
 import { WindowBoundary } from '../ui/PanelBoundary';
+import { modalOwnsKey } from '../ui/modal';
 import { addFrameTask, fitCanvas, fonts, Layer } from '../ui/frameLoop';
 import { dprOf } from '../ui/surfaces';
 import { Icon } from '../ui/icons';
@@ -620,9 +622,23 @@ function Rack(props: { z: number; docked?: boolean }) {
       if (channel && to != null) moveChannelTo(channel, to);
     }, 'grabbing');
   };
+  let cloningChannel = false;
   const onKey = (e: KeyboardEvent) => {
-    const tg = (e.target as HTMLElement).tagName;
-    if (tg === 'INPUT' || tg === 'SELECT') return;
+    const target = e.target as HTMLElement;
+    const tg = target.tagName;
+    if (tg === 'INPUT' || tg === 'SELECT' || typingIn(target)) return;
+    // FL's Alt/Option+C: clone the one selected channel (and its notes/loop fields).
+    // A physical code also catches Mac Option+C, whose text key can be "ç".
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyC') {
+      if (modalOwnsKey(e) || U.menu || e.getModifierState?.('AltGraph')) return;
+      e.preventDefault(); e.stopPropagation();
+      const cs = selectedChannels();
+      if (!e.repeat && !cloningChannel && cs.length === 1) {
+        cloningChannel = true;
+        void cloneChannel(cs[0]).catch(err => say(String(err))).finally(() => { cloningChannel = false; });
+      }
+      return;
+    }
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (k === 'c' || k === 'x' || k === 'v')) {
       e.preventDefault(); e.stopPropagation();

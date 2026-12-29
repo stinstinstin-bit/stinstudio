@@ -12,7 +12,7 @@ import { paramHelpKey } from './lib/paramHelp';
 import { auditHelp } from './test/helpAudit';
 
 /** Buttons and fields still without help. Lower it when you add some; it must never grow. */
-const MISSING = 6;
+const MISSING = 0;
 
 /** Every effect's and instrument's rows. Keystone's are only in the engine, so they are read from its source. */
 function rows(): Record<string, string[]> {

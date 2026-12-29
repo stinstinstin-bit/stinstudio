@@ -260,12 +260,34 @@ describe('Nebula', () => {
     } finally { plus.remove(); }
   });
 
-  it('refuses to double the song: opening stops playback', async () => {
+  it('browses without stopping playback; instrument preview requires an explicit choice', async () => {
     await actions.play();
     await breathe();
     expect(ui.U.playing).toBe(true);
+    const before = store.rawOf(store.S.project);
     await open();
+    expect(ui.U.playing).toBe(true);
+    neb.setNebQuery('grand piano'); await breathe();
+    neb.selectSound('keys/grand-piano'); await breathe();
+    expect(ui.U.playing).toBe(true);
+    expect(neb.NEB.status.kind).toBe('idle');
+    expect(played()).toBeNull();
+    await neb.previewSelected(); await until(() => neb.NEB.status.kind === 'playing');
     expect(ui.U.playing).toBe(false);
+    expect(store.rawOf(store.S.project)).toEqual(before);
+  });
+
+  it('never starts a preview, stops, or replaces a sound during an active take', async () => {
+    await open();
+    store.setTransport({ rec:true, playing:true }); ui.setU({playing:true});
+    const before=store.rawOf(store.S.project);
+    neb.setNebQuery('kick'); await breathe();
+    const h=neb.results().hits.find(h=>h.s.file)!;
+    neb.selectSound(h.s.id); await breathe();
+    expect(neb.NEB.status.kind).toBe('idle');
+    await neb.previewSelected(); await neb.addSelected(); await neb.replaceSelected(); await breathe();
+    expect(ui.U.playing).toBe(true); expect(store.rawOf(store.S.project)).toEqual(before);
+    store.setTransport({rec:false,playing:false}); ui.setU({playing:false});
   });
 
   it('Add channel adds the exact patch heard, routed, as one undo step', async () => {

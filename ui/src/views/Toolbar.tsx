@@ -731,7 +731,7 @@ function MenuBar() {
         { t: 'item', label: t('a.mn.layoutReset'), title: t('a.mn.layoutResetTip'), act: resetLayout },
       ] },
       { t: 'item', label: t(anyTucked() ? 'a.mn.winsShow' : 'a.mn.winsHide'), glyph: panels.windows, kbd: 'F5', disabled: !wins(), act: () => (anyTucked() ? A.showPlugs() : A.playlistFront()) },
-      { t: 'item', label: t('d.neb.menu'), glyph: G.findSound, title: t('d.neb.menuTip'), act: () => void openNebula() },
+      { t: 'item', label: t('d.neb.menu'), glyph: G.findSound, kbd: 'Ctrl+Shift+F', title: t('d.neb.menuTip'), act: () => void openNebula() },
       { t: 'item', label: t('d.dig.menu'), glyph: G.findSound, title: t('d.dig.menuTip'), act: () => void openDig() },
       { t: 'sep' },
       // the transport toggles the toolbar hides first on a narrow window

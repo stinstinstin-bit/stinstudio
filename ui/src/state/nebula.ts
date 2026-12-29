@@ -15,7 +15,7 @@ export { fnv, staleness, type NebData } from '../lib/nebulaSearch';
 import { addPicked, addSamplerFiles, replaceWithFile, samplerChannel, automationLostOnReplace, chanById, curPat, pickedChannel, replaceChannel, type InstrumentPick } from './pattern';
 import { stop } from './actions';
 import { S } from './store';
-import { say, U } from './ui';
+import { U } from './ui';
 
 export type NebStatus =
   | { kind: 'idle' }
@@ -26,6 +26,7 @@ export type NebStatus =
 
 interface NebState {
   open: boolean;
+  intent: 'add' | 'replace';
   data: NebData | null;
   /** Why the map cannot be trusted for this build (then only the list shows). */
   stale: string | null;
@@ -57,7 +58,7 @@ const FAVS = 'wave.nebula.favs';
 const readFavs = (): string[] => { try { const v = JSON.parse(localStorage.getItem(FAVS) ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; } };
 
 const [st, setSt] = createStore<NebState>({
-  open: false, data: null, stale: null, sounds: [], libraryLoading: false, libraryPartial: false, committing: false, keyAvailability: {}, keyProgress: {}, keyError: {}, q: '', role: null, src: 'all', favsOnly: false, favs: [], sel: null, mode: 'pattern', target: null,
+  open: false, intent: 'add', data: null, stale: null, sounds: [], libraryLoading: false, libraryPartial: false, committing: false, keyAvailability: {}, keyProgress: {}, keyError: {}, q: '', role: null, src: 'all', favsOnly: false, favs: [], sel: null, mode: 'pattern', target: null,
   status: { kind: 'idle' }, confirm: false, view: { cx: 0.5, cy: 0.5, k: 1 },
 });
 export const NEB = st;
@@ -241,9 +242,8 @@ export async function openNebula(replace?: Id, from: HTMLElement | null = null, 
   opener = from;
   // any channel, as the Replace menu: a sampler can become an instrument and keep its notes
   const target = replace ?? (chanById(U.selCh ?? -1) ? U.selCh! : null);
-  setSt({ open: true, target, sel: null, confirm: false, favs: readFavs(), status: { kind: 'idle' }, ...(resume ? {} : { q: '', role: null, src: 'all' as const, favsOnly: false }) });
-  // auditions start from silence: the song or a pattern playing would double the notes
-  if (U.playing || U.patPlaying) { await stop(); say(t('d.neb.stopped')); }
+  setSt({ open: true, target, sel: null, confirm: false, favs: readFavs(), status: { kind: 'idle' }, ...(resume ? {} : { intent: replace != null ? 'replace' as const : 'add' as const, q: '', role: null, src: 'all' as const, favsOnly: false }) });
+  // Merely opening or searching never stops the current take or playback.
   joinLive(st.data ?? ((await import('../data/nebula.json')).default as unknown as NebData));
   libraryLoaded = false;
   updateExtra([...nativeSounds(), ...bundledSamples()]); setSt('keyAvailability', {});
@@ -263,17 +263,34 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let token: number | null = null;
 
 /** Selects a sound and hears it. `soon`: from the arrow keys, which may pass many sounds quickly (the last one wins). */
+export const stashPlaying = () => U.playing || U.patPlaying || S.transport.playing;
+export const stashRecording = () => S.transport.rec && stashPlaying();
+
 export function selectSound(id: string | null, hear = true, soon = false) {
   setSt({ sel: id, confirm: false });
   clearTimeout(timer);
   if (!id || !hear) return;
+  // The native pattern audition is deliberately isolated and refuses live transport.
+  // Do not interrupt the song merely by browsing. Samples can preview over playback.
+  if (stashRecording() || (stashPlaying() && !soundById(id)?.file)) { stopAudition(); return; }
   if (soon) timer = setTimeout(() => void audition(id), 120);
   else void audition(id);
 }
 
 /** Plays `id` on the target channel's notes (or one note): the latest request wins, older renders are cancelled. */
+export async function previewSelected() {
+  const id = st.sel, s = soundById(id);
+  if (!id || !s || !isAvailable(s) || stashRecording()) return;
+  if (!s.file && stashPlaying()) {
+    await stop();
+    if (!st.open || st.sel !== id || stashRecording() || stashPlaying()) return;
+  }
+  await audition(id);
+}
+
 export async function audition(id: string) {
   const s = soundById(id); if (!s) return;
+  if (stashRecording() || (stashPlaying() && !s.file)) { stopAudition(); return; }
   if (!isAvailable(s)) { stopAudition(); setSt('status', { kind: 'error', id, msg: t(st.keyAvailability[s.id.slice(5)] === false ? 'd.neb.unavailable' : 'd.neb.libraryUnknown') }); return; }
   const my = ++seq, began = performance.now();
   // File previews do not support cancellation tokens. Serialize them, and ensure an obsolete
@@ -327,7 +344,7 @@ export function stopAudition() {
 
 export function setNebMode(mode: SoundMode) {
   setSt('mode', mode);
-  if (st.sel && !soundById(st.sel)?.file && st.status.kind !== 'idle') void audition(st.sel);
+  if (st.sel && !stashPlaying() && !soundById(st.sel)?.file && st.status.kind !== 'idle') void audition(st.sel);
 }
 function clearFilterSelection() { if (st.sel) { stopAudition(); setSt({ sel: null, confirm: false }); } }
 export const setNebQuery = (q: string) => { if (q !== st.q) clearFilterSelection(); setSt('q', q); if (st.open && q.trim()) void loadSearchLibrary(); };
@@ -351,7 +368,7 @@ export function fallbackText(f: SoundFallback): string {
 
 /** Add channel: the exact patch heard, as a new channel (one undo step). */
 export async function addSelected() {
-  const s = soundById(st.sel); if (!s || !isAvailable(s) || st.committing) return;
+  const s = soundById(st.sel); if (!s || !isAvailable(s) || st.committing || stashRecording()) return;
   stopAudition();
   if (s.file) {
     setSt('committing', true);
@@ -376,7 +393,7 @@ export function lostAutomation(): number {
 /** Replace: the target channel plays the selected sound; notes, level, pan, routing stay (one undo step). Asks first when automation would be orphaned. */
 export async function replaceSelected(force = false) {
   const s = soundById(st.sel), c = chanById(st.target ?? -1);
-  if (!s || !c || !isAvailable(s) || st.committing) return;
+  if (!s || !c || !isAvailable(s) || st.committing || stashRecording()) return;
   if (!force && lostAutomation() > 0) { setSt('confirm', true); return; }
   stopAudition();
   setSt('confirm', false);

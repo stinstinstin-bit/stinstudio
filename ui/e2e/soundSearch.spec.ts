@@ -1,7 +1,7 @@
 import { expect, test, engine, pollEngine } from './fixtures';
 test('unified Sound Search finds, previews and adds individual sounds without touching the song until Add', async ({ app }) => {
   await app.getByRole('menuitem', { name: 'View', exact: true }).click();
-  await app.getByRole('menuitem', { name: 'The Stash · Sound Search…', exact: true }).click();
+  await app.getByRole('menuitem', { name: /^The Stash · Sound Search…/ }).click();
   const q = app.locator('[data-neb-q]');
   const before = await engine(app);
   await q.fill('kick');

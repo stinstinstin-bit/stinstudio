@@ -12,7 +12,7 @@ import { freeInserts, routeNewChannels } from '../lib/mixer';
 import { loadPreset, newFx, presetInfo, presetList } from '../lib/presets';
 import { eqOf } from '../lib/stripEq';
 import { recordStartsTake, stop, switchMode } from './actions';
-import { audioStatus, bluetoothAdvice, openAudioSettings, warnIfNoAudio } from './audioWatch';
+import { bluetoothAdvice, openAudioSettings, refreshAudioStatus, warnIfNoAudio } from './audioWatch';
 import { commit } from './edit';
 import { checkLevel } from './levelCheck';
 import { leadTrack } from './stackVocal';
@@ -21,7 +21,7 @@ import { openVocal, presetOps, VOCAL_PRESETS, type VocalPreset } from './vocalCh
 import { voice } from './voices';
 import { notify } from './notice';
 import { allocId, plain, rawOf, S, setTransport } from './store';
-import { say, setU, U, type MenuItem } from './ui';
+import { setU, U, type MenuItem } from './ui';
 
 interface Sound {
   name: string;
@@ -186,13 +186,43 @@ export async function recordVocals(sound: VocalSound) {
   if (!await commit(ops, t('d.vrec.undo'))) return;
   const tr = rawOf(S.project).tracks.find(x => x.arm);
   if (tr) setU('mixSel', tr.insert);
-  try {
-    setTransport(await be().transportSet({ rec: true, recAudio: true, recSource: -1, monitor: true }));
-  } catch (e) { say(t('d.act.err', { err: String(e) })); return; }
-  if (warnIfNoAudio()) return;
+  // The native engine only opens a mic on this transport request. Its returned transport
+  // can be armed even if opening the device failed, and the cached audio status is stale.
+  // Keep the prepared track, but restore exactly the transport fields this request changed.
+  const { rec, recAudio, recSource, monitor } = S.transport;
+  const before = { rec, recAudio, recSource, monitor };
   const settings = { label: t('d.vrec.mic'), act: openAudioSettings };
-  const lost = audioStatus()?.inputError;
-  if (lost) { notify(t('d.audio.inputLost', { err: lost }), [settings], 12000); return; }
+  const restore = async () => {
+    try { setTransport(await be().transportSet(before)); }
+    catch (e) {
+      // A failed RPC may already have changed the engine. Read its actual state rather
+      // than pretending the restore succeeded; the settings button remains available.
+      try { setTransport((await be().getState()).transport); } catch { /* transport status unknown */ }
+      notify(t('d.act.err', { err: String(e) }), [settings], 12000);
+    }
+  };
+  if (warnIfNoAudio()) return;
+  try {
+    const ready = await be().transportSet({ rec: true, recAudio: true, recSource: -1, monitor: true });
+    setTransport(ready);
+    if (!ready.rec || !ready.monitor || !ready.recAudio || ready.recSource !== -1) {
+      await restore();
+      notify(t('d.lvl.none'), [settings], 12000);
+      return;
+    }
+    const status = await refreshAudioStatus();
+    if (warnIfNoAudio()) { await restore(); return; }
+    const lost = status?.inputError;
+    if (!status || lost || status.inputChannels < 1) {
+      await restore();
+      notify(lost ? t('d.audio.inputLost', { err: lost }) : t('d.lvl.none'), [settings], 12000);
+      return;
+    }
+  } catch (e) {
+    await restore();
+    notify(t('d.act.err', { err: String(e) }), [settings], 12000);
+    return;
+  }
   recordStartsTake();
   // one tip at a time: headphones that lag spoil the take, a missing key only the tuning
   const tip = bluetoothAdvice() ?? (soundOf(sound)?.lyric && S.project.key == null ? t('d.vrec.noKey') : null);

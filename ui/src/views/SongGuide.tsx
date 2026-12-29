@@ -62,8 +62,8 @@ export function SongGuide() {
         <Show when={step()}>{s => (
           <>
             <span class="sgtext" role="status" title={s().text}>{s().text}</span>
-            <Show when={s().act}>{a => <button class="smallbtn primary" onClick={e => a().run(e)}>{a().label}</button>}</Show>
-            <Show when={s().more}>{a => <button class="smallbtn" onClick={e => a().run(e)}>{a().label}</button>}</Show>
+            <Show when={s().act}>{a => <button class="smallbtn primary" title={s().text + " · " + a().label} onClick={e => a().run(e)}>{a().label}</button>}</Show>
+            <Show when={s().more}>{a => <button class="smallbtn" title={s().text + " · " + a().label} onClick={e => a().run(e)}>{a().label}</button>}</Show>
             <Show when={s().point}>{p => <button class="smallbtn" title={t('c.gd.showTip')} onClick={() => pointAt(p())}>{t('c.gd.show')}</button>}</Show>
             <Show when={s().id !== 'busy'}>
               <Show when={!asked()} fallback={<button class="ibtn" title={t('c.cl.close')} aria-label={t('c.cl.close')} onClick={hideClashes}>×</button>}>

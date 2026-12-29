@@ -32,7 +32,7 @@ beforeEach(async () => {
   await mock.projectOpen();
   await sync();
 });
-afterEach(() => { mock.dispose(); });
+afterEach(() => { vi.restoreAllMocks(); mock.dispose(); });
 
 const armed = () => store.S.project.tracks.filter(t => t.arm);
 const insertOf = (id: number) => store.S.project.inserts.find(m => m.id === id)!;
@@ -79,6 +79,51 @@ describe('Record vocals', () => {
     await sync();
     expect(store.S.project.tracks).toEqual(before.tracks);
     expect(store.S.project.inserts).toEqual(before.inserts);
+  });
+
+  it('an unavailable microphone keeps the prepared track but rolls back recording and monitoring', async () => {
+    await disarm();
+    const before = await mock.getState();
+    const status = await mock.audioGetConfig();
+    vi.spyOn(mock, 'audioGetConfig').mockResolvedValueOnce({ ...status, inputChannels: 0, inputError: 'device disappeared' });
+    await V.recordVocals('Rage Lead'); await sync();
+    expect(armed()).toHaveLength(1);
+    expect(insertOf(armed()[0].insert).fx.some(f => f.type === 'lyric')).toBe(true);
+    expect(store.S.transport).toMatchObject({ rec: before.transport.rec, monitor: before.transport.monitor, recAudio: before.transport.recAudio, recSource: before.transport.recSource });
+    expect((await mock.getState()).transport).toMatchObject({ rec: false, monitor: false });
+    const N = await import('./notice');
+    expect(N.notice()?.msg).toContain('device disappeared');
+    await V.recordVocals('Rage Lead'); await sync();
+    expect(store.S.transport).toMatchObject({ rec: true, monitor: true });
+    expect(armed()).toHaveLength(1);
+    expect(N.notice()?.msg).toContain('is ready');
+  });
+
+  it('zero channels without an input error is not treated as ready', async () => {
+    const status = await mock.audioGetConfig();
+    vi.spyOn(mock, 'audioGetConfig').mockResolvedValueOnce({ ...status, inputChannels: 0, inputError: null });
+    await V.recordVocals(null); await sync();
+    expect((await mock.getState()).transport).toMatchObject({ rec: false, monitor: false });
+    expect((await import('./notice')).notice()?.msg).toContain('Nothing heard');
+  });
+
+  it('a refusal to enable monitoring rolls back the partial transport request', async () => {
+    const real = mock.transportSet.bind(mock);
+    vi.spyOn(mock, 'transportSet').mockImplementationOnce(patch => real({ ...patch, monitor: false }));
+    await V.recordVocals(null); await sync();
+    expect((await mock.getState()).transport).toMatchObject({ rec: false, monitor: false });
+    expect((await import('./notice')).notice()?.msg).toContain('Nothing heard');
+  });
+
+  it('a failed transport request that already armed the engine is rolled back to the previous settings', async () => {
+    await mock.transportSet({ rec: false, monitor: true, recAudio: false, recNotes: true, recSource: 0 }); await sync();
+    const before = (await mock.getState()).transport, real = mock.transportSet.bind(mock);
+    vi.spyOn(mock, 'transportSet').mockImplementationOnce(async patch => { await real(patch); throw new Error('input init failed'); });
+    await V.recordVocals('Rage Lead'); await sync();
+    const after = (await mock.getState()).transport;
+    expect(after).toMatchObject({ rec: before.rec, monitor: before.monitor, recAudio: before.recAudio, recSource: before.recSource });
+    expect(store.S.transport).toMatchObject({ rec: before.rec, monitor: before.monitor, recAudio: before.recAudio, recSource: before.recSource });
+    expect((await import('./notice')).notice()?.msg).toContain('input init failed');
   });
 
   it('another sound before recording changes that track instead of adding one', async () => {

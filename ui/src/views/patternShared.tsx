@@ -179,7 +179,7 @@ export function chanMenu(c: Channel, x: number, y: number, clipboardItems: MenuI
       const from = sel[0].color || FAMILY.melodic, to = sel[sel.length - 1].color || FAMILY.vocals;
       return [{ t: 'item', label: t('a.ui.gradient'), act: () => openGradient(x, y, from, to, sel.length, cols => gradientChannels(sel.map(v => v.id), cols)) } as MenuItem];
     })()),
-    { t: 'item', label: t('b.pe.clone'), act: () => cloneChannel(c) },
+    { t: 'item', label: t('b.pe.clone'), kbd: 'Alt+C', act: () => cloneChannel(c) },
     ...rackItems(c),
     // Chop's auto-sampling: the instrument played note by note into a new Chop Multi
     ...(canAutoSample(c) ? [{ t: 'item', label: t('c.as.menu'), title: t('c.as.menuTip'), act: () => openAutoSample(c.id) } as MenuItem] : []),
