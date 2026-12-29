@@ -1,7 +1,7 @@
 import { expect, test, engine, pollEngine } from './fixtures';
 test('unified Sound Search finds, previews and adds individual sounds without touching the song until Add', async ({ app }) => {
   await app.getByRole('menuitem', { name: 'View', exact: true }).click();
-  await app.getByRole('menuitem', { name: 'Cratekeeper · Sound Search…', exact: true }).click();
+  await app.getByRole('menuitem', { name: 'The Stash · Sound Search…', exact: true }).click();
   const q = app.locator('[data-neb-q]');
   const before = await engine(app);
   await q.fill('kick');
@@ -52,11 +52,11 @@ test('the new native names remain easy to find by old name or actual musical pur
   await q.fill('sampler');
   await expect(app.locator('.plrow').filter({hasText:'Cutshop'})).toBeVisible();
   await q.fill('Nebula');
-  const crate=app.locator('.plrow').filter({hasText:'Cratekeeper'});
+  const crate=app.locator('.plrow').filter({hasText:'The Stash'});
   await expect(crate).toBeVisible();
   await expect(crate).toContainText('sound search');
   await crate.click();
   await expect(app.locator('[data-nebula]')).toBeVisible();
-  await expect(app.locator('#neb-title')).toHaveText('Cratekeeper · Sound Search');
+  await expect(app.locator('#neb-title')).toHaveText('The Stash · Sound Search');
   expect((await engine(app)).project).toEqual(before);
 });

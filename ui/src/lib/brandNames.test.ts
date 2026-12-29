@@ -8,7 +8,7 @@ describe('StinStudio native identity (display-only)', () => {
   it('keeps stable native IDs and original aliases; generic names and third party IDs pass through', () => {
     expect(instrumentDisplayName('vertex', 'Vertex')).toBe('Signalcut');
     expect(fxDisplayName('crest', 'Crest')).toBe('Ceiling');
-    expect(toolDisplayName('nebula', 'Nebula')).toBe('Cratekeeper');
+    expect(toolDisplayName('nebula', 'Nebula')).toBe('The Stash');
     expect(instrumentDisplayName('synth', 'Synth')).toBe('Synth');
     expect(instrumentDisplayName('vst3:Vertex', 'Vertex')).toBe('Vertex');
     expect(fxDisplayName('eq', 'Parametric EQ')).toBe('Parametric EQ');
@@ -34,7 +34,7 @@ describe('StinStudio native identity (display-only)', () => {
   });
   it('brands the app dialogs and leaves generic labels readable', () => {
     setLang('en');
-    expect(t('d.neb.title')).toBe('Cratekeeper · Sound Search');
+    expect(t('d.neb.title')).toBe('The Stash · Sound Search');
     expect(t('d.neb.src.vertex')).toBe('Signalcut');
     expect(t('d.dig.title')).toBe('Deep Cut');
     expect(t('c.compass.title')).toBe('Earline');

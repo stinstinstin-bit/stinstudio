@@ -9,7 +9,7 @@ export const OWNED_INSTRUMENTS = {
   hybrid: { label: 'Collage', legacy: 'Hybrid', roles: ['sample synth', 'hybrid synthesizer'] },
 } as const satisfies Record<string, BrandName>;
 export const OWNED_TOOLS = {
-  nebula: { label: 'Cratekeeper', legacy: 'Nebula', roles: ['sound search', 'sample finder'] },
+  nebula: { label: 'The Stash', legacy: 'Nebula', roles: ['sound search', 'sample finder', 'sample stash', 'crate digging'] },
   compass: { label: 'Earline', legacy: 'Compass', roles: ['song guide', 'production coach'] },
   dig: { label: 'Deep Cut', legacy: 'Dig', roles: ['related sounds', 'sample matching'] },
   styles: { label: 'Fingerprints', legacy: 'Styles', roles: ['style presets', 'song templates'] },
