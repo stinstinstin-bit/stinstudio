@@ -96,6 +96,13 @@ fn session_run(e: &Engine, cmd: &str, a: &Value, if_revision: Option<u64>, label
 pub const SESSION_COMMANDS: &[&str] =
     &["session_launch", "session_launch_scene", "session_stop", "session_stop_all", "session_back_to_arrangement", "session_quantize"];
 
+/// Read-only snapshot of callback load (fraction of the buffer period) and cumulative
+/// output underruns. Reading this must never reset the real-time counter.
+fn realtime_status(engine: &Engine) -> Value {
+    let shared = engine.shared();
+    json!({ "callbackLoad": shared.cpu(), "outputUnderruns": shared.underruns() })
+}
+
 /// What an action needs from the process it runs in.
 pub trait Host {
     fn variation_gpu(&self) -> Option<PathBuf> {
@@ -3845,8 +3852,11 @@ pub fn control(app: &dyn Host, cmd: &str, a: &Value, if_revision: Option<u64>, l
         }
         "status" => {
             let st = e.state();
+            // The same real-time callback counters used by the in-app CPU meter.
+            // An offline project has no audio device, so don't claim measured latency/load.
+            let realtime = if app.live() { realtime_status(e) } else { Value::Null };
             Ok(
-                json!({ "revision": st.revision, "transport": st.transport, "path": st.path, "dirty": st.dirty, "mode": if app.live() { "app" } else { "file" }, "audio": app.audio_json(), "cli": app.cli_json() }),
+                json!({ "revision": st.revision, "transport": st.transport, "path": st.path, "dirty": st.dirty, "mode": if app.live() { "app" } else { "file" }, "audio": app.audio_json(), "cli": app.cli_json(), "realtime": realtime }),
             )
         }
         "context" => Ok(context(app, arg(a, "full").and_then(Value::as_bool).unwrap_or(false))),
@@ -4216,6 +4226,19 @@ mod tests {
 
     fn bounce(to: f64) -> Bounce {
         Bounce { from: 0.0, to, tail: 0.0, rate: 48_000, wrap: false, auto_tail: false, pattern: None }
+    }
+
+    #[test]
+    fn realtime_status_reads_cumulative_output_underruns_without_resetting() {
+        let e = sketch();
+        let initial = super::realtime_status(&e);
+        assert_eq!(initial["outputUnderruns"], 0);
+        e.shared().add_underrun();
+        e.shared().add_underrun();
+        let first = super::realtime_status(&e);
+        assert_eq!(first["outputUnderruns"], 2);
+        assert_eq!(super::realtime_status(&e), first);
+        assert!(first["callbackLoad"].as_f64().unwrap() >= 0.0);
     }
 
     #[test]
