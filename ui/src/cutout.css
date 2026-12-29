@@ -472,7 +472,6 @@
 @keyframes rev-candy-pop{0%{opacity:0;transform:scale(.45) translateY(8px)}60%{opacity:1;transform:scale(1.12) translateY(-4px)}100%{opacity:1;transform:none}}
 @keyframes rev-lollipop{0%{opacity:0;transform:translateY(30px) rotate(-24deg) scale(.5)}65%{opacity:1;transform:translateY(-5px) rotate(10deg) scale(1.1)}100%{opacity:1;transform:none}}
 .edition-reveal[data-reveal-active="true"] .reveal-gold-disc{animation:rev-gold .8s cubic-bezier(.2,.75,.3,1.1) both}
-.edition-reveal[data-reveal-active="true"] .reveal-gold-slip{animation:rev-slip .56s .15s cubic-bezier(.2,.8,.25,1) both}
 @keyframes rev-gold{0%{opacity:.35;transform:rotate(-75deg) scale(.63) translateY(20px)}58%{opacity:1;transform:rotate(8deg) scale(1.09)}100%{opacity:1;transform:none}}
 @keyframes rev-slip{0%{opacity:0;transform:translate(48px,13px) rotate(9deg)}70%{opacity:1;transform:translate(-3px,-2px) rotate(-2deg)}100%{opacity:1;transform:none}}
 .edition-reveal[data-reveal-active="true"] .reveal-vinyl{animation:rev-vinyl .72s cubic-bezier(.18,.8,.27,1) both}
@@ -488,7 +487,6 @@
 @keyframes rev-match{0%{transform:translate(25px,14px) rotate(47deg);opacity:0}38%{opacity:1}65%{transform:translate(-2px,-3px) rotate(-7deg)}100%{transform:none;opacity:1}}
 .edition-reveal[data-reveal-active="true"] .reveal-moon{animation:rev-rise .75s cubic-bezier(.18,.7,.25,1) both}
 .edition-reveal[data-reveal-active="true"] .reveal-night-city{animation:rev-city .5s ease-out both}
-.edition-reveal[data-reveal-active="true"] .reveal-night-ticket{animation:rev-slip .6s .18s ease-out both}
 @keyframes rev-rise{0%{opacity:0;transform:translateY(37px) scale(.76)}40%{opacity:1}100%{opacity:1;transform:none}}
 @keyframes rev-city{0%{transform:translateY(20px) scaleY(.62);opacity:.2}100%{transform:none;opacity:1}}
 .edition-reveal[data-reveal-active="true"] .reveal-lime-left{animation:rev-lime-left .65s cubic-bezier(.2,.7,.25,1.15) both}
@@ -504,7 +502,6 @@
 @keyframes rev-cherries{0%{opacity:0;transform:translateY(-32px) rotate(-18deg) scale(.68)}65%{opacity:1;transform:translateY(4px) rotate(6deg)}100%{opacity:1;transform:none}}
 .edition-reveal[data-reveal-active="true"] .reveal-paper-back{animation:rev-paper-land .56s ease-out both}
 .edition-reveal[data-reveal-active="true"] .reveal-paper-front{animation:rev-paper-unfold .66s .08s cubic-bezier(.22,.8,.22,1.05) both}
-.edition-reveal[data-reveal-active="true"] .reveal-print-ticket{animation:rev-slip .56s .18s ease-out both}
 @keyframes rev-paper-unfold{0%{transform:scaleY(.15) rotate(-7deg) translateY(-12px);opacity:.3}65%{transform:scaleY(1.06) rotate(2deg);opacity:1}100%{transform:none;opacity:1}}
 @media(max-width:950px){.first-edition-stage{height:84px}.edition-reveal-art{height:84px}.first-choices{gap:6px}}
 @media(max-width:560px){.edition-reveal-line{font-size:10px;padding:4px 6px}.first-edition-stage{height:70px}.edition-reveal-art{height:74px}}
@@ -611,3 +608,13 @@
 /* Programmatic, keyboard, or pointer focus must expose the same edition reference. */
 .edition-quote:focus .quote-rest { opacity:0; }
 .edition-quote:focus .quote-reveal { opacity:1; }
+
+/* Inscriptions are part of the photographed object, not floating flat overlay tickets.
+   Midnight: a small illuminated building sign. Press: ink on the sheet's masthead.
+   Gold: printed directly on the existing spindle label, rotating with the record. */
+.art-inscribed-clock { font:750 10px var(--font); letter-spacing:-.035em; fill:var(--rev-second,var(--second)); stroke:var(--rev-ink,var(--print-ink)); stroke-width:.85; paint-order:stroke fill; stroke-linejoin:round; }
+.art-inscribed-masthead { font:italic 700 10px Georgia,'Times New Roman',serif; letter-spacing:.025em; fill:var(--rev-ink,var(--print-ink)); stroke:var(--rev-paper,var(--paper)); stroke-width:.85; paint-order:stroke fill; }
+.art-inscribed-gold { font:italic 700 12px Georgia,'Times New Roman',serif; letter-spacing:-.065em; fill:var(--rev-ink,var(--print-ink)); }
+.edition-photocut .art-inscribed-clock { font-size:14px; }
+.edition-photocut .art-inscribed-masthead { font-size:13px; }
+.edition-photocut .art-inscribed-gold { font-size:18px; }

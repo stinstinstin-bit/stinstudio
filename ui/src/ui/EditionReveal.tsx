@@ -71,10 +71,9 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
           <g class="reveal-lollipop"><image href={lollipop} x="145" y="-1" width="102" height="106"/></g>
         </Match>
         <Match when={p.th.id==='gold'}>
-          <g class="reveal-gold-disc"><image href={goldDisc} x="122" y="3" width="98" height="98"/></g>
-          <defs><clipPath id="reveal-gold-disc-clip"><circle cx="171" cy="52" r="45"/></clipPath></defs>
+          <g class="reveal-gold-disc"><image href={goldDisc} x="119" y="0" width="104" height="104"/><text class="art-inscribed-gold" x="171" y="47" text-anchor="middle">24k</text></g>
+          <defs><clipPath id="reveal-gold-disc-clip"><circle cx="171" cy="52" r="49"/></clipPath></defs>
           <g clip-path="url(#reveal-gold-disc-clip)"><path class="reveal-metal-glint reveal-paper" d="M109 10 119 8 191 88 181 93Z"/></g>
-          <g class="reveal-gold-slip"><path class="reveal-ink" d="M178 75 247 65 255 87 182 99Z"/><path class="reveal-paper" d="M180 77 246 67 250 85 184 96Z"/><text class="reveal-ink reveal-stamp" x="190" y="89" rotate="-6">24k</text><path class="reveal-ink-line" d="M226 72 228 87M230 71 232 86M235 71 237 85M239 70 241 85" stroke-width="1.3"/></g>
         </Match>
         <Match when={p.th.id==='dark'}>
           <g class="reveal-vinyl"><image href={blackDisc} x="154" y="5" width="97" height="97"/></g>
@@ -89,9 +88,8 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
           <g class="reveal-match"><image href={match} x="167" y="5" width="94" height="103"/></g>
         </Match>
         <Match when={p.th.id==='afterdark'}>
-          <g class="reveal-moon"><image href={moon} x="144" y="0" width="73" height="73"/></g>
-          <g class="reveal-night-city"><image href={city} x="86" y="21" width="176" height="87" preserveAspectRatio="xMidYMax meet"/></g>
-          <g class="reveal-night-ticket"><path class="reveal-accent" d="M146 83 230 80 232 94 145 98Z"/><text class="reveal-ink reveal-tiny" x="161" y="93">02:17 / am</text></g>
+          <g class="reveal-moon"><image href={moon} x="134" y="-3" width="86" height="86"/></g>
+          <g class="reveal-night-city"><image href={city} x="94" y="12" width="160" height="94" preserveAspectRatio="xMidYMax meet"/><text class="art-inscribed-clock" x="175" y="95" text-anchor="middle">2:17 am</text></g>
         </Match>
         <Match when={p.th.id==='lime'}>
           <g class="reveal-lime-left"><image href={limeLeft} x="88" y="5" width="85" height="95" transform="rotate(-7 131 53)"/></g>
@@ -107,8 +105,7 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
         </Match>
         <Match when={p.th.id==='press'}>
           <g class="reveal-paper-back"><svg x="100" y="10" width="63" height="94" viewBox="133 0 133 260" {...{transform:"rotate(-12 132 57)"}}><image href={newspaper} x="0" y="0" width="266" height="260"/></svg></g>
-          <g class="reveal-paper-front"><image href={newspaper} x="153" y="-2" width="106" height="104" transform="rotate(7 206 50)"/></g>
-          <g class="reveal-print-ticket"><path class="reveal-paper" d="M106 75 179 67 187 88 109 97Z"/><text class="reveal-ink reveal-tiny" x="116" y="88" rotate="-4">vol. 01</text><path class="reveal-ink-line" d="M157 74 159 88M162 74 164 87M167 73 169 87M173 72 174 86" stroke-width="1.2"/></g>
+          <g class="reveal-paper-front"><g transform="rotate(7 206 50)"><image href={newspaper} x="153" y="-2" width="106" height="104"/><text class="art-inscribed-masthead" x="163" y="12">vol. 01</text></g></g>
         </Match>
       </Switch>
     </svg>
