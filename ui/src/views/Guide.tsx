@@ -16,7 +16,7 @@ import { play, projectNew, projectOpen } from '../state/actions';
 import { recent, recentLabels, refreshRecent } from '../state/recent';
 import { recordVocals } from '../state/vocalRec';
 import { Sky } from '../ui/Sky';
-import { Logo, Wordmark } from '../ui/Logo';
+import { Logo, BrandLockup } from '../ui/Logo';
 import { setU, U } from '../state/ui';
 import { S } from '../state/store';
 import { G, GUIDE_STAGES, backingNames, closeGuide, melodyLimits, guideHeard, goStage, guideBackToPicker, guideClear, guideFill, guidePlay, guideStart, stageDone, tasks, type GuideStage } from '../state/guide';
@@ -80,8 +80,7 @@ export function GuidePicker() {
     <div class="guide gpick" role="dialog" aria-label={t('g.pick.title')}>
       <nav class="gside">
         <Sky mode="quiet" />
-        <Logo size={48} />
-        <Show when={!cutLook()}><div class="gbrand"><Wordmark /></div></Show>
+        <Show when={!cutLook()} fallback={<Logo size={48}/>}><div class="gbrand"><BrandLockup size={22}/></div></Show>
         <button title={t('u.guideLeave')} disabled={busy()} onClick={closeGuide}>{t('g.full')}</button>
         <button title={t('u.guideLeave')} disabled={busy()} onClick={vocal}>{t('g.pick.vocal')}</button>
         <button title={t('u.openSong')} disabled={busy()} onClick={() => void openSong()}>{t('g.pick.open')}</button>
@@ -90,7 +89,7 @@ export function GuidePicker() {
         <button title={t('a.about.sourceTip')} onClick={openSource}>GitHub</button>
       </nav>
       <main class="gpickbody">
-        <Show when={cutLook()}><header class="cuthero"><Portrait /><Wordmark /></header></Show>
+        <Show when={cutLook()}><header class="cuthero"><Portrait /><BrandLockup size={44}/></header></Show>
         <section class="gsong">
           <div class="gsonghd">
             <div><h2>{factory.demo.meta.title}</h2><p>{factory.demo.bpm} BPM</p></div>

@@ -40,6 +40,18 @@ const posterInk = async (app:Page,poster:Locator) => {
     const bounds=await caption.locator('text').evaluateAll(els=>els.map(el=>{const b=(el as SVGGraphicsElement).getBBox();return {right:b.x+b.width,width:b.width};}));
     expect(bounds.every(b=>b.width>0&&b.right<=170),id ?? 'edition').toBe(true);
     const note=poster.locator('.edition-liner-note');await expect(note).toBeVisible();await expect(note).toHaveAttribute('data-note-source', /.+/);
+    await expect(note).toHaveCSS('text-transform','lowercase');
+    await expect(note.locator('cite')).toHaveCSS('text-transform','lowercase');
+    await expect(app.locator('.edition-quote .quote-reveal')).toHaveCSS('text-transform','lowercase');
+    if(['candy','afterdark','cobalt','cherry'].includes(id ?? '')){
+      await expect(note.locator('cite .brand-lockup')).toHaveCount(1);
+      await expect(note.locator('cite .brand-lockup .stin-logo')).toBeVisible();
+      await expect(note.locator('cite .brand-lockup .brand-word')).toHaveText('stinstudio');
+      await expect(note.locator('cite .wordmark')).toHaveCSS('font-size','20px');
+      await expect(note.locator('cite')).not.toContainText('— StinStudio');
+      const fit=await note.locator('.studio-signature').evaluate(e=>{const a=e.getBoundingClientRect(),b=e.closest('.edition-liner-note')!.getBoundingClientRect();return a.left>=b.left&&a.right<=b.right&&a.top>=b.top&&a.bottom<=b.bottom});
+      expect(fit).toBe(true);
+    } else await expect(note.locator('cite .studio-signature')).toHaveCount(0);
     const layout=await note.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.edition-poster')!.getBoundingClientRect(),s=getComputedStyle(el),rgb=(x:string)=>x.match(/[\d.]+/g)!.slice(0,3).map(Number),lum=(x:number[])=>x.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0),bg=lum(rgb(s.backgroundColor)),f=lum(rgb(s.color));return {fits:r.left>=p.left&&r.right<=p.right&&r.top>=p.top&&r.bottom<=p.bottom,contrast:(Math.max(bg,f)+.05)/(Math.min(bg,f)+.05)};});
     expect(layout.fits).toBe(true);expect(layout.contrast).toBeGreaterThanOrEqual(4.5);
   }
@@ -63,22 +75,22 @@ test('all print editions retain real workspaces and search, distinct artwork and
     const loaded=await imprint.locator('.edition-art image').evaluateAll(async els=>Promise.all(els.map(async el=>{const im=new Image();im.src=el.getAttribute('href')!;await im.decode();return im.naturalWidth;})));
     expect(loaded.length).toBeGreaterThan(0);
     expect(loaded.every(w=>w>190)).toBe(true);
-    const logo = (await imprint.locator('.wordmark').boundingBox())!;
+    const logo = (await imprint.locator('.edition-brand .wordmark').boundingBox())!;
     const art = (await imprint.locator('.edition-art').boundingBox())!;
     expect(logo.y+logo.height).toBeLessThanOrEqual(art.y+1);
-    await expect(imprint.locator('.stin-logo')).toBeVisible();
-    await expect(imprint.locator('.brand-word')).toHaveText('stinstudio');
+    await expect(imprint.locator('.edition-brand .stin-logo')).toBeVisible();
+    await expect(imprint.locator('.edition-brand .brand-word')).toHaveText('stinstudio');
     await expect(imprint.locator('.edition-name')).toHaveText({candy:'Sugar Rush',burnt:'Burnt Sleeve',press:'Press Run',afterdark:'Midnight Session',lime:'Acid Test',cobalt:'Blueprint',cherry:'Cherry 45',gold:'24K'}[id]);
-    await expect(imprint.locator('.brand-word .ransom i')).toHaveCount(10);
-    const letters = await imprint.locator('.brand-word .ransom i').evaluateAll(els=>els.map(e=>e.className));
+    await expect(imprint.locator('.edition-brand .brand-word .ransom i')).toHaveCount(10);
+    const letters = await imprint.locator('.edition-brand .brand-word .ransom i').evaluateAll(els=>els.map(e=>e.className));
     expect(letters).toEqual(Array.from('stinstudio').map((c,i)=>'r'+((i*7+c.charCodeAt(0))%6)));
-    const paperStock=await imprint.locator('.ransom :is(.r0,.r5)').evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
+    const paperStock=await imprint.locator('.edition-brand .ransom :is(.r0,.r5)').evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
     expect(new Set(paperStock).size).toBeGreaterThanOrEqual(4);
     expect(paperStock).not.toContain('rgb(255, 255, 255)');
-    for(const series of [[3,4,5],[8,9,10]]) {const inks=await imprint.locator('.ransom i').evaluateAll((els,indices)=>indices.map(i=>getComputedStyle(els[i-1]).backgroundColor),series);expect(new Set(inks).size).toBe(3);}
-    const newsprint=imprint.locator('.ransom .r5:nth-child(3)');
+    for(const series of [[3,4,5],[8,9,10]]) {const inks=await imprint.locator('.edition-brand .ransom i').evaluateAll((els,indices)=>indices.map(i=>getComputedStyle(els[i-1]).backgroundColor),series);expect(new Set(inks).size).toBe(3);}
+    const newsprint=imprint.locator('.edition-brand .ransom .r5:nth-child(3)');
     await expect(newsprint).toHaveCSS('background-image',/newspaper\.png/);
-    await imprint.locator('.wordmark').hover();
+    await imprint.locator('.edition-brand .wordmark').hover();
     await expect.poll(()=>newsprint.evaluate(el=>getComputedStyle(el).transform)).not.toBe('none');
     const poster = app.locator('[data-backdrop="'+id+'"]');
     await expect(poster).toBeVisible();
@@ -127,7 +139,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await expect(app.locator('[data-device-dock]')).toBeVisible();
     await expect(app.locator('[data-docked-channel] .smpwavebox')).toBeVisible();
     variants.push(await imprint.locator('.edition-art').innerHTML());
-    monograms.push(await imprint.locator('.mark-ink').innerHTML());
+    monograms.push(await imprint.locator('.edition-brand .mark-ink').innerHTML());
     await expect(imprint.locator('.quote-rest')).toHaveCSS('opacity','1');await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','0');
     await app.screenshot({path:'../target/edition-matched-workspace-'+id+'.png'});
     await app.locator('[data-sound-search]').click();
@@ -171,7 +183,9 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
     await posterInk(app,poster);
     await imprint.locator('.edition-quote').focus();await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','1');await imprint.locator('.edition-quote').blur();
-    await app.mouse.move(400,200);await expect(app.locator('.device-title')).toHaveCSS('text-transform','none');
+    await app.mouse.move(400,200);await expect(app.locator('.device-title')).toHaveCSS('text-transform','lowercase');
+    await expect(app.locator('.songName')).toHaveCSS('text-transform','lowercase');
+    await expect(app.locator('.browser-sound-search')).toHaveCSS('text-transform','lowercase');
     await expect(imprint.locator('.quote-rest')).toHaveCSS('opacity','1');await expect(imprint.locator('.quote-reveal')).toHaveCSS('opacity','0');
     await app.screenshot({path:'../target/edition-matched-workspace-'+id+'.png'});
   }
@@ -258,4 +272,23 @@ test('vinyl appears briefly on real library scroll, then restores normal pointer
   expect(decodeURIComponent(await list.evaluate(e=>getComputedStyle(e).cursor))).toContain('record-groove');
   await expect(list).not.toHaveAttribute('data-scroll-vinyl','true',{timeout:2500});
   await expect(app.locator('.vsplit')).toHaveCSS('cursor','col-resize');
+});
+
+test('standalone brand placements use the complete lockup without changing title data',async({app})=>{
+  await app.setViewportSize({width:1600,height:1000});
+  const before=(await engine(app)).project;
+  await app.getByRole('combobox',{name:'Choose your edition'}).selectOption('candy');
+  await app.evaluate(async path=>(await import(/* @vite-ignore */ path)).openGuide(),'/src/state/guide.ts');
+  const guide=app.locator('.guide .cuthero .brand-lockup');
+  await expect(guide.locator('.stin-logo')).toBeVisible();
+  await expect(guide.locator('.brand-word')).toHaveText('stinstudio');
+  await app.evaluate(async path=>(await import(/* @vite-ignore */ path)).closeGuide(),'/src/state/guide.ts');
+  await expect(app.locator('.guide')).toBeHidden();
+  await app.evaluate(async path=>(await import(/* @vite-ignore */ path)).openVisuals(),'/src/views/Visuals.tsx');
+  const visual=app.locator('.visuals .visname .brand-lockup');
+  await expect(visual.locator('.stin-logo')).toBeVisible();
+  await expect(visual.locator('.brand-word')).toHaveText('stinstudio');
+  await app.keyboard.press('Escape');
+  await expect(app.locator('.visuals')).toBeHidden();
+  expect((await engine(app)).project).toEqual(before);
 });

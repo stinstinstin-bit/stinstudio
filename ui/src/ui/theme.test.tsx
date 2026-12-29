@@ -32,8 +32,8 @@ describe('themes', () => {
     for (const id of ['paper', 'sky', 'fog', 'sand']) expect(savedTheme(id), id).toBe('light');
     for (const v of [null, '', 'nope', 'constructor']) expect(savedTheme(v)).toBeNull();
   });
-  it('lowercases canvas label presentation only for art editions', () => {
-    for (const th of THEMES) { setTheme(th.id); expect(displayLabel('Wide Open Clip')).toBe(th.cut ? 'wide open clip' : 'Wide Open Clip'); }
+  it('uses a consistent lowercase canvas label presentation across all editions', () => {
+    for (const th of THEMES) { setTheme(th.id); expect(displayLabel('Wide Open Clip')).toBe('wide open clip'); }
     setTheme('dark');
   });
   it('the accent is pink unless another was picked', () => {

@@ -31,3 +31,12 @@ export function Wordmark() {
     <span class="brand-word" aria-hidden="true"><Ransom text="stinstudio"/></span>
   </span>;
 }
+
+/** The complete signature: splice mark + original cutout lettering.
+ * Use for standalone brand/author placements, not protocol names, paths or prose.
+ * The artwork never changes; active theme tokens supply the ink and paper. */
+export function BrandLockup(p: { size: number; class?: string }) {
+  return <span class={'brand-lockup '+(p.class ?? '')} role="img" aria-label="StinStudio" style={{'--lockup-size':p.size+'px','--lockup-scale':String(p.size/24)}}>
+    <Logo size={p.size}/><Wordmark/>
+  </span>;
+}

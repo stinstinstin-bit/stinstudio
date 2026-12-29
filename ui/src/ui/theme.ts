@@ -243,7 +243,7 @@ export const editionLook = (): ThemeDef => { themeVersion(); return current; };
 export const cutLook = (): ThemeDef | null => { themeVersion(); return current.cut ? current : null; };
 /** Canvas labels use the same lowercase presentation as editorial HTML. Data and musical notation are unchanged.
  * Theme epoch already invalidates cached drawing layers on a change. */
-export const displayLabel = (s: string): string => current.cut ? s.toLowerCase() : s;
+export const displayLabel = (s: string): string => s.toLowerCase();
 
 function apply(def: ThemeDef) {
   current = def;

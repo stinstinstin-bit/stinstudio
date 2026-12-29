@@ -1,7 +1,7 @@
 // The browser demo on a phone or a narrow window: the full desktop window cannot fit there, so
 // instead of a squashed, unusable app (and an engine on the server spent on it) the visitor
 // gets a note: send the link to a computer, or open it anyway. Widening the window opens it.
-import { Logo } from '../ui/Logo';
+import { BrandLockup } from '../ui/Logo';
 import { Show, createSignal, onCleanup } from 'solid-js';
 import { render } from '@solidjs/web';
 import { t } from '../lib/i18n';
@@ -29,7 +29,7 @@ export function SmallScreen(props: { onOpen: (anyway: boolean, mobile?: boolean)
   };
   return (
     <main class="smallscreen" data-testid="small-screen">
-      <Logo size={72} />
+      <BrandLockup size={35}/>
       <h1>{t('d.web.small.title')}</h1>
       <p>{t('d.web.small.body', { w: MIN_W })}</p>
       <div class="smallscreenbtns">

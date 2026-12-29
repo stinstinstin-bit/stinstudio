@@ -1,7 +1,7 @@
 // Theme-specific, original printed worlds and small studio Easter eggs.
-import { Logo, Wordmark } from './Logo';
+import { Logo, Wordmark, BrandLockup } from './Logo';
 import { themeName, setTheme, LOOK_ORDER, type ThemeDef } from './theme';
-import { For } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { t } from '../lib/i18n';
 import { EditionArt } from './EditionArt';
 
@@ -56,7 +56,7 @@ export function EditionImprint(p: { th: ThemeDef }) {
         </div>
         <button type="button" class="edition-quote" title={citation(quotes(p.th.id)) + (quotes(p.th.id) !== printed(p.th.id) ? '\n'+citation(printed(p.th.id)) : '')} aria-label={citation(quotes(p.th.id)) + (quotes(p.th.id) !== printed(p.th.id) ? '. Liner note: '+citation(printed(p.th.id)) : '')}>
           <span class="quote-rest">liner notes</span>
-          <span class="quote-reveal" data-quote-author={quotes(p.th.id).author}>{quoteText(quotes(p.th.id))}<small>— {quotes(p.th.id).author}</small></span>
+          <span class="quote-reveal" data-quote-author={quotes(p.th.id).author}>{quoteText(quotes(p.th.id))}<small><Show when={quotes(p.th.id).original} fallback={<>— {quotes(p.th.id).author}</>}><BrandLockup size={13} class="studio-signature"/></Show></small></span>
         </button>
       </div>
       <EditionArt id={p.th.id} class="edition-art" compact />
@@ -70,7 +70,7 @@ export function EditionBackdrop(p: { th: ThemeDef }) {
       <EditionArt id={p.th.id} class="edition-poster-art"/>
       <div class="edition-poster-caption">
         <div class="edition-liner-note" data-note-source={printed(p.th.id).source} data-note-work={printed(p.th.id).work}>
-          <span>{quoteText(printed(p.th.id))}</span><cite>{printed(p.th.id).author}</cite>
+          <span>{quoteText(printed(p.th.id))}</span><cite class={printed(p.th.id).original ? 'original-signature' : undefined}><Show when={printed(p.th.id).original} fallback={printed(p.th.id).author}><BrandLockup size={16} class="studio-signature"/></Show></cite>
         </div>
       </div>
     </div>

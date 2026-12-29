@@ -118,7 +118,7 @@
 
 /* Lowercase for owned labels, never user filenames, plugin/preset names, musical notes, units or acronyms.
    Preserve accessible names and all original event targets. */
-[data-cut] :is(.menubar > button, .tbpanels .tab, .patsong > button, .exportbtn, .btabs > button, .browser-sound-search, .device-title, .neb .stems-title, .device-empty b, .voclist h4, .smptabs > button, .smpquick .shq, .device-dock-head .smallbtn, .device-add) { text-transform: lowercase; }
+[data-current-edition] :is(.menubar > button, .tbpanels .tab, .patsong > button, .exportbtn, .btabs > button, .browser-sound-search, .device-title, .neb .stems-title, .device-empty b, .voclist h4, .smptabs > button, .smpquick .shq, .device-dock-head .smallbtn, .device-add) { text-transform: lowercase; }
 [data-cut] .tbpanels .tab.on { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 [data-cut] .browser-sound-search {
   position: relative; isolation: isolate; background: transparent; border: 1px solid var(--edition-keyline);
@@ -219,9 +219,9 @@
 
 /* The editorial identity is lowercase throughout, including form labels, menus and window titles.
    User input and actual notation remain intact. Presentation only; never rename a song, patch, clip or sample. */
-[data-cut] { text-transform: lowercase; }
-[data-cut] :is(button, select, option, label, .rollprops .rphead .rpwhat, .setdlg .sechd, .gcmodes button span, .gcgrid button, .chip select, .fxbar .knob .lab, .hyb-macro .knob .lab, .hyb-need) { text-transform: lowercase; }
-[data-cut] :is(input, textarea, [contenteditable], code, kbd, .mono, .knob .val, .numf .v, .keybadge:not(.none)) { text-transform: none; }
+[data-current-edition] { text-transform: lowercase; }
+[data-current-edition] :is(button, select, option, label, .rollprops .rphead .rpwhat, .setdlg .sechd, .gcmodes button span, .gcgrid button, .chip select, .fxbar .knob .lab, .hyb-macro .knob .lab, .hyb-need) { text-transform: lowercase; }
+[data-current-edition] :is(input, textarea, [contenteditable], code, kbd, .mono, .knob .val, .numf .v, .keybadge:not(.none)) { text-transform: none; }
 [data-cut] .wordmark .mixed-letters .m1 { color: inherit; background: none; clip-path: none; padding-inline: 0; rotate: -.4deg; }
 [data-cut] .edition-copy .edition-name { font: 500 10px/1.35 var(--type); white-space: nowrap; }
 [data-cut] .edition-paper { min-height: 81px; }

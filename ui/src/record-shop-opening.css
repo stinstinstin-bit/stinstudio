@@ -430,8 +430,8 @@
 .app .browser:not([data-art-tab="patterns"]) .edition-poster-caption {visibility:hidden;}
 @media(max-height:740px){.app .browser .edition-liner-note{display:none}.app .browser[data-art-tab="patterns"] .edition-poster-art{height:calc(100% - 58px)}}
 @container(max-width:160px){.app .browser .edition-liner-note{font-size:11px;padding:5px 6px;}}
-/* Quotes retain their actual punctuation and author spelling, even in lowercase editions. */
-.app .browser :is(.edition-liner-note,.edition-quote .quote-reveal) {text-transform:none;}
+/* Lowercase is the studio-wide presentation; keep original quote and author data intact. */
+.app .browser :is(.edition-liner-note,.edition-quote .quote-reveal) {text-transform:lowercase;}
 .app .browser .edition-liner-note {clip-path:polygon(0 0,99% 1px,100% calc(100% - 1px),2px 100%);}
 
 /* Final color-direction polish: stronger pink on vinyl black, unmistakable red
@@ -518,3 +518,26 @@
    Never change the timeline, text fields, drag cursor or knob/resize semantics. */
 :root:not(.dragcur) .browser .scroll[data-scroll-vinyl="true"],
 :root:not(.dragcur) .browser .scroll[data-scroll-vinyl="true"] :is(.fitem,.pitem,.sitem,.grow,.folder,.gvitem) {cursor:var(--edition-pointer,pointer);}
+
+/* One approved studio signature, all visual brand placements; the source
+   author remains available as accessible text and citations. */
+.brand-lockup {display:inline-flex;align-items:center;gap:calc(var(--lockup-size) * .15);width:max-content;max-width:100%;vertical-align:middle;white-space:nowrap;line-height:1;}
+.brand-lockup .logo {flex:none;width:var(--lockup-size);height:var(--lockup-size);margin:0;}
+.brand-lockup .wordmark {font-size:20px;zoom:var(--lockup-scale,1);font-style:normal;line-height:1;letter-spacing:0;flex:none;}
+.brand-lockup .ransom .r2 {background:var(--wordmark-paper-oat);color:var(--sys-dark);padding-inline:.08em;}
+.app .browser .edition-liner-note cite.original-signature::before {content:none;}
+.app .browser .studio-signature {display:inline-flex;align-items:center;margin-block:3px 1px;}
+.app .browser .studio-signature .ransom i {text-transform:none;}
+.app .browser .studio-signature .mark-tile {fill:var(--print-ink,var(--sys-dark));}
+.app .browser .studio-signature .mark-ink {fill:var(--paper,var(--wordmark-paper-oat));}
+.app .browser[data-base-edition="dark"] .studio-signature .mark-tile {fill:var(--sys-dark);}
+.app .browser[data-base-edition="dark"] .studio-signature .mark-ink {fill:var(--logo-low);}
+.app .browser[data-base-edition="light"] .studio-signature .mark-tile {fill:var(--fg-hi);}
+.app .browser[data-base-edition="light"] .studio-signature .mark-ink {fill:var(--bg1);}
+.app .browser .edition-quote .studio-signature {margin-top:2px;}
+/* Scale the entire artwork, including pixel-sized torn paper corners, as one mark. */
+.app .browser .studio-signature .wordmark {font-size:20px;zoom:var(--lockup-scale);}
+.app .browser[data-base-edition="light"] .studio-signature .ransom .r1 {color:var(--on-accent-fill);}
+:root .visuals .visname:has(.brand-lockup){max-width:70vmin;}
+.cuthero .brand-lockup {max-width:none;}
+@media(max-width:1000px){.cuthero .brand-lockup .wordmark {zoom:min(var(--lockup-scale),1.25);}.cuthero .brand-lockup .logo{width:clamp(22px,3.6vw,44px);height:clamp(22px,3.6vw,44px);}}

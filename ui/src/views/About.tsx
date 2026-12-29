@@ -1,6 +1,7 @@
 // Help ▸ About StinStudio: the running version, its release date, the licence, the user guide, the
 // release notes and the source code, and "Copy version info" for a bug report.
 import { Show } from 'solid-js';
+import { BrandLockup } from '../ui/Logo';
 import { be } from '../api/backend';
 import { LICENSE_NAME, osName, versionInfoText, type AboutInfo } from '../lib/about';
 import { t } from '../lib/i18n';
@@ -61,7 +62,7 @@ function AboutDialog() {
   return (
     <div class="overlay" onPointerDown={closeAbout}>
       <div class="dialog dlgsm aboutdlg" aria-label={t('a.about.title')} ref={el => modal(el, { close: closeAbout })} onPointerDown={e => e.stopPropagation()}>
-        <div class="hd"><span>{t('a.about.title')}</span><button title={t('u.close')} aria-label={t('a.tb.close')} onClick={closeAbout}>×</button></div>
+        <div class="hd"><BrandLockup size={25}/><button title={t('u.close')} aria-label={t('a.tb.close')} onClick={closeAbout}>×</button></div>
         <dl class="aboutfacts">
           <dt>{t('a.about.version')}</dt>
           <dd class="mono" data-testid="about-version">
