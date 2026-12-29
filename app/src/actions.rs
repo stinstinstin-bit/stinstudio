@@ -100,7 +100,7 @@ pub const SESSION_COMMANDS: &[&str] =
 /// output underruns. Reading this must never reset the real-time counter.
 fn realtime_status(engine: &Engine) -> Value {
     let shared = engine.shared();
-    json!({ "callbackLoad": shared.cpu(), "outputUnderruns": shared.underruns() })
+    json!({ "callbackLoad": shared.cpu(), "outputUnderruns": shared.underruns(), "configuredRenderThreads": engine.live_render_threads() })
 }
 
 /// What an action needs from the process it runs in.

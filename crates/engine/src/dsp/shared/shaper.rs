@@ -245,20 +245,34 @@ impl Blend {
     }
     #[inline]
     pub fn f(&self, u: f64) -> f64 {
-        let mut y = 0.0;
-        for (k, w) in &self.parts[..self.n] {
-            if *w != 0.0 {
-                y += *w as f64 * k.f(u);
-            }
-        }
-        y
+        self.evaluate(u, Kind::f)
     }
     #[inline]
     pub fn big_f(&self, u: f64) -> f64 {
+        self.evaluate(u, Kind::big_f)
+    }
+
+    /// Tanh and Asym evaluate exactly the same expression on the nonnegative half, for
+    /// both the curve and its antiderivative. A mixed shape need only evaluate it once.
+    /// Keep each multiply and sum in its original order: do not combine the weights.
+    #[inline]
+    fn evaluate(&self, u: f64, eval: impl Fn(&Kind, f64) -> f64) -> f64 {
         let mut y = 0.0;
-        for (k, w) in &self.parts[..self.n] {
-            if *w != 0.0 {
-                y += *w as f64 * k.big_f(u);
+        if self.n > 1 && u >= 0.0 {
+            let mut common = None;
+            for (k, w) in &self.parts[..self.n] {
+                if *w != 0.0 {
+                    let v = if matches!(k, Kind::Tanh | Kind::Asym(_)) { *common.get_or_insert_with(|| eval(k, u)) } else { eval(k, u) };
+                    y += *w as f64 * v;
+                }
+            }
+        } else {
+            // Keep the single-curve and negative-half paths unchanged; Asym's negative
+            // expression is not interchangeable with Tanh's.
+            for (k, w) in &self.parts[..self.n] {
+                if *w != 0.0 {
+                    y += *w as f64 * eval(k, u);
+                }
             }
         }
         y
@@ -405,6 +419,79 @@ mod tests {
         Kind::Diode(0.5),
         Kind::Odd,
     ];
+
+    // The exact pre-memoization evaluation, including the initial +0 and each multiply/add.
+    fn reference(c: &Blend, u: f64, integral: bool) -> f64 {
+        let mut y = 0.0;
+        for (k, w) in &c.parts[..c.n] {
+            if *w != 0.0 {
+                y += *w as f64 * if integral { k.big_f(u) } else { k.f(u) };
+            }
+        }
+        y
+    }
+
+    // The original ADAA state machine with the unmemoized Blend evaluation.
+    fn reference_tick(s: &mut Shaper, c: &Blend, gen: u32, u: f32, bias: f32, adaa: bool) -> f32 {
+        let x = (u + bias) as f64;
+        let fb = if bias != 0.0 { reference(c, bias as f64, false) } else { 0.0 };
+        if !adaa || !c.smooth() {
+            s.x1 = x;
+            s.primed = false;
+            return (reference(c, x, false) - fb) as f32;
+        }
+        if !s.primed || s.gen != gen {
+            if !s.primed {
+                s.x1 = bias as f64;
+            }
+            s.f1 = reference(c, s.x1, true);
+            s.gen = gen;
+            s.primed = true;
+        }
+        let dx = x - s.x1;
+        let fx = reference(c, x, true);
+        let y = if dx.abs() > 1e-5 { (fx - s.f1) / dx } else { reference(c, 0.5 * (x + s.x1), false) };
+        s.x1 = x;
+        s.f1 = fx;
+        (y - fb) as f32
+    }
+
+    #[test]
+    fn shared_positive_curves_match_unmemoized_bits() {
+        use crate::dsp::suite::forge::shapes::SHAPES;
+        let mut blends: Vec<Blend> = SHAPES.iter().map(|s| s.blend).collect();
+        blends.extend(ALL.into_iter().map(Blend::one));
+        blends.extend([
+            Blend::two(Kind::Asym(1.3), 0.7, Kind::Tanh, 0.3),
+            Blend::two(Kind::Tanh, 0.7, Kind::Asym(1.3), 0.3),
+            Blend::three((Kind::Asym(1.3), 0.2), (Kind::Cubic, 0.3), (Kind::Asym(2.1), 0.5)),
+            Blend::three((Kind::Tanh, 0.0), (Kind::Asym(2.0), 0.5), (Kind::Tanh, 0.5)),
+            Blend::two(Kind::Tanh, 0.0, Kind::Asym(1.3), 0.0),
+        ]);
+        let signed_edges = [-100.0, -1e-6, -1e-20, -0.0, 0.0, 1e-20, 1e-6, 100.0];
+        for c in &blends {
+            for u in signed_edges.into_iter().chain((-2048..=2048).map(|i| i as f64 / 127.0)) {
+                assert_eq!(c.f(u).to_bits(), reference(c, u, false).to_bits(), "curve {c:?}, {u}");
+                assert_eq!(c.big_f(u).to_bits(), reference(c, u, true).to_bits(), "integral {c:?}, {u}");
+            }
+        }
+        // Exercise the same Shaper through smooth/digital, tiny/ordinary steps, changing
+        // bias and generations, and ADAA on/off transitions; compare output AND state bits.
+        let (mut got, mut want) = (Shaper::default(), Shaper::default());
+        for i in 0..12_000 {
+            let gen = (i / 97) as u32;
+            let c = &blends[gen as usize % blends.len()];
+            let u = if i % 7 == 0 { 0.0 } else { (i as f32 * 0.017).sin() * 2.0 };
+            let bias = if i % 11 == 0 { -0.0 } else { (i as f32 * 0.003).cos() * 0.25 };
+            let adaa = i % 401 < 300;
+            let a = got.tick(c, gen, u, bias, adaa);
+            let b = reference_tick(&mut want, c, gen, u, bias, adaa);
+            assert_eq!(a.to_bits(), b.to_bits(), "tick {i}, {c:?}");
+            assert_eq!(got.x1.to_bits(), want.x1.to_bits());
+            assert_eq!(got.f1.to_bits(), want.f1.to_bits());
+            assert_eq!((got.primed, got.gen), (want.primed, want.gen));
+        }
+    }
 
     #[test]
     fn curves_have_unit_slope_and_lipschitz_one() {

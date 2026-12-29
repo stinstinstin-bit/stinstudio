@@ -178,7 +178,7 @@ steps is read once.
 
 | command | what you get |
 | --- | --- |
-| `stinstudio status` | transport, revision, file, audio device, CLI path; live `realtime.callbackLoad` (fraction of the buffer period) and `realtime.outputUnderruns` (cumulative output xruns); offline `realtime: null` |
+| `stinstudio status` | transport, revision, file, audio device, CLI path; live `realtime.callbackLoad` (fraction of the buffer period) and `realtime.outputUnderruns` (cumulative output xruns) and `realtime.configuredRenderThreads` (including render thread); offline `realtime: null` |
 | `stinstudio context` | summary: tracks (`number` as the Playlist shows it and the 0-based `index`, insert, volume, clip count), inserts with effects and parameters, patterns, channels, sources, markers, `nextId` |
 | `stinstudio markers` | the Playlist markers in song order: id, name, `at` (beats) and `bar` (1-based; 9.5 = the middle of bar 9) |
 | `stinstudio channels` | the Channel Rack: id, name, `sample` (+ source and sampler settings)/`synth` (+ preset)/`keys`, volume, pan, mute/solo, mixer insert (`null` = the clip's track), root key, note count |

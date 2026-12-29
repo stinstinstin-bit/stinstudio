@@ -902,8 +902,11 @@ pub struct Engine {
     transport_control: Mutex<()>,
     /// The running take's safety copy on disk.
     take_safety: Mutex<take_safety::Safety>,
-    /// Threads an offline render may use for the insert chains.
+    /// Threads an offline render may use for synths and insert chains.
     render_workers: std::sync::atomic::AtomicUsize,
+    /// Live audio includes the render thread. On heterogeneous Macs, don't schedule more
+    /// real-time render threads than the performance-core count by default.
+    live_render_workers: std::sync::atomic::AtomicUsize,
     chord_auditions: Mutex<chord_audition::AuditionCache>,
     sound_auditions: Mutex<sound_audition::SoundCache>,
     /// The cancel flag of the newest chord audition request (`begin_chord_audition`).
@@ -927,8 +930,52 @@ const TAKE_MAX_SECONDS: usize = 30 * 60;
 /// Audio a loop pass keeps on each side of its loop range (see `finalize_take`).
 const TAKE_HANDLE_SECONDS: f64 = 1.0;
 
+/// Offline export retains the existing multicore policy; live Mac audio has a deadline every
+/// block, so efficiency cores are not assumed to provide predictable real-time capacity.
+fn default_render_threads() -> usize {
+    std::thread::available_parallelism().map(|n| n.get().saturating_sub(2).clamp(1, 8)).unwrap_or(1)
+}
+
+fn live_thread_budget(offline: usize, performance: Option<usize>) -> usize {
+    performance.filter(|&n| n > 0).map_or(offline, |n| n.min(offline)).max(1)
+}
+
+#[cfg(target_os = "macos")]
+fn mac_performance_cores() -> Option<usize> {
+    use std::ffi::{c_char, c_int, c_void};
+    // These two sysctls are available on heterogeneous Apple Silicon Macs. Read off the
+    // audio thread at engine creation; Intel/unavailable keys retain the old policy.
+    unsafe extern "C" {
+        fn sysctlbyname(name: *const c_char, oldp: *mut c_void, oldlenp: *mut usize, newp: *mut c_void, newlen: usize) -> c_int;
+    }
+    fn count(key: &[u8]) -> Option<usize> {
+        let mut value: u32 = 0;
+        let mut size = std::mem::size_of::<u32>();
+        // SAFETY: key is NUL-terminated, value points to a u32 of the specified size, and
+        // null newp/zero newlen makes this a read-only query.
+        let ok = unsafe { sysctlbyname(key.as_ptr().cast(), (&mut value as *mut u32).cast(), &mut size, std::ptr::null_mut(), 0) };
+        (ok == 0 && size == std::mem::size_of::<u32>() && value > 0).then_some(value as usize)
+    }
+    let performance = count(b"hw.perflevel0.physicalcpu\0")?;
+    let _efficiency = count(b"hw.perflevel1.physicalcpu\0")?;
+    Some(performance)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn mac_performance_cores() -> Option<usize> { None }
+
+#[test]
+fn live_thread_budget_preserves_offline_cap_and_fallback() {
+    assert_eq!(live_thread_budget(8, Some(4)), 4);
+    assert_eq!(live_thread_budget(8, Some(12)), 8);
+    assert_eq!(live_thread_budget(6, None), 6);
+    assert_eq!(live_thread_budget(6, Some(0)), 6);
+}
+
 impl Engine {
     pub fn new(mut project: Project, factory: Arc<dyn PluginFactory>) -> Arc<Self> {
+        let offline_threads = default_render_threads();
+        let live_threads = live_thread_budget(offline_threads, mac_performance_cores());
         project.migrate();
         let mut sources = SourceStore::default();
         load_library_sources(&project, &mut sources);
@@ -1049,9 +1096,8 @@ impl Engine {
             chord_auditions: Mutex::default(),
             sound_auditions: Mutex::default(),
             audition_cancel: Mutex::default(),
-            render_workers: std::sync::atomic::AtomicUsize::new(
-                std::thread::available_parallelism().map(|n| n.get().saturating_sub(2).clamp(1, 8)).unwrap_or(1),
-            ),
+            render_workers: std::sync::atomic::AtomicUsize::new(offline_threads),
+            live_render_workers: std::sync::atomic::AtomicUsize::new(live_threads),
         });
         let weak = Arc::downgrade(&e);
         thread::Builder::new()
@@ -1144,11 +1190,16 @@ impl Engine {
         self.skip_silent.store(on, Relaxed);
     }
 
-    /// Threads the synth instances and insert chains may use, in offline renders and in the
-    /// streams (`create_rt`) made from now on (1 = single-threaded). The default leaves two
-    /// cores to the rest of the machine, at most 8. The output is identical whatever the count.
+    /// Explicit worker override for offline renders and future live streams
+    /// (1 = single-threaded). Explicit calls retain their previous behavior.
     pub fn set_render_workers(&self, n: usize) {
         self.render_workers.store(n.max(1), Relaxed);
+        self.live_render_workers.store(n.max(1), Relaxed);
+    }
+
+    /// Configured live thread budget, including the caller, applied at stream creation.
+    pub fn live_render_threads(&self) -> usize {
+        self.live_render_workers.load(Relaxed)
     }
 
     // ------------------------------------------------------------ device attach
@@ -1204,7 +1255,7 @@ impl Engine {
         let mut rt = Rt::new(sample_rate, max_block, cmd_rx, gb_tx, shared.clone(), Taps { input: inputs, output: outputs }, rec_tx);
         rt.set_skip_silent(self.skip_silent.load(Relaxed));
         // synth instances and insert chains spread over several cores while playing too
-        rt.set_workers(self.render_workers.load(Relaxed));
+        rt.set_workers(self.live_render_workers.load(Relaxed));
         rt.set_midi_ring(midi_rx);
         rt.set_midi_out_ring(mout_tx);
         rt.set_mask_taps(mask_tx);
