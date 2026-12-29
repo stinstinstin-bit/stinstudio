@@ -37,6 +37,7 @@ test('all print editions retain real workspaces and search, distinct artwork and
   const before = (await engine(app)).project;
   await app.getByRole('button', {name:'Devices',exact:true}).click();
   const variants = [], roleInks = [], monograms = [];
+  const materialSurfaces=new Set<string>();
   for (const id of palette) {
     await app.evaluate(async ({ path, id }) => { const m = await import(/* @vite-ignore */ path); m.setTheme(id); }, {path:'/src/ui/theme.ts',id});
     await expect(app.locator('html')).toHaveAttribute('data-cut',id);
@@ -71,6 +72,9 @@ test('all print editions retain real workspaces and search, distinct artwork and
     expect(await poster.locator('image').count()).toBeGreaterThan(0);
     if(['gold','afterdark','press'].includes(id))await expect(poster.locator('svg text')).toHaveCount(0);
     await expect(poster).toHaveCSS('pointer-events','none');
+    const surface=await poster.locator('.edition-poster').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
+    expect(surface).toContain(id+'.webp');materialSurfaces.add(surface);
+    expect(await imprint.locator('.edition-paper').evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain(id+'.webp');
     await expect(poster.locator('.art-float')).toHaveCSS('animation-play-state','running');
     await posterInk(app,poster);
     await imprint.hover();
@@ -140,6 +144,8 @@ test('all print editions retain real workspaces and search, distinct artwork and
     const imprint=app.locator('[data-edition="'+id+'"]'),poster=app.locator('[data-backdrop="'+id+'"]');
     await visibleBox(imprint,1600,1000);await expect(poster).toBeVisible();
     await expect(imprint.locator('.edition-name')).toHaveText(id==='dark'?'Black Wax':'White Label');
+    const surface=await poster.locator('.edition-poster').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);expect(surface).toContain(id+'.webp');materialSurfaces.add(surface);
+    expect(await imprint.locator('.edition-paper').evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain(id+'.webp');
     await expect(poster.locator('image')).toHaveCount(2);
     const decoded=await imprint.locator('image').evaluateAll(async els=>Promise.all(els.map(async el=>{const im=new Image();im.src=el.getAttribute('href')!;await im.decode();return im.naturalWidth;})));
     expect(decoded).toHaveLength(2);expect(decoded.every(w=>w>190)).toBe(true);
@@ -150,13 +156,14 @@ test('all print editions retain real workspaces and search, distinct artwork and
     await app.screenshot({path:'../target/edition-'+id+'.png'});
   }
   expect((await engine(app)).project).toEqual(before);
+  expect(materialSurfaces.size).toBe(10);
 });
 
 test('all ten looks are discoverable on first start and Gold persists', async ({ page }) => {
   await page.setViewportSize({width:1280,height:800});
   await page.goto('/');
   const dialog = page.getByRole('dialog',{name:'Choose your edition'});
-  await expect(dialog.getByRole('radio')).toHaveCount(11);
+  await expect(dialog.getByRole('radio')).toHaveCount(10);
   await expect(dialog.locator('.first-lockup .ransom i')).toHaveCount(10);
   await expect(dialog.locator('.wordmark-star')).toHaveCount(0);
   await expect(dialog.locator('.fibre-shoot').first()).toHaveCSS('animation-name','fibre-shoot');

@@ -89,7 +89,13 @@ export interface ThemeDef { id: 'light' | 'dark' | 'burnt' | 'candy' | 'press' |
 const blend = (a: string, pct: number, b: string): string => '#' + [1, 3, 5].map(i => Math.round((parseInt(a.slice(i, i + 2), 16) * pct + parseInt(b.slice(i, i + 2), 16) * (100 - pct)) / 100).toString(16).padStart(2, '0')).join('');
 
 // Stable editorial paper stocks for the cut-letter brand, independent of the workspace palette.
-const WORDMARK_STOCK: Css = { '--wordmark-paper-ivory':'#f1e9da', '--wordmark-paper-news':'#e2d9c9', '--wordmark-paper-oat':'#f5eddf' };
+const WORDMARK_STOCK: Css = {
+  '--wordmark-paper-ivory':'#f1e9da', '--wordmark-paper-news':'#e2d9c9', '--wordmark-paper-oat':'#f5eddf',
+  // Physical printed heading stocks/inks remain constant when the chooser previews another workspace theme.
+  '--edition-light-rail-ink':'#291d18', '--edition-light-rail-stock':'#f0e9d6', '--edition-cutout-shadow':'#1114',
+  '--edition-press-overlay-strong':'#f0e5cfed', '--edition-press-overlay-soft':'#f0e5cf65', '--edition-press-shadow':'#45332150',
+  '--edition-press-title':'#803c34', '--edition-candy-title-shadow':'#631234', '--edition-candy-title-shadow-soft':'#63123455',
+};
 const LIGHT_CSS: Css = {
   ...WORDMARK_STOCK,
   '--outline': '#e2d5dc', // the rim of windows, menus, buttons, fields

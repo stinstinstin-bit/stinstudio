@@ -1,4 +1,4 @@
-// The first start offers ten studio editions or the system appearance. Selection is remembered on this computer.
+// The first start offers ten studio editions grouped by actual workspace brightness. Selection is remembered on this computer.
 // Room audio is opt-in and scoped to this dialog; opening an existing song bypasses the chooser.
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, watch, onCleanup } from '../lib/reactive';
@@ -27,7 +27,7 @@ import { setTheme, themeChosen, LOOK_ORDER, themeName, posterTitleInk, cherryCov
 const LOOK_PHOTOS: Partial<Record<ThemeMode, string>> = { light, dark, burnt, candy, press, afterdark, lime, cobalt, cherry, gold };
 const [asking, setAsking] = createSignal<(() => void) | null>(null);
 
-/** Ask for Light or Dark if this computer has not picked yet; resolves when it has. */
+/** Ask for an edition if this computer has not picked yet; resolves when it has. */
 export function askTheme(): Promise<void> {
   if (themeChosen()) return Promise.resolve();
   return new Promise(done => setAsking(() => done));
@@ -67,15 +67,16 @@ export function FirstStart() {
 
         </header>
         <div class="first-gallery">
-          <figure class="first-feature record-cover" data-preview-id={featured().id} style={{
+          <figure class="first-feature record-cover" data-preview-id={featured().id} data-cover-active={hoverId()===featured().id?'true':'false'} style={{
             '--feature-accent':featureInk(), '--feature-paper':featured().t.bg1, '--feature-ink':featured().t.fg,
             '--cover-stock':featured().css['--paper']??featured().t.bg1, '--cover-printed-ink':featured().cut?.ink??featured().t.fg,
             '--cover-second':featured().css['--second']??featured().t.blue, '--cover-accessible':posterTitleInk(featured()), '--cover-cherry-stock':cherryCoverStock
           }} aria-hidden="true">
             <div class="record-cover-number"><span>{String(LOOK_ORDER.indexOf(featured())+1).padStart(2,'0')}</span><small>/ {LOOK_ORDER.length.toString().padStart(2,'0')}</small></div>
+            <Show when={featured()} keyed>{th=><div class="cover-material-layer" data-material-edition={th.id} aria-hidden="true"><i class="cover-detail-a"/><i class="cover-detail-b"/></div>}</Show>
             <div class="record-cover-art"><Show when={featured()} keyed>{th=><EditionReveal th={th} active={hoverId()===th.id} cover/>}</Show></div>
             <figcaption class="record-cover-title">
-              <b><For each={themeName(featured()).toLocaleLowerCase().split(' ')}>{(word,i)=><span class={i()===0?'title-first':'title-last'}>{word}{' '}</span>}</For></b>
+              <b><For each={themeName(featured()).toLocaleLowerCase().split(' ')}>{(word,i)=><span class={i()===0?'title-first':'title-last'}><For each={Array.from(word)}>{(letter,j)=><span class={`ink-glyph ink-glyph-${j()%5}`}>{letter}</span>}</For></span>}</For></b>
               <div class="record-cover-ink"><strong>{EDITION_COLORS[featured().id].title}</strong><small>{EDITION_COLORS[featured().id].detail}</small>
                 <span class="record-cover-swatches"><i/><i/><i/></span>
               </div>
@@ -88,11 +89,13 @@ export function FirstStart() {
           <div class="first-choices record-catalog">
             <div class="record-catalog-head"><h1>{t('d.first.title')}</h1></div>
             <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
-              <For each={LOOK_ORDER}>{(th,i) => <ThemeCard th={th} on={false} previewActive={featured().id === th.id} photo={EDITION_COVER_IMAGE[th.id]} catalog={i()+1} preview={() => {if(hoverId()!==th.id){preview(th.id);setHoverId(th.id);if(soundOn())void sound.play(th.id);}}} previewEnd={() => {if(hoverId()===th.id)setHoverId(null);}} pick={() => pick(th.id)} />}</For>
+              <For each={[false,true]}>{isLight=><section class="edition-rail" data-appearance={isLight?'light':'dark'} aria-label={t(isLight?'d.first.light':'d.first.dark')}>
+                <h2 class="edition-rail-title">{t(isLight?'d.first.light':'d.first.dark')}</h2>
+                <For each={LOOK_ORDER.filter(th=>th.light===isLight)}>{th => <ThemeCard th={th} on={false} previewActive={featured().id === th.id} photo={EDITION_COVER_IMAGE[th.id]} catalog={LOOK_ORDER.indexOf(th)+1} preview={() => {if(hoverId()!==th.id){preview(th.id);setHoverId(th.id);if(soundOn())void sound.play(th.id);}}} previewEnd={() => {if(hoverId()===th.id)setHoverId(null);}} pick={() => pick(th.id)} />}</For>
+              </section>}</For>
             </div>
           </div>
         </div>
-        <button class="firstsys" role="radio" aria-checked="false" title={t('u.theme')} onClick={() => pick('system')} data-first-system><b>{t('d.set.theme.sys')}</b><small>{t('d.set.theme.sys.tip')}</small></button>
         <div class="first-footer">
           <p>{t('d.first.later')}</p>
           <button type="button" class="first-room-sound" title={RECORD_SHOP_CREDIT} aria-label={t('d.first.sound')} aria-pressed={soundOn()?"true":"false"} aria-busy={soundPending()?"true":"false"} onClick={()=>void toggleSound()}>

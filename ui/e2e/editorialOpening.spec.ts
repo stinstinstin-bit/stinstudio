@@ -6,11 +6,20 @@ test('photo-led editorial index: actual art, one actual workspace preview, stabl
  const page=await ctx.newPage();await page.goto('/');
  const dialog=page.getByRole('dialog',{name:'Choose your edition'});await expect(dialog).toBeVisible();
  await page.evaluate(()=>document.fonts.ready);
+ await expect(dialog.locator('.edition-rail[data-appearance="dark"] .themecard')).toHaveCount(6);
+ await expect(dialog.locator('.edition-rail[data-appearance="light"] .themecard')).toHaveCount(4);
+ await expect(dialog.getByRole('radio',{name:'System',exact:true})).toHaveCount(0);
+ const dark=await dialog.locator('.edition-rail[data-appearance="dark"]').boundingBox(),light=await dialog.locator('.edition-rail[data-appearance="light"]').boundingBox();
+ expect(dark!.x).toBeLessThan(light!.x);
+ for(const name of ['Black Wax','Burnt Sleeve','Midnight Session','Acid Test','Blueprint','Cherry 45'])await expect(dialog.locator('.edition-rail[data-appearance="dark"]').getByRole('radio',{name,exact:true})).toBeVisible();
+ for(const name of ['White Label','Sugar Rush','Press Run','24K'])await expect(dialog.locator('.edition-rail[data-appearance="light"]').getByRole('radio',{name,exact:true})).toBeVisible();
+ await expect(dialog.locator('.record-cover-title .ink-glyph')).not.toHaveCount(0);
  const box=await dialog.locator('.record-cover').boundingBox();
  const selected=new Set();
  for(const [name,id] of themes){
    await dialog.getByRole('radio',{name,exact:true}).hover();
    await expect(dialog.locator('.record-cover')).toHaveAttribute('data-preview-id',id);
+   await expect(dialog.locator('.cover-material-layer')).toHaveAttribute('data-material-edition',id);
    await expect(dialog.locator('.record-cover-art svg image')).not.toHaveCount(0);
    await expect(dialog.locator('.record-cover-art .reveal-fly-origin')).toHaveCount(0);
    await expect(dialog.locator('.first-feature-image img')).toHaveCount(1);
@@ -23,7 +32,7 @@ test('photo-led editorial index: actual art, one actual workspace preview, stabl
  }
  expect(selected.size).toBe(10);
  expect(await page.evaluate(()=>localStorage.getItem('wave.theme'))).toBeNull();
- await page.emulateMedia({reducedMotion:'reduce'});await expect(dialog.locator('.record-cover-art .reveal-white-record')).toHaveCSS('animation-name','none');
+ await page.emulateMedia({reducedMotion:'reduce'});await expect(dialog.locator('.cover-detail-a')).toHaveCSS('animation-name','none');await expect(dialog.locator('.record-cover-art .reveal-white-record')).toHaveCSS('animation-name','none');
  await page.getByRole('radio',{name:'Black Wax',exact:true}).click();await expect(dialog).toBeHidden();expect(await page.evaluate(()=>localStorage.getItem('wave.theme'))).toBe('dark');await ctx.close();
 });
  test('record-store room plays real local recording and closes before the workbench',async({page})=>{

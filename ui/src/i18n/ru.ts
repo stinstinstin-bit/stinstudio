@@ -4755,6 +4755,8 @@ export const ru: Record<keyof typeof en, string> = {
   "g.demoListen": "Послушать",
   "g.pick.recent": "Недавние",
   "d.first.title": "Выбери издание",
+  "d.first.dark": "Тёмные издания",
+  "d.first.light": "Светлые издания",
   "d.first.later": "Это можно изменить позже в настройках.",
   "d.first.sound": "Звук комнаты",
   "d.first.sound.on": "Звук включён",

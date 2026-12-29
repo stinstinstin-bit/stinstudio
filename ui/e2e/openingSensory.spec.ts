@@ -54,16 +54,19 @@ test('capture actual sound-ready start screen at 4k',async({browser},info)=>{
   const page=await ctx.newPage();await page.goto('/');
   const dialog=page.getByRole('dialog',{name:'Choose your edition'});await expect(dialog).toBeVisible();
   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images,x=>x.decode().catch(()=>{})));});
-  const dir=resolve('../target/record-store-4k-motion-frames');mkdirSync(dir,{recursive:true});
-  const settle=async()=>page.evaluate(async()=>{await Promise.all(Array.from(document.querySelectorAll('.edition-reveal-art image'),el=>{const im=new Image();im.src=el.getAttribute('href')!;return im.decode();}));const all=Array.from(document.querySelectorAll('.opening-starlight,.first-print-change,.edition-reveal')).flatMap(el=>el.getAnimations({subtree:true}));for(const a of all)a.pause();await Promise.all(all.map(a=>a.ready));});
-  const frame=async(i:number,phase:number)=>{await page.evaluate(([i,phase])=>{for(const a of document.querySelector('.opening-starlight')!.getAnimations({subtree:true}))a.currentTime=i*1000/30;for(const root of document.querySelectorAll('.first-print-change,.edition-reveal'))for(const a of root.getAnimations({subtree:true}))a.currentTime=phase;},[i,phase]);await page.screenshot({path:resolve(dir,String(i).padStart(4,'0')+'.png')});};
+  const requested=process.env.STIN_CAPTURE_EDITIONS?.split(',');
+  const captureEditions=requested?editions.filter(([,id])=>requested.includes(id)):editions;
+  expect(captureEditions.length).toBeGreaterThan(0);
+  const dir=resolve(process.env.STIN_CAPTURE_DIR??'../target/record-store-4k-motion-frames');mkdirSync(dir,{recursive:true});
+  const settle=async()=>page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.querySelectorAll('.edition-reveal-art image'),el=>{const im=new Image();im.src=el.getAttribute('href')!;return im.decode();}));const all=Array.from(document.querySelectorAll('.opening-starlight,.first-print-change,.edition-reveal,.cover-material-layer')).flatMap(el=>el.getAnimations({subtree:true}));for(const a of all)a.pause();await Promise.all(all.map(a=>a.ready));});
+  const frame=async(i:number,phase:number)=>{await page.evaluate(([i,phase])=>{for(const a of document.querySelector('.opening-starlight')!.getAnimations({subtree:true}))a.currentTime=i*1000/30;for(const root of document.querySelectorAll('.first-print-change,.edition-reveal,.cover-material-layer'))for(const a of root.getAnimations({subtree:true}))a.currentTime=phase;},[i,phase]);await page.screenshot({path:resolve(dir,String(i).padStart(4,'0')+'.png')});};
   await dialog.getByRole('button',{name:'Room sound'}).click();await expect(dialog.getByRole('button',{name:'Room sound'})).toHaveAttribute('aria-pressed','true');
   await page.mouse.move(10,10);await settle();
   for(let i=0;i<30;i++)await frame(i,1000);
   // The same real cursor SVG is rendered solely for recording, because browser screenshots exclude OS cursors.
   await page.evaluate(()=>{const marker=document.createElement('img');marker.id='capture-cursor';marker.src='/src/assets/stin-cursor.svg';marker.style.cssText='position:fixed;width:36px;height:36px;z-index:99999;pointer-events:none;display:none';document.body.append(marker);});
-  for(let j=0;j<editions.length;j++){
-    const [name,id]=editions[j],card=dialog.getByRole('radio',{name,exact:true});
+  for(let j=0;j<captureEditions.length;j++){
+    const [name,id]=captureEditions[j],card=dialog.getByRole('radio',{name,exact:true});
     await card.hover();await expect(dialog.locator('[data-reveal-edition]')).toHaveAttribute('data-reveal-edition',id);
     const b=await card.boundingBox();if(b)await page.evaluate(([x,y])=>{const marker=document.getElementById('capture-cursor')!;Object.assign(marker.style,{display:'block',left:x+'px',top:y+'px'});},[b.x+b.width*.5-3,b.y+b.height*.5-2]);
     await settle();for(let i=0;i<42;i++)await frame(30+j*42+i,i*1000/30);

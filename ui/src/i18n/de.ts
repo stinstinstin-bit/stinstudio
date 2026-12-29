@@ -4751,6 +4751,8 @@ export const de: Record<keyof typeof en, string> = {
   "g.demoListen": "Anhören",
   "g.pick.recent": "Zuletzt",
   "d.first.title": "Wähle deine Edition",
+  "d.first.dark": "Dunkle Editionen",
+  "d.first.light": "Helle Editionen",
   "d.first.later": "Du kannst das später in den Einstellungen ändern.",
   "d.first.sound": "Raumklang",
   "d.first.sound.on": "Raumklang an",

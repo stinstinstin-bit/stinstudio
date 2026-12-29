@@ -131,3 +131,177 @@
 .record-shop-opening .record-cover[data-preview-id="cherry"] .record-cover-art {left:-13%;width:77%;top:19%;bottom:-3%;}
 @media(max-width:850px){.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:clamp(41px,7.3vw,70px)}}
 @media(max-width:500px){.record-shop-opening .record-cover-title{left:47%;right:8px;top:36px;gap:8px}.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:clamp(32px,8.2vw,42px)}}
+
+/* Two record shelves: brightness belongs to the real workspace, not the cover's color.
+   The right shelf ends naturally after four editions. No dummy cards. */
+.record-shop-opening .record-catalog .firstpick {align-items:start;align-content:start;gap:0 15px;}
+.edition-rail {display:flex;flex-direction:column;min-width:0;gap:0;align-self:start;}
+.edition-rail-title {font:500 11px/1.2 var(--type);text-transform:lowercase;letter-spacing:.025em;margin:0 0 5px;padding:7px 10px;color:var(--fg-hi);border-top:1px solid var(--outline);border-bottom:1px solid var(--outline);}
+.edition-rail[data-appearance="light"] .edition-rail-title {color:var(--edition-light-rail-ink);background:var(--edition-light-rail-stock);border-color:var(--edition-light-rail-stock);box-shadow:2px 2px 0 var(--shadow);}
+.edition-rail[data-appearance="dark"] .edition-rail-title {color:var(--fg-hi);background:var(--bg3);}
+.record-shop-opening .record-catalog .edition-rail .themecard {min-height:69px;grid-template-columns:54px minmax(0,1fr);width:100%;}
+.record-shop-opening .record-catalog .edition-rail .themecard .tpic {width:54px;height:58px;}
+.record-shop-opening .record-catalog .edition-rail .themecard .nm {font-size:clamp(13px,1.27vw,17px);}
+.record-shop-opening .record-catalog .edition-rail .themecard:last-child {border-bottom:1px solid color-mix(in srgb,var(--fg2) 24%,transparent);}
+@media(max-width:500px){.record-shop-opening .record-catalog .edition-rail .themecard {grid-template-columns:40px minmax(0,1fr);min-height:56px;gap:6px}.record-shop-opening .record-catalog .edition-rail .themecard .tpic{width:40px;height:45px}}
+
+/* Custom single-ink hand-set comic print. The textured face is not a ransom tile;
+   uneven physical placement and a quieter second line make each cover expressive. */
+.record-shop-opening .record-cover-title b {font:400 clamp(39px,5.15vw,66px)/.89 var(--cut-dirt);letter-spacing:-.07em;text-shadow:1px 1px 0 color-mix(in srgb,currentColor 80%,var(--cover-sheet));-webkit-text-stroke:.22px currentColor;}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b {font-size:clamp(39px,5.15vw,66px)}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-first {font-family:var(--cut-dirt);font-weight:400;letter-spacing:-.07em}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-last {font-family:var(--cut-poster);font-weight:400;font-size:.85em;line-height:1.02;letter-spacing:-.065em;margin-left:.10em;}
+.record-cover-title b .ink-glyph {display:inline-block;transform-origin:50% 90%;color:inherit;}
+.record-cover-title b .ink-glyph-0 {transform:translateY(.015em) rotate(-2deg) scaleX(.97);}
+.record-cover-title b .ink-glyph-1 {transform:translateY(-.025em) rotate(1.2deg);}
+.record-cover-title b .ink-glyph-2 {transform:translateY(.025em) rotate(-.8deg) scaleX(1.025);}
+.record-cover-title b .ink-glyph-3 {transform:translateY(-.005em) rotate(1.6deg);}
+.record-cover-title b .ink-glyph-4 {transform:translateY(.012em) rotate(-1.3deg) scaleX(.98);}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b .title-first:only-child {font:inherit;letter-spacing:inherit}
+@media(max-width:850px){.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:clamp(38px,6.5vw,65px)}}
+@media(max-width:500px){.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:clamp(29px,7.5vw,39px)}}
+/* Nested glyph spans must not inherit the catalog's tiny metadata span rules. */
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b .ink-glyph {font:inherit;letter-spacing:inherit;line-height:inherit;color:inherit;display:inline-block;position:relative;padding:0;margin:0;text-shadow:inherit;transform-origin:50% 90%;}
+/* Actual grain in both words; the second line must not look like a gaming font.
+   Preserve negative space between hand-set blocks, rather than touching glyphs. */
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b {font-family:var(--cut-dirt);letter-spacing:.005em;-webkit-text-stroke:0;text-shadow:.65px .8px 0 color-mix(in srgb,currentColor 76%,var(--cover-sheet));}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-first {letter-spacing:.005em;}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-last {font-family:var(--cut-dirt);font-size:.94em;letter-spacing:.005em;margin-left:.055em;line-height:.94;}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b .ink-glyph {letter-spacing:inherit;font:inherit}
+
+/* Edition lettering is tied to the artifact, not a random font carousel.
+   All four additional faces are bundled locally with their SIL OFL notice. */
+@font-face {font-family:'Sedgwick Ave Display';src:url('./assets/fonts/SedgwickAveDisplay-Regular.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face {font-family:'Kavoon';src:url('./assets/fonts/Kavoon-Regular.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face {font-family:'IM Fell English SC';src:url('./assets/fonts/IMFeENsc28P.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face {font-family:'Bodoni Moda';src:url('./assets/fonts/BodoniModa[opsz,wght].ttf') format('truetype');font-weight:400 900;font-display:swap;}
+.record-shop-opening .record-cover[data-preview-id] {
+  --cover-heading-family:var(--cut-dirt);
+  --cover-heading-weight:400;
+  --cover-heading-track:.015em;
+  --cover-heading-size:clamp(39px,5.2vw,67px);
+  --cover-heading-second:.94em;
+}
+.record-shop-opening .record-cover[data-preview-id="dark"] {--cover-heading-track:.012em;}
+.record-shop-opening .record-cover[data-preview-id="burnt"] {--cover-heading-track:.018em;--cover-heading-size:clamp(43px,5.5vw,70px);}
+.record-shop-opening .record-cover[data-preview-id="afterdark"] {--cover-heading-family:'Sedgwick Ave Display',cursive;--cover-heading-track:.005em;--cover-heading-size:clamp(44px,5.65vw,72px);}
+.record-shop-opening .record-cover[data-preview-id="lime"] {--cover-heading-family:'Sedgwick Ave Display',cursive;--cover-heading-track:.015em;--cover-heading-size:clamp(47px,6vw,76px);}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] {--cover-heading-family:var(--type);--cover-heading-weight:500;--cover-heading-track:-.07em;--cover-heading-size:clamp(34px,4.15vw,53px);}
+.record-shop-opening .record-cover[data-preview-id="cherry"] {--cover-heading-family:'Kavoon',serif;--cover-heading-track:-.025em;--cover-heading-size:clamp(42px,5.65vw,72px);}
+.record-shop-opening .record-cover[data-preview-id="light"] {--cover-heading-family:var(--cut-dirt);--cover-heading-track:.035em;--cover-heading-size:clamp(39px,5.25vw,67px);}
+.record-shop-opening .record-cover[data-preview-id="candy"] {--cover-heading-family:'Kavoon',serif;--cover-heading-track:-.018em;--cover-heading-size:clamp(43px,5.65vw,72px);}
+.record-shop-opening .record-cover[data-preview-id="press"] {--cover-heading-family:'IM Fell English SC',serif;--cover-heading-track:.007em;--cover-heading-size:clamp(44px,6.15vw,79px);}
+.record-shop-opening .record-cover[data-preview-id="gold"] {--cover-heading-family:'Bodoni Moda',serif;--cover-heading-weight:800;--cover-heading-track:-.065em;--cover-heading-size:clamp(52px,7vw,90px);}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b {font-family:var(--cover-heading-family);font-weight:var(--cover-heading-weight);font-size:var(--cover-heading-size);letter-spacing:var(--cover-heading-track);line-height:.87;text-shadow:none;-webkit-text-stroke:0;}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-first,
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-first:only-child {font:inherit;letter-spacing:inherit;}
+.record-shop-opening .record-cover[data-preview-id] .record-cover-title b>span.title-last {font:inherit;font-size:var(--cover-heading-second);letter-spacing:inherit;line-height:.94;margin-left:.055em;}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] .record-cover-title b .ink-glyph,
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b .ink-glyph,
+.record-shop-opening .record-cover[data-preview-id="gold"] .record-cover-title b .ink-glyph {transform:none;}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] .record-cover-title b {text-transform:uppercase;-webkit-text-stroke:.6px currentColor;letter-spacing:-.08em;}
+.record-shop-opening .record-cover[data-preview-id="cobalt"] .record-cover-title b>span {text-transform:uppercase;}
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b {font-variant:small-caps;text-shadow:.8px .8px 0 color-mix(in srgb,currentColor 80%,var(--cover-sheet));}
+.record-shop-opening .record-cover[data-preview-id="gold"] .record-cover-title b {font-optical-sizing:auto;text-shadow:.5px .8px 0 color-mix(in srgb,currentColor 80%,var(--cover-sheet));}
+.record-shop-opening .record-cover[data-preview-id="candy"] .record-cover-title b,
+.record-shop-opening .record-cover[data-preview-id="cherry"] .record-cover-title b {text-shadow:1px 1.3px 0 color-mix(in srgb,var(--sys-dark) 40%,transparent);}
+@media(max-width:850px){.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:min(var(--cover-heading-size),7.2vw)}}
+@media(max-width:500px){.record-shop-opening .record-cover[data-preview-id] .record-cover-title b{font-size:clamp(29px,7.4vw,41px)}}
+
+/* Distinct material vignettes use cropped photographic details, never synthetic
+   confetti or abstract polygons. The cover is the place for visible motion. */
+.cover-material-layer {position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;}
+.cover-material-layer i {position:absolute;display:block;left:var(--detail-left,20%);top:var(--detail-top,8%);width:var(--detail-w,19%);height:var(--detail-h,17%);background:var(--detail-image) center/contain no-repeat;opacity:var(--detail-opacity,1);transform:rotate(var(--detail-angle,-12deg));filter:drop-shadow(1px 2px 1px var(--edition-cutout-shadow));transform-origin:50% 60%;}
+.cover-material-layer .cover-detail-b {left:var(--detail-b-left,35%);top:var(--detail-b-top,28%);width:var(--detail-b-w,12%);height:var(--detail-b-h,13%);background:var(--detail-b-image) center/contain no-repeat;transform:rotate(var(--detail-b-angle,13deg));opacity:var(--detail-b-opacity,.9);}
+.record-cover[data-cover-active="true"] .cover-detail-a {animation:cover-material-peel .7s cubic-bezier(.2,.7,.2,1) both;}
+.record-cover[data-cover-active="true"] .cover-detail-b {animation:cover-material-lift .9s .12s cubic-bezier(.2,.7,.2,1) both;}
+@keyframes cover-material-peel {0%{opacity:0;transform:translate(-30px,-14px) rotate(calc(var(--detail-angle,-12deg) - 26deg)) scale(.56)}60%{opacity:1;transform:translate(3px,2px) rotate(calc(var(--detail-angle,-12deg) + 5deg)) scale(1.04)}100%{opacity:var(--detail-opacity,1);transform:rotate(var(--detail-angle,-12deg))}}
+@keyframes cover-material-lift {0%{opacity:0;transform:translate(22px,15px) rotate(calc(var(--detail-b-angle,13deg) + 30deg)) scale(.32)}65%{opacity:1;transform:translate(-2px,-3px) rotate(calc(var(--detail-b-angle,13deg) - 6deg)) scale(1.05)}100%{opacity:var(--detail-b-opacity,.9);transform:rotate(var(--detail-b-angle,13deg))}}
+.record-cover[data-preview-id="dark"] {--detail-image:url('./assets/edition-reveal/black-disc.png');--detail-left:18%;--detail-top:6%;--detail-w:13%;--detail-h:14%;--detail-angle:12deg;--detail-b-image:url('./assets/edition-reveal/black-sleeve.png');--detail-b-left:4%;--detail-b-top:27%;--detail-b-w:10%;--detail-b-h:9%;--detail-b-angle:-17deg;}
+.record-cover[data-preview-id="burnt"] {--detail-image:url('./assets/edition-reveal/match.png');--detail-left:24%;--detail-top:5%;--detail-w:12%;--detail-h:23%;--detail-angle:38deg;--detail-b-image:url('./assets/edition-reveal/burnt-flyer.png');--detail-b-left:8%;--detail-b-top:18%;--detail-b-w:12%;--detail-b-h:13%;--detail-b-angle:-30deg;}
+.record-cover[data-preview-id="afterdark"] {--detail-image:url('./assets/edition-reveal/moon.png');--detail-left:23%;--detail-top:4%;--detail-w:9%;--detail-h:11%;--detail-opacity:.65;--detail-angle:0deg;}
+.record-cover[data-preview-id="lime"] {--detail-image:url('./assets/edition-reveal/lime-right.png');--detail-left:28%;--detail-top:6%;--detail-w:11%;--detail-h:18%;--detail-angle:34deg;--detail-b-image:url('./assets/edition-reveal/lime-left.png');--detail-b-left:10%;--detail-b-top:21%;--detail-b-w:12%;--detail-b-h:12%;--detail-b-angle:-25deg;}
+.record-cover[data-preview-id="cobalt"] {--detail-image:url('./assets/edition-reveal/blueprint.png');--detail-left:18%;--detail-top:6%;--detail-w:19%;--detail-h:16%;--detail-angle:-13deg;--detail-b-image:url('./assets/edition-reveal/cable.png');--detail-b-left:8%;--detail-b-top:20%;--detail-b-w:13%;--detail-b-h:18%;--detail-b-angle:30deg;}
+.record-cover[data-preview-id="cherry"] {--detail-image:url('./assets/edition-reveal/cherries.png');--detail-left:30%;--detail-top:5%;--detail-w:13%;--detail-h:17%;--detail-angle:14deg;--detail-b-image:url('./assets/edition-reveal/cherry-disc.png');--detail-b-left:10%;--detail-b-top:21%;--detail-b-w:13%;--detail-b-h:13%;--detail-b-angle:-11deg;}
+.record-cover[data-preview-id="light"] {--detail-image:url('./assets/edition-reveal/white-disc.png');--detail-left:20%;--detail-top:7%;--detail-w:15%;--detail-h:17%;--detail-angle:-10deg;--detail-b-image:url('./assets/edition-reveal/white-sleeve.png');--detail-b-left:8%;--detail-b-top:19%;--detail-b-w:12%;--detail-b-h:12%;--detail-b-angle:-19deg;}
+.record-cover[data-preview-id="candy"] {--detail-image:url('./assets/edition-reveal/wrapper-right.png');--detail-left:31%;--detail-top:4%;--detail-w:21%;--detail-h:19%;--detail-angle:-28deg;--detail-b-image:url('./assets/edition-reveal/wrapper-left.png');--detail-b-left:83%;--detail-b-top:19%;--detail-b-w:15%;--detail-b-h:17%;--detail-b-angle:27deg;}
+.record-cover[data-preview-id="press"] {--detail-image:url('./assets/edition-reveal/newspaper.png');--detail-left:18%;--detail-top:7%;--detail-w:14%;--detail-h:18%;--detail-angle:-20deg;}
+.record-cover[data-preview-id="gold"] {--detail-image:url('./assets/edition-reveal/gold-disc.png');--detail-left:26%;--detail-top:5%;--detail-w:12%;--detail-h:16%;--detail-angle:-9deg;--detail-opacity:.96;}
+
+/* Newspaper letterpress strips: actual typography laid over the real archived
+   sheet and a sliver of the photographed newspaper at the torn outer edges. */
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b>span {position:relative;isolation:isolate;width:max-content;max-width:100%;padding:0 .12em;line-height:.92;transform:rotate(-1.8deg);}
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b>span.title-last {transform:rotate(1.9deg);margin-left:.19em;}
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b>span::before {content:'';position:absolute;inset:-.015em -.10em -.04em -.03em;z-index:-1;background:linear-gradient(90deg,var(--edition-press-overlay-strong) 0 78%,var(--edition-press-overlay-soft) 100%),url('./assets/edition-reveal/newspaper.png') 100% 12%/200% auto no-repeat,url('./assets/record-shop-print/archival-paper-1902.jpg') center/cover;clip-path:polygon(0 3%,18% 0,36% 3%,61% 0,83% 6%,100% 2%,98% 48%,100% 91%,82% 100%,58% 94%,33% 100%,3% 96%);filter:drop-shadow(1px 1px 0 var(--edition-press-shadow));}
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b {color:var(--edition-press-title);font-size:clamp(42px,5.6vw,72px);}
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b .ink-glyph {color:inherit;}
+.record-shop-opening .record-cover[data-preview-id="candy"] .record-cover-title b {text-shadow:.6px 1px 0 var(--edition-candy-title-shadow),1.6px 2px 0 var(--edition-candy-title-shadow-soft);}
+.record-shop-opening .record-cover[data-preview-id="candy"] .record-cover-title b>span.title-last {margin-left:.16em;}
+.record-shop-opening .record-cover[data-preview-id="candy"][data-cover-active="true"] .cover-detail-a {animation:cover-material-peel .84s cubic-bezier(.17,.85,.23,1) both;}
+.record-shop-opening .record-cover[data-preview-id="candy"][data-cover-active="true"] .cover-detail-b {animation:cover-material-lift .91s .17s cubic-bezier(.17,.85,.23,1) both;}
+@media(max-width:500px){.cover-material-layer i{opacity:.8}.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b{font-size:clamp(28px,7.3vw,38px)}}
+@media(prefers-reduced-motion:reduce){.record-cover[data-cover-active="true"] .cover-material-layer i{animation:none!important}}
+.record-shop-opening[data-opening-motion="off"] .cover-material-layer i{animation:none!important}
+
+/* Fragments rather than miniatures: crop the physical stock into ephemera.
+   The wrapper pieces are the exception, because unwrap naturally has two ends. */
+.record-cover[data-preview-id="dark"] .cover-detail-a {background-size:220%;background-position:50% 50%;clip-path:circle(43%);width:10%;height:11%;}
+.record-cover[data-preview-id="dark"] .cover-detail-b {background-size:260%;background-position:42% 68%;clip-path:polygon(9% 0,91% 6%,100% 86%,13% 100%);}
+.record-cover[data-preview-id="burnt"] .cover-detail-b {background-size:250%;background-position:35% 62%;clip-path:polygon(9% 7%,87% 0,100% 71%,52% 100%,0 82%);}
+.record-cover[data-preview-id="burnt"] .cover-detail-a {display:none;}
+.record-cover[data-preview-id="afterdark"] .cover-detail-a {display:none;} /* One moon, not two. The actual starlight remains in motion. */
+.record-cover[data-preview-id="lime"] .cover-detail-a {background-size:190%;background-position:34% 64%;clip-path:polygon(0 38%,42% 0,100% 47%,82% 100%,18% 94%);}
+.record-cover[data-preview-id="lime"] .cover-detail-b {display:none;}
+.record-cover[data-preview-id="cobalt"] .cover-detail-a {background-size:210%;background-position:35% 40%;clip-path:polygon(0 4%,98% 0,93% 92%,6% 100%);}
+.record-cover[data-preview-id="cobalt"] .cover-detail-b {background-size:165%;background-position:70% 64%;clip-path:ellipse(48% 38%);}
+.record-cover[data-preview-id="cherry"] .cover-detail-b {display:none;}
+.record-cover[data-preview-id="light"] .cover-detail-a {background-size:225%;background-position:51% 51%;clip-path:circle(45%);width:11%;height:12%}
+.record-cover[data-preview-id="light"] .cover-detail-b {background-size:260%;background-position:80% 40%;clip-path:polygon(0 5%,90% 0,100% 90%,6% 100%)}
+.record-cover[data-preview-id="press"] .cover-detail-a {background-size:255%;background-position:94% 8%;clip-path:polygon(0 1%,93% 0,100% 91%,44% 100%,3% 94%);width:9%;height:16%;left:21%}
+.record-cover[data-preview-id="gold"] .cover-detail-a {background-size:280%;background-position:78% 45%;clip-path:polygon(1% 4%,94% 0,100% 83%,14% 100%);width:11%;height:8%;top:12%;}
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b>span::before {inset:0;} /* no overflowing pseudo-element on the letter strip */
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-title b>span {padding:0 .15em;}
+/* Connect blueprint fragments to the actual larger blueprint/cable photograph. */
+.record-cover[data-preview-id="cobalt"] .cover-detail-a {left:15%;top:30%;z-index:0;}
+.record-cover[data-preview-id="cobalt"] .cover-detail-b {left:4%;top:40%;z-index:0;}
+
+
+/* Physical sleeve stock: the original atlas artwork is color-graded only in legibility regions.
+   Shared with the actual studio branding, not timeline, mixer, plugin controls or hit targets. */
+:is(.record-cover[data-preview-id="dark"],.edition-imprint[data-edition="dark"],.edition-backdrop[data-backdrop="dark"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/dark.webp'); }
+:is(.record-cover[data-preview-id="burnt"],.edition-imprint[data-edition="burnt"],.edition-backdrop[data-backdrop="burnt"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/burnt.webp'); }
+:is(.record-cover[data-preview-id="afterdark"],.edition-imprint[data-edition="afterdark"],.edition-backdrop[data-backdrop="afterdark"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/afterdark.webp'); }
+:is(.record-cover[data-preview-id="lime"],.edition-imprint[data-edition="lime"],.edition-backdrop[data-backdrop="lime"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/lime.webp'); }
+:is(.record-cover[data-preview-id="cobalt"],.edition-imprint[data-edition="cobalt"],.edition-backdrop[data-backdrop="cobalt"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/cobalt.webp'); }
+:is(.record-cover[data-preview-id="cherry"],.edition-imprint[data-edition="cherry"],.edition-backdrop[data-backdrop="cherry"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/cherry.webp'); }
+:is(.record-cover[data-preview-id="light"],.edition-imprint[data-edition="light"],.edition-backdrop[data-backdrop="light"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/light.webp'); }
+:is(.record-cover[data-preview-id="candy"],.edition-imprint[data-edition="candy"],.edition-backdrop[data-backdrop="candy"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/candy.webp'); }
+:is(.record-cover[data-preview-id="press"],.edition-imprint[data-edition="press"],.edition-backdrop[data-backdrop="press"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/press.webp'); }
+:is(.record-cover[data-preview-id="gold"],.edition-imprint[data-edition="gold"],.edition-backdrop[data-backdrop="gold"]) { --physical-stock:url('./assets/record-shop-surfaces-graded/gold.webp'); }
+/* Full stock on the covers; the graded title/number positions are preserved by full bleed sizing. */
+.record-shop-opening .record-cover[data-preview-id]::before {background:var(--physical-stock) center/100% 100% no-repeat;filter:none;mix-blend-mode:normal;opacity:1;clip-path:none;transform:none;}
+/* No repeated record, foil or fruit miniatures now that the stock itself tells the story.
+   The candy wrapper is an actual two-ended peel, not unrelated decorative confetti. */
+.record-shop-opening .record-cover:not([data-preview-id="candy"]) .cover-material-layer {display:none;}
+.record-shop-opening .record-cover[data-preview-id="candy"] .cover-material-layer {display:none;}
+.record-shop-opening .record-cover[data-preview-id="candy"][data-cover-active="true"] .cover-material-layer {display:block;}
+/* The live studio repeats the material in the brand imprint and the lower library artwork only.
+   Preserve the solid stock under utility text and the opaque rows when the library fills. */
+.browser .edition-imprint[data-edition] .edition-paper::before {
+ background:linear-gradient(90deg,var(--cover-bg) 0%,color-mix(in srgb,var(--cover-bg) 92%,transparent) 48%,color-mix(in srgb,var(--cover-bg) 82%,transparent) 64%,color-mix(in srgb,var(--cover-bg) 24%,transparent) 100%),var(--physical-stock) center/100% 100% no-repeat;
+}
+.browser .edition-imprint[data-edition] .edition-quote {background:none;} /* Protected by the continuous tinted stock, no floating rectangle. */
+.browser .edition-backdrop[data-backdrop] .edition-poster::before {background:var(--physical-stock) left center/cover no-repeat;opacity:.05;mask-image:linear-gradient(transparent 0%,var(--sys-dark) 14%);}
+.browser[data-art-tab="patterns"] .edition-backdrop[data-backdrop] .edition-poster::before {opacity:.82;}
+.browser[data-art-tab="audio"] .edition-backdrop[data-backdrop] .edition-poster::before {opacity:.10;}
+.browser .edition-backdrop[data-backdrop] .edition-poster-name {background:var(--poster-title-paper);opacity:1;}
+/* No idle material animation in the workbench; the existing photo-drift policy still pauses on playback. */
+
+/* The framed studio poster carries the edition's real display face as well as its stock.
+   Its title stays on the original opaque palette paper. Utility controls retain their original typography. */
+.browser .edition-backdrop[data-backdrop] .edition-poster-name {font-family:var(--cut-dirt);font-weight:400;font-size:clamp(15px,10cqi,24px);line-height:1.05;letter-spacing:-.015em;}
+.browser .edition-backdrop:is([data-backdrop="afterdark"],[data-backdrop="lime"]) .edition-poster-name {font-family:'Sedgwick Ave Display',cursive;}
+.browser .edition-backdrop:is([data-backdrop="candy"],[data-backdrop="cherry"]) .edition-poster-name {font-family:'Kavoon',serif;}
+.browser .edition-backdrop[data-backdrop="cobalt"] .edition-poster-name {font-family:var(--type);font-weight:500;letter-spacing:-.06em;}
+.browser .edition-backdrop[data-backdrop="press"] .edition-poster-name {font-family:'IM Fell English SC',serif;font-variant:small-caps;}
+.browser .edition-backdrop[data-backdrop="gold"] .edition-poster-name {font-family:'Bodoni Moda',serif;font-weight:800;letter-spacing:-.04em;line-height:1.35;}
