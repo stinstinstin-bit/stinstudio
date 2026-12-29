@@ -3,7 +3,55 @@
 
 use super::*;
 
+/// Normal-priority offline work yields to any active live transport, including an armed
+/// take, a monitored input, and a pattern preview. A bounded pause never changes what is rendered.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct OfflineBudget {
+    live: bool,
+    load: f32,
+}
+
+impl OfflineBudget {
+    fn delay_ms(self) -> u64 {
+        if !self.live {
+            0
+        } else if !self.load.is_finite() || self.load >= 0.85 {
+            12
+        } else if self.load >= 0.65 {
+            6
+        } else {
+            1
+        }
+    }
+    fn pause(self) {
+        let ms = self.delay_ms();
+        if ms > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+        }
+    }
+}
+
 impl Engine {
+    /// Both the control-side intent (before a Play/Record command reaches the device) and
+    /// the currently published callback state matter. Never wait on a busy control mutex
+    /// just to decide the offline pool size: err on the side of protecting the live thread.
+    fn offline_budget(&self) -> OfflineBudget {
+        let conservative = OfflineBudget { live: true, load: 1.0 };
+        let Some(c) = self.core.try_lock() else { return conservative };
+        if c.wires.is_none() {
+            return OfflineBudget { live: false, load: 0.0 };
+        }
+        let intended = c.transport.playing || c.transport.rec || c.transport.monitor || c.pat_loop.is_some() || c.take.is_some();
+        drop(c);
+        let Some(shared) = self.shared.try_lock() else { return conservative };
+        let live = intended
+            || shared.playing.load(Relaxed)
+            || shared.recording.load(Relaxed)
+            || shared.finishing_take.load(Relaxed)
+            || shared.pat_beat() >= 0.0;
+        OfflineBudget { live, load: shared.cpu() }
+    }
+
     /// Beat range the UI and CLI use for a song or loop bounce.
     ///
     /// `song` is always `0..song_end`. `loop` uses the project's loop when one
@@ -425,6 +473,9 @@ impl Engine {
             if cancel.load(Relaxed) {
                 return Err(EngineError::Cancelled);
             }
+            if !audition {
+                self.offline_budget().pause();
+            }
             let got = match rendered.get(&job.key) {
                 Some(x) => x.clone(),
                 None => {
@@ -451,6 +502,9 @@ impl Engine {
             progress(RenderProgress::Preparing { done: first + i, total: stretch_total });
             if cancel.load(Relaxed) {
                 return Err(EngineError::Cancelled);
+            }
+            if !audition {
+                self.offline_budget().pause();
             }
             let got = match smp_rendered.get(&job.key) {
                 Some(x) => x.clone(),
@@ -496,11 +550,10 @@ impl Engine {
             rt.set_mask_taps(tx);
         }
         rt.set_skip_silent(self.skip_silent.load(Relaxed));
-        // An audition feeds a single source per pass. Avoid competing with the
-        // live stream and starting a worker pool to render mostly silent inserts.
-        if !audition {
-            rt.set_workers(self.render_workers.load(Relaxed));
-        }
+        // An audition keeps its existing single-source path. Offline jobs never request
+        // realtime priority; defer creating their pool until a stopped, disarmed stream.
+        let offline_threads = self.render_workers.load(Relaxed);
+        let mut offline_pool_ready = false;
         // a plugin instance of this render that fails away from it (in its own process) fails the render
         let watch = crate::processor::OfflineWatch::start();
         let mut errs = HashMap::new();
@@ -511,6 +564,9 @@ impl Engine {
         let mut plugs = vec![];
         for ch in project.channels.iter().filter(|c| !c.frozen) {
             if let ChannelSrc::Plugin { plugin } = &ch.src {
+                if !audition {
+                    self.offline_budget().pause();
+                }
                 match self.factory.create_instrument(ch.id, plugin, sr, block, false) {
                     Ok(inst) => {
                         hosted.insert(ch.id, inst.latency_samples());
@@ -522,6 +578,9 @@ impl Engine {
                     Err(e) => log::warn!("render: plugin instrument '{}' is silent: {e}", plugin.name),
                 }
             }
+        }
+        if !audition {
+            self.offline_budget().pause();
         }
         let graph = build_graph(&project, &HashMap::new(), sr, block, &*self.factory, false, &mut errs, &mut hosted, &mut HashSet::new());
         // the offline render is the song itself: a live tweak's override does not apply to it,
@@ -549,6 +608,9 @@ impl Engine {
         // the render's own Link bus: a Leader's chords reach its Followers here too
         let link = Arc::new(crate::dsp::suite::keystone::LinkBus::default());
         for ch in &project.channels {
+            if !audition {
+                self.offline_budget().pause();
+            }
             // a Chop instance: the render's own, its data worked out here
             if let Some(v) = crate::dsp::suite::cstudio::full(ch) {
                 let src = ch.sample_source().unwrap_or_default();
@@ -697,6 +759,17 @@ impl Engine {
         while done < total {
             if cancel.load(Relaxed) {
                 return Err(EngineError::Cancelled);
+            }
+            if !audition {
+                let budget = self.offline_budget();
+                if !budget.live && !offline_pool_ready {
+                    rt.set_offline_workers(offline_threads);
+                    offline_pool_ready = true;
+                }
+                // No worker is executing a prior block here. If playback started mid-export,
+                // park the pool; resume all configured workers when the live job ends.
+                rt.set_offline_serial(budget.live);
+                budget.pause();
             }
             let mut n = block.min(total - done);
             if wrap {
@@ -1804,6 +1877,36 @@ pub(crate) fn stem_region_bounds(sa: f64, sb: f64, context_s: f64, sr: f64, fram
 #[cfg(test)]
 mod stem_bounds_tests {
     use super::*;
+
+    #[test]
+    fn offline_budget_protects_pending_play_and_record_arm() {
+        let e = Engine::new(Project::routed(), Arc::new(NoPlugins));
+        let assert_idle = || {
+            // A concurrent housekeeping lock can transiently produce the conservative budget.
+            let until = std::time::Instant::now() + std::time::Duration::from_millis(500);
+            while e.offline_budget().live {
+                assert!(std::time::Instant::now() < until, "idle render stayed throttled");
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        };
+        assert_idle(); // no device: CLI is not throttled
+        let _rt = e.create_rt(48_000.0, 256);
+        assert_idle();
+        e.set_transport(None, None, Some(true), None);
+        assert!(e.offline_budget().live); // arm before callback, even with stopped transport
+        e.set_transport(None, None, Some(false), None);
+        assert_idle();
+        e.play(0.0);
+        assert!(e.offline_budget().live); // command has not yet reached the live runtime
+        e.stop().unwrap();
+        assert_idle();
+        e.shared().recording.store(true, Relaxed);
+        assert!(e.offline_budget().live); // actual callback state overrides stopped control
+        assert_eq!(OfflineBudget { live: false, load: 2.0 }.delay_ms(), 0);
+        assert_eq!(OfflineBudget { live: true, load: 0.2 }.delay_ms(), 1);
+        assert_eq!(OfflineBudget { live: true, load: 0.7 }.delay_ms(), 6);
+        assert_eq!(OfflineBudget { live: true, load: 1.2 }.delay_ms(), 12);
+    }
 
     #[test]
     fn the_region_never_exceeds_the_reopen_limit() {

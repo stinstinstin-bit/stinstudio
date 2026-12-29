@@ -3184,6 +3184,18 @@ impl Rt {
         self.pool = (n > 1).then(|| crate::pool::RtPool::new(n - 1));
     }
 
+    /// An offline runtime has the same independent jobs but never asks the OS for realtime scheduling.
+    pub(crate) fn set_offline_workers(&mut self, n: usize) {
+        self.pool = (n > 1).then(|| crate::pool::RtPool::offline(n - 1));
+    }
+
+    /// Between offline blocks only: park the existing workers without changing DSP state.
+    pub(crate) fn set_offline_serial(&mut self, serial: bool) {
+        if let Some(pool) = self.pool.as_mut() {
+            pool.set_serial(serial);
+        }
+    }
+
     /// Threads besides the audio thread that process this Rt's blocks.
     pub fn workers(&self) -> usize {
         self.pool.as_ref().map_or(0, |p| p.workers())
@@ -5027,7 +5039,7 @@ impl Rt {
             &mut self.graph.inserts,
             &self.timeline.chans,
             ctx_bpm,
-            self.pool.as_ref(),
+            self.pool.as_ref().filter(|p| p.workers() > 0),
             &mut self.graph.track_dirty,
             &self.shared.parts,
         );
@@ -5047,7 +5059,7 @@ impl Rt {
                 &self.graph.tracks,
                 &mut self.graph.late,
                 &self.shared.parts,
-                self.pool.as_ref(),
+                self.pool.as_ref().filter(|p| p.workers() > 0),
             );
         }
         // what this block played is where the next one glides from
@@ -5261,7 +5273,7 @@ impl Rt {
                 // waking the workers costs more than it saves unless at least two chains of this
                 // level have work: a parked chain with nothing written into it is skipped at once
                 let busy = || g.inserts[1..].iter().filter(|i| i.level == lv && (i.dirty || !i.parked)).nth(1).is_some();
-                if let Some(pool) = self.pool.as_ref().filter(|_| count > 2 && busy()) {
+                if let Some(pool) = self.pool.as_ref().filter(|p| p.workers() > 0 && count > 2 && busy()) {
                     // the pool's threads take this level's chains one by one. A chain with a
                     // watched effect writes the analysis taps: this thread runs it.
                     let shared = &*self.shared;

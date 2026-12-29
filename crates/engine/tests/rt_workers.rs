@@ -279,6 +279,39 @@ fn full_vertex_workers_match_serial_and_do_not_allocate() {
     assert_eq!(allocs, 0, "the callback or a native Vertex worker allocated");
 }
 
+/// Starting and stopping the live transport during an offline export changes only its
+/// scheduling budget, not the sample count, values, routing or effect tails.
+#[test]
+fn offline_export_matches_when_live_transport_starts_mid_render() {
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    let e = Engine::new(project(), Arc::new(NoPlugins));
+    e.set_render_workers(1);
+    let serial = e.render(0.0, 2.0, 0.0, SR as u32).unwrap();
+    e.set_render_workers(4);
+    let parallel = e.render(0.0, 2.0, 0.0, SR as u32).unwrap();
+    let _rt = e.create_rt(SR, BLOCK); // isolated runtime, no device and no mic
+    let mut stage = 0;
+    let mixed = e
+        .render_export_with(None, 0.0, 2.0, RenderTail::Seconds(0.0), SR as u32, &AtomicBool::new(false), &mut |progress| {
+            if let RenderProgress::Rendering { done, total, .. } = progress {
+                if stage == 0 && done >= total / 4 {
+                    e.play(0.0);
+                    stage = 1;
+                } else if stage == 1 && done >= 3 * total / 4 {
+                    e.stop().unwrap();
+                    stage = 2;
+                }
+            }
+        })
+        .unwrap();
+    assert_eq!(stage, 2);
+    assert!(serial.iter().any(|x| x.abs() > 1e-3));
+    assert_eq!(serial.len(), parallel.len());
+    assert_eq!(serial.len(), mixed.len());
+    assert!(serial.iter().zip(&parallel).all(|(a, b)| a.to_bits() == b.to_bits()));
+    assert!(serial.iter().zip(&mixed).all(|(a, b)| a.to_bits() == b.to_bits()));
+}
+
 /// A key held on a rack of 16 channels, each with Scale, Chord and the arpeggiator on.
 #[test]
 fn live_scale_chord_and_arpeggio_do_not_allocate() {

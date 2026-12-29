@@ -53,12 +53,23 @@ unsafe impl Send for Inner {}
 
 pub struct RtPool {
     inner: Arc<Inner>,
+    /// Offline render owner can park its pool while live sound has priority.
+    serial: bool,
 }
 
 impl RtPool {
     /// A pool with `workers` threads besides the caller (0 = everything on the caller).
     /// Spawns and allocates: call off the audio thread.
     pub fn new(workers: usize) -> Self {
+        Self::with_priority(workers, true)
+    }
+
+    /// Offline rendering uses ordinary scheduling, never the device's realtime priority.
+    pub(crate) fn offline(workers: usize) -> Self {
+        Self::with_priority(workers, false)
+    }
+
+    fn with_priority(workers: usize, realtime: bool) -> Self {
         let inner = Arc::new(Inner {
             epoch: AtomicU64::new(0),
             rest: AtomicBool::new(false),
@@ -75,18 +86,31 @@ impl RtPool {
         for w in 0..workers {
             let inner2 = inner.clone();
             let h = std::thread::Builder::new()
-                .name(format!("wave-audio-{w}"))
+                .name(if realtime { format!("wave-audio-{w}") } else { format!("wave-offline-{w}") })
                 .stack_size(1 << 20)
-                .spawn(move || worker(&inner2, w))
+                .spawn(move || worker(&inner2, w, realtime))
                 .expect("spawn audio worker");
             let _ = inner.threads[w].set(h.thread().clone());
         }
-        RtPool { inner }
+        RtPool { inner, serial: false }
     }
 
-    /// Threads besides the caller.
+    /// Switch an offline owner between all its workers and only the caller, at a block
+    /// boundary (after `run` has returned). No new threads and no RT allocation.
+    pub(crate) fn set_serial(&mut self, serial: bool) {
+        self.serial = serial;
+        if serial {
+            self.rest();
+        }
+    }
+
+    /// Threads besides the caller currently enabled.
     pub fn workers(&self) -> usize {
-        self.inner.sleeping.len()
+        if self.serial {
+            0
+        } else {
+            self.inner.sleeping.len()
+        }
     }
 
     /// Runs `f(i)` for every `i < total`, spread over the workers and this thread; returns
@@ -96,7 +120,7 @@ impl RtPool {
         if total == 0 {
             return;
         }
-        if total == 1 || s.sleeping.is_empty() {
+        if self.serial || total == 1 || s.sleeping.is_empty() {
             for i in 0..total {
                 f(i);
             }
@@ -176,8 +200,10 @@ impl Drop for RtPool {
     }
 }
 
-fn worker(s: &Inner, w: usize) {
-    boost_priority();
+fn worker(s: &Inner, w: usize, realtime: bool) {
+    if realtime {
+        boost_priority();
+    }
     // the epoch the pool was created with: a dispatch (or the drop) that happened before this
     // thread got going is seen at once instead of being waited for
     let mut seen = 0;
@@ -394,6 +420,49 @@ mod tests {
             }
         }
         assert!(ids.lock().unwrap().len() >= 2, "parked workers were not woken");
+    }
+
+    #[test]
+    fn offline_workers_park_and_resume_without_losing_jobs() {
+        let mut pool = RtPool::offline(3);
+        let me = std::thread::current().id();
+        pool.set_serial(true);
+        assert_eq!(pool.workers(), 0);
+        let wrong_thread = AtomicBool::new(false);
+        pool.run(16, &|_| {
+            if std::thread::current().id() != me {
+                wrong_thread.store(true, SeqCst);
+            }
+        });
+        assert!(!wrong_thread.load(SeqCst));
+        pool.set_serial(false);
+        assert_eq!(pool.workers(), 3);
+        let hits: Vec<AtomicU32> = (0..64).map(|_| AtomicU32::new(0)).collect();
+        let workers = AtomicU32::new(0);
+        let wrong_name = AtomicBool::new(false);
+        for _ in 0..16 {
+            pool.run(64, &|i| {
+                hits[i].fetch_add(1, SeqCst);
+                if std::thread::current().id() != me {
+                    if !std::thread::current().name().is_some_and(|n| n.starts_with("wave-offline-")) {
+                        wrong_name.store(true, SeqCst);
+                    }
+                    workers.fetch_add(1, SeqCst);
+                }
+                let t = Instant::now();
+                while t.elapsed() < Duration::from_micros(50) {}
+            });
+        }
+        assert!(hits.iter().all(|h| h.load(SeqCst) == 16));
+        assert!(workers.load(SeqCst) > 0);
+        assert!(!wrong_name.load(SeqCst));
+        pool.set_serial(true);
+        pool.run(16, &|_| {
+            if std::thread::current().id() != me {
+                wrong_thread.store(true, SeqCst);
+            }
+        });
+        assert!(!wrong_thread.load(SeqCst));
     }
 
     #[test]
