@@ -1,8 +1,29 @@
-// Original miniature paper theatres for the first-run edition gallery. One-shot CSS animation,
+// Original photo-print cutout miniature paper theatres for the first-run edition gallery. One-shot CSS animation,
 // no canvas, audio, layout shifts, or shared generic confetti. Each motif and particle is theme-related.
 import { For, Match, Switch } from 'solid-js';
 import type { ThemeDef } from './theme';
 import { prefs } from '../state/prefs';
+import blackDisc from '../assets/edition-reveal/black-disc.png';
+import blackSleeve from '../assets/edition-reveal/black-sleeve.png';
+import whiteDisc from '../assets/edition-reveal/white-disc.png';
+import whiteSleeve from '../assets/edition-reveal/white-sleeve.png';
+import burntFlyer from '../assets/edition-reveal/burnt-flyer.png';
+import match from '../assets/edition-reveal/match.png';
+import moon from '../assets/edition-reveal/moon.png';
+import city from '../assets/edition-reveal/city.png';
+import limeLeft from '../assets/edition-reveal/lime-left.png';
+import limeRight from '../assets/edition-reveal/lime-right.png';
+import blueprint from '../assets/edition-reveal/blueprint.png';
+import cable from '../assets/edition-reveal/cable.png';
+import cherries from '../assets/edition-reveal/cherries.png';
+import cherryDisc from '../assets/edition-reveal/cherry-disc.png';
+import wrapperLeft from '../assets/edition-reveal/wrapper-left.png';
+import wrapperRight from '../assets/edition-reveal/wrapper-right.png';
+import candyCenter from '../assets/edition-reveal/candy-center.png';
+import lollipop from '../assets/edition-reveal/lollipop.png';
+import newspaper from '../assets/edition-reveal/newspaper.png';
+import goldDisc from '../assets/edition-reveal/gold-disc.png';
+
 
 type Id = ThemeDef['id'];
 const LINES: Record<Id,string> = {
@@ -46,40 +67,51 @@ export function EditionReveal(p:{th:ThemeDef;active:boolean}) {
       <g class="reveal-fly-origin" transform="translate(170 51)"><CutPapers id={p.th.id}/></g>
       <Switch>
         <Match when={p.th.id==='candy'}>
-          <g class="reveal-wrapper-left"><path class="reveal-ink" d="M96 25 113 34 139 33 141 75 112 72 92 81 101 59 91 48Z"/><path class="reveal-accent" d="M101 33 116 41 134 39 134 68 112 64 100 74 108 56Z"/><path class="reveal-paper" d="M111 39H119V66H111Z"/></g>
-          <g class="reveal-wrapper-right"><path class="reveal-ink" d="M199 34 225 33 243 24 237 46 249 57 240 81 224 72 200 75Z"/><path class="reveal-sheet" d="M205 40 224 40 237 32 232 48 242 59 234 73 224 65 205 69Z"/><path class="reveal-paper" d="M222 40H228V65H222Z"/></g>
-          <g class="reveal-candy"><path class="reveal-ink" d="M130 34 159 26 204 36 208 69 181 82 133 73 124 53Z"/><path class="reveal-paper" d="M134 38 159 32 198 40 202 65 177 76 138 68 130 53Z"/><path class="reveal-accent" d="M144 39 159 35 181 39 196 50 190 63 176 72 149 66 138 53Z"/><path class="reveal-paper-line" stroke-width="2.5" fill="none" d="M153 44q-10 9 3 15t19-9q-5-7-11 0"/></g>
-          <g class="reveal-wrapper-seal"><path class="reveal-ink" d="M132 31 202 29 207 74 132 77Z"/><path class="reveal-paper" d="M136 36 197 34 201 69 137 73Z"/><path class="reveal-accent" d="M140 41 194 39 196 63 142 66Z"/><text class="reveal-paper reveal-tiny" x="151" y="56">sugar</text></g>
-          <g class="reveal-lollipop"><path class="reveal-paper-line" d="M180 51 190 94" stroke-width="5"/><circle class="reveal-ink" cx="175" cy="34" r="24"/><circle class="reveal-paper" cx="175" cy="34" r="20"/><path class="reveal-second-line" d="M175 18c-18 2-18 20 0 24 15 2 20-15 6-19s-18 11-5 14" fill="none" stroke-width="4" stroke-linecap="round"/><circle class="reveal-accent" cx="175" cy="34" r="3"/></g>
+          <g class="reveal-wrapper-left"><image href={wrapperLeft} x="70" y="29" width="104" height="63"/></g>
+          <g class="reveal-wrapper-right"><image href={wrapperRight} x="185" y="24" width="101" height="70"/></g>
+          <g class="reveal-candy"><image href={candyCenter} x="129" y="25" width="79" height="77"/></g>
+          <g class="reveal-wrapper-seal"><image href={candyCenter} x="129" y="25" width="79" height="77"/></g>
+          <g class="reveal-lollipop"><image href={lollipop} x="145" y="-1" width="102" height="106"/></g>
         </Match>
         <Match when={p.th.id==='gold'}>
-          <g class="reveal-gold-disc"><circle class="reveal-ink" cx="170" cy="50" r="43"/><circle class="reveal-accent" cx="170" cy="50" r="38"/><path class="reveal-paper" d="M170 12A38 38 0 0 1 206 38L170 50 148 18Z"/><g class="reveal-ink-line" stroke-width=".85" fill="none"><circle cx="170" cy="50" r="35"/><circle cx="170" cy="50" r="29"/><circle cx="170" cy="50" r="24"/></g><circle class="reveal-ink" cx="170" cy="50" r="14"/><circle class="reveal-paper" cx="170" cy="50" r="11"/><circle class="reveal-ink" cx="170" cy="50" r="2.6"/></g>
-          <defs><clipPath id="reveal-gold-disc-clip"><circle cx="170" cy="50" r="38"/></clipPath></defs><g clip-path="url(#reveal-gold-disc-clip)"><path class="reveal-metal-glint reveal-paper" d="M109 10 119 8 191 88 181 93Z"/></g>
-          <g class="reveal-gold-slip"><path class="reveal-ink" d="M104 55 231 44 235 79 108 92Z"/><path class="reveal-paper" d="M109 59 225 50 229 75 114 87Z"/><text class="reveal-ink reveal-stamp" x="123" y="75" rotate="-5">24k</text><path class="reveal-ink-line" d="M176 57 177 78M183 56 184 77M188 56 190 76M199 55 200 76M204 55 205 76M210 54 212 75" stroke-width="2"/></g>
+          <g class="reveal-gold-disc"><image href={goldDisc} x="122" y="3" width="98" height="98"/></g>
+          <defs><clipPath id="reveal-gold-disc-clip"><circle cx="171" cy="52" r="45"/></clipPath></defs>
+          <g clip-path="url(#reveal-gold-disc-clip)"><path class="reveal-metal-glint reveal-paper" d="M109 10 119 8 191 88 181 93Z"/></g>
+          <g class="reveal-gold-slip"><path class="reveal-ink" d="M178 75 247 65 255 87 182 99Z"/><path class="reveal-paper" d="M180 77 246 67 250 85 184 96Z"/><text class="reveal-ink reveal-stamp" x="190" y="89" rotate="-6">24k</text><path class="reveal-ink-line" d="M226 72 228 87M230 71 232 86M235 71 237 85M239 70 241 85" stroke-width="1.3"/></g>
         </Match>
         <Match when={p.th.id==='dark'}>
-          <g class="reveal-vinyl"><circle class="reveal-ink" cx="190" cy="50" r="43"/><circle class="reveal-sheet" cx="190" cy="50" r="40"/><g class="reveal-paper-line" fill="none" stroke-width=".9"><circle cx="190" cy="50" r="35"/><circle cx="190" cy="50" r="29"/><circle cx="190" cy="50" r="23"/></g><circle class="reveal-accent" cx="190" cy="50" r="14"/><circle class="reveal-ink" cx="190" cy="50" r="3"/></g><g class="reveal-black-sleeve"><path class="reveal-ink" d="M105 17 166 14 172 90 111 94Z"/><path class="reveal-paper-line" d="M111 24 160 21 165 84 117 87Z" stroke-width="1.6" fill="none"/><path class="reveal-accent" d="M115 34 160 30 163 43 117 48Z"/><path class="reveal-paper-line" d="M119 58 158 55M119 66 148 64" stroke-width="2.2"/></g>
+          <g class="reveal-vinyl"><image href={blackDisc} x="154" y="5" width="97" height="97"/></g>
+          <g class="reveal-black-sleeve"><image href={blackSleeve} x="94" y="7" width="99" height="99" transform="rotate(-5 144 56)"/></g>
         </Match>
         <Match when={p.th.id==='light'}>
-          <g class="reveal-white-record"><circle class="reveal-ink" cx="179" cy="51" r="42"/><circle class="reveal-paper" cx="179" cy="51" r="38"/><circle class="reveal-ink-line" cx="179" cy="51" r="33" fill="none" stroke-width="1"/><circle class="reveal-ink-line" cx="179" cy="51" r="27" fill="none" stroke-width="1"/><circle class="reveal-accent" cx="179" cy="51" r="16"/><circle class="reveal-paper" cx="179" cy="51" r="3"/></g><g class="reveal-white-peel"><path class="reveal-ink" d="M102 26 154 16 166 65 113 77Z"/><path class="reveal-paper" d="M106 29 149 20 160 61 116 71Z"/><path class="reveal-accent" d="M110 36 151 28 154 39 113 47Z"/><path class="reveal-ink-line" d="M116 53 148 46M117 60 142 54" stroke-width="1.4"/></g>
+          <g class="reveal-white-record"><image href={whiteDisc} x="152" y="4" width="96" height="96"/></g>
+          <g class="reveal-white-peel"><image href={whiteSleeve} x="91" y="12" width="94" height="94" transform="rotate(-9 138 59)"/></g>
         </Match>
         <Match when={p.th.id==='burnt'}>
-          <g class="reveal-burnt-cover"><path class="reveal-ink" d="M114 21 127 24 132 15 145 20 159 14 176 22 191 15 220 21 225 36 218 47 228 67 218 88 202 84 187 93 169 84 151 93 138 82 120 85 118 68 108 58Z"/><path class="reveal-accent" d="M128 28 205 25 213 73 133 79Z"/><path class="reveal-paper" d="M134 33 198 31 203 69 140 73Z"/><text class="reveal-ink reveal-stamp" x="143" y="57" rotate="-2">let it</text><text class="reveal-ink reveal-stamp" x="153" y="72" rotate="-2">cook</text></g><g class="reveal-match"><path class="reveal-paper-line" d="M205 92 188 45" stroke-width="5"/><path class="reveal-accent" d="M188 45q-17-8 2-28-1 11 7 14q7 9-9 14Z"/><path class="reveal-paper" d="M190 42q-6-6 1-11 5 8-1 11Z"/></g>
+          <g class="reveal-burnt-cover"><image href={burntFlyer} x="104" y="-1" width="103" height="106" transform="rotate(-5 155 52)"/></g>
+          <g class="reveal-match"><image href={match} x="167" y="5" width="94" height="103"/></g>
         </Match>
         <Match when={p.th.id==='afterdark'}>
-          <g class="reveal-moon"><circle class="reveal-paper" cx="177" cy="45" r="28"/><path class="reveal-sheet" d="M189 18A28 28 0 1 0 204 64 30 30 0 0 1 189 18Z"/></g><g class="reveal-night-city"><path class="reveal-ink" d="M106 82V52H122V42H139V63H149V32H161V50H173V76H186V51H197V37H211V58H225V73H235V83Z"/><path class="reveal-accent" d="M108 59h6v5h-6zM126 47h5v6h-5zM153 37h4v5h-4zM153 46h4v5h-4zM190 59h5v5h-5zM201 45h5v6h-5zM214 65h5v5h-5z"/></g><g class="reveal-night-ticket"><path class="reveal-accent" d="M111 79 228 76 230 92 110 95Z"/><text class="reveal-ink reveal-tiny" x="138" y="90">02:17 / am</text></g>
+          <g class="reveal-moon"><image href={moon} x="144" y="0" width="73" height="73"/></g>
+          <g class="reveal-night-city"><image href={city} x="86" y="21" width="176" height="87" preserveAspectRatio="xMidYMax meet"/></g>
+          <g class="reveal-night-ticket"><path class="reveal-accent" d="M146 83 230 80 232 94 145 98Z"/><text class="reveal-ink reveal-tiny" x="161" y="93">02:17 / am</text></g>
         </Match>
         <Match when={p.th.id==='lime'}>
-          <g class="reveal-lime-left"><path class="reveal-ink" d="M160 18 A40 40 0 0 0 160 92Z"/><path class="reveal-accent" d="M157 25 A33 33 0 0 0 157 85Z"/><path class="reveal-paper" d="M153 32 A26 26 0 0 0 153 78Z"/><path class="reveal-sheet" d="M151 34 151 53 129 47Q136 36 151 34ZM151 57 135 70 128 55ZM151 61 151 76 139 73Z"/></g><g class="reveal-lime-right"><path class="reveal-ink" d="M172 18A40 40 0 0 1 172 92Z"/><path class="reveal-accent" d="M175 25A33 33 0 0 1 175 85Z"/><path class="reveal-paper" d="M179 32A26 26 0 0 1 179 78Z"/><path class="reveal-sheet" d="M181 34 181 53 203 47Q196 36 181 34ZM181 57 197 70 204 55ZM181 61 181 76 193 73Z"/></g>
+          <g class="reveal-lime-left"><image href={limeLeft} x="88" y="5" width="85" height="95" transform="rotate(-7 131 53)"/></g>
+          <g class="reveal-lime-right"><image href={limeRight} x="174" y="3" width="85" height="95" transform="rotate(9 216 51)"/></g>
         </Match>
         <Match when={p.th.id==='cobalt'}>
-          <g class="reveal-blueprint"><path class="reveal-paper" d="M104 19 232 16 233 89 104 92Z"/><path class="reveal-accent" d="M108 23 228 20 229 85 108 88Z"/><g class="reveal-ink-line" stroke-width=".5" opacity=".45"><path d="M120 22V85M133 22V85M146 22V85M159 22V85M172 22V85M185 22V85M198 22V85M211 22V85M109 34H229M109 47H229M109 60H229M109 73H229"/></g><circle class="reveal-ink-line" cx="171" cy="52" r="25" fill="none" stroke-width="1.4"/><circle class="reveal-paper-line" cx="171" cy="52" r="20" fill="none" stroke-width="1.2"/><path class="reveal-ink-line" d="M140 52H202M171 24V80" stroke-width=".8"/></g><g class="reveal-cable"><path class="reveal-paper-line" d="M120 72C129 43 143 92 166 66S196 34 221 65" fill="none" stroke-width="3" stroke-linecap="round"/><path class="reveal-ink" d="M216 61 227 65 224 72 213 68Z"/></g>
+          <g class="reveal-blueprint"><image href={blueprint} x="83" y="3" width="126" height="103" transform="rotate(-5 146 55)"/></g>
+          <g class="reveal-cable"><image href={cable} x="173" y="6" width="95" height="96" transform="rotate(10 221 54)"/></g>
         </Match>
         <Match when={p.th.id==='cherry'}>
-          <g class="reveal-cherry-vinyl"><circle class="reveal-ink" cx="172" cy="54" r="39"/><circle class="reveal-paper-line" cx="172" cy="54" r="33" fill="none" stroke-width="1"/><circle class="reveal-paper-line" cx="172" cy="54" r="24" fill="none" stroke-width="1"/><circle class="reveal-sheet" cx="172" cy="54" r="14"/><circle class="reveal-ink" cx="172" cy="54" r="3"/></g><g class="reveal-cherry-pair"><path class="reveal-paper-line" d="M146 61Q139 27 174 17Q188 32 194 65" fill="none" stroke-width="3.4" stroke-linecap="round"/><path class="reveal-sheet" d="M171 15Q188 0 206 17Q189 27 171 15Z"/><circle class="reveal-accent" cx="145" cy="64" r="19"/><circle class="reveal-accent" cx="195" cy="69" r="21"/><circle class="reveal-paper" cx="137" cy="57" r="4"/><circle class="reveal-paper" cx="185" cy="60" r="4"/></g>
+          <g class="reveal-cherry-vinyl"><image href={cherryDisc} x="105" y="4" width="95" height="95"/></g>
+          <g class="reveal-cherry-pair"><image href={cherries} x="163" y="-2" width="104" height="106"/></g>
         </Match>
         <Match when={p.th.id==='press'}>
-          <g class="reveal-paper-back"><path class="reveal-sheet" d="M117 21 213 13 221 83 125 93Z"/><path class="reveal-ink-line" d="M126 32 205 27M130 39 205 34M133 78 207 73" stroke-width="1.5"/></g><g class="reveal-paper-front"><path class="reveal-ink" d="M109 24 219 25 226 90 112 87Z"/><path class="reveal-paper" d="M114 28 215 30 222 85 117 82Z"/><text class="reveal-ink reveal-stamp" x="123" y="48">press run</text><path class="reveal-ink-line" d="M123 55 158 56M123 60 158 61M123 65 158 66M123 70 158 71M123 75 158 76M166 55 212 56M166 60 212 61M166 65 212 66M166 70 212 71M166 75 212 76" stroke-width="1.1"/></g><g class="reveal-print-ticket"><path class="reveal-accent" d="M113 71 188 66 193 83 119 90Z"/><path class="reveal-paper-line" d="M125 76 174 72" stroke-width="2"/></g>
+          <g class="reveal-paper-back"><svg x="100" y="10" width="63" height="94" viewBox="133 0 133 260" {...{transform:"rotate(-12 132 57)"}}><image href={newspaper} x="0" y="0" width="266" height="260"/></svg></g>
+          <g class="reveal-paper-front"><image href={newspaper} x="153" y="-2" width="106" height="104" transform="rotate(7 206 50)"/></g>
+          <g class="reveal-print-ticket"><path class="reveal-paper" d="M106 75 179 67 187 88 109 97Z"/><text class="reveal-ink reveal-tiny" x="116" y="88" rotate="-4">vol. 01</text><path class="reveal-ink-line" d="M157 74 159 88M162 74 164 87M167 73 169 87M173 72 174 86" stroke-width="1.2"/></g>
         </Match>
       </Switch>
     </svg>

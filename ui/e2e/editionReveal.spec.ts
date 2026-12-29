@@ -11,6 +11,7 @@ test('all ten editions have distinct hover reveals without layout displacement o
   await page.evaluate(()=>document.fonts.ready.then(()=>undefined));
   const first=dialog.locator('.first-feature'),box=await first.boundingBox();
   const art=new Set<string>();
+  const materials=new Set<string>();
   for(const [name,id] of editions){
     const card=dialog.getByRole('radio',{name,exact:true});
     await card.hover();
@@ -20,10 +21,14 @@ test('all ten editions have distinct hover reveals without layout displacement o
     await expect(first).toHaveAttribute('data-preview-id',id);
     expect(await first.boundingBox()).toEqual(box);
     await expect(card).toHaveAttribute('aria-checked','false');
-    expect(await reveal.locator('svg').innerHTML()).not.toBe('');
-    art.add(await reveal.locator('svg').innerHTML());
+    expect(await reveal.locator('.edition-reveal-art').innerHTML()).not.toBe('');
+    art.add(await reveal.locator('.edition-reveal-art').innerHTML());
+    const sprites=await reveal.locator('svg image').evaluateAll(async els=>Promise.all(els.map(async el=>{const href=el.getAttribute('href')!;const im=new Image();im.src=href;await im.decode();return {href,width:im.naturalWidth,height:im.naturalHeight};})));
+    expect(sprites.length).toBe(id==='gold'?1:id==='candy'?5:2);
+    for(const sprite of sprites){expect(sprite.width).toBeGreaterThan(190);expect(sprite.height).toBeGreaterThan(190);materials.add(sprite.href);}
   }
   expect(art.size).toBe(10);
+  expect(materials.size).toBe(20);
   expect(await page.evaluate(()=>localStorage.getItem('wave.theme'))).toBeNull();
   await page.mouse.move(20,20);
   await expect(dialog.locator('[data-reveal-edition]')).toHaveAttribute('data-reveal-active','false');
@@ -40,9 +45,10 @@ test('all ten editions have distinct hover reveals without layout displacement o
 // Optional deterministic retina capture; normal regression records no video. All source frames
 // are actual browser UI renders, with exact CSS animation time and no lossy intermediate JPEGs.
 test('hover artwork motion can be captured in actual retina source frames',async({browser},info)=>{
-  test.setTimeout(180000);
-  const hq=process.env.STIN_PREVIEW_HQ==='1';
-  const ctx=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:hq?1.5:1,baseURL:info.project.use.baseURL});
+  test.setTimeout(480000);
+  const fourK=process.env.STIN_PREVIEW_4K==='1';
+  const hq=fourK||process.env.STIN_PREVIEW_HQ==='1';
+  const ctx=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:fourK?3:hq?1.5:1,baseURL:info.project.use.baseURL});
   const page=await ctx.newPage();
   await page.goto('/');
   const dialog=page.getByRole('dialog',{name:'Choose your edition'});
@@ -53,7 +59,7 @@ test('hover artwork motion can be captured in actual retina source frames',async
     await dialog.getByRole('radio',{name,exact:true}).hover();
     await expect(dialog.locator('[data-reveal-edition]')).toHaveAttribute('data-reveal-edition',id);
     await expect(dialog.locator('[data-reveal-edition]')).toHaveAttribute('data-reveal-active','true');
-    await page.evaluate(async()=>{await Promise.all(Array.from(document.images,im=>im.decode().catch(()=>{})));const a=document.querySelector('[data-reveal-edition]')!.getAnimations({subtree:true});for(const x of a)x.pause();await Promise.all(a.map(x=>x.ready));for(const x of a)x.currentTime=0;});
+    await page.evaluate(async()=>{await Promise.all(Array.from(document.images,im=>im.decode().catch(()=>{})));await Promise.all(Array.from(document.querySelectorAll('[data-reveal-edition] svg image'),el=>{const im=new Image();im.src=el.getAttribute('href')!;return im.decode();}));const a=document.querySelector('[data-reveal-edition]')!.getAnimations({subtree:true});for(const x of a)x.pause();await Promise.all(a.map(x=>x.ready));for(const x of a)x.currentTime=0;});
   };
   const phase=async(ms:number,sky:number)=>page.evaluate(([t,s])=>{const a=document.querySelector('[data-reveal-edition]')!.getAnimations({subtree:true});for(const x of a)x.currentTime=t;const b=document.querySelector('.opening-starlight')!.getAnimations({subtree:true});for(const x of b)x.currentTime=s;},[ms,sky]);
   await page.evaluate(async()=>{const a=document.querySelector('.opening-starlight')!.getAnimations({subtree:true});for(const x of a)x.pause();await Promise.all(a.map(x=>x.ready));});
@@ -63,14 +69,15 @@ test('hover artwork motion can be captured in actual retina source frames',async
   expect(before.equals(after)).toBe(false);
   await hover('24K','gold');await phase(370,2300);await page.screenshot({path:'../target/hover-24k.png'});
   if(hq){
-    const dir=resolve('../target/edition-hover-retina-frames');mkdirSync(dir,{recursive:true});
+    const dir=resolve(fourK?'../target/edition-photo-final-4k-frames':'../target/edition-hover-retina-frames');mkdirSync(dir,{recursive:true});
     for(const [name,id] of editions){
       await hover(name,id);await phase(350,1200);
-      await page.screenshot({path:resolve('../target','hover-'+id+'-retina.png')});
+      await page.screenshot({path:resolve('../target','hover-'+id+(fourK?'-4k.png':'-retina.png'))});
     }
-    // 5 distinct gestures, approximately 1.4 seconds apiece; all 10 stills above.
-    const demo=[['Sugar Rush','candy'],['24K','gold'],['Acid Test','lime'],['Press Run','press'],['Midnight Session','afterdark']] as const;
-    const framesPer=42;
+    if(process.env.STIN_PREVIEW_STILLS_ONLY==='1'){await ctx.close();return;}
+    // Four-K shows all ten distinct gestures; regular retina shows five.
+    const demo=fourK?editions:([['Sugar Rush','candy'],['24K','gold'],['Acid Test','lime'],['Press Run','press'],['Midnight Session','afterdark']] as const);
+    const framesPer=fourK?36:42;
     for(let ix=0;ix<demo.length;ix++){
       await hover(demo[ix][0],demo[ix][1]);
       for(let j=0;j<framesPer;j++){

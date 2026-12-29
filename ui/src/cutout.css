@@ -520,3 +520,19 @@
 @media(max-width:950px){.edition-reveal-art{height:101px}}
 @media(max-width:560px){.edition-reveal-art{height:82px}}
 @media(prefers-reduced-motion:reduce){.edition-reveal[data-reveal-active="true"] .reveal-metal-glint{animation:none!important}}
+
+/* Editorial-cutout revision: true transparent photographic paper and ink assets, not flat icon glyphs.
+   Keep the established reveal timings and selection state; the material itself supplies the detail. */
+.edition-reveal::before { background:none; opacity:0; }
+.edition-reveal-art image { filter:drop-shadow(1.5px 2px 1.1px color-mix(in srgb,var(--rev-ink) 65%,transparent)); }
+.edition-reveal-line { color:var(--rev-ink); background:var(--rev-paper); border:0; box-shadow:none; padding:5px 10px 7px; rotate:-3deg; font:400 15px/1 var(--cut-dirt); clip-path:polygon(0 8%,12% 2%,25% 7%,37% 0,54% 5%,68% 1%,81% 6%,100% 2%,97% 26%,100% 44%,97% 65%,100% 86%,88% 100%,71% 93%,56% 98%,35% 94%,21% 99%,3% 92%); }
+.edition-reveal[data-reveal-edition="dark"] .edition-reveal-line { background:var(--rev-accent); }
+.edition-reveal[data-reveal-edition="burnt"] .edition-reveal-line { background:var(--rev-accent); }
+.edition-reveal[data-reveal-edition="candy"] .edition-reveal-line { background:var(--rev-paper); }
+@media(max-width:560px){.edition-reveal-line{font-size:12px;padding:4px 6px}}
+
+/* Keep large textured cutouts above the first choice row even at motion peaks. */
+.edition-reveal-art { height:106px; translate:0 -9px; }
+.edition-reveal[data-reveal-active="true"] .reveal-metal-glint { mix-blend-mode:screen; fill-opacity:.36; }
+@media(max-width:950px){.edition-reveal-art{height:94px;translate:0 -6px}}
+@media(max-width:560px){.edition-reveal-art{height:76px;translate:0 -5px}}
