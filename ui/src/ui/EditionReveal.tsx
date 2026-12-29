@@ -1,5 +1,5 @@
 // Original photo-print cutout miniature paper theatres for the first-run edition gallery. One-shot CSS animation,
-// no canvas, audio, layout shifts, or shared generic confetti. Each motif and particle is theme-related.
+// no canvas or layout shifts. Original Foley is owned separately by the first-start screen. Each motif is theme-related.
 import { For, Match, Switch } from 'solid-js';
 import type { ThemeDef } from './theme';
 import { prefs } from '../state/prefs';

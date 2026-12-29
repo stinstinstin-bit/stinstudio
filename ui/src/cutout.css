@@ -604,3 +604,89 @@
 /* Programmatic, keyboard, or pointer focus must expose the same edition reference. */
 .edition-quote:focus .quote-rest { opacity:0; }
 .edition-quote:focus .quote-reveal { opacity:1; }
+
+/* Record-shop opening: imperfect letterpress display, not distress on utility text.
+   The locally bundled OFL font has naturally irregular contours. */
+@font-face { font-family:'Averia Serif Libre'; src:url('./assets/fonts/AveriaSerifLibre-Bold.ttf') format('truetype'); font-weight:700; font-display:swap; }
+:root { --cut-editorial:'Averia Serif Libre', Georgia, serif; }
+.first-headline h1 { font:700 clamp(28px,4vw,54px)/.93 var(--cut-editorial); letter-spacing:-.055em; text-transform:lowercase; }
+.first-feature figcaption b { font:700 clamp(24px,3.1vw,42px)/.96 var(--cut-editorial); letter-spacing:-.045em; }
+.edition-reveal .edition-reveal-line b { font:700 clamp(20px,2.05vw,29px)/.96 var(--cut-editorial)!important; letter-spacing:-.045em!important; }
+.first-gallery .themecard .nm { font:700 clamp(13px,1.3vw,17px)/1 var(--cut-editorial); letter-spacing:-.025em; }
+.first-gallery .themecard .edition-catalog { font:500 10px/1 var(--type); }
+.first-gallery .themecard { transition:transform 210ms cubic-bezier(.17,.8,.25,1),box-shadow 210ms ease,border-color 180ms ease; }
+.first-gallery .themecard:hover,.first-gallery .themecard:hover *,.first-room-sound:hover,.firstsys:hover { cursor:url('./assets/stin-cursor.svg') 3 2,pointer; }
+.first-gallery .themecard:hover { transform:translateY(-3px) rotate(-.45deg); box-shadow:3px 5px 0 var(--shadow); }
+.first-gallery .themecard:nth-child(2n):hover { transform:translateY(-3px) rotate(.45deg); }
+.first-gallery .themecard:active { transform:translateY(1px) scale(.985); }
+.first-footer { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:9px 20px; }
+.first-room-sound { display:inline-flex; gap:7px; align-items:center; border:1px solid var(--outline); background:var(--bg3); color:var(--fg-hi); padding:6px 10px; font:500 11px/1.2 var(--type); text-transform:lowercase; }
+.first-room-sound[aria-pressed="true"] { border-color:var(--accent); color:var(--fg-hi); }
+.first-room-sound:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+
+/* The real workspace photograph is physically uncovered by two creased, hinged stock flaps.
+   They do not change layout or receive pointer input. Distinct fold direction per edition. */
+.first-print-change { position:relative; overflow:hidden; perspective:650px; isolation:isolate; }
+.first-print-change img { animation:print-emerge .64s cubic-bezier(.16,.82,.25,1) both; }
+.first-print-fold { position:absolute; top:0; bottom:0; width:51%; pointer-events:none; z-index:1; opacity:0; backface-visibility:hidden;
+  background:var(--tex-wash,linear-gradient(transparent,transparent)),repeating-linear-gradient(97deg,transparent 0 8px,color-mix(in srgb,var(--sys-dark) 7%,transparent) 8px 9px,transparent 9px 15px),var(--feature-accent);
+  box-shadow:inset 0 0 30px color-mix(in srgb,var(--sys-dark) 36%,transparent); }
+.first-print-fold::before { content:''; position:absolute; inset:2px 6px 3px 4px; border:1px solid color-mix(in srgb,var(--paper) 34%,transparent); opacity:.7; background:repeating-linear-gradient(0deg,transparent 0 19px,color-mix(in srgb,var(--sys-dark) 18%,transparent) 19px 20px,transparent 20px 26px); }
+.first-print-fold-left { left:0; transform-origin:left center; clip-path:polygon(0 0,100% 0,96% 15%,99% 31%,95% 53%,100% 70%,97% 88%,100% 100%,0 100%); animation:print-peel-left .69s cubic-bezier(.18,.72,.22,1) both; }
+.first-print-fold-right { right:0; transform-origin:right center; clip-path:polygon(0 0,100% 0,100% 100%,2% 100%,4% 82%,0 65%,5% 48%,1% 28%,4% 12%); animation:print-peel-right .77s .025s cubic-bezier(.18,.72,.22,1) both; }
+[data-print-edition="press"] .first-print-fold, [data-print-edition="light"] .first-print-fold { background:var(--tex-wash,linear-gradient(transparent,transparent)),repeating-linear-gradient(0deg,var(--paper) 0 5px,color-mix(in srgb,var(--print-ink) 30%,transparent) 5px 6px,var(--paper) 6px 10px); }
+[data-print-edition="dark"] .first-print-fold,[data-print-edition="cherry"] .first-print-fold { background:var(--tex-wash,linear-gradient(transparent,transparent)),repeating-radial-gradient(circle at 100% 50%,var(--sys-dark) 0 2px,color-mix(in srgb,var(--sys-dark) 78%,var(--feature-accent)) 3px 4px,var(--sys-dark) 5px 6px); }
+[data-print-edition="gold"] .first-print-fold { background:var(--tex-wash,linear-gradient(transparent,transparent)),linear-gradient(119deg,color-mix(in srgb,var(--sys-dark) 55%,var(--feature-accent)),var(--feature-accent) 40%,color-mix(in srgb,var(--paper) 64%,var(--feature-accent)) 52%,color-mix(in srgb,var(--sys-dark) 46%,var(--feature-accent)) 65%,var(--feature-accent)); }
+[data-print-edition="candy"] .first-print-fold { background:var(--tex-wash,linear-gradient(transparent,transparent)),linear-gradient(105deg,color-mix(in srgb,var(--sys-dark) 38%,var(--feature-accent)) 0,var(--feature-accent) 30%,color-mix(in srgb,var(--paper) 77%,var(--feature-accent)) 48%,var(--feature-accent) 62%,color-mix(in srgb,var(--sys-dark) 45%,var(--feature-accent))); }
+[data-print-edition="afterdark"] .first-print-fold-left,[data-print-edition="burnt"] .first-print-fold-left { animation-delay:.12s; }
+[data-print-edition="cobalt"] .first-print-fold-left { transform-origin:left top; animation-name:print-roll-left; }
+[data-print-edition="cobalt"] .first-print-fold-right { transform-origin:right bottom; animation-name:print-roll-right; }
+@keyframes print-emerge {0%{opacity:.65;transform:scale(1.017)}100%{opacity:1;transform:none}}
+@keyframes print-peel-left {0%{opacity:1;transform:rotateY(0)}35%{opacity:1;transform:rotateY(-37deg) translateX(-4%)}72%{opacity:1;transform:rotateY(-86deg) translateX(-28%)}100%{opacity:0;transform:rotateY(-100deg) translateX(-70%)}}
+@keyframes print-peel-right {0%{opacity:1;transform:rotateY(0)}32%{opacity:1;transform:rotateY(34deg) translateX(4%)}75%{opacity:1;transform:rotateY(86deg) translateX(28%)}100%{opacity:0;transform:rotateY(100deg) translateX(70%)}}
+@keyframes print-roll-left {0%{opacity:1;transform:none}70%{opacity:1;transform:rotate(-15deg) scaleX(.15) translateX(-120%)}100%{opacity:0;transform:rotate(-20deg) scaleX(0)}}
+@keyframes print-roll-right {0%{opacity:1;transform:none}70%{opacity:1;transform:rotate(12deg) scaleX(.15) translateX(120%)}100%{opacity:0;transform:rotate(20deg) scaleX(0)}}
+
+/* Each material has distinct timing, anticipatory fold and meaningful finale.
+   No shared "pop"/bounce: fingers pull, paper hinges, a record slips and spins. */
+.edition-reveal[data-reveal-active="true"] .reveal-wrapper-left { animation:rev-wrapper-peel-left 1.08s cubic-bezier(.23,.65,.23,1) both; transform-origin:right center!important; }
+.edition-reveal[data-reveal-active="true"] .reveal-wrapper-right { animation:rev-wrapper-peel-right 1.12s .035s cubic-bezier(.23,.65,.23,1) both; transform-origin:left center!important; }
+.edition-reveal[data-reveal-active="true"] .reveal-wrapper-seal { animation:rev-unseal .63s cubic-bezier(.18,.65,.24,1) both; }
+.edition-reveal[data-reveal-active="true"] .reveal-candy { animation:rev-candy-open .75s .25s cubic-bezier(.17,.8,.2,1) both; }
+.edition-reveal[data-reveal-active="true"] .reveal-lollipop { animation:rev-lollipop .81s .32s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes rev-wrapper-peel-left {0%{transform:translateX(38px) rotate(8deg) scale(1.13,1.10)}17%{transform:translateX(29px) rotate(14deg) scale(.96,1.18)}43%{transform:translate(-14px,-5px) rotate(-32deg) scale(.71,1.08)}73%{transform:translate(-7px,-4px) rotate(-12deg) scale(1.04,.97)}100%{transform:none}}
+@keyframes rev-wrapper-peel-right {0%{transform:translateX(-39px) rotate(-8deg) scale(1.14,1.09)}17%{transform:translateX(-27px) rotate(-11deg) scale(.95,1.16)}47%{transform:translate(19px,-10px) rotate(34deg) scale(.72,1.09)}75%{transform:translate(4px,-5px) rotate(10deg) scale(1.04,.97)}100%{transform:none}}
+@keyframes rev-candy-open {0%{opacity:0;transform:scale(.81) translateY(8px)}15%{opacity:1}75%{opacity:1;transform:scale(1.04) translateY(-3px)}100%{opacity:1;transform:none}}
+.edition-reveal[data-reveal-active="true"] .reveal-paper-back { animation:rev-news-back .91s cubic-bezier(.19,.74,.22,1) both;transform-origin:right center!important; }
+.edition-reveal[data-reveal-active="true"] .reveal-paper-front { animation:rev-news-front 1.05s .12s cubic-bezier(.19,.72,.23,1) both;transform-origin:left center!important; }
+@keyframes rev-news-back {0%{transform:translate(60px,5px) rotate(7deg) scaleX(.3)}33%{transform:translate(22px,-10px) rotate(-16deg) scaleX(.64)}72%{transform:translate(-9px,0) rotate(-7deg)}100%{transform:none}}
+@keyframes rev-news-front {0%{transform:translate(-22px,0) scale(.25,.91) skewY(-10deg);opacity:.7}26%{transform:translate(-6px,-6px) scale(.58,1.07) skewY(14deg);opacity:1}61%{transform:translate(8px,-2px) scale(1.04,1.01) skewY(-4deg)}100%{transform:none;opacity:1}}
+.edition-reveal[data-reveal-active="true"] .reveal-white-record { animation:rev-vinyl 1.05s cubic-bezier(.19,.72,.25,1) both; }
+.edition-reveal[data-reveal-active="true"] .reveal-white-peel { animation:rev-white-peel .95s .10s cubic-bezier(.19,.72,.25,1) both; }
+.edition-reveal[data-reveal-active="true"] .reveal-vinyl { animation:rev-vinyl .99s cubic-bezier(.19,.72,.25,1) both; }
+@keyframes rev-vinyl {0%{transform:translateX(-62px) rotate(-127deg) scale(.90)}30%{transform:translateX(-42px) rotate(-86deg)}74%{transform:translateX(2px) rotate(8deg)}100%{transform:none}}
+.edition-reveal[data-reveal-active="true"] .reveal-gold-disc { animation:rev-gold 1.16s cubic-bezier(.21,.71,.20,1) both; }
+@keyframes rev-gold {0%{opacity:.5;transform:rotate(-155deg) scale(.72) translateY(12px)}61%{opacity:1;transform:rotate(12deg) scale(1.035)}100%{opacity:1;transform:none}}
+.edition-reveal[data-reveal-active="true"] .reveal-moon { animation:rev-rise 1.12s cubic-bezier(.16,.74,.3,1) both; }
+.edition-reveal[data-reveal-active="true"] .reveal-lime-left { animation:rev-lime-left .86s cubic-bezier(.2,.7,.25,1) both; }
+.edition-reveal[data-reveal-active="true"] .reveal-lime-right { animation:rev-lime-right .98s .035s cubic-bezier(.2,.7,.25,1) both; }
+.first-print-change[data-print-edition] { --print-reveal:1; }
+@media(prefers-reduced-motion:reduce) {
+  .first-print-change img,.first-print-fold,.edition-reveal[data-reveal-active="true"] .edition-reveal-art g { animation:none!important; transform:none!important; }
+  .first-print-fold { opacity:0!important; }
+  .first-gallery .themecard:hover,.first-gallery .themecard:nth-child(2n):hover { transform:none; }
+}
+.edition-poster-name { font:700 clamp(17px,11cqi,26px)/.98 var(--cut-editorial); letter-spacing:-.02em; }
+.firststart[data-opening-motion="off"] .first-print-fold, .firststart[data-opening-motion="off"] .first-print-change img { animation:none!important; }
+.firststart[data-opening-motion="off"] .first-print-fold { opacity:0!important; }
+
+/* Imperfect ink registration is reserved for poster-scale display type. */
+.first-headline h1,.first-feature figcaption b,.edition-reveal .edition-reveal-line b {
+  -webkit-mask-image:url('./assets/letterpress-wear.svg');mask-image:url('./assets/letterpress-wear.svg');mask-size:96px 48px;
+  text-shadow:1px .65px color-mix(in srgb,currentColor 24%,transparent);
+}
+.first-print-fold::after { content:'';position:absolute;inset:0;pointer-events:none; }
+.first-print-fold-left::after { left:calc(100% - 9px);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--sys-dark) 42%,transparent) 56%,color-mix(in srgb,var(--paper) 66%,transparent) 78%,transparent); }
+.first-print-fold-right::after { right:calc(100% - 9px);background:linear-gradient(270deg,transparent,color-mix(in srgb,var(--sys-dark) 42%,transparent) 56%,color-mix(in srgb,var(--paper) 66%,transparent) 78%,transparent); }
+.first-print-fold-left { filter:drop-shadow(6px 0 4px color-mix(in srgb,var(--sys-dark) 48%,transparent)); }
+.first-print-fold-right { filter:drop-shadow(-6px 0 4px color-mix(in srgb,var(--sys-dark) 48%,transparent)); }
