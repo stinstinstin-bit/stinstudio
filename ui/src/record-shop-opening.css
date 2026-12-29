@@ -316,3 +316,38 @@
 /* Functional information is one readable face across the workspace. This avoids
    distressed glyphs at small sizes, and keeps the timeline, meters and data intact. */
 :root .app :is(.songName,.selName,.tband .clock,.tband .clockbox .bpm,.tband .keybadge,.tband .keybadge :is(.kname,.ell),.btabs button.on,.smallbtn.primary,.gopen,.browser-sound-search,.voclist h4) {font-family:var(--font);font-weight:600;}
+
+/* Edition stock for native preset interfaces: all color is derived from the active
+   palette, including its accessible selection ink. Never recolor saved parameters,
+   third-party plugin windows, warning/status colors or semantic modulation sources. */
+.app {
+  --preset-stock:color-mix(in srgb,var(--accent-fill) 11%,var(--bg1));
+  --preset-hover:color-mix(in srgb,var(--accent-fill) 19%,var(--bg1));
+  --preset-edge:color-mix(in srgb,var(--accent) 55%,var(--line));
+}
+.app :is(.vertexface .vd-head,.syn-top,.hyb-top,.res-top,.vocwin .voclist,.fxp-presets,.synb-hd) {
+  background:var(--preset-stock);border-bottom:1px solid var(--preset-edge);
+}
+.app .vertexface .vd-head {padding:4px 5px;border-radius:var(--control-radius);}
+.app :is(.vd-head > b,.fxp-ph,.voclist h4) {font-family:var(--studio-edition-face);font-weight:var(--studio-edition-weight);letter-spacing:var(--studio-edition-tracking);color:var(--fg-hi);}
+.app :is(.vd-preset,.presetbar,.syn-preset .name,.res-top .syn-preset .name) {
+  background:var(--preset-stock);border:1px solid var(--preset-edge);color:var(--fg-hi);
+}
+.app .vd-preset option {background:var(--bg1);color:var(--fg-hi);}
+.app :is(.vd-preset,.presetbar button,.syn-preset .name):hover {background:var(--preset-hover);}
+.app :is(.vd-preset,.syn-preset .name,.presetbar button):focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+.app :is(.synb-row.on,.fxp-rail button.on,.fxp-pi.focus,.fxp-row.focus,.fxp-li.focus,.fxp-s.focus,.neb-row.on,.vocp.on) {
+  background:var(--accent-fill);color:var(--on-accent-fill);box-shadow:inset 0 0 0 1px var(--preset-edge);
+}
+.app :is(.synb-row.on .tag,.synb-row.on .tag.cat,.fxp-rail button.on .n,.fxp-pi.focus .fxp-def,.neb-row.on .neb-row-name,.neb-row.on .neb-row-category,.neb-row.on .neb-src,.vocp.on small) {color:var(--on-accent-fill);}
+.app .synb-row.on .tag {background:transparent;}
+.app .neb-row.on .neb-dot {outline:1px solid var(--on-accent-fill);outline-offset:1px;}
+.app .synb-row.on .fxp-star:not(.on) {color:var(--on-accent-fill);}
+.app :is(.synb-row:not(.on),.fxp-pi:not(.focus),.fxp-rail button:not(.on)):hover {background:var(--preset-hover);color:var(--fg-hi);}
+/* Keep the synth chassis in the active palette; the functional section colors and
+   individual plots continue using the engine's own existing semantic shades. */
+.app .vertexface .vdeck .syn-card {background:var(--preset-stock);border-color:var(--preset-edge);}
+.app .vertexface .vdeck .vd-osc.shown {border-color:var(--accent);}
+.app :is(.res-presets,.fxcl-list,.klibhd) {background:var(--preset-stock);}
+.app :is(.res-pitem.on,.fxcl-row.on) {background:var(--preset-hover);color:var(--fg-hi);box-shadow:inset 2px 0 0 var(--accent);}
+.app :is(.knm,.kbrowsebtn) {border-color:var(--preset-edge);}
