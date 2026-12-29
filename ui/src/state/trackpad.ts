@@ -39,7 +39,8 @@ function off() {
 /** The finger at cell `i`, brightness `b` (0..1), with loudness `vel`: a new cell strikes a new note. */
 export function padAt(i: number, b: number, vel: number) {
   const ch = selChan()?.id;
-  if (ch == null) { say(t('b.tk.noCh')); return; }
+  if (ch == null) { padUp(); say(t('b.tk.noCh')); return; }
+  if (held && held.ch !== ch) padUp();
   if (cell() !== i || !held) {
     off();
     const key = padKey(i);

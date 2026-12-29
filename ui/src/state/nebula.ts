@@ -192,9 +192,9 @@ export function pickOf(s: Pick<NebSound, 'id' | 'src' | 'name' | 'presetIndex'>)
 export const soundById = (id: string | null) => (id ? st.sounds.find(s => s.id === id) ?? searchCatalog().find(s => s.id === id) ?? null : null);
 
 /** The sounds the search, the role chip, the instrument filter and favourites leave, best first. */
-export const resultTotal = () => st.q.trim() || st.src !== 'all' || st.role || st.favsOnly ? st.sounds.length + searchCatalog().length : st.sounds.length;
+export const resultTotal = () => st.sounds.length + searchCatalog().length;
 export function results(): { hits: Hit[]; unknown: string[] } {
-  const all = st.q.trim() || st.src !== 'all' || st.role || st.favsOnly ? [...st.sounds, ...searchCatalog()] : st.sounds;
+  const all = [...st.sounds, ...searchCatalog()];
   const names = all.map(s => fold(`${soundName(s)} ${s.name} ${s.cat} ${(s.tags ?? []).join(' ')}`));
   const aliases: Record<string, string> = { stopa: 'kick', skrzypce: 'violin', werbel: 'snare', geige: 'violin', violine: 'violin', bassdrum: 'kick', 'бочка': 'kick', 'скрипка': 'violin', 'малый': 'snare' };
   const queryWords = fold(st.q).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => aliases[w] ?? w);
@@ -202,7 +202,10 @@ export function results(): { hits: Hit[]; unknown: string[] } {
   const parsed = parseQuery(Object.keys(aliases).some(a => fold(st.q).split(/[^\p{L}\p{N}]+/u).includes(a)) ? query : st.q, w => names.some(n => n.includes(w)));
   let pool = all.filter(s => (st.src === 'all' || s.src === st.src) && (!st.role || s.role === st.role || s.roles?.includes(st.role)) && (!st.favsOnly || st.favs.includes(s.id)));
   if (!st.q.trim()) {
-    pool = [...pool].sort((a, b) => soundName(a).localeCompare(soundName(b)));
+    // Preserve the original measured-map browsing order. Native presets and samples
+    // remain available without a query, following the mapped sounds.
+    const extra = new Set(searchCatalog().map(s => s.id));
+    pool = [...pool].sort((a, b) => Number(extra.has(a.id)) - Number(extra.has(b.id)) || soundName(a).localeCompare(soundName(b)));
     return { hits: pool.map(s => ({ s, score: 0, matched: [] })), unknown: [] };
   }
   // Name matches are exact lexical evidence, separate from the measured semantic map.
@@ -234,18 +237,18 @@ export const nebOpener = () => (opener?.isConnected ? opener : undefined);
 
 /** Opens Nebula. `replace`: the channel the Replace menu was opened on (else the selected one).
  *  `from`: the control the menu was opened from (the menu item itself is gone once Nebula shows). */
-export async function openNebula(replace?: Id, from: HTMLElement | null = null) {
+export async function openNebula(replace?: Id, from: HTMLElement | null = null, resume = false) {
   opener = from;
   // any channel, as the Replace menu: a sampler can become an instrument and keep its notes
   const target = replace ?? (chanById(U.selCh ?? -1) ? U.selCh! : null);
-  setSt({ open: true, target, sel: null, confirm: false, favs: readFavs(), status: { kind: 'idle' } });
+  setSt({ open: true, target, sel: null, confirm: false, favs: readFavs(), status: { kind: 'idle' }, ...(resume ? {} : { q: '', role: null, src: 'all' as const, favsOnly: false }) });
   // auditions start from silence: the song or a pattern playing would double the notes
   if (U.playing || U.patPlaying) { await stop(); say(t('d.neb.stopped')); }
   joinLive(st.data ?? ((await import('../data/nebula.json')).default as unknown as NebData));
   libraryLoaded = false;
   updateExtra([...nativeSounds(), ...bundledSamples()]); setSt('keyAvailability', {});
   void refreshKeys();
-  if (st.q.trim() || st.src === 'sample' || st.role === 'drum') void loadSearchLibrary();
+  void loadSearchLibrary();
 }
 
 export function closeNebula() {
@@ -326,10 +329,12 @@ export function setNebMode(mode: SoundMode) {
   setSt('mode', mode);
   if (st.sel && !soundById(st.sel)?.file && st.status.kind !== 'idle') void audition(st.sel);
 }
-export const setNebQuery = (q: string) => { setSt('q', q); if (st.open && q.trim()) void loadSearchLibrary(); };
-export const setNebRole = (role: Role | null) => { setSt('role', role); if (st.open && role === 'drum') void loadSearchLibrary(); };
-export const setNebSource = (src: Source | 'all') => { setSt('src', src); if (st.open && src === 'sample') void loadSearchLibrary(); };
-export const setNebFavsOnly = (on: boolean) => setSt('favsOnly', on);
+function clearFilterSelection() { if (st.sel) { stopAudition(); setSt({ sel: null, confirm: false }); } }
+export const setNebQuery = (q: string) => { if (q !== st.q) clearFilterSelection(); setSt('q', q); if (st.open && q.trim()) void loadSearchLibrary(); };
+export const setNebRole = (role: Role | null) => { if (role !== st.role) clearFilterSelection(); setSt('role', role); if (st.open && role === 'drum') void loadSearchLibrary(); };
+export const setNebSource = (src: Source | 'all') => { if (src !== st.src) clearFilterSelection(); setSt('src', src); if (st.open && src === 'sample') void loadSearchLibrary(); };
+export const setNebFavsOnly = (on: boolean) => { if (on !== st.favsOnly) clearFilterSelection(); setSt('favsOnly', on); };
+export function resetNebFilters() { stopAudition(); setSt({ q: '', role: null, src: 'all', favsOnly: false, sel: null, confirm: false }); }
 export const setNebView = (v: NebState['view']) => setSt('view', v);
 
 export function toggleFav(id: string) {

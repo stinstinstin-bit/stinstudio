@@ -34,6 +34,10 @@ const BUILTIN: { inst: 'synth' | 'hybrid' | 'keys' | 'musicbox' | 'resonator'; n
   { inst: 'resonator', name: 'Resonator', color: FAMILY.melodic, has: () => true },
 ];
 
+// The bundled VST3 fixture is for host diagnostics, not a production instrument.
+// Leave the raw scanner and existing project plug-in identity untouched.
+export const isHostTestInstrument = (p: PluginInfo) => /^(?:StinStudio|WAVE) Demo Synth$/i.test(p.name) && /^(?:StinStudio|WAVE)$/i.test(p.vendor);
+
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
 /** The instruments: the suite's, the built-in ones, then the scanned plugins by name. */
@@ -41,6 +45,7 @@ export function shelfInstruments(cat: Catalog | null | undefined, scan: PluginSc
   const suite: ShelfInst[] = cat ? SUITE.filter(s => s.has(cat)).map(s => ({ key: 'suite:' + s.inst, kind: 'suite', inst: s.inst, name: s.name, color: s.color })) : [];
   const builtin: ShelfInst[] = cat ? BUILTIN.filter(s => s.has(cat)).map(s => ({ key: 'inst:' + s.inst, kind: 'builtin', inst: s.inst, name: s.name, color: s.color })) : [];
   const plugins: ShelfInst[] = (scan?.instruments ?? [])
+    .filter(p => !isHostTestInstrument(p))
     .map(p => ({ key: `${p.format}:${p.cid}`, kind: 'plugin' as const, plugin: p, name: p.name, color: FAMILY.melodic }))
     .sort(byName);
   return { suite, builtin, plugins };

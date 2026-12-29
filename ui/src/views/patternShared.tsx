@@ -1,3 +1,4 @@
+import { isHostTestInstrument } from '../lib/pluginShelf';
 import { instrumentDisplayName } from '../lib/brandNames';
 // What the Channel Rack and the Piano roll windows share: sizing hooks, the window frame
 // (move, resize and focus live in PanelFrame; here: keys that must not reach the playlist), channel and pattern menus.
@@ -316,7 +317,7 @@ const PAGE_SIZE = 18;
 function pluginItems(pick: (p: InstrumentPick) => void): MenuItem[] {
   const r = pluginScan();
   if (!r) return [{ t: 'item', label: t('b.pe.menuPluginsScanning'), disabled: true, act: () => {} }];
-  const list = r.instruments ?? [];
+  const list = (r.instruments ?? []).filter(p => !isHostTestInstrument(p));
   const item = (p: (typeof list)[number]): MenuItem => ({
     t: 'item', label: p.name, device: pluginDevice(p, true), title: [p.vendor, p.category, p.path].filter(Boolean).join(' · '),
     act: () => pick({ kind: 'plugin', plugin: p }),

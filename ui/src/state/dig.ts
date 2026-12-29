@@ -19,6 +19,7 @@ export type KeyFit = 'off' | 'same' | 'friendly' | 'any';
 
 interface DigState {
   open: boolean;
+  fromStash: boolean;
   mode: DigMode;
   text: string;
   role: DigRole | null;
@@ -52,7 +53,7 @@ interface DigState {
 }
 
 const [st, set] = createStore<DigState>({
-  open: false, mode: 'library', text: '', role: null, kind: null, keyFit: 'friendly', tempo: true, tone: 0, punch: 0,
+  open: false, fromStash: false, mode: 'library', text: '', role: null, kind: null, keyFit: 'friendly', tempo: true, tone: 0, punch: 0,
   hits: [], total: 0, sel: null, playing: null, busy: false, error: null, points: [], zones: [], drumsOnly: false,
   kitStyle: 'Rolling tech house', kitSize: 8, kitSeed: 1, kit: [], stackGenre: 'Rolling tech house', stackSize: 4, stackSeed: 1, stack: [], stackLocks: [],
   partners: [], hum: null, styles: [], genres: [],
@@ -93,8 +94,8 @@ export async function digSearch() {
   set({ busy: false, hits: r?.hits ?? [], total: r?.total ?? 0 });
 }
 
-export async function openDig(mode: DigMode = st.mode) {
-  set({ open: true, mode });
+export async function openDig(mode: DigMode = st.mode, fromStash?: { text: string; role: DigRole | null }) {
+  set({ open: true, mode, fromStash: !!fromStash, ...(fromStash ? { text: fromStash.text, role: fromStash.role, kind: null, keyFit: 'friendly' as const, tempo: true, tone: 0, punch: 0, sel: null, hits: [], total: 0 } : {}) });
   if (!st.styles.length) {
     const o = await ask<{ kitStyles: string[]; stackGenres: string[] }>('options');
     if (o) set({ styles: o.kitStyles, genres: o.stackGenres });
@@ -106,7 +107,7 @@ export async function openDig(mode: DigMode = st.mode) {
 
 export function closeDig() {
   void digStop();
-  set({ open: false });
+  seq++; set({ open: false, fromStash: false, busy: false });
 }
 
 /** Whatever the current mode shows, asked again. */
@@ -204,5 +205,5 @@ export async function digMakeRequest(): Promise<{ prompt: string; bars: number }
 
 /** For tests: back to the defaults. */
 export function resetDig() {
-  set({ open: false, mode: 'library', text: '', role: null, kind: null, keyFit: 'friendly', tempo: true, tone: 0, punch: 0, hits: [], sel: null, playing: null, kit: [], kitSeed: 1, stack: [], stackLocks: [], partners: [], hum: null, error: null });
+  set({ open: false, fromStash: false, mode: 'library', text: '', role: null, kind: null, keyFit: 'friendly', tempo: true, tone: 0, punch: 0, hits: [], sel: null, playing: null, kit: [], kitSeed: 1, stack: [], stackLocks: [], partners: [], hum: null, error: null });
 }

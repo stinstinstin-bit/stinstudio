@@ -15,6 +15,7 @@ import {
   setDigMode, toggleKitLock, toggleStackLock, type DigMode, type KeyFit,
 } from '../state/dig';
 import { addSamplerFiles } from '../state/pattern';
+import { NEB, nebOpener, openNebula } from '../state/nebula';
 import { generateSession, openGenerate } from '../state/generate';
 import { say } from '../state/ui';
 import { DialogBoundary } from '../ui/PanelBoundary';
@@ -267,6 +268,7 @@ export function Dig() {
                 <span id="dig-title" class="stems-title">{t('d.dig.title')}</span>
                 <span class="stems-sub">{t('d.dig.sub')}</span>
               </div>
+              <Show when={DIG.fromStash}><button class="smallbtn" title={t('d.dig.backStash')} data-dig-back-stash onClick={() => { const target = NEB.target; const from = nebOpener(); closeDig(); void openNebula(target ?? undefined, from ?? null, true); }}>{t('d.dig.backStash')}</button></Show>
               <button class="stems-x" onClick={closeDig} title={t('d.dig.close') + '\n' + t('u.close')} aria-label={t('d.dig.close')}>×</button>
             </div>
             <div class="neb-roles" role="tablist">

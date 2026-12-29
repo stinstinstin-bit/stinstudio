@@ -18,6 +18,14 @@ describe('the Plugins tab lists', () => {
     expect(l.plugins.map(x => x.name)).toEqual(['Cardinal', 'Surge XT', 'Vaporizer2']);
   });
 
+  it('keeps the host test synth out of production browsing without filtering third-party names', () => {
+    const extra = [plug('StinStudio Demo Synth', 'StinStudio'), plug('WAVE Demo Synth', 'WAVE'), plug('Demo Synth', 'Other')];
+    const l = shelfInstruments(cat, { ...scan, instruments: [...(scan.instruments ?? []), ...extra] });
+    expect(l.plugins.map(p => p.name)).toContain('Demo Synth');
+    expect(l.plugins.map(p => p.name)).not.toContain('StinStudio Demo Synth');
+    expect(l.plugins.map(p => p.name)).not.toContain('WAVE Demo Synth');
+  });
+
   it('the built-in effects in the given order (no FET row: it sits under Compressor) and the effect plugins', () => {
     const order: BuiltinKind[] = ['crest', 'fet', 'eq', 'lens'];
     const l = shelfEffects(cat, scan, order, t => t.toUpperCase());

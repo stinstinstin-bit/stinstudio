@@ -12,7 +12,7 @@ import { noteName } from '../lib/pitch';
 import { noteInk, ROLE_PALETTES } from '../lib/color';
 import { cutLook, displayLabel, theme, themeVersion } from '../ui/theme';
 import {
-  addSelected, isAvailable, downloadSelectedInstrument, cancelReplace, closeNebula, fallbackText, lostAutomation, NEB, nebOpener, replaceSelected, results, resultTotal, selectSound, setNebFavsOnly, setNebMode, setNebQuery,
+  addSelected, isAvailable, downloadSelectedInstrument, cancelReplace, closeNebula, fallbackText, lostAutomation, NEB, nebOpener, replaceSelected, results, resultTotal, resetNebFilters, selectSound, setNebFavsOnly, setNebMode, setNebQuery,
   setNebRole, setNebSource, setNebView, soundById, soundName, stopAudition, toggleFav,
 } from '../state/nebula';
 import { openDig } from '../state/dig';
@@ -337,7 +337,7 @@ export function Nebula() {
                 <option value="all">{t('d.neb.allSrc')}</option>
                 <For each={SEARCH_SOURCES}>{s => <option value={s}>{srcLabel(s)}</option>}</For>
               </select>
-              <button class="smallbtn neb-dig" title={t('d.dig.menuTip')} onClick={() => { closeNebula(); void openDig('match'); }}>{t('d.neb.fitSounds')}</button>
+              <button class="smallbtn neb-dig" title={t('d.dig.menuTip')} data-neb-fit onClick={() => { const text = NEB.q; const role = NEB.role === 'drum' ? 'drums' : NEB.role === 'keys' ? 'chord' : NEB.role === 'bass' || NEB.role === 'pad' || NEB.role === 'lead' || NEB.role === 'fx' ? NEB.role : null; closeNebula(); void openDig('match', { text, role }); }}>{t('d.neb.fitSounds')}</button>
               <button title={t('u.listFilter')} class={['pstore-kind', 'neb-favs', { on: NEB.favsOnly }]} aria-pressed={NEB.favsOnly ? 'true' : 'false'} onClick={() => setNebFavsOnly(!NEB.favsOnly)} data-neb-favs>★ {t('d.neb.favs')}</button>
             </div>
             <Show when={counterparts().length>0}>
@@ -364,7 +364,7 @@ export function Nebula() {
               <Show when={hasMap()}><NebMap matching={matching()} /></Show>
               <div class="neb-side">
                 <div class="neb-list" role="listbox" aria-label={t('d.neb.list')} tabindex={0} onKeyDown={keys} data-neb-list>
-                  <For each={visibleHits()} fallback={<div class="pstore-none">{t('d.neb.noMatch')}</div>}>
+                  <For each={visibleHits()} fallback={<div class="pstore-none"><span>{NEB.favsOnly ? t('d.neb.noFavorites') : t('d.neb.noMatch')}</span><button class="smallbtn" data-neb-reset title={t('d.neb.reset')} onClick={resetNebFilters}>{t('d.neb.reset')}</button></div>}>
                     {h => (
                       <div role="option" aria-selected={NEB.sel === h.s.id ? 'true' : 'false'} class={['neb-row', { on: NEB.sel === h.s.id }]} onClick={() => selectSound(h.s.id)} data-neb-row={h.s.id}>
                         <i class="neb-dot" style={{ background: roleColor(h.s.role) }} />

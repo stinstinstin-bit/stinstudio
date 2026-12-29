@@ -71,3 +71,33 @@ test('familiar plugin names resolve across the real sidebar and unified sound se
   const route=app.locator('[data-native-counterparts] button');await expect(route).toContainText('Signalcut');await route.click();
   await expect(q).toHaveValue('Serum 2');await expect(app.locator('.plrow').filter({hasText:'Signalcut'}).first()).toBeVisible();
 });
+
+
+test('empty favorites recover, reopening shows the full catalog, and Deep Cut preserves the search context', async ({app}) => {
+  const before = (await engine(app)).project;
+  await app.locator('[data-sound-search]').click();
+  const list = app.locator('[data-neb-list]');
+  await expect(list.locator('[data-neb-row]').first()).toBeVisible();
+  await app.locator('[data-neb-favs]').click();
+  await expect(app.locator('[data-neb-reset]')).toBeVisible();
+  await expect(list).toContainText('No favorites match');
+  await app.locator('[data-neb-reset]').click();
+  await expect(list.locator('[data-neb-row]').first()).toBeVisible();
+  await app.locator('[data-neb-favs]').click();
+  await app.locator('[data-nebula] .stems-x').click();
+  await app.locator('[data-sound-search]').click();
+  await expect(app.locator('[data-neb-favs]')).toHaveAttribute('aria-pressed','false');
+  await expect(list.locator('[data-neb-row]').first()).toBeVisible();
+  await app.locator('[data-neb-q]').fill('kick');
+  await expect(list.locator('[data-neb-row^="sample/"]').filter({hasText:/kick/i}).first()).toBeVisible();
+  await app.locator('[data-neb-fit]').click();
+  await expect(app.locator('[data-nebula]')).toBeHidden();
+  await expect(app.locator('[data-dig]')).toBeVisible();
+  await expect(app.locator('[data-dig-q]')).toHaveValue('kick');
+  await expect(app.locator('[data-dig-mode="match"]')).toHaveAttribute('aria-selected','true');
+  await app.locator('[data-dig-back-stash]').click();
+  await expect(app.locator('[data-dig]')).toBeHidden();
+  await expect(app.locator('[data-neb-q]')).toHaveValue('kick');
+  await expect(list.locator('[data-neb-row^="sample/"]').filter({hasText:/kick/i}).first()).toBeVisible();
+  expect((await engine(app)).project).toEqual(before);
+});
