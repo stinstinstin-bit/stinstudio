@@ -19,7 +19,7 @@ import { voiceForSetup as voice } from './voices';
 
 export interface VocalPreset {
   id: string; group: string; name: string; desc: string; aliases?: string[]; trim: number; limit: number;
-  clean: { range: number; freq: number }; eq: (number | null)[]; punch: { drive: number; ratio: number; attack: number; release: number };
+  clean: { range: number; freq: number }; eq: (number | null)[]; punch: { drive: number; ratio: number; attack: number; release: number; mix?: number };
   tune?: Record<string, number>; dirt?: Record<string, number>; double?: Record<string, number>; echo?: Record<string, number>; space?: Record<string, number>;
 }
 export const VOCAL_PRESETS = PRESETS as unknown as VocalPreset[];
@@ -46,7 +46,7 @@ export function sectionFx(p: VocalPreset, s: Section, id: Id): Fx | null {
   switch (s) {
     case 'clean': { const v = voice(); return bare(kind, id, { ...(v?.deessThr != null ? { thr: v.deessThr, detect: 1 } : { thr: -10, detect: 1 }), look: 0, range: p.clean.range, freq: p.clean.freq }); }
     case 'tune': return p.tune ? bare(kind, id, { ...p.tune, 'tune.detect': 1 }) : null;
-    case 'punch': { const b = compBase(), d = p.punch.drive; return bare(kind, id, { input: clamp(b.input + d, 0, 36), output: clamp(b.output - 0.6 * d, -24, 12), ratio: p.punch.ratio, attack: p.punch.attack, release: p.punch.release }); }
+    case 'punch': { const b = compBase(), d = p.punch.drive; return bare(kind, id, { input: clamp(b.input + d, 0, 36), output: clamp(b.output - 0.6 * d, -24, 12), ratio: p.punch.ratio, attack: p.punch.attack, release: p.punch.release, ...(p.punch.mix != null ? { mix: p.punch.mix } : {}) }); }
     case 'clarity': {
       const e = p.eq, bands = defaultBands();
       Object.assign(bands[0], { on: true, f: e[0] });

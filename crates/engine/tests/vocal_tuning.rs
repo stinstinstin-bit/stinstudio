@@ -537,6 +537,7 @@ fn whole_chain(p: &serde_json::Value, space: bool) -> Vec<Fx> {
             ("ratio", n("punch", "ratio")),
             ("attack", n("punch", "attack")),
             ("release", n("punch", "release")),
+            ("mix", p["punch"]["mix"].as_f64().unwrap_or(100.0)),
         ],
     ));
     let mut eq = make(FxKind::Eq, &[("out", p["trim"].as_f64().unwrap())]);

@@ -463,3 +463,65 @@ describe('reviewed Studio Engineer tracking commands', () => {
     expect((await mock.getState()).transport).toMatchObject({playing:false,rec:false,monitor:false});
   });
 });
+
+describe('Cloudglass original airy-vocal recipe',()=>{
+  it('resolves the Summrs reference to an original preset without capture, edits independent pitch and preserves the raw take',async()=>{
+    const C=await import('./vocalChain'), E=await import('./vocalAssistant'), P=await import('./studioPlanner');
+    const preset=E.styleForQuery('Make a Summrs-inspired vocal preset')!;
+    expect(preset.id).toBe('cloudglass');
+    expect(E.styleForQuery('pluggnb vocals')?.id).toBe(preset.id);
+    expect(preset.name).toBe('Cloudglass');
+    const play=vi.spyOn(mock,'transportPlay'), transport=vi.spyOn(mock,'transportSet');
+    const before=JSON.stringify(store.S.project);
+    const plan=P.localPlan('Make a Summrs-inspired vocal preset',[])!;
+    expect(plan.answer).toContain('No recording or microphone required');
+    expect(JSON.stringify(store.S.project)).toBe(before);
+    await plan.run!();await sync();
+    const track=store.S.project.tracks.find(t=>t.name==='Vocals · Cloudglass')!;
+    expect(track.arm).toBe(false);
+    const chain=insertOf(track.insert).fx;
+    expect(chain.map(f=>f.type)).toEqual(['deess','lyric','fet','sat','eq','limit','chorus','delay','reverb']);
+    const tune=chain[1], next=C.withAmount('tune',tune,.35);
+    expect(tune.params).toMatchObject({'tune.speed':4,'tune.amount':92,'tune.key':0,'tune.scale':0});
+    expect(next.params).toEqual({...tune.params,'tune.amount':35});
+    expect(chain[2].params.mix).toBe(78);
+    expect(chain[3].params.mix).toBe(28);
+    expect(chain[7].params).toMatchObject({beats:.75,duck:8,mix:12});
+    expect(chain[8].params).toMatchObject({pre:32,duck:8,mix:14});
+    expect(play).not.toHaveBeenCalled();expect(transport).not.toHaveBeenCalled();
+  });
+  it('uses different compatible VoiceFit values while preserving distinct tone controls',async()=>{
+    const W=await import('./voices'), C=await import('./vocalChain');
+    const p=C.VOCAL_PRESETS.find(x=>x.id==='cloudglass')!;
+    const base={name:'Fitted voice A',peakDb:-9,voiceDb:-21,roomDb:-58,lowNote:45,highNote:58,lowCutHz:82,compIn:9.5,compOut:-3.2,deessThr:-14};
+    W.saveVoice(base);
+    const a=C.sectionFx(p,'punch',1)!, cleanA=C.sectionFx(p,'clean',3)!;
+    W.saveVoice({...base,name:'Fitted voice B',compIn:17,compOut:-6.0,deessThr:-18});
+    const b=C.sectionFx(p,'punch',2)!,cleanB=C.sectionFx(p,'clean',4)!;
+    expect(a.params.input).toBe(11);expect(b.params.input).toBe(18.5);
+    expect(a.params.output).not.toBe(b.params.output);
+    expect(a.params.mix).toBe(b.params.mix);
+    expect(cleanA.params.thr).toBe(-14);expect(cleanB.params.thr).toBe(-18);
+  });
+  it('retains measured dynamics and measured key when fitting a recorded voice, and overlays the creative treatment',async()=>{
+    const C=await import('./vocalChain'), E=await import('./vocalAssistant');
+    const vocal=armed()[0],index=store.S.project.tracks.findIndex(t=>t.id===vocal.id);
+    await mock.importAudio({paths:['Isolated voice test.wav'],track:index,beat:0});await sync();
+    const suggestion=await E.suggestVocal('Fit my voice to a Summrs-inspired sound');
+    expect(suggestion.preset.id).toBe('cloudglass');
+    const before=JSON.stringify(store.S.project.clips);
+    expect(await E.applyVocalSuggestion(suggestion)).toBe(true);await sync();
+    expect(JSON.stringify(store.S.project.clips)).toBe(before);
+    const chain=insertOf(vocal.insert).fx;
+    expect(chain.some(f=>f.type==='lyric'&&f.params.mode===4)).toBe(true);
+    const measuredTune=suggestion.plan.chain.find(f=>f.type==='tune')!;
+    const tune=chain.find(C.isVocalTuner)!;
+    if(measuredTune.enabled){
+      expect(tune.params['tune.key']).toBe((measuredTune.params.key??0)+1);
+      expect(tune.params['tune.scale']).toBe((measuredTune.params.scale??0)+1);
+      expect(tune.params['tune.amount']).toBe(92);
+    }else expect(tune.bypass).toBe(true);
+    expect(chain.find(f=>f.type==='sat')!.params.mix).toBe(28);
+    expect(chain.at(-1)?.type).toBe('limit');
+  });
+});
