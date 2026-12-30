@@ -516,8 +516,9 @@ fn already_baked(e: &Engine, clip_id: u64) -> bool {
 
 /// A pitch-correcting effect, not the Lyric Clean/Voice/Level/Talk modes.
 fn vocal_tuner(f: &Fx) -> bool {
-    f.kind == FxKind::Tune || (f.kind == FxKind::Lyric &&
-        f.params.get("mode").copied().unwrap_or(0.0) == wave_engine::dsp::suite::lyric::params::MODE_TUNE as f64)
+    f.kind == FxKind::Tune
+        || (f.kind == FxKind::Lyric
+            && f.params.get("mode").copied().unwrap_or(0.0) == wave_engine::dsp::suite::lyric::params::MODE_TUNE as f64)
 }
 
 /// The Auto Vocal plan as ops on `insert`: the insert's effects of the kinds the chain brings
@@ -540,8 +541,10 @@ fn chain_ops(e: &Engine, insert: u64, plan: &wave_engine::autovocal::AutoVocalPl
         .insert(insert)
         .into_iter()
         .flat_map(|m| m.fx.iter())
-        .filter(|f| (kinds.contains(&f.kind) && (!replaces_clean || f.kind != FxKind::Lyric || is_clean(f.kind, f.params.get("mode").copied())))
-            || (replaces_tune && vocal_tuner(f)))
+        .filter(|f| {
+            (kinds.contains(&f.kind) && (!replaces_clean || f.kind != FxKind::Lyric || is_clean(f.kind, f.params.get("mode").copied())))
+                || (replaces_tune && vocal_tuner(f))
+        })
         .map(|f| Op::RemoveFx { fx_id: f.id })
         .collect();
     let mut ids = Vec::with_capacity(plan.chain.len());
@@ -558,8 +561,13 @@ fn chain_ops(e: &Engine, insert: u64, plan: &wave_engine::autovocal::AutoVocalPl
         }
         // Repair audio before any user tuning or dynamic gain. Other Lyric modes
         // are retained, particularly the live tuner the artist chose.
-        let index = if is_clean(stage.kind, stage.params.get("mode").copied()) { Some(0) }
-            else if replaces_clean && stage.kind == FxKind::Gate { Some(1) } else { None };
+        let index = if is_clean(stage.kind, stage.params.get("mode").copied()) {
+            Some(0)
+        } else if replaces_clean && stage.kind == FxKind::Gate {
+            Some(1)
+        } else {
+            None
+        };
         ops.push(Op::PutFx { insert_id: insert, fx, index });
         ids.push(id);
     }

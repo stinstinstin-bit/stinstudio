@@ -588,7 +588,9 @@ pub fn render_stereo_with(
     }
     p.prepare(sr, BLK);
     p.set_params(&catalog::param_block(&fx));
-    if kind == FxKind::Lyric { debug_assert_eq!(p.latency_samples(), lat); }
+    if kind == FxKind::Lyric {
+        debug_assert_eq!(p.latency_samples(), lat);
+    }
     let ctx = ProcessCtx { sample_rate: sr, bpm: 120.0, beat: 0.0, playing: true };
     let len = xl.len().min(xr.len());
     let total = len + lat;
@@ -851,13 +853,22 @@ fn clean_params(analysis: &VocalAnalysis, style: Style) -> BTreeMap<String, f64>
     let separation = (analysis.word_level_db - analysis.noise_floor_db).clamp(0.0, 100.0);
     let amount = ((42.0 - separation) * 0.65).clamp(0.0, 18.0);
     let breaths = if style == Style::Hard { 8.0 } else { 6.0 };
-    params(FxKind::Lyric, &[
-        ("mode", MODE_CLEAN as f64), ("clean.amount", amount),
-        ("clean.hiss", 75.0), ("clean.hum", 0.0),
-        ("clean.breaths", breaths), ("clean.clicks", 85.0),
-        ("clean.style", 0.0), ("clean.sens", 50.0), ("clean.learn", 0.0),
-        ("clean.listen", 0.0), ("mix", 100.0),
-    ])
+    params(
+        FxKind::Lyric,
+        &[
+            ("mode", MODE_CLEAN as f64),
+            ("clean.amount", amount),
+            ("clean.hiss", 75.0),
+            ("clean.hum", 0.0),
+            ("clean.breaths", breaths),
+            ("clean.clicks", 85.0),
+            ("clean.style", 0.0),
+            ("clean.sens", 50.0),
+            ("clean.learn", 0.0),
+            ("clean.listen", 0.0),
+            ("mix", 100.0),
+        ],
+    )
 }
 
 /// A low-range, downward expander handles room noise between phrases when the
@@ -872,11 +883,24 @@ fn room_expander(x: &[f32], sr: f32) -> (BTreeMap<String, f64>, bool) {
     let separation = voice - floor;
     let cut = ((42.0 - separation) * 0.45).clamp(0.0, 8.0);
     let threshold = (floor + 9.0).min(voice - 12.0).clamp(-80.0, -8.0);
-    let enabled = levels.len() >= 40 && floor.is_finite() && floor > -80.0 &&
-        separation >= 18.0 && cut >= 2.0;
-    (params(FxKind::Gate, &[("thr", threshold), ("hyst", 2.0), ("ratio", 2.0),
-        ("floor", -cut), ("att", 2.0), ("hold", 45.0), ("rel", 140.0),
-        ("look", 4.0), ("det", 1.0)]), enabled)
+    let enabled = levels.len() >= 40 && floor.is_finite() && floor > -80.0 && separation >= 18.0 && cut >= 2.0;
+    (
+        params(
+            FxKind::Gate,
+            &[
+                ("thr", threshold),
+                ("hyst", 2.0),
+                ("ratio", 2.0),
+                ("floor", -cut),
+                ("att", 2.0),
+                ("hold", 45.0),
+                ("rel", 140.0),
+                ("look", 4.0),
+                ("det", 1.0),
+            ],
+        ),
+        enabled,
+    )
 }
 
 fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
@@ -908,8 +932,7 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
     let repair = clean.then(|| clean_params(&analysis, inp.style));
     let cleaned = repair.as_ref().map(|p| render(FxKind::Lyric, p, x, sr));
     let room = cleaned.as_ref().map(|x| room_expander(x, sr));
-    let expanded = cleaned.as_ref().zip(room.as_ref()).and_then(|(x, (p, enabled))|
-        enabled.then(|| render(FxKind::Gate, p, x, sr)));
+    let expanded = cleaned.as_ref().zip(room.as_ref()).and_then(|(x, (p, enabled))| enabled.then(|| render(FxKind::Gate, p, x, sr)));
     let dynamics_input = expanded.as_deref().or(cleaned.as_deref()).unwrap_or(x);
     let dynm = calibrate_dynamics(dynamics_input, sr, inp.style, long_look);
     let mut stats = dynm.stats.clone();
@@ -996,8 +1019,11 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
         chain.push(fx(FxKind::Lyric, p, true, note));
     }
     if let Some((p, enabled)) = room {
-        let note = if enabled { format!("soft room expansion below {:.1} dB RMS, limited to {:.1} dB", p["thr"], -p["floor"]) }
-            else { "room expansion bypassed: no reliable need for it".into() };
+        let note = if enabled {
+            format!("soft room expansion below {:.1} dB RMS, limited to {:.1} dB", p["thr"], -p["floor"])
+        } else {
+            "room expansion bypassed: no reliable need for it".into()
+        };
         chain.push(fx(FxKind::Gate, p, enabled, note));
     }
     chain.extend([
@@ -1190,7 +1216,12 @@ mod tests {
     fn engineer_cleans_before_gain_and_bypasses_an_uncertain_key() {
         let x = take(8.0);
         let key = crate::music::KeyEstimate {
-            root: 4, minor: false, confidence: 0.2584, candidates: vec![], chroma: [0.0; 12], tuning_cents: 0.0
+            root: 4,
+            minor: false,
+            confidence: 0.2584,
+            candidates: vec![],
+            chroma: [0.0; 12],
+            tuning_cents: 0.0,
         };
         let p = plan_clean(&PlanInput { vocal: &x, sr: SR, style: Style::Natural, key: Some(key), pitch: None, beat: None });
         assert_eq!(p.chain[0].kind, FxKind::Lyric);
@@ -1214,8 +1245,15 @@ mod tests {
     fn studio_clean_render_applies_parameters_and_aligns_latency() {
         let mut nz = noise(73);
         let x: Vec<f32> = (0..(SR * 3.0) as usize).map(|_| nz() * 0.02).collect();
-        let dry = params(FxKind::Lyric, &[("mode", crate::dsp::suite::lyric::params::MODE_CLEAN as f64),
-            ("clean.amount", 0.0), ("clean.breaths", 0.0), ("clean.clicks", 0.0)]);
+        let dry = params(
+            FxKind::Lyric,
+            &[
+                ("mode", crate::dsp::suite::lyric::params::MODE_CLEAN as f64),
+                ("clean.amount", 0.0),
+                ("clean.breaths", 0.0),
+                ("clean.clicks", 0.0),
+            ],
+        );
         let mut wet = dry.clone();
         wet.insert("clean.amount".into(), 18.0);
         wet.insert("clean.hiss".into(), 100.0);
