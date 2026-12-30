@@ -102,7 +102,7 @@ jobs:
       - name: Stage CPU ONNX Runtime for workspace tests
         run: node scripts/fetch-onnxruntime.mjs
       # under a virtual display: the plugin-window tests open real windows and click them
-      - run: xvfb-run -a -s "-screen 0 1600x900x24" cargo test --workspace
+      - run: xvfb-run -a -s "-screen 0 1600x900x24" cargo test --workspace --no-fail-fast
         env:
           # the LV2 tests fail instead of skipping when lilv or the plugins above are missing
           WAVE_REQUIRE_LV2: ${{ env.REQUIRE_LV2 || '1' }}
@@ -201,7 +201,7 @@ jobs:
       - name: Stage CPU ONNX Runtime for workspace tests
         run: node scripts/fetch-onnxruntime.mjs
       - name: Tests
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
         env:
           WAVE_VST3_TEST_INSTRUMENT: ${{ github.workspace }}/app/resources/plugins/WAVE Demo Synth.vst3
 
