@@ -1,3 +1,4 @@
+import { octaveReturnPlan, OCTAVE_RETURN } from '../lib/octaveReturn';
 import { openVocal } from '../state/vocalChain';
 import { pickVocal, vocalTracks } from '../state/vocalRec';
 import { FAMILY, skin } from '../lib/color';
@@ -28,7 +29,7 @@ import { commit, Gesture, wheelEdit } from '../state/edit';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, noteManualTweak, paramMenu, type Tweak } from '../state/automation';
 import { locateMatches } from '../state/locate';
 import { MiniKnob } from '../ui/Knob';
-import { findFx, arrVersion, heardInserts, insName, projVersion, rawOf, S } from '../state/store';
+import { allocId, findFx, arrVersion, heardInserts, insName, projVersion, rawOf, S } from '../state/store';
 import { tele } from '../state/telemetry';
 import { detached, openGradient, openMenu, openRename, say, setU, U, type MenuItem } from '../state/ui';
 import { elementAt, query } from '../ui/surfaces';
@@ -297,6 +298,16 @@ function sendItems(m: Insert): MenuItem[] {
       return { t: 'item' as const, label: insName(x), checked: !!s, kbd: s ? pct(s.gain) : undefined, disabled: !!why, title: why ?? undefined,
         act: () => (s ? removeSend(m.id, x.id) : sendTo(m.id, x.id)) };
     }) : [{ t: 'item' as const, label: tr('c.mix.addInsert'), act: A.addInsert }])] },
+    { t: 'item', label: 'Add ' + OCTAVE_RETURN + ' send…', title: 'Create a wet-only +12 semitone return; the dry lead stays unchanged.',
+      disabled: !S.catalog, act: async () => {
+        try {
+          if (!S.catalog) return;
+          const plan = octaveReturnPlan(rawOf(S.project), S.catalog, m.id, allocId);
+          if (!await commit(plan.ops, OCTAVE_RETURN + ' send')) return;
+          setU({mixSel:plan.returnId});
+          say('Octave-up reverb return added. Adjust the source send level or mute the return to audition the dry lead.');
+        } catch (e) { say(String(e)); }
+      } },
     sidechainItems(m),
   ];
 }

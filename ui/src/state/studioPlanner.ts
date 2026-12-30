@@ -6,6 +6,7 @@ import type { AnyBuiltinKind, Channel, Note, Op, Pattern } from '../api/types';
 import { FAMILY } from '../lib/color';
 import { newTrack } from '../lib/clipOps';
 import { TOUR_CHAPTERS } from '../lib/featureTour';
+import { octaveReturnPlan, OCTAVE_RETURN } from '../lib/octaveReturn';
 import { routeNewChannels } from '../lib/mixer';
 import { newFx } from '../lib/presets';
 import { shortcuts } from '../lib/shortcutList';
@@ -125,6 +126,17 @@ export function localPlan(query:string, commands:readonly Cmd[], directModelActi
   const tempo=raw.match(/^(?:set\s+|change\s+|make\s+|speed\s+(?:it\s+)?up\s+to\s+)?(?:the\s+)?(?:tempo|bpm)\s*(?:to\s*)?(\d+(?:\.\d+)?)\s*(?:bpm)?$/i)||raw.match(/^(?:set|change|make|speed up|speed it up)\s+(?:it\s+)?(?:to\s+)?(\d+(?:\.\d+)?)\s*bpm$/i);
   if(tempo){const bpm=+tempo[1];if(bpm<20||bpm>999)fail('Tempo must be between 20 and 999 BPM.');return enginePlan('Set tempo to '+bpm+' BPM','Change the project tempo, keeping the existing arrangement.',()=>({ops:[{op:'setBpm',bpm}]}));}
   if(/^(?:set |change |make )?(?:the |song |project )?key\b/.test(q)){const k=readKey(raw);if(!k)fail('Choose a key such as A minor.');return enginePlan('Set song key to '+noteNames[k.root]+' '+scaleName(k.scale),'Change the song scale guide, not the existing recorded audio.',()=>({ops:[setKeyOp(k.root,k.scale)]}));}
+  // An octave reverb is a send effect, never an insert that transposes the original vocal.
+  const octave=raw.match(/^(?:add|create|make|apply|set up)\s+(?:an?\s+)?(?:parallel\s+)?(?:octave[- ]up|octave|shimmer)\s+reverb(?:\s+(?:send|return))?(?:\s+(?:to|on|for)\s+(?:the\s+)?(.+))?$/i);
+  if(octave){
+    const source=selectedInsert(octave[1]);
+    if(!source||source.id===0)fail('Choose the vocal mixer insert by name or select it first.');
+    if(!S.catalog)fail('The effect catalog is not ready.');
+    return enginePlan('Add '+OCTAVE_RETURN+' return', 'A separate +12 semitone Lyric Voice → 100% wet filtered Reverb mixer send for '+source.name+'. Existing dry effects, take, level and routing stay untouched. Blend with the send gain; mute the return for dry-only.',()=>{
+      const plan=octaveReturnPlan(rawOf(S.project), S.catalog!, source.id, allocId);
+      return {ops:plan.ops,after:()=>setU('mixSel',plan.returnId)};
+    });
+  }
   if(/^(?:vocal preset |create |make |build |give me )/.test(q)&&/\b(preset|vocal|vocal effects)\b/.test(q)&&!/^how/.test(q)){const p=presetPlan(raw);if(p)return p;}
   if(/^(?:melody|compose melody|create |make |generate |write |give me )/.test(q)&&/\bmelody\b/.test(q))return melodyPlan(raw);
   if(/^(?:add|create|make|new)\s+(?:an?\s+)?(?:empty\s+)?track\b/.test(q)){const name=cleanName(raw.replace(/^(?:add|create|make|new)\s+(?:an?\s+)?(?:empty\s+)?track(?:\s+(?:called|named))?\s*/i,'')||'New track');return enginePlan('Add track '+name,'Add one unarmed empty arrangement track.',()=>{const p=rawOf(S.project),r=routeNewChannels(p,[{name,color:FAMILY.fx}],allocId);return{ops:[{op:'putInsert',insert:r.inserts[0]},{op:'putTrack',track:{...newTrack(allocId(),p.tracks.length),name,insert:r.ids[0]}}]};});}

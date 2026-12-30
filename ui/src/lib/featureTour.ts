@@ -90,10 +90,10 @@ export const TOUR_CHAPTERS: readonly TourChapter[] = [
     moreDestinations: [{ destination: 'song', label: 'Show Song timeline' }],
   },
   {
-    id: 'vocal', group: 'Record & edit', title: 'Vocal presets, tuning & engineer', search: 'autotune auto tune pitch correction Natural Classic Robot High Pitch amount strength key deesser clean denoise clicks breath compression leveling static mixing voice fit preset vocal engineer text push to talk PTT assistant style adaptive save share exchange',
+    id: 'vocal', group: 'Record & edit', title: 'Vocal presets, tuning & engineer', search: 'autotune auto tune pitch correction Natural Classic Robot High Pitch amount strength key deesser clean denoise clicks breath compression leveling static mixing voice fit preset vocal engineer text push to talk PTT assistant style adaptive save share exchange octave-up octave reverb shimmer wet return parallel send',
     where: 'Vocal sound / Change its sound… · Vocal engineer',
     steps: ['Record or select a vocal track, then open its Vocal window. Search presets by sound, apply one and listen against the beat.', 'Choose a tuning style and amount independently from other effects. Set the song key when known; do not rely on an uncertain guess.', 'Ask the Vocal engineer for a specific change by typing; where speech is enabled, hold its push-to-talk control, then release. Review the proposed change before applying.'],
-    advanced: ['Use clean/leveling, tone, compression, de-essing, pitch/formant and space controls as needed. Compare at a similar volume; avoid excessive processing.', 'Save your own chain. Preset exchange generates or receives a local share code for supported built-in effects only; it does not send your voice or publish to a public gallery.'],
+    advanced: ['Use clean/leveling, tone, compression, de-essing, pitch/formant and space controls as needed. Compare at a similar volume; avoid excessive processing.', 'For octave reverb without pitching the lead, right-click its mixer strip → Add Octave-up reverb send… or ask the Studio engineer “add octave-up reverb to [insert name]”. Adjust the send level; mute the return for dry-only. Its Lyric and reverb controls are editable.', 'Save your own chain. Preset exchange generates or receives a local share code for supported built-in effects only; it does not send your voice or publish to a public gallery.'],
     destination: 'vocal', destinationLabel: 'Open Vocal window',
   },
   {

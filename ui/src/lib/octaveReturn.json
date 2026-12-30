@@ -1,0 +1,6 @@
+{
+  "name": "Octave-up reverb",
+  "sendGain": 0.22,
+  "lyric": {"mode":2,"voice.pitch":12,"voice.formant":0,"voice.style":0,"voice.link":1,"voice.drive":0,"voice.harmony":0,"voice.loose":0,"mix":100,"out":0},
+  "reverb": {"size":1.8,"pre":32,"lo":260,"hi":7800,"width":100,"mix":100,"tone":0,"space":0,"duck":3,"early":45,"bass":0.85,"mod":45}
+}
