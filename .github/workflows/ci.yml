@@ -250,6 +250,15 @@ jobs:
       - name: Test project file association
         shell: pwsh
         run: ./scripts/test-project-association.ps1
+      # Distribute only the installer that passed this QA smoke test, never a release.
+      - name: Preserve tested Windows QA installer
+        if: ${{ startsWith(github.ref, 'refs/heads/qa/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: stinstudio-windows-x64-qa-installer
+          path: target/debug/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 7
 
   windows-checks:
     name: Windows — ASIO build + installer
