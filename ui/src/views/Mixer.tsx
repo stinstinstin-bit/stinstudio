@@ -43,7 +43,7 @@ import { canSend, sendsOf, toMaster } from '../lib/routing';
 import { drivesKey, pct, removeSend, routeSummary, sendBlock, sendGainOp, sendTo, setToMaster } from '../state/routing';
 import { listening, sidechainItems, sidechainSources, unkey } from '../state/sidechain';
 import { collisionText, fixCollision, ignoreCollision, maskedBy } from '../state/mixAssist';
-import { autoMix, autoMixBusy } from '../state/autoMix';
+import { openAutoMixMenu, autoMixBusy } from '../state/autoMix';
 import { AutoMixResult } from './SongGuide';
 import { keyedEffects } from '../lib/mixAssist';
 import { MIX_STRIPS, prefs, setPref, type MixStrip } from '../state/prefs';
@@ -1210,7 +1210,7 @@ function MixHead() {
       </Show>
       {/* auto mix and master: the mix assistant's fixes, low cuts and levels, then the Master assistant; its result compares and scales it */}
       <button class={['chip mvauto', { on: autoMixBusy() }]} title={tr('c.am.tip')} aria-label={tr('c.am.tip')} disabled={autoMixBusy()}
-        onPointerDown={e => e.stopPropagation()} onClick={() => void autoMix()}>
+        onPointerDown={e => e.stopPropagation()} onClick={e => openAutoMixMenu(e.clientX,e.clientY)}>
         {tr(autoMixBusy() ? 'c.am.busy' : 'c.am.btn')}
       </button>
       {/* the Playlist's guide line has the result; here only while that is covered */}

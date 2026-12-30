@@ -187,6 +187,28 @@ it('auto mix is one undo step, says what it did, and the amount scales it', asyn
   expect(store.S.project.inserts[0].fx).toHaveLength(masterFx);
 });
 
+it('preserve mix makes a reviewable plan, never changes master or faders, and rejects stale plans', async()=>{
+  const original=await mock.getState();
+  const {newFx}=await import('../lib/presets');
+  const eq=newFx(store.S.catalog!,original.project.nextId,'eq',original.project.bpm);
+  eq.key=b; eq.bands=[{on:true,type:'peak',f:50,g:0,q:1,slope:12,place:'stereo',dynamic:{range:-2.6,thr:-20}}];
+  const op:Op={op:'putFx',insertId:a,fx:eq};
+  vi.mocked(mock.mixAssist).mockImplementation(async (cmd,args)=>{
+    expect(cmd).toBe('auto_mix');expect(args).toEqual({mode:'preserve',preview:true});
+    const now=await mock.getState();return {baseRevision:now.revision,projectAt:now.replacedAt,ops:[op],fixed:[{masker:'Pad',protect:'Lead',maxDb:2.6}],levelled:[],lowCut:[]};
+  });
+  const p=await AM.planPreserveMix();expect(p).not.toBeNull();expect((await mock.getState()).project).toEqual(original.project);
+  expect(await AM.applyPreserveMix(p!)).toBe(true);
+  const after=await mock.getState();expect(after.project.inserts[0]).toEqual(original.project.inserts[0]);
+  expect(after.project.inserts.map(m=>m.vol)).toEqual(original.project.inserts.map(m=>m.vol));
+  expect(after.project.clips).toEqual(original.project.clips);
+  expect(AM.autoMixResult()).not.toBeNull();await undo();
+  expect((await mock.getState()).project.inserts).toEqual(original.project.inserts);
+  const stale=await AM.planPreserveMix();expect(stale).not.toBeNull();
+  await edit.commit([{op:'setBpm',bpm:111}],'Producer edit');await landed();
+  const edited=await mock.getState();expect(await AM.applyPreserveMix(stale!)).toBe(false);expect((await mock.getState()).project).toEqual(edited.project);
+});
+
 it('the guide goes from an empty song to placing the beat, and can be skipped and hidden', async () => {
   edit.acceptReply(await mock.projectNew(false));
   expect(GN.guideStep()?.id).toBe('beat');

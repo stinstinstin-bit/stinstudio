@@ -201,6 +201,51 @@ fn the_fix_ducks_the_808_only_while_the_kick_hits() {
     assert!(gap < 0.5, "and is itself between hits: {gap} dB");
 }
 
+/// The conservative planner derives an actual native EQ from measured signal evidence, and
+/// it has a bounded hit attenuation with a flat silent key (not just metadata or a UI test).
+#[test]
+fn preserve_mix_measured_eq_is_gentle_and_silent_key_is_transparent() {
+    let p = two_inserts();
+    let heard = listen(&p, 16.0);
+    let found = heard.collisions();
+    let (ops, _) = wave_engine::automix::preserve_mix_ops(&p, &found, &heard.levels());
+    let fx = ops
+        .iter()
+        .find_map(|op| match op {
+            Op::PutFx { insert_id: 2, fx, .. } => Some(fx),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("measured conflicts: {found:?}"));
+    assert_eq!(fx.key, Some(1));
+    let run = |keyed: bool| {
+        let mut eq = wave_engine::dsp::Eq::default();
+        eq.prepare(SR, 512);
+        eq.set_params(&wave_engine::catalog::param_block(fx));
+        let ctx = ProcessCtx { sample_rate: SR, ..Default::default() };
+        let mut input = 0f64;
+        let mut output = 0f64;
+        for at in (0..4 * 48000).step_by(512) {
+            let mut l: Vec<f32> = (at..at + 512).map(bass).collect();
+            let mut r = l.clone();
+            let k: Vec<f32> =
+                (at..at + 512).map(|i| if keyed { 0.6 * (std::f32::consts::TAU * 50.0 * i as f32 / SR).sin() } else { 0.0 }).collect();
+            if at >= 48000 {
+                input += l.iter().map(|x| f64::from(*x).powi(2)).sum::<f64>();
+            }
+            eq.process_keyed(&mut l, &mut r, &k, &ctx);
+            if at >= 48000 {
+                output += l.iter().map(|x| f64::from(*x).powi(2)).sum::<f64>();
+            }
+        }
+        10.0 * (input / output).log10()
+    };
+    let active = run(true);
+    let silent = run(false);
+    println!("preserve actual DSP: active key {active:.3} dB attenuation, silent key {silent:.5} dB");
+    assert!((0.6..=3.05).contains(&active), "gentle, audible attenuation: {active}");
+    assert!(silent.abs() < 0.05, "inactive key is transparent: {silent}");
+}
+
 /// Real material: the demo song (Obsidian 2093). Its 808 and its kick are separate inserts that
 /// meet only on the Beat Bus, and they share the sub range on every downbeat. The fix goes in
 /// through the engine (the graph orders the key before the 808) and keeps working in a stem.

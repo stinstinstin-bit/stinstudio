@@ -41,7 +41,7 @@ export function mixOps(before: readonly Insert[], after: readonly Insert[], k: n
 }
 
 /** The `auto_mix` action's report (automix.rs). */
-export interface MixReport { fixed: { masker: string; protect: string }[]; levelled: { name: string; db: number }[]; lowCut: { name: string; hz: number }[] }
+export interface MixReport { fixed: { masker: string; protect: string; lo?:number; hi?:number; maxDb?:number; overlap?:number }[]; levelled: { name: string; db: number }[]; lowCut: { name: string; hz: number }[] }
 export function mixReport(r: Record<string, unknown>): MixReport {
   const list = (k: string) => (Array.isArray(r[k]) ? r[k] : []);
   return { fixed: list('fixed') as MixReport['fixed'], levelled: list('levelled') as MixReport['levelled'], lowCut: list('lowCut') as MixReport['lowCut'] };

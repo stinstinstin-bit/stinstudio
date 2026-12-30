@@ -155,10 +155,110 @@ pub fn auto_mix_ops(p: &Project, collisions: &[Collision], levels: &[(u64, f32)]
     (ops, json!({ "fixed": fixed, "levelled": moved, "lowCut": cut }))
 }
 
+/// Conservative, style-independent cleanup. Only persistent measured overlap gets a shallow
+/// dynamic bell, with no static EQ, balance, master or arrangement changes. One move per masker
+/// and no stacked sidechains or feedback paths. A quiet, unique or intentionally layered mix
+/// is left alone; the user can still review and edit deeper corrections individually.
+pub fn preserve_mix_ops(p: &Project, collisions: &[Collision], levels: &[(u64, f32)]) -> (Vec<Op>, Value) {
+    let mut candidates: Vec<_> = collisions
+        .iter()
+        .filter(|c| {
+            c.overlap.is_finite()
+                && (0.65..=1.0).contains(&c.overlap)
+                && (-48.0..=24.0).contains(&c.key_db)
+                && c.lo.is_finite()
+                && c.hi.is_finite()
+                && c.lo >= 20.0
+                && c.hi > c.lo
+                && c.hi <= 24000.0
+        })
+        .collect();
+    candidates.sort_by(|a, b| b.overlap.total_cmp(&a.overlap).then(a.masker.cmp(&b.masker)).then(a.protect.cmp(&b.protect)));
+    let mut shadow = p.clone();
+    let level = |id| levels.iter().any(|(i, l)| *i == id && l.is_finite() && *l > -55.0);
+    let mut fixed = Vec::new();
+    let mut ops = Vec::new();
+    let mut touched = std::collections::HashSet::new();
+    for c in candidates {
+        let (Some(m), Some(k)) = (shadow.insert(c.masker), shadow.insert(c.protect)) else { continue };
+        if c.masker == 0
+            || c.protect == 0
+            || c.masker == c.protect
+            || touched.contains(&c.masker)
+            || m.muted
+            || k.muted
+            || !level(m.id)
+            || !level(k.id)
+            || role_in(p, m) == Role::Vocal
+            || p.inserts.iter().any(|o| o.id != m.id && o.sends.iter().any(|s| s.to == m.id))
+            || m.all_fx().any(|f| f.key.is_some())
+            || keyed_from(k, m.id)
+            || p.mask_ignore.iter().any(|q| *q == [m.id, k.id] || *q == [k.id, m.id])
+            || crate::routing::depends(&shadow, m.id, k.id)
+            || crate::routing::reaches(&shadow, k.id, m.id)
+        {
+            continue;
+        }
+        let depth = 2.0 + f64::from((c.overlap - 0.65) / 0.35).clamp(0.0, 1.0);
+        let mut fx = fix_fx(shadow.next_id, c);
+        if let Some(d) = fx.bands.as_mut().and_then(|b| b.first_mut()).and_then(|b| b.dynamic.as_mut()) {
+            d.range = -depth;
+            // Duck on meaningful key activity, not low-level sustain or room noise.
+            d.thr = (f64::from(c.key_db) - 9.0).clamp(-80.0, -3.0);
+        }
+        let report = json!({"masker":m.name, "protect":k.name, "lo":c.lo,"hi":c.hi,"overlap":c.overlap,"maxDb":depth});
+        let op = Op::PutFx { insert_id: c.masker, fx, index: None };
+        // Validate each proposed edge on the already-planned graph, not merely the original.
+        if crate::ops::apply(&mut shadow, &op).is_ok() {
+            touched.insert(c.masker);
+            fixed.push(report);
+            ops.push(op);
+        }
+    }
+    (ops, json!({"fixed":fixed,"levelled":[],"lowCut":[],"mode":"preserve"}))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::Engine;
+
+    #[test]
+    fn preserve_mix_only_proposes_strong_measured_conflicts_and_keeps_musical_intent() {
+        let mut p = Project::empty();
+        p.inserts[1].name = "Pad".into();
+        p.inserts[2].name = "Lead Vocal".into();
+        p.inserts[3].name = "Piano".into();
+        let c = Collision { masker: 1, protect: 2, lo: 280.0, hi: 440.0, center: 350.0, overlap: 0.9, key_db: -18.0 };
+        let stronger = Collision { protect: 3, overlap: 0.95, ..c.clone() };
+        let weak = Collision { masker: 3, protect: 2, overlap: 0.3, ..c.clone() };
+        let vocal = Collision { masker: 2, protect: 1, ..c.clone() };
+        let quiet = Collision { masker: 3, protect: 2, key_db: -58.0, ..c.clone() };
+        let levels = [(1, -22.0), (2, -23.0), (3, -24.0)];
+        let (ops, report) = preserve_mix_ops(&p, &[weak, vocal, quiet, c.clone(), stronger.clone()], &levels);
+        assert_eq!(ops.len(), 1);
+        assert_eq!(report["fixed"].as_array().unwrap().len(), 1);
+        let Op::PutFx { insert_id, fx, .. } = &ops[0] else { panic!("only a dynamic EQ is allowed") };
+        assert_eq!((*insert_id, fx.key), (1, Some(3)));
+        let b = &fx.bands.as_ref().unwrap()[0];
+        assert_eq!(b.g, 0.0);
+        assert!((-3.0..=-2.0).contains(&b.dynamic.as_ref().unwrap().range));
+        let original = p.clone();
+        let e = Engine::new(p.clone(), std::sync::Arc::new(crate::NoPlugins));
+        e.apply_labeled(&ops, false, None, Some("Preserve mix")).unwrap();
+        let mut after = e.project();
+        // Remove just the added effect and ID allocation; everything audible/arranged stays identical.
+        after.inserts[1].fx.pop();
+        after.next_id = original.next_id;
+        assert_eq!(after, original);
+        assert!(preserve_mix_ops(&e.project(), &[stronger], &levels).0.is_empty());
+        assert!(e.undo());
+        assert_eq!(e.project(), original);
+        p.mask_ignore.push([1, 2]);
+        assert!(preserve_mix_ops(&p, &[c.clone()], &levels).0.is_empty());
+        p.mask_ignore.clear();
+        assert!(preserve_mix_ops(&p, &[c], &[(1, -22.0)]).0.is_empty());
+    }
 
     #[test]
     fn auto_mix_ducks_the_bass_clears_low_ends_and_balances_against_the_kick() {

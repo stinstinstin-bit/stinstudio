@@ -4,7 +4,7 @@
 // Amount knob can play any share of it; Before / After is state/compare.ts.
 import { createSignal } from '../lib/reactive';
 import { be } from '../api/backend';
-import type { Insert, MasterListen } from '../api/types';
+import type { Insert, MasterListen, Op } from '../api/types';
 import { cutsByHz, mixOps, mixReport, type MixReport } from '../lib/autoMix';
 import { t, tName } from '../lib/i18n';
 import { newFx } from '../lib/presets';
@@ -43,7 +43,7 @@ export async function autoMix() {
     await enqueue(async () => {}); // every edit made so far has reached the engine
     const before = plain(S.project.inserts), rev0 = projectRevision();
     let rev = rev0, steps = 0;
-    const r = await enqueue(() => be().mixAssist('auto_mix', { label: t('c.am.op') }));
+    const r = await enqueue(() => be().mixAssist('auto_mix', { mode: 'house', label: t('c.am.op') }));
     if (typeof r.revision === 'number') { rev = r.revision; steps++; }
     await resync();
     // the Master assistant on the master's Master (one is put there when it has none)
@@ -68,6 +68,60 @@ export async function autoMix() {
   } finally {
     setBusy(false);
   }
+}
+
+interface PreservePlan { revision: number; projectAt: number | undefined; ops: Op[]; report: MixReport }
+export async function planPreserveMix(): Promise<PreservePlan | null> {
+  if (busy() || !S.project.clips.length) { if (!busy()) say(t('c.am.empty')); return null; }
+  setBusy(true); say(t('c.am.listening'));
+  try {
+    const plan = await enqueue(async () => {
+      const start = await be().getState();
+      const r = await be().mixAssist('auto_mix', { mode: 'preserve', preview: true });
+      const live = await be().getState();
+      if (r.baseRevision !== start.revision || r.projectAt !== start.replacedAt || live.revision !== start.revision || live.replacedAt !== start.replacedAt) throw new Error(t('c.am.stale'));
+      // This mode is intentionally restricted to ordinary keyed EQ additions, never faders/master.
+      if (!Array.isArray(r.ops) || r.ops.some(o => o?.op !== 'putFx' || o.insertId === 0 || o.fx?.type !== 'eq' || !o.fx.key || !o.fx.bands?.every((b: {dynamic?:{range:number}}) => b.dynamic && b.dynamic.range >= -3 && b.dynamic.range <= -2))) throw new Error(t('c.am.stale'));
+      return { revision: start.revision, projectAt: start.replacedAt, ops: r.ops as Op[], report: mixReport(r) };
+    });
+    if (!plan.ops.length) { say(t('c.am.keep')); return null; }
+    return plan;
+  } catch(e) { say(t('c.am.failed', { why: String((e as Error)?.message ?? e) })); return null; }
+  finally { setBusy(false); }
+}
+export async function applyPreserveMix(plan: PreservePlan): Promise<boolean> {
+  if (busy() || !plan.ops.length) return false;
+  setBusy(true);
+  try {
+    const result = await enqueue(async () => {
+      const live = await be().getState();
+      if (live.revision !== plan.revision || live.replacedAt !== plan.projectAt) return null;
+      // End comparison only after the exact snapshot is confirmed; no optimistic edits.
+      endCompare();
+      const before = plain(live.project.inserts);
+      await be().applyOps(plan.ops, { label: t('c.am.preserve'), ifRevision: plan.revision });
+      const after = await be().getState();
+      return { before, after };
+    });
+    if (!result) { say(t('c.am.stale')); return false; }
+    acceptReply(result.after);
+    const m: Mix = { before:result.before, after:plain(result.after.project.inserts), report:plan.report, listen:null, amount:1 };
+    setMix(m); offerCompare('mix'); say(t('c.am.preserved',{n:plan.ops.length})); return true;
+  } catch(e) { await resync(); say(t('c.am.failed',{why:String((e as Error)?.message ?? e)})); return false; }
+  finally { setBusy(false); }
+}
+export function openAutoMixMenu(x:number,y:number) {
+  if (busy()) return;
+  openMenu(x,y,[{t:'title',label:t('c.am.btn')},
+    {t:'item',label:t('c.am.preserve'),title:t('c.am.preserveTip'),act:()=>{void planPreserveMix().then(p=>{
+      if (!p) return;
+      const additions=p.report.fixed.map(f=>({t:'sec' as const,label:t('c.am.l.fixed',{a:tName(f.masker),b:tName(f.protect)}) + (f.maxDb != null && f.lo != null && f.hi != null ? ` · ≤${f.maxDb.toFixed(1)} dB · ${Math.round(f.lo)}–${Math.round(f.hi)} Hz`:'')}));
+      openMenu(x,y,[{t:'title',label:t('c.am.review')},{t:'sec',label:t('c.am.preserveTip')},...additions,
+        {t:'item',label:t('c.am.apply'),act:()=>void applyPreserveMix(p)},
+        {t:'item',label:t('c.am.cancel'),act:()=>{}}],Math.min(480,144+28*additions.length));
+    });}},
+    {t:'item',label:t('c.am.house'),title:t('c.am.houseTip'),act:()=>void autoMix()}
+  ],160);
 }
 
 /** How much of the mix is applied, 0.1..1: its one step is taken back and put again at that share. */

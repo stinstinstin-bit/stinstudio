@@ -3177,7 +3177,7 @@ export class MockBackend implements Backend {
         return await this.applyOps([{ op: 'setMaskIgnore', pairs }], { label: typeof args.label === 'string' ? args.label : undefined });
       }
       // the mock cannot listen to the song (no audio): auto mix finds nothing to change here
-      case 'auto_mix': return { fixed: [], levelled: [], lowCut: [], revision: null };
+      case 'auto_mix': { const state=await this.getState(); return { fixed: [], levelled: [], lowCut: [], revision: null, ...(args.preview ? {ops:[],baseRevision:state.revision,projectAt:state.replacedAt}: {}) }; }
     }
   }
 

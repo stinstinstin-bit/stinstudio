@@ -127,7 +127,7 @@ export const TOUR_CHAPTERS: readonly TourChapter[] = [
   {
     id: 'mix-assist', group: 'Mix & perform', title: 'Mix assistance & mastering', search: 'find clashes fix clashes mix assistant auto mix master loudness LUFS true peak clipping dynamics headroom balance masking Crest Lens',
     where: 'Mixer / Song Guide → Find Clashes · Master',
-    steps: ['Balance the mix first, then use Find Clashes to identify competing elements. Examine the affected range and listen before taking the suggested fix.', 'Use the mixer’s Auto Mix/finishing assistance when appropriate; automated edits are still under your control.', 'Check loudness, clipping, low-end compatibility and dynamics before export. A louder master is not automatically better.'],
+    steps: ['Balance the mix first, then use Find Clashes to identify competing elements. Examine the affected range and listen before taking the suggested fix.', 'In the mixer’s Auto Mix, choose Preserve my mix to review measured overlaps without changing levels or master. House mix + master is a separate creative choice.', 'Check loudness, clipping, low-end compatibility and dynamics before export. A louder master is not automatically better.'],
     advanced: ['Lens and loudness analysis support objective checks; Crest and Master can shape dynamics and target loudness. Compare before and after at matched loudness.', 'Use undo when a suggested change damages the groove, timbre or balance.'],
     destination: 'mixer', destinationLabel: 'Open Mixer',
   },
