@@ -103,6 +103,6 @@ test.describe('Effect picker', () => {
     const n0 = ins(3)(await engine(app)).fx.length;
     await app.keyboard.press('Enter');
     await pollEngine(app, s => ins(3)(s).fx.length).toBe(n0 + 1);
-    await expect(app.locator(`[data-fxwin="${(await lastFx(app, 3)).id}"]`)).toContainText(name.split(' ')[0]);
+    await expect(app.locator(`[data-fxwin="${(await lastFx(app, 3)).id}"]`)).toContainText(name.split(' ')[0], { ignoreCase: true });
   });
 });

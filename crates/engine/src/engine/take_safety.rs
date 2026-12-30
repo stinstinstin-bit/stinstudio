@@ -208,8 +208,8 @@ impl Engine {
         let mut buf = RecBuf::empty(m.track.min(c.project.tracks.len().saturating_sub(1)), start, m.skip, m.pdc, m.lap, m.sr, m.resample);
         buf.keep = m.keep;
         c.lanes = TakeLanes::default();
-        for x in bytes.chunks_exact(4) {
-            buf.push(f32::from_le_bytes([x[0], x[1], x[2], x[3]]));
+        for x in bytes.as_chunks::<4>().0 {
+            buf.push(f32::from_le_bytes(*x));
         }
         let before = c.revision;
         c.take = Some(buf);

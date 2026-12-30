@@ -104,7 +104,9 @@ test('in a small window every Bloom control stays reachable', async ({ app }) =>
   const search = app.getByPlaceholder('Search effects, presets and plugins');
   await search.fill('bloom');
   await search.press('Enter');
-  const id = ins(1)(await engine(app)).fx.at(-1)!.id;
+  const added = ins(1)(await engine(app)).fx.at(-1)!;
+  expect(added.type).toBe('bloom'); // exact legacy name must beat another device's alias
+  const id = added.id;
   const win = app.locator(`[data-fxwin="${id}"]`);
   await expect(win).toBeVisible();
   // the Pulse on, so the bottom strip is at its widest

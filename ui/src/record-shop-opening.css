@@ -91,7 +91,10 @@
   --cover-title:var(--sys-light);--cover-text:var(--sys-light);
 }
 .record-shop-opening .record-cover[data-preview-id="press"] {--cover-title:var(--cover-accessible);}
+/* Darker green printing ink for the small edition number against its photograph. */
+.record-shop-opening .record-cover[data-preview-id="press"] .record-cover-number {color:#142014;}
 .record-shop-opening .record-cover[data-preview-id="gold"] {--cover-title:var(--cover-accessible);}
+.record-shop-opening .record-cover[data-preview-id="gold"] .record-cover-number {color:#130c04;}
 .record-shop-opening .record-cover[data-preview-id="dark"] {--cover-title:var(--feature-accent);}
 .record-shop-opening .record-cover[data-preview-id="light"] {--cover-title:var(--feature-ink);}
 .record-shop-opening .record-cover[data-preview-id="candy"]::before {opacity:.18;mix-blend-mode:multiply;}

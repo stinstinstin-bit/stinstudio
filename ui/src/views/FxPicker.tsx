@@ -182,7 +182,7 @@ function FxPicker(props: { insId: Id; into?: A.IntoChain }) {
 
   // ---- search: one ranked list of effects, plugins and matching presets
   const docs = createMemo(() => new Map<string, Prepared>([...all(), ...extras()].map(e => [e.key, prepare(
-    e.builtin ? { name: e.name, category: tr(FXMETA[e.builtin].tag), keywords: tr(KW[e.builtin]) + (e.builtin === 'comp' ? ' ' + tr(KW.fet) : ''), aliases: e.builtin === 'comp' ? [...FX_ALIASES.comp, ...FX_ALIASES.fet] : [...FX_ALIASES[e.builtin], ...fxBrandAliases(e.builtin)], desc: e.desc }
+    e.builtin ? { name: e.name + ' ' + e.builtin, category: tr(FXMETA[e.builtin].tag), keywords: tr(KW[e.builtin]) + (e.builtin === 'comp' ? ' ' + tr(KW.fet) : ''), aliases: e.builtin === 'comp' ? [...FX_ALIASES.comp, ...FX_ALIASES.fet] : [...FX_ALIASES[e.builtin], ...fxBrandAliases(e.builtin)], desc: e.desc }
       : e.plugin ? { name: e.name, vendor: e.plugin.vendor, category: e.plugin.category, keywords: tr('c.picker.kwVst') }
         : e.inst ? { name: e.name, aliases: e.inst.kind === 'plugin' ? [] : [...(INST_ALIASES[e.inst.inst] ?? []), ...instrumentBrandAliases(e.inst.inst)] }
           : { name: e.name, keywords: tr('c.picker.kwTool'), desc: e.desc, aliases: e.tool === 'editor' ? EDITOR_ALIASES : [] },

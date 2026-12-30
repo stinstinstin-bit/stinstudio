@@ -503,10 +503,10 @@ impl Side {
                         y = read(p2, k.mip_w);
                         if ph2 && k.m2 < 0.999 {
                             let m1p = if ph1 { k.mip_w } else { k.mip };
-                            y = mix_phase_read(y, k.m2, p1, m1p, &read);
+                            y = mix_phase_read(y, k.m2, p1, m1p, read);
                         }
                         if ph1 && k.m1 < 0.999 {
-                            y = mix_phase_read(y, k.m1, p0, k.mip, &read);
+                            y = mix_phase_read(y, k.m1, p0, k.mip, read);
                         }
                     } else {
                         y = read(p0, k.mip);

@@ -229,12 +229,36 @@ fn baked_plan_renders_like_the_live_plan() {
     let (e, clip, _, dir) = vocal_engine("plan", 10.0);
     let spb = 60.0 / e.project().bpm;
     let to = 10.0 / spb;
-    let live_plan = e.auto_vocal_plan(clip, None, Style::Natural, false).unwrap();
+    let adaptive_plan = e.auto_vocal_plan(clip, None, Style::Natural, false).unwrap();
+    // Adaptive cleanup intentionally changes the non-baked journey. Baking only
+    // the rider cannot reproduce upstream spectral repair on the raw take.
+    assert_eq!(adaptive_plan.chain[0].kind, FxKind::Lyric);
+    assert!(adaptive_plan.rider_bake.is_none());
+    assert!(adaptive_plan.chain.iter().any(|f| f.kind == FxKind::Rider));
     let plan = e.auto_vocal_plan(clip, None, Style::Natural, true).unwrap();
-    // the baked plan is the live plan minus the rider: same calibration, same metrics
+    // Independently calibrate the legacy live chain from the same fixture and
+    // clip region. Pitch is intentionally excluded from sample/level comparisons.
+    let audio = wave_engine::sources::Audio::load(&dir.join("vocal.wav")).unwrap();
+    let raw = wave_engine::sources::mono_of(&audio);
+    let project = e.project();
+    let c = project.clips.iter().find(|c| c.id == clip).unwrap();
+    let sr = f64::from(audio.sr);
+    let (a, b) = wave_engine::sources::clip_region(c, project.bpm, 1.0, raw.len() as f64 / sr);
+    let vocal: Vec<f32> =
+        raw[(a * sr) as usize..((b * sr) as usize).min(raw.len())].iter().map(|v| v * wave_engine::dsp::db_to_gain(c.gain)).collect();
+    let live_plan = wave_engine::autovocal::plan(&wave_engine::autovocal::PlanInput {
+        vocal: &vocal,
+        sr: sr as f32,
+        style: Style::Natural,
+        key: None,
+        pitch: None,
+        beat: None,
+    });
+    // The baked plan is the matching legacy live plan minus the rider:
+    // retain all existing sample, level and peak checks below.
     let rb = plan.rider_bake.clone().expect("rider to bake");
     assert_eq!(rb.kind, FxKind::Rider);
-    assert_eq!(rb.params, live_plan.chain[1].params);
+    assert_eq!(rb.params, live_plan.chain.iter().find(|f| f.kind == FxKind::Rider).unwrap().params);
     assert_eq!(rb.params["look"], 1.0, "offline the rider keeps its long look-ahead");
     assert!(plan.chain.iter().all(|f| f.kind != FxKind::Rider));
     assert_eq!(plan.chain.len(), live_plan.chain.len() - 1);

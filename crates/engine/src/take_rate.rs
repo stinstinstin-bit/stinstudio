@@ -155,7 +155,7 @@ fn off_pitch(x: &[f32], sr: f32, key: Option<(u32, u16)>) -> f32 {
     for w in pa.curve.windows(5) {
         // held: within a third of a semitone over 25 ms
         let (lo, hi) = w.iter().fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
-        if !(hi - lo < 0.33) || w.iter().any(|v| !v.is_finite()) {
+        if w.iter().any(|v| !v.is_finite()) || hi - lo >= 0.33 {
             continue;
         }
         let m = w[2];
