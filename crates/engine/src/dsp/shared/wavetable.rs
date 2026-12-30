@@ -72,6 +72,25 @@ pub struct Mip {
     pub wa: f32,
 }
 
+/// Frame-independent geometry for one cubic read, shared across a fractional frame blend.
+#[derive(Clone, Copy)]
+struct ReadPoint {
+    n: usize,
+    off: usize,
+    i: usize,
+    f: f32,
+}
+
+impl ReadPoint {
+    #[inline]
+    fn new(level: usize, phase: f32) -> Self {
+        let n = level_len(level);
+        let x = phase * n as f32;
+        let i = (x as usize).min(n - 1);
+        Self { n, off: OFFS[level], i, f: x - i as f32 }
+    }
+}
+
 /// A mip-mapped wavetable.
 #[derive(Clone, Debug)]
 pub struct Table {
@@ -180,11 +199,13 @@ impl Table {
     /// mip levels are alias-free to 60 dB, where a linear read leaves about 40.
     #[inline]
     pub fn read_level(&self, frame: usize, level: usize, phase: f32) -> f32 {
-        let n = level_len(level);
-        let base = frame * FRAME_STRIDE + OFFS[level];
-        let x = phase * n as f32;
-        let i = (x as usize).min(n - 1);
-        let f = x - i as f32;
+        self.read_point(frame, ReadPoint::new(level, phase))
+    }
+
+    #[inline]
+    fn read_point(&self, frame: usize, point: ReadPoint) -> f32 {
+        let ReadPoint { n, off, i, f } = point;
+        let base = frame * FRAME_STRIDE + off;
         let d = &self.data[base..base + n + GUARD];
         let xm1 = d[if i == 0 { n - 1 } else { i - 1 }];
         let (x0, x1, x2) = (d[i], d[i + 1], d[i + 2]);
@@ -219,11 +240,26 @@ impl Table {
         let f0 = pos.floor();
         let fr = pos - f0;
         let i0 = f0 as usize;
-        let a = self.read(i0, m, phase);
         if fr < 1e-6 {
-            return a;
+            return self.read(i0, m, phase);
         }
-        let b = self.read((i0 + 1).min(self.frames - 1), m, phase);
+        // Both frames use exactly the same wrapped phase, mip indices and cubic fractions.
+        // Share only that geometry; the original four cubic values and lerps retain their
+        // own arithmetic and order. Single/integer/stepped reads keep their original path.
+        let p = phase - phase.floor();
+        let pa = ReadPoint::new(m.a, p);
+        let pb = if m.wa >= 0.999 || m.a == m.b { None } else { Some(ReadPoint::new(m.b, p)) };
+        let read_frame = |frame: usize| {
+            let a = self.read_point(frame, pa);
+            if let Some(pb) = pb {
+                let b = self.read_point(frame, pb);
+                b + (a - b) * m.wa
+            } else {
+                a
+            }
+        };
+        let a = read_frame(i0);
+        let b = read_frame((i0 + 1).min(self.frames - 1));
         a + (b - a) * fr
     }
 }
@@ -591,6 +627,74 @@ mod tests {
                 }
             }
             prev = Some(m);
+        }
+    }
+
+    #[test]
+    fn bitwise_wavetable_fractional_geometry_matches_original_reads() {
+        // Exact pre-refactor read_level and read_pos, independent of ReadPoint.
+        fn old_level(t: &Table, frame: usize, level: usize, phase: f32) -> f32 {
+            let n = level_len(level);
+            let base = frame * FRAME_STRIDE + OFFS[level];
+            let x = phase * n as f32;
+            let i = (x as usize).min(n - 1);
+            let f = x - i as f32;
+            let d = &t.data[base..base + n + GUARD];
+            let xm1 = d[if i == 0 { n - 1 } else { i - 1 }];
+            let (x0, x1, x2) = (d[i], d[i + 1], d[i + 2]);
+            let c1 = 0.5 * (x1 - xm1);
+            let c2 = xm1 - 2.5 * x0 + 2.0 * x1 - 0.5 * x2;
+            let c3 = 0.5 * (x2 - xm1) + 1.5 * (x0 - x1);
+            ((c3 * f + c2) * f + c1) * f + x0
+        }
+        fn old_read(t: &Table, frame: usize, m: Mip, phase: f32) -> f32 {
+            let p = phase - phase.floor();
+            let frame = frame.min(t.frames - 1);
+            let a = old_level(t, frame, m.a, p);
+            if m.wa >= 0.999 || m.a == m.b {
+                return a;
+            }
+            let b = old_level(t, frame, m.b, p);
+            b + (a - b) * m.wa
+        }
+        fn old_pos(t: &Table, pos: f32, stepped: bool, m: Mip, phase: f32) -> f32 {
+            let pos = pos.clamp(0.0, (t.frames - 1) as f32);
+            if stepped || t.frames == 1 {
+                return old_read(t, pos.round() as usize, m, phase);
+            }
+            let f0 = pos.floor();
+            let fr = pos - f0;
+            let i0 = f0 as usize;
+            let a = old_read(t, i0, m, phase);
+            if fr < 1e-6 {
+                return a;
+            }
+            let b = old_read(t, (i0 + 1).min(t.frames - 1), m, phase);
+            a + (b - a) * fr
+        }
+        let user = Table::from_cycles(
+            "synthetic",
+            &[vec![0.0, 1.0, 0.4, -0.7, -0.2, 0.0, 0.2, -0.4], vec![0.0, 0.0, 1.0, 1.0, -1.0, -1.0, 0.0, 0.0]],
+        );
+        for t in factory().iter().chain(std::iter::once(&user)) {
+            let end = (t.frames() - 1) as f32;
+            for pos in [-1.0, -0.0, 0.000_001, 0.13, end * 0.3, end * 0.57, end - 0.000_01, end, end + 2.0] {
+                for a in 0..LEVELS {
+                    for wa in [0.0, 0.37, 0.998, 0.999, 1.0] {
+                        let m = Mip { a, b: (a + 1).min(LEVELS - 1), wa };
+                        for ph in [-2.1, -0.000_001, -0.0, 0.0, 0.000_001, 0.21, 0.51, 0.999_999, 1.0, 2.3] {
+                            for stepped in [false, true] {
+                                assert_eq!(
+                                    t.read_pos(pos, stepped, m, ph).to_bits(),
+                                    old_pos(t, pos, stepped, m, ph).to_bits(),
+                                    "{} {pos} {stepped} {m:?} {ph}",
+                                    t.name
+                                );
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

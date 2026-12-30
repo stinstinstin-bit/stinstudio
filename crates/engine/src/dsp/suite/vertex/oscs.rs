@@ -337,6 +337,22 @@ fn amp_warp(w: u8, y: f32, a: f32, p0: f32, m: f32) -> f32 {
     }
 }
 
+// Test-only old read expression, so the full oscillator can be compared without
+// copying or replacing its phase advance, oversampling, transitions, or decimators.
+#[cfg(test)]
+thread_local! { static REFERENCE_PHASE_READS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+
+#[inline]
+fn mix_phase_read(y: f32, mix: f32, p: f32, mip: Mip, read: impl Fn(f32, Mip) -> f32) -> f32 {
+    #[cfg(test)]
+    if REFERENCE_PHASE_READS.with(|v| v.get()) {
+        return read(p, mip) + (y - read(p, mip)) * mix;
+    }
+    // The table is immutable: the two original reads had identical arguments and bits.
+    let dry = read(p, mip);
+    dry + (y - dry) * mix
+}
+
 impl Side {
     /// The output warps of a mode whose phase warps do not apply (Analog, FM).
     #[inline]
@@ -487,10 +503,10 @@ impl Side {
                         y = read(p2, k.mip_w);
                         if ph2 && k.m2 < 0.999 {
                             let m1p = if ph1 { k.mip_w } else { k.mip };
-                            y = read(p1, m1p) + (y - read(p1, m1p)) * k.m2;
+                            y = mix_phase_read(y, k.m2, p1, m1p, &read);
                         }
                         if ph1 && k.m1 < 0.999 {
-                            y = read(p0, k.mip) + (y - read(p0, k.mip)) * k.m1;
+                            y = mix_phase_read(y, k.m1, p0, k.mip, &read);
                         }
                     } else {
                         y = read(p0, k.mip);
@@ -745,6 +761,62 @@ pub(super) mod tests {
             }
         }
         10.0 * (on / off.max(1e-30)).log10() as f32
+    }
+
+    #[test]
+    fn bitwise_wavetable_phase_mix_matches_original_oscillator() {
+        let tables = factory();
+        let hb = Halfband::new();
+        let sine = sine_table();
+        let sr = 48_000.0;
+        let mods = [0.0, 0.37, -0.5, 0.8, 0.0, 0.0, 0.0, 0.0];
+        let env = OscEnv { tables, user: &[], hb: &hb, sine, mods: &mods, sr };
+        for os in [1, 2, 4] {
+            for uni in [1, 5, MAX_UNISON as u8] {
+                for (w1, w2) in [(warp::SYNC, warp::BEND_DOWN), (warp::PD, warp::PM), (warp::MIRROR, warp::WINDOW)] {
+                    let cfg =
+                        OscCfg { on: true, mode: mode::WAVETABLE, uni, table: tb::BASIC as u8, w1, w2, msrc: 2, os, ..Default::default() };
+                    let (mut got, mut want) = (OscUnit::default(), OscUnit::default());
+                    got.start(cfg, 0.97, 0.19, 287);
+                    want.start(cfg, 0.97, 0.19, 287);
+                    let mut k = OscCtl::default();
+                    for u in 0..uni as usize {
+                        k.inc[u].v = 0.0041 * (1.0 + 0.002 * u as f32);
+                        k.inc[u].d = 1e-7;
+                        k.gl[u].v = (0.8 + u as f32 * 0.01) / uni as f32;
+                        k.gr[u].v = (0.7 - u as f32 * 0.01) / uni as f32;
+                        k.pos_off[u] = 0.13 * u as f32;
+                    }
+                    let mut kr = k;
+                    for i in 0..1536 {
+                        // Both mixed/full warp amounts, changes of mip pair, interpolation and
+                        // wrap/BLAMP corrections throughout a pitch glide.
+                        let update = |k: &mut OscCtl| {
+                            if i % 32 == 0 {
+                                k.m1 = [0.0, 0.13, 0.5, 0.997, 1.0][i / 32 % 5];
+                                k.m2 = [0.2, 1.0, 0.999, 0.4][i / 32 % 4];
+                                k.w1.to(0.15 + (i % 213) as f32 / 240.0, 32, false);
+                                k.w2.to(0.12 + (i % 157) as f32 / 200.0, 32, false);
+                                k.pos.to((i % 971) as f32 / 43.0, 32, false);
+                                k.mip = Table::levels_for(k.inc[0].v);
+                                k.mip_w = Table::levels_for(k.inc[0].v * (2.0 + (i % 96) as f32 / 32.0));
+                            }
+                        };
+                        update(&mut k);
+                        update(&mut kr);
+                        let a = got.tick(&mut k, &env);
+                        REFERENCE_PHASE_READS.with(|v| v.set(true));
+                        let b = want.tick(&mut kr, &env);
+                        REFERENCE_PHASE_READS.with(|v| v.set(false));
+                        assert_eq!(
+                            [a.0.to_bits(), a.1.to_bits(), a.2.to_bits()],
+                            [b.0.to_bits(), b.1.to_bits(), b.2.to_bits()],
+                            "{cfg:?}, sample {i}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]

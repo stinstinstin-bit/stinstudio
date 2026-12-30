@@ -100,7 +100,7 @@ pub const SESSION_COMMANDS: &[&str] =
 /// output underruns. Reading this must never reset the real-time counter.
 fn realtime_status(engine: &Engine) -> Value {
     let shared = engine.shared();
-    json!({ "callbackLoad": shared.cpu(), "outputUnderruns": shared.underruns(), "configuredRenderThreads": engine.live_render_threads() })
+    json!({ "callbackLoad": shared.cpu(), "outputUnderruns": shared.underruns(), "lateEngineCallbacks": shared.late_callbacks(), "driverXruns": shared.driver_xruns(), "configuredRenderThreads": engine.live_render_threads() })
 }
 
 /// What an action needs from the process it runs in.
@@ -4234,9 +4234,11 @@ mod tests {
         let initial = super::realtime_status(&e);
         assert_eq!(initial["outputUnderruns"], 0);
         e.shared().add_underrun();
-        e.shared().add_underrun();
+        e.shared().add_callback_underrun();
         let first = super::realtime_status(&e);
         assert_eq!(first["outputUnderruns"], 2);
+        assert_eq!(first["lateEngineCallbacks"], 1);
+        assert_eq!(first["driverXruns"], 1);
         assert_eq!(super::realtime_status(&e), first);
         assert!(first["callbackLoad"].as_f64().unwrap() >= 0.0);
     }

@@ -75,6 +75,18 @@ impl Renderer {
         max: usize,
         health: Health,
         hung: Duration,
+        render: impl FnMut(Block, &mut [f32], &mut [f32]) + Send + 'static,
+    ) -> Result<Self, String> {
+        Self::start_for(max, health, hung, 512, 48_000, render)
+    }
+
+    /// The host's real configured period; buffer capacity is not the scheduling period.
+    pub fn start_for(
+        max: usize,
+        health: Health,
+        hung: Duration,
+        frames: u32,
+        rate: u32,
         mut render: impl FnMut(Block, &mut [f32], &mut [f32]) + Send + 'static,
     ) -> Result<Self, String> {
         let wires = Arc::new(Wires {
@@ -90,7 +102,7 @@ impl Renderer {
             .name("wave-render".into())
             .stack_size(8 << 20)
             .spawn(move || {
-                wave_engine::pool::boost_priority();
+                wave_engine::pool::boost_priority_for(frames, rate);
                 let mut seen = 0;
                 loop {
                     let asked = w.asked.load(Acquire);

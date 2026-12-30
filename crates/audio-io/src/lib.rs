@@ -950,6 +950,7 @@ fn build_output(
     let mut frames_in = vec![Wide::ZERO; MAX_CALLBACK];
     let mut lanes_in: Vec<Vec<f32>> = (0..INPUTS).map(|_| vec![0f32; MAX_CALLBACK]).collect();
     let shared_clock = w.shared_clock;
+    let period_frames = w.buffer;
     let health = w.health.clone();
     let xruns = w.shared.clone();
     // on its own thread, `l` and `r` as long as the block (see `worker`)
@@ -1014,7 +1015,7 @@ fn build_output(
             }
         }
     };
-    let mut renderer = worker::Renderer::start(MAX_CALLBACK, health, worker::HUNG, render)?;
+    let mut renderer = worker::Renderer::start_for(MAX_CALLBACK, health, worker::HUNG, period_frames, rate, render)?;
     let on_err = move |e: cpal::Error| {
         // An xrun is a glitch, not a lost stream: cpal keeps it running (and may report it
         // from the audio thread), so it is only counted, lock-free, for the underrun meter.

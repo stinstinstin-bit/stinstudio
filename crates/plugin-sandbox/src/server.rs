@@ -328,11 +328,18 @@ fn open_plugin(
     // the mono sum of a sidechain, for `process_sidechain` (allocated here, not on the audio thread)
     let mut mono = vec![0.0f32; capacity];
     let (ready_tx, ready_rx) = mpsc::sync_channel(1);
+    let offline = spec.offline;
+    let rate = spec.sample_rate as u32;
+    let period = spec.max_block;
     let handle = std::thread::Builder::new()
         .name("wave-host-audio".into())
         .spawn(move || {
             // may take a while (rtkit over D-Bus on Linux): done before the first block is due
-            wave_engine::pool::boost_priority();
+            // Offline plugin hosts (bounces and Find Clashes) must not compete
+            // at realtime priority with the device callback.
+            if !offline {
+                wave_engine::pool::boost_priority_for(period, rate);
+            }
             let _ = ready_tx.send(());
             // SAFETY: as above; the region outlives this thread (joined before it is dropped)
             let block = unsafe { Block::new(r.as_ptr(), capacity) };

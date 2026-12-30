@@ -61,15 +61,20 @@ impl RtPool {
     /// A pool with `workers` threads besides the caller (0 = everything on the caller).
     /// Spawns and allocates: call off the audio thread.
     pub fn new(workers: usize) -> Self {
-        Self::with_priority(workers, true)
+        Self::new_for(workers, 512, 48_000)
+    }
+
+    /// Schedule a live pool for the actual device period, not an assumed 512/48 kHz.
+    pub fn new_for(workers: usize, frames: u32, rate: u32) -> Self {
+        Self::with_priority(workers, Some((frames.max(1), rate.max(1))))
     }
 
     /// Offline rendering uses ordinary scheduling, never the device's realtime priority.
     pub(crate) fn offline(workers: usize) -> Self {
-        Self::with_priority(workers, false)
+        Self::with_priority(workers, None)
     }
 
-    fn with_priority(workers: usize, realtime: bool) -> Self {
+    fn with_priority(workers: usize, realtime: Option<(u32, u32)>) -> Self {
         let inner = Arc::new(Inner {
             epoch: AtomicU64::new(0),
             rest: AtomicBool::new(false),
@@ -86,7 +91,7 @@ impl RtPool {
         for w in 0..workers {
             let inner2 = inner.clone();
             let h = std::thread::Builder::new()
-                .name(if realtime { format!("wave-audio-{w}") } else { format!("wave-offline-{w}") })
+                .name(if realtime.is_some() { format!("wave-audio-{w}") } else { format!("wave-offline-{w}") })
                 .stack_size(1 << 20)
                 .spawn(move || worker(&inner2, w, realtime))
                 .expect("spawn audio worker");
@@ -200,9 +205,9 @@ impl Drop for RtPool {
     }
 }
 
-fn worker(s: &Inner, w: usize, realtime: bool) {
-    if realtime {
-        boost_priority();
+fn worker(s: &Inner, w: usize, realtime: Option<(u32, u32)>) {
+    if let Some((frames, rate)) = realtime {
+        boost_priority_for(frames, rate);
     }
     // the epoch the pool was created with: a dispatch (or the drop) that happened before this
     // thread got going is seen at once instead of being waited for
@@ -312,6 +317,14 @@ pub fn pro_audio_thread() -> bool {
 /// callback wait for it. Public for the other threads the audio callback waits on (a plugin
 /// host process's audio thread, `wave-plugin-sandbox`).
 pub fn boost_priority() {
+    boost_priority_for(512, 48_000);
+}
+
+/// Match the configured stream period. A failed promotion is diagnosable instead of silent.
+/// This runs once on each helper thread before it receives audio work, never in a callback.
+pub fn boost_priority_for(frames: u32, rate: u32) {
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    let _ = (frames, rate);
     #[cfg(windows)]
     unsafe {
         // THREAD_PRIORITY_TIME_CRITICAL, then MMCSS "Pro Audio" as the callback thread has
@@ -327,7 +340,9 @@ pub fn boost_priority() {
     // permission (no rtkit, no rtprio limit) they stay at normal priority.
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     // the handle only matters for an explicit demotion: the worker keeps the class until it exits
-    let _ = audio_thread_priority::promote_current_thread_to_real_time(512, 48_000);
+    if let Err(e) = audio_thread_priority::promote_current_thread_to_real_time(frames.max(1), rate.max(1)) {
+        log::warn!("audio helper priority request failed for {frames} frames at {rate} Hz: {e:?}");
+    }
 }
 
 #[cfg(test)]

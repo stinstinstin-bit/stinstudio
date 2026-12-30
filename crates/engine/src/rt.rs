@@ -58,6 +58,9 @@ pub struct Shared {
     /// Output underruns since the engine started: callbacks that took longer than the audio
     /// they rendered lasts (the device ran dry, a click), plus xruns the driver reported.
     underruns: AtomicU32,
+    /// Separate sources of the cumulative output underrun count.
+    late_callbacks: AtomicU32,
+    driver_xruns: AtomicU32,
     preview_pos: AtomicU32,
     chord_preview: AtomicU64,
     /// Beats into the previewed pattern (f64 bits); negative when no pattern preview runs.
@@ -156,6 +159,8 @@ impl Shared {
             assist: AtomicBool::new(true),
             cpu: AtomicU32::new(0),
             underruns: AtomicU32::new(0),
+            late_callbacks: AtomicU32::new(0),
+            driver_xruns: AtomicU32::new(0),
             preview_pos: AtomicU32::new((-1f32).to_bits()),
             chord_preview: AtomicU64::new(u64::from((-1f32).to_bits())),
             pat_beat: AtomicU64::new((-1f64).to_bits()),
@@ -262,7 +267,19 @@ impl Shared {
     /// Counts one output underrun. Lock-free; the device layer calls it for an xrun the driver
     /// reports (possibly from the audio thread).
     pub fn add_underrun(&self) {
+        self.driver_xruns.fetch_add(1, Relaxed);
         self.underruns.fetch_add(1, Relaxed);
+    }
+    /// The engine measured its render block finishing after its device deadline.
+    pub fn add_callback_underrun(&self) {
+        self.late_callbacks.fetch_add(1, Relaxed);
+        self.underruns.fetch_add(1, Relaxed);
+    }
+    pub fn late_callbacks(&self) -> u32 {
+        self.late_callbacks.load(Relaxed)
+    }
+    pub fn driver_xruns(&self) -> u32 {
+        self.driver_xruns.load(Relaxed)
     }
     pub fn preview_pos(&self) -> f32 {
         fget(&self.preview_pos)
@@ -3181,7 +3198,7 @@ impl Rt {
     /// offline alike. Spawns threads: call it before the Rt goes to the audio thread. The
     /// output is identical to the single-threaded one.
     pub fn set_workers(&mut self, n: usize) {
-        self.pool = (n > 1).then(|| crate::pool::RtPool::new(n - 1));
+        self.pool = (n > 1).then(|| crate::pool::RtPool::new_for(n - 1, self.max_block as u32, self.sr as u32));
     }
 
     /// An offline runtime has the same independent jobs but never asks the OS for realtime scheduling.
@@ -4636,7 +4653,7 @@ impl Rt {
         // later than the audio it rendered lasts: the device ran dry before this block arrived
         // (the pre-roll counts here: the deadline is missed all the same)
         if missed_deadline(spent, period) {
-            self.shared.add_underrun();
+            self.shared.add_callback_underrun();
         }
         // the pre-roll is not this callback's load (the meter would only show its spike)
         let load = (spent - pre).max(0.0) / period.max(1e-6);
