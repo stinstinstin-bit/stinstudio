@@ -1602,9 +1602,9 @@ export async function crestAssist(fxId: Id) {
 // ---------- auto vocal ----------
 let autoVocalBusy = false;
 /** Analyse an audio clip and put the calibrated vocal chain on its track's insert — the whole
- *  journey on the shared action (`stinstudio auto-vocal`): the rider is baked into the audio
- *  unless the clip was baked before (no live look-ahead delay), same-kind effects are
- *  replaced, others (e.g. an EQ) stay in front. The bake and the chain are two undo steps. */
+ *  journey on the shared action (`stinstudio auto-vocal`): the recorded take stays intact,
+ *  adaptive repair is before the calibrated live rider and dynamics, and the chain is one
+ *  undoable edit. The older explicit CLI bake journey remains available. */
 export async function autoVocal(clipId: Id, style: 'natural' | 'hard' = 'natural') {
   const c = S.project.clips.find(x => x.id === clipId);
   if (!c || c.kind !== 'audio' || autoVocalBusy) return;
@@ -1614,7 +1614,7 @@ export async function autoVocal(clipId: Id, style: 'natural' | 'hard' = 'natural
   autoVocalBusy = true;
   say(t('d.act.av.analyze'));
   try {
-    const r = await enqueue(() => be().autoVocal({ clipId, style, label: t('d.act.op.av') }, stage => {
+    const r = await enqueue(() => be().autoVocal({ clipId, style, noBake: true, label: t('d.act.op.av') }, stage => {
       if (stage === 'bake') say(t('d.act.av.level'));
     }));
     await resync();

@@ -53,12 +53,15 @@ async function vocalTrack(beat = true): Promise<number> {
 it('one command does the whole journey: the chain lands, the mixer follows, the readout tells', async () => {
   const clip = await vocalTrack();
 
+  const before = store.S.project.clips.find(c => c.id === clip)!.ref;
   await A.autoVocal(clip);
 
   const p = store.S.project;
   const fx = p.inserts.find(m => m.id === 1)?.fx ?? [];
   expect(fx.length, 'the calibrated chain is on the insert').toBeGreaterThanOrEqual(5);
-  expect(fx.some(f => f.type === 'rider'), 'the rider is baked into the audio, not live on the insert').toBe(false);
+  expect(fx.some(f => f.type === 'rider'), 'the rider remains after cleanup on the insert').toBe(true);
+  expect(fx[0]).toMatchObject({ type: 'lyric', params: { mode: 4 } });
+  expect(p.clips.find(c => c.id === clip)!.ref).toBe(before);
   expect(ui.U.mixSel).toBe(1);
   expect(ui.U.readout).toMatch(/Auto (vocal|wokal): /);
   expect(ui.U.readout).toMatch(/key|klucz|no key|bez tonacji/);

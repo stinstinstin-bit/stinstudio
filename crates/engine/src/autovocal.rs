@@ -44,6 +44,9 @@ pub const REVERB_T60_S: f64 = 1.2;
 pub const REVERB_SEND_DB: f64 = -18.0;
 /// Below this share of sung time on the beat's scale, correction snaps chromatically.
 pub const SCALE_GATE: f64 = 0.75;
+/// A low-confidence inferred key must not silently alter a vocal's pitch. User-set keys
+/// are reported with confidence 1.0 by the engine.
+pub const AUTO_KEY_CONFIDENCE: f32 = 0.35;
 pub const LIMIT_CEILING_DBTP: f64 = -1.0;
 
 // ------------------------------------------------------------------ plan DTOs
@@ -572,8 +575,20 @@ pub fn render_stereo_with(
     }
     let lat = catalog::latency(&fx, sr);
     const BLK: usize = 512;
+    // Lyric is a Studio big-table device: its parameter setter is swap_data,
+    // not the fixed-size ParamBlock (which is a no-op for this device). Set the
+    // mode and all values before prepare, exactly as the insert graph does.
+    // Otherwise offline calibration silently runs the default Tune mode,
+    // with the wrong latency, instead of the requested Clean processor.
+    if kind == FxKind::Lyric {
+        let vals = crate::dsp::suite::studio::values(&fx, None);
+        if let Some(data) = crate::dsp::suite::studio::values_data(kind, &vals) {
+            let _ = p.swap_data(data);
+        }
+    }
     p.prepare(sr, BLK);
     p.set_params(&catalog::param_block(&fx));
+    if kind == FxKind::Lyric { debug_assert_eq!(p.latency_samples(), lat); }
     let ctx = ProcessCtx { sample_rate: sr, bpm: 120.0, beat: 0.0, playing: true };
     let len = xl.len().min(xr.len());
     let total = len + lat;
@@ -817,6 +832,54 @@ pub fn iqr400(x: &[f32], reference: &[f32], sr: f32) -> f64 {
 /// Measures the vocal and returns the calibrated chain. Takes a few seconds per minute of
 /// audio (every stage is calibrated on real renders); call it off the UI thread.
 pub fn plan(inp: &PlanInput) -> AutoVocalPlan {
+    plan_impl(inp, false)
+}
+
+/// Non-destructive post-recording engineer: adaptive cleanup precedes gain staging.
+/// The spectral cleaner has look-ahead; this is not the live monitoring chain and
+/// the rider must remain live after it (never bake a raw take using cleaned calibration).
+pub fn plan_clean(inp: &PlanInput) -> AutoVocalPlan {
+    plan_impl(inp, true)
+}
+
+fn clean_params(analysis: &VocalAnalysis, style: Style) -> BTreeMap<String, f64> {
+    use crate::dsp::suite::lyric::params::MODE_CLEAN;
+    // Use relative voice-to-room separation rather than mic brand or a fixed gain.
+    // The spectral detector learns the actual noise per-band; cleaner recordings
+    // need little or no spectral reduction. Breaths/clicks act only on detected
+    // frames and spikes, preserving articulation instead of chopping every pause.
+    let separation = (analysis.word_level_db - analysis.noise_floor_db).clamp(0.0, 100.0);
+    let amount = ((42.0 - separation) * 0.65).clamp(0.0, 18.0);
+    let breaths = if style == Style::Hard { 8.0 } else { 6.0 };
+    params(FxKind::Lyric, &[
+        ("mode", MODE_CLEAN as f64), ("clean.amount", amount),
+        ("clean.hiss", 75.0), ("clean.hum", 0.0),
+        ("clean.breaths", breaths), ("clean.clicks", 85.0),
+        ("clean.style", 0.0), ("clean.sens", 50.0), ("clean.learn", 0.0),
+        ("clean.listen", 0.0), ("mix", 100.0),
+    ])
+}
+
+/// A low-range, downward expander handles room noise between phrases when the
+/// spectral floor is slow to recover after a loud word. Measure *unweighted*
+/// RMS on the repaired audio, not the rider's deliberately biased K-weighted
+/// noise floor. A finite floor and clear level separation are required; there
+/// is never a hard gate or silence imposed on ambiguous/noisy vocals.
+fn room_expander(x: &[f32], sr: f32) -> (BTreeMap<String, f64>, bool) {
+    let levels = block_db(&to64(x), (sr * 0.05).round() as usize, false);
+    let floor = percentile(&levels, 10.0);
+    let voice = percentile(&levels, 80.0);
+    let separation = voice - floor;
+    let cut = ((42.0 - separation) * 0.45).clamp(0.0, 8.0);
+    let threshold = (floor + 9.0).min(voice - 12.0).clamp(-80.0, -8.0);
+    let enabled = levels.len() >= 40 && floor.is_finite() && floor > -80.0 &&
+        separation >= 18.0 && cut >= 2.0;
+    (params(FxKind::Gate, &[("thr", threshold), ("hyst", 2.0), ("ratio", 2.0),
+        ("floor", -cut), ("att", 2.0), ("hold", 45.0), ("rel", 140.0),
+        ("look", 4.0), ("det", 1.0)]), enabled)
+}
+
+fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
     let sr = inp.sr;
     let x = inp.vocal;
     let mut warnings = vec![];
@@ -842,7 +905,13 @@ pub fn plan(inp: &PlanInput) -> AutoVocalPlan {
         warnings.push("the take clips (peaks at 0 dBFS); levelling cannot undo clipping".into());
     }
 
-    let dynm = calibrate_dynamics(x, sr, inp.style, long_look);
+    let repair = clean.then(|| clean_params(&analysis, inp.style));
+    let cleaned = repair.as_ref().map(|p| render(FxKind::Lyric, p, x, sr));
+    let room = cleaned.as_ref().map(|x| room_expander(x, sr));
+    let expanded = cleaned.as_ref().zip(room.as_ref()).and_then(|(x, (p, enabled))|
+        enabled.then(|| render(FxKind::Gate, p, x, sr)));
+    let dynamics_input = expanded.as_deref().or(cleaned.as_deref()).unwrap_or(x);
+    let dynm = calibrate_dynamics(dynamics_input, sr, inp.style, long_look);
     let mut stats = dynm.stats.clone();
 
     // pitch correction: key from the beat, scale gate on the sung pitch
@@ -895,8 +964,10 @@ pub fn plan(inp: &PlanInput) -> AutoVocalPlan {
         } else {
             format!("{} from the beat (confidence {:.2})", crate::music::key_name(k.root, k.minor), k.confidence)
         };
-        if k.confidence < 0.1 {
-            warnings.push("the beat's key is uncertain; check the pitch correction key".into());
+        if !k.confidence.is_finite() || k.confidence < AUTO_KEY_CONFIDENCE {
+            tune_enabled = false;
+            tune_note = "the inferred key is uncertain: pitch correction left off until you choose a key".into();
+            warnings.push("the beat's key is uncertain; pitch correction was left off".into());
         }
     }
 
@@ -918,7 +989,18 @@ pub fn plan(inp: &PlanInput) -> AutoVocalPlan {
 
     let fx = |kind, params, enabled, note: String| PlannedFx { kind, params, mix: 1.0, enabled, note };
     let r = &dynm.rider;
-    let chain = vec![
+    let mut chain = Vec::with_capacity(if clean { 9 } else { 7 });
+    if let Some(p) = repair {
+        let note = format!("mic/room separation {:.1} dB; adaptive noise cut up to {:.1} dB, breath reduction {:.1} dB, detected clicks repaired before gain",
+            analysis.word_level_db - analysis.noise_floor_db, p["clean.amount"], p["clean.breaths"]);
+        chain.push(fx(FxKind::Lyric, p, true, note));
+    }
+    if let Some((p, enabled)) = room {
+        let note = if enabled { format!("soft room expansion below {:.1} dB RMS, limited to {:.1} dB", p["thr"], -p["floor"]) }
+            else { "room expansion bypassed: no reliable need for it".into() };
+        chain.push(fx(FxKind::Gate, p, enabled, note));
+    }
+    chain.extend([
         fx(FxKind::Tune, tune, tune_enabled, tune_note),
         fx(
             FxKind::Rider,
@@ -939,7 +1021,7 @@ pub fn plan(inp: &PlanInput) -> AutoVocalPlan {
         ),
         fx(FxKind::Reverb, reverb, true, format!("small plate, T60 {REVERB_T60_S} s, {REVERB_SEND_DB} dB send")),
         fx(FxKind::Limit, limiter, true, format!("true-peak ceiling {LIMIT_CEILING_DBTP} dBTP")),
-    ];
+    ]);
     AutoVocalPlan { version: 1, style: inp.style, analysis, chain, track_gain_db, stages: stats, warnings, rider_bake: None }
 }
 
@@ -1102,6 +1184,61 @@ mod tests {
         assert!(g > 2.0, "track gain {g}");
         let j = serde_json::to_value(&plan).unwrap();
         assert!(j["chain"][1]["type"] == "rider" && j["stages"]["fetP99GrDb"].is_array() && j["analysis"]["wordLevelDb"].is_number());
+    }
+
+    #[test]
+    fn engineer_cleans_before_gain_and_bypasses_an_uncertain_key() {
+        let x = take(8.0);
+        let key = crate::music::KeyEstimate {
+            root: 4, minor: false, confidence: 0.2584, candidates: vec![], chroma: [0.0; 12], tuning_cents: 0.0
+        };
+        let p = plan_clean(&PlanInput { vocal: &x, sr: SR, style: Style::Natural, key: Some(key), pitch: None, beat: None });
+        assert_eq!(p.chain[0].kind, FxKind::Lyric);
+        assert_eq!(p.chain[0].params["mode"], crate::dsp::suite::lyric::params::MODE_CLEAN as f64);
+        assert!(p.chain[0].params["clean.breaths"] > 0.0 && p.chain[0].params["clean.clicks"] > 0.0);
+        assert_eq!(p.chain[1].kind, FxKind::Gate);
+        assert!(p.chain[1].params["ratio"] <= 2.0 && p.chain[1].params["floor"] >= -8.0);
+        assert_eq!(p.chain[2].kind, FxKind::Tune);
+        assert!(!p.chain[2].enabled, "uncertain keys must not change pitch");
+        assert!(p.warnings.iter().any(|w| w.contains("pitch correction was left off")));
+        assert_eq!(p.chain[3].kind, FxKind::Rider);
+        let repaired = render(FxKind::Lyric, &p.chain[0].params, &x, SR);
+        assert_eq!(repaired.len(), x.len());
+        assert!(repaired.iter().all(|v| v.is_finite()));
+        assert!(repaired.iter().any(|v| v.abs() > 0.0001));
+    }
+
+    /// Exercise the public render API, not the device's own direct test helper.
+    /// The fixed ParamBlock route must never silently fall back to default Tune.
+    #[test]
+    fn studio_clean_render_applies_parameters_and_aligns_latency() {
+        let mut nz = noise(73);
+        let x: Vec<f32> = (0..(SR * 3.0) as usize).map(|_| nz() * 0.02).collect();
+        let dry = params(FxKind::Lyric, &[("mode", crate::dsp::suite::lyric::params::MODE_CLEAN as f64),
+            ("clean.amount", 0.0), ("clean.breaths", 0.0), ("clean.clicks", 0.0)]);
+        let mut wet = dry.clone();
+        wet.insert("clean.amount".into(), 18.0);
+        wet.insert("clean.hiss".into(), 100.0);
+        let a = render(FxKind::Lyric, &dry, &x, SR);
+        let b = render(FxKind::Lyric, &wet, &x, SR);
+        assert_eq!((a.len(), b.len()), (x.len(), x.len()));
+        let start = SR as usize;
+        let end = (SR * 2.8) as usize;
+        let rms = |v: &[f32]| (v.iter().map(|&x| (x as f64).powi(2)).sum::<f64>() / v.len() as f64).sqrt();
+        let err: Vec<f32> = a[start..end].iter().zip(&x[start..end]).map(|(a, x)| a - x).collect();
+        assert!(rms(&err) < 0.01 * rms(&x[start..end]), "Clean at zero processing must stay sample-aligned");
+        assert!(rms(&b[start..end]) < 0.5 * rms(&a[start..end]), "changing spectral reduction must change the audio by at least 6 dB");
+    }
+
+    #[test]
+    fn cleaner_uses_measured_room_separation_not_fixed_mic_label() {
+        let quiet = VocalAnalysis { word_level_db: -24.0, noise_floor_db: -80.0, ..Default::default() };
+        let noisy = VocalAnalysis { word_level_db: -32.0, noise_floor_db: -48.0, ..Default::default() };
+        let q = clean_params(&quiet, Style::Natural);
+        let n = clean_params(&noisy, Style::Natural);
+        assert_eq!(q["clean.amount"], 0.0);
+        assert!(n["clean.amount"] > 12.0 && n["clean.amount"] <= 18.0);
+        assert_eq!(q["clean.breaths"], n["clean.breaths"]);
     }
 
     #[test]

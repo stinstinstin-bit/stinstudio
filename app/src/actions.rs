@@ -514,6 +514,12 @@ fn already_baked(e: &Engine, clip_id: u64) -> bool {
         .unwrap_or(false)
 }
 
+/// A pitch-correcting effect, not the Lyric Clean/Voice/Level/Talk modes.
+fn vocal_tuner(f: &Fx) -> bool {
+    f.kind == FxKind::Tune || (f.kind == FxKind::Lyric &&
+        f.params.get("mode").copied().unwrap_or(0.0) == wave_engine::dsp::suite::lyric::params::MODE_TUNE as f64)
+}
+
 /// The Auto Vocal plan as ops on `insert`: the insert's effects of the kinds the chain brings
 /// (and any old rider) are removed — others, e.g. an EQ, stay in front — then each stage is put
 /// with its calibrated params (full param sets over the defaults, the stage's mix, bypassed when
@@ -526,11 +532,16 @@ fn chain_ops(e: &Engine, insert: u64, plan: &wave_engine::autovocal::AutoVocalPl
     let makeup = (makeup.clamp(0.0, 24.0) * 10.0).round() / 10.0;
     let mut kinds = plan.chain.iter().map(|f| f.kind).collect::<std::collections::HashSet<_>>();
     kinds.insert(FxKind::Rider);
+    let clean_mode = wave_engine::dsp::suite::lyric::params::MODE_CLEAN as f64;
+    let is_clean = |kind: FxKind, mode: Option<f64>| kind == FxKind::Lyric && mode == Some(clean_mode);
+    let replaces_clean = plan.chain.iter().any(|f| is_clean(f.kind, f.params.get("mode").copied()));
+    let replaces_tune = plan.chain.iter().any(|f| f.kind == FxKind::Tune && f.enabled);
     let mut ops: Vec<Op> = p
         .insert(insert)
         .into_iter()
         .flat_map(|m| m.fx.iter())
-        .filter(|f| kinds.contains(&f.kind))
+        .filter(|f| (kinds.contains(&f.kind) && (!replaces_clean || f.kind != FxKind::Lyric || is_clean(f.kind, f.params.get("mode").copied())))
+            || (replaces_tune && vocal_tuner(f)))
         .map(|f| Op::RemoveFx { fx_id: f.id })
         .collect();
     let mut ids = Vec::with_capacity(plan.chain.len());
@@ -545,7 +556,11 @@ fn chain_ops(e: &Engine, insert: u64, plan: &wave_engine::autovocal::AutoVocalPl
             let gain = fx.params.get("gain").copied().unwrap_or(0.0) + makeup;
             fx.params.insert("gain".into(), gain.clamp(0.0, 24.0));
         }
-        ops.push(Op::PutFx { insert_id: insert, fx, index: None });
+        // Repair audio before any user tuning or dynamic gain. Other Lyric modes
+        // are retained, particularly the live tuner the artist chose.
+        let index = if is_clean(stage.kind, stage.params.get("mode").copied()) { Some(0) }
+            else if replaces_clean && stage.kind == FxKind::Gate { Some(1) } else { None };
+        ops.push(Op::PutFx { insert_id: insert, fx, index });
         ids.push(id);
     }
     (ops, ids)
@@ -561,8 +576,8 @@ pub fn engineer(app: &dyn Host, clip: u64, beat: Option<u64>, label: Option<&str
     if insert == 0 {
         return Err("the track plays straight into the master: give it a mixer track of its own first".into());
     }
-    let mut plan = e.engineer_plan(clip, beat, wave_engine::autovocal::Style::Hard).map_err(|x| x.to_string())?;
-    let tuned = e.project().insert(insert).is_some_and(|m| m.fx.iter().any(|f| f.kind == FxKind::Lyric && !f.bypass));
+    let mut plan = e.engineer_plan(clip, beat, wave_engine::autovocal::Style::Natural).map_err(|x| x.to_string())?;
+    let tuned = e.project().insert(insert).is_some_and(|m| m.fx.iter().any(|f| !f.bypass && vocal_tuner(f)));
     if tuned {
         plan.chain.retain(|s| s.kind != FxKind::Tune);
     }
@@ -615,7 +630,14 @@ pub fn auto_vocal(
     // every refusal is done: only now does the journey report its first stage, so a refused
     // run reports none (the mock and the UI's stage list count the same way)
     progress("plan");
-    let plan = e.auto_vocal_plan(clip, beat, style, !no_bake).map_err(|x| x.to_string())?;
+    let mut plan = e.auto_vocal_plan(clip, beat, style, !no_bake).map_err(|x| x.to_string())?;
+    // If the key was uncertain, keep an artist's already-active tuner rather
+    // than removing it to install a bypassed one. With a reliable new Tune,
+    // chain_ops replaces the old equivalent, never stacks two pitch correctors.
+    let has_tuner = e.project().insert(insert).is_some_and(|m| m.fx.iter().any(|f| !f.bypass && vocal_tuner(f)));
+    if has_tuner && !plan.chain.iter().any(|f| f.kind == FxKind::Tune && f.enabled) {
+        plan.chain.retain(|f| f.kind != FxKind::Tune);
+    }
     // the rider is rendered into the audio instead of living on the insert (no playback
     // delay); a clip that was baked before is not baked twice (same guard as the app)
     let mut baked = None;

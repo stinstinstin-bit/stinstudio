@@ -2173,7 +2173,7 @@ export class MockBackend implements Backend {
       ? params('tune', { key: key.root, scale: key.minor ? 2 : 1, retune: hard ? 0 : 20, humanize: 0, flex: 0, vibrato: hard ? 20 : 60 })
       : params('tune', {});
     const chain: AutoVocalPlan['chain'] = [
-      { type: 'tune', params: tune, mix: 1, enabled: !!key, note: key ? `${keyName} from the beat (confidence ${key.confidence.toFixed(2)})` : 'no key detected in the beat: pitch correction left off' },
+      { type: 'tune', params: tune, mix: 1, enabled: !!key && key.confidence >= 0.35, note: key ? (key.confidence >= 0.35 ? `${keyName} from the beat (confidence ${key.confidence.toFixed(2)})` : 'the inferred key is uncertain: pitch correction left off until you choose a key') : 'no key detected in the beat: pitch correction left off' },
       { type: 'rider', params: params('rider', { amount: 50, phrase: 20, up: 5, down: 6, speed: hard ? 1 : 0, auto: 0, target: -24, floor: -70, gate: -48, look: 1, out: 0 }), mix: 1, enabled: true, note: 'target -24.0 dB, noise floor -70.0 dB; gain p5/p50/p95 -2.1/0.3/2.4 dB' },
       { type: 'fet', params: params('fet', { input: 12, output: -12, ratio: 0, attack: 800, release: 60, mix: 100 }), mix: 1, enabled: true, note: 'fast 4:1 peak stage, 4.8 dB on the loudest 1 %' },
       { type: 'comp', params: params('comp', { thr: -32, ratio: 2.5, att: 10, rel: 250, gain: 0, det: 1 }), mix: 1, enabled: true, note: 'slow 2.5:1 stage, 4.1 dB mean reduction' },
@@ -2181,6 +2181,7 @@ export class MockBackend implements Backend {
       { type: 'reverb', params: params('reverb', { size: 1.2, pre: 30, lo: 300, hi: 7000, width: 100, mix: MOCK_REVERB_MIX, tone: 0, space: 0, duck: 0, bass: 1 }), mix: 1, enabled: true, note: 'small plate, T60 1.2 s, -18 dB send' },
       { type: 'limit', params: params('limit', { gain: 0, ceil: -1, rel: 80, auto: 0, look: 5, link: 100, out: 0 }), mix: 1, enabled: true, note: 'true-peak ceiling -1 dBTP' },
     ];
+    if (!a.bakeRider) chain.unshift({ type: 'lyric', params: params('lyric', { mode: 4, 'clean.amount': 0, 'clean.hiss': 75, 'clean.breaths': hard ? 8 : 6, 'clean.clicks': 85, 'clean.hum': 0 }), mix: 1, enabled: true, note: 'adaptive cleanup before gain' }, { type: 'gate', params: params('gate', { ratio: 2, floor: -6 }), mix: 1, enabled: false, note: 'room expansion bypassed: no reliable need for it' });
     const ri = chain.findIndex(p => p.type === 'rider');
     const riderBake = a.bakeRider ? chain.splice(ri, 1)[0] : null;
     return {
@@ -2194,7 +2195,7 @@ export class MockBackend implements Backend {
       chain,
       trackGainDb: a.beatClipId != null ? 6.4 : null,
       stages: { riderGainDb: [-2.1, 0.3, 2.4], fetP99GrDb: [4.8, 4.8], compMeanGrDb: [4.1, 4.1], sibilanceAfterDb: [-5.1, -5.1], iqr400Db: [5.6, 2.3], lufsAfter: -23.6, truePeakAfterDbtp: -6.2 },
-      warnings: [],
+      warnings: key && key.confidence < 0.35 ? ["the beat's key is uncertain; pitch correction was left off"] : [],
     };
   }
   private liveAudition(): Record<string, Id> {
@@ -2534,9 +2535,13 @@ export class MockBackend implements Backend {
       baked = await this.bakeRider({ clipId: a.clipId, params: plan.riderBake.params });
     }
     onStage?.('chain');
+    const tuner = (f: Fx) => f.type === 'tune' || (f.type === 'lyric' && (f.params.mode ?? 0) === 0);
+    const replacesTune = plan.chain.some(f => f.type === 'tune' && f.enabled);
+    if (m.fx.some(f => !f.bypass && tuner(f)) && !replacesTune) plan.chain = plan.chain.filter(f => f.type !== 'tune');
     const types = new Set<string>(plan.chain.map(s => s.type));
     types.add('rider'); // an old live rider would ride the vocal a second time
-    const ops: Op[] = m.fx.filter(f => types.has(f.type)).map(f => ({ op: 'removeFx', fxId: f.id }) as Op);
+    const clean = plan.chain.some(f => f.type === 'lyric' && f.params.mode === 4);
+    const ops: Op[] = m.fx.filter(f => (types.has(f.type) && (!clean || f.type !== 'lyric' || f.params.mode === 4)) || (replacesTune && tuner(f))).map(f => ({ op: 'removeFx', fxId: f.id }) as Op);
     // the plan leaves the vocal far under the limiter: the level suggestion folds into its gain
     const makeup = Math.round(clamp(plan.trackGainDb ?? -18 - plan.stages.lufsAfter, 0, 24) * 10) / 10;
     const fxIds: Id[] = [];
@@ -2547,7 +2552,7 @@ export class MockBackend implements Backend {
       f.preset = null;
       f.bypass = !s.enabled;
       if (s.type === 'limit') f.params.gain = clamp((f.params.gain ?? 0) + makeup, 0, 24);
-      ops.push({ op: 'putFx', insertId: ins, fx: f } as Op);
+      ops.push({ op: 'putFx', insertId: ins, fx: f, ...(f.type === 'lyric' && f.params.mode === 4 ? { index: 0 } : clean && f.type === 'gate' ? { index: 1 } : {}) } as Op);
       fxIds.push(f.id);
     }
     const { revision } = await this.applyOps(ops, { label: a.label });
@@ -2562,11 +2567,18 @@ export class MockBackend implements Backend {
     const m = this.p.inserts.find(x => x.id === this.p.tracks[c.track]?.insert);
     if (!m || m.id === 0) throw new Error('the track plays straight into the master: give it a mixer track of its own first');
     await delay(60);
-    const types: AnyBuiltinKind[] = [...(m.fx.some(f => f.type === 'lyric' && !f.bypass) ? [] : ['tune' as const]), 'rider', 'fet', 'comp', 'deess', 'reverb', 'limit'];
-    const ops: Op[] = m.fx.filter(f => f.type === 'tune' || (types as string[]).includes(f.type)).map(f => ({ op: 'removeFx', fxId: f.id }) as Op), fxIds: Id[] = [];
-    for (const type of types) { const f = newFx(this.cat, this.p.nextId++, type, this.p.bpm); f.preset = null; ops.push({ op: 'putFx', insertId: m.id, fx: f } as Op); fxIds.push(f.id); }
+    const tuned = m.fx.some(f => !f.bypass && (f.type === 'tune' || (f.type === 'lyric' && (f.params.mode ?? 0) === 0)));
+    const types: AnyBuiltinKind[] = ['lyric', 'gate', ...(tuned ? [] : ['tune' as const]), 'rider', 'fet', 'comp', 'deess', 'reverb', 'limit'];
+    const ops: Op[] = m.fx.filter(f => (types as string[]).includes(f.type) && (f.type !== 'lyric' || f.params.mode === 4)).map(f => ({ op: 'removeFx', fxId: f.id }) as Op), fxIds: Id[] = [];
+    for (const type of types) {
+      const f = newFx(this.cat, this.p.nextId++, type, this.p.bpm); f.preset = null;
+      if (type === 'lyric') f.params = { ...f.params, mode: 4, 'clean.breaths': 6, 'clean.clicks': 85 };
+      if (type === 'gate') { f.params = { ...f.params, ratio: 2, floor: -6 }; f.bypass = true; }
+      ops.push({ op: 'putFx', insertId: m.id, fx: f, ...(type === 'lyric' ? { index: 0 } : type === 'gate' ? { index: 1 } : {}) } as Op);
+      fxIds.push(f.id);
+    }
     const { revision } = await this.applyOps(ops, { label: a.label });
-    return { revision, clipId: a.clipId, insertId: m.id, style: 'hard', riderBaked: null, fxIds, fxCount: fxIds.length, trackGainDb: null, warnings: [], key: null, spread: [6.1, 2.8] };
+    return { revision, clipId: a.clipId, insertId: m.id, style: 'natural', riderBaked: null, fxIds, fxCount: fxIds.length - 1, trackGainDb: null, warnings: [], key: null, spread: [6.1, 2.8] };
   }
   private listenCancel = false;
   /** The engine's `master_listen` (app/src/actions.rs, mastering.rs) on the mock's pieces: the same

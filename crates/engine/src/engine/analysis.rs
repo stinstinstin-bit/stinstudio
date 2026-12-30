@@ -817,7 +817,7 @@ impl Engine {
             None => self.music_analysis_ex(None, None, vocal_insert).ok().and_then(|m| m.key),
         };
         // the song's own key, when it has one, is what the singer went by
-        let key = if lane { self.song_key().or(key) } else { key };
+        let key = self.song_key().or(key);
         let pitch = if lane { None } else { self.pitch_analysis(clip_id).ok() };
         let beat = match beat_clip {
             Some(b) => {
@@ -829,14 +829,17 @@ impl Engine {
             }
             None => None,
         };
-        let plan = crate::autovocal::plan(&crate::autovocal::PlanInput {
+        let input = crate::autovocal::PlanInput {
             vocal: &vocal,
             sr,
             style,
             key,
             pitch: pitch.as_deref(),
             beat: beat.as_ref().map(|(x, s)| (x.as_slice(), *s)),
-        });
+        };
+        // Cleanup must run before the calibrated rider. The legacy baked journey
+        // retains its prior calibration until both repairs can be baked in order.
+        let plan = if bake_rider { crate::autovocal::plan(&input) } else { crate::autovocal::plan_clean(&input) };
         Ok(if bake_rider { plan.baked() } else { plan })
     }
 

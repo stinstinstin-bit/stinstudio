@@ -333,6 +333,7 @@ fn the_engineer_mixes_all_takes_of_a_track_and_leaves_them_as_they_are() {
     // the vocal sound it was recorded with, and a compressor of its own
     doc.call("add_fx", &json!({ "insertId": 1, "type": "lyric" }), None).unwrap();
     doc.call("add_fx", &json!({ "insertId": 1, "type": "comp" }), None).unwrap();
+    let tuner_before = insert_fx(doc, 1)[0].clone();
     let (before, n) = (clip_json(doc, clip), sources(doc).len());
     let rev = doc.revision();
     let r = doc.call("engineer", &json!({ "clipId": clip, "beatClipId": beat }), None).unwrap();
@@ -340,7 +341,11 @@ fn the_engineer_mixes_all_takes_of_a_track_and_leaves_them_as_they_are() {
     assert_eq!((clip_json(doc, clip), sources(doc).len()), (before, n), "the recording is untouched");
     let fx = insert_fx(doc, 1);
     let t = types(&fx);
-    assert_eq!(t[0], "lyric", "the sound stays in front: {t:?}");
+    assert_eq!(t[0], "lyric", "cleanup goes first: {t:?}");
+    assert_eq!(fx[0]["params"]["mode"], 4.0, "first Lyric is Clean");
+    assert_eq!(t[1], "gate", "soft room expansion follows spectral repair");
+    assert_eq!(fx[2], tuner_before, "the user's existing tuner remains exactly as it was");
+    assert_eq!(t.iter().filter(|k| **k == "lyric").count(), 2, "one clean and one tuner");
     assert!(!t.contains(&"tune"), "tuned once, not twice: {t:?}");
     assert_eq!(t.iter().filter(|x| **x == "comp").count(), 1);
     assert!(t.contains(&"rider") && t.last() == Some(&"limit"), "{t:?}");
@@ -348,5 +353,102 @@ fn the_engineer_mixes_all_takes_of_a_track_and_leaves_them_as_they_are() {
     let again = doc.call("engineer", &json!({ "clipId": clip, "beatClipId": beat }), None).unwrap();
     assert_eq!(again["fxCount"], r["fxCount"]);
     assert_eq!(types(&insert_fx(doc, 1)), t);
+    std::fs::remove_dir_all(&d).ok();
+}
+
+/// Actual DSP, not a mock: different registers, microphone gain and coloration,
+/// room floor. The same planner must not impose the noisy mic's cleanup on a
+/// clean one. Use synthetic original diagnostic vocals, never a person's audio.
+#[test]
+fn adaptive_engineer_cleanup_preserves_voice_across_recording_setups() {
+    use wave_engine::autovocal::{plan_clean, render, PlanInput, Style};
+    use wave_engine::FxKind;
+
+    fn rms(x: &[f32]) -> f64 {
+        (x.iter().map(|&v| (v as f64).powi(2)).sum::<f64>() / x.len().max(1) as f64).sqrt()
+    }
+    fn db_ratio(a: f64, b: f64) -> f64 {
+        20.0 * (a.max(1e-12) / b.max(1e-12)).log10()
+    }
+
+    // Low/deep voice and clean interface; high voice and noisy/dull laptop
+    // mic; a quieter mid-register recording. Gain/room noise are independent.
+    let setups = [
+        ("clean interface", -11.0, 0.89, 0.50, 0.00009, 0.80),
+        ("noisy laptop", 8.0, 1.12, 0.24, 0.009, 0.19),
+        ("quiet USB mic", -1.0, 1.01, 0.11, 0.0012, 0.5),
+    ];
+    let mut reduction = Vec::new();
+    for (i, (name, transpose, formant, gain, room, band)) in setups.into_iter().enumerate() {
+        let v = Voice { seed: 100 + i as u32, transpose, formant, ..Voice::default() };
+        let mut dry = vec![0.0f32; (SR * 0.8) as usize];
+        dry.extend(sing(&song(120 + i as u32, 10), &v, &[], 0.0, SR).audio);
+        dry.extend(std::iter::repeat_n(0.0, (SR * 0.8) as usize));
+        let mut last = 0.0f32;
+        for x in &mut dry {
+            last += band * (*x * gain - last);
+            *x = last;
+        }
+        let mut seed = 731u32 + i as u32;
+        let source: Vec<f32> = dry.iter().map(|&v| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            v + ((seed as f32 / u32::MAX as f32) * 2.0 - 1.0) * room
+        }).collect();
+        let plan = plan_clean(&PlanInput { vocal: &source, sr: SR, style: Style::Natural, key: None, pitch: None, beat: None });
+        let c = &plan.chain[0];
+        assert_eq!(c.kind, FxKind::Lyric);
+        let repaired = render(c.kind, &c.params, &source, SR);
+        let room = &plan.chain[1];
+        assert_eq!(room.kind, FxKind::Gate);
+        assert!(room.params["ratio"] <= 2.0 && room.params["floor"] >= -8.0, "never a hard gate");
+        if i == 0 { assert!(!room.enabled, "clean interface must not get a room gate"); }
+        // At the laptop's genuinely low raw SNR, a level gate would mistake
+        // words for noise. The spectral cleaner must do the repair by itself;
+        // the quieter USB recording has enough separation to use soft expansion.
+        if i == 1 { assert!(!room.enabled, "avoid gating a low-SNR singer"); }
+        if i == 2 { assert!(room.enabled, "USB room has sufficient level separation for soft expansion"); }
+        let out = if room.enabled { render(room.kind, &room.params, &repaired, SR) } else { repaired };
+        assert_eq!(out.len(), source.len(), "{name}");
+        assert!(out.iter().all(|v| v.is_finite()), "{name}");
+        let block = (SR * 0.05) as usize;
+        let top = dry.chunks_exact(block).map(rms).fold(0.0, f64::max);
+        let mut a = Vec::new();
+        let mut b = Vec::new();
+        for ((d, x), y) in dry.chunks_exact(block).zip(source.chunks_exact(block)).zip(out.chunks_exact(block)) {
+            if rms(d) > top * 0.30 {
+                a.extend_from_slice(x);
+                b.extend_from_slice(y);
+            }
+        }
+        let active_db = db_ratio(rms(&b), rms(&a));
+        let end = out.len() - (SR * 0.10) as usize;
+        let start = end - (SR * 0.25) as usize;
+        let quiet_db = db_ratio(rms(&out[start..end]), rms(&source[start..end]));
+        eprintln!("{name}: separation {:.2} dB; cleanup cap {:.2} dB; voiced {:.2} dB, quiet {:.2} dB",
+            plan.analysis.word_level_db - plan.analysis.noise_floor_db, c.params["clean.amount"], active_db, quiet_db);
+        assert!(active_db.abs() < 2.0, "{name}: main vocal altered by {active_db} dB");
+        assert!(quiet_db < 0.10, "{name}: boosted a quiet region {quiet_db} dB");
+        if i != 0 { assert!(quiet_db < -1.5, "{name}: insufficient room-noise reduction {quiet_db} dB"); }
+        reduction.push(c.params["clean.amount"]);
+    }
+    assert!(reduction[1] > reduction[0] + 4.0, "noisy and clean inputs got effectively the same plan: {reduction:?}");
+}
+
+
+#[test]
+fn auto_vocal_does_not_stack_pitch_correctors() {
+    let d = tmp("one-tuner");
+    let (doc, clip, beat) = project(&d);
+    let doc = doc.as_ref();
+    route_to_insert(doc, clip, 1);
+    doc.call("add_fx", &json!({ "insertId": 1, "type": "lyric" }), None).unwrap();
+    let before = clip_json(doc, clip);
+    doc.call("auto_vocal", &json!({ "clipId": clip, "beatClipId": beat, "noBake": true }), None).unwrap();
+    let fx = insert_fx(doc, 1);
+    assert_eq!(clip_json(doc, clip), before, "the take stays original");
+    let tuning = fx.iter().filter(|f| f["bypass"] == false &&
+        (f["type"] == "tune" || (f["type"] == "lyric" && f["params"]["mode"] == 0.0))).count();
+    assert_eq!(tuning, 1, "exactly one active tuner, not two: {:?}", types(&fx));
+    assert_eq!(fx.iter().filter(|f| f["type"] == "lyric" && f["params"]["mode"] == 4.0).count(), 1);
     std::fs::remove_dir_all(&d).ok();
 }
