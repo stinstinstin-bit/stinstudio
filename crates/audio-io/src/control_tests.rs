@@ -369,8 +369,11 @@ impl wave_engine::Instrument for Toy {
     fn prepare(&mut self, _: f32, _: usize) {}
     fn process(&mut self, events: &[wave_engine::InstEvent], l: &mut [f32], r: &mut [f32], _: &wave_engine::ProcessCtx) {
         self.on |= events.iter().any(|e| matches!(e.msg, wave_engine::InstMsg::NoteOn { .. }));
-        while self.stuck && self.on {
-            std::hint::spin_loop();
+        if self.stuck && self.on {
+            // Deliberately hang exactly as a stuck plugin would; this test fixture never returns.
+            loop {
+                std::hint::spin_loop();
+            }
         }
         let v = if self.on { 0.25 } else { 0.0 };
         l.fill(v);
