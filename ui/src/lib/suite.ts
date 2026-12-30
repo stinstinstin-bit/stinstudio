@@ -121,12 +121,32 @@ const LYRIC_LEGACY = 6;
 
 /** A Pitch Correct, or a Lyric playing the old one in Legacy (how an older project's opens):
  *  dsp/suite/studio.rs `lyric_legacy_kind`. */
+export const isModernPitchCorrect = (f: Fx): boolean => f.type === 'lyric' && Math.round(f.params.mode ?? 0) === 0;
 export const isPitchCorrect = (f: Fx): boolean =>
-  f.type === 'tune' || (f.type === 'lyric' && Math.round(f.params.mode ?? 0) === LYRIC_LEGACY && Math.round(f.params.legacy ?? 0) === 0);
+  f.type === 'tune' || isModernPitchCorrect(f) || (f.type === 'lyric' && Math.round(f.params.mode ?? 0) === LYRIC_LEGACY && Math.round(f.params.legacy ?? 0) === 0);
+
+/** Explicit key selection, correctly encoded for each live correction processor. */
+export function detectedPitchKeyParams(f: Fx, key: number, scale: number): Record<string, number> {
+  const p = { ...f.params };
+  if (isModernPitchCorrect(f)) {
+    p['tune.key'] = key + 1; p['tune.scale'] = scale + 1;
+  } else if (f.type === 'lyric') {
+    p['ltune.key'] = key; p['ltune.scale'] = scale;
+  } else {
+    p.key = key; p.scale = scale;
+  }
+  return p;
+}
 
 /** A Pitch Correct's parameters on its own ids (a Lyric in Legacy keeps them under `ltune.`). */
 export function pitchCorrectParams(f: Fx): Record<string, number> {
   if (f.type !== 'lyric') return f.params;
+  if (isModernPitchCorrect(f)) {
+    // Zero in either selector means follow the song, rather than a chosen C/chromatic.
+    const k = Math.round(f.params['tune.key'] ?? 0);
+    const sc = Math.round(f.params['tune.scale'] ?? 0);
+    return { key: Math.max(0, k - 1), scale: k > 0 && sc > 0 ? sc - 1 : 0 };
+  }
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(f.params)) if (k.startsWith('ltune.')) out[k.slice(6)] = v;
   return out;

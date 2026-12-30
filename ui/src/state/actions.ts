@@ -1,3 +1,4 @@
+import { detectedPitchKeyParams, isPitchCorrect } from '../lib/suite';
 import { fxDisplayName } from '../lib/brandNames';
 // Commands shared by the toolbar, keyboard, menus and views.
 import { FAMILY } from '../lib/color';
@@ -1395,8 +1396,9 @@ export function showPlugs() { setU('plugsHidden', false); }
 /** The real-time Pitch Correct effect onto insert `insId` (key and scale from the caller, e.g. the pitch editor's). */
 export function addPitchCorrect(insId: Id, ks?: { key: number; scale: number }) {
   if (!S.catalog || insId === 0) return;
-  const f = newFx(S.catalog, allocId(), 'tune', S.project.bpm);
-  if (ks) f.params = { ...f.params, key: ks.key, scale: ks.scale };
+  const f = newFx(S.catalog, allocId(), 'lyric', S.project.bpm);
+  f.params = { ...f.params, mode: 0 };
+  if (ks) f.params = detectedPitchKeyParams(f, ks.key, ks.scale);
   commit([{ op: 'putFx', insertId: insId, fx: f }], t('d.act.op.addfx'));
   setU({ mixSel: insId, fxSel: f.id });
   openPlug(f.id);
@@ -1529,9 +1531,9 @@ export function applyKeyToTune(root: number, minor: boolean, targetFxId?: Id | '
   const ops: Op[] = [];
   for (const ins of S.project.inserts) {
     for (const f of allFx(ins)) {
-      if (f.type !== 'tune') continue;
+      if (!isPitchCorrect(f)) continue;
       if (targetFxId != null && targetFxId !== 'all' && f.id !== targetFxId) continue;
-      ops.push(fxOp({ ...plain(f), params: { ...plain(f.params), key: root, scale } }, ins.id));
+      ops.push(fxOp({ ...plain(f), params: detectedPitchKeyParams(plain(f), root, scale) }, ins.id));
     }
   }
   if (!ops.length) return;

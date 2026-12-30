@@ -67,6 +67,7 @@ import { LensReadouts } from './fx/LensReadouts';
 import { LensSpectrum } from './fx/LensSpectrum';
 import { CarveActions } from './fx/CarveActions';
 import { CrestAssist } from './fx/CrestAssist';
+import { LyricTunePanel } from './fx/LyricTunePanel';
 import { LyricEdit } from './fx/LyricEdit';
 import { faceIds, groupName, isSuite, presetPicks, presetTags, rowGroups, suiteFace } from '../lib/suite';
 import { dbOf, fOf, mbGeom, mbHit, MultibandViz } from './fx/multiband';
@@ -1009,6 +1010,7 @@ function SuiteFace(props: { fx: Fx }) {
       <Show when={modeDef()}>{p => <div class="ctlrow suite-mode"><ParamChoice fxId={props.fx.id} p={p()} color={skin(color())} hideLabel /></div>}</Show>
       <Show when={props.fx.type === 'lens'}><LensReadouts fxId={props.fx.id} /></Show>
       <Show when={props.fx.type === 'carve'}><CarveActions fx={props.fx} /></Show>
+      <Show when={props.fx.type === 'lyric' && Math.round(props.fx.params.mode ?? 0) === 0}><LyricTunePanel fx={props.fx} /></Show>
       <Show when={props.fx.type === 'lyric' && Math.round(props.fx.params.mode ?? 0) === 1}><LyricEdit fx={props.fx} /></Show>
       <Show when={props.fx.type === 'crest' && Math.round(props.fx.params.mode ?? 0) === 2}><CrestAssist fx={props.fx} /></Show>
       <div class="suite-big">

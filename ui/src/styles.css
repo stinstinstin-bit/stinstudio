@@ -4698,3 +4698,22 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .cmp-monitor-ab { display: flex; gap: 5px; flex-wrap: wrap; }
 .cmp-monitor-ab .cmp-btn:first-child, .cmp-monitor-ab .cmp-btn:nth-child(2) { flex: 1 1 92px; display: flex; flex-direction: column; align-items: flex-start; }
 .cmp-monitor-ab small { font: 400 10px var(--mono); opacity: .8; }
+
+/* Lyric's live pitch control surface: true native readings, no decorative metering. */
+.lyric-tune-panel { border: 1px solid var(--sep); padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.lyric-tune-meter { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
+.lyric-tune-meter > div { display: flex; flex-direction: column; align-items: center; min-width: 0; gap: 3px; border-left: 1px solid var(--sep); }
+.lyric-tune-meter > div:first-child { border: 0; }
+.lyric-tune-meter span, .lyric-note small { font-size: 10px; color: var(--fg3); }
+.lyric-tune-meter b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.lyric-tune-target b { color: var(--fxc); }
+.lyric-target-head { flex-wrap: wrap; }
+.lyric-target-head .smallbtn { margin-left: auto; }
+.lyric-note-strip { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 3px; }
+.lyric-note { min-width: 0; padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; font-weight: 700; background: transparent; color: var(--fg); border: 1px solid var(--sep); cursor: pointer; }
+.lyric-note.target { border-color: var(--fxc); }
+.lyric-note.through { border-style: dashed; border-color: var(--fxc); }
+.lyric-note.removed { opacity: .65; text-decoration: line-through; }
+.lyric-note.outside, .lyric-note:disabled { opacity: .45; cursor: default; }
+.lyric-note.measured { outline: 2px solid var(--fxc); outline-offset: -3px; }
+.lyric-note:focus-visible { outline: 2px solid var(--fg); }

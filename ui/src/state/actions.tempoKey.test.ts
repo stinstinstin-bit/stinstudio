@@ -122,6 +122,34 @@ describe('applyKeyToTune', () => {
     expect(ui.U.readout).toContain('2'); // "on 2 instances"
   });
 
+  it('applies detected key to modern Lyric and migrated legacy without changing other modes', async () => {
+    const { newFx } = await import('../lib/presets');
+    const cat = store.S.catalog!, ins = store.S.project.inserts[1].id;
+    const modern = newFx(cat, 6010, 'lyric', store.S.project.bpm);
+    modern.params = { ...modern.params, mode: 0, 'tune.speed': 17, 'tune.amount': 72 };
+    const migrated = newFx(cat, 6011, 'lyric', store.S.project.bpm);
+    migrated.params = { ...migrated.params, mode: 6, legacy: 0 };
+    const harmony = newFx(cat, 6012, 'lyric', store.S.project.bpm);
+    harmony.params = { ...harmony.params, mode: 2 };
+    await mock.applyOps([modern, migrated, harmony].map(f => ({ op: 'putFx' as const, insertId: ins, fx: f })));
+    await sync();
+    const beforeVoice = store.plain(tuneParams(harmony.id));
+    A.applyKeyToTune(9, true, 'all');
+    await sync();
+    expect(tuneParams(modern.id)).toMatchObject({ 'tune.key': 10, 'tune.scale': 3, 'tune.speed': 17, 'tune.amount': 72 });
+    expect(tuneParams(migrated.id)).toMatchObject({ 'ltune.key': 9, 'ltune.scale': 2 });
+    expect(tuneParams(harmony.id)).toEqual(beforeVoice);
+  });
+
+  it('opens a modern native Lyric Tune from the graph correction action in the selected key', async () => {
+    store.setS('catalog', await mock.fxCatalog());
+    const ins = store.S.project.inserts[1].id;
+    A.addPitchCorrect(ins, { key: 4, scale: 6 });
+    await sync();
+    const fx = store.S.project.inserts.find(m => m.id === ins)!.fx.find(f => f.type === 'lyric')!;
+    expect(fx.params).toMatchObject({ mode: 0, 'tune.key': 5, 'tune.scale': 7 });
+  });
+
   it('with no Pitch Correct in the project, nothing is committed and nothing is said', async () => {
     const said = ui.U.readout;
     A.applyKeyToTune(3, true);
