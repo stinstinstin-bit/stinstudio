@@ -307,6 +307,7 @@ impl Engine {
         self.refresh_midi(&c);
         self.midi_fast.live.store(live, Release);
         if changed {
+            self.midi_capture_clear();
             self.midi_fast.send(Cmd::MidiOff);
         }
     }
@@ -320,6 +321,11 @@ impl Engine {
     /// A note from the computer keyboard used as a piano (FL "typing keyboard"): plays `chan`
     /// like a MIDI key, through the same lock-free ring, whether or not a MIDI device is connected.
     pub fn typing_note(&self, chan: Id, key: u8, vel: f32, on: bool) {
+        self.typing_note_input(chan, key, vel, on, false);
+    }
+
+    pub fn typing_note_input(&self, chan: Id, key: u8, vel: f32, on: bool, capture: bool) {
+        let now = std::time::Instant::now();
         let ins = match self.midi_fast.ins.load(Relaxed) {
             usize::MAX => None,
             i => Some(i),
@@ -333,6 +339,9 @@ impl Engine {
         let shared = self.shared();
         let (gen, song, pat, count) = (shared.pat_gen(), shared.beat(), shared.pat_beat(), shared.pat_count());
         let mut t = self.midi_take.lock();
+        if capture {
+            if let Some(cap) = t.capture.as_mut() { cap.event(now, chan, 0, key, (vel * 127.0).round() as u8, true, on); }
+        }
         let beat = t.beat(song, pat, count);
         let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
         if let Some((r, _, _)) = t.rec.as_mut().filter(|_| this_loop || !on) {
@@ -361,11 +370,18 @@ impl Engine {
 
     /// Releases every sounding keyboard note (device unplugged).
     pub fn midi_panic(&self) {
+        self.midi_capture_clear();
         self.midi_fast.send(Cmd::MidiOff);
     }
 
     /// Publishes the channel and insert the keyboard plays for the lock-free event path.
     pub(crate) fn refresh_midi(&self, c: &Core) {
+        {
+            let mut t = self.midi_take.lock();
+            if t.capture.as_ref().is_some_and(|cap| cap.bpm != c.project.bpm || !c.project.channels.iter().any(|ch| ch.id == cap.target)) {
+                t.capture = None;
+            }
+        }
         self.midi_fast.chan.store(midi_channel(c).unwrap_or(u64::MAX), Relaxed);
         self.midi_fast.ins.store(armed_insert(c).unwrap_or(usize::MAX), Relaxed);
         let mut bound = [0u64; 2];
@@ -405,6 +421,7 @@ impl Engine {
     /// playhead. Cheap and never waits for the core lock (the project being edited, saved
     /// or rebuilt); safe to call from the MIDI input thread.
     pub fn midi_event(&self, m: MidiMsg) {
+        let now = std::time::Instant::now();
         let mf = &self.midi_fast;
         if !mf.live.load(Acquire) {
             return;
@@ -428,6 +445,7 @@ impl Engine {
                 let Some(chan) = chan else { return };
                 mf.send(Cmd::MidiNote { chan, key, vel: MidiMsg::vel_gain(vel), on: true, ins, mch });
                 let mut t = self.midi_take.lock();
+                if let Some(cap) = t.capture.as_mut() { cap.event(now, chan, mch, key, vel, false, true); }
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
                 if let Some((r, _, _)) = t.rec.as_mut() {
@@ -440,8 +458,9 @@ impl Engine {
             }
             MidiMsg::NoteOff { ch: mch, key } => {
                 let Some(chan) = chan else { return };
-                mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None, mch: 0 });
+                mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None, mch });
                 let mut t = self.midi_take.lock();
+                if let Some(cap) = t.capture.as_mut() { cap.event(now, chan, mch, key, 0, false, false); }
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
                 if let Some((r, _, _)) = t.rec.as_mut() {

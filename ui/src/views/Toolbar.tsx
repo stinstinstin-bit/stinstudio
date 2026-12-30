@@ -1,3 +1,4 @@
+import { armMidiCapture, captureMidi, clearMidiCapture } from '../state/captureMidi';
 import { printEnter, printMove, printLeave } from '../ui/printHover';
 import { skin } from '../lib/color';
 import { PanelIcon, panels } from '../ui/PanelIcon';
@@ -585,6 +586,11 @@ export function TransportBar() {
               <Icon d="M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Z M7 5v8 M12 5v8 M17 5v8" size={13} sw={1.9} />
               <span class="lbl">{t('a.tb.typLabel')}</span>
             </button>
+            <button class="tsw" title="Arm and capture the last MIDI phrase while stopped (up to 30 seconds; a new phrase starts after 4 seconds of silence)" onClick={e => openMenu(e.clientX, e.clientY, [
+              { t: 'item', label: 'Arm MIDI capture for selected instrument', act: () => void armMidiCapture() },
+              { t: 'item', label: 'Capture MIDI as new pattern', act: () => void captureMidi() },
+              { t: 'item', label: 'Clear and disarm MIDI capture', act: () => void clearMidiCapture() },
+            ])}>Capture MIDI</button>
             <button class={['tsw follow', { on: U.follow }]} aria-pressed={U.follow ? 'true' : 'false'} title={t('a.tb.followTip')} onClick={() => setU('follow', !U.follow)}>
               <Icon d="M5 4v16 M9 8l10 4-10 4z" size={12} />
               <span class="lbl">{t('a.tb.follow')}</span>
@@ -756,6 +762,10 @@ function MenuBar() {
       ] },
       { t: 'item', label: t('a.mn.monitor'), checked: S.transport.monitor, act: A.toggleMonitor },
       { t: 'item', label: t('a.mn.typing'), checked: typingOn(), act: () => setTypingOn(!typingOn()) },
+      { t: 'item', label: 'Arm MIDI capture for selected instrument', act: () => void armMidiCapture() },
+      { t: 'item', label: 'Capture MIDI as new pattern', act: () => void captureMidi() },
+      { t: 'item', label: 'Clear and disarm MIDI capture', act: () => void clearMidiCapture() },
+
       { t: 'sep' },
       { t: 'item', label: t('a.mn.follow'), kbd: 'F', checked: U.follow, act: () => setU('follow', !U.follow) },
       tempoLaneMenuItem(),

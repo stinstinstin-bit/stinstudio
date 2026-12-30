@@ -49,6 +49,7 @@ mod render;
 mod rescue;
 mod take_safety;
 mod takes;
+mod midi_capture;
 mod variation;
 pub use variation::VariationInput;
 
@@ -763,6 +764,7 @@ struct MidiState {
 /// The MIDI take being recorded; its own lock, so keyboard events never wait for the core.
 #[derive(Default)]
 struct MidiTake {
+    capture: Option<midi_capture::MidiCapture>,
     /// The take being played in: recorder, armed track index, target channel.
     rec: Option<(MidiRecorder, usize, Id)>,
     /// The running take received notes (then its audio take is dropped).
@@ -1934,6 +1936,7 @@ impl Engine {
     fn start_play(&self, from: f64, redo: Option<(usize, f64, f64)>) {
         let control = self.transport_control.lock();
         let mut c = self.core.lock();
+        self.midi_capture_clear();
         // starting the song stops the pattern loop: notes recorded over it join their pattern
         let recorded = self.finish_pat_take(&mut c);
         if c.take.is_some() || self.midi_take.lock().rec.is_some() {
@@ -2186,6 +2189,7 @@ impl Engine {
             c.transport.count_in = v;
         }
         if let Some(v) = rec {
+            if v { self.midi_capture_clear(); }
             c.transport.rec = v;
         }
         if let Some(v) = monitor {

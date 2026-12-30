@@ -386,6 +386,7 @@ impl Engine {
         }
         // a jump inside the loop that plays (a click on the ruler) carries on at once: only a
         // loop starting from silence counts in
+        if pattern.is_some() { self.midi_capture_clear(); }
         let jump = pattern.is_some() && c.pat_loop.map(|p| p.0) == pattern;
         // notes recorded over the loop so far join their pattern before it stops or restarts
         let recorded = self.finish_pat_take(&mut c);

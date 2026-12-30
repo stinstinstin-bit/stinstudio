@@ -510,7 +510,10 @@ export interface Backend {
   /** Computer keyboard as a piano: key down (`on`) / up on a channel. */
   /** The computer keyboard's sustain pedal (Tab), as a MIDI keyboard's: live and in the take. */
   typingSustain(down: boolean): Promise<void>;
-  typingNote(args: { ch: Id; key: number; vel?: number; on: boolean }): Promise<void>;
+  typingNote(args: { ch: Id; key: number; vel?: number; on: boolean; capture?: boolean }): Promise<void>;
+  midiCaptureArm(target: Id): Promise<void>;
+  midiCaptureClear(): Promise<void>;
+  midiCaptureCommit(): Promise<Id>;
   /** Loop one pattern on its own (null stops), from `from` beats into it (default 0) and only
    *  over `range` (beats; none = the whole pattern). Exclusive with the song transport. Starting
    *  the pattern that plays again jumps to `from`. */

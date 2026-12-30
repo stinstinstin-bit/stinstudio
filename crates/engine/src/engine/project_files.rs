@@ -24,6 +24,7 @@ impl Engine {
         load_library_sources(&project, &mut sources);
         c.sources = sources;
         c.source_errors.clear();
+        self.midi_capture_clear();
         c.project = project;
         c.undo.clear();
         c.redo.clear();
@@ -255,6 +256,7 @@ impl Engine {
         c.transport.playing = false;
         c.sources = store;
         c.source_errors = errors;
+        self.midi_capture_clear();
         c.project = p;
         c.audition.clear();
         // clip ids are per project: audio the old project's clips played must not crossfade

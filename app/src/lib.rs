@@ -1733,10 +1733,17 @@ fn typing_sustain(app: St<'_>, down: bool) -> R<()> {
 }
 
 #[tauri::command]
-fn typing_note(app: St<'_>, ch: u64, key: u8, vel: Option<f32>, on: bool) -> R<()> {
-    app.engine.typing_note(ch, key, vel.unwrap_or(0.8), on);
+fn typing_note(app: St<'_>, ch: u64, key: u8, vel: Option<f32>, on: bool, capture: Option<bool>) -> R<()> {
+    app.engine.typing_note_input(ch, key, vel.unwrap_or(0.8), on, capture.unwrap_or(false));
     Ok(())
 }
+
+#[tauri::command]
+fn midi_capture_arm(app: St<'_>, target: u64) -> R<()> { app.engine.midi_capture_arm(target).map_err(es) }
+#[tauri::command]
+fn midi_capture_clear(app: St<'_>) -> R<()> { app.engine.midi_capture_clear(); Ok(()) }
+#[tauri::command]
+fn midi_capture_commit(app: St<'_>) -> R<u64> { app.engine.midi_capture_commit().map_err(es) }
 
 // ---------------------------------------------------------------- Session view (StinStudio)
 // Launching is not an edit and not an undo step (like Play); the launch quantization is the
@@ -3482,6 +3489,9 @@ pub fn run(project_arg: Option<&str>) {
             preview_stop,
             note_audition,
             typing_note,
+            midi_capture_arm,
+            midi_capture_clear,
+            midi_capture_commit,
             typing_sustain,
             pattern_play,
             session_launch,

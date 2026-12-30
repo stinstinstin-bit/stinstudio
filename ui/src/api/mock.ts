@@ -637,6 +637,7 @@ export class MockBackend implements Backend {
     return b;
   }
   async transportPlay(fromBeat: number) {
+    this.midiCapture = null;
     this.interruptChordAudition();
     if (this.tr.playing) this.finishRec();
     this.finishPatRec(); // notes recorded over the pattern loop join it before the song starts
@@ -719,6 +720,7 @@ export class MockBackend implements Backend {
   /** Like the engine's Silence: the preview stops (the mock renders no tails to cut). */
   async transportSilence() { this.replacePreview(null); }
   async transportSet(patch: Partial<TransportDto>) {
+    if (patch.rec) this.midiCapture = null;
     const wasRec = this.tr.rec;
     // like the engine: one capturer stays on (audio, notes or automation)
     // an insert that is not there is refused, like the engine
@@ -4047,7 +4049,47 @@ export class MockBackend implements Backend {
     this.flash.set(ins, performance.now());
   }
   async typingSustain(_down: boolean) {}
-  async typingNote(a: { ch: Id; key: number; vel?: number; on: boolean }) {
+  private midiCapture: { target: Id; bpm: number; start?: number; lastEnd: number; held: Map<number, { at: number; vel: number }>; notes: Note[]; overflow: boolean } | null = null;
+  async midiCaptureArm(target: Id) {
+    if (this.tr.playing || this.tr.rec || this.patPlay) throw new Error('Stop playback and recording before arming MIDI capture');
+    if (!this.p.channels?.some(ch => ch.id === target)) throw new Error('Select an instrument to capture MIDI');
+    this.midiCapture = { target, bpm: this.p.bpm, lastEnd: 0, held: new Map(), notes: [], overflow: false };
+  }
+  async midiCaptureClear() { this.midiCapture = null; }
+  async midiCaptureCommit(): Promise<Id> {
+    const c = this.midiCapture;
+    if (this.tr.playing || this.tr.rec || this.patPlay) throw new Error('Stop playback and recording before capturing MIDI');
+    if (!c) throw new Error('Arm MIDI capture first');
+    const ch = this.p.channels?.find(ch => ch.id === c.target);
+    if (!ch || this.p.bpm !== c.bpm) { this.midiCapture = null; throw new Error('MIDI target or tempo changed; arm again'); }
+    if (c.overflow) throw new Error('MIDI phrase exceeded 30 seconds or 2048 notes; arm again');
+    if (c.held.size) throw new Error('Release all MIDI keys before capturing the phrase');
+    if (!c.notes.length) throw new Error('No captured notes yet. Play a phrase on the armed instrument');
+    const id = this.p.nextId;
+    await this.applyOps([{ op: 'putPattern', pattern: { id, name: 'Captured MIDI', color: ch.color, len: 4, minLen: 4, bar: 4, notes: c.notes } }], { label: 'Capture MIDI' });
+    this.midiCapture = null;
+    return id;
+  }
+  async typingNote(a: { ch: Id; key: number; vel?: number; on: boolean; capture?: boolean }) {
+    const cap = this.midiCapture;
+    if (a.capture && cap && cap.target === a.ch && !cap.overflow) {
+      const at = performance.now();
+      if (a.on && !cap.held.size && at - cap.lastEnd > 4000) { cap.notes = []; cap.start = undefined; }
+      const held = cap.held.get(a.key);
+      if (held || a.on) {
+        const start = cap.start ??= at;
+        if (at - start > 30000 || (a.on && cap.notes.length + cap.held.size >= 2048)) cap.overflow = true;
+        else {
+          if (held) {
+            const step = (held.at - start) * cap.bpm / 15000;
+            cap.notes.push({ ch: a.ch, p: a.key, step, len: Math.max(0.25, (at - held.at) * cap.bpm / 15000), v: held.vel, trig: false });
+            cap.held.delete(a.key); cap.lastEnd = at;
+          }
+          if (a.on) cap.held.set(a.key, { at, vel: a.vel ?? 0.8 });
+        }
+      }
+    }
+
     // like the engine: while a pattern recording runs, the computer keyboard plays into it
     const r = this.patRec;
     if (r && this.patPlay?.id === r.id) {
@@ -4058,6 +4100,7 @@ export class MockBackend implements Backend {
     if (a.on) await this.noteAudition({ ch: a.ch, key: a.key, vel: a.vel });
   }
   async patternPlay(id: Id | null, o?: { from?: number; range?: BeatRange | null }) {
+    if (id != null) this.midiCapture = null;
     const from = o?.from ?? 0, r = o?.range ?? null;
     if (!Number.isFinite(from) || (r && (!Number.isFinite(r.a) || !Number.isFinite(r.b)))) throw new Error('pattern position: not a number');
     if (id != null && !this.p.patterns.some(x => x.id === id)) throw new Error('no pattern ' + id);
@@ -4459,6 +4502,7 @@ export class MockBackend implements Backend {
     // ids start over in a new project: the audio of the previous one must not answer to them
     this.srcMeta.clear(); this.recPeaks.clear();
     this.overriddenAutos.clear(); // overrides of the previous project are gone with it
+    this.midiCapture = null;
     this.p = p; this.undoStack = []; this.redoStack = []; this.path = path;
     this.tr = { ...this.tr, playing: false }; this.revision++; this.savedRev = this.revision;
     // as the engine: anchors computed in the replaced project are stale from here on, and

@@ -158,13 +158,13 @@ export function typingDown(e: KeyboardEvent, target: () => Id | null): boolean {
   if (ch == null) { say(t('b.tk.noCh')); return true; }
   const keys = chordFor(e.code) ?? [keyFor(e.code)!];
   held.set(e.code, { ch, keys }); syncHeld();
-  for (const key of keys) be().typingNote({ ch, key, vel: e.shiftKey ? 1 : 0.8, on: true }).catch(err => console.warn(err));
+  for (const key of keys) be().typingNote({ ch, key, vel: e.shiftKey ? 1 : 0.8, on: true, capture: true }).catch(err => console.warn(err));
   return true;
 }
 /** Notes off: a key held by another typing key (a chord sharing a note) keeps sounding. */
 function release(h: { ch: Id; keys: number[] }) {
   const still = new Set([...held.values()].filter(o => o.ch === h.ch).flatMap(o => o.keys));
-  for (const key of h.keys) if (!still.has(key)) be().typingNote({ ch: h.ch, key, on: false }).catch(err => console.warn(err));
+  for (const key of h.keys) if (!still.has(key)) be().typingNote({ ch: h.ch, key, on: false, capture: true }).catch(err => console.warn(err));
 }
 // ---- the pedal
 /** Up, down while held, or kept down by a double tap. */
@@ -213,7 +213,7 @@ export function typingUp(e: KeyboardEvent) {
 /** Window lost focus / mode off: no key stays stuck. */
 export function releaseAll() { releaseNotes(); pedalOff(); }
 function releaseNotes() {
-  for (const h of held.values()) for (const key of h.keys) be().typingNote({ ch: h.ch, key, on: false }).catch(() => {});
+  for (const h of held.values()) for (const key of h.keys) be().typingNote({ ch: h.ch, key, on: false, capture: true }).catch(() => {});
   held.clear(); syncHeld();
 }
 
