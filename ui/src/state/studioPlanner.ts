@@ -2,7 +2,7 @@
 // All generated changes are resolved to real app actions or revision-checked
 // engine operations. No shell, external API, recording, or edit on mere query.
 import { be } from '../api/backend';
-import type { AnyBuiltinKind, Channel, Note, Op, Pattern } from '../api/types';
+import type { AnyBuiltinKind, Channel, Note, Op, Pattern, Track, Project } from '../api/types';
 import { FAMILY } from '../lib/color';
 import { newTrack } from '../lib/clipOps';
 import { TOUR_CHAPTERS } from '../lib/featureTour';
@@ -19,12 +19,14 @@ import { enqueue, projectRevision, replacedAtOf, resync } from './edit';
 import { openNebula, setNebQuery } from './nebula';
 import { setCurPattern, selectChannel } from './pattern';
 import { setKeyOp, songKey } from './songKey';
-import { allocId, plain, rawOf, S } from './store';
+import { allocId, plain, rawOf, S, setTransport } from './store';
 import { U, setU } from './ui';
 import { SECTIONS, sectionFx, VOCAL_PRESETS, type VocalPreset } from './vocalChain';
 import { styleForQuery } from './vocalAssistant';
 import type { Cmd } from '../views/Palette';
 import { assistantHistory } from './studioAssistant';
+import { chainOf, pickVocal, prepareVocalTransport, type VocalSound } from './vocalRec';
+import { eqOf } from '../lib/stripEq';
 
 export type EngineerPlan = { answer: string; actions?: string[]; run?: () => Promise<string> };
 let schemaOps: Record<string,unknown>={};
@@ -106,8 +108,112 @@ function melodyPlan(q:string):EngineerPlan {
     return {ops:[{op:'putInsert',insert:routed.inserts[0]},{op:'putChannel',channel:ch},{op:'putPattern',pattern}],after:()=>{setCurPattern(pattern.id,true);selectChannel(ch.id);A.switchMode(true);}};
   });
 }
+type RecordingRole = 'Lead' | 'Ad-lib';
+const roleName = (role:RecordingRole) => 'Vocal '+role;
+const roleSound = (role:RecordingRole):VocalSound => role==='Lead'?'Natural Rap':'Melodic Ad-lib';
+function dedicated(p:Project,t:Track):boolean {
+  const m=p.inserts.find(x=>x.id===t.insert);
+  return !!m&&m.id!==0&&!m.muted&&!t.muted&&t.instrument==null&&p.tracks.filter(x=>x.insert===t.insert).length===1&&
+    !p.channels?.some(c=>c.insert===t.insert)&&!p.clips.some(c=>c.insert===t.insert&&p.tracks[c.track]?.id!==t.id);
+}
+function freshRoleName(p:Project,role:RecordingRole):string {
+  const base=roleName(role),used=new Set(p.tracks.map(t=>t.name));
+  if(!used.has(base))return base;
+  let n=2;while(used.has(base+' take '+n))n++;
+  return base+' take '+n;
+}
+function idleTracking():boolean {
+  return !S.transport.playing&&!S.transport.rec&&!S.transport.monitor&&!U.playing&&!U.patPlaying&&!U.previewing;
+}
+/** A reviewed role-specific workflow: setup is silent; recording is an explicitly
+ * separate transport action, never a side effect of an inquiry or speech capture. */
+function trackingPlan(roles:RecordingRole[],action:'prepare'|'arm'|'record'|'retake'):EngineerPlan {
+  if(!idleTracking())fail('Stop playback, monitoring and recording first. Use a typed Stop recording command if a take is running.');
+  if(!S.catalog)fail('The vocal effect catalog is not ready.');
+  const p=rawOf(S.project), projectAt=replacedAtOf();
+  const chosen=roles.map(role=>{
+    const base=p.tracks.filter(t=>t.name===roleName(role));
+    if(base.length>1)fail('Several tracks have the same name. Rename them before selecting a recording role.');
+    const track=base[0];
+    if(track&&!dedicated(p,track))fail('Give '+track.name+' its own unmuted mixer insert before recording.');
+    const occupied=track&&p.clips.some(c=>p.tracks[c.track]?.id===track.id);
+    if((action==='record'||action==='arm')&&occupied)fail('That lane contains audio. Say Retake '+role+' to preserve it on a separate lane.');
+    return {role,track:action==='retake'?undefined:track,name:action==='retake'?freshRoleName(p,role):roleName(role)};
+  });
+  const label=(action==='prepare'?'Prepare ':action==='arm'?'Arm ':action==='retake'?'Record a fresh take on ':'Record ')+chosen.map(x=>x.name).join(' and ');
+  return enginePlan(label,action==='prepare'||action==='arm'
+    ? (action==='arm'?'Select and arm only the named lane for a future take. ':'Create or select separate routed vocal lanes with editable live effects. ')+'No microphone, monitoring or recording starts.'
+    : 'After Apply, arm only '+chosen[0].name+', check the input and start recording from the playhead. Existing takes stay untouched. '+(action==='retake'?'A new lane uses the role’s original default chain. ':'')+'Push to talk stays off during DAW capture; use the typed Stop recording command or transport Stop.',()=>{
+    if(!idleTracking())fail('The transport changed. Stop it before applying this recording plan.');
+    const live=rawOf(S.project),created=chosen.filter(x=>!x.track);
+    const routing=routeNewChannels(live,created.map(x=>({name:x.name,color:FAMILY.vocals})),allocId);
+    const ops:Op[]=[], ids:Track[]=[];let at=0;
+    for(const choice of chosen) {
+      if(choice.track){ids.push(choice.track);continue;}
+      const m=routing.inserts[at++], track:Track={...newTrack(allocId(),live.tracks.length),name:choice.name,color:FAMILY.vocals,insert:m.id,icon:'vocal',arm:false};
+      const chain=chainOf(roleSound(choice.role));
+      if(!chain.some(f=>f.type==='lyric'))fail('The live vocal tuner is unavailable; no lane was changed.');
+      ops.push({op:'putInsert',insert:{...plain(m),eq:{...eqOf(m),on:true,hp:90},fx:[]}},...chain.map((fx,index):Op=>({op:'putFx',insertId:m.id,fx,index})),{op:'putTrack',track});
+      ids.push(track);
+    }
+    const target=ids[0];
+    if(action!=='prepare'){
+      for(const t of live.tracks.filter(t=>t.arm&&t.id!==target.id))ops.push({op:'putTrack',track:{...plain(t),arm:false}});
+      ops.push({op:'putTrack',track:{...plain(target),arm:true}});
+    }
+    return {ops,after:()=>{setU('mixSel',target.insert);pickVocal(target.id);},finish:async()=>{
+      if(action==='prepare'||action==='arm')return label+' complete. Lanes are editable, with no capture; Undo is available for the track edits.';
+      const check=await be().getState();
+      if(check.transport.playing||check.transport.rec||check.transport.monitor||check.project.tracks.filter(t=>t.arm).length!==1||
+        !check.project.tracks.some(t=>t.id===target.id&&t.arm)||replacedAtOf()!==projectAt||check.replacedAt!==projectAt)
+        fail('The project or transport changed before recording. No capture started.');
+      A.switchMode(false);
+      if(!await prepareVocalTransport(target.name,roleSound(roles[0])))fail('The microphone could not be enabled. The prepared lane is retained; no recording started.');
+      try {
+        const armed=await be().getState();
+        if(armed.replacedAt!==projectAt||!armed.project.tracks.some(t=>t.id===target.id&&t.arm)||armed.project.tracks.filter(t=>t.arm).length!==1||armed.transport.playing||!armed.transport.rec||!armed.transport.recAudio||armed.transport.recSource!==-1)fail('The selected lane or transport changed during microphone setup. No take started.');
+        await A.play();
+        const state=await be().getState();
+        if(state.replacedAt!==projectAt||!state.project.tracks.some(t=>t.id===target.id&&t.arm)||!state.transport.playing||!state.transport.rec||!state.transport.recAudio||state.transport.recSource!==-1)fail('The transport did not start audio recording.');
+        return 'Recording '+target.name+'. Use Stop recording (typed) or the transport Stop button.';
+      }catch(e){
+        // If a failed launch partially armed capture, close it rather than report success.
+        await be().transportStop().catch(()=>{});setTransport(await be().transportSet({rec:false,monitor:false}));await resync();throw e;
+      }
+    }};
+  });
+}
+function stopTrackingPlan():EngineerPlan {
+  const at=replacedAtOf();
+  return {answer:'Stop the current recording and release microphone monitoring. The engine writes the take; no clip is removed.',actions:['Stop recording'],run:async()=>{
+    if(at!==replacedAtOf())fail('The project changed. Plan again.');
+    const before=await be().getState();
+    if(!before.transport.rec&&!before.transport.monitor)fail('No recording or armed microphone to stop.');
+    try{await be().transportStop();}finally{setU('playing',false);setTransport(await be().transportSet({rec:false,monitor:false}));await resync();}
+    const after=await be().getState();
+    if(after.transport.playing||after.transport.rec||after.transport.monitor)fail('The transport did not fully release input.');
+    return before.transport.playing&&before.transport.rec ? 'Recording stopped and microphone monitoring released. The engine completed its stop operation.' : 'Recording disarmed and microphone monitoring released.';
+  }};
+}
 export function localPlan(query:string, commands:readonly Cmd[], directModelAction=false):EngineerPlan|null {
   const raw=query.trim(),q=normal(raw); if(!q)return null;
+  if(/^(?:prepare|set up|setup|create) (?:my |the )?(?:vocal )?(?:lead(?: vocals?)? and (?:separate )?(?:ad libs|adlibs))$/.test(q))return trackingPlan(['Lead','Ad-lib'],'prepare');
+  const tracking=q.match(/^(prepare|set up|setup|arm|record|start recording|retake) (?:my |the )?(?:vocal )?(lead(?: vocals?)?|ad libs?|adlibs?)$/);
+  if(tracking)return trackingPlan([tracking[2].startsWith('lead')?'Lead':'Ad-lib'], tracking[1]==='retake'?'retake':tracking[1]==='arm'?'arm':tracking[1]==='record'||tracking[1]==='start recording'?'record':'prepare');
+  if(/^(?:record|start recording|start the take)$/.test(q)){
+    const armed=S.project.tracks.filter(t=>t.arm);
+    if(armed.length!==1||!['Vocal Lead','Vocal Ad-lib'].includes(armed[0].name))fail('Choose Record lead or Record ad-libs, or arm the named lane before starting.');
+    return trackingPlan([armed[0].name==='Vocal Lead'?'Lead':'Ad-lib'],'record');
+  }
+  const select=q.match(/^select (?:my |the )?(?:vocal )?(lead(?: vocals?)?|ad libs?|adlibs?)$/);
+  if(select){
+    const role:RecordingRole=select[1].startsWith('lead')?'Lead':'Ad-lib',p=rawOf(S.project),hits=p.tracks.filter(t=>t.name===roleName(role)&&dedicated(p,t));
+    if(hits.length!==1)fail('Prepare '+role+' first, so it has a unique editable lane.');
+    return openPlan('Select '+hits[0].name,()=>{setU('mixSel',hits[0].insert);pickVocal(hits[0].id);});
+  }
+  if(/^(?:stop recording|stop the take|finish recording)$/.test(q))return stopTrackingPlan();
+  if(/^(?:find|detect|analyze|analyse) (?:the )?(?:beat |song )?key$/.test(q))return openPlan('Tempo / key analysis',()=>{const clips=S.project.clips.filter(c=>c.kind==='audio'&&U.sel.includes(c.id));A.openMusicAnalysis(clips.length===1?{clipId:clips[0].id}:{});});
+
   if(/^(?:can i|how (?:do|can) i)\b/.test(q)&&/\bvocal preset\b/.test(q)&&/\b(before|without) (?:recording|a recording)\b/.test(q))return {answer:'Yes. Ask for an original vocal preset in the style you want and apply the reviewed plan. It creates an unarmed lane with an editable effect chain and saves the preset without recording. Voice-specific fitting is optional later.'};
   if(/^ops\s+\[/i.test(raw)){
     let ops:unknown;try{ops=JSON.parse(raw.slice(raw.indexOf('[')));}catch{fail('The proposed operation JSON is invalid. No edit made.');}
@@ -174,7 +280,7 @@ function modelContext(query:string,commands:readonly Cmd[],schema:Record<string,
   const inserts=[...p.inserts].sort((a,b)=>Number(b.id===U.mixSel)-Number(a.id===U.mixSel)+overlap(query,b.name)-overlap(query,a.name)).slice(0,10).map(m=>({id:m.id,name:m.name,fx:m.fx.map(f=>({id:f.id,type:f.type,params:Object.keys(f.params).slice(0,16)}))}));
   const relevantOps=Object.entries(schemaOps).map(([op,example])=>({op,example,score:overlap(query,op+' '+JSON.stringify(example).slice(0,500))})).sort((a,b)=>b.score-a.score).slice(0,5);
   const pickState = p.patterns.filter(x=>x.id===U.pat || overlap(query,x.name)>0).slice(0,2).map(x=>({...x,notes:x.notes.slice(0,40)}));
-  const instructions='You are StinStudio’s private built-in studio engineer. Use only the supplied app facts. Do not output placeholder words NUMBER, NAME, TYPE, PARAM_ID or IDs when an actual value is known. For example use tempo 145, not adjust tempo NUMBER 145. For a request to change the DAW, return actions using this exact grammar (one complete string each): tempo NUMBER; key A minor; add track NAME; add synth EXACT PRESET; add effect EXACT EFFECT ID to INSERT_ID; set effect FX_ID PARAM_ID VALUE; melody N bars in A minor using EXACT SYNTH PRESET (omit using if not specified); vocal preset STYLE; find SOUND; play; stop; undo; redo; menu EXACT FULL MENU PATH; ops JSON_ARRAY for operations in the provided native schema, use exact live IDs, keep unrelated fields, note times use sixteenths, project times beats. For new IDs use nextId and count upward. Prefer one atomic ops batch for related edits. Actions are user-reviewed and validated, never say already executed. For questions answer using the feature knowledge and project context, never invent private data or features. If uncertain ask a specific question. Original notes and original sound-design recipes only, no reconstruction of protected songs; do not suggest installing paid tools. Use current key when appropriate. No actions for explanations. No shell, paths, or network requests.';
+  const instructions='You are StinStudio’s private built-in studio engineer. Use only the supplied app facts. Do not output placeholder words NUMBER, NAME, TYPE, PARAM_ID or IDs when an actual value is known. For example use tempo 145, not adjust tempo NUMBER 145. For a request to change the DAW, return actions using this exact grammar (one complete string each): tempo NUMBER; key A minor; add track NAME; add synth EXACT PRESET; add effect EXACT EFFECT ID to INSERT_ID; set effect FX_ID PARAM_ID VALUE; melody N bars in A minor using EXACT SYNTH PRESET (omit using if not specified); vocal preset STYLE; find SOUND; detect beat key; prepare lead and adlibs; select lead; select adlibs; arm lead; arm adlibs; start recording; record lead; record adlibs; retake lead; retake adlibs; stop recording; play; stop; undo; redo; menu EXACT FULL MENU PATH; ops JSON_ARRAY for operations in the provided native schema, use exact live IDs, keep unrelated fields, note times use sixteenths, project times beats. For new IDs use nextId and count upward. Prefer one atomic ops batch for related edits. Actions are user-reviewed and validated, never say already executed. For questions answer using the feature knowledge and project context, never invent private data or features. If uncertain ask a specific question. Original notes and original sound-design recipes only, no reconstruction of protected songs; do not suggest installing paid tools. Use current key when appropriate. No actions for explanations. No shell, paths, or network requests.';
   return{instructions,prompt:JSON.stringify({question:query,previousConversation:assistantHistory().slice(-3).map(x=>({question:x.question.slice(0,500),answer:x.answer.slice(0,700)})),project:{bpm:p.bpm,key:p.key,scale:p.scale,selectedInsert:U.mixSel,nextId:p.nextId,patterns:pickState,tracks:p.tracks.slice(0,20).map(t=>({id:t.id,name:t.name,insert:t.insert})),inserts},effectCatalog:fx,synthPresets:synths,vocalStyles:VOCAL_PRESETS.map(x=>x.name),menuCommands:relevant,operationGrammar:relevantOps,units:schema.units,featureKnowledge:chapters,matchingShortcuts:shortcuts().filter(([s])=>overlap(query,s)>0).slice(0,8)})};
 }
 export async function reasonStudio(query:string,commands:readonly Cmd[]):Promise<EngineerPlan> {

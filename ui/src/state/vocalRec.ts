@@ -186,6 +186,12 @@ export async function recordVocals(sound: VocalSound) {
   if (!await commit(ops, t('d.vrec.undo'))) return;
   const tr = rawOf(S.project).tracks.find(x => x.arm);
   if (tr) setU('mixSel', tr.insert);
+  await prepareVocalTransport(name, sound);
+}
+
+/** Explicit, user-reviewed microphone setup for a lane already armed by the caller.
+ * A failed device open rolls the transport back; the prepared lane remains undoable. */
+export async function prepareVocalTransport(name: string, sound: VocalSound = null): Promise<boolean> {
   // The native engine only opens a mic on this transport request. Its returned transport
   // can be armed even if opening the device failed, and the cached audio status is stale.
   // Keep the prepared track, but restore exactly the transport fields this request changed.
@@ -201,32 +207,33 @@ export async function recordVocals(sound: VocalSound) {
       notify(t('d.act.err', { err: String(e) }), [settings], 12000);
     }
   };
-  if (warnIfNoAudio()) return;
+  if (warnIfNoAudio()) return false;
   try {
     const ready = await be().transportSet({ rec: true, recAudio: true, recSource: -1, monitor: true });
     setTransport(ready);
     if (!ready.rec || !ready.monitor || !ready.recAudio || ready.recSource !== -1) {
       await restore();
       notify(t('d.lvl.none'), [settings], 12000);
-      return;
+      return false;
     }
     const status = await refreshAudioStatus();
-    if (warnIfNoAudio()) { await restore(); return; }
+    if (warnIfNoAudio()) { await restore(); return false; }
     const lost = status?.inputError;
     if (!status || lost || status.inputChannels < 1) {
       await restore();
       notify(lost ? t('d.audio.inputLost', { err: lost }) : t('d.lvl.none'), [settings], 12000);
-      return;
+      return false;
     }
   } catch (e) {
     await restore();
     notify(t('d.act.err', { err: String(e) }), [settings], 12000);
-    return;
+    return false;
   }
   recordStartsTake();
   // one tip at a time: headphones that lag spoil the take, a missing key only the tuning
   const tip = bluetoothAdvice() ?? (soundOf(sound)?.lyric && S.project.key == null ? t('d.vrec.noKey') : null);
   notify(t('d.vrec.ready', { name }) + (tip ? ' ' + tip : ''), [{ label: t('d.lvl.btn'), act: () => void checkLevel() }, settings], 15000);
+  return true;
 }
 
 /** The vocal picked by hand in the Vocal window (track id); null: the one the app finds. */

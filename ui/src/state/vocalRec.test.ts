@@ -383,3 +383,83 @@ describe('Record vocals', () => {
     V.pickVocal(null);
   });
 });
+
+describe('reviewed Studio Engineer tracking commands', () => {
+  const planner=()=>import('./studioPlanner');
+  it('prepares separate lead and ad-lib lanes, without starting capture, and one Undo restores the project', async()=>{
+    const before=JSON.parse(JSON.stringify(store.S.project));
+    const transport=vi.spyOn(mock,'transportSet');
+    const play=vi.spyOn(mock,'transportPlay');
+    const {localPlan}=await planner();
+    const plan=localPlan('Set up lead and ad-libs',[])!;
+    expect(plan.run).toBeTypeOf('function');
+    expect(store.S.project.tracks).toEqual(before.tracks);
+    expect(transport).not.toHaveBeenCalled();
+    await plan.run!();await sync();
+    const lead=store.S.project.tracks.find(t=>t.name==='Vocal Lead')!;
+    const adlib=store.S.project.tracks.find(t=>t.name==='Vocal Ad-lib')!;
+    expect(lead.insert).not.toBe(adlib.insert);
+    expect(lead.arm||adlib.arm).toBe(false);
+    expect(insertOf(lead.insert).fx.some(f=>f.type==='lyric')).toBe(true);
+    expect(insertOf(adlib.insert).fx.some(f=>f.type==='lyric')).toBe(true);
+    expect(transport).not.toHaveBeenCalled();
+    expect(play).not.toHaveBeenCalled();
+    await A.undo();await sync();
+    expect(store.S.project.tracks).toEqual(before.tracks);
+    expect(store.S.project.inserts).toEqual(before.inserts);
+  });
+  it('arms a prepared role silently, then starts the explicitly armed lane', async()=>{
+    const {localPlan}=await planner();
+    await localPlan('prepare lead and separate adlibs',[])!.run!();await sync();
+    const transport=vi.spyOn(mock,'transportSet');
+    await localPlan('select adlibs',[])!.run!();
+    await localPlan('arm adlibs',[])!.run!();await sync();
+    expect(armed().map(t=>t.name)).toEqual(['Vocal Ad-lib']);
+    expect(transport).not.toHaveBeenCalled();
+    expect((await mock.getState()).transport).toMatchObject({playing:false,rec:false,monitor:false});
+    await localPlan('start recording',[])!.run!();await sync();
+    expect((await mock.getState()).transport).toMatchObject({playing:true,rec:true,monitor:true});
+    await localPlan('stop recording',[])!.run!();await sync();
+  });
+  it('records the explicitly named role after Apply, then typed Stop releases input', async()=>{
+    const {localPlan}=await planner();
+    await localPlan('prepare lead and adlibs',[])!.run!();await sync();
+    const lead=store.S.project.tracks.find(t=>t.name==='Vocal Lead')!;
+    const ad=store.S.project.tracks.find(t=>t.name==='Vocal Ad-lib')!;
+    const play=vi.spyOn(mock,'transportPlay');
+    const plan=localPlan('record ad-libs',[])!;
+    expect(play).not.toHaveBeenCalled();
+    expect((await mock.getState()).transport.rec).toBe(false);
+    await plan.run!();await sync();
+    expect(armed().map(t=>t.id)).toEqual([ad.id]);
+    expect(armed()[0].id).not.toBe(lead.id);
+    expect((await mock.getState()).transport).toMatchObject({playing:true,rec:true,recAudio:true,recSource:-1,monitor:true});
+    expect((await import('./vocalPtt')).pttTransportBlocked()).toBe(true);
+    await localPlan('Stop recording',[])!.run!();await sync();
+    expect((await mock.getState()).transport).toMatchObject({playing:false,rec:false,monitor:false});
+  });
+  it('a retake creates a new routed lane and preserves the earlier clip', async()=>{
+    const {localPlan}=await planner();
+    await localPlan('prepare lead',[])!.run!();await sync();
+    const track=store.S.project.tracks.findIndex(t=>t.name==='Vocal Lead');
+    const clip={...JSON.parse(JSON.stringify(store.S.project.clips[0])),id:store.allocId(),track};
+    await edit.commit([{op:'putClips',clips:[clip]}],'prior take');await sync();
+    expect(()=>localPlan('record lead',[])).toThrow('contains audio');
+    await localPlan('retake lead',[])!.run!();await sync();
+    expect(armed().map(t=>t.name)).toEqual(['Vocal Lead take 2']);
+    expect(store.S.project.clips.find(c=>c.id===clip.id)).toEqual(clip);
+    await localPlan('stop recording',[])!.run!();await sync();
+  });
+  it('does not start when the microphone failed or a stale project plan is applied', async()=>{
+    const {localPlan}=await planner();
+    const old=localPlan('record lead',[])!;
+    await edit.commit([{op:'setBpm',bpm:132}],'change tempo');await sync();
+    await expect(old.run!()).rejects.toThrow('changed');
+    const status=await mock.audioGetConfig();
+    vi.spyOn(mock,'audioGetConfig').mockResolvedValueOnce({...status,inputChannels:0,inputError:'device disappeared'});
+    const play=vi.spyOn(mock,'transportPlay');
+    await expect(localPlan('record lead',[])!.run!()).rejects.toThrow('could not be enabled');
+    expect(play).not.toHaveBeenCalled();
+    expect((await mock.getState()).transport).toMatchObject({playing:false,rec:false,monitor:false});
+  });
+});
