@@ -115,7 +115,7 @@ export function AskDialog() {
 /** The labelled button beside the application menus. */
 export function AskButton() {
   return (
-    <button class="askbtn" title="Studio engineer — ask about or operate StinStudio (F1)" aria-label="Studio engineer" onClick={() => openStudioAssistant()}>
+    <button class="askbtn" title="Studio engineer — ask about or operate StinStudio (F1)" aria-label={t('d.engineer.button')} onClick={() => openStudioAssistant()}>
       <svg width="13" height="13" viewBox={APP_GLYPH.ask.vb} aria-hidden="true"><path d={APP_GLYPH.ask.d} fill="currentColor" /></svg>
       <span>engineer</span>
     </button>

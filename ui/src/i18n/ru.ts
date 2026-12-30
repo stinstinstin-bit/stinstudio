@@ -5267,6 +5267,7 @@ export const ru: Record<keyof typeof en, string> = {
   "d.sl.playing": "Слайс {n} ({key})",
   "d.sl.waveLabel": "Волна, слайсов: {n}",
   "d.ask.button": "Спросить ИИ",
+  "d.engineer.button": "Студийный помощник",
   "d.ask.tip": "Подготовить вопрос о StinStudio для приложения Claude или ChatGPT на этом компьютере (F1)",
   "d.ask.starter": "Мне нужна помощь с StinStudio. Сначала спроси, что я пытаюсь сделать.",
   "d.ask.copyFailed": "Не удалось скопировать сообщение: {error}",

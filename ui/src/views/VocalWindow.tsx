@@ -54,7 +54,7 @@ function VocalWindow() {
         <button class="smallbtn primary vocplay" title={t('d.voc.playTip')} onClick={() => void togglePlay()}>{t(U.playing ? 'd.voc.pause' : 'd.voc.play')}</button>
       </>}
       controls={<WinControls close={{ tip: t('b.pe.close'), act: () => V.setVocalOpen(false) }} />}>
-      <Show when={!exchange()} fallback={<PresetExchange />}><Show when={target()} fallback={<div class="vocmain"><button class="smallbtn primary" onClick={()=>openStudioAssistant()}>Open Studio engineer (PTT)</button><p class="vocnone">{t('d.voc.none')}</p></div>}>
+      <Show when={!exchange()} fallback={<PresetExchange />}><Show when={target()} fallback={<div class="vocmain"><button class="smallbtn primary" title="Open the project-wide assistant without needing a vocal track." onClick={()=>openStudioAssistant()}>Open Studio engineer (PTT)</button><p class="vocnone">{t('d.voc.none')}</p></div>}>
         <div class="vocbody">
           <div class="voclist" role="listbox" aria-label={t('d.voc.presets')}>
             <div class="voc-search-row"><input class="sel vocsearch" type="search" data-vocal-search title={t('u.search')} aria-label={t('d.voc.searchPresets')} placeholder={t('d.voc.searchPresets')} value={query()} onInput={e => setQuery(e.currentTarget.value)} /><Show when={query()}><button class="smallbtn" title={t('d.voc.clearSearch')} aria-label={t('d.voc.clearSearch')} data-vocal-clear onClick={() => setQuery('')}>×</button></Show></div>
@@ -73,7 +73,7 @@ function VocalWindow() {
             <Show when={!myMatches().length && !factoryMatches().length}><p class="vocnote" role="status">{t('d.voc.noPresetMatches')}</p></Show>
           </div>
           <div class="vocmain">
-            <button class="smallbtn" onClick={()=>openStudioAssistant()}>Studio engineer (PTT)</button>
+            <button class="smallbtn" title="Ask, plan or speak to the project-wide studio assistant." onClick={()=>openStudioAssistant()}>Studio engineer (PTT)</button>
             <Tune />
             <div class="vocgrid"><For each={V.SECTIONS.filter(s => s.id !== 'tune')}>{s => <Step s={s} />}</For></div>
             <SaveRow />
@@ -177,7 +177,7 @@ function VocalEngineer() {
     finally { setBusy(false); }
   };
   return <section class="vocengineer" data-vocal-engineer aria-label={t('d.voc.engineerTitle')}>
-    <div class="vocengineer-row" style={{"justify-content":"space-between"}}><b>Studio engineer</b><button class="smallbtn" type="button" onClick={()=>{clearAssistantConversation();setGeneral(null);setMessage('');setWords('');}}>New conversation</button></div><small>Ask a question or create a sound, melody, mix or edit. Your project is never changed by speech capture alone.</small>
+    <div class="vocengineer-row" style={{"justify-content":"space-between"}}><b>Studio engineer</b><button class="smallbtn" type="button" title="Forget this assistant conversation without changing your project." onClick={()=>{clearAssistantConversation();setGeneral(null);setMessage('');setWords('');}}>New conversation</button></div><small>Ask a question or create a sound, melody, mix or edit. Your project is never changed by speech capture alone.</small>
     <form class="vocengineer-row" onSubmit={e => { e.preventDefault(); void plan(); }}>
       <input class="sel" data-vocal-engineer-command title="Ask about StinStudio or describe the change you want." value={words()} aria-label={t('d.voc.engineerPrompt')} placeholder="Ask or tell StinStudio what to do…" onInput={e => setWords(e.currentTarget.value)} />
       <button class="smallbtn primary" type="submit" title="Get an answer or prepare an editable action plan." disabled={busy() || speaking() !== 'idle' || !words().trim()}>Ask / plan</button>
@@ -198,11 +198,11 @@ function VocalEngineer() {
       <Show when={speaking() === 'listening'}><button type="button" class="smallbtn primary" title={t('d.voc.speechFinishTip')} onClick={finish}>{t('d.voc.speechFinish')}</button></Show>
       <Show when={speaking() !== 'idle'}><button type="button" class="smallbtn" title={t('d.voc.speechCancelTip')} onClick={cancelSpeech}>{t('d.voc.engineerCancel')}</button></Show>
     </form>
-    <Show when={speechReady()===2}><button class="smallbtn" type="button" onClick={async()=>{try{const status=await be().speechAuthorize();setSpeechReady(status);setMessage(status===0?'Voice enabled. Hold PTT to speak.':t('d.voc.speechUnavailable'));}catch(e){setMessage(String(e));}}}>Enable voice recognition</button></Show>
+    <Show when={speechReady()===2}><button class="smallbtn" type="button" title="Enable the system’s local speech recognition so push-to-talk can listen when held." onClick={async()=>{try{const status=await be().speechAuthorize();setSpeechReady(status);setMessage(status===0?'Voice enabled. Hold PTT to speak.':t('d.voc.speechUnavailable'));}catch(e){setMessage(String(e));}}}>Enable voice recognition</button></Show>
     <Show when={bindState() !== 'idle'}><small role='status'>{bindState() === 'invalid' ? 'That key is reserved. Try Option+Shift+P or a letter, F-key or another chord.' : 'Press the desired key or chord now. Escape cancels. A single key can override its DAW shortcut, but never text entry.'}</small></Show>
-    <Show when={!prefs().pttBinding && bindState()==='idle'}><button class="smallbtn" type="button" onClick={()=>setPref('pttBinding','Alt+Shift+KeyP')}>Use Option/Alt + Shift + P</button></Show>
+    <Show when={!prefs().pttBinding && bindState()==='idle'}><button class="smallbtn" type="button" title="Assign the recommended push-to-talk keyboard chord." onClick={()=>setPref('pttBinding','Alt+Shift+KeyP')}>Use Option/Alt + Shift + P</button></Show>
     <Show when={assistantHistory().length>1}><details><summary>Earlier in this conversation</summary><For each={assistantHistory().slice(0,-1)}>{entry=><p style={{"white-space":"pre-wrap"}}><b>{entry.question}</b><br/>{entry.answer}</p>}</For></details></Show>
-    <Show when={general()}>{g=><div class="vocengineer-preview" aria-live="polite"><p style={{"white-space":"pre-wrap"}}>{g().answer}</p><For each={g().actions??[]}>{a=><small>• {a}</small>}</For><Show when={g().run}><div class="vocengineer-row"><button class="smallbtn primary" disabled={busy()||speaking()!=='idle'} onClick={async()=>{const run=g().run;if(!run)return;setBusy(true);try{const result=await run();setMessage(result);rememberAssistant(words(),result);setGeneral(null);}catch(e){setMessage(String(e).replace(/^Error: /,''));}finally{setBusy(false);}}}>Apply plan</button><button class="smallbtn" onClick={()=>setGeneral(null)}>Cancel plan</button></div></Show></div>}</Show>
+    <Show when={general()}>{g=><div class="vocengineer-preview" aria-live="polite"><p style={{"white-space":"pre-wrap"}}>{g().answer}</p><For each={g().actions??[]}>{a=><small>• {a}</small>}</For><Show when={g().run}><div class="vocengineer-row"><button class="smallbtn primary" title="Execute these reviewed, undoable project changes." disabled={busy()||speaking()!=='idle'} onClick={async()=>{const run=g().run;if(!run)return;setBusy(true);try{const result=await run();setMessage(result);rememberAssistant(words(),result);setGeneral(null);}catch(e){setMessage(String(e).replace(/^Error: /,''));}finally{setBusy(false);}}}>Apply plan</button><button class="smallbtn" title="Dismiss this proposed plan without changing the project." onClick={()=>setGeneral(null)}>Cancel plan</button></div></Show></div>}</Show>
     <Show when={pttTransportBlocked()}><small>{t('d.voc.pttTransport')}</small></Show>
     <Show when={speaking() !== 'idle'}><small role='status'>{t(speaking() === 'listening' ? 'd.voc.speechListening' : 'd.voc.speechWorking')}</small></Show>
     <Show when={control()}>{c => <div class="vocengineer-preview" aria-live="polite">

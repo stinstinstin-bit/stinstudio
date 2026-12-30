@@ -5263,6 +5263,7 @@ export const de: Record<keyof typeof en, string> = {
   "d.sl.playing": "Slice {n} ({key})",
   "d.sl.waveLabel": "Wellenform mit {n} Slices",
   "d.ask.button": "KI fragen",
+  "d.engineer.button": "Studio-Assistent",
   "d.ask.tip": "Eine Frage zu StinStudio für die Claude- oder ChatGPT-App auf diesem Computer vorbereiten (F1)",
   "d.ask.starter": "Ich brauche Hilfe bei der Nutzung von StinStudio. Frage mich zuerst, was ich vorhabe.",
   "d.ask.copyFailed": "Nachricht konnte nicht kopiert werden: {error}",

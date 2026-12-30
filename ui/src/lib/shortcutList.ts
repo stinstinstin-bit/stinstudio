@@ -4,7 +4,7 @@ import { t } from './i18n';
 
 export const shortcuts = (): [string, string][] => [
   ['Play / Stop', t('a.sc.1')],
-  [t('d.ask.button'), 'F1'],
+  [t('d.engineer.button'), 'F1'],
   [t('a.sc.2'), 'F9'],
   [t('d.ses.view'), 'Tab'],
   [t('a.sc.routeCh'), 'Ctrl+L'],

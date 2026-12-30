@@ -224,8 +224,8 @@ describe('panels in the main window', () => {
   });
 
   it('Toolbar: the menus', async () => journey({
-    cause: bombed('d.ask.button'), where: '.tbout', text: 'Panel buttons: error', retry: true, readout: false,
-    ok: () => { expect(screen.getByRole('button', { name: /Ask/ })).toBeTruthy(); },
+    cause: bombed('d.engineer.button'), where: '.tbout', text: 'Panel buttons: error', retry: true, readout: false,
+    ok: () => { expect(screen.getByRole('button', { name: 'Studio engineer' })).toBeTruthy(); },
   }));
 
   it('Toolbar: the panel buttons', async () => journey({
