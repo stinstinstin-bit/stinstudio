@@ -53,7 +53,7 @@ test.describe('Mixer', () => {
     await app.getByText('Add effect', { exact: true }).click();
     const search = app.getByPlaceholder('Search effects, presets and plugins');
     await search.fill('Lyric');
-    await app.locator('.fxp-row').getByText('Lyric', { exact: true }).first().click();
+    await app.locator('.fxp-row').getByText('Mouthprint', { exact: true }).first().click({ timeout: 10000 });
     const panel = app.getByRole('region', { name: 'Live pitch correction' });
     await expect(panel).toBeVisible();
     await expect(panel.getByLabel('Measured pitch')).toBeVisible();
