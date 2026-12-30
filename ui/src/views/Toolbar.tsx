@@ -56,6 +56,7 @@ import { checkUpdates, showWhatsNew } from '../state/updates';
 import { leaveMixView, toggleMixer, toggleMixView } from '../state/mixView';
 import { toggleSessionView } from '../state/session';
 import { dockMenu, resetLayout } from '../state/docking';
+import { lensDock, toggleLensDock } from '../state/lensDock';
 import { heldLabel, midiFlash, midiHeld, midiStatus } from '../state/midi';
 import { track } from '../ui/drag';
 import { addFrameTask } from '../ui/frameLoop';
@@ -205,6 +206,7 @@ export function Toolbar() {
               <Tab on={U.mixView || !U.mixMin} act={toggleMixer} tip={t('a.tb.mixerTip')} name={t('a.mn.mixer')} label={t('a.mn.mixer')} />
               <Tab on={!!U.rollWin} act={toggleRollShown} tip={t('a.tb.rollTip')} name={t('a.mn.roll')} label={t('a.tb.notes')} cls="rollbtn" />
               <Tab on={!!U.rackWin} act={toggleRackShown} tip={t('a.tb.rackTip')} name={t('a.mn.rack')} label={t('a.tb.steps')} />
+              <Tab on={lensDock().open && !U.mixView} act={toggleLensDock} tip="Dock measured master waveform and spectrogram" name="Lens monitor" label="Lens" cls="lens-tab" />
               <Tab on={U.deviceDock && !U.mixView} act={toggleDeviceDock} tip={t('d.ws.devicesTip')} name={t('d.ws.devices')} label={t('d.ws.devices')} cls="device-tab" />
             </div>
           </ChipBoundary>
@@ -727,6 +729,7 @@ function MenuBar() {
         ...PROFILES.map(p => ({ t: 'item' as const, label: profileName(p), checked: U.workspaceProfile === p, title: t('d.ws.profileTip'), act: () => switchWorkspace(p) })),
         { t: 'sep' }, { t: 'item', label: t('d.ws.reset'), title: t('d.ws.resetTip'), act: () => switchWorkspace(U.workspaceProfile, true) },
       ] },
+      { t: 'item', label: 'Lens monitor', title: 'Dock measured master waveform and spectrogram', checked: lensDock().open && !U.mixView, act: toggleLensDock },
       { t: 'item', label: t('d.ws.devices'), title: t('d.ws.devicesTip'), checked: U.deviceDock && !U.mixView, act: toggleDeviceDock },
       { t: 'item', label: t('a.mn.browser'), glyph: panels.browser, kbd: 'Alt+F8', checked: U.pickOpen, act: () => setU('pickOpen', !U.pickOpen) },
       { t: 'item', label: t('a.mn.mixer'), glyph: panels.mixer, kbd: 'F9', checked: !U.mixMin, act: toggleMixer },

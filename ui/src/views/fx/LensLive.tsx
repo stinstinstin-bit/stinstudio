@@ -14,6 +14,23 @@ export function scopeSamples(data: string, n: number): Float32Array {
   return out;
 }
 
+/** Keep measured traces legible on both very dark and very light editions. */
+export function readableInk(ink: number[], base: number[], fg: number[], minimum = 3): number[] {
+  const luminance = (rgb: number[]) => rgb.reduce((sum, value, i) => {
+    const t = value / 255;
+    return sum + (t <= .04045 ? t / 12.92 : Math.pow((t+.055)/1.055,2.4)) * [.2126,.7152,.0722][i];
+  }, 0);
+  const bg = luminance(base);
+  const contrast = (rgb: number[]) => (Math.max(bg,luminance(rgb))+.05)/(Math.min(bg,luminance(rgb))+.05);
+  const target = contrast(fg) >= minimum ? fg : contrast([0,0,0]) > contrast([255,255,255]) ? [0,0,0] : [255,255,255];
+  for (let i=0;i<=20;i++) {
+    const t = i/20;
+    const rgb = ink.map((x,j)=>Math.round(x+(target[j]-x)*t));
+    if (contrast(rgb) >= minimum) return rgb;
+  }
+  return target;
+}
+
 export function LensLive(props: { fx: Fx }) {
   let scope: HTMLCanvasElement | undefined, spectrogram: HTMLCanvasElement | undefined;
   const [status, setStatus] = createSignal('Waiting for audio');
@@ -52,7 +69,7 @@ export function LensLive(props: { fx: Fx }) {
     const recolor = key !== paletteKey;
     if (recolor) {
       paletteKey = key;
-      const ink = swatch(inkColor), base = swatch(T.viz), peak = swatch(T.fgHi);
+      const base = swatch(T.viz), peak = readableInk(swatch(T.fgHi), base, swatch(T.fgHi), 4.5), ink = readableInk(swatch(inkColor), base, peak);
       for (let i = 0; i < 256; i++) {
         const t = Math.pow(i / 255, 1.65);
         const a = Math.min(1, t * 1.75), b = Math.max(0, (t - .57) / .43);
@@ -95,11 +112,11 @@ export function LensLive(props: { fx: Fx }) {
     for (let x=0;x<W;x+=W/8) { c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); }
     for (const y of [H/4,H/2,H*3/4]) { c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
     const ink = css.getPropertyValue('--accent').trim() || accent.color;
-    const scopeKey = [ink, T.fgHi].join('|');
+    const scopeKey = [ink, T.fgHi, T.viz].join('|');
     if (scopeInkKey !== scopeKey) {
       scopeInkKey=scopeKey;
-      const rgb=swatch(ink), fg=swatch(T.fgHi);
-      scopeInk='rgb('+rgb.map((x,j)=>Math.round(x+(fg[j]-x)*.18)).join(',')+')';
+      const rgb=readableInk(swatch(ink),swatch(T.viz),swatch(T.fgHi),4.5);
+      scopeInk='rgb('+rgb.join(',')+')';
     }
     for (let channel=0;channel<2;channel++) {
       c.strokeStyle = scopeInk; c.shadowColor=ink; c.shadowBlur=5; c.lineWidth=1.8; c.globalAlpha=channel ? .75 : 1; c.beginPath();
@@ -117,7 +134,7 @@ export function LensLive(props: { fx: Fx }) {
     const tick = async () => {
       if (!alive) return;
       let delay=250;
-      if (!document.hidden && scope?.getClientRects().length) {
+      if (!document.hidden && scope?.getClientRects().length && getComputedStyle(scope).visibility !== 'hidden' && !scope.closest('.workcol.away')) {
         try {
           const v = await be().lensVisual(props.fx.id, epoch, after);
           if (!alive) return;
@@ -136,7 +153,7 @@ export function LensLive(props: { fx: Fx }) {
             spectrogram?.getContext('2d')?.clearRect(0,0,W,H);
             epoch=after=undefined;
           }
-        } catch { if (alive) { setStatus('Waiting for audio'); epoch=after=undefined; } }
+        } catch { if (alive) { setStatus('Waiting for audio'); epoch=after=undefined; scope?.getContext('2d')?.clearRect(0,0,W,H); spectrogram?.getContext('2d')?.clearRect(0,0,W,H); } }
       }
       if (alive) timer=setTimeout(tick,delay);
     };

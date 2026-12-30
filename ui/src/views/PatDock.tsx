@@ -19,6 +19,8 @@ import { guides, openDockMenu, paneDock, paneHeadDown, paneOpen } from '../state
 import { track } from '../ui/drag';
 import { Browser } from './Browser';
 import { DeviceDock } from './DeviceDock';
+import { LensDock } from './LensDock';
+import { lensDock, setLensDockSize } from '../state/lensDock';
 import { ChannelRack } from './ChannelRack';
 import { MixDockPane } from './Mixer';
 import { PianoRoll } from './PianoRoll';
@@ -49,10 +51,12 @@ export function Workspace() {
   const want = (v: StripView) => { const id = v.panes[0].p.id, d = dim(v.edge), w = U.paneSize[id][d]; return id === 'rack' && d === 'w' && !w ? autoW() : w; };
   const minOf = (v: StripView) => Math.max(...v.panes.map(x => PANE_MIN[x.p.id][dim(v.edge)]));
   // the side strips share the row beside the Browser, the bottom strips the column's height; each splitter takes its own
-  const sideAvail = () => rowSize().w - (left().length + right().length) * SPLIT;
-  const bottomAvail = () => colSize().h - TRANSPORT_H - (bottom().length + (U.deviceDock ? 1 : 0)) * SPLIT;
-  const sideFit = createMemo(() => { const vs = [...left(), ...right()]; return { vs, px: fitStrips(vs.map(want), vs.map(minOf), rowSize().w > 0 ? sideAvail() : 0, PLAYLIST_MIN_W) }; });
-  const bottomFit = createMemo(() => { const vs = bottom(); return { vs, px: fitStrips([...vs.map(want), ...(U.deviceDock ? [U.deviceDockH] : [])], [...vs.map(minOf), ...(U.deviceDock ? [160] : [])], colSize().h > 0 ? bottomAvail() : 0, PLAYLIST_MIN_H) }; });
+  const lensSide = () => lensDock().open && lensDock().edge !== 'bottom';
+  const lensBottom = () => lensDock().open && lensDock().edge === 'bottom';
+  const sideAvail = () => rowSize().w - (left().length + right().length + (lensSide() ? 1 : 0)) * SPLIT;
+  const bottomAvail = () => colSize().h - TRANSPORT_H - (bottom().length + (U.deviceDock ? 1 : 0) + (lensBottom() ? 1 : 0)) * SPLIT;
+  const sideFit = createMemo(() => { const vs = [...left(), ...right()]; return { vs, px: fitStrips([...vs.map(want), ...(lensSide() ? [lensDock().width] : [])], [...vs.map(minOf), ...(lensSide() ? [200] : [])], rowSize().w > 0 ? sideAvail() : 0, PLAYLIST_MIN_W) }; });
+  const bottomFit = createMemo(() => { const vs = bottom(); return { vs, px: fitStrips([...vs.map(want), ...(lensBottom() ? [lensDock().height] : []), ...(U.deviceDock ? [U.deviceDockH] : [])], [...vs.map(minOf), ...(lensBottom() ? [150] : []), ...(U.deviceDock ? [160] : [])], colSize().h > 0 ? bottomAvail() : 0, PLAYLIST_MIN_H) }; });
   const fitOf = (v: StripView) => (side(v.edge) ? sideFit() : bottomFit());
   const sizeOf = (v: StripView) => { const f = fitOf(v), i = f.vs.findIndex(x => x.edge === v.edge && x.si === v.si); return i < 0 ? 0 : f.px[i]; };
   /** The most a strip can take: what the Playlist and the other strips on its axis leave. */
@@ -107,8 +111,23 @@ export function Workspace() {
     }, null, along ? 'row-resize' : 'col-resize');
   };
 
+  const lensSize = () => lensBottom() ? bottomFit().px[bottom().length] ?? lensDock().height : sideFit().px[left().length + right().length] ?? lensDock().width;
+  const lensMax = () => lensBottom()
+    ? Math.max(150, bottomAvail() - PLAYLIST_MIN_H - bottom().reduce((a,v) => a+minOf(v),0) - (U.deviceDock ? 160 : 0))
+    : Math.max(200, sideAvail() - PLAYLIST_MIN_W - [...left(),...right()].reduce((a,v) => a+minOf(v),0));
+  const lensWanted = () => lensBottom() ? lensDock().height : lensDock().width;
+  const lensResize = (size: number) => setLensDockSize(lensDock().edge, Math.min(size, lensMax()));
+  const lensSplit = (e: PointerEvent) => {
+    if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+    const edge = lensDock().edge, x = e.clientX, y = e.clientY, initial = lensWanted();
+    track(ev => lensResize(initial + grow(edge, ev.clientX - x, ev.clientY - y)), null, side(edge) ? 'col-resize' : 'row-resize');
+  };
+  const LensSplit = () => <div class={lensBottom() ? 'docksplit' : 'vsplit'} role="separator" tabindex={0} data-lens-split
+    aria-label="Resize Lens monitor" aria-orientation={lensBottom() ? 'horizontal' : 'vertical'} onPointerDown={lensSplit}
+    onKeyDown={e => { const edge = lensDock().edge, inward = { left: 'ArrowRight', right: 'ArrowLeft', bottom: 'ArrowUp' }[edge], outward = { left: 'ArrowLeft', right: 'ArrowRight', bottom: 'ArrowDown' }[edge];
+      if (e.key !== inward && e.key !== outward) return; e.preventDefault(); e.stopPropagation(); lensResize(lensWanted() + (e.key === inward ? 1 : -1) * (e.shiftKey ? 64 : 16)); }} />;
   const deviceH = () => U.deviceDock ? bottomFit().px.at(-1) ?? U.deviceDockH : 0;
-  const deviceMax = () => Math.max(160, bottomAvail() - PLAYLIST_MIN_H - bottom().reduce((a, v) => a + minOf(v), 0));
+  const deviceMax = () => Math.max(160, bottomAvail() - PLAYLIST_MIN_H - bottom().reduce((a, v) => a + minOf(v), 0) - (lensBottom() ? 150 : 0));
   const resizeDevice = (h: number) => setU('deviceDockH', Math.round(clamp(h, 160, deviceMax())));
   const deviceSplit = (e: PointerEvent) => {
     if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
@@ -156,14 +175,17 @@ export function Workspace() {
       <div class="workmain" ref={col}>
       <div ref={row} class="workrow">
         {/* left strips: the outermost first, each with its splitter on the Playlist side */}
+        <Show when={lensSide() && lensDock().edge === 'left'}><LensDock size={lensSize()} /><LensSplit /></Show>
         <For each={keys(left()).reverse()}>{k => <Strip k={k} splitFirst={false} />}</For>
         <PanelBoundary name={t('d.ui.pn.playlist')}><Playlist /></PanelBoundary>
         {/* Tab: the Session view takes the Playlist's place (the Playlist stays laid out, hidden) */}
         <Show when={U.sessionView}><PanelBoundary name={t('d.ses.title')}><SessionView /></PanelBoundary></Show>
         <For each={keys(right())}>{k => <Strip k={k} splitFirst />}</For>
+        <Show when={lensSide() && lensDock().edge === 'right'}><LensSplit /><LensDock size={lensSize()} /></Show>
       </div>
       <Show when={!barBelow()}><TransportBar /></Show>
       <For each={keys(bottom())}>{k => <Strip k={k} splitFirst />}</For>
+      <Show when={lensBottom()}><LensSplit /><LensDock size={lensSize()} /></Show>
       <Show when={U.deviceDock}>
         <div class="docksplit device-split" role="separator" aria-orientation="horizontal" tabindex={0} aria-label={t('d.ws.resize')} title={t('d.ws.resizeTip')}
           data-device-split onPointerDown={deviceSplit} onKeyDown={e => {
