@@ -26,9 +26,9 @@ export function LensSpectrum(props: { fx: Fx; legacy?: () => JSX.Element }) {
   const [controls, setControls] = createSignal(false);
   return <div class="lens-visual" data-focus={mode() === 'live' && !controls() ? 'true' : 'false'}>
     <div class="lens-visual-tabs" role="group" aria-label="Lens display">
-      <button type="button" class={mode() === 'live' ? 'active' : ''} aria-pressed={mode() === 'live' ? 'true' : 'false'} onClick={() => setMode('live')}>Live</button>
-      <button type="button" class={mode() === 'spectrum' ? 'active' : ''} aria-pressed={mode() === 'spectrum' ? 'true' : 'false'} onClick={() => setMode('spectrum')}>Spectrum</button>
-      <Show when={mode() === 'live'}><button type="button" class="lens-controls-toggle" aria-pressed={controls() ? 'true' : 'false'} onClick={() => setControls(v => !v)}>{controls() ? 'Hide controls' : 'Show controls'}</button></Show>
+      <button type="button" title="View measured stereo waveforms and scrolling frequency history." class={mode() === 'live' ? 'active' : ''} aria-pressed={mode() === 'live' ? 'true' : 'false'} onClick={() => setMode('live')}>Live</button>
+      <button type="button" title="Open the original full spectrum analyzer and loudness controls." class={mode() === 'spectrum' ? 'active' : ''} aria-pressed={mode() === 'spectrum' ? 'true' : 'false'} onClick={() => setMode('spectrum')}>Spectrum</button>
+      <Show when={mode() === 'live'}><button type="button" class="lens-controls-toggle" title="Expand or collapse measurement and analyzer controls." aria-pressed={controls() ? 'true' : 'false'} onClick={() => setControls(v => !v)}>{controls() ? 'Hide controls' : 'Show controls'}</button></Show>
     </div>
     <Show when={mode() === 'live'} fallback={<>{props.legacy?.()}<LensTrace fx={props.fx} /></>}><LensLive fx={props.fx} /></Show>
   </div>;

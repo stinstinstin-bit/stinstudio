@@ -103,19 +103,19 @@ export function MacroSection(props: { host: MacroHost }) {
           <span class="rk-hint">{t('b.rack.variationHint')}</span>
         </div>
         <div class="rk-variation-row">
-          <input class="rk-variation-name" aria-label={t('b.rack.variationName')} placeholder={t('b.rack.variationName')} value={variationName()} onInput={e => setVariationName(e.currentTarget.value)}
+          <input class="rk-variation-name" title="Name this snapshot of the eight current macro positions." aria-label={t('b.rack.variationName')} placeholder={t('b.rack.variationName')} value={variationName()} onInput={e => setVariationName(e.currentTarget.value)}
             onKeyDown={e => { if (e.key === 'Enter' && canSave()) { e.preventDefault(); e.stopPropagation(); save(); } }} />
-          <button class="chip" disabled={!canSave()} onClick={save}>{t('b.rack.variationSave')}</button>
+          <button class="chip" title="Save all eight live macro positions as a named variation." disabled={!canSave()} onClick={save}>{t('b.rack.variationSave')}</button>
         </div>
         <Show when={host().variations.length}>
           <div class="rk-variation-row">
-            <select class="chip rk-variation-select" aria-label={t('b.rack.variations')} value={chosen()?.name ?? ''} onChange={e => setVariation(e.currentTarget.value)}>
+            <select class="chip rk-variation-select" title="Choose a saved macro snapshot to compare or recall." aria-label={t('b.rack.variations')} value={chosen()?.name ?? ''} onChange={e => setVariation(e.currentTarget.value)}>
               <option value="" disabled>{t('b.rack.variationChoose')}</option>
               <For each={host().variations}>{v => <option value={v.name}>{v.name}</option>}</For>
             </select>
             <button class="chip" disabled={!chosen()} title={t('b.rack.variationRecallTip')} onClick={() => recallVariation(host().id, variation())}>{t('b.rack.variationRecall')}</button>
-            <button class="chip" disabled={!canRename()} onClick={renameVariationNow}>{t('b.rack.variationRename')}</button>
-            <button class="chip" disabled={!chosen()} onClick={() => { removeVariation(host().id, variation()); setVariation(''); }}>{t('b.rack.variationRemove')}</button>
+            <button class="chip" title="Rename the selected variation without changing its saved values." disabled={!canRename()} onClick={renameVariationNow}>{t('b.rack.variationRename')}</button>
+            <button class="chip" title="Remove this saved snapshot without changing live macro positions." disabled={!chosen()} onClick={() => { removeVariation(host().id, variation()); setVariation(''); }}>{t('b.rack.variationRemove')}</button>
           </div>
           <Show when={chosen()}>{v =>
             <div class="rk-variation-profile" role="group" aria-label={v().name}>
