@@ -255,7 +255,7 @@ mod tests {
         assert!(e.undo());
         assert_eq!(e.project(), original);
         p.mask_ignore.push([1, 2]);
-        assert!(preserve_mix_ops(&p, &[c.clone()], &levels).0.is_empty());
+        assert!(preserve_mix_ops(&p, std::slice::from_ref(&c), &levels).0.is_empty());
         p.mask_ignore.clear();
         assert!(preserve_mix_ops(&p, &[c], &[(1, -22.0)]).0.is_empty());
     }

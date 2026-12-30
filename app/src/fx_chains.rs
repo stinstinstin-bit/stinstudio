@@ -206,7 +206,7 @@ fn in_range(value: f64, min: f64, max: f64) -> bool {
 }
 
 impl ShareFx {
-    fn as_native(self) -> R<Fx> {
+    fn into_native(self) -> R<Fx> {
         if !allowed_share_kind(self.kind) {
             return Err("only built-in vocal and mixing effects can be shared".into());
         }
@@ -283,7 +283,7 @@ fn decode_share(code: &str) -> R<(String, Vec<Fx>)> {
     if file.fx.is_empty() || file.fx.len() > MAX_SHARE_EFFECTS {
         return Err("a share code must hold 1 to 16 effects".into());
     }
-    let fx = file.fx.into_iter().map(ShareFx::as_native).collect::<R<Vec<_>>>()?;
+    let fx = file.fx.into_iter().map(ShareFx::into_native).collect::<R<Vec<_>>>()?;
     Ok((name, fx))
 }
 

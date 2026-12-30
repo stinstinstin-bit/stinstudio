@@ -398,9 +398,9 @@ mod tests {
         let t: Vec<f32> = out.iter().map(|y| tilt(y)).collect();
         println!("tilt {t:?}");
         assert!(t[2] > t[0] + 1.0 && t[1] < t[0] - 1.0, "{t:?}");
-        for m in 0..4 {
+        for (m, expected) in out.iter().enumerate() {
             let small = run(m, 70.0, true, &x[..48000], 37);
-            let diff = small.iter().zip(&out[m]).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+            let diff = small.iter().zip(expected).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
             assert!(diff < 1e-3, "{m}: {diff}");
         }
     }

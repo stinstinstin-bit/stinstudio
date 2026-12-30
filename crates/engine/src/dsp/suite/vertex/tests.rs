@@ -135,7 +135,7 @@ fn every_preset_renders_finite_bounded_and_click_free() {
         let (l, r) = render_inst(&mut x, &chord(keys, 0, off), n, 128, sr);
         let name = p.preset.name;
         if !(all_finite(&l) && all_finite(&r)) {
-            bad.push(format!("{name}"));
+            bad.push(name.to_string());
         }
         let pk = peak(&l).max(peak(&r));
         if !(pk < 1.5) {
