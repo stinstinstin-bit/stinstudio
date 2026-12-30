@@ -301,7 +301,11 @@ pub fn rider_levels(x: &[f32], sr: f32, style: Style) -> (f64, f64, f64, f64) {
         .iter()
         .map(|&l| {
             let u = ((l - floor - 6.0) / 8.0).clamp(0.0, 1.0);
-            if l > top - 30.0 { u * u * (3.0 - 2.0 * u) } else { 0.0 }
+            if l > top - 30.0 {
+                u * u * (3.0 - 2.0 * u)
+            } else {
+                0.0
+            }
         })
         .collect();
     let confident: Vec<f64> = lf.iter().zip(&conf).filter(|(_, c)| **c > 0.5).map(|(l, _)| *l).collect();
@@ -628,7 +632,11 @@ fn block_gain_db(x: &[f64], y: &[f32], n: usize) -> Vec<f64> {
         .map(|(a, b)| {
             let ea: f64 = a.iter().map(|v| v * v).sum();
             let eb: f64 = b.iter().map(|&v| v as f64 * v as f64).sum();
-            if ea > 1e-18 { 10.0 * (eb.max(1e-30) / ea).log10() } else { 0.0 }
+            if ea > 1e-18 {
+                10.0 * (eb.max(1e-30) / ea).log10()
+            } else {
+                0.0
+            }
         })
         .collect()
 }

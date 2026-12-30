@@ -15,7 +15,7 @@
 
 use std::sync::OnceLock;
 
-use crate::dsp::suite::kit::{ParamDef, knob, logknob, pick, toggle};
+use crate::dsp::suite::kit::{knob, logknob, pick, toggle, ParamDef};
 use crate::model::FxKind;
 
 pub const MODES: [&str; 7] = ["Tune", "Edit", "Voice", "Level", "Clean", "Talk", "Legacy"];

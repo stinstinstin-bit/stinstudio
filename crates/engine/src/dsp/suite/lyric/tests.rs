@@ -10,7 +10,7 @@ use crate::catalog;
 use crate::dsp::suite::kit::{check_table, preset_values};
 use crate::dsp::suite::testkit::*;
 use crate::model::FxKind;
-use crate::pitch::{Detector, hz_to_midi, midi_to_hz};
+use crate::pitch::{hz_to_midi, midi_to_hz, Detector};
 use crate::processor::{ParamBlock, Processor, Sidechain};
 
 type V = Box<[f32; N]>;

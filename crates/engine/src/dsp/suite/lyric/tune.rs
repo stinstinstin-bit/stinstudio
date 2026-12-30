@@ -24,7 +24,7 @@
 //!   the formants follow the correction (the varispeed sound).
 
 use crate::live_shift::LiveShift;
-use crate::pitch::{Detector, MAX_HZ, MIN_HZ, Psola, hz_to_midi, midi_to_hz, scale_mask, snap};
+use crate::pitch::{hz_to_midi, midi_to_hz, scale_mask, snap, Detector, Psola, MAX_HZ, MIN_HZ};
 
 /// Pitch estimates (one per ~4 ms) in the note-centre average: one vibrato cycle (as the engine).
 const CENTER_WIN: usize = 43;
@@ -534,5 +534,9 @@ pub fn strip_mask(key: u32, scale: u32, removed_abs: u16) -> u16 {
         }
     }
     let m = rel & !rem_rel & 0xfff;
-    if m == 0 { 0xfff } else { m }
+    if m == 0 {
+        0xfff
+    } else {
+        m
+    }
 }
