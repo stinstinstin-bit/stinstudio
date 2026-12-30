@@ -17,11 +17,12 @@ import * as TS from './state/timeSel';
 import * as A from './state/actions';
 import * as MK from './state/markers';
 import { lookForClip } from './state/songClipboard';
+import { projectId } from './state/keySuggest';
 import { arrVersion, findFx, rawOf, setS, S } from './state/store';
 import { swapTake } from './state/comp';
 import { closeDeviceDock, closeMenu, detached, docked, openRename, say, setU, tucked, U } from './state/ui';
 import { ContextMenu } from './ui/Menu';
-import { openSampleSearch, osDragEnd, osDragOver, osDrop } from './views/Browser';
+import { importFiles, openSampleSearch, osDragEnd, osDragOver, osDrop } from './views/Browser';
 import { FxWindow } from './views/FxWindow';
 import { MixerWindow, MixView, moveInsertBy } from './views/Mixer';
 import { hideMixer, leaveMixView, mixFront, toggleMixer } from './state/mixView';
@@ -321,7 +322,25 @@ function onKey(e: KeyboardEvent) {
   if (m && k === 'd') { e.preventDefault(); if (U.sel.length) { setU('sel', []); say(tl('a.app.deselected')); } return; }
   if (m && k === 'c') { e.preventDefault(); return A.copy(); }
   if (m && k === 'x') { e.preventDefault(); return A.cut(); }
-  if (m && k === 'v') { e.preventDefault(); return A.paste(); }
+  if (m && k === 'v') {
+    e.preventDefault();
+    if (!e.repeat) void (async () => {
+      const read = be().clipboardAudioFiles;
+      if (!read) return A.paste();
+      const mine = projectId();
+      const chosen = S.project.clips.find(c => U.sel.includes(c.id))?.track;
+      const empty = S.project.tracks.findIndex((_, track) => !S.project.clips.some(c => c.track === track));
+      const at = { track: chosen ?? Math.max(0, empty), beat: Math.max(0, U.start) };
+      try {
+        const paths = await read();
+        if (projectId() !== mine) return;
+        if (paths === null) A.paste();
+        else if (paths.length) await importFiles(paths, at);
+        else say('No supported local audio files to paste.');
+      } catch { say('Could not read pasted audio files.'); }
+    })();
+    return;
+  }
   // FL: Shift+G groups the selected clips, Alt+G ungroups them (a click on a grouped clip selects the group)
   if (e.shiftKey && !m && !e.altKey && e.code === 'KeyG' && !patWinFocused()) { e.preventDefault(); if (!e.repeat) A.groupSel(); return; }
   if (e.altKey && !m && !e.shiftKey && e.code === 'KeyG' && !patWinFocused()) { e.preventDefault(); if (!e.repeat) A.ungroupSel(); return; }

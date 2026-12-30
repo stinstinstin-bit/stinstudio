@@ -2768,6 +2768,12 @@ fn song_clip_read() -> Option<String> {
     song_clipboard::read()
 }
 
+/// User-triggered timeline paste of Finder audio files.
+#[tauri::command]
+fn clipboard_audio_files() -> Option<Vec<String>> {
+    song_clipboard::read_audio_file_paths()
+}
+
 #[tauri::command]
 async fn plugin_crash_suspects(app: St<'_>) -> R<Vec<plugins::CrashSuspect>> {
     Ok(app.plugins.crash_suspects())
@@ -3395,6 +3401,7 @@ pub fn run(project_arg: Option<&str>) {
             open_new_issue,
             song_clip_write,
             song_clip_read,
+            clipboard_audio_files,
             opening_crash,
             opening_crash_dismiss,
             plugin_block,

@@ -110,6 +110,28 @@ fn audio_clips_play_at_their_position() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn mp4_audio_import_places_waveform_and_renders_at_project_rate() {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../audio-file/tests/fixtures/sine997.mp4");
+    let mut p = Project::routed();
+    p.inserts[0].fx.clear();
+    let e = Engine::new(p, Arc::new(NoPlugins));
+    let (sources, clips, errors) = e.import_audio(&[path], Some((0, 4.0))).unwrap();
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(sources.len(), 1);
+    assert_eq!(clips.len(), 1);
+    let peaks = e.source_peaks(sources[0], false, false).unwrap();
+    assert!(peaks.iter().any(|x| x.abs() > 0.05));
+    let out = e.render(0.0, 6.0, 0.0, 48000).unwrap();
+    let at = |beat: f64| (beat * 60.0 / 128.0 * 48000.0) as usize * 2;
+    assert!(rms(&out[..at(3.9)]) < 1e-6);
+    assert!(rms(&out[at(4.05)..at(4.25)]) > 0.05);
+    assert!(out.iter().all(|s| s.is_finite()));
+    assert!(e.undo());
+    assert!(e.project().clips.iter().all(|c| c.kind != ClipKind::Audio));
+}
+
 #[test]
 fn dry_wet_of_a_latent_effect_lines_up() {
     // Voice at zero shift is a pure delay: a 50 % blend must not comb-filter against the dry

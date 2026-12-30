@@ -110,7 +110,7 @@ function readComp(o: Obj): Comp | null {
   return takes.length ? { id, name: str(o.name), takes, regions, xfade: num(o.xfade, 0, 0.5) ?? 0.01 } : null;
 }
 
-const AUDIO = /\.(wav|mp3|flac|ogg|aif|aiff|m4a)$/i;
+const AUDIO = /\.(wav|mp3|flac|ogg|oga|aif|aiff|m4a|mp4)$/i;
 /** A file this song may import: an absolute path on this computer with an audio extension (never a network share). */
 export const localAudio = (path: string) => (/^\/(?!\/)/.test(path) || /^[a-z]:[\\/](?![\\/])/i.test(path)) && !path.includes('\0') && AUDIO.test(path);
 

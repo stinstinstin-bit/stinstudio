@@ -10,7 +10,7 @@ export interface CommandTransport {
 /** Behaviors that need a host-specific implementation, not just a request to the engine. */
 export type BackendPlatform = Pick<Backend,
   | 'win' | 'subscribeTelemetry' | 'onOsDrop' | 'setTitle' | 'closeDetached' | 'setDetachedZoom'
-  | 'pickAudioFiles' | 'pickAudioFile' | 'pickFolder' | 'pickMidiFile' | 'pickMidiSave' | 'pickInstrumentFile' | 'pickSfzSave'
+  | 'clipboardAudioFiles' | 'pickAudioFiles' | 'pickAudioFile' | 'pickFolder' | 'pickMidiFile' | 'pickMidiSave' | 'pickInstrumentFile' | 'pickSfzSave'
   | 'pickMusicXmlFile' | 'pickMusicXmlSave' | 'pickCoverArt' | 'pickStyleFile' | 'pickStyleSave' | 'pickTuningFile'
   | 'projectOpen' | 'projectSave' | 'projectExportZip' | 'exportAudio' | 'exportStems' | 'exportVideo'
   | 'askApps' | 'openAsk' | 'openDocs' | 'openSourceCode' | 'openReleasePage'

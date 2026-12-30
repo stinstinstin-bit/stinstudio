@@ -175,6 +175,8 @@ export interface Backend {
   importAudio(args: { paths: string[]; track?: number; beat?: number; step?: boolean; fit?: boolean }): Promise<ImportResult>;
   /** Native "open files" dialog for audio; null when cancelled. */
   pickAudioFiles(): Promise<string[] | null>;
+  /** Explicit timeline paste, not background clipboard access. */
+  clipboardAudioFiles?(): Promise<string[] | null>;
   sourcePeaks(id: Id, norm?: boolean, rev?: boolean): Promise<Float32Array>;
   /** Waveform detail finer than `sourcePeaks` (100/s), for a zoomed-in or short sound drawn as
    *  sharp as the screen: tile `tile` of [min,max] pairs at `level`, where a column is 1/2^level
@@ -804,6 +806,7 @@ function tauriWindow(): WindowCtl {
 }
 
 export function tauriBackend(): Backend {
+  const extensions = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'aif', 'aiff', ...(/Macintosh|Mac OS X/i.test(navigator.userAgent) ? ['m4a', 'mp4'] : [])];
   return createCommandBackend({
     invoke,
     listen: <T>(event: string, receive: (payload: T) => void) => listen<T>(event, e => receive(e.payload)),
@@ -814,10 +817,11 @@ export function tauriBackend(): Backend {
       ch.onmessage = m => onFrame(m instanceof ArrayBuffer ? m : (toF32(m).buffer as ArrayBuffer));
       await invoke('telemetry_subscribe', { channel: ch });
     },
+    clipboardAudioFiles: () => invoke<string[] | null>('clipboard_audio_files'),
     async pickAudioFiles() {
       // tauri-plugin-dialog's command, invoked directly so the UI needs no extra npm dependency.
       const r = await invoke<string | string[] | null>('plugin:dialog|open', {
-        options: { multiple: true, directory: false, filters: [{ name: 'Audio', extensions: ['wav', 'mp3', 'flac', 'ogg', 'aif', 'aiff', 'm4a'] }] },
+        options: { multiple: true, directory: false, filters: [{ name: 'Audio', extensions }] },
       });
       return r == null ? null : Array.isArray(r) ? r : [r];
     },
@@ -827,7 +831,7 @@ export function tauriBackend(): Backend {
     },
     async pickAudioFile(start) {
       const r = await invoke<string | string[] | null>('plugin:dialog|open', {
-        options: { multiple: false, directory: false, defaultPath: start ?? undefined, filters: [{ name: 'Audio', extensions: ['wav', 'mp3', 'flac', 'ogg', 'oga'] }] },
+        options: { multiple: false, directory: false, defaultPath: start ?? undefined, filters: [{ name: 'Audio', extensions }] },
       });
       return r == null ? null : Array.isArray(r) ? r[0] ?? null : r;
     },

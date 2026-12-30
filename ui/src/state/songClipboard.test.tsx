@@ -121,7 +121,7 @@ describe('parseSongClip', () => {
     expect('insert' in got.clips[1]).toBe(false);
   });
   it('imports only audio files on this computer', () => {
-    expect(['/a/b.wav', 'C:\\x\\y.FLAC'].map(localAudio)).toEqual([true, true]);
+    expect(['/a/b.wav', 'C:\\x\\y.FLAC', '/a/beat.MP4', '/a/beat.m4a'].map(localAudio)).toEqual([true, true, true, true]);
     expect(['//srv/a.wav', '\\\\srv\\a.wav', 'a.wav', '/etc/passwd', 'https://x/y.wav'].some(localAudio)).toBe(false);
   });
 });

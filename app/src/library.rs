@@ -328,12 +328,15 @@ mod tests {
     fn folder_walk_lists_exactly_the_formats_the_decoders_open() {
         let dir = std::env::temp_dir().join(format!("wave-library-formats-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        for name in ["a.wav", "b.AIF", "c.aiff", "d.mp3", "e.m4a", "f.wma", "g.aac"] {
+        for name in ["a.wav", "b.AIF", "c.aiff", "d.mp3", "e.m4a", "f.wma", "g.aac", "h.mp4"] {
             std::fs::write(dir.join(name), b"").unwrap();
         }
         let listed = super::folder_walk(&dir, 100).files;
         let mut names: Vec<_> = listed.iter().map(|f| f.name.as_str()).collect();
         names.sort();
+        #[cfg(target_os = "macos")]
+        assert_eq!(names, ["a", "b", "c", "d", "e", "h"]);
+        #[cfg(not(target_os = "macos"))]
         assert_eq!(names, ["a", "b", "c", "d"], "formats with no decoder behind them are not offered");
         // every listed extension is one the decoder claims
         for f in &listed {

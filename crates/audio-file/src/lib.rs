@@ -31,7 +31,8 @@
 //!
 //! # Format policy
 //! `symphonia` with the formats a musician actually drops on a timeline: **WAV,
-//! AIFF, FLAC, Ogg Vorbis and MP3**. Default features stay off on
+//! AIFF, FLAC, Ogg Vorbis and MP3**. On macOS, MP4/M4A audio uses the native
+//! AudioToolbox decoder, including audio embedded in video. Default features stay off on
 //! symphonia -- every extra decoder is attack surface for a file this project
 //! did not author.
 
@@ -52,7 +53,13 @@ pub const CHANNELS: usize = 2;
 ///
 /// **Not a gate.** [`decode_stereo`] *probes* the stream. This exists so a file dialog's type filter, the
 /// library listing and the decoders cannot drift apart.
+#[cfg(target_os = "macos")]
+pub const AUDIO_EXTENSIONS: &[&str] = &["wav", "flac", "ogg", "oga", "mp3", "aif", "aiff", "mp4", "m4a"];
+#[cfg(not(target_os = "macos"))]
 pub const AUDIO_EXTENSIONS: &[&str] = &["wav", "flac", "ogg", "oga", "mp3", "aif", "aiff"];
+
+#[cfg(target_os = "macos")]
+mod native_mp4;
 
 /// Interpolation taps needed before the current frame.
 pub const PAD_LEAD: usize = 1;
@@ -205,6 +212,10 @@ pub fn cubic(taps: [f32; 4], x: f32) -> f32 {
 /// loading ninety files skips the entry and carries on, and a caller loading one
 /// shows the message.
 pub fn decode_stereo(path: &Path, max_frames_for: impl Fn(f64) -> Option<usize>) -> Result<DecodedAudio, DecodeError> {
+    #[cfg(target_os = "macos")]
+    if path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("mp4") || e.eq_ignore_ascii_case("m4a")) {
+        return native_mp4::decode(path, &max_frames_for);
+    }
     decode_symphonia(path, &max_frames_for)
 }
 

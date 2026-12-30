@@ -1,6 +1,7 @@
 //! Copied notes and clips on the system clipboard, for a second running copy of the app. They go
 //! under StinStudio's own data type, never as text: pasting into another program gives nothing,
-//! and reading never touches what another program copied (macOS would ask the user about that).
+//! and passive reading never touches what another program copied (macOS would ask about that).
+//! Explicit timeline Paste may separately read local file URLs, never the clipboard text.
 //! The text is the UI's (`ui/src/lib/songClip.ts`), which checks what it reads. Windows runs one
 //! copy at a time (single-instance), so there is nothing to hand over there.
 
@@ -32,6 +33,29 @@ pub fn read() -> Option<String> {
     sys::read().and_then(text_of)
 }
 
+/// Only invoked by an explicit timeline paste gesture. No passive clipboard polling.
+#[cfg(target_os = "macos")]
+pub fn read_audio_file_paths() -> Option<Vec<String>> {
+    sys::read_audio_file_paths()
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn read_audio_file_paths() -> Option<Vec<String>> { None }
+
+#[cfg(target_os = "macos")]
+fn local_audio_url(value: &str) -> Option<String> {
+    if value.len() > 16_384 { return None; }
+    let url = tauri::Url::parse(value).ok()?;
+    if url.scheme() != "file" || url.host_str().is_some_and(|host| host != "localhost") ||
+        url.query().is_some() || url.fragment().is_some() { return None; }
+    let path = url.to_file_path().ok()?;
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    if !path.is_absolute() || !wave_engine::AUDIO_EXTENSIONS.contains(&ext.as_str()) || !path.is_file() {
+        return None;
+    }
+    path.to_str().map(str::to_owned)
+}
+
 #[cfg(target_os = "macos")]
 mod sys {
     use objc2_app_kit::NSPasteboard;
@@ -42,6 +66,20 @@ mod sys {
         pb.clearContents();
         let ok = pb.setData_forType(Some(&NSData::with_bytes(bytes)), &NSString::from_str(super::TYPE));
         ok.then_some(()).ok_or_else(|| "the system clipboard refused the data".into())
+    }
+
+    pub fn read_audio_file_paths() -> Option<Vec<String>> {
+        let pb = NSPasteboard::generalPasteboard();
+        let ty = NSString::from_str("public.file-url");
+        pb.availableTypeFromArray(&NSArray::from_slice(&[&*ty]))?;
+        let mut paths = Vec::new();
+        let Some(items) = pb.pasteboardItems() else { return Some(paths); };
+        for item in items.iter().take(64) {
+            if let Some(path) = item.stringForType(&ty).and_then(|s| super::local_audio_url(&s.to_string())) {
+                if !paths.contains(&path) { paths.push(path); }
+            }
+        }
+        Some(paths)
     }
 
     pub fn read() -> Option<Vec<u8>> {
@@ -83,6 +121,19 @@ mod sys {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn file_paste_validates_local_audio_urls_without_reading_clipboard() {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/audio-file/tests/fixtures/sine997.mp4");
+        let p = p.canonicalize().unwrap();
+        let url = tauri::Url::from_file_path(&p).unwrap();
+        assert_eq!(local_audio_url(url.as_str()).as_deref(), p.to_str());
+        assert!(local_audio_url("https://example.com/file.mp4").is_none());
+        assert!(local_audio_url("file://remote.example/file.mp4").is_none());
+        assert!(local_audio_url("file:///does-not-exist.wav").is_none());
+        assert!(local_audio_url("file:///etc/hosts").is_none());
+    }
 
     // the clipboard itself is the user's: tests never touch it
     #[test]
