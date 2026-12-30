@@ -96,3 +96,18 @@ test('push-to-talk holds, releases, cancels late starts and supports an app-loca
   await expect.poll(log).toContainEqual(['end',4,true]);
   expect((await engine(app)).project).toEqual(before);
 });
+
+test('push-to-talk is discoverable through command search in a blank project', async ({ app }) => {
+  await app.evaluate(async path => { await (await import(/* @vite-ignore */ path)).projectNew(); }, '/src/state/actions.ts');
+  await expect.poll(async () => app.evaluate(async path => !(await import(/* @vite-ignore */ path)).vocalTarget(), '/src/state/vocalRec.ts')).toBe(true);
+  const before = (await engine(app)).project;
+  for (const term of ['PTT', 'push to talk', 'voice assistant']) {
+    await app.getByRole('button', { name: 'Find a command' }).click();
+    await app.getByRole('searchbox', { name: 'Find a command' }).fill(term);
+    await app.getByRole('option').filter({ hasText: 'Push to talk (PTT)' }).click();
+    await expect(app.locator('[data-vocal-engineer-ptt]')).toBeEnabled();
+    await expect(app.locator('[data-vocal-engineer-bind]')).toBeVisible();
+    await app.evaluate(async path => (await import(/* @vite-ignore */ path)).setVocalOpen(false), '/src/state/vocalChain.ts');
+  }
+  expect((await engine(app)).project).toEqual(before);
+});

@@ -51,7 +51,7 @@ function VocalWindow() {
         <button class="smallbtn primary vocplay" title={t('d.voc.playTip')} onClick={() => void togglePlay()}>{t(U.playing ? 'd.voc.pause' : 'd.voc.play')}</button>
       </>}
       controls={<WinControls close={{ tip: t('b.pe.close'), act: () => V.setVocalOpen(false) }} />}>
-      <Show when={!exchange()} fallback={<PresetExchange />}><Show when={target()} fallback={<p class="vocnone">{t('d.voc.none')}</p>}>
+      <Show when={!exchange()} fallback={<PresetExchange />}><Show when={target()} fallback={<div class="vocmain"><VocalEngineer /><p class="vocnone">{t('d.voc.none')}</p></div>}>
         <div class="vocbody">
           <div class="voclist" role="listbox" aria-label={t('d.voc.presets')}>
             <div class="voc-search-row"><input class="sel vocsearch" type="search" data-vocal-search title={t('u.search')} aria-label={t('d.voc.searchPresets')} placeholder={t('d.voc.searchPresets')} value={query()} onInput={e => setQuery(e.currentTarget.value)} /><Show when={query()}><button class="smallbtn" title={t('d.voc.clearSearch')} aria-label={t('d.voc.clearSearch')} data-vocal-clear onClick={() => setQuery('')}>×</button></Show></div>

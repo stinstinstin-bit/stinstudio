@@ -743,6 +743,7 @@ function MenuBar() {
       // the transport toggles the toolbar hides first on a narrow window
       { t: 'item', label: t('a.mn.metro'), kbd: 'Ctrl+M', checked: S.transport.metro, act: () => void A.setTransportFlag('metro', !S.transport.metro) },
       { t: 'item', label: t('a.mn.countIn'), checked: S.transport.countIn, act: () => void A.setTransportFlag('countIn', !S.transport.countIn) },
+      { t: 'item', label: t('d.voc.engineerTitle') + ' (PTT)', paletteLabel: t('d.voc.engineerTitle') + ' · Push to talk (PTT) · Voice assistant', act: openVocal },
       { t: 'sub', label: t('d.vrec.title'), items: vocalMenu().slice(1) },
       { t: 'sub', label: t('d.punch.menu'), items: [
         { t: 'item', label: t('d.punch.btn'), kbd: 'Shift+R', title: t('d.punch.tip'), act: () => void punchIn() },
