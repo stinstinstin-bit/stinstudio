@@ -26,6 +26,28 @@ test.describe('Mixer', () => {
     await pollEngine(app, s => ins(0)(s).fx[0]?.id).toBe(id);
   });
 
+  test('octave-up send creates an independent editable wet return and undoes atomically', async ({ app }) => {
+    const dry = ins(1)(await engine(app));
+    const before = (await engine(app)).project.inserts.length;
+    await app.locator('.strip[data-ins="1"] .nmrow').click({ button: 'right' });
+    await app.getByRole('menuitem', { name: 'Add Octave-up reverb send…', exact: true }).click();
+    await pollEngine(app, s => s.project.inserts.length).toBe(before + 1);
+    const state = await engine(app);
+    const wet = state.project.inserts.find(m => m.name.startsWith('Octave-up reverb · '))!;
+    expect(wet).toBeTruthy();
+    expect(wet.fx.map(f => f.type)).toEqual(['lyric', 'reverb']);
+    expect(wet.fx[0].params['voice.pitch']).toBe(12);
+    expect(wet.fx[0].params.mix).toBe(100);
+    expect(wet.fx[1].params.mix).toBe(100);
+    expect(ins(1)(state).fx).toEqual(dry.fx);
+    expect(ins(1)(state).vol).toBe(dry.vol);
+    expect(ins(1)(state).master).toBe(dry.master);
+    expect(ins(1)(state).sends?.some(s => s.to === wet.id && s.gain === 0.22)).toBe(true);
+    await app.keyboard.press(`${MOD}+z`);
+    await pollEngine(app, s => s.project.inserts.length).toBe(before);
+    await pollEngine(app, s => ins(1)(s).sends).toEqual(dry.sends);
+  });
+
   test('fader, mute and solo on a strip', async ({ app }) => {
     const strip = app.locator('.strip[data-ins="1"]');
     await expect(strip).toBeVisible();
