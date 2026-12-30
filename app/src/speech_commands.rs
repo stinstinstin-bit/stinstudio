@@ -61,7 +61,11 @@ pub fn status() -> i32 {
     {
         unsafe { ss_local_speech_status(std::ptr::null()) }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        windows_speech::status(false)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         1
     }
@@ -71,7 +75,11 @@ pub fn authorize() -> i32 {
     {
         unsafe { ss_local_speech_authorize(std::ptr::null()) }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        windows_speech::status(true)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         1
     }
@@ -110,7 +118,7 @@ fn transcribe(pcm: &[f32], rate: u32, stop: &AtomicU8) -> Result<String, String>
         _ => Err("No clear spoken command recognized. Try again or type it.".into()),
     }
 }
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn transcribe(_: &[f32], _: u32, _: &AtomicU8) -> Result<String, String> {
     Err("Offline speech is not yet available on this platform. Type your command instead.".into())
 }
@@ -222,4 +230,107 @@ mod tests {
         drop(fit);
         assert!(!active());
     }
+}
+
+// Reuse the existing reserved selected-device PCM tap. Windows Speech is an
+// in-process offline recognizer; the helper never accesses a microphone itself.
+#[cfg(target_os = "windows")]
+mod windows_speech {
+    use super::*;
+    use std::{
+        os::windows::process::CommandExt,
+        process::{Command, Stdio},
+        time::{Duration, Instant},
+    };
+    static AVAILABILITY: Mutex<Option<(Instant, i32)>> = Mutex::new(None);
+    const PROBE: &str = "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Speech; if ([System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers().Count -gt 0) { [Console]::Write('ready') } else { exit 1 }";
+    const RECOGNIZE: &str = r#"
+$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false)
+Add-Type -AssemblyName System.Speech
+$recognizers=[System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers()
+if ($recognizers.Count -eq 0) { exit 1 }
+$recognizer=$recognizers | Where-Object { $_.Culture.Name -eq [System.Globalization.CultureInfo]::CurrentUICulture.Name } | Select-Object -First 1
+if ($null -eq $recognizer) { $recognizer=$recognizers | Select-Object -First 1 }
+$engine=[System.Speech.Recognition.SpeechRecognitionEngine]::new($recognizer)
+try {
+  $engine.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new())
+  $engine.SetInputToWaveFile($env:STINSTUDIO_SPEECH_WAV)
+  $engine.InitialSilenceTimeout=[TimeSpan]::FromSeconds(4)
+  $engine.BabbleTimeout=[TimeSpan]::FromSeconds(4)
+  $parts=New-Object 'System.Collections.Generic.List[string]'
+  for ($i=0; $i -lt 12; $i++) {
+    $result=$engine.Recognize()
+    if ($null -eq $result) { break }
+    if ($result.Confidence -ge 0.35 -and $result.Text) { $parts.Add($result.Text) }
+  }
+  [Console]::Write(($parts -join ' '))
+} finally { $engine.Dispose() }
+"#;
+    fn process(script: &str, wave: Option<&std::path::Path>, timeout: Duration, stop: &AtomicU8) -> Result<String, String> {
+        let root = std::env::var_os("SystemRoot").ok_or("Windows system directory unavailable")?;
+        let exe = std::path::PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+        let mut cmd = Command::new(exe);
+        cmd.args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .creation_flags(0x08000000 | 0x4000);
+        if let Some(file) = wave {
+            cmd.env("STINSTUDIO_SPEECH_WAV", file);
+        }
+        let mut child = cmd.spawn().map_err(|_| "Windows offline speech unavailable")?;
+        let start = Instant::now();
+        loop {
+            if stop.load(Ordering::Acquire) == 2 || start.elapsed() > timeout {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("Speech cancelled or timed out".into());
+            }
+            if child.try_wait().map_err(|e| e.to_string())?.is_some() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(40));
+        }
+        let out = child.wait_with_output().map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err("Windows offline recognizer is unavailable for this language.".into());
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).trim().chars().take(4000).collect())
+    }
+    pub(super) fn status(refresh: bool) -> i32 {
+        let mut cache = AVAILABILITY.lock();
+        if !refresh {
+            if let Some((at, code)) = *cache {
+                if at.elapsed() < Duration::from_secs(30) {
+                    return code;
+                }
+            }
+        }
+        let code = if process(PROBE, None, Duration::from_secs(8), &AtomicU8::new(0)).as_deref() == Ok("ready") { 0 } else { 1 };
+        *cache = Some((Instant::now(), code));
+        code
+    }
+    pub(super) fn transcribe(pcm: &[f32], rate: u32, stop: &AtomicU8) -> Result<String, String> {
+        if rate == 0 || pcm.is_empty() || pcm.len() > rate as usize * 30 {
+            return Err("No usable spoken command captured.".into());
+        }
+        let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+        let path = dir.path().join("command.wav");
+        let spec = hound::WavSpec { channels: 1, sample_rate: rate, bits_per_sample: 16, sample_format: hound::SampleFormat::Int };
+        let mut wav = hound::WavWriter::create(&path, spec).map_err(|e| e.to_string())?;
+        for &sample in pcm {
+            wav.write_sample((sample.clamp(-1., 1.) * 32767.) as i16).map_err(|e| e.to_string())?;
+        }
+        wav.finalize().map_err(|e| e.to_string())?;
+        let text = process(RECOGNIZE, Some(&path), Duration::from_secs(25), stop)?;
+        if text.is_empty() {
+            return Err("No clear spoken command recognized. Try again or type it.".into());
+        }
+        Ok(text)
+    }
+}
+#[cfg(target_os = "windows")]
+fn transcribe(pcm: &[f32], rate: u32, stop: &AtomicU8) -> Result<String, String> {
+    windows_speech::transcribe(pcm, rate, stop)
 }

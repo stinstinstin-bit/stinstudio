@@ -64,11 +64,11 @@ mod settings;
 mod sketchpad;
 mod song_clipboard;
 mod speech_commands;
-mod studio_assistant;
 mod stems_actions;
 #[cfg(test)]
 mod stems_actions_tests;
 mod structure_actions;
+mod studio_assistant;
 mod styles_actions;
 mod templates;
 #[cfg(test)]
@@ -411,7 +411,9 @@ async fn fit_voice(app: St<'_>, secs: f64, comp: std::collections::BTreeMap<Stri
 
 /// The authoritative existing DAW op grammar, never a handwritten duplicate.
 #[tauri::command]
-fn studio_schema() -> Value { actions::schema() }
+fn studio_schema() -> Value {
+    actions::schema()
+}
 
 /// The built-in local model proposes tool actions; does not edit the project.
 #[tauri::command]

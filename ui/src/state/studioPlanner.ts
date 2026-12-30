@@ -166,7 +166,20 @@ function modelContext(query:string,commands:readonly Cmd[],schema:Record<string,
   return{instructions,prompt:JSON.stringify({question:query,previousConversation:assistantHistory().slice(-3).map(x=>({question:x.question.slice(0,500),answer:x.answer.slice(0,700)})),project:{bpm:p.bpm,key:p.key,scale:p.scale,selectedInsert:U.mixSel,nextId:p.nextId,patterns:pickState,tracks:p.tracks.slice(0,20).map(t=>({id:t.id,name:t.name,insert:t.insert})),inserts},effectCatalog:fx,synthPresets:synths,vocalStyles:VOCAL_PRESETS.map(x=>x.name),menuCommands:relevant,operationGrammar:relevantOps,units:schema.units,featureKnowledge:chapters,matchingShortcuts:shortcuts().filter(([s])=>overlap(query,s)>0).slice(0,8)})};
 }
 export async function reasonStudio(query:string,commands:readonly Cmd[]):Promise<EngineerPlan> {
-  const direct=localPlan(query,commands);if(direct)return direct;
+  // Common compound requests work even when no language model is installed.
+  // Split only explicit action conjunctions, never arbitrary prose or a named preset.
+  const parts=query.trim().split(/\s*(?:;|\band then\b|\bthen\b|\band\b(?=\s+(?:set|change|make|create|add|find|open|show|give|generate|write|play|stop)\b))\s*/i);
+  if(parts.length>1&&parts.length<=8&&!/^(?:what|how|where|why|which|can i|could i|does|is|are|should i|explain|tell me)\b/i.test(query.trim())){
+    let plans:EngineerPlan[]=[];
+    try{plans=parts.map(q=>localPlan(q,commands,true)).filter((p):p is EngineerPlan=>!!p?.run);}catch{plans=[];}
+    if(plans.length===parts.length){
+      const rev=projectRevision(),at=replacedAtOf();
+      return{answer:'Review '+plans.length+' local DAW actions.',actions:plans.flatMap(p=>p.actions??[]),run:async()=>{if(rev!==projectRevision()||at!==replacedAtOf())fail('Project changed; plan again.');const done:string[]=[];for(const part of parts){try{const p=localPlan(part,commands,true);if(!p?.run)fail('Unsupported action: '+part);done.push(await p.run());}catch(e){return done.join('\n')+'\nStopped: '+String(e)+' (no further actions run).';}}return done.join('\n');}};
+    }
+    // Do not silently interpret only the first part of a multi-step request.
+  }else{
+    const direct=localPlan(query,commands);if(direct)return direct;
+  }
   let schema:Record<string,unknown>={};try{schema=await be().studioSchema();schemaOps=(schema.ops&&typeof schema.ops==='object')?schema.ops as Record<string,unknown>:{};}catch{schemaOps={};}
   const {instructions,prompt}=modelContext(query,commands,schema);
   let result:{answer:string;actions:string[]};try{result=await be().studioReason(instructions,prompt);}catch(e){return{answer:'The local reasoning model is unavailable for this request. Direct DAW commands and feature help are still available. '+String(e).replace(/^Error: /,'')}};

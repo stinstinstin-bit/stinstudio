@@ -30,3 +30,17 @@ test('a spoken question from a genuinely blank project answers without recording
   await app.evaluate(()=>{const m=(window as any).__waveMock;let end:(q:string)=>void;m.speechStatus=async()=>0;m.speechBegin=async()=>7;m.speechListen=()=>new Promise<string>(r=>end=r);m.speechEnd=async()=>end('What is the current project BPM?');});
   const hold=panel(app).getByRole('button',{name:'Hold to talk'}),box=await hold.boundingBox();if(!box)throw Error('PTT hidden');await app.mouse.move(box.x+box.width/2,box.y+box.height/2);await app.mouse.down();await expect(panel(app)).toContainText('Listening locally');await app.mouse.up();await expect(panel(app)).toContainText('Current project: '+before.bpm+' BPM');expect((await engine(app)).project).toEqual(before);expect((await engine(app)).transport.rec).toBe(false);
 });
+
+test('multiple local edits work offline without a reasoning model', async({app})=>{
+  await app.evaluate(async path=>{await (await import(/* @vite-ignore */path)).projectNew();},'/src/state/actions.ts');
+  await app.getByRole('button',{name:'Studio engineer',exact:true}).click();
+  await app.evaluate(()=>{(window as any).__waveMock.studioReason=async()=>{throw Error('no model');};});
+  const before=(await engine(app)).project;
+  await input(app).fill('set tempo to 142 and make a four bar melody in A minor');
+  await panel(app).getByRole('button',{name:'Ask / plan'}).click();
+  await expect(panel(app)).toContainText('Review 2 local DAW actions');
+  expect((await engine(app)).project).toEqual(before);
+  await panel(app).getByRole('button',{name:'Apply plan'}).click();
+  await expect.poll(async()=>(await engine(app)).project.bpm).toBe(142);
+  await expect.poll(async()=>(await engine(app)).project.patterns.length).toBe(before.patterns.length+1);
+});

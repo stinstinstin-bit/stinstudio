@@ -15,9 +15,20 @@ fn main() {
         let assistant = dir.join("studio-assistant-local");
         // The optional model helper targets the OS that includes FoundationModels.
         // Older Macs and builders without the Swift SDK keep the local command engine.
-        let target = if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref()==Ok("aarch64") { "arm64-apple-macosx26.0" } else { "x86_64-apple-macosx26.0" };
-        let built = std::process::Command::new("xcrun").args(["swiftc", "-O", "-parse-as-library", "-target", target, "src/local_assistant_macos.swift", "-o"]).arg(&assistant).status().is_ok_and(|s| s.success());
-        if !built { std::fs::write(&assistant, []).expect("write unavailable assistant marker"); println!("cargo:warning=On-device studio assistant unavailable on this SDK"); }
+        let target = if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("aarch64") {
+            "arm64-apple-macosx26.0"
+        } else {
+            "x86_64-apple-macosx26.0"
+        };
+        let built = std::process::Command::new("xcrun")
+            .args(["swiftc", "-O", "-parse-as-library", "-target", target, "src/local_assistant_macos.swift", "-o"])
+            .arg(&assistant)
+            .status()
+            .is_ok_and(|s| s.success());
+        if !built {
+            std::fs::write(&assistant, []).expect("write unavailable assistant marker");
+            println!("cargo:warning=On-device studio assistant unavailable on this SDK");
+        }
         let obj = dir.join("local_speech_macos.o");
         let lib = dir.join("liblocal_speech_macos.a");
         let arch = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
