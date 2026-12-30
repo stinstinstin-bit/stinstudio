@@ -1,6 +1,7 @@
 // Live Lens reads the engine's existing audio/FFT rings; no generated signal or animation clock.
 import type { Fx, LensVisualView } from '../../api/types';
 import { be } from '../../api/backend';
+import { T, accent } from '../../ui/theme';
 import { createSignal, onCleanup, onMount } from '../../lib/reactive';
 
 const COLS = 256, BANDS = 512, W = 512, H = 260;
@@ -25,7 +26,7 @@ export function LensLive(props: { fx: Fx }) {
   const history = new Uint8Array(COLS * BANDS);
   const off = document.createElement('canvas'); off.width = COLS; off.height = BANDS;
   const oc = off.getContext('2d');
-  let scopeInkKey = '', scopeInk = '#ff3d98';
+  let scopeInkKey = '', scopeInk = accent.color;
   let paletteKey = '', colors = new Uint8ClampedArray(256 * 3);
   const paintColumn = (index: number) => {
     if (!oc) return;
@@ -37,24 +38,25 @@ export function LensLive(props: { fx: Fx }) {
     oc.putImageData(col, index, 0);
   };
   const swatch = (css: string) => {
-    if (!oc) return [255, 61, 152];
-    const c = document.createElement('canvas').getContext('2d')!;
-    c.fillStyle = css || '#ff3d98'; c.fillRect(0, 0, 1, 1);
+    if (!oc) return [0, 0, 0];
+    const sample = document.createElement('canvas'); sample.width = sample.height = 1;
+    const c = sample.getContext('2d')!;
+    c.fillStyle = css || accent.color; c.fillRect(0, 0, 1, 1);
     return Array.from(c.getImageData(0,0,1,1).data).slice(0, 3);
   };
   const drawHistory = (v: LensVisualView) => {
     const c = spectrogram?.getContext('2d');
     if (!spectrogram || !c || !oc) return;
-    const css = getComputedStyle(spectrogram), accent = css.getPropertyValue('--accent').trim();
-    const key = accent;
+    const css = getComputedStyle(spectrogram), inkColor = css.getPropertyValue('--accent').trim() || accent.color;
+    const key = [inkColor, T.viz, T.fgHi].join('|');
     const recolor = key !== paletteKey;
     if (recolor) {
       paletteKey = key;
-      const ink = swatch(accent);
+      const ink = swatch(inkColor), base = swatch(T.viz), peak = swatch(T.fgHi);
       for (let i = 0; i < 256; i++) {
         const t = Math.pow(i / 255, 1.65);
         const a = Math.min(1, t * 1.75), b = Math.max(0, (t - .57) / .43);
-        for (let j = 0; j < 3; j++) colors[i*3+j] = (10 + (ink[j] - 10) * a) * (1-b) + 242*b;
+        for (let j = 0; j < 3; j++) colors[i*3+j] = (base[j] + (ink[j] - base[j]) * a) * (1-b) + peak[j]*b;
       }
       for (let i = 0; i < COLS; i++) paintColumn(i);
     }
@@ -70,17 +72,17 @@ export function LensLive(props: { fx: Fx }) {
       paintColumn(head); head = (head + 1) % COLS; count = Math.min(COLS, count + 1);
     }
     epoch = v.epoch; after = v.written;
-    c.fillStyle = '#0a0a0a'; c.fillRect(0, 0, W, H);
+    c.fillStyle = T.viz; c.fillRect(0, 0, W, H);
     c.imageSmoothingEnabled = false;
     const first = (head + COLS - count) % COLS, a = Math.min(count, COLS-first), x = (COLS-count)*W/COLS;
     if (a) c.drawImage(off, first, 0, a, BANDS, x, 0, a*W/COLS, H);
     if (count-a) c.drawImage(off, 0, 0, count-a, BANDS, x+a*W/COLS, 0, (count-a)*W/COLS, H);
-    c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 1;
+    c.strokeStyle = T.vizGrid2; c.lineWidth = 1;
     for (const hz of [100, 1000, 10000]) {
       const y = H * (1-Math.log(hz/v.lowHz)/Math.log(v.highHz/v.lowHz));
       if (y > 0 && y < H) {
         c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke();
-        c.font='10px sans-serif'; c.fillStyle='#bcbcbc'; c.fillText(hz >= 1000 ? (hz/1000)+'k' : String(hz), 5, Math.max(10,y-3));
+        c.font='10px sans-serif'; c.fillStyle=T.vizLabel; c.fillText(hz >= 1000 ? (hz/1000)+'k' : String(hz), 5, Math.max(10,y-3));
       }
     }
   };
@@ -88,15 +90,16 @@ export function LensLive(props: { fx: Fx }) {
     const c = scope?.getContext('2d');
     if (!scope || !c) return;
     const data = scopeSamples(v.scope, v.scopeCount), css = getComputedStyle(scope);
-    c.fillStyle = '#0a0a0a'; c.fillRect(0,0,W,H);
-    c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth=1;
+    c.fillStyle = T.viz; c.fillRect(0,0,W,H);
+    c.strokeStyle = T.vizGrid; c.lineWidth=1;
     for (let x=0;x<W;x+=W/8) { c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); }
     for (const y of [H/4,H/2,H*3/4]) { c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
-    const ink = css.getPropertyValue('--accent').trim() || '#ff3d98';
-    if (scopeInkKey !== ink) {
-      scopeInkKey=ink;
-      const rgb=swatch(ink), light=Math.max(...rgb)<210 ? .22 : .08;
-      scopeInk='rgb('+rgb.map(x=>Math.round(x+(255-x)*light)).join(',')+')';
+    const ink = css.getPropertyValue('--accent').trim() || accent.color;
+    const scopeKey = [ink, T.fgHi].join('|');
+    if (scopeInkKey !== scopeKey) {
+      scopeInkKey=scopeKey;
+      const rgb=swatch(ink), fg=swatch(T.fgHi);
+      scopeInk='rgb('+rgb.map((x,j)=>Math.round(x+(fg[j]-x)*.18)).join(',')+')';
     }
     for (let channel=0;channel<2;channel++) {
       c.strokeStyle = scopeInk; c.shadowColor=ink; c.shadowBlur=5; c.lineWidth=1.8; c.globalAlpha=channel ? .75 : 1; c.beginPath();

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 // The typing keyboard comes back the way the user left it (FL Studio keeps it on across restarts).
-const notes: { ch: number; key: number; vel?: number; on: boolean }[] = [];
+const notes: { ch: number; key: number; vel?: number; on: boolean; capture?: boolean }[] = [];
 const pluginTyping: boolean[] = [], pedal: boolean[] = [];
 vi.mock('../api/backend', () => ({ be: () => ({
-  typingNote: async (n: { ch: number; key: number; vel?: number; on: boolean }) => void notes.push(n),
+  typingNote: async (n: { ch: number; key: number; vel?: number; on: boolean; capture?: boolean }) => void notes.push(n),
   typingSustain: async (down: boolean) => void pedal.push(down),
   pluginTypingKeys: async (on: boolean) => void pluginTyping.push(on),
 }) }));
@@ -64,7 +64,7 @@ describe('keys from a focused plugin window', () => {
     expect(m.typingDown(m.pluginKeyEvent({ ...k, down: true }), () => 7)).toBe(true);
     expect(m.typingHeld()).toEqual([62]);
     m.typingUp(m.pluginKeyEvent({ ...k, down: false }));
-    expect(notes).toEqual([{ ch: 7, key: 62, vel: 1, on: true }, { ch: 7, key: 62, on: false }]);
+    expect(notes).toEqual([{ ch: 7, key: 62, vel: 1, on: true, capture: true }, { ch: 7, key: 62, on: false, capture: true }]);
     expect(m.typingHeld()).toEqual([]);
   });
 
