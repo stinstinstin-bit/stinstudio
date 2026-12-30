@@ -671,6 +671,11 @@ export class MockBackend implements Backend {
   /** Test hook: what the recording device offers, and a device plugged in. */
   mockInputs: InputInfo = { name: 'Microphone', channels: 2, names: ['', ''] };
   mockPlugIn(name: string) { this.emit('audio-inputs', [name]); }
+  async speechStatus(): Promise<number> { return 1; }
+  async speechAuthorize(): Promise<number> { return 1; }
+  async speechBegin(): Promise<number> { throw Error('Offline speech unavailable in browser preview.'); }
+  async speechListen(_id: number): Promise<string> { throw Error('Offline speech unavailable in browser preview.'); }
+  async speechEnd(_id: number, _cancel: boolean): Promise<void> {}
   async fitVoice(secs: number, _comp: Record<string, number>): Promise<VoiceFit> { await delay(secs * 100); return { peakDb: -9, voiceDb: -21, roomDb: -58, lowNote: 45, highNote: 58, lowCutHz: 82, compIn: 9.5, compOut: -3.2, deessThr: -14 }; }
   async inputInfo() { return this.mockInputs; }
   async inputLevels() { return Array.from({ length: this.mockInputs.channels }, (_, i) => 0.3 + 0.25 * Math.sin(performance.now() / 180 + i)); }

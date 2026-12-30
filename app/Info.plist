@@ -4,6 +4,8 @@
 <dict>
   <!-- macOS shows this when it asks to let the app use the microphone; without it the system
        refuses the input (or ends the app) and takes are silent -->
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>To transcribe your intentional spoken studio commands on this Mac. Audio stays on the device.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>To record your voice and instruments, and to let you hear yourself while you do.</string>
 </dict>

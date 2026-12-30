@@ -1,6 +1,6 @@
 // The Vocal window: one whole vocal sound, live. Presets on the left, autotune on its own at the top, then the steps the
 // voice goes through, each with a switch and one knob. "More" opens a step's own effect. (state/vocalChain.ts)
-import { createMemo, For, Show } from 'solid-js';
+import { createMemo, For, Show, onCleanup } from 'solid-js';
 import { createSignal } from '../lib/reactive';
 import { clamp } from '../lib/format';
 import { t, tName } from '../lib/i18n';
@@ -13,6 +13,7 @@ import { plain, S } from '../state/store';
 import { say, U } from '../state/ui';
 import * as V from '../state/vocalChain';
 import { suggestVocal, refineSuggestion, applyVocalSuggestion, type VocalSuggestion } from '../state/vocalAssistant';
+import { parseVocalControl, suggestVocalControl, applyVocalControl, type VocalControlSuggestion } from '../state/vocalControls';
 import { pickVocal, vocalTarget, vocalTracks } from '../state/vocalRec';
 import { togglePlay } from '../state/actions';
 import { Knob, type KnobSize } from '../ui/Knob';
@@ -79,17 +80,53 @@ function VocalWindow() {
 
 function VocalEngineer() {
   const [words, setWords] = createSignal(''), [busy, setBusy] = createSignal(false), [preview, setPreview] = createSignal<VocalSuggestion | null>(null), [message, setMessage] = createSignal('');
+  const [control, setControl] = createSignal<VocalControlSuggestion|null>(null);
+  const [speaking, setSpeaking] = createSignal<'idle' | 'permission' | 'listening' | 'thinking'>('idle');
+  let alive = true, generation = 0, speechId: number | null = null;
+  const cancelSpeech = () => {
+    generation++; setSpeaking('idle');
+    if (speechId !== null) { const id = speechId; speechId = null; void be().speechEnd(id, true).catch(() => {}); }
+  };
+  onCleanup(() => { alive = false; cancelSpeech(); });
+  const talk = async () => {
+    if (speaking() !== 'idle' || busy()) return;
+    const seq = ++generation, current = () => alive && seq === generation;
+    setSpeaking('permission'); setMessage('');
+    try {
+      let status = await be().speechStatus();
+      if (!current()) return;
+      if (status === 2) status = await be().speechAuthorize();
+      if (!current()) return;
+      if (status !== 0) { setMessage(t('d.voc.speechUnavailable')); return; }
+      const id = await be().speechBegin();
+      if (!current()) { await be().speechEnd(id, true); return; }
+      speechId = id;
+      setSpeaking('listening');
+      const words = await be().speechListen(id);
+      if (current()) { setWords(words); setMessage(t('d.voc.speechReview')); }
+    } catch (e) { if (current()) setMessage(String(e).replace(/^Error: /,'')); }
+    finally { if (current()) { speechId = null; setSpeaking('idle'); } }
+  };
+  const finish = () => {
+    const id = speechId; if (id === null) return;
+    setSpeaking('thinking'); void be().speechEnd(id, false).catch(e => setMessage(String(e)));
+  };
   const plan = async () => {
-    if (busy() || !words().trim()) return;
+    if (busy() || speaking() !== 'idle' || !words().trim()) return;
     const current = preview(), refined = current && refineSuggestion(current, words());
     if (refined) { setPreview(refined); setMessage(''); setWords(''); return; }
-    setBusy(true); setMessage(''); setPreview(null);
-    try { setPreview(await suggestVocal(words())); setWords(''); }
+    setBusy(true); setMessage(''); setPreview(null); setControl(null);
+    try {
+      const action = parseVocalControl(words());
+      if (action) setControl(suggestVocalControl(action));
+      else setPreview(await suggestVocal(words()));
+      setWords('');
+    }
     catch (e) { setMessage(String(e).replace(/^Error: /,'')); }
     finally { setBusy(false); }
   };
   const apply = async () => {
-    const p = preview(); if (!p || busy()) return;
+    const p = preview(); if (!p || busy() || speaking() !== 'idle') return;
     setBusy(true);
     try { const ok = await applyVocalSuggestion(p); setMessage(t(ok ? 'd.voc.engineerApplied' : 'd.voc.engineerStale')); setPreview(null); }
     finally { setBusy(false); }
@@ -98,15 +135,23 @@ function VocalEngineer() {
     <b>{t('d.voc.engineerTitle')}</b>
     <form class="vocengineer-row" onSubmit={e => { e.preventDefault(); void plan(); }}>
       <input class="sel" data-vocal-engineer-command title={t('d.voc.engineerPromptTip')} value={words()} aria-label={t('d.voc.engineerPrompt')} placeholder={t('d.voc.engineerPrompt')} onInput={e => setWords(e.currentTarget.value)} />
-      <button class="smallbtn primary" type="submit" title={t('d.voc.engineerPlanTip')} disabled={busy() || !words().trim()}>{t('d.voc.engineerPlan')}</button>
+      <button class="smallbtn primary" type="submit" title={t('d.voc.engineerPlanTip')} disabled={busy() || speaking() !== 'idle' || !words().trim()}>{t('d.voc.engineerPlan')}</button>
+      <Show when={speaking() === 'idle'}><button class="smallbtn" type="button" title={t('d.voc.speechTalkTip')} disabled={busy()} onClick={() => void talk()}>{t('d.voc.speechTalk')}</button></Show>
+      <Show when={speaking() === 'listening'}><button type="button" class="smallbtn primary" title={t('d.voc.speechFinishTip')} onClick={finish}>{t('d.voc.speechFinish')}</button></Show>
+      <Show when={speaking() !== 'idle'}><button type="button" class="smallbtn" title={t('d.voc.speechCancelTip')} onClick={cancelSpeech}>{t('d.voc.engineerCancel')}</button></Show>
     </form>
+    <Show when={speaking() !== 'idle'}><small role='status'>{t(speaking() === 'listening' ? 'd.voc.speechListening' : 'd.voc.speechWorking')}</small></Show>
+    <Show when={control()}>{c => <div class="vocengineer-preview" aria-live="polite">
+      <b>{c().trackName} · {c().description}</b>
+      <div class="vocengineer-row"><button class="smallbtn primary" title={t('d.voc.engineerApplyTip')} disabled={busy() || speaking() !== 'idle'} onClick={async()=>{const p=c(); setBusy(true); try{const ok=await applyVocalControl(p);setMessage(t(ok?'d.voc.engineerApplied':'d.voc.engineerStale'));setControl(null);}finally{setBusy(false);}}}>{t('d.voc.engineerApply')}</button><button class="smallbtn" title={t('d.voc.engineerCancelTip')} onClick={()=>setControl(null)}>{t('d.voc.engineerCancel')}</button></div>
+    </div>}</Show>
     <Show when={preview()}>{p => <div class="vocengineer-preview" aria-live="polite">
       <b>{p().preset.name} · {p().trackName}</b><small>{p().preset.desc}</small>
       <small>{t('d.voc.engineerMeasured')} {p().plan.analysis.wordLevelDb.toFixed(1)} dB / {p().plan.analysis.noiseFloorDb.toFixed(1)} dB.</small>
       <Show when={p().multipleTakes}><small>{t('d.voc.engineerOneTake')}</small></Show>
       <For each={p().plan.warnings}>{w => <small>{w}</small>}</For>
       <small>{t('d.voc.engineerRefine')}</small>
-      <div class="vocengineer-row"><button class="smallbtn primary" title={t('d.voc.engineerApplyTip')} disabled={busy()} onClick={() => void apply()}>{t('d.voc.engineerApply')}</button><button class="smallbtn" title={t('d.voc.engineerCancelTip')} onClick={() => setPreview(null)}>{t('d.voc.engineerCancel')}</button></div>
+      <div class="vocengineer-row"><button class="smallbtn primary" title={t('d.voc.engineerApplyTip')} disabled={busy() || speaking() !== 'idle'} onClick={() => void apply()}>{t('d.voc.engineerApply')}</button><button class="smallbtn" title={t('d.voc.engineerCancelTip')} onClick={() => setPreview(null)}>{t('d.voc.engineerCancel')}</button></div>
     </div>}</Show>
     <Show when={message()}><small role="status">{message()}</small></Show>
   </section>;

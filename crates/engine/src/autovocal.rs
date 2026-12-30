@@ -925,6 +925,54 @@ fn room_expander(x: &[f32], sr: f32) -> (BTreeMap<String, f64>, bool) {
     )
 }
 
+/// Natural / clear vocals: protect the performance rather than driving it into
+/// two colour compressors. Increase word/phrase levelling only when measured
+/// active words vary, limit boosts on noisy takes, and leave grit/space optional.
+/// The legacy/hard calibration remains available unchanged.
+fn transparent_dynamics(x: &[f32], sr: f32, style: Style, long_look: bool, sibilance: f64) -> Dynamics {
+    let (t, floor, top, voiced_share) = rider_levels(x, sr, style);
+    let mut rider = rider_params(t, floor, top - 30.0, style, long_look);
+    let levels = block_db(&to64(x), (sr * 0.05).round() as usize, false);
+    let clear = levels.len() >= 40 && voiced_share >= 0.20 && percentile(&levels, 85.0) - percentile(&levels, 10.0) >= 28.0;
+    let words = block_db(&to64(x), (sr * 0.20).round() as usize, false);
+    let cutoff = percentile(&words, 90.0) - 25.0;
+    let words: Vec<f64> = words.into_iter().filter(|v| *v > cutoff).collect();
+    let spread = if words.len() >= 8 { percentile(&words, 90.0) - percentile(&words, 10.0) } else { 0.0 };
+    let vary = ((spread - 5.0) / 8.0).clamp(0.0, 1.0);
+    rider.insert("amount".into(), 75.0 + 25.0 * vary);
+    rider.insert("phrase".into(), if clear { 65.0 + 30.0 * vary } else { 40.0 + 25.0 * vary });
+    rider.insert("up".into(), if clear { 7.0 + 2.0 * vary } else { 3.0 });
+    rider.insert("down".into(), 10.0 + 2.0 * vary);
+    let (mut xr, curve) = rider_curve(&rider, x, sr);
+    // Very quiet clear takes need an ordinary, bounded gain adjustment, not
+    // a forced high input level through a nonlinear FET. Never lift noise first.
+    if clear {
+        let room = (-6.0 - true_peak_db(&xr)).clamp(0.0, 6.0);
+        let trim = ((-30.0 - t).clamp(0.0, room) * 10.0).floor() / 10.0;
+        if trim > 0.0 {
+            rider.insert("out".into(), trim);
+            let g = crate::dsp::db_to_gain(trim as f32);
+            xr.iter_mut().for_each(|v| *v *= g);
+        }
+    }
+    let fet = fet_params(0.0);
+    let comp = comp_params(0.0);
+    let mut deess = deess_params(if sibilance > -3.0 { -17.0 } else { -14.0 });
+    deess.insert("range".into(), if sibilance > -3.0 { 5.0 } else { 3.0 });
+    let before = sibilance_p95(&to64(&xr), sr);
+    let after = if sibilance > -13.0 { render(FxKind::Deess, &deess, &xr, sr) } else { xr.clone() };
+    let confident: Vec<f64> = curve.iter().filter(|f| f[1] > 0.5).map(|f| f[0] as f64).collect();
+    let r3 = |v: f64| (v * 10.0).round() / 10.0;
+    let stats = StageStats {
+        rider_gain_db: [r3(percentile(&confident, 5.0)), r3(percentile(&confident, 50.0)), r3(percentile(&confident, 95.0))],
+        fet_p99_gr_db: [0.0, 0.0],
+        comp_mean_gr_db: [0.0, 0.0],
+        sibilance_after_db: [r3(before), r3(sibilance_p95(&to64(&after), sr))],
+        ..Default::default()
+    };
+    Dynamics { rider, fet, comp, deess, after_rider: xr, rider_curve: curve, after, stats }
+}
+
 fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
     let sr = inp.sr;
     let x = inp.vocal;
@@ -951,13 +999,37 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
         warnings.push("the take clips (peaks at 0 dBFS); levelling cannot undo clipping".into());
     }
 
-    let repair = clean.then(|| clean_params(&analysis, inp.style));
+    let transparent = clean && inp.style == Style::Natural;
+    let raw_levels = block_db(&x64, (sr * 0.05).round() as usize, false);
+    let raw_floor = percentile(&raw_levels, 10.0);
+    let raw_separation = percentile(&raw_levels, 85.0) - raw_floor;
+    // A quiet but well-separated recording needs less repair, not more.
+    // This preserves the listener-selected transparent sound across microphones;
+    // genuinely noisy inputs retain the measured stronger spectral cleanup.
+    let mild = transparent && raw_levels.len() >= 40 && raw_floor <= -65.0 && raw_separation >= 28.0;
+    let repair = clean.then(|| {
+        let mut p = clean_params(&analysis, inp.style);
+        if mild {
+            p.insert("clean.amount".into(), p["clean.amount"].min(1.5));
+            p.insert("clean.hiss".into(), 25.0);
+            p.insert("clean.clicks".into(), 30.0);
+            p.insert("clean.breaths".into(), 0.0);
+        }
+        p
+    });
     let cleaned = repair.as_ref().map(|p| render(FxKind::Lyric, p, x, sr));
-    let room = cleaned.as_ref().map(|x| room_expander(x, sr));
+    let room = cleaned.as_ref().map(|x| {
+        let (p, enabled) = room_expander(x, sr);
+        (p, enabled && !mild)
+    });
     let expanded = cleaned.as_ref().zip(room.as_ref()).and_then(|(x, (p, enabled))| enabled.then(|| render(FxKind::Gate, p, x, sr)));
     let dynamics_input = expanded.as_deref().or(cleaned.as_deref()).unwrap_or(x);
-    let dynm = calibrate_dynamics_inner(dynamics_input, sr, inp.style, long_look, clean);
-    if clean && dynm.stats.fet_p99_gr_db[0] - dynm.stats.fet_p99_gr_db[1] > 1.0 {
+    let dynm = if transparent {
+        transparent_dynamics(dynamics_input, sr, inp.style, long_look, analysis.sibilance_db)
+    } else {
+        calibrate_dynamics_inner(dynamics_input, sr, inp.style, long_look, clean)
+    };
+    if clean && !transparent && dynm.stats.fet_p99_gr_db[0] - dynm.stats.fet_p99_gr_db[1] > 1.0 {
         warnings.push("the take is too quiet or noisy for the desired fast compression; gain was bounded to preserve headroom".into());
     }
     let mut stats = dynm.stats.clone();
@@ -1020,11 +1092,12 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
     }
 
     let (reverb, _) = reverb_mix_for_send(REVERB_SEND_DB, REVERB_T60_S, sr);
+    let ceiling = if transparent { -1.5 } else { LIMIT_CEILING_DBTP };
     let limiter = params(
         FxKind::Limit,
-        &[("gain", 0.0), ("ceil", LIMIT_CEILING_DBTP), ("rel", 80.0), ("auto", 0.0), ("look", 5.0), ("link", 100.0), ("out", 0.0)],
+        &[("gain", 0.0), ("ceil", ceiling), ("rel", 80.0), ("auto", 0.0), ("look", 5.0), ("link", 100.0), ("out", 0.0)],
     );
-    let wet = render(FxKind::Reverb, &reverb, &dynm.after, sr);
+    let wet = if transparent { dynm.after.clone() } else { render(FxKind::Reverb, &reverb, &dynm.after, sr) };
     let limited = render(FxKind::Limit, &limiter, &wet, sr);
     stats.iqr400_db = [iqr400(x, x, sr), iqr400(&dynm.after, x, sr)];
     stats.lufs_after = integrated_lufs(&limited, sr);
@@ -1066,16 +1139,43 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
                 r["target"], r["floor"], stats.rider_gain_db[0], stats.rider_gain_db[1], stats.rider_gain_db[2]
             ),
         ),
-        fx(FxKind::Fet, dynm.fet, true, format!("fast 4:1 peak stage, {:.1} dB on the loudest 1 %", stats.fet_p99_gr_db[1])),
-        fx(FxKind::Comp, dynm.comp, true, format!("slow 2.5:1 stage, {:.1} dB mean reduction", stats.comp_mean_gr_db[1])),
+        fx(
+            FxKind::Fet,
+            dynm.fet,
+            !transparent,
+            if transparent {
+                "colour compression off: transparent word/phrase levelling".into()
+            } else {
+                format!("fast 4:1 peak stage, {:.1} dB on the loudest 1 %", stats.fet_p99_gr_db[1])
+            },
+        ),
+        fx(
+            FxKind::Comp,
+            dynm.comp,
+            !transparent,
+            if transparent {
+                "second compressor off: retain the natural performance".into()
+            } else {
+                format!("slow 2.5:1 stage, {:.1} dB mean reduction", stats.comp_mean_gr_db[1])
+            },
+        ),
         fx(
             FxKind::Deess,
             dynm.deess,
-            true,
-            format!("sibilance {:.1} → {:.1} dB (pro median {SIB_TARGET_DB:.1})", analysis.sibilance_db, stats.sibilance_after_db[1]),
+            !transparent || analysis.sibilance_db > -13.0,
+            format!("sibilance {:.1} → {:.1} dB", analysis.sibilance_db, stats.sibilance_after_db[1]),
         ),
-        fx(FxKind::Reverb, reverb, true, format!("small plate, T60 {REVERB_T60_S} s, {REVERB_SEND_DB} dB send")),
-        fx(FxKind::Limit, limiter, true, format!("true-peak ceiling {LIMIT_CEILING_DBTP} dBTP")),
+        fx(
+            FxKind::Reverb,
+            reverb,
+            !transparent,
+            if transparent {
+                "dry natural lead: add space only when desired".into()
+            } else {
+                format!("small plate, T60 {REVERB_T60_S} s, {REVERB_SEND_DB} dB send")
+            },
+        ),
+        fx(FxKind::Limit, limiter, true, format!("true-peak ceiling {ceiling} dBTP")),
     ]);
     AutoVocalPlan { version: 1, style: inp.style, analysis, chain, track_gain_db, stages: stats, warnings, rider_bake: None }
 }
@@ -1255,13 +1355,20 @@ mod tests {
         let p = plan_clean(&PlanInput { vocal: &x, sr: SR, style: Style::Natural, key: Some(key), pitch: None, beat: None });
         assert_eq!(p.chain[0].kind, FxKind::Lyric);
         assert_eq!(p.chain[0].params["mode"], crate::dsp::suite::lyric::params::MODE_CLEAN as f64);
-        assert!(p.chain[0].params["clean.breaths"] > 0.0 && p.chain[0].params["clean.clicks"] > 0.0);
+        assert!(p.chain[0].params["clean.breaths"] >= 0.0 && p.chain[0].params["clean.clicks"] > 0.0);
         assert_eq!(p.chain[1].kind, FxKind::Gate);
         assert!(p.chain[1].params["ratio"] <= 2.0 && p.chain[1].params["floor"] >= -8.0);
         assert_eq!(p.chain[2].kind, FxKind::Tune);
         assert!(!p.chain[2].enabled, "uncertain keys must not change pitch");
         assert!(p.warnings.iter().any(|w| w.contains("pitch correction was left off")));
         assert_eq!(p.chain[3].kind, FxKind::Rider);
+        for kind in [FxKind::Fet, FxKind::Comp, FxKind::Reverb] {
+            assert!(!p.chain.iter().find(|s| s.kind == kind).unwrap().enabled, "natural processing must not force {:?}", kind);
+        }
+        assert_eq!(p.chain.last().unwrap().params["ceil"], -1.5);
+        assert_eq!(p.stages.fet_p99_gr_db, [0.0, 0.0]);
+        assert_eq!(p.stages.comp_mean_gr_db, [0.0, 0.0]);
+        assert!(p.chain[3].params["amount"] >= 75.0 && p.chain[3].params["down"] >= 10.0);
         let repaired = render(FxKind::Lyric, &p.chain[0].params, &x, SR);
         assert_eq!(repaired.len(), x.len());
         assert!(repaired.iter().all(|v| v.is_finite()));
@@ -1326,6 +1433,26 @@ mod tests {
         let d = calibrate_dynamics_inner(&noisy, SR, Style::Natural, true, true);
         assert!(d.rider["out"] <= 0.0, "noisy take must not receive makeup before FET");
         assert!(lifted.after.iter().all(|v| v.is_finite()) && d.after.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn transparent_natural_uses_leveling_without_colour_or_space_on_clear_quiet_take() {
+        let mut z = noise(99);
+        let x: Vec<f32> = (0..(SR * 8.0) as usize)
+            .map(|i| {
+                let t = i as f32 / SR;
+                let volume = if (t as usize) % 2 == 0 { 0.003 } else { 0.012 };
+                (if t % 1.0 < 0.65 { (t * 220.0 * std::f32::consts::TAU).sin() * volume } else { 0.0 }) + z() * 0.000005
+            })
+            .collect();
+        let p = plan_clean(&PlanInput { vocal: &x, sr: SR, style: Style::Natural, key: None, pitch: None, beat: None });
+        assert!(p.chain[0].params["clean.amount"] <= 1.5 && p.chain[0].params["clean.breaths"] == 0.0);
+        assert!(!p.chain[1].enabled);
+        assert!([FxKind::Fet, FxKind::Comp, FxKind::Reverb].iter().all(|k| !p.chain.iter().find(|f| f.kind == *k).unwrap().enabled));
+        assert!(p.chain[3].params["out"] > 0.0 && p.chain[3].params["out"] <= 6.0);
+        assert!(p.stages.iqr400_db[1] < p.stages.iqr400_db[0], "actual words must level: {:?}", p.stages.iqr400_db);
+        let hard = plan_clean(&PlanInput { vocal: &x, sr: SR, style: Style::Hard, key: None, pitch: None, beat: None });
+        assert!(hard.chain.iter().find(|f| f.kind == FxKind::Fet).unwrap().enabled);
     }
 
     #[test]

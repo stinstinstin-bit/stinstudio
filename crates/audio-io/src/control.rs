@@ -14,7 +14,10 @@
 //! user picks the device again. A lost recording input is closed and reported; the output
 //! keeps playing.
 
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{
+    AtomicU64, AtomicU8,
+    Ordering::{Acquire, Relaxed, Release},
+};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -493,6 +496,55 @@ impl AudioIo {
         let rate = st.actual_rate.max(1);
         let p = self.run_probe(vec![0.0; (secs.clamp(1.0, 60.0) * f64::from(rate)) as usize], rate)?;
         Ok((p.cap, rate))
+    }
+
+    /// Intentionally capture the selected device/channel into memory for a short speech command.
+    /// No audio is written to the project or substituted for the output. Stop at the next block.
+    pub fn listen_command(&self, stop: Arc<AtomicU8>, still_valid: impl Fn() -> bool) -> Result<(Vec<f32>, u32), String> {
+        let st = self.status();
+        if !st.running || st.actual_input.is_none() || !still_valid() {
+            return Err("Stop playback and select a working microphone first.".into());
+        }
+        let rate = st.actual_rate.max(1);
+        static NEXT_COMMAND: AtomicU64 = AtomicU64::new(1 << 63);
+        let id = NEXT_COMMAND.fetch_add(1, Relaxed);
+        let mut p = Probe::new(id, vec![0.0; rate as usize * 10]);
+        p.command = Some(stop.clone());
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Req::Probe(Box::new(p), tx)).map_err(|_| "Audio thread stopped.")?;
+        rx.recv().map_err(|_| "Audio thread stopped.")??;
+        let deadline = Instant::now() + Duration::from_secs(13);
+        loop {
+            if !still_valid() {
+                stop.store(2, Release);
+            }
+            let now = self.status();
+            if now.actual_input != st.actual_input
+                || now.actual_input_rate != st.actual_input_rate
+                || now.actual_rate != st.actual_rate
+                || now.config.input_channel != st.config.input_channel
+                || !now.running
+            {
+                stop.store(2, Release);
+            }
+            let (tx, rx) = mpsc::channel();
+            self.tx.send(Req::ProbeResult(id, tx)).map_err(|_| "Audio thread stopped.")?;
+            if let Ok(Some(mut p)) = rx.recv_timeout(Duration::from_millis(250)) {
+                if stop.load(Acquire) == 2 || !still_valid() {
+                    return Err("Speech capture cancelled.".into());
+                }
+                p.cap.truncate(p.pos.min(p.cap.len()));
+                if p.cap.len() < rate as usize / 4 {
+                    return Err("Speak a little longer.".into());
+                }
+                return Ok((p.cap, rate));
+            }
+            if Instant::now() >= deadline {
+                stop.store(2, Release);
+                return Err("Speech capture timed out.".into());
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
     }
 
     /// Measures the real round trip: plays a few clicks on the output (instead of the mix)

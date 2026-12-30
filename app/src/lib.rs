@@ -63,6 +63,7 @@ mod score_actions;
 mod settings;
 mod sketchpad;
 mod song_clipboard;
+mod speech_commands;
 mod stems_actions;
 #[cfg(test)]
 mod stems_actions_tests;
@@ -255,6 +256,7 @@ async fn fx_catalog() -> R<wave_engine::catalog::Catalog> {
 
 #[tauri::command]
 async fn transport_play(app: St<'_>, from_beat: f64) -> R<()> {
+    speech_commands::interrupt();
     app.engine.play(from_beat);
     Ok(())
 }
@@ -295,6 +297,9 @@ async fn engineer(app: St<'_>, clip_id: u64, beat_clip_id: Option<u64>, label: O
 /// (`wave_engine::voice_fit`). Nothing is kept of the sound itself. `comp`: the compressor's settings.
 #[tauri::command]
 async fn fit_voice(app: St<'_>, secs: f64, comp: std::collections::BTreeMap<String, f64>) -> R<wave_engine::voice_fit::VoiceFit> {
+    if speech_commands::active() {
+        return Err("Finish the spoken command first.".into());
+    }
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         if a.engine.state().transport.playing {
@@ -312,6 +317,32 @@ async fn fit_voice(app: St<'_>, secs: f64, comp: std::collections::BTreeMap<Stri
     })
     .await
     .map_err(es)?
+}
+
+/// On-device assistant speech availability; never prompts or opens an input.
+#[tauri::command]
+async fn speech_status() -> R<i32> {
+    tauri::async_runtime::spawn_blocking(speech_commands::status).await.map_err(es)
+}
+/// An explicit user click, separate from recording.
+#[tauri::command]
+async fn speech_authorize() -> R<i32> {
+    tauri::async_runtime::spawn_blocking(speech_commands::authorize).await.map_err(es)
+}
+#[tauri::command]
+async fn speech_begin(app: St<'_>) -> R<u32> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || speech_commands::begin(&a)).await.map_err(es)?
+}
+#[tauri::command]
+async fn speech_listen(app: St<'_>, id: u32) -> R<String> {
+    let a = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || speech_commands::listen(&a, id)).await.map_err(es)?
+}
+#[tauri::command]
+async fn speech_end(id: u32, cancel: bool) -> R<()> {
+    speech_commands::end(id, cancel);
+    Ok(())
 }
 
 /// Which inputs the chosen recording device has.
@@ -345,6 +376,7 @@ async fn mic_gain(app: St<'_>, db: f32) -> R<Option<f32>> {
 
 #[tauri::command]
 async fn transport_stop(app: St<'_>) -> R<()> {
+    speech_commands::interrupt();
     let a = app.inner().clone();
     let (written, st) = tauri::async_runtime::spawn_blocking(move || {
         // the transport stops even when the take could not be written: the input is
@@ -378,6 +410,9 @@ async fn transport_set(
     rec_source: Option<i64>,
     balance: Option<f64>,
 ) -> R<wave_engine::TransportDto> {
+    if rec == Some(true) || monitor == Some(true) {
+        speech_commands::interrupt();
+    }
     let e = app.engine.clone();
     let t = tauri::async_runtime::spawn_blocking(move || {
         if let Some(b) = start_beat {
@@ -1659,6 +1694,7 @@ async fn audio_get_config(app: St<'_>) -> R<AudioStatus> {
 
 #[tauri::command]
 async fn audio_set_config(app: St<'_>, mut config: AudioConfig) -> R<AudioStatus> {
+    speech_commands::interrupt();
     let a = app.inner().clone();
     let st = tauri::async_runtime::spawn_blocking(move || {
         // one device change at a time, saved in the order applied; the settings lock is not
@@ -1690,6 +1726,9 @@ async fn audio_set_config(app: St<'_>, mut config: AudioConfig) -> R<AudioStatus
 /// what `recOffsetMs` should be; nothing is saved here.
 #[tauri::command]
 async fn audio_measure_latency(app: St<'_>) -> R<LatencyReport> {
+    if speech_commands::active() {
+        return Err("Finish the spoken command first.".into());
+    }
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         if a.engine.state().transport.playing {
@@ -3208,6 +3247,11 @@ pub fn run(project_arg: Option<&str>) {
             input_levels,
             input_info,
             fit_voice,
+            speech_status,
+            speech_authorize,
+            speech_begin,
+            speech_listen,
+            speech_end,
             engineer,
             transport_stop,
             transport_silence,

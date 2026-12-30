@@ -9,6 +9,10 @@
 //! included, so `lag − reported` is the calibration offset.
 
 use serde::Serialize;
+use std::sync::{
+    atomic::{AtomicU8, Ordering},
+    Arc,
+};
 
 /// Result of [`crate::AudioIo::measure_latency`].
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -36,15 +40,25 @@ pub(crate) struct Probe {
     /// Driver-reported round trips (frames, no offset) seen while the probe ran.
     pub reported_sum: f64,
     pub reported_n: u32,
+    /// Speech commands capture only, never replace the mix. 0 = listen, 1 = finish, 2 = discard.
+    pub command: Option<Arc<AtomicU8>>,
 }
 
 impl Probe {
     pub fn new(id: u64, signal: Vec<f32>) -> Self {
         let cap = vec![0.0; signal.len()];
-        Self { id, signal, cap, pos: 0, reported_sum: 0.0, reported_n: 0 }
+        Self { id, signal, cap, pos: 0, reported_sum: 0.0, reported_n: 0, command: None }
+    }
+    /// Copy at most the requested frames. This deliberately has no output buffer.
+    pub fn capture_command(&mut self, input: &[f32]) {
+        if self.command.is_some() && !self.done() {
+            let count = input.len().min(self.cap.len().saturating_sub(self.pos));
+            self.cap[self.pos..self.pos + count].copy_from_slice(&input[..count]);
+            self.pos += count;
+        }
     }
     pub fn done(&self) -> bool {
-        self.pos >= self.signal.len()
+        self.pos >= self.signal.len() || self.command.as_ref().is_some_and(|stop| stop.load(Ordering::Acquire) != 0)
     }
 }
 
@@ -209,5 +223,28 @@ mod tests {
             .collect();
         let got = find_lag(&plan, &cap, rate);
         assert!(got.is_none_or(|(_, c)| c < 0.3), "{got:?}");
+    }
+}
+
+#[cfg(test)]
+mod speech_tap_tests {
+    use super::*;
+    #[test]
+    fn bounded_tap_stops_at_next_block_without_touching_output() {
+        let stop = Arc::new(AtomicU8::new(0));
+        let mut p = Probe::new(42, vec![0.0; 4]);
+        p.command = Some(stop.clone());
+        p.capture_command(&[0.1, 0.2]);
+        assert_eq!(p.pos, 2);
+        stop.store(1, Ordering::Release);
+        p.capture_command(&[0.3, 0.4]);
+        assert_eq!(p.pos, 2);
+        assert!(p.done());
+        assert_eq!(&p.cap[..2], &[0.1, 0.2]);
+        let mut p = Probe::new(43, vec![0.0; 2]);
+        p.command = Some(Arc::new(AtomicU8::new(0)));
+        p.capture_command(&[1.0, 2.0, 3.0]);
+        assert_eq!(p.pos, 2);
+        assert!(p.done());
     }
 }

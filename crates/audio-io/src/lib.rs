@@ -224,7 +224,7 @@ fn pick_host(want: &str) -> (cpal::Host, Option<String>) {
                         return (
                             cpal::default_host(),
                             Some(format!("{want} is unavailable ({e}); using {} instead.", cpal::default_host().id().name())),
-                        )
+                        );
                     }
                 }
             }
@@ -1048,14 +1048,20 @@ fn build_output(
         program_volume(l, r, &mut prog, w.shared.program_gain(), prog_k);
         // a latency measurement plays its clicks instead of the mix and keeps the input
         if let Some(p) = probe.as_mut() {
-            for i in 0..n {
-                let s = p.signal.get(p.pos).copied().unwrap_or(0.0);
-                if let Some(c) = p.cap.get_mut(p.pos) {
-                    *c = lanes_in[pick][i];
+            if p.command.is_some() {
+                // Speech is a bounded input-only tap, not a latency probe:
+                // it never mutes/overwrites the transport or feeds a take.
+                p.capture_command(&lanes_in[pick][..n]);
+            } else {
+                for i in 0..n {
+                    let s = p.signal.get(p.pos).copied().unwrap_or(0.0);
+                    if let Some(c) = p.cap.get_mut(p.pos) {
+                        *c = lanes_in[pick][i];
+                    }
+                    p.pos += 1;
+                    l[i] = s;
+                    r[i] = s;
                 }
-                p.pos += 1;
-                l[i] = s;
-                r[i] = s;
             }
         }
         if probe.as_ref().is_some_and(|p| p.done()) {

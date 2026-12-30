@@ -34,6 +34,7 @@ const kindOf = (s: Section) => SECTIONS.find(x => x.id === s)!.kind;
 /** Lyric is a multi-mode processor; Clean/Voice/Level/Talk are not pitch correctors. */
 export const isVocalTuner = (f: Fx) => f.type === 'tune' || (f.type === 'lyric' && (f.params.mode ?? 0) === 0);
 const sectionMatches = (f: Fx, s: Section) => s === 'tune' ? isVocalTuner(f) : f.type === kindOf(s);
+export const sectionMatchesForCommand=sectionMatches;
 
 /** What the compressor starts from: fitted to the voice in use, else a middle setting. */
 const compBase = () => { const v = voice(); return v ? { input: v.compIn, output: v.compOut } : { input: 14, output: -4 }; };

@@ -154,6 +154,11 @@ export interface Backend {
   engineer(args: { clipId: Id; beatClipId?: Id; label?: string }): Promise<AutoVocalResult>;
   /** Listens to the microphone for `secs` without the song and fits the vocal sounds to the voice; keeps no sound. */
   fitVoice(secs: number, comp: Record<string, number>): Promise<VoiceFit>;
+  speechStatus(): Promise<number>;
+  speechAuthorize(): Promise<number>;
+  speechBegin(): Promise<number>;
+  speechListen(id: number): Promise<string>;
+  speechEnd(id: number, cancel: boolean): Promise<void>;
   /** Which inputs the chosen recording device has (it is not opened for this). */
   inputInfo(): Promise<InputInfo>;
   /** The peak of every input channel since the last call, linear. */

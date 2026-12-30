@@ -325,7 +325,9 @@ pub const ALL_COMMANDS: &[&str] = &[
 
 fn live_only_error(cmd: &str) -> String {
     let why = match cmd {
-        "undo" | "redo" => "a project file has no undo history (each `stinstudio --project` call starts fresh; edit with `apply` and keep the file under version control, or use --dry-run / --save-as to try an edit)",
+        "undo" | "redo" => {
+            "a project file has no undo history (each `stinstudio --project` call starts fresh; edit with `apply` and keep the file under version control, or use --dry-run / --save-as to try an edit)"
+        }
         "open" => "pass the file with --project instead",
         _ => "it plays through the audio device; render with `stinstudio --project FILE render --out x.wav` to listen",
     };
@@ -530,7 +532,19 @@ fn vocal_tuner(f: &Fx) -> bool {
 fn chain_ops(e: &Engine, insert: u64, plan: &wave_engine::autovocal::AutoVocalPlan) -> (Vec<Op>, Vec<u64>) {
     let p = e.project();
     let makeup = plan.track_gain_db.unwrap_or(-18.0 - plan.stages.lufs_after);
-    let makeup = (makeup.clamp(0.0, 24.0) * 10.0).round() / 10.0;
+    // For the transparent natural chain, do not chase an absolute level by
+    // burying unusually high peaks in the final limiter. Keep up to 4 dB of
+    // peak catch; the vocal rider does the sustained leveling instead.
+    let transparent = plan.chain.iter().any(|f| {
+        f.kind == FxKind::Lyric && f.params.get("mode").copied() == Some(wave_engine::dsp::suite::lyric::params::MODE_CLEAN as f64)
+    }) && plan.chain.iter().any(|f| f.kind == FxKind::Fet && !f.enabled);
+    let headroom = if transparent {
+        let ceil = plan.chain.iter().find(|f| f.kind == FxKind::Limit).and_then(|f| f.params.get("ceil")).copied().unwrap_or(-1.5);
+        (ceil + 4.0 - plan.stages.true_peak_after_dbtp).clamp(0.0, 24.0)
+    } else {
+        24.0
+    };
+    let makeup = (makeup.clamp(0.0, headroom) * 10.0).round() / 10.0;
     let mut kinds = plan.chain.iter().map(|f| f.kind).collect::<std::collections::HashSet<_>>();
     kinds.insert(FxKind::Rider);
     let clean_mode = wave_engine::dsp::suite::lyric::params::MODE_CLEAN as f64;
@@ -3132,7 +3146,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                 return Err(format!(
                     "`{}` is a plugin instrument: list its parameters with `stinstudio plugin_params --fxId {}` and set one with `stinstudio plugin_set_param`",
                     plugin.name, c.id
-                ))
+                ));
             }
             ChannelSrc::Keys { keys } => match param {
                 // 0 = the instrument's own release
@@ -3147,7 +3161,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                 _ => {
                     return Err(format!(
                         "StinStudio Instruments has no parameter `{param}` (release and attack in ms, 0 = the instrument's; dynamics, width and noise in %; tone −100..100; tune in cents)"
-                    ))
+                    ));
                 }
             },
             ChannelSrc::MusicBox { music_box } => {
@@ -3163,13 +3177,16 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                     _ => {
                         return Err(format!(
                             "the music box has no parameter `{param}` (ring, brightness, body, mechanical, spread in %; release in ms)"
-                        ))
+                        ));
                     }
                 }
             }
             // `macro1`..`macro8`: a rack's macro knob, 0..1
             ChannelSrc::Rack { rack } => {
-                let i = param.strip_prefix("macro").and_then(|n| n.parse::<usize>().ok()).filter(|n| (1..=wave_engine::rack::MACROS).contains(n));
+                let i = param
+                    .strip_prefix("macro")
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .filter(|n| (1..=wave_engine::rack::MACROS).contains(n));
                 let i = i.ok_or(format!("a rack has no parameter `{param}` (macro1..macro{})", wave_engine::rack::MACROS))?;
                 rack.macros.0[i - 1].value = (value as f32).clamp(0.0, 1.0);
             }
@@ -3195,7 +3212,7 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                     _ => {
                         return Err(format!(
                             "Resonator has no parameter `{param}` (exciter 0..3; hardness, grit, sustain, material, structure, position, brightness, dynamics, motion, life, ensemble, space in %; decay 0.08..10 s; motionTarget 0..2)"
-                        ))
+                        ));
                     }
                 }
                 resonator.preset = None;
@@ -3224,7 +3241,11 @@ pub fn channels(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value>
                     "fadeOutMs" => sampler.fade_out_ms = v,
                     "cut" => sampler.set_cut(value.round().clamp(0.0, 255.0) as u8),
                     "cutBy" => sampler.set_cut_by(value.round().clamp(0.0, 255.0) as u8),
-                    _ => return Err(format!("the sampler has no parameter `{param}` (start, end: 0..1; reverse, norm, env: 0 or 1; semi, fine; delay, attack, hold, decay, release, fadeInMs, fadeOutMs in ms; sustain 0..1; attackTension, decayTension, releaseTension -1..1; cut, cutBy 0..8: a note cuts the channels whose cutBy is its cut)")),
+                    _ => {
+                        return Err(format!(
+                            "the sampler has no parameter `{param}` (start, end: 0..1; reverse, norm, env: 0 or 1; semi, fine; delay, attack, hold, decay, release, fadeInMs, fadeOutMs in ms; sustain 0..1; attackTension, decayTension, releaseTension -1..1; cut, cutBy 0..8: a note cuts the channels whose cutBy is its cut)"
+                        ));
+                    }
                 }
             }
         }
@@ -3417,7 +3438,7 @@ pub fn pattern(app: &dyn Host, a: &Value, if_revision: Option<u64>) -> R<Value> 
                 return Err(format!(
                     "which pattern? pass --id ({})",
                     p.patterns.iter().map(|x| format!("{} {}", x.id, x.name)).collect::<Vec<_>>().join(", ")
-                ))
+                ));
             }
         };
         p.patterns.iter().find(|x| x.id == id).cloned().ok_or(format!("no pattern {id}"))?

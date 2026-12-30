@@ -327,6 +327,28 @@ describe('Record vocals', () => {
     expect(JSON.stringify(insertOf(vocal.insert).fx)).toBe(saved);
   });
 
+  it('explicit spoken or typed amounts edit only the selected effect, with a guarded one-step preview', async () => {
+    const C=await import('./vocalChain'), E=await import('./vocalControls'), vocal=armed()[0];
+    const preset=C.VOCAL_PRESETS.find(p=>p.id==='digital-halo')!;
+    await C.applyPreset(preset);await sync();
+    const before=JSON.stringify(insertOf(vocal.insert).fx);
+    const request=E.parseVocalControl('Can you set my autotune strength to 35 percent please')!;
+    expect(request).toEqual({section:'tune',percent:35});
+    expect(()=>E.parseVocalControl('set pitch correction to 135%')).toThrow();
+    const p=E.suggestVocalControl(request);
+    expect(JSON.stringify(insertOf(vocal.insert).fx)).toBe(before);
+    const old=C.fxOf(insertOf(vocal.insert),'tune')!;
+    expect(await E.applyVocalControl(p)).toBe(true);await sync();
+    const tune=C.fxOf(insertOf(vocal.insert),'tune')!;
+    expect(tune.params['tune.amount']).toBe(35);
+    expect(tune.params['tune.speed']).toBe(old.params['tune.speed']);
+    expect(insertOf(vocal.insert).fx.filter(f=>f.id!==tune.id)).toEqual(JSON.parse(before).filter((f:any)=>f.id!==tune.id));
+    expect(await E.applyVocalControl(p)).toBe(false);
+    const mute=E.suggestVocalControl(E.parseVocalControl('turn off my autotune')!);
+    expect(await E.applyVocalControl(mute)).toBe(true);await sync();
+    expect(C.fxOf(insertOf(vocal.insert),'tune')!.bypass).toBe(true);
+  });
+
   it('a second sound on an empty armed track does not reach the recorded one, and any vocal can be picked', async () => {
     const C = await import('./vocalChain'), vocal = armed()[0], i = store.S.project.tracks.findIndex(t => t.id === vocal.id);
     await mock.importAudio({ paths: ['Vocal take 1.wav'], track: i, beat: 0 }); await sync();

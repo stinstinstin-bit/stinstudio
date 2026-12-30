@@ -93,7 +93,9 @@ export function styleOps(s: VocalSuggestion, insert: Insert): Op[] {
     } else if (stage.type === 'reverb') continue;
     else if (stage.type === 'limit') {
       limit = fxFrom(stage, allocId());
-      const makeup = Math.round(clamp(plan.trackGainDb ?? -18 - plan.stages.lufsAfter, 0, 24) * 10) / 10;
+      const transparent = plan.chain.some(f => f.type === 'lyric' && f.params.mode === 4) && plan.chain.some(f => f.type === 'fet' && !f.enabled);
+      const headroom = transparent ? clamp((stage.params.ceil ?? -1.5) + 4 - plan.stages.truePeakAfterDbtp, 0, 24) : 24;
+      const makeup = Math.round(clamp(plan.trackGainDb ?? -18 - plan.stages.lufsAfter, 0, headroom) * 10) / 10;
       limit.params.gain = clamp((limit.params.gain ?? 0) + makeup, 0, 24);
     } else chain.push(fxFrom(stage, allocId()));
   }
