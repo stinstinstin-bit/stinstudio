@@ -9,7 +9,13 @@ import { openDig } from '../state/dig';
 import { curPat, newPattern, openRack, patMode, rackFloating, rollFloating, scrollPattern, toggleRackShown, toggleRollShown } from '../state/pattern';
 import { patternMenu } from './patternShared';
 import { openNewProject } from './NewProjectDialog';
-import { openGuide } from '../state/guide';
+import { G as guideState, openGuide } from '../state/guide';
+import { FeatureTour, featureTourLabel, openFeatureTour } from './FeatureTour';
+import { type TourDestination } from '../lib/featureTour';
+import { openRoll } from '../state/pattern';
+import { showMixer } from '../state/mixView';
+import { openVocal } from '../state/vocalChain';
+import { isMobile } from '../state/mobile';
 import { openProjectInfo } from './ProjectInfo';
 import { openStyles, styleFromReference } from './Styles';
 import { APP_GLYPH as G } from '../ui/menuIcons';
@@ -767,6 +773,7 @@ function MenuBar() {
       { t: 'item', label: t('a.mn.shortcuts'), glyph: G.shortcuts, kbd: '?', act: () => setU('help', true) },
       { t: 'sep' },
       { t: 'item', label: t('g.menu'), glyph: G.whatsNew, act: () => openGuide() },
+      { t: 'item', label: featureTourLabel(), glyph: G.docs, act: openFeatureTour },
       { t: 'item', label: t('a.mn.updates'), glyph: G.updates, act: () => void checkUpdates() },
       { t: 'item', label: t('a.mn.whatsNew'), glyph: G.whatsNew, act: () => void showWhatsNew() },
       { t: 'sep' },
@@ -847,16 +854,43 @@ function KeyCombo(props: { k: string }) {
   );
 }
 
+// Walkthrough actions reveal actual views only; no project mutation, recording or playback.
+function launchTour(destination: TourDestination) {
+  switch (destination) {
+    case 'song': leaveMixView(); if (U.sessionView) toggleSessionView(); A.playlistFront(); break;
+    case 'audio': openAudioSettings(); break;
+    case 'browser': leaveMixView(); setU('pickOpen', true); break;
+    case 'stash': void openNebula(); break;
+    case 'dig': void openDig(); break;
+    case 'rack': leaveMixView(); openRack(); break;
+    case 'roll': openRoll(); break;
+    case 'devices': leaveMixView(); if (!U.deviceDock) toggleDeviceDock(); break;
+    case 'vocal': openVocal(); break;
+    case 'mixer': showMixer(); break;
+    case 'session': leaveMixView(); if (!U.sessionView) toggleSessionView(); break;
+    case 'live': openLive(); break;
+    case 'midi': setU('midiMaps', true); break;
+    case 'visuals': openVisuals(); break;
+    case 'export': setU('exportOpen', true); break;
+    case 'settings': setU('settings', true); break;
+    case 'palette': setPaletteOpen(true); break;
+    case 'ask': askAI(); break;
+  }
+}
+
 export function Help() {
   // the list is for reading; finding a command by a word is the command palette's job (Ctrl+K), linked from the title
   const close = () => setU('help', false);
   return (
+    <>
+    <FeatureTour canLaunch={() => !guideState.open && !isMobile()} launch={launchTour} />
     <Show when={U.help}>
       <DialogBoundary name={t('a.tb.helpTitle')} close={close}>
       <div class="overlay" onPointerDown={close}>
         <div class="dialog helpdlg" aria-label={t('a.tb.helpTitle')} ref={el => modal(el, { close })} onPointerDown={e => e.stopPropagation()}>
           <div class="hd"><span>{t('a.tb.helpTitle')}</span>
             <button title={t('u.commands')} class="chip helpcmd" onClick={() => { close(); setPaletteOpen(true); }}>{t('a.cmd.title')}<kbd>Ctrl K</kbd></button>
+            <button title={featureTourLabel()} class="smallbtn" onClick={() => { close(); openFeatureTour(); }}>{featureTourLabel()}</button>
             <button title={t('u.close')} aria-label={t('a.tb.close')} onClick={close}>×</button></div>
           <div class="helplist">
             <For each={shortcuts()}>
@@ -867,6 +901,7 @@ export function Help() {
       </div>
       </DialogBoundary>
     </Show>
+    </>
   );
 }
 

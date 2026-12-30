@@ -1,7 +1,7 @@
 // The Vocal window: one whole vocal sound, live. Presets on the left, autotune on its own at the top, then the steps the
 // voice goes through, each with a switch and one knob. "More" opens a step's own effect. (state/vocalChain.ts)
 import { createMemo, For, Show, onCleanup } from 'solid-js';
-import { createSignal } from '../lib/reactive';
+import { createSignal, watch } from '../lib/reactive';
 import { clamp } from '../lib/format';
 import { t, tName } from '../lib/i18n';
 import { be } from '../api/backend';
@@ -16,6 +16,9 @@ import { suggestVocal, refineSuggestion, applyVocalSuggestion, type VocalSuggest
 import { parseVocalControl, suggestVocalControl, applyVocalControl, type VocalControlSuggestion } from '../state/vocalControls';
 import { pickVocal, vocalTarget, vocalTracks } from '../state/vocalRec';
 import { togglePlay } from '../state/actions';
+import { prefs } from '../state/prefs';
+import { pttBindingLabel } from '../lib/pttBinding';
+import { armPttBinding, bindState, cancelPttBinding, clearPttBinding, cancelPtt, pttLease, pttTransportBlocked } from '../state/vocalPtt';
 import { Knob, type KnobSize } from '../ui/Knob';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { PanelFrame, WinControls, type Geom } from './PanelFrame';
@@ -82,14 +85,18 @@ function VocalEngineer() {
   const [words, setWords] = createSignal(''), [busy, setBusy] = createSignal(false), [preview, setPreview] = createSignal<VocalSuggestion | null>(null), [message, setMessage] = createSignal('');
   const [control, setControl] = createSignal<VocalControlSuggestion|null>(null);
   const [speaking, setSpeaking] = createSignal<'idle' | 'permission' | 'listening' | 'thinking'>('idle');
+  const [holding, setHolding] = createSignal(false);
   let alive = true, generation = 0, speechId: number | null = null;
   const cancelSpeech = () => {
-    generation++; setSpeaking('idle');
+    generation++; setHolding(false); setSpeaking('idle');
     if (speechId !== null) { const id = speechId; speechId = null; void be().speechEnd(id, true).catch(() => {}); }
   };
-  onCleanup(() => { alive = false; cancelSpeech(); });
+  const loseWindow = () => { if (speaking() !== 'idle') cancelSpeech(); };
+  window.addEventListener('blur', loseWindow);
+  onCleanup(() => { window.removeEventListener('blur', loseWindow); alive = false; cancelPttBinding(); cancelPtt(); cancelSpeech(); });
+  watch(pttTransportBlocked, blocked => { if (blocked && speaking() !== 'idle') cancelSpeech(); });
   const talk = async () => {
-    if (speaking() !== 'idle' || busy()) return;
+    if (speaking() !== 'idle' || busy() || pttTransportBlocked()) return;
     const seq = ++generation, current = () => alive && seq === generation;
     setSpeaking('permission'); setMessage('');
     try {
@@ -105,12 +112,31 @@ function VocalEngineer() {
       const words = await be().speechListen(id);
       if (current()) { setWords(words); setMessage(t('d.voc.speechReview')); }
     } catch (e) { if (current()) setMessage(String(e).replace(/^Error: /,'')); }
-    finally { if (current()) { speechId = null; setSpeaking('idle'); } }
+    finally { if (current()) { speechId = null; setHolding(false); setSpeaking('idle'); } }
   };
   const finish = () => {
     const id = speechId; if (id === null) return;
-    setSpeaking('thinking'); void be().speechEnd(id, false).catch(e => setMessage(String(e)));
+    setHolding(false); setSpeaking('thinking'); void be().speechEnd(id, false).catch(e => setMessage(String(e)));
   };
+  // A hold is an input lease: release during authorization or asynchronous begin
+  // cancels its generation, so a late result cannot start an unintended capture.
+  const startHold = () => {
+    if (holding() || busy() || speaking() !== 'idle' || pttTransportBlocked()) return false;
+    setHolding(true); void talk(); return true;
+  };
+  const releaseHold = () => {
+    if (!holding()) return;
+    setHolding(false);
+    if (speechId !== null && speaking() === 'listening') finish();
+    else cancelSpeech();
+  };
+  const cancelHold = () => { if (holding()) cancelSpeech(); };
+  const holdKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';
+  let boundHolding=false;
+  watch(pttLease, lease => {
+    if (lease.held) { if (!boundHolding) boundHolding=startHold(); }
+    else if (boundHolding) { boundHolding=false; if (lease.cancelled) cancelHold(); else releaseHold(); }
+  });
   const plan = async () => {
     if (busy() || speaking() !== 'idle' || !words().trim()) return;
     const current = preview(), refined = current && refineSuggestion(current, words());
@@ -136,10 +162,25 @@ function VocalEngineer() {
     <form class="vocengineer-row" onSubmit={e => { e.preventDefault(); void plan(); }}>
       <input class="sel" data-vocal-engineer-command title={t('d.voc.engineerPromptTip')} value={words()} aria-label={t('d.voc.engineerPrompt')} placeholder={t('d.voc.engineerPrompt')} onInput={e => setWords(e.currentTarget.value)} />
       <button class="smallbtn primary" type="submit" title={t('d.voc.engineerPlanTip')} disabled={busy() || speaking() !== 'idle' || !words().trim()}>{t('d.voc.engineerPlan')}</button>
-      <Show when={speaking() === 'idle'}><button class="smallbtn" type="button" title={t('d.voc.speechTalkTip')} disabled={busy()} onClick={() => void talk()}>{t('d.voc.speechTalk')}</button></Show>
+      <button type="button" class={['smallbtn primary', { on: holding() }]} data-vocal-engineer-ptt title={t('d.voc.speechHoldTip')}
+        aria-label={t('d.voc.speechHold')} aria-pressed={holding() ? 'true' : 'false'} disabled={busy() || pttTransportBlocked() || (!holding() && speaking() !== 'idle')}
+        onPointerDown={e => { if (e.button !== 0 || speaking() !== 'idle' || busy()) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.focus(); e.currentTarget.setPointerCapture?.(e.pointerId); startHold(); }}
+        onPointerUp={releaseHold} onPointerCancel={cancelHold} onLostPointerCapture={cancelHold} onBlur={cancelHold}
+        onKeyDown={e => { if (holdKey(e)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) startHold(); } }}
+        onKeyUp={e => { if (holdKey(e)) { e.preventDefault(); e.stopPropagation(); releaseHold(); } }}>
+        {t(holding() ? 'd.voc.speechRelease' : 'd.voc.speechHold')}
+      </button>
+      <button type="button" class="smallbtn" data-vocal-engineer-bind title={t('d.voc.pttBindTip')} disabled={speaking() !== 'idle'}
+        onClick={() => bindState() === 'idle' ? armPttBinding() : cancelPttBinding()}>
+        {bindState() !== 'idle' ? t('d.voc.pttCancelBind') : prefs().pttBinding ? pttBindingLabel(prefs().pttBinding) : t('d.voc.pttBind')}
+      </button>
+      <Show when={prefs().pttBinding && bindState() === 'idle'}><button type="button" class="smallbtn" title={t('d.voc.pttClearTip')} onClick={clearPttBinding}>{t('d.voc.pttClear')}</button></Show>
+      <Show when={speaking() === 'idle'}><button class="smallbtn" type="button" title={t('d.voc.speechTalkTip')} disabled={busy() || pttTransportBlocked()} onClick={() => void talk()}>{t('d.voc.speechTalk')}</button></Show>
       <Show when={speaking() === 'listening'}><button type="button" class="smallbtn primary" title={t('d.voc.speechFinishTip')} onClick={finish}>{t('d.voc.speechFinish')}</button></Show>
       <Show when={speaking() !== 'idle'}><button type="button" class="smallbtn" title={t('d.voc.speechCancelTip')} onClick={cancelSpeech}>{t('d.voc.engineerCancel')}</button></Show>
     </form>
+    <Show when={bindState() !== 'idle'}><small role='status'>{t(bindState() === 'invalid' ? 'd.voc.pttInvalid' : 'd.voc.pttArmed')}</small></Show>
+    <Show when={pttTransportBlocked()}><small>{t('d.voc.pttTransport')}</small></Show>
     <Show when={speaking() !== 'idle'}><small role='status'>{t(speaking() === 'listening' ? 'd.voc.speechListening' : 'd.voc.speechWorking')}</small></Show>
     <Show when={control()}>{c => <div class="vocengineer-preview" aria-live="polite">
       <b>{c().trackName} · {c().description}</b>

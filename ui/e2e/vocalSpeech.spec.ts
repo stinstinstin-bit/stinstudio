@@ -32,3 +32,67 @@ test('local spoken commands are explicit, reviewed, cancellable and never auto-e
   await expect(input).toHaveValue('Give me a futuristic electronic vocal');
   expect((await engine(app)).project).toEqual(before);
 });
+
+test('push-to-talk holds, releases, cancels late starts and supports an app-local key binding', async ({ app }) => {
+  await app.evaluate(async path => { const v = await import(/* @vite-ignore */ path); v.openVocal(); }, '/src/state/vocalChain.ts');
+  const panel = app.locator('[data-vocal-engineer]');
+  const hold = panel.locator('[data-vocal-engineer-ptt]');
+  const input = panel.locator('[data-vocal-engineer-command]');
+  await expect(hold).toBeEnabled();
+  const before = (await engine(app)).project;
+  await app.evaluate(() => {
+    const m = (window as any).__waveMock;
+    let id=0; const pending=new Map<number,(s:string)=>void>();
+    m.pttLog=[]; m.pttDelay=false;
+    m.speechStatus=async()=>0;
+    m.speechBegin=async()=>{const n=++id;m.pttLog.push(['begin',n]); if(m.pttDelay) await new Promise<void>(resolve=>{m.pttResolve=resolve;});return n;};
+    m.speechListen=(n:number)=>new Promise<string>(resolve=>pending.set(n,resolve));
+    m.speechEnd=async(n:number,cancel:boolean)=>{m.pttLog.push(['end',n,cancel]);pending.get(n)?.(cancel?'cancelled':'Make my vocal warmer');pending.delete(n);};
+  });
+  const log=()=>app.evaluate(()=> (window as any).__waveMock.pttLog);
+  const pos=await hold.boundingBox(); if(!pos) throw new Error('Missing hold button');
+  await app.mouse.move(pos.x+pos.width/2,pos.y+pos.height/2);
+  await app.mouse.down();
+  await expect(panel).toContainText('Listening locally');
+  await expect(hold).toHaveAttribute('aria-pressed','true');
+  await app.mouse.up();
+  await expect(input).toHaveValue('Make my vocal warmer');
+  await expect.poll(log).toEqual([['begin',1],['end',1,false]]);
+  await app.evaluate(()=>{(window as any).__waveMock.pttDelay=true;});
+  await app.mouse.down();
+  await expect.poll(log).toContainEqual(['begin',2]);
+  await app.mouse.up();
+  await app.evaluate(()=>{const m=(window as any).__waveMock;m.pttDelay=false;m.pttResolve();});
+  await expect.poll(log).toContainEqual(['end',2,true]);
+  await expect(input).toHaveValue('Make my vocal warmer');
+  const binding=panel.locator('[data-vocal-engineer-bind]');
+  await binding.click();
+  await app.keyboard.press('Control+Alt+P');
+  await expect(binding).toHaveText('Ctrl+Alt+P');
+  await app.evaluate(async path=>{(await import(/* @vite-ignore */ path)).setVocalOpen(false);},'/src/state/vocalChain.ts');
+  await expect(panel).toBeHidden();
+  await app.keyboard.down('Control'); await app.keyboard.down('Alt'); await app.keyboard.down('p');
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('Listening locally');
+  await app.keyboard.up('p'); await app.keyboard.up('Alt'); await app.keyboard.up('Control');
+  await expect(input).toHaveValue('Make my vocal warmer');
+  await expect.poll(log).toContainEqual(['end',3,false]);
+  // The bound shortcut cannot capture while editing a text field.
+  await input.focus(); await app.keyboard.press('Control+Alt+P');
+  expect(await log()).toEqual([['begin',1],['end',1,false],['begin',2],['end',2,true],['begin',3],['end',3,false]]);
+  // No assistant microphone capture while the transport is active.
+  await app.evaluate(async path=>{await (await import(/* @vite-ignore */ path )).play();},'/src/state/actions.ts');
+  await expect.poll(async()=> (await engine(app)).transport.playing).toBe(true);
+  await expect(hold).toBeDisabled();
+  await input.blur(); await app.keyboard.press('Control+Alt+P');
+  expect(await log()).toHaveLength(6);
+  await app.evaluate(async path=>{await (await import(/* @vite-ignore */ path )).stop();},'/src/state/actions.ts');
+  await expect(hold).toBeEnabled();
+  // Lost application focus cancels rather than submitting any speech.
+  await app.keyboard.down('Control'); await app.keyboard.down('Alt'); await app.keyboard.down('p');
+  await expect(panel).toContainText('Listening locally');
+  await app.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  await app.keyboard.up('p'); await app.keyboard.up('Alt'); await app.keyboard.up('Control');
+  await expect.poll(log).toContainEqual(['end',4,true]);
+  expect((await engine(app)).project).toEqual(before);
+});

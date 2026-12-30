@@ -99,3 +99,11 @@ describe('channel rack icons preference', () => {
     expect(JSON.parse(store.get('wave.prefs')!).rackIcons).toBe(false);
   });
 });
+
+
+describe('push-to-talk preference', () => {
+  it('persists valid chords and rejects old or malformed conflicts', async () => {
+    expect((await boot({ pttBinding: 'Ctrl+Alt+KeyP' })).prefs().pttBinding).toBe('Ctrl+Alt+KeyP');
+    expect((await boot({ pttBinding: 'Space' })).prefs().pttBinding).toBe('');
+  });
+});

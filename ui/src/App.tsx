@@ -27,6 +27,7 @@ import { FxWindow } from './views/FxWindow';
 import { MixerWindow, MixView, moveInsertBy } from './views/Mixer';
 import { hideMixer, leaveMixView, mixFront, toggleMixer } from './state/mixView';
 import { liveKeyDown } from './state/liveKeys';
+import { pttKeyDown, pttKeyUp, pttBlur } from './state/vocalPtt';
 import { sessionKey, toggleSessionView } from './state/session';
 import { detachedWindows } from './state/detach';
 import { WindowBoundary } from './ui/PanelBoundary';
@@ -381,7 +382,7 @@ const onKeyUp = (e: KeyboardEvent) => {
   // no button click on Space (it is play / stop); in a modal dialog Space presses the focused button as usual
   if (e.code === 'Space' && (e.target as HTMLElement | null)?.tagName === 'BUTTON' && !modalOpen()) e.preventDefault();
 };
-const onBlur = () => { if (U.alt) setU('alt', false); releaseAll(); releaseLinks(); };
+const onBlur = () => { pttBlur(); if (U.alt) setU('alt', false); releaseAll(); releaseLinks(); };
 
 /** MIDI learn's armed banner (FL's link-to-controller prompt): what parameter the next
  * controller move binds, and that Esc cancels. The learn flow itself lives in ccLearn.ts. */
@@ -478,6 +479,8 @@ export function App() {
     onCleanup(() => void offClose?.then(off => off?.()));
     // the keyboard works the same in a detached panel window (ui/surfaces.ts)
     const offInput = [
+      listenAll('keydown', pttKeyDown, true),
+      listenAll('keyup', pttKeyUp, true),
       listenAll('keydown', liveKeyDown, true),
       listenAll('keydown', onKey),
       listenAll('pointerdown', reclaimFocus, true),
