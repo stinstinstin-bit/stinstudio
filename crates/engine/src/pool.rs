@@ -15,6 +15,9 @@
 //! The threads are spawned by [`RtPool::new`] (off the audio thread). Dropping the pool tells
 //! them to exit and does not join them, so it is safe wherever the owner is dropped.
 
+mod workgroup;
+pub use workgroup::{AudioWorkgroup, Membership};
+
 use std::cell::UnsafeCell;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::SeqCst};
 use std::sync::Arc;
@@ -66,15 +69,20 @@ impl RtPool {
 
     /// Schedule a live pool for the actual device period, not an assumed 512/48 kHz.
     pub fn new_for(workers: usize, frames: u32, rate: u32) -> Self {
-        Self::with_priority(workers, Some((frames.max(1), rate.max(1))))
+        Self::new_for_workgroup(workers, frames, rate, None)
+    }
+
+    /// Device-aware live scheduling. No workgroup is created or joined for offline renders.
+    pub fn new_for_workgroup(workers: usize, frames: u32, rate: u32, group: Option<AudioWorkgroup>) -> Self {
+        Self::with_priority(workers, Some((frames.max(1), rate.max(1))), group)
     }
 
     /// Offline rendering uses ordinary scheduling, never the device's realtime priority.
     pub(crate) fn offline(workers: usize) -> Self {
-        Self::with_priority(workers, None)
+        Self::with_priority(workers, None, None)
     }
 
-    fn with_priority(workers: usize, realtime: Option<(u32, u32)>) -> Self {
+    fn with_priority(workers: usize, realtime: Option<(u32, u32)>, group: Option<AudioWorkgroup>) -> Self {
         let inner = Arc::new(Inner {
             epoch: AtomicU64::new(0),
             rest: AtomicBool::new(false),
@@ -90,10 +98,11 @@ impl RtPool {
         });
         for w in 0..workers {
             let inner2 = inner.clone();
+            let group = group.clone();
             let h = std::thread::Builder::new()
                 .name(if realtime.is_some() { format!("wave-audio-{w}") } else { format!("wave-offline-{w}") })
                 .stack_size(1 << 20)
-                .spawn(move || worker(&inner2, w, realtime))
+                .spawn(move || worker(&inner2, w, realtime, group))
                 .expect("spawn audio worker");
             let _ = inner.threads[w].set(h.thread().clone());
         }
@@ -205,10 +214,11 @@ impl Drop for RtPool {
     }
 }
 
-fn worker(s: &Inner, w: usize, realtime: Option<(u32, u32)>) {
+fn worker(s: &Inner, w: usize, realtime: Option<(u32, u32)>, group: Option<AudioWorkgroup>) {
     if let Some((frames, rate)) = realtime {
         boost_priority_for(frames, rate);
     }
+    let _membership = group.as_ref().and_then(AudioWorkgroup::join);
     // the epoch the pool was created with: a dispatch (or the drop) that happened before this
     // thread got going is seen at once instead of being waited for
     let mut seen = 0;

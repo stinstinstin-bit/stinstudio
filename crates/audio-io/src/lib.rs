@@ -682,7 +682,8 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         Err(e) => note = Some(format!("Recording input could not open ({e}). Playback works.")),
     }
 
-    let mut rt = engine.create_rt(rate as f32, (nominal as usize).clamp(64, 2048));
+    let workgroup = out_id.as_ref().and_then(|id| wave_engine::pool::AudioWorkgroup::from_device_uid(id.id()));
+    let mut rt = engine.create_rt_with_workgroup(rate as f32, (nominal as usize).clamp(64, 2048), workgroup.clone());
     // after Play the music is heard at once, not after the plugin delay compensation
     rt.set_instant_start(Some(0.7));
     let health = worker::Health::new();
@@ -698,7 +699,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         buffer: nominal,
         health: health.clone(),
     };
-    let out = build_output(&out_dev, &sc, fmt, rt, error.clone(), wires).map_err(|e| format!("{out_name}: {e}"))?;
+    let out = build_output(&out_dev, &sc, fmt, rt, error.clone(), wires, workgroup).map_err(|e| format!("{out_name}: {e}"))?;
     out.play().map_err(|e| format!("{out_name}: {e}"))?;
     if let Some(s) = &inp {
         if let Err(e) = s.play() {
@@ -938,6 +939,7 @@ fn build_output(
     mut rt: wave_engine::Rt,
     err: Arc<std::sync::Mutex<Option<String>>>,
     mut w: OutWires,
+    workgroup: Option<wave_engine::pool::AudioWorkgroup>,
 ) -> Result<cpal::Stream, String> {
     let ch = sc.channels as usize;
     let rate = sc.sample_rate;
@@ -1015,7 +1017,7 @@ fn build_output(
             }
         }
     };
-    let mut renderer = worker::Renderer::start_for(MAX_CALLBACK, health, worker::HUNG, period_frames, rate, render)?;
+    let mut renderer = worker::Renderer::start_with_workgroup(MAX_CALLBACK, health, worker::HUNG, period_frames, rate, workgroup, render)?;
     let on_err = move |e: cpal::Error| {
         // An xrun is a glitch, not a lost stream: cpal keeps it running (and may report it
         // from the audio thread), so it is only counted, lock-free, for the underrun meter.

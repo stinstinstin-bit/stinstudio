@@ -3198,7 +3198,11 @@ impl Rt {
     /// offline alike. Spawns threads: call it before the Rt goes to the audio thread. The
     /// output is identical to the single-threaded one.
     pub fn set_workers(&mut self, n: usize) {
-        self.pool = (n > 1).then(|| crate::pool::RtPool::new_for(n - 1, self.max_block as u32, self.sr as u32));
+        self.set_workers_with_workgroup(n, None);
+    }
+
+    pub fn set_workers_with_workgroup(&mut self, n: usize, group: Option<crate::pool::AudioWorkgroup>) {
+        self.pool = (n > 1).then(|| crate::pool::RtPool::new_for_workgroup(n - 1, self.max_block as u32, self.sr as u32, group));
     }
 
     /// An offline runtime has the same independent jobs but never asks the OS for realtime scheduling.

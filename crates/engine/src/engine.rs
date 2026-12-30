@@ -1208,6 +1208,10 @@ impl Engine {
     /// blocks of at most `max_block`. Any previous `Rt` becomes inert: drop it
     /// (off the audio thread) once its stream has stopped.
     pub fn create_rt(&self, sample_rate: f32, max_block: usize) -> Rt {
+        self.create_rt_with_workgroup(sample_rate, max_block, None)
+    }
+
+    pub fn create_rt_with_workgroup(&self, sample_rate: f32, max_block: usize, group: Option<crate::pool::AudioWorkgroup>) -> Rt {
         let max_block = max_block.clamp(16, 8192);
         let (cmd_tx, cmd_rx) = rtrb::RingBuffer::<Cmd>::new(4096);
         let (midi_tx, midi_rx) = rtrb::RingBuffer::<Cmd>::new(1024);
@@ -1255,7 +1259,7 @@ impl Engine {
         let mut rt = Rt::new(sample_rate, max_block, cmd_rx, gb_tx, shared.clone(), Taps { input: inputs, output: outputs }, rec_tx);
         rt.set_skip_silent(self.skip_silent.load(Relaxed));
         // synth instances and insert chains spread over several cores while playing too
-        rt.set_workers(self.live_render_workers.load(Relaxed));
+        rt.set_workers_with_workgroup(self.live_render_workers.load(Relaxed), group);
         rt.set_midi_ring(midi_rx);
         rt.set_midi_out_ring(mout_tx);
         rt.set_mask_taps(mask_tx);

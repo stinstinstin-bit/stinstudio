@@ -87,6 +87,14 @@ impl Renderer {
         hung: Duration,
         frames: u32,
         rate: u32,
+        render: impl FnMut(Block, &mut [f32], &mut [f32]) + Send + 'static,
+    ) -> Result<Self, String> {
+        Self::start_with_workgroup(max, health, hung, frames, rate, None, render)
+    }
+
+    pub fn start_with_workgroup(
+        max: usize, health: Health, hung: Duration, frames: u32, rate: u32,
+        group: Option<wave_engine::pool::AudioWorkgroup>,
         mut render: impl FnMut(Block, &mut [f32], &mut [f32]) + Send + 'static,
     ) -> Result<Self, String> {
         let wires = Arc::new(Wires {
@@ -103,6 +111,7 @@ impl Renderer {
             .stack_size(8 << 20)
             .spawn(move || {
                 wave_engine::pool::boost_priority_for(frames, rate);
+                let _membership = group.as_ref().and_then(wave_engine::pool::AudioWorkgroup::join);
                 let mut seen = 0;
                 loop {
                     let asked = w.asked.load(Acquire);
@@ -177,6 +186,26 @@ impl Drop for Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Hardware check: only resolve the currently selected output's device workgroup
+    /// and join/leave on an auxiliary thread. Does not open an input/output stream.
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "needs an actual CoreAudio output device"]
+    fn coreaudio_device_workgroup_joins_and_leaves() {
+        use cpal::traits::{DeviceTrait, HostTrait};
+        let dev = cpal::default_host().default_output_device().expect("CoreAudio output");
+        let id = dev.id().expect("output UID");
+        assert!(wave_engine::pool::AudioWorkgroup::from_device_uid("nonexistent-stinstudio-qa-device").is_none());
+        let group = wave_engine::pool::AudioWorkgroup::from_device_uid(id.id()).expect("device workgroup");
+        std::thread::spawn(move || {
+            wave_engine::pool::boost_priority_for(512, 44100);
+            let membership = group.join().expect("helper joined device workgroup");
+            drop(membership);
+            let second = group.join().expect("helper can rejoin after leaving");
+            drop(second);
+        }).join().unwrap();
+    }
 
     #[test]
     fn blocks_come_back_in_order_and_soon() {
