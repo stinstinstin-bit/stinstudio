@@ -126,6 +126,10 @@ pub const EMPTY_TRACKS: usize = 30;
 /// acts on the drum at once.
 pub fn empty_project() -> Project {
     let mut p = routed_project();
+    // A fresh song must not change the producer's dynamics without asking.
+    // The routed/sketch fixtures and bundled demos keep their intentional mastering,
+    // but the new-song template starts dry. Post-fader clip metering still warns.
+    p.inserts[0].fx.clear();
     for t in &mut p.tracks {
         t.insert = 0;
     }

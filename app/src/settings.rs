@@ -171,6 +171,7 @@ mod tests {
         assert!(serialized.get("lastProject").is_none());
         let empty = settings.new_project();
         assert!(empty.clips.is_empty());
+        assert!(empty.insert(0).unwrap().fx.is_empty(), "new projects must start with a dry master");
         assert!(empty.sources.iter().all(|s| !s.path.contains("OldSong")));
     }
 

@@ -4465,6 +4465,17 @@ mod instrument_track_tests {
     }
 
     #[test]
+    fn new_songs_start_with_a_dry_master_and_demos_keep_their_mastering() {
+        for project in [Project::empty(), Project::starter()] {
+            assert!(project.insert(0).unwrap().fx.is_empty(), "fresh master must be dry");
+            assert_eq!(project.insert(0).unwrap().vol, VOL_UNITY);
+        }
+        for project in [Project::demo(), crate::demo::obsidian_project(), Project::sketch(), Project::routed()] {
+            assert!(project.insert(0).unwrap().fx.iter().any(|fx| fx.kind == FxKind::Limit && !fx.bypass));
+        }
+    }
+
+    #[test]
     fn a_new_song_opens_with_the_kit_on_its_first_tracks_and_records_elsewhere() {
         let p = Project::starter();
         for (i, name) in ["Kick", "Clap", "Hat", "Snare"].iter().enumerate() {

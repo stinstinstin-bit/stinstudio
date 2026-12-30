@@ -49,11 +49,13 @@ describe('standard library in the mock', () => {
     expect(empty.tracks.slice(0, 5).map(t => t.instrument ?? null)).toEqual([...empty.channels!.map(c => c.id), null]);
     expect({ ...empty, tracks: [] }).toEqual({ ...emptyProject(), tracks: [] });
     expect(empty.channels!.map(c => c.name)).toEqual(['Kick', 'Clap', 'Hat', 'Snare']);
+    expect(empty.inserts.find(m => m.id === 0)?.fx).toEqual([]);
     const demo = (await be.projectNew(true)).project;
     expect(demo).toEqual(demoProject());
     expect(demo.bpm).toBe(91);
     const other = (await be.projectNew('obsidian')).project;
     expect(other.bpm).toBe(136);
+    for (const song of [demo, other]) expect(song.inserts.find(m => m.id === 0)?.fx.some(f => f.type === 'limit' && !f.bypass)).toBe(true);
     expect(demo.sources.every(s => s.path.startsWith('lib:Standard/'))).toBe(true);
     for (const p of [empty, demo, other]) { const q = structuredClone(p); migrateProject(q); expect(q).toEqual(p); }
   });

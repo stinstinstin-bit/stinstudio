@@ -3,6 +3,29 @@ import { centre, drag, engine, expect, MOD, pollEngine, test } from './fixtures'
 const ins = (id: number) => (s: Awaited<ReturnType<typeof engine>>) => s.project.inserts.find(m => m.id === id)!;
 
 test.describe('Mixer', () => {
+  test('fresh projects have a dry master; a limiter is an optional removable effect', async ({ app }) => {
+    await app.getByRole('menuitem', { name: 'File', exact: true }).click();
+    await app.getByRole('menuitem', { name: /^New project/ }).click();
+    await pollEngine(app, s => ins(0)(s).fx).toEqual([]);
+    await app.locator('.strip[data-ins="0"] .nmrow').click();
+    await expect(app.locator('.strip[data-ins="0"] .clipcap')).toBeVisible();
+    await app.getByText('Add effect', { exact: true }).click();
+    const search = app.getByPlaceholder('Search effects, presets and plugins');
+    await search.fill('Limiter');
+    await app.locator('.fxp-row').getByText('Limiter', { exact: true }).first().click();
+    await pollEngine(app, s => ins(0)(s).fx.map(f => f.type)).toEqual(['limit']);
+    const id = ins(0)(await engine(app)).fx[0].id;
+    await app.locator(`[data-fxwin="${id}"] .winhd .closebtn`).click();
+    const slot = app.locator(`[data-motion-fx="${id}"]`);
+    await slot.getByTitle('Active — click to bypass').click();
+    await pollEngine(app, s => ins(0)(s).fx[0]?.bypass).toBe(true);
+    await slot.getByRole('button', { name: '×' }).click();
+    await pollEngine(app, s => ins(0)(s).fx).toEqual([]);
+    await expect(app.locator('.strip[data-ins="0"] .clipcap')).toBeVisible();
+    await app.keyboard.press(`${MOD}+z`);
+    await pollEngine(app, s => ins(0)(s).fx[0]?.id).toBe(id);
+  });
+
   test('fader, mute and solo on a strip', async ({ app }) => {
     const strip = app.locator('.strip[data-ins="1"]');
     await expect(strip).toBeVisible();
