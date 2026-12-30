@@ -15,7 +15,7 @@
 
 use std::sync::OnceLock;
 
-use crate::dsp::suite::kit::{knob, logknob, pick, toggle, ParamDef};
+use crate::dsp::suite::kit::{ParamDef, knob, logknob, pick, toggle};
 use crate::model::FxKind;
 
 pub const MODES: [&str; 7] = ["Tune", "Edit", "Voice", "Level", "Clean", "Talk", "Legacy"];
@@ -400,8 +400,10 @@ pub const L_DENOISE_N: usize = 5;
 pub const L_VOCODER: usize = L_DENOISE + L_DENOISE_N;
 pub const L_VOCODER_N: usize = 30;
 
+/// New rows append after all existing rows, preserving plugin automation IDs.
+pub const TUNE_AMOUNT: usize = L_VOCODER + L_VOCODER_N;
 /// Rows in the table.
-pub const N: usize = L_VOCODER + L_VOCODER_N;
+pub const N: usize = TUNE_AMOUNT + 1;
 
 /// The legacy rows' start and count for a flavour.
 pub const fn legacy_rows(flavour: usize) -> (usize, usize) {
@@ -444,6 +446,7 @@ fn build() -> Vec<ParamDef> {
             t.push(row);
         }
     }
+    t.push(knob("tune.amount", "Strength", 0.0, 100.0, 100.0, "%"));
     t
 }
 
@@ -456,7 +459,7 @@ pub fn table() -> &'static [ParamDef] {
 /// Every mode's eight face rows, in the doc's order (Legacy: the flavour switch and the shared
 /// strip; its own rows are the old effect's).
 pub const FACES: [[usize; 8]; 7] = [
-    [idx::KEY, idx::SCALE, idx::SPEED, idx::HUMANIZE, idx::FLEX, idx::VIBRATO, idx::FORMANT, idx::MIX],
+    [idx::KEY, idx::SCALE, idx::SPEED, idx::HUMANIZE, idx::FLEX, idx::VIBRATO, idx::FORMANT, TUNE_AMOUNT],
     [idx::E_TOOL, idx::E_TIDY, idx::E_DRIFT, idx::E_WOBBLE, idx::E_EVEN, idx::E_SNAP, idx::E_REF, idx::E_AB],
     [idx::V_PITCH, idx::V_FORMANT, idx::V_STYLE, idx::V_DRIVE, idx::V_HARMONY, idx::V_SPREAD, idx::V_LOOSE, idx::MIX],
     [idx::L_TARGET, idx::L_AMOUNT, idx::L_UP, idx::L_DOWN, idx::L_SPEED, idx::L_MUSIC, idx::L_LOOK, idx::OUT],
@@ -466,7 +469,8 @@ pub const FACES: [[usize; 8]; 7] = [
 ];
 
 /// Plain-words tooltips from the doc.
-pub const TIPS: [(usize, &str); 8] = [
+pub const TIPS: [(usize, &str); 9] = [
+    (TUNE_AMOUNT, "how far the sung note moves toward its target, independent of speed"),
     (idx::SPEED, "how fast a note is pulled to the right pitch; fast is the robotic effect"),
     (idx::FLEX, "only notes sung close to a target are corrected; big bends pass untouched"),
     (idx::VIBRATO, "below zero smooths the singer's vibrato away, above zero makes it wider"),

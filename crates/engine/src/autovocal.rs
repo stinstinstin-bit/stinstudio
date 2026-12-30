@@ -301,11 +301,7 @@ pub fn rider_levels(x: &[f32], sr: f32, style: Style) -> (f64, f64, f64, f64) {
         .iter()
         .map(|&l| {
             let u = ((l - floor - 6.0) / 8.0).clamp(0.0, 1.0);
-            if l > top - 30.0 {
-                u * u * (3.0 - 2.0 * u)
-            } else {
-                0.0
-            }
+            if l > top - 30.0 { u * u * (3.0 - 2.0 * u) } else { 0.0 }
         })
         .collect();
     let confident: Vec<f64> = lf.iter().zip(&conf).filter(|(_, c)| **c > 0.5).map(|(l, _)| *l).collect();
@@ -632,11 +628,7 @@ fn block_gain_db(x: &[f64], y: &[f32], n: usize) -> Vec<f64> {
         .map(|(a, b)| {
             let ea: f64 = a.iter().map(|v| v * v).sum();
             let eb: f64 = b.iter().map(|&v| v as f64 * v as f64).sum();
-            if ea > 1e-18 {
-                10.0 * (eb.max(1e-30) / ea).log10()
-            } else {
-                0.0
-            }
+            if ea > 1e-18 { 10.0 * (eb.max(1e-30) / ea).log10() } else { 0.0 }
         })
         .collect()
 }
@@ -714,17 +706,39 @@ pub struct Dynamics {
 
 /// Measures `x` and calibrates rider → FET → compressor → de-esser on it, stage by stage.
 pub fn calibrate_dynamics(x: &[f32], sr: f32, style: Style, long_look: bool) -> Dynamics {
-    let (t, floor, top, _) = rider_levels(x, sr, style);
+    calibrate_dynamics_inner(x, sr, style, long_look, false)
+}
+
+fn calibrate_dynamics_inner(x: &[f32], sr: f32, style: Style, long_look: bool, allow_lift: bool) -> Dynamics {
+    let (t, floor, top, voiced_share) = rider_levels(x, sr, style);
     let mut rider = rider_params(t, floor, top - 30.0, style, long_look);
     let (mut xr, curve) = rider_curve(&rider, x, sr);
-    // the FET's threshold is fixed (−10 dBFS after its Input knob, which cannot cut): a take
-    // too hot for the knob's range is trimmed at the rider's output first
+    // The FET threshold is fixed at −10 dBFS after Input. Although Input reaches
+    // +36 dB, Output stops at −24 dB: net-unity calibration is monotone only up
+    // to +24 dB. Fit the rider's trim to this usable range before measuring it.
     let (thr_fet, _, _) = research_fet(&to64(&xr), sr);
     let need = -10.0 - thr_fet;
-    if need < 4.0 {
-        let trim = (need - 8.0).max(-24.0);
-        rider.insert("out".into(), (trim * 10.0).round() / 10.0);
-        let g = crate::dsp::db_to_gain(rider["out"] as f32);
+    let trim = if need < 4.0 {
+        (need - 8.0).max(-24.0)
+    } else if allow_lift && need > 20.0 && voiced_share >= 0.20 {
+        // The rider's floor is intentionally biased to top-35 dB. For gain
+        // permissions use actual unweighted 50-ms floor/voice measurements
+        // after spectral repair, so a noisy input does not amplify the room.
+        let levels = block_db(&to64(x), (sr * 0.05).round() as usize, false);
+        let separation = percentile(&levels, 85.0) - percentile(&levels, 10.0);
+        if levels.len() >= 40 && separation.is_finite() && separation >= 18.0 {
+            let room = (-6.0 - true_peak_db(&xr)).clamp(0.0, 24.0);
+            (need - 16.0).clamp(0.0, room)
+        } else {
+            0.0
+        }
+    } else {
+        0.0
+    };
+    if trim.abs() > 0.05 {
+        let trim = if trim > 0.0 { (trim * 10.0).floor() / 10.0 } else { (trim * 10.0).round() / 10.0 };
+        rider.insert("out".into(), trim);
+        let g = crate::dsp::db_to_gain(trim as f32);
         xr.iter_mut().for_each(|v| *v *= g);
     }
     let xr64 = to64(&xr);
@@ -738,7 +752,7 @@ pub fn calibrate_dynamics(x: &[f32], sr: f32, style: Style, long_look: bool) -> 
         percentile(&gs, 99.0)
     };
     let fet_in =
-        if fet_want > 0.05 { bisect(0.0, 36.0, fet_want, 11, |v| fet_p99(&render(FxKind::Fet, &fet_params(v), &xr, sr))) } else { 0.0 };
+        if fet_want > 0.05 { bisect(0.0, 24.0, fet_want, 11, |v| fet_p99(&render(FxKind::Fet, &fet_params(v), &xr, sr))) } else { 0.0 };
     let fet = fet_params(fet_in);
     let y1 = render(FxKind::Fet, &fet, &xr, sr);
     let fet_got = fet_p99(&y1);
@@ -934,7 +948,10 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
     let room = cleaned.as_ref().map(|x| room_expander(x, sr));
     let expanded = cleaned.as_ref().zip(room.as_ref()).and_then(|(x, (p, enabled))| enabled.then(|| render(FxKind::Gate, p, x, sr)));
     let dynamics_input = expanded.as_deref().or(cleaned.as_deref()).unwrap_or(x);
-    let dynm = calibrate_dynamics(dynamics_input, sr, inp.style, long_look);
+    let dynm = calibrate_dynamics_inner(dynamics_input, sr, inp.style, long_look, clean);
+    if clean && dynm.stats.fet_p99_gr_db[0] - dynm.stats.fet_p99_gr_db[1] > 1.0 {
+        warnings.push("the take is too quiet or noisy for the desired fast compression; gain was bounded to preserve headroom".into());
+    }
     let mut stats = dynm.stats.clone();
 
     // pitch correction: key from the beat, scale gate on the sung pitch
@@ -1014,8 +1031,12 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
     let r = &dynm.rider;
     let mut chain = Vec::with_capacity(if clean { 9 } else { 7 });
     if let Some(p) = repair {
-        let note = format!("mic/room separation {:.1} dB; adaptive noise cut up to {:.1} dB, breath reduction {:.1} dB, detected clicks repaired before gain",
-            analysis.word_level_db - analysis.noise_floor_db, p["clean.amount"], p["clean.breaths"]);
+        let note = format!(
+            "mic/room separation {:.1} dB; adaptive noise cut up to {:.1} dB, breath reduction {:.1} dB, detected clicks repaired before gain",
+            analysis.word_level_db - analysis.noise_floor_db,
+            p["clean.amount"],
+            p["clean.breaths"]
+        );
         chain.push(fx(FxKind::Lyric, p, true, note));
     }
     if let Some((p, enabled)) = room {
@@ -1266,6 +1287,37 @@ mod tests {
         let err: Vec<f32> = a[start..end].iter().zip(&x[start..end]).map(|(a, x)| a - x).collect();
         assert!(rms(&err) < 0.01 * rms(&x[start..end]), "Clean at zero processing must stay sample-aligned");
         assert!(rms(&b[start..end]) < 0.5 * rms(&a[start..end]), "changing spectral reduction must change the audio by at least 6 dB");
+    }
+
+    #[test]
+    fn quiet_clear_take_lifts_for_fet_but_noisy_take_does_not() {
+        // A genuine low-level recording with word/pause separation. The
+        // post-clean route may lift; legacy baked path stays unchanged.
+        let mut z = noise(99);
+        let x: Vec<f32> = (0..(SR * 8.0) as usize)
+            .map(|i| {
+                let t = i as f32 / SR;
+                let v = if t % 1.0 < 0.65 { (t * 220.0 * std::f32::consts::TAU).sin() * 0.003 } else { 0.0 };
+                v + z() * 0.000005
+            })
+            .collect();
+        let lifted = calibrate_dynamics_inner(&x, SR, Style::Natural, true, true);
+        let old = calibrate_dynamics(&x, SR, Style::Natural, true);
+        assert!(lifted.rider["out"] > old.rider["out"] && lifted.rider["out"] > 0.0, "quiet clear recording did not lift");
+        assert!(true_peak_db(&lifted.after_rider) <= -5.9, "headroom");
+        assert!(
+            lifted.fet["input"] <= 24.0 && (lifted.fet["input"] + lifted.fet["output"]).abs() < 0.01,
+            "unity gain staging must remain inside the FET's real output range"
+        );
+        eprintln!(
+            "quiet take rider trim {:.1} dB, FET input {:.1} dB, reduction {:?}",
+            lifted.rider["out"], lifted.fet["input"], lifted.stats.fet_p99_gr_db
+        );
+        assert!((lifted.stats.fet_p99_gr_db[0] - lifted.stats.fet_p99_gr_db[1]).abs() < 1.0, "FET {:?}", lifted.stats.fet_p99_gr_db);
+        let noisy: Vec<f32> = x.iter().map(|&v| v + z() * 0.002).collect();
+        let d = calibrate_dynamics_inner(&noisy, SR, Style::Natural, true, true);
+        assert!(d.rider["out"] <= 0.0, "noisy take must not receive makeup before FET");
+        assert!(lifted.after.iter().all(|v| v.is_finite()) && d.after.iter().all(|v| v.is_finite()));
     }
 
     #[test]

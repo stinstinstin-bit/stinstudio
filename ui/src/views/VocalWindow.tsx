@@ -12,6 +12,7 @@ import { commit } from '../state/edit';
 import { plain, S } from '../state/store';
 import { say, U } from '../state/ui';
 import * as V from '../state/vocalChain';
+import { suggestVocal, refineSuggestion, applyVocalSuggestion, type VocalSuggestion } from '../state/vocalAssistant';
 import { pickVocal, vocalTarget, vocalTracks } from '../state/vocalRec';
 import { togglePlay } from '../state/actions';
 import { Knob, type KnobSize } from '../ui/Knob';
@@ -33,7 +34,7 @@ function VocalWindow() {
   const [query, setQuery] = createSignal(''), [exchange, setExchange] = createSignal(false);
   const matches = (value: string) => query().trim().toLowerCase().split(/\s+/).filter(Boolean).every(w => value.toLowerCase().includes(w));
   const myMatches = createMemo(() => V.mine().filter(p => matches(p.name + ' ' + p.effects.map(f => f.name).join(' '))));
-  const factoryMatches = createMemo(() => V.VOCAL_PRESETS.filter(p => matches([p.name,p.desc,p.group,p.tune ? 'autotune pitch correction' : 'dry no tuning', p.double ? 'double harmony wide' : '', p.dirt ? 'distortion saturation grit' : '', p.space ? 'reverb' : '',p.echo ? 'delay echo' : ''].join(' '))));
+  const factoryMatches = createMemo(() => V.VOCAL_PRESETS.filter(p => matches([p.name,p.desc,p.group,...(p.aliases ?? []),p.tune ? 'autotune pitch correction' : 'dry no tuning', p.double ? 'double harmony wide' : '', p.dirt ? 'distortion saturation grit' : '', p.space ? 'reverb' : '',p.echo ? 'delay echo' : ''].join(' '))));
   const on = createMemo(() => V.presetOn(ins(), V.keepTune()));
   return (
     <PanelFrame name={t('d.voc.title')} geom={geom} setGeom={g => setGeom(last = { ...geom(), ...g })} z={62} class="vocwin" minW={720} minH={420} front={() => {}}
@@ -65,6 +66,7 @@ function VocalWindow() {
             <Show when={!myMatches().length && !factoryMatches().length}><p class="vocnote" role="status">{t('d.voc.noPresetMatches')}</p></Show>
           </div>
           <div class="vocmain">
+            <VocalEngineer />
             <Tune />
             <div class="vocgrid"><For each={V.SECTIONS.filter(s => s.id !== 'tune')}>{s => <Step s={s} />}</For></div>
             <SaveRow />
@@ -73,6 +75,41 @@ function VocalWindow() {
       </Show></Show>
     </PanelFrame>
   );
+}
+
+function VocalEngineer() {
+  const [words, setWords] = createSignal(''), [busy, setBusy] = createSignal(false), [preview, setPreview] = createSignal<VocalSuggestion | null>(null), [message, setMessage] = createSignal('');
+  const plan = async () => {
+    if (busy() || !words().trim()) return;
+    const current = preview(), refined = current && refineSuggestion(current, words());
+    if (refined) { setPreview(refined); setMessage(''); setWords(''); return; }
+    setBusy(true); setMessage(''); setPreview(null);
+    try { setPreview(await suggestVocal(words())); setWords(''); }
+    catch (e) { setMessage(String(e).replace(/^Error: /,'')); }
+    finally { setBusy(false); }
+  };
+  const apply = async () => {
+    const p = preview(); if (!p || busy()) return;
+    setBusy(true);
+    try { const ok = await applyVocalSuggestion(p); setMessage(t(ok ? 'd.voc.engineerApplied' : 'd.voc.engineerStale')); setPreview(null); }
+    finally { setBusy(false); }
+  };
+  return <section class="vocengineer" data-vocal-engineer aria-label={t('d.voc.engineerTitle')}>
+    <b>{t('d.voc.engineerTitle')}</b>
+    <form class="vocengineer-row" onSubmit={e => { e.preventDefault(); void plan(); }}>
+      <input class="sel" data-vocal-engineer-command value={words()} aria-label={t('d.voc.engineerPrompt')} placeholder={t('d.voc.engineerPrompt')} onInput={e => setWords(e.currentTarget.value)} />
+      <button class="smallbtn primary" type="submit" disabled={busy() || !words().trim()}>{t('d.voc.engineerPlan')}</button>
+    </form>
+    <Show when={preview()}>{p => <div class="vocengineer-preview" aria-live="polite">
+      <b>{p().preset.name} · {p().trackName}</b><small>{p().preset.desc}</small>
+      <small>{t('d.voc.engineerMeasured')} {p().plan.analysis.wordLevelDb.toFixed(1)} dB / {p().plan.analysis.noiseFloorDb.toFixed(1)} dB.</small>
+      <Show when={p().multipleTakes}><small>{t('d.voc.engineerOneTake')}</small></Show>
+      <For each={p().plan.warnings}>{w => <small>{w}</small>}</For>
+      <small>{t('d.voc.engineerRefine')}</small>
+      <div class="vocengineer-row"><button class="smallbtn primary" disabled={busy()} onClick={() => void apply()}>{t('d.voc.engineerApply')}</button><button class="smallbtn" onClick={() => setPreview(null)}>{t('d.voc.engineerCancel')}</button></div>
+    </div>}</Show>
+    <Show when={message()}><small role="status">{message()}</small></Show>
+  </section>;
 }
 
 const fx = (s: V.Section) => V.fxOf(vocalTarget(S.project)?.insert, s);
@@ -116,13 +153,13 @@ function Tune() {
     </label>
   );
   let g: Tweak | null = null;
-  const formant = () => f()?.params['tune.formant'] ?? 0;
-  const shift = (v: number) => { const x = f(); return x ? [A.fxOp({ ...plain(x), params: { ...plain(x.params), 'tune.formant': Math.round((v * 24 - 12) * 2) / 2 } })] : null; };
+  const formant = () => f() ? V.asLyricTune(f()!).params['tune.formant'] ?? 0 : 0;
+  const shift = (v: number) => { const x = f(); const base = x ? V.asLyricTune(plain(x)) : null; return base ? [A.fxOp({ ...base, params: { ...base.params, 'tune.formant': Math.round((v * 24 - 12) * 2) / 2 } })] : null; };
   return (
     <section class={['voctune', { off: !f() || f()!.bypass }]} data-vocal-step="tune">
       <header><Switch s={s} /><b>{t('d.voc.tune')}</b><label class="vockeep" title={t('d.voc.keepTip')}><input type="checkbox" title={t('d.voc.keepTip')} checked={V.keepTune()} onChange={e => V.setKeepTune(e.currentTarget.checked)} />{t('d.voc.keep')}</label></header>
       <div class="vocrow">
-        <Amount s={s} label={t('d.voc.strength')} ends={[t('d.voc.endNatural'), t('d.voc.endRobot')]} />
+        <Amount s={s} label={t('d.voc.strength')} ends={['0%', '100%']} />
         <Knob key="vocformant" size="lg" label={t('d.voc.formant')} title={t('d.voc.formantTip')} t={() => (formant() + 12) / 24} zero={() => 0.5} text={() => (formant() > 0 ? '+' : '') + formant()}
           onStart={() => { g = autoTweak(null, t('d.voc.formant'), shift); }} onChange={v => g?.move(v)} onEnd={() => { g?.end(); g = null; }} onReset={() => V.setTune({ 'tune.formant': 0 })} onWheel={v => autoWheel(null, 'vocformant', t('d.voc.formant'), v, shift)} />
         <div class="voctunes">

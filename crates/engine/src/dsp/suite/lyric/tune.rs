@@ -24,7 +24,7 @@
 //!   the formants follow the correction (the varispeed sound).
 
 use crate::live_shift::LiveShift;
-use crate::pitch::{hz_to_midi, midi_to_hz, scale_mask, snap, Detector, Psola, MAX_HZ, MIN_HZ};
+use crate::pitch::{Detector, MAX_HZ, MIN_HZ, Psola, hz_to_midi, midi_to_hz, scale_mask, snap};
 
 /// Pitch estimates (one per ~4 ms) in the note-centre average: one vibrato cycle (as the engine).
 const CENTER_WIN: usize = 43;
@@ -48,6 +48,8 @@ pub struct TuneSet {
     pub chord: u16,
     pub chord_amt: f32,
     pub retune_ms: f32,
+    /// Fraction of pitch correction; independent of how quickly it is applied.
+    pub amount: f32,
     pub humanize: f32,
     pub flex: f32,
     /// −1..1
@@ -77,6 +79,7 @@ impl Default for TuneSet {
             chord: 0,
             chord_amt: 0.0,
             retune_ms: 20.0,
+            amount: 1.0,
             humanize: 0.0,
             flex: 0.0,
             vibrato: 0.0,
@@ -451,7 +454,9 @@ impl Corrector {
                         self.mv_phase = (self.mv_phase + s.mv_rate * hop_s).fract();
                         made = s.mv_depth / 100.0 * ramp * lfo(s.mv_shape, self.mv_phase);
                     }
-                    let want = if self.engaged && !through { tr_in + base_err * pull + made } else { tr_in };
+                    // Strength scales the correction cents, not a parallel wet/dry mix.
+                    // Explicit transpose and made vibrato remain independent creative controls.
+                    let want = if self.engaged && !through { tr_in + base_err * pull * s.amount.clamp(0.0, 1.0) + made } else { tr_in };
                     self.tr_out = s.transpose - tr_in;
                     let mut tau = s.retune_ms / 1000.0;
                     if !s.classic && s.humanize > 0.0 && self.held > 0.25 {
@@ -529,9 +534,5 @@ pub fn strip_mask(key: u32, scale: u32, removed_abs: u16) -> u16 {
         }
     }
     let m = rel & !rem_rel & 0xfff;
-    if m == 0 {
-        0xfff
-    } else {
-        m
-    }
+    if m == 0 { 0xfff } else { m }
 }

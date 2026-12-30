@@ -18,7 +18,7 @@ import { pickVocal, vocalTarget } from './vocalRec';
 import { voice } from './voices';
 
 export interface VocalPreset {
-  id: string; group: string; name: string; desc: string; trim: number; limit: number;
+  id: string; group: string; name: string; desc: string; aliases?: string[]; trim: number; limit: number;
   clean: { range: number; freq: number }; eq: (number | null)[]; punch: { drive: number; ratio: number; attack: number; release: number };
   tune?: Record<string, number>; dirt?: Record<string, number>; double?: Record<string, number>; echo?: Record<string, number>; space?: Record<string, number>;
 }
@@ -31,6 +31,9 @@ export const SECTIONS: { id: Section; kind: Kind; label: TranslationKey; tip: Tr
   [['clean', 'deess'], ['tune', 'lyric'], ['punch', 'fet'], ['dirt', 'sat'], ['clarity', 'eq'], ['limit', 'limit'], ['double', 'chorus'], ['echo', 'delay'], ['space', 'reverb']] as [Section, Kind][]
 ).map(([id, kind]) => ({ id, kind, label: `d.voc.${id}` as TranslationKey, tip: `d.voc.${id}Tip` as TranslationKey }));
 const kindOf = (s: Section) => SECTIONS.find(x => x.id === s)!.kind;
+/** Lyric is a multi-mode processor; Clean/Voice/Level/Talk are not pitch correctors. */
+export const isVocalTuner = (f: Fx) => f.type === 'tune' || (f.type === 'lyric' && (f.params.mode ?? 0) === 0);
+const sectionMatches = (f: Fx, s: Section) => s === 'tune' ? isVocalTuner(f) : f.type === kindOf(s);
 
 /** What the compressor starts from: fitted to the voice in use, else a middle setting. */
 const compBase = () => { const v = voice(); return v ? { input: v.compIn, output: v.compOut } : { input: 14, output: -4 }; };
@@ -59,11 +62,10 @@ export function sectionFx(p: VocalPreset, s: Section, id: Id): Fx | null {
 const inv = (v: number, lo: number, hi: number) => clamp((v - lo) / (hi - lo), 0, 1);
 const span = (a: number, lo: number, hi: number) => Math.round((lo + a * (hi - lo)) * 100) / 100;
 /** The tuner's slowest speed (ms) on the knob: slower is hardly heard as tuning. */
-const SLOW = 160;
 export function amountOf(s: Section, f: Fx): number {
   const p = f.params;
   switch (s) {
-    case 'tune': return clamp(1 - Math.sqrt((p['tune.speed'] ?? 20) / SLOW), 0, 1);
+    case 'tune': return clamp((p['tune.amount'] ?? 100) / 100, 0, 1);
     case 'clean': return inv(p.range, 0, 16);
     case 'punch': return inv(p.input - compBase().input, -10, 12);
     case 'clarity': return inv(f.bands?.[5]?.g ?? 0, -6, 8);
@@ -75,7 +77,7 @@ export function amountOf(s: Section, f: Fx): number {
 export function withAmount(s: Section, f: Fx, a: number): Fx {
   const set = (params: Record<string, number>): Fx => ({ ...f, params: { ...f.params, ...params } });
   switch (s) {
-    case 'tune': return set({ 'tune.speed': Math.round(SLOW * (1 - a) ** 2 * 10) / 10, 'tune.flex': Math.round((1 - a) * 60), 'tune.humanize': Math.round(Math.max(0, 0.7 - a) * 80) });
+    case 'tune': { const tune = asLyricTune(f); return { ...tune, params: { ...tune.params, 'tune.amount': Math.round(a * 100) } }; }
     case 'clean': return set({ range: span(a, 0, 16) });
     case 'punch': { const b = compBase(), d = span(a, -10, 12); return set({ input: clamp(b.input + d, 0, 36), output: clamp(b.output - 0.6 * d, -24, 12) }); }
     case 'clarity': {
@@ -90,19 +92,29 @@ export function withAmount(s: Section, f: Fx, a: number): Fx {
 }
 
 // ---- the chain on a mixer track
-export const fxOf = (m: Insert | undefined, s: Section): Fx | undefined => m?.fx.find(f => f.type === kindOf(s));
+/** Convert an existing engine Tune only when the singer explicitly edits its Lyric controls.
+ * Preserve key/scale (Lyric's Song slot is at index 0), creative shift and correction settings. */
+export function asLyricTune(f: Fx): Fx {
+  if (f.type !== 'tune') return f;
+  const p = f.params;
+  return { ...bare('lyric', f.id, { mode: 0, 'tune.key': (p.key ?? 0) + 1, 'tune.scale': (p.scale ?? 0) + 1,
+    'tune.speed': p.retune ?? 20, 'tune.humanize': p.humanize ?? 0, 'tune.flex': p.flex ?? 0,
+    'tune.vibrato': (p.vibrato ?? 0) - 100, 'tune.transpose': p.transpose ?? 0, 'tune.formant': p.formant ?? 0,
+    'tune.input': p.voice ?? 0, 'tune.detect': 1, 'tune.amount': 100 }), bypass: f.bypass, mix: f.mix };
+}
+export const fxOf = (m: Insert | undefined, s: Section): Fx | undefined => m?.fx.find(f => sectionMatches(f, s));
 /** Where a section's effect goes when it is added: after the last of those before it. */
 function placeFor(fx: readonly Fx[], s: Section): number {
-  const before = SECTIONS.slice(0, SECTIONS.findIndex(x => x.id === s)).map(x => x.kind as string);
-  let at = 0; fx.forEach((f, i) => { if (before.includes(f.type)) at = i + 1; });
+  const before = SECTIONS.slice(0, SECTIONS.findIndex(x => x.id === s));
+  let at = 0; fx.forEach((f, i) => { if (before.some(x => sectionMatches(f, x.id)) || (f.type === 'lyric' && f.params.mode === 4) || f.type === 'gate') at = i + 1; });
   return at;
 }
 /** The edits that put a preset on a mixer track: its sections replace those there, every other effect stays; `keepTune` leaves autotune alone. */
 export function presetOps(m: Insert, p: VocalPreset, keepTune: boolean): Op[] {
   const ops: Op[] = [], fx = m.fx.map(f => plain(f));
-  for (const { id: s, kind } of SECTIONS) {
+  for (const { id: s } of SECTIONS) {
     if (s === 'tune' && keepTune) continue;
-    const old = fx.filter(f => f.type === kind), next = sectionFx(p, s, old[0]?.id ?? allocId());
+    const old = fx.filter(f => sectionMatches(f, s)), next = sectionFx(p, s, old[0]?.id ?? allocId());
     for (const f of next ? old.slice(1) : old) { ops.push({ op: 'removeFx', fxId: f.id }); fx.splice(fx.indexOf(f), 1); }
     if (!next) continue;
     if (old.length) { ops.push({ op: 'putFx', insertId: m.id, fx: next }); fx[fx.findIndex(f => f.id === next.id)] = next; }
@@ -136,15 +148,18 @@ export function toggleSection(s: Section) {
 
 // ---- autotune on its own
 export const TUNES: { id: string; label: TranslationKey; set: Record<string, number> }[] = [
-  { id: 'natural', label: 'd.voc.tNatural', set: { 'tune.speed': 60, 'tune.flex': 45, 'tune.humanize': 40, 'tune.flavour': 0 } },
-  { id: 'smooth', label: 'd.voc.tSmooth', set: { 'tune.speed': 25, 'tune.flex': 25, 'tune.humanize': 15, 'tune.flavour': 0 } },
-  { id: 'melodic', label: 'd.voc.tMelodic', set: { 'tune.speed': 8, 'tune.flex': 10, 'tune.humanize': 0, 'tune.flavour': 0 } },
-  { id: 'hard', label: 'd.voc.tHard', set: { 'tune.speed': 0, 'tune.flex': 0, 'tune.humanize': 0, 'tune.flavour': 1 } },
+  { id: 'natural', label: 'd.voc.tNatural', set: { 'tune.speed': 60, 'tune.flex': 45, 'tune.humanize': 40, 'tune.flavour': 0, 'tune.transpose': 0 } },
+  { id: 'smooth', label: 'd.voc.tSmooth', set: { 'tune.speed': 25, 'tune.flex': 25, 'tune.humanize': 15, 'tune.flavour': 0, 'tune.transpose': 0 } },
+  { id: 'melodic', label: 'd.voc.tMelodic', set: { 'tune.speed': 8, 'tune.flex': 10, 'tune.humanize': 0, 'tune.flavour': 0, 'tune.transpose': 0 } },
+  { id: 'classic', label: 'd.voc.tClassic', set: { 'tune.speed': 14, 'tune.flex': 5, 'tune.humanize': 0, 'tune.flavour': 1, 'tune.transpose': 0 } },
+  { id: 'hard', label: 'd.voc.tHard', set: { 'tune.speed': 0, 'tune.flex': 0, 'tune.humanize': 0, 'tune.flavour': 1, 'tune.transpose': 0 } },
+  { id: 'high-pitch', label: 'd.voc.tHighPitch', set: { 'tune.speed': 8, 'tune.flex': 10, 'tune.humanize': 0, 'tune.flavour': 0, 'tune.transpose': 4 } },
 ];
 export const tuneOn = (f: Fx | undefined) => (f && !f.bypass ? TUNES.find(x => Object.entries(x.set).every(([k, v]) => Math.abs((f.params[k] ?? 0) - v) < 0.05))?.id ?? null : null);
 export function setTune(params: Record<string, number>) {
   const m = vocalTarget()?.insert, f = fxOf(m, 'tune'); if (!m || !S.catalog) return;
-  const next = f ? { ...plain(f), bypass: false, params: { ...plain(f.params), ...params } } : bare('lyric', allocId(), { ...params, 'tune.detect': 1 });
+  const base = f ? asLyricTune(plain(f)) : null;
+  const next = base ? { ...base, bypass: false, params: { ...base.params, ...params } } : bare('lyric', allocId(), { ...params, 'tune.detect': 1, mode: 0 });
   void commit([f ? A.fxOp(next) : { op: 'putFx', insertId: m.id, fx: next, index: placeFor(m.fx, 'tune') }], t('d.voc.tune'));
 }
 

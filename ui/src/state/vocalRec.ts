@@ -17,7 +17,7 @@ import { commit } from './edit';
 import { checkLevel } from './levelCheck';
 import { leadTrack } from './stackVocal';
 import { fitMenu } from './voiceFit';
-import { openVocal, presetOps, VOCAL_PRESETS, type VocalPreset } from './vocalChain';
+import { isVocalTuner, openVocal, presetOps, VOCAL_PRESETS, type VocalPreset } from './vocalChain';
 import { voice } from './voices';
 import { notify } from './notice';
 import { allocId, plain, rawOf, S, setTransport } from './store';
@@ -133,7 +133,7 @@ function freshName(p: Project): string {
 /** Another sound on a mixer track that has one: each part takes the place of the one before it, every other effect stays. */
 function swapOps(insert: Insert, sound: VocalSound): Op[] {
   // each part of the sound replaces the one of the sound before it
-  const old = insert.fx.find(f => f.type === 'lyric'), oldGrit = insert.fx.find(isGrit);
+  const old = insert.fx.find(isVocalTuner), oldGrit = insert.fx.find(isGrit);
   const lyric = lyricFx(sound, old?.id ?? allocId()), grit = gritFx(sound, oldGrit?.id ?? allocId());
   const ops: Op[] = [];
   let fx = insert.fx.map(f => f.id);

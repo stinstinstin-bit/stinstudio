@@ -210,11 +210,13 @@ describe('Record vocals', () => {
     expect(N.notice()?.msg).toContain('wired');
   });
 
-  it('offers only sounds the engine has', () => {
+  it('offers only sounds the engine has', async () => {
     const all = (list: ReturnType<typeof V.vocalMenu>): string[] => list.flatMap(i => (i.t === 'sub' ? all(i.items) : i.t === 'item' ? [i.label] : []));
     const labels = all(V.vocalMenu());
     // every light sound and every whole preset, + no autotune, fit to my voice, level check, microphone, and the window for a vocal that is there
-    expect(labels).toHaveLength(V.VOCAL_SOUNDS.length + 18 + 5);
+    const C = await import('./vocalChain');
+    expect(labels).toHaveLength(V.VOCAL_SOUNDS.length + C.VOCAL_PRESETS.length + 5);
+    expect(labels).toContain('Digital Halo');
   });
 
   it('a gritty sound brings its saturator, and the next sound takes it away again', async () => {
@@ -277,6 +279,52 @@ describe('Record vocals', () => {
     }
     C.toggleSection('echo'); await sync();
     expect(C.fxOf(insertOf(vocal.insert), 'echo')!.bypass).toBe(true);
+  });
+
+  it('a fitted vocal preset and independent strength never replace Lyric Clean or room expansion', async () => {
+    const C = await import('./vocalChain'), { newFx } = await import('../lib/presets'), vocal = armed()[0];
+    const id = store.allocId(), clean = newFx(store.S.catalog!, id, 'lyric', store.S.project.bpm);
+    clean.params = { ...clean.params, mode: 4, 'clean.amount': 7.5, 'clean.breaths': 6 };
+    const gate = newFx(store.S.catalog!, store.allocId(), 'gate', store.S.project.bpm);
+    gate.params = { ...gate.params, ratio: 2, floor: -6 };
+    await edit.commit([{ op: 'putFx', insertId: vocal.insert, fx: clean, index: 0 }, { op: 'putFx', insertId: vocal.insert, fx: gate, index: 1 }], 'adaptive repair');
+    await sync();
+    const savedClean = JSON.stringify(insertOf(vocal.insert).fx.find(f => f.id === id));
+    const savedGate = JSON.stringify(insertOf(vocal.insert).fx.find(f => f.id === gate.id));
+    await C.applyPreset(C.VOCAL_PRESETS.find(p => p.id === 'digital-halo')!); await sync();
+    expect(C.fxOf(insertOf(vocal.insert), 'tune')?.id).not.toBe(id);
+    expect(insertOf(vocal.insert).fx.filter(C.isVocalTuner)).toHaveLength(1);
+    const tune = C.fxOf(insertOf(vocal.insert), 'tune')!;
+    const changed = C.withAmount('tune', tune, .35);
+    expect(changed.params['tune.amount']).toBe(35);
+    expect(changed.params['tune.speed']).toBe(tune.params['tune.speed']);
+    expect(changed.params['tune.formant']).toBe(tune.params['tune.formant']);
+    C.setTune({ 'tune.amount': 35 }); await sync();
+    expect(C.amountOf('tune', C.fxOf(insertOf(vocal.insert), 'tune')!)).toBeCloseTo(.35);
+    expect(JSON.stringify(insertOf(vocal.insert).fx.find(f => f.id === id))).toBe(savedClean);
+    expect(JSON.stringify(insertOf(vocal.insert).fx.find(f => f.id === gate.id))).toBe(savedGate);
+  });
+
+  it('the local engineer measures a selected take, previews an original artist-style recipe and applies it once', async () => {
+    const E = await import('./vocalAssistant'), C = await import('./vocalChain'), vocal = armed()[0];
+    const index = store.S.project.tracks.findIndex(t => t.id === vocal.id);
+    await mock.importAudio({ paths: ['Vocal take 1.wav'], track: index, beat: 0 }); await sync();
+    const before = JSON.stringify(store.S.project.clips), oldFx = JSON.stringify(insertOf(vocal.insert).fx);
+    expect(E.styleForQuery('Give me a 2hollis-type sound')?.id).toBe('digital-halo');
+    const planned = await E.suggestVocal('2hollis type vocal');
+    expect(planned.trackId).toBe(vocal.id); expect(planned.plan.chain[0].type).toBe('lyric');
+    expect(JSON.stringify(insertOf(vocal.insert).fx)).toBe(oldFx);
+    const refined = E.refineSuggestion(planned, 'more robotic')!;
+    expect(refined.plan).toBe(planned.plan); expect(refined.preset.tune?.['tune.amount']).toBe(100);
+    expect(await E.applyVocalSuggestion(refined)).toBe(true); await sync();
+    expect(JSON.stringify(store.S.project.clips)).toBe(before);
+    expect(insertOf(vocal.insert).fx.some(f => f.type === 'lyric' && f.params.mode === 4)).toBe(true);
+    expect(insertOf(vocal.insert).fx.filter(C.isVocalTuner)).toHaveLength(1);
+    expect(insertOf(vocal.insert).fx.some(f => f.type === 'delay')).toBe(true);
+    expect(insertOf(vocal.insert).fx.at(-1)?.type).toBe('limit');
+    const saved = JSON.stringify(insertOf(vocal.insert).fx);
+    expect(await E.applyVocalSuggestion(refined)).toBe(false); await sync();
+    expect(JSON.stringify(insertOf(vocal.insert).fx)).toBe(saved);
   });
 
   it('a second sound on an empty armed track does not reach the recorded one, and any vocal can be picked', async () => {

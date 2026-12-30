@@ -68,11 +68,11 @@ use params::*;
 use talk::{TalkMode, TalkSet};
 use throw::{Throw, ThrowSet};
 use tune::{Corrector, TuneSet};
-use voice::{HarmVoice, VoiceMode, VoiceSet, HARM};
+use voice::{HARM, HarmVoice, VoiceMode, VoiceSet};
 
 use crate::dsp::db_to_gain;
-use crate::dsp::suite::kit::{self, choice, from_normalized, Guard, GuardResult};
-use crate::processor::{FxData, NoDenormals, ProcessCtx, Processor, Sidechain, METERS};
+use crate::dsp::suite::kit::{self, Guard, GuardResult, choice, from_normalized};
+use crate::processor::{FxData, METERS, NoDenormals, ProcessCtx, Processor, Sidechain};
 
 /// Control tick, samples.
 pub const CTRL: usize = 32;
@@ -88,11 +88,7 @@ fn snapped(i: usize) -> bool {
 
 pub fn unit_of(v: &[f32; N]) -> usize {
     let m = choice(v[idx::MODE], MODES.len());
-    if m == MODE_LEGACY {
-        UNIT_LEGACY + choice(v[idx::LEGACY], LEGACY_NAMES.len())
-    } else {
-        m
-    }
+    if m == MODE_LEGACY { UNIT_LEGACY + choice(v[idx::LEGACY], LEGACY_NAMES.len()) } else { m }
 }
 
 /// The song key (0..11) Key and Scale resolve to, and the scale id.
@@ -113,6 +109,7 @@ pub fn tune_set(v: &[f32]) -> TuneSet {
         chord: mask_of(v[idx::SONG_CHORD]),
         chord_amt: v[idx::CHORD] / 100.0,
         retune_ms: v[idx::SPEED].max(0.0),
+        amount: v[params::TUNE_AMOUNT].clamp(0.0, 100.0) / 100.0,
         humanize: v[idx::HUMANIZE] / 100.0,
         flex: v[idx::FLEX] / 100.0,
         vibrato: v[idx::VIBRATO] / 100.0,
@@ -794,11 +791,7 @@ impl Processor for Lyric {
             MODE_TUNE | MODE_VOICE | MODE_CLEAN => Some(lat + (self.sr * 1.5) as usize),
             _ => self.legacy.proc_ref(u - UNIT_LEGACY).tail_samples(),
         };
-        if u < UNIT_LEGACY && self.throw.active() {
-            own.map(|t| t.max(lat + (self.sr * 8.0) as usize))
-        } else {
-            own
-        }
+        if u < UNIT_LEGACY && self.throw.active() { own.map(|t| t.max(lat + (self.sr * 8.0) as usize)) } else { own }
     }
 
     /// Tune with the Live detector: the tuned voice is what a rapper performs to.

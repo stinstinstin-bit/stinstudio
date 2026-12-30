@@ -10,7 +10,7 @@ use crate::catalog;
 use crate::dsp::suite::kit::{check_table, preset_values};
 use crate::dsp::suite::testkit::*;
 use crate::model::FxKind;
-use crate::pitch::{hz_to_midi, midi_to_hz, Detector};
+use crate::pitch::{Detector, hz_to_midi, midi_to_hz};
 use crate::processor::{ParamBlock, Processor, Sidechain};
 
 type V = Box<[f32; N]>;
@@ -445,6 +445,23 @@ fn tune_lands_within_5_cents_on_held_notes() {
         let o = run(&tune_vals(|_| {}), &x, &x, 256, sr);
         let p = pitch_of(&o.0, sr, (0.5 * sr) as usize, sr as usize);
         assert!((p - target).abs() < 0.05, "{sung_m}: {p}");
+    }
+}
+
+#[test]
+fn tune_strength_scales_cents_independently_of_retune_speed() {
+    let sr = SR;
+    let x = sung(&[(1.2, 57.4)], sr, 0.0, 0.7);
+    for speed in [0.0, 40.0] {
+        for (strength, target) in [(0.0, 57.4), (50.0, 57.2), (100.0, 57.0)] {
+            let v = tune_vals(|v| {
+                v[idx::SPEED] = speed;
+                v[super::params::TUNE_AMOUNT] = strength;
+            });
+            let o = run(&v, &x, &x, 256, sr);
+            let p = pitch_of(&o.0, sr, (0.6 * sr) as usize, (1.2 * sr) as usize);
+            assert!((p - target).abs() < 0.07, "strength {strength} speed {speed}: {p} vs {target}");
+        }
     }
 }
 
