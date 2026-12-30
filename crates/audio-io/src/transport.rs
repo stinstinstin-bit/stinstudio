@@ -119,7 +119,7 @@ fn get_value<T: Copy + Default>(device: AudioObjectID, address: &AudioObjectProp
 
 /// `now` moved by `db` inside `lo`..`hi`; never the other way than asked, whatever the limits say.
 fn within(now: f32, db: f32, lo: f32, hi: f32) -> f32 {
-    if !(lo < hi) || !(now + db).is_finite() {
+    if lo.partial_cmp(&hi) != Some(std::cmp::Ordering::Less) || !(now + db).is_finite() {
         return now;
     }
     let want = (now + db).clamp(lo, hi);

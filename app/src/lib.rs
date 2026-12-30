@@ -333,15 +333,15 @@ mod fitted_setup_tests {
     use super::*;
     #[test]
     fn only_actual_stable_microphone_paths_can_be_saved() {
-        let mut st = wave_audio_io::AudioStatus::default();
-        st.running = true;
-        st.config.host = "coreaudio".into();
-        st.actual_host = "coreaudio".into();
-        st.config.input = None;
-        st.actual_input = Some("Test interface".into());
-        st.config.input_channel = Some(3);
-        st.actual_input_rate = Some(48000);
-        st.actual_rate = 44100;
+        let st = wave_audio_io::AudioStatus {
+            running: true,
+            config: wave_audio_io::AudioConfig { host: "coreaudio".into(), input: None, input_channel: Some(3), ..Default::default() },
+            actual_host: "coreaudio".into(),
+            actual_input: Some("Test interface".into()),
+            actual_input_rate: Some(48000),
+            actual_rate: 44100,
+            ..Default::default()
+        };
         let m = fitted_setup(&st).unwrap();
         assert_eq!((m.actual_input.as_str(), m.input_channel, m.input_rate, m.project_rate), ("Test interface", 3, 48000, 44100));
         assert!(fit_capture_valid(&st, &st, 44100));
@@ -385,7 +385,7 @@ async fn fit_voice(app: St<'_>, secs: f64, comp: std::collections::BTreeMap<Stri
         *a.status.lock() = start.clone();
         let setup = fitted_setup(&start);
         let heard = if setup.is_some() {
-            a.audio.listen_guarded(secs, stop.clone(), &idle)
+            a.audio.listen_guarded(secs, stop.clone(), idle)
         } else {
             Err(start.input_error.clone().unwrap_or_else(|| "No working microphone selected.".into()))
         };
