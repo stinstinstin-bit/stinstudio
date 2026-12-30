@@ -15,7 +15,8 @@
 //! - **Drift steering**: the backlog is kept at the target by reading the input slightly
 //!   faster or slower (±0.1 % at most) through a 32-tap windowed-sinc interpolator. At a
 //!   step of exactly 1 the interpolator is an exact copy, so a device sharing the output's
-//!   clock passes through untouched; a separate device's clock (±hundreds of ppm) is
+//!   clock passes through untouched. Different nominal rates use a fixed conversion ratio
+//!   with a band-limited table, while a separate device's clock (±hundreds of ppm) is
 //!   followed smoothly, never by dropping or repeating samples.
 //! - **Real stalls** (the input stops delivering): the last sample fades to silence over
 //!   2 ms, the buffer refills (with a larger margin) and the input fades back in. Overflow
@@ -139,7 +140,10 @@ fn bessel_i0(x: f64) -> f64 {
 /// Kaiser-windowed sinc, PHASES + 1 rows (row `p` = fraction `p / PHASES`), each summing to 1.
 fn sinc() -> &'static Sinc {
     static T: OnceLock<Sinc> = OnceLock::new();
-    T.get_or_init(|| {
+    T.get_or_init(|| build_sinc(1.0))
+}
+
+fn build_sinc(cutoff: f64) -> Sinc {
         let beta = 8.0;
         let half = TAPS as f64 / 2.0 + 0.5;
         let h = (0..=PHASES)
@@ -148,21 +152,25 @@ fn sinc() -> &'static Sinc {
                 let mut row = [0f64; TAPS];
                 for (k, v) in row.iter_mut().enumerate() {
                     let t = k as f64 - CENTRE as f64 - f;
-                    let s = if t.abs() < 1e-12 { 1.0 } else { (std::f64::consts::PI * t).sin() / (std::f64::consts::PI * t) };
+                    let s = if cutoff == 1.0 {
+                        if t.abs() < 1e-12 { 1.0 } else { (std::f64::consts::PI * t).sin() / (std::f64::consts::PI * t) }
+                    } else {
+                        let x = std::f64::consts::PI * t * cutoff;
+                        if x.abs() < 1e-12 { 1.0 } else { x.sin() / x }
+                    };
                     let r = t / half;
                     let w = if r.abs() < 1.0 { bessel_i0(beta * (1.0 - r * r).sqrt()) / bessel_i0(beta) } else { 0.0 };
                     *v = s * w;
                 }
                 let sum: f64 = row.iter().sum();
                 // whole-frame positions are exact copies (no rounding residue)
-                if p == 0 || p == PHASES {
+                if cutoff == 1.0 && (p == 0 || p == PHASES) {
                     return std::array::from_fn(|k| if k == CENTRE + p / PHASES { 1.0 } else { 0.0 });
                 }
                 std::array::from_fn(|k| (row[k] / sum) as f32)
             })
             .collect();
         Sinc { h }
-    })
 }
 
 /// Builds the interpolation table now (off the audio thread).
@@ -197,6 +205,11 @@ pub(crate) struct JitterBuf<S = f32> {
     mode: Mode,
     fade_in: u32,
     fade: u32,
+    capture_fade: u32,
+    /// Nominal input frames per output frame; steering is relative to this ratio.
+    nominal_step: f64,
+    /// Rate-specific anti-alias filter constructed on the control thread only.
+    rate_filter: Option<Sinc>,
     last: S,
     corr: f64,
     fill_s: f64,
@@ -226,8 +239,17 @@ pub(crate) struct JitterBuf<S = f32> {
 
 impl<S: Frame> JitterBuf<S> {
     pub fn new(rate: u32, periods: usize) -> Self {
+        Self::new_rates(rate, rate, periods)
+    }
+
+    fn new_rates(input_rate: u32, output_rate: u32, periods: usize) -> Self {
         warm_up();
-        let fade = (rate / 500).max(8);
+        let rate = input_rate.max(1);
+        let fade = (output_rate / 500).max(8);
+        let nominal_step = rate as f64 / output_rate.max(1) as f64;
+        // Narrow the passband before decimation. The existing exact-unity filter stays
+        // unchanged at equal rates; upsampling uses the same interpolator.
+        let rate_filter = (nominal_step > 1.0).then(|| build_sinc(0.94 / nominal_step));
         Self {
             buf: [S::ZERO; HIST],
             have: 0,
@@ -239,6 +261,9 @@ impl<S: Frame> JitterBuf<S> {
             mode: Mode::Priming,
             fade_in: 0,
             fade,
+            capture_fade: (rate / 500).max(8),
+            nominal_step,
+            rate_filter,
             last: S::ZERO,
             corr: 0.0,
             fill_s: 0.0,
@@ -260,14 +285,28 @@ impl<S: Frame> JitterBuf<S> {
     /// 1.4 ms is kept for lateness; every dropout adds more, as on the other systems.
     /// `same_device`: the output plays on the device the microphone is plugged into, in step.
     pub fn core_audio(rate: u32, same_device: bool) -> Self {
-        Self { prompt: true, drifts: !same_device, ..Self::new(rate, 1) }
+        Self::core_audio_rates(rate, rate, same_device)
+    }
+
+    /// Use actual separate-device rates without ever changing the output rate.
+    pub fn core_audio_rates(input_rate: u32, output_rate: u32, same_device: bool) -> Self {
+        Self { prompt: true, drifts: !same_device || input_rate != output_rate, ..Self::new_rates(input_rate, output_rate, 1) }
+    }
+
+    fn step(&self) -> f64 {
+        self.nominal_step * (1.0 + self.corr)
+    }
+
+    fn input_frames(&self, output_frames: usize) -> usize {
+        (output_frames as f64 * self.nominal_step).ceil() as usize
     }
 
     /// Backlog aimed for: `periods` input periods + half a callback (a whole one, see `drifts`) + the
     /// interpolator's look-ahead + the jitter margin.
     fn target(&self, n: usize, packet: usize) -> f64 {
         let margin = if self.is_prompt(n) { self.margin * 0.7 } else { self.margin };
-        (self.periods * packet + if self.drifts { n } else { n / 2 } + TAPS - CENTRE) as f64 + margin
+        let input_n = self.input_frames(n);
+        (self.periods * packet + if self.drifts { input_n } else { input_n / 2 } + TAPS - CENTRE) as f64 + margin
     }
 
     fn is_prompt(&self, n: usize) -> bool {
@@ -294,7 +333,7 @@ impl<S: Frame> JitterBuf<S> {
         let sample = if next.index > self.have {
             self.pending = Some(next);
             let gap = self.gap.get_or_insert(Gap { start: self.have, from: self.last_input });
-            gap.sample(self.have, next, self.fade)
+            gap.sample(self.have, next, self.capture_fade)
         } else {
             self.pending = None;
             self.gap = None;
@@ -329,7 +368,7 @@ impl<S: Frame> JitterBuf<S> {
         let f = (self.x - i0) * PHASES as f64;
         let p = (f.floor() as usize).min(PHASES - 1);
         let a = (f - p as f64) as f32;
-        let t = sinc();
+        let t = self.rate_filter.as_ref().unwrap_or_else(|| sinc());
         let (h0, h1) = (&t.h[p], &t.h[p + 1]);
         let first = i0 as u64 - CENTRE as u64;
         let mut y = S::ZERO;
@@ -357,6 +396,7 @@ impl<S: Frame> JitterBuf<S> {
         let packet_unknown = packet == 0;
         let packet = packet.max(1);
         let target = self.target(n_ref, packet);
+        let n_ref_in = self.input_frames(n_ref);
         if self.mode == Mode::Priming && packet_unknown {
             out.fill(S::ZERO); // no packet seen yet: its size sets the target
             return;
@@ -366,7 +406,7 @@ impl<S: Frame> JitterBuf<S> {
             && self.pending.or_else(|| ring.peek().ok().copied()).is_some_and(|next| next.index > self.have);
         match self.mode {
             Mode::Priming if recovering_gap => {
-                let step = 1.0 + self.corr;
+                let step = self.step();
                 let on_time = self.x + self.starved as f64 * step;
                 let latest = end as f64 - n as f64 * step - (TAPS - CENTRE) as f64;
                 if latest >= self.x {
@@ -403,7 +443,7 @@ impl<S: Frame> JitterBuf<S> {
             }
             Mode::Running => {
                 let fill = self.fill(end);
-                if fill > target + (4 * n_ref.max(packet)) as f64 + self.max_margin {
+                if fill > target + (4 * n_ref_in.max(packet)) as f64 + self.max_margin {
                     stats.overruns.fetch_add(1, Relaxed);
                     self.mode = Mode::FadeOut { left: self.fade, hold: false };
                 } else {
@@ -451,7 +491,7 @@ impl<S: Frame> JitterBuf<S> {
                     if self.have < need {
                         // the input stopped delivering: fade out what was playing, refill
                         stats.underruns.fetch_add(1, Relaxed);
-                        self.refill_extra = (self.max_margin - self.margin).min((n_ref as f64 / 4.0).max(self.deadband));
+                        self.refill_extra = (self.max_margin - self.margin).min((n_ref_in as f64 / 4.0).max(self.deadband));
                         self.mode = Mode::FadeOut { left: self.fade, hold: true };
                         self.starved = 1;
                         *o = self.last;
@@ -468,7 +508,7 @@ impl<S: Frame> JitterBuf<S> {
                     }
                     self.last = y;
                     *o = y;
-                    self.x += 1.0 + self.corr;
+                    self.x += self.step();
                 }
             }
         }
@@ -496,6 +536,51 @@ impl<S: Frame> JitterBuf<S> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Two simulated devices at different *nominal* rates, not a small ppm drift.
+    fn mixed_rate_tone(input_rate: u32, output_rate: u32, hz: f64) -> (f64, f64) {
+        let (mut tx, mut rx) = rtrb::RingBuffer::new(input_rate as usize);
+        let stats = IoStats::default();
+        let mut jb = JitterBuf::<f32>::core_audio_rates(input_rate, output_rate, false);
+        let packet = 480usize;
+        let block = 512usize;
+        let (mut fed, mut output) = (0usize, Vec::new());
+        let mut o = vec![0.0f32; block];
+        for j in 0..400 {
+            let desired = (((j + 1) * block) as f64 * input_rate as f64 / output_rate as f64).ceil() as usize + packet * 3;
+            while fed < desired {
+                for i in fed..fed + packet {
+                    tx.push(CaptureFrame { index: i as u64, sample: (2.0 * std::f64::consts::PI * hz * i as f64 / input_rate as f64).sin() as f32 }).unwrap();
+                }
+                fed += packet;
+            }
+            jb.pull(&mut rx, &mut o, block, packet, fed as u64, &stats);
+            if j >= 100 { output.extend_from_slice(&o); }
+        }
+        assert_eq!(stats.underruns.load(Relaxed), 0, "mixed-rate input must not starve");
+        assert_eq!(stats.overruns.load(Relaxed), 0, "mixed-rate input must not pile up");
+        let first = output.windows(2).position(|w| w[0] <= 0.0 && w[1] > 0.0).unwrap();
+        let last = output.windows(2).rposition(|w| w[0] <= 0.0 && w[1] > 0.0).unwrap();
+        let crossings = output.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count();
+        let frequency = (crossings - 1) as f64 * output_rate as f64 / (last - first) as f64;
+        let rms = (output.iter().map(|x| f64::from(*x).powi(2)).sum::<f64>() / output.len() as f64).sqrt();
+        (frequency, rms)
+    }
+
+    #[test]
+    fn coreaudio_iphone_48k_to_44100_and_reverse_preserve_pitch_without_starvation() {
+        for (input, output) in [(48_000, 44_100), (44_100, 48_000)] {
+            let (pitch, rms) = mixed_rate_tone(input, output, 997.0);
+            assert!((pitch - 997.0).abs() < 0.5, "{input}->{output}: {pitch}");
+            assert!((rms - 2f64.sqrt().recip()).abs() < 0.005, "{input}->{output}: rms {rms}");
+        }
+    }
+
+    #[test]
+    fn coreaudio_downsampling_rejects_above_output_nyquist() {
+        let (_, rms) = mixed_rate_tone(48_000, 44_100, 23_500.0);
+        assert!(rms < 0.12, "alias attenuation should exceed 15 dB, got rms {rms}");
+    }
 
     #[test]
     fn a_shared_clock_passes_the_input_through_untouched() {

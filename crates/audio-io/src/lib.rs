@@ -69,6 +69,7 @@ pub struct AudioStatus {
     /// The open output is connected over Bluetooth, as the system reports it (None: not known).
     pub output_bluetooth: Option<bool>,
     pub actual_input: Option<String>,
+    pub actual_input_rate: Option<u32>,
     pub actual_rate: u32,
     pub actual_buffer: u32,
     pub latency_ms: f32,
@@ -444,6 +445,7 @@ impl Device for Running {
             self.inp = None;
             self.input_open = false;
             st.actual_input = None;
+            st.actual_input_rate = None;
             st.input_channels = 0;
             st.input_names.clear();
             return;
@@ -459,17 +461,20 @@ impl Device for Running {
             self.out_id.as_ref(),
         ) {
             Ok(Some(o)) => {
+                if let Err(e) = o.stream.play() {
+                    st.note = Some(format!("Recording input could not start ({e}). Playback works."));
+                    return;
+                }
                 if self.swap.push(Some(o.side)).is_err() {
                     st.note = Some("Recording input could not start (the output is not running).".into());
                     return;
                 }
                 self.stats.reset();
-                if let Err(e) = o.stream.play() {
-                    st.note = Some(format!("Recording input could not start ({e})."));
-                }
                 self.inp = Some(o.stream);
                 self.input_open = true;
                 st.actual_input = o.name;
+                st.actual_input_rate = Some(o.rate);
+                if st.note.as_deref().is_some_and(|n| n.starts_with("Recording input could not ")) { st.note = None; }
                 st.input_channels = o.channels;
                 st.input_names = o.names;
             }
@@ -489,6 +494,7 @@ struct OpenedInput {
     stream: cpal::Stream,
     side: InputSide,
     name: Option<String>,
+    rate: u32,
     channels: u16,
     names: Vec<String>,
 }
@@ -522,7 +528,12 @@ fn open_input(
         Some(n) => find(host.input_devices(), n),
         None => host.default_input_device(),
     };
-    let Some(d) = dev else { return Ok(None) };
+    let Some(d) = dev else {
+        return Err(match name {
+            Some(n) => format!("Input device \"{n}\" is not available"),
+            None => "No default input device is available".to_string(),
+        });
+    };
     build_device_input(&d, cfg, rate, buffer, err, stats, host.id().name(), out_id).map(Some)
 }
 
@@ -547,6 +558,12 @@ fn slot_of(ch: usize) -> usize {
     ch.min(INPUTS - 1)
 }
 
+/// Separate CoreAudio devices (e.g. Continuity Camera 48 kHz + 44.1 kHz speakers)
+/// keep their own native rate. Never retune the user's output or project to open a mic.
+fn capture_rate(host: &str, same_device: bool, native_rate: u32, output_rate: u32) -> u32 {
+    if host.eq_ignore_ascii_case("coreaudio") && !same_device { native_rate } else { output_rate }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build_device_input(
     d: &cpal::Device,
@@ -560,22 +577,27 @@ fn build_device_input(
 ) -> Result<OpenedInput, String> {
     let ic = d.default_input_config().map_err(|e| e.to_string())?;
     let ich = ic.channels().max(1);
-    let buffer = capture_buffer_size(host, buffer, rate);
-    let isc = cpal::StreamConfig { channels: ich, sample_rate: rate, buffer_size: buffer };
+    let same_device = out_id.is_some_and(|o| d.id().is_ok_and(|i| i == *o));
+    let input_rate = capture_rate(host, same_device, ic.sample_rate(), rate);
+    // A different-rate CoreAudio endpoint owns its packet size; the jitter buffer measures
+    // actual capture packets. The chosen output buffer applies only to the render device.
+    let buffer = if input_rate != rate { cpal::BufferSize::Default } else { capture_buffer_size(host, buffer, rate) };
+    let isc = cpal::StreamConfig { channels: ich, sample_rate: input_rate, buffer_size: buffer };
     let pick = cfg.input_channel.unwrap_or(0).min(ich - 1) as usize;
-    let (tx, rx) = rtrb::RingBuffer::new(rate as usize);
+    let (tx, rx) = rtrb::RingBuffer::new(input_rate as usize);
     let clock = Arc::new(InClock::new(host));
-    let capture = InputCapture::new(tx, clock.clone(), rate);
+    let capture = InputCapture::new(tx, clock.clone(), input_rate);
     let stream = build_input(d, &isc, ic.sample_format(), err, pick, capture, stats)?;
     let jb = match host.to_ascii_lowercase().as_str() {
         "asio" => JitterBuf::new(rate, 1),
-        "coreaudio" => JitterBuf::core_audio(rate, out_id.is_some_and(|o| d.id().is_ok_and(|i| i == *o))),
+        "coreaudio" => JitterBuf::core_audio_rates(input_rate, rate, same_device),
         _ => JitterBuf::new(rate, 2),
     };
     Ok(OpenedInput {
         stream,
         side: InputSide { ring: rx, clock, jb, channels: (ich as usize).min(INPUTS), pick: slot_of(pick) },
         name: dev_name(d),
+        rate: input_rate,
         channels: ich,
         names: input_names(d, ich),
     })
@@ -667,12 +689,14 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         Ok(None)
     };
     let mut in_name = None;
+    let mut in_rate = None;
     let mut in_ch = 0u16;
     let mut in_names = vec![];
     let mut inp = None;
     match input {
         Ok(Some(o)) => {
             in_name = o.name;
+            in_rate = Some(o.rate);
             in_ch = o.channels;
             in_names = o.names;
             let _ = swap_tx.push(Some(o.side));
@@ -703,7 +727,13 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
     out.play().map_err(|e| format!("{out_name}: {e}"))?;
     if let Some(s) = &inp {
         if let Err(e) = s.play() {
-            note = Some(format!("Recording input could not start ({e})."));
+            note = Some(format!("Recording input could not start ({e}). Playback works."));
+            let _ = swap_tx.push(None);
+            inp = None;
+            in_name = None;
+            in_rate = None;
+            in_ch = 0;
+            in_names.clear();
         }
     }
     let input_open = inp.is_some();
@@ -714,6 +744,7 @@ fn open(engine: &Arc<Engine>, cfg: &AudioConfig, want_input: bool) -> Result<(Ru
         actual_output: out_name,
         output_bluetooth: is_bluetooth(&out_dev),
         actual_input: in_name,
+        actual_input_rate: in_rate,
         actual_rate: rate,
         actual_buffer: nominal,
         latency_ms: nominal as f32 / rate as f32 * 1000.0,
@@ -756,6 +787,8 @@ struct InClock {
     /// would have had: the newest packet's capture instant minus its position in the input
     /// timeline, including any known missing frames. NaN until the first packet.
     origin: AtomicU64,
+    /// Native capture rate; zero until the first packet.
+    rate: AtomicU32,
     /// Capture → callback delay of the latest packet in frames (hosts without a shared clock).
     lat: AtomicU32,
     /// Frames in the latest packet (the ring must hold one whole packet plus a callback).
@@ -772,6 +805,7 @@ impl InClock {
     fn new(host: &str) -> Self {
         Self {
             origin: AtomicU64::new(f64::NAN.to_bits()),
+            rate: AtomicU32::new(0),
             lat: AtomicU32::new(0),
             packet: AtomicU32::new(0),
             end: AtomicU64::new(0),
@@ -790,6 +824,7 @@ impl InClock {
     /// Called by the input callback after pushing a packet whose first frame was captured
     /// at `capture_ns`, starting at logical input frame `start`.
     fn publish(&self, capture_ns: f64, start: u64, frames: u64, rate: u32) {
+        self.rate.store(rate, Relaxed);
         self.packet.store(frames.min(u32::MAX as u64) as u32, Relaxed);
         self.origin.store((capture_ns - start as f64 * 1e9 / rate as f64).to_bits(), Relaxed);
         self.end.store(start + frames, Release);
@@ -854,14 +889,17 @@ impl Estimator {
     fn step(&mut self, out_lat: u32, frames: u32, now_ns: f64, clock: Option<&InClock>, pos: Option<f64>, backlog: u32) -> Measure {
         let out = if out_lat == 0 { frames } else { out_lat };
         let origin = clock.map_or(f64::NAN, |c| f64::from_bits(c.origin.load(Relaxed)));
-        let in_lat = clock.map_or(0, |c| c.lat.load(Relaxed));
-        let fallback = round_trip(out, backlog, in_lat, frames);
+        let input_rate = clock.map_or(self.rate, |c| match c.rate.load(Relaxed) { 0 => self.rate, rate => rate });
+        let to_output = self.rate as f64 / input_rate as f64;
+        let convert = |n: u32| (n as f64 * to_output).round().min(u32::MAX as f64) as u32;
+        let in_lat = convert(clock.map_or(0, |c| c.lat.load(Relaxed)));
+        let fallback = round_trip(out, convert(backlog), in_lat, frames);
         let take = match pos {
             None => None, // nothing captured yet, or the jitter buffer is refilling
             Some(_) if origin.is_nan() => None,
             Some(x) => {
                 // age at this callback of the input frame played first in it
-                let age = (now_ns - origin) * self.rate as f64 / 1e9 - x;
+                let age = (now_ns - origin) * self.rate as f64 / 1e9 - x * to_output;
                 let ok = age.is_finite() && age > -(self.rate as f64) * 0.002 && age < self.rate as f64;
                 Some(if ok { out + age.max(0.0).round() as u32 } else { fallback })
             }
@@ -1210,6 +1248,70 @@ mod tests {
         let (mut l, mut r) = (vec![1f32; 256], vec![1f32; 256]);
         program_volume(&mut l, &mut r, &mut cur, 0.0, k);
         assert!(l.iter().chain(r.iter()).all(|&x| x.abs() < 1e-4), "silent: {}", l[255]);
+    }
+
+    #[test]
+    fn auto_coreaudio_keeps_each_independent_devices_native_rate() {
+        assert_eq!(capture_rate("CoreAudio", false, 48_000, 44_100), 48_000);
+        assert_eq!(capture_rate("CoreAudio", false, 44_100, 48_000), 44_100);
+        assert_eq!(capture_rate("CoreAudio", true, 48_000, 44_100), 44_100);
+        assert_eq!(capture_rate("WASAPI", false, 48_000, 44_100), 44_100);
+        assert_eq!(capture_rate("ASIO", false, 48_000, 44_100), 44_100);
+    }
+
+    #[test]
+    fn mixed_rate_input_latency_uses_output_frame_units() {
+        let clock = InClock::new("CoreAudio");
+        let origin = 1.0e12;
+        clock.publish(origin, 0, 480, 48_000);
+        clock.lat.store(480, Relaxed);
+        let mut est = Estimator::new(44_100);
+        // At 20ms the input position 480 is 10ms old: exactly 441 output frames.
+        let m = est.step(441, 512, origin + 20_000_000.0, Some(&clock), Some(480.0), 480);
+        assert_eq!(m.take, Some(882));
+        est.restart();
+        let m = est.step(441, 512, f64::NAN, Some(&clock), Some(480.0), 480);
+        assert_eq!(m.take, Some(1323), "fallback converts arrival delay AND jitter backlog");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "read-only hardware enumeration, needs current physical CoreAudio devices"]
+    fn coreaudio_auto_detects_native_default_rates_without_opening_mic() {
+        let host = cpal::default_host();
+        let input = host.default_input_device().expect("connected default input");
+        let output = host.default_output_device().expect("connected default output");
+        let native = input.default_input_config().unwrap().sample_rate();
+        let out = output.default_output_config().unwrap().sample_rate();
+        let same = input.id().ok().is_some_and(|i| output.id().ok()==Some(i));
+        let chosen = capture_rate(host.id().name(), same, native, out);
+        println!("Auto input {chosen} Hz; native input {native} Hz, output {out} Hz, same device: {same}");
+        if !same { assert_eq!(chosen, native); }
+        assert!(input.supported_input_configs().unwrap().any(|r| r.min_sample_rate()<=chosen && r.max_sample_rate()>=chosen));
+    }
+
+    /// The same constructor used when an owner enables a physical mic, but DO NOT PLAY:
+    /// CoreAudio initializes a paused unit, so zero capture frames may arrive.
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "physical input must be connected; initializes paused stream, does not record"]
+    fn coreaudio_auto_constructs_paused_native_input_without_capture() {
+        let host = cpal::default_host();
+        let input = host.default_input_device().expect("connected default input");
+        let output = host.default_output_device().expect("connected default output");
+        let native = input.default_input_config().unwrap().sample_rate();
+        let out = output.default_output_config().unwrap().sample_rate();
+        let out_id = output.id().ok();
+        let opened = build_device_input(&input, &AudioConfig::default(), out, cpal::BufferSize::Default,
+            Arc::new(std::sync::Mutex::new(None)), Arc::new(IoStats::default()), host.id().name(), out_id.as_ref())
+            .expect("Auto should construct the actual hardware input at its own supported rate");
+        assert_eq!(opened.rate, native);
+        assert!(opened.channels > 0);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let frames=opened.side.clock.end.load(Acquire);
+        assert_eq!(frames, 0, "paused stream must never deliver capture frames");
+        println!("Paused input constructor succeeded at {} Hz -> {} Hz output, {} channels, {} captured frames", opened.rate, out, opened.channels, frames);
+        drop(opened);
     }
 
     #[test]
