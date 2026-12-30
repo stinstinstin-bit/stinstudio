@@ -340,7 +340,9 @@ impl Engine {
         let (gen, song, pat, count) = (shared.pat_gen(), shared.beat(), shared.pat_beat(), shared.pat_count());
         let mut t = self.midi_take.lock();
         if capture {
-            if let Some(cap) = t.capture.as_mut() { cap.event(now, chan, 0, key, (vel * 127.0).round() as u8, true, on); }
+            if let Some(cap) = t.capture.as_mut() {
+                cap.event(now, chan, 0, key, (vel * 127.0).round() as u8, true, on);
+            }
         }
         let beat = t.beat(song, pat, count);
         let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
@@ -445,7 +447,9 @@ impl Engine {
                 let Some(chan) = chan else { return };
                 mf.send(Cmd::MidiNote { chan, key, vel: MidiMsg::vel_gain(vel), on: true, ins, mch });
                 let mut t = self.midi_take.lock();
-                if let Some(cap) = t.capture.as_mut() { cap.event(now, chan, mch, key, vel, false, true); }
+                if let Some(cap) = t.capture.as_mut() {
+                    cap.event(now, chan, mch, key, vel, false, true);
+                }
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
                 if let Some((r, _, _)) = t.rec.as_mut() {
@@ -460,7 +464,9 @@ impl Engine {
                 let Some(chan) = chan else { return };
                 mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None, mch });
                 let mut t = self.midi_take.lock();
-                if let Some(cap) = t.capture.as_mut() { cap.event(now, chan, mch, key, 0, false, false); }
+                if let Some(cap) = t.capture.as_mut() {
+                    cap.event(now, chan, mch, key, 0, false, false);
+                }
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
                 if let Some((r, _, _)) = t.rec.as_mut() {

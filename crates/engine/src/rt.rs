@@ -221,13 +221,21 @@ impl Shared {
             a.store(pack_cc(value, self.cc_epoch.load(Relaxed), id), Release);
         }
     }
-    pub fn reference_epoch(&self) -> u64 { self.reference_epoch.load(Acquire) }
+    pub fn reference_epoch(&self) -> u64 {
+        self.reference_epoch.load(Acquire)
+    }
     /// 0: off, 1: level-matched project, 2: reference.
-    pub fn reference_mode(&self) -> u8 { self.reference_mode.load(Acquire) }
-    pub(crate) fn mark_reference_revision(&self, revision: u64) { self.reference_revision.store(revision, Release); }
+    pub fn reference_mode(&self) -> u8 {
+        self.reference_mode.load(Acquire)
+    }
+    pub(crate) fn mark_reference_revision(&self, revision: u64) {
+        self.reference_revision.store(revision, Release);
+    }
     pub(crate) fn invalidate_reference_revision(&self, revision: u64) {
         let old = self.reference_revision.load(Acquire);
-        if old != 0 && old != revision { self.clear_reference(); }
+        if old != 0 && old != revision {
+            self.clear_reference();
+        }
     }
     pub fn clear_reference(&self) {
         self.reference_epoch.fetch_add(1, Release);
@@ -236,7 +244,9 @@ impl Shared {
         self.reference_mode.store(0, Release);
     }
     pub fn select_reference(&self, side: u8) -> bool {
-        if !(1..=2).contains(&side) || self.reference_mode() == 0 { return false; }
+        if !(1..=2).contains(&side) || self.reference_mode() == 0 {
+            return false;
+        }
         self.reference_target.store(side, Release);
         true
     }
@@ -2446,7 +2456,7 @@ impl ReferenceMonitor {
         let ceiling = 0.8912509f32;
         let peak = l.iter().chain(r.iter()).fold(0.0f32, |p, x| p.max(x.abs()));
         let guard = (ceiling / (peak * self.gain.max(self.mix_gain)).max(ceiling)).min(1.0);
-        for (a,b) in l.iter_mut().zip(r) {
+        for (a, b) in l.iter_mut().zip(r) {
             self.side += (goal - self.side).clamp(-step, step);
             self.gain += (self.mix_gain - self.gain).clamp(-step, step);
             if self.side >= 0.0 {
@@ -2454,7 +2464,7 @@ impl ReferenceMonitor {
                 *a *= g;
                 *b *= g;
             } else {
-                let (x,y) = self.audio.sample(self.cursor);
+                let (x, y) = self.audio.sample(self.cursor);
                 let edge = (self.audio.sr as f64 * 0.005).max(1.0);
                 let fade = (self.cursor / edge).min((len - self.cursor) / edge).clamp(0.0, 1.0) as f32;
                 let g = self.ref_gain * -self.side * fade;
@@ -3381,30 +3391,67 @@ impl Rt {
 
     fn apply(&mut self, cmd: Cmd) {
         // Any operation changing the audible source invalidates its measured comparison.
-        if matches!(&cmd, Cmd::Graph(_) | Cmd::Timeline(_) | Cmd::Mix(_) | Cmd::Params { .. } |
-            Cmd::FxData { .. } | Cmd::Play { .. } | Cmd::PunchIn { .. } | Cmd::Stop | Cmd::Silence |
-            Cmd::Flags { .. } | Cmd::Preview(_) | Cmd::LoopPreview(..) | Cmd::PatPlay { .. } |
-            Cmd::Audition { .. } | Cmd::MidiNote { .. } | Cmd::MidiCc { .. } | Cmd::CcReset |
-            Cmd::SynthPatch { .. } | Cmd::SynthAdd(_) | Cmd::SynthRemove(_) | Cmd::PlugAdd(_) |
-            Cmd::PlugRemove(_) | Cmd::PlugData { .. } | Cmd::PlugInput { .. } | Cmd::ResParams { .. } |
-            Cmd::Launch { .. } | Cmd::LaunchScene { .. } | Cmd::StopTrack { .. } | Cmd::StopAll |
-            Cmd::BackToArrangement) {
-            if self.reference.is_some() { self.shared.clear_reference(); }
+        if matches!(
+            &cmd,
+            Cmd::Graph(_)
+                | Cmd::Timeline(_)
+                | Cmd::Mix(_)
+                | Cmd::Params { .. }
+                | Cmd::FxData { .. }
+                | Cmd::Play { .. }
+                | Cmd::PunchIn { .. }
+                | Cmd::Stop
+                | Cmd::Silence
+                | Cmd::Flags { .. }
+                | Cmd::Preview(_)
+                | Cmd::LoopPreview(..)
+                | Cmd::PatPlay { .. }
+                | Cmd::Audition { .. }
+                | Cmd::MidiNote { .. }
+                | Cmd::MidiCc { .. }
+                | Cmd::CcReset
+                | Cmd::SynthPatch { .. }
+                | Cmd::SynthAdd(_)
+                | Cmd::SynthRemove(_)
+                | Cmd::PlugAdd(_)
+                | Cmd::PlugRemove(_)
+                | Cmd::PlugData { .. }
+                | Cmd::PlugInput { .. }
+                | Cmd::ResParams { .. }
+                | Cmd::Launch { .. }
+                | Cmd::LaunchScene { .. }
+                | Cmd::StopTrack { .. }
+                | Cmd::StopAll
+                | Cmd::BackToArrangement
+        ) {
+            if self.reference.is_some() {
+                self.shared.clear_reference();
+            }
         }
         {
             match cmd {
                 Cmd::ReferenceMonitor(m) => {
-                    if let Some(old) = self.reference.take() { self.trash(Garbage::ReferenceMonitor(old)); }
-                    if self.playing && !self.rec && !self.monitor && !self.metro && self.preview.is_none() &&
-                        self.preview_tail.is_none() && m.epoch == self.shared.reference_epoch() {
+                    if let Some(old) = self.reference.take() {
+                        self.trash(Garbage::ReferenceMonitor(old));
+                    }
+                    if self.playing
+                        && !self.rec
+                        && !self.monitor
+                        && !self.metro
+                        && self.preview.is_none()
+                        && self.preview_tail.is_none()
+                        && m.epoch == self.shared.reference_epoch()
+                    {
                         self.shared.reference_target.store(1, Release);
                         self.shared.reference_mode.store(1, Release);
                         self.reference = Some(m);
                     } else {
-                        if m.epoch == self.shared.reference_epoch() { self.shared.clear_reference(); }
+                        if m.epoch == self.shared.reference_epoch() {
+                            self.shared.clear_reference();
+                        }
                         self.trash(Garbage::ReferenceMonitor(m));
                     }
-                },
+                }
                 Cmd::Graph(mut g) => {
                     // carry running processors (and their tails) over by effect id
                     for ins in g.inserts.iter_mut() {
@@ -4741,9 +4788,13 @@ impl Rt {
             let target = self.shared.reference_target.load(Acquire);
             if target != 0 && self.playing && !self.rec && m.epoch == self.shared.reference_epoch() {
                 m.process(out_l, out_r, self.sr, target);
-                if m.epoch == self.shared.reference_epoch() { self.shared.reference_mode.store(target, Release); }
+                if m.epoch == self.shared.reference_epoch() {
+                    self.shared.reference_mode.store(target, Release);
+                }
             } else {
-                if m.epoch == self.shared.reference_epoch() { self.shared.clear_reference(); }
+                if m.epoch == self.shared.reference_epoch() {
+                    self.shared.clear_reference();
+                }
                 let old = self.reference.take().unwrap();
                 self.trash(Garbage::ReferenceMonitor(old));
             }

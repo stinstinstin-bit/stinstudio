@@ -41,11 +41,13 @@ pub struct Comparison {
 /// Common attenuation-only target, with 3 dB true-peak headroom. Silent or too short
 /// material cannot produce a trustworthy reading; the caller refuses comparison.
 pub fn monitor_gains(a: &super::song::SongLoudness, b: &super::song::SongLoudness) -> Option<(f32, f32, f32)> {
-    let valid = |x: &super::song::SongLoudness| x.integrated.is_finite() && x.integrated > -65.0 && x.true_peak.is_finite() && x.true_peak > -100.0;
-    if !valid(a) || !valid(b) { return None; }
-    let target = a.integrated.min(b.integrated)
-        .min(a.integrated - (a.true_peak + 3.0).max(0.0))
-        .min(b.integrated - (b.true_peak + 3.0).max(0.0));
+    let valid =
+        |x: &super::song::SongLoudness| x.integrated.is_finite() && x.integrated > -65.0 && x.true_peak.is_finite() && x.true_peak > -100.0;
+    if !valid(a) || !valid(b) {
+        return None;
+    }
+    let target =
+        a.integrated.min(b.integrated).min(a.integrated - (a.true_peak + 3.0).max(0.0)).min(b.integrated - (b.true_peak + 3.0).max(0.0));
     Some((10f32.powf((target - a.integrated) / 20.0), 10f32.powf((target - b.integrated) / 20.0), target))
 }
 
@@ -238,18 +240,22 @@ mod monitor_tests {
     #[test]
     fn equal_loudness_without_boost_from_measured_signals() {
         let sr = 48000;
-        let sine = |gain: f32| (0..sr * 5).flat_map(|i| {
-            let x = gain * (2.0 * std::f32::consts::PI * 1000.0 * i as f32 / sr as f32).sin();
-            [x,x]
-        }).collect::<Vec<_>>();
+        let sine = |gain: f32| {
+            (0..sr * 5)
+                .flat_map(|i| {
+                    let x = gain * (2.0 * std::f32::consts::PI * 1000.0 * i as f32 / sr as f32).sin();
+                    [x, x]
+                })
+                .collect::<Vec<_>>()
+        };
         let a = super::super::song::song_loudness(&sine(0.1), sr);
         let b = super::super::song::song_loudness(&sine(0.4), sr);
-        let (ga, gb, target) = monitor_gains(&a,&b).unwrap();
+        let (ga, gb, target) = monitor_gains(&a, &b).unwrap();
         assert!(ga <= 1.0 && gb <= 1.0);
         assert!((a.integrated + 20.0 * ga.log10() - target).abs() < 0.01);
         assert!((b.integrated + 20.0 * gb.log10() - target).abs() < 0.01);
         assert!((b.integrated - a.integrated - 12.04).abs() < 0.3);
         let silent = super::super::song::song_loudness(&vec![0.0; sr as usize * 10], sr);
-        assert!(monitor_gains(&a,&silent).is_none());
+        assert!(monitor_gains(&a, &silent).is_none());
     }
 }

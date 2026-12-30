@@ -44,12 +44,12 @@ mod midi_cc;
 mod preview;
 pub(crate) mod tempo;
 pub use preview::{PreviewWave, PREVIEW_WAVE_PAIRS};
+mod midi_capture;
 mod project_files;
 mod render;
 mod rescue;
 mod take_safety;
 mod takes;
-mod midi_capture;
 mod variation;
 pub use variation::VariationInput;
 
@@ -2190,7 +2190,9 @@ impl Engine {
             c.transport.count_in = v;
         }
         if let Some(v) = rec {
-            if v { self.midi_capture_clear(); }
+            if v {
+                self.midi_capture_clear();
+            }
             c.transport.rec = v;
         }
         if let Some(v) = monitor {

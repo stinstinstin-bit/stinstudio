@@ -255,7 +255,8 @@ fn a_chain_with_a_rack_keeps_its_macros_and_gets_its_own_ids() {
     };
     let to = MacroMap { target: AutoTarget::Mix { fx_id: n + 2 }, min: 0.0, max: 1.0, curve: Default::default() };
     r.macros.0[0] = Macro { name: "Wet".into(), value: 0.5, maps: vec![to] };
-    r.variations = vec![MacroVariation { name: "Room".into(), values: [0.2; 8] }, MacroVariation { name: "Space".into(), values: [0.8; 8] }];
+    r.variations =
+        vec![MacroVariation { name: "Room".into(), values: [0.2; 8] }, MacroVariation { name: "Space".into(), values: [0.8; 8] }];
     rack.rack = Some(r);
     e.apply(&[Op::PutFx { insert_id: 0, fx: rack, index: None }], false, None).unwrap();
     save(&e, &dir, 0, "Rack", false).unwrap();

@@ -944,12 +944,12 @@ fn live_visualizer_copies_real_stereo_and_incremental_fft_history() {
     assert_eq!(visual.sample_rate, sr);
     assert_eq!(visual.scope_count, stereo::XY);
     for i in 0..stereo::XY {
-        assert_eq!(visual.scope[2*i], a[a.len()-stereo::XY+i]);
-        assert_eq!(visual.scope[2*i+1], b[b.len()-stereo::XY+i]);
+        assert_eq!(visual.scope[2 * i], a[a.len() - stereo::XY + i]);
+        assert_eq!(visual.scope[2 * i + 1], b[b.len() - stereo::XY + i]);
     }
     assert!(visual.column_seconds > 0.0);
     assert!(visual.low_hz <= 21.0 && visual.high_hz >= 19_000.0);
-    let latest = &visual.history[(visual.columns-1)*BINS..visual.columns*BINS];
+    let latest = &visual.history[(visual.columns - 1) * BINS..visual.columns * BINS];
     let peak = latest.iter().copied().max().unwrap();
     let bin = latest.iter().position(|&x| x == peak).unwrap();
     let hz = l.spec.grid().centre(bin);
@@ -979,16 +979,20 @@ fn live_visualizer_freeze_and_bounded_cursor_recovery() {
         let sample = (TAU * 500.0 * i as f32 / sr).sin() * 0.25;
         spec.feed([sample, sample, sample, 0.0, 0.0]);
     }
-    let mut storage = [0; 2*BINS];
+    let mut storage = [0; 2 * BINS];
     let (epoch, cursor, reset, count, seconds, ..) = spec.copy_visual(None, None, &mut storage);
     assert!(reset && count == 2);
-    assert!((seconds - 512.0/sr).abs() < 1e-7);
+    assert!((seconds - 512.0 / sr).abs() < 1e-7);
     spec.configure(SpecSet { freeze: true, ..set });
-    for _ in 0..2048 { spec.feed([0.0; 5]); }
+    for _ in 0..2048 {
+        spec.feed([0.0; 5]);
+    }
     let (same, at, reset, count, ..) = spec.copy_visual(Some(epoch), Some(cursor), &mut storage);
     assert_eq!((same, at, reset, count), (epoch, cursor, false, 0));
     spec.configure(set);
-    for _ in 0..4096 { spec.feed([0.0; 5]); }
+    for _ in 0..4096 {
+        spec.feed([0.0; 5]);
+    }
     let (same, at, reset, count, ..) = spec.copy_visual(Some(epoch), Some(cursor), &mut storage);
     assert_eq!(same, epoch);
     assert!(reset && count == 2 && at > cursor + 2);

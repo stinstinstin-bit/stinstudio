@@ -293,7 +293,11 @@ fn instruments(sample: Id, with_piano: bool) -> Vec<Inst> {
     out.push(one("Resonator", on(ResonatorState::default()), on(w)));
 
     let part = Channel { id: PART, ..synth(SynthState::default()) };
-    let on = |chain| chan(ChannelSrc::Rack { rack: RackState { mode: RackMode::Layers, chains: vec![chain], macros: Macros::default(), ..Default::default() } });
+    let on = |chain| {
+        chan(ChannelSrc::Rack {
+            rack: RackState { mode: RackMode::Layers, chains: vec![chain], macros: Macros::default(), ..Default::default() },
+        })
+    };
     let set = on(RackChain { transpose: 5, vel_lo: 0.1, ..RackChain::new(PART) });
     out.push(Inst { parts: vec![part], ..one("Instrument rack", on(RackChain::new(PART)), set) });
     out

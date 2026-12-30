@@ -141,10 +141,19 @@ pub struct LensVisualProbe {
 impl LensVisualProbe {
     pub fn new(epoch: Option<u64>, after: Option<u64>) -> Self {
         Self {
-            epoch, after, written: 0, reset: false, columns: 0,
+            epoch,
+            after,
+            written: 0,
+            reset: false,
+            columns: 0,
             history: vec![0; BINS * if epoch.is_some() && after.is_some() { 32 } else { SG_COLS }],
-            column_seconds: 0.0, low_hz: 0.0, high_hz: 0.0,
-            scope: [0.0; 2 * stereo::XY], scope_count: 0, sample_rate: 0.0, k: [0.0; 2],
+            column_seconds: 0.0,
+            low_hz: 0.0,
+            high_hz: 0.0,
+            scope: [0.0; 2 * stereo::XY],
+            scope_count: 0,
+            sample_rate: 0.0,
+            k: [0.0; 2],
         }
     }
 }
@@ -368,8 +377,7 @@ impl Lens {
     }
 
     pub fn fill_visual(&self, p: &mut LensVisualProbe) {
-        let (epoch, written, reset, columns, seconds, low, high) =
-            self.spec.copy_visual(p.epoch, p.after, &mut p.history);
+        let (epoch, written, reset, columns, seconds, low, high) = self.spec.copy_visual(p.epoch, p.after, &mut p.history);
         p.epoch = Some(epoch);
         p.written = written;
         p.reset = reset;

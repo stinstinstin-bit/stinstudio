@@ -553,11 +553,23 @@ fn dispatch(ss: &Session, cmd: &str, a: &Value) -> R<Reply> {
             Value::Null
         }
         "typing_note" => {
-            e.typing_note_input(u(a, "ch")?, u(a, "key")? as u8, f(a, "vel").unwrap_or(0.8) as f32, b(a, "on").unwrap_or(false), b(a, "capture").unwrap_or(false));
+            e.typing_note_input(
+                u(a, "ch")?,
+                u(a, "key")? as u8,
+                f(a, "vel").unwrap_or(0.8) as f32,
+                b(a, "on").unwrap_or(false),
+                b(a, "capture").unwrap_or(false),
+            );
             Value::Null
         }
-        "midi_capture_arm" => { e.midi_capture_arm(u(a, "target")?).map_err(es)?; Value::Null }
-        "midi_capture_clear" => { e.midi_capture_clear(); Value::Null }
+        "midi_capture_arm" => {
+            e.midi_capture_arm(u(a, "target")?).map_err(es)?;
+            Value::Null
+        }
+        "midi_capture_clear" => {
+            e.midi_capture_clear();
+            Value::Null
+        }
         "midi_capture_commit" => json!(e.midi_capture_commit().map_err(es)?),
         "pattern_play" => {
             let range = arg(a, "range").and_then(|r| Some((r.get(0)?.as_f64()?, r.get(1)?.as_f64()?)));

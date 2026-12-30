@@ -946,12 +946,10 @@ async fn lens_view(app: St<'_>, fx_id: u64) -> R<Value> {
 async fn lens_visual(app: St<'_>, fx_id: u64, epoch: Option<u64>, after: Option<u64>) -> R<Value> {
     use base64::{engine::general_purpose::STANDARD, Engine as _};
     let e = app.engine.clone();
-    let v = tauri::async_runtime::spawn_blocking(move || e.lens_visual_view(fx_id, epoch, after))
-        .await.map_err(es)?;
+    let v = tauri::async_runtime::spawn_blocking(move || e.lens_visual_view(fx_id, epoch, after)).await.map_err(es)?;
     let Some(v) = v else { return Ok(Value::Null) };
     let bands = wave_engine::dsp::suite::lens::spectrum::BINS;
-    let scope: Vec<u8> = v.scope[..v.scope_count * 2].iter()
-        .flat_map(|s| s.to_le_bytes()).collect();
+    let scope: Vec<u8> = v.scope[..v.scope_count * 2].iter().flat_map(|s| s.to_le_bytes()).collect();
     Ok(serde_json::json!({
         "epoch": v.epoch, "written": v.written, "reset": v.reset,
         "columns": v.columns, "bands": bands,
@@ -1739,11 +1737,18 @@ fn typing_note(app: St<'_>, ch: u64, key: u8, vel: Option<f32>, on: bool, captur
 }
 
 #[tauri::command]
-fn midi_capture_arm(app: St<'_>, target: u64) -> R<()> { app.engine.midi_capture_arm(target).map_err(es) }
+fn midi_capture_arm(app: St<'_>, target: u64) -> R<()> {
+    app.engine.midi_capture_arm(target).map_err(es)
+}
 #[tauri::command]
-fn midi_capture_clear(app: St<'_>) -> R<()> { app.engine.midi_capture_clear(); Ok(()) }
+fn midi_capture_clear(app: St<'_>) -> R<()> {
+    app.engine.midi_capture_clear();
+    Ok(())
+}
 #[tauri::command]
-fn midi_capture_commit(app: St<'_>) -> R<u64> { app.engine.midi_capture_commit().map_err(es) }
+fn midi_capture_commit(app: St<'_>) -> R<u64> {
+    app.engine.midi_capture_commit().map_err(es)
+}
 
 // ---------------------------------------------------------------- Session view (StinStudio)
 // Launching is not an edit and not an undo step (like Play); the launch quantization is the

@@ -217,7 +217,15 @@ impl Engine {
 
     /// Installs a live-only, pre-measured reference monitor. It never enters project sources,
     /// undo history, recording or the independent export renderer.
-    pub fn prepare_reference_monitor(&self, audio: Arc<Audio>, mix_gain: f32, ref_gain: f32, revision: u64, stream: &Arc<crate::rt::Shared>, epoch: u64) -> Result<(), EngineError> {
+    pub fn prepare_reference_monitor(
+        &self,
+        audio: Arc<Audio>,
+        mix_gain: f32,
+        ref_gain: f32,
+        revision: u64,
+        stream: &Arc<crate::rt::Shared>,
+        epoch: u64,
+    ) -> Result<(), EngineError> {
         let mut c = self.core.lock();
         if c.revision != revision || !Arc::ptr_eq(&self.shared(), stream) || stream.reference_epoch() != epoch {
             return Err(EngineError::Msg("The project or audio device changed; reload your reference.".into()));
@@ -409,7 +417,9 @@ impl Engine {
         }
         // a jump inside the loop that plays (a click on the ruler) carries on at once: only a
         // loop starting from silence counts in
-        if pattern.is_some() { self.midi_capture_clear(); }
+        if pattern.is_some() {
+            self.midi_capture_clear();
+        }
         let jump = pattern.is_some() && c.pat_loop.map(|p| p.0) == pattern;
         // notes recorded over the loop so far join their pattern before it stops or restarts
         let recorded = self.finish_pat_take(&mut c);

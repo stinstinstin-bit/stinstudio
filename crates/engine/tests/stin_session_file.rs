@@ -75,7 +75,11 @@ fn a_project_without_session_data_loads_and_saves_unchanged() {
             // Still require exactly those two migration marks: no session or other new data.
             let mut doc: serde_json::Value = serde_json::from_str(&text).unwrap();
             let stin = doc["project"].as_object_mut().unwrap().remove("stin").expect("the migration marks");
-            assert_eq!(stin, serde_json::json!({ "format": 1, "suite": SUITE_UPGRADE, "look": 1 }), "{name}: only the suite and look marks");
+            assert_eq!(
+                stin,
+                serde_json::json!({ "format": 1, "suite": SUITE_UPGRADE, "look": 1 }),
+                "{name}: only the suite and look marks"
+            );
             let golden: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixtures.join(golden)).unwrap()).unwrap();
             // StinStudio's own track and mixer colors aside: they are the look, not the format
             let (doc, golden) = (without_colors(doc), without_colors(golden));

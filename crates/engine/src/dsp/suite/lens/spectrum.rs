@@ -315,7 +315,8 @@ impl LensSpectrum {
         let fft = if FFT48.contains(&s.fft) { s.fft } else { 4096 };
         let next = SpecSet { fft, ..s };
         if (next.fft, next.main, next.slope, next.smooth_oct, next.long, next.avg_s, next.avg_inf)
-            != (self.set.fft, self.set.main, self.set.slope, self.set.smooth_oct, self.set.long, self.set.avg_s, self.set.avg_inf) {
+            != (self.set.fft, self.set.main, self.set.slope, self.set.smooth_oct, self.set.long, self.set.avg_s, self.set.avg_inf)
+        {
             self.reset_visual();
         }
         self.set = next;
@@ -609,21 +610,25 @@ impl LensSpectrum {
 
     /// Copy only new, contiguous time columns in chronological order into caller-owned storage.
     /// Returns (epoch, newest cursor, reset, columns, seconds/column, low Hz, high Hz).
-    pub fn copy_visual(&self, epoch: Option<u64>, after: Option<u64>, dst: &mut [u8])
-        -> (u64, u64, bool, usize, f32, f32, f32)
-    {
+    pub fn copy_visual(&self, epoch: Option<u64>, after: Option<u64>, dst: &mut [u8]) -> (u64, u64, bool, usize, f32, f32, f32) {
         let capacity = (dst.len() / BINS).min(SG_COLS) as u64;
         let retained = self.sg_written.min(SG_COLS as u64);
-        let available = after.filter(|&n| epoch == Some(self.sg_epoch) && n <= self.sg_written)
-            .map(|n| self.sg_written - n);
+        let available = after.filter(|&n| epoch == Some(self.sg_epoch) && n <= self.sg_written).map(|n| self.sg_written - n);
         let reset = available.map_or(true, |n| n > retained || n > capacity);
         let count = if reset { retained.min(capacity) } else { available.unwrap_or(0) };
         let first = (self.sg_head + SG_COLS - count as usize) % SG_COLS;
         for i in 0..count as usize {
             dst[i * BINS..(i + 1) * BINS].copy_from_slice(&self.sg[(first + i) % SG_COLS]);
         }
-        (self.sg_epoch, self.sg_written, reset, count as usize, self.hop() as f32 / self.sr,
-         self.grid.centre(0), self.grid.centre(BINS - 1))
+        (
+            self.sg_epoch,
+            self.sg_written,
+            reset,
+            count as usize,
+            self.hop() as f32 / self.sr,
+            self.grid.centre(0),
+            self.grid.centre(BINS - 1),
+        )
     }
 
     fn reset_visual(&mut self) {

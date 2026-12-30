@@ -14,7 +14,12 @@ fn synth(id: Id) -> Channel {
 }
 
 fn rack(chains: Vec<RackChain>, mode: RackMode) -> Channel {
-    Channel::new(RACK, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: RackState { mode, chains, macros: Macros::default(), ..Default::default() } })
+    Channel::new(
+        RACK,
+        "Rack",
+        "#9b7cf8",
+        ChannelSrc::Rack { rack: RackState { mode, chains, macros: Macros::default(), ..Default::default() } },
+    )
 }
 
 /// Two synth chains in a rack; `notes` are (channel, key, velocity) held for four beats.
@@ -372,7 +377,6 @@ fn an_automated_macro_moves_a_chain_and_an_effect_inside_the_rack() {
     assert!(rms(&moved[moved.len() / 2..]) > 1e-3, "the sound goes on when only the mix goes to dry");
 }
 
-
 // The same native PutChannel op as the UI: eight values travel together and mappings settle.
 #[test]
 fn variations_roundtrip_and_recall_together() {
@@ -389,7 +393,9 @@ fn variations_roundtrip_and_recall_together() {
     let before = e.project();
     let mut c = before.channel(RACK).unwrap().clone();
     let ChannelSrc::Rack { rack } = &mut c.src else { unreachable!() };
-    for (m, value) in rack.macros.0.iter_mut().zip(rack.variations[1].values) { m.value = value; }
+    for (m, value) in rack.macros.0.iter_mut().zip(rack.variations[1].values) {
+        m.value = value;
+    }
     e.apply(&[ops::Op::PutChannel { channel: c, index: None }], false, None).unwrap();
     let after = e.project();
     assert!((after.channel(A).unwrap().vol - 0.72).abs() < 1e-6);
@@ -409,7 +415,10 @@ fn effect_rack_variations_survive_portable_preset_and_old_projects_default_empty
     f.rack.as_mut().unwrap().variations = vec![MacroVariation { name: "Space".into(), values: [0.5; MACROS] }];
     let mut portable: Fx = serde_json::from_value(serde_json::to_value(portable(&f)).unwrap()).unwrap();
     let mut id = 9001;
-    renumber(&mut portable, &mut || { id += 1; id });
+    renumber(&mut portable, &mut || {
+        id += 1;
+        id
+    });
     assert_eq!(portable.rack.unwrap().variations, f.rack.unwrap().variations);
 }
 
