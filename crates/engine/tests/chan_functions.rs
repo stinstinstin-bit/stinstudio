@@ -742,7 +742,7 @@ fn a_racks_scale_and_chord_reach_its_chains_live_and_a_drum_rack_has_none() {
         let (e, a) = engine(name, &[], ChanFunc::default());
         let id = e.project().alloc_id();
         let chains = vec![RackChain { pad, ..RackChain::new(a) }];
-        let mut ch = Channel::new(id, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: RackState { mode, chains, macros: Macros::default() } });
+        let mut ch = Channel::new(id, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: RackState { mode, chains, macros: Macros::default(), ..Default::default() } });
         ch.func = in_scale(0, 2, SnapMode::Nearest);
         e.apply(&[Op::PutChannel { channel: ch, index: None }], false, None).unwrap();
         let mut rt = e.create_rt(SR as f32, BLOCK);

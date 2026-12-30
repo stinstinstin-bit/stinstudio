@@ -2,6 +2,7 @@
 // Effect racks as the menus make them: grouping effects and taking the rack apart again keeps
 // what was silent silent, and says so when the sound changes.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render } from '@solidjs/testing-library';
 import { nextTask, settle } from '../test/settle';
 import { t } from '../lib/i18n';
 import type { Channel, Id } from '../api/types';
@@ -97,5 +98,50 @@ describe('racks of channels', () => {
   it('adds an empty rack', async () => {
     const id = (await import('./pattern')).addRack('drums'); await tick();
     expect(rackOf(id).rack).toEqual({ mode: 'drums', chains: [] });
+  });
+});
+
+describe('named rack variations', () => {
+  it('saves distinct positions, recalls together, renames and removes with undo', async () => {
+    const [a, b] = store.S.project.channels!;
+    const id = (await R.makeRack([a, b], 'layers'))!; await tick();
+    R.setMacro(R.macroHost(id)!, 0, { value: .2, maps: [{ target: { kind: 'chanVol', id: a.id }, min: 0, max: 1 }] }, 'map'); await tick();
+    R.setMacro(R.macroHost(id)!, 1, { value: .3, maps: [{ target: { kind: 'chanVol', id: b.id }, min: 0, max: 1 }] }, 'map'); await tick();
+    const { MacroSection } = await import('../views/MacroSection');
+    const view = render(() => <MacroSection host={R.macroHost(id)!} />);
+    const input = view.getByLabelText(t('b.rack.variationName'));
+    fireEvent.input(input, { target: { value: 'Verse' } });
+    fireEvent.click(view.getByText(t('b.rack.variationSave'))); await tick();
+    E.commit(R.macroOps(id, 0, .8), 'turn'); await tick();
+    E.commit(R.macroOps(id, 1, .9), 'turn'); await tick();
+    fireEvent.input(input, { target: { value: 'Drop' } });
+    fireEvent.click(view.getByText(t('b.rack.variationSave'))); await tick();
+    expect(R.macroHost(id)!.variations.map(v => [v.name, ...v.values.slice(0, 2)])).toEqual([['Verse', .2, .3], ['Drop', .8, .9]]);
+    const select = view.getByLabelText(t('b.rack.variations'));
+    fireEvent.change(select, { target: { value: 'Verse' } });
+    fireEvent.click(view.getByText(t('b.rack.variationRecall'))); await tick();
+    expect(R.macroHost(id)!.macros.slice(0, 2).map(m => m.value)).toEqual([.2, .3]);
+    expect(store.S.project.channels!.find(c => c.id === a.id)!.vol).toBeCloseTo(.2);
+    expect(store.S.project.channels!.find(c => c.id === b.id)!.vol).toBeCloseTo(.3);
+    const backend = await import('../api/backend');
+    store.replaceState((await backend.be().undo()) as never); settle();
+    expect(R.macroHost(id)!.macros.slice(0, 2).map(m => m.value)).toEqual([.8, .9]);
+    fireEvent.input(input, { target: { value: 'Intro' } });
+    fireEvent.click(view.getByText(t('b.rack.variationRename'))); await tick();
+    expect(R.macroHost(id)!.variations.map(v => v.name)).toEqual(['Intro', 'Drop']);
+    fireEvent.click(view.getByText(t('b.rack.variationRemove'))); await tick();
+    expect(R.macroHost(id)!.variations.map(v => v.name)).toEqual(['Drop']);
+    expect(R.saveVariation(id, 'Drop')).toBe(false);
+    store.replaceState((await backend.be().undo()) as never); settle();
+    expect(R.macroHost(id)!.variations.map(v => v.name)).toEqual(['Intro', 'Drop']);
+  });
+  it('effect rack can independently store and recall positions', async () => {
+    const { id } = await group();
+    E.commit(R.macroOps(id, 0, .66), 'turn'); await tick();
+    expect(R.saveVariation(id, 'Wide')).toBe(true); await tick();
+    E.commit(R.macroOps(id, 0, .12), 'turn'); await tick();
+    R.recallVariation(id, 'Wide'); await tick();
+    expect(R.macroHost(id)!.macros[0].value).toBeCloseTo(.66);
+    expect(R.macroHost(id)!.variations[0].values).toEqual([.66, 0, 0, 0, 0, 0, 0, 0]);
   });
 });

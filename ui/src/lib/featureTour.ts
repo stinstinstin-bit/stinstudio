@@ -68,9 +68,9 @@ export const TOUR_CHAPTERS: readonly TourChapter[] = [
     destination: 'browser', destinationLabel: 'Show Browser',
   },
   {
-    id: 'racks', group: 'Create', title: 'Racks, devices & reusable chains', search: 'instrument rack drum rack effect fx chain saved preset macros eight layer parallel MIDI learn devices plugin drag and drop Ableton',
+    id: 'racks', group: 'Create', title: 'Racks, devices & reusable chains', search: 'instrument rack drum rack effect fx chain saved preset macros eight layer parallel MIDI learn devices plugin drag and drop Ableton macro variations snapshots recall',
     where: 'Devices · Channel Rack / Mixer rack and chain panels',
-    steps: ['Select an instrument or mixer track and show its Devices chain to see processing in order.', 'Use a rack to group related instruments or effects; its macros expose shared controls. Name the rack and set practical macro ranges.', 'Save useful effect chains or racks for reuse. Audition and check their level when loading them into another song.'],
+    steps: ['Select an instrument or mixer track and show its Devices chain to see processing in order.', 'Use a rack to group related instruments or effects; its macros expose shared controls. Name the rack and set practical macro ranges.', 'Save useful effect chains or racks for reuse. In the rack Macros panel, name and save a variation, then choose it and Recall to switch all eight knob positions together.'],
     advanced: ['Instrument/drum racks and FX racks expose their deeper chains. Map macro destinations deliberately, and use parallel wet/dry paths only when the effect rack supports them.', 'To use your hardware, right-click an automatable knob for MIDI learn; File → Links: knobs and keys… lets you inspect and adjust mappings.'],
     destination: 'devices', destinationLabel: 'Show Devices',
   },

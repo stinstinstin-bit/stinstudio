@@ -147,7 +147,7 @@ fn every_effect_passes_sound_does_something_and_keeps_its_settings() {
             let inner = Fx { id: FX + 2, ..new_fx(FX + 2, FxKind::Sat, 120.0) };
             fx.rack = Some(FxRack {
                 chains: vec![FxChain { id: FX + 1, name: String::new(), vol: 0.5, pan: 0.2, muted: false, fx: vec![inner] }],
-                macros: Macros::default(),
+                ..Default::default()
             });
         }
         put_fx(&e, fx);
@@ -293,7 +293,7 @@ fn instruments(sample: Id, with_piano: bool) -> Vec<Inst> {
     out.push(one("Resonator", on(ResonatorState::default()), on(w)));
 
     let part = Channel { id: PART, ..synth(SynthState::default()) };
-    let on = |chain| chan(ChannelSrc::Rack { rack: RackState { mode: RackMode::Layers, chains: vec![chain], macros: Macros::default() } });
+    let on = |chain| chan(ChannelSrc::Rack { rack: RackState { mode: RackMode::Layers, chains: vec![chain], macros: Macros::default(), ..Default::default() } });
     let set = on(RackChain { transpose: 5, vel_lo: 0.1, ..RackChain::new(PART) });
     out.push(Inst { parts: vec![part], ..one("Instrument rack", on(RackChain::new(PART)), set) });
     out

@@ -2,10 +2,10 @@
 import { createMemo, createRoot } from 'solid-js';
 import { createSignal } from '../lib/reactive';
 import { be } from '../api/backend';
-import { VOL_UNITY, type AutoTarget, type Channel, type Fx, type FxChain, type Id, type Insert, type Macro, type Op, type RackChain, type RackMode, type RackState } from '../api/types';
+import { VOL_UNITY, type AutoTarget, type Channel, type Fx, type FxChain, type Id, type Insert, type Macro, type MacroVariation, type Op, type RackChain, type RackMode, type RackState } from '../api/types';
 import { denormalize, normalize, readTarget, targetKey, targetLabel } from '../lib/automation';
 import { t } from '../lib/i18n';
-import { foldTargets, fxRackName, isRack, macroDrivers, macrosOf, MACRO_MAPS_MAX, mapAt, mappable, newChain, ownerOf, PAD_FIRST, RACK_CHAINS_MAX, setsLatency, type MacroDriver, type RackChannel } from '../lib/stinRack';
+import { foldTargets, fxRackName, isRack, macroDrivers, macrosOf, MACRO_MAPS_MAX, MACRO_NAME_MAX, VARIATIONS_MAX, mapAt, mappable, newChain, ownerOf, PAD_FIRST, RACK_CHAINS_MAX, setsLatency, type MacroDriver, type RackChannel } from '../lib/stinRack';
 import { clamp } from '../lib/format';
 import { commit, enqueue, resync } from './edit';
 import { allocId, findFx, rawOf, S } from './store';
@@ -78,9 +78,10 @@ export const chainChoices = () => freeFor(chans());
 // ---------------------------------------------------------------- macros
 
 /** What has macros: a rack channel, or an effect rack on an insert. */
-export interface MacroHost { id: Id; name: string; color: string; macros: Macro[]; put: (macros: Macro[]) => Op }
-const chanHost = (c: RackChannel): MacroHost => ({ id: c.id, name: c.name, color: c.color, macros: macrosOf(c.rack), put: macros => put({ ...c, rack: { ...c.rack, macros } } as Channel) });
-const fxHost = (m: Insert, f: Fx): MacroHost => ({ id: f.id, name: fxRackName(m), color: m.color, macros: macrosOf(f.rack!), put: macros => fxPut(m.id, { ...f, rack: { ...f.rack!, macros } }) });
+export { VARIATIONS_MAX };
+export interface MacroHost { id: Id; name: string; color: string; macros: Macro[]; variations: MacroVariation[]; put: (macros: Macro[], variations?: MacroVariation[]) => Op }
+const chanHost = (c: RackChannel): MacroHost => ({ id: c.id, name: c.name, color: c.color, macros: macrosOf(c.rack), variations: c.rack.variations ?? [], put: (macros, variations) => put({ ...c, rack: { ...c.rack, macros, ...(variations ? { variations } : {}) } } as Channel) });
+const fxHost = (m: Insert, f: Fx): MacroHost => ({ id: f.id, name: fxRackName(m), color: m.color, macros: macrosOf(f.rack!), variations: f.rack!.variations ?? [], put: (macros, variations) => fxPut(m.id, { ...f, rack: { ...f.rack!, macros, ...(variations ? { variations } : {}) } }) });
 const fxPut = (insertId: Id, fx: Fx): Op => ({ op: 'putFx', insertId, fx: plain(fx) });
 export function macroHost(id: Id): MacroHost | undefined {
   const c = chans().find(x => x.id === id);
@@ -96,6 +97,35 @@ export function macroOps(owner: Id, i: number, v: number): Op[] {
   const h = macroHost(owner); if (!h) return [];
   const m = h.macros[i], value = clamp(v, 0, 1);
   return foldTargets(rawOf(S.project), S.catalog, (m.maps ?? []).map(x => [x.target, mapAt(x, value)]), [withMacro(h, i, { ...m, value })]);
+}
+/** Snapshot names are rack-local and explicit; saved slots never overwrite each other. */
+export function variationNameOk(h: MacroHost, name: string, except?: string): boolean {
+  const n = name.trim();
+  return n.length > 0 && [...n].length <= MACRO_NAME_MAX && !h.variations.some(v => v.name === n && v.name !== except);
+}
+export function saveVariation(owner: Id, name: string): boolean {
+  const h = macroHost(owner);
+  if (!h || h.variations.length >= VARIATIONS_MAX || !variationNameOk(h, name)) return false;
+  commit([h.put(h.macros, [...h.variations, { name: name.trim(), values: h.macros.map(m => m.value) }])], t('b.rack.variationSave'));
+  return true;
+}
+export function renameVariation(owner: Id, old: string, name: string): boolean {
+  const h = macroHost(owner);
+  if (!h || !h.variations.some(v => v.name === old) || !variationNameOk(h, name, old)) return false;
+  if (old !== name.trim()) commit([h.put(h.macros, h.variations.map(v => v.name === old ? { ...v, name: name.trim() } : v))], t('b.rack.variationRename'));
+  return true;
+}
+export function removeVariation(owner: Id, name: string): void {
+  const h = macroHost(owner);
+  if (h?.variations.some(v => v.name === name)) commit([h.put(h.macros, h.variations.filter(v => v.name !== name))], t('b.rack.variationRemove'));
+}
+/** Recall all eight positions with one operation batch, preserving current maps and applying every target. */
+export function recallVariation(owner: Id, name: string): void {
+  const h = macroHost(owner), v = h?.variations.find(v => v.name === name);
+  if (!h || !v || v.values.length !== h.macros.length || v.values.some(n => !Number.isFinite(n) || n < 0 || n > 1)) return;
+  const macros = h.macros.map((m, i) => ({ ...m, value: v.values[i] }));
+  const moves = macros.flatMap(m => (m.maps ?? []).map(x => [x.target, mapAt(x, m.value)] as const));
+  commit(foldTargets(rawOf(S.project), S.catalog, moves, [h.put(macros)]), t('b.rack.variationRecall'));
 }
 /** Macro `i` with `patch`, as an op. */
 export function macroPatch(h: MacroHost, i: number, patch: Partial<Macro>): Op {

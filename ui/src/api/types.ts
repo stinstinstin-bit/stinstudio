@@ -92,7 +92,7 @@ export interface Fx {
 }
 
 /** An effect rack: up to eight chains fed the same sound and added together (crates/engine/src/rack.rs `FxRack`). */
-export interface FxRack { chains: FxChain[]; macros?: Macro[] }
+export interface FxRack { chains: FxChain[]; macros?: Macro[]; variations?: MacroVariation[] }
 export interface FxChain {
   id: Id;
   /** Left out: "Chain n". */
@@ -504,7 +504,8 @@ export interface MacroMap { target: AutoTarget; min: number; max: number; curve?
 /** A macro knob; no `name` reads "Macro n". */
 export interface Macro { name?: string; value: number; maps?: MacroMap[] }
 /** `macros` absent = eight untouched ones. */
-export interface RackState { mode: RackMode; chains: RackChain[]; macros?: Macro[] }
+export interface MacroVariation { name: string; values: number[] }
+export interface RackState { mode: RackMode; chains: RackChain[]; macros?: Macro[]; variations?: MacroVariation[] }
 /**
  * A Channel Rack row, global to the project (every pattern can have notes for it).
  * `vol` fader position (0.7937 = 0 dB), `pan` −1..1, `insert` null = the clip's track insert,

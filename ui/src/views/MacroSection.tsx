@@ -10,7 +10,7 @@ import { MACRO_NAME_MAX } from '../lib/stinRack';
 import { autoDisplay, autoTweak, autoWheel, isAutomated, isOverridden, paramMenu, type Tweak } from '../state/automation';
 import { commit, Gesture, wheelEdit } from '../state/edit';
 import { locateMatches } from '../state/locate';
-import { macroName, macroOps, macroPatch, setMacro, unmap, type MacroHost } from '../state/racks';
+import { macroName, macroOps, macroPatch, setMacro, unmap, saveVariation, recallVariation, renameVariation, removeVariation, variationNameOk, VARIATIONS_MAX, type MacroHost } from '../state/racks';
 import { S } from '../state/store';
 import { openRename, say } from '../state/ui';
 import { Knob, NumField, parseNum } from '../ui/Knob';
@@ -36,6 +36,19 @@ export function MacroSection(props: { host: MacroHost }) {
   const host = () => props.host;
   const [sel, setSel] = createSignal(0);
   const macros = () => host().macros;
+  const [variation, setVariation] = createSignal('');
+  const [variationName, setVariationName] = createSignal('');
+  const chosen = () => host().variations.find(v => v.name === variation());
+  const canSave = () => host().variations.length < VARIATIONS_MAX && variationNameOk(host(), variationName());
+  const canRename = () => !!chosen() && variationNameOk(host(), variationName(), chosen()!.name) && chosen()!.name !== variationName().trim();
+  const save = () => {
+    const name = variationName().trim();
+    if (saveVariation(host().id, name)) { setVariation(name); setVariationName(''); }
+  };
+  const renameVariationNow = () => {
+    const name = variationName().trim(), old = chosen()?.name;
+    if (old && renameVariation(host().id, old, name)) { setVariation(name); setVariationName(''); }
+  };
 
   const MacroKnob = (p: { i: number }) => {
     let g: Tweak | null = null;
@@ -84,6 +97,40 @@ export function MacroSection(props: { host: MacroHost }) {
     <section class="fsec">
       <header class="fsec-hd"><span class="fsec-t">{t('b.rack.macros')}</span><span class="fsec-s">{t('b.rack.macrosSub')}</span></header>
       <div class="rkms"><For each={macros().map((_, i) => i)}>{i => <MacroKnob i={i} />}</For></div>
+      <div class="rk-variation">
+        <div class="rk-variation-head">
+          <span class="fsec-t">{t('b.rack.variations')}</span>
+          <span class="rk-hint">{t('b.rack.variationHint')}</span>
+        </div>
+        <div class="rk-variation-row">
+          <input class="rk-variation-name" aria-label={t('b.rack.variationName')} placeholder={t('b.rack.variationName')} value={variationName()} onInput={e => setVariationName(e.currentTarget.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && canSave()) { e.preventDefault(); e.stopPropagation(); save(); } }} />
+          <button class="chip" disabled={!canSave()} onClick={save}>{t('b.rack.variationSave')}</button>
+        </div>
+        <Show when={host().variations.length}>
+          <div class="rk-variation-row">
+            <select class="chip rk-variation-select" aria-label={t('b.rack.variations')} value={chosen()?.name ?? ''} onChange={e => setVariation(e.currentTarget.value)}>
+              <option value="" disabled>{t('b.rack.variationChoose')}</option>
+              <For each={host().variations}>{v => <option value={v.name}>{v.name}</option>}</For>
+            </select>
+            <button class="chip" disabled={!chosen()} title={t('b.rack.variationRecallTip')} onClick={() => recallVariation(host().id, variation())}>{t('b.rack.variationRecall')}</button>
+            <button class="chip" disabled={!canRename()} onClick={renameVariationNow}>{t('b.rack.variationRename')}</button>
+            <button class="chip" disabled={!chosen()} onClick={() => { removeVariation(host().id, variation()); setVariation(''); }}>{t('b.rack.variationRemove')}</button>
+          </div>
+          <Show when={chosen()}>{v =>
+            <div class="rk-variation-profile" role="group" aria-label={v().name}>
+              <For each={v().values.map((_, i) => i)}>{i =>
+                <span class="rk-variation-meter" title={macroName({ name: macros()[i].name, index: i }) + ' · ' + pctText(v().values[i])}>
+                  <span class="rk-var-bar" style={{ '--rk-var-level': pctText(v().values[i]), '--rk-var-live': pctText(macros()[i].value), '--rk-var-color': skin(host().color) }}>
+                    <i /><b />
+                  </span>
+                  <small>{i + 1}</small>
+                </span>
+              }</For>
+            </div>
+          }</Show>
+        </Show>
+      </div>
       <div class="rkmaps">
         <Show when={macros()[sel()].maps?.length} fallback={<p class="rk-hint">{t('b.rack.mapHint', { macro: macroName({ name: macros()[sel()].name, index: sel() }) })}</p>}>
           <For each={macros()[sel()].maps ?? []} keyed={m => targetKey(m.target)}>{m => <MapRow m={m()} />}</For>

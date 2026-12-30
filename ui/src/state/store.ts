@@ -421,6 +421,7 @@ function assignRack(dst: Fx, src: Fx) {
   const shape = (r: FxRack) => r.chains.map(c => c.id + ':' + c.fx.map(f => f.id).join()).join('|');
   if (!a || shape(a) !== shape(b)) { dst.rack = clone(b); return; }
   if (JSON.stringify(a.macros) !== JSON.stringify(b.macros)) { if (b.macros) a.macros = clone(b.macros); else delete a.macros; }
+  if (JSON.stringify(a.variations) !== JSON.stringify(b.variations)) { if (b.variations?.length) a.variations = clone(b.variations); else delete a.variations; }
   b.chains.forEach((c, i) => {
     const d = a.chains[i];
     if (d.name !== c.name) { if (c.name) d.name = c.name; else delete d.name; }

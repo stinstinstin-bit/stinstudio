@@ -220,7 +220,7 @@ fn it_adds_to_the_latency_of_effects_and_buses() {
 fn the_chains_of_an_instrument_rack_line_up() {
     let base = Project::routed();
     let mut p = song(vec![channel(LATE, insert(&base, 1)), channel(PLAIN, insert(&base, 2))], &[RACK]);
-    let rack = RackState { mode: RackMode::Layers, chains: vec![RackChain::new(LATE), RackChain::new(PLAIN)], macros: Macros::default() };
+    let rack = RackState { mode: RackMode::Layers, chains: vec![RackChain::new(LATE), RackChain::new(PLAIN)], macros: Macros::default(), ..Default::default() };
     p.channels.push(Channel::new(RACK, "Rack", "#9b7cf8", ChannelSrc::Rack { rack }));
     check(p.clone(), LAT, 0.5);
     // a look-ahead of 10 ms on the other chain

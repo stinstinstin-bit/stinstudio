@@ -14,7 +14,7 @@ fn synth(id: Id) -> Channel {
 }
 
 fn rack(chains: Vec<RackChain>, mode: RackMode) -> Channel {
-    Channel::new(RACK, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: RackState { mode, chains, macros: Macros::default() } })
+    Channel::new(RACK, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: RackState { mode, chains, macros: Macros::default(), ..Default::default() } })
 }
 
 /// Two synth chains in a rack; `notes` are (channel, key, velocity) held for four beats.
@@ -176,7 +176,7 @@ fn fx_chain(id: Id, fx: Vec<Fx>) -> FxChain {
     FxChain { id, name: String::new(), vol: VOL_UNITY, pan: 0.0, muted: false, fx }
 }
 fn fx_rack(chains: Vec<FxChain>) -> Fx {
-    Fx { rack: Some(FxRack { chains, macros: Macros::default() }), ..catalog::new_fx(FX, FxKind::Rack, 128.0) }
+    Fx { rack: Some(FxRack { chains, ..Default::default() }), ..catalog::new_fx(FX, FxKind::Rack, 128.0) }
 }
 /// A Saturator whose HQ mode delays the sound; `mix` 0 makes it that delay alone.
 fn late(id: Id, mix: f32) -> Fx {
@@ -370,4 +370,56 @@ fn an_automated_macro_moves_a_chain_and_an_effect_inside_the_rack() {
     // the same song with the mix held instead of automated differs only once the macro moves
     let moved = song(AutoTarget::Mix { fx_id: 8010 });
     assert!(rms(&moved[moved.len() / 2..]) > 1e-3, "the sound goes on when only the mix goes to dry");
+}
+
+
+// The same native PutChannel op as the UI: eight values travel together and mappings settle.
+#[test]
+fn variations_roundtrip_and_recall_together() {
+    let c = with_macro(layers(), 0.2, vec![map(AutoTarget::ChanVol { id: A }, 0.0, 0.8)]);
+    let e = Engine::new(song(Some(c), &[]), Arc::new(NoPlugins));
+    let mut c = e.project().channel(RACK).unwrap().clone();
+    let ChannelSrc::Rack { rack } = &mut c.src else { unreachable!() };
+    rack.macros.0[1].maps = vec![map(AutoTarget::ChanPan { id: B }, 0.0, 1.0)];
+    rack.variations = vec![
+        MacroVariation { name: "Verse".into(), values: [0.2, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
+        MacroVariation { name: "Drop".into(), values: [0.9, 0.7, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6] },
+    ];
+    e.apply(&[ops::Op::PutChannel { channel: c, index: None }], false, None).unwrap();
+    let before = e.project();
+    let mut c = before.channel(RACK).unwrap().clone();
+    let ChannelSrc::Rack { rack } = &mut c.src else { unreachable!() };
+    for (m, value) in rack.macros.0.iter_mut().zip(rack.variations[1].values) { m.value = value; }
+    e.apply(&[ops::Op::PutChannel { channel: c, index: None }], false, None).unwrap();
+    let after = e.project();
+    assert!((after.channel(A).unwrap().vol - 0.72).abs() < 1e-6);
+    assert!((after.channel(B).unwrap().pan - 0.4).abs() < 1e-6);
+    let back = Project::from_json(serde_json::to_value(&after).unwrap()).unwrap();
+    assert_eq!(back.channels, after.channels);
+    assert!(e.undo());
+    assert_eq!(e.project().channels, before.channels);
+}
+
+#[test]
+fn effect_rack_variations_survive_portable_preset_and_old_projects_default_empty() {
+    let mut f = fx_rack(vec![fx_chain(C1, vec![catalog::new_fx(8010, FxKind::Reverb, 128.0)])]);
+    let old = serde_json::to_value(&f).unwrap();
+    let old: Fx = serde_json::from_value(old).unwrap();
+    assert!(old.rack.unwrap().variations.is_empty());
+    f.rack.as_mut().unwrap().variations = vec![MacroVariation { name: "Space".into(), values: [0.5; MACROS] }];
+    let mut portable: Fx = serde_json::from_value(serde_json::to_value(portable(&f)).unwrap()).unwrap();
+    let mut id = 9001;
+    renumber(&mut portable, &mut || { id += 1; id });
+    assert_eq!(portable.rack.unwrap().variations, f.rack.unwrap().variations);
+}
+
+#[test]
+fn duplicate_variations_are_refused_without_editing_the_project() {
+    let e = Engine::new(song(Some(layers()), &[]), Arc::new(NoPlugins));
+    let before = e.project();
+    let mut c = before.channel(RACK).unwrap().clone();
+    let ChannelSrc::Rack { rack } = &mut c.src else { unreachable!() };
+    rack.variations = vec![MacroVariation { name: "One".into(), values: [0.5; MACROS] }; 2];
+    assert!(e.apply(&[ops::Op::PutChannel { channel: c, index: None }], false, None).is_err());
+    assert_eq!(e.project().channels, before.channels);
 }

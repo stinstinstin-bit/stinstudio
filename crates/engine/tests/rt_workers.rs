@@ -337,7 +337,7 @@ fn live_scale_chord_and_arpeggio_do_not_allocate() {
         chains.push(RackChain::new(id));
     }
     let rack = p.alloc_id();
-    let state = RackState { mode: RackMode::Layers, chains, macros: Macros::default() };
+    let state = RackState { mode: RackMode::Layers, chains, macros: Macros::default(), ..Default::default() };
     let mut ch = Channel::new(rack, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: state });
     ch.func = ChanFunc { arp: Arp::default(), ..func };
     p.channels.push(ch);

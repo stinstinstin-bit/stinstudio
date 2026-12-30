@@ -1,10 +1,11 @@
 // StinStudio racks: channels played as one instrument or kit, or effects side by side on an insert,
 // with eight macros that each move several parameters. Mirrors crates/engine/src/rack.rs (the optimistic store and the mock).
-import { VOL_UNITY, type AutoTarget, type Catalog, type CcCurve, type Channel, type Fx, type Id, type Insert, type Macro, type MacroMap, type Note, type Op, type Project, type RackChain, type RackMode, type RackState } from '../api/types';
+import { VOL_UNITY, type AutoTarget, type Catalog, type CcCurve, type Channel, type Fx, type Id, type Insert, type Macro, type MacroVariation, type MacroMap, type Note, type Op, type Project, type RackChain, type RackMode, type RackState } from '../api/types';
 import { FX_CHAINS_MAX, fxIn, fxListOf, parseChainParam, rackHolding } from './fxTree';
 import { t, tName } from './i18n';
 import { denormalize, readTarget, setsLatency as movesLatency, targetKey, writeTargetOps } from './automation';
 
+export const VARIATIONS_MAX = 32;
 export const MACROS = 8;
 export const MACRO_MAPS_MAX = 16;
 export const RACK_CHAINS_MAX = 16;
@@ -141,9 +142,19 @@ export function rackError(p: Project, id: Id, r: RackState): string | null {
       pads.add(c.pad);
     }
   }
-  return macrosError(p, id, r.macros);
+  return variationsError(r.variations) ?? macrosError(p, id, r.macros);
 }
 
+export function variationsError(variations?: readonly MacroVariation[]): string | null {
+  if ((variations?.length ?? 0) > VARIATIONS_MAX) return 'too many variations';
+  const seen = new Set<string>();
+  for (const v of variations ?? []) {
+    if (!v.name.trim() || v.name !== v.name.trim() || [...v.name].length > MACRO_NAME_MAX || seen.has(v.name)) return 'variation name is invalid or duplicated';
+    if (v.values.length !== 8 || v.values.some(x => !(x >= 0 && x <= 1))) return 'invalid macro positions';
+    seen.add(v.name);
+  }
+  return null;
+}
 /** The parameter changes how long an effect delays the sound: turning one mid-song rebuilds the mixer, so no macro takes them. */
 export function setsLatency(p: Pick<Project, 'inserts'>, target: AutoTarget, within?: Fx): boolean {
   if (target.kind !== 'fx') return false;
@@ -196,7 +207,7 @@ export function fxRackError(p: Project, fx: Fx): string | null {
       if (plugin(old) !== plugin(x)) return `effect ${x.id} cannot change type; remove and add it`;
     }
   }
-  return macrosError(p, fx.id, fx.rack.macros, fx);
+  return variationsError(fx.rack.variations) ?? macrosError(p, fx.id, fx.rack.macros, fx);
 }
 
 /** Why `t` takes no automation or controller link, or null (rack.rs `check_free`). */

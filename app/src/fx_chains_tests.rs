@@ -241,7 +241,7 @@ fn a_plugin_that_will_not_load_is_named_and_keeps_its_slot() {
 
 #[test]
 fn a_chain_with_a_rack_keeps_its_macros_and_gets_its_own_ids() {
-    use wave_engine::rack::{FxChain, FxRack, Macro, MacroMap};
+    use wave_engine::rack::{FxChain, FxRack, Macro, MacroMap, MacroVariation};
     use wave_engine::AutoTarget;
     let dir = tmp("rack");
     let e = Engine::new(Project::empty(), Arc::new(NoPlugins));
@@ -255,6 +255,7 @@ fn a_chain_with_a_rack_keeps_its_macros_and_gets_its_own_ids() {
     };
     let to = MacroMap { target: AutoTarget::Mix { fx_id: n + 2 }, min: 0.0, max: 1.0, curve: Default::default() };
     r.macros.0[0] = Macro { name: "Wet".into(), value: 0.5, maps: vec![to] };
+    r.variations = vec![MacroVariation { name: "Room".into(), values: [0.2; 8] }, MacroVariation { name: "Space".into(), values: [0.8; 8] }];
     rack.rack = Some(r);
     e.apply(&[Op::PutFx { insert_id: 0, fx: rack, index: None }], false, None).unwrap();
     save(&e, &dir, 0, "Rack", false).unwrap();
@@ -266,6 +267,8 @@ fn a_chain_with_a_rack_keeps_its_macros_and_gets_its_own_ids() {
     let racks: Vec<_> = fx.iter().filter_map(|f| f.rack.as_ref()).collect();
     let [a, b] = racks[..] else { panic!("{} racks", racks.len()) };
     assert_eq!((b.chains[0].name.as_str(), b.macros.0[0].name.as_str(), b.macros.0[0].value), ("Echo", "Wet", 0.5));
+    assert_eq!(a.variations, b.variations);
+    assert_eq!(b.variations.len(), 2);
     assert_ne!(a.chains[0].fx[0].id, b.chains[0].fx[0].id);
     assert_eq!(b.macros.0[0].maps[0].target, AutoTarget::Mix { fx_id: b.chains[0].fx[0].id });
     let _ = std::fs::remove_dir_all(&dir);

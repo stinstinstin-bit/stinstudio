@@ -10,6 +10,41 @@ pub const MACROS: usize = 8;
 pub const MACRO_MAPS_MAX: usize = 16;
 pub const RACK_CHAINS_MAX: usize = 16;
 pub const MACRO_NAME_MAX: usize = 24;
+pub const VARIATIONS_MAX: usize = 32;
+
+/// A named snapshot of the eight macro positions, independent of their mappings.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MacroVariation {
+    pub name: String,
+    pub values: [f32; MACROS],
+}
+
+fn check_variations(vs: &[MacroVariation]) -> Result<(), String> {
+    if vs.len() > VARIATIONS_MAX {
+        return Err(format!("a rack holds at most {VARIATIONS_MAX} variations"));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for v in vs {
+        if v.name.trim().is_empty() || v.name.trim() != v.name || v.name.chars().count() > MACRO_NAME_MAX || !seen.insert(v.name.as_str()) {
+            return Err("a variation needs a unique, nonblank name of up to 24 characters".into());
+        }
+        if v.values.iter().any(|v| !(0.0..=1.0).contains(v)) {
+            return Err("variation macro positions must be 0 to 1".into());
+        }
+    }
+    Ok(())
+}
+
+fn tidy_variations(vs: &mut Vec<MacroVariation>) {
+    vs.truncate(VARIATIONS_MAX);
+    let mut seen = std::collections::BTreeSet::new();
+    vs.retain_mut(|v| {
+        v.name = v.name.trim().chars().take(MACRO_NAME_MAX).collect();
+        v.values.iter_mut().for_each(|x| *x = unit(*x, 0.0));
+        !v.name.is_empty() && seen.insert(v.name.clone())
+    });
+}
 /// The first pad of a drum rack: C2, the kick of a General MIDI kit.
 pub const PAD_FIRST: u8 = 36;
 
@@ -24,6 +59,8 @@ pub struct RackState {
     pub chains: Vec<RackChain>,
     #[serde(default, skip_serializing_if = "Macros::is_default")]
     pub macros: Macros,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variations: Vec<MacroVariation>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -162,6 +199,8 @@ pub struct FxRack {
     pub chains: Vec<FxChain>,
     #[serde(default, skip_serializing_if = "Macros::is_default")]
     pub macros: Macros,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variations: Vec<MacroVariation>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -309,6 +348,7 @@ pub fn check_fx(p: &Project, fx: &Fx) -> Result<(), String> {
             }
         }
     }
+    check_variations(&r.variations)?;
     check_macros(p, fx.id, &r.macros, Some(fx))
 }
 
@@ -380,7 +420,7 @@ pub fn make_ops(p: &Project, chans: &[Id], mode: RackMode, name: &str, color: &s
         chans.iter().map(|&id| p.channel(id).ok_or(format!("channel {id} does not exist"))).collect::<Result<Vec<&Channel>, String>>()?;
     let pad = |i: usize| (mode == RackMode::Drums).then_some(PAD_FIRST + i as u8);
     let chains = list.iter().enumerate().map(|(i, c)| RackChain { pad: pad(i), ..RackChain::new(c.id) }).collect();
-    let rack = RackState { mode, chains, macros: Macros::default() };
+    let rack = RackState { mode, chains, ..Default::default() };
     let color = list.first().map_or(color, |c| &c.color);
     let id = p.next_id;
     let at = p.channels.iter().position(|c| chans.contains(&c.id));
@@ -491,6 +531,7 @@ pub fn check(p: &Project, id: Id, r: &RackState) -> Result<(), String> {
             }
         }
     }
+    check_variations(&r.variations)?;
     check_macros(p, id, &r.macros, None)
 }
 
@@ -602,6 +643,7 @@ pub fn tidy_fx(list: &mut [Fx]) {
         }
         let r = f.rack.get_or_insert_with(FxRack::default);
         r.chains.truncate(FX_CHAINS_MAX);
+        tidy_variations(&mut r.variations);
         for c in &mut r.chains {
             c.name = c.name.chars().take(MACRO_NAME_MAX).collect();
             c.vol = unit(c.vol, unity());
@@ -621,6 +663,7 @@ pub fn migrate(p: &mut Project) {
     for c in p.channels.iter_mut() {
         let ChannelSrc::Rack { rack } = &mut c.src else { continue };
         rack.chains.truncate(RACK_CHAINS_MAX);
+        tidy_variations(&mut rack.variations);
         for x in &mut rack.chains {
             x.key_hi = x.key_hi.min(127);
             x.key_lo = x.key_lo.min(x.key_hi);

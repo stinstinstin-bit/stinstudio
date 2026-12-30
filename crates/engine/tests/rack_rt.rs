@@ -51,7 +51,7 @@ fn synth(id: Id, root: u8) -> Channel {
     Channel { root, ..Channel::new(id, "S", "#e0a3da", src) }
 }
 fn rack(chains: Vec<RackChain>, mode: RackMode, macros: Macros) -> Channel {
-    Channel::new(RACK, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: RackState { mode, chains, macros } })
+    Channel::new(RACK, "Rack", "#9b7cf8", ChannelSrc::Rack { rack: RackState { mode, chains, macros, ..Default::default() } })
 }
 fn rms(x: &[f32]) -> f32 {
     (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt()
