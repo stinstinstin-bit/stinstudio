@@ -1,6 +1,6 @@
 import { test, expect, engine } from './fixtures';
 test('local spoken commands are explicit, reviewed, cancellable and never auto-edit a song', async ({ app }) => {
-  await app.evaluate(async path => { const v = await import(/* @vite-ignore */ path); v.openVocal(); }, '/src/state/vocalChain.ts');
+  await app.evaluate(async path => { const v = await import(/* @vite-ignore */ path); v.openStudioAssistant(); }, '/src/state/studioAssistant.ts');
   const panel = app.locator('[data-vocal-engineer]');
   const input = panel.locator('[data-vocal-engineer-command]');
   await expect(panel).toBeVisible();
@@ -23,7 +23,7 @@ test('local spoken commands are explicit, reviewed, cancellable and never auto-e
   await expect(panel).toContainText('Listening locally');
   await panel.getByRole('button', {name:'Done speaking',exact:true}).click();
   await expect(input).toHaveValue('Give me a futuristic electronic vocal');
-  await expect(panel).toContainText('Review the transcript, then plan.');
+  await expect(panel).toContainText('Creates a new unarmed vocal lane');
   expect((await engine(app)).project).toEqual(before);
   await panel.getByRole('button', {name:'Talk',exact:true}).click();
   await expect(panel).toContainText('Listening locally');
@@ -34,7 +34,7 @@ test('local spoken commands are explicit, reviewed, cancellable and never auto-e
 });
 
 test('push-to-talk holds, releases, cancels late starts and supports an app-local key binding', async ({ app }) => {
-  await app.evaluate(async path => { const v = await import(/* @vite-ignore */ path); v.openVocal(); }, '/src/state/vocalChain.ts');
+  await app.evaluate(async path => { const v = await import(/* @vite-ignore */ path); v.openStudioAssistant(); }, '/src/state/studioAssistant.ts');
   const panel = app.locator('[data-vocal-engineer]');
   const hold = panel.locator('[data-vocal-engineer-ptt]');
   const input = panel.locator('[data-vocal-engineer-command]');
@@ -69,7 +69,7 @@ test('push-to-talk holds, releases, cancels late starts and supports an app-loca
   await binding.click();
   await app.keyboard.press('Control+Alt+P');
   await expect(binding).toHaveText('Ctrl+Alt+P');
-  await app.evaluate(async path=>{(await import(/* @vite-ignore */ path)).setVocalOpen(false);},'/src/state/vocalChain.ts');
+  await app.evaluate(async path=>{(await import(/* @vite-ignore */ path)).closeStudioAssistant();},'/src/state/studioAssistant.ts');
   await expect(panel).toBeHidden();
   await app.keyboard.down('Control'); await app.keyboard.down('Alt'); await app.keyboard.down('p');
   await expect(panel).toBeVisible();
@@ -77,9 +77,11 @@ test('push-to-talk holds, releases, cancels late starts and supports an app-loca
   await app.keyboard.up('p'); await app.keyboard.up('Alt'); await app.keyboard.up('Control');
   await expect(input).toHaveValue('Make my vocal warmer');
   await expect.poll(log).toContainEqual(['end',3,false]);
-  // The bound shortcut cannot capture while editing a text field.
-  await input.focus(); await app.keyboard.press('Control+Alt+P');
+  // A deliberately assigned single key works app-wide but ordinary text entry never captures.
+  await binding.click(); await app.keyboard.press('q'); await expect(binding).toHaveText('Q');
+  await input.focus(); await app.keyboard.press('q');
   expect(await log()).toEqual([['begin',1],['end',1,false],['begin',2],['end',2,true],['begin',3],['end',3,false]]);
+  await binding.click(); await app.keyboard.press('Control+Alt+P'); await expect(binding).toHaveText('Ctrl+Alt+P');
   // No assistant microphone capture while the transport is active.
   await app.evaluate(async path=>{await (await import(/* @vite-ignore */ path )).play();},'/src/state/actions.ts');
   await expect.poll(async()=> (await engine(app)).transport.playing).toBe(true);
@@ -107,7 +109,7 @@ test('push-to-talk is discoverable through command search in a blank project', a
     await app.getByRole('option').filter({ hasText: 'Push to talk (PTT)' }).click();
     await expect(app.locator('[data-vocal-engineer-ptt]')).toBeEnabled();
     await expect(app.locator('[data-vocal-engineer-bind]')).toBeVisible();
-    await app.evaluate(async path => (await import(/* @vite-ignore */ path)).setVocalOpen(false), '/src/state/vocalChain.ts');
+    await app.evaluate(async path => (await import(/* @vite-ignore */ path)).closeStudioAssistant(), '/src/state/studioAssistant.ts');
   }
   expect((await engine(app)).project).toEqual(before);
 });

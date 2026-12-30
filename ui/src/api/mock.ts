@@ -5201,6 +5201,8 @@ export class MockBackend implements Backend {
   /** Dev and test hook: the AI apps this pretend computer has. A browser cannot look, so none. */
   aiApps: AskApps = { claude: false, chatgpt: false };
   async askApps(): Promise<AskApps> { return { ...this.aiApps }; }
+  async studioSchema(): Promise<Record<string,unknown>> { return {ops:{setBpm:{bpm:128},setKey:{key:0,scale:1},putTrack:{track:{id:1,name:"track"}}}}; }
+  async studioReason(_instructions: string, _prompt: string): Promise<{answer:string;actions:string[]}> { throw Error("On-device language model unavailable in the browser mock"); }
   /** Like ask.rs: Claude's link fills the prompt in, ChatGPT and the websites have it pasted. */
   async openAsk(service: AskService, _prompt: string, website: boolean) {
     if (website) { try { window.open(ASK_SITES[service], '_blank', 'noopener'); } catch { /* no window */ } return false; }

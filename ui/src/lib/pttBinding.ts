@@ -1,16 +1,15 @@
 // A DAW-local physical key chord, never an operating-system hotkey. Bare piano keys,
-// transport keys and ordinary one-modifier shortcuts are deliberately unavailable.
+// Essential transport and operating-system shortcuts stay reserved.
 type Key = Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'> & { getModifierState?: (key: string) => boolean };
-const special = /^(F(?:1[3-9]|2[0-4])|Pause|ScrollLock)$/;
-const regular = /^(Key[A-Z]|Digit[0-9])$/;
+const bindable = /^(Key[A-Z]|Digit[0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Pause|ScrollLock|Backquote|BracketLeft|BracketRight|Backslash|Minus|Equal|Comma|Period|Slash|Semicolon|Quote|Space|IntlBackslash)$/;
+// An explicitly assigned binding may override a DAW shortcut, but essential
+// text editing, OS shortcuts, and unmodified Space (transport) remain reserved.
 export function pttChord(e: Key): string | null {
-  if (e.getModifierState?.('AltGraph')) return null;
+  if (e.getModifierState?.('AltGraph') || !bindable.test(e.code)) return null;
   const mods = [e.ctrlKey && 'Ctrl', e.metaKey && 'Cmd', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean);
-  if (special.test(e.code) && !mods.length) return e.code;
-  // Ctrl/Cmd+Alt+M is the existing MIDI mapping browser. Keep that, all one-modifier
-  // shortcuts, and normal musical/typing keys free. Alt+Shift is also a usable chord.
-  if (!regular.test(e.code) || mods.length < 2 || !e.altKey ||
-      ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === 'KeyM')) return null;
+  if (!mods.length && e.code === 'Space') return null;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && /^(Key[QWAZXCVHSNMOP]|Space)$/.test(e.code)) return null;
+  if ((e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && e.code === 'KeyM') return null;
   return [...mods,e.code].join('+');
 }
 export function validPttBinding(v: unknown): string {

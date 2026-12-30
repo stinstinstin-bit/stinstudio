@@ -15,7 +15,7 @@ import { curPat } from '../state/pattern';
 import { S } from '../state/store';
 import { setU, U } from '../state/ui';
 import { keyOfCommand, linkCommand, refOf, setCommands } from '../state/keyLinks';
-import { askAI } from './Ask';
+import { openStudioAssistant } from '../state/studioAssistant';
 import { patItems } from './patternShared';
 import { DialogBoundary } from '../ui/PanelBoundary';
 import { modal } from '../ui/modal';
@@ -27,7 +27,7 @@ export const setCommandMenus = (m: MenuSource) => { source = m; setCommands(() =
 export const [paletteOpen, setPaletteOpen] = createSignal(false);
 
 /** `menu`: the app menu it is in (or the context section); `sub`: the submenu path inside it, if any. */
-interface Cmd { danger?: boolean; menu: string; sub: string; label: string; glyph: MenuGlyph | null; kbd?: string; disabled?: boolean; act: () => void }
+export interface Cmd { danger?: boolean; menu: string; sub: string; label: string; glyph: MenuGlyph | null; kbd?: string; disabled?: boolean; act: () => void }
 
 function flatten(items: MenuItem[], menu: string, sub: string, out: Cmd[]) {
   for (const it of items) {
@@ -36,6 +36,8 @@ function flatten(items: MenuItem[], menu: string, sub: string, out: Cmd[]) {
   }
 }
 
+/** Live, real commands for the built-in assistant; never guess an action id. */
+export function studioCommands(): Cmd[] { const out: Cmd[] = []; for (const [name, items] of source) flatten(items(), t(name), '', out); return out; }
 /** The app's menus for "Ask AI": the commands the app itself names. Rows named after songs, tracks,
  *  markers or devices are left out. */
 export function fixedMenus(): { menu: string; items: string[] }[] {
@@ -88,7 +90,7 @@ export function Palette() {
   effect(() => { q(); setAt(0); });
   const close = () => setPaletteOpen(false);
   const run = (c: Cmd | undefined) => { if (!c || c.disabled) return; close(); c.act(); };
-  const ask = () => { const text = q().trim(); close(); askAI(text); };
+  const ask = () => { const text = q().trim(); close(); openStudioAssistant(text); };
   const enter = () => (at() < shown().length ? run(shown()[at()]) : asks() ? ask() : undefined);
   const move = (d: number) => {
     const n = rows(); if (!n) return;

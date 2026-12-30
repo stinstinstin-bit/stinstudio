@@ -1,6 +1,6 @@
 import { openNebula } from './state/nebula';
 import { SelectPopup } from './ui/SelectPopup';
-import { askAI, AskDialog } from './views/Ask';
+import { AskDialog } from './views/Ask';
 import { t as tl } from './lib/i18n';
 import { closeNotebook, NB, sideRoom } from './state/notebook';
 import { ConfirmDialog } from './ui/Confirm';
@@ -28,6 +28,7 @@ import { MixerWindow, MixView, moveInsertBy } from './views/Mixer';
 import { hideMixer, leaveMixView, mixFront, toggleMixer } from './state/mixView';
 import { liveKeyDown } from './state/liveKeys';
 import { pttKeyDown, pttKeyUp, pttBlur } from './state/vocalPtt';
+import { openStudioAssistant } from './state/studioAssistant';
 import { sessionKey, toggleSessionView } from './state/session';
 import { detachedWindows } from './state/detach';
 import { WindowBoundary } from './ui/PanelBoundary';
@@ -86,7 +87,7 @@ import { MidiImport } from './views/MidiImport';
 import { MusicXmlImport } from './views/MusicXmlImport';
 import { FxPickerHost, openFxPicker } from './views/FxPicker';
 import { FxChainsHost } from './views/FxChains';
-import { VocalHost } from './views/VocalWindow';
+import { VocalHost, StudioAssistantHost } from './views/VocalWindow';
 import { StylesHost } from './views/Styles';
 import { ChannelRack, rackKeys } from './views/ChannelRack';
 import { PianoRoll } from './views/PianoRoll';
@@ -259,7 +260,7 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault();
     return rackKeys.move(e.key === 'ArrowUp' ? -1 : 1);
   }
-  if (e.key === 'F1') { e.preventDefault(); if (!e.repeat) askAI(); return; }
+  if (e.key === 'F1') { e.preventDefault(); if (!e.repeat) openStudioAssistant(); return; }
   if (e.key === 'F8') { e.preventDefault(); return e.altKey ? setU('pickOpen', !U.pickOpen) : toggleNotebook(); }
   // FL Studio's window keys: F6 Channel rack, F7 Piano roll; the effect picker sits next to the mixer (Shift+F9)
   if (e.key === 'F9' && e.shiftKey) { e.preventDefault(); return U.fxPicker ? setU('fxPicker', null) : openFxPicker(U.mixSel); }
@@ -632,6 +633,7 @@ export function App() {
       <FxPickerHost />
       <FxChainsHost />
       <VocalHost />
+      <StudioAssistantHost />
       <StylesHost />
       <MusicDialog />
       <NewProjectDialog />

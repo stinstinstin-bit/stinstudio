@@ -15,6 +15,7 @@ import { type TourDestination } from '../lib/featureTour';
 import { openRoll } from '../state/pattern';
 import { showMixer } from '../state/mixView';
 import { openVocal } from '../state/vocalChain';
+import { openStudioAssistant } from '../state/studioAssistant';
 import { isMobile } from '../state/mobile';
 import { openProjectInfo } from './ProjectInfo';
 import { openStyles, styleFromReference } from './Styles';
@@ -743,7 +744,7 @@ function MenuBar() {
       // the transport toggles the toolbar hides first on a narrow window
       { t: 'item', label: t('a.mn.metro'), kbd: 'Ctrl+M', checked: S.transport.metro, act: () => void A.setTransportFlag('metro', !S.transport.metro) },
       { t: 'item', label: t('a.mn.countIn'), checked: S.transport.countIn, act: () => void A.setTransportFlag('countIn', !S.transport.countIn) },
-      { t: 'item', label: t('d.voc.engineerTitle') + ' (PTT)', paletteLabel: t('d.voc.engineerTitle') + ' · Push to talk (PTT) · Voice assistant', act: openVocal },
+      { t: 'item', label: 'Studio engineer (PTT)', paletteLabel: 'Studio engineer · Push to talk (PTT) · Voice assistant · Ask AI', act: () => openStudioAssistant() },
       { t: 'sub', label: t('d.vrec.title'), items: vocalMenu().slice(1) },
       { t: 'sub', label: t('d.punch.menu'), items: [
         { t: 'item', label: t('d.punch.btn'), kbd: 'Shift+R', title: t('d.punch.tip'), act: () => void punchIn() },
@@ -769,7 +770,8 @@ function MenuBar() {
     ]],
     ['a.mn.help', () => [
       { t: 'item', label: t('a.mn.docs'), glyph: G.docs, act: () => void be().openDocs().catch(e => notify(t('a.mn.docsFailed', { error: String(e) }))) },
-      { t: 'item', label: t('d.ask.button'), glyph: G.ask, kbd: 'F1', act: () => askAI() },
+      { t: 'item', label: 'Studio engineer', glyph: G.ask, kbd: 'F1', act: () => openStudioAssistant() },
+      { t: 'item', label: 'Open external AI (optional)', glyph: G.ask, act: () => askAI() },
       { t: 'item', label: t('a.cmd.title'), glyph: G.shortcuts, kbd: 'Ctrl+K', act: () => setPaletteOpen(true) },
       { t: 'item', label: t('a.mn.shortcuts'), glyph: G.shortcuts, kbd: '?', act: () => setU('help', true) },
       { t: 'sep' },
@@ -875,7 +877,7 @@ function launchTour(destination: TourDestination) {
     case 'export': setU('exportOpen', true); break;
     case 'settings': setU('settings', true); break;
     case 'palette': setPaletteOpen(true); break;
-    case 'ask': askAI(); break;
+    case 'ask': openStudioAssistant(); break;
   }
 }
 

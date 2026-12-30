@@ -300,6 +300,8 @@ export async function webBackend(url: string): Promise<Backend> {
     exportStems: () => unavailable('Stem export'),
     exportVideo: () => unavailable('Video export'),
     askApps: () => host.askApps(),
+    studioSchema: async () => ({}),
+    studioReason: () => Promise.reject(Error("Local model unavailable in web demo")),
     openAsk: (service, prompt, website) => host.openAsk(service, prompt, website),
     openDocs: () => host.openDocs(),
     openSourceCode: () => host.openSourceCode(),

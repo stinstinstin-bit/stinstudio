@@ -2,13 +2,16 @@ import { describe, it, expect } from 'vitest';
 import { pttChord, validPttBinding, pttChordReleased, pttBindingLabel } from './pttBinding';
 const key = (code:string,mods:Partial<{altKey:boolean;shiftKey:boolean;ctrlKey:boolean;metaKey:boolean}>={}) => ({code,altKey:false,shiftKey:false,ctrlKey:false,metaKey:false,...mods});
 describe('push-to-talk shortcut',()=>{
- it('accepts explicit local unused chords and extended keys, not ordinary playing or reserved keys',()=>{
+ it('accepts explicitly assigned keys and chords while preserving essential shortcuts',()=>{
    expect(pttChord(key('KeyP',{ctrlKey:true,altKey:true}))).toBe('Ctrl+Alt+KeyP');
    expect(pttChord(key('KeyA',{altKey:true,shiftKey:true}))).toBe('Alt+Shift+KeyA');
    expect(pttChord(key('F13'))).toBe('F13');
-   for(const k of [key('KeyA'),key('Space'),key('F6'),key('KeyZ',{ctrlKey:true}),key('KeyM',{ctrlKey:true,altKey:true})])expect(pttChord(k)).toBe(null);
+   expect(pttChord(key('KeyA'))).toBe('KeyA');
+   expect(pttChord(key('F6'))).toBe('F6');
+   expect(pttChord(key('KeyP',{altKey:true}))).toBe('Alt+KeyP');
+   for(const k of [key('Space'),key('Escape'),key('KeyZ',{ctrlKey:true}),key('KeyM',{ctrlKey:true,altKey:true})])expect(pttChord(k)).toBe(null);
    expect(validPttBinding('Ctrl+Alt+KeyP')).toBe('Ctrl+Alt+KeyP');
-   expect(validPttBinding('KeyZ')).toBe('');
+   expect(validPttBinding('KeyZ')).toBe('KeyZ');
    expect(pttBindingLabel('Ctrl+Alt+KeyP')).toBe('Ctrl+Alt+P');
  });
  it('ends hold on release of the chord key or any required modifier',()=>{

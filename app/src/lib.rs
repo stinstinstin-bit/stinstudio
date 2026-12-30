@@ -64,6 +64,7 @@ mod settings;
 mod sketchpad;
 mod song_clipboard;
 mod speech_commands;
+mod studio_assistant;
 mod stems_actions;
 #[cfg(test)]
 mod stems_actions_tests;
@@ -406,6 +407,16 @@ async fn fit_voice(app: St<'_>, secs: f64, comp: std::collections::BTreeMap<Stri
     })
     .await
     .map_err(es)?
+}
+
+/// The authoritative existing DAW op grammar, never a handwritten duplicate.
+#[tauri::command]
+fn studio_schema() -> Value { actions::schema() }
+
+/// The built-in local model proposes tool actions; does not edit the project.
+#[tauri::command]
+async fn studio_reason(instructions: String, prompt: String) -> R<studio_assistant::Reply> {
+    tauri::async_runtime::spawn_blocking(move || studio_assistant::reason(instructions, prompt)).await.map_err(es)?
 }
 
 /// On-device assistant speech availability; never prompts or opens an input.
@@ -3336,6 +3347,8 @@ pub fn run(project_arg: Option<&str>) {
             input_levels,
             input_info,
             fit_voice,
+            studio_schema,
+            studio_reason,
             speech_status,
             speech_authorize,
             speech_begin,

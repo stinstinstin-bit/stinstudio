@@ -720,6 +720,8 @@ export interface Backend {
   openReleasePage(version?: string | null): Promise<void>;
   /** "Ask AI": which AI apps are installed on this computer. */
   askApps(): Promise<AskApps>;
+  studioSchema(): Promise<Record<string, unknown>>;
+  studioReason(instructions: string, prompt: string): Promise<{answer:string;actions:string[]}>;
   /** "Ask AI": opens `service`'s app (its website with `website`). True when the app was handed `prompt` to
    *  fill in, false when it has to be pasted. Neither sends it. */
   openAsk(service: AskService, prompt: string, website: boolean): Promise<boolean>;
@@ -883,6 +885,8 @@ export function tauriBackend(): Backend {
     pickCoverArt: () => invoke('pick_cover_art'),
     openReleasePage: version => invoke('open_release_page', { version: version ?? null }),
     askApps: () => invoke('ask_apps'),
+    studioSchema: () => invoke('studio_schema'),
+    studioReason: (instructions, prompt) => invoke('studio_reason', { instructions, prompt }),
     openAsk: (service, prompt, website) => invoke('open_ask', { service, prompt, website }),
     openDocs: () => invoke('open_docs'),
     openSourceCode: () => invoke('open_source_code'),

@@ -1,10 +1,11 @@
 import { createSignal } from '../lib/reactive';
 import { pttChord, pttChordReleased } from '../lib/pttBinding';
 import { typingIn } from '../lib/keys';
+import { typingOn } from './typingKeys';
 import { prefs, setPref } from './prefs';
 import { S } from './store';
 import { U } from './ui';
-import { openVocal, vocalOpen } from './vocalChain';
+import { openStudioAssistant, studioAssistantOpen } from './studioAssistant';
 import { modalOpen } from '../ui/modal';
 
 const [bindState,setBindState] = createSignal<'idle'|'armed'|'invalid'>('idle');
@@ -28,11 +29,11 @@ export function pttKeyDown(e:KeyboardEvent) {
   const chord=prefs().pttBinding;
   if (!chord || pttChord(e)!==chord) return;
   if (activeChord===chord) { take(e); return; } // never reopen on repeat
-  if (typingIn(e.target as HTMLElement)||modalOpen()||U.openingProject) return;
+  const bare = !chord.includes('+');
+  if ((bare && (typingIn(e.target as HTMLElement)||typingOn())) || (modalOpen()&&!studioAssistantOpen()) || U.openingProject || e.repeat || pttTransportBlocked()) return;
   take(e);
-  if (e.repeat||pttTransportBlocked()) return;
   activeChord=chord; setPttLease({held:true,cancelled:false,generation:pttLease().generation+1});
-  if (!vocalOpen()) openVocal();
+  if (!studioAssistantOpen()) openStudioAssistant();
 }
 export function pttKeyUp(e:KeyboardEvent) {
   if (!activeChord||!pttChordReleased(activeChord,e)) return;
