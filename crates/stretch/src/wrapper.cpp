@@ -14,6 +14,23 @@ void set_up(signalsmith::stretch::SignalsmithStretch<float> &s, float sample_rat
     if (keep_formants) s.setFormantFactor(1.0f, true);
 }
 
+// A read-only view over one planar input channel that returns 0 past `length`, so the
+// stretcher can read its full latency window at the end of the input.
+struct ZeroPadded {
+    const float *const *input;
+    int offset, length;
+    struct Channel {
+        const ZeroPadded &z;
+        int c;
+        float operator[](int i) const {
+            int j = z.offset + i;
+            return j < z.length ? z.input[c][j] : 0.0f;
+        }
+    };
+    Channel operator[](int c) const { return {*this, c}; }
+};
+
+
 }
 
 extern "C" {
@@ -26,8 +43,12 @@ int wave_stretch_exact(float sample_rate, int channels, const float *const *inpu
     try {
         signalsmith::stretch::SignalsmithStretch<float> s;
         set_up(s, sample_rate, channels, semitones, block, keep_formants);
-        // `exact` takes channel-indexable buffers; it reads input only
-        float **in = const_cast<float **>(input);
+        // `exact` seeks through inputLatency() frames before processing. At high
+        // stretch ratios the input can still be shorter than that pre-roll even
+        // when the caller has padded the output past its minimum. Preserve the
+        // exact algorithm and ratio, but supply silence instead of reading past
+        // either planar input buffer (the same view used by the warp renderer).
+        ZeroPadded in{input, 0, (int)in_len};
         float *const *out = output;
         return s.exact(in, (int)in_len, out, (int)out_len) ? 0 : 1;
     } catch (const std::bad_alloc &) {
@@ -45,22 +66,6 @@ size_t wave_stretch_min_output(float sample_rate, int channels, float block) {
 }
 
 namespace {
-
-// A read-only view over one planar input channel that returns 0 past `length`, so the
-// stretcher can read its full latency window at the end of the input.
-struct ZeroPadded {
-    const float *const *input;
-    int offset, length;
-    struct Channel {
-        const ZeroPadded &z;
-        int c;
-        float operator[](int i) const {
-            int j = z.offset + i;
-            return j < z.length ? z.input[c][j] : 0.0f;
-        }
-    };
-    Channel operator[](int c) const { return {*this, c}; }
-};
 
 // Produces exactly `n` output frames at `out + done` from `n_in` input frames starting at
 // `in`'s offset + `done_in` (the stretcher's speed is set by the call's input/output pacing).

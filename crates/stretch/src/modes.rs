@@ -310,6 +310,22 @@ mod tests {
     }
 
     #[test]
+    fn spectral_modes_accept_nonzero_input_shorter_than_the_preroll() {
+        // The exact stretcher seeks through its full input latency, even when
+        // the input padded for a 4x output is shorter than that latency.
+        for mode in [Mode::Smooth, Mode::Song, Mode::Voice] {
+            for n in [1usize, 7, 300] {
+                let input: Vec<f32> = (0..n).flat_map(|_| [0.25, -0.125]).collect();
+                for semis in [-24.0, 0.0, 24.0] {
+                    let out = stretch_mode_stereo(&input, SR, 4.0, &[], semis, mode, 0.5).unwrap();
+                    assert_eq!(out.len(), n * 4 * 2, "{mode:?} {n} {semis}");
+                    assert!(out.iter().all(|v| v.is_finite() && v.abs() <= 1.0), "{mode:?} {n} {semis}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn beats_keeps_each_hit_as_recorded_and_on_time() {
         let x = drums();
         for ratio in [0.8f64, 1.5] {
