@@ -1,8 +1,9 @@
 // The first start offers ten studio editions grouped by actual workspace brightness. Selection is remembered on this computer.
-// Room audio is opt-in and scoped to this dialog; opening an existing song bypasses the chooser.
+// Room audio follows the saved preference and is scoped to this dialog; opening a song bypasses it.
 import { createMemo, For, Show } from 'solid-js';
 import { createSignal, watch, onCleanup } from '../lib/reactive';
-import { prefs } from '../state/prefs';
+import { prefs, setPref } from '../state/prefs';
+import { S } from '../state/store';
 import { t } from '../lib/i18n';
 import light from '../assets/look/light.jpg';
 import dark from '../assets/look/dark.jpg';
@@ -39,23 +40,53 @@ export function FirstStart() {
   const featured = createMemo(() => LOOK_ORDER.find(th => th.id === previewId()) ?? LOOK_ORDER[0]);
   const featureInk = () => featured().cut?.fill ?? featured().css['--logo-low'];
   const sound=createRecordStoreAudio();
-  const [soundOn,setSoundOn]=createSignal(false);
+  const soundOn=()=>prefs().roomSound;
   const [soundPending,setSoundPending]=createSignal(false);
-  let soundRequest=0;
-  const shutSound=()=>{soundRequest++; sound.close();setSoundOn(false);setSoundPending(false);};
-  watch(asking, value=>{
+  let soundRequest=0, soundReady=false, pending=false;
+  const allowed=()=>!!asking()&&soundOn()&&!document.hidden&&!S.transport.playing&&!S.path;
+  // Closing, backgrounding or entering a project only silences this session, not the preference.
+  const shutSound=()=>{soundRequest++; sound.close();soundReady=false;pending=false;setSoundPending(false);};
+  const startSound=async(gesture=false)=>{
+    if(!allowed()||soundReady||(pending&&!gesture))return;
+    pending=true;setSoundPending(true);
+    const token=++soundRequest;
+    const ok=await sound.enable(gesture);
+    if(token!==soundRequest||!allowed())return;
+    pending=false;setSoundPending(false);soundReady=ok;
+    if(ok)sound.play(featured().id);
+  };
+  watch(asking,value=>{
     if(!value){shutSound();return;}
-    const visibility=()=>{if(document.hidden)shutSound();};
+    const visibility=()=>{if(document.hidden)shutSound();else void startSound();};
+    // Autoplay restrictions are not a preference change. A genuine activation anywhere in
+    // the chooser can unlock sound, without a dedicated "enable" click. Hover is not activation.
+    const activate=(event:Event)=>{
+      if(!event.isTrusted||!allowed()||soundReady)return;
+      if(event.target instanceof Element&&event.target.closest('.first-room-sound'))return;
+      if(event instanceof KeyboardEvent&&(event.repeat||event.metaKey||event.ctrlKey||event.altKey||['Shift','Control','Alt','Meta','Escape'].includes(event.key)))return;
+      if(event instanceof PointerEvent&&event.type==='pointerdown'&&event.pointerType!=='mouse')return;
+      void startSound(true);
+    };
     document.addEventListener('visibilitychange',visibility);
-    onCleanup(()=>document.removeEventListener('visibilitychange',visibility));
+    document.addEventListener('pointerdown',activate,true);
+    document.addEventListener('pointerup',activate,true);
+    document.addEventListener('keydown',activate,true);
+    onCleanup(()=>{
+      document.removeEventListener('visibilitychange',visibility);
+      document.removeEventListener('pointerdown',activate,true);
+      document.removeEventListener('pointerup',activate,true);
+      document.removeEventListener('keydown',activate,true);
+    });
+    void startSound();
+  });
+  watch([soundOn,()=>S.transport.playing,()=>S.path],([on,playing,path],prev)=>{
+    if(prev&&on===prev[0]&&playing===prev[1]&&path===prev[2])return;
+    if(!allowed())shutSound();else void startSound();
   });
   onCleanup(shutSound);
-  const toggleSound=async()=>{
-    if(soundOn()||soundPending()){shutSound();return;}
-    setSoundPending(true);
-    const token=++soundRequest;
-    const ok=await sound.enable();
-    if(token===soundRequest&&asking()){setSoundPending(false);setSoundOn(ok);if(ok)sound.play(featured().id);}
+  const toggleSound=()=>{
+    if(soundOn()){shutSound();setPref('roomSound',false);return;}
+    setPref('roomSound',true);void startSound(true);
   };
   const pick = (id: ThemeMode) => { shutSound();setTheme(id); const done = asking(); setAsking(null); done?.(); };
   return (
@@ -91,14 +122,14 @@ export function FirstStart() {
             <div class="firstpick" role="radiogroup" aria-label={t('d.first.title')}>
               <For each={[false,true]}>{isLight=><section class="edition-rail" data-appearance={isLight?'light':'dark'} aria-label={t(isLight?'d.first.light':'d.first.dark')}>
                 <h2 class="edition-rail-title">{t(isLight?'d.first.light':'d.first.dark')}</h2>
-                <For each={LOOK_ORDER.filter(th=>th.light===isLight)}>{th => <ThemeCard th={th} on={false} previewActive={featured().id === th.id} photo={EDITION_COVER_IMAGE[th.id]} catalog={LOOK_ORDER.indexOf(th)+1} preview={() => {if(hoverId()!==th.id){preview(th.id);setHoverId(th.id);if(soundOn())void sound.play(th.id);}}} previewEnd={() => {if(hoverId()===th.id){setHoverId(null);sound.cancelPending();}}} pick={() => pick(th.id)} />}</For>
+                <For each={LOOK_ORDER.filter(th=>th.light===isLight)}>{th => <ThemeCard th={th} on={false} previewActive={featured().id === th.id} photo={EDITION_COVER_IMAGE[th.id]} catalog={LOOK_ORDER.indexOf(th)+1} preview={() => {if(hoverId()!==th.id){preview(th.id);setHoverId(th.id);if(soundReady&&allowed())void sound.play(th.id);}}} previewEnd={() => {if(hoverId()===th.id){setHoverId(null);sound.cancelPending();}}} pick={() => pick(th.id)} />}</For>
               </section>}</For>
             </div>
           </div>
         </div>
         <div class="first-footer">
           <p>{t('d.first.later')}</p>
-          <button type="button" class="first-room-sound" title={RECORD_SHOP_CREDIT} aria-label={t('d.first.sound')} aria-pressed={soundOn()?"true":"false"} aria-busy={soundPending()?"true":"false"} onClick={()=>void toggleSound()}>
+          <button type="button" class="first-room-sound" title={RECORD_SHOP_CREDIT} aria-label={t('d.first.sound')} aria-pressed={soundOn()?"true":"false"} aria-busy={soundPending()?"true":"false"} onClick={toggleSound}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><Show when={soundOn()} fallback={<path d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>}><path d="M15 8q5 4 0 8m3-10q7 6 0 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></Show></svg>
             {t(soundOn()?'d.first.sound.on':'d.first.sound.off')}
           </button>

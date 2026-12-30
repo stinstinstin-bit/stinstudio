@@ -38,11 +38,10 @@ test('photo-led editorial index: actual art, one actual workspace preview, stabl
  test('record-store room plays real local recording and closes before the workbench',async({page})=>{
   await page.addInitScript(()=>{const w=window as any;w.recordStoreContexts=[];w.recordStoreStarts=[];const C=window.AudioContext;w.AudioContext=class extends C{constructor(...args:any[]){super(...args);w.recordStoreContexts.push(this)}};const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args:any[]){w.recordStoreStarts.push({loop:this.loop,duration:this.buffer?.duration});return start.apply(this,args as any)}});
   await page.goto('/');const dialog=page.getByRole('dialog',{name:'Choose your edition'}),button=dialog.getByRole('button',{name:'Room sound'});
-  await expect(button).toHaveAttribute('aria-pressed','false');
-  expect(await page.evaluate(()=> (window as any).recordStoreContexts.length)).toBe(0);
-  await button.click();await expect(button).toHaveAttribute('aria-pressed','true');
-  const loops=await page.evaluate(()=>(window as any).recordStoreStarts.filter((s:any)=>s.loop));expect(loops).toHaveLength(1);expect(loops[0].duration).toBeCloseTo(18.72,2);
-  await page.waitForTimeout(350);await dialog.getByRole('radio',{name:'Sugar Rush',exact:true}).hover();
-  await expect.poll(()=>page.evaluate(()=> (window as any).recordStoreStarts.filter((s:any)=>!s.loop).length)).toBe(1);
-  await dialog.getByRole('radio',{name:'Burnt Sleeve',exact:true}).click();await expect(dialog).toBeHidden();await expect.poll(()=>page.evaluate(()=> (window as any).recordStoreContexts[0].state)).toBe('closed');
+  await expect(button).toHaveAttribute('aria-pressed','true');
+  await dialog.locator('.record-catalog-head').click();
+  await expect.poll(()=>page.evaluate(()=> (window as any).recordStoreStarts.length)).toBeGreaterThan(0);
+  const sounds=await page.evaluate(()=>(window as any).recordStoreStarts);expect(sounds.every((x:any)=>!x.loop&&x.duration>0)).toBeTruthy();
+  await dialog.getByRole('radio',{name:'Burnt Sleeve',exact:true}).click();await expect(dialog).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=> (window as any).recordStoreContexts.every((c:AudioContext)=>c.state==='closed'))).toBe(true);
  });

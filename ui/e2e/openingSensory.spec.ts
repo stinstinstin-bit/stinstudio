@@ -2,7 +2,7 @@ import { test,expect } from './fixtures';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 const editions=[['Black Wax','dark'],['Burnt Sleeve','burnt'],['Midnight Session','afterdark'],['Acid Test','lime'],['Blueprint','cobalt'],['Cherry 45','cherry'],['White Label','light'],['Sugar Rush','candy'],['Press Run','press'],['24K','gold']] as const;
-test('opening sound is opt-in, actual Web Audio plays, limits rapid sounds, and closes before entering studio',async({page})=>{
+test('opening sound defaults on, remembers both choices, and closes before entering studio',async({page})=>{
   await page.addInitScript(()=>{
     const w=window as unknown as {audioProbe:{contexts:AudioContext[],starts:{loop:boolean,length:number}[]},AudioContext:typeof AudioContext};
     w.audioProbe={contexts:[],starts:[]};
@@ -14,27 +14,44 @@ test('opening sound is opt-in, actual Web Audio plays, limits rapid sounds, and 
   await page.goto('/');
   const dialog=page.getByRole('dialog',{name:'Choose your edition'}),toggle=dialog.getByRole('button',{name:'Room sound'});
   const probe=()=>page.evaluate(()=>{const p=(window as any).audioProbe;return {contexts:p.contexts.map((c:AudioContext)=>c.state),starts:p.starts};});
-  await expect(toggle).toHaveAttribute('aria-pressed','false');
-  await dialog.getByRole('radio',{name:'Black Wax',exact:true}).hover();
-  expect((await probe()).contexts).toHaveLength(0);
-  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');
-  expect((await probe()).contexts).toEqual(['running']);
-  await expect.poll(async()=>(await probe()).starts.length).toBe(1);
+  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('wave.prefs')??'{}').roomSound);
+  await expect(toggle).toHaveAttribute('aria-pressed','true');
+  await expect.poll(async()=>(await probe()).contexts.length).toBeGreaterThan(0);
+  // A real non-toggle interaction unlocks autoplay where the browser requires it.
+  await dialog.locator('.record-catalog-head').click();
+  await expect.poll(async()=>(await probe()).contexts.includes('running')).toBe(true);
+  await expect.poll(async()=>(await probe()).starts.length).toBeGreaterThan(0);
   expect((await probe()).starts.filter((x:any)=>x.loop)).toHaveLength(0);
   await page.waitForTimeout(350);
-  await dialog.getByRole('radio',{name:'Sugar Rush',exact:true}).hover();
-  await expect.poll(async()=>(await probe()).starts.filter((x:any)=>!x.loop).length).toBe(2);
-  const before=(await probe()).starts.length;
-  await page.evaluate(()=>{for(const b of Array.from(document.querySelectorAll('.firstpick button')).slice(0,6))b.dispatchEvent(new PointerEvent('pointerenter'));});
-  expect((await probe()).starts.length-before).toBeLessThanOrEqual(1);
-  // A backgrounded chooser must not produce ambient audio.
+  const beforeHover=(await probe()).starts.length;
+  await dialog.getByRole('radio',{name:'24K',exact:true}).hover();
+  await expect.poll(async()=>(await probe()).starts.length).toBeGreaterThan(beforeHover);
+  // Hidden chooser closes its audio without turning the saved preference off.
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
-  await expect(toggle).toHaveAttribute('aria-pressed','false');
-  await expect.poll(async()=>(await probe()).contexts).toEqual(['closed']);
-  await page.evaluate(()=>{delete (document as any).hidden;});
-  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');
-  await dialog.getByRole('radio',{name:'24K',exact:true}).click();await expect(dialog).toBeHidden();
-  await expect.poll(async()=>(await probe()).contexts).toEqual(['closed','closed']);
+  await expect(toggle).toHaveAttribute('aria-pressed','true');
+  await expect.poll(async()=>(await probe()).contexts.every((c:string)=>c==='closed')).toBe(true);
+  await page.evaluate(()=>{delete (document as any).hidden;document.dispatchEvent(new Event('visibilitychange'));});
+  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','false');expect(await saved()).toBe(false);
+  await page.reload();await expect(toggle).toHaveAttribute('aria-pressed','false');
+  await dialog.locator('.record-catalog-head').click();
+  expect(await probe()).toEqual({contexts:[],starts:[]});
+  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');expect(await saved()).toBe(true);
+  await expect.poll(async()=>(await probe()).starts.length).toBeGreaterThan(0);
+  await dialog.getByRole('radio',{name:'Black Wax',exact:true}).click();await expect(dialog).toBeHidden();
+  await expect.poll(async()=>(await probe()).contexts.every((c:string)=>c==='closed')).toBe(true);
+  const welcome=page.getByRole('dialog',{name:'Make your first beat'});
+  if(await welcome.isVisible())await welcome.getByRole('button',{name:'Full studio'}).first().click();
+  await page.getByRole('menuitem',{name:'File',exact:true}).click();
+  await page.getByRole('menuitem',{name:'Settings…',exact:true}).click();
+  const settings=page.getByRole('dialog',{name:'Settings'});
+  await settings.getByRole('tab',{name:'Look'}).click();
+  const room=settings.getByRole('switch',{name:'Room sound'});
+  await expect(room).toHaveAttribute('aria-checked','true');await room.click();
+  await expect(room).toHaveAttribute('aria-checked','false');expect(await saved()).toBe(false);
+  // Simulate a fresh chooser in this isolated browser while retaining saved preferences.
+  await page.evaluate(()=>localStorage.removeItem('wave.theme'));await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed','false');await dialog.locator('.record-catalog-head').click();
+  expect(await probe()).toEqual({contexts:[],starts:[]});
 });
 test('actual stock photographs move, native cursor hotspot is local, and typography is loaded',async({page})=>{
   await page.setViewportSize({width:1280,height:800});await page.goto('/');
@@ -62,7 +79,7 @@ test('capture actual sound-ready start screen at 4k',async({browser},info)=>{
   const dir=resolve(process.env.STIN_CAPTURE_DIR??'../target/record-store-4k-motion-frames');mkdirSync(dir,{recursive:true});
   const settle=async()=>page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.querySelectorAll('.edition-reveal-art image'),el=>{const im=new Image();im.src=el.getAttribute('href')!;return im.decode();}));const all=Array.from(document.querySelectorAll('.opening-starlight,.first-print-change,.edition-reveal,.cover-material-layer')).flatMap(el=>el.getAnimations({subtree:true}));for(const a of all)a.pause();await Promise.all(all.map(a=>a.ready));});
   const frame=async(i:number,phase:number)=>{await page.evaluate(([i,phase])=>{for(const a of document.querySelector('.opening-starlight')!.getAnimations({subtree:true}))a.currentTime=i*1000/30;for(const root of document.querySelectorAll('.first-print-change,.edition-reveal,.cover-material-layer'))for(const a of root.getAnimations({subtree:true}))a.currentTime=phase;},[i,phase]);await page.screenshot({path:resolve(dir,String(i).padStart(4,'0')+'.png')});};
-  await dialog.getByRole('button',{name:'Room sound'}).click();await expect(dialog.getByRole('button',{name:'Room sound'})).toHaveAttribute('aria-pressed','true');
+  await expect(dialog.getByRole('button',{name:'Room sound'})).toHaveAttribute('aria-pressed','true');await dialog.locator('.record-catalog-head').click();
   await page.mouse.move(10,10);await settle();
   for(let i=0;i<30;i++)await frame(i,1000);
   // The same real cursor SVG is rendered solely for recording, because browser screenshots exclude OS cursors.

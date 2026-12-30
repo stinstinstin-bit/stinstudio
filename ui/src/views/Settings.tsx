@@ -398,6 +398,7 @@ function LookSection() {
         <Row label={t('d.set.clipicons')} desc={t('d.set.clipicons.tip')}><OnOff label={t('d.set.clipicons')} on={() => prefs().clipIcons} set={v => setPref('clipIcons', v)} /></Row>
         <Row label={t('d.set.liveSky')} desc={t('d.set.liveSky.tip')}><OnOff label={t('d.set.liveSky')} on={() => prefs().liveSky} set={v => setPref('liveSky', v)} /></Row>
         <Row label={t('d.set.startupSound')} desc={t('d.set.startupSound.tip')}><OnOff label={t('d.set.startupSound')} on={() => prefs().startupSound} set={v=>setPref('startupSound',v)} /></Row>
+        <Row label={t('d.first.sound')} desc={t('d.set.roomSound.tip')}><OnOff label={t('d.first.sound')} on={() => prefs().roomSound} set={v => setPref('roomSound', v)} /></Row>
         <Row label={t('d.set.tempoLane')} desc={t('d.set.tempoLane.tip')}><OnOff label={t('d.set.tempoLane')} on={() => prefs().tempoLane} set={v => setPref('tempoLane', v)} /></Row>
         <Row label={t('d.set.rollKeyHl')} desc={t('d.set.rollKeyHl.tip')}><OnOff label={t('d.set.rollKeyHl')} on={() => prefs().rollKeyHl} set={v => setPref('rollKeyHl', v)} /></Row>
         <Row label={t('d.set.fullscreen')} desc={t('d.set.fullscreen.tip')}><OnOff label={t('d.set.fullscreen')} on={() => prefs().startFullscreen} set={v => setPref('startFullscreen', v)} /></Row>

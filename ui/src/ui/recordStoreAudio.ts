@@ -1,4 +1,4 @@
-// Opt-in, quiet, edition-specific physical material cues. All are derived from
+// Quiet, edition-specific physical material cues. All are derived from
 // the attributed field recordings; no music or voice is mixed into the DAW.
 import type { ThemeDef } from './theme';
 import dark from '../assets/record-shop-audio/v3/dark.wav';
@@ -25,11 +25,19 @@ export function createRecordStoreAudio(){
   const p=(async()=>{const response=await fetch(RECORD_SHOP_SOURCES[id]);if(!response.ok)throw Error('Audio unavailable');const buffer=await c.decodeAudioData(await response.arrayBuffer());if(c===ctx)cache.set(id,buffer);return buffer;})();
   pending.set(id,p);try{return await p;}finally{if(pending.get(id)===p)pending.delete(id);}
  }
- async function enable(){
+ async function enable(gesture=true){
   if(ctx&&master&&ctx.state==='running')return true;
   const token=++serial;
   try{
-   const c=ctx??new AudioContext();ctx=c;await c.resume();
+   const c=ctx??new AudioContext();ctx=c;
+   // A suspended context may be blocked by the browser's autoplay policy. Do not wait
+   // on a resume promise at startup; retry from an actual user activation instead.
+   if(c.state!=='running'){
+    if(!gesture)return false;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try{await Promise.race([c.resume(),new Promise<void>(done=>{timer=setTimeout(done,1000);})]);}
+    finally{if(timer!==undefined)clearTimeout(timer);}
+   }else await Promise.resolve(); // keep the startup cancellable before creating a gain
    if(token!==serial||c!==ctx||c.state!=='running')return false;
    master=c.createGain();master.gain.value=ROOM_AUDIO.master;master.connect(c.destination);
    void Promise.allSettled((Object.keys(RECORD_SHOP_SOURCES) as SoundId[]).map(id=>load(c,id)));return true;

@@ -3,19 +3,25 @@ import { createRecordStoreAudio, RECORD_SHOP_SOURCES, ROOM_AUDIO } from './recor
 class FakeGain { gain={value:0,linearRampToValueAtTime:vi.fn(),cancelScheduledValues:vi.fn(),setValueAtTime:vi.fn()};connect=vi.fn(()=>this);disconnect=vi.fn(); }
 class FakeSource { buffer:unknown=null;loop=false;onended: (()=>void)|null=null;connect=vi.fn(()=>new FakeGain());disconnect=vi.fn();start=vi.fn();stop=vi.fn(); }
 class FakeContext {
- static all:FakeContext[]=[];state='running';currentTime=0;destination={};sources:FakeSource[]=[];gains:FakeGain[]=[];
+ static all:FakeContext[]=[];static initialState='running';state=FakeContext.initialState;currentTime=0;destination={};sources:FakeSource[]=[];gains:FakeGain[]=[];
  constructor(){FakeContext.all.push(this);}
- resume=vi.fn(async()=>{});close=vi.fn(async()=>{this.state='closed';});decodeAudioData=vi.fn(async()=>({}));
+ resume=vi.fn(async()=>{this.state='running';});close=vi.fn(async()=>{this.state='closed';});decodeAudioData=vi.fn(async()=>({}));
  createGain(){const g=new FakeGain();this.gains.push(g);return g;}
  createBufferSource(){const s=new FakeSource();this.sources.push(s);return s;}
 }
-beforeEach(()=>{vi.useFakeTimers();FakeContext.all=[];vi.stubGlobal('AudioContext',FakeContext);vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(4)})));});
+beforeEach(()=>{vi.useFakeTimers();FakeContext.all=[];FakeContext.initialState='running';vi.stubGlobal('AudioContext',FakeContext);vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(4)})));});
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
 describe('quiet edition foley',()=>{
- it('has one unique cue per edition, and is opt-in',()=>{
+ it('has one unique cue per edition, and is silent before enable',()=>{
   expect(Object.keys(RECORD_SHOP_SOURCES).sort()).toEqual(['afterdark','burnt','candy','cherry','cobalt','dark','gold','light','lime','press']);
   expect(new Set(Object.values(RECORD_SHOP_SOURCES)).size).toBe(10);
   const sound=createRecordStoreAudio();sound.play('candy');expect(FakeContext.all).toHaveLength(0);sound.close();
+ });
+ it('attempts allowed startup automatically and defers a blocked context to a gesture',async()=>{
+  const active=createRecordStoreAudio();expect(await active.enable(false)).toBe(true);expect(FakeContext.all[0].resume).not.toHaveBeenCalled();active.close();
+  FakeContext.initialState='suspended';const blocked=createRecordStoreAudio();expect(await blocked.enable(false)).toBe(false);
+  const c=FakeContext.all[1];expect(c.resume).not.toHaveBeenCalled();blocked.play('gold');await vi.advanceTimersByTimeAsync(500);expect(c.sources).toHaveLength(0);
+  expect(await blocked.enable(true)).toBe(true);expect(c.resume).toHaveBeenCalledOnce();blocked.play('gold');await vi.advanceTimersByTimeAsync(ROOM_AUDIO.dwellMs);expect(c.sources).toHaveLength(1);blocked.close();
  });
  it('starts no loop, uses exact calibrated asset level, cancels passing hovers and fades the old cue',async()=>{
   const sound=createRecordStoreAudio();expect(await sound.enable()).toBe(true);const c=FakeContext.all[0];expect(c.sources).toHaveLength(0);
