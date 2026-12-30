@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- StinStudio record-groove splice. -->
+  <g transform="translate(100 100) scale(12.875)">
+    <path d="M6 1H54L63 10V58L58 63H10L1 54V6Z" fill="#211227"/>
+    <g fill="#ed528a">
+      <path d="M31 7C17 7 7 18 7 32C7 43 13 51 22 55L27 44C21 42 18 38 18 32C18 24 23 19 30 18L34 7Z"/>
+      <path d="M41 9C51 13 57 22 57 32C57 46 47 57 33 57H30L35 46C42 45 46 39 46 32C46 26 43 22 37 20Z"/>
+      <path d="M32 24H38L32 40H26Z"/>
+    </g>
+  </g>
+</svg>
