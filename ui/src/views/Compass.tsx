@@ -225,12 +225,12 @@ export function ReferenceMonitorControls() {
     <div class="cmp-monitor">
       <strong>{t('c.compass.monitorTitle')}</strong>
       <p class="cmp-note">{t('c.compass.monitorHint')}</p>
-      <Show when={match()} fallback={<button class="cmp-btn" disabled={waiting() || compassBusy() || !compassRefPath()} onClick={() => void prepare()}>{t(waiting() ? 'c.compass.monitorPreparing' : 'c.compass.monitorEnable')}</button>}>{m =>
+      <Show when={match()} fallback={<button class="cmp-btn" title="Analyze the selected local reference and prepare equal-loudness monitoring." disabled={waiting() || compassBusy() || !compassRefPath()} onClick={() => void prepare()}>{t(waiting() ? 'c.compass.monitorPreparing' : 'c.compass.monitorEnable')}</button>}>{m =>
         <>
           <div class="cmp-monitor-ab" role="group" aria-label={t('c.compass.monitorTitle')}>
-            <button class={['cmp-btn', { primary: side() === 1 }]} aria-pressed={side() === 1 ? 'true' : 'false'} onClick={() => void select(1)}>{t('c.compass.monitorMix')} <small>{db(m().mixDb)}</small></button>
-            <button class={['cmp-btn', { primary: side() === 2 }]} aria-pressed={side() === 2 ? 'true' : 'false'} onClick={() => void select(2)}>{t('c.compass.monitorRef')} <small>{db(m().referenceDb)}</small></button>
-            <button class="cmp-btn" onClick={() => void clear()}>{t('c.compass.monitorOff')}</button>
+            <button class={['cmp-btn', { primary: side() === 1 }]} title="Listen exclusively to the live project mix at its measured comparison level." aria-pressed={side() === 1 ? 'true' : 'false'} onClick={() => void select(1)}>{t('c.compass.monitorMix')} <small>{db(m().mixDb)}</small></button>
+            <button class={['cmp-btn', { primary: side() === 2 }]} title="Listen exclusively to the selected reference at its measured comparison level." aria-pressed={side() === 2 ? 'true' : 'false'} onClick={() => void select(2)}>{t('c.compass.monitorRef')} <small>{db(m().referenceDb)}</small></button>
+            <button class="cmp-btn" title="Stop comparing and restore the normal monitor path." onClick={() => void clear()}>{t('c.compass.monitorOff')}</button>
           </div>
           <span class="cmp-note mono">{m().targetLufs.toFixed(1)} LUFS · {Math.round(m().seconds)} s</span>
         </>
