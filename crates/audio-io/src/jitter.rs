@@ -144,33 +144,41 @@ fn sinc() -> &'static Sinc {
 }
 
 fn build_sinc(cutoff: f64) -> Sinc {
-        let beta = 8.0;
-        let half = TAPS as f64 / 2.0 + 0.5;
-        let h = (0..=PHASES)
-            .map(|p| {
-                let f = p as f64 / PHASES as f64;
-                let mut row = [0f64; TAPS];
-                for (k, v) in row.iter_mut().enumerate() {
-                    let t = k as f64 - CENTRE as f64 - f;
-                    let s = if cutoff == 1.0 {
-                        if t.abs() < 1e-12 { 1.0 } else { (std::f64::consts::PI * t).sin() / (std::f64::consts::PI * t) }
+    let beta = 8.0;
+    let half = TAPS as f64 / 2.0 + 0.5;
+    let h = (0..=PHASES)
+        .map(|p| {
+            let f = p as f64 / PHASES as f64;
+            let mut row = [0f64; TAPS];
+            for (k, v) in row.iter_mut().enumerate() {
+                let t = k as f64 - CENTRE as f64 - f;
+                let s = if cutoff == 1.0 {
+                    if t.abs() < 1e-12 {
+                        1.0
                     } else {
-                        let x = std::f64::consts::PI * t * cutoff;
-                        if x.abs() < 1e-12 { 1.0 } else { x.sin() / x }
-                    };
-                    let r = t / half;
-                    let w = if r.abs() < 1.0 { bessel_i0(beta * (1.0 - r * r).sqrt()) / bessel_i0(beta) } else { 0.0 };
-                    *v = s * w;
-                }
-                let sum: f64 = row.iter().sum();
-                // whole-frame positions are exact copies (no rounding residue)
-                if cutoff == 1.0 && (p == 0 || p == PHASES) {
-                    return std::array::from_fn(|k| if k == CENTRE + p / PHASES { 1.0 } else { 0.0 });
-                }
-                std::array::from_fn(|k| (row[k] / sum) as f32)
-            })
-            .collect();
-        Sinc { h }
+                        (std::f64::consts::PI * t).sin() / (std::f64::consts::PI * t)
+                    }
+                } else {
+                    let x = std::f64::consts::PI * t * cutoff;
+                    if x.abs() < 1e-12 {
+                        1.0
+                    } else {
+                        x.sin() / x
+                    }
+                };
+                let r = t / half;
+                let w = if r.abs() < 1.0 { bessel_i0(beta * (1.0 - r * r).sqrt()) / bessel_i0(beta) } else { 0.0 };
+                *v = s * w;
+            }
+            let sum: f64 = row.iter().sum();
+            // whole-frame positions are exact copies (no rounding residue)
+            if cutoff == 1.0 && (p == 0 || p == PHASES) {
+                return std::array::from_fn(|k| if k == CENTRE + p / PHASES { 1.0 } else { 0.0 });
+            }
+            std::array::from_fn(|k| (row[k] / sum) as f32)
+        })
+        .collect();
+    Sinc { h }
 }
 
 /// Builds the interpolation table now (off the audio thread).
@@ -284,6 +292,7 @@ impl<S: Frame> JitterBuf<S> {
     /// For CoreAudio. With a buffer under 256 frames, picked to hear oneself without delay, only
     /// 1.4 ms is kept for lateness; every dropout adds more, as on the other systems.
     /// `same_device`: the output plays on the device the microphone is plugged into, in step.
+    #[cfg(test)]
     pub fn core_audio(rate: u32, same_device: bool) -> Self {
         Self::core_audio_rates(rate, rate, same_device)
     }
@@ -550,12 +559,18 @@ mod tests {
             let desired = (((j + 1) * block) as f64 * input_rate as f64 / output_rate as f64).ceil() as usize + packet * 3;
             while fed < desired {
                 for i in fed..fed + packet {
-                    tx.push(CaptureFrame { index: i as u64, sample: (2.0 * std::f64::consts::PI * hz * i as f64 / input_rate as f64).sin() as f32 }).unwrap();
+                    tx.push(CaptureFrame {
+                        index: i as u64,
+                        sample: (2.0 * std::f64::consts::PI * hz * i as f64 / input_rate as f64).sin() as f32,
+                    })
+                    .unwrap();
                 }
                 fed += packet;
             }
             jb.pull(&mut rx, &mut o, block, packet, fed as u64, &stats);
-            if j >= 100 { output.extend_from_slice(&o); }
+            if j >= 100 {
+                output.extend_from_slice(&o);
+            }
         }
         assert_eq!(stats.underruns.load(Relaxed), 0, "mixed-rate input must not starve");
         assert_eq!(stats.overruns.load(Relaxed), 0, "mixed-rate input must not pile up");

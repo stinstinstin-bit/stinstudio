@@ -71,6 +71,7 @@ pub(crate) struct Renderer {
 
 impl Renderer {
     /// Starts the thread; `render` fills the two channels with a block of at most `max` frames.
+    #[cfg(test)]
     pub fn start(
         max: usize,
         health: Health,
@@ -81,6 +82,7 @@ impl Renderer {
     }
 
     /// The host's real configured period; buffer capacity is not the scheduling period.
+    #[cfg(test)]
     pub fn start_for(
         max: usize,
         health: Health,
@@ -93,7 +95,11 @@ impl Renderer {
     }
 
     pub fn start_with_workgroup(
-        max: usize, health: Health, hung: Duration, frames: u32, rate: u32,
+        max: usize,
+        health: Health,
+        hung: Duration,
+        frames: u32,
+        rate: u32,
         group: Option<wave_engine::pool::AudioWorkgroup>,
         mut render: impl FnMut(Block, &mut [f32], &mut [f32]) + Send + 'static,
     ) -> Result<Self, String> {
@@ -204,7 +210,9 @@ mod tests {
             drop(membership);
             let second = group.join().expect("helper can rejoin after leaving");
             drop(second);
-        }).join().unwrap();
+        })
+        .join()
+        .unwrap();
     }
 
     #[test]

@@ -962,7 +962,9 @@ fn mac_performance_cores() -> Option<usize> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn mac_performance_cores() -> Option<usize> { None }
+fn mac_performance_cores() -> Option<usize> {
+    None
+}
 
 #[test]
 fn live_thread_budget_preserves_offline_cap_and_fallback() {

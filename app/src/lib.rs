@@ -38,6 +38,8 @@ mod markers_tests;
 mod midi_actions;
 mod mix_assist;
 mod models;
+#[cfg(target_os = "macos")]
+mod native_menu;
 mod net;
 mod open_guard;
 mod pitch_actions;
@@ -52,8 +54,6 @@ mod plugin_snapshot;
 mod plugin_store;
 mod plugins;
 mod project_launch;
-#[cfg(target_os = "macos")]
-mod native_menu;
 mod rack_actions;
 #[cfg(test)]
 mod rack_actions_tests;

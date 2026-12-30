@@ -600,6 +600,8 @@ mod tests {
         assert!(capped.truncated);
         assert_eq!(capped.data.len(), 1000 * CHANNELS);
         assert_eq!(&decoded.data[..1000 * CHANNELS], capped.data.as_slice());
-        if let Some(total) = capped.total_frames { assert!(total >= 1000); }
+        if let Some(total) = capped.total_frames {
+            assert!(total >= 1000);
+        }
     }
 }

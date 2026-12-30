@@ -40,14 +40,20 @@ pub fn read_audio_file_paths() -> Option<Vec<String>> {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn read_audio_file_paths() -> Option<Vec<String>> { None }
+pub fn read_audio_file_paths() -> Option<Vec<String>> {
+    None
+}
 
 #[cfg(target_os = "macos")]
 fn local_audio_url(value: &str) -> Option<String> {
-    if value.len() > 16_384 { return None; }
+    if value.len() > 16_384 {
+        return None;
+    }
     let url = tauri::Url::parse(value).ok()?;
-    if url.scheme() != "file" || url.host_str().is_some_and(|host| host != "localhost") ||
-        url.query().is_some() || url.fragment().is_some() { return None; }
+    if url.scheme() != "file" || url.host_str().is_some_and(|host| host != "localhost") || url.query().is_some() || url.fragment().is_some()
+    {
+        return None;
+    }
     let path = url.to_file_path().ok()?;
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
     if !path.is_absolute() || !wave_engine::AUDIO_EXTENSIONS.contains(&ext.as_str()) || !path.is_file() {
@@ -73,10 +79,14 @@ mod sys {
         let ty = NSString::from_str("public.file-url");
         pb.availableTypeFromArray(&NSArray::from_slice(&[&*ty]))?;
         let mut paths = Vec::new();
-        let Some(items) = pb.pasteboardItems() else { return Some(paths); };
+        let Some(items) = pb.pasteboardItems() else {
+            return Some(paths);
+        };
         for item in items.iter().take(64) {
             if let Some(path) = item.stringForType(&ty).and_then(|s| super::local_audio_url(&s.to_string())) {
-                if !paths.contains(&path) { paths.push(path); }
+                if !paths.contains(&path) {
+                    paths.push(path);
+                }
             }
         }
         Some(paths)

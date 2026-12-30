@@ -97,6 +97,10 @@ jobs:
       # a real VST3 instrument for crates/vst3-host/tests/instrument.rs
       - name: StinStudio Demo Synth
         run: node scripts/build-demo-synth.mjs --debug
+      # Note-finder and song-map tests exercise actual inference, not a stub.
+      # Use the same checksum-verified CPU runtime as the installer.
+      - name: Stage CPU ONNX Runtime for workspace tests
+        run: node scripts/fetch-onnxruntime.mjs
       # under a virtual display: the plugin-window tests open real windows and click them
       - run: xvfb-run -a -s "-screen 0 1600x900x24" cargo test --workspace
         env:
@@ -192,6 +196,10 @@ jobs:
       # Build the real instrument used by crates/vst3-host/tests/instrument.rs.
       - name: StinStudio Demo Synth
         run: node scripts/build-demo-synth.mjs --debug
+      # Song mapping and BasicPitch exercise the actual optional CPU runtime.
+      # The installer job already verifies this exact staged runtime.
+      - name: Stage CPU ONNX Runtime for workspace tests
+        run: node scripts/fetch-onnxruntime.mjs
       - name: Tests
         run: cargo test --workspace
         env:

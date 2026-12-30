@@ -86,7 +86,8 @@
 
 /* Edition-specific headline ink, not one arbitrary black type treatment. */
 .record-shop-opening .record-cover[data-preview-id="candy"] {
-  --cover-sheet:color-mix(in srgb,var(--feature-accent) 79%,var(--sys-dark));
+  /* Keep white print legible even before the physical stock texture loads. */
+  --cover-sheet:color-mix(in srgb,var(--feature-accent) 65%,var(--sys-dark));
   --cover-title:var(--sys-light);--cover-text:var(--sys-light);
 }
 .record-shop-opening .record-cover[data-preview-id="press"] {--cover-title:var(--cover-accessible);}

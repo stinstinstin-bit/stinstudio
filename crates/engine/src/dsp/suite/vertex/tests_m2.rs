@@ -700,7 +700,7 @@ fn the_lane_generator_writes_euclid_and_ramps() {
 /// again once the voice is gone.
 #[test]
 fn a_playing_vertex_tells_the_screen_where_its_wave_is() {
-    use crate::processor::{InstEvent, InstMsg, Instrument, ProcessCtx};
+    use crate::processor::{InstEvent, InstMsg, ProcessCtx};
     let live = std::sync::Arc::new(super::LiveWave::default());
     let mut v = crate::dsp::suite::vstudio::values(&crate::model::VertexState::default());
     v[super::params::index_of("osca_pos").unwrap()] = 40.0;

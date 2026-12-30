@@ -248,8 +248,20 @@ fn rap_presets_are_levelled() {
     for p in library().iter() {
         let Some(r) = super::presets_rap::RAP.iter().find(|r| r.preset.name == p.name) else { continue };
         let fx = r.preset.tags.contains(&"fx");
-        println!("RAP|{}|{}|{:.2}|{:.2}|{:.1}|{}", p.name, r.preset.tags[1], p.lufs, p.tp, p.low_side_db, r.preset.values.iter().find(|v| v.0 == "trim").map_or(0.0, |v| v.1));
-        let off = if fx { p.lufs < -34.0 || p.tp > -3.0 } else { p.lufs > -17.5 || p.tp > -3.0 || p.lufs < -23.5 /* short, peaky ones may stay a little under */ };
+        println!(
+            "RAP|{}|{}|{:.2}|{:.2}|{:.1}|{}",
+            p.name,
+            r.preset.tags[1],
+            p.lufs,
+            p.tp,
+            p.low_side_db,
+            r.preset.values.iter().find(|v| v.0 == "trim").map_or(0.0, |v| v.1)
+        );
+        let off = if fx {
+            p.lufs < -34.0 || p.tp > -3.0
+        } else {
+            p.lufs > -17.5 || p.tp > -3.0 || p.lufs < -23.5 /* short, peaky ones may stay a little under */
+        };
         if off || r.preset.tags.contains(&"bass") && p.low_side_db > -30.0 {
             bad.push(format!("{} {:.1} LUFS {:.1} dBTP lows {:.0}", p.name, p.lufs, p.tp, p.low_side_db));
         }

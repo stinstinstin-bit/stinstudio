@@ -474,7 +474,9 @@ impl Device for Running {
                 self.input_open = true;
                 st.actual_input = o.name;
                 st.actual_input_rate = Some(o.rate);
-                if st.note.as_deref().is_some_and(|n| n.starts_with("Recording input could not ")) { st.note = None; }
+                if st.note.as_deref().is_some_and(|n| n.starts_with("Recording input could not ")) {
+                    st.note = None;
+                }
                 st.input_channels = o.channels;
                 st.input_names = o.names;
             }
@@ -561,7 +563,11 @@ fn slot_of(ch: usize) -> usize {
 /// Separate CoreAudio devices (e.g. Continuity Camera 48 kHz + 44.1 kHz speakers)
 /// keep their own native rate. Never retune the user's output or project to open a mic.
 fn capture_rate(host: &str, same_device: bool, native_rate: u32, output_rate: u32) -> u32 {
-    if host.eq_ignore_ascii_case("coreaudio") && !same_device { native_rate } else { output_rate }
+    if host.eq_ignore_ascii_case("coreaudio") && !same_device {
+        native_rate
+    } else {
+        output_rate
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -889,7 +895,10 @@ impl Estimator {
     fn step(&mut self, out_lat: u32, frames: u32, now_ns: f64, clock: Option<&InClock>, pos: Option<f64>, backlog: u32) -> Measure {
         let out = if out_lat == 0 { frames } else { out_lat };
         let origin = clock.map_or(f64::NAN, |c| f64::from_bits(c.origin.load(Relaxed)));
-        let input_rate = clock.map_or(self.rate, |c| match c.rate.load(Relaxed) { 0 => self.rate, rate => rate });
+        let input_rate = clock.map_or(self.rate, |c| match c.rate.load(Relaxed) {
+            0 => self.rate,
+            rate => rate,
+        });
         let to_output = self.rate as f64 / input_rate as f64;
         let convert = |n: u32| (n as f64 * to_output).round().min(u32::MAX as f64) as u32;
         let in_lat = convert(clock.map_or(0, |c| c.lat.load(Relaxed)));
@@ -1283,11 +1292,13 @@ mod tests {
         let output = host.default_output_device().expect("connected default output");
         let native = input.default_input_config().unwrap().sample_rate();
         let out = output.default_output_config().unwrap().sample_rate();
-        let same = input.id().ok().is_some_and(|i| output.id().ok()==Some(i));
+        let same = input.id().ok().is_some_and(|i| output.id().ok() == Some(i));
         let chosen = capture_rate(host.id().name(), same, native, out);
         println!("Auto input {chosen} Hz; native input {native} Hz, output {out} Hz, same device: {same}");
-        if !same { assert_eq!(chosen, native); }
-        assert!(input.supported_input_configs().unwrap().any(|r| r.min_sample_rate()<=chosen && r.max_sample_rate()>=chosen));
+        if !same {
+            assert_eq!(chosen, native);
+        }
+        assert!(input.supported_input_configs().unwrap().any(|r| r.min_sample_rate() <= chosen && r.max_sample_rate() >= chosen));
     }
 
     /// The same constructor used when an owner enables a physical mic, but DO NOT PLAY:
@@ -1302,15 +1313,26 @@ mod tests {
         let native = input.default_input_config().unwrap().sample_rate();
         let out = output.default_output_config().unwrap().sample_rate();
         let out_id = output.id().ok();
-        let opened = build_device_input(&input, &AudioConfig::default(), out, cpal::BufferSize::Default,
-            Arc::new(std::sync::Mutex::new(None)), Arc::new(IoStats::default()), host.id().name(), out_id.as_ref())
-            .expect("Auto should construct the actual hardware input at its own supported rate");
+        let opened = build_device_input(
+            &input,
+            &AudioConfig::default(),
+            out,
+            cpal::BufferSize::Default,
+            Arc::new(std::sync::Mutex::new(None)),
+            Arc::new(IoStats::default()),
+            host.id().name(),
+            out_id.as_ref(),
+        )
+        .expect("Auto should construct the actual hardware input at its own supported rate");
         assert_eq!(opened.rate, native);
         assert!(opened.channels > 0);
         std::thread::sleep(std::time::Duration::from_millis(100));
-        let frames=opened.side.clock.end.load(Acquire);
+        let frames = opened.side.clock.end.load(Acquire);
         assert_eq!(frames, 0, "paused stream must never deliver capture frames");
-        println!("Paused input constructor succeeded at {} Hz -> {} Hz output, {} channels, {} captured frames", opened.rate, out, opened.channels, frames);
+        println!(
+            "Paused input constructor succeeded at {} Hz -> {} Hz output, {} channels, {} captured frames",
+            opened.rate, out, opened.channels, frames
+        );
         drop(opened);
     }
 

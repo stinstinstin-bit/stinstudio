@@ -134,20 +134,32 @@ fn every_preset_renders_finite_bounded_and_click_free() {
         let mut x = make(&v, sr);
         let (l, r) = render_inst(&mut x, &chord(keys, 0, off), n, 128, sr);
         let name = p.preset.name;
-        if !(all_finite(&l) && all_finite(&r)) { bad.push(format!("{name}")); }
+        if !(all_finite(&l) && all_finite(&r)) {
+            bad.push(format!("{name}"));
+        }
         let pk = peak(&l).max(peak(&r));
-        if !(pk < 1.5) { bad.push(format!("{name}: peak {pk}")); }
-        if !(rms(&l[..off]) > 1e-3) { bad.push(format!("{name}: silent")); }
-        if x.faults() != 0 { bad.push(format!("{name}: faults")); }
+        if !(pk < 1.5) {
+            bad.push(format!("{name}: peak {pk}"));
+        }
+        if !(rms(&l[..off]) > 1e-3) {
+            bad.push(format!("{name}: silent"));
+        }
+        if x.faults() != 0 {
+            bad.push(format!("{name}: faults"));
+        }
         // no click: the first samples are no sharper than the attack that follows, and the
         // note-off is no sharper than the sound before it
         for x in [&l, &r] {
             let start = click_score(&x[..48]);
             let attack = click_score(&x[48..4096]);
-            if !(start <= 2.0 * attack + 1e-3) { bad.push(format!("{name}: start {start} vs attack {attack}")); }
+            if !(start <= 2.0 * attack + 1e-3) {
+                bad.push(format!("{name}: start {start} vs attack {attack}"));
+            }
             let before = click_score(&x[off - 4096..off]);
             let release = click_score(&x[off..off + 4096]);
-            if !(release <= 2.0 * before + 1e-3) { bad.push(format!("{name}: release {release} vs before {before}")); }
+            if !(release <= 2.0 * before + 1e-3) {
+                bad.push(format!("{name}: release {release} vs before {before}"));
+            }
         }
     }
     bad.dedup();
