@@ -1289,12 +1289,16 @@ export interface TransportDto {
   /** The singer's own mix while a microphone is heard or recorded: −1 only the beat, 0 as mixed, 1 only the voice. Live only: never recorded or exported. */
   balance?: number;
 }
+/** Actual microphone path measured during a deliberate fit; it identifies a setup, not a person. */
+export interface VoiceSetup { host: string; actualHost: string; selectedInput: string|null; actualInput: string; inputChannel: number; inputRate: number; projectRate: number }
 /** What "Fit to my voice" measured and how it sets the vocal sounds (engine `voice_fit`). */
 export interface VoiceFit {
   peakDb: number; voiceDb: number; roomDb: number; lowNote: number | null; highNote: number | null;
   lowCutHz: number; compIn: number; compOut: number;
   /** The de-esser's threshold; null: this voice needs none. */
   deessThr: number | null;
+  /** Missing in older saved profiles: the previous setup was not measured. */
+  setup?: VoiceSetup;
 }
 /** Which take has a line best (engine `take_rate`): `from`..`to` in comp beats, `scores` 0..1 by take. */
 export interface LineRating { from: number; to: number; best: Id; scores: [Id, number][] }
@@ -1422,6 +1426,7 @@ export interface AudioConfig {
 }
 export interface AudioStatus extends AudioConfig {
   running: boolean; actualRate: number; actualBuffer: number; latencyMs: number;
+  actualHost?: string; actualInput?: string|null; actualInputRate?: number|null;
   inputChannels: number; error: string | null; note: string | null; asioCompiled: boolean;
   /** The device that really plays (with `output` null: the system's default), by name. */
   actualOutput?: string;

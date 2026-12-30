@@ -144,7 +144,10 @@ describe('fit to my voice', () => {
     for (const x of P().tracks.flatMap((t, i) => (t.arm ? [i] : []))) A.armTrack(x);
     await sync();
     const i = await lead('Rage Lead'), plainIn = fx(i).fx.find(f => f.type === 'fet')!.params.input;
-    vi.spyOn(mock, 'fitVoice').mockResolvedValue({ peakDb: -9, voiceDb: -21, roomDb: -40, lowNote: 45, highNote: 58, lowCutHz: 82, compIn: 21.5, compOut: -7, deessThr: -14 });
+    const fit = vi.spyOn(mock, 'fitVoice').mockResolvedValue({ peakDb: -9, voiceDb: -21, roomDb: -40, lowNote: 45, highNote: 58, lowCutHz: 82, compIn: 21.5, compOut: -7, deessThr: -14 });
+    // The lead helper arms recording/monitoring; fitting must not interrupt that capture.
+    await F.fitVoice(); expect(fit).not.toHaveBeenCalled();
+    await mock.transportSet({rec:false,monitor:false}); await sync();
     await F.fitVoice(); await sync();
     const comp = () => fx(i).fx.find(f => f.type === 'fet')!.params, order = fx(i).fx.map(f => f.type);
     expect([comp().input, comp().output, fx(i).eq!.hp]).toEqual([21.5, -7, 82]);

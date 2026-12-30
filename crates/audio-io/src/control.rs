@@ -501,6 +501,12 @@ impl AudioIo {
     /// Intentionally capture the selected device/channel into memory for a short speech command.
     /// No audio is written to the project or substituted for the output. Stop at the next block.
     pub fn listen_command(&self, stop: Arc<AtomicU8>, still_valid: impl Fn() -> bool) -> Result<(Vec<f32>, u32), String> {
+        self.listen_guarded(10.0, stop, still_valid)
+    }
+
+    /// Explicit voice fitting uses the same cancellable, non-playing capture as speech.
+    /// Caller owns the exclusive microphone reservation and can cancel on transport or device change.
+    pub fn listen_guarded(&self, secs: f64, stop: Arc<AtomicU8>, still_valid: impl Fn() -> bool) -> Result<(Vec<f32>, u32), String> {
         let st = self.status();
         if !st.running || st.actual_input.is_none() || !still_valid() {
             return Err("Stop playback and select a working microphone first.".into());
@@ -508,12 +514,13 @@ impl AudioIo {
         let rate = st.actual_rate.max(1);
         static NEXT_COMMAND: AtomicU64 = AtomicU64::new(1 << 63);
         let id = NEXT_COMMAND.fetch_add(1, Relaxed);
-        let mut p = Probe::new(id, vec![0.0; rate as usize * 10]);
+        let secs = if secs.is_finite() { secs.clamp(1.0, 60.0) } else { 20.0 };
+        let mut p = Probe::new(id, vec![0.0; (f64::from(rate) * secs) as usize]);
         p.command = Some(stop.clone());
         let (tx, rx) = mpsc::channel();
         self.tx.send(Req::Probe(Box::new(p), tx)).map_err(|_| "Audio thread stopped.")?;
         rx.recv().map_err(|_| "Audio thread stopped.")??;
-        let deadline = Instant::now() + Duration::from_secs(13);
+        let deadline = Instant::now() + Duration::from_secs_f64(secs + 3.0);
         loop {
             if !still_valid() {
                 stop.store(2, Release);
@@ -522,7 +529,11 @@ impl AudioIo {
             if now.actual_input != st.actual_input
                 || now.actual_input_rate != st.actual_input_rate
                 || now.actual_rate != st.actual_rate
+                || now.actual_host != st.actual_host
+                || now.config.input != st.config.input
                 || now.config.input_channel != st.config.input_channel
+                || now.input_error.is_some()
+                || now.restarts != st.restarts
                 || !now.running
             {
                 stop.store(2, Release);

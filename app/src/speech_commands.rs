@@ -118,7 +118,7 @@ fn idle(a: &App) -> bool {
     let t = a.engine.state().transport;
     !t.playing && !t.rec && !t.monitor
 }
-struct Lease(u32);
+pub(crate) struct Lease(u32);
 impl Drop for Lease {
     fn drop(&mut self) {
         let mut g = CAPTURE.lock();
@@ -126,6 +126,24 @@ impl Drop for Lease {
             *g = None;
         }
     }
+}
+/// A deliberate fit and a spoken command share a single microphone reservation. A
+/// transport/device interrupt cancels either, and the lease is released on every return.
+pub(crate) fn reserve_fit(a: &App) -> Result<(Lease, Arc<AtomicU8>), String> {
+    if !idle(a) {
+        return Err("Stop playback, recording and monitoring before fitting a voice.".into());
+    }
+    reserve_fit_capture()
+}
+fn reserve_fit_capture() -> Result<(Lease, Arc<AtomicU8>), String> {
+    let mut g = CAPTURE.lock();
+    if g.is_some() {
+        return Err("A microphone measurement or spoken command is already running.".into());
+    }
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    let stop = Arc::new(AtomicU8::new(0));
+    *g = Some(Capture { id, stop: stop.clone(), started: true });
+    Ok((Lease(id), stop))
 }
 pub fn begin(a: &App) -> Result<u32, String> {
     if status() != 0 {
@@ -193,6 +211,15 @@ mod tests {
         assert_eq!(stop.load(Ordering::Acquire), 2);
         *CAPTURE.lock() = Some(Capture { id: 13, stop: Arc::new(AtomicU8::new(0)), started: false });
         end(13, true);
+        assert!(!active());
+        // A fit occupies the exact same reservation and is cancelled on interrupt.
+        let (fit, stop) = reserve_fit_capture().unwrap();
+        assert!(active());
+        assert!(reserve_fit_capture().is_err());
+        interrupt();
+        assert_eq!(stop.load(Ordering::Acquire), 2);
+        assert!(active());
+        drop(fit);
         assert!(!active());
     }
 }

@@ -34,7 +34,7 @@ export const TOUR_CHAPTERS: readonly TourChapter[] = [
   {
     id: 'audio-device', group: 'Start', title: 'Connect audio & microphone', search: 'input output mic microphone iphone headphone interface driver sample rate buffer latency monitoring ASIO WASAPI Core Audio JACK ALSA MIDI',
     where: 'File → Settings… → Audio',
-    steps: ['Select the output and input device, or use Auto when available. Check that the meter reacts to your microphone before recording.', 'Use headphones for live monitoring to avoid speaker feedback. If you hear crackling, check the audio device and buffer settings before adding effects.', 'Arm only the intended track; record a short test and listen before committing to a long session.'],
+    steps: ['Select the output and input device, or use Auto when available. Check that the meter reacts to your microphone before recording.', 'Use headphones for live monitoring to avoid speaker feedback. If you hear crackling, check the audio device and buffer settings before adding effects.', 'With transport and monitoring stopped, use Record vocals with… → Fit to my voice for a 20-second setup-specific profile. Refit when the microphone changes. Then arm only the intended track and listen to a short test.'],
     advanced: ['Use the audio latency measurement and available buffer settings to balance responsiveness and stability; the device and project rates may differ.', 'MIDI device input, velocity and controller setup are in the audio/MIDI settings. Driver availability varies by operating system.'],
     destination: 'audio', destinationLabel: 'Open audio settings',
   },

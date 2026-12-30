@@ -293,27 +293,116 @@ async fn engineer(app: St<'_>, clip_id: u64, beat_clip_id: Option<u64>, label: O
     tauri::async_runtime::spawn_blocking(move || actions::engineer(&*a, clip_id, beat_clip_id, label.as_deref())).await.map_err(es)?
 }
 
-/// Listens to the microphone for `secs` without the song and fits the vocal sounds to the voice
-/// (`wave_engine::voice_fit`). Nothing is kept of the sound itself. `comp`: the compressor's settings.
-#[tauri::command]
-async fn fit_voice(app: St<'_>, secs: f64, comp: std::collections::BTreeMap<String, f64>) -> R<wave_engine::voice_fit::VoiceFit> {
-    if speech_commands::active() {
-        return Err("Finish the spoken command first.".into());
+/// Measured microphone configuration for a fitted profile; no sound or speaker identity.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FittedSetup {
+    host: String,
+    actual_host: String,
+    selected_input: Option<String>,
+    actual_input: String,
+    input_channel: u16,
+    input_rate: u32,
+    project_rate: u32,
+}
+fn fitted_setup(st: &wave_audio_io::AudioStatus) -> Option<FittedSetup> {
+    if !st.running || st.input_error.is_some() || st.actual_rate == 0 || st.actual_input_rate.unwrap_or(0) == 0 {
+        return None;
     }
+    Some(FittedSetup {
+        host: st.config.host.clone(),
+        actual_host: st.actual_host.clone(),
+        selected_input: st.config.input.clone(),
+        actual_input: st.actual_input.clone()?,
+        input_channel: st.config.input_channel.unwrap_or(0),
+        input_rate: st.actual_input_rate?,
+        project_rate: st.actual_rate,
+    })
+}
+fn fit_capture_valid(start: &wave_audio_io::AudioStatus, finish: &wave_audio_io::AudioStatus, rate: u32) -> bool {
+    let Some(setup) = fitted_setup(start) else { return false };
+    fitted_setup(finish).as_ref() == Some(&setup)
+        && rate == setup.project_rate
+        && finish.input_underruns == start.input_underruns
+        && finish.input_overruns == start.input_overruns
+        && finish.restarts == start.restarts
+}
+#[cfg(test)]
+mod fitted_setup_tests {
+    use super::*;
+    #[test]
+    fn only_actual_stable_microphone_paths_can_be_saved() {
+        let mut st = wave_audio_io::AudioStatus::default();
+        st.running = true;
+        st.config.host = "coreaudio".into();
+        st.actual_host = "coreaudio".into();
+        st.config.input = None;
+        st.actual_input = Some("Test interface".into());
+        st.config.input_channel = Some(3);
+        st.actual_input_rate = Some(48000);
+        st.actual_rate = 44100;
+        let m = fitted_setup(&st).unwrap();
+        assert_eq!((m.actual_input.as_str(), m.input_channel, m.input_rate, m.project_rate), ("Test interface", 3, 48000, 44100));
+        assert!(fit_capture_valid(&st, &st, 44100));
+        let mut bad = st.clone();
+        bad.config.input_channel = Some(0);
+        assert!(!fit_capture_valid(&st, &bad, 44100));
+        bad = st.clone();
+        bad.actual_input = Some("Other mic".into());
+        assert!(!fit_capture_valid(&st, &bad, 44100));
+        bad = st.clone();
+        bad.input_overruns = 1;
+        assert!(!fit_capture_valid(&st, &bad, 44100));
+        bad = st.clone();
+        bad.restarts = 1;
+        assert!(!fit_capture_valid(&st, &bad, 44100));
+        bad = st.clone();
+        bad.input_error = Some("disconnected".into());
+        assert!(fitted_setup(&bad).is_none());
+        assert!(!fit_capture_valid(&st, &bad, 44100));
+        assert!(!fit_capture_valid(&st, &st, 48000));
+    }
+}
+#[derive(serde::Serialize)]
+struct FittedVoice {
+    #[serde(flatten)]
+    fit: wave_engine::voice_fit::VoiceFit,
+    setup: FittedSetup,
+}
+/// Captures an explicitly requested fit without playing the song, then returns only numbers
+/// and the actual device/channel/rate. No audio is retained; no profile is created on input loss.
+#[tauri::command]
+async fn fit_voice(app: St<'_>, secs: f64, comp: std::collections::BTreeMap<String, f64>) -> R<FittedVoice> {
     let a = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        if a.engine.state().transport.playing {
-            return Err("Stop the song first.".to_string());
-        }
-        *a.status.lock() = a.audio.set_input(true);
-        let heard = a.audio.listen(secs);
+        let (_lease, stop) = speech_commands::reserve_fit(&a)?;
+        let idle = || {
+            let t = a.engine.state().transport;
+            !t.playing && !t.rec && !t.monitor
+        };
+        let start = a.audio.set_input(true);
+        *a.status.lock() = start.clone();
+        let setup = fitted_setup(&start);
+        let heard = if setup.is_some() {
+            a.audio.listen_guarded(secs, stop.clone(), &idle)
+        } else {
+            Err(start.input_error.clone().unwrap_or_else(|| "No working microphone selected.".into()))
+        };
+        let finish = a.audio.status();
         let t = a.engine.state().transport;
         if !t.rec && !t.monitor {
             *a.status.lock() = a.audio.set_input(false);
         }
         let (x, sr) = heard?;
-        // the first moment is the input opening
-        wave_engine::voice_fit::fit(&x[(sr as usize / 3).min(x.len())..], sr as f32, &comp).map_err(String::from)
+        let setup = setup.ok_or("No working microphone selected.")?;
+        if !fit_capture_valid(&start, &finish, sr) || !idle() || stop.load(std::sync::atomic::Ordering::Acquire) == 2 {
+            return Err("Microphone or transport changed, or audio dropped out. Fit again with the intended setup.".into());
+        }
+        let fit = wave_engine::voice_fit::fit(&x[(sr as usize / 3).min(x.len())..], sr as f32, &comp).map_err(String::from)?;
+        if !idle() || stop.load(std::sync::atomic::Ordering::Acquire) == 2 {
+            return Err("Voice fitting cancelled.".into());
+        }
+        Ok(FittedVoice { fit, setup })
     })
     .await
     .map_err(es)?

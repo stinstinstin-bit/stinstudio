@@ -15,7 +15,7 @@ import { commit, enqueue, resync } from './edit';
 import { allocId, plain, rawOf, S } from './store';
 import { say, setU } from './ui';
 import { pickVocal, vocalTarget } from './vocalRec';
-import { voice } from './voices';
+import { voiceForSetup as voice } from './voices';
 
 export interface VocalPreset {
   id: string; group: string; name: string; desc: string; aliases?: string[]; trim: number; limit: number;

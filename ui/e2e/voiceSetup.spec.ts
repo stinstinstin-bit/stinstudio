@@ -1,0 +1,22 @@
+import {test,expect,engine} from './fixtures';
+test('voice profiles follow measured microphone setup without silently reusing a mismatched fit',async({app})=>{
+  const before=(await engine(app)).project;
+  const setMic=async(input:string)=>app.evaluate(async input=>{const m=(window as any).__waveMock; await m.audioSetConfig({...await m.audioGetConfig(),input,inputChannel:0});},input);
+  await setMic('Interface QA');
+  const mic=app.locator('button.vrecbtn');await expect(mic).toBeVisible();
+  await mic.click();await app.getByRole('menuitem',{name:'Fit to my voice…',exact:true}).click();
+  await expect(app.getByText(/Voice profile saved for future vocal sounds|Your vocal sounds are set for your voice and mic/)).toBeVisible();
+  await mic.click();await expect(app.getByRole('menuitem',{name:'Fitted to: Interface QA',exact:true})).toBeVisible();
+  await app.keyboard.press('Escape');
+  await setMic('Phone QA');
+  await mic.click();const inactive=app.getByRole('menuitem',{name:'Fitted to: Interface QA · inactive for this setup',exact:true});await expect(inactive).toBeVisible();await inactive.click();
+  const manual=app.getByRole('menuitemcheckbox',{name:'Interface QA · Different microphone setup',exact:true});await expect(manual).toBeVisible();await manual.click();
+  await mic.click();const chosen=app.getByRole('menuitem',{name:'Fitted to: Interface QA',exact:true});await expect(chosen).toBeVisible();await chosen.click();
+  await app.getByRole('menuitem',{name:'Fit another voice or mic…',exact:true}).click();
+  await expect(app.getByText(/Voice profile saved for future vocal sounds|Your vocal sounds are set for your voice and mic/)).toBeVisible();
+  await mic.click();await expect(app.getByRole('menuitem',{name:'Fitted to: Phone QA',exact:true})).toBeVisible();
+  await app.getByRole('menuitem',{name:'Fitted to: Phone QA',exact:true}).click();
+  await expect(app.getByRole('menuitemcheckbox',{name:'Interface QA · Different microphone setup',exact:true})).toBeVisible();
+  expect((await engine(app)).project.clips).toEqual(before.clips);
+  expect((await engine(app)).transport.rec).toBe(false);
+});

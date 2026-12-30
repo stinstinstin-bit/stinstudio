@@ -18,7 +18,7 @@ import { checkLevel } from './levelCheck';
 import { leadTrack } from './stackVocal';
 import { fitMenu } from './voiceFit';
 import { isVocalTuner, openVocal, presetOps, VOCAL_PRESETS, type VocalPreset } from './vocalChain';
-import { voice } from './voices';
+import { voiceForSetup as voice } from './voices';
 import { notify } from './notice';
 import { allocId, plain, rawOf, S, setTransport } from './store';
 import { setU, U, type MenuItem } from './ui';
