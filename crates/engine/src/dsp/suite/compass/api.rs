@@ -37,6 +37,10 @@ pub const COMMANDS: &[&str] = &[
     "compass_transitions",
     "compass_place",
     "compass_reference",
+    "compass_monitor_prepare",
+    "compass_monitor_select",
+    "compass_monitor_status",
+    "compass_monitor_clear",
     "compass_reference_layout",
     "compass_recreate",
     "compass_coach",
@@ -89,6 +93,14 @@ pub fn control(e: &Engine, cmd: &str, a: &Value, if_revision: Option<u64>, label
         "compass_transitions" => project_analysis(e).map(|an| transitions_json(&sections_of(e, &an))),
         "compass_place" => place(e, a, if_revision, label),
         "compass_reference" => reference_cmp(e, a),
+        "compass_monitor_prepare" => monitor_prepare(e, a),
+        "compass_monitor_select" => {
+            let side = arg(a,"side").and_then(Value::as_u64).filter(|v| (1..=2).contains(v)).map(|v| v as u8);
+            if side.is_some_and(|side| e.shared().select_reference(side)) { Ok(json!({"mode": e.shared().reference_mode()})) }
+            else { Err("Reference monitoring is not ready. Reload the comparison.".into()) }
+        },
+        "compass_monitor_status" => Ok(json!({"mode": e.shared().reference_mode()})),
+        "compass_monitor_clear" => { e.shared().clear_reference(); Ok(json!({"mode": 0})) },
         "compass_reference_layout" => ref_layout(e, a, if_revision, label),
         "compass_recreate" => recreate(e, a, if_revision, label),
         "compass_coach" => coach_json(e, a),
@@ -193,6 +205,34 @@ pub fn reference_analysis(path: &Path) -> R<Arc<SongAnalysis>> {
     let sr = d.sample_rate.round().max(8000.0) as u32;
     let job = SongJob { audio: Arc::new(d.data), sample_rate: sr, grid: None, layers: None };
     cache().get_or_analyze(&job, &AtomicBool::new(false))
+}
+
+/// Maximum monitor source length: five minutes (also bounds memory at decode).
+const MONITOR_MAX_S: f64 = 300.0;
+fn monitor_prepare(e: &Engine, a: &Value) -> R<Value> {
+    let revision = e.revision();
+    let stream = e.shared();
+    // No concurrent render is started here: the existing Reference analysis supplies the
+    // measured project mix. A project edit requires explicitly reloading the comparison.
+    let key = super::project_key(&e.project());
+    let mine = last_project().lock().as_ref().filter(|(k,_)| *k == key).map(|(_,a)| a.clone())
+        .ok_or("Reload the reference after editing the project.")?;
+    let path = Path::new(str_arg(a,"path")?);
+    if !path.is_absolute() || !path.is_file() { return Err("Choose a local reference audio file.".into()); }
+    let transport = e.state().transport;
+    if !transport.playing || transport.rec || transport.monitor || transport.metro || stream.session_overridden() {
+        return Err("Play the arrangement with recording, input monitoring and metronome off.".into());
+    }
+    stream.clear_reference();
+    let epoch = stream.reference_epoch();
+    let (audio, _) = crate::sources::Audio::load_head(path, MONITOR_MAX_S)?;
+    if audio.sr == 0 || audio.frames < audio.sr as usize * 3 { return Err("Select at least three seconds of reference audio.".into()); }
+    let measured = super::song::song_loudness(audio.samples(), audio.sr);
+    let (mix_gain, ref_gain, lufs) = reference::monitor_gains(&mine.loudness, &measured)
+        .ok_or("A reliable loudness reading is unavailable (silence or insufficient level).")?;
+    let duration = audio.frames as f64 / audio.sr as f64;
+    e.prepare_reference_monitor(Arc::new(audio), mix_gain, ref_gain, revision, &stream, epoch).map_err(|e| e.to_string())?;
+    Ok(json!({"targetLufs": lufs, "mixDb": 20.0 * mix_gain.log10(), "referenceDb": 20.0 * ref_gain.log10(), "seconds": duration}))
 }
 
 fn reference_cmp(e: &Engine, a: &Value) -> R<Value> {

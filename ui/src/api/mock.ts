@@ -3188,6 +3188,8 @@ export class MockBackend implements Backend {
     await delay();
     const label = typeof args.label === 'string' ? args.label : undefined;
     switch (cmd) {
+      case 'compass_monitor_status': case 'compass_monitor_clear': return { mode: 0 };
+      case 'compass_monitor_prepare': case 'compass_monitor_select': throw new Error('Reference monitoring requires the native audio engine.');
       case 'compass_templates': return { templates: MOCK_TEMPLATES };
       case 'compass_analyze': return { ...mockCompassAnalysis(this.p, args) };
       case 'compass_blueprint': return await this.applyOps(compassBlueprintOps(this.p, String(args.template ?? ''), args.replace !== false), { label });

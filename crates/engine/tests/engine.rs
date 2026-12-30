@@ -1303,3 +1303,45 @@ fn a_file_with_a_removed_channels_loop_still_opens() {
     assert!(p.patterns[0].channel_loops.is_empty() && p.patterns[0].channel_rates.is_empty());
     assert!(p.patterns[0].channel_loop_modes.is_empty());
 }
+
+#[test]
+fn reference_monitor_is_exclusive_and_cannot_enter_the_project_or_export() {
+    let e = Engine::new(Project::sketch(), Arc::new(NoPlugins));
+    let before = e.project();
+    let revision = e.revision();
+    let exported = e.render(0.0, 4.0, 0.0, 48000).unwrap();
+    let mut rt = e.create_rt(48000.0, 256);
+    let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+    e.play(0.0);
+    for _ in 0..30 { rt.process(&mut l, &mut r, None); }
+    let shared = e.shared();
+    let start = shared.beat();
+    let audio = Arc::new(sources::Audio::from_stereo([0.25, -0.25].repeat(48000), 48000, 2));
+    e.prepare_reference_monitor(audio, 0.5, 0.8, revision, &shared, shared.reference_epoch()).unwrap();
+    for _ in 0..3 { rt.process(&mut l, &mut r, None); }
+    assert_eq!(shared.reference_mode(), 1);
+    assert!(shared.select_reference(2));
+    for _ in 0..4 { rt.process(&mut l, &mut r, None); }
+    assert_eq!(shared.reference_mode(), 2);
+    assert!(l.iter().all(|x| (*x - 0.2).abs() < 1e-5), "reference L had project audio mixed into it");
+    assert!(r.iter().all(|x| (*x + 0.2).abs() < 1e-5), "reference R had project audio mixed into it");
+    assert!(shared.beat() > start);
+    assert_eq!(e.project(), before);
+    assert_eq!(e.revision(), revision);
+    assert_eq!(e.render(0.0, 4.0, 0.0, 48000).unwrap(), exported, "monitor must never reach export");
+    assert!(shared.select_reference(1));
+    for _ in 0..4 { rt.process(&mut l, &mut r, None); }
+    assert_eq!(shared.reference_mode(),1);
+    assert!(l.iter().any(|x| (*x - 0.2).abs() > 0.01));
+    // A mixer edit invalidates stale matching, and normal project audio is restored.
+    let mut master = e.project().inserts[0].clone();
+    master.muted = true;
+    e.apply(&[Op::PutInsert { insert: master }], false, None).unwrap();
+    for _ in 0..4 { rt.process(&mut l, &mut r, None); }
+    assert_eq!(shared.reference_mode(), 0);
+    assert!(rms(&l) < 1e-6 && rms(&r) < 1e-6);
+    assert!(!shared.select_reference(2));
+    let other = e.create_rt(44100.0, 256);
+    assert_eq!(e.shared().reference_mode(),0);
+    drop(other);
+}

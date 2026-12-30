@@ -1257,6 +1257,7 @@ impl Engine {
         self.finish_midi_take();
         {
             let mut current = self.shared.lock();
+            current.clear_reference();
             shared.set_metronome_sound(current.metronome_sound());
             *current = shared.clone();
         }

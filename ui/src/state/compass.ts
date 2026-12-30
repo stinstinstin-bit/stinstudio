@@ -110,7 +110,9 @@ export async function placeMove(e: CompassEdge, m: CompassMove) {
 export async function loadReference() {
   const path = await be().pickAudioFile();
   if (!path) return;
+  await be().compass('compass_monitor_clear', {}).catch(() => {});
   setRefPath(path);
+  setComparison(null);
   await read<CompassComparison | null>('compass_reference', { path }, setComparison, r => {
     setChains((r.chains as CompassChain[]) ?? []);
     return (r.comparison as CompassComparison) ?? null;

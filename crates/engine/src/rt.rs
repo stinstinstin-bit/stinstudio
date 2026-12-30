@@ -62,6 +62,11 @@ pub struct Shared {
     late_callbacks: AtomicU32,
     driver_xruns: AtomicU32,
     preview_pos: AtomicU32,
+    /// Reference listening is a live-output-only session. The epoch invalidates pending loads.
+    reference_epoch: AtomicU64,
+    reference_mode: AtomicU8,
+    reference_target: AtomicU8,
+    reference_revision: AtomicU64,
     chord_preview: AtomicU64,
     /// Beats into the previewed pattern (f64 bits); negative when no pattern preview runs.
     pat_beat: AtomicU64,
@@ -162,6 +167,10 @@ impl Shared {
             late_callbacks: AtomicU32::new(0),
             driver_xruns: AtomicU32::new(0),
             preview_pos: AtomicU32::new((-1f32).to_bits()),
+            reference_epoch: AtomicU64::new(0),
+            reference_mode: AtomicU8::new(0),
+            reference_target: AtomicU8::new(0),
+            reference_revision: AtomicU64::new(0),
             chord_preview: AtomicU64::new(u64::from((-1f32).to_bits())),
             pat_beat: AtomicU64::new((-1f64).to_bits()),
             pat_gen: AtomicU64::new(0),
@@ -212,6 +221,26 @@ impl Shared {
             a.store(pack_cc(value, self.cc_epoch.load(Relaxed), id), Release);
         }
     }
+    pub fn reference_epoch(&self) -> u64 { self.reference_epoch.load(Acquire) }
+    /// 0: off, 1: level-matched project, 2: reference.
+    pub fn reference_mode(&self) -> u8 { self.reference_mode.load(Acquire) }
+    pub(crate) fn mark_reference_revision(&self, revision: u64) { self.reference_revision.store(revision, Release); }
+    pub(crate) fn invalidate_reference_revision(&self, revision: u64) {
+        let old = self.reference_revision.load(Acquire);
+        if old != 0 && old != revision { self.clear_reference(); }
+    }
+    pub fn clear_reference(&self) {
+        self.reference_epoch.fetch_add(1, Release);
+        self.reference_revision.store(0, Release);
+        self.reference_target.store(0, Release);
+        self.reference_mode.store(0, Release);
+    }
+    pub fn select_reference(&self, side: u8) -> bool {
+        if !(1..=2).contains(&side) || self.reference_mode() == 0 { return false; }
+        self.reference_target.store(side, Release);
+        true
+    }
+
     /// The program volume's linear gain (see the field); the device layer reads it every callback.
     pub fn program_gain(&self) -> f32 {
         fget(&self.program_gain)
@@ -2393,6 +2422,50 @@ impl Preview {
     }
 }
 
+/// A prepared comparison buffer, constructed and reclaimed off the audio thread. The signed
+/// transition passes through silence, so only one signal is ever audible, even on a switch.
+pub struct ReferenceMonitor {
+    pub(crate) audio: Arc<Audio>,
+    pub(crate) epoch: u64,
+    pub(crate) mix_gain: f32,
+    pub(crate) ref_gain: f32,
+    pub(crate) cursor: f64,
+    pub(crate) side: f32,
+    pub(crate) gain: f32,
+}
+
+impl ReferenceMonitor {
+    fn process(&mut self, l: &mut [f32], r: &mut [f32], sr: f32, target: u8) {
+        let goal = if target == 2 { -1.0 } else { 1.0 };
+        let step = 1.0 / (sr * 0.005).max(1.0);
+        let read_step = self.audio.sr as f64 / f64::from(sr);
+        let len = self.audio.frames as f64;
+        // The measured common gain leaves true-peak headroom. Unexpected live peaks use
+        // an additional block-wide attenuation; the reference ceiling catches only a
+        // numerical/interpolation excursion.
+        let ceiling = 0.8912509f32;
+        let peak = l.iter().chain(r.iter()).fold(0.0f32, |p, x| p.max(x.abs()));
+        let guard = (ceiling / (peak * self.gain.max(self.mix_gain)).max(ceiling)).min(1.0);
+        for (a,b) in l.iter_mut().zip(r) {
+            self.side += (goal - self.side).clamp(-step, step);
+            self.gain += (self.mix_gain - self.gain).clamp(-step, step);
+            if self.side >= 0.0 {
+                let g = self.gain * self.side * guard;
+                *a *= g;
+                *b *= g;
+            } else {
+                let (x,y) = self.audio.sample(self.cursor);
+                let edge = (self.audio.sr as f64 * 0.005).max(1.0);
+                let fade = (self.cursor / edge).min((len - self.cursor) / edge).clamp(0.0, 1.0) as f32;
+                let g = self.ref_gain * -self.side * fade;
+                *a = (x * g).clamp(-ceiling, ceiling);
+                *b = (y * g).clamp(-ceiling, ceiling);
+                self.cursor = (self.cursor + read_step).rem_euclid(len);
+            }
+        }
+    }
+}
+
 // ------------------------------------------------------------------ messages
 
 // `Params` is large on purpose: a parameter move is a fixed-size message the audio thread
@@ -2454,6 +2527,7 @@ pub enum Cmd {
         n: u8,
     },
     Preview(Option<Box<Preview>>),
+    ReferenceMonitor(Box<ReferenceMonitor>),
     /// A looping audition. When anchored, its phase follows the song playhead.
     LoopPreview(Box<Preview>, f64, Option<f64>),
     StopChordPreview(u64),
@@ -2598,6 +2672,7 @@ pub enum Garbage {
     Timeline(Box<Timeline>),
     Mix(Box<MixState>),
     Preview(Box<Preview>),
+    ReferenceMonitor(Box<ReferenceMonitor>),
     Synth(Box<SynthInst>),
     ResFx(Vec<crate::resonator::FxSlot>),
     Plug(Box<PlugInst>),
@@ -2673,6 +2748,7 @@ pub struct Rt {
     taps: Taps,
     record: rtrb::Producer<f32>,
     preview: Option<Box<Preview>>,
+    reference: Option<Box<ReferenceMonitor>>,
     preview_tail: Option<Box<Preview>>,
     loop_preview: Option<(f64, Option<f64>)>,
     /// Pattern loop preview: pattern id, beats into it and the part of it that loops.
@@ -2915,6 +2991,7 @@ impl Rt {
             taps,
             record,
             preview: None,
+            reference: None,
             preview_tail: None,
             loop_preview: None,
             pat_play: None,
@@ -3303,8 +3380,31 @@ impl Rt {
     }
 
     fn apply(&mut self, cmd: Cmd) {
+        // Any operation changing the audible source invalidates its measured comparison.
+        if matches!(&cmd, Cmd::Graph(_) | Cmd::Timeline(_) | Cmd::Mix(_) | Cmd::Params { .. } |
+            Cmd::FxData { .. } | Cmd::Play { .. } | Cmd::PunchIn { .. } | Cmd::Stop | Cmd::Silence |
+            Cmd::Flags { .. } | Cmd::Preview(_) | Cmd::LoopPreview(..) | Cmd::PatPlay { .. } |
+            Cmd::Audition { .. } | Cmd::MidiNote { .. } | Cmd::MidiCc { .. } | Cmd::CcReset |
+            Cmd::SynthPatch { .. } | Cmd::SynthAdd(_) | Cmd::SynthRemove(_) | Cmd::PlugAdd(_) |
+            Cmd::PlugRemove(_) | Cmd::PlugData { .. } | Cmd::PlugInput { .. } | Cmd::ResParams { .. } |
+            Cmd::Launch { .. } | Cmd::LaunchScene { .. } | Cmd::StopTrack { .. } | Cmd::StopAll |
+            Cmd::BackToArrangement) {
+            if self.reference.is_some() { self.shared.clear_reference(); }
+        }
         {
             match cmd {
+                Cmd::ReferenceMonitor(m) => {
+                    if let Some(old) = self.reference.take() { self.trash(Garbage::ReferenceMonitor(old)); }
+                    if self.playing && !self.rec && !self.monitor && !self.metro && self.preview.is_none() &&
+                        self.preview_tail.is_none() && m.epoch == self.shared.reference_epoch() {
+                        self.shared.reference_target.store(1, Release);
+                        self.shared.reference_mode.store(1, Release);
+                        self.reference = Some(m);
+                    } else {
+                        if m.epoch == self.shared.reference_epoch() { self.shared.clear_reference(); }
+                        self.trash(Garbage::ReferenceMonitor(m));
+                    }
+                },
                 Cmd::Graph(mut g) => {
                     // carry running processors (and their tails) over by effect id
                     for ins in g.inserts.iter_mut() {
@@ -4634,6 +4734,19 @@ impl Rt {
             self.grid_advance(m);
             self.preroll -= mute;
             pos += m;
+        }
+        // Monitoring is deliberately after the ordinary mix, recording taps, meters and
+        // click/preview processing. Offline renders never receive ReferenceMonitor.
+        if let Some(m) = self.reference.as_mut() {
+            let target = self.shared.reference_target.load(Acquire);
+            if target != 0 && self.playing && !self.rec && m.epoch == self.shared.reference_epoch() {
+                m.process(out_l, out_r, self.sr, target);
+                if m.epoch == self.shared.reference_epoch() { self.shared.reference_mode.store(target, Release); }
+            } else {
+                if m.epoch == self.shared.reference_epoch() { self.shared.clear_reference(); }
+                let old = self.reference.take().unwrap();
+                self.trash(Garbage::ReferenceMonitor(old));
+            }
         }
         // offs parked by THIS callback's scheduling, due inside it, leave in it; only then
         // does the frame base advance, so what the walk parks is never measured against

@@ -46,6 +46,7 @@ impl Engine {
 
     /// Pushes the project to the audio thread.
     pub(crate) fn sync(&self, c: &mut Core, mut d: Dirty) {
+        self.shared().invalidate_reference_revision(c.revision);
         self.bring_back(c, &mut d);
         if d.timeline {
             // Evict before building the timeline and before the app checks has_keys_bank

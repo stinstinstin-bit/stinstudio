@@ -215,6 +215,29 @@ impl Engine {
         Ok(())
     }
 
+    /// Installs a live-only, pre-measured reference monitor. It never enters project sources,
+    /// undo history, recording or the independent export renderer.
+    pub fn prepare_reference_monitor(&self, audio: Arc<Audio>, mix_gain: f32, ref_gain: f32, revision: u64, stream: &Arc<crate::rt::Shared>, epoch: u64) -> Result<(), EngineError> {
+        let mut c = self.core.lock();
+        if c.revision != revision || !Arc::ptr_eq(&self.shared(), stream) || stream.reference_epoch() != epoch {
+            return Err(EngineError::Msg("The project or audio device changed; reload your reference.".into()));
+        }
+        if !c.transport.playing || c.transport.rec || c.transport.monitor || c.transport.metro || stream.session_overridden() {
+            return Err(EngineError::Msg("Play the arrangement with recording, input monitoring and metronome off.".into()));
+        }
+        if audio.frames == 0 || audio.sr == 0 || ![mix_gain, ref_gain].iter().all(|g| (0.0..=1.0).contains(g)) {
+            return Err(EngineError::Msg("No valid reference level.".into()));
+        }
+        let w = c.wires.as_mut().ok_or_else(|| EngineError::Msg("No active audio device.".into()))?;
+        let m = crate::rt::ReferenceMonitor { audio, epoch, mix_gain, ref_gain, cursor: 0.0, side: 1.0, gain: 1.0 };
+        stream.mark_reference_revision(revision);
+        if w.cmds.push(Cmd::ReferenceMonitor(Box::new(m))).is_err() {
+            stream.clear_reference();
+            return Err(EngineError::Msg("Audio device is busy; try again.".into()));
+        }
+        Ok(())
+    }
+
     /// Audition a prepared loop without inserting a clip or touching undo.
     pub fn preview_loop(&self, audio: Arc<Audio>, beats: f64, anchor: Option<f64>) -> Result<(), EngineError> {
         self.preview_loop_at_gain(audio, beats, anchor, 0.8)

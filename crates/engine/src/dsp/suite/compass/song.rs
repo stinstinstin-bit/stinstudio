@@ -684,7 +684,7 @@ fn lufs(power: f64) -> f32 {
 
 /// The engine's loudness meter over the whole song: integrated, range, true peak and the
 /// loudest short-term reading, exactly as Lens and the Analyzer read them.
-fn song_loudness(stereo: &[f32], sr: u32) -> SongLoudness {
+pub(super) fn song_loudness(stereo: &[f32], sr: u32) -> SongLoudness {
     let mut m = crate::dsp::loudness::Loudness::default();
     m.prepare(sr as f32, 4096);
     let ctx = ProcessCtx { sample_rate: sr as f32, bpm: 120.0, beat: 0.0, playing: true };

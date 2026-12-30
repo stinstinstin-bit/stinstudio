@@ -4693,3 +4693,8 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
 .lens-live-l,.lens-live-r { position:absolute; left:5px; color:#bcbcbc; font-size:10px; pointer-events:none; }
 .lens-live-l { top:5px; } .lens-live-r { top:52%; }
 .lens-live-status { grid-column:1/-1; color:var(--text-2); font-size:10px; padding:0 4px; display:flex; justify-content:space-between; }
+.cmp-monitor { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line2); border-radius: 6px; background: var(--bg2); }
+.cmp-monitor strong { font-size: 12px; color: var(--fg); }
+.cmp-monitor-ab { display: flex; gap: 5px; flex-wrap: wrap; }
+.cmp-monitor-ab .cmp-btn:first-child, .cmp-monitor-ab .cmp-btn:nth-child(2) { flex: 1 1 92px; display: flex; flex-direction: column; align-items: flex-start; }
+.cmp-monitor-ab small { font: 400 10px var(--mono); opacity: .8; }

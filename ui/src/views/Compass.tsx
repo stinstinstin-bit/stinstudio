@@ -11,7 +11,8 @@ import {
   placeMove, recreateReference, setCompassMode, setCompassTempoKey, toggleCompass, type CoachLevel, type CompassMode, type CompassSection,
 } from '../state/compass';
 import { LessonShelfButton } from './ProductionLessons';
-import { onMount } from '../lib/reactive';
+import { onMount, onCleanup } from '../lib/reactive';
+import { be } from '../api/backend';
 import { guideStart, openGuide } from '../state/guide';
 import type { StarterId } from '../state/starter';
 
@@ -168,6 +169,77 @@ function Transitions() {
   );
 }
 
+/** Live monitor only. Do not infer playback state from the button clicked: read the audio
+ * callback's acknowledged side, and tear down the buffer when this panel leaves the screen. */
+export function ReferenceMonitorControls() {
+  type Match = { targetLufs: number; mixDb: number; referenceDb: number; seconds: number };
+  const [match, setMatch] = createSignal<Match | null>(null);
+  const [side, setSide] = createSignal(0);
+  const [waiting, setWaiting] = createSignal(false);
+  const [error, setError] = createSignal('');
+  let generation = 0, dead = false, timer: ReturnType<typeof setInterval> | undefined;
+  const clear = async () => {
+    generation++;
+    setSide(0); setMatch(null); setWaiting(false);
+    try { await be().compass('compass_monitor_clear', {}); } catch { /* disconnected stream is already gone */ }
+  };
+  const status = async (gen = generation) => {
+    try {
+      const r = await be().compass('compass_monitor_status', {});
+      if (gen !== generation || dead) return;
+      const mode = Number(r.mode);
+      if (mode === 1 || mode === 2) setSide(mode);
+      else if (side() !== 0) { setSide(0); setMatch(null); }
+    } catch {
+      if (gen === generation && !dead) { setSide(0); setMatch(null); }
+    }
+  };
+  const prepare = async () => {
+    const path = compassRefPath(); if (!path || waiting()) return;
+    const gen = ++generation;
+    setWaiting(true); setError(''); setSide(0); setMatch(null);
+    try {
+      const r = await be().compass('compass_monitor_prepare', { path });
+      if (dead || gen !== generation || path !== compassRefPath()) { await be().compass('compass_monitor_clear', {}); return; }
+      // First acknowledged callback is usually <10 ms; allow slow devices, not a false claim.
+      for (let i = 0; i < 12; i++) {
+        await new Promise(resolve => setTimeout(resolve, 80));
+        if (dead || gen !== generation) return;
+        await status(gen);
+        if (side()) { setMatch(r as unknown as Match); return; }
+      }
+      await clear(); setError(t('c.compass.monitorUnavailable'));
+    } catch (e) {
+      if (!dead && gen === generation) setError(String(e).replace(/^Error: /, ''));
+    } finally { if (!dead && gen === generation) setWaiting(false); }
+  };
+  const select = async (next: number) => {
+    setError('');
+    try { await be().compass('compass_monitor_select', { side: next }); await status(); }
+    catch (e) { setError(String(e).replace(/^Error: /, '')); await clear(); }
+  };
+  onMount(() => { timer = setInterval(() => { if (side()) void status(); }, 350); });
+  onCleanup(() => { dead = true; if (timer) clearInterval(timer); void clear(); });
+  const db = (v: number) => v.toFixed(1) + ' dB';
+  return (
+    <div class="cmp-monitor">
+      <strong>{t('c.compass.monitorTitle')}</strong>
+      <p class="cmp-note">{t('c.compass.monitorHint')}</p>
+      <Show when={match()} fallback={<button class="cmp-btn" disabled={waiting() || compassBusy() || !compassRefPath()} onClick={() => void prepare()}>{t(waiting() ? 'c.compass.monitorPreparing' : 'c.compass.monitorEnable')}</button>}>{m =>
+        <>
+          <div class="cmp-monitor-ab" role="group" aria-label={t('c.compass.monitorTitle')}>
+            <button class={['cmp-btn', { primary: side() === 1 }]} aria-pressed={side() === 1 ? 'true' : 'false'} onClick={() => void select(1)}>{t('c.compass.monitorMix')} <small>{db(m().mixDb)}</small></button>
+            <button class={['cmp-btn', { primary: side() === 2 }]} aria-pressed={side() === 2 ? 'true' : 'false'} onClick={() => void select(2)}>{t('c.compass.monitorRef')} <small>{db(m().referenceDb)}</small></button>
+            <button class="cmp-btn" onClick={() => void clear()}>{t('c.compass.monitorOff')}</button>
+          </div>
+          <span class="cmp-note mono">{m().targetLufs.toFixed(1)} LUFS · {Math.round(m().seconds)} s</span>
+        </>
+      }</Show>
+      <Show when={error()}><p class="cmp-note" role="status">{error()}</p></Show>
+    </div>
+  );
+}
+
 function Reference() {
   const c = compassComparison;
   return (
@@ -178,6 +250,7 @@ function Reference() {
       </div>
       <Show when={c()} fallback={<div class="cmp-note">{t('c.compass.ref.none')}</div>}>{r => (
         <>
+          <ReferenceMonitorControls />
           <div class="cmp-facts">
             <span class="mono">{r().bpm.toFixed(1)} BPM</span>
             <Show when={r().keyName}><span>{r().keyName}</span></Show>

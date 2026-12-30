@@ -119,7 +119,7 @@ export type StyleCmd = 'styles' | 'style_get' | 'style_roles' | 'style_save' | '
   | 'style_blend' | 'style_from_reference';
 /** The Compass verbs (app/src/compass_actions.rs `COMMANDS`). */
 export type CompassCmd = 'compass_templates' | 'compass_analyze' | 'compass_blueprint' | 'compass_dj' | 'compass_transitions' | 'compass_place'
-  | 'compass_reference' | 'compass_reference_layout' | 'compass_recreate' | 'compass_coach' | 'compass_lessons' | 'compass_ask';
+  | 'compass_reference' | 'compass_monitor_prepare' | 'compass_monitor_select' | 'compass_monitor_status' | 'compass_monitor_clear' | 'compass_reference_layout' | 'compass_recreate' | 'compass_coach' | 'compass_lessons' | 'compass_ask';
 
 export interface Backend {
   readonly isMock: boolean;
