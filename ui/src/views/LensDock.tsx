@@ -57,7 +57,7 @@ export function LensDock(props: { size: number }) {
     <Show when={active()?.fx.id} keyed fallback={<div class="lens-dock-empty">
       <b>{bypassed() ? 'Master Lens is bypassed' : 'Monitor the master insert'}</b>
       <p>See its real stereo waveform and frequency history. Lens analyzes the audio without changing it.</p>
-      <button class="smallbtn primary" disabled={!S.catalog || !master()} onClick={attach}>{bypassed() ? 'Enable master Lens' : 'Add Lens to master'}</button>
+      <button class="smallbtn primary" title="Add or enable the analyzer on the master insert as one undoable action." disabled={!S.catalog || !master()} onClick={attach}>{bypassed() ? 'Enable master Lens' : 'Add Lens to master'}</button>
       <small>One undoable mixer action. Opening this dock by itself does not change the project.</small>
     </div>}>
       {id => <>

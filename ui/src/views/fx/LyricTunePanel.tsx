@@ -81,7 +81,7 @@ export function LyricTunePanel(props: { fx: Fx }) {
       </div>
       <div class="ctlrow lyric-target-head">
         <b>note targets</b><span class="lab">tune · let through · remove</span>
-        <button class="smallbtn" disabled={!removed() && !through()} onClick={() => setMasks({ removed: 0, through: 0 })}>reset</button>
+        <button class="smallbtn" disabled={!removed() && !through()} title="Restore all pitch classes in the selected scale to their normal tuning targets." onClick={() => setMasks({ removed: 0, through: 0 })}>reset</button>
       </div>
       <div class="lyric-note-strip" role="group" aria-label="Pitch-class targets">
         <For each={NOTE_NAMES}>{(n, i) => {
