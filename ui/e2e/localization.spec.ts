@@ -55,7 +55,7 @@ for (const [language, name, label] of [['de', 'Deutsch', 'Sprache'], ['ru', 'Ð Ñ
         buttons.filter(b => b.clientWidth && (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)).map(b => b.textContent));
       expect.soft(clippedExport).toEqual([]);
       if (width === 960) await app.getByRole('dialog').screenshot({ path: testInfo.outputPath('export.png') });
-      await app.reload();
+      await app.reload({ waitUntil: 'domcontentloaded' });
       await expect(app.locator('html')).toHaveAttribute('lang', language);
       await expect(menus.first()).toBeVisible();
 

@@ -96,7 +96,7 @@ const WORDMARK_STOCK: Css = {
   // Physical printed heading stocks/inks remain constant when the chooser previews another workspace theme.
   '--edition-light-rail-ink':'#291d18', '--edition-light-rail-stock':'#f0e9d6', '--edition-cutout-shadow':'#1114',
   '--edition-press-overlay-strong':'#f0e5cfed', '--edition-press-overlay-soft':'#f0e5cf65', '--edition-press-shadow':'#45332150',
-  '--edition-press-title':'#803c34', '--edition-candy-title-shadow':'#631234', '--edition-candy-title-shadow-soft':'#63123455',
+  '--edition-press-title':'#803c34', '--edition-press-number-ink':'#142014', '--edition-gold-number-ink':'#130c04', '--edition-candy-title-shadow':'#631234', '--edition-candy-title-shadow-soft':'#63123455',
 };
 const LIGHT_CSS: Css = {
   ...WORDMARK_STOCK,

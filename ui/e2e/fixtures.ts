@@ -64,7 +64,9 @@ export const test = base.extend<{ app: Page }>({
     // unreliable movementY (whole pixels locally, dropped moves on CI's Linux), so the journeys drive
     // the unlocked drag; the locked path is covered by the unit tests (ui/Knob.test.tsx).
     await page.addInitScript(() => { delete (Element.prototype as { requestPointerLock?: unknown }).requestPointerLock; });
-    await page.goto('/');
+    // Application readiness is asserted by the edition and welcome dialogs below,
+    // not by waiting for every decorative image or audio resource to finish.
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await pickLight(page);
     // a fresh profile opens the guided start; the journeys leave it for the full studio and keep the sketch the mock starts with
     const welcome = page.getByRole('dialog', { name: 'Make your first beat' });

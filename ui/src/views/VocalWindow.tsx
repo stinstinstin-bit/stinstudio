@@ -97,8 +97,8 @@ function VocalEngineer() {
   return <section class="vocengineer" data-vocal-engineer aria-label={t('d.voc.engineerTitle')}>
     <b>{t('d.voc.engineerTitle')}</b>
     <form class="vocengineer-row" onSubmit={e => { e.preventDefault(); void plan(); }}>
-      <input class="sel" data-vocal-engineer-command value={words()} aria-label={t('d.voc.engineerPrompt')} placeholder={t('d.voc.engineerPrompt')} onInput={e => setWords(e.currentTarget.value)} />
-      <button class="smallbtn primary" type="submit" disabled={busy() || !words().trim()}>{t('d.voc.engineerPlan')}</button>
+      <input class="sel" data-vocal-engineer-command title={t('d.voc.engineerPromptTip')} value={words()} aria-label={t('d.voc.engineerPrompt')} placeholder={t('d.voc.engineerPrompt')} onInput={e => setWords(e.currentTarget.value)} />
+      <button class="smallbtn primary" type="submit" title={t('d.voc.engineerPlanTip')} disabled={busy() || !words().trim()}>{t('d.voc.engineerPlan')}</button>
     </form>
     <Show when={preview()}>{p => <div class="vocengineer-preview" aria-live="polite">
       <b>{p().preset.name} · {p().trackName}</b><small>{p().preset.desc}</small>
@@ -106,7 +106,7 @@ function VocalEngineer() {
       <Show when={p().multipleTakes}><small>{t('d.voc.engineerOneTake')}</small></Show>
       <For each={p().plan.warnings}>{w => <small>{w}</small>}</For>
       <small>{t('d.voc.engineerRefine')}</small>
-      <div class="vocengineer-row"><button class="smallbtn primary" disabled={busy()} onClick={() => void apply()}>{t('d.voc.engineerApply')}</button><button class="smallbtn" onClick={() => setPreview(null)}>{t('d.voc.engineerCancel')}</button></div>
+      <div class="vocengineer-row"><button class="smallbtn primary" title={t('d.voc.engineerApplyTip')} disabled={busy()} onClick={() => void apply()}>{t('d.voc.engineerApply')}</button><button class="smallbtn" title={t('d.voc.engineerCancelTip')} onClick={() => setPreview(null)}>{t('d.voc.engineerCancel')}</button></div>
     </div>}</Show>
     <Show when={message()}><small role="status">{message()}</small></Show>
   </section>;

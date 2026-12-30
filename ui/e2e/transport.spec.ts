@@ -81,7 +81,7 @@ test.describe('Transport', () => {
     await metro.click({ button: 'right' });
     await expect(wood).toBeChecked();
 
-    await app.reload();
+    await app.reload({ waitUntil: 'domcontentloaded' });
     await metro.click({ button: 'right' });
     await expect(wood).toBeChecked();
     await app.keyboard.press('Escape');

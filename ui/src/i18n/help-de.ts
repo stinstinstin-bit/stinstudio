@@ -95,6 +95,7 @@ export const help: Record<keyof typeof en, string> = {
   "h.tkey": "Die Tonart, zu der Töne gezogen werden. Muss zum Song passen, sonst landen sie falsch.",
   "h.tscale": "Welche Töne erlaubt sind. Wähle die Tonleiter des Songs oder Chromatic, wenn du unsicher bist.",
   "h.retune": "Wie schnell Töne gestimmt werden. Schnell klingt nach Roboter, langsam bleibt natürlich.",
+  "h.tuneStrength": "Wie stark die Tonhöhenabweichung unabhängig von der Geschwindigkeit korrigiert wird. Null lässt die Stimme unverändert, 100 % zieht sie zum Ziel.",
   "h.humanize": "Lässt kleine menschliche Unterschiede stehen. Mehr, wenn es steif klingt.",
   "h.flex": "Korrigiert nur Töne, die schon nah dran sind. Mehr erhält Slides und Bends.",
   "h.vibrato": "Behält, glättet oder verstärkt das Vibrato der Stimme. Null lässt es wie gesungen.",

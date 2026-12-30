@@ -138,7 +138,11 @@ fn table_is_valid_and_faces_are_in_place() {
     assert_eq!(t.len(), N);
     check_table(t).unwrap();
     assert_eq!(idx::MODE, 8);
-    assert_eq!(FACES[0], [0, 1, 2, 3, 4, 5, 6, 7]);
+    // Strength was appended after every legacy row so automation indices stay stable.
+    assert_eq!(idx::MIX, 7);
+    assert_eq!(TUNE_AMOUNT, 188);
+    assert_eq!(t[TUNE_AMOUNT].id, "tune.amount");
+    assert_eq!(FACES[0], [0, 1, 2, 3, 4, 5, 6, TUNE_AMOUNT]);
     for f in &FACES {
         for &i in f {
             assert!(i < N);

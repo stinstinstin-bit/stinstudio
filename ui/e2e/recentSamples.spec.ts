@@ -33,7 +33,7 @@ test('Recent lists used samples rather than previews, newest first, and survives
 
   await recent.getByRole('button').click();
   await expect(recent.locator('.fitem')).toHaveCount(0);
-  await app.reload();
+  await app.reload({ waitUntil: 'domcontentloaded' });
   await browser.getByRole('button', { name: 'Library', exact: true }).click();
   await expect(recent.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
   await recent.getByRole('button').click();

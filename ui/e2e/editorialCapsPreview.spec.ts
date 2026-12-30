@@ -25,7 +25,7 @@ test('startup signature is attempted once on fresh launch, honors disabled prefe
     const w=window as any;w.startupAttempts=[];const play=HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play=function(){if(this.src.includes('stin-startup'))w.startupAttempts.push(this.src);return play.call(this);};
   },on);
-  await page.goto('/');await expect(page.getByRole('dialog',{name:'Choose your edition'})).toBeVisible();
+  await page.goto('/',{waitUntil:'domcontentloaded'});await expect(page.getByRole('dialog',{name:'Choose your edition'})).toBeVisible();
   expect(await page.evaluate(()=> (window as any).startupAttempts.length)).toBe(on?1:0);
   await page.getByRole('radio',{name:'Black Wax',exact:true}).click();
   expect(await page.evaluate(()=> (window as any).startupAttempts.length)).toBe(on?1:0);
