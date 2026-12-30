@@ -70,11 +70,12 @@ fn a_project_without_session_data_loads_and_saves_unchanged() {
             assert!(text.contains("\"stin\"") && text.contains("\"expanse\""), "{name}: opens upgraded and says so");
             text.clone()
         } else {
-            // its sampler channels would open in Chop's Classic (the suite upgrade), so the file
-            // carries the suite mark and nothing else of StinStudio's; the rest is StinStudio's own
+            // Its sampler channels open in Chop's Classic (the suite upgrade). The look mark
+            // also prevents a later custom color from being remapped when this file reopens.
+            // Still require exactly those two migration marks: no session or other new data.
             let mut doc: serde_json::Value = serde_json::from_str(&text).unwrap();
-            let stin = doc["project"].as_object_mut().unwrap().remove("stin").expect("the suite mark");
-            assert_eq!(stin, serde_json::json!({ "format": 1, "suite": SUITE_UPGRADE }), "{name}: only the suite mark");
+            let stin = doc["project"].as_object_mut().unwrap().remove("stin").expect("the migration marks");
+            assert_eq!(stin, serde_json::json!({ "format": 1, "suite": SUITE_UPGRADE, "look": 1 }), "{name}: only the suite and look marks");
             let golden: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixtures.join(golden)).unwrap()).unwrap();
             // StinStudio's own track and mixer colors aside: they are the look, not the format
             let (doc, golden) = (without_colors(doc), without_colors(golden));
@@ -88,6 +89,18 @@ fn a_project_without_session_data_loads_and_saves_unchanged() {
         assert_eq!(e.project(), before, "{name}: the round trip changed the project");
         e.save(&path).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), want, "{name}: a second save differs");
+
+        // Explicitly choose a color outside the look's swatches. It must survive
+        // both save and reopen, rather than being migrated again as an old color.
+        let mut custom = e.project();
+        custom.tracks[0].color = "#00ff00".into();
+        e.set_project(custom, None, None).unwrap();
+        e.save(&path).unwrap();
+        let custom_text = std::fs::read_to_string(&path).unwrap();
+        e.open(&path).unwrap();
+        assert_eq!(e.project().tracks[0].color, "#00ff00", "{name}: a chosen color was remapped");
+        e.save(&path).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), custom_text, "{name}: custom color save changed");
     }
 }
 
