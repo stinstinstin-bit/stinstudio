@@ -48,6 +48,29 @@ test.describe('Mixer', () => {
     await pollEngine(app, s => ins(1)(s).sends).toEqual(dry.sends);
   });
 
+  test('Lyric Tune has live pitch readout, editable note targets and key detection', async ({ app }, testInfo) => {
+    await app.locator('.strip[data-ins="1"] .nmrow').click();
+    await app.getByText('Add effect', { exact: true }).click();
+    const search = app.getByPlaceholder('Search effects, presets and plugins');
+    await search.fill('Lyric');
+    await app.locator('.fxp-row').getByText('Lyric', { exact: true }).first().click();
+    const panel = app.getByRole('region', { name: 'Live pitch correction' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByLabel('Measured pitch')).toBeVisible();
+    const targets = panel.getByRole('group', { name: 'Pitch-class targets' });
+    await expect(targets.getByRole('button')).toHaveCount(12);
+    const note = targets.getByRole('button', { name: /: target$/ }).first();
+    const label = (await note.getAttribute('aria-label'))!.split(':')[0];
+    await note.click();
+    await expect(targets.getByRole('button', { name: label + ': through', exact: true })).toBeVisible();
+    const latest = (await engine(app)).project.inserts.find(m => m.id === 1)!.fx.find(f => f.type === 'lyric')!;
+    expect(latest.params['tune.through']).toBeGreaterThan(0);
+    await app.screenshot({ path: testInfo.outputPath('lyric-live-tune.png') });
+    await panel.getByRole('button', { name: 'reset', exact: true }).click();
+    await expect(targets.getByRole('button', { name: label + ': target', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'detect key' })).toBeEnabled();
+  });
+
   test('fader, mute and solo on a strip', async ({ app }) => {
     const strip = app.locator('.strip[data-ins="1"]');
     await expect(strip).toBeVisible();
