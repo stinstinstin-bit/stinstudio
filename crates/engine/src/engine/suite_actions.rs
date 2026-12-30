@@ -308,6 +308,15 @@ pub struct LensView {
 }
 
 impl Engine {
+    /// The current raw stereo scope and incremental native FFT history.
+    pub fn lens_visual_view(&self, fx_id: Id, epoch: Option<u64>, after: Option<u64>)
+        -> Option<Box<crate::dsp::suite::lens::LensVisualProbe>>
+    {
+        use crate::dsp::suite::lens::LensVisualProbe;
+        self.probe(fx_id, Box::new(LensVisualProbe::new(epoch, after)), ANSWER)?
+            .downcast::<LensVisualProbe>().ok()
+    }
+
     /// What the running Lens `fx_id` reads now, for its spectrum and K-meter; `None` when it
     /// isn't running.
     pub fn lens_view(&self, fx_id: Id) -> Option<LensView> {

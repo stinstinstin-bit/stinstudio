@@ -121,6 +121,34 @@ pub struct LensSnapshot {
     pub health: HealthReadings,
 }
 
+/// Fixed storage allocated by the control thread. The audio-thread probe only copies bytes.
+pub struct LensVisualProbe {
+    pub epoch: Option<u64>,
+    pub after: Option<u64>,
+    pub written: u64,
+    pub reset: bool,
+    pub columns: usize,
+    pub history: Vec<u8>,
+    pub column_seconds: f32,
+    pub low_hz: f32,
+    pub high_hz: f32,
+    pub scope: [f32; 2 * stereo::XY],
+    pub scope_count: usize,
+    pub sample_rate: f32,
+    pub k: [f32; 2],
+}
+
+impl LensVisualProbe {
+    pub fn new(epoch: Option<u64>, after: Option<u64>) -> Self {
+        Self {
+            epoch, after, written: 0, reset: false, columns: 0,
+            history: vec![0; BINS * if epoch.is_some() && after.is_some() { 32 } else { SG_COLS }],
+            column_seconds: 0.0, low_hz: 0.0, high_hz: 0.0,
+            scope: [0.0; 2 * stereo::XY], scope_count: 0, sample_rate: 0.0, k: [0.0; 2],
+        }
+    }
+}
+
 /// Settings derived from the values.
 #[derive(Clone, Copy, Debug)]
 struct Derived {
@@ -339,6 +367,21 @@ impl Lens {
         }
     }
 
+    pub fn fill_visual(&self, p: &mut LensVisualProbe) {
+        let (epoch, written, reset, columns, seconds, low, high) =
+            self.spec.copy_visual(p.epoch, p.after, &mut p.history);
+        p.epoch = Some(epoch);
+        p.written = written;
+        p.reset = reset;
+        p.columns = columns;
+        p.column_seconds = seconds;
+        p.low_hz = low;
+        p.high_hz = high;
+        p.scope_count = self.stereo.copy_scope(&mut p.scope);
+        p.sample_rate = self.sr;
+        p.k = [self.stats[0].out.k_level, self.stats[1].out.k_level];
+    }
+
     /// The spectrogram ring (columns of [`BINS`] bands, 0 = −120 dB, 255 = 0 dB) and the
     /// oldest column.
     pub fn spectrogram(&self) -> (&[[u8; BINS]; SG_COLS], usize) {
@@ -506,6 +549,9 @@ impl Processor for Lens {
             Ok(mut p) => {
                 if let Some(s) = p.body.downcast_mut::<Option<LensSnapshot>>() {
                     *s = Some(self.snapshot());
+                    p.answered = true;
+                } else if let Some(s) = p.body.downcast_mut::<LensVisualProbe>() {
+                    self.fill_visual(s);
                     p.answered = true;
                 }
                 return Some(p);

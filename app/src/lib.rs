@@ -941,6 +941,27 @@ async fn lens_view(app: St<'_>, fx_id: u64) -> R<Value> {
     serde_json::to_value(v).map_err(es)
 }
 
+/// Compact binary payloads encoded off the audio thread for the live panel.
+#[tauri::command]
+async fn lens_visual(app: St<'_>, fx_id: u64, epoch: Option<u64>, after: Option<u64>) -> R<Value> {
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    let e = app.engine.clone();
+    let v = tauri::async_runtime::spawn_blocking(move || e.lens_visual_view(fx_id, epoch, after))
+        .await.map_err(es)?;
+    let Some(v) = v else { return Ok(Value::Null) };
+    let bands = wave_engine::dsp::suite::lens::spectrum::BINS;
+    let scope: Vec<u8> = v.scope[..v.scope_count * 2].iter()
+        .flat_map(|s| s.to_le_bytes()).collect();
+    Ok(serde_json::json!({
+        "epoch": v.epoch, "written": v.written, "reset": v.reset,
+        "columns": v.columns, "bands": bands,
+        "history": STANDARD.encode(&v.history[..v.columns * bands]),
+        "columnSeconds": v.column_seconds, "lowHz": v.low_hz, "highHz": v.high_hz,
+        "scope": STANDARD.encode(scope), "scopeCount": v.scope_count,
+        "sampleRate": v.sample_rate, "k": v.k
+    }))
+}
+
 /// Crest's own Master assistant (engine `crest_assist`): renders what reaches Crest, sets its
 /// Master chain and drive for the Target (one undo step). Progress arrives as `crest-assist`
 /// `{fxId, progress}` events; `master_listen_cancel` stops it.
@@ -3339,6 +3360,7 @@ pub fn run(project_arg: Option<&str>) {
             carve_save_reference,
             carve_sketch,
             lens_view,
+            lens_visual,
             crest_assist,
             sidechain,
             transport_play,

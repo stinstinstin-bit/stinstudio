@@ -209,6 +209,12 @@ impl LongTerm {
     }
 }
 
+// Globally distinct epochs prevent a reopened or replaced FX slot from inheriting old pixels.
+static VISUAL_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+fn visual_epoch() -> u64 {
+    VISUAL_EPOCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
 pub struct LensSpectrum {
     sr: f32,
     mult: usize,
@@ -229,6 +235,8 @@ pub struct LensSpectrum {
     tmp2: [f32; BINS],
     sg: Box<[[u8; BINS]; SG_COLS]>,
     sg_head: usize,
+    sg_epoch: u64,
+    sg_written: u64,
     t: u64,
     set: SpecSet,
     pub out: SpecReadings,
@@ -290,6 +298,8 @@ impl LensSpectrum {
             tmp2: [0.0; BINS],
             sg: Box::new([[0u8; BINS]; SG_COLS]),
             sg_head: 0,
+            sg_epoch: visual_epoch(),
+            sg_written: 0,
             t: 0,
             set: SpecSet::default(),
             out: SpecReadings::blank(&grid),
@@ -303,7 +313,12 @@ impl LensSpectrum {
     /// New settings (no allocation). Sources that start being read begin from what they hold.
     pub fn configure(&mut self, s: SpecSet) {
         let fft = if FFT48.contains(&s.fft) { s.fft } else { 4096 };
-        self.set = SpecSet { fft, ..s };
+        let next = SpecSet { fft, ..s };
+        if (next.fft, next.main, next.slope, next.smooth_oct, next.long, next.avg_s, next.avg_inf)
+            != (self.set.fft, self.set.main, self.set.slope, self.set.smooth_oct, self.set.long, self.set.avg_s, self.set.avg_inf) {
+            self.reset_visual();
+        }
+        self.set = next;
         for (i, x) in self.src.iter_mut().enumerate() {
             x.on = i == MID || i == s.main || s.second == Some(i) || (i == KEY && s.key);
         }
@@ -460,6 +475,7 @@ impl LensSpectrum {
                 *c = (((d + 120.0) / 120.0).clamp(0.0, 1.0) * 255.0) as u8;
             }
             self.sg_head = (self.sg_head + 1) % SG_COLS;
+            self.sg_written += 1;
         }
         self.long_term_out(hop_s);
     }
@@ -591,6 +607,31 @@ impl LensSpectrum {
         (&self.sg, self.sg_head)
     }
 
+    /// Copy only new, contiguous time columns in chronological order into caller-owned storage.
+    /// Returns (epoch, newest cursor, reset, columns, seconds/column, low Hz, high Hz).
+    pub fn copy_visual(&self, epoch: Option<u64>, after: Option<u64>, dst: &mut [u8])
+        -> (u64, u64, bool, usize, f32, f32, f32)
+    {
+        let capacity = (dst.len() / BINS).min(SG_COLS) as u64;
+        let retained = self.sg_written.min(SG_COLS as u64);
+        let available = after.filter(|&n| epoch == Some(self.sg_epoch) && n <= self.sg_written)
+            .map(|n| self.sg_written - n);
+        let reset = available.map_or(true, |n| n > retained || n > capacity);
+        let count = if reset { retained.min(capacity) } else { available.unwrap_or(0) };
+        let first = (self.sg_head + SG_COLS - count as usize) % SG_COLS;
+        for i in 0..count as usize {
+            dst[i * BINS..(i + 1) * BINS].copy_from_slice(&self.sg[(first + i) % SG_COLS]);
+        }
+        (self.sg_epoch, self.sg_written, reset, count as usize, self.hop() as f32 / self.sr,
+         self.grid.centre(0), self.grid.centre(BINS - 1))
+    }
+
+    fn reset_visual(&mut self) {
+        self.sg_head = 0;
+        self.sg_epoch = visual_epoch();
+        self.sg_written = 0;
+    }
+
     /// A new measurement: forgets the long-term sums, the averages and the holds.
     pub fn restart(&mut self) {
         self.lt = [LongTerm::new(); 2];
@@ -614,6 +655,7 @@ impl LensSpectrum {
             t.n = 0;
         }
         self.t = 0;
+        self.reset_visual();
     }
 }
 

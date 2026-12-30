@@ -61,6 +61,7 @@ pub struct StereoMeter {
     iris_s: f32,
     xy: [f32; 2 * XY],
     xw: usize,
+    scope_count: usize,
     neg: [f32; STEREO_BANDS + 1],
     low_hz: f32,
 }
@@ -87,6 +88,7 @@ impl StereoMeter {
             iris_s: 0.3,
             xy: [0.0; 2 * XY],
             xw: 0,
+            scope_count: 0,
             neg: [0.0; STEREO_BANDS + 1],
             low_hz: 120.0,
         }
@@ -108,6 +110,16 @@ impl StereoMeter {
         self.xy[2 * self.xw] = l;
         self.xy[2 * self.xw + 1] = r;
         self.xw = (self.xw + 1) % XY;
+        self.scope_count = (self.scope_count + 1).min(XY);
+    }
+
+    /// Latest real stereo samples, chronological; reuse the existing XY ring.
+    pub fn copy_scope(&self, dst: &mut [f32; 2 * XY]) -> usize {
+        let first = (self.xw + XY - self.scope_count) % XY;
+        let a = self.scope_count.min(XY - first);
+        dst[..2 * a].copy_from_slice(&self.xy[2 * first..2 * (first + a)]);
+        dst[2 * a..2 * self.scope_count].copy_from_slice(&self.xy[..2 * (self.scope_count - a)]);
+        self.scope_count
     }
 
     /// A 100 ms step ended: band timers move on and the readings refresh into `out`.
@@ -140,6 +152,7 @@ impl StereoMeter {
         self.bs.clear();
         self.xy = [0.0; 2 * XY];
         self.xw = 0;
+        self.scope_count = 0;
         self.neg = [0.0; STEREO_BANDS + 1];
     }
 

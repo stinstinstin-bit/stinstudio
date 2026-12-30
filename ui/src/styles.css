@@ -4675,3 +4675,21 @@ html[data-mobile], html[data-mobile] body { overscroll-behavior: none; overflow:
    from real CSS dimensions. Floating instruments retain their full-size display. */
 .device-dock .vdeck .vd-big { height: clamp(100px, calc(var(--device-dock-h) - 290px), 236px); }
 .device-node:disabled { opacity: .48; cursor: var(--edition-cursor, default); }
+
+/* Lens live audio instruments. The display shares the edition accent but keeps a stable heatmap floor. */
+.lens-visual-tabs { display:flex; gap:3px; margin: 4px 0 10px; }
+.lens-visual { padding:8px 10px 0; }
+.lens-visual-tabs button { background:transparent; color:var(--text-2); border:1px solid var(--sep); padding:5px 12px; border-radius:4px; font:inherit; cursor:pointer; }
+.lens-visual-tabs button.active { color:var(--accent); border-color:var(--accent); }
+.lens-controls-toggle { margin-left:auto; }
+.fxbody:has(.lens-visual[data-focus="true"]) > .suiteface { display:none; }
+.lens-live { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:8px; }
+.lens-live-pane { border:1px solid var(--sep); border-radius:6px; min-width:0; overflow:hidden; }
+.lens-live-pane header,.lens-live-pane footer { display:flex; justify-content:space-between; gap:6px; padding:7px 9px; font-size:11px; color:var(--text-2); }
+.lens-live-pane header { font-weight:700; color:var(--accent); letter-spacing:.03em; }
+.lens-live-pane header span { color:var(--text-2); font-weight:400; }
+.lens-live-plot { position:relative; background:var(--viz); }
+.lens-live-plot canvas { width:100%; height:auto; display:block; }
+.lens-live-l,.lens-live-r { position:absolute; left:5px; color:#bcbcbc; font-size:10px; pointer-events:none; }
+.lens-live-l { top:5px; } .lens-live-r { top:52%; }
+.lens-live-status { grid-column:1/-1; color:var(--text-2); font-size:10px; padding:0 4px; display:flex; justify-content:space-between; }

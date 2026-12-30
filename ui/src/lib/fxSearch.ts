@@ -29,7 +29,7 @@ export const FX_ALIASES: Record<BuiltinKind, readonly string[]> = {
   gyre: ['Fruity Frequency Shifter', 'Chorus', 'Flanger', 'Phaser', 'Rotary', 'Leslie', 'Tremolo', 'Autopan', 'Frequency shifter', 'Ring mod', 'Stereo', 'Width', 'Imager', 'Haas', 'Bass mono', 'Ensemble', 'Dimension'],
   lyric: ['Pitch Correct', 'Auto-Tune', 'Melodyne', 'Tune', 'Harmonizer', 'Harmony', 'Formant', 'Vocal Leveler', 'Vocal Rider', 'Denoise', 'De-hum', 'Breath', 'Vocoder', 'Talkbox', 'Robot'],
   grip: ['Transient Processor', 'Transient Shaper', 'Compressor', 'Dynamics', 'Sidechain', 'Glue', 'FET', '1176', 'LA-2A', 'Opto', 'VCA', 'SSL', 'Pro-C', 'Upward', 'OTT', 'Gate', 'Expander', 'De-esser', 'Transient', 'Multiband'],
-  lens: ['Analyzer', 'Meter', 'LUFS', 'Loudness', 'Spectrum', 'SPAN', 'Youlean', 'Correlation', 'Mix check'],
+  lens: ['Analyzer', 'Meter', 'LUFS', 'Loudness', 'Spectrum', 'SPAN', 'Youlean', 'Correlation', 'Mix check', 'Visualizer', 'Visualiser', 'Waveform', 'Oscilloscope', 'Spectrogram', 'Wave Candy'],
   build: ['Riser', 'Build-up', 'Buildup', 'Transition', 'Transit', 'The Riser', 'uplifter', 'sweep', 'white noise riser', 'snare roll', 'drop'],
   bloom: ['Portal', 'Output Portal', 'Fragments', 'Crystallizer', 'Granulator', 'Shimmer', 'Valhalla Shimmer', 'Resonator', 'Spectral Resonator', 'granular'],
   delay: ['Fruity Delay', 'Fruity Delay 2', 'EchoBoy', 'Timeless', 'FabFilter Timeless', 'H-Delay', 'Fruity Delay 3', 'Delay 3', 'Fruity Delay Bank', 'Simple Delay', 'Ping Pong Delay', 'Echo', 'Valhalla Delay', 'Replika', 'TAL-Dub', 'ReaDelay', 'Tape Delay'],

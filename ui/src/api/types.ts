@@ -1401,6 +1401,11 @@ export interface VertexFace extends SuiteFace { macros: string[][]; groups: { gr
 /** What Crest's Master assistant did (engine `crest_assist`). */
 export interface CrestAssisted { explain: string[]; lufs: number; truePeakDb: number }
 
+export interface LensVisualView {
+  epoch: number; written: number; reset: boolean; columns: number; bands: number;
+  history: string; columnSeconds: number; lowHz: number; highHz: number;
+  scope: string; scopeCount: number; sampleRate: number; k: [number, number];
+}
 export interface LensView { freqs: number[]; main: number[]; second: number[]; peak: number[]; k: [number, number] }
 
 export interface SuiteFace {

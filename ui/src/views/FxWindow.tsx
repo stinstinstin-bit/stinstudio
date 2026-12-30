@@ -242,7 +242,10 @@ export function FxWindow(props: { pw: PlugWin; z: number; embedded?: boolean }) 
                   </>} />
                 }>
                   <Show when={warpViz}>{v => <WarpToolbar viz={v()} />}</Show>
-                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'forge' && fx().type !== 'expanse' && fx().type !== 'contour' && fx().type !== 'grip' && fx().type !== 'carve' && fx().type !== 'crest' && fx().type !== 'gyre' && fx().type !== 'lyric' && fx().type !== 'grove'}><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} /></Show>}>
+                  <Show when={fx().type === 'lens'}>
+                    <LensSpectrum fx={fx()} legacy={() => <VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.lens!} />} />
+                  </Show>
+                  <Show when={fx().type === 'eq'} fallback={<Show when={fx().type !== 'lens' && fx().type !== 'forge' && fx().type !== 'expanse' && fx().type !== 'contour' && fx().type !== 'grip' && fx().type !== 'carve' && fx().type !== 'crest' && fx().type !== 'gyre' && fx().type !== 'lyric' && fx().type !== 'grove'}><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H[fx().type] ?? 190} viz={warpViz} /></Show>}>
                     {/* EQ: band bank beside the graph, like FL Parametric EQ 2 */}
                     <div class="eqmain">
                       <div class="eqgraph"><VizCanvas fxId={props.pw.fxId} pw={props.pw} height={VIZ_H.eq!} /></div>
@@ -1004,7 +1007,7 @@ function SuiteFace(props: { fx: Fx }) {
         <MasterHeader fx={{ ...props.fx, params: { target: props.fx.params['c.mst.target'] ?? 1 } }} />
       </Show>
       <Show when={modeDef()}>{p => <div class="ctlrow suite-mode"><ParamChoice fxId={props.fx.id} p={p()} color={skin(color())} hideLabel /></div>}</Show>
-      <Show when={props.fx.type === 'lens'}><LensSpectrum fx={props.fx} /><LensReadouts fxId={props.fx.id} /></Show>
+      <Show when={props.fx.type === 'lens'}><LensReadouts fxId={props.fx.id} /></Show>
       <Show when={props.fx.type === 'carve'}><CarveActions fx={props.fx} /></Show>
       <Show when={props.fx.type === 'lyric' && Math.round(props.fx.params.mode ?? 0) === 1}><LyricEdit fx={props.fx} /></Show>
       <Show when={props.fx.type === 'crest' && Math.round(props.fx.params.mode ?? 0) === 2}><CrestAssist fx={props.fx} /></Show>

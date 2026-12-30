@@ -5,10 +5,12 @@
 import { skin } from '../../lib/color';
 import { T } from '../../ui/theme';
 import { Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { Fx, LensView } from '../../api/types';
 import { be } from '../../api/backend';
 import { createSignal, onCleanup, onMount } from '../../lib/reactive';
 import { t } from '../../lib/i18n';
+import { LensLive } from './LensLive';
 
 const W = 360, H = 140;
 const DB_TOP = 6, DB_BOTTOM = -96;
@@ -19,7 +21,20 @@ export const logX = (hz: number, lo: number, hi: number) => (Math.log(hz / lo) /
 /** y of `db` on the spectrum's scale, 0 (top) .. 1. */
 export const dbY = (db: number) => (DB_TOP - Math.max(DB_BOTTOM, Math.min(DB_TOP, db))) / (DB_TOP - DB_BOTTOM);
 
-export function LensSpectrum(props: { fx: Fx }) {
+export function LensSpectrum(props: { fx: Fx; legacy?: () => JSX.Element }) {
+  const [mode, setMode] = createSignal<'live' | 'spectrum'>('live');
+  const [controls, setControls] = createSignal(false);
+  return <div class="lens-visual" data-focus={mode() === 'live' && !controls() ? 'true' : 'false'}>
+    <div class="lens-visual-tabs" role="group" aria-label="Lens display">
+      <button type="button" class={mode() === 'live' ? 'active' : ''} aria-pressed={mode() === 'live' ? 'true' : 'false'} onClick={() => setMode('live')}>Live</button>
+      <button type="button" class={mode() === 'spectrum' ? 'active' : ''} aria-pressed={mode() === 'spectrum' ? 'true' : 'false'} onClick={() => setMode('spectrum')}>Spectrum</button>
+      <Show when={mode() === 'live'}><button type="button" class="lens-controls-toggle" aria-pressed={controls() ? 'true' : 'false'} onClick={() => setControls(v => !v)}>{controls() ? 'Hide controls' : 'Show controls'}</button></Show>
+    </div>
+    <Show when={mode() === 'live'} fallback={<>{props.legacy?.()}<LensTrace fx={props.fx} /></>}><LensLive fx={props.fx} /></Show>
+  </div>;
+}
+
+function LensTrace(props: { fx: Fx }) {
   const [view, setView] = createSignal<LensView | null>(null);
   let canvas: HTMLCanvasElement | undefined;
   const lo = () => Math.max(10, props.fx.params.viewlo ?? 20);
@@ -58,7 +73,9 @@ export function LensSpectrum(props: { fx: Fx }) {
     let alive = true;
     const tick = async () => {
       if (!alive) return;
-      try { setView(await be().lensView(props.fx.id)); } catch { setView(null); }
+      if (!document.hidden && canvas?.getClientRects().length) {
+        try { const v = await be().lensView(props.fx.id); if (alive) setView(v); } catch { if (alive) setView(null); }
+      }
       draw();
       if (alive) setTimeout(tick, 200);
     };

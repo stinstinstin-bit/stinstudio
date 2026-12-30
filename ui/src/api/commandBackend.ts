@@ -156,6 +156,7 @@ export function createCommandBackend({ invoke, listen }: CommandTransport, platf
     carveSaveReference: fxId => invoke('carve_save_reference', { fxId }),
     carveSketch: (fxId, points) => invoke('carve_sketch', { fxId, points }),
     lensView: fxId => invoke('lens_view', { fxId }),
+    lensVisual: (fxId, epoch, after) => invoke('lens_visual', { fxId, epoch, after }),
     crestAssist: async (fxId, onProgress) => {
       const off = onProgress
         ? listen<{ fxId?: Id; progress?: number }>('crest-assist', p => {

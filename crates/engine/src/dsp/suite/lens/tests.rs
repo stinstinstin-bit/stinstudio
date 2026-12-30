@@ -929,3 +929,67 @@ fn health_sensitivity_moves_the_thresholds() {
         assert_eq!(l.snapshot().health.items[PHASE].state == State::Problem, want, "health {h}");
     }
 }
+
+#[test]
+fn live_visualizer_copies_real_stereo_and_incremental_fft_history() {
+    let sr = 48_000.0;
+    let mut l = with(sr, &[(idx::PRISM, 3.0), (idx::SLOPE, 0.0), (idx::SMOOTH, 0.0), (idx::AVERAGE, 0.0)]);
+    let a = sine(1000.0, sr, 8192, 0.5);
+    let b = sine(1000.0, sr, 8192, 0.3);
+    let (ol, or) = feed(&mut l, &a, &b, 257, sr);
+    assert!(bits_eq(&ol, &a) && bits_eq(&or, &b));
+    let mut visual = LensVisualProbe::new(None, None);
+    l.fill_visual(&mut visual);
+    assert!(visual.reset && visual.columns > 0 && visual.columns <= SG_COLS);
+    assert_eq!(visual.sample_rate, sr);
+    assert_eq!(visual.scope_count, stereo::XY);
+    for i in 0..stereo::XY {
+        assert_eq!(visual.scope[2*i], a[a.len()-stereo::XY+i]);
+        assert_eq!(visual.scope[2*i+1], b[b.len()-stereo::XY+i]);
+    }
+    assert!(visual.column_seconds > 0.0);
+    assert!(visual.low_hz <= 21.0 && visual.high_hz >= 19_000.0);
+    let latest = &visual.history[(visual.columns-1)*BINS..visual.columns*BINS];
+    let peak = latest.iter().copied().max().unwrap();
+    let bin = latest.iter().position(|&x| x == peak).unwrap();
+    let hz = l.spec.grid().centre(bin);
+    assert!(peak > 100 && (800.0..1200.0).contains(&hz), "peak {peak} at {hz} Hz");
+    let mut delta = LensVisualProbe::new(visual.epoch, Some(visual.written));
+    l.fill_visual(&mut delta);
+    assert!(!delta.reset && delta.columns == 0);
+    feed(&mut l, &a[..2048], &b[..2048], 256, sr);
+    let mut delta = LensVisualProbe::new(visual.epoch, Some(visual.written));
+    l.fill_visual(&mut delta);
+    assert!(!delta.reset && delta.columns > 0);
+    assert_eq!(delta.written - visual.written, delta.columns as u64);
+    l.reset();
+    let mut reset = LensVisualProbe::new(delta.epoch, Some(delta.written));
+    l.fill_visual(&mut reset);
+    assert!(reset.reset && reset.epoch != delta.epoch);
+    assert_eq!((reset.columns, reset.scope_count), (0, 0));
+}
+
+#[test]
+fn live_visualizer_freeze_and_bounded_cursor_recovery() {
+    let sr = 48_000.0;
+    let mut spec = LensSpectrum::new(sr);
+    let set = SpecSet { fft: 2048, long: false, smooth_oct: 0.0, slope: 0.0, avg_s: 0.0, ..SpecSet::default() };
+    spec.configure(set);
+    for i in 0..4096 {
+        let sample = (TAU * 500.0 * i as f32 / sr).sin() * 0.25;
+        spec.feed([sample, sample, sample, 0.0, 0.0]);
+    }
+    let mut storage = [0; 2*BINS];
+    let (epoch, cursor, reset, count, seconds, ..) = spec.copy_visual(None, None, &mut storage);
+    assert!(reset && count == 2);
+    assert!((seconds - 512.0/sr).abs() < 1e-7);
+    spec.configure(SpecSet { freeze: true, ..set });
+    for _ in 0..2048 { spec.feed([0.0; 5]); }
+    let (same, at, reset, count, ..) = spec.copy_visual(Some(epoch), Some(cursor), &mut storage);
+    assert_eq!((same, at, reset, count), (epoch, cursor, false, 0));
+    spec.configure(set);
+    for _ in 0..4096 { spec.feed([0.0; 5]); }
+    let (same, at, reset, count, ..) = spec.copy_visual(Some(epoch), Some(cursor), &mut storage);
+    assert_eq!(same, epoch);
+    assert!(reset && count == 2 && at > cursor + 2);
+}
