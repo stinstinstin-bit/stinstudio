@@ -100,7 +100,7 @@ test('Instrument samples stay behind one disclosure, including after a kit is in
   await expect(upright).toHaveCount(0);
   await section.click();
   await expect(upright).toBeVisible();
-  await app.reload({ waitUntil: 'domcontentloaded' });
+  await app.reload({ waitUntil: 'commit' });
   await browser.getByRole('button', { name: 'Library', exact: true }).click();
   await expect(section).toHaveAttribute('aria-expanded', 'true');
   await expect(upright).toBeVisible();

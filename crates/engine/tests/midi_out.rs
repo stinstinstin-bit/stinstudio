@@ -249,8 +249,19 @@ fn a_routed_channel_emits_notes_and_renders_silence() {
     wire_sink(&e, &events);
     let mut rt = e.create_rt(SR, BLOCK);
     e.play(0.0);
-    // 2.2 s of transport: the 16-step note (4 beats) parks its note-off 1.875 s in
-    let heard = peak_of(&mut rt, 460);
+    // The hardware callback supplies a monotonic clock. Processing hundreds of
+    // blocks in a tight loop gives overlapping wall-clock intervals (especially
+    // on Windows), so later clock pulses can have earlier wall due times than a
+    // note-off from the previous block. Keep the artificial callback cadence
+    // deliberately *slower* than transport (10/12 ms vs 5.33 ms per block) to test
+    // actual sample-relative note timing, not wall-clock duration. A wall-timed
+    // note-off would occur much too early in the transport and fail the same
+    // pulse-count assertion below. The real-time sink still paces every event.
+    let mut heard = 0.0f32;
+    for i in 0..460 {
+        heard = heard.max(peak_of(&mut rt, 1));
+        std::thread::sleep(std::time::Duration::from_millis(if i % 2 == 0 { 10 } else { 12 }));
+    }
     e.stop().unwrap();
     let _ = peak_of(&mut rt, 4);
     // wait for the note-on AND its parked note-off (~1.875 s of transport in) before

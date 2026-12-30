@@ -617,15 +617,18 @@ export function K(props: { ctx: Ctx; id: string; label: string; color?: string; 
     <Show when={d()}>{p => (
       <div
         class={['syn-kwrap', { modulatable: modulatable(), modulated: mods().length > 0, dropover: over() }]}
-        onDragOver={modulatable() ? e => { e.preventDefault(); setOver(true); } : undefined}
-        onDragLeave={modulatable() ? () => setOver(false) : undefined}
-        onDrop={modulatable() ? e => {
-          e.preventDefault();
+        onDragOver={e => { if (modulatable()) { e.preventDefault(); setOver(true); } }}
+        onDragLeave={() => setOver(false)}
+        onDrop={e => {
           setOver(false);
+          // Read destination availability at event time, not as a reactive expression
+          // while attaching listeners (which can also leave a stale handler).
+          if (!modulatable()) return;
+          e.preventDefault();
           const src = dragSrc() ?? Number(e.dataTransfer?.getData('text/plain'));
           if (src > 0) props.ctx.routeMod(src, props.id);
           setDragSrc(null);
-        } : undefined}
+        }}
       >
         <Knob key={'syn' + props.id} label={props.label} size={props.size ?? 'sm'} color={skin(props.color)} ends={props.ends}
           t={() => pNorm(p(), props.ctx.v(props.id))} text={() => fmt(p(), props.ctx.v(props.id))}

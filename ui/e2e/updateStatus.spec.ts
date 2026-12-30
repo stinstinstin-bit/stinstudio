@@ -8,7 +8,7 @@ async function boot(page: Page, size: { width: number; height: number }, theme?:
   if (theme) await page.addInitScript(th => localStorage.setItem('wave.theme', th), theme);
   await page.setViewportSize(size);
   await page.addInitScript(() => { if (!sessionStorage.getItem('booted')) { localStorage.setItem('wave.mock.seen', '0.9.2'); sessionStorage.setItem('booted', '1'); } });
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'commit' });
   if (!theme) await pickLight(page);
 }
 

@@ -10,7 +10,9 @@ export default defineConfig({
   outputDir: 'e2e/.results', // traces and screenshots of failures (git-ignored)
   // every test gets a fresh browser context, so a fresh MockBackend and an empty localStorage
   fullyParallel: true,
-  workers: 2,
+  // CI: one browser per runner; four shards keep the same four aggregate workers
+  // while avoiding two competing Chromium contexts and one Vite server on a runner.
+  workers: process.env.CI ? 1 : 2,
   forbidOnly: !!process.env.CI,
   retries: 0, // a flaky journey is a bug to fix, not to retry
   // generous waits, never sleeps: every wait is for a condition, so a busy machine only slows a run down

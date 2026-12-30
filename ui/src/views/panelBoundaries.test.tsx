@@ -69,16 +69,18 @@ let ui: typeof import('../state/ui');
 let pat: typeof import('../state/pattern');
 let base: StateDto;
 
+// Preload the whole App graph once, before the per-test hook's ten-second budget.
+// This is module initialization, not the state setup or rendering tested below.
+const [backendModule, storeModule, editModule, actionsModule, uiModule, patternModule, appModule, boundaryModule] = await Promise.all([
+  import('../api/backend'), import('../state/store'), import('../state/edit'), import('../state/actions'),
+  import('../state/ui'), import('../state/pattern'), import('../App'), import('../ui/PanelBoundary'),
+]);
+
 beforeEach(async () => {
   reported = []; bomb.keys.clear();
   vi.spyOn(globalThis, 'queueMicrotask').mockImplementation(cb => { Promise.resolve().then(() => { try { cb(); } catch (e) { reported.push(e); } }); });
-  const backend = await import('../api/backend');
-  mock = (await backend.getBackend()) as MockBackend;
-  store = await import('../state/store');
-  edit = await import('../state/edit');
-  A = await import('../state/actions');
-  ui = await import('../state/ui');
-  pat = await import('../state/pattern');
+  mock = (await backendModule.getBackend()) as MockBackend;
+  store = storeModule; edit = editModule; A = actionsModule; ui = uiModule; pat = patternModule;
   if (!store.S.catalog) {
     // a project with every kind of thing a surface shows: an audio clip, a synth channel
     store.setS('catalog', await mock.fxCatalog());
@@ -91,8 +93,8 @@ beforeEach(async () => {
   ui.setU({ mixView: false, pickOpen: true, browserTab: 'patterns', rackWin: null, rollWin: null, plugs: [], editor: null, pitchEd: null, menu: null, settings: false, help: false });
   const p = store.S.project.patterns[0];
   ui.setU('cur', p ? { kind: 'pat', ref: p.id, clipId: null } : null);
-  const { App } = await import('../App');
-  const { AppBoundary } = await import('../ui/PanelBoundary');
+  const { App } = appModule;
+  const { AppBoundary } = boundaryModule;
   render(() => <AppBoundary><App /></AppBoundary>);
   settle();
 });
