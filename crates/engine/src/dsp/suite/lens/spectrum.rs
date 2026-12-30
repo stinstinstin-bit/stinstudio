@@ -614,7 +614,7 @@ impl LensSpectrum {
         let capacity = (dst.len() / BINS).min(SG_COLS) as u64;
         let retained = self.sg_written.min(SG_COLS as u64);
         let available = after.filter(|&n| epoch == Some(self.sg_epoch) && n <= self.sg_written).map(|n| self.sg_written - n);
-        let reset = available.map_or(true, |n| n > retained || n > capacity);
+        let reset = available.is_none_or(|n| n > retained || n > capacity);
         let count = if reset { retained.min(capacity) } else { available.unwrap_or(0) };
         let first = (self.sg_head + SG_COLS - count as usize) % SG_COLS;
         for i in 0..count as usize {

@@ -3423,10 +3423,9 @@ impl Rt {
                 | Cmd::StopTrack { .. }
                 | Cmd::StopAll
                 | Cmd::BackToArrangement
-        ) {
-            if self.reference.is_some() {
-                self.shared.clear_reference();
-            }
+        ) && self.reference.is_some()
+        {
+            self.shared.clear_reference();
         }
         {
             match cmd {

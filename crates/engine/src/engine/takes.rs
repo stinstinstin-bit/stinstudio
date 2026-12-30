@@ -1,5 +1,6 @@
 //! Recording takes: audio and MIDI finalisation, live MIDI routing, pattern takes.
 
+use super::midi_capture::CaptureEvent;
 use super::*;
 
 impl Engine {
@@ -341,7 +342,7 @@ impl Engine {
         let mut t = self.midi_take.lock();
         if capture {
             if let Some(cap) = t.capture.as_mut() {
-                cap.event(now, chan, 0, key, (vel * 127.0).round() as u8, true, on);
+                cap.event(now, CaptureEvent { target: chan, mch: 0, key, vel: (vel * 127.0).round() as u8, typing: true, on });
             }
         }
         let beat = t.beat(song, pat, count);
@@ -448,7 +449,7 @@ impl Engine {
                 mf.send(Cmd::MidiNote { chan, key, vel: MidiMsg::vel_gain(vel), on: true, ins, mch });
                 let mut t = self.midi_take.lock();
                 if let Some(cap) = t.capture.as_mut() {
-                    cap.event(now, chan, mch, key, vel, false, true);
+                    cap.event(now, CaptureEvent { target: chan, mch, key, vel, typing: false, on: true });
                 }
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);
@@ -465,7 +466,7 @@ impl Engine {
                 mf.send(Cmd::MidiNote { chan, key, vel: 0.0, on: false, ins: None, mch });
                 let mut t = self.midi_take.lock();
                 if let Some(cap) = t.capture.as_mut() {
-                    cap.event(now, chan, mch, key, 0, false, false);
+                    cap.event(now, CaptureEvent { target: chan, mch, key, vel: 0, typing: false, on: false });
                 }
                 let beat = t.beat(song, pat, count);
                 let this_loop = t.pat.as_ref().is_none_or(|p| p.gen == gen);

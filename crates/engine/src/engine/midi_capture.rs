@@ -16,6 +16,17 @@ struct Held {
     at: f64,
 }
 
+/// One input-side MIDI note event; keep identity, velocity and direction together.
+#[derive(Clone, Copy)]
+pub(super) struct CaptureEvent {
+    pub(super) target: Id,
+    pub(super) mch: u8,
+    pub(super) key: u8,
+    pub(super) vel: u8,
+    pub(super) typing: bool,
+    pub(super) on: bool,
+}
+
 pub(super) struct MidiCapture {
     pub(super) target: Id,
     pub(super) bpm: f64,
@@ -39,12 +50,13 @@ impl MidiCapture {
             overflow: false,
         }
     }
-    pub(super) fn event(&mut self, now: Instant, target: Id, mch: u8, key: u8, vel: u8, typing: bool, on: bool) {
+    pub(super) fn event(&mut self, now: Instant, input: CaptureEvent) {
         if let Some(elapsed) = now.checked_duration_since(self.clock) {
-            self.event_at(elapsed.as_secs_f64(), target, mch, key, vel, typing, on);
+            self.event_at(elapsed.as_secs_f64(), input);
         }
     }
-    fn event_at(&mut self, at: f64, target: Id, mch: u8, key: u8, vel: u8, typing: bool, on: bool) {
+    fn event_at(&mut self, at: f64, input: CaptureEvent) {
+        let CaptureEvent { target, mch, key, vel, typing, on } = input;
         if self.target != target || self.overflow {
             return;
         }
@@ -209,11 +221,11 @@ mod tests {
     #[test]
     fn capture_pairs_overlapping_channels_and_retrigger() {
         let mut c = MidiCapture::new(42, 120.0);
-        c.event_at(1.0, 42, 1, 60, 90, false, true);
-        c.event_at(1.25, 42, 2, 60, 110, false, true);
-        c.event_at(1.5, 42, 1, 60, 0, false, false);
+        c.event_at(1.0, CaptureEvent { target: 42, mch: 1, key: 60, vel: 90, typing: false, on: true });
+        c.event_at(1.25, CaptureEvent { target: 42, mch: 2, key: 60, vel: 110, typing: false, on: true });
+        c.event_at(1.5, CaptureEvent { target: 42, mch: 1, key: 60, vel: 0, typing: false, on: false });
         assert!(c.notes().is_err());
-        c.event_at(2.0, 42, 2, 60, 0, false, false);
+        c.event_at(2.0, CaptureEvent { target: 42, mch: 2, key: 60, vel: 0, typing: false, on: false });
         let ns = c.notes().unwrap();
         assert_eq!(ns.len(), 2);
         assert_eq!((ns[0].step, ns[0].len, ns[0].mch), (0.0, 4.0, 1));
@@ -222,12 +234,12 @@ mod tests {
     #[test]
     fn capture_resets_after_gap_and_ignores_unselected() {
         let mut c = MidiCapture::new(42, 90.0);
-        c.event_at(0.0, 43, 0, 50, 100, true, true);
+        c.event_at(0.0, CaptureEvent { target: 43, mch: 0, key: 50, vel: 100, typing: true, on: true });
         assert!(c.notes().is_err());
-        c.event_at(1.0, 42, 0, 50, 100, true, true);
-        c.event_at(2.0, 42, 0, 50, 0, true, false);
-        c.event_at(7.0, 42, 0, 51, 100, true, true);
-        c.event_at(8.0, 42, 0, 51, 0, true, false);
+        c.event_at(1.0, CaptureEvent { target: 42, mch: 0, key: 50, vel: 100, typing: true, on: true });
+        c.event_at(2.0, CaptureEvent { target: 42, mch: 0, key: 50, vel: 0, typing: true, on: false });
+        c.event_at(7.0, CaptureEvent { target: 42, mch: 0, key: 51, vel: 100, typing: true, on: true });
+        c.event_at(8.0, CaptureEvent { target: 42, mch: 0, key: 51, vel: 0, typing: true, on: false });
         let ns = c.notes().unwrap();
         assert_eq!(ns.len(), 1);
         assert_eq!((ns[0].p, ns[0].step, ns[0].len), (Some(51), 0.0, 6.0));
