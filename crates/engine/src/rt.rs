@@ -2845,6 +2845,7 @@ impl Rt {
         taps: Taps,
         record: rtrb::Producer<f32>,
     ) -> Self {
+        crate::clipmix::warm_clip_resampler();
         shared.sample_rate.store(sr as u32, Relaxed);
         Self {
             sr,

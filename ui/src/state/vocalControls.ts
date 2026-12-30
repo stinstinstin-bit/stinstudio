@@ -4,11 +4,11 @@ import type { Fx, Id } from '../api/types';
 import { be } from '../api/backend';
 import { enqueue, projectRevision, replacedAtOf, resync } from './edit';
 import { plain, S } from './store';
-import { fxOf, sectionMatchesForCommand, withAmount, type Section } from './vocalChain';
+import { asLyricTune, fxOf, sectionMatchesForCommand, setKeepTune, TUNES, withAmount, type Section } from './vocalChain';
 import { vocalTarget } from './vocalRec';
 
 type Target = 'tune'|'space'|'echo'|'double';
-export type VocalControl = { section: Section; on: boolean } | { section: Target; percent: number };
+export type VocalControl = { section: Section; on: boolean } | { section: Target; percent: number } | { section: "tune"; style: string };
 const names: Record<string,Section> = { 'autotune':'tune','auto tune':'tune','pitch correction':'tune','tuning':'tune','tune':'tune',
   'reverb':'space','room':'space','delay':'echo','echo':'echo','doubling':'double','doubles':'double','chorus':'double',
   'de esser':'clean','de esser amount':'clean','deesser':'clean','compression':'punch','compressor':'punch','saturation':'dirt','grit':'dirt','limiter':'limit' };
@@ -17,6 +17,8 @@ const label = (s:Section) => ({ tune:'Pitch correction',space:'Reverb',echo:'Ech
 export function parseVocalControl(query:string):VocalControl|null {
   const q=query.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9.%]+/g,' ').trim()
     .replace(/^(?:hey stinstudio |can you |could you |please )+/,'').replace(/\s+please$/,'');
+  const style = q.match(/^(?:set|switch|change) (?:my |the )?(?:autotune|auto tune|pitch correction|tuning) (?:style )?(?:to )?(natural|classic|normal|smooth|melodic|hard|hard tune|robot|robotic|robot vocoder|high pitch|deep pitch|low pitch)$/);
+  if (style) { const name=style[1]; return { section:'tune', style: ({ normal:'classic', 'hard tune':'hard', robotic:'robot', 'robot vocoder':'robot', 'high pitch':'high-pitch', 'deep pitch':'deep-pitch', 'low pitch':'deep-pitch' } as Record<string,string>)[name] ?? name }; }
   const toggle = q.match(new RegExp('^(?:turn|switch|enable|disable) (?:(on|off) )?(?:the |my )?('+phrase+')(?: (on|off))?$'));
   if(toggle) {
     const section=names[toggle[2]]!;
@@ -48,9 +50,12 @@ export function suggestVocalControl(c:VocalControl):VocalControlSuggestion {
   const f=fxOf(v.insert,c.section);
   if(!f) throw Error(label(c.section)+' is not present. Choose a vocal preset or add it first.');
   const before=plain(f);
-  const after='on' in c?{...before,bypass:!c.on}:c.section==='tune'?withAmount('tune',before,c.percent/100):
+  const style='style' in c?TUNES.find(x=>x.id===c.style):undefined;
+  if ('style' in c && !style) throw Error('Choose a known AutoTune character.');
+  const base='style' in c?asLyricTune(before):before;
+  const after='style' in c?{...base,bypass:false,params:{...base.params,...style!.set}}:'on' in c?{...before,bypass:!c.on}:c.section==='tune'?withAmount('tune',before,c.percent/100):
     {...before,params:{...before.params,mix:c.percent}};
-  const description=label(c.section)+': '+('on' in c?(c.on?'on':'off'):c.percent+'%');
+  const description=label(c.section)+': '+('style' in c?c.style:'on' in c?(c.on?'on':'off'):c.percent+'%');
   const p={trackId:v.track.id,insertId:v.insert.id,trackName:v.track.name,fxId:f.id,revision:projectRevision(),projectAt:replacedAtOf(),
     section:c.section,description,after};
   if(!targetMatches(p)) throw Error('Select a vocal with its own unique effect and mixer insert.');
@@ -68,6 +73,7 @@ export async function applyVocalControl(p:VocalControlSuggestion):Promise<boolea
       await be().applyOps([{op:'putFx',insertId:p.insertId,fx:p.after}],{label:'Vocal engineer: '+p.description,ifRevision:p.revision});
       return true;
     });
+    if (applied && p.section==='tune') setKeepTune(true);
     await resync();return applied;
   }catch{await resync();return false;}
 }

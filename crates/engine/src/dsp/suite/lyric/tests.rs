@@ -95,6 +95,9 @@ fn pitch_of(x: &[f32], sr: f32, from: usize, to: usize) -> f32 {
 /// The mode a row belongs to (for the extremes test).
 fn mode_for_row(i: usize) -> usize {
     let id = table()[i].id;
+    if i == TUNE_AMOUNT || i == TUNE_CHARACTER {
+        return MODE_TUNE;
+    }
     if i >= L_BASE {
         return MODE_LEGACY;
     }
@@ -141,6 +144,8 @@ fn table_is_valid_and_faces_are_in_place() {
     // Strength was appended after every legacy row so automation indices stay stable.
     assert_eq!(idx::MIX, 7);
     assert_eq!(TUNE_AMOUNT, 188);
+    assert_eq!(TUNE_CHARACTER, 189);
+    assert_eq!(t[TUNE_CHARACTER].id, "tune.character");
     assert_eq!(t[TUNE_AMOUNT].id, "tune.amount");
     assert_eq!(FACES[0], [0, 1, 2, 3, 4, 5, 6, TUNE_AMOUNT]);
     for f in &FACES {
@@ -450,6 +455,45 @@ fn tune_lands_within_5_cents_on_held_notes() {
         let p = pitch_of(&o.0, sr, (0.5 * sr) as usize, sr as usize);
         assert!((p - target).abs() < 0.05, "{sung_m}: {p}");
     }
+}
+
+#[test]
+fn distinct_autotune_characters_have_actual_audio_and_zero_intensity_is_identity() {
+    let sr = SR;
+    let x = sung(&[(1.2, 57.4)], sr, 0.15, 0.7);
+    let render = |character, strength| {
+        let v = tune_vals(|v| {
+            v[TUNE_CHARACTER] = character;
+            v[TUNE_AMOUNT] = strength;
+            v[idx::KEEP] = 0.0;
+        });
+        run(&v, &x, &x, 256, sr).0
+    };
+    let plain = render(0.0, 0.0);
+    for character in [1.0, 2.0, 3.0] {
+        assert_eq!(render(character, 0.0), plain, "zero character {character}");
+    }
+    let classic = render(0.0, 100.0);
+    let robot = render(1.0, 100.0);
+    let high = render(2.0, 100.0);
+    let deep = render(3.0, 100.0);
+    let at = (0.5 * sr) as usize;
+    let end = sr as usize;
+    let energy = |a: &[f32]| a[at..end].iter().map(|x| x * x).sum::<f32>();
+    let difference = robot[at..end].iter().zip(&classic[at..end]).map(|(a, b)| (a - b) * (a - b)).sum::<f32>();
+    assert!(robot.iter().all(|s| s.is_finite()) && energy(&robot) > energy(&classic) * 0.01, "robot is audible");
+    assert!(difference > energy(&classic) * 0.20, "robot is not just the classic corrector");
+    let matched = (energy(&robot) / energy(&classic)).sqrt();
+    assert!((0.70..=1.25).contains(&matched), "robot should match vocal loudness rather than jump: {matched}");
+    let hp = pitch_of(&high, sr, at, end);
+    let dp = pitch_of(&deep, sr, at, end);
+    println!(
+        "high {hp:.2} MIDI; deep {dp:.2}; robot/classic RMS {:.2}; difference {:.2}",
+        (energy(&robot) / energy(&classic)).sqrt(),
+        difference / energy(&classic)
+    );
+    assert!((hp - 64.0).abs() < 0.30, "high {hp}");
+    assert!((dp - 50.0).abs() < 0.30, "deep {dp}");
 }
 
 #[test]

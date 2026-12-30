@@ -106,6 +106,18 @@ pub fn key_scale(v: &[f32]) -> (u32, u32) {
 
 pub fn tune_set(v: &[f32]) -> TuneSet {
     let (key, scale) = key_scale(v);
+    let amount = v[TUNE_AMOUNT].clamp(0.0, 100.0) / 100.0;
+    let character = choice(v[TUNE_CHARACTER], TUNE_CHARACTERS.len());
+    let style_shift = match character {
+        2 => 7.0,
+        3 => -7.0,
+        _ => 0.0,
+    } * amount;
+    let style_formant = match character {
+        2 => 3.0,
+        3 => -3.0,
+        _ => 0.0,
+    } * amount;
     TuneSet {
         key,
         mask: tune::strip_mask(key, scale, mask_of(v[idx::REMOVED])),
@@ -113,13 +125,13 @@ pub fn tune_set(v: &[f32]) -> TuneSet {
         chord: mask_of(v[idx::SONG_CHORD]),
         chord_amt: v[idx::CHORD] / 100.0,
         retune_ms: v[idx::SPEED].max(0.0),
-        amount: v[params::TUNE_AMOUNT].clamp(0.0, 100.0) / 100.0,
+        amount,
         humanize: v[idx::HUMANIZE] / 100.0,
         flex: v[idx::FLEX] / 100.0,
         vibrato: v[idx::VIBRATO] / 100.0,
-        formant: v[idx::FORMANT],
+        formant: (v[idx::FORMANT] + style_formant).clamp(-12.0, 12.0),
         fhold: choice(v[idx::FHOLD], 2) == 1,
-        transpose: v[idx::TRANSPOSE],
+        transpose: (v[idx::TRANSPOSE] + style_shift).clamp(-12.0, 12.0),
         keep: choice(v[idx::KEEP], 2) == 1,
         classic: choice(v[idx::FLAVOUR], 2) == 1,
         live: choice(v[idx::DETECT], 2) == 1,
@@ -333,6 +345,12 @@ pub struct Lyric {
     level: Box<LevelMode>,
     clean: Box<CleanMode>,
     talk: Box<TalkMode>,
+    robot: Box<TalkMode>,
+    robot_dry: [Vec<f32>; 2],
+    robot_mix: kit::Smooth,
+    robot_gain: kit::Smooth,
+    robot_power: [f32; 2],
+    robot_power_k: f32,
     edit: EditPlay,
     throw: Box<Throw>,
     /// input copy, the previous unit's output during a crossfade, a carrier/key copy
@@ -380,6 +398,12 @@ impl Lyric {
             level: Box::default(),
             clean: Box::default(),
             talk: Box::default(),
+            robot: Box::default(),
+            robot_dry: [Vec::new(), Vec::new()],
+            robot_mix: kit::Smooth::default(),
+            robot_gain: kit::Smooth::default(),
+            robot_power: [0.0; 2],
+            robot_power_k: 1.0,
             edit: EditPlay::default(),
             throw: Box::default(),
             inb: [Vec::new(), Vec::new()],
@@ -456,7 +480,13 @@ impl Lyric {
 
     fn reset_unit(&mut self, u: usize) {
         match u {
-            MODE_TUNE => self.tune.reset(),
+            MODE_TUNE => {
+                self.tune.reset();
+                self.robot.reset();
+                self.robot_mix.snap(0.0);
+                self.robot_gain.snap(1.0);
+                self.robot_power = [0.0; 2];
+            }
             MODE_EDIT => self.edit.reset(),
             MODE_VOICE => self.voice.reset(),
             MODE_LEVEL => self.level.reset(),
@@ -473,6 +503,30 @@ impl Lyric {
             MODE_TUNE => {
                 let s = tune_set(v);
                 self.tune.set(&s);
+                let is_robot = choice(v[TUNE_CHARACTER], TUNE_CHARACTERS.len()) == 1;
+                if is_robot && s.amount > 1e-6 && self.robot_mix.target() <= 1e-6 && self.robot_mix.value() <= 1e-6 {
+                    self.robot.reset();
+                    self.robot_gain.snap(1.0);
+                    self.robot_power = [0.0; 2];
+                }
+                self.robot_mix.set(if is_robot { s.amount } else { 0.0 });
+                if is_robot || self.robot_mix.value() > 1e-6 {
+                    let (key, scale) = key_scale(v);
+                    let robot = TalkSet {
+                        engine: ENG_BITS,
+                        cons: 0.65,
+                        width: 25.0,
+                        release: 35.0,
+                        drive: 6.0,
+                        step: 2,
+                        key,
+                        mask: tune::strip_mask(key, scale, mask_of(v[idx::REMOVED])),
+                        song_key: v[idx::SONG_KEY],
+                        song_scale: v[idx::SONG_SCALE],
+                        ..TalkSet::default()
+                    };
+                    self.robot.set(&robot);
+                }
             }
             MODE_VOICE => {
                 let s = voice_set(v);
@@ -497,7 +551,35 @@ impl Lyric {
     /// Runs unit `u` in place on one chunk.
     fn run_unit(&mut self, u: usize, l: &mut [f32], r: &mut [f32], key: Option<Sidechain<'_>>, ctx: &ProcessCtx) {
         match u {
-            MODE_TUNE => self.tune.process(l, r),
+            MODE_TUNE => {
+                self.tune.process(l, r);
+                if self.robot_mix.target() > 1e-6 || self.robot_mix.value() > 1e-6 {
+                    let n = l.len();
+                    self.robot_dry[0][..n].copy_from_slice(l);
+                    self.robot_dry[1][..n].copy_from_slice(r);
+                    // Actual pitch-following vocoder. The filterbank/Bits path has zero fixed latency.
+                    self.robot.process(l, r, None, ctx);
+                    // Match the creative carrier to the corrected vocal rather than
+                    // making a "stronger" setting merely louder. The bounded slow
+                    // estimate freezes on silence and does not chase individual words.
+                    let k = self.robot_power_k;
+                    for i in 0..n {
+                        let dl = self.robot_dry[0][i];
+                        let dr = self.robot_dry[1][i];
+                        let dry_pow = 0.5 * (dl * dl + dr * dr);
+                        let wet_pow = 0.5 * (l[i] * l[i] + r[i] * r[i]);
+                        self.robot_power[0] += k * (dry_pow - self.robot_power[0]);
+                        self.robot_power[1] += k * (wet_pow - self.robot_power[1]);
+                        if self.robot_power[0] > 1e-9 && self.robot_power[1] > 1e-9 {
+                            self.robot_gain.set((self.robot_power[0] / self.robot_power[1]).sqrt().clamp(0.5, 2.0));
+                        }
+                        let gain = self.robot_gain.next();
+                        let mix = self.robot_mix.next();
+                        l[i] = dl * (1.0 - mix) + l[i] * gain * mix;
+                        r[i] = dr * (1.0 - mix) + r[i] * gain * mix;
+                    }
+                }
+            }
             MODE_EDIT => {
                 let original = choice(self.sm[idx::E_AB], 2) == 1;
                 self.edit.process(l, r, ctx.beat, ctx.bpm, ctx.playing, original);
@@ -681,6 +763,13 @@ impl Processor for Lyric {
         self.level.prepare(sr, self.max_block);
         self.clean.prepare(sr);
         self.talk.prepare(sr, CTRL.max(self.max_block));
+        self.robot.prepare(sr, CTRL.max(self.max_block));
+        self.robot_dry = [vec![0.0; CTRL.max(self.max_block)], vec![0.0; CTRL.max(self.max_block)]];
+        self.robot_mix = kit::Smooth::new(SMOOTH_MS, sr);
+        self.robot_gain = kit::Smooth::new(90.0, sr);
+        self.robot_gain.snap(1.0);
+        self.robot_power_k = 1.0 - (-1.0 / (0.12 * sr)).exp();
+        self.robot_power = [0.0; 2];
         self.edit.prepare(sr);
         self.throw.prepare(sr, CTRL.max(self.max_block));
         let cap = CTRL.max(self.max_block);
@@ -706,6 +795,7 @@ impl Processor for Lyric {
         self.xf = 1.0;
         let u = self.unit;
         self.configure(u);
+        self.robot_mix.snap(self.robot_mix.target());
         self.mix.snap(self.sm[idx::MIX] / 100.0);
         self.out.snap(db_to_gain(self.sm[idx::OUT]));
         self.dry[0].fill(0.0);
@@ -766,6 +856,14 @@ impl Processor for Lyric {
         self.level.reset();
         self.clean.reset();
         self.talk.reset();
+        self.robot.reset();
+        self.robot_gain.snap(1.0);
+        self.robot_power = [0.0; 2];
+        self.robot_mix.snap(if choice(self.vals[TUNE_CHARACTER], TUNE_CHARACTERS.len()) == 1 {
+            self.vals[TUNE_AMOUNT] / 100.0
+        } else {
+            0.0
+        });
         self.edit.reset();
         self.throw.reset();
         self.legacy.reset_all();

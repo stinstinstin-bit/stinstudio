@@ -114,7 +114,7 @@ function placeFor(fx: readonly Fx[], s: Section): number {
 export function presetOps(m: Insert, p: VocalPreset, keepTune: boolean): Op[] {
   const ops: Op[] = [], fx = m.fx.map(f => plain(f));
   for (const { id: s } of SECTIONS) {
-    if (s === 'tune' && keepTune) continue;
+    if (s === 'tune' && keepTune && fx.some(isVocalTuner)) continue;
     const old = fx.filter(f => sectionMatches(f, s)), next = sectionFx(p, s, old[0]?.id ?? allocId());
     for (const f of next ? old.slice(1) : old) { ops.push({ op: 'removeFx', fxId: f.id }); fx.splice(fx.indexOf(f), 1); }
     if (!next) continue;
@@ -149,16 +149,19 @@ export function toggleSection(s: Section) {
 
 // ---- autotune on its own
 export const TUNES: { id: string; label: TranslationKey; set: Record<string, number> }[] = [
-  { id: 'natural', label: 'd.voc.tNatural', set: { 'tune.speed': 60, 'tune.flex': 45, 'tune.humanize': 40, 'tune.flavour': 0, 'tune.transpose': 0 } },
-  { id: 'smooth', label: 'd.voc.tSmooth', set: { 'tune.speed': 25, 'tune.flex': 25, 'tune.humanize': 15, 'tune.flavour': 0, 'tune.transpose': 0 } },
-  { id: 'melodic', label: 'd.voc.tMelodic', set: { 'tune.speed': 8, 'tune.flex': 10, 'tune.humanize': 0, 'tune.flavour': 0, 'tune.transpose': 0 } },
-  { id: 'classic', label: 'd.voc.tClassic', set: { 'tune.speed': 14, 'tune.flex': 5, 'tune.humanize': 0, 'tune.flavour': 1, 'tune.transpose': 0 } },
-  { id: 'hard', label: 'd.voc.tHard', set: { 'tune.speed': 0, 'tune.flex': 0, 'tune.humanize': 0, 'tune.flavour': 1, 'tune.transpose': 0 } },
-  { id: 'high-pitch', label: 'd.voc.tHighPitch', set: { 'tune.speed': 8, 'tune.flex': 10, 'tune.humanize': 0, 'tune.flavour': 0, 'tune.transpose': 4 } },
+  { id: 'natural', label: 'd.voc.tNatural', set: { 'tune.speed': 60, 'tune.flex': 45, 'tune.humanize': 40, 'tune.flavour': 0, 'tune.character': 0, 'tune.vibrato': 0, 'tune.transpose': 0, 'tune.keep': 1, 'tune.fhold': 1 } },
+  { id: 'classic', label: 'd.voc.tClassic', set: { 'tune.speed': 18, 'tune.flex': 10, 'tune.humanize': 0, 'tune.flavour': 1, 'tune.character': 0, 'tune.vibrato': 0, 'tune.transpose': 0, 'tune.keep': 1, 'tune.fhold': 1 } },
+  { id: 'smooth', label: 'd.voc.tSmooth', set: { 'tune.speed': 30, 'tune.flex': 25, 'tune.humanize': 20, 'tune.flavour': 0, 'tune.character': 0, 'tune.vibrato': 0, 'tune.transpose': 0, 'tune.keep': 1, 'tune.fhold': 1 } },
+  { id: 'melodic', label: 'd.voc.tMelodic', set: { 'tune.speed': 8, 'tune.flex': 10, 'tune.humanize': 0, 'tune.flavour': 0, 'tune.character': 0, 'tune.vibrato': 15, 'tune.transpose': 0, 'tune.keep': 1, 'tune.fhold': 1 } },
+  { id: 'hard', label: 'd.voc.tHard', set: { 'tune.speed': 0, 'tune.flex': 0, 'tune.humanize': 0, 'tune.flavour': 1, 'tune.character': 0, 'tune.vibrato': -100, 'tune.transpose': 0, 'tune.keep': 1, 'tune.fhold': 1 } },
+  { id: 'robot', label: 'd.voc.tRobot', set: { 'tune.speed': 0, 'tune.flex': 0, 'tune.humanize': 0, 'tune.flavour': 1, 'tune.character': 1, 'tune.vibrato': 0, 'tune.transpose': 0, 'tune.keep': 1, 'tune.fhold': 1 } },
+  { id: 'high-pitch', label: 'd.voc.tHighPitch', set: { 'tune.speed': 8, 'tune.flex': 10, 'tune.humanize': 0, 'tune.flavour': 0, 'tune.character': 2, 'tune.vibrato': 0, 'tune.transpose': 0, 'tune.keep': 0, 'tune.fhold': 1 } },
+  { id: 'deep-pitch', label: 'd.voc.tDeepPitch', set: { 'tune.speed': 22, 'tune.flex': 15, 'tune.humanize': 10, 'tune.flavour': 0, 'tune.character': 3, 'tune.vibrato': 0, 'tune.transpose': 0, 'tune.keep': 0, 'tune.fhold': 1 } },
 ];
 export const tuneOn = (f: Fx | undefined) => (f && !f.bypass ? TUNES.find(x => Object.entries(x.set).every(([k, v]) => Math.abs((f.params[k] ?? 0) - v) < 0.05))?.id ?? null : null);
 export function setTune(params: Record<string, number>) {
   const m = vocalTarget()?.insert, f = fxOf(m, 'tune'); if (!m || !S.catalog) return;
+  if (params["tune.character"] !== undefined) setKeepTune(true);
   const base = f ? asLyricTune(plain(f)) : null;
   const next = base ? { ...base, bypass: false, params: { ...base.params, ...params } } : bare('lyric', allocId(), { ...params, 'tune.detect': 1, mode: 0 });
   void commit([f ? A.fxOp(next) : { op: 'putFx', insertId: m.id, fx: next, index: placeFor(m.fx, 'tune') }], t('d.voc.tune'));

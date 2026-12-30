@@ -403,7 +403,9 @@ pub const L_VOCODER_N: usize = 30;
 /// New rows append after all existing rows, preserving plugin automation IDs.
 pub const TUNE_AMOUNT: usize = L_VOCODER + L_VOCODER_N;
 /// Rows in the table.
-pub const N: usize = TUNE_AMOUNT + 1;
+pub const TUNE_CHARACTER: usize = TUNE_AMOUNT + 1;
+pub const TUNE_CHARACTERS: [&str; 4] = ["Correction", "Robot Vocoder", "High Shift", "Deep Shift"];
+pub const N: usize = TUNE_CHARACTER + 1;
 
 /// The legacy rows' start and count for a flavour.
 pub const fn legacy_rows(flavour: usize) -> (usize, usize) {
@@ -447,6 +449,7 @@ fn build() -> Vec<ParamDef> {
         }
     }
     t.push(knob("tune.amount", "Strength", 0.0, 100.0, 100.0, "%"));
+    t.push(pick("tune.character", "Character", 0.0, &TUNE_CHARACTERS));
     t
 }
 
@@ -469,7 +472,8 @@ pub const FACES: [[usize; 8]; 7] = [
 ];
 
 /// Plain-words tooltips from the doc.
-pub const TIPS: [(usize, &str); 9] = [
+pub const TIPS: [(usize, &str); 10] = [
+    (TUNE_CHARACTER, "choose transparent correction, robotic vocoder, high or deep pitch; Strength blends its character"),
     (TUNE_AMOUNT, "how far the sung note moves toward its target, independent of speed"),
     (idx::SPEED, "how fast a note is pulled to the right pitch; fast is the robotic effect"),
     (idx::FLEX, "only notes sung close to a target are corrected; big bends pass untouched"),

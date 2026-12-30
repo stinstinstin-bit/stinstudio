@@ -9993,6 +9993,7 @@
         "talk.cons": "how much of the s, t and k sounds come through the robot voice",
         "throw.duck": "keeps the throw quiet while the voice sings, so it blooms in the gaps",
         "tune.amount": "how far the sung note moves toward its target, independent of speed",
+        "tune.character": "choose transparent correction, robotic vocoder, high or deep pitch; Strength blends its character",
         "tune.flex": "only notes sung close to a target are corrected; big bends pass untouched",
         "tune.speed": "how fast a note is pulled to the right pitch; fast is the robotic effect",
         "tune.vibrato": "below zero smooths the singer's vibrato away, above zero makes it wider",
@@ -48359,6 +48360,21 @@
           "max": 100.0,
           "min": 0.0,
           "unit": "%"
+        },
+        {
+          "def": 0.0,
+          "id": "tune.character",
+          "label": "Character",
+          "log": false,
+          "max": 3.0,
+          "min": 0.0,
+          "options": [
+            "Correction",
+            "Robot Vocoder",
+            "High Shift",
+            "Deep Shift"
+          ],
+          "unit": ""
         }
       ]
     },

@@ -8,6 +8,13 @@
 use crate::rt::ClipRt;
 use crate::sources::Audio;
 
+#[path = "clip_resample.rs"]
+mod resample;
+
+pub(crate) fn warm_clip_resampler() {
+    resample::warm();
+}
+
 /// How close (in samples) a sample's position may come to an edge and still count as on it.
 ///
 /// StinStudio: the transport's beat is advanced block by block in floating point, so a sample
@@ -176,8 +183,10 @@ pub(crate) fn mix_audio_clip_at(
 
 /// [`add_run`] with a separate gain per side and sample (an automated gain or pan gliding).
 fn add_run_stereo(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mut [f32], env: impl Fn(usize) -> (f32, f32)) {
+    let kernel = resample::kernel(step);
     for k in 0..out_l.len() {
-        let (x, y) = a.sample(src0 + k as f64 * step);
+        let pos = src0 + k as f64 * step;
+        let (x, y) = if let Some(kernel) = kernel { resample::sample(a.content(), pos, kernel) } else { a.sample(pos) };
         let (el, er) = env(k);
         out_l[k] += x * el;
         out_r[k] += y * er;
@@ -190,6 +199,16 @@ fn add_run_stereo(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mu
 #[allow(clippy::too_many_arguments)]
 fn add_run(a: &Audio, src0: f64, step: f64, out_l: &mut [f32], out_r: &mut [f32], env: impl Fn(usize) -> f32, pl: f32, pr: f32) {
     let m = out_l.len();
+    if let Some(kernel) = resample::kernel(step) {
+        let data = a.content();
+        for k in 0..m {
+            let (x, y) = resample::sample(data, src0 + k as f64 * step, kernel);
+            let e = env(k);
+            out_l[k] += x * e * pl;
+            out_r[k] += y * e * pr;
+        }
+        return;
+    }
     let frames = a.frames as f64;
     let last = src0 + (m - 1) as f64 * step;
     if src0 < 0.0 || last >= frames {
@@ -294,7 +313,11 @@ mod tests {
                 env *= (left / c.fade_out as f64) as f32;
             }
             let src = snap_frame((c.offset + rel) * spb * fsr * c.rate);
-            let (x, y) = a.sample(src);
+            let (x, y) = if let Some(kernel) = resample::kernel(bps * spb * fsr * c.rate) {
+                resample::sample(a.content(), src, kernel)
+            } else {
+                a.sample(src)
+            };
             out_l[i] += x * env * pl;
             out_r[i] += y * env * pr;
         }
@@ -463,6 +486,39 @@ mod tests {
         }
         assert!(cases > 1000);
         assert!(worst < 2e-6, "clip mix differs from the per-sample reference by {worst} (> -113 dB)");
+    }
+
+    #[test]
+    fn downsampled_clip_rejects_alias_in_static_and_automated_mix_paths() {
+        let rate = 96_000.0;
+        let dst = 44_100.0;
+        let pcm: Vec<f32> = (0..rate as usize)
+            .flat_map(|i| {
+                let t = i as f64 / rate;
+                let l = (0.12 * (std::f64::consts::TAU * 1000.0 * t).sin() + 0.22 * (std::f64::consts::TAU * 30000.0 * t).sin()) as f32;
+                let r = (0.15 * (std::f64::consts::TAU * 2000.0 * t).sin()) as f32;
+                [l, r]
+            })
+            .collect();
+        let a = Audio::from_stereo(pcm, rate as u32, 2);
+        let n = dst as usize / 2;
+        let (mut l, mut r, mut la, mut ra) = (vec![0.; n], vec![0.; n], vec![0.; n], vec![0.; n]);
+        add_run(&a, 0.25 * rate, rate / dst, &mut l, &mut r, |_| 1., 1., 1.);
+        add_run_stereo(&a, 0.25 * rate, rate / dst, &mut la, &mut ra, |_| (1., 1.));
+        assert_eq!(l, la);
+        assert_eq!(r, ra);
+        let amp = |a: &[f32], f: f64| {
+            let (x, y) = a.iter().enumerate().fold((0., 0.), |(x, y), (i, &s)| {
+                let t = std::f64::consts::TAU * f * i as f64 / dst;
+                (x + s as f64 * t.sin(), y + s as f64 * t.cos())
+            });
+            2. * x.hypot(y) / a.len() as f64
+        };
+        let wanted = amp(&l, 1000.);
+        let alias = amp(&l, 14100.);
+        assert!((wanted - 0.12).abs() < 0.0005);
+        assert!(alias / wanted < 0.001, "alias {} dB", 20. * (alias / wanted).log10());
+        assert!((amp(&r, 2000.) - 0.15).abs() < 0.0005);
     }
 
     /// Prints µs per sounding clip per 512-frame block (`cargo test -p wave-engine --lib clipmix -- --ignored --nocapture`).

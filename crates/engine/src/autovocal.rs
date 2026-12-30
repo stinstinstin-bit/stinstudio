@@ -400,6 +400,27 @@ pub fn sibilance_p95(x: &[f64], sr: f32) -> f64 {
     percentile(&r, 95.0)
 }
 
+/// Natural de-essing measures high-band excess only while actual vocal energy is
+/// present. A tiny hiss bed in a quiet pause may have a high HF/low ratio, but
+/// it must not be mistaken for a loud syllable that needs de-essing.
+fn active_sibilance_p95(x: &[f64], sr: f32) -> f64 {
+    let hi = hp5k(x, sr);
+    let lo: Vec<f64> = x.iter().zip(&hi).map(|(a, b)| a - b).collect();
+    let n = ((sr as f64 * 0.005) as usize).max(1);
+    let wide = block_db(x, n, false);
+    let eh = block_db(&hi, n, false);
+    let el = block_db(&lo, n, false);
+    let top = percentile(&wide, 95.0);
+    let floor = percentile(&block_db(x, ((sr as f64 * 0.05) as usize).max(1), false), 10.0);
+    let gate = (top - 25.0).max(floor + 10.0).min(top - 8.0);
+    let active: Vec<f64> = eh.iter().zip(&el).zip(&wide).filter(|(_, w)| **w > gate).map(|((h, l), _)| h - l).collect();
+    if active.len() < 20 {
+        -60.0
+    } else {
+        percentile(&active, 95.0)
+    }
+}
+
 /// Research de-esser threshold on `x` (dB of high/low band ratio).
 fn research_deess_thr(x: &[f64], sr: f32) -> f64 {
     let hi = hp5k(x, sr);
@@ -959,15 +980,18 @@ fn transparent_dynamics(x: &[f32], sr: f32, style: Style, long_look: bool, sibil
     let comp = comp_params(0.0);
     let mut deess = deess_params(if sibilance > -3.0 { -17.0 } else { -14.0 });
     deess.insert("range".into(), if sibilance > -3.0 { 5.0 } else { 3.0 });
-    let before = sibilance_p95(&to64(&xr), sr);
-    let after = if sibilance > -13.0 { render(FxKind::Deess, &deess, &xr, sr) } else { xr.clone() };
+    let before = active_sibilance_p95(&to64(&xr), sr);
+    // A natural voice does not need a de-esser just because consonants exist.
+    // Only an unusually sibilant take with a measured benefit earns this stage.
+    let candidate = (sibilance > -3.0).then(|| render(FxKind::Deess, &deess, &xr, sr));
+    let after = candidate.filter(|v| before - active_sibilance_p95(&to64(v), sr) >= 0.7).unwrap_or_else(|| xr.clone());
     let confident: Vec<f64> = curve.iter().filter(|f| f[1] > 0.5).map(|f| f[0] as f64).collect();
     let r3 = |v: f64| (v * 10.0).round() / 10.0;
     let stats = StageStats {
         rider_gain_db: [r3(percentile(&confident, 5.0)), r3(percentile(&confident, 50.0)), r3(percentile(&confident, 95.0))],
         fet_p99_gr_db: [0.0, 0.0],
         comp_mean_gr_db: [0.0, 0.0],
-        sibilance_after_db: [r3(before), r3(sibilance_p95(&to64(&after), sr))],
+        sibilance_after_db: [r3(before), r3(active_sibilance_p95(&to64(&after), sr))],
         ..Default::default()
     };
     Dynamics { rider, fet, comp, deess, after_rider: xr, rider_curve: curve, after, stats }
@@ -980,6 +1004,7 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
     let long_look = true;
     let (t, floor, _top, sung_share) = rider_levels(x, sr, inp.style);
     let x64 = to64(x);
+    let transparent = clean && inp.style == Style::Natural;
     let mut analysis = VocalAnalysis {
         duration_s: x.len() as f64 / sr as f64,
         sample_rate: sr,
@@ -989,7 +1014,7 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
         word_level_db: t,
         noise_floor_db: floor,
         sung_share,
-        sibilance_db: sibilance_p95(&x64, sr),
+        sibilance_db: if transparent { active_sibilance_p95(&x64, sr) } else { sibilance_p95(&x64, sr) },
         ..Default::default()
     };
     if x.len() < (sr * 2.0) as usize || sung_share < 0.05 {
@@ -999,7 +1024,6 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
         warnings.push("the take clips (peaks at 0 dBFS); levelling cannot undo clipping".into());
     }
 
-    let transparent = clean && inp.style == Style::Natural;
     let raw_levels = block_db(&x64, (sr * 0.05).round() as usize, false);
     let raw_floor = percentile(&raw_levels, 10.0);
     let raw_separation = percentile(&raw_levels, 85.0) - raw_floor;
@@ -1007,22 +1031,40 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
     // This preserves the listener-selected transparent sound across microphones;
     // genuinely noisy inputs retain the measured stronger spectral cleanup.
     let mild = transparent && raw_levels.len() >= 40 && raw_floor <= -65.0 && raw_separation >= 28.0;
+    // High separation is not the same as inaudible background after makeup. In that
+    // case spectral/click manipulation of actual sung syllables is unnecessary. Leave
+    // the original waveform alone and reduce only sustained low-level room sound.
     let repair = clean.then(|| {
         let mut p = clean_params(&analysis, inp.style);
         if mild {
-            p.insert("clean.amount".into(), p["clean.amount"].min(1.5));
-            p.insert("clean.hiss".into(), 25.0);
-            p.insert("clean.clicks".into(), 30.0);
-            p.insert("clean.breaths".into(), 0.0);
+            for id in ["clean.amount", "clean.hiss", "clean.clicks", "clean.breaths", "clean.hum"] {
+                p.insert(id.into(), 0.0);
+            }
         }
-        p
+        (p, !mild)
     });
-    let cleaned = repair.as_ref().map(|p| render(FxKind::Lyric, p, x, sr));
-    let room = cleaned.as_ref().map(|x| {
-        let (p, enabled) = room_expander(x, sr);
-        (p, enabled && !mild)
+    let cleaned = repair.as_ref().and_then(|(p, enabled)| enabled.then(|| render(FxKind::Lyric, p, x, sr)));
+    let room_input = cleaned.as_deref().unwrap_or(x);
+    let room = clean.then(|| {
+        let (mut p, mut enabled) = room_expander(room_input, sr);
+        if mild {
+            let estimated_makeup = (-18.0 - analysis.lufs).clamp(0.0, 24.0);
+            let post_floor = raw_floor + estimated_makeup;
+            let cut = (post_floor + 60.0).clamp(0.0, 8.0);
+            let stable_quiet = raw_levels.windows(3).any(|w| w.iter().all(|v| *v <= raw_floor + 6.0));
+            let voice_floor = percentile(&raw_levels, 80.0);
+            enabled = stable_quiet && raw_floor.is_finite() && cut >= 2.0;
+            p.insert("thr".into(), (raw_floor + 13.0).min(voice_floor - 15.0).clamp(-80.0, -8.0));
+            p.insert("ratio".into(), 2.0);
+            p.insert("floor".into(), -cut);
+            p.insert("hold".into(), 45.0);
+            p.insert("rel".into(), 110.0);
+            p.insert("att".into(), 2.0);
+            p.insert("look".into(), 4.0);
+        }
+        (p, enabled)
     });
-    let expanded = cleaned.as_ref().zip(room.as_ref()).and_then(|(x, (p, enabled))| enabled.then(|| render(FxKind::Gate, p, x, sr)));
+    let expanded = room.as_ref().and_then(|(p, enabled)| enabled.then(|| render(FxKind::Gate, p, room_input, sr)));
     let dynamics_input = expanded.as_deref().or(cleaned.as_deref()).unwrap_or(x);
     let dynm = if transparent {
         transparent_dynamics(dynamics_input, sr, inp.style, long_look, analysis.sibilance_db)
@@ -1111,14 +1153,18 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
     let fx = |kind, params, enabled, note: String| PlannedFx { kind, params, mix: 1.0, enabled, note };
     let r = &dynm.rider;
     let mut chain = Vec::with_capacity(if clean { 9 } else { 7 });
-    if let Some(p) = repair {
-        let note = format!(
-            "mic/room separation {:.1} dB; adaptive noise cut up to {:.1} dB, breath reduction {:.1} dB, detected clicks repaired before gain",
-            analysis.word_level_db - analysis.noise_floor_db,
-            p["clean.amount"],
-            p["clean.breaths"]
-        );
-        chain.push(fx(FxKind::Lyric, p, true, note));
+    if let Some((p, enabled)) = repair {
+        let note = if !enabled {
+            "spectral/click repair bypassed: preserve well-separated vocal, treat sustained room noise only".into()
+        } else {
+            format!(
+                "mic/room separation {:.1} dB; adaptive noise cut up to {:.1} dB, breath reduction {:.1} dB, detected clicks repaired before gain",
+                analysis.word_level_db - analysis.noise_floor_db,
+                p["clean.amount"],
+                p["clean.breaths"]
+            )
+        };
+        chain.push(fx(FxKind::Lyric, p, enabled, note));
     }
     if let Some((p, enabled)) = room {
         let note = if enabled {
@@ -1162,7 +1208,7 @@ fn plan_impl(inp: &PlanInput, clean: bool) -> AutoVocalPlan {
         fx(
             FxKind::Deess,
             dynm.deess,
-            !transparent || analysis.sibilance_db > -13.0,
+            !transparent || (analysis.sibilance_db > -3.0 && stats.sibilance_after_db[0] - stats.sibilance_after_db[1] >= 0.6),
             format!("sibilance {:.1} → {:.1} dB", analysis.sibilance_db, stats.sibilance_after_db[1]),
         ),
         fx(
@@ -1433,6 +1479,32 @@ mod tests {
         let d = calibrate_dynamics_inner(&noisy, SR, Style::Natural, true, true);
         assert!(d.rider["out"] <= 0.0, "noisy take must not receive makeup before FET");
         assert!(lifted.after.iter().all(|v| v.is_finite()) && d.after.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn clear_quiet_mic_with_gain_audible_room_uses_soft_expansion_not_spectral_manipulation() {
+        let mut z = noise(101);
+        let x: Vec<f32> = (0..(SR * 8.0) as usize)
+            .map(|i| {
+                let t = i as f32 / SR;
+                let v = if t % 1.0 < 0.6 { (t * 200.0 * std::f32::consts::TAU).sin() * 0.012 } else { 0.0 };
+                v + z() * 0.0005
+            })
+            .collect();
+        let p = plan_clean(&PlanInput { vocal: &x, sr: SR, style: Style::Natural, key: None, pitch: None, beat: None });
+        assert!(!p.chain[0].enabled, "well separated source should not get spectral processing");
+        let gate = &p.chain[1];
+        assert!(gate.enabled && gate.params["ratio"] <= 2.0 && gate.params["floor"] >= -8.0, "{:?}", gate.params);
+        let y = render(FxKind::Gate, &gate.params, &x, SR);
+        let rms = |a: &[f32]| (a.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / a.len() as f64).sqrt();
+        let voice = (SR * 0.2) as usize..(SR * 0.5) as usize;
+        let quiet = (SR * 0.85) as usize..(SR * 0.99) as usize;
+        let voice_db = 20.0 * (rms(&y[voice.clone()]) / rms(&x[voice])).log10();
+        let quiet_db = 20.0 * (rms(&y[quiet.clone()]) / rms(&x[quiet])).log10();
+        println!("voice {voice_db:.2} dB, room {quiet_db:.2} dB; active sibilance {:.2} dB", p.analysis.sibilance_db);
+        assert!(voice_db.abs() < 0.4);
+        assert!(quiet_db < -2.0, "no meaningful room attenuation {quiet_db}");
+        assert!(!p.chain.iter().find(|f| f.kind == FxKind::Deess).unwrap().enabled);
     }
 
     #[test]

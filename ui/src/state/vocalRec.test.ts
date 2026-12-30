@@ -267,6 +267,7 @@ describe('Record vocals', () => {
     await C.applyPreset(get('rage')); await sync();
     C.setTune(C.TUNES[0].set); await sync();
     expect(C.tuneOn(C.fxOf(insertOf(vocal.insert), 'tune'))).toBe('natural');
+    expect(C.keepTune()).toBe(true);
     C.setKeepTune(true);
     await C.applyPreset(get('board')); await sync(); // has no autotune of its own
     expect(C.tuneOn(C.fxOf(insertOf(vocal.insert), 'tune'))).toBe('natural');
@@ -279,6 +280,25 @@ describe('Record vocals', () => {
     }
     C.toggleSection('echo'); await sync();
     expect(C.fxOf(insertOf(vocal.insert), 'echo')!.bypass).toBe(true);
+  });
+
+  it('AutoTune modes are separate from the voice preset and preserve key, strength and chain', async () => {
+    const C = await import('./vocalChain'), E = await import('./vocalControls'), vocal=armed()[0];
+    await C.applyPreset(C.VOCAL_PRESETS.find(p=>p.id==='rage')!); await sync();
+    C.setTune({'tune.key':5, 'tune.scale':2, 'tune.amount':35}); await sync();
+    const fxId=C.fxOf(insertOf(vocal.insert),'tune')!.id;
+    for (const [id,character] of [['natural',0],['classic',0],['robot',1],['high-pitch',2],['deep-pitch',3]] as const) {
+      C.setTune(C.TUNES.find(x=>x.id===id)!.set); await sync();
+      const f=C.fxOf(insertOf(vocal.insert),'tune')!;
+      expect(f.id).toBe(fxId); expect(C.tuneOn(f)).toBe(id);
+      expect(f.params['tune.character']).toBe(character);
+      expect(f.params['tune.amount']).toBe(35); expect(f.params['tune.key']).toBe(5); expect(f.params['tune.scale']).toBe(2);
+      expect(insertOf(vocal.insert).fx.filter(C.isVocalTuner)).toHaveLength(1);
+    }
+    expect(E.parseVocalControl('switch my autotune to robot vocoder')).toEqual({section:'tune',style:'robot'});
+    const change=E.suggestVocalControl(E.parseVocalControl('set autotune to normal')!);
+    expect(change.after.params['tune.character']).toBe(0); expect(change.after.params['tune.amount']).toBe(35);
+    C.setKeepTune(false);
   });
 
   it('a fitted vocal preset and independent strength never replace Lyric Clean or room expansion', async () => {

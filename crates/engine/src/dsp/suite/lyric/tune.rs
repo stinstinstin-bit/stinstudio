@@ -464,7 +464,11 @@ impl Corrector {
                     }
                     let k = if tau <= 0.0005 { 1.0 } else { 1.0 - (-hop_s / tau).exp() };
                     self.corr += (want - self.corr) * k;
-                    let wob_want = if self.engaged && !through { s.vibrato.clamp(-1.0, 1.0) * wob * self.periodic } else { 0.0 };
+                    let wob_want = if self.engaged && !through {
+                        s.vibrato.clamp(-1.0, 1.0) * wob * self.periodic * s.amount.clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    };
                     self.wob_corr += (wob_want - self.wob_corr) * (1.0 - (-hop_s / if hard { 0.002 } else { 0.006f32 }).exp());
                     let total = self.corr + self.wob_corr + self.tr_out;
                     self.m.in_hz = det.hz;

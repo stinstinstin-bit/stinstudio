@@ -32,9 +32,9 @@ export function refineSuggestion(s: VocalSuggestion, command: string): VocalSugg
   const q = norm(command), p = s.preset, t = { ...p.tune }, r = p.space && { ...p.space };
   let preset: VocalPreset;
   if (/^(more robotic|more robot|harder tuning)$/.test(q)) {
-    preset = { ...p, tune: { ...t, 'tune.speed': 0, 'tune.amount': 100, 'tune.flex': 0, 'tune.humanize': 0, 'tune.flavour': 1 } };
+    preset = { ...p, tune: { ...t, 'tune.speed': 0, 'tune.amount': 100, 'tune.flex': 0, 'tune.humanize': 0, 'tune.flavour': 1, 'tune.character': 1, 'tune.vibrato': 0 } };
   } else if (/^(less robotic|more natural|gentler tuning)$/.test(q)) {
-    preset = { ...p, tune: { ...t, 'tune.speed': 45, 'tune.amount': 65, 'tune.flex': 35, 'tune.humanize': 25, 'tune.flavour': 0 } };
+    preset = { ...p, tune: { ...t, 'tune.speed': 45, 'tune.amount': 65, 'tune.flex': 35, 'tune.humanize': 25, 'tune.flavour': 0, 'tune.character': 0, 'tune.vibrato': 0 } };
   } else if (/^(less reverb|drier|more reverb)$/.test(q) && r) {
     preset = { ...p, space: { ...r, mix: clamp((r.mix ?? 0) + (q === 'more reverb' ? 5 : -5), 0, 35) } };
   } else return null;
